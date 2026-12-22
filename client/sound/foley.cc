@@ -132,7 +132,7 @@ Ground GroundAt(const Terrain& terrain, int land, float x, float z) {
   const float up =
       2.0f * kStep / std::sqrt(dx * dx + dz * dz + 4.0f * kStep * kStep);
   const LandSound sound = SoundOf(land);
-  switch (SurfaceAt(height, up)) {
+  switch (SurfaceAt(height, up, BeltsOf(land))) {
     case Surface::kSand:
       return sound.sand;
     case Surface::kGrass:

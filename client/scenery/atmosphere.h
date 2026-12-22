@@ -110,6 +110,13 @@ struct Stones {
 };
 
 /// A land's colors.
+/// In meters over the sea, where rock takes over from grass, and snow from
+/// rock.
+struct Belts {
+  float rock = 12.0f;
+  float snow = 19.0f;
+};
+
 struct Look {
   Atmosphere atmosphere;
   Color sand;
@@ -118,12 +125,14 @@ struct Look {
   Color snow;
   Liquid sea;
   Color trees;
+  Belts belts = {};
 };
 
 Atmosphere AtmosphereOf(const world::Sky& sky);
 
 /// The land is a place in Lands().
 Look LookOf(int land);
+Belts BeltsOf(int land);
 
 }  // namespace nanommo
 

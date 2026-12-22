@@ -15,22 +15,20 @@ namespace nanommo {
 namespace {
 
 constexpr float kBeach = 0.6f;
-constexpr float kTreeLine = 12.0f;
-constexpr float kSnowLine = 19.0f;
 
 // The y of a face's normal, below which it's too steep for grass.
 constexpr float kSteep = 0.8f;
 
 }  // namespace
 
-Surface SurfaceAt(float height, float up) {
+Surface SurfaceAt(float height, float up, const Belts& belts) {
   if (height < kBeach) {
     return Surface::kSand;
   }
-  if (height > kSnowLine) {
+  if (height > belts.snow) {
     return Surface::kSnow;
   }
-  if (height > kTreeLine || up < kSteep) {
+  if (height > belts.rock || up < kSteep) {
     return Surface::kRock;
   }
   return Surface::kGrass;
@@ -42,24 +40,28 @@ float Band(float value, float edge, float width) {
   return std::clamp((value - edge) / width + 0.5f, 0.0f, 1.0f);
 }
 
-float RockShare(float height, float up) {
-  return std::max(Band(height, kTreeLine, 1.5f), 1.0f - Band(up, kSteep, 0.1f));
+float RockShare(float height, float up, const Belts& belts) {
+  return std::max(Band(height, belts.rock, 1.5f),
+                  1.0f - Band(up, kSteep, 0.1f));
 }
 
 float SandShare(float height) { return 1.0f - Band(height, kBeach, 0.8f); }
 
 }  // namespace
 
-float SnowShare(float height) { return Band(height, kSnowLine, 1.5f); }
+float SnowShare(float height, const Belts& belts) {
+  return Band(height, belts.snow, 1.5f);
+}
 
-float GrassShare(float height, float up) {
-  return (1.0f - RockShare(height, up)) * (1.0f - SnowShare(height)) *
-         (1.0f - SandShare(height));
+float GrassShare(float height, float up, const Belts& belts) {
+  return (1.0f - RockShare(height, up, belts)) *
+         (1.0f - SnowShare(height, belts)) * (1.0f - SandShare(height));
 }
 
 Color GroundColor(const Look& look, float height, float up) {
-  Color color = ColorLerp(look.grass, look.rock, RockShare(height, up));
-  color = ColorLerp(color, look.snow, SnowShare(height));
+  Color color =
+      ColorLerp(look.grass, look.rock, RockShare(height, up, look.belts));
+  color = ColorLerp(color, look.snow, SnowShare(height, look.belts));
   return ColorLerp(color, look.sand, SandShare(height));
 }
 
@@ -102,7 +104,7 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
 
 void AddGround(Triangles& triangles, const Terrain& terrain,
                const GroundPaint& paint, const Paved& paved, Color earth,
-               int left, int top, int cells) {
+               int left, int top, int cells, const Rectangle& built) {
   const float half_size = terrain.half_size();
   const int last = terrain.cells();
   const auto corner = [&](int i, int j) {
@@ -131,6 +133,11 @@ void AddGround(Triangles& triangles, const Terrain& terrain,
   };
   for (int j = top; j < std::min(top + cells, last); ++j) {
     for (int i = left; i < std::min(left + cells, last); ++i) {
+      if (CheckCollisionPointRec({(i + 0.5f) * Terrain::kCell - half_size,
+                                  (j + 0.5f) * Terrain::kCell - half_size},
+                                 built)) {
+        continue;
+      }
       face({{{i, j}, {i + 1, j + 1}, {i + 1, j}}},
            Hash(terrain.seed(), 2 * i, j));
       face({{{i, j}, {i, j + 1}, {i + 1, j + 1}}},

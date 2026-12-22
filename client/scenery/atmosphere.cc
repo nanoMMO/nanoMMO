@@ -40,6 +40,18 @@ Atmosphere AtmosphereOf(const world::Sky& sky) {
   return a;
 }
 
+Belts BeltsOf(int land) {
+  const world::Biome& biome = BiomeOf(land);
+  Belts belts;
+  if (biome.rock_from() > 0.0f) {
+    belts.rock = biome.rock_from();
+  }
+  if (biome.snow_from() > 0.0f) {
+    belts.snow = biome.snow_from();
+  }
+  return belts;
+}
+
 Look LookOf(int land) {
   const world::Biome& biome = BiomeOf(land);
   const world::Sea& sea = biome.sea();
@@ -70,7 +82,8 @@ Look LookOf(int land) {
           .rock = GetColor(biome.rock()),
           .snow = GetColor(biome.snow()),
           .sea = liquid,
-          .trees = GetColor(biome.trees())};
+          .trees = GetColor(biome.trees()),
+          .belts = BeltsOf(land)};
 }
 
 }  // namespace nanommo

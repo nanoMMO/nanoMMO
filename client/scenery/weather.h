@@ -126,6 +126,8 @@ class Weather {
   Shader shader_;
   std::optional<Terrain> terrain_;
   world::Climate climate_ = world::CLIMATE_CALM;
+  /// Over which rain falls as snow, in meters.
+  float snow_line_ = 0.0f;
   uint32_t seed_ = 1;
   protocol::Sky sky_;
   bool on_ = true;

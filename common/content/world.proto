@@ -1145,6 +1145,10 @@ message Biome {
   uint32 rock = 9;
   uint32 snow = 10;
   uint32 trees = 11;
+  // Where rock takes over from grass and snow from rock, in meters over the
+  // sea, or 0 for 12 and 19.
+  float rock_from = 32;
+  float snow_from = 33;
   Sea sea = 12;
   Flakes flakes = 25;
   Glow glow = 26;

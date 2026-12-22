@@ -3,6 +3,7 @@
 
 #include <vector>
 
+#include "client/scenery/atmosphere.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -48,7 +49,7 @@ class Meadow {
   const Tile& TileAt(int i, int j) const { return map_[j * tiles_ + i]; }
 
  private:
-  void Sow(const Terrain& terrain, const world::Turf& turf);
+  void Sow(const Terrain& terrain, const world::Turf& turf, const Belts& belts);
   /// Thins and lowers it under trees.
   void Shade(const Terrain& terrain, const world::Turf& turf);
   void Fence(const world::Land& own);

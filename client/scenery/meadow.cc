@@ -67,14 +67,15 @@ Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
   if (turf.cover() <= 0.0f) {
     return;
   }
-  Sow(terrain, turf);
+  Sow(terrain, turf, BeltsOf(land));
   Shade(terrain, turf);
   Fence(own);
   Wear(terrain, own, land);
   Tally(terrain);
 }
 
-void Meadow::Sow(const Terrain& terrain, const world::Turf& turf) {
+void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
+                 const Belts& belts) {
   constexpr float kSoft = 0.1f;
   // In meters, over which it thickens above its lowest and thins out on top.
   constexpr float kThickens = 0.12f;
@@ -108,7 +109,7 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf) {
                     ups[(cj + 1) * corners + ci + 1], u),
           v);
       const float green =
-          Ramp(GrassShare(height, up), 0.35f, 0.8f) *
+          Ramp(GrassShare(height, up, belts), 0.35f, 0.8f) *
           Ramp(height, turf.lowest(), turf.lowest() + kThickens) *
           Ramp(turf.highest() - height, 0.0f, kThins);
       if (green <= 0.0f) {

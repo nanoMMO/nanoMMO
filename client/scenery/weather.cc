@@ -62,8 +62,6 @@ constexpr Fall kAsh = {.count = 1700,
 // In meters in front of the camera.
 constexpr float kAhead = 12.0f;
 
-// In meters, above which rain falls as snow.
-constexpr float kSnowLine = 19.0f;
 // In seconds.
 constexpr float kSplash = 0.3f;
 constexpr float kSparks = 0.45f;
@@ -344,6 +342,7 @@ void Weather::Reshade() {
 void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
   climate_ = BiomeOf(land).climate();
+  snow_line_ = BeltsOf(land).snow;
   flakes_ = BiomeOf(land).flakes();
   motes_ = BiomeOf(land).motes();
   const Liquid sea = LookOf(land).sea;
@@ -531,7 +530,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const Color drop = tinted({1.0f, 1.05f, 1.18f}, storm ? 0.42f : 0.34f);
     for (int i = 0; i < drops; ++i) {
       const Spot spot = Falling(kRain, i, clock_, middle, wind, terrain);
-      if (spot.lands.y > kSnowLine) {
+      if (spot.lands.y > snow_line_) {
         continue;
       }
       const Vector2 gust = Gust(wind, clock_, spot.lands);
@@ -540,7 +539,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       const Color seen = Faded(drop, AwayFromTheEye(spot.at, camera.position));
       Streak(spot.at, tail, 0.03f, camera.position, seen,
              {seen.r, seen.g, seen.b, 0}, 1.0f);
-      if (spot.since < kSplash && spot.landed.y <= kSnowLine) {
+      if (spot.since < kSplash && spot.landed.y <= snow_line_) {
         const float t = spot.since / kSplash;
         const bool water = spot.landed.y <= Terrain::kSeaLevel + 0.001f;
         const float r = (water ? 0.08f : 0.04f) + (water ? 0.32f : 0.16f) * t;
@@ -553,7 +552,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     for (int i = 0; i < flakes; ++i) {
       const Spot spot =
           Falling(kSnow, i, clock_, middle, Vector2Scale(wind, 0.6f), terrain);
-      if (spot.lands.y <= kSnowLine) {
+      if (spot.lands.y <= snow_line_) {
         continue;
       }
       Facing(spot.at, 0.022f, right, up,

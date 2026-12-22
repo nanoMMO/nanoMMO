@@ -75,13 +75,15 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
       const float x = i * Terrain::kCell - terrain.half_size();
       const float z = j * Terrain::kCell - terrain.half_size();
       Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
-      const float grassy = GrassShare(height, GroundNormal(terrain, i, j).y);
+      const float grassy =
+          GrassShare(height, GroundNormal(terrain, i, j).y, look.belts);
       color = Toward(color, soil, floor.soil_share() * grassy);
       if (floor.patches_share() > 0.0f) {
         const float patch = Fractal(terrain.seed() + 5601, x / floor.patch(),
                                     z / floor.patch(), 3);
         color = Toward(color, patches,
-                       floor.patches_share() * (1.0f - SnowShare(height)) *
+                       floor.patches_share() *
+                           (1.0f - SnowShare(height, look.belts)) *
                            Ramp(patch, -0.05f, 0.3f));
       }
       if (floor.woods_share() > 0.0f) {

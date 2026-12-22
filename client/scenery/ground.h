@@ -14,16 +14,16 @@ class GroundPaint;
 
 /// up is the y of the ground's normal.
 enum class Surface { kSand, kGrass, kRock, kSnow };
-Surface SurfaceAt(float height, float up);
+Surface SurfaceAt(float height, float up, const Belts& belts = {});
 
 /// The surface's color, mixed with the next one's where the two meet.
 Color GroundColor(const Look& look, float height, float up);
 
 /// From 0 under the snow line to 1 over it.
-float SnowShare(float height);
+float SnowShare(float height, const Belts& belts = {});
 
 /// How much of that color is the grass's, from 0 to 1.
-float GrassShare(float height, float up);
+float GrassShare(float height, float up, const Belts& belts = {});
 
 /// The share of the corners' own normals in a face's, which softens its facets.
 inline constexpr float kGroundSmooth = 0.4f;
@@ -43,9 +43,10 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
 Color EarthOf(const Look& look);
 
 /// Sunk under the cobbles of what's paved, with the land's earth beside them.
+/// But for the cells in `built`, in meters, which have a floor of their own.
 void AddGround(Triangles& triangles, const Terrain& terrain,
                const GroundPaint& paint, const Paved& paved, Color earth,
-               int left, int top, int cells);
+               int left, int top, int cells, const Rectangle& built = {});
 
 }  // namespace nanommo
 
