@@ -22,7 +22,6 @@ items {
     sword {}
     length: 1
     grip: 0.1667
-    icon: 0xF715
   }
 }
 # --8<-- [start:potion]
@@ -38,7 +37,6 @@ items {
     flask { liquid: 0xE04848FF }
     length: 0.25
     grip: 0.5
-    icon: 0xF0C3
     tint: 0xE04848FF
   }
 }
@@ -51,7 +49,6 @@ items {
     bone { color: 0xE8E0C8FF }
     length: 0.35
     grip: 0.5
-    icon: 0xF5D7
     tint: 0xE8E0C8FF
   }
 }
@@ -63,7 +60,6 @@ items {
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   look {
-    icon: 0xF8C0
     tint: 0xA0703CFF
     parts {
       shape: SHAPE_BALL
@@ -90,7 +86,6 @@ items {
     modifiers { stat: STAT_HEALTH amount: 10 }
   }
   look {
-    icon: 0xF553
     tint: 0xA0703CFF
     parts {
       shape: SHAPE_LIMB
@@ -174,7 +169,6 @@ items {
     }
     length: 1.2
     grip: 0.1667
-    icon: 0xF715
     tint: 0xF07838FF
   }
 }
@@ -187,7 +181,6 @@ items {
   }
   rolls { stat: STAT_ARMOUR min: 0 max: 2 }
   look {
-    icon: 0xF3ED
     tint: 0xF07838FF
     parts {
       shape: SHAPE_BALL
@@ -210,7 +203,6 @@ items {
   name: "Linen Shirt"
   equip { slot: SLOT_BODY }
   look {
-    icon: 0xF553
     tint: 0xE8E0D0FF
     dyed: true
     parts {
@@ -261,7 +253,6 @@ items {
   name: "Cloth Trousers"
   equip { slot: SLOT_LEGS }
   look {
-    icon: 0xF554
     tint: 0xA07A58FF
     parts {
       shape: SHAPE_BALL
@@ -302,7 +293,6 @@ items {
   name: "Plain Shoes"
   equip { slot: SLOT_FEET }
   look {
-    icon: 0xF54B
     tint: 0x9A94A8FF
     parts {
       shape: SHAPE_LIMB
@@ -349,7 +339,6 @@ items {
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   look {
-    icon: 0xF54B
     tint: 0xA0703CFF
     parts {
       shape: SHAPE_LIMB
@@ -405,7 +394,6 @@ items {
     modifiers { stat: STAT_ARMOUR amount: 1 }
   }
   look {
-    icon: 0xF3ED
     tint: 0xE8E0C8FF
     parts {
       shape: SHAPE_BALL
@@ -448,7 +436,6 @@ items {
     }
     length: 1.1
     grip: 0.1667
-    icon: 0xF715
   }
 }
 # --8<-- [end:bone-sword]
@@ -464,7 +451,6 @@ items {
     flask { liquid: 0xF08C84FF }
     length: 0.2
     grip: 0.5
-    icon: 0xF0C3
     tint: 0xF08C84FF
   }
 }
@@ -483,7 +469,6 @@ items {
     }
     length: 0.3
     grip: 0.5
-    icon: 0xF0C3
     tint: 0xB01830FF
   }
 }
@@ -500,7 +485,6 @@ items {
     flask { liquid: 0xF09A28FF }
     length: 0.25
     grip: 0.5
-    icon: 0xF0C3
     tint: 0xF09A28FF
   }
 }
@@ -513,7 +497,6 @@ items {
     pole {}
     length: 1.8
     grip: 0.1
-    icon: 0xF0D0
     tint: 0xA0703CFF
   }
 }
@@ -525,7 +508,6 @@ items {
     fish { color: 0x9CB4A0FF fins: 0x6F8C78FF depth: 0.26 }
     length: 0.08
     grip: 0.5
-    icon: 0xF578
     tint: 0x9CB4A0FF
   }
 }
@@ -537,7 +519,6 @@ items {
     fish { color: 0x7896C8FF fins: 0x4A66A0FF depth: 0.34 }
     length: 0.3
     grip: 0.5
-    icon: 0xF578
     tint: 0x7896C8FF
   }
 }
@@ -549,7 +530,6 @@ items {
     fish { color: 0xF0C040FF fins: 0xC88A20FF depth: 0.12 winds: 0.42 }
     length: 0.7
     grip: 0.5
-    icon: 0xF578
     tint: 0xF0C040FF
   }
 }
@@ -561,7 +541,6 @@ items {
     fish { color: 0xF06428FF fins: 0xB03010FF depth: 0.12 winds: 0.42 }
     length: 0.7
     grip: 0.5
-    icon: 0xF578
     tint: 0xF06428FF
   }
 }
@@ -573,7 +552,6 @@ items {
     fish { color: 0x96F0BEFF fins: 0x4CB088FF depth: 0.12 winds: 0.42 }
     length: 0.7
     grip: 0.5
-    icon: 0xF578
     tint: 0x96F0BEFF
   }
 }
@@ -603,7 +581,6 @@ items {
     }
     length: 2.2
     grip: 0.1667
-    icon: 0xF715
   }
 }
 # --8<-- [start:spear]
@@ -624,7 +601,6 @@ items {
     }
     length: 2.2
     grip: 0.34
-    icon: 0xF176
   }
 }
 # --8<-- [end:spear]
@@ -649,7 +625,6 @@ items {
     }
     length: 0.95
     grip: 0.1
-    icon: 0xF0E3
   }
 }
 items {
@@ -671,7 +646,6 @@ items {
     }
     length: 1.05
     grip: 0.1
-    icon: 0xF6E3
   }
 }
 items {
@@ -696,7 +670,6 @@ items {
     }
     length: 1.75
     grip: 0.4
-    icon: 0xF72B
   }
 }
 items {
@@ -725,7 +698,6 @@ items {
     }
     length: 1
     grip: 0.1667
-    icon: 0xF715
   }
 }
 items {
@@ -750,7 +722,6 @@ items {
     }
     length: 2.4
     grip: 0.34
-    icon: 0xF176
   }
 }
 items {
@@ -773,7 +744,6 @@ items {
     }
     length: 0.9
     grip: 0.1
-    icon: 0xF6E3
   }
 }
 
@@ -783,7 +753,6 @@ items {
   name: "Kitten"
   equip { slot: SLOT_PET }
   look {
-    icon: 0xF6BE
     tint: 0xC98A4BFF
     pet { body: "cat" height: 0.4 }
   }
@@ -793,7 +762,6 @@ items {
   name: "Bone Pup"
   equip { slot: SLOT_PET }
   look {
-    icon: 0xF6D3
     tint: 0xDCD3B8FF
     pet { body: "hound" height: 0.5 }
   }
@@ -803,7 +771,6 @@ items {
   name: "Drakeling"
   equip { slot: SLOT_PET }
   look {
-    icon: 0xF6D5
     tint: 0xC0402AFF
     pet { body: "drake" height: 0.6 }
   }
@@ -814,7 +781,6 @@ items {
   name: "Traveler's Cloak"
   equip { slot: SLOT_BACK }
   look {
-    icon: 0xE085
     tint: 0x6E7F52FF
     cloak { length: 0.8 width: 0.55 stiffness: 0.2 lining: 0x8A6B45FF }
     parts {
@@ -832,7 +798,6 @@ items {
   name: "Banner Cloak"
   equip { slot: SLOT_BACK }
   look {
-    icon: 0xE085
     tint: 0xE8E0D0FF
     dyed: true
     cloak { length: 1.05 width: 0.7 stiffness: 0.4 lining: 0xE8E0D0FF trim: 0xD9B25AFF }
@@ -851,7 +816,6 @@ items {
   name: "Night Cloak"
   equip { slot: SLOT_BACK }
   look {
-    icon: 0xE085
     tint: 0x2E2B45FF
     cloak { length: 1.2 width: 0.85 stiffness: 0.8 lining: 0x4C5E9EFF trim: 0xB8C4D8FF }
     parts {
@@ -869,5 +833,5 @@ items {
   name: "Chestnut Horse"
   equip { slot: SLOT_MOUNT }
   mount { body: "horse" height: 2.1 walk: 1.8 run: 6.2 }
-  look { icon: 0xF6F0 tint: 0xB5713FFF }
+  look { tint: 0xB5713FFF }
 }

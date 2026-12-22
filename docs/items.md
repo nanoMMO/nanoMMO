@@ -31,8 +31,7 @@ no item can take again, which keeps an old save from waking up as a new item.
 
 ## How an item looks
 
-The bag draws an item in 3D, turning while the pointer is over it (`client/figures/item_previews.cc`). The
-model comes from the first of these that the look has.
+The model of an item comes from the first of these that its look has.
 
 | Look | Drawn as | Code |
 |---|---|---|
@@ -46,8 +45,8 @@ model comes from the first of these that the look has.
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
 | `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](gameplay.md#pets)) | `Heel`, `client/figures/animator.cc` |
 | `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1 and the colors of its `lining` and `trim`, with `parts` for its clasp ([Cloaks](gameplay.md#cloaks)) | `client/figures/cloaks.cc` |
+| `fish` | A body with fins and a tail in `color` and `fins`, `depth` tall as a share of its `length`, which bends from side to side by `winds` | `ForgeFish`, `client/figures/swords.cc` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
-| `icon` alone | A Font Awesome glyph | |
 
 - `length` and `grip` size a held model and say where the hand holds it, as a share of the length
   from the bottom.
@@ -58,11 +57,24 @@ model comes from the first of these that the look has.
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
   and the Morning Star its ember points.
 - `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword. It also
-  colours the item lying on the ground as loot and its icon in the crafting and quest windows.
+  colours the item lying on the ground as loot.
 - `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
   Shirt takes.
-- `icon` is a Font Awesome code point, shown in lists such as a quest's reward, and in the bag for
-  an item without a model.
+
+### Its picture
+
+The interface shows an item as a print of its model, in the bag, on the Character page, in the shop, a
+trade, crafting, a quest's rewards, the loot lines and the tooltips. `ItemPreviews`
+(`client/figures/item_previews.cc`) makes the print once from the look above, so a new item gets one
+without a drawing of its own, and keeps it as a texture of 512 pixels until the content is read again.
+
+| Step | What it does |
+|---|---|
+| View | `ViewOf` picks the side by the item's slot, such as boots from the side, a cloak spread open from behind and a cap from the front |
+| Fit | Draws the model small, reads the box it covers, and moves the camera until the longer side fills 85 % of the tile |
+| Print | `client/shaders/print.frag` gives it a bold outer line, a thinner one where its parts meet, a flat color lifted for paper, and hatching on the side away from the light |
+
+A fishing rod's print has a line and a hook, which the rod in a hand leaves out.
 
 ## Examples
 
@@ -89,8 +101,8 @@ which gives it 2.6 m of reach.
 
 1. Add an `items` entry with the next free id, one that `retired` doesn't list, and the parts it
    needs.
-2. Give it a look, a `sword`, `polearm`, `axe`, `mace`, `staff`, `flask` or `bone` with its
-   colours, `parts` for something worn, a `pet`, or an `icon`.
+2. Give it a look, a `sword`, `polearm`, `axe`, `mace`, `staff`, `flask`, `bone` or `fish`
+   with its colours, `parts` for something worn, or a `pet`. Its picture is made from that.
 3. Put it where players get it, as `loot` of a kind of monster (`monsters.txtpb`), a quest reward
    (`quests.txtpb`), a recipe output (`recipes.txtpb`), something an NPC `sells` (`npcs.txtpb`) or the
    `starting` kit.

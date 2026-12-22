@@ -244,8 +244,8 @@ message Cloak {
 }
 
 message Look {
-  reserved 1;
-  reserved "model";
+  reserved 1, 4;
+  reserved "model", "icon";
   Sword sword = 8;
   Polearm polearm = 12;
   Axe axe = 13;
@@ -259,9 +259,7 @@ message Look {
   float grip = 3;
   // In degrees up from ahead. By its kind without it, such as 70 for a staff.
   optional float raise = 16;
-  // A Font Awesome code point.
-  uint32 icon = 4;
-  // As 0xRRGGBBAA, over the weapon's and the icon's own colors.
+  // As 0xRRGGBBAA, over the weapon's own colors.
   optional uint32 tint = 5;
   // Drawn over the figure's body when it's worn.
   repeated figures.Part parts = 6;
