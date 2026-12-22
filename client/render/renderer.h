@@ -33,11 +33,14 @@
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/fish.h"
+#include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/lilies.h"
+#include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/trees.h"
+#include "client/scenery/undergrowth.h"
 #include "client/scenery/wake.h"
 #include "client/scenery/weather.h"
 #include "common/content/content.h"
@@ -129,6 +132,7 @@ class Renderer {
     bool sky = true;
     /// The ground with its trees and buildings.
     bool land = true;
+    /// With what grows and lies between it.
     bool grass = true;
     /// The sea, its falls, fish and lilies, and what it mirrors.
     bool water = true;
@@ -267,6 +271,9 @@ class Renderer {
                        const Atmosphere& atmosphere) const;
   /// What presses the grass down, for it to hide neither figures nor loot.
   std::vector<Foot> Feet() const;
+  void DrawPlants(const Camera3D& camera, const Matrix& view_projection,
+                  const Atmosphere& atmosphere, float shadow_strength,
+                  const std::vector<PointLight>& lights) const;
   void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
                  const Atmosphere& atmosphere, float shadow_strength,
                  const std::vector<PointLight>& lights) const;
@@ -284,6 +291,12 @@ class Renderer {
   std::vector<Vector3> campfires_;
   float fire_shine_ = 1.0f;
   std::vector<Vector3> tree_lights_;
+  std::vector<Lantern> lanterns_;
+  struct Lamp {
+    Vector3 at{};
+    Color light{};
+  };
+  std::vector<Lamp> lighthouses_;
   std::vector<Cube> stones_;
   std::vector<Prop> props_;
   std::vector<PointLight> lamps_;
@@ -331,9 +344,11 @@ class Renderer {
   uint32_t splashes_ = 0;
   std::optional<std::array<float, 3>> fall_light_;
   std::unique_ptr<Fish> fish_;
+  std::unique_ptr<Flocks> flocks_;
   std::unique_ptr<Lilies> lilies_;
   /// None in a land whose biome has no turf.
   std::unique_ptr<Grass> grass_;
+  std::unique_ptr<Undergrowth> undergrowth_;
   GrassDetail grass_detail_ = GraphicsSettings().grass;
   std::unique_ptr<Movers> movers_;
   std::optional<Terrain> terrain_;

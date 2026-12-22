@@ -1,0 +1,512 @@
+#include "client/scenery/undergrowth.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <numbers>
+#include <span>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
+
+#include "client/render/glsl.h"
+#include "client/render/shadows.h"
+#include "client/scenery/chunks.h"
+#include "client/scenery/grass.h"
+#include "client/scenery/plants.h"
+#include "client/scenery/shapes.h"
+#include "common/terrain/noise.h"
+
+namespace nanommo {
+
+namespace {
+
+constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
+
+// In meters.
+constexpr float kTile = 8.0f;
+constexpr float kSeen = 45.0f;
+constexpr float kNear = 16.0f;
+
+// Of the ground under it, in meters up a meter along.
+constexpr float kSteepest = 0.8f;
+constexpr float kSteepestRock = 1.4f;
+
+// What the instance buffers hold, which a view at the ground's height fills
+// about a quarter of.
+constexpr int kMost = 16384;
+
+uint32_t SeedOf(std::string_view name) {
+  uint32_t hash = 2166136261u;
+  for (const char letter : name) {
+    hash = (hash ^ static_cast<unsigned char>(letter)) * 16777619u;
+  }
+  return hash;
+}
+
+float Ramp(float value, float from, float to) {
+  const float t = std::clamp((value - from) / (to - from), 0.0f, 1.0f);
+  return t * t * (3.0f - 2.0f * t);
+}
+
+float Packed(Color color) {
+  return static_cast<float>(color.r * 65536 + color.g * 256 + color.b);
+}
+
+/// How far from its middle a plant lies on the ground, and by how much that may
+/// bend away under it, in meters, or 0 for one that stands.
+struct Lying {
+  float reach = 0.0f;
+  float bend = 0.0f;
+};
+
+Lying LyingOf(const world::Plant& plant) {
+  if (plant.has_crack()) {
+    return {.reach = 0.5f * UsualSize(plant), .bend = 0.03f};
+  }
+  if (plant.has_litter()) {
+    return {.reach = 0.5f * plant.litter().across(), .bend = 0.04f};
+  }
+  if (plant.has_log() && !plant.log().standing()) {
+    return {.reach = 0.5f * UsualSize(plant), .bend = 0.12f};
+  }
+  return {};
+}
+
+struct Detail {
+  float share;
+  float reach;
+};
+
+Detail DetailOf(GrassDetail detail) {
+  switch (detail) {
+    case GrassDetail::kLow:
+      return {.share = 0.5f, .reach = 0.6f};
+    case GrassDetail::kMedium:
+      return {.share = 0.8f, .reach = 0.8f};
+    default:
+      return {.share = 1.0f, .reach = 1.0f};
+  }
+}
+
+Color GlowColor(const world::Plant& plant, int color) {
+  if (plant.has_candles()) {
+    return ColorOf(plant.candles().flame(), 255);
+  }
+  if (plant.has_crack()) {
+    return ColorOf(plant.crack().color(), 255);
+  }
+  if (plant.has_log()) {
+    return ColorOf(plant.log().wood(), 255);
+  }
+  const std::vector<Color> colors = PlantColors(plant);
+  return colors.empty() ? PlantColor(plant) : colors[color];
+}
+
+}  // namespace
+
+Habitat::Habitat(const Terrain& terrain, const Survey& survey,
+                 const world::Plant& plant)
+    : terrain_(terrain),
+      survey_(survey),
+      plant_(plant),
+      seed_(terrain.seed() + SeedOf(plant.name())) {
+  if (plant.drift() <= 0.0f) {
+    return;
+  }
+  // What this share of the noise is over.
+  constexpr int kSamples = 48;
+  std::vector<float> values;
+  values.reserve(kSamples * kSamples);
+  for (int j = 0; j < kSamples; ++j) {
+    for (int i = 0; i < kSamples; ++i) {
+      values.push_back(Fractal(seed_, 0.43f * static_cast<float>(i),
+                               0.43f * static_cast<float>(j), 2));
+    }
+  }
+  const auto place = static_cast<std::size_t>(
+      (1.0f - plant.drifts()) * static_cast<float>(values.size() - 1));
+  std::ranges::nth_element(values, values.begin() + place);
+  over_ = values[place];
+}
+
+float Habitat::At(float x, float z) const {
+  const float height = terrain_.Height(x, z);
+  if (height < plant_.lowest() || height > plant_.highest()) {
+    return 0.0f;
+  }
+  const float tree = survey_.ToTree(x, z);
+  if (tree < plant_.nearest() ||
+      (plant_.furthest() > 0.0f && tree > plant_.furthest())) {
+    return 0.0f;
+  }
+  constexpr float kBeside = 7.0f;
+  if (plant_.inland() && survey_.ToWater(x, z) > kBeside) {
+    return 0.0f;
+  }
+  if (plant_.drift() <= 0.0f) {
+    return 1.0f;
+  }
+  constexpr float kHem = 0.14f;
+  return Ramp(Fractal(seed_, x / plant_.drift(), z / plant_.drift(), 2),
+              over_ - kHem, over_ + kHem);
+}
+
+std::vector<Planted> PlacePlants(
+    const Terrain& terrain, const Survey& survey,
+    const google::protobuf::RepeatedPtrField<world::Plant>& plants) {
+  std::vector<Planted> planted;
+  const float half = terrain.half_size();
+  for (int p = 0; p < plants.size(); ++p) {
+    const world::Plant& plant = plants[p];
+    const Habitat habitat(terrain, survey, plant);
+    const uint32_t seed = habitat.seed();
+    const auto colors = static_cast<int>(PlantColors(plant).size());
+    const float usual = UsualSize(plant);
+    const Lying lying = LyingOf(plant);
+    const float steepest = plant.has_crystals() ? kSteepestRock : kSteepest;
+    const auto across = static_cast<int>(2.0f * half / plant.spacing());
+    for (int j = 0; j < across; ++j) {
+      for (int i = 0; i < across; ++i) {
+        const auto roll = [&](uint32_t die) {
+          return static_cast<float>(Hash(seed + die, i, j) >> 8) / 16777216.0f;
+        };
+        const float chance = roll(1);
+        if (chance >= plant.share()) {
+          continue;
+        }
+        const float x =
+            (static_cast<float>(i) + roll(2)) * plant.spacing() - half;
+        const float z =
+            (static_cast<float>(j) + roll(3)) * plant.spacing() - half;
+        if (chance >= plant.share() * habitat.At(x, z) || !survey.Free(x, z)) {
+          continue;
+        }
+        const float reach = std::max({0.5f, 0.4f * usual, lying.reach});
+        const Vector2 slope{
+            (terrain.Height(x + reach, z) - terrain.Height(x - reach, z)) /
+                (2.0f * reach),
+            (terrain.Height(x, z + reach) - terrain.Height(x, z - reach)) /
+                (2.0f * reach)};
+        if (Vector2Length(slope) > steepest) {
+          continue;
+        }
+        const float middle = 2.0f * terrain.Height(x, z);
+        if (lying.reach > 0.0f &&
+            std::max(std::abs(terrain.Height(x + reach, z) +
+                              terrain.Height(x - reach, z) - middle),
+                     std::abs(terrain.Height(x, z + reach) +
+                              terrain.Height(x, z - reach) - middle)) >
+                2.0f * lying.bend) {
+          continue;
+        }
+        planted.push_back(
+            {.at = {x, terrain.Height(x, z), z},
+             .slope = slope,
+             .scale =
+                 (plant.size().smallest() + plant.size().spread() * roll(4)) /
+                 usual,
+             .yaw = kTurn * roll(5),
+             .dice = roll(6),
+             .plant = p,
+             .color = colors > 0 ? std::min(static_cast<int>(roll(7) * colors),
+                                            colors - 1)
+                                 : 0});
+      }
+    }
+  }
+  return planted;
+}
+
+std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
+                                      Vector3 eye, std::size_t most) {
+  constexpr float kFar = 26.0f;
+  constexpr float kFades = 3.0f;
+  std::vector<std::pair<float, const PlantLight*>> near;
+  for (const PlantLight& light : lights) {
+    const float away = Vector3Distance(light.at, eye);
+    if (away < kFar) {
+      near.emplace_back(away, &light);
+    }
+  }
+  const std::size_t kept = std::min(most, near.size());
+  const auto end = near.begin() + std::min(most + 1, near.size());
+  std::partial_sort(near.begin(), end, near.end());
+  const float next = near.size() > most ? near[most].first : kFar;
+  std::vector<PlantLight> nearest;
+  for (std::size_t k = 0; k < kept; ++k) {
+    nearest.push_back(*near[k].second);
+    nearest.back().glow *=
+        std::clamp((next - near[k].first) / kFades, 0.0f, 1.0f);
+  }
+  return nearest;
+}
+
+Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
+                         const world::Biome& biome)
+    : planted_(PlacePlants(terrain, survey, biome.plants())),
+      shader_(LoadGlslFiles("plants.vert", "grass.frag")) {
+  std::vector<PlantCorner> corners;
+  for (const world::Plant& plant : biome.plants()) {
+    Kind kind{.seen = plant.has_seen() ? plant.seen() : kSeen,
+              .glow = plant.glow(),
+              .bends = Bends(plant),
+              .tall = plant.has_log() && !plant.log().standing()
+                          ? 0.3f
+                          : UsualSize(plant)};
+    for (const Color& color : PlantColors(plant)) {
+      kind.colors.push_back(Packed(color));
+    }
+    if (kind.colors.empty()) {
+      kind.colors.push_back(Packed(WHITE));
+    }
+    for (int shape = 0; shape <= kShapes; ++shape) {
+      const std::vector<PlantCorner> grown =
+          GrowPlant(plant, Hash(SeedOf(plant.name()), shape % kShapes, 11),
+                    shape == kShapes);
+      kind.shapes[shape] = {.first = static_cast<int>(corners.size()),
+                            .count = static_cast<int>(grown.size())};
+      corners.insert(corners.end(), grown.begin(), grown.end());
+    }
+    kinds_.push_back(std::move(kind));
+  }
+
+  for (const Planted& plant : planted_) {
+    const world::Plant& kind = biome.plants(plant.plant);
+    if (kind.light() > 0.0f) {
+      // A seam lies flat and is all light.
+      const bool seam = kind.has_crack();
+      const float tall = seam ? 0.0f : plant.scale * UsualSize(kind);
+      lights_.push_back({.at = Vector3Add(plant.at, {0.0f, tall + 0.35f, 0.0f}),
+                         .color = GlowColor(kind, plant.color),
+                         .glow = seam ? 0.5f * kind.glow() : kind.glow(),
+                         .reach = kind.light()});
+    }
+  }
+
+  const float half = terrain.half_size();
+  const auto along = static_cast<int>(std::ceil(2.0f * half / kTile));
+  const auto tile_of = [&](const Planted& plant) {
+    const auto square = [&](float at) {
+      return std::clamp(static_cast<int>((at + half) / kTile), 0, along - 1);
+    };
+    return square(plant.at.z) * along + square(plant.at.x);
+  };
+  std::ranges::stable_sort(planted_, {}, tile_of);
+  for (std::size_t k = 0; k < planted_.size();) {
+    const int square = tile_of(planted_[k]);
+    Tile tile{.first = static_cast<int>(k)};
+    constexpr float kMostEver = std::numeric_limits<float>::max();
+    tile.box = {{kMostEver, kMostEver, kMostEver},
+                {-kMostEver, -kMostEver, -kMostEver}};
+    for (; k < planted_.size() && tile_of(planted_[k]) == square; ++k) {
+      const Planted& plant = planted_[k];
+      const float size =
+          1.5f * plant.scale * UsualSize(biome.plants(plant.plant));
+      const Vector3 room{size, size, size};
+      tile.box.min = Vector3Min(tile.box.min, Vector3Subtract(plant.at, room));
+      tile.box.max = Vector3Max(tile.box.max, Vector3Add(plant.at, room));
+      tile.seen = std::max(tile.seen, kinds_[plant.plant].seen);
+      ++tile.count;
+    }
+    tiles_.push_back(tile);
+  }
+
+  vertices_ = rlLoadVertexArray();
+  rlEnableVertexArray(vertices_);
+  corners_ = rlLoadVertexBuffer(
+      corners.data(), static_cast<int>(corners.size() * sizeof(PlantCorner)),
+      false);
+  constexpr int kStride = sizeof(PlantCorner);
+  const auto attribute = [](int place, int parts, int type, bool normalized,
+                            std::size_t offset) {
+    if (place >= 0) {
+      rlSetVertexAttribute(place, parts, type, normalized, kStride,
+                           static_cast<int>(offset));
+      rlEnableVertexAttribute(place);
+    }
+  };
+  attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 4, RL_FLOAT, false,
+            offsetof(PlantCorner, at));
+  attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL, 3, RL_FLOAT, false,
+            offsetof(PlantCorner, normal));
+  attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR, 4, RL_UNSIGNED_BYTE, true,
+            offsetof(PlantCorner, color));
+  attributes_ = {GetShaderLocationAttrib(shader_, "place"),
+                 GetShaderLocationAttrib(shader_, "own"),
+                 GetShaderLocationAttrib(shader_, "lay")};
+  for (const int place : attributes_) {
+    if (place >= 0) {
+      rlEnableVertexAttribute(place);
+      rlSetVertexAttributeDivisor(place, 1);
+    }
+  }
+  for (unsigned int& buffer : buffers_) {
+    buffer = rlLoadVertexBuffer(nullptr, kMost * sizeof(Instance), true);
+  }
+  rlDisableVertexArray();
+  upload_.reserve(kMost);
+
+  // Two kinds of sampler on one slot would keep it from drawing.
+  constexpr int kShadows = ShadowMap::kSlot;
+  Set("shadowMap", &kShadows, SHADER_UNIFORM_INT);
+}
+
+Undergrowth::~Undergrowth() {
+  rlUnloadVertexArray(vertices_);
+  rlUnloadVertexBuffer(corners_);
+  for (const unsigned int buffer : buffers_) {
+    rlUnloadVertexBuffer(buffer);
+  }
+  UnloadShader(shader_);
+}
+
+void Undergrowth::Set(const char* name, const void* value, int type) {
+  const auto [place, added] = places_.try_emplace(name, -1);
+  if (added) {
+    place->second = GetShaderLocation(shader_, name);
+  }
+  SetShaderValue(shader_, place->second, value, type);
+}
+
+void Undergrowth::Update(float seconds, Vector2 wind) {
+  clock_ += seconds;
+  const float speed = Vector2Length(wind);
+  if (speed > 0.05f) {
+    way_ = Vector2Scale(wind, 1.0f / speed);
+  }
+  force_ = 1.0f - std::exp(-speed / 3.5f);
+  // Kept as a sum, as the grass keeps its own.
+  drift_ += (0.6f + speed) * seconds;
+}
+
+void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
+                         const Atmosphere& atmosphere,
+                         std::span<const Vector4> clouds, const Tread* tread,
+                         GrassDetail detail) {
+  const Detail own = DetailOf(detail);
+  for (Kind& kind : kinds_) {
+    for (std::vector<Instance>& instances : kind.shown) {
+      instances.clear();
+    }
+  }
+  int left = kMost;
+  for (const Tile& tile : tiles_) {
+    if (!InSight(tile.box, camera.position, view_projection,
+                 std::min(own.reach * tile.seen, atmosphere.fog_far))) {
+      continue;
+    }
+    const float shade = CloudShade(
+        clouds, Vector3Lerp(tile.box.min, tile.box.max, 0.5f), atmosphere.sun);
+    for (int k = tile.first; k < tile.first + tile.count; ++k) {
+      const Planted& plant = planted_[k];
+      Kind& kind = kinds_[plant.plant];
+      const float away = Vector3Distance(plant.at, camera.position);
+      const float reach =
+          std::min(own.reach * kind.seen * (0.75f + 0.25f * plant.dice),
+                   atmosphere.fog_far);
+      if (away >= reach || plant.dice >= own.share || left == 0) {
+        continue;
+      }
+      // It grows out of the ground as it comes near, and gives way to a camera
+      // right behind it.
+      const float grown =
+          (1.0f - Ramp(away, 0.86f * reach, reach)) * Ramp(away, 0.8f, 2.4f);
+      if (grown < 0.03f) {
+        continue;
+      }
+      Vector2 push{};
+      float down = 0.0f;
+      if (tread != nullptr && kind.bends) {
+        const Tread::Bent bent = tread->At(plant.at.x, plant.at.z);
+        push = {bent.x, bent.z};
+        down = bent.down;
+      }
+      const int shape = away > kNear + 4.0f * plant.dice
+                            ? kShapes
+                            : static_cast<int>(plant.dice * 97.0f) % kShapes;
+      kind.shown[shape].push_back(
+          {.place = {plant.at.x, plant.at.y, plant.at.z,
+                     plant.scale * grown * (1.0f - 0.5f * down)},
+           .own = {plant.yaw, plant.dice, kind.colors[plant.color], shade},
+           .lay = {plant.slope.x, plant.slope.y, push.x, push.y}});
+      --left;
+    }
+  }
+}
+
+void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
+                       const Atmosphere& atmosphere,
+                       std::span<const Vector4> clouds, const Tread* tread,
+                       GrassDetail detail) {
+  draws_ = 0;
+  triangles_ = 0;
+  if (detail == GrassDetail::kOff) {
+    return;
+  }
+  Gather(camera, view_projection, atmosphere, clouds, tread, detail);
+  upload_.clear();
+  for (const Kind& kind : kinds_) {
+    for (const std::vector<Instance>& instances : kind.shown) {
+      upload_.insert(upload_.end(), instances.begin(), instances.end());
+    }
+  }
+  if (upload_.empty()) {
+    return;
+  }
+  Set("eye", &camera.position, SHADER_UNIFORM_VEC3);
+  Set("clock", &clock_, SHADER_UNIFORM_FLOAT);
+  const Vector4 wind{way_.x, way_.y, force_, drift_};
+  Set("wind", &wind, SHADER_UNIFORM_VEC4);
+  SetShaderValueMatrix(shader_, GetShaderLocation(shader_, "mvp"),
+                       view_projection);
+
+  rlDrawRenderBatchActive();
+  turn_ = (turn_ + 1) % kBuffers;
+  rlDisableBackfaceCulling();
+  rlEnableVertexArray(vertices_);
+  rlUpdateVertexBuffer(buffers_[turn_], upload_.data(),
+                       static_cast<int>(upload_.size() * sizeof(Instance)), 0);
+  std::size_t first = 0;
+  for (const Kind& kind : kinds_) {
+    const Vector3 nature{kind.tall, kind.bends ? 1.0f : 0.0f, kind.glow};
+    bool set = false;
+    for (int shape = 0; shape <= kShapes; ++shape) {
+      const auto count = static_cast<int>(kind.shown[shape].size());
+      if (count == 0) {
+        continue;
+      }
+      if (!set) {
+        Set("nature", &nature, SHADER_UNIFORM_VEC3);
+        set = true;
+      }
+      rlEnableShader(shader_.id);
+      rlEnableVertexBuffer(buffers_[turn_]);
+      for (int part = 0; part < 3; ++part) {
+        if (attributes_[part] >= 0) {
+          rlSetVertexAttribute(attributes_[part], 4, RL_FLOAT, false,
+                               sizeof(Instance),
+                               static_cast<int>(first * sizeof(Instance) +
+                                                part * sizeof(Vector4)));
+        }
+      }
+      const Stretch& stretch = kind.shapes[shape];
+      rlDrawVertexArrayInstanced(stretch.first, stretch.count, count);
+      first += count;
+      ++draws_;
+      triangles_ += count * stretch.count / 3;
+    }
+  }
+  rlDisableVertexBuffer();
+  rlDisableVertexArray();
+  rlEnableBackfaceCulling();
+  rlDisableShader();
+}
+
+}  // namespace nanommo

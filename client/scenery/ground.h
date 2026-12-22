@@ -9,12 +9,17 @@
 
 namespace nanommo {
 
+class GroundPaint;
+
 /// up is the y of the ground's normal.
 enum class Surface { kSand, kGrass, kRock, kSnow };
 Surface SurfaceAt(float height, float up);
 
 /// The surface's color, mixed with the next one's where the two meet.
 Color GroundColor(const Look& look, float height, float up);
+
+/// From 0 under the snow line to 1 over it.
+float SnowShare(float height);
 
 /// How much of that color is the grass's, from 0 to 1.
 float GrassShare(float height, float up);
@@ -36,8 +41,8 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
 
 Color EarthOf(const Look& look);
 
-void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
-               int left, int top, int cells);
+void AddGround(Triangles& triangles, const Terrain& terrain,
+               const GroundPaint& paint, int left, int top, int cells);
 
 }  // namespace nanommo
 

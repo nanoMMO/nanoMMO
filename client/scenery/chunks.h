@@ -2,12 +2,15 @@
 #define NANOMMO_CLIENT_SCENERY_CHUNKS_H_
 
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/ground_paint.h"
 #include "client/scenery/trees.h"
+#include "client/scenery/undergrowth.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -25,7 +28,9 @@ struct Chunk {
 
 /// The land's chunks, with what its entry in the world file puts on it.
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              const world::Land& own, int land, Shader shader);
+                              const GroundPaint& paint, const world::Land& own,
+                              int land, const world::Biome& biome,
+                              std::span<const Planted> plants, Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 

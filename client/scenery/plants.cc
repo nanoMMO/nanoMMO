@@ -1,0 +1,874 @@
+#include "client/scenery/plants.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <utility>
+#include <vector>
+
+#include <raymath.h>
+
+#include "client/render/triangles.h"
+#include "client/scenery/shapes.h"
+
+namespace nanommo {
+
+namespace {
+
+constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
+
+Vector3 Out(float turn, float out, float up) {
+  return {out * std::cos(turn), up, out * std::sin(turn)};
+}
+
+Color Mixed(uint32_t rgba, float shade) { return Shade(ColorOf(rgba), shade); }
+
+Color Grey(float shade) { return Shade(WHITE, std::min(shade, 1.0f)); }
+
+class Grower {
+ public:
+  Grower(uint32_t seed, float size, bool far)
+      : seed_(seed), size_(size), far_(far) {}
+
+  bool far() const { return far_; }
+  float size() const { return size_; }
+
+  float Between(float low, float high) {
+    return std::lerp(low, high, Roll(seed_, next_++, 5));
+  }
+
+  void Add(Vector3 a, Vector3 b, Vector3 c, Color color, float marks = 0.0f) {
+    const Vector3 normal = FaceNormal(a, b, c);
+    for (const Vector3& at : {a, b, c}) {
+      corners_.push_back(
+          {.at = at, .marks = marks, .normal = normal, .color = color});
+    }
+  }
+
+  void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color,
+           float marks = 0.0f) {
+    Add(a, b, c, color, marks);
+    Add(a, c, d, color, marks);
+  }
+
+  /// A blade from a foot to a tip, wide at `middle` of its way.
+  void Blade(Vector3 foot, Vector3 tip, float half, float middle, Color color,
+             float marks = 0.0f) {
+    const Vector3 along = Vector3Subtract(tip, foot);
+    Vector3 side = Vector3CrossProduct(along, {0.0f, 1.0f, 0.0f});
+    if (Vector3Length(side) < 1e-4f) {
+      side = Out(Between(0.0f, kTurn), 1.0f, 0.0f);
+    }
+    side = Vector3Scale(Vector3Normalize(side), half);
+    const Vector3 waist = Vector3Lerp(foot, tip, middle);
+    if (far_ || middle <= 0.0f) {
+      Add(Vector3Subtract(foot, side), Vector3Add(foot, side), tip, color,
+          marks);
+      return;
+    }
+    Add(foot, Vector3Add(waist, side), tip, color, marks);
+    Add(foot, tip, Vector3Subtract(waist, side), Shade(color, 0.86f), marks);
+  }
+
+  void Stalk(Vector3 foot, Vector3 tip, float half, Color color) {
+    Vector3 side = Vector3CrossProduct(Vector3Subtract(tip, foot),
+                                       Out(Between(0.0f, kTurn), 1.0f, 0.0f));
+    side = Vector3Scale(Vector3Normalize(side), half);
+    Add(Vector3Subtract(foot, side), Vector3Add(foot, side), tip, color);
+  }
+
+  /// Two cones base to base, of so many sides.
+  void Bud(Vector3 at, float radius, float up, float down, int sides,
+           Color color, float marks) {
+    const float turn = Between(0.0f, kTurn);
+    const Vector3 top = Vector3Add(at, {0.0f, up, 0.0f});
+    const Vector3 bottom = Vector3Add(at, {0.0f, -down, 0.0f});
+    for (int k = 0; k < sides; ++k) {
+      const auto rim = [&](int i) {
+        return Vector3Add(
+            at, Out(turn + kTurn * static_cast<float>(i) / sides, radius, 0));
+      };
+      Add(rim(k), top, rim(k + 1), Shade(color, k % 2 == 0 ? 1.0f : 0.9f),
+          marks);
+      if (down > 0.0f) {
+        Add(rim(k), rim(k + 1), bottom, Shade(color, 0.72f), marks);
+      }
+    }
+  }
+
+  /// A lump of twenty faces, flat underneath.
+  void Lump(Vector3 at, Vector3 reach, Color color, float marks) {
+    constexpr int kSides = 5;
+    const float turn = Between(0.0f, kTurn);
+    std::array<Vector3, kSides> low;
+    std::array<Vector3, kSides> high;
+    for (int k = 0; k < kSides; ++k) {
+      const float around = kTurn * static_cast<float>(k) / kSides;
+      const Vector3 a = Out(turn + around, Between(0.85f, 1.1f), -0.35f);
+      const Vector3 b = Out(turn + around + kTurn / (2 * kSides),
+                            Between(0.72f, 0.9f), Between(0.4f, 0.6f));
+      low[k] = Vector3Add(at, Vector3Multiply(a, reach));
+      high[k] = Vector3Add(at, Vector3Multiply(b, reach));
+    }
+    const Vector3 top = Vector3Add(at, {0.0f, reach.y, 0.0f});
+    const Vector3 under = Vector3Add(at, {0.0f, -0.6f * reach.y, 0.0f});
+    for (int k = 0; k < kSides; ++k) {
+      const int next = (k + 1) % kSides;
+      Add(low[k], high[k], low[next], Shade(color, Between(0.74f, 0.88f)),
+          marks);
+      Add(low[next], high[k], high[next], Shade(color, Between(0.8f, 0.94f)),
+          marks);
+      Add(high[k], top, high[next], Shade(color, Between(0.92f, 1.0f)), marks);
+      if (!far_) {
+        Add(low[k], low[next], under, Shade(color, 0.55f), marks);
+      }
+    }
+  }
+
+  std::vector<PlantCorner> Take() { return std::move(corners_); }
+
+ private:
+  uint32_t seed_;
+  float size_;
+  bool far_;
+  int next_ = 0;
+  std::vector<PlantCorner> corners_;
+};
+
+void GrowFlower(Grower& grower, const world::Flower& flower) {
+  const auto stalks = static_cast<int>(flower.stalks());
+  const Color stem = ColorOf(flower.stem());
+  const float across = flower.across();
+  const float spread = 0.3f * across * std::sqrt(static_cast<float>(stalks)) +
+                       (stalks > 1 ? 0.12f : 0.0f);
+  if (!grower.far()) {
+    const int leaves = 2 + stalks;
+    for (int k = 0; k < leaves; ++k) {
+      const float turn = 2.4f * static_cast<float>(k) + grower.Between(0, 1);
+      const Vector3 foot = Out(turn, 0.3f * spread, 0.0f);
+      grower.Blade(foot,
+                   Out(turn, spread + 0.25f * grower.size(),
+                       grower.Between(0.18f, 0.42f) * grower.size()),
+                   0.06f * grower.size() + 0.006f, 0.4f, Shade(stem, 0.9f));
+    }
+  }
+  for (int k = 0; k < stalks; ++k) {
+    const float turn = 2.4f * static_cast<float>(k) + grower.Between(0, 0.8f);
+    const float out = stalks == 1
+                          ? 0.0f
+                          : spread * std::sqrt((static_cast<float>(k) + 0.5f) /
+                                               static_cast<float>(stalks));
+    const float tall = grower.size() * grower.Between(0.72f, 1.1f);
+    const Vector3 foot = Out(turn, 0.45f * out, 0.0f);
+    const Vector3 head = Out(turn, 1.2f * out, tall);
+    grower.Stalk(foot, head, grower.far() ? 0.012f : 0.009f, stem);
+    const float shade = grower.Between(0.84f, 1.0f);
+    switch (flower.head()) {
+      case world::Flower::SPIKE: {
+        const float from = 0.42f * tall;
+        if (grower.far()) {
+          const Vector3 middle = Vector3Lerp(foot, head, 0.7f);
+          grower.Bud(middle, 0.36f * across, 0.34f * tall, 0.22f * tall, 3,
+                     Grey(shade), kTinted + kGlowing);
+          break;
+        }
+        const auto rings = static_cast<int>(std::max(flower.petals(), 1u));
+        for (int ring = 0; ring < rings; ++ring) {
+          const float up =
+              (static_cast<float>(ring) + 0.5f) / static_cast<float>(rings);
+          const Vector3 at =
+              Vector3Lerp(foot, head, (from + (tall - from) * up) / tall);
+          const float wide = 0.5f * across * (1.0f - 0.68f * up);
+          const float high = 0.62f * (tall - from) / static_cast<float>(rings);
+          grower.Bud(at, wide, high, 0.6f * high, 4,
+                     Grey(shade * (0.8f + 0.2f * up)), kTinted + kGlowing);
+        }
+        break;
+      }
+      case world::Flower::TUFT:
+        grower.Bud(head, 0.5f * across, 0.55f * across, 0.4f * across,
+                   grower.far() ? 3 : 5, Grey(shade), kTinted + kGlowing);
+        break;
+      default: {
+        const auto petals =
+            static_cast<int>(grower.far() ? 3 : std::max(flower.petals(), 3u));
+        // Each looks its own way, mostly up.
+        const Vector3 up = Vector3Normalize(
+            Out(grower.Between(0, kTurn), grower.Between(0.1f, 0.55f), 1.0f));
+        const Vector3 right =
+            Vector3Normalize(Vector3CrossProduct(up, {0.3f, 0.1f, 1.0f}));
+        const Vector3 ahead = Vector3CrossProduct(right, up);
+        const auto rim = [&](float around, float away, float high) {
+          const Vector3 flat =
+              Vector3Add(Vector3Scale(right, away * std::cos(around)),
+                         Vector3Scale(ahead, away * std::sin(around)));
+          return Vector3Add(Vector3Add(head, flat), Vector3Scale(up, high));
+        };
+        const float reach = 0.5f * across;
+        // A few petals make a cup, and many lie open.
+        const float cup = flower.petals() <= 5 ? 0.72f : 0.28f;
+        for (int p = 0; p < petals; ++p) {
+          const float around = kTurn * static_cast<float>(p) / petals;
+          const float half = 0.62f * kTurn / petals;
+          const Color color = Grey(shade * (p % 2 == 0 ? 1.0f : 0.88f));
+          if (grower.far()) {
+            grower.Add(
+                rim(around, 1.15f * reach, 0.8f * cup * reach),
+                rim(around + kTurn / petals, 1.15f * reach, 0.8f * cup * reach),
+                rim(0.0f, 0.0f, 0.0f), color, kTinted + kGlowing);
+            continue;
+          }
+          const Vector3 root = rim(around, 0.0f, 0.0f);
+          const Vector3 left =
+              rim(around - half, 0.72f * reach, 0.8f * cup * reach);
+          const Vector3 tip = rim(around, 1.05f * reach, cup * reach);
+          const Vector3 last =
+              rim(around + half, 0.72f * reach, 0.8f * cup * reach);
+          grower.Add(root, left, tip, color, kTinted + kGlowing);
+          grower.Add(root, tip, last, Shade(color, 0.93f), kTinted + kGlowing);
+        }
+        if (!grower.far()) {
+          const Vector3 top = rim(0.0f, 0.0f, 0.42f * reach);
+          for (int k = 0; k < 4; ++k) {
+            const float around = kTurn * static_cast<float>(k) / 4.0f;
+            grower.Add(rim(around, 0.3f * reach, 0.12f * reach), top,
+                       rim(around + kTurn / 4.0f, 0.3f * reach, 0.12f * reach),
+                       Mixed(flower.heart(), k % 2 == 0 ? 1.0f : 0.85f));
+          }
+        }
+      }
+    }
+  }
+}
+
+void GrowFern(Grower& grower, const world::Fern& fern) {
+  const auto fronds = static_cast<int>(fern.fronds());
+  const float size = grower.size();
+  const float start = grower.Between(0.0f, kTurn);
+  for (int k = 0; k < fronds; ++k) {
+    const float turn =
+        start + kTurn *
+                    (static_cast<float>(k) + grower.Between(-0.25f, 0.25f)) /
+                    static_cast<float>(fronds);
+    const float reach = size * grower.Between(1.0f, 1.45f);
+    const float high = size * grower.Between(0.75f, 1.0f);
+    const auto rib = [&](float t) {
+      return Out(turn, reach * t, high * 1.9f * t * (1.0f - 0.62f * t));
+    };
+    const Vector3 across = Out(turn + kTurn / 4.0f, 1.0f, 0.0f);
+    const Color color = Mixed(fern.color(), grower.Between(0.82f, 1.1f));
+    if (grower.far()) {
+      const Vector3 half = Vector3Scale(across, 0.17f * size);
+      grower.Add(rib(0.0f), Vector3Add(rib(0.5f), half), rib(1.0f), color);
+      grower.Add(rib(0.0f), rib(1.0f), Vector3Subtract(rib(0.5f), half),
+                 Shade(color, 0.84f));
+      continue;
+    }
+    // Pairs of leaflets, which get shorter to the tip.
+    constexpr int kPairs = 5;
+    for (int p = 0; p < kPairs; ++p) {
+      const float t = 0.14f + 0.8f * static_cast<float>(p) / kPairs;
+      const Vector3 from = rib(t);
+      const Vector3 to = rib(t + 0.2f);
+      const float wide = 0.27f * size * (1.0f - 0.75f * t);
+      const Vector3 ahead = Vector3Subtract(rib(t + 0.24f), from);
+      for (const float side : {-1.0f, 1.0f}) {
+        const Vector3 tip =
+            Vector3Add(Vector3Add(from, ahead),
+                       Vector3Add(Vector3Scale(across, side * wide),
+                                  {0.0f, -0.25f * wide, 0.0f}));
+        grower.Add(from, to, tip,
+                   Shade(color, (side > 0.0f ? 1.0f : 0.86f) *
+                                    (p % 2 == 0 ? 1.0f : 0.94f)));
+      }
+    }
+    grower.Blade(rib(0.0f), rib(0.3f), 0.012f, 0.0f, Shade(color, 0.7f));
+  }
+}
+
+void GrowReeds(Grower& grower, const world::Reeds& reeds) {
+  const auto blades = static_cast<int>(reeds.blades());
+  const float size = grower.size();
+  const float spread = 0.09f * std::sqrt(static_cast<float>(blades)) + 0.05f;
+  for (int k = 0; k < blades; ++k) {
+    if (grower.far() && k % 2 == 1) {
+      continue;
+    }
+    const float turn = 2.4f * static_cast<float>(k);
+    const float out =
+        spread * std::sqrt((static_cast<float>(k) + 0.5f) / blades);
+    const Vector3 foot = Out(turn, out, 0.0f);
+    const float tall = size * grower.Between(0.6f, 1.05f);
+    const Color color = Mixed(reeds.color(), grower.Between(0.78f, 1.12f));
+    const bool headed = reeds.heads() != 0 && k % 3 == 0;
+    if (!headed) {
+      const Vector3 tip =
+          Vector3Add(foot, Out(turn + grower.Between(-0.6f, 0.6f),
+                               grower.Between(0.08f, 0.34f) * size, tall));
+      grower.Blade(foot, tip, grower.far() ? 0.035f : 0.026f, 0.45f, color);
+      continue;
+    }
+    const Vector3 top = Vector3Add(foot, Out(turn, 0.05f * size, tall));
+    grower.Stalk(foot, top, 0.014f, color);
+    const Vector3 low = Vector3Lerp(foot, top, 0.74f);
+    const Color head = Mixed(reeds.heads(), grower.Between(0.85f, 1.1f));
+    const float wide = 0.03f;
+    const float high = 0.2f * tall;
+    constexpr int kSides = 5;
+    for (int side = 0; side < (grower.far() ? 2 : kSides); ++side) {
+      const float at = kTurn * static_cast<float>(side) / kSides;
+      const float next = at + kTurn / kSides;
+      const Vector3 up{0.0f, high, 0.0f};
+      const Vector3 a = Vector3Add(low, Out(at, wide, 0.0f));
+      const Vector3 b = Vector3Add(low, Out(next, wide, 0.0f));
+      grower.Add(a, b, Vector3Add(b, up), Vector3Add(a, up),
+                 Shade(head, side % 2 == 0 ? 1.0f : 0.84f));
+    }
+  }
+}
+
+void GrowThorns(Grower& grower, const world::Bush& bush) {
+  const float size = grower.size();
+  const int stems = grower.far() ? 5 : 9;
+  const auto twig = [&](Vector3 from, float turn, float reach, float high,
+                        float half) {
+    const Vector3 to = Vector3Add(from, Out(turn, reach, high));
+    const Color color = Grey(grower.Between(0.72f, 1.0f));
+    const Vector3 side = Out(turn + 0.25f * kTurn, half, 0.0f);
+    grower.Add(Vector3Subtract(from, side), Vector3Add(from, side), to, color,
+               kTinted);
+    if (!grower.far()) {
+      grower.Add(Vector3Add(from, {0.0f, half, 0.0f}), to,
+                 Vector3Add(from, {0.0f, -half, 0.0f}), Shade(color, 0.8f),
+                 kTinted);
+    }
+    return to;
+  };
+  const auto berry = [&](Vector3 at) {
+    if (bush.berries() != 0) {
+      grower.Bud(at, grower.far() ? 0.05f : 0.036f, 0.05f, 0.036f, 3,
+                 Mixed(bush.berries(), grower.Between(0.8f, 1.1f)), kGlowing);
+    }
+  };
+  for (int k = 0; k < stems; ++k) {
+    const float turn = 2.4f * static_cast<float>(k) + grower.Between(0, 0.8f);
+    const float out = grower.Between(0.25f, 0.85f);
+    const Vector3 elbow =
+        twig(Out(turn, 0.05f * size, 0.0f), turn, 0.45f * size * out,
+             size * grower.Between(0.4f, 0.62f), 0.032f * size + 0.006f);
+    const Vector3 low = Vector3Subtract(
+        elbow, Vector3Scale(Vector3Normalize(elbow), 0.06f * size));
+    for (const float way : {-0.7f, 0.5f}) {
+      const Vector3 tip =
+          twig(low, turn + way + grower.Between(-0.4f, 0.4f),
+               size * grower.Between(0.2f, 0.45f),
+               size * grower.Between(0.18f, 0.42f), 0.018f * size + 0.004f);
+      if (way < 0.0f || k % 2 == 0) {
+        berry(tip);
+      }
+    }
+  }
+}
+
+void GrowBush(Grower& grower, const world::Bush& bush) {
+  if (bush.bare()) {
+    GrowThorns(grower, bush);
+    return;
+  }
+  const float size = grower.size();
+  const int lumps = grower.far() ? 2 : 4;
+  std::vector<std::pair<Vector3, Vector3>> grown;
+  for (int k = 0; k < lumps; ++k) {
+    const float share = k == 0 ? 1.0f : grower.Between(0.5f, 0.76f);
+    const Vector3 reach{0.62f * size * share, 0.5f * size * share,
+                        0.62f * size * share};
+    const float turn = 2.1f * static_cast<float>(k) + grower.Between(0, 1);
+    const Vector3 at = k == 0 ? Vector3{0.0f, 0.5f * size, 0.0f}
+                              : Out(turn, 0.52f * size, 0.72f * reach.y);
+    grower.Lump(at, reach, Grey(grower.Between(0.86f, 1.0f)), kTinted);
+    grown.emplace_back(at, reach);
+  }
+  // Leaves that stick out break up its outline.
+  const int leaves = (grower.far() ? 6 : 14) * (bush.bloom() > 0.0f ? 3 : 1);
+  for (const auto& [at, reach] : grown) {
+    for (int k = 0; k < leaves; ++k) {
+      const float up = grower.Between(0.0f, 0.95f);
+      const Vector3 out =
+          Out(2.4f * static_cast<float>(k) + grower.Between(0.0f, 0.9f),
+              std::sqrt(1.0f - up * up), up);
+      const auto on = [&](float share) {
+        return Vector3Add(at, Vector3Scale(Vector3Multiply(out, reach), share));
+      };
+      const Vector3 side = Vector3Scale(
+          Vector3Normalize(Vector3{-out.z, grower.Between(-0.5f, 0.5f), out.x}),
+          0.17f * reach.x);
+      const Vector3 root = on(0.82f);
+      const float light = grower.Between(0.78f, 1.0f);
+      const bool blooms = grower.Between(0.0f, 1.0f) < bush.bloom();
+      grower.Add(Vector3Subtract(root, side), Vector3Add(root, side),
+                 on(grower.Between(1.18f, 1.42f)),
+                 blooms ? Mixed(bush.berries(), light) : Grey(light),
+                 blooms ? 0.0f : kTinted);
+    }
+  }
+  if (bush.berries() == 0) {
+    return;
+  }
+  const int berries = grower.far() ? 9 : 30;
+  const float big = grower.far() ? 0.075f : 0.05f;
+  for (int k = 0; k < berries; ++k) {
+    const auto& [at, reach] = grown[k % grown.size()];
+    const float up = grower.Between(-0.1f, 0.9f);
+    const Vector3 out =
+        Out(grower.Between(0.0f, kTurn), std::sqrt(1.0f - up * up), up);
+    const Vector3 on =
+        Vector3Add(at, Vector3Scale(Vector3Multiply(out, reach), 0.98f));
+    grower.Bud(on, big * size, 0.07f * size, 0.0f, 3,
+               Mixed(bush.berries(), grower.Between(0.85f, 1.1f)), kGlowing);
+  }
+}
+
+void GrowMushrooms(Grower& grower, const world::Mushrooms& mushrooms) {
+  const auto count = static_cast<int>(mushrooms.count());
+  const float size = grower.size();
+  for (int k = 0; k < count; ++k) {
+    const float share = k == 0 ? 1.0f : grower.Between(0.4f, 0.8f);
+    const float tall = size * share;
+    const Vector3 foot =
+        k == 0 ? Vector3{}
+               : Out(2.4f * static_cast<float>(k),
+                     0.55f * size * std::sqrt(static_cast<float>(k)), 0.0f);
+    const Vector3 under = Vector3Add(
+        foot, Out(grower.Between(0.0f, kTurn), 0.12f * tall, 0.62f * tall));
+    const float cap = 0.46f * tall;
+    const int sides = grower.far() ? 4 : 7;
+    const Color stem = Mixed(mushrooms.stem(), grower.Between(0.9f, 1.05f));
+    for (int side = 0; side < (grower.far() ? 2 : 4); ++side) {
+      const float at = kTurn * static_cast<float>(side) / 4.0f;
+      const auto ring = [&](Vector3 middle, float radius, float around) {
+        return Vector3Add(middle, Out(around, radius, 0.0f));
+      };
+      grower.Add(ring(foot, 0.13f * tall, at),
+                 ring(foot, 0.13f * tall, at + kTurn / 4.0f),
+                 ring(under, 0.08f * tall, at + kTurn / 4.0f),
+                 ring(under, 0.08f * tall, at),
+                 Shade(stem, side % 2 == 0 ? 1.0f : 0.82f));
+    }
+    const Vector3 top = Vector3Add(under, {0.0f, 0.42f * tall, 0.0f});
+    for (int side = 0; side < sides; ++side) {
+      const float at = kTurn * static_cast<float>(side) / sides;
+      const float next = at + kTurn / sides;
+      const Vector3 a = Vector3Add(under, Out(at, cap, 0.0f));
+      const Vector3 b = Vector3Add(under, Out(next, cap, 0.0f));
+      const Vector3 c = Vector3Add(under, Out(next, 0.66f * cap, 0.27f * tall));
+      const Vector3 d = Vector3Add(under, Out(at, 0.66f * cap, 0.27f * tall));
+      const Color color = Grey(side % 2 == 0 ? 1.0f : 0.88f);
+      if (grower.far()) {
+        grower.Add(a, b, top, color, kTinted + kGlowing);
+        continue;
+      }
+      grower.Add(a, b, c, d, Shade(color, 0.92f), kTinted + kGlowing);
+      grower.Add(d, c, top, color, kTinted + kGlowing);
+      grower.Add(a, Vector3Add(under, {0.0f, 0.05f * tall, 0.0f}), b,
+                 Shade(stem, 0.7f), kGlowing);
+      if (mushrooms.spots() != 0 && side % 2 == 0) {
+        const Vector3 on =
+            Vector3Lerp(Vector3Lerp(a, b, 0.5f), Vector3Lerp(d, c, 0.5f), 0.6f);
+        const Vector3 off = Out(at + kTurn / (2.0f * sides), 0.012f, 0.014f);
+        const float dot = 0.11f * tall;
+        const Vector3 right =
+            Vector3Scale(Vector3Normalize(Vector3Subtract(b, a)), dot);
+        const Vector3 up =
+            Vector3Scale(Vector3Normalize(Vector3Subtract(d, a)), dot);
+        const Vector3 at_spot = Vector3Add(on, off);
+        grower.Add(Vector3Subtract(at_spot, right),
+                   Vector3Subtract(at_spot, up), Vector3Add(at_spot, right),
+                   Vector3Add(at_spot, up), ColorOf(mushrooms.spots()),
+                   kGlowing);
+      }
+    }
+  }
+}
+
+void GrowLog(Grower& grower, const world::Log& log) {
+  constexpr int kSides = 7;
+  const float size = grower.size();
+  const bool standing = log.standing();
+  const float thick = standing ? std::clamp(0.62f * size, 0.16f, 0.34f)
+                               : std::clamp(0.075f * size, 0.13f, 0.24f);
+  // From its foot up, or from end to end.
+  const auto place = [&](float along, float around, float out) {
+    if (standing) {
+      return Out(around, out, size * along);
+    }
+    const float bow = 0.05f * size * std::sin(0.5f * kTurn * along);
+    return Vector3{size * (along - 0.5f),
+                   0.78f * thick + out * std::sin(around),
+                   bow + out * std::cos(around)};
+  };
+  std::array<float, kSides> jags;
+  for (float& jag : jags) {
+    jag = grower.Between(standing ? -0.22f : -0.03f, standing ? 0.12f : 0.03f);
+  }
+  const int rings = grower.far() ? 1 : 3;
+  const auto wide = [&](float along) {
+    return thick * (standing ? 1.0f + 0.75f * (1.0f - along) * (1.0f - along)
+                             : 1.0f - 0.2f * along);
+  };
+  for (int side = 0; side < kSides; ++side) {
+    const float at = kTurn * static_cast<float>(side) / kSides;
+    const float next = kTurn * static_cast<float>(side + 1) / kSides;
+    const int after = (side + 1) % kSides;
+    for (int ring = 0; ring < rings; ++ring) {
+      const float low = static_cast<float>(ring) / rings;
+      const float high = static_cast<float>(ring + 1) / rings;
+      const bool ends = ring + 1 == rings;
+      const float top_a = high + (ends ? jags[side] : 0.0f);
+      const float top_b = high + (ends ? jags[after] : 0.0f);
+      const float facing = standing ? high : std::sin(0.5f * (at + next));
+      const bool mossy = log.moss() != 0 && facing > 0.35f &&
+                         grower.Between(0.0f, 1.0f) < 0.75f;
+      const Color color =
+          Mixed(mossy ? log.moss() : log.bark(), grower.Between(0.78f, 1.08f));
+      grower.Add(place(low, at, wide(low)), place(low, next, wide(low)),
+                 place(top_b, next, wide(high)), place(top_a, at, wide(high)),
+                 color);
+    }
+    const auto cut = [&](Vector3 edge, Vector3 next_edge, Vector3 heart) {
+      if (grower.far()) {
+        grower.Add(edge, next_edge, heart, Mixed(log.wood(), 0.8f), kGlowing);
+        return;
+      }
+      constexpr float kIn = 0.4f;
+      const Vector3 inner = Vector3Lerp(edge, heart, kIn);
+      const Vector3 next_inner = Vector3Lerp(next_edge, heart, kIn);
+      grower.Add(edge, next_edge, next_inner, inner,
+                 Mixed(log.wood(), grower.Between(0.42f, 0.68f)), kGlowing);
+      grower.Add(inner, next_inner, heart,
+                 Mixed(log.wood(), grower.Between(0.75f, 1.0f)), kGlowing);
+    };
+    cut(place(1.0f + jags[side], at, wide(1.0f)),
+        place(1.0f + jags[after], next, wide(1.0f)),
+        place(standing ? 0.8f : 1.0f, 0.0f, 0.0f));
+    if (!standing) {
+      cut(place(0.0f, at, wide(0.0f)), place(0.0f, next, wide(0.0f)),
+          place(0.0f, 0.0f, 0.0f));
+    }
+  }
+  if (grower.far()) {
+    return;
+  }
+  if (standing) {
+    const int roots = 4;
+    for (int k = 0; k < roots; ++k) {
+      const float turn =
+          kTurn * (static_cast<float>(k) + grower.Between(-0.2f, 0.2f)) / roots;
+      const Vector3 top = Out(turn, 1.1f * thick, 0.3f * size);
+      const Vector3 end = Out(turn, 2.7f * thick, -0.02f);
+      grower.Add(top, Out(turn - 0.45f, 1.5f * thick, 0.0f), end,
+                 Mixed(log.bark(), 0.8f));
+      grower.Add(top, end, Out(turn + 0.45f, 1.5f * thick, 0.0f),
+                 Mixed(log.bark(), 0.95f));
+    }
+    return;
+  }
+  // A broken bough, and what's left of another.
+  for (const float along : {0.3f, 0.68f}) {
+    const float up = grower.Between(0.5f, 1.2f);
+    const Vector3 foot = place(along, up, 0.8f * thick);
+    const Vector3 tip =
+        Vector3Add(foot, Vector3Scale({0.35f, std::sin(up), std::cos(up)},
+                                      grower.Between(0.9f, 2.2f) * thick));
+    for (int side = 0; side < 3; ++side) {
+      const auto ring = [&](int k) {
+        const float around = kTurn * static_cast<float>(k) / 3.0f;
+        return Vector3Add(foot, {0.34f * thick * std::cos(around), 0.0f,
+                                 0.34f * thick * std::sin(around)});
+      };
+      grower.Add(ring(side), ring(side + 1), tip,
+                 Mixed(log.bark(), side == 0 ? 1.0f : 0.8f));
+    }
+  }
+}
+
+void GrowCrystals(Grower& grower, const world::Crystals& crystals) {
+  constexpr int kSides = 5;
+  const auto count = static_cast<int>(crystals.count());
+  const float size = grower.size();
+  for (int k = 0; k < count; ++k) {
+    if (grower.far() && k > 2) {
+      break;
+    }
+    const float share = k == 0 ? 1.0f : grower.Between(0.35f, 0.75f);
+    const float tall = size * share;
+    const float thick = tall * grower.Between(0.11f, 0.17f);
+    const float turn = 2.4f * static_cast<float>(k) + grower.Between(0, 0.7f);
+    const float leans =
+        k == 0 ? grower.Between(0.0f, 0.15f) : grower.Between(0.25f, 0.6f);
+    const Vector3 foot = Out(turn, k == 0 ? 0.0f : 0.2f * size, -0.2f * size);
+    const Vector3 way = Vector3Normalize(Out(turn, leans, 1.0f));
+    const Vector3 right =
+        Vector3Normalize(Vector3CrossProduct(way, Out(turn, 1.0f, 0.0f)));
+    const Vector3 ahead = Vector3CrossProduct(right, way);
+    const float shoulder = grower.Between(0.66f, 0.8f);
+    const auto ring = [&](float along, float out, int side) {
+      const float around = kTurn * static_cast<float>(side) / kSides;
+      return Vector3Add(
+          Vector3Add(foot, Vector3Scale(way, along)),
+          Vector3Add(Vector3Scale(right, out * std::cos(around)),
+                     Vector3Scale(ahead, out * std::sin(around))));
+    };
+    const Vector3 tip = Vector3Add(foot, Vector3Scale(way, tall));
+    for (int side = 0; side < kSides; ++side) {
+      const Color color = Grey(grower.Between(0.55f, 0.9f));
+      grower.Add(ring(0.0f, 0.75f * thick, side),
+                 ring(0.0f, 0.75f * thick, side + 1),
+                 ring(shoulder * tall, thick, side + 1),
+                 ring(shoulder * tall, thick, side), color, kTinted);
+      grower.Add(ring(shoulder * tall, thick, side),
+                 ring(shoulder * tall, thick, side + 1), tip,
+                 Grey(grower.Between(0.85f, 1.0f)), kTinted + kGlowing);
+    }
+  }
+}
+
+void GrowLitter(Grower& grower, const world::Litter& litter) {
+  const auto count = static_cast<int>(litter.count()) / (grower.far() ? 2 : 1);
+  const float size = grower.size() * (grower.far() ? 1.35f : 1.0f);
+  for (int k = 0; k < count; ++k) {
+    const float turn = 2.4f * static_cast<float>(k);
+    const float out =
+        0.5f * litter.across() *
+        std::sqrt((static_cast<float>(k) + grower.Between(0.0f, 1.0f)) /
+                  static_cast<float>(count));
+    const Vector3 at = Out(turn, out, grower.Between(0.02f, 0.05f));
+    const float facing = grower.Between(0.0f, kTurn);
+    const float half = 0.5f * size * grower.Between(0.7f, 1.2f);
+    const Color color = Mixed(litter.colors(k % litter.colors_size()),
+                              grower.Between(0.8f, 1.12f));
+    const Vector3 tip = Vector3Add(at, Out(facing, half, 0.0f));
+    const Vector3 stem = Vector3Add(at, Out(facing, -half, 0.0f));
+    const float curl = grower.Between(0.0f, 0.3f) * half;
+    grower.Add(stem,
+               Vector3Add(at, Out(facing + 0.25f * kTurn, 0.5f * half, curl)),
+               tip, color, kGlowing);
+    if (!grower.far()) {
+      grower.Add(stem, tip,
+                 Vector3Add(at, Out(facing - 0.25f * kTurn, 0.5f * half, curl)),
+                 Shade(color, 0.88f), kGlowing);
+    }
+  }
+}
+
+void GrowCandles(Grower& grower, const world::Candles& candles) {
+  const auto count = static_cast<int>(candles.count());
+  const float size = grower.size();
+  for (int k = 0; k < count; ++k) {
+    const float tall = size * (k == 0 ? 1.0f : grower.Between(0.3f, 0.85f));
+    const float wide = grower.Between(0.035f, 0.055f);
+    const Vector3 foot =
+        k == 0 ? Vector3{}
+               : Out(2.4f * static_cast<float>(k),
+                     0.11f * std::sqrt(static_cast<float>(k)) + 0.02f, 0.0f);
+    const Vector3 up{0.0f, tall, 0.0f};
+    const int sides = grower.far() ? 3 : 5;
+    for (int side = 0; side < sides; ++side) {
+      const Vector3 a = Out(kTurn * static_cast<float>(side) / sides, 1.0f, 0);
+      const Vector3 b =
+          Out(kTurn * static_cast<float>(side + 1) / sides, 1.0f, 0);
+      const Vector3 low_a = Vector3Add(foot, Vector3Scale(a, 1.5f * wide));
+      const Vector3 low_b = Vector3Add(foot, Vector3Scale(b, 1.5f * wide));
+      const Vector3 high_a =
+          Vector3Add(Vector3Add(foot, up), Vector3Scale(a, wide));
+      const Vector3 high_b =
+          Vector3Add(Vector3Add(foot, up), Vector3Scale(b, wide));
+      const Color wax = Mixed(candles.wax(), side % 2 == 0 ? 1.0f : 0.84f);
+      grower.Add(low_a, low_b, high_b, high_a, wax);
+      grower.Add(high_a, high_b, Vector3Add(foot, {0.0f, tall - 0.01f, 0.0f}),
+                 Shade(wax, 1.15f));
+    }
+    grower.Bud(Vector3Add(foot, {0.0f, tall + 0.035f, 0.0f}),
+               grower.far() ? 0.035f : 0.022f, 0.075f, 0.03f, 3,
+               ColorOf(candles.flame()), kGlowing);
+  }
+}
+
+void GrowBones(Grower& grower, const world::Bones& bones) {
+  const float size = grower.size();
+  const auto shade = [&] {
+    return Mixed(bones.color(), grower.Between(0.84f, 1.06f));
+  };
+  grower.Lump({0.0f, 0.3f * size, 0.0f},
+              {0.3f * size, 0.28f * size, 0.24f * size}, shade(), 0.0f);
+  grower.Lump({0.24f * size, 0.16f * size, 0.0f},
+              {0.17f * size, 0.13f * size, 0.15f * size}, shade(), 0.0f);
+  if (!grower.far()) {
+    for (const float side : {-1.0f, 1.0f}) {
+      grower.Bud({0.265f * size, 0.34f * size, side * 0.1f * size},
+                 0.065f * size, 0.05f * size, 0.05f * size, 4,
+                 Color{24, 20, 22, 255}, kGlowing);
+    }
+  }
+  const int ribs = grower.far() ? 2 : 4;
+  for (int k = 0; k < ribs; ++k) {
+    const float along = -0.5f * size - 0.24f * size * static_cast<float>(k);
+    const float tall = size * (0.52f - 0.07f * static_cast<float>(k));
+    for (const float side : {-1.0f, 1.0f}) {
+      const Vector3 foot{along, -0.02f, side * 0.34f * size};
+      const Vector3 bow{along - 0.04f * size, 0.75f * tall, side * 0.4f * size};
+      const Vector3 top{along - 0.02f * size, tall, side * 0.08f * size};
+      grower.Blade(foot, bow, 0.032f * size, 0.5f, shade());
+      grower.Blade(top, bow, 0.03f * size, 0.5f, shade());
+    }
+  }
+}
+
+void GrowCrack(Grower& grower, const world::Crack& crack) {
+  const float size = grower.size();
+  constexpr float kLow = 0.03f;
+  const Color rim = ColorOf(crack.rim());
+  const Color fire = ColorOf(crack.color());
+  const auto seam = [&](Vector3 from, float turn, float length, float half,
+                        bool opens) {
+    const int bends = grower.far() ? 3 : 7;
+    std::vector<Vector3> line{from};
+    float way = turn;
+    for (int k = 0; k < bends; ++k) {
+      way = turn + 0.6f * (way - turn) + grower.Between(-0.75f, 0.75f);
+      line.push_back(Vector3Add(
+          line.back(),
+          Out(way,
+              length / static_cast<float>(bends) * grower.Between(0.7f, 1.3f),
+              0.0f)));
+    }
+    for (const bool lit : {false, true}) {
+      Vector3 left = from;
+      Vector3 right = from;
+      for (int k = 1; k <= bends; ++k) {
+        const float t = static_cast<float>(k) / static_cast<float>(bends);
+        const float swell = opens ? std::sin(0.5f * kTurn * t) : 1.0f - t;
+        const float wide =
+            k == bends
+                ? 0.0f
+                : half * std::max(swell, 0.15f) * grower.Between(0.6f, 1.25f) +
+                      (lit ? 0.0f : grower.Between(0.05f, 0.13f));
+        const Vector3 along = Vector3Subtract(line[k], line[k - 1]);
+        const Vector3 side =
+            Vector3Scale(Vector3Normalize({-along.z, 0.0f, along.x}), wide);
+        const Vector3 up{0.0f, lit ? 0.014f : 0.0f, 0.0f};
+        const Vector3 next_left = Vector3Add(Vector3Add(line[k], side), up);
+        const Vector3 next_right =
+            Vector3Add(Vector3Subtract(line[k], side), up);
+        grower.Add(left, next_left, next_right, right, lit ? fire : rim,
+                   lit ? kGlowing : 0.0f);
+        left = next_left;
+        right = next_right;
+      }
+    }
+    return line[bends / 2];
+  };
+  const float half = 0.022f + 0.013f * size;
+  const Vector3 fork = seam({-0.5f * size, kLow, 0.0f}, 0.0f, size, half, true);
+  if (!grower.far()) {
+    seam(fork, grower.Between(0.7f, 1.4f), 0.4f * size, 0.6f * half, false);
+    seam(fork, grower.Between(-2.2f, -0.9f), 0.3f * size, 0.5f * half, false);
+  }
+}
+
+}  // namespace
+
+float UsualSize(const world::Plant& plant) {
+  return plant.size().smallest() + 0.5f * plant.size().spread();
+}
+
+std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
+                                   bool far) {
+  Grower grower(seed, UsualSize(plant), far);
+  switch (plant.shape_case()) {
+    case world::Plant::kFlower:
+      GrowFlower(grower, plant.flower());
+      break;
+    case world::Plant::kFern:
+      GrowFern(grower, plant.fern());
+      break;
+    case world::Plant::kReeds:
+      GrowReeds(grower, plant.reeds());
+      break;
+    case world::Plant::kBush:
+      GrowBush(grower, plant.bush());
+      break;
+    case world::Plant::kMushrooms:
+      GrowMushrooms(grower, plant.mushrooms());
+      break;
+    case world::Plant::kLog:
+      GrowLog(grower, plant.log());
+      break;
+    case world::Plant::kCrystals:
+      GrowCrystals(grower, plant.crystals());
+      break;
+    case world::Plant::kLitter:
+      GrowLitter(grower, plant.litter());
+      break;
+    case world::Plant::kCandles:
+      GrowCandles(grower, plant.candles());
+      break;
+    case world::Plant::kBones:
+      GrowBones(grower, plant.bones());
+      break;
+    case world::Plant::kCrack:
+      GrowCrack(grower, plant.crack());
+      break;
+    case world::Plant::SHAPE_NOT_SET:
+      break;
+  }
+  return grower.Take();
+}
+
+std::vector<Color> PlantColors(const world::Plant& plant) {
+  std::vector<Color> colors;
+  const auto take = [&](const auto& given) {
+    for (const uint32_t color : given) {
+      colors.push_back(ColorOf(color));
+    }
+  };
+  take(plant.flower().colors());
+  take(plant.bush().colors());
+  take(plant.mushrooms().caps());
+  take(plant.crystals().colors());
+  return colors;
+}
+
+Color PlantColor(const world::Plant& plant) {
+  std::vector<Color> colors = PlantColors(plant);
+  for (const uint32_t color : plant.litter().colors()) {
+    colors.push_back(ColorOf(color));
+  }
+  if (plant.has_fern()) {
+    colors.push_back(ColorOf(plant.fern().color()));
+  } else if (plant.has_reeds()) {
+    colors.push_back(ColorOf(plant.reeds().color()));
+  } else if (plant.has_crack()) {
+    colors.push_back(ColorOf(plant.crack().rim()));
+  }
+  if (colors.empty()) {
+    return WHITE;
+  }
+  Vector3 sum{};
+  for (const Color& color : colors) {
+    sum = Vector3Add(sum,
+                     {static_cast<float>(color.r), static_cast<float>(color.g),
+                      static_cast<float>(color.b)});
+  }
+  sum = Vector3Scale(sum, 1.0f / static_cast<float>(colors.size()));
+  return {static_cast<unsigned char>(sum.x), static_cast<unsigned char>(sum.y),
+          static_cast<unsigned char>(sum.z), 255};
+}
+
+bool Bends(const world::Plant& plant) {
+  return plant.has_flower() || plant.has_fern() || plant.has_reeds() ||
+         plant.has_bush();
+}
+
+}  // namespace nanommo

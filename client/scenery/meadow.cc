@@ -11,6 +11,7 @@
 
 #include "client/scenery/campfires.h"
 #include "client/scenery/ground.h"
+#include "client/scenery/roads.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 
@@ -66,6 +67,7 @@ Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
     return;
   }
   Sow(terrain, turf);
+  Shade(terrain, turf);
   Fence(own);
   Wear(terrain, own, land);
   Tally(terrain);
@@ -153,6 +155,25 @@ void Meadow::Clear(float x, float z, float bare, float full) {
   });
 }
 
+void Meadow::Shade(const Terrain& terrain, const world::Turf& turf) {
+  // In meters from a trunk.
+  constexpr float kDeep = 2.0f;
+  constexpr float kEnds = 5.0f;
+  if (turf.shade() <= 0.0f) {
+    return;
+  }
+  for (const Tree& tree : terrain.trees()) {
+    const float trunk = Terrain::TrunkReach(tree);
+    Around(tree.x, tree.z, trunk + kEnds, [&](Spot& spot, float x, float z) {
+      const float shade =
+          turf.shade() * (1.0f - Ramp(std::hypot(x - tree.x, z - tree.z),
+                                      trunk + kDeep, trunk + kEnds));
+      spot.cover = std::min(spot.cover, 1.0f - 0.5f * shade);
+      spot.tall = std::min(spot.tall, 1.0f - shade);
+    });
+  }
+}
+
 void Meadow::Fence(const world::Land& own) {
   // In meters, over which a pasture's grass turns into what's round it.
   constexpr float kHem = 3.0f;
@@ -229,12 +250,28 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
              spot.cover *= Ramp(away, 0.5f, 1.6f);
            });
   }
+  for (const world::Road& road : own.roads()) {
+    const float half = road.width() / 2.0f;
+    for (const RoadStep& step : RoadPath(road)) {
+      Around(
+          step.at.x, step.at.y, half + 3.0f, [&](Spot& spot, float x, float z) {
+            const float away = std::hypot(x - step.at.x, z - step.at.y) +
+                               0.5f * Noise(seed_ + kEdges, x / 2.0f, z / 2.0f);
+            spot.cover =
+                std::min(spot.cover, Ramp(away, half - 0.6f, half + 0.7f));
+            spot.tall =
+                std::min(spot.tall, Ramp(away, half + 0.6f, half + 2.2f));
+          });
+    }
+  }
   if (terrain.town() <= 0.0f) {
     return;
   }
+  // A road goes on from a way in.
+  const float past_town = own.roads().empty() ? kPastTown : 10.0f;
   const Town& town = terrain.shape().town;
   const float lane = town.way_in / 2.0f;
-  Around(0.0f, 0.0f, terrain.town() * (1.0f + town.bulge) + kPastTown,
+  Around(0.0f, 0.0f, terrain.town() * (1.0f + town.bulge) + past_town,
          [&](Spot& spot, float x, float z) {
            const float out = std::hypot(x, z);
            const float past = out - terrain.TownEdge(x, z);
@@ -254,7 +291,7 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
                              0.6f * Noise(seed_ + kEdges, x / 4.0f, z / 4.0f);
            const float trodden =
                (1.0f - Ramp(off, 0.5f * lane, lane + 1.0f)) *
-               (1.0f - Ramp(past, 0.4f * kPastTown, kPastTown));
+               (1.0f - Ramp(past, 0.4f * past_town, past_town));
            spot.cover *= 1.0f - 0.92f * trodden;
            spot.vigor *= 1.0f - 0.5f * trodden;
            spot.tall *= 1.0f - Ramp(trodden, 0.0f, 0.4f);

@@ -14,6 +14,7 @@
 
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/ground_paint.h"
 #include "client/scenery/meadow.h"
 #include "client/scenery/tread.h"
 #include "common/content/world.pb.h"
@@ -24,12 +25,16 @@ namespace nanommo {
 /// The share of a tile's blades that are drawn that far away, from 0 to 1.
 float GrassLeft(float metres, GrassDetail detail);
 
+/// What the clouds' balls leave of the sun at a place, from 0 to 1.
+float CloudShade(std::span<const Vector4> clouds, Vector3 at,
+                 const std::array<float, 3>& sun);
+
 /// The grass of a land, whose blades the vertex shader places and bends.
 class Grass {
  public:
   /// The land is a place in Lands(), and own its entry in the world file.
-  Grass(const Terrain& terrain, const Look& look, const world::Turf& turf,
-        const world::Land& own, int land);
+  Grass(const Terrain& terrain, const GroundPaint& paint,
+        const world::Turf& turf, const world::Land& own, int land);
   ~Grass();
 
   Grass(const Grass&) = delete;
@@ -50,6 +55,7 @@ class Grass {
             std::span<const PointLight> lights, GrassDetail detail);
 
   const Meadow& meadow() const { return meadow_; }
+  const Tread& tread() const { return trodden_; }
 
   /// Of the last Draw.
   int draws() const { return draws_; }

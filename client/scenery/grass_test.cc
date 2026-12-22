@@ -14,6 +14,7 @@
 #include "client/platform/window.h"
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/ground_paint.h"
 #include "client/scenery/tread.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
@@ -62,9 +63,9 @@ class GrassTest : public testing::Test {
     const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
     terrain_ =
         std::make_unique<nanommo::Terrain>(1, nanommo::ShapeOf(world, 0));
-    grass_ = std::make_unique<nanommo::Grass>(*terrain_, nanommo::LookOf(0),
-                                              nanommo::BiomeOf(0).turf(),
-                                              nanommo::LandOf(world, 0), 0);
+    grass_ = std::make_unique<nanommo::Grass>(
+        *terrain_, nanommo::GroundPaint(*terrain_, nanommo::LookOf(0)),
+        nanommo::BiomeOf(0).turf(), nanommo::LandOf(world, 0), 0);
   }
 
   std::vector<Color> Picture(nanommo::GrassDetail detail) {

@@ -9,6 +9,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,6 +22,7 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
 #include "common/content/text.h"
@@ -484,7 +486,17 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                    SHADER_UNIFORM_VEC3);
   }
   const world::Land own = LandOf(world_, land);
-  chunks_ = LoadChunks(terrain, look, own, land, cube_shader_);
+  const Survey survey(terrain, own, land);
+  const GroundPaint paint(terrain, look, BiomeOf(land), survey);
+  if (!BiomeOf(land).plants().empty()) {
+    undergrowth_ =
+        std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land));
+  }
+  const std::span<const Planted> planted =
+      undergrowth_ ? std::span(undergrowth_->plants())
+                   : std::span<const Planted>();
+  chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
+                       cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
@@ -497,7 +509,20 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
   sky_dome_->Gather(terrain.seed());
   if (const world::Turf& turf = BiomeOf(land).turf(); turf.cover() > 0.0f) {
-    grass_ = std::make_unique<Grass>(terrain, look, turf, own, land);
+    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land);
+  }
+  if (!BiomeOf(land).flyers().empty()) {
+    flocks_ = std::make_unique<Flocks>(terrain, survey, planted, BiomeOf(land),
+                                       cube_shader_);
+  }
+  lanterns_ = RoadLanterns(terrain, own);
+  lighthouses_.clear();
+  for (const world::Landmark& landmark : own.landmarks()) {
+    if (landmark.has_lighthouse()) {
+      lighthouses_.push_back(
+          {.at = LampOf(terrain, landmark),
+           .light = ColorOf(landmark.lighthouse().light(), 255)});
+    }
   }
   campfires_ = CampfireSpots(terrain, own.town());
   fire_shine_ = 1.0f;
@@ -781,6 +806,9 @@ void Renderer::Animate(float seconds) {
     grass_->Update(seconds, {shown.wind_x(), shown.wind_z()},
                    {camera_.target.x, camera_.target.z}, Feet());
   }
+  if (undergrowth_) {
+    undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
+  }
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
@@ -803,7 +831,11 @@ void Renderer::Animate(float seconds) {
   }
   const bool turns =
       sky_.has_value() && showing_.day_night && BiomeOf(land_).has_night();
-  Paint(atmosphere_, BiomeOf(land_), turns ? Darkness(shown.day()) : 0.0f);
+  const float dark = turns ? Darkness(shown.day()) : 0.0f;
+  Paint(atmosphere_, BiomeOf(land_), dark);
+  if (flocks_ && terrain_) {
+    flocks_->Update(seconds, *terrain_, camera_.position, dark, figures_);
+  }
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
   } else if (look.sea.emission > 0.0f) {
@@ -824,8 +856,10 @@ void Renderer::UnloadTerrain() {
   sea_.reset();
   falls_.reset();
   fish_.reset();
+  flocks_.reset();
   lilies_.reset();
   grass_.reset();
+  undergrowth_.reset();
   movers_.reset();
 }
 
@@ -1086,6 +1120,20 @@ void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
   work_.triangles += grass_->triangles();
 }
 
+void Renderer::DrawPlants(const Camera3D& camera, const Matrix& view_projection,
+                          const Atmosphere& atmosphere, float shadow_strength,
+                          const std::vector<PointLight>& lights) const {
+  const Shader shader = undergrowth_->shader();
+  SetAtmosphere(shader, atmosphere);
+  SetLights(shader, lights, camera_.position);
+  shadow_map_->Shade(shader, shadow_strength);
+  undergrowth_->Draw(camera, view_projection, atmosphere,
+                     sky_dome_->Shadows(camera, atmosphere, clock_),
+                     grass_ ? &grass_->tread() : nullptr, grass_detail_);
+  work_.draws += undergrowth_->draws();
+  work_.triangles += undergrowth_->triangles();
+}
+
 void Renderer::Draw() const {
   work_ = {};
   const Tally before = DrawnSoFar();
@@ -1119,6 +1167,9 @@ void Renderer::Draw() const {
   if (grass_) {
     wired.push_back(grass_->shader());
   }
+  if (undergrowth_) {
+    wired.push_back(undergrowth_->shader());
+  }
   if (sea_) {
     wired.push_back(sea_->shader());
   }
@@ -1148,6 +1199,27 @@ void Renderer::Draw() const {
         lights.push_back({.at = tree,
                           .color = {glow, 0.8f * glow, 0.6f * glow},
                           .reach = 7.0f});
+      }
+      const float flame = 1.7f * atmosphere.lamplight;
+      for (const Lantern& lantern : lanterns_) {
+        lights.push_back({.at = lantern.flame,
+                          .color = {flame, 0.7f * flame, 0.32f * flame},
+                          .reach = 8.0f});
+      }
+    }
+    if (undergrowth_ && grass_detail_ != GrassDetail::kOff) {
+      constexpr std::size_t kPlantLights = 4;
+      for (const PlantLight& light : NearestLights(
+               undergrowth_->lights(), camera_.target, kPlantLights)) {
+        const Vector4 color = ColorNormalize(light.color);
+        const float shine =
+            0.55f * light.glow *
+            (1.0f + 0.1f * std::sin(clock_ * 7.0f + light.at.x) +
+             0.06f * std::sin(clock_ * 17.0f + light.at.z));
+        lights.push_back(
+            {.at = light.at,
+             .color = {shine * color.x, shine * color.y, shine * color.z},
+             .reach = light.reach});
       }
     }
     // Crystals a few meters apart share one of the shader's lights.
@@ -1218,6 +1290,9 @@ void Renderer::Draw() const {
   if (grass_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
     DrawGrass(camera, view_projection, atmosphere, strength, lights);
   }
+  if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
+    DrawPlants(camera, view_projection, atmosphere, strength, lights);
+  }
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, view_projection,
                                atmosphere.fog_far)) {
@@ -1271,6 +1346,11 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += fish_->triangles();
   }
+  if (parts_.props && flocks_ && flocks_->triangles() > 0) {
+    flocks_->Draw();
+    ++work_.draws;
+    work_.triangles += flocks_->triangles();
+  }
   if (parts_.water && lilies_ && lilies_->triangles() > 0) {
     lilies_->Draw();
     ++work_.draws;
@@ -1317,6 +1397,18 @@ void Renderer::Draw() const {
                reflected ? reflections_->texture() : 0);
     ++work_.draws;
     work_.triangles += sea_->triangles();
+  }
+  for (const Lamp& lamp : lighthouses_) {
+    const float away = Vector3Distance(lamp.at, camera_.position);
+    const float strength =
+        atmosphere.lamplight *
+        std::clamp(1.2f - away / (1.6f * atmosphere.fog_far), 0.0f, 1.0f);
+    if (parts_.effects && strength > 0.0f) {
+      constexpr float kRound = 0.35f;
+      DrawBeams(lamp.at, kRound * clock_, lamp.light, strength,
+                camera_.position);
+      ++work_.draws;
+    }
   }
   // Over the sea, which hides where they go into it.
   if (falls_ && parts_.water) {

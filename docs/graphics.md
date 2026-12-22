@@ -400,9 +400,9 @@ which a triangle is dark with its edges in the color it would have had.
   which sets them apart from raylib's default tangent. A blade of grass carries its corner in
   `vertexPosition.z`.
 - `client/shaders/wires.glsl` holds the edge's width, the look and the wave, and the shaders of the
-  ground, the figures, the grass, the sea, the falls, the sky and the clouds pull it in with
-  `#include "wires.glsl"` ([Shaders](#shaders)). The width is 1.1 pixels on a frame 1,080 high, and
-  triangles smaller than a few pixels get thinner edges, which keeps a far tree from filling in.
+  ground, the figures, the grass with its plants, the sea, the falls, the sky and the clouds pull it in
+  with `#include "wires.glsl"` ([Shaders](#shaders)). The width is 1.1 pixels on a frame 1,080 high,
+  and triangles smaller than a few pixels get thinner edges, which keeps a far tree from filling in.
 - A change of look crosses the world as a wave from the player, which `Wires`
   (`client/render/wires.h`) moves at 16 m a second and faster as it goes, to 320 m in about three
   seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
@@ -802,7 +802,8 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 | Drawing | `Grass`, `client/scenery/grass.h` with `grass.vert` and `grass.frag` | Picks the tiles in sight, and places, bends and lights their blades |
 
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
-  boulders, gates, campfires, falls, buildings, the town with its wall and the trodden ways in.
+  boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
+  The turf's `shade` thins and lowers it under trees.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
   come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
@@ -835,6 +836,64 @@ The Grass setting has Off, Low, Medium and High.
 | Low, the default on phones and in the browser | 40% | 9 m | 40 m |
 | Medium | 70% | 11 m | 58 m |
 | High, the default on computers | 100% | 12 m | 78 m |
+
+## Undergrowth
+
+What grows, lies and glows between the grass comes from the `plants` of a land's biome
+([The world file](world.md#biomes)), and the client alone knows of it. It has no collision.
+
+| Part | Where | What it does |
+|---|---|---|
+| What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
+| Where a kind grows | `Habitat` and `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
+| What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows three meshes of a kind from its shape in the world file, and a plainer one for afar |
+| Drawing | `Undergrowth`, `client/scenery/undergrowth.h` with `plants.vert` | Picks the plants in sight and draws those of a mesh together, as instances |
+
+- Drifts come from noise. `Habitat` samples the noise once for the height that leaves the share of the
+  land that the world file asks for, and fades the plants out over the edge of a drift.
+- The plants stand in tiles of 8 m. A frame goes through the tiles in sight and fills one buffer with an
+  instance of 48 bytes a plant, up to 16,384 of them. Three buffers take turns, since the graphics
+  card may still read the last frame's.
+- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last seventh
+  of the distance that they show from.
+- The shader lights a plant per corner as the grass does. A plant that glows gives off its color times
+  its `glow`, which the bloom spreads.
+- The four plants with a `light`, such as candles, that are nearest to the player join the lights of the
+  world. Their light fades as another gets as near.
+- Bushes, logs and crystals darken the ground under them with the same marks as trunks and boulders.
+- Flowers, ferns, reeds and bushes sway in the same gusts as the grass and bend away from the feet that
+  the grass's `Tread` keeps.
+- The Grass setting covers plants too. Medium draws 80% of them from 80% of the distance, Low 50% from
+  60%, and Off none.
+
+`GroundPaint` (`client/scenery/ground_paint.h`) works out the ground's color at the corners of its cells
+once as the land loads, for the ground's mesh and for the feet of the grass alike. Over the colors that
+heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts and the land's roads.
+
+`RoadPath` (`client/scenery/roads.h`) turns a road's places into a step about each meter along a curve
+through them, which the survey, the ground, the grass and the lanterns follow. The eight lights
+nearest the camera light the world, lanterns among them.
+
+## Flocks
+
+`Flocks` (`client/scenery/flocks.h`) moves the biome's `flyers` on the client, without the servers, and
+two players side by side see different birds. Those with a `startle` sit on open ground, more often near a road, and hop now and
+then. A player that comes that near sends the flock up within half a second, and it circles until 9
+seconds have passed without a player there. The others stay on the wing over their home, where
+butterflies wander from flower to flower. A flyer steers with a limited turn of speed toward its place
+on the circle, beats its wings harder uphill and glides in between. Flyers of the day shrink away as it
+gets dark.
+
+A flock moves within 90 m of the camera, and a flyer draws within 150 times its span, between 26 and
+120 m. They share one mesh of 9,000 corners at most, which the client rewrites once a frame.
+
+## Landmarks
+
+`BuildLandmark` (`client/scenery/landmarks.h`) builds the `landmarks` of a land into its chunks, where the
+sun, the shadow map and the water's reflection treat them as the rest of the land. A lighthouse's
+windows and lamp light up at night as the town's windows do, and `DrawBeams` draws its two shafts of
+light, which add to what's behind them and turn once in 18 seconds. The basalt columns are those of the
+login scene.
 
 ## The sky
 

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -12,7 +14,10 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/ground.h"
+#include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
+#include "client/scenery/plants.h"
+#include "client/scenery/roads.h"
 #include "client/scenery/rocks.h"
 #include "client/scenery/stone_wall.h"
 #include "client/scenery/trees.h"
@@ -22,7 +27,9 @@
 namespace nanommo {
 
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              const world::Land& own, int land, Shader shader) {
+                              const GroundPaint& paint, const world::Land& own,
+                              int land, const world::Biome& biome,
+                              std::span<const Planted> plants, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -43,7 +50,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   };
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
-      AddGround(grid[j, i], terrain, look, i * kChunkCells, j * kChunkCells,
+      AddGround(grid[j, i], terrain, paint, i * kChunkCells, j * kChunkCells,
                 kChunkCells);
     }
   }
@@ -114,6 +121,35 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   for (const Piece& piece : BuildingPieces(placed, own.town())) {
     const auto [j, i] = square(piece.at.x, piece.at.z);
     AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
+  }
+
+  for (const world::Landmark& landmark : own.landmarks()) {
+    const auto [j, i] = square(landmark.x(), landmark.z());
+    AddFaces(grid[j, i], BuildLandmark(terrain, own.stones(), landmark),
+             MatrixIdentity(), WHITE);
+  }
+
+  // What's too big to stand on the ground without a trace.
+  for (const Planted& plant : plants) {
+    const world::Plant& kind = biome.plants(plant.plant);
+    const float grown = plant.scale * UsualSize(kind);
+    const Vector2 at{plant.at.x, plant.at.z};
+    const Vector2 way{std::cos(plant.yaw), std::sin(plant.yaw)};
+    if (kind.has_log() && !kind.log().standing()) {
+      mark(at, way, 1.2f * grown, 1.0f, 0.5f);
+    } else if (kind.has_log() || kind.has_bush() || kind.has_crystals()) {
+      const float wide = kind.has_crystals() ? 0.9f * grown : 1.9f * grown;
+      mark(at, way, wide, wide, 0.5f);
+    }
+  }
+
+  std::vector<Face> post;
+  for (const Lantern& lantern : RoadLanterns(terrain, own)) {
+    post.clear();
+    AddLantern(post, lantern);
+    const auto [j, i] = square(lantern.foot.x, lantern.foot.z);
+    AddFaces(grid[j, i], post, MatrixIdentity(), WHITE);
+    mark({lantern.foot.x, lantern.foot.z}, {1.0f, 0.0f}, 1.1f, 1.1f, 0.6f);
   }
 
   for (const Gate& gate : Gates()) {

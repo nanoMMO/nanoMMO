@@ -1,0 +1,160 @@
+#version 330
+// Stands a plant in its place, sways it in the wind and lights it.
+
+// The last is 1 for the color that the plant drew, plus 2 for one that glows.
+in vec4 vertexPosition;
+in vec3 vertexNormal;
+in vec4 vertexColor;
+// Where it stands and its scale.
+in vec4 place;
+// Its yaw, its dice, its color and what the clouds leave of the sun.
+in vec4 own;
+// How the ground rises east and south, and the way feet push it.
+in vec4 lay;
+uniform mat4 mvp;
+uniform vec3 eye;
+uniform float clock;
+// Its usual height, whether it bends, and its glow.
+uniform vec3 nature;
+// The way it blows, from 0 to 1, how hard, and how far it has blown.
+uniform vec4 wind;
+
+// These are as in world.frag.
+uniform highp sampler2DShadow shadowMap;
+uniform mat4 lightSpace;
+uniform float shadowDepth;
+uniform float shadowStrength;
+uniform vec3 shadowSun;
+uniform vec3 sun;
+uniform vec3 sunlight;
+uniform vec3 ambient;
+uniform vec3 skyTint;
+uniform vec3 groundTint;
+uniform vec3 bounce;
+uniform float haze;
+uniform float hazeHeight;
+uniform vec4 lights[8];
+uniform vec3 lightColors[8];
+uniform int lightCount;
+uniform vec3 seaGlow;
+uniform vec3 fogColor;
+uniform float fogNear;
+uniform float fogFar;
+uniform float wetness;
+
+out vec3 shown;
+// These are for wires.glsl.
+out vec3 ink;
+out vec3 which;
+out vec2 where;
+out float fogged;
+
+vec3 Unpacked(float color) {
+  return vec3(floor(color / 65536.0), mod(floor(color / 256.0), 256.0),
+              mod(color, 256.0)) / 255.0;
+}
+
+float Shadow(vec3 at) {
+  if (shadowStrength <= 0.0) {
+    return 1.0;
+  }
+  vec4 seen = lightSpace * vec4(at + 0.06 * shadowSun, 1.0);
+  vec3 map = seen.xyz / seen.w * 0.5 + 0.5;
+  vec2 edge = abs(map.xy - 0.5) * 2.0;
+  float fade = 1.0 - smoothstep(0.8, 1.0, max(edge.x, edge.y));
+  if (fade <= 0.0 || map.z >= 1.0) {
+    return 1.0;
+  }
+  float lit = textureLod(shadowMap, vec3(map.xy, map.z - 0.03 / shadowDepth),
+                         0.0);
+  return mix(1.0, lit, shadowStrength * fade);
+}
+
+vec3 Nearby(vec3 at, vec3 facing) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 8; ++i) {
+    if (i >= lightCount) {
+      break;
+    }
+    vec3 apart = lights[i].xyz - at;
+    float far = length(apart);
+    float fall = clamp(1.0 - far / lights[i].w, 0.0, 1.0);
+    float turned = dot(facing, apart / max(far, 0.001)) * 0.6 + 0.4;
+    sum += lightColors[i] * fall * fall * max(turned, 0.0);
+  }
+  return sum;
+}
+
+void main() {
+  float s = sin(own.x);
+  float c = cos(own.x);
+  vec3 stood = vertexPosition.xyz;
+  vec3 local = vec3(c * stood.x - s * stood.z, stood.y,
+                    s * stood.x + c * stood.z) * place.w;
+  vec3 facing = vec3(c * vertexNormal.x - s * vertexNormal.z, vertexNormal.y,
+                     s * vertexNormal.x + c * vertexNormal.z);
+  float up = clamp(stood.y / nature.x, 0.0, 1.2);
+
+  if (nature.y > 0.0) {
+    // Gusts roll along the wind, with a flutter of its own on top.
+    float along = dot(place.xz, wind.xy);
+    float over = dot(place.xz, vec2(-wind.y, wind.x));
+    float gust = 0.5 + 0.5 * sin(0.21 * (along - wind.w) +
+                                 1.3 * sin(0.13 * over + 0.05 * wind.w));
+    float flutter = sin(clock * (2.4 + 2.6 * wind.z) + 6.2831853 * own.y +
+                        1.7 * local.x + 1.3 * local.z);
+    vec2 bend = wind.xy * wind.z * (0.1 + 0.42 * gust * gust) +
+                vec2(-wind.y, wind.x) * flutter * (0.02 + 0.07 * wind.z);
+    float tall = nature.x * place.w;
+    float pushed = min(length(lay.zw), 1.0);
+    bend = bend * (1.0 - pushed) + lay.zw * 0.9;
+    local.xz += bend * up * up * tall;
+    local.y *= 1.0 - 0.45 * min(dot(bend, bend), 1.0) * up;
+  }
+  local.y += dot(lay.xy, local.xz);
+  vec3 at = place.xyz + local;
+
+  vec3 look = normalize(eye - at);
+  facing *= dot(facing, look) < 0.0 ? -1.0 : 1.0;
+  // Thin leaves take some of the light that falls on the ground round them.
+  facing = normalize(mix(facing, vec3(0.0, 1.0, 0.0), 0.35 * nature.y));
+
+  bool glows = vertexPosition.w > 1.5;
+  bool tinted = mod(vertexPosition.w, 2.0) > 0.5;
+  vec3 albedo = vertexColor.rgb * (tinted ? Unpacked(own.z) : vec3(1.0));
+  albedo *= 0.92 + 0.16 * fract(own.y * 13.0);
+  // Darker at its foot, where the light doesn't reach.
+  float rooted = glows ? 1.0 : mix(0.68, 1.0, smoothstep(0.0, 0.45, up));
+
+  vec3 toward = normalize(sun);
+  float shade = own.w * Shadow(at);
+  float wrapped = clamp((dot(facing, toward) + 0.15) / 1.15, 0.0, 1.0);
+  float skyward = facing.y * 0.5 + 0.5;
+  vec3 light = ambient * mix(groundTint, skyTint, skyward) +
+               bounce * (1.0 - skyward) + sunlight * wrapped * shade +
+               Nearby(at, facing) + seaGlow * exp(-max(at.y, 0.0) / 1.2);
+  vec3 lit = albedo * light * rooted;
+  // The sun shines through a leaf that stands between it and the eye.
+  float through = pow(max(dot(-look, toward), 0.0), 3.0);
+  lit += albedo * sunlight * shade * nature.y * up * (0.08 + 0.5 * through);
+  lit *= 1.0 - 0.22 * wetness;
+  if (glows) {
+    lit += albedo * nature.z *
+           (0.88 + 0.12 * sin(clock * 1.9 + 6.2831853 * own.y));
+  }
+
+  gl_Position = mvp * vec4(at, 1.0);
+  float depth = gl_Position.w;
+  float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
+  float lying = exp(-max(at.y, 0.0) * 1.1 / hazeHeight);
+  float hazy = haze * lying * (1.0 - exp(-depth * 0.035));
+  fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
+  vec3 misted =
+      fogColor + sunlight * 0.45 * pow(max(dot(-look, toward), 0.0), 8.0);
+  shown = mix(lit, misted, fog);
+  ink = albedo;
+  int nth = gl_VertexID % 3;
+  which = vec3(nth == 0, nth == 1, nth == 2);
+  where = at.xz;
+  fogged = fog;
+}

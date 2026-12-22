@@ -204,8 +204,10 @@ unsigned int Texture(const void* data, int width, int height, int format,
   return id;
 }
 
-float Clouded(std::span<const Vector4> clouds, Vector3 at,
-              const std::array<float, 3>& sun) {
+}  // namespace
+
+float CloudShade(std::span<const Vector4> clouds, Vector3 at,
+                 const std::array<float, 3>& sun) {
   const Vector3 toward = Vector3Normalize({sun[0], sun[1], sun[2]});
   const float slant = 1.0f / std::max(toward.y, 0.2f);
   float shade = 1.0f;
@@ -225,8 +227,6 @@ float Clouded(std::span<const Vector4> clouds, Vector3 at,
   return std::max(shade, 1.0f - Sky::kShade);
 }
 
-}  // namespace
-
 float GrassLeft(float metres, GrassDetail detail) {
   const Detail own = DetailOf(detail);
   if (metres >= own.reach) {
@@ -237,8 +237,8 @@ float GrassLeft(float metres, GrassDetail detail) {
                   kThinning);
 }
 
-Grass::Grass(const Terrain& terrain, const Look& look, const world::Turf& turf,
-             const world::Land& own, int land)
+Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
+             const world::Turf& turf, const world::Land& own, int land)
     : meadow_(terrain, turf, own, land),
       seed_(terrain.seed()),
       half_size_(terrain.half_size()),
@@ -273,14 +273,11 @@ Grass::Grass(const Terrain& terrain, const Look& look, const world::Turf& turf,
   ground.reserve(static_cast<std::size_t>(4) * corners * corners);
   for (int j = 0; j < corners; ++j) {
     for (int i = 0; i < corners; ++i) {
-      const Vector3 at{static_cast<float>(i) * Terrain::kCell - half_size_,
-                       terrain.Corner(i, j),
-                       static_cast<float>(j) * Terrain::kCell - half_size_};
       const Vector3 normal = GroundNormal(terrain, i, j);
-      const Color color = PatchyGroundColor(terrain, look, at, normal.y);
+      const Color color = paint.At(i, j);
       ground.insert(
           ground.end(),
-          {at.y, normal.x, normal.z,
+          {terrain.Corner(i, j), normal.x, normal.z,
            static_cast<float>(color.r * 65536 + color.g * 256 + color.b)});
     }
   }
@@ -408,11 +405,11 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
   const auto shade = [&](int i, int j) {
     float& kept = shade_[j * (tiles + 1) + i];
     if (kept < 0.0f) {
-      kept = Clouded(clouds,
-                     {static_cast<float>(i) * Meadow::kTile - half_size_,
-                      corners_[j * (tiles + 1) + i],
-                      static_cast<float>(j) * Meadow::kTile - half_size_},
-                     atmosphere.sun);
+      kept = CloudShade(clouds,
+                        {static_cast<float>(i) * Meadow::kTile - half_size_,
+                         corners_[j * (tiles + 1) + i],
+                         static_cast<float>(j) * Meadow::kTile - half_size_},
+                        atmosphere.sun);
     }
     return kept;
   };

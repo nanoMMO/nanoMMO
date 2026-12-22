@@ -1,0 +1,169 @@
+#include "client/scenery/survey.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+#include "client/scenery/campfires.h"
+#include "client/scenery/roads.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/noise.h"
+
+namespace nanommo {
+
+namespace {
+
+// In meters.
+constexpr float kGateRoom = 6.0f;
+constexpr float kFireRoom = 2.2f;
+constexpr float kPostRoom = 0.6f;
+constexpr float kBuildingRoom = 0.7f;
+constexpr float kWallRoom = 1.5f;
+constexpr float kRagged = 0.5f;
+
+}  // namespace
+
+template <typename Visit>
+void Survey::Around(float x, float z, float reach, const Visit& visit) {
+  const auto square = [this](float at) {
+    return std::clamp(static_cast<int>(std::floor(at + half_size_)), 0,
+                      side_ - 1);
+  };
+  for (int j = square(z - reach); j <= square(z + reach); ++j) {
+    for (int i = square(x - reach); i <= square(x + reach); ++i) {
+      const float px = static_cast<float>(i) + 0.5f - half_size_;
+      const float pz = static_cast<float>(j) + 0.5f - half_size_;
+      const float away = std::hypot(px - x, pz - z);
+      if (away <= reach) {
+        visit(static_cast<std::size_t>(j) * side_ + i, px, pz, away);
+      }
+    }
+  }
+}
+
+bool Survey::Nearer(uint8_t& kept, float meters) {
+  const auto parts = static_cast<uint8_t>(
+      std::clamp((meters - kLeast) * kParts, 0.0f, 255.0f));
+  if (parts >= kept) {
+    return false;
+  }
+  kept = parts;
+  return true;
+}
+
+void Survey::Take(float x, float z, float reach) {
+  // Half a square's diagonal, for what stands in its corner.
+  Around(x, z, reach + 0.71f,
+         [this](std::size_t k, float, float, float) { taken_[k] = 1; });
+}
+
+Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
+    : half_size_(terrain.half_size()),
+      side_(static_cast<int>(2.0f * terrain.half_size())) {
+  const std::size_t squares = static_cast<std::size_t>(side_) * side_;
+  const auto far = static_cast<uint8_t>((kFar - kLeast) * kParts);
+  taken_.assign(squares, 0);
+  tree_.assign(squares, far);
+  road_.assign(squares, far);
+  water_.assign(squares, far);
+  earth_.assign(squares, 0);
+
+  for (const Tree& tree : terrain.trees()) {
+    const float bark = Terrain::TrunkReach(tree) - Terrain::kTrunk / 2.0f;
+    Take(tree.x, tree.z, bark);
+    Around(tree.x, tree.z, bark + kFar,
+           [&](std::size_t k, float, float, float away) {
+             Nearer(tree_[k], away - bark);
+           });
+  }
+  for (const Rock& rock : terrain.rocks()) {
+    Take(rock.x, rock.z, 0.5f * rock.size);
+  }
+  for (const Gate& gate : Gates()) {
+    if (gate.land == land) {
+      Take(gate.place.x, gate.place.z, kGateRoom);
+    }
+  }
+  for (const Vector3& fire : CampfireSpots(terrain, own.town())) {
+    Take(fire.x, fire.z, kFireRoom);
+  }
+  for (const Lantern& lantern : RoadLanterns(terrain, own)) {
+    Take(lantern.foot.x, lantern.foot.z, kPostRoom);
+  }
+  for (const Footprint& footprint : terrain.footprints()) {
+    Take(footprint.x, footprint.z,
+         kBuildingRoom + (footprint.round ? footprint.half_x
+                                          : std::hypot(footprint.half_x,
+                                                       footprint.half_z)));
+  }
+  for (const Fall& fall : terrain.shape().falls) {
+    Around(fall.x, fall.z, fall.back() + fall.width,
+           [&](std::size_t k, float x, float z, float) {
+             const auto [out, right] = fall.Out(x, z);
+             if (out < 3.0f && std::abs(right) < fall.width / 2.0f + 1.5f) {
+               taken_[k] = 1;
+             }
+           });
+  }
+  if (terrain.town() > 0.0f) {
+    const Town& town = terrain.shape().town;
+    const float reach = terrain.town() * (1.0f + town.bulge) + kWallRoom;
+    Around(0.0f, 0.0f, reach + 1.0f,
+           [&](std::size_t k, float x, float z, float away) {
+             if (away < terrain.TownEdge(x, z) + town.wall_out + kWallRoom) {
+               taken_[k] = 1;
+             }
+           });
+  }
+
+  const Lake& lake = terrain.shape().lake;
+  if (lake.across > 0.0f) {
+    const auto [x, z] = LakeMiddle(terrain.seed(), lake);
+    const float shore = lake.across / 2.0f;
+    Around(x, z, shore + kFar, [&](std::size_t k, float, float, float away) {
+      Nearer(water_[k], away - shore);
+    });
+  }
+  for (const Channel& channel : terrain.shape().channels) {
+    world::Road bed;
+    for (const Place& place : channel.route) {
+      world::Place& through = *bed.add_through();
+      through.set_x(place.x);
+      through.set_z(place.z);
+    }
+    if (bed.through_size() < 2) {
+      continue;
+    }
+    const float half = std::max(channel.narrowest, channel.widest);
+    const std::vector<RoadStep> path = RoadPath(bed);
+    for (std::size_t s = 0; s < path.size(); s += 2) {
+      Around(path[s].at.x, path[s].at.y, half + kFar,
+             [&](std::size_t k, float, float, float away) {
+               Nearer(water_[k], away - half);
+             });
+    }
+  }
+
+  for (const world::Road& road : own.roads()) {
+    const float half = road.width() / 2.0f;
+    for (const RoadStep& step : RoadPath(road)) {
+      Around(step.at.x, step.at.y, half + kFar,
+             [&](std::size_t k, float x, float z, float away) {
+               const float edge =
+                   half + kRagged * Fractal(terrain.seed() + 5501, x / 3.0f,
+                                            z / 3.0f, 2);
+               if (Nearer(road_[k], away - edge)) {
+                 earth_[k] = road.earth();
+               }
+               if (away < half + 0.4f) {
+                 taken_[k] = 1;
+               }
+             });
+    }
+  }
+}
+
+}  // namespace nanommo

@@ -49,6 +49,8 @@ class Meadow {
 
  private:
   void Sow(const Terrain& terrain, const world::Turf& turf);
+  /// Thins and lowers it under trees.
+  void Shade(const Terrain& terrain, const world::Turf& turf);
   void Fence(const world::Land& own);
   void Wear(const Terrain& terrain, const world::Land& own, int land);
   void Tally(const Terrain& terrain);

@@ -57,7 +57,9 @@ on a machine that builds another island.
 The client colours faces by height and slope, sand on beaches, grass, rock on steep slopes and high
 ground, snow on peaks, each face slightly lighter or darker than its neighbours. Triangles don't share
 corners, which gives each the normal of its face and flat shading. Blades of grass stand on the ground
-that has the color of grass ([Grass](graphics.md#grass)).
+that has the color of grass ([Grass](graphics.md#grass)). The biome's `floor` and
+the land's roads tint the ground, and plants, logs and crystals stand on it
+([Undergrowth](graphics.md#undergrowth)).
 
 The sea has its own shader, in `client/scenery/sea.h`, on a square of ground cells around the camera, 320
 metres across and split as the ground's are, which follows the camera a whole cell at a time.

@@ -6,6 +6,7 @@
 #include "gtest/gtest.h"
 
 #include "client/scenery/campfires.h"
+#include "client/scenery/roads.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -53,6 +54,34 @@ float Covered(const nanommo::Meadow& meadow) {
 }
 
 }  // namespace
+
+TEST(Meadow, ThinsUnderTreesAsItsShadeSays) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  nanommo::world::Turf turf = nanommo::BiomeOf(0).turf();
+  turf.set_shade(0.0f);
+  const Sown sunny = Sow(world, 0, turf);
+  turf.set_shade(1.0f);
+  const Sown shady = Sow(world, 0, turf);
+  EXPECT_LT(Covered(shady.meadow), Covered(sunny.meadow));
+  for (const nanommo::Tree& tree : shady.terrain.trees()) {
+    const float by = tree.x + nanommo::Terrain::TrunkReach(tree) + 1.5f;
+    EXPECT_LE(shady.meadow.At(by, tree.z).cover, 0.55f);
+    EXPECT_LE(shady.meadow.At(by, tree.z).tall, 0.05f);
+  }
+}
+
+TEST(Meadow, KeepsOffRoads) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::world::Land own = nanommo::LandOf(world, 0);
+  const Sown sown = Sow(world, 0);
+  ASSERT_FALSE(own.roads().empty());
+  for (const nanommo::world::Road& road : own.roads()) {
+    for (const nanommo::RoadStep& step : nanommo::RoadPath(road)) {
+      EXPECT_LT(sown.meadow.At(step.at.x, step.at.y).cover, 0.3f)
+          << step.at.x << " " << step.at.y;
+    }
+  }
+}
 
 TEST(Meadow, GrowsAlikeFromOneSeed) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);

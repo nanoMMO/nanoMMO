@@ -7,6 +7,7 @@
 
 #include <raymath.h>
 
+#include "client/scenery/ground_paint.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -45,11 +46,11 @@ float RockShare(float height, float up) {
   return std::max(Band(height, kTreeLine, 1.5f), 1.0f - Band(up, kSteep, 0.1f));
 }
 
-float SnowShare(float height) { return Band(height, kSnowLine, 1.5f); }
-
 float SandShare(float height) { return 1.0f - Band(height, kBeach, 0.8f); }
 
 }  // namespace
+
+float SnowShare(float height) { return Band(height, kSnowLine, 1.5f); }
 
 float GrassShare(float height, float up) {
   return (1.0f - RockShare(height, up)) * (1.0f - SnowShare(height)) *
@@ -91,8 +92,8 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
   return Vary(GroundColor(look, at.y, up), shade);
 }
 
-void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
-               int left, int top, int cells) {
+void AddGround(Triangles& triangles, const Terrain& terrain,
+               const GroundPaint& paint, int left, int top, int cells) {
   const float half_size = terrain.half_size();
   const int last = terrain.cells();
   const auto corner = [&](int i, int j) {
@@ -112,8 +113,7 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Look& look,
     for (std::size_t k = 0; k < 3; ++k) {
       const Vector3 own = GroundNormal(terrain, ij[k].first, ij[k].second);
       normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth));
-      colors[k] =
-          Vary(PatchyGroundColor(terrain, look, at[k], own.y), own_shade);
+      colors[k] = Vary(paint.At(ij[k].first, ij[k].second), own_shade);
     }
     triangles.Add(at, normals, colors);
   };
