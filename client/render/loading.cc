@@ -31,21 +31,25 @@ float EaseOut(float share) {
 }  // namespace
 
 void Loading::Cover() {
+  lift_asked_ = false;
+  if (covering()) {
+    return;
+  }
   if (stage_ == Stage::kNone) {
     shown_ = 0.0f;
   }
-  lift_asked_ = false;
-  if (stage_ != Stage::kCovered) {
-    stage_ = Stage::kCovering;
-  }
+  cover_from_ = cover();
+  clear_from_ = clear();
+  stage_ = Stage::kCovering;
   time_ = 0.0f;
 }
 
 void Loading::Lift() {
-  if (stage_ == Stage::kCovering || stage_ == Stage::kCovered) {
+  if (covering()) {
     lift_asked_ = true;
   }
-  if (shown_ >= kShortest || stage_ == Stage::kNone) {
+  if (stage_ == Stage::kNone ||
+      (stage_ == Stage::kCovered && shown_ >= kShortest)) {
     stage_ = Stage::kLifting;
     time_ = 0.0f;
     lift_asked_ = false;
@@ -58,7 +62,11 @@ void Loading::Update(float seconds) {
   }
   switch (stage_) {
     case Stage::kCovering:
-      stage_ = Stage::kCovered;
+      // A frame has to be drawn wholly covered before it counts as covered.
+      if (cover() >= 1.0f) {
+        stage_ = Stage::kCovered;
+      }
+      time_ += std::min(seconds, kLongestFrame);
       break;
     case Stage::kCovered:
       if (lift_asked_ && shown_ >= kShortest) {
@@ -79,6 +87,7 @@ void Loading::Update(float seconds) {
 float Loading::cover() const {
   switch (stage_) {
     case Stage::kCovering:
+      return std::min(cover_from_ + time_ / kFade, 1.0f);
     case Stage::kCovered:
       return 1.0f;
     case Stage::kLifting:
@@ -92,6 +101,7 @@ float Loading::cover() const {
 float Loading::clear() const {
   switch (stage_) {
     case Stage::kCovering:
+      return clear_from_;
     case Stage::kCovered:
       return 0.0f;
     case Stage::kLifting:

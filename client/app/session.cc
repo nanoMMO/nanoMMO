@@ -102,8 +102,11 @@ void Session::Lost() {
 
 void Session::LogIn(ServerSettings& settings) {
   login_screen_.set_server_note(ServerNote(login_screen_.server()));
-  login_screen_.set_connecting(connecting_);
+  login_screen_.set_connecting(connecting_ || entering());
   std::optional<protocol::LoginRequest> request = login_screen_.Build();
+  if (entering()) {
+    return;
+  }
   offline_ = login_screen_.TakeOffline();
   // With servers made again, to check with the authority trusted now.
   absl::Status answered;

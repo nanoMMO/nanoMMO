@@ -20,17 +20,25 @@ TEST(Loading, ShowsTheWorldUntilAskedToCover) {
   EXPECT_FALSE(loading.covering());
 }
 
-TEST(Loading, IsCoveredOnlyOnceACoveredFrameIsDrawn) {
+TEST(Loading, FadesInAndIsCoveredOnlyOnceACoveredFrameIsDrawn) {
   nanommo::Loading loading;
   loading.Cover();
-  EXPECT_EQ(loading.cover(), 1.0f);
-  EXPECT_EQ(loading.clear(), 0.0f);
+  EXPECT_EQ(loading.cover(), 0.0f);
+  EXPECT_EQ(loading.clear(), 1.0f);
+
+  Wait(loading, nanommo::Loading::kFade / 2.0f);
+  loading.Cover();
+  EXPECT_NEAR(loading.cover(), 0.5f, 0.1f);
   EXPECT_FALSE(loading.covered());
 
+  while (loading.cover() < 1.0f) {
+    EXPECT_FALSE(loading.covered());
+    loading.Update(kFrame);
+  }
+  EXPECT_FALSE(loading.covered());
   loading.Update(kFrame);
   EXPECT_TRUE(loading.covered());
-  loading.Cover();
-  EXPECT_TRUE(loading.covered());
+  EXPECT_EQ(loading.clear(), 0.0f);
 }
 
 TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
@@ -39,7 +47,6 @@ TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
   loading.Update(kFrame);
   loading.Lift();
   EXPECT_TRUE(loading.covering());
-  EXPECT_EQ(loading.cover(), 1.0f);
   Wait(loading, nanommo::Loading::kShortest / 2.0f);
   EXPECT_TRUE(loading.covering());
   Wait(loading, nanommo::Loading::kShortest / 2.0f + kFrame);
@@ -82,9 +89,10 @@ TEST(Loading, CoversAgainForTheNextLandWhileTheFogLifts) {
   loading.Lift();
   Wait(loading, 0.5f);
 
+  const float clear = loading.clear();
   loading.Cover();
-  EXPECT_EQ(loading.cover(), 1.0f);
   EXPECT_FALSE(loading.covered());
-  loading.Update(kFrame);
+  EXPECT_EQ(loading.clear(), clear);
+  Wait(loading, nanommo::Loading::kFade + 3.0f * kFrame);
   EXPECT_TRUE(loading.covered());
 }

@@ -135,7 +135,7 @@ void App::Frame() {
     windows_.Render(renderer_);
     player_frame_.Render(renderer_);
     target_frame_.Render(renderer_, target_, target_player_);
-  } else if (!session_.entering()) {
+  } else if (!session_.entering() || !loading_.covered()) {
     login_screen_.Render(renderer_);
   }
 
@@ -160,7 +160,8 @@ void App::Draw() {
     post_.End();
   }
   BeginDrawing();
-  if (now_.in_world) {
+  // The last picture of a land we leave stays under the cover as it fades in.
+  if (now_.in_world || (terrain_ && loading_.covering())) {
     post_.Draw();
   } else {
     renderer_.Clear();
@@ -189,8 +190,9 @@ void App::Draw() {
     if (windows_.chat.TakeNamed()) {
       sounds_.Mention();
     }
-  } else if (session_.connection() == nullptr && !session_.entering() &&
-             !session_.offline()) {
+  } else if (session_.connection() == nullptr &&
+             (session_.entering() ? !loading_.covered()
+                                  : !session_.offline())) {
     session_.LogIn(settings_.servers);
   }
   if (session_.offline() && session_.connection() == nullptr &&

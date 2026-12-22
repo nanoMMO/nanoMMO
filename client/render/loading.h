@@ -12,6 +12,7 @@ class Loading {
   /// In seconds, which leaves time for its tip.
   static constexpr float kShortest = 2.1f;
 
+  /// Fades in over kFade. Asking again while it's up changes nothing.
   void Cover();
 
   /// A land built now is built behind the cover, as it holds up the frame.
@@ -38,6 +39,9 @@ class Loading {
   Stage stage_ = Stage::kNone;
   float time_ = 0.0f;
   float shown_ = 0.0f;
+  // As the cover was asked for.
+  float cover_from_ = 0.0f;
+  float clear_from_ = 1.0f;
   bool lift_asked_ = false;
 };
 
