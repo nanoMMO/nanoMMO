@@ -294,9 +294,12 @@ Grass::Grass(const Terrain& terrain, const Look& look, const world::Turf& turf,
       Texture(Pattern().data(), kBladesWide, kBladesHigh, kFloats, false),
       Texture(ground.data(), corners, corners, kFloats, false),
       Texture(spots.data(), meadow_.side(), meadow_.side(), kBytes, true),
-      Texture(WrappedNoise().data(), kNoise, kNoise, kBytes, true),
-      Texture(tread_.pixels().data(), Tread::kSide, Tread::kSide, kBytes,
-              true)};
+      Texture(WrappedNoise().data(), kNoise, kNoise, kBytes, true), 0};
+  for (unsigned int& tread : treads_) {
+    tread = Texture(trodden_.pixels().data(), Tread::kSide, Tread::kSide,
+                    kBytes, true);
+  }
+  textures_.back() = treads_[tread_];
   constexpr std::array<const char*, 5> kNames = {"pattern", "ground", "meadow",
                                                  "noise", "tread"};
   for (int slot = 0; slot < static_cast<int>(kNames.size()); ++slot) {
@@ -329,8 +332,11 @@ Grass::Grass(const Terrain& terrain, const Look& look, const world::Turf& turf,
 }
 
 Grass::~Grass() {
-  for (const unsigned int texture : textures_) {
-    rlUnloadTexture(texture);
+  for (std::size_t slot = 0; slot + 1 < textures_.size(); ++slot) {
+    rlUnloadTexture(textures_[slot]);
+  }
+  for (const unsigned int tread : treads_) {
+    rlUnloadTexture(tread);
   }
   rlUnloadVertexArray(vertices_);
   rlUnloadVertexBuffer(corners_buffer_);
@@ -362,11 +368,13 @@ void Grass::Update(float seconds, Vector2 wind, Vector2 middle,
   };
   drift_ = {wrapped(drift_.x + way_.x * pace * seconds),
             wrapped(drift_.y + way_.y * pace * seconds)};
-  tread_.Update(seconds, middle, feet);
-  if (tread_.changed()) {
-    rlUpdateTexture(textures_.back(), 0, 0, Tread::kSide, Tread::kSide,
+  trodden_.Update(seconds, middle, feet);
+  if (trodden_.changed()) {
+    tread_ = (tread_ + 1) % treads_.size();
+    rlUpdateTexture(treads_[tread_], 0, 0, Tread::kSide, Tread::kSide,
                     RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8,
-                    tread_.pixels().data());
+                    trodden_.pixels().data());
+    textures_.back() = treads_[tread_];
   }
 }
 

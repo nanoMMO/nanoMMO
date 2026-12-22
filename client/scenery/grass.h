@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_GRASS_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <span>
@@ -73,7 +74,7 @@ class Grass {
   float tallest_ = 0.0f;
   /// The ground's heights at the tiles' corners.
   std::vector<float> corners_;
-  Tread tread_;
+  Tread trodden_;
   Shader shader_{};
   std::map<std::string, int> places_;
   unsigned int vertices_ = 0;
@@ -81,6 +82,10 @@ class Grass {
   unsigned int indices_ = 0;
   /// The blades of a tile, the land's ground, its meadow, noise and the tread.
   std::array<unsigned int, 5> textures_{};
+  /// The tread is written to these in turn. A texture that the last frames
+  /// drew with would hold the write until the GPU had finished those frames.
+  std::array<unsigned int, 4> treads_{};
+  std::size_t tread_ = 0;
   Vector2 middle_{};
   Vector2 way_{0.8f, 0.6f};
   float force_ = 0.0f;
