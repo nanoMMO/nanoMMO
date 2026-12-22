@@ -14,6 +14,7 @@ namespace nanommo {
 Camera3D GameCamera();
 
 /// A box that a camera stays out of, such as a house, turned as `right` says.
+/// Under a roof its sides lean in, by so many meters at the top.
 struct Bulk {
   Vector3 at{};
   Vector3 right{1.0f, 0.0f, 0.0f};
@@ -21,6 +22,8 @@ struct Bulk {
   float half_z = 0.0f;
   float low = 0.0f;
   float high = 0.0f;
+  float lean_x = 0.0f;
+  float lean_z = 0.0f;
 };
 
 /// In meters, how far a ray goes before it meets one of them, or `far`.

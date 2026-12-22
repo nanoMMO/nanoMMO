@@ -35,6 +35,27 @@ struct Floor {
   float yaw = 0.0f;
 };
 
+// The mean of what leans between its low and its high end.
+Bulk BulkAt(const Carpenter& carpenter, float half_x, float half_z, float low,
+            float high) {
+  const float middle = (low + high) / 2.0f;
+  const Vector3 at = carpenter.At(0.0f, middle, 0.0f);
+  const Vector3 beside = carpenter.At(1.0f, middle, 0.0f);
+  return {.at = at,
+          .right = Vector3Normalize({beside.x - at.x, 0.0f, beside.z - at.z}),
+          .half_x = half_x,
+          .half_z = half_z,
+          .low = carpenter.At(0.0f, low, 0.0f).y,
+          .high = carpenter.At(0.0f, high, 0.0f).y};
+}
+
+constexpr float kTurret = 0.98f;
+
+// Of a clock tower, whose shaft ends at this share of the height to its eaves.
+constexpr float kShaft = 0.62f;
+constexpr float kJut = 0.38f;
+constexpr float kSpireOut = 0.42f;
+
 class HouseBuilder {
  public:
   HouseBuilder(const Placed& placed, float snow, BuiltParts& parts)
@@ -69,6 +90,50 @@ class HouseBuilder {
     if (house_.turret()) {
       Turret();
     }
+  }
+
+  std::vector<Bulk> Bulks() {
+    MeasureFloors();
+    std::vector<Bulk> bulks;
+    for (const Floor& floor : floors_) {
+      carpenter_.Shift(floor.x, floor.z, floor.yaw);
+      const Bulk walls =
+          BulkAt(carpenter_, floor.half_x, floor.half_z, floor.low, floor.high);
+      const float passage = house_.passage();
+      if (!bulks.empty() || passage <= 0.0f) {
+        bulks.push_back(walls);
+        continue;
+      }
+      for (const float hand : {-1.0f, 1.0f}) {
+        Bulk pier = walls;
+        pier.half_x = (floor.half_x - passage / 2.0f) / 2.0f;
+        pier.at = Vector3Add(
+            walls.at,
+            Vector3Scale(walls.right, hand * (floor.half_x - pier.half_x)));
+        bulks.push_back(pier);
+      }
+    }
+    const RoofShape roof = RoofOver(floors_.back());
+    Bulk over = BulkAt(carpenter_, roof.turned ? roof.span() : roof.run(),
+                       roof.turned ? roof.run() : roof.span(),
+                       roof.Height(0.0f, roof.span()), roof.ridge());
+    over.lean_x = roof.turned || roof.hipped ? roof.span() : 0.0f;
+    over.lean_z = !roof.turned || roof.hipped ? roof.span() : 0.0f;
+    bulks.push_back(over);
+    if (house_.turret() && floors_.size() > 1) {
+      const Vector2 corner = TurretAt(floors_.back());
+      const float low = floors_[1].low;
+      const float high = floors_.back().high + 0.75f;
+      Bulk room = BulkAt(carpenter_, kTurret, kTurret, low, high);
+      room.at = carpenter_.At(corner.x, (low + high) / 2.0f, corner.y);
+      bulks.push_back(room);
+      Bulk hat = room;
+      hat.low = room.high;
+      hat.high = room.high + 2.4f;
+      hat.lean_x = hat.lean_z = kTurret;
+      bulks.push_back(hat);
+    }
+    return bulks;
   }
 
  private:
@@ -605,8 +670,7 @@ class HouseBuilder {
     }
   }
 
-  void Roof(const Floor& top) {
-    carpenter_.Shift(top.x, top.z, top.yaw);
+  RoofShape RoofOver(const Floor& top) const {
     RoofShape roof;
     roof.hipped = house_.hipped();
     roof.turned = roof.hipped ? top.half_z > top.half_x : house_.gabled();
@@ -617,6 +681,12 @@ class HouseBuilder {
     roof.overhang = house_.overhang();
     roof.sweep = house_.sweep();
     roof.sag = house_.sag();
+    return roof;
+  }
+
+  void Roof(const Floor& top) {
+    carpenter_.Shift(top.x, top.z, top.yaw);
+    const RoofShape roof = RoofOver(top);
     AddRoof(carpenter_, roof, tiles_, Shade(beams_, 0.95f));
     if (!roof.hipped) {
       AddGables(carpenter_, roof, walls_);
@@ -738,6 +808,10 @@ class HouseBuilder {
     }
   }
 
+  Vector2 TurretAt(const Floor& last) const {
+    return {front_.door > 0.0f ? last.half_x : -last.half_x, last.half_z};
+  }
+
   void Turret() {
     if (floors_.size() < 2) {
       return;
@@ -746,9 +820,8 @@ class HouseBuilder {
     const Floor& last = floors_.back();
     carpenter_.Shift(last.x, last.z, last.yaw);
     const float hand = front_.door > 0.0f ? 1.0f : -1.0f;
-    const float x = hand * last.half_x;
-    const float z = last.half_z;
-    constexpr float kRadius = 0.98f;
+    const auto [x, z] = TurretAt(last);
+    constexpr float kRadius = kTurret;
     constexpr int kSides = 8;
     const float low = first.low + 0.15f;
     const float high = last.high + 0.75f;
@@ -852,6 +925,11 @@ BuiltParts BuildHouse(const Placed& placed, float snow) {
   return parts;
 }
 
+std::vector<Bulk> BulksOfHouse(const Placed& placed) {
+  BuiltParts none;
+  return HouseBuilder(placed, 0.0f, none).Bulks();
+}
+
 BuiltParts BuildClockTower(const Placed& placed, float snow,
                            std::vector<ClockFace>& clocks) {
   BuiltParts parts;
@@ -868,7 +946,7 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
   const float low = placed.foot - 0.4f;
   const float height = tower.height();
   // The stone goes up to where the bell room juts out over it.
-  const float shaft = 0.62f * height;
+  const float shaft = kShaft * height;
   const auto masonry = [&](int quarter, float u, float y) {
     return Shade(
         stone, 0.6f + 0.22f * carpenter.Dice(
@@ -970,7 +1048,6 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
     carpenter.Quoins(side, placed.foot, shaft, Shade(stone, 1.08f));
   }
   // The room of the clock, of timber, over a row of brackets.
-  constexpr float kJut = 0.38f;
   const float eaves = height;
   carpenter.Walls(
       -w - kJut, w + kJut, -d - kJut, d + kJut, shaft, eaves,
@@ -1089,8 +1166,8 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
                      beams);
   }
   // A spire that sweeps in from square eaves, with a kink near its tip.
-  const float reach_x = w + kJut + 0.42f;
-  const float reach_z = d + kJut + 0.42f;
+  const float reach_x = w + kJut + kSpireOut;
+  const float reach_z = d + kJut + kSpireOut;
   struct Ring {
     float x, z, y;
   };
@@ -1201,6 +1278,38 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
   AddBar(parts.fine, Vector3Add(vane, {-0.45f, 0.0f, -0.2f}),
          Vector3Add(vane, {0.45f, 0.0f, 0.2f}), 0.025f, {214, 176, 74, 255});
   return parts;
+}
+
+std::vector<Bulk> BulksOfClockTower(const Placed& placed) {
+  const world::ClockTower& tower = placed.building.clock_tower();
+  BuiltParts none;
+  const Carpenter carpenter(placed.frame, QuirksOf(placed.building),
+                            tower.crooked(), 0.0f, none);
+  const float w = tower.width() / 2.0f;
+  const float d = tower.depth() / 2.0f;
+  const float height = tower.height();
+  const float shaft = kShaft * height;
+  std::vector<Bulk> bulks;
+  float over = placed.foot;
+  if (tower.passage() > 0.0f) {
+    // To where its arch starts to round in.
+    over = 3.4f;
+    for (const float hand : {-1.0f, 1.0f}) {
+      Bulk pier = BulkAt(carpenter, (w - tower.passage() / 2.0f) / 2.0f, d,
+                         placed.foot, over);
+      pier.at = Vector3Add(pier.at,
+                           Vector3Scale(pier.right, hand * (w - pier.half_x)));
+      bulks.push_back(pier);
+    }
+  }
+  bulks.push_back(BulkAt(carpenter, w, d, over, shaft));
+  bulks.push_back(BulkAt(carpenter, w + kJut, d + kJut, shaft, height));
+  Bulk spire = BulkAt(carpenter, w + kJut + kSpireOut, d + kJut + kSpireOut,
+                      height, height + tower.spire());
+  spire.lean_x = spire.half_x;
+  spire.lean_z = spire.half_z;
+  bulks.push_back(spire);
+  return bulks;
 }
 
 }  // namespace nanommo

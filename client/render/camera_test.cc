@@ -8,6 +8,7 @@
 #include <raymath.h>
 #include "gtest/gtest.h"
 
+#include "client/render/parting.h"
 #include "client/scenery/buildings.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
@@ -31,6 +32,52 @@ void Settle(nanommo::FollowCamera& camera,
 
 const nanommo::Bulk kHouse = {
     .at = {0.0f, 0.0f, 8.0f}, .half_x = 3.0f, .half_z = 2.0f, .high = 9.0f};
+
+struct House {
+  std::vector<nanommo::Face> faces;
+  BoundingBox box;
+};
+
+House Built(const std::vector<nanommo::Face>& faces) {
+  House house = {.faces = faces, .box = {faces[0].a, faces[0].a}};
+  for (const nanommo::Face& face : faces) {
+    for (const Vector3& corner : {face.a, face.b, face.c}) {
+      house.box.min = Vector3Min(house.box.min, corner);
+      house.box.max = Vector3Max(house.box.max, corner);
+    }
+  }
+  return house;
+}
+
+// What of the houses' fronts is between them, at its most whole.
+struct Between {
+  bool covered = false;
+  float left = 0.0f;
+};
+
+Between BetweenThem(const Camera3D& camera, const std::vector<House>& houses) {
+  const nanommo::Parting parting(camera);
+  const Vector3 toward = Vector3Subtract(camera.target, camera.position);
+  const Ray ray = {camera.position, Vector3Normalize(toward)};
+  Between between;
+  for (const House& house : houses) {
+    if (!GetRayCollisionBox(ray, house.box).hit) {
+      continue;
+    }
+    for (const nanommo::Face& face : house.faces) {
+      const RayCollision hit =
+          GetRayCollisionTriangle(ray, face.a, face.b, face.c);
+      if (hit.hit && hit.distance < Vector3Length(toward) &&
+          Vector3DotProduct(hit.normal, ray.direction) < 0.0f) {
+        between.covered = true;
+        between.left =
+            std::max(between.left,
+                     parting.Left(hit.point, nanommo::Parting::Of::kBuilt));
+      }
+    }
+  }
+  return between;
+}
 
 }  // namespace
 
@@ -94,6 +141,26 @@ TEST(ClearFor, MeetsAHouseTurnedAsItStands) {
   EXPECT_FLOAT_EQ(clear(), 20.0f) << "it passes beside";
 }
 
+TEST(ClearFor, MeetsTheSlopeOfARoof) {
+  nanommo::Bulk roof = {.at = {0.0f, 0.0f, 10.0f},
+                        .half_x = 4.0f,
+                        .half_z = 3.0f,
+                        .low = 2.0f,
+                        .high = 8.0f,
+                        .lean_z = 3.0f};
+  const auto clear = [&](Vector3 from, Vector3 way) {
+    return nanommo::ClearFor(from, way, 20.0f, {&roof, 1});
+  };
+  const Vector3 south = {0.0f, 0.0f, 1.0f};
+  EXPECT_NEAR(clear({0.0f, 2.01f, 0.0f}, south), 7.0f, 0.01f);
+  EXPECT_NEAR(clear({0.0f, 5.0f, 0.0f}, south), 8.5f, 0.01f);
+  EXPECT_NEAR(clear({0.0f, 7.9f, 0.0f}, south), 9.95f, 0.01f);
+  EXPECT_FLOAT_EQ(clear({0.0f, 8.1f, 0.0f}, south), 20.0f);
+  EXPECT_FLOAT_EQ(clear({3.9f, 7.9f, 0.0f}, south), 9.95f);
+  roof.lean_x = 4.0f;
+  EXPECT_FLOAT_EQ(clear({3.9f, 7.9f, 0.0f}, south), 20.0f);
+}
+
 TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
@@ -123,6 +190,54 @@ TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   }
   EXPECT_GT(places, 60);
   EXPECT_LE(hidden, places / 20);
+}
+
+TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
+  const std::vector<nanommo::Placed> placed =
+      nanommo::PlaceBuildings(terrain, town);
+  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(placed);
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
+  const nanommo::Townscape raised = nanommo::RaiseTown(terrain, placed, town);
+  std::vector<House> houses;
+  for (std::size_t k = 0; k < placed.size(); ++k) {
+    if (placed[k].building.has_house() || placed[k].building.has_tower() ||
+        placed[k].building.has_clock_tower()) {
+      houses.push_back(Built(raised.pieces[k].parts.solid));
+    }
+  }
+  ASSERT_GE(houses.size(), 20u);
+  int places = 0;
+  int covered = 0;
+  int hidden = 0;
+  for (const float distance : {10.0f, 18.0f, 32.0f}) {
+    for (float yaw = 0.0f; yaw < 6.2f; yaw += 0.7f) {
+      for (float x = -24.0f; x <= 24.0f; x += 3.0f) {
+        for (float z = -24.0f; z <= 24.0f; z += 3.0f) {
+          if (!terrain.Walkable(x, z)) {
+            continue;
+          }
+          const Vector3 player = {x, terrain.Height(x, z), z};
+          nanommo::FollowCamera camera;
+          camera.Update(player, yaw, 12.0f * DEG2RAD, 1.0f - distance / 15.0f,
+                        terrain, bulks, 1.0f / 60.0f);
+          for (int step = 0; step < 90; ++step) {
+            camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, bulks,
+                          1.0f / 30.0f);
+          }
+          ++places;
+          const Between between = BetweenThem(camera.camera(), houses);
+          covered += between.covered;
+          hidden += between.left > 0.5f;
+        }
+      }
+    }
+  }
+  EXPECT_GT(places, 2000);
+  EXPECT_LE(covered, places / 25);
+  EXPECT_LE(hidden, places / 200);
 }
 
 TEST(FollowCamera, StaysInFrontOfTheTownsWall) {

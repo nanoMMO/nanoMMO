@@ -1,7 +1,6 @@
 #include "client/render/camera.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <limits>
 #include <span>
@@ -50,26 +49,30 @@ float ClearFor(Vector3 from, Vector3 way, float far,
   for (const Bulk& bulk : bulks) {
     const Vector3 to = Vector3Subtract(from, bulk.at);
     const Vector3& right = bulk.right;
-    // Along its right, up, and across.
-    const std::array<float, 3> start = {to.x * right.x + to.z * right.z, from.y,
-                                        to.x * -right.z + to.z * right.x};
-    const std::array<float, 3> step = {way.x * right.x + way.z * right.z, way.y,
-                                       way.x * -right.z + way.z * right.x};
-    const std::array<float, 3> least = {-bulk.half_x, bulk.low, -bulk.half_z};
-    const std::array<float, 3> most = {bulk.half_x, bulk.high, bulk.half_z};
+    // Along its right, up from its foot, and across.
+    const Vector3 start = {to.x * right.x + to.z * right.z, from.y - bulk.low,
+                           to.x * -right.z + to.z * right.x};
+    const Vector3 step = {way.x * right.x + way.z * right.z, way.y,
+                          way.x * -right.z + way.z * right.x};
+    const float tall = bulk.high - bulk.low;
     float enters = 0.0f;
     float leaves = far;
-    for (int axis = 0; axis < 3; ++axis) {
-      if (std::abs(step.at(axis)) < 1e-6f) {
-        if (start.at(axis) < least.at(axis) || start.at(axis) > most.at(axis)) {
-          leaves = -1.0f;
-        }
-        continue;
+    const auto within = [&](Vector3 out, float reach) {
+      const float room = reach - Vector3DotProduct(out, start);
+      const float closing = Vector3DotProduct(out, step);
+      if (std::abs(closing) < 1e-6f) {
+        leaves = room < 0.0f ? -1.0f : leaves;
+      } else if (closing > 0.0f) {
+        leaves = std::min(leaves, room / closing);
+      } else {
+        enters = std::max(enters, room / closing);
       }
-      const float a = (least.at(axis) - start.at(axis)) / step.at(axis);
-      const float b = (most.at(axis) - start.at(axis)) / step.at(axis);
-      enters = std::max(enters, std::min(a, b));
-      leaves = std::min(leaves, std::max(a, b));
+    };
+    within({0.0f, 1.0f, 0.0f}, tall);
+    within({0.0f, -1.0f, 0.0f}, 0.0f);
+    for (const float side : {-1.0f, 1.0f}) {
+      within({side, bulk.lean_x / tall, 0.0f}, bulk.half_x);
+      within({0.0f, bulk.lean_z / tall, side}, bulk.half_z);
     }
     if (enters < leaves) {
       far = std::min(far, enters);

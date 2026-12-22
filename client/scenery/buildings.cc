@@ -1016,51 +1016,28 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
 std::vector<Bulk> BulksOf(const std::vector<Placed>& placed) {
   std::vector<Bulk> bulks;
   for (const Placed& building : placed) {
-    const world::Building& filled = building.building;
-    const auto add = [&](float across, float half_x, float half_z, float low,
-                         float high) {
-      bulks.push_back({.at = building.frame.At(across, 0.0f, 0.0f),
-                       .right = building.frame.right,
-                       .half_x = half_x,
-                       .half_z = half_z,
-                       .low = building.frame.origin.y + low,
-                       .high = building.frame.origin.y + high});
-    };
-    // Walls from `low` up, or two piers with those walls over them.
-    const auto walls = [&](float passage, float over, float half_x,
-                           float half_z, float high) {
-      if (passage <= 0.0f) {
-        add(0.0f, half_x, half_z, building.foot, high);
-        return;
+    if (building.building.has_house()) {
+      std::ranges::copy(BulksOfHouse(building), std::back_inserter(bulks));
+    } else if (building.building.has_clock_tower()) {
+      std::ranges::copy(BulksOfClockTower(building), std::back_inserter(bulks));
+    } else if (building.building.has_tower()) {
+      const world::Tower& tower = building.building.tower();
+      const float floor = building.frame.origin.y;
+      const Bulk walls = {.at = building.frame.origin,
+                          .right = building.frame.right,
+                          .half_x = building.half_x,
+                          .half_z = building.half_z,
+                          .low = floor + building.foot,
+                          .high = floor + tower.height()};
+      bulks.push_back(walls);
+      Bulk roof = walls;
+      roof.low = walls.high;
+      roof.high = walls.high + tower.roof();
+      roof.lean_x = roof.half_x;
+      roof.lean_z = roof.half_z;
+      if (tower.roof() > 0.0f) {
+        bulks.push_back(roof);
       }
-      const float pier = (half_x - passage / 2.0f) / 2.0f;
-      for (const float hand : {-1.0f, 1.0f}) {
-        add(hand * (half_x - pier), pier, half_z, building.foot, over);
-      }
-      add(0.0f, half_x, half_z, over, high);
-    };
-    if (filled.has_house()) {
-      const world::House& house = filled.house();
-      const auto storeys = static_cast<float>(house.storeys());
-      const float grown = 0.4f * house.jetty() * (storeys - 1.0f);
-      const float half_x = building.half_x + grown;
-      const float half_z = building.half_z + grown;
-      const float eaves = house.height() * storeys;
-      walls(house.passage(), house.height() - 0.2f, half_x, half_z, eaves);
-      const bool turned = house.hipped() ? half_z > half_x : house.gabled();
-      const float across = turned ? half_x : half_z;
-      const float rise = across * std::tan(house.pitch() * kDegree);
-      add(0.0f, turned ? 0.55f * half_x : half_x,
-          turned ? half_z : 0.55f * half_z, eaves, eaves + 0.6f * rise);
-    } else if (filled.has_clock_tower()) {
-      const world::ClockTower& tower = filled.clock_tower();
-      walls(tower.passage(), 3.4f, building.half_x, building.half_z,
-            tower.height());
-      add(0.0f, 0.5f * building.half_x, 0.5f * building.half_z, tower.height(),
-          tower.height() + 0.5f * tower.spire());
-    } else if (filled.has_tower()) {
-      add(0.0f, building.half_x, building.half_z, building.foot,
-          filled.tower().height() + filled.tower().roof());
     }
   }
   return bulks;
