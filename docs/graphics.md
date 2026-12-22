@@ -341,6 +341,11 @@ The bodies are for show, which keeps them on the client and out of the messages 
 servers. `Limbs` (`client/figures/limbs.h`) keeps track of them, under a name of its own because
 `Pieces` are the low-poly shapes of the skills' art.
 
+`Physics` is a [Facade](https://www.geeksforgeeks.org/system-design/facade-design-pattern-introduction/)
+over Jolt. `Limbs` gives it a land, shapes and bodies to drop and calls it once a frame, while the
+layers, the filters, the memory and the jobs that Jolt asks for stay in `client/physics/physics.cc`,
+the one file that includes the library.
+
 - `Characters::Loosen` builds a mesh for a piece from the body's parts on its joints, in meters from
   the joint it comes off at, and `Limbs::Learn` has Jolt make a convex hull of the corners of that
   mesh, rounded by 4 mm.
@@ -384,6 +389,12 @@ land's height field takes about 2 ms as the land loads.
 (`client/app/app.h`), whose `Frame()` the loop calls until the window closes. The `App` holds what
 the game keeps from one frame to the next, and a frame goes through its parts in the order they
 need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past 1,400 lines.
+
+A call of `Frame()` is a turn of the [Game Loop](https://gameprogrammingpatterns.com/game-loop.html)
+that Game Programming Patterns describes. It takes the input, moves the client on by the time since
+the last frame and draws. A world played offline steps inside it at 20 ticks a second, as many ticks as
+the time that has passed asks for and five at most (`LocalConnection::Poll`), which is the fixed update
+with variable rendering that the chapter ends on.
 
 | Part | Where | What it does in a frame |
 |---|---|---|
@@ -549,6 +560,10 @@ land mid-frame.
   which leaves the frame free to draw the cover, and builds a land that differs behind it, as on
   entry. Until 0.118.22 it connected within the frame and kept drawing the world it was leaving
   until the next one came.
+- What `Loading` does in a frame depends on the stage it is in (`Loading::Stage`), which goes from
+  covering to covered and from there to lifting. An enum and a switch on it are what the
+  [State](https://gameprogrammingpatterns.com/state.html) chapter of Game Programming Patterns starts
+  from, before it gives the states classes of their own.
 - `Loading` is kept apart from raylib and ImGui, which lets its tests run without a window.
   `DrawLoadingScreen` draws on ImGui's foreground list, over the interface.
 
@@ -878,6 +893,11 @@ sound files for them out of the repo.
   aliases sharing the take's samples, which lets a sound restart before it ends. The same take
   doesn't play twice in a row, and pitch and volume vary slightly (`Variety` in
   `client/sound/soundscape.h`).
+- The aliases of a take are made with it, four for a step and two for a skill, and `Clip::Play`
+  (`client/sound/audio.cc`) uses them again in turn, which is the
+  [Object Pool](https://gameprogrammingpatterns.com/object-pool.html) pattern of Game Programming
+  Patterns. While all of them play, the one that started first starts over, where the chapter would
+  replace the quietest.
 - On load the client finds when each foot bone comes down near its lowest in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
@@ -934,6 +954,12 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 corner as the house leans, bends and twists with its height. What touches the ground stays on the
 footprint, and a test holds the walls to it up to a player's head. The quirks roll from the house's
 `seed` with integer hashes, which come out alike on each machine.
+
+The two divide the work as the [Builder](https://www.geeksforgeeks.org/system-design/builder-design-pattern/)
+pattern does. `Carpenter` has the steps, such as walls, timbers and windows, which add their faces to
+the `BuiltParts`, and `HouseBuilder` is the director that calls them in order, from the footings to the
+roof. The lamps and the props of a street are made with the same `Carpenter`
+(`client/scenery/street.cc`).
 
 - Each floor over the ground floor stands a few degrees out of line with the one under it and juts out
   on brackets. Its walls are panels about a meter across, for the bend to show, under timbers in one of
@@ -1056,6 +1082,10 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 - The plants stand in tiles of 8 m. A frame goes through the tiles in sight and fills one buffer with an
   instance of 44 bytes a plant, up to 16,384 of them. Three buffers take turns, since the graphics
   card may still read the last frame's.
+- The plants of a kind share its meshes, and an instance has what differs between them, such as the
+  place, the size, the turn and the color. Sharing them is the
+  [Flyweight](https://gameprogrammingpatterns.com/flyweight.html) pattern of Game Programming Patterns,
+  which the chapter explains with a forest drawn this way.
 - Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last seventh
   of the distance that they show from.
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'

@@ -44,6 +44,10 @@ skips existing rows. Deleting a character deletes its skills. A deleted characte
 gone, or one saved by account before characters existed is skipped, which keeps one player from
 holding back the rest. The saver writes what is left when it stops.
 
+The sets `players:unsaved` and `items:unsaved` mark what Redis has newer than MySQL, as the flag does in
+the [Dirty Flag](https://gameprogrammingpatterns.com/dirty-flag.html) pattern of Game Programming
+Patterns. A player who changes on many ticks between two flushes goes to MySQL once.
+
 A batch moves from `players:unsaved` into `players:saving` in one script and stays there until MySQL
 commits, after which that set is deleted. If MySQL fails, or the saver dies holding a batch, as one
 killed while MySQL hangs does, the next flush moves it back to the unsaved set first. The queue

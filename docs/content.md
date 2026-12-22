@@ -24,6 +24,12 @@ The pages show each schema in full, an entry taken from the file as the docs bui
 the checks that refuse a bad entry. Quests, recipes, factions and the campus file are short enough to
 show whole.
 
+A kind of monster and an item are entries that the code points to by id, which is the
+[Type Object](https://gameprogrammingpatterns.com/type-object.html) pattern of Game Programming
+Patterns, where a breed of monster is an object loaded from a file in place of a class. `MonsterOf`
+(`server/world/monsters.cc`) gives a `Monster` the id of its `monsters::Kind` and a copy of its
+numbers, and a stack in a bag has the id of its `items::Item`.
+
 ## How a land is made
 
 A world is a `nanommo_server` with a name and a seed, which runs the lands of the world file

@@ -30,6 +30,9 @@ it does what it does or a unit. Tests have none, and their names say what they c
 comments of public classes and functions start with `///`, which the [API reference](api/index.md)
 is made from.
 
+[Patterns in the code](patterns.md) lists the design patterns that the code follows, with where to read
+about them.
+
 Statics and globals with a destructor live in `absl::NoDestructor`, which the guide asks for, since
 they aren't destroyed at exit while other threads may still read them. Clang's
 `-Wexit-time-destructors`, which clang-tidy turns on (`ExtraArgs` in `.clang-tidy`), finds a new one.

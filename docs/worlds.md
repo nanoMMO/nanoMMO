@@ -98,6 +98,12 @@ the order of the file, since the server tells a client its land by its place in 
 | Candlemere | the world's seed + 4000 | a [castle](castles.md) on a crag over a lake, among firs under a pale sky | 19 metres north of the middle, at the foot of the castle's bridge, to the Meadows |
 | Campus Martius | the world's seed + 3000 | trodden grass and dust, bronze light, where the factions fight | None: players come in at their faction's base, from their herald |
 
+A world server runs the [Game Loop](https://gameprogrammingpatterns.com/game-loop.html) of Game
+Programming Patterns at a fixed time step. A timer calls `Server::Tick` 20 times a second, and
+`NextTick` (`server/world/tick.h`) counts a tick from when the last one was due, which has a late world
+run ticks back to back until it has caught up. A world more than a second behind drops the ticks it
+missed.
+
 The world server runs its lands as copies in its one tick loop, each a `World` with its own players
 and monsters (`server/world/copies.h`). An open land has one copy shared by the world. A dungeon has one
 per player who enters, made at its gate, with its own monsters, which keeps others out.
@@ -189,7 +195,11 @@ behind the loading screen.
 #### The field
 
 The battle land's world has the field, `Field` in `server/world/field.h`, the one land with one. Its
-standards' bosses and towers are entities in an EnTT registry, made of components.
+standards' bosses and towers are entities in an EnTT registry, made of components. Units split this
+way follow the [Component](https://gameprogrammingpatterns.com/component.html) pattern of Game
+Programming Patterns, in the form of an entity component system, which the chapter mentions as a step
+further. An entity is an id, its components are plain data, and the code that runs over them is in
+`World`.
 
 | Component | On | Holds |
 |---|---|---|

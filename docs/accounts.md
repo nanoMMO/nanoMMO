@@ -33,7 +33,9 @@ The client makes its calls to the servers on a thread of its own, which keeps th
 drawing while a server takes its time, up to the five seconds of `kLoginDeadline`. The answers come
 back to the main loop through `MainLoopQueue` (`client/platform/main_loop_queue.h`), which the loop
 empties once a frame before it draws, since the login screen and the game state belong to the
-main loop's thread.
+main loop's thread. A queue that some threads add to and another empties at a time of its own is the
+[Event Queue](https://gameprogrammingpatterns.com/event-queue.html) pattern of Game Programming
+Patterns, and ours holds functions to call in place of events.
 
 | Call | Thread | What it does |
 |---|---|---|

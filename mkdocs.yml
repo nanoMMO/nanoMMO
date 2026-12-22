@@ -52,6 +52,7 @@ nav:
       - Postmortems: postmortems/README.md
   - Code:
       - Style and checks: checks.md
+      - Patterns in the code: patterns.md
       - Debugging with gdb: debugging.md
       - Versions and dependencies: releases.md
   - Decisions: decisions/README.md
@@ -122,7 +123,7 @@ extra:
     - title: Operations
       summary: Putting the game on a server and watching it there, with its benchmarks and the postmortems of the times it broke.
     - title: Code
-      summary: How the code is checked and debugged, and how its versions and dependencies move forward.
+      summary: How the code is checked and debugged, the design patterns it follows, and how its versions and dependencies move forward.
     - title: Decisions
       summary: The records of the choices that shaped the game, each with what forced it and what it cost.
     - title: API

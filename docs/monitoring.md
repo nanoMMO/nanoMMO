@@ -373,7 +373,9 @@ millions of rows by a few columns fast.
 - A world records events as it steps, with player, land, position and content ids (`Event`,
   `server/world/world.h`). Once a tick the server appends the kept kinds as JSON lines with time, world and
   subject name to the Redis stream `events` in one round trip (`server/telemetry/events.h`). The stream is
-  capped near the newest million, and the tick does not wait on ClickHouse.
+  capped near the newest million, and the tick does not wait on ClickHouse. The stream is an
+  [Event Queue](https://gameprogrammingpatterns.com/event-queue.html), as Game Programming Patterns
+  describes one, between two programs.
 - The recorder (`nanommo_recorder`), consumer group `recorder`, reads up to 10,000 at a time, inserts
   them into the `events` table as JSONEachRow over HTTP, then acknowledges them. Unacknowledged
   events are read first after a failure or restart, which keeps them through a ClickHouse outage.

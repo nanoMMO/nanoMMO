@@ -77,12 +77,21 @@ in the fog.
   cells and views from one tick to the next and fill them again, which reuses the memory of the
   lists of ids in them and seldom allocates. Until 0.118.23 a tick built a `std::map` of cells to
   ids, a `std::set` of the watched cells and a `std::map` of views anew.
+- Finding what is near a unit through a grid is the
+  [Spatial Partition](https://gameprogrammingpatterns.com/spatial-partition.html) pattern of Game
+  Programming Patterns. The chapter moves a unit from cell to cell as it walks, while ours sorts the
+  players and monsters again each tick. A loop over a grid goes through `CellGrid::Iterator`, which
+  skips the empty cells and keeps the vectors of the grid private, as the
+  [Iterator](https://www.geeksforgeeks.org/system-design/iterator-pattern/) pattern does.
 - A world keeps its players and monsters in an `IdMap` (`server/world/id_map.h`), a vector of the
   units in the order of their ids beside a vector of the ids alone, which a binary search goes through
   to find one. The loops of a tick walk the units packed together, in the order a `std::map` gave until
   0.118.31, which keeps ties and tests deterministic. A unit that comes or goes moves the others in
   memory, which means code that holds a reference to one looks it up again once a unit has been added
-  or taken away, as `World::CallAdds` copies the boss before its adds come in.
+  or taken away, as `World::CallAdds` copies the boss before its adds come in. Keeping data side by
+  side in the order that a loop goes through it is the
+  [Data Locality](https://gameprogrammingpatterns.com/data-locality.html) pattern of Game Programming
+  Patterns.
 - Players and monsters are serialized once a tick into pieces, and a world is a sequence of pieces,
   which protobuf reads as one message (`common/protocol/parts.h`). Over UDP the pieces are packed
   into parts. Players in one cell receive the same units, while a client's world leaves out what it
@@ -188,6 +197,12 @@ answer corrects it.
 | Server | Applies a player's numbered inputs in order, one a tick, before the world steps. It keeps a few that arrive together and drops the oldest past five. A slow client frame sends two or three at once, which makes more than three waiting a sign the server has fallen behind the client, and it skips one a tick until caught up. Inputs arrive as fast as they go out, which would keep a queue a burst filled full, and when two or more waited at the start of each tick for a second, it drops one |
 | World | Carries, in all datagrams, the last input the server applied (`acked`), whether the server moved you that tick (`steered`), and where you are |
 | Client | Shows the round trip, from sending an input to the world that says it was applied, under the minimap, or in its place with the minimap off |
+
+An input is a request kept as data. The client sends it, the server queues it until its tick, and the
+client replays it over the worlds from before it was applied. The
+[Command](https://gameprogrammingpatterns.com/command.html) chapter of Game Programming Patterns
+describes networked games that way. Where the chapter gives a command an `execute()` of its own,
+`protocol::Input` is a message and the server has the code that carries it out (`Inputs::Apply`).
 
 - The client walks you with each tick's keys as it sends them, using `WalkAlong` from
   `server/world/walking.h`, which the server walks players with. Both link it as a library, built

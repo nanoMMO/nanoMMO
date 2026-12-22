@@ -27,7 +27,10 @@ a `file://` page from loading its neighbouring files.
 world library (`nanommo_world`, [Worlds](worlds.md#the-worlds-library)) in place of a socket. It
 steps the world at the server tick, 20 times a second, and passes input and output through
 `Inputs`, `DoItem` and `server/net/shown.h` as a world server does, which lets the client draw it
-unchanged without copying server code.
+unchanged without copying server code. `LocalConnection` is an
+[Adapter](https://www.geeksforgeeks.org/system-design/adapter-pattern/), which gives a `World` the
+interface that the client expects of a server. `Send` turns an input into calls on the world, and the
+state of the world comes back as the messages of the protocol.
 
 A page without a gateway plays offline from the start, as `CanReachServers()` is false. On a
 computer, `./build/bin/nanommo_client --offline` does the same, without servers or a certificate.
