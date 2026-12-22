@@ -26,6 +26,7 @@
 #include "client/i18n/messages.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/platform/device.h"
 #include "client/platform/text_field.h"
 #include "client/render/login_scene.h"
 #include "client/render/scene.h"
@@ -102,8 +103,130 @@ void FourLines(const std::string& fingerprint) {
 // In points.
 constexpr float kLoginFieldPadding = 11.0f;
 
+float Eased(float share) {
+  const float clamped = std::clamp(share, 0.0f, 1.0f);
+  return clamped * clamped * (3.0f - 2.0f * clamped);
+}
+
+// Its own from frame to frame, by the last item's id.
+float Grown(ImGuiID id, float to) {
+  float* grown = ImGui::GetStateStorage()->GetFloatRef(id, to);
+  *grown += (to - *grown) * (1.0f - std::exp(-9.0f * ImGui::GetIO().DeltaTime));
+  return *grown;
+}
+
+// With the pointer, a finger or the keys.
+bool Pointed() {
+  return ImGui::IsItemHovered() || ImGui::IsItemActive() ||
+         (ImGui::GetIO().NavVisible && ImGui::IsItemFocused());
+}
+
+// Closed rings of quads, for soft light and shade.
+template <typename At, typename Tint>
+void FillRings(ImDrawList* draw, int around, int rings, const At& at,
+               const Tint& tint) {
+  const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+  draw->PrimReserve(6 * around * rings, 4 * around * rings);
+  for (int ring = 0; ring < rings; ++ring) {
+    for (int k = 0; k < around; ++k) {
+      const auto first = static_cast<ImDrawIdx>(draw->_VtxCurrentIdx);
+      for (const int corner : {0, 1, 2, 0, 2, 3}) {
+        draw->PrimWriteIdx(static_cast<ImDrawIdx>(first + corner));
+      }
+      draw->PrimWriteVtx(at(ring, k), white, tint(ring));
+      draw->PrimWriteVtx(at(ring + 1, k), white, tint(ring + 1));
+      draw->PrimWriteVtx(at(ring + 1, k + 1), white, tint(ring + 1));
+      draw->PrimWriteVtx(at(ring, k + 1), white, tint(ring));
+    }
+  }
+}
+
+// Light round a box, which is gone by its reach, and behind its cut corners.
+void DrawHalo(ImDrawList* draw, ImVec2 min, ImVec2 max, float reach,
+              ImU32 color, float cut = 0.0f) {
+  min = {min.x + cut, min.y + cut};
+  max = {max.x - cut, max.y - cut};
+  reach += cut;
+  constexpr int kTurns = 7;
+  // From the edge out, as shares of the reach and of the light.
+  constexpr std::array<ImVec2, 4> kRings = {
+      {{0.0f, 1.0f}, {0.25f, 0.52f}, {0.6f, 0.14f}, {1.0f, 0.0f}}};
+  const auto at = [&](int ring, int k) {
+    const int corner = (k / kTurns) % 4;
+    const float turn = 0.5f * std::numbers::pi_v<float> *
+                       (static_cast<float>(corner) +
+                        static_cast<float>(k % kTurns) / (kTurns - 1));
+    const float out = reach * kRings[ring].x;
+    return ImVec2{
+        (corner == 0 || corner == 3 ? max.x : min.x) + out * std::cos(turn),
+        (corner < 2 ? max.y : min.y) + out * std::sin(turn)};
+  };
+  FillRings(draw, 4 * kTurns, static_cast<int>(kRings.size()) - 1, at,
+            [&](int ring) { return Faded(color, kRings[ring].y); });
+}
+
+// Along the bottom of a box, from the lava under it.
+void DrawUnderlight(ImDrawList* draw, ImVec2 min, ImVec2 max, float light) {
+  const float middle = (min.x + max.x) / 2.0f;
+  const ImU32 lit = Faded(colors::kFlame, 0.42f * light);
+  const ImU32 dark = Faded(lit, 0.0f);
+  const float thick = std::max(1.0f, Ui(1.4f));
+  const float rise = 0.34f * (max.y - min.y);
+  const ImU32 faint = Faded(colors::kFlame, 0.13f * light);
+  const ImVec2 left{min.x + Ui(4.0f), max.y - thick};
+  const ImVec2 right{max.x - Ui(4.0f), max.y};
+  draw->AddRectFilledMultiColor(left, {middle, right.y}, dark, lit, lit, dark);
+  draw->AddRectFilledMultiColor({middle, left.y}, right, lit, dark, dark, lit);
+  draw->AddRectFilledMultiColor({left.x, max.y - rise}, {middle, left.y}, dark,
+                                dark, faint, dark);
+  draw->AddRectFilledMultiColor({middle, max.y - rise}, {right.x, left.y}, dark,
+                                dark, dark, faint);
+}
+
+// Moves and fades what's been drawn since the vertex.
+void Settle(ImDrawList* draw, int since, ImVec2 by, float alpha) {
+  for (int i = since; i < draw->VtxBuffer.Size; ++i) {
+    ImDrawVert& vertex = draw->VtxBuffer[i];
+    vertex.pos.x += by.x;
+    vertex.pos.y += by.y;
+    vertex.col = Faded(vertex.col, alpha);
+  }
+}
+
+// Brings the rows of a form up one after the other. They take clicks where
+// they'll be.
+class Rows {
+ public:
+  Rows(ImDrawList* draw, float since)
+      : draw_(draw), since_(since), from_(draw->VtxBuffer.Size) {}
+
+  void End() {
+    constexpr float kApart = 0.07f;
+    constexpr float kTakes = 0.45f;
+    const float shown =
+        Eased((since_ - kApart * static_cast<float>(row_)) / kTakes);
+    if (shown < 1.0f) {
+      Settle(draw_, from_, {0.0f, Ui(16.0f) * (1.0f - shown)}, shown);
+    }
+    ++row_;
+    from_ = draw_->VtxBuffer.Size;
+  }
+
+ private:
+  ImDrawList* draw_;
+  float since_;
+  int from_;
+  int row_ = 0;
+};
+
+// What the scene's fire does to a form in front of it.
+struct Firelight {
+  float glow = 1.0f;
+  float refused = 0.0f;
+};
+
 bool WellField(const char* id, const char* hint, std::span<char> text,
-               ImGuiInputTextFlags flags = 0) {
+               const Firelight& fire, ImGuiInputTextFlags flags = 0) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   // Its gold rim stands in for ImGui's focus box.
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
@@ -115,15 +238,86 @@ bool WellField(const char* id, const char* hint, std::span<char> text,
   draw->ChannelsSetCurrent(1);
   ImGui::SetNextItemWidth(-FLT_MIN);
   const bool done = TextField(id, hint, text, flags);
-  const bool active = ImGui::IsItemActive();
-  const bool hovered = ImGui::IsItemHovered();
+  const float lit = Grown(ImGui::GetItemID(), ImGui::IsItemActive() ? 1.0f
+                                              : Pointed()           ? 0.4f
+                                                                    : 0.0f);
+  const ImVec2 min = ImGui::GetItemRectMin();
+  const ImVec2 max = ImGui::GetItemRectMax();
   draw->ChannelsSetCurrent(0);
-  DrawWell(draw, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), active,
-           hovered);
+  DrawHalo(draw, min, max, Ui(20.0f),
+           Faded(Mixed(colors::kFlame, colors::kEmber, fire.refused),
+                 0.24f * lit * fire.glow + 0.4f * fire.refused),
+           Ui(4.0f));
+  DrawWell(draw, min, max, lit);
+  DrawUnderlight(draw, min, max, fire.glow);
+  if (fire.refused > 0.0f) {
+    PathPanel(draw, min, max, Ui(4.0f));
+    draw->PathStroke(Faded(colors::kEmber, fire.refused), ImDrawFlags_Closed,
+                     std::max(1.0f, Ui(1.6f)));
+  }
   draw->ChannelsMerge();
   ImGui::PopStyleVar();
   ImGui::PopStyleColor(4);
   return done;
+}
+
+// GameButton with the fire on it, and light round the one that's pointed at.
+bool WarmButton(const char* label, float width, float glow,
+                bool primary = false, bool enabled = true) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  // Its halo stands in for ImGui's focus box.
+  ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
+  draw->ChannelsSplit(2);
+  draw->ChannelsSetCurrent(1);
+  const bool clicked =
+      GameButton(label, width, primary, enabled, ImGuiButtonFlags_EnableNav);
+  ImGui::PopStyleColor();
+  const bool focused = ImGui::GetIO().NavVisible && ImGui::IsItemFocused();
+  const float lit =
+      Grown(ImGui::GetItemID(), enabled && Pointed() ? 1.0f : 0.0f);
+  const ImVec2 min = ImGui::GetItemRectMin();
+  const ImVec2 max = ImGui::GetItemRectMax();
+  if (focused) {
+    PathPanel(draw, min, max, Ui(5.0f));
+    draw->PathStroke(colors::kGoldLight, ImDrawFlags_Closed, Ui(2.0f));
+  }
+  if (enabled && primary) {
+    // A gleam goes over it now and then.
+    constexpr float kEvery = 6.5f;
+    constexpr float kTakes = 0.9f;
+    const float t =
+        std::fmod(static_cast<float>(ImGui::GetTime()), kEvery) / kTakes;
+    if (t < 1.0f) {
+      const float tall = max.y - min.y;
+      const float x =
+          min.x - 2.0f * tall + Eased(t) * (max.x - min.x + 3.0f * tall);
+      draw->PushClipRect({min.x + Ui(2.0f), min.y + Ui(2.0f)},
+                         {max.x - Ui(2.0f), max.y - ButtonShadow(tall)}, true);
+      for (int k = 1; k <= 6; ++k) {
+        const float wide = 0.13f * static_cast<float>(k) * tall;
+        const float middle = x + 0.5f * tall;
+        draw->AddQuadFilled({middle - wide + 0.4f * tall, min.y},
+                            {middle + wide + 0.4f * tall, min.y},
+                            {middle + wide - 0.4f * tall, max.y},
+                            {middle - wide - 0.4f * tall, max.y},
+                            IM_COL32(255, 246, 214, 15));
+      }
+      draw->PopClipRect();
+    }
+  }
+  if (enabled) {
+    DrawUnderlight(draw, min, {max.x, max.y - ButtonShadow(max.y - min.y)},
+                   glow);
+  }
+  draw->ChannelsSetCurrent(0);
+  if (enabled) {
+    DrawHalo(draw, min, max, Ui(primary ? 24.0f : 18.0f),
+             Faded(primary ? colors::kFlame : colors::kRed,
+                   (primary ? 0.15f : 0.0f) * glow + 0.4f * lit),
+             Ui(6.0f));
+  }
+  draw->ChannelsMerge();
+  return clicked;
 }
 
 bool Link(const char* label) {
@@ -131,18 +325,17 @@ bool Link(const char* label) {
   ImFont* font = GetFonts().title;
   const float size = Ui(14.0f);
   const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
-  const bool clicked =
-      ImGui::InvisibleButton(label, {extent.x, extent.y + Ui(4.0f)});
-  const bool hovered = ImGui::IsItemHovered();
+  const bool clicked = ImGui::InvisibleButton(
+      label, {extent.x, extent.y + Ui(4.0f)}, ImGuiButtonFlags_EnableNav);
+  const float lit = Grown(ImGui::GetItemID(), Pointed() ? 1.0f : 0.0f);
   const ImVec2 min = ImGui::GetItemRectMin();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   DrawShadowedText(draw, font, size, min,
-                   hovered ? colors::kGoldLight : colors::kMuted, text);
-  if (hovered) {
-    const float under = min.y + extent.y + Ui(1.0f);
-    draw->AddLine({min.x, under}, {min.x + extent.x, under}, colors::kGoldDark,
-                  std::max(1.0f, Ui(1.0f)));
-  }
+                   Mixed(colors::kMuted, colors::kGoldLight, lit), text);
+  DrawDivider(
+      draw,
+      {min.x + 0.5f * (1.0f - lit) * extent.x, min.y + extent.y + Ui(1.0f)},
+      lit * extent.x);
   return clicked;
 }
 
@@ -173,6 +366,14 @@ void Notice(const char* text, ImU32 color) {
 void ShowStatus(const std::string& error, bool connecting) {
   if (connecting) {
     Notice(Tr("Connecting…"), colors::kGoldDark);
+    // A light goes to and fro along its foot.
+    const ImVec2 min = ImGui::GetItemRectMin();
+    const ImVec2 max = ImGui::GetItemRectMax();
+    const float wide = 0.3f * (max.x - min.x);
+    const float at =
+        0.5f - 0.5f * std::cos(3.2f * static_cast<float>(ImGui::GetTime()));
+    DrawDivider(ImGui::GetWindowDrawList(),
+                {min.x + at * (max.x - min.x - wide), max.y - Ui(1.0f)}, wide);
   } else if (!error.empty()) {
     Notice(error.c_str(), colors::kEmber);
   }
@@ -195,18 +396,6 @@ void DrawCrest(float form_top) {
   DrawLogo(ImGui::GetBackgroundDrawList(), {across / 2.0f, middle}, width);
 }
 
-float Eased(float share) {
-  const float clamped = std::clamp(share, 0.0f, 1.0f);
-  return clamped * clamped * (3.0f - 2.0f * clamped);
-}
-
-// Its own from frame to frame, by the last item's id.
-float Grown(ImGuiID id, float to) {
-  float* grown = ImGui::GetStateStorage()->GetFloatRef(id, to);
-  *grown += (to - *grown) * (1.0f - std::exp(-9.0f * ImGui::GetIO().DeltaTime));
-  return *grown;
-}
-
 // Smaller where it would be wider than its room. Returns its width.
 float DrawCentred(ImDrawList* draw, ImFont* font, float size, ImVec2 top,
                   float room, ImU32 light, ImU32 dark, const char* text) {
@@ -227,7 +416,6 @@ void DrawPatch(ImDrawList* draw, ImVec2 middle, ImVec2 reach, float alpha) {
   constexpr std::array<ImVec2, 4> kRings = {
       {{0.0f, 1.0f}, {0.35f, 0.8f}, {0.7f, 0.25f}, {1.0f, 0.0f}}};
   constexpr float kDarkest = 0.32f;
-  const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
   const auto at = [&](int ring, int k) {
     const float turn =
         2.0f * std::numbers::pi_v<float> * static_cast<float>(k) / kAround;
@@ -237,20 +425,7 @@ void DrawPatch(ImDrawList* draw, ImVec2 middle, ImVec2 reach, float alpha) {
   const auto dark = [&](int ring) {
     return Faded(IM_COL32(8, 5, 10, 255), kDarkest * alpha * kRings[ring].y);
   };
-  constexpr int kLast = static_cast<int>(kRings.size()) - 1;
-  draw->PrimReserve(6 * kAround * kLast, 4 * kAround * kLast);
-  for (int ring = 0; ring < kLast; ++ring) {
-    for (int k = 0; k < kAround; ++k) {
-      const auto first = static_cast<ImDrawIdx>(draw->_VtxCurrentIdx);
-      for (const int corner : {0, 1, 2, 0, 2, 3}) {
-        draw->PrimWriteIdx(static_cast<ImDrawIdx>(first + corner));
-      }
-      draw->PrimWriteVtx(at(ring, k), white, dark(ring));
-      draw->PrimWriteVtx(at(ring + 1, k), white, dark(ring + 1));
-      draw->PrimWriteVtx(at(ring + 1, k + 1), white, dark(ring + 1));
-      draw->PrimWriteVtx(at(ring, k + 1), white, dark(ring));
-    }
-  }
+  FillRings(draw, kAround, static_cast<int>(kRings.size()) - 1, at, dark);
 }
 
 // Dark from the bottom up, for what's written over the lava there.
@@ -281,7 +456,7 @@ void DrawHeading(const char* text, float alpha) {
 
 // Points left for a way below zero, or right.
 bool Arrow(const char* id, float width, float way) {
-  const bool clicked = GameButton(id, width);
+  const bool clicked = WarmButton(id, width, 0.0f);
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   const float depth = ButtonShadow(max.y - min.y);
@@ -378,23 +553,25 @@ void Swatches(const char* label,
       ImGui::SameLine();
     }
     ImGui::PushID(i);
-    if (ImGui::InvisibleButton("##swatch", {size, size})) {
+    if (ImGui::InvisibleButton("##swatch", {size, size},
+                               ImGuiButtonFlags_EnableNav)) {
       *at = static_cast<uint32_t>(i);
     }
-    const bool hovered = ImGui::IsItemHovered();
+    const bool picked = *at == static_cast<uint32_t>(i);
+    const float grown =
+        Grown(ImGui::GetItemID(), picked ? 1.0f : (Pointed() ? 0.6f : 0.0f));
     const ImVec2 min = ImGui::GetItemRectMin();
     const ImVec2 max = ImGui::GetItemRectMax();
     const ImVec2 centre{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
     const Color color = GetColor(palette[i]);
-    draw->AddCircleFilled(centre, size * 0.36f,
-                          IM_COL32(color.r, color.g, color.b, 255));
-    draw->AddCircle(centre, size * 0.36f, colors::kShadow, 0, Ui(1.0f));
-    if (*at == static_cast<uint32_t>(i)) {
-      draw->AddCircle(centre, size * 0.47f, colors::kGold, 0, Ui(2.0f));
-    } else if (hovered) {
-      draw->AddCircle(centre, size * 0.47f, Faded(colors::kPaper, 0.5f), 0,
-                      Ui(1.5f));
-    }
+    const ImU32 paint = IM_COL32(color.r, color.g, color.b, 255);
+    DrawHalo(draw, centre, centre, size * 0.8f, Faded(paint, 0.7f * grown));
+    draw->AddCircleFilled(centre, size * (0.33f + 0.04f * grown), paint);
+    draw->AddCircle(centre, size * (0.33f + 0.04f * grown), colors::kShadow, 0,
+                    Ui(1.0f));
+    draw->AddCircle(centre, size * 0.47f,
+                    Faded(picked ? colors::kGold : colors::kPaper, grown), 0,
+                    Ui(picked ? 2.0f : 1.5f));
     ImGui::PopID();
   }
   ImGui::PopID();
@@ -463,6 +640,10 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
     shown_since_ = ImGui::GetTime();
     pointed_world_ = -1;
   }
+  if (shown_refused_ != refused_) {
+    shown_refused_ = refused_;
+    refused_at_ = ImGui::GetTime();
+  }
 
   const SafeArea safe = ScreenSafeArea();
   const std::string version = absl::StrCat("nanoMMO ", kVersion);
@@ -500,14 +681,51 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
       break;
   }
   ImGui::EndDisabled();
+  if (request) {
+    quiet_ = !request->session().empty() && !request->enter() &&
+             !request->create_character() && !request->delete_character();
+  }
+  std::string looks = looks_.SerializeAsString();
+  if (looks != shown_looks_) {
+    shown_looks_ = std::move(looks);
+    ++restyled_;
+  }
   return request;
+}
+
+void LoginScreen::ShowError(std::string error) {
+  // Once for one that comes back on its own, as from a list asked for again.
+  if (!error.empty() && error_.empty()) {
+    ++refused_;
+    retype_ = step_ == Step::kAccount && username_[0] != '\0';
+  }
+  error_ = std::move(error);
+}
+
+void LoginScreen::GoBack() {
+  if (ImGui::GetIO().WantTextInput || connecting_ || !lost_.empty()) {
+    return;
+  }
+  if (question_) {
+    answer_ = Answer::kCancel;
+    question_.reset();
+  } else if (deleting_) {
+    deleting_ = false;
+  } else if (step_ == Step::kCreate) {
+    step_ = Step::kCharacters;
+    turn_ = 0.0f;
+    error_.clear();
+  } else if (step_ == Step::kCharacters) {
+    step_ = Step::kWorlds;
+    error_.clear();
+  }
 }
 
 void LoginScreen::Show(const protocol::LoginReply& reply) {
   // A login server before 0.96.0 sends the English alone.
-  error_ = reply.ok()        ? ""
-           : reply.has_why() ? Translated(reply.why())
-                             : reply.error();
+  ShowError(reply.ok()        ? ""
+            : reply.has_why() ? Translated(reply.why())
+                              : reply.error());
   if (reply.session().empty()) {
     session_.clear();
     step_ = Step::kAccount;
@@ -603,9 +821,13 @@ int LoginScreen::CountIn(const std::string& world) const {
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
-  ImGui::SetNextWindowPos(
-      {screen.x / 2.0f, safe.top + (screen.y - safe.top - safe.bottom) * 0.61f},
-      ImGuiCond_Always, {0.5f, 0.5f});
+  // A status under it, or the server's address, leaves the rest where it is.
+  const float middle = safe.top + (screen.y - safe.top - safe.bottom) * 0.61f;
+  const bool measured = form_height_ > 0.0f;
+  const float top = std::min(middle - form_height_ / 2.0f,
+                             screen.y - safe.bottom - whole_height_);
+  ImGui::SetNextWindowPos({screen.x / 2.0f, measured ? top : middle},
+                          ImGuiCond_Always, {0.5f, measured ? 0.0f : 0.5f});
   ImGui::SetNextWindowSize({std::min(Ui(400.0f), screen.x), 0.0f});
   ImGui::Begin("##account", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
@@ -620,20 +842,33 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   if (ImGui::IsWindowAppearing()) {
     ImGui::SetKeyboardFocusHere();
   }
-  WellField("##name", username, username_);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  Rows rows(draw, Since());
+  const float refusal = Refusal();
+  Firelight fire{.glow = spots_.glow};
+  WellField("##name", username, username_, fire);
+  rows.End();
   ImGui::Dummy({1.0f, Ui(4.0f)});
+  if (retype_ && !connecting_) {
+    retype_ = false;
+    ImGui::SetKeyboardFocusHere();
+  }
+  fire.refused = refusal;
   const bool enter = WellField(
-      "##password", password, password_,
+      "##password", password, password_, fire,
       ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
+  fire.refused = 0.0f;
+  rows.End();
   ImGui::PopStyleVar();
   ImGui::Spacing();
   ImGui::Spacing();
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
-  const bool log_in = GameButton("Log in", half, true) || enter;
+  const bool log_in = WarmButton("Log in", half, fire.glow, true) || enter;
   ImGui::SameLine();
-  const bool create = GameButton("Register", half);
+  const bool create = WarmButton("Register", half, fire.glow);
+  rows.End();
   ImGui::Spacing();
   const float gap = Ui(30.0f);
   const float links =
@@ -650,19 +885,29 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
     ImGui::SameLine(0.0f, gap);
   }
   offline_ = Link(N_("Play offline"));
+  rows.End();
+  form_height_ =
+      ImGui::GetCursorPosY() - style.ItemSpacing.y + style.WindowPadding.y;
   if (server_hint_ && server_open_) {
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, padding);
     if (opened) {
       ImGui::SetKeyboardFocusHere();
     }
-    WellField("##server", server_hint_->c_str(), server_);
+    WellField("##server", server_hint_->c_str(), server_, fire);
     ImGui::PopStyleVar();
     if (!server_note_.empty()) {
       Notice(server_note_.c_str(), colors::kFlame);
     }
   }
-  ShowStatus(error_, connecting_);
-  FadeWindow(Appeared());
+  ShowStatus(error_, Busy());
+  if (refusal > 0.0f) {
+    const auto t = static_cast<float>(ImGui::GetTime() - refused_at_);
+    Settle(
+        draw, 0,
+        {Ui(10.0f) * jolts_ * std::sin(42.0f * t) * std::exp(-7.0f * t), 0.0f},
+        1.0f);
+  }
+  whole_height_ = ImGui::GetWindowHeight();
   ImGui::End();
 
   if (!log_in && !create) {
@@ -758,9 +1003,19 @@ void LoginScreen::BuildLost() {
   }
 }
 
+float LoginScreen::Since() const {
+  return static_cast<float>(ImGui::GetTime() - shown_since_);
+}
+
 float LoginScreen::Appeared() const {
-  constexpr double kAppear = 0.5;
-  return Eased(static_cast<float>((ImGui::GetTime() - shown_since_) / kAppear));
+  constexpr float kAppear = 0.5f;
+  return Eased(Since() / kAppear);
+}
+
+float LoginScreen::Refusal() const {
+  constexpr double kLasts = 1.5;
+  return Eased(
+      static_cast<float>(1.0 - (ImGui::GetTime() - refused_at_) / kLasts));
 }
 
 std::vector<LoginScreen::Entry> LoginScreen::Entries() const {
@@ -802,10 +1057,12 @@ int LoginScreen::SideArrows(const std::vector<LoginSpot>& spots, int at,
                             int count) const {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
+  // Not while the camera's on its way there.
+  const float shown = SpotOf(spots, at, count).shown * Appeared();
   int way = 0;
   for (const int side : {-1, 1}) {
     const int next = at + side;
-    if (next < 0 || next >= count) {
+    if (next < 0 || next >= count || shown <= 0.0f) {
       continue;
     }
     const float x = SpotOf(spots, next, count).top.x;
@@ -821,7 +1078,7 @@ int LoginScreen::SideArrows(const std::vector<LoginSpot>& spots, int at,
     if (Arrow("##way", Ui(40.0f), static_cast<float>(side))) {
       way = side;
     }
-    FadeWindow(Appeared());
+    FadeWindow(shown);
     ImGui::End();
   }
   return way;
@@ -908,11 +1165,13 @@ std::optional<int> LoginScreen::BuildGates(const std::vector<Entry>& entries) {
     const float deep = spot.top.y - y + 1.1f * name;
     DrawPatch(draw, {x, spot.top.y - 0.5f * deep},
               {half_name + Ui(56.0f), 0.72f * deep}, alpha);
-    DrawCentred(
-        draw, GetFonts().title, name, {x, y - 1.2f * name}, room,
-        Faded(grown > 0.5f ? colors::kGoldLight : colors::kPaper, alpha),
-        Faded(grown > 0.5f ? colors::kGold : colors::kMuted, alpha),
-        world.name.c_str());
+    DrawCentred(draw, GetFonts().title, name, {x, y - 1.2f * name}, room,
+                Faded(Mixed(colors::kPaper, colors::kGoldLight, grown), alpha),
+                Faded(Mixed(colors::kMuted, colors::kGold, grown), alpha),
+                world.name.c_str());
+    const float rule =
+        Eased(1.6f * grown - 0.6f) * alpha * (2.0f * half_name + Ui(30.0f));
+    DrawDivider(draw, {x - rule / 2.0f, y - Ui(5.0f)}, rule);
     for (const std::string& each : lines) {
       DrawCentred(draw, GetFonts().text, line, {x, y}, room,
                   Faded(colors::kPaper, 0.9f * alpha),
@@ -968,13 +1227,13 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     }
     ImGui::Spacing();
   }
-  ShowStatus(error_, connecting_ && listed_at_ != now);
+  ShowStatus(error_, Busy());
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
-  const bool log_out = GameButton("Log out", half);
+  const bool log_out = WarmButton("Log out", half, spots_.glow);
   ImGui::SameLine();
-  pick = GameButton("Continue", half, true, count > 0) || pick;
+  pick = WarmButton("Continue", half, spots_.glow, true, count > 0) || pick;
   FadeWindow(appeared);
   ImGui::End();
 
@@ -1022,7 +1281,7 @@ bool LoginScreen::BuildBack(const char* label) {
   ImGui::SetNextWindowPos({safe.left + Ui(tight ? 6.0f : 24.0f),
                            safe.top + Ui(tight ? 0.0f : 20.0f)});
   ImGui::Begin("##back", nullptr, kBare | ImGuiWindowFlags_AlwaysAutoResize);
-  const bool back = GameButton(label);
+  const bool back = WarmButton(label, 0.0f, spots_.glow);
   FadeWindow(Appeared());
   ImGui::End();
   return back;
@@ -1139,6 +1398,13 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   const float middle = ImGui::GetCursorScreenPos().x + width / 2.0f;
   const bool tight = ImGui::GetIO().DisplaySize.y < Ui(kShortScreen);
   if (character != nullptr) {
+    if (named_ != character->id()) {
+      named_ = character->id();
+      named_at_ = ImGui::GetTime();
+    }
+    const float shown =
+        Eased(static_cast<float>((ImGui::GetTime() - named_at_) / 0.45));
+    const int from = draw->VtxBuffer.Size;
     const float size = Ui(tight ? 28.0f : 44.0f);
     const float bin = Ui(30.0f);
     const float y = ImGui::GetCursorScreenPos().y;
@@ -1163,12 +1429,18 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
                    corner.y + (bin - extent.y) / 2.0f},
                   ImGui::IsItemHovered() ? colors::kEmber : colors::kMuted,
                   ICON_FA_TRASH);
-    const float under = y + 1.2f * size;
+    const float under = y + 1.2f * size + Ui(tight ? 2.0f : 8.0f);
+    const float rule = shown * std::max(1.3f * wide, Ui(220.0f));
+    DrawDivider(draw, {middle - rule / 2.0f, under - Ui(tight ? 2.0f : 5.0f)},
+                rule);
     // Translators: $0 is their level, and $1 the land they're in.
     const std::string level = absl::Substitute(
         Tr("Level $0, $1"), character->level(), LandName(character->land()));
     DrawCentred(draw, GetFonts().text, Ui(18.0f), {middle, under}, width,
                 colors::kPaper, colors::kPaper, level.c_str());
+    if (shown < 1.0f) {
+      Settle(draw, from, {0.0f, Ui(10.0f) * (1.0f - shown)}, shown);
+    }
     ImGui::SetCursorScreenPos(
         {middle - width / 2.0f, under + Ui(tight ? 26.0f : 36.0f)});
   } else {
@@ -1177,7 +1449,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
                 colors::kMuted, Tr("Nobody yet."));
     ImGui::Dummy({width, Ui(40.0f)});
   }
-  ShowStatus(error_, connecting_);
+  ShowStatus(error_, Busy());
   // The login server would turn a fifth away.
   const bool room = static_cast<int>(here.size()) < kCharactersPerWorld;
   const float gap = ImGui::GetStyle().ItemSpacing.x;
@@ -1187,7 +1459,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   bool delete_it = false;
   if (character == nullptr) {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - half) / 2.0f);
-    create = GameButton("Create adventurer", half, true);
+    create = WarmButton("Create adventurer", half, spots_.glow, true);
   } else if (deleting_) {
     DrawCentred(
         draw, GetFonts().text, Ui(18.0f),
@@ -1195,19 +1467,19 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
         colors::kFlame,
         absl::Substitute(Tr("Delete $0 for good?"), character->name()).c_str());
     ImGui::Dummy({width, Ui(26.0f)});
-    delete_it = GameButton("Delete", half, true);
+    delete_it = WarmButton("Delete", half, spots_.glow, true);
     ImGui::SameLine();
-    if (GameButton("Keep", half)) {
+    if (WarmButton("Keep", half, spots_.glow)) {
       deleting_ = false;
     }
   } else {
     if (room) {
-      create = GameButton("Create adventurer", half);
+      create = WarmButton("Create adventurer", half, spots_.glow);
       ImGui::SameLine();
     } else {
       ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - half) / 2.0f);
     }
-    enter = GameButton("Enter the world", half, true) || twice ||
+    enter = WarmButton("Enter the world", half, spots_.glow, true) || twice ||
             (!typing && ImGui::IsKeyPressed(ImGuiKey_Enter));
     if (!room) {
       DrawCentred(draw, GetFonts().text, Ui(16.0f),
@@ -1300,13 +1572,19 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
                       {spacing.x, tight ? spacing.y * 0.35f : spacing.y});
-  ImGui::Begin("##create", nullptr, kBare);
+  // The arrow keys go from one choice to the next.
+  ImGui::Begin("##create", nullptr, kBare & ~ImGuiWindowFlags_NoNav);
   const float room = ImGui::GetContentRegionAvail().x;
+  Rows rows(ImGui::GetWindowDrawList(), Since());
+  const Firelight fire{.glow = spots_.glow, .refused = Refusal()};
   if (!tight) {
     const ImVec2 at = ImGui::GetCursorScreenPos();
     DrawTitle(ImGui::GetWindowDrawList(), {at.x + room / 2.0f, at.y}, Ui(28.0f),
               Tr("Create adventurer"));
-    ImGui::Dummy({room, Ui(44.0f)});
+    DrawDivider(ImGui::GetWindowDrawList(),
+                {at.x + 0.1f * room, at.y + Ui(38.0f)}, 0.8f * room);
+    ImGui::Dummy({room, Ui(48.0f)});
+    rows.End();
   }
   if (ImGui::IsWindowAppearing()) {
     ImGui::SetKeyboardFocusHere();
@@ -1314,8 +1592,9 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                       {ImGui::GetStyle().FramePadding.x,
                        Ui(tight ? 6.0f : kLoginFieldPadding)});
-  const bool named = WellField("##name", Tr("Their name"), new_name_,
+  const bool named = WellField("##name", Tr("Their name"), new_name_, fire,
                                ImGuiInputTextFlags_EnterReturnsTrue);
+  rows.End();
   ImGui::PopStyleVar();
   ImGui::Spacing();
   uint32_t build = looks_.build();
@@ -1324,10 +1603,15 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   uint32_t hair_color = looks_.hair_color();
   uint32_t shirt = looks_.shirt();
   Stepper("Build", NamesOf(rig_.builds()), &build);
+  rows.End();
   Swatches("Skin", figures_.skins(), &skin, true);
+  rows.End();
   Stepper("Hair", NamesOf(figures_.hairs()), &hair);
-  Swatches("Hair colour", figures_.hair_colors(), &hair_color);
+  rows.End();
+  Swatches("Hair color", figures_.hair_colors(), &hair_color);
+  rows.End();
   Swatches("Shirt", Shirts(), &shirt);
+  rows.End();
   looks_.set_build(build);
   looks_.set_skin(skin);
   looks_.set_hair(hair);
@@ -1335,14 +1619,14 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   looks_.set_shirt(shirt);
   ImGui::Spacing();
   ImGui::Spacing();
-  ShowStatus(error_, connecting_);
+  ShowStatus(error_, Busy());
   const float half = (room - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
-  if (GameButton("Random", half)) {
+  if (WarmButton("Random", half, fire.glow)) {
     PickAnyLooks();
   }
   ImGui::SameLine();
-  const bool create = GameButton("Create", half, true) || named;
-  FadeWindow(appeared);
+  const bool create = WarmButton("Create", half, fire.glow, true) || named;
+  rows.End();
   ImGui::End();
   ImGui::PopStyleVar();
 
@@ -1427,6 +1711,21 @@ LoginView LoginScreen::View() const {
     view.draft = FigureOf(Draft(), items_, figures_);
   }
   view.turn = turn_;
+  // A finger isn't there until it's down.
+  const ImVec2 screen = ImGui::GetIO().DisplaySize;
+  const ImVec2 mouse = ImGui::GetIO().MousePos;
+  if (!TouchScreen() && ImGui::IsMousePosValid() && screen.x > 0.0f &&
+      screen.y > 0.0f) {
+    view.pointer = {std::clamp(2.0f * mouse.x / screen.x - 1.0f, -1.0f, 1.0f),
+                    std::clamp(2.0f * mouse.y / screen.y - 1.0f, -1.0f, 1.0f)};
+  }
+  view.asking = Busy();
+  view.refused = refused_;
+  view.typed = static_cast<int>(std::string_view(username_.data()).size() +
+                                std::string_view(password_.data()).size() +
+                                std::string_view(new_name_.data()).size());
+  view.restyled = restyled_;
+  view.jolts = jolts_;
   return view;
 }
 

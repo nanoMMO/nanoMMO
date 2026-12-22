@@ -37,13 +37,18 @@ class LoginScreen {
   }
 
   void Show(const protocol::LoginReply& reply);
-  void ShowError(std::string error) { error_ = std::move(error); }
+  void ShowError(std::string error);
   void ShowLost(std::string lost) { lost_ = std::move(lost); }
 
   void set_server(const std::string& address, std::string hint);
   std::string server() const { return server_.data(); }
   void set_server_note(std::string note) { server_note_ = std::move(note); }
   void set_connecting(bool connecting) { connecting_ = connecting; }
+  /// From 0 to 1, as GraphicsSettings::heavy_blows, for how much it shakes.
+  void set_jolts(float jolts) { jolts_ = jolts; }
+
+  /// For Escape, and for Back on a phone. A field that's typed in keeps it.
+  void GoBack();
 
   bool TakeOffline() { return std::exchange(offline_, false); }
 
@@ -90,8 +95,14 @@ class LoginScreen {
   /// Whether the one who's picked is double-clicked.
   bool BuildCamp(const std::vector<const protocol::CharacterListing*>& here);
   bool BuildBack(const char* label);
+  /// In seconds since the step began.
+  float Since() const;
   /// From 0 to 1, since the step began.
   float Appeared() const;
+  /// From 1 as the login server says no, down to 0.
+  float Refusal() const;
+  /// Whether it's asked something the player waits for.
+  bool Busy() const { return connecting_ && !quiet_; }
   void StartCreating();
   void PickAnyLooks();
   protocol::CharacterListing Draft() const;
@@ -121,6 +132,14 @@ class LoginScreen {
   bool server_open_ = false;
   bool offline_ = false;
   bool connecting_ = false;
+  /// For a list that's asked for again on its own.
+  bool quiet_ = false;
+  float jolts_ = 1.0f;
+  int refused_ = 0;
+  int shown_refused_ = 0;
+  double refused_at_ = -10.0;
+  /// The password again, once there's an answer.
+  bool retype_ = false;
   struct Question {
     bool changed = false;
     std::string address;
@@ -134,6 +153,8 @@ class LoginScreen {
   std::array<char, 129> password_{};
   std::array<char, 17> new_name_{};
   protocol::Looks looks_;
+  std::string shown_looks_;
+  int restyled_ = 0;
   std::string error_;
   std::string lost_;
   LoginSpots spots_;
@@ -141,6 +162,12 @@ class LoginScreen {
   Step shown_step_ = Step::kAccount;
   double shown_since_ = 0.0;
   int pointed_world_ = -1;
+  /// In points, the login form's without the rows that come and go, and with.
+  float form_height_ = 0.0f;
+  float whole_height_ = 0.0f;
+  /// Whose name is at the bottom, since when.
+  uint32_t named_ = 0;
+  double named_at_ = 0.0;
 };
 
 }  // namespace nanommo

@@ -42,8 +42,9 @@ The code is in English and translates strings at display time with these calls.
   `nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);`. `PluralRule`
   parses the C expression (`?:`, `||`, `&&`, comparisons, `%`, numbers, brackets) and checks it picks
   a valid form for all counts.
-- `GameButton` labels, `BeginPanel` titles, help lines, bottom-right button tooltips and the
-  character creation steppers and swatches are translated by the helpers, and callers pass English.
+- `GameButton` and `WarmButton` labels, `BeginPanel` titles, help lines, bottom-right button tooltips
+  and the character creation steppers and swatches are translated by the helpers, and callers pass
+  English.
 - A widget keeps its English label as its ID (`TrLabel("Mute")` is `Fără sunet###Mute` in Romanian),
   which keeps windows in place on a language change and IDs distinct when translations coincide.
 - Content names stay English in the content files, since `ClientHash` hashes them and the servers

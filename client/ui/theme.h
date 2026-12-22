@@ -32,6 +32,9 @@ inline constexpr ImU32 kGood = IM_COL32(126, 214, 112, 255);
 
 ImU32 Faded(ImU32 color, float share);
 
+/// From one to the other by a share, with the alpha of the first.
+ImU32 Mixed(ImU32 from, ImU32 to, float share);
+
 struct Fonts {
   ImFont* text = nullptr;
   ImFont* bold = nullptr;
@@ -119,16 +122,16 @@ inline constexpr float kButtonHeight = 42.0f;
 
 /// Width 0 fits the label, and below 0 takes the rest of the line.
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
-                bool enabled = true);
+                bool enabled = true,
+                ImGuiButtonFlags flags = ImGuiButtonFlags_None);
 
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
              ImU32 dark, const char* text);
 
 void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge);
 
-/// The well a text field is typed in.
-void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, bool active,
-              bool hovered);
+/// The well a text field is typed in, lit from 0 to 1.
+void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
 /// A row in a window's list. The icon can be null.
 bool SideTab(const char* id, const char* icon, const char* text, bool picked,

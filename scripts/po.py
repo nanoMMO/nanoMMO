@@ -31,6 +31,7 @@ KEYWORDS = {
     "TrLabel": {1: (None, 1, None)},
     "N_": {1: (None, 1, None), 2: (1, 2, None)},
     "GameButton": {None: (None, 1, None)},
+    "WarmButton": {None: (None, 1, None)},
     "BeginPanel": {None: (None, 1, None)},
     "Line": {None: (None, 1, None)},
     "BarButton": {None: (None, 4, None)},
@@ -38,7 +39,7 @@ KEYWORDS = {
     "Swatches": {None: (None, 1, None)},
 }
 # Those whose string is an ImGui label, of which what's before "##" shows.
-LABELS = {"TrLabel", "GameButton", "BeginPanel"}
+LABELS = {"TrLabel", "GameButton", "WarmButton", "BeginPanel"}
 
 # The servers' sentences (common/protocol/messages.h), which the offline world makes too.
 SERVER_KEYWORDS = {

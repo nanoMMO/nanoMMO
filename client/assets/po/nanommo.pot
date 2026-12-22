@@ -1163,7 +1163,7 @@ msgid "Hair"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Hair colour"
+msgid "Hair color"
 msgstr ""
 
 #: client/ui/login_screen.cc

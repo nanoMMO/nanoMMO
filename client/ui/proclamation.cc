@@ -33,16 +33,6 @@ float Clamped(double from, double takes, double since) {
   return static_cast<float>(std::clamp((since - from) / takes, 0.0, 1.0));
 }
 
-ImU32 Mixed(ImU32 from, ImU32 to, float share) {
-  const auto channel = [&](int shift) {
-    const float a = static_cast<float>((from >> shift) & 0xFFu);
-    const float b = static_cast<float>((to >> shift) & 0xFFu);
-    return static_cast<ImU32>(std::lround(a + (b - a) * share)) << shift;
-  };
-  return channel(IM_COL32_R_SHIFT) | channel(IM_COL32_G_SHIFT) |
-         channel(IM_COL32_B_SHIFT) | (from & IM_COL32_A_MASK);
-}
-
 struct Colors {
   ImU32 top;
   ImU32 bottom;

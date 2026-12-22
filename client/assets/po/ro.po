@@ -1181,7 +1181,7 @@ msgid "Hair"
 msgstr "Păr"
 
 #: client/ui/login_screen.cc
-msgid "Hair colour"
+msgid "Hair color"
 msgstr "Culoarea părului"
 
 #: client/ui/login_screen.cc

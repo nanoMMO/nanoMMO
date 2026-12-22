@@ -175,6 +175,10 @@ bool App::LoggingIn() const {
 }
 
 void App::MoveLogin() {
+  login_screen_.set_jolts(settings_.graphics.heavy_blows);
+  if (now_.escape) {
+    login_screen_.GoBack();
+  }
   // In seconds. The backdrop's embers fade out over the first.
   constexpr float kShown = 1.4f;
   constexpr float kLongest = 0.05f;

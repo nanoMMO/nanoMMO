@@ -66,6 +66,16 @@ ImU32 Faded(ImU32 color, float share) {
          (static_cast<ImU32>(alpha) << IM_COL32_A_SHIFT);
 }
 
+ImU32 Mixed(ImU32 from, ImU32 to, float share) {
+  const auto channel = [&](int shift) {
+    const float a = static_cast<float>((from >> shift) & 0xFFu);
+    const float b = static_cast<float>((to >> shift) & 0xFFu);
+    return static_cast<ImU32>(std::lround(a + (b - a) * share)) << shift;
+  };
+  return channel(IM_COL32_R_SHIFT) | channel(IM_COL32_G_SHIFT) |
+         channel(IM_COL32_B_SHIFT) | (from & IM_COL32_A_MASK);
+}
+
 const Fonts& GetFonts() {
   static Fonts fallback;
   if (fonts.text == nullptr) {
@@ -531,7 +541,8 @@ ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
   return face;
 }
 
-bool GameButton(const char* label, float width, bool primary, bool enabled) {
+bool GameButton(const char* label, float width, bool primary, bool enabled,
+                ImGuiButtonFlags flags) {
   const std::string text = Tr(Shown(label).c_str());
   ImFont* font = GetFonts().title;
   float text_size = primary ? Ui(17.0f) : Ui(15.0f);
@@ -543,7 +554,7 @@ bool GameButton(const char* label, float width, bool primary, bool enabled) {
   }
   const ImVec2 size{width, Ui(kButtonHeight)};
   ImGui::BeginDisabled(!enabled);
-  const bool clicked = ImGui::InvisibleButton(label, size) && enabled;
+  const bool clicked = ImGui::InvisibleButton(label, size, flags) && enabled;
   ImGui::EndDisabled();
   const bool hovered = enabled && ImGui::IsItemHovered();
   const bool held = enabled && ImGui::IsItemActive();
@@ -607,24 +618,19 @@ void DrawSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
   }
 }
 
-void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, bool active,
-              bool hovered) {
+void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
   const float cut = Ui(4.0f);
   PathPanel(draw, min, max, cut);
   FillPathGradient(draw, min.y, max.y, IM_COL32(6, 3, 4, 240),
                    IM_COL32(30, 14, 16, 240));
-  if (active) {
-    const float rise = (max.y - min.y) * 0.6f;
-    draw->AddRectFilledMultiColor(
-        {min.x + cut, max.y - rise}, {max.x - cut, max.y - Ui(1.0f)},
-        Faded(colors::kGold, 0.0f), Faded(colors::kGold, 0.0f),
-        Faded(colors::kGold, 0.10f), Faded(colors::kGold, 0.10f));
-  }
-  const ImU32 rim = active    ? colors::kGold
-                    : hovered ? colors::kGoldDark
-                              : colors::kBrass;
+  const float rise = (max.y - min.y) * 0.6f;
+  draw->AddRectFilledMultiColor(
+      {min.x + cut, max.y - rise}, {max.x - cut, max.y - Ui(1.0f)},
+      Faded(colors::kGold, 0.0f), Faded(colors::kGold, 0.0f),
+      Faded(colors::kGold, 0.12f * lit), Faded(colors::kGold, 0.12f * lit));
   PathPanel(draw, min, max, cut);
-  draw->PathStroke(rim, ImDrawFlags_Closed, std::max(1.0f, Ui(1.2f)));
+  draw->PathStroke(Mixed(colors::kBrass, colors::kGold, lit),
+                   ImDrawFlags_Closed, std::max(1.0f, Ui(1.2f)));
 }
 
 bool SideTab(const char* id, const char* icon, const char* text, bool picked,

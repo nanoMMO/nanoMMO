@@ -263,6 +263,29 @@ TEST(LoginScreen, ShowsTheLoginAgainOnceContinueTakesTheLostPanelAway) {
   EXPECT_EQ(asked->username(), "adrian");
 }
 
+TEST(LoginScreen, TakesThePasswordAgainAfterAWrongOne) {
+  Frames frames;
+  ASSERT_TRUE(frames.open());
+  const nanommo::ItemTable items = Kit();
+  const nanommo::figures::Figures figures;
+  const nanommo::rig::Rig rig;
+  nanommo::LoginScreen screen(0, items, figures, rig);
+  const auto build = [&] { return screen.Build(); };
+  FillTheLogin(frames, build);
+  const Built asked = frames.ClickThrough(build);
+  ASSERT_TRUE(asked.has_value());
+  nanommo::protocol::LoginReply reply;
+  reply.set_error("Wrong username or password.");
+  screen.Show(reply);
+  frames.Frame(build);
+  frames.Frame(build);
+  frames.Type(build, "again");
+  const Built again = frames.Press(build, ImGuiKey_Enter);
+  ASSERT_TRUE(again.has_value());
+  EXPECT_EQ(again->username(), asked->username());
+  EXPECT_EQ(again->password(), "again");
+}
+
 TEST_F(LoginScreens, GoIntoTheWorldOnTwoPressesOfEnter) {
   EXPECT_EQ(screen_.View().place, Place::kGates);
   Press(ImGuiKey_Enter);
@@ -368,6 +391,53 @@ TEST_F(LoginScreens, GoThroughTheCharactersWithTheArrowKeys) {
   EXPECT_EQ(screen_.View().picked, 12u);
   Press(ImGuiKey_RightArrow);
   EXPECT_EQ(screen_.View().picked, 12u);
+}
+
+TEST_F(LoginScreens, GoBackAStepAtATimeAsFarAsTheGates) {
+  Press(ImGuiKey_Enter);
+  Wait();
+  Click(ButtonIn("##enter", 0.25f));
+  Wait();
+  screen_.GoBack();
+  EXPECT_EQ(screen_.View().place, Place::kNew);
+  Press(ImGuiKey_Escape);
+  frames_.Frame(build_);
+  screen_.GoBack();
+  EXPECT_EQ(screen_.View().place, Place::kCamp);
+  screen_.GoBack();
+  EXPECT_EQ(screen_.View().place, Place::kGates);
+  screen_.GoBack();
+  EXPECT_EQ(screen_.View().place, Place::kGates);
+}
+
+TEST_F(LoginScreens, DimTheLavaOncePerRefusal) {
+  EXPECT_EQ(screen_.View().refused, 0);
+  screen_.ShowError("Couldn't reach the server.");
+  EXPECT_EQ(screen_.View().refused, 1);
+  screen_.ShowError("Couldn't reach the server.");
+  EXPECT_EQ(screen_.View().refused, 1);
+  screen_.Show(LoggedIn());
+  EXPECT_EQ(screen_.View().refused, 1);
+  screen_.ShowError("Couldn't reach the server.");
+  EXPECT_EQ(screen_.View().refused, 2);
+}
+
+TEST_F(LoginScreens, StirTheLavaForWhatThePlayerAsksAlone) {
+  Press(ImGuiKey_Enter);
+  screen_.set_connecting(true);
+  EXPECT_FALSE(screen_.View().asking);
+  screen_.set_connecting(false);
+  ASSERT_TRUE(Press(ImGuiKey_Enter).has_value());
+  screen_.set_connecting(true);
+  EXPECT_TRUE(screen_.View().asking);
+}
+
+TEST_F(LoginScreens, LeanTheCameraTowardThePointer) {
+  frames_.Frame(build_, {640.0f, 360.0f});
+  EXPECT_NEAR(screen_.View().pointer.x, 0.0f, 1e-3f);
+  frames_.Frame(build_, {1280.0f, 180.0f});
+  EXPECT_NEAR(screen_.View().pointer.x, 1.0f, 1e-3f);
+  EXPECT_NEAR(screen_.View().pointer.y, -0.5f, 1e-3f);
 }
 
 TEST_F(LoginScreens, CreateACharacterAtOnceInAWorldWithoutOne) {

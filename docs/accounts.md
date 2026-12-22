@@ -49,8 +49,12 @@ main loop's thread.
 - The list of worlds is asked for again each 5 s while it's on screen (`kRelist` in
   `client/ui/login_screen.cc`), and the world picked stays picked as others come and go. A world with
   a character of the account in it that isn't listed is shown as offline.
-- While a call is out, the login screen's buttons are off and Connecting… shows under them in place
-  of the last error, which keeps the client to one call at a time.
+- While a call is out, the login screen's buttons are off, which keeps the client to one call at a
+  time. Connecting… shows under them in place of the last error, except while the list of worlds is
+  asked for again on its own.
+- After a login is refused the form shakes, by as much as the setting for heavy blows allows, and the
+  password is typed again without a click. Escape, or Back on a phone, goes from the new character to
+  the characters and from there to the worlds (`LoginScreen::GoBack`).
 - The browser build runs on one thread, where `Start` makes the call at once, and its answer
   reaches the login screen on the next `Run`.
 - A lost connection, to the world or to the next instance of a move, brings the login screen back
@@ -79,7 +83,7 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 |---|---|---|---|
 | Build | the rig's builds | `build` | V16 |
 | Skin | the figures file's skins | `skin` | V16 |
-| Hair colour | the figures file's hair colours | `hair_color` | V16 |
+| Hair color | the figures file's hair colours | `hair_color` | V16 |
 | Hair | the figures file's hair styles | `hair` | V16 |
 | Shirt | the client's six player colours | `shirt` | V17 |
 
