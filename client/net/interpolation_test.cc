@@ -209,6 +209,7 @@ struct Link {
 
 struct Drawing {
   double delay = 0.0;
+  double told = 0.0;
   double slowest = 1.0;
   double quickest = 1.0;
 };
@@ -244,6 +245,7 @@ Drawing Watch(nanommo::Interpolation& interpolation, std::mt19937& random,
     }
     before = drawn;
     drawing.delay = now - link.latency - drawn;
+    drawing.told = interpolation.Delay(1000.0 + now);
   }
   return drawing;
 }
@@ -262,6 +264,16 @@ TEST(Interpolation, DrawsCloserBehindAGoodLinkAndFurtherBehindABadOne) {
   nanommo::Interpolation lossy;
   EXPECT_GT(Watch(lossy, random, {.jitter = 0.03, .lost = 10}, 5.0, 10.0).delay,
             0.11);
+}
+
+TEST(Interpolation, TellsItsDelayWithoutTheDistanceBetweenTheClocks) {
+  std::mt19937 random(103);
+  nanommo::Interpolation interpolation;
+  EXPECT_EQ(interpolation.Delay(1000.0), 0.0);
+  const Drawing drawing =
+      Watch(interpolation, random, {.latency = 0.04}, 5.0, 10.0);
+  EXPECT_NEAR(drawing.told, drawing.delay, 0.02);
+  EXPECT_GE(drawing.told, nanommo::Interpolation::kLeastDelay - 0.001);
 }
 
 TEST(Interpolation, WaitsNoLongerThanTheServerGoesBackForABlow) {

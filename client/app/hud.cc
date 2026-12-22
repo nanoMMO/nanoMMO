@@ -184,7 +184,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     frame_.sent = world.sent();
     frame_.round_trip = round_trip_.milliseconds();
     frame_.behind =
-        static_cast<float>(interpolation_.Behind(GetTime()) * 1000.0);
+        static_cast<float>(interpolation_.Delay(GetTime()) * 1000.0);
     frame_.waiting = static_cast<int>(prediction_.pending());
     frame_.traffic = connection.traffic();
     nerd_.Add(frame_, GetTime());

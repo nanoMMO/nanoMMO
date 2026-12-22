@@ -7,7 +7,6 @@
 #include <deque>
 #include <functional>
 #include <iterator>
-#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -99,12 +98,17 @@ double Interpolation::Behind(double now) const {
   return behind_ + std::clamp(wanted_ - behind_, -most, most);
 }
 
+double Interpolation::Delay(double now) const {
+  return arrivals_.empty() ? 0.0 : Behind(now) - LeastAhead();
+}
+
+double Interpolation::LeastAhead() const {
+  // It shows best how far apart the clocks are.
+  return std::ranges::min(arrivals_, {}, &Arrival::ahead).ahead;
+}
+
 double Interpolation::Wanted() const {
-  // The world that took least to come shows best how far apart the clocks are.
-  double ahead = std::numeric_limits<double>::infinity();
-  for (const Arrival& arrival : arrivals_) {
-    ahead = std::min(ahead, arrival.ahead);
-  }
+  const double ahead = LeastAhead();
   if (arrivals_.size() < kMostSnapshots) {
     return ahead + kDelay;
   }
