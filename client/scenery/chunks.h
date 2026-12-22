@@ -11,6 +11,7 @@
 #include "client/scenery/buildings.h"
 #include "client/scenery/carpentry.h"
 #include "client/scenery/ground_paint.h"
+#include "client/scenery/lamplight.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
 #include "common/content/world.pb.h"
@@ -44,7 +45,8 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                               int land, const world::Biome& biome,
                               std::span<const Planted> plants,
                               const std::vector<Placed>& placed,
-                              const std::vector<Raised>& town, Shader shader);
+                              const std::vector<Raised>& town,
+                              const Lamplight& lamplight, Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 

@@ -460,7 +460,7 @@ std::vector<Raised> HangGarlands(const Terrain& terrain,
     }
     raised.parts.lines.push_back(std::move(line));
     raised.parts.lights.push_back(
-        {.at = at(0.5f), .reach = 6.0f, .strength = 0.5f, .lantern = false});
+        {.at = at(0.5f), .reach = 6.0f, .strength = 0.5f});
     hung.push_back(std::move(raised));
   }
   return hung;

@@ -17,7 +17,6 @@
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/ground.h"
-#include "client/scenery/lamplight.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
 #include "client/scenery/paving.h"
@@ -72,7 +71,8 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                               int land, const world::Biome& biome,
                               std::span<const Planted> plants,
                               const std::vector<Placed>& placed,
-                              const std::vector<Raised>& town, Shader shader) {
+                              const std::vector<Raised>& town,
+                              const Lamplight& lamplight, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -179,7 +179,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   std::vector<Triangles> trims(across * across);
   const Grid<Triangles> trim(trims.data(), across, across);
   std::map<std::pair<int, int>, Triangles> patches;
-  std::vector<StillLight> lights;
   for (const Raised& piece : town) {
     const auto [j, i] = square(piece.at.x, piece.at.z);
     const BuiltParts& parts = piece.parts;
@@ -192,7 +191,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     for (const HungLine& line : parts.lines) {
       HangLine(trim[j, i], line);
     }
-    lights.insert(lights.end(), parts.lights.begin(), parts.lights.end());
   }
 
   for (const world::Landmark& landmark : own.landmarks()) {
@@ -233,7 +231,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     mark({spot.x, spot.z}, {1.0f, 0.0f}, 3.4f, 3.4f, 0.8f);
   }
 
-  const Lamplight lamplight(town, std::move(lights));
   const auto model = [shader](const Mesh& mesh) {
     Model loaded = LoadModelFromMesh(mesh);
     loaded.materials[0].shader = shader;

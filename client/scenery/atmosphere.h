@@ -84,6 +84,10 @@ struct PointLight {
   Vector3 at;
   std::array<float, 3> color;
   float reach;
+  /// Whether the land's meshes have it in them, which leaves it to the figures.
+  bool painted = false;
+  /// Which of GlowMap's sights it has, or 0 for all round.
+  int sight = 0;
 };
 
 struct Liquid {

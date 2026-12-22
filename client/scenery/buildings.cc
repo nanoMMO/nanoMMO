@@ -778,8 +778,7 @@ BuiltParts Build(const Placed& placed, float span, float snow,
     case world::Building::kTree:
       dressing = AddTree(faces, placed);
       for (const Vector3& lit : TreeLights({placed})) {
-        parts.lights.push_back(
-            {.at = lit, .reach = 9.5f, .strength = 0.9f, .lantern = false});
+        parts.lights.push_back({.at = lit, .reach = 9.5f, .strength = 0.9f});
         parts.open = true;
       }
       break;

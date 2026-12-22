@@ -79,7 +79,7 @@ const int kReads = 8;
 #else
 const int kReads = 16;
 #endif
-const vec3 kLantern = vec3(1.15, 0.67, 0.31);
+const vec3 kLantern = vec3(1.9, 1.1, 0.5);
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
@@ -184,11 +184,14 @@ float Stone(vec3 facing) {
   return shade * (0.84 + 0.3 * grain);
 }
 
-// As glow.frag added it up.
-vec3 Glowing(vec2 ground) {
+// As glow.frag added it up, with or without what the land is painted with.
+vec3 Glowing(vec2 ground, float whole) {
   vec2 at = (ground - glowPlace.xy) * glowPlace.z + 0.5;
   vec2 edge = abs(at - 0.5);
-  vec3 glow = texture(glowColor, at).rgb;
+  vec4 lamps = texture(glowColor, at);
+  float most = max(lamps.r, max(lamps.g, lamps.b));
+  vec3 glow = lamps.rgb *
+              (1.0 - (1.0 - whole) * min(lamps.a / max(most, 1e-4), 1.0));
   // A house of lit windows would be far past white where they all reach.
   return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
          (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
@@ -207,7 +210,7 @@ vec3 Nearby(vec3 facing) {
   float turned = dot(facing, apart / max(length(apart), 0.001)) * 0.6 + 0.4;
   // Less for what's high over the light or far below it.
   float off = max(abs(apart.y) - 1.5, 0.0);
-  return sum + Glowing(world.xz) * max(turned, 0.0) * exp(-off * off / 14.0);
+  return sum + Glowing(world.xz, rimmed) * max(turned, 0.0) * exp(-off * off / 14.0);
 }
 
 // From 0 to 1, where drops have just hit a puddle.
@@ -313,8 +316,11 @@ void main() {
   base = work.color;
   sunlit *= Indoors(work, world, lightSpace, shadowStrength);
 #endif
-  vec3 lit = base * (fill * open + sunlight * sunlit + emission +
-                     kLantern * still.x * lamplight);
+  // Eyes used to a lamp see little of the moon beside it.
+  float lamps = still.x * lamplight;
+  float moon = 1.0 - 0.75 * min(1.5 * lamps, 1.0);
+  vec3 lit = base * (fill * open + sunlight * sunlit * moon + emission +
+                     kLantern * lamps);
 #ifdef MASONRY
   lit += work.glow * mix(fill + sunlight, vec3(1.0), work.own);
 #endif
@@ -381,7 +387,7 @@ void main() {
       vec3 bounced = reflect(-view, surface);
       vec3 mirrored = mix(fogColor, zenith, smoothstep(0.0, 0.6, bounced.y));
       if (glowPlace.z > 0.0) {
-        mirrored += 0.8 * Glowing(world.xz + 1.5 * bounced.xz);
+        mirrored += 0.8 * Glowing(world.xz + 1.5 * bounced.xz, 1.0);
       }
       float flatly = pow(1.0 - max(dot(surface, view), 0.0), 2.5);
       lit = mix(lit * (1.0 - 0.45 * pool), mirrored,

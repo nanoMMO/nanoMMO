@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_LAMPLIGHT_H_
 #define NANOMMO_CLIENT_SCENERY_LAMPLIGHT_H_
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -10,6 +11,10 @@
 #include "client/scenery/carpentry.h"
 
 namespace nanommo {
+
+/// How far a light gets before a wall, as a share of its reach, on ways that
+/// turn from +x to +z.
+using Sight = std::array<float, 48>;
 
 /// Works out the light of a town's lanterns and windows, and how shut in its
 /// corners are, once as the land loads.
@@ -29,6 +34,8 @@ class Lamplight {
     float shut = 0.0f;
   };
   Mood At(Vector3 at, Vector3 normal) const;
+
+  Sight SightFrom(Vector3 at, float reach) const;
 
   /// Paints it on each triangle, on several threads.
   void Paint(Triangles& triangles) const;

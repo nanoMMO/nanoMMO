@@ -8,6 +8,7 @@
 
 #include "client/render/plan.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/lamplight.h"
 
 namespace nanommo {
 
@@ -29,6 +30,9 @@ class GlowMap {
 
   void Reshade();
 
+  /// What walls leave of still lights, which name theirs from 1 on.
+  void set_sights(const std::vector<Sight>& sights);
+
   /// Adds up the lights near what the camera looks at, for Shade.
   void Cast(const Camera3D& camera, std::span<const PointLight> lights);
 
@@ -38,9 +42,13 @@ class GlowMap {
   /// How many lights the last Cast took.
   int lights() const { return static_cast<int>(places_.size()); }
 
+  const Plan& plan() const { return plan_; }
+
  private:
   Shader shader_;
   Plan plan_;
+  unsigned int sights_ = 0;
+  int sight_rows_ = 0;
   std::vector<Vector4> places_;
   std::vector<Vector4> colors_;
 };

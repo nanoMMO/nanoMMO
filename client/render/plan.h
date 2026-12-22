@@ -23,6 +23,8 @@ class Plan {
   /// The GPU may give no framebuffer for the format.
   bool ready() const { return framebuffer_ != 0; }
   float across() const { return across_; }
+  int pixels() const { return pixels_; }
+  unsigned int texture(int picture) const { return textures_[picture]; }
 
   /// Until End, draws go into the pictures, which are round this place.
   void Begin(Vector2 middle);

@@ -20,8 +20,6 @@ struct StillLight {
   float reach = 8.0f;
   /// 1 for a street lantern.
   float strength = 1.0f;
-  /// Whether it lights figures too, as one of the shader's point lights.
-  bool lantern = true;
 };
 
 /// A sign that hangs from a bracket, and the way the bracket points.

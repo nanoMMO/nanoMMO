@@ -826,7 +826,7 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   shader draws in their own colour, brighter as `lamplight` rises, and the bulbs twinkle by the
   renderer's `clock`, out of step with one another, from a hash of the last bits of their colours,
   which `AddBulb` nudges from one bulb to the next. At night a fir that wears lights also casts a
-  warm point light round it (`TreeLights`), as a campfire does.
+  warm light round it (`TreeLights`), which is among the town's [lamplight](#lamplight).
 - What stands still goes into the chunk it stands in, with the ground and the trees, which draws it
   in the chunk's one draw call, culls it with the chunk and casts its shadow into the shadow map.
   The ground round each building's foot is marked bare earth.
@@ -877,14 +877,21 @@ Meadows a road goes on from the end of the lane at each of the four ways in.
 
 ### Lamplight
 
-A town's windows and lanterns shine on the walls and the cobbles round them, which would take far more
-point lights than the shader's eight. `Lamplight` (`client/scenery/lamplight.cc`) works their light out
-once as the land loads, on several threads. It fills a grid of 25 cm cubes with the town's solids, walks
-from each corner of the ground and the buildings to the lights in reach, and keeps the light that arrives
-and how shut in from the sky the corner is, as under eaves and in alleys, in the vertex attribute that
-holds a tangent in other games. `world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the
-sky's light by the rest, at the same cost for one lantern as for forty. Figures have the nearest lanterns
-as point lights instead, where the eight have room for them and soft light is on.
+A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
+between them dark. `Lamplight` (`client/scenery/lamplight.cc`) works their light out once as the land loads,
+on several threads. It fills a grid of 25 cm cubes with the town's solids, walks from each corner of the
+ground and the buildings to the lights in reach, and keeps the light that arrives and how shut in from the sky
+the corner is, as under eaves and in alleys, in the vertex attribute that holds a tangent in other games.
+`world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the sky's light by the rest, at the
+same cost for one lantern as for forty. Up to three quarters of the moonlight gives way to it, since a moon
+over a lamp would wash the pool of light out and draw a house's shadow through it.
+
+Figures, grass and puddles get the same lights from the `GlowMap` ([Post-processing](#post-processing)) when
+soft light is on. The map keeps the share of its light that the land is painted with in the alpha of its
+colors, which `world.frag` leaves out where it draws the land. `Lamplight::SightFrom` walks the grid from each
+light on 48 ways round it, and a row of a small texture holds how far it gets before a wall on each, which
+stops the light in the map there as well. A town's campfires, which flicker and burn by day too, are in the
+map alone, with a sight of their own and a reach of 6.5 m where a fire in the wild has 15 m.
 
 The windows glow in colors a little apart, since panes differ from each other, and some rooms are dark.
 
@@ -1079,8 +1086,9 @@ the atmosphere from it each frame.
   Flat ground would otherwise get next to no light at dawn and dusk, with long shadows that hardly
   show in it. The disc, the glow round it, the rim of light and the glitter on water stay with the real
   sun.
-- The night is blue-green and bright enough to tell a figure's colors by, with the moon's light three
-  times as strong as the shade's, and the fires and windows bring back the warm colors round them.
+- The night is blue and bright enough to tell a figure's colors by. In the Meadows the moon's light is a
+  third stronger than the shade's, which keeps the woods from going black under it, and the fires and windows
+  bring back the warm colors round them.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
   to bloom, twinkling at their own phases. Weather that covers the sky hides them.
 - The Crypt keeps its night and moon, with stars out when the mist allows.
@@ -1201,7 +1209,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
   towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
   in the bottom of a hollow, and it glows near fires and windows.
-- Campfires, lit windows, a fir's lights, a gate's crystals, fireflies, the glows of skills and a sea of
+- Campfires, lit windows, a town's lanterns, a gate's crystals, fireflies, the glows of skills and a sea of
   lava light the ground, the grass, the water and the figures near them. `GlowMap`
   (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera looks at
   into two half-float pictures of 256 pixels square seen from above, one square per light, adding them

@@ -161,6 +161,20 @@ TEST(Lamplight, FallsWithDistanceAndStopsAtAWall) {
   EXPECT_EQ(light.At({0.0f, 0.0f, 12.0f}, up).lamp, 0.0f);
 }
 
+TEST(Lamplight, SeesAsFarAsAWallAndPastItsEnd) {
+  nanommo::Raised wall;
+  nanommo::AddBox(wall.parts.solid, nanommo::Frame{}, {4.0f, 0.0f, -3.0f},
+                  {4.6f, 4.0f, 3.0f}, GRAY);
+  const std::vector<nanommo::Raised> pieces = {wall};
+  const nanommo::Lamplight light(pieces, {});
+  const nanommo::Sight sight = light.SightFrom({0.0f, 2.0f, 0.0f}, 8.0f);
+  const std::size_t quarter = sight.size() / 4;
+  EXPECT_NEAR(8.0f * sight[0], 4.0f, 0.3f);
+  EXPECT_EQ(sight[quarter], 1.0f);
+  EXPECT_EQ(sight[2 * quarter], 1.0f);
+  EXPECT_EQ(light.SightFrom({0.0f, 5.0f, 0.0f}, 8.0f)[0], 1.0f);
+}
+
 TEST(Lamplight, IsShutInUnderEavesAndOpenOutside) {
   nanommo::Raised roof;
   nanommo::AddBox(roof.parts.solid, nanommo::Frame{}, {-3.0f, 2.0f, -3.0f},

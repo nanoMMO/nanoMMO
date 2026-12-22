@@ -109,6 +109,14 @@ constexpr float kFineFar = 24.0f;
 constexpr float kFineFar = 46.0f;
 #endif
 constexpr float kFireReach = 15.0f;
+constexpr float kTownFireReach = 6.5f;
+
+PointLight FireLight(Vector3 fire, bool in_town) {
+  const float shine = in_town ? 1.6f : 2.2f;
+  return {.at = Vector3Add(fire, {0.0f, 0.7f, 0.0f}),
+          .color = {shine, 0.42f * shine, 0.12f * shine},
+          .reach = in_town ? kTownFireReach : kFireReach};
+}
 
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
@@ -554,8 +562,13 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                    : std::span<const Planted>();
   const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   Townscape town = RaiseTown(terrain, placed, own.town());
+  std::vector<StillLight> still;
+  for (const Raised& piece : town.pieces) {
+    std::ranges::copy(piece.parts.lights, std::back_inserter(still));
+  }
+  const Lamplight lamplight(town.pieces, still);
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
-                       placed, town.pieces, cube_shader_);
+                       placed, town.pieces, lamplight, cube_shader_);
   if (own.has_castle()) {
     castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
     std::vector<Ray> spouts;
@@ -571,6 +584,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   ground_map_ = std::make_unique<GroundMap>(terrain, meshes);
   window_lights_ = WindowLights(meshes);
+  // The town's are among its still lights.
+  std::erase_if(window_lights_, [&](const PointLight& light) {
+    return lamplight.Touches({light.at, light.at});
+  });
   sea_ = std::make_unique<Sea>(terrain, look);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
@@ -601,20 +618,42 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   campfires_ = CampfireSpots(terrain, own.town());
   fire_shine_ = 1.0f;
   stones_ = CampfireCubes(campfires_);
-  tree_lights_ = TreeLights(placed);
   bulks_ = BulksOf(placed);
-  village_lanterns_.clear();
-  for (const Raised& piece : town.pieces) {
-    std::ranges::copy_if(piece.parts.lights,
-                         std::back_inserter(village_lanterns_),
-                         &StillLight::lantern);
+  std::vector<Sight> sights;
+  town_lights_.clear();
+  for (const StillLight& light : still) {
+    sights.push_back(lamplight.SightFrom(light.at, light.reach));
+    constexpr float kGlow = 1.3f;
+    const float glow = kGlow * light.strength;
+    town_lights_.push_back({.at = light.at,
+                            .color = {glow, 0.62f * glow, 0.28f * glow},
+                            .reach = light.reach,
+                            .painted = true,
+                            .sight = static_cast<int>(sights.size())});
   }
+  fires_.clear();
+  for (const Vector3& fire : campfires_) {
+    // A town has light enough, and benches that a fire shines over.
+    const bool in_town = lamplight.Touches({fire, fire});
+    PointLight light = FireLight(fire, in_town);
+    if (in_town) {
+      sights.push_back(lamplight.SightFrom(Vector3Add(fire, {0.0f, 1.3f, 0.0f}),
+                                           light.reach));
+      light.sight = static_cast<int>(sights.size());
+    }
+    fires_.push_back(light);
+  }
+  glow_map_->set_sights(sights);
   chimneys_ = std::move(town.chimneys);
   movers_ = std::make_unique<Movers>(std::move(town.movers), cube_shader_);
 }
 
 void Renderer::set_campfires(std::vector<Vector3> campfires, float shine) {
   campfires_ = std::move(campfires);
+  fires_.clear();
+  for (const Vector3& fire : campfires_) {
+    fires_.push_back(FireLight(fire, false));
+  }
   fire_shine_ = shine;
   stones_ = CampfireCubes(campfires_);
 }
@@ -1322,23 +1361,21 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   if (!soft_light_ || !terrain_) {
     return lights;
   }
-  constexpr std::array<float, 3> kFire = {1.0f, 0.42f, 0.12f};
-  for (size_t i = 0; i < campfires_.size(); ++i) {
+  for (std::size_t i = 0; i < fires_.size(); ++i) {
     const float flicker =
         fire_shine_ *
-        (2.2f + 0.25f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
-         0.15f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
-    lights.push_back(
-        {.at = Vector3Add(campfires_[i], {0.0f, 0.7f, 0.0f}),
-         .color = {kFire[0] * flicker, kFire[1] * flicker, kFire[2] * flicker},
-         .reach = kFireReach});
+        (1.0f + 0.11f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
+         0.07f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
+    for (float& channel : lights.emplace_back(fires_[i]).color) {
+      channel *= flicker;
+    }
   }
   if (atmosphere.lamplight > 0.0f) {
-    const float glow = 1.4f * atmosphere.lamplight;
-    for (const Vector3& tree : tree_lights_) {
-      lights.push_back({.at = tree,
-                        .color = {glow, 0.8f * glow, 0.6f * glow},
-                        .reach = 7.0f});
+    for (PointLight light : town_lights_) {
+      for (float& channel : light.color) {
+        channel *= atmosphere.lamplight;
+      }
+      lights.push_back(light);
     }
     const float flame = 1.7f * atmosphere.lamplight;
     for (const Lantern& lantern : lanterns_) {
@@ -1447,16 +1484,6 @@ void Renderer::Draw() const {
     wires_.Shade(shader, GetRenderHeight());
   }
   std::vector<PointLight> lights = Lights(atmosphere);
-  // A town is painted with most of its lanterns' light, which stops at a wall.
-  // The rest is for who walks under them.
-  if (soft_light_ && atmosphere.lamplight > 0.0f) {
-    for (const StillLight& lantern : village_lanterns_) {
-      const float glow = 0.55f * lantern.strength * atmosphere.lamplight;
-      lights.push_back({.at = lantern.at,
-                        .color = {glow, 0.62f * glow, 0.28f * glow},
-                        .reach = lantern.reach});
-    }
-  }
   if (castle_ && soft_light_) {
     castle_->Lights(camera_.target, atmosphere.lamplight, clock_, lights);
   }

@@ -309,14 +309,15 @@ class Renderer {
   std::vector<Cube> ground_;
   std::vector<Vector3> campfires_;
   float fire_shine_ = 1.0f;
-  std::vector<Vector3> tree_lights_;
   std::vector<Lantern> lanterns_;
   struct Lamp {
     Vector3 at{};
     Color light{};
   };
   std::vector<Lamp> lighthouses_;
-  std::vector<StillLight> village_lanterns_;
+  std::vector<PointLight> town_lights_;
+  /// Of the campfires, before they flicker.
+  std::vector<PointLight> fires_;
   std::vector<Chimney> chimneys_;
   std::vector<Bulk> bulks_;
   std::vector<PointLight> window_lights_;

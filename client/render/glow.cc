@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <span>
+#include <tuple>
+#include <vector>
 
 #include <raymath.h>
 #include <rlgl.h>
@@ -23,9 +25,35 @@ constexpr float kAhead = 24.0f;
 
 GlowMap::GlowMap()
     : shader_(LoadGlslFiles("glow.vert", "glow.frag")),
-      plan_(kPixels, kAcross, 2, RL_PIXELFORMAT_UNCOMPRESSED_R16G16B16A16) {}
+      plan_(kPixels, kAcross, 2, RL_PIXELFORMAT_UNCOMPRESSED_R16G16B16A16) {
+  set_sights({});
+}
 
-GlowMap::~GlowMap() { UnloadShader(shader_); }
+GlowMap::~GlowMap() {
+  UnloadShader(shader_);
+  rlUnloadTexture(sights_);
+}
+
+void GlowMap::set_sights(const std::vector<Sight>& sights) {
+  if (sights_ != 0) {
+    rlUnloadTexture(sights_);
+  }
+  constexpr int kWays = static_cast<int>(std::tuple_size_v<Sight>);
+  std::vector<unsigned char> shares(kWays, 255);
+  for (const Sight& sight : sights) {
+    for (const float share : sight) {
+      shares.push_back(static_cast<unsigned char>(std::lround(255.0f * share)));
+    }
+  }
+  sight_rows_ = static_cast<int>(sights.size()) + 1;
+  sights_ = rlLoadTexture(shares.data(), kWays, sight_rows_,
+                          RL_PIXELFORMAT_UNCOMPRESSED_GRAYSCALE, 1);
+  for (const int filter : {RL_TEXTURE_MIN_FILTER, RL_TEXTURE_MAG_FILTER}) {
+    rlTextureParameters(sights_, filter, RL_TEXTURE_FILTER_LINEAR);
+  }
+  rlTextureParameters(sights_, RL_TEXTURE_WRAP_S, RL_TEXTURE_WRAP_REPEAT);
+  rlTextureParameters(sights_, RL_TEXTURE_WRAP_T, RL_TEXTURE_WRAP_CLAMP);
+}
 
 void GlowMap::Reshade() {
   UnloadShader(shader_);
@@ -47,7 +75,10 @@ void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
     if (std::abs(light.at.x - middle.x) < reach &&
         std::abs(light.at.z - middle.y) < reach) {
       places_.push_back({light.at.x, light.at.y, light.at.z, light.reach});
-      colors_.push_back({light.color[0], light.color[1], light.color[2], 0.0f});
+      const float row = (static_cast<float>(light.sight) + 0.5f) /
+                        static_cast<float>(sight_rows_);
+      colors_.push_back({light.color[0], light.color[1], light.color[2],
+                         light.painted ? -row : row});
     }
   }
   if (places_.empty()) {
@@ -59,6 +90,8 @@ void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
   const Vector3 place = plan_.place();
   SetShaderValue(shader_, GetShaderLocation(shader_, "place"), &place,
                  SHADER_UNIFORM_VEC3);
+  rlActiveTextureSlot(0);
+  rlEnableTexture(sights_);
   rlSetBlendMode(RL_BLEND_ADD_COLORS);
   for (std::size_t first = 0; first < places_.size(); first += kADraw) {
     const int count =
@@ -70,6 +103,7 @@ void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
     plan_.DrawSquares(shader_, count);
   }
   rlSetBlendMode(RL_BLEND_ALPHA);
+  rlDisableTexture();
   plan_.End();
   plan_.Bind(0, kColorSlot);
   plan_.Bind(1, kFromSlot);

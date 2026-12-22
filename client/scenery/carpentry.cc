@@ -1261,8 +1261,7 @@ void AddBay(Carpenter& carpenter, const Side& side, const Bay& bay) {
       {.at = carpenter.On(side, bay.u, std::lerp(bay.sill, bay.head, 0.4f),
                           bay.out + 0.55f),
        .reach = bay.hung ? 4.0f : 5.5f,
-       .strength = bay.hung ? 0.35f : 0.75f,
-       .lantern = false});
+       .strength = bay.hung ? 0.35f : 0.75f});
 }
 
 void AddBracket(Carpenter& carpenter, const Side& side, float u, float top,

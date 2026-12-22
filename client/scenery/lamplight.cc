@@ -24,6 +24,9 @@ constexpr std::array<Vector3, 9> kWays = {
     {0.0f, 0.57f, 0.82f},      {0.0f, 0.57f, -0.82f},  {0.66f, 0.36f, 0.66f},
     {-0.66f, 0.36f, 0.66f},    {0.66f, 0.36f, -0.66f}, {-0.66f, 0.36f, -0.66f}};
 
+// In meters. A light's own post and bracket don't count.
+constexpr float kNear = 0.45f;
+
 // In meters. A bigger face is lit at each of its corners.
 constexpr float kSmall = 0.95f;
 
@@ -103,8 +106,6 @@ void Lamplight::Fill(const Face& face) {
 bool Lamplight::Clear(Vector3 from, Vector3 to) const {
   const Vector3 way = Vector3Subtract(to, from);
   const float far = Vector3Length(way);
-  // A light's own post and bracket don't count.
-  constexpr float kNear = 0.45f;
   const int steps = static_cast<int>((far - kNear) / (0.8f * kCube));
   const Vector3 step = Vector3Scale(way, 0.8f * kCube / std::max(far, 0.01f));
   Vector3 at = from;
@@ -162,6 +163,21 @@ Lamplight::Mood Lamplight::At(Vector3 at, Vector3 normal) const {
   // Faces turned down see little of the sky as it is.
   mood.shut = all > 0.0f ? 1.0f - open / all : 0.0f;
   return mood;
+}
+
+Sight Lamplight::SightFrom(Vector3 at, float reach) const {
+  Sight sight;
+  for (std::size_t k = 0; k < sight.size(); ++k) {
+    const float turn =
+        2.0f * PI * static_cast<float>(k) / static_cast<float>(sight.size());
+    const Vector3 way = {std::cos(turn), 0.0f, std::sin(turn)};
+    float far = std::min(kNear, reach);
+    while (far < reach && !Full(Vector3Add(at, Vector3Scale(way, far)))) {
+      far += 0.5f * kCube;
+    }
+    sight[k] = std::min(far / reach, 1.0f);
+  }
+  return sight;
 }
 
 void Lamplight::Paint(Triangles& triangles) const {
