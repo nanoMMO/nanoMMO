@@ -13,6 +13,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/render/style.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/help.h"
 #include "client/ui/looks/dark.h"
@@ -229,6 +230,11 @@ void BuildNames(Rows& rows, NameplateSettings& plates) {
 }
 
 void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
+  std::vector<std::string> styles;
+  for (const Style& style : Styles()) {
+    styles.emplace_back(Tr(style.name));
+  }
+  graphics.style = rows.Choose(N_("Art style"), styles, graphics.style);
   rows.Switch(N_("Bloom"), graphics.bloom);
   rows.Switch(N_("Shadows"), graphics.shadows);
   rows.Switch(N_("Light shafts"), graphics.light_shafts);

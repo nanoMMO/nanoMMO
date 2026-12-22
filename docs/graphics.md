@@ -1337,8 +1337,8 @@ style's key, and a key the client doesn't know loads as Original.
 | `original` | Original | The world as it was, pixel for pixel |
 | `flat` | Flat color | A surface in two tones with a crisp edge between them, as a film drawn by hand has it |
 | `inked` | Flat color with lines | The same, with fine lines along figures, buildings and trees |
-| `print` | Woodblock print | Flat color with lines, pulled to the few inks of the land, with the edge of a shade cut into strokes, a sky wiped down from the top of the picture and mist left as bare paper |
 | `painted` | Painted | A land with wear on its surfaces, stones lit at their edges and crowns in dabs of leaves, under a warm sun with wine in the shade, while figures stay in flat color with a clean line |
+| `print` | Woodblock print | Flat color with lines, pulled to the few inks of the land, with the edge of a shade cut into strokes, a sky wiped down from the top of the picture and mist left as bare paper |
 
 ### What a style is
 
