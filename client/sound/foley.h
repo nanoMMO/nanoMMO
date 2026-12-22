@@ -5,7 +5,6 @@
 #include <cstdint>
 
 #include "client/sound/synth.h"
-#include "common/content/skills.pb.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
@@ -34,14 +33,6 @@ Ground GroundAt(const Terrain& terrain, int land, Position at);
 
 /// Each seed makes a slightly different one.
 Samples Step(Ground ground, uint32_t seed);
-
-/// From -1 for red to 1 for blue. A cold one rings higher.
-float Coldness(uint32_t color);
-
-Samples FxSound(const skills::Fx& fx, uint32_t seed);
-
-/// The fx at the target are in it when target is true.
-Samples SkillSound(const skills::Look& look, uint32_t seed, bool target);
 
 /// Going into a gate.
 Samples Departure(uint32_t seed);

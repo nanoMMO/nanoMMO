@@ -17,7 +17,7 @@ target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
 add_library(nanommo_client_core
   settings.proto
-  platform/window.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/foley.cc sound/soundscape.cc sound/soundboard.cc
+  platform/window.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/strikes.cc sound/skill_sounds.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc
@@ -232,7 +232,7 @@ add_executable(nanommo_client_tests
   render/glsl_test.cc render/wires_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/footing_test.cc figures/characters_test.cc
   physics/physics_test.cc figures/limbs_test.cc figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc figures/growth_test.cc
   figures/figures_test.cc figures/outfits_test.cc render/camera_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
-  sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
+  sound/jukebox_test.cc sound/sound_test.cc sound/strikes_test.cc sound/skill_sounds_test.cc ui/settings_test.cc ui/bag_window_test.cc
   scenery/castle/castle_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc

@@ -49,6 +49,9 @@ class AudioDevice {
   AudioDevice() = default;
 };
 
+/// A sample of each channel in turn, as raylib takes them.
+std::vector<float> Interleaved(const Samples& left, const Samples& right);
+
 /// A song, streamed from its file as it plays.
 class Track {
  public:
@@ -81,6 +84,8 @@ class Clip {
  public:
   static std::unique_ptr<Clip> Load(const AudioDevice& device,
                                     const Samples& samples, int voices);
+  static std::unique_ptr<Clip> Load(const AudioDevice& device,
+                                    const Stereo& sound, int voices);
   ~Clip();
 
   Clip(const Clip&) = delete;
@@ -91,6 +96,8 @@ class Clip {
 
  private:
   explicit Clip(Sound sound) : sound_(sound) {}
+
+  static std::unique_ptr<Clip> Voiced(const Wave& wave, int voices);
 
   Sound sound_;
   std::vector<Sound> voices_;

@@ -1,9 +1,9 @@
-// Up and down pick a sound, and Space plays a new take of it.
+// Up and down pick a sound, and Space plays a new take of it. Given a folder,
+// it writes the sounds there as WAV files instead.
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -17,20 +17,22 @@
 #include "client/platform/window.h"
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
+#include "client/sound/strikes.h"
 #include "client/sound/synth.h"
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
+#include "tools/sounds/reels.h"
 
 namespace {
 
-struct Entry {
-  std::string name;
-  /// From a seed.
-  std::function<nanommo::Samples(uint32_t)> make;
-};
+using nanommo::sounds::Entry;
 
 constexpr std::array<const char*, 7> kGroundNames = {
     "grass", "sand", "rock", "snow", "ash", "stone", "water"};
+
+nanommo::Stereo Both(const nanommo::Samples& one) {
+  return {.left = one, .right = one};
+}
 
 std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   std::vector<Entry> entries;
@@ -39,21 +41,26 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   for (const nanommo::Ground ground : nanommo::kGrounds) {
     entries.push_back(
         {absl::StrCat("Step on ", kGroundNames[static_cast<int>(ground)]),
-         [ground](uint32_t seed) { return nanommo::Step(ground, seed); }});
+         [ground](uint32_t seed) {
+           return Both(nanommo::Step(ground, seed));
+         }});
   }
   for (const auto& [id, skill] : skills.by_id) {
-    const nanommo::skills::Look look = skill.look();
+    if (skill.look().fx().empty()) {
+      continue;
+    }
     // As cast at a monster, for its fx at the target to sound too.
-    entries.push_back({skill.name(), [look](uint32_t seed) {
-                         return nanommo::SkillSound(look, seed, true);
+    entries.push_back({skill.name(), [skill](uint32_t seed) {
+                         return nanommo::SkillSound(skill, {}, seed);
                        }});
   }
-  entries.push_back({"Going through a gate",
-                     [](uint32_t seed) { return nanommo::Departure(seed); }});
+  entries.push_back({"Going through a gate", [](uint32_t seed) {
+                       return Both(nanommo::Departure(seed));
+                     }});
   for (int land = 0; land < static_cast<int>(nanommo::Lands().size()); ++land) {
     entries.push_back(
         {absl::StrCat("Arriving in the ", nanommo::Lands()[land].name),
-         [land](uint32_t) { return nanommo::Arrival(land); }});
+         [land](uint32_t) { return Both(nanommo::Arrival(land)); }});
   }
   return entries;
 }
@@ -84,12 +91,20 @@ void DrawWave(const nanommo::Samples& samples, Rectangle box, Color color) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
   const absl::StatusOr<nanommo::Content> content =
       nanommo::ReadContent(nanommo::ContentFolder());
   if (!content.ok()) {
     std::cerr << "nanommo sounds: " << content.status() << "\n";
     return 1;
+  }
+  const std::vector<Entry> entries = Entries(content->skills);
+  if (argc > 1) {
+    if (!nanommo::sounds::Write(*content, entries, argv[1])) {
+      std::cerr << "nanommo sounds: couldn't write to " << argv[1] << "\n";
+      return 1;
+    }
+    return 0;
   }
   absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("nanoMMO sounds", 960, 540);
@@ -103,10 +118,9 @@ int main() {
     std::cerr << "nanommo sounds: " << audio.status() << "\n";
   }
 
-  const std::vector<Entry> entries = Entries(content->skills);
   int picked = 0;
   uint32_t seed = 0;
-  nanommo::Samples shown;
+  nanommo::Stereo shown;
   std::unique_ptr<nanommo::Clip> playing;
   while (!(*window)->ShouldClose()) {
     if (IsKeyPressed(KEY_DOWN)) {
@@ -134,13 +148,14 @@ int main() {
       }
       DrawText(entries[i].name.c_str(), 20, y, 18, here ? WHITE : LIGHTGRAY);
     }
-    DrawWave(shown, {340.0f, 60.0f, 600.0f, 420.0f}, {255, 140, 90, 255});
+    DrawWave(shown.left, {340.0f, 60.0f, 600.0f, 420.0f}, {255, 140, 90, 255});
     DrawText(absl::StrCat(entries[picked].name, ", take ", seed).c_str(), 340,
              20, 20, WHITE);
-    DrawText(absl::StrCat(static_cast<float>(shown.size()) / nanommo::kRate,
-                          " seconds")
-                 .c_str(),
-             340, 492, 18, GRAY);
+    DrawText(
+        absl::StrCat(static_cast<float>(shown.left.size()) / nanommo::kRate,
+                     " seconds")
+            .c_str(),
+        340, 492, 18, GRAY);
     EndDrawing();
   }
   return 0;

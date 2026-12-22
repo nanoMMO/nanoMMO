@@ -9,19 +9,19 @@ namespace nanommo {
 
 namespace {
 
-// Steps vary more than skills, as we hear far more of them.
 constexpr float kStepPitch = 0.08f;
 constexpr float kStepVolume = 0.3f;
-constexpr float kSkillPitch = 0.04f;
-constexpr float kSkillVolume = 0.1f;
 
 constexpr float kStepLevel = 0.6f;
+
+// How many can use one skill at once before the first of them is cut short.
+constexpr int kSkillVoices = 3;
 
 }  // namespace
 
 Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
                        std::optional<Samples> departure)
-    : skill_variety_(1, kSkillPitch, kSkillVolume) {
+    : skills_(skills) {
   for (const Ground ground : kGrounds) {
     Takes& takes = steps_[ground];
     for (int take = 0; take < kStepTakes; ++take) {
@@ -32,18 +32,8 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
     step_varieties_.emplace(ground, Variety(static_cast<uint32_t>(ground),
                                             kStepPitch, kStepVolume));
   }
-  for (const auto& [id, skill] : skills.by_id) {
-    if (skill.look().fx().empty()) {
-      continue;
-    }
-    for (const bool target : {false, true}) {
-      for (int take = 0; take < kSkillTakes; ++take) {
-        skills_[{id, target}].push_back(Clip::Load(
-            device,
-            SkillSound(skill.look(), static_cast<uint32_t>(take + 1), target),
-            2));
-      }
-    }
+  for (const Stereo& clip : skills_.TakeClips()) {
+    skill_clips_.push_back(Clip::Load(device, clip, kSkillVoices));
   }
   // At the loudness of the sound it replaces.
   Samples made = nanommo::Departure(1);
@@ -73,11 +63,30 @@ void Soundboard::Step(Ground ground, Heard heard) {
   Play(steps_.at(ground), step_varieties_.at(ground), heard);
 }
 
-void Soundboard::Skill(uint32_t skill, bool target, Heard heard) {
-  const auto takes = skills_.find({skill, target});
-  if (takes != skills_.end()) {
-    Play(takes->second, skill_variety_, heard);
+void Soundboard::Play(const Cue& cue) {
+  skill_clips_[cue.clip]->Play(volume_ * cue.heard.volume, cue.heard.pan,
+                               cue.pitch);
+}
+
+void Soundboard::Skill(const SkillUse& use, Heard heard) {
+  for (const Cue& cue : skills_.CuesOf(use, heard)) {
+    if (cue.in <= 0.0f) {
+      Play(cue);
+    } else {
+      due_.push_back(cue);
+    }
   }
+}
+
+void Soundboard::Update(float seconds) {
+  skills_.Update(seconds);
+  for (Cue& cue : due_) {
+    cue.in -= seconds;
+    if (cue.in <= 0.0f) {
+      Play(cue);
+    }
+  }
+  std::erase_if(due_, [](const Cue& cue) { return cue.in <= 0.0f; });
 }
 
 void Soundboard::Departure() { departure_->Play(volume_, 0.0f, 1.0f); }

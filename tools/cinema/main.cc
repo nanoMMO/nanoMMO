@@ -33,6 +33,7 @@
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
 #include "client/sound/soundscape.h"
+#include "client/sound/strikes.h"
 #include "client/sound/synth.h"
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
@@ -322,13 +323,19 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       if (skill == content.skills.by_id.end()) {
         continue;
       }
-      // At the fx's own moment of the game, however slowly it runs by then.
-      for (const nanommo::skills::Fx& fx : skill->second.look().fx()) {
-        if (fx.at() == nanommo::skills::Fx::TARGET && figure.target == 0) {
-          continue;
-        }
-        pending.push_back({.game = game + fx.from_ms() / 1000.0f,
-                           .samples = nanommo::FxSound(fx, seed++),
+      const auto held = content.items.by_id.find(figure.weapon);
+      const nanommo::Manner manner = {
+          .arm = held != content.items.by_id.end()
+                     ? nanommo::ArmOf(held->second.look())
+                     : nanommo::Arm::kSword,
+          .target = figure.target != 0};
+      // Each at its own moment of the game, however slowly it runs by then.
+      for (nanommo::Phrase& phrase :
+           nanommo::Phrases(skill->second, manner, seed++)) {
+        const float at = std::exchange(phrase.at, 0.0f);
+        phrase.until -= at;
+        pending.push_back({.game = game + at,
+                           .samples = nanommo::Together({phrase}).left,
                            .at = figure.position});
       }
     }

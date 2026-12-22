@@ -2,6 +2,8 @@
 #define NANOMMO_CLIENT_APP_SOUNDS_H_
 
 #include <cstddef>
+#include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -18,6 +20,7 @@
 #include "client/sound/sound.h"
 #include "client/sound/soundboard.h"
 #include "client/sound/soundscape.h"
+#include "client/sound/strikes.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -51,6 +54,16 @@ class Sounds {
   std::unique_ptr<AudioDevice> audio_;
   /// Logs an error for one it can't load, and leaves the music quiet.
   void PlaySong(size_t index);
+  /// What the content says of the monsters and the weapons.
+  void Learn(const Content& content);
+  SkillUse UseOf(const Figure& figure,
+                 const std::vector<Figure>& figures) const;
+
+  /// What a monster is made of and swings with, by its kind.
+  struct Foe {
+    Substance substance = Substance::kFlesh;
+    Arm arm = Arm::kSword;
+  };
 
   std::vector<std::string> songs_;
   std::optional<Playlist> playlist_;
@@ -59,6 +72,11 @@ class Sounds {
   std::unique_ptr<Soundboard> soundboard_;
   Footsteps footsteps_;
   Casts casts_;
+  std::map<uint32_t, Foe> foes_;
+  /// By the item.
+  std::map<uint32_t, Arm> arms_;
+  /// When each skill's first blow is heard, in seconds from its start.
+  std::map<uint32_t, float> blows_;
   Passage passage_;
   std::unique_ptr<Ambience> ambience_;
   std::unique_ptr<Stream> ambience_stream_;
