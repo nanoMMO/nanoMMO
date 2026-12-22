@@ -3,8 +3,10 @@
 // leaves. The paint is fixed to the world and still when the camera moves.
 // Figures keep flat color's own shading, which sets them apart from it.
 
-// A crown as dabs of leaves, each in one of three tones, with holes among them
-// and more of those at the crown's rim.
+// A crown as dabs of leaves, each in one of three tones, with gaps of deep
+// shade among them and more of those where a face turns from the camera. The
+// gaps stand for holes, which the world's shader can't open, since it's
+// drawn without `discard`.
 vec3 PaintCrown(vec3 own, vec3 lamps, vec3 at, vec3 facing, vec3 built,
                 vec3 view, vec3 sun, float away) {
   // Across the face as it's built, for the dabs to lie flat on it.
@@ -34,10 +36,8 @@ vec3 PaintCrown(vec3 own, vec3 lamps, vec3 at, vec3 facing, vec3 built,
   float dice = FlatDice(dab + 41.0);
   float far = smoothstep(45.0, 100.0, away);
   float rim = 1.0 - abs(dot(built, view));
-  float holes = (0.09 + 0.6 * smoothstep(0.5, 0.95, rim)) * (1.0 - far);
-  if (FlatDice(dab + 67.0) < holes) {
-    discard;
-  }
+  float gaps = (0.09 + 0.5 * smoothstep(0.5, 0.95, rim)) * (1.0 - far);
+  float gap = step(FlatDice(dab + 67.0), gaps);
   // Lit from over the sun's shoulder, with each dab on its own side of the
   // edges between the tones.
   vec3 key = normalize(0.75 * sun + 0.2 * view + vec3(0.0, 0.8, 0.0));
@@ -48,6 +48,7 @@ vec3 PaintCrown(vec3 own, vec3 lamps, vec3 at, vec3 facing, vec3 built,
   vec3 shown = mix(deep, middle, smoothstep(-0.2, -0.16, lit));
   shown = mix(shown, bright, smoothstep(0.3, 0.34, lit));
   shown *= 0.93 + 0.14 * FlatDice(dab + 53.0);
+  shown = mix(shown, deep * 0.62, gap);
   return shown + own * lamps;
 }
 
