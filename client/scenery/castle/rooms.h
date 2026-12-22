@@ -28,6 +28,12 @@ void Bake(Masonry& masonry, const std::vector<Lamp>& lamps,
           const std::vector<Daylight>& daylight, const CastlePlan& plan,
           float tallest);
 
+/// The same for the outsides of walls and towers that stand in a room of the
+/// castle, such as a stair tower's in the hall next to it.
+void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
+                const std::vector<Daylight>& daylight,
+                const castle::Castle& castle, const CastlePlan& plan);
+
 /// The light of what burns in the open, which shows once it's dark.
 void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps);
 

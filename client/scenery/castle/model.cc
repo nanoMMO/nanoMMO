@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <utility>
 #include <vector>
 
@@ -20,7 +21,7 @@ namespace {
 // In meters, how far off a room with a door outside shows, and one without.
 constexpr float kDoorsShow = 48.0f;
 constexpr float kRoomsShow = 26.0f;
-constexpr float kFittingsShow = 70.0f;
+constexpr float kFittingsShow = 170.0f;
 
 // Dark, for a doorway into a room that isn't drawn.
 void ShutDoors(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,
@@ -32,6 +33,87 @@ void ShutDoors(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,
               radius > 0.0f ? GapOf(opening, radius) : GapOf(opening),
               -thickness, quarry.dark);
     }
+  }
+}
+
+// Whether a gallery or a stair opens the floor of the storey to the one under
+// it.
+bool OpenBelow(const castle::Castle& castle, const castle::Wing& wing,
+               int storey) {
+  return std::ranges::any_of(castle.slabs(), [&](const castle::Slab& slab) {
+    return slab.hole() && slab.storey() == storey &&
+           slab.in().x0() >= wing.in().x0() &&
+           slab.in().x1() <= wing.in().x1() &&
+           slab.in().z0() >= wing.in().z0() && slab.in().z1() <= wing.in().z1();
+  });
+}
+
+void AddWingInside(CastleModel& model, const Quarry& quarry,
+                   const castle::Castle& castle, const CastlePlan& plan,
+                   const Storeys& storeys, int k,
+                   const std::function<int(const CastleFitting&)>& room_of,
+                   std::vector<Daylight>& daylight) {
+  struct Rooms {
+    Works works;
+    std::vector<Daylight> daylight;
+    std::vector<Lamp> lamps;
+    float low = 0.0f;
+    float high = 0.0f;
+  };
+  const castle::Wing& wing = castle.wings(k);
+  std::vector<Rooms> floors(wing.hall() > 0.0f ? 1 : wing.floors());
+  for (std::size_t floor = 0; floor < floors.size(); ++floor) {
+    const int storey = wing.lowest() + static_cast<int>(floor);
+    Rooms& rooms = floors[floor];
+    rooms.low = FloorOf(castle, storey);
+    rooms.high = wing.hall() > 0.0f ? rooms.low + wing.hall() + wing.rise()
+                                    : rooms.low + castle.storey();
+    AddRooms(rooms.works, quarry, castle, plan, storeys, k, storey,
+             rooms.daylight);
+    for (std::size_t f = 0; f < plan.fittings.size(); ++f) {
+      const CastleFitting& fitting = plan.fittings[f];
+      if (room_of(fitting) == k && fitting.y > rooms.low - 0.5f &&
+          fitting.y < rooms.high - 0.5f) {
+        AddFitting(rooms.works, quarry, fitting, rooms.lamps,
+                   static_cast<uint32_t>(f));
+      }
+    }
+    for (const CastleWall& wall : plan.walls) {
+      if (wall.wing == k) {
+        ShutDoors(rooms.works.shut, quarry, FaceOf(wall, true), wall.openings,
+                  0.0f, wall.thickness, rooms.low, rooms.high);
+      }
+    }
+    daylight.insert(daylight.end(), rooms.daylight.begin(),
+                    rooms.daylight.end());
+    model.lamps.insert(model.lamps.end(), rooms.lamps.begin(),
+                       rooms.lamps.end());
+    model.rooms.push_back({{castle.x() + wing.in().x0(), rooms.low - 0.3f,
+                            castle.z() + wing.in().z0()},
+                           {castle.x() + wing.in().x1(), rooms.high,
+                            castle.z() + wing.in().z1()}});
+  }
+  for (std::size_t floor = 0; floor < floors.size(); ++floor) {
+    const int storey = wing.lowest() + static_cast<int>(floor);
+    Rooms& rooms = floors[floor];
+    std::vector<Lamp> lamps = rooms.lamps;
+    float tall = rooms.high - rooms.low;
+    const auto share = [&](std::size_t other) {
+      lamps.insert(lamps.end(), floors[other].lamps.begin(),
+                   floors[other].lamps.end());
+      tall = 2.0f * (rooms.high - rooms.low);
+    };
+    if (floor > 0 && OpenBelow(castle, wing, storey)) {
+      share(floor - 1);
+    }
+    if (floor + 1 < floors.size() && OpenBelow(castle, wing, storey + 1)) {
+      share(floor + 1);
+    }
+    Bake(rooms.works.main, lamps, rooms.daylight, plan, tall);
+    Bake(rooms.works.fine, lamps, rooms.daylight, plan, tall);
+    model.parts.push_back({.works = std::move(rooms.works),
+                           .near = storey == 0 ? kDoorsShow : kRoomsShow,
+                           .inside = true});
   }
 }
 
@@ -93,6 +175,12 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
     model.parts.push_back(
         {.works = std::move(cloisters), .near = 0.0f, .inside = false});
   }
+  {
+    Works ivy;
+    AddIvy(ivy, quarry, castle, plan);
+    model.parts.push_back(
+        {.works = std::move(ivy), .near = 0.0f, .inside = false});
+  }
   if (castle.has_bridge()) {
     Works bridge;
     AddBridge(bridge, quarry, castle, model.lanterns);
@@ -140,42 +228,9 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
   }
   model.parts.push_back(
       {.works = std::move(open), .near = kFittingsShow, .inside = false});
+  std::vector<Daylight> daylight;
   for (int k = 0; k < castle.wings_size(); ++k) {
-    const castle::Wing& wing = castle.wings(k);
-    const int floors = wing.hall() > 0.0f ? 1 : wing.floors();
-    for (int floor = 0; floor < floors; ++floor) {
-      const int storey = wing.lowest() + floor;
-      const float low = FloorOf(castle, storey);
-      const float high = wing.hall() > 0.0f ? low + wing.hall() + wing.rise()
-                                            : low + castle.storey();
-      Works rooms;
-      std::vector<Daylight> daylight;
-      std::vector<Lamp> lamps;
-      AddRooms(rooms, quarry, castle, plan, storeys, k, storey, daylight);
-      for (std::size_t f = 0; f < plan.fittings.size(); ++f) {
-        const CastleFitting& fitting = plan.fittings[f];
-        if (room_of(fitting) == k && fitting.y > low - 0.5f &&
-            fitting.y < high - 0.5f) {
-          AddFitting(rooms, quarry, fitting, lamps, static_cast<uint32_t>(f));
-        }
-      }
-      for (const CastleWall& wall : plan.walls) {
-        if (wall.wing == k) {
-          ShutDoors(rooms.shut, quarry, FaceOf(wall, true), wall.openings, 0.0f,
-                    wall.thickness, low, high);
-        }
-      }
-      Bake(rooms.main, lamps, daylight, plan, high - low);
-      Bake(rooms.fine, lamps, daylight, plan, high - low);
-      model.parts.push_back({.works = std::move(rooms),
-                             .near = storey == 0 ? kDoorsShow : kRoomsShow,
-                             .inside = true});
-      model.lamps.insert(model.lamps.end(), lamps.begin(), lamps.end());
-      model.rooms.push_back(
-          {{castle.x() + wing.in().x0(), low - 0.3f,
-            castle.z() + wing.in().z0()},
-           {castle.x() + wing.in().x1(), high, castle.z() + wing.in().z1()}});
-    }
+    AddWingInside(model, quarry, castle, plan, storeys, k, room_of, daylight);
   }
   for (std::size_t r = 0; r < plan.rings.size(); ++r) {
     const CastleRing& ring = plan.rings[r];
@@ -199,9 +254,9 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                                     {0.0f, plan_top(ring)}},
                16, true, quarry.flags);
     }
-    const std::vector<Daylight> daylight = DaylightOf(ring);
-    Bake(rooms.main, lamps, daylight, plan, 4.6f);
-    Bake(rooms.fine, lamps, daylight, plan, 4.6f);
+    const std::vector<Daylight> windows = DaylightOf(ring);
+    Bake(rooms.main, lamps, windows, plan, 4.6f);
+    Bake(rooms.fine, lamps, windows, plan, 4.6f);
     const castle::Tower& tower = castle.towers(ring.tower);
     if (tower.top() == castle::Tower::BATTLEMENTS) {
       // Its top floor is under the sky.
@@ -226,6 +281,8 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
   }
   for (CastleModel::Part& part : model.parts) {
     if (!part.inside) {
+      BakeWithin(part.works.main, model.lamps, daylight, castle, plan);
+      BakeWithin(part.works.fine, model.lamps, daylight, castle, plan);
       BakeNight(part.works.main, model.lanterns);
       BakeNight(part.works.fine, model.lanterns);
     }

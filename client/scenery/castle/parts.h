@@ -106,7 +106,7 @@ void AddTowerInside(Works& works, const Quarry& quarry,
 
 /// Crouched on its corner and looking out, at a size of 1 about 1.6 m long.
 Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
-                  float size, uint32_t seed);
+                  float size, bool roofed, uint32_t seed);
 
 void AddFitting(Works& works, const Quarry& quarry,
                 const CastleFitting& fitting, std::vector<Lamp>& lamps,
@@ -114,10 +114,9 @@ void AddFitting(Works& works, const Quarry& quarry,
 void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
               std::vector<Lamp>& lamps);
 
-/// Up a wall from its foot, over so many meters of it.
-void AddIvy(Works& works, const Quarry& quarry, const WallFrame& frame,
-            float from, float to, float foot, float tall,
-            const std::vector<Gap>& gaps, uint32_t seed);
+/// Up the feet of its walls and towers in places.
+void AddIvy(Works& works, const Quarry& quarry, const castle::Castle& castle,
+            const CastlePlan& plan);
 
 }  // namespace nanommo
 

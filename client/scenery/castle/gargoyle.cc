@@ -10,7 +10,7 @@
 namespace nanommo {
 
 Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
-                  float size, uint32_t seed) {
+                  float size, bool roofed, uint32_t seed) {
   const auto dice = [seed](int die) { return Dice(seed, 7, die); };
   const Vector3 ahead{std::sin(yaw), 0.0f, std::cos(yaw)};
   const Vector3 right{ahead.z, 0.0f, -ahead.x};
@@ -128,10 +128,17 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
     }
     // A bat's wing, half open: an arm, three fingers and the skin between.
     const Vector3 root{side * 0.16f * bulk, chest + 0.2f, 0.26f};
-    const Vector3 wrist{side * (0.3f + 0.34f * spread), chest + 0.86f, -0.06f};
+    // Under a roof, spread to its sides in place of over it.
+    const float lift = roofed ? -0.62f : 0.0f;
+    const float wide = roofed ? 0.3f : 0.0f;
+    const float ahead_by = roofed ? 0.24f : 0.0f;
+    const Vector3 wrist{side * (0.3f + 0.34f * spread + wide),
+                        chest + 0.86f + lift, -0.06f + ahead_by};
     const Vector3 tips[] = {
-        {side * (0.5f + 0.52f * spread), chest + 0.98f, -0.62f},
-        {side * (0.42f + 0.44f * spread), chest + 0.42f, -0.8f},
+        {side * (0.5f + 0.52f * spread + 1.4f * wide), chest + 0.98f + lift,
+         -0.62f + 1.6f * ahead_by},
+        {side * (0.42f + 0.44f * spread + wide), chest + 0.42f + 0.8f * lift,
+         -0.8f + 1.6f * ahead_by},
         {side * (0.28f + 0.3f * spread), chest - 0.08f, -0.72f},
         {side * 0.16f, chest - 0.28f, -0.34f}};
     const auto bone = [&](Vector3 from, Vector3 to, float thick) {

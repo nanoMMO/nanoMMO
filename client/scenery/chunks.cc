@@ -129,9 +129,16 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   const Stones colours = StonesOf(own.stones());
   for (const std::vector<Rock>* rocks : {&terrain.rocks(), &stones}) {
     for (const Rock& rock : *rocks) {
-      mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
-           1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f,
-           rock.size > 1.0f ? 0.6f : 0.4f);
+      // Not on a cliff, where there's no earth to press down.
+      if (std::abs(terrain.Height(rock.x + 1.0f, rock.z) -
+                   terrain.Height(rock.x - 1.0f, rock.z)) +
+              std::abs(terrain.Height(rock.x, rock.z + 1.0f) -
+                       terrain.Height(rock.x, rock.z - 1.0f)) <
+          2.0f) {
+        mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
+             1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f,
+             rock.size > 1.0f ? 0.6f : 0.4f);
+      }
       const int i =
           std::clamp(static_cast<int>((rock.x + terrain.half_size()) / size), 0,
                      across - 1);

@@ -39,13 +39,8 @@ float Chord(float radius, float off) {
 
 int LowestOf(const castle::Wing& wing) { return wing.lowest(); }
 
-float EavesOf(const Castle& castle, const castle::Wing& wing) {
-  return wing.hall() > 0.0f ? FloorOf(castle, wing.lowest()) + wing.hall()
-                            : FloorOf(castle, wing.lowest() + wing.floors());
-}
-
 /// Of a tower's wall, up to its roof or its battlements' walk.
-float EavesOf(const Castle& castle, const castle::Tower& tower) {
+float TopOf(const Castle& castle, const castle::Tower& tower) {
   const int top = tower.lowest() + tower.floors() - 1;
   return tower.top() == castle::Tower::CONE ? FloorOf(castle, top + 1)
                                             : FloorOf(castle, top);
@@ -392,7 +387,7 @@ class Builder {
     const castle::Tower& tower = castle_.towers(index);
     const float outer = tower.radius();
     const float inner = outer - tower.wall();
-    const float eaves = EavesOf(castle_, tower);
+    const float eaves = TopOf(castle_, tower);
     const int lowest = tower.lowest();
     const int top = lowest + tower.floors() - 1;
     plan_.rings.push_back({.tower = index,
@@ -517,9 +512,18 @@ class Builder {
     under.x1 = x + half;
     under.z0 = Z(bridge.z0());
     under.z1 = Z(bridge.z1());
+    if (bridge.level() > 0.0f) {
+      plan_.walk.floors.push_back({.storey = 1,
+                                   .x0 = x - half,
+                                   .z0 = Z(bridge.z0()),
+                                   .x1 = x + half,
+                                   .z1 = Z(bridge.z0() + bridge.level()),
+                                   .low = plan_.ground,
+                                   .high = plan_.ground});
+    }
     plan_.walk.floors.push_back({.storey = 1,
                                  .x0 = x - half,
-                                 .z0 = Z(bridge.z0()),
+                                 .z0 = Z(bridge.z0() + bridge.level()),
                                  .x1 = x + half,
                                  .z1 = Z(bridge.z1()),
                                  .low = plan_.ground,
@@ -1043,6 +1047,11 @@ float CastleWall::length() const {
 
 float FloorOf(const Castle& castle, int storey) {
   return castle.crag().height() + static_cast<float>(storey) * castle.storey();
+}
+
+float EavesOf(const Castle& castle, const castle::Wing& wing) {
+  return wing.hall() > 0.0f ? FloorOf(castle, wing.lowest()) + wing.hall()
+                            : FloorOf(castle, wing.lowest() + wing.floors());
 }
 
 float TurnAt(float degrees) {

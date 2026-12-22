@@ -414,6 +414,21 @@ bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
   });
 }
 
+// Between a crag's edge and its foot in the lake, but for the way over.
+bool OnCliff(uint32_t seed, const IslandShape& shape, float x, float z) {
+  if (shape.crag.top <= 0.0f) {
+    return false;
+  }
+  constexpr float kFromEdge = 2.5f;
+  constexpr float kInTheLake = 3.0f;
+  constexpr float kWayOver = 9.0f;
+  const float out = OutOfCrag(seed, shape.crag, x, z);
+  return out > kFromEdge && out < shape.crag.cliff + kInTheLake &&
+         std::ranges::none_of(shape.pads, [&](const Pad& pad) {
+           return std::abs(x - pad.x) < kWayOver && z > shape.crag.z;
+         });
+}
+
 bool InAnOpening(const IslandShape& shape, float x, float z) {
   return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
     const float dx = x - pad.x;
@@ -582,6 +597,18 @@ void Terrain::Scatter() {
                       scatter.spacing * (0.15f + 0.7f * roll(1));
       const float out = std::sqrt(x * x + z * z) - middle;
       const float height = Height(x, z);
+      if (OnCliff(seed_, shape_, x, z)) {
+        constexpr float kOnCliffs = 0.4f;
+        if (roll(2) < kOnCliffs) {
+          lying.push_back({{.x = x,
+                            .z = z,
+                            .size = 1.8f + 4.2f * roll(4) * roll(4),
+                            .yaw = 2.0f * std::numbers::pi_v<float> * roll(5),
+                            .seed = Hash(seed_ + kRockDice + 6, i, j)},
+                           j * rock_squares_ + i});
+        }
+        continue;
+      }
       if (out < scatter.out || height < kDryRock || InFallsWay(shape_, x, z) ||
           Built(seed_, shape_, x, z)) {
         continue;

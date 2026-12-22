@@ -269,6 +269,9 @@ Matrix RockTransform(const Rock& rock, const Terrain& terrain) {
     ground = std::min(ground, terrain.Height(rock.x + out * std::cos(angle),
                                              rock.z + out * std::sin(angle)));
   }
+  // On a cliff it juts out, where it would be under the ground.
+  constexpr float kJut = 0.3f;
+  ground = std::max(ground, terrain.Height(rock.x, rock.z) - kJut * rock.size);
   return MatrixMultiply(MatrixRotateY(rock.yaw),
                         MatrixTranslate(rock.x, ground, rock.z));
 }

@@ -1264,7 +1264,7 @@ lands {
       lake: 24 bed: -6 shore: 16
     }
     bridge {
-      x: 0 z0: 53 z1: 108 width: 6.4 height: -5 arches: 5 pad: 8 open: 56
+      x: 0 z0: 53 z1: 108 width: 6.4 height: -5 arches: 5 pad: 8 open: 56 level: 7
     }
 
     wings {
@@ -1300,7 +1300,7 @@ lands {
     }
     wings {
       name: "porch"
-      in { x0: -12 z0: -25.2 x1: 2 z1: -11.5 }
+      in { x0: -12 z0: -24.3 x1: 2 z1: -11.5 }
       wall: 1.4 hall: 12.5 roof: GABLE_SOUTH rise: 9 rose: 6.4
       windows { kind: LANCET every: 5 width: 1.8 height: 5.4 sill: 5 }
     }
@@ -1584,7 +1584,7 @@ lands {
     fittings { kind: ARMOR x: -47.4 z: -10 facing: 90 down: 4 every_z: 11.6 }
 
     # The cellar, with three cells behind bars.
-    fittings { kind: PILLAR x: -55.8 z: -18 storey: -1 down: 8 every_z: 7 width: 0.9 height: 5.5 }
+    fittings { kind: PILLAR x: -55.8 z: -18 storey: -1 down: 8 every_z: 7 width: 0.9 height: 3.5 }
     fittings { kind: CELL x: -49 z: -17.5 facing: 180 storey: -1 width: 5.2 height: 5.4 }
     fittings { kind: BARREL x: -58.9 z: -21 storey: -1 down: 12 every_z: 0.95 }
     fittings { kind: BARREL x: -45.2 z: -2 storey: -1 down: 7 every_z: 0.95 }
@@ -1625,6 +1625,7 @@ lands {
     fittings { kind: CARPET x: -53 z: -8 storey: 3 width: 2.4 depth: 26 down: 2 every_z: 31 }
     fittings { kind: TORCH x: -48.55 z: -18 storey: 3 facing: 270 up: 2.5 down: 5 every_z: 12 }
     fittings { kind: TORCH x: -47.85 z: -17 storey: 3 facing: 90 up: 2.5 down: 5 every_z: 12 }
+    fittings { kind: CANDLES x: -54 z: -14 storey: 3 up: 4.6 width: 2.2 depth: 3.4 down: 3 every_z: 16 }
 
     # The east range, an armory and workshops under classrooms and dormitories.
     fittings { kind: ARMOR x: 37.4 z: -23.75 facing: 270 down: 4 every_z: 4.6 }
@@ -1660,6 +1661,13 @@ lands {
     fittings { kind: TORCH x: 25.95 z: -18 storey: 2 facing: 270 up: 2.5 down: 5 every_z: 13 }
     fittings { kind: TORCH x: 26.65 z: -20 storey: 3 facing: 90 up: 2.5 down: 5 every_z: 13 }
     fittings { kind: TORCH x: 25.95 z: -18 storey: 3 facing: 270 up: 2.5 down: 5 every_z: 13 }
+    fittings { kind: CANDLES x: 32.4 z: -16 storey: 1 up: 3.7 width: 1.9 depth: 1.8 }
+    fittings { kind: CANDLES x: 32.4 z: 6 storey: 1 up: 3.7 width: 1.9 depth: 1.8 }
+    fittings { kind: CANDLES x: 32.4 z: 32 storey: 1 up: 3.7 width: 1.9 depth: 1.8 }
+    fittings { kind: CANDLES x: 32.4 z: -16 storey: 2 up: 3.7 width: 1.9 depth: 1.8 }
+    fittings { kind: CANDLES x: 32.4 z: 1 storey: 2 up: 3.7 width: 1.9 depth: 1.8 down: 2 every_z: 13 }
+    fittings { kind: CANDLES x: 32.4 z: 32 storey: 2 up: 3.7 width: 1.9 depth: 1.8 }
+    fittings { kind: CANDLES x: 32.4 z: 32 storey: 3 up: 4.4 width: 1.9 depth: 3 }
 
     # At the towers' tops.
     fittings { kind: CARPET x: 28.4 z: -36 storey: 8 width: 5 depth: 5 }
@@ -1674,6 +1682,7 @@ lands {
       slate: 0x47505EFF wood: 0x553C2AFF plaster: 0xB5A88EFF
       flags: 0x938D80FF moss: 0x5E6E3AFF ivy: 0x3F6B33FF
       glass: 0xF0B45AFF cloth: 0x7A2230FF gold: 0xC9A24BFF
+      ivied: 0.3
     }
   }
 }

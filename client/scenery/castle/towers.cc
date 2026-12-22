@@ -310,11 +310,13 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
     const float share =
         (static_cast<float>(k) + 0.5f) / static_cast<float>(gargoyles);
     const float angle = 2.0f * PI * share;
-    const Vector3 at{middle.x + (upper + 0.1f) * std::cos(angle),
-                     cone ? EavesOf(ring) - 1.0f : top_floor - 0.3f,
-                     middle.z + (upper + 0.1f) * std::sin(angle)};
+    // Out far enough under a roof for its head to clear the eaves.
+    const float from = upper + (cone ? 0.4f : 0.1f);
+    const Vector3 at{middle.x + from * std::cos(angle),
+                     cone ? EavesOf(ring) - 1.45f : top_floor - 0.3f,
+                     middle.z + from * std::sin(angle)};
     spouts.push_back(AddGargoyle(works.fine, quarry, at, PI / 2.0f - angle,
-                                 0.85f + 0.05f * ring.outer / 5.0f,
+                                 0.85f + 0.05f * ring.outer / 5.0f, cone,
                                  seed + static_cast<uint32_t>(k)));
   }
   if (cone) {

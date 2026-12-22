@@ -26,11 +26,6 @@ const std::vector<Vector2> kCornice = {{-0.62f, 0.0f},
                                        {0.14f, 0.34f},
                                        {0.16f, 0.0f}};
 
-float EavesOf(const castle::Castle& castle, const castle::Wing& wing) {
-  return wing.hall() > 0.0f ? FloorOf(castle, wing.lowest()) + wing.hall()
-                            : FloorOf(castle, wing.lowest() + wing.floors());
-}
-
 void Course(Masonry& masonry, const WallFrame& frame, float u0, float u1,
             float v, std::span<const Gap> gaps,
             std::span<const Vector2> profile, const Skin& skin) {
@@ -733,9 +728,11 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
   const float z0 = castle.z() + bridge.z0();
   const float length = bridge.z1() - bridge.z0();
   const float half = bridge.width() / 2.0f;
+  const float level = bridge.level();
   const float bed = castle.crag().bed() - 1.0f;
   const auto deck = [&](float u) {
-    return ground + bridge.height() * u / length;
+    return ground +
+           bridge.height() * std::max(u - level, 0.0f) / (length - level);
   };
   const int arches = std::max(bridge.arches(), 1);
   // The ends stand on the crag and the shore.
@@ -766,7 +763,7 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
              .v1 = ground,
              .gaps = gaps,
              .crest = {{-4.0f, ground + 0.5f},
-                       {0.0f, ground + 0.5f},
+                       {level, ground + 0.5f},
                        {length, deck(length) + 0.5f},
                        {length + 1.0f, deck(length) + 0.5f}},
              .step_u = 4.0f,
@@ -783,6 +780,7 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
     }
     AddMould(works.main, frame,
              std::vector<Vector2>{{0.0f, ground - 0.35f},
+                                  {level, ground - 0.35f},
                                   {length + 0.6f, deck(length) - 0.35f}},
              false, kString, quarry.trim);
     // Cutwaters against the lake, up to refuges in the parapet.
@@ -823,26 +821,34 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
       lamps.push_back({.at = light, .reach = 9.0f, .power = 1.0f});
     }
     // The parapet.
-    const auto parapet = [&](float out, float up) {
-      return std::pair{frame.At(0.0f, ground + up, out),
-                       frame.At(length + 1.0f, deck(length) + up, out)};
-    };
-    const auto [a, b] = parapet(0.05f, 1.0f);
-    const auto [c, d] = parapet(-0.45f, 1.0f);
-    const auto [e, f] = parapet(-0.45f, -0.1f);
-    const auto [g, h] = parapet(0.05f, 0.4f);
-    works.main.AddFlat(a, b, d, c, {0, 1, 0}, quarry.trim);
-    works.main.AddFlat(c, d, f, e, {-side, 0, 0}, quarry.stone);
-    works.main.AddFlat(a, b, h, g, {side, 0, 0}, quarry.stone);
+    for (const auto& [from, to] :
+         {std::pair{0.0f, level}, std::pair{level, length + 1.0f}}) {
+      const auto along = [&](float out, float up) {
+        return std::pair{frame.At(from, deck(from) + up, out),
+                         frame.At(to, deck(to) + up, out)};
+      };
+      const auto [a, b] = along(0.05f, 1.0f);
+      const auto [c, d] = along(-0.45f, 1.0f);
+      const auto [e, f] = along(-0.45f, -0.1f);
+      const auto [g, h] = along(0.05f, 0.4f);
+      works.main.AddFlat(a, b, d, c, {0, 1, 0}, quarry.trim);
+      works.main.AddFlat(c, d, f, e, {-side, 0, 0}, quarry.stone);
+      works.main.AddFlat(a, b, h, g, {side, 0, 0}, quarry.stone);
+    }
   }
   for (const Gap& gap : gaps) {
     AddReveal(works.main, frame_at(1.0f), gap, gap, 0.0f, -2.0f * half,
               quarry.stone);
   }
   constexpr int kLengths = 24;
+  const auto stop = [&](int k) {
+    return k == 0 ? 0.0f
+                  : level + (length - level) * static_cast<float>(k - 1) /
+                                static_cast<float>(kLengths - 1);
+  };
   for (int k = 0; k < kLengths; ++k) {
-    const float a = length * static_cast<float>(k) / kLengths;
-    const float b = length * static_cast<float>(k + 1) / kLengths;
+    const float a = stop(k);
+    const float b = stop(k + 1);
     constexpr int kAcross = 4;
     for (int i = 0; i < kAcross; ++i) {
       const auto corner = [&](float u, int j) {
@@ -851,7 +857,7 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
         Skin worn = quarry.flags;
         // Trodden down the middle.
         const float shade = 0.86f + 0.3f * (1.0f - 2.0f * std::abs(across));
-        return Masonry::Corner{{px, deck(u) + 0.02f, z0 + u},
+        return Masonry::Corner{{px, deck(u) + 0.03f, z0 + u},
                                {0, 1, 0},
                                {u, px},
                                Tinted(worn.tint, shade)};

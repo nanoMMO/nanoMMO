@@ -152,6 +152,8 @@ message Bridge {
   float pad = 7;
   // How far from there the trees start, for the castle to show from the land.
   float open = 8;
+  // How far from the castle it stays level, over the crag, before it slopes.
+  float level = 9;
 }
 
 // Cut through the walls at x and z, for people going through toward a side.
@@ -269,6 +271,8 @@ message Look {
   uint32 glass = 12;
   uint32 cloth = 13;
   uint32 gold = 14;
+  // The share of the walls' feet with ivy up them.
+  float ivied = 15;
 }
 
 message Castle {

@@ -339,9 +339,16 @@ TEST(Terrain, LaysRocksAndBouldersOutsideTheMiddleTheSeaAndTheTrunks) {
       for (const nanommo::Rock& rock : island.rocks()) {
         (rock.size >= nanommo::Terrain::kBoulder ? boulders : smaller) += 1;
         in_the_middle += std::hypot(rock.x, rock.z) < middle ? 1 : 0;
-        in_the_sea +=
-            island.Height(rock.x, rock.z) <= nanommo::Terrain::kSeaLevel ? 1
-                                                                         : 0;
+        // A crag's outcrops go down into its lake.
+        const nanommo::Crag& crag = island.shape().crag;
+        const float past = crag.ragged + crag.cliff + 4.0f;
+        const bool on_crag = crag.top > 0.0f &&
+                             std::abs(rock.x - crag.x) < crag.half_x + past &&
+                             std::abs(rock.z - crag.z) < crag.half_z + past;
+        in_the_sea += !on_crag && island.Height(rock.x, rock.z) <=
+                                      nanommo::Terrain::kSeaLevel
+                          ? 1
+                          : 0;
         const auto trunk = [&](const nanommo::Tree& tree) {
           return std::hypot(tree.x - rock.x, tree.z - rock.z) <
                  nanommo::Terrain::TrunkReach(tree) + 0.4f * rock.size;

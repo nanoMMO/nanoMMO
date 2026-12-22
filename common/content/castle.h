@@ -102,6 +102,9 @@ CastlePlan PlanOf(const castle::Castle& castle);
 /// Over the sea, of a storey's floor.
 float FloorOf(const castle::Castle& castle, int storey);
 
+/// Over the sea, of a wing's walls under its roof.
+float EavesOf(const castle::Castle& castle, const castle::Wing& wing);
+
 /// The turn of a compass's degrees, as TurnOf has it.
 float TurnAt(float degrees);
 
