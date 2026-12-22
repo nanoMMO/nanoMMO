@@ -121,6 +121,8 @@ Falls::Falls(const Terrain& terrain, const Look& look)
   std::vector<float> uvs;
   std::vector<float> normals;
   std::vector<unsigned char> colors;
+  // 1 at one corner of each triangle, for the view for nerds.
+  std::vector<float> corners;
   std::vector<uint16_t> indices;
   for (const Fall& fall : terrain.shape().falls) {
     const int columns =
@@ -151,6 +153,10 @@ Falls::Falls(const Terrain& terrain, const Look& look)
         positions.insert(positions.end(), {p.x, p.y, p.z});
         uvs.insert(uvs.end(), {course[k].since, acrosses[j]});
         normals.insert(normals.end(), {up.x, up.y, up.z});
+        const int nth = (static_cast<int>(k) % 3 + 3 - j % 3) % 3;
+        corners.insert(corners.end(),
+                       {nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
+                        nth == 2 ? 1.0f : 0.0f, 1.0f});
         const float side = std::abs(acrosses[j]) / (fall.width / 2.0f);
         colors.insert(colors.end(),
                       {static_cast<unsigned char>(255.0f * course[k].fallen),
@@ -180,6 +186,7 @@ Falls::Falls(const Terrain& terrain, const Look& look)
     mesh.texcoords = Copied(uvs);
     mesh.normals = Copied(normals);
     mesh.colors = Copied(colors);
+    mesh.tangents = Copied(corners);
     mesh.indices = Copied(indices);
     UploadMesh(&mesh, false);
     model_ = LoadModelFromMesh(mesh);

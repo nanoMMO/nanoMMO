@@ -36,6 +36,7 @@
 #include "client/ui/hotbar.h"
 #include "client/ui/layout.h"
 #include "client/ui/login_screen.h"
+#include "client/ui/nerd_window.h"
 #include "client/ui/player_frame.h"
 #include "client/ui/proclamation.h"
 #include "client/ui/settings.h"
@@ -161,6 +162,10 @@ class App {
   bool keys_run_ = false;
   // Z turns it on and off.
   bool photo_ = false;
+  // N opens and closes it.
+  NerdWindow nerd_;
+  // The frame before, for the window to show.
+  NerdFrame frame_;
   // By id, the monster picked, or the player in a duel.
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;

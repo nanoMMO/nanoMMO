@@ -5,6 +5,7 @@ in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;
 in vec4 vertexColor;
+in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform mat4 matModel;
 out vec3 world;
@@ -16,6 +17,7 @@ out float fallen;
 out float side;
 out float spring;
 out float depth;
+out vec3 corner;
 
 void main() {
   world = (matModel * vec4(vertexPosition, 1.0)).xyz;
@@ -26,4 +28,5 @@ void main() {
   spring = vertexColor.a;
   gl_Position = mvp * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
+  corner = vertexTangent.xyz;
 }

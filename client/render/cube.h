@@ -29,6 +29,8 @@ struct Cube {
 };
 
 /// These are a unit across and a unit tall, around their middle.
+Triangles Block();
+
 Triangles Disc();
 
 Triangles Spire();

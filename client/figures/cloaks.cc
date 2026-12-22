@@ -356,6 +356,22 @@ std::shared_ptr<Mesh> ClothMesh() {
   mesh->indices = static_cast<uint16_t*>(
       MemAlloc(static_cast<unsigned int>(corners.size() * sizeof(uint16_t))));
   std::ranges::copy(corners, mesh->indices);
+  // 1 at one corner of each triangle, which the view for nerds draws its wires
+  // by, and a 2 that tells world.vert they're there. The two faces are wound
+  // opposite ways.
+  mesh->tangents = static_cast<float*>(MemAlloc(2 * kFace * sizeof(Vector4)));
+  for (int i = 0; i < kFace; ++i) {
+    const int row = i / kColumns;
+    const int column = i % kColumns;
+    const int front = (row + column) % 3;
+    const int back = ((row - column) % 3 + 3) % 3;
+    for (const auto& [at, nth] : {std::pair(i, front), {kFace + i, back}}) {
+      mesh->tangents[4 * at] = nth == 0 ? 1.0f : 0.0f;
+      mesh->tangents[4 * at + 1] = nth == 1 ? 1.0f : 0.0f;
+      mesh->tangents[4 * at + 2] = nth == 2 ? 1.0f : 0.0f;
+      mesh->tangents[4 * at + 3] = 2.0f;
+    }
+  }
   UploadMesh(mesh.get(), true);
   return {mesh.release(), [](Mesh* old) {
             UnloadMesh(*old);

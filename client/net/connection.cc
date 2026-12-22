@@ -94,6 +94,8 @@ void Connection::Poll() {
     if (part.ParseFromArray(datagram.data(),
                             static_cast<int>(datagram.size()))) {
       udp_worlds_ = true;
+      traffic_.bytes_in += datagram.size();
+      ++traffic_.messages_in;
       inbox_.Add(part);
     }
   });
@@ -104,10 +106,20 @@ void Connection::Send(const protocol::Input& input) {
     return;
   }
   std::error_code error;
-  asio::write(stream_, asio::buffer(Frame(input)), error);
+  const std::string frame = Frame(input);
+  asio::write(stream_, asio::buffer(frame), error);
   if (error) {
     connected_ = false;
+    return;
   }
+  traffic_.bytes_out += frame.size();
+  ++traffic_.messages_out;
+}
+
+Traffic Connection::traffic() const {
+  Traffic traffic = traffic_;
+  traffic.udp = udp_worlds_;
+  return traffic;
 }
 
 void Connection::Read() {
@@ -118,7 +130,9 @@ void Connection::Read() {
                               return;
                             }
                             reader_.Append({buffer_.data(), size});
+                            traffic_.bytes_in += size;
                             while (const auto message = reader_.Next()) {
+                              ++traffic_.messages_in;
                               if (!inbox_.Take(*message).ok()) {
                                 connected_ = false;
                                 return;

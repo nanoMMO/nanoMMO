@@ -18,7 +18,7 @@ constexpr const char* kShaders = "/../client/shaders";
 HotReload::HotReload(std::string folder)
     : folder_(std::move(folder)),
       watch_(folder_),
-      shader_watch_(folder_ + kShaders, {".vert", ".frag"}) {
+      shader_watch_(folder_ + kShaders, {".vert", ".frag", ".glsl"}) {
   ReadGlslFrom(folder_ + kShaders);
 }
 

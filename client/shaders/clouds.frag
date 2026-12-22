@@ -2,6 +2,7 @@
 // Lit face by face, as the rest of the world is low-poly too.
 
 in vec3 world;
+in vec3 corner;
 uniform vec3 eye;
 uniform vec3 sun;
 uniform vec3 clouds;
@@ -9,6 +10,8 @@ uniform vec3 horizon;
 uniform float fadeNear;
 uniform float fadeFar;
 out vec4 pixel;
+
+#include "wires.glsl"
 
 void main() {
   // A face too small for a pixel gives NaN, which the bloom would spread.
@@ -18,5 +21,7 @@ void main() {
   float sunlit = max(dot(normal, normalize(sun)), 0.0);
   vec3 color = clouds * (0.62 + 0.1 * normal.y + 0.42 * sunlit);
   float far = smoothstep(fadeNear, fadeFar, length(world.xz - eye.xz));
-  pixel = vec4(mix(color, horizon, far), 1.0);
+  pixel = vec4(Wired(mix(color, horizon, far), clouds, corner,
+                     Behind(world.xz), far),
+               1.0);
 }

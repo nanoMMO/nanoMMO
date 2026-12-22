@@ -6,6 +6,7 @@ in float depth;
 in vec3 world;
 in vec3 local;
 in vec3 extent;
+in vec3 corner;
 uniform vec4 colDiffuse;
 // From 0 to 1, for cut stone.
 uniform float stone;
@@ -57,6 +58,8 @@ uniform float clock;
 uniform float wetness;
 uniform vec3 eye;
 out vec4 pixel;
+
+#include "wires.glsl"
 
 // In meters, half a shadow's soft edge. A phone's map has wider texels.
 const float kSoftness = 0.08;
@@ -280,7 +283,9 @@ void main() {
   fog = 1.0 - (1.0 - fog) * (1.0 - hazy);
   float sunward = pow(max(dot(-view, toward), 0.0), 8.0);
   vec3 misted = fogColor + sunlight * 0.45 * sunward;
-  pixel = vec4(mix(lit, misted, fog),
+  vec3 shown = Wired(mix(lit, misted, fog), colDiffuse.rgb * color.rgb, corner,
+                     Behind(world.xz), fog);
+  pixel = vec4(shown,
                colDiffuse.a * (wood || bark_or_leaves || lamp || bulb || star
                                   ? 1.0
                                   : color.a));

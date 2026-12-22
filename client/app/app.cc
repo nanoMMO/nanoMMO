@@ -82,6 +82,7 @@ void App::Frame() {
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
              now_.board, Lands()[land_].minimap);
   ReadTouch(now_.layout.controls);
+  const double began = GetTime();
   ReadWheel();
   ReadTextFields();
   now_.escape = EscapePressed();
@@ -124,7 +125,9 @@ void App::Frame() {
     Click(connection, terrain);
     // Escape closes what's on top, then the target, and then opens the menu.
     if (now_.escape && !Typing() && !windows_.CloseTop()) {
-      if (target_ != 0 || target_player_ != 0) {
+      if (nerd_.open()) {
+        nerd_.Close();
+      } else if (target_ != 0 || target_player_ != 0) {
         LetGo();
       } else {
         windows_.menu.Toggle();
@@ -135,6 +138,11 @@ void App::Frame() {
     if (!Typing() && IsKeyPressed(KEY_Z)) {
       photo_ = !photo_;
     }
+    if (!Typing() && IsKeyPressed(KEY_N)) {
+      nerd_.Toggle(settings_.graphics);
+    }
+    renderer_.wires().Turn(nerd_.look(), {now_.here.x, now_.here.z});
+    renderer_.set_parts(nerd_.parts());
     if (!Typing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
       ride.set_ride(true);
@@ -143,12 +151,18 @@ void App::Frame() {
     windows_.Render(renderer_);
     player_frame_.Render(renderer_);
     target_frame_.Render(renderer_, target_, target_player_);
-  } else if (LoggingIn()) {
-    MoveLogin();
+  } else {
+    nerd_.Close();
+    renderer_.wires().Reset();
+    renderer_.set_parts({});
+    if (LoggingIn()) {
+      MoveLogin();
+    }
   }
 
   // Before Draw, which hides our jump in the dark frame.
   death_screen_.Update(GetFrameTime(), now_.dead);
+  frame_.logic = static_cast<float>(GetTime() - began);
   Draw();
   loading_.Update(GetFrameTime());
   sounds_.Play(GetFrameTime(), now_.in_world, loading_.covering(), land_,
@@ -183,6 +197,8 @@ void App::MoveLogin() {
 }
 
 void App::Draw() {
+  const double began = GetTime();
+  ResetTally();
   if (login_scene_ && !now_.in_world) {
     renderer_.set_shadows(settings_.graphics.shadows);
     renderer_.set_soft_light(settings_.graphics.soft_light);
@@ -196,18 +212,21 @@ void App::Draw() {
     post_.End();
   }
   if (now_.in_world) {
-    renderer_.set_shadows(settings_.graphics.shadows);
-    renderer_.set_soft_light(settings_.graphics.soft_light);
-    renderer_.set_reflections(settings_.graphics.reflections);
-    renderer_.set_grass(settings_.graphics.grass);
+    const GraphicsSettings graphics = nerd_.Applied(settings_.graphics);
+    renderer_.set_shadows(graphics.shadows);
+    renderer_.set_soft_light(graphics.soft_light);
+    renderer_.set_reflections(graphics.reflections);
+    renderer_.set_grass(graphics.grass);
     renderer_.set_clear(loading_.clear());
-    post_.Begin(settings_.graphics);
+    post_.Begin(graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
     post_.set_jolt(renderer_.jolt() * settings_.graphics.heavy_blows);
     renderer_.set_heat(post_.heat());
     renderer_.Draw();
     post_.End();
   }
+  const double drawn = GetTime();
+  frame_.world = static_cast<float>(drawn - began);
   BeginDrawing();
   // The last picture of a land we leave stays under the cover as it fades in.
   if (now_.in_world || login_scene_ || (terrain_ && loading_.covering())) {
@@ -239,6 +258,7 @@ void App::Draw() {
     if (windows_.chat.TakeNamed()) {
       sounds_.Mention();
     }
+    nerd_.Build();
   } else if (LoggingIn()) {
     session_.LogIn(settings_.servers);
   }
@@ -256,7 +276,9 @@ void App::Draw() {
   if (now_.layout.portrait) {
     DrawSideways(static_cast<float>(GetTime()));
   }
+  frame_.drawn = DrawnSoFar();
   gui_.End(!photo_);
+  frame_.interface = static_cast<float>(GetTime() - drawn);
   EndDrawing();
 }
 

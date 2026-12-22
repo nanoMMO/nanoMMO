@@ -33,6 +33,27 @@ void AddOutward(Triangles& triangles, Vector3 a, Vector3 b, Vector3 c,
 
 }  // namespace
 
+Triangles Block() {
+  Triangles block;
+  const Vector3 middle{0.0f, 0.0f, 0.0f};
+  for (int axis = 0; axis < 3; ++axis) {
+    for (const float side : {-0.5f, 0.5f}) {
+      const auto corner = [axis, side](float u, float v) {
+        std::array<float, 3> at{};
+        at[axis] = side;
+        at[(axis + 1) % 3] = u;
+        at[(axis + 2) % 3] = v;
+        return Vector3{at[0], at[1], at[2]};
+      };
+      AddOutward(block, corner(-0.5f, -0.5f), corner(0.5f, -0.5f),
+                 corner(0.5f, 0.5f), middle);
+      AddOutward(block, corner(-0.5f, -0.5f), corner(0.5f, 0.5f),
+                 corner(-0.5f, 0.5f), middle);
+    }
+  }
+  return block;
+}
+
 Triangles Disc() {
   Triangles disc;
   const Vector3 middle{0.0f, 0.0f, 0.0f};

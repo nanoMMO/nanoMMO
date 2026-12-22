@@ -1,6 +1,7 @@
 file(GLOB shaders CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert
   ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.glsl
 )
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc
   COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_CURRENT_SOURCE_DIR}/shaders
@@ -23,7 +24,7 @@ add_library(nanommo_client_core
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/inbox.cc
   ui/login_screen.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
-  ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/party_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
+  ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/party_window.cc ui/nerd_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc
   ui/character_screen.cc
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/merchant_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
@@ -32,7 +33,7 @@ add_library(nanommo_client_core
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/lobby.cc
-  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/tips.cc render/cube.cc render/cursor.cc ui/map.cc
+  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core
@@ -218,7 +219,7 @@ include(CPack)
 
 add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
-  render/glsl_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/characters_test.cc
+  render/glsl_test.cc render/wires_test.cc ui/nerd_window_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/characters_test.cc
   figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc
   figures/figures_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc

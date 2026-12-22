@@ -66,11 +66,35 @@ std::optional<std::string> Saved(const char* name) {
   return text.str();
 }
 
+std::optional<std::string> Whole(const std::optional<std::string>& glsl) {
+  return glsl ? std::optional<std::string>(WithIncludes(*glsl)) : std::nullopt;
+}
+
 }  // namespace
 
+std::string WithIncludes(std::string glsl) {
+  constexpr std::string_view kInclude = "#include \"";
+  for (std::size_t at = glsl.find(kInclude); at != std::string::npos;
+       at = glsl.find(kInclude, at)) {
+    const std::size_t name = at + kInclude.size();
+    const std::size_t quote = glsl.find('"', name);
+    if (quote == std::string::npos) {
+      break;
+    }
+    const std::size_t end = glsl.find('\n', quote);
+    const std::optional<std::string> part =
+        Saved(glsl.substr(name, quote - name).c_str());
+    glsl.replace(at, end == std::string::npos ? end : end - at,
+                 part.value_or(""));
+  }
+  return glsl;
+}
+
 Shader LoadGlsl(const char* vertex, const char* fragment) {
-  const std::optional<std::string> vs = ForThisGpu(vertex);
-  const std::optional<std::string> fs = ForThisGpu(fragment);
+  const std::optional<std::string> vs =
+      ForThisGpu(vertex != nullptr ? WithIncludes(vertex).c_str() : nullptr);
+  const std::optional<std::string> fs = ForThisGpu(
+      fragment != nullptr ? WithIncludes(fragment).c_str() : nullptr);
   return LoadShaderFromMemory(vs ? vs->c_str() : nullptr,
                               fs ? fs->c_str() : nullptr);
 }
@@ -80,8 +104,9 @@ Shader LoadGlslFiles(const char* vertex, const char* fragment) {
     return LoadGlsl(vertex != nullptr ? EmbeddedGlsl(vertex) : nullptr,
                     fragment != nullptr ? EmbeddedGlsl(fragment) : nullptr);
   }
-  const std::optional<std::string> vs = Saved(vertex);
-  const std::optional<std::string> fs = Saved(fragment);
+  // Kept whole, for a shader that stops compiling to fall back on.
+  const std::optional<std::string> vs = Whole(Saved(vertex));
+  const std::optional<std::string> fs = Whole(Saved(fragment));
   const Shader shader =
       LoadGlsl(vs ? vs->c_str() : nullptr, fs ? fs->c_str() : nullptr);
   if (shader.id != 0 && shader.id != rlGetShaderIdDefault()) {

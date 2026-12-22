@@ -4,6 +4,7 @@ in vec3 vertexNormal;
 in vec4 vertexBoneIndices;
 in vec4 vertexBoneWeights;
 in vec4 vertexColor;
+in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
@@ -15,6 +16,7 @@ out vec3 world;
 // Left at zero, as a figure isn't cut stone.
 out vec3 local;
 out vec3 extent;
+out vec3 corner;
 
 void main() {
   mat4 skin = boneMatrices[int(vertexBoneIndices.x)] * vertexBoneWeights.x
@@ -28,4 +30,10 @@ void main() {
   world = (matModel * skin * vec4(vertexPosition, 1.0)).xyz;
   gl_Position = mvp * skin * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
+  int nth = gl_VertexID % 3;
+  // A mesh that shares its corners says in its tangents which each is, with a
+  // 2 that raylib's own tangents don't have.
+  corner = vertexTangent.w > 1.5
+      ? vertexTangent.xyz
+      : vec3(nth == 0, nth == 1, nth == 2);
 }

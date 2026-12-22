@@ -25,6 +25,8 @@
 #include "client/render/graphics.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
+#include "client/render/tally.h"
+#include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/chunks.h"
@@ -122,6 +124,32 @@ class Renderer {
   void set_reflections(bool on) { reflections_on_ = on; }
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
 
+  /// What Draw leaves out, to see what each part of the picture is and costs.
+  struct Parts {
+    bool sky = true;
+    /// The ground with its trees and buildings.
+    bool land = true;
+    bool grass = true;
+    /// The sea, its falls, fish and lilies, and what it mirrors.
+    bool water = true;
+    /// What stands on the land without being part of it, loot included.
+    bool props = true;
+    /// Players, monsters, pets and mounts.
+    bool figures = true;
+    bool cloaks = true;
+    /// Skills, fires and marks on the ground.
+    bool effects = true;
+    bool weather = true;
+    /// Off, the land still ends where the fog would have hidden it.
+    bool fog = true;
+
+    bool operator==(const Parts&) const = default;
+  };
+  void set_parts(const Parts& parts) { parts_ = parts; }
+
+  /// The view for nerds.
+  Wires& wires() { return wires_; }
+
   /// The land is a place in Lands().
   void set_terrain(const Terrain& terrain, int land);
   /// In other colors than the land's own.
@@ -148,6 +176,11 @@ class Renderer {
     int triangles = 0;
     int shadow_draws = 0;
     int reflected_draws = 0;
+    /// All of each pass as OpenGL was called for it, or zero where DrawnSoFar
+    /// doesn't count.
+    Tally shadows;
+    Tally mirror;
+    Tally world;
   };
   const Work& work() const { return work_; }
 
@@ -265,6 +298,8 @@ class Renderer {
   float jolt_ = 0.0f;
   float jolted_at_ = -10.0f;
   mutable Work work_;
+  Parts parts_;
+  Wires wires_;
 
   Shader cube_shader_;
   int stone_at_ = -1;

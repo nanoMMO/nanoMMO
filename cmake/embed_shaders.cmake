@@ -1,4 +1,4 @@
-file(GLOB shaders "${FOLDER}/*.vert" "${FOLDER}/*.frag")
+file(GLOB shaders "${FOLDER}/*.vert" "${FOLDER}/*.frag" "${FOLDER}/*.glsl")
 set(sources "")
 set(names "")
 foreach(shader ${shaders})

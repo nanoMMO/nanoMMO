@@ -23,6 +23,7 @@
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
 #include "client/ui/map.h"
+#include "client/ui/nerd_window.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
@@ -55,6 +56,25 @@ void App::Proclaim() {
 void App::DrawHud(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
+  if (nerd_.open()) {
+    frame_.took = GetFrameTime();
+    frame_.work = renderer_.work();
+    frame_.figures = static_cast<int>(renderer_.figures().size());
+    frame_.width = GetRenderWidth();
+    frame_.height = GetRenderHeight();
+    frame_.online = !session_.offline();
+    frame_.players = world.players_size();
+    frame_.monsters = world.monsters_size();
+    frame_.held = world.held_players_size() + world.held_monsters_size();
+    frame_.sent = world.sent();
+    frame_.round_trip = round_trip_.milliseconds();
+    frame_.waiting = static_cast<int>(prediction_.pending());
+    frame_.traffic = connection.traffic();
+    nerd_.Add(frame_, GetTime());
+  }
+  if (nerd_.server_places()) {
+    DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
+  }
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
   }

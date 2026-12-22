@@ -7,6 +7,8 @@
 
 #include "client/platform/window.h"
 #include "client/render/offscreen.h"
+#include "client/render/tally.h"
+#include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
@@ -79,8 +81,11 @@ TEST(Renderer, HasThoseWhoComeInFormOnceTheLoadingScreenLifts) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  nanommo::Renderer renderer;
-  renderer.set_terrain(nanommo::Terrain(1), 0);
+  nanommo::Content content;
+  content.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  nanommo::Renderer renderer(content);
+  renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
+                       0);
   renderer.set_arrivals(true);
   nanommo::Figure you;
   you.id = 1;
@@ -145,3 +150,88 @@ TEST(Renderer, RendersAPreviewIntoATexture) {
 
   EXPECT_NE(target.ReadPixel(32, 32), target.ReadPixel(0, 0));
 }
+
+namespace {
+
+class Wired : public testing::Test {
+ protected:
+  static constexpr int kSide = 96;
+
+  Wired()
+      : window_(nanommo::Window::Create("test", kSide, kSide,
+                                        nanommo::Window::Visibility::kHidden)),
+        target_(kSide, kSide) {
+    content_.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+    renderer_ = std::make_unique<nanommo::Renderer>(content_);
+    renderer_->set_terrain(
+        nanommo::Terrain(1, nanommo::PlainShape(content_.world)), 0);
+    renderer_->set_camera({.position = {0.0f, 6.0f, 0.0f},
+                           .target = {0.0f, 0.0f, 9.0f},
+                           .up = {0.0f, 1.0f, 0.0f},
+                           .fovy = 50.0f,
+                           .projection = CAMERA_PERSPECTIVE});
+  }
+
+  // How much of the picture's lower half is close to black.
+  float Dark() {
+    nanommo::ResetTally();
+    target_.Render(*renderer_);
+    int dark = 0;
+    for (int y = kSide / 2; y < kSide; ++y) {
+      for (int x = 0; x < kSide; ++x) {
+        const nanommo::Pixel pixel = target_.ReadPixel(x, y);
+        dark += pixel.r + pixel.g + pixel.b < 90 ? 1 : 0;
+      }
+    }
+    return static_cast<float>(dark) / (kSide * kSide / 2);
+  }
+
+  absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
+  nanommo::Offscreen target_;
+  nanommo::Content content_;
+  std::unique_ptr<nanommo::Renderer> renderer_;
+};
+
+TEST_F(Wired, TheGroundIsDarkBetweenItsWiresOnceTheWaveHasGoneBy) {
+  const float picture = Dark();
+
+  renderer_->wires().Turn(nanommo::WireLook::kAlone, {0.0f, 0.0f});
+  renderer_->wires().Update(60.0f);
+  const float alone = Dark();
+
+  EXPECT_LT(picture, 0.2f);
+  EXPECT_GT(alone, 0.6f);
+  EXPECT_LT(alone, 1.0f);
+}
+
+TEST_F(Wired, TheWaveHasntReachedTheGroundAheadOfIt) {
+  const float picture = Dark();
+
+  renderer_->wires().Turn(nanommo::WireLook::kAlone, {0.0f, -300.0f});
+  renderer_->wires().Update(0.1f);
+
+  EXPECT_FLOAT_EQ(Dark(), picture);
+}
+
+TEST_F(Wired, ThePictureWithItsWiresKeepsTheGroundLit) {
+  renderer_->wires().Turn(nanommo::WireLook::kOver, {0.0f, 0.0f});
+  renderer_->wires().Update(60.0f);
+
+  EXPECT_LT(Dark(), 0.2f);
+}
+
+TEST_F(Wired, APartThatIsTurnedOffIsntDrawn) {
+  Dark();
+  const nanommo::Tally whole = renderer_->work().world;
+
+  renderer_->set_parts({.land = false, .grass = false});
+  Dark();
+  const nanommo::Tally without = renderer_->work().world;
+
+  EXPECT_GT(whole.draws, 0);
+  EXPECT_GT(whole.triangles, 0);
+  EXPECT_LT(without.draws, whole.draws);
+  EXPECT_LT(without.triangles, whole.triangles);
+}
+
+}  // namespace

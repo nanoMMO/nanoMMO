@@ -56,6 +56,8 @@ class Sea {
   /// Lava and ooze have a crust in place of a mirror.
   bool mirrors() const { return mirrors_; }
 
+  Shader shader() const { return shader_; }
+
   bool InView(Vector3 eye, const Matrix& view_projection, float farthest) const;
 
   /// Whether there's water where the eye would see the box upside down.

@@ -10,6 +10,16 @@
 
 namespace nanommo {
 
+/// What has come from the server and gone to it since the link was made.
+struct Traffic {
+  uint64_t bytes_in = 0;
+  uint64_t bytes_out = 0;
+  uint64_t messages_in = 0;
+  uint64_t messages_out = 0;
+  /// The worlds come as datagrams, which a lost one doesn't hold up.
+  bool udp = false;
+};
+
 /// Where the client's world comes from, and where what the player does goes.
 class Link {
  public:
@@ -21,6 +31,9 @@ class Link {
   virtual void Send(const protocol::Input& input) = 0;
 
   virtual bool connected() const = 0;
+
+  /// All zero for a world that runs in the client.
+  virtual Traffic traffic() const { return {}; }
 
   virtual const protocol::World& world() const = 0;
 

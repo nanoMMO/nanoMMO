@@ -13,6 +13,9 @@ Shader LoadGlsl(const char* vertex, const char* fragment);
 
 const char* EmbeddedGlsl(std::string_view name);
 
+/// With each file it asks for by #include "name" in that line's place.
+std::string WithIncludes(std::string glsl);
+
 Shader LoadGlslFiles(const char* vertex, const char* fragment);
 
 void ReadGlslFrom(std::string folder);

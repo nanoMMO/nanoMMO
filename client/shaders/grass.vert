@@ -1,7 +1,8 @@
 #version 330
 // Places a blade of grass by its number, bends it in the wind and lights it.
 
-in vec2 vertexPosition;
+// Across the blade and up it, and which corner of its triangles it is.
+in vec3 vertexPosition;
 uniform mat4 mvp;
 uniform vec3 eye;
 uniform vec3 right;
@@ -64,6 +65,11 @@ uniform float fogFar;
 uniform float wetness;
 
 out vec3 shown;
+// These are for wires.glsl.
+out vec3 ink;
+out vec3 which;
+out vec2 where;
+out float fogged;
 
 const float kTile = 8.0;
 const float kCell = 2.0;
@@ -111,6 +117,10 @@ vec3 Nearby(vec3 at, vec3 facing) {
 
 void main() {
   shown = vec3(0.0);
+  ink = vec3(0.0);
+  which = vec3(1.0);
+  where = vec2(0.0);
+  fogged = 0.0;
   // Past the far side, for a blade that isn't there.
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 
@@ -276,4 +286,9 @@ void main() {
   vec3 misted =
       fogColor + sunlight * 0.45 * pow(max(dot(-look, toward), 0.0), 8.0);
   shown = mix(lit, misted, fog);
+  ink = color;
+  int nth = int(vertexPosition.z);
+  which = vec3(nth == 0, nth == 1, nth == 2);
+  where = point.xz;
+  fogged = fog;
 }

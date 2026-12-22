@@ -38,6 +38,7 @@ class Connection final : public Link {
   void Poll() override;
   void Send(const protocol::Input& input) override;
   bool connected() const override { return connected_; }
+  Traffic traffic() const override;
   const protocol::World& world() const override { return inbox_.world(); }
   const std::deque<protocol::Chat>& chat() const override {
     return inbox_.chat();
@@ -82,6 +83,7 @@ class Connection final : public Link {
   FrameReader reader_;
   Inbox inbox_;
   bool udp_worlds_ = false;
+  Traffic traffic_;
   bool connected_ = true;
 };
 

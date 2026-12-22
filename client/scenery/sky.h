@@ -39,6 +39,9 @@ class Sky {
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
             float seconds) const;
 
+  Shader dome_shader() const { return dome_shader_; }
+  Shader cloud_shader() const { return cloud_shader_; }
+
   /// The middle's x and z, the height and the width of the clouds' balls that
   /// shade the land, or a width of 0 for none.
   std::array<Vector4, kShadows> Shadows(const Camera3D& camera,

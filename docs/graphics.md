@@ -343,6 +343,77 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   waited for the GPU at each flush, which took over half of the main thread's time.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
 
+## Stats for nerds
+
+N opens a window that shows how the client draws a frame and what the server sends it, and Escape or
+N closes it again (`NerdWindow`, `client/ui/nerd_window.h`). It stays readable while the other
+windows fade when left alone, and closing it puts the world back as it was.
+
+| Row | Where it comes from |
+|---|---|
+| Frames a second, a frame's milliseconds and the worst frame | The time between frames over the last half second, with the last 160 frames as a graph |
+| The game's own work, drawing the world, drawing the interface | Timers in `App::Frame` and `App::Draw`, which measure the main thread before the GPU does its part |
+| Draw calls and triangles | `DrawnSoFar` (`client/render/tally.h`), which counts where raylib calls OpenGL, with the shadow map and the mirror of the water apart |
+| Characters and pixels | The figures the renderer was given and the size of the frame |
+| To the server and back | `RoundTrip`, from an input's number to the world that answers it |
+| Updates a second, received and sent | `Link::traffic()`, which `Connection` counts as bytes and messages over TCP and UDP |
+| An update | The bytes of the worlds divided by how many came |
+| Held back for the budget | The players and monsters that a world left for a later tick ([A budget for each client](networking.md#a-budget-for-each-client)) |
+| Inputs without an answer | The moves that `Prediction` still keeps to play again over the server's next answer |
+
+"Where the server has everyone" draws a ring on the ground at the place of each player and monster
+in the newest world, while the figures stand where the interpolation has them a moment earlier
+([Everyone else, a moment in the past](networking.md#everyone-else-a-moment-in-the-past)).
+
+The window counts draw calls on computers. A browser and a phone call OpenGL without the pointers
+that `tally.cc` listens at, and there the row shows the renderer's own count of the land.
+
+### The world as its wires
+
+"Show the world as" has the picture, the picture with the wires over it and the wires alone, in
+which a triangle is dark with its edges in the color it would have had.
+
+- The fragment shaders draw the wires, since `glPolygonMode` is part of desktop OpenGL and absent
+  from OpenGL ES and WebGL. A vertex says which corner of its triangle it is, as (1, 0, 0),
+  (0, 1, 0) or (0, 0, 1), and a pixel is on an edge where one of the three numbers it gets is close
+  to zero.
+- A mesh without an index gets its corners from `gl_VertexID % 3` in `world.vert`. A cloak and a
+  waterfall share vertices between triangles, and say the corner in `vertexTangent` with a `w` of 2,
+  which sets them apart from raylib's default tangent. A blade of grass carries its corner in
+  `vertexPosition.z`.
+- `client/shaders/wires.glsl` holds the edge's width, the look and the wave, and the shaders of the
+  ground, the figures, the grass, the sea, the falls, the sky and the clouds pull it in with
+  `#include "wires.glsl"` ([Shaders](#shaders)). The width is 1.1 pixels on a frame 1,080 high, and
+  triangles smaller than a few pixels get thinner edges, which keeps a far tree from filling in.
+- A change of look crosses the world as a wave from the player, which `Wires`
+  (`client/render/wires.h`) moves at 16 m a second and faster as it goes, to 320 m in about three
+  seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
+  wave ends.
+
+### Parts of a frame
+
+The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), and those under
+"With" turn a pass off for as long as the window is open, without changing the settings.
+
+| Checkbox | What it leaves out |
+|---|---|
+| Sky | The dome with its sun, moon and stars, and the clouds |
+| Land | The ground, the trees and the buildings |
+| Grass | The blades |
+| Water | The sea, the falls, the fish, the lilies and the mirror pass |
+| Props | Gates, campfires, loot and what else stands on the land |
+| Characters | Players, monsters, pets and mounts |
+| Cloaks | The cloth of the cloaks |
+| Effects | Skills, fires and marks on the ground |
+| Weather | Rain, snow and what the wind carries |
+| Fog, Shadows, Reflections, Soft light, Bloom, Light shafts, Anti-aliasing | The pass of that name |
+
+The draw calls and the triangles change with each checkbox, which shows what a part costs. On its
+first day the window showed a round trip of six seconds, with 20 worlds a second sent and 10 read
+([Reading the worlds](networking.md#reading-the-worlds)), and 23 ms of the game's own work, which
+the grass spent writing its tread into a texture that the last frame still drew with
+([Grass](#grass)).
+
 ## Shaders
 
 The client's shaders are GLSL 3.30 in files of their own in `client/shaders`, a `.vert` or a
@@ -367,10 +438,14 @@ post-processing. Until 0.118.27 they were string literals in the C++ files that 
 - A pair that doesn't compile is named on standard error, and the client loads the last text of its
   files that compiled in its place, or the one built into the client, which keeps the game drawing
   while the file is fixed.
+- A line `#include "wires.glsl"` in a shader stands for the text of that file from the same folder,
+  which `WithIncludes` puts in its place before the shader is compiled. The files shared this way
+  end in `.glsl`, are embedded with the others, and are watched with them.
 - In VS Code, the extension `slevesque.shader` (Shader languages support for VS Code) colours the
   GLSL in these files.
 
-A test checks that the build embeds `world.frag` as the file has it (`client/render/glsl_test.cc`).
+Tests check that the build embeds `world.frag` as the file has it and that an include line becomes
+the file it names (`client/render/glsl_test.cc`).
 
 ## The loading screen
 
@@ -696,6 +771,9 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
   calm air and lies almost flat in a storm. The gusts move by a distance that adds up from frame to
   frame, since a turn of the wind would otherwise throw them across the land.
 - Players, monsters, mounts and pets push it aside, and it rises again behind them over about a second.
+  The tread goes to the GPU as a texture, written to four textures in turn. Written to one, the
+  upload waited each frame until the GPU had finished the frame that drew with it, which took 23 ms
+  of a frame on a busy GPU.
 
 Tall grass would hide what matters in a fight, so `Renderer::Feet` presses it flat there. It lies down
 round monsters by their size, 1.5 m round the player's target, 1 m round loot, over the reach of a

@@ -1,6 +1,7 @@
 #version 330
 
 in vec3 direction;
+in vec3 corner;
 uniform vec3 horizon;
 uniform vec3 zenith;
 uniform vec3 sun;
@@ -23,6 +24,8 @@ uniform float seconds;
 uniform float overcast;
 uniform vec3 clouds;
 out vec4 pixel;
+
+#include "wires.glsl"
 
 const float kPi = 3.14159265;
 
@@ -141,6 +144,12 @@ void main() {
   if (overcast > 0.0 && look.y > 0.0) {
     vec4 ceiling = Ceiling(look);
     color = mix(color, ceiling.rgb, ceiling.a);
+  }
+  if (wires.x + wires.y > 0.0) {
+    // The wave reaches the sky as it nears the end of its way.
+    float turned = smoothstep(0.5 * wave.w, 0.8 * wave.w, wave.z);
+    color = WiredAs(color, vec3(0.2, 0.26, 0.36), corner,
+                    mix(wires.y, wires.x, turned), 0.0, 0.0);
   }
   pixel = vec4(color, 1.0);
 }

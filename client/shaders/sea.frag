@@ -6,6 +6,7 @@ in float depth;
 in float gap;
 in float under;
 flat in float crest;
+in vec3 corner;
 uniform vec4 deep;
 uniform vec4 shallow;
 uniform vec4 edge;
@@ -44,6 +45,8 @@ uniform float height;
 uniform mat4 matView;
 uniform mat4 matProjection;
 out vec4 pixel;
+
+#include "wires.glsl"
 
 // The share of the waves' slope that bends a reflection, and in meters, how far
 // off what it shows is taken to be.
@@ -360,5 +363,8 @@ void main() {
   }
 
   hidden = max(hidden, 0.001);
-  pixel = vec4(mix(added / hidden, fogColor, fog), hidden);
+  vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
+                     Behind(world.xz), fog);
+  // Alone, the wires of the bed show through the water's.
+  pixel = vec4(water, max(mix(hidden, 0.12, wired.y), wired.x));
 }

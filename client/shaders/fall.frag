@@ -8,6 +8,7 @@ in float fallen;
 in float side;
 in float spring;
 in float depth;
+in vec3 corner;
 uniform vec4 deep;
 uniform vec4 shallow;
 uniform vec4 edge;
@@ -26,6 +27,8 @@ uniform float plate;
 uniform vec4 seam;
 uniform float seamGlow;
 out vec4 pixel;
+
+#include "wires.glsl"
 
 // How many streaks pass a point a second.
 const float kStreaks = 1.4;
@@ -92,5 +95,7 @@ void main() {
     float toward = max(dot(reflect(-normalize(sun), facing), eyeward), 0.0);
     color += sunlight * glint * 0.4 * pow(toward, 24.0) * (1.0 - foam);
   }
-  pixel = vec4(mix(color, fogColor, fog), alpha);
+  vec3 falling = Wired(mix(color, fogColor, fog), shallow.rgb, corner,
+                       Behind(world.xz), fog);
+  pixel = vec4(falling, max(mix(alpha, 0.12, wired.y), wired.x));
 }

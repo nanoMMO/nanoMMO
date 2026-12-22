@@ -2,6 +2,7 @@
 
 #include <fstream>
 #include <sstream>
+#include <string>
 
 #include "gtest/gtest.h"
 
@@ -13,6 +14,34 @@ TEST(Glsl, TheBuildEmbedsEachShaderFileAsItIs) {
   ASSERT_NE(nanommo::EmbeddedGlsl("world.frag"), nullptr);
   EXPECT_EQ(nanommo::EmbeddedGlsl("world.frag"), text.str());
   EXPECT_EQ(nanommo::EmbeddedGlsl("nowhere.frag"), nullptr);
+}
+
+TEST(Glsl, AnIncludeLineBecomesTheFileItNames) {
+  const char* wires = nanommo::EmbeddedGlsl("wires.glsl");
+  ASSERT_NE(wires, nullptr);
+
+  const std::string whole =
+      nanommo::WithIncludes("before\n#include \"wires.glsl\"\nafter\n");
+
+  EXPECT_EQ(whole, std::string("before\n") + wires + "\nafter\n");
+}
+
+TEST(Glsl, EachIncludeLineOfASourceIsFilledIn) {
+  const std::string wires = nanommo::EmbeddedGlsl("wires.glsl");
+
+  const std::string whole = nanommo::WithIncludes(
+      "#include \"wires.glsl\"\nbetween\n#include \"wires.glsl\"");
+
+  EXPECT_EQ(whole, wires + "\nbetween\n" + wires);
+}
+
+TEST(Glsl, AnIncludeOfAFileThatIsMissingLeavesItsLineEmpty) {
+  EXPECT_EQ(nanommo::WithIncludes("before\n#include \"nowhere.glsl\"\nafter"),
+            "before\n\nafter");
+}
+
+TEST(Glsl, ASourceWithoutIncludesStaysAsItIs) {
+  EXPECT_EQ(nanommo::WithIncludes("void main() {}\n"), "void main() {}\n");
 }
 
 }  // namespace

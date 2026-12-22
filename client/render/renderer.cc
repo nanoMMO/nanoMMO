@@ -173,6 +173,14 @@ Atmosphere Lifted(Atmosphere atmosphere, float clear) {
   return atmosphere;
 }
 
+// The land shows to where it's drawn, which the fog would have hidden.
+Atmosphere Unfogged(Atmosphere atmosphere) {
+  atmosphere.fog_near = 1e6f;
+  atmosphere.fog_far = 2e6f;
+  atmosphere.haze = 0.0f;
+  return atmosphere;
+}
+
 void SetFog(Shader shader, const Atmosphere& atmosphere) {
   SetShaderValue(shader, GetShaderLocation(shader, "fogColor"),
                  atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
@@ -309,7 +317,7 @@ Color ThemeOf(const Figure& figure) {
 Renderer::Renderer(const Content& content)
     : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
-      cube_(LoadModelFromMesh(GenMeshCube(1.0f, 1.0f, 1.0f))),
+      cube_(LoadModelFromMesh(Block().Upload())),
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
       ball_(LoadModelFromMesh(GenMeshSphere(1.0f, 8, 10))),
@@ -695,6 +703,7 @@ void Renderer::Scatter(const Figure& figure) {
 }
 
 void Renderer::Animate(float seconds) {
+  wires_.Update(seconds);
   fx_->Update(figures_, seconds);
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
@@ -844,8 +853,8 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   }
   // A hill out of sight can shade what's in it.
   for (const Chunk& chunk : chunks_) {
-    if (InSight(chunk.box, camera_.position, map.light(),
-                std::numeric_limits<float>::max())) {
+    if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
+                               std::numeric_limits<float>::max())) {
       DrawMesh(chunk.model.meshes[0], chunk.model.materials[0],
                MatrixIdentity());
       ++work_.shadow_draws;
@@ -853,41 +862,43 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
-      if (map.Covers(cube.position, Vector3Length(cube.size))) {
+      if (parts_.props && map.Covers(cube.position, Vector3Length(cube.size))) {
         DrawCube(cube);
         ++work_.shadow_draws;
       }
     }
   }
   for (const Prop& prop : props_) {
-    if (map.Covers(prop.at, prop.reach)) {
+    if (parts_.props && map.Covers(prop.at, prop.reach)) {
       DrawProp(prop);
       ++work_.shadow_draws;
     }
   }
-  if (fish_ && fish_->triangles() > 0) {
+  if (parts_.water && fish_ && fish_->triangles() > 0) {
     fish_->Draw();
     ++work_.shadow_draws;
   }
-  if (lilies_ && lilies_->triangles() > 0) {
+  if (parts_.water && lilies_ && lilies_->triangles() > 0) {
     lilies_->Draw();
     ++work_.shadow_draws;
   }
-  if (movers_ && movers_->triangles() > 0) {
+  if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
     ++work_.shadow_draws;
   }
-  // Posed as they're about to be drawn, for the shadow to match.
-  for (const Figure& figure : figures_) {
-    if (map.Covers(figure.position, kFigureReach)) {
-      DrawFigure(figure);
-      ++work_.shadow_draws;
+  if (parts_.figures) {
+    // Posed as they're about to be drawn, for the shadow to match.
+    for (const Figure& figure : figures_) {
+      if (map.Covers(figure.position, kFigureReach)) {
+        DrawFigure(figure);
+        ++work_.shadow_draws;
+      }
     }
+    for (const Figure& figure : leaving_) {
+      DrawFigure(figure);
+    }
+    DrawPets();
   }
-  for (const Figure& figure : leaving_) {
-    DrawFigure(figure);
-  }
-  DrawPets();
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     ShadowMap::Cast(shader, false);
   }
@@ -896,8 +907,8 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
 
 bool Renderer::DrawReflections(const Camera3D& camera,
                                const Atmosphere& atmosphere) const {
-  if (!reflections_on_ || !terrain_ || !sea_ || !sea_->mirrors() ||
-      camera.position.y <= Terrain::kSeaLevel) {
+  if (!reflections_on_ || !parts_.water || !terrain_ || !sea_ ||
+      !sea_->mirrors() || camera.position.y <= Terrain::kSeaLevel) {
     return false;
   }
   Atmosphere mistier = atmosphere;
@@ -931,11 +942,13 @@ bool Renderer::DrawReflections(const Camera3D& camera,
     const Vector3 room{reach, reach, reach};
     return shown({Vector3Subtract(at, room), Vector3Add(at, room)}, kMirrored);
   };
-  mirror(under.position, mistier, 1.0f);
+  mirror(under.position, parts_.fog ? mistier : Unfogged(mistier), 1.0f);
   Clear();
-  sky_dome_->Draw(under, atmosphere, clock_);
+  if (parts_.sky) {
+    sky_dome_->Draw(under, atmosphere, clock_);
+  }
   for (const Chunk& chunk : chunks_) {
-    if (shown(chunk.box, mistier.fog_far)) {
+    if (parts_.land && shown(chunk.box, mistier.fog_far)) {
       DrawMesh(chunk.model.meshes[0], chunk.model.materials[0],
                MatrixIdentity());
       ++work_.reflected_draws;
@@ -943,7 +956,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
-      if (close(cube.position, Vector3Length(cube.size))) {
+      if (parts_.props && close(cube.position, Vector3Length(cube.size))) {
         DrawCube(cube);
         ++work_.reflected_draws;
       }
@@ -951,15 +964,19 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
     for (const Figure& figure : *figures) {
-      if (close(figure.position, kFigureReach)) {
+      if (parts_.figures && close(figure.position, kFigureReach)) {
         DrawFigure(figure);
         ++work_.reflected_draws;
       }
     }
   }
-  DrawPets([&](Vector3 at) { return close(at, kFigureReach); });
-  fx_->DrawSolid(*terrain_);
-  if (movers_ && movers_->triangles() > 0) {
+  if (parts_.figures) {
+    DrawPets([&](Vector3 at) { return close(at, kFigureReach); });
+  }
+  if (parts_.effects) {
+    fx_->DrawSolid(*terrain_);
+  }
+  if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
     ++work_.reflected_draws;
   }
@@ -969,7 +986,8 @@ bool Renderer::DrawReflections(const Camera3D& camera,
     falls_->Draw(under, mistier, clock_);
     ++work_.reflected_draws;
   }
-  if (std::ranges::any_of(campfires_, [&](const Vector3& fire) {
+  if (parts_.effects &&
+      std::ranges::any_of(campfires_, [&](const Vector3& fire) {
         return close(fire, kFigureReach);
       })) {
     DrawCampfires(campfires_, *terrain_, under, mistier, shown_,
@@ -977,7 +995,8 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   reflections_->End();
   EndMode3D();
-  mirror(camera_.position, atmosphere, 0.0f);
+  mirror(camera_.position, parts_.fog ? atmosphere : Unfogged(atmosphere),
+         0.0f);
   return true;
 }
 
@@ -1045,7 +1064,7 @@ void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
                          const Atmosphere& atmosphere, float shadow_strength,
                          const std::vector<PointLight>& lights) const {
   const Shader shader = grass_->shader();
-  SetAtmosphere(shader, atmosphere);
+  SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
   SetLights(shader, lights, camera_.position);
   shadow_map_->Shade(shader, shadow_strength);
   grass_->Draw(camera, view_projection, atmosphere,
@@ -1057,14 +1076,35 @@ void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
 
 void Renderer::Draw() const {
   work_ = {};
+  const Tally before = DrawnSoFar();
   const Atmosphere atmosphere = Lifted(atmosphere_, clear_);
   const float strength = ShadowStrength(atmosphere);
   if (strength > 0.0f) {
     DrawShadowMap(atmosphere);
   }
+  // raylib holds some of what it's asked for until its batch is full.
+  rlDrawRenderBatchActive();
+  work_.shadows = DrawnSoFar() - before;
   Clear();
-  SetAtmosphere(cube_shader_, atmosphere);
-  SetAtmosphere(character_shader_, atmosphere);
+  // Culling still goes by the fog, which shows where the drawing stops.
+  const Atmosphere seen = parts_.fog ? atmosphere : Unfogged(atmosphere);
+  SetAtmosphere(cube_shader_, seen);
+  SetAtmosphere(character_shader_, seen);
+  std::vector<Shader> wired = {cube_shader_, character_shader_,
+                               sky_dome_->dome_shader(),
+                               sky_dome_->cloud_shader()};
+  if (grass_) {
+    wired.push_back(grass_->shader());
+  }
+  if (sea_) {
+    wired.push_back(sea_->shader());
+  }
+  if (falls_) {
+    wired.push_back(falls_->shader());
+  }
+  for (const Shader& shader : wired) {
+    wires_.Shade(shader, GetRenderHeight());
+  }
   std::vector<PointLight> lights = lamps_;
   if (soft_light_ && terrain_) {
     constexpr std::array<float, 3> kFire = {1.0f, 0.5f, 0.18f};
@@ -1142,20 +1182,22 @@ void Renderer::Draw() const {
     sky_dome_->Shade(character_shader_, camera, atmosphere, clock_);
   }
   const bool reflected = DrawReflections(camera, atmosphere);
+  rlDrawRenderBatchActive();
+  work_.mirror = DrawnSoFar() - before - work_.shadows;
   BeginMode3D(camera);
-  if (terrain_) {
+  if (terrain_ && parts_.sky) {
     sky_dome_->Draw(camera, atmosphere, clock_);
   }
   // As BeginMode3D set them up, which are what the GPU will use.
   const Matrix view_projection =
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
   // Before the ground, which it hides, and never into the shadow map.
-  if (grass_ && grass_detail_ != GrassDetail::kOff) {
+  if (grass_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
     DrawGrass(camera, view_projection, atmosphere, strength, lights);
   }
   for (const Chunk& chunk : chunks_) {
-    if (InSight(chunk.box, camera_.position, view_projection,
-                atmosphere.fog_far)) {
+    if (parts_.land && InSight(chunk.box, camera_.position, view_projection,
+                               atmosphere.fog_far)) {
       DrawCounted(chunk.model.meshes[0], chunk.model.materials[0],
                   MatrixIdentity());
     }
@@ -1164,53 +1206,54 @@ void Renderer::Draw() const {
   rlDrawRenderBatchActive();
   rlDisableDepthMask();
   for (const Chunk& chunk : chunks_) {
-    if (chunk.marks && InSight(chunk.box, camera_.position, view_projection,
-                               atmosphere.fog_far)) {
+    if (parts_.land && chunk.marks &&
+        InSight(chunk.box, camera_.position, view_projection,
+                atmosphere.fog_far)) {
       DrawCounted(chunk.marks->meshes[0], chunk.marks->materials[0],
                   MatrixIdentity());
     }
   }
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
-  for (const Cube& cube : cubes_) {
-    DrawCube(cube);
+  if (parts_.props) {
+    for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+      for (const Cube& cube : *cubes) {
+        DrawCube(cube);
+      }
+    }
+    for (const Prop& prop : props_) {
+      DrawProp(prop);
+      ++work_.draws;
+      work_.triangles += prop.model->meshes[0].triangleCount;
+    }
+    if (flag_) {
+      DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
+                  {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
+    }
   }
-  for (const Cube& cube : ground_) {
-    DrawCube(cube);
+  if (parts_.figures) {
+    for (const Figure& figure : figures_) {
+      DrawFigure(figure);
+    }
+    for (const Figure& figure : leaving_) {
+      DrawFigure(figure);
+    }
+    DrawPets();
   }
-  for (const Cube& cube : stones_) {
-    DrawCube(cube);
-  }
-  for (const Prop& prop : props_) {
-    DrawProp(prop);
-    ++work_.draws;
-    work_.triangles += prop.model->meshes[0].triangleCount;
-  }
-  if (flag_) {
-    DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
-                {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
-  }
-  for (const Figure& figure : figures_) {
-    DrawFigure(figure);
-  }
-  for (const Figure& figure : leaving_) {
-    DrawFigure(figure);
-  }
-  DrawPets();
-  if (terrain_) {
+  if (terrain_ && parts_.effects) {
     fx_->DrawSolid(*terrain_);
   }
-  if (fish_ && fish_->triangles() > 0) {
+  if (parts_.water && fish_ && fish_->triangles() > 0) {
     fish_->Draw();
     ++work_.draws;
     work_.triangles += fish_->triangles();
   }
-  if (lilies_ && lilies_->triangles() > 0) {
+  if (parts_.water && lilies_ && lilies_->triangles() > 0) {
     lilies_->Draw();
     ++work_.draws;
     work_.triangles += lilies_->triangles();
   }
-  if (movers_ && movers_->triangles() > 0) {
+  if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
     ++work_.draws;
     work_.triangles += movers_->triangles();
@@ -1223,15 +1266,20 @@ void Renderer::Draw() const {
         std::lerp(kShadowDarkness, kContactDarkness, strength));
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
+        if (!parts_.figures) {
+          break;
+        }
         DrawShadow(
             *terrain_, figure.position, kShadowRadius,
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
     for (const auto& [telegraph, landed] : impacts_) {
-      DrawImpact(*terrain_, telegraph, (clock_ - landed) / kImpactTime);
+      if (parts_.effects) {
+        DrawImpact(*terrain_, telegraph, (clock_ - landed) / kImpactTime);
+      }
     }
-    if (flag_) {
+    if (flag_ && parts_.props) {
       DrawRing(*terrain_, *flag_, kRingInner, kRingOuter, kFlag);
       DrawRing(*terrain_, *flag_, Duels::kFlagReach - 0.2f, Duels::kFlagReach,
                kFlagEdge);
@@ -1241,29 +1289,34 @@ void Renderer::Draw() const {
     EndBlendMode();
     rlEnableDepthMask();
   }
-  if (sea_) {
-    sea_->Draw(camera_, atmosphere, clock_, heat_, wake_.ripples(),
+  if (sea_ && parts_.water) {
+    sea_->Draw(camera_, seen, clock_, heat_, wake_.ripples(),
                reflected ? reflections_->texture() : 0);
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }
   // Over the sea, which hides where they go into it.
-  if (falls_) {
-    falls_->Draw(camera_, atmosphere, clock_);
+  if (falls_ && parts_.water) {
+    falls_->Draw(camera_, seen, clock_);
     ++work_.draws;
     work_.triangles += falls_->triangles();
   }
-  weather_->Draw(camera, atmosphere);
-  if (terrain_) {
+  if (parts_.weather) {
+    weather_->Draw(camera, atmosphere);
+  }
+  if (terrain_ && parts_.effects) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
                   weather_->wetness(), clock_);
     DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }
-  fx_->DrawGhosts(*characters_);
-  if (terrain_) {
+  if (parts_.effects) {
+    fx_->DrawGhosts(*characters_);
+  }
+  if (terrain_ && parts_.effects) {
     fx_->DrawLight(camera, *terrain_, atmosphere, *characters_);
   }
   EndMode3D();
+  work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
 }
 
 Image Renderer::Overhead(int pixels) const {
@@ -1492,7 +1545,9 @@ void Renderer::DrawPosed(const Figure& figure) const {
   const Color color = ColorOf(figure);
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
-    cloaks_->Draw(figure, color);
+    if (parts_.cloaks) {
+      cloaks_->Draw(figure, color);
+    }
     return;
   }
   const Vector3& at = figure.position;

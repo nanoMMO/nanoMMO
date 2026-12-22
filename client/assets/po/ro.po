@@ -139,7 +139,7 @@ msgstr "O șoaptă are nevoie de alt jucător, iar offline nu mai e nimeni."
 msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
 
-#: client/net/round_trip.cc
+#: client/net/round_trip.cc client/ui/nerd_window.cc
 msgid "$0 ms"
 msgstr "$0 ms"
 
@@ -1216,7 +1216,7 @@ msgstr "Medie"
 msgid "High"
 msgstr "Ridicată"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Grass"
 msgstr "Iarbă"
 
@@ -1331,6 +1331,10 @@ msgstr "Urcare pe montură sau coborâre"
 #: client/ui/menu.cc
 msgid "Photo mode, the world without the interface"
 msgstr "Modul foto, lumea fără interfață"
+
+#: client/ui/menu.cc
+msgid "Stats for nerds, and the world as its wires"
+msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
 
 #: client/ui/menu.cc
 msgid "Enter"
@@ -1561,7 +1565,7 @@ msgstr "Volum"
 msgid "Music"
 msgstr "Muzică"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Effects"
 msgstr "Efecte"
 
@@ -1570,27 +1574,27 @@ msgid "Mute"
 msgstr "Fără sunet"
 
 # To check: bloom is the glow round what's bright; or keep "Bloom"?
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Bloom"
 msgstr "Strălucire"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Shadows"
 msgstr "Umbre"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Light shafts"
 msgstr "Raze de lumină"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Soft light"
 msgstr "Lumină blândă"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Reflections"
 msgstr "Reflexii"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Anti-aliasing"
 msgstr "Margini netede"
 
@@ -1598,11 +1602,11 @@ msgstr "Margini netede"
 msgid "Heavy blows"
 msgstr "Lovituri grele"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Sky"
 msgstr "Cer"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Weather"
 msgstr "Vremea"
 
@@ -1650,6 +1654,166 @@ msgstr "Rucsacul e plin. Întâi trebuie făcut loc."
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
 msgid "You haven't that much gold."
 msgstr "Nu sunt destui galbeni."
+
+#: client/ui/nerd_window.cc
+msgid "$0 kB a second"
+msgstr "$0 kB pe secundă"
+
+#: client/ui/nerd_window.cc
+msgid "Stats for nerds"
+msgstr "Statistici pentru tocilari"
+
+#: client/ui/nerd_window.cc
+msgid "Frames a second"
+msgstr "Cadre pe secundă"
+
+#: client/ui/nerd_window.cc
+msgid "A frame takes"
+msgstr "Un cadru durează"
+
+#: client/ui/nerd_window.cc
+msgid "$0 ms, $1 at worst"
+msgstr "$0 ms, cel mult $1"
+
+#: client/ui/nerd_window.cc
+msgid "The game's own work"
+msgstr "Munca jocului"
+
+#: client/ui/nerd_window.cc
+msgid "Drawing the world"
+msgstr "Desenarea lumii"
+
+#: client/ui/nerd_window.cc
+msgid "Drawing the interface"
+msgstr "Desenarea interfeței"
+
+#: client/ui/nerd_window.cc
+msgid "Those three are time on the CPU, before the GPU's part."
+msgstr "Cele trei sunt timp pe procesor, înainte de partea plăcii grafice."
+
+#: client/ui/nerd_window.cc
+msgid "What's drawn"
+msgstr "Ce se desenează"
+
+#: client/ui/nerd_window.cc
+msgid "Draw calls"
+msgstr "Apeluri de desenare"
+
+#: client/ui/nerd_window.cc
+msgid "For shadows, for reflections"
+msgstr "Pentru umbre, pentru reflexii"
+
+#: client/ui/nerd_window.cc
+msgid "Triangles"
+msgstr "Triunghiuri"
+
+#: client/ui/nerd_window.cc
+msgid "Characters"
+msgstr "Personaje"
+
+#: client/ui/nerd_window.cc
+msgid "Pixels"
+msgstr "Pixeli"
+
+#: client/ui/nerd_window.cc
+msgid "$0 by $1"
+msgstr "$0 pe $1"
+
+#: client/ui/nerd_window.cc
+msgid "The network"
+msgstr "Rețeaua"
+
+#: client/ui/nerd_window.cc
+msgid "To the server and back"
+msgstr "Până la server și înapoi"
+
+#: client/ui/nerd_window.cc
+msgid "Updates a second"
+msgstr "Actualizări pe secundă"
+
+#: client/ui/nerd_window.cc
+msgid "Received"
+msgstr "Primit"
+
+#: client/ui/nerd_window.cc
+msgid "An update"
+msgstr "O actualizare"
+
+#: client/ui/nerd_window.cc
+msgid "$0 bytes"
+msgstr "$0 octeți"
+
+#: client/ui/nerd_window.cc
+msgid "Sent"
+msgstr "Trimis"
+
+#: client/ui/nerd_window.cc
+msgid "Players, monsters"
+msgstr "Jucători, monștri"
+
+#: client/ui/nerd_window.cc
+msgid "Held back for the budget"
+msgstr "Amânați din lipsă de loc"
+
+#: client/ui/nerd_window.cc
+msgid "Inputs without an answer"
+msgstr "Comenzi fără răspuns"
+
+#: client/ui/nerd_window.cc
+msgid "The worlds come over"
+msgstr "Lumile vin prin"
+
+#: client/ui/nerd_window.cc
+msgid "Where the server has everyone"
+msgstr "Unde îi are serverul pe toți"
+
+#: client/ui/nerd_window.cc
+msgid "This world runs in the client, without a server."
+msgstr "Lumea aceasta rulează în client, fără server."
+
+#: client/ui/nerd_window.cc
+msgid "Show the world as"
+msgstr "Lumea se arată ca"
+
+#: client/ui/nerd_window.cc
+msgid "Its picture"
+msgstr "Imagine"
+
+#: client/ui/nerd_window.cc
+msgid "Its picture with the wires"
+msgstr "Imagine cu sârme"
+
+#: client/ui/nerd_window.cc
+msgid "The wires alone"
+msgstr "Doar sârmele"
+
+#: client/ui/nerd_window.cc
+msgid "Draw"
+msgstr "Se desenează"
+
+#: client/ui/nerd_window.cc
+msgid "Land"
+msgstr "Pământ"
+
+#: client/ui/nerd_window.cc
+msgid "Water"
+msgstr "Apă"
+
+#: client/ui/nerd_window.cc
+msgid "Props"
+msgstr "Obiecte"
+
+#: client/ui/nerd_window.cc
+msgid "Cloaks"
+msgstr "Pelerine"
+
+#: client/ui/nerd_window.cc
+msgid "With"
+msgstr "Cu"
+
+#: client/ui/nerd_window.cc
+msgid "Fog"
+msgstr "Ceață"
 
 #: client/ui/party_window.cc
 msgid "Party"
@@ -4532,9 +4696,6 @@ msgstr "Masiv"
 
 #~ msgid "Loading"
 #~ msgstr "Se încarcă"
-
-#~ msgid "Entering the world"
-#~ msgstr "Intrare în lume"
 
 #~ msgid "Stacks up to $0"
 #~ msgstr "Până la $0 într-un loc"

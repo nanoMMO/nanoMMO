@@ -49,11 +49,15 @@ constexpr std::array<BladeShape, 3> kShapes = {{
     {24, 3, 18.0f},
 }};
 // Across and up, for the three shapes.
-constexpr std::array<float, 30> kCorners = {
-    -1.0f, 0.0f,  1.0f, 0.0f, -0.92f, 0.4f, 0.92f, 0.4f, -0.6f, 0.75f,
-    0.6f,  0.75f, 0.0f, 1.0f,                                          //
-    -1.0f, 0.0f,  1.0f, 0.0f, -0.86f, 0.5f, 0.86f, 0.5f, 0.0f,  1.0f,  //
-    -1.3f, 0.0f,  1.3f, 0.0f, 0.0f,   1.0f,
+// Across the blade, up it, and which corner of its triangles a vertex is, from
+// 0 to 2, for the wires.
+constexpr std::array<float, 45> kCorners = {
+    -1.0f, 0.0f, 0.0f, 1.0f,  0.0f,  1.0f, -0.92f, 0.4f,  1.0f,  //
+    0.92f, 0.4f, 2.0f, -0.6f, 0.75f, 2.0f, 0.6f,   0.75f, 0.0f,  //
+    0.0f,  1.0f, 1.0f,                                           //
+    -1.0f, 0.0f, 0.0f, 1.0f,  0.0f,  1.0f, -0.86f, 0.5f,  1.0f,  //
+    0.86f, 0.5f, 2.0f, 0.0f,  1.0f,  0.0f,                       //
+    -1.3f, 0.0f, 0.0f, 1.3f,  0.0f,  1.0f, 0.0f,   1.0f,  2.0f,
 };
 constexpr std::array<uint16_t, 27> kIndices = {0, 1,  3, 0, 3,  2,  2,  3,  5,
                                                2, 5,  4, 4, 5,  6,  7,  8,  10,
@@ -256,7 +260,7 @@ Grass::Grass(const Terrain& terrain, const Look& look, const world::Turf& turf,
   rlEnableVertexArray(vertices_);
   corners_buffer_ =
       rlLoadVertexBuffer(kCorners.data(), sizeof(kCorners), false);
-  rlSetVertexAttribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 2, RL_FLOAT,
+  rlSetVertexAttribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 3, RL_FLOAT,
                        false, 0, 0);
   rlEnableVertexAttribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION);
   indices_ =

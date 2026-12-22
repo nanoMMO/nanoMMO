@@ -36,6 +36,8 @@ class Falls {
   const std::vector<Plunge>& plunges() const { return plunges_; }
   int triangles() const;
 
+  Shader shader() const { return shader_; }
+
  private:
   Shader shader_;
   Model model_{};

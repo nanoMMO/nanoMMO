@@ -132,7 +132,7 @@ msgstr ""
 msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr ""
 
-#: client/net/round_trip.cc
+#: client/net/round_trip.cc client/ui/nerd_window.cc
 msgid "$0 ms"
 msgstr ""
 
@@ -1198,7 +1198,7 @@ msgstr ""
 msgid "High"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Grass"
 msgstr ""
 
@@ -1312,6 +1312,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Photo mode, the world without the interface"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Stats for nerds, and the world as its wires"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1542,7 +1546,7 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Effects"
 msgstr ""
 
@@ -1550,27 +1554,27 @@ msgstr ""
 msgid "Mute"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Bloom"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Shadows"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Light shafts"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Soft light"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Reflections"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Anti-aliasing"
 msgstr ""
 
@@ -1578,11 +1582,11 @@ msgstr ""
 msgid "Heavy blows"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Sky"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/nerd_window.cc
 msgid "Weather"
 msgstr ""
 
@@ -1628,6 +1632,166 @@ msgstr ""
 
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
 msgid "You haven't that much gold."
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "$0 kB a second"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Stats for nerds"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Frames a second"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "A frame takes"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "$0 ms, $1 at worst"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "The game's own work"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Drawing the world"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Drawing the interface"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Those three are time on the CPU, before the GPU's part."
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "What's drawn"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Draw calls"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "For shadows, for reflections"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Triangles"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Characters"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Pixels"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "$0 by $1"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "The network"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "To the server and back"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Updates a second"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Received"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "An update"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "$0 bytes"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Sent"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Players, monsters"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Held back for the budget"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Inputs without an answer"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "The worlds come over"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Where the server has everyone"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "This world runs in the client, without a server."
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Show the world as"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Its picture"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Its picture with the wires"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "The wires alone"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Draw"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Land"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Water"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Props"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Cloaks"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "With"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Fog"
 msgstr ""
 
 #: client/ui/party_window.cc
