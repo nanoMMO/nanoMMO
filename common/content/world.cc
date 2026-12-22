@@ -233,6 +233,9 @@ absl::Status CheckLand(const world::Land& land) {
   if (const absl::Status buildings = CheckBuildings(land); !buildings.ok()) {
     return buildings;
   }
+  if (const absl::Status streets = CheckStreets(land); !streets.ok()) {
+    return streets;
+  }
   if (const absl::Status falls = CheckFalls(land); !falls.ok()) {
     return falls;
   }

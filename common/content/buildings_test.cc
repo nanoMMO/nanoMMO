@@ -1,8 +1,13 @@
 #include "common/content/buildings.h"
 
+#include <array>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <numbers>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "google/protobuf/text_format.h"
@@ -11,6 +16,7 @@
 #include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -41,6 +47,27 @@ void Add(nanommo::world::World& world, const std::string& text) {
       text, Town(world).add_buildings()));
 }
 
+// On foot, to the nearest open place within `near` meters of it.
+bool Reaches(nanommo::Paths& paths, nanommo::Place from, nanommo::Place to,
+             float near) {
+  constexpr int kTurns = 16;
+  for (float out = 0.0f; out <= near; out += 0.25f) {
+    for (int turn = 0; turn < kTurns; ++turn) {
+      const float angle =
+          2.0f * std::numbers::pi_v<float> * static_cast<float>(turn) / kTurns;
+      const nanommo::Place beside = {to.x + out * std::cos(angle),
+                                     to.z + out * std::sin(angle)};
+      if (!paths.Open(beside)) {
+        continue;
+      }
+      const std::vector<nanommo::Place> way = paths.Find(from, beside);
+      return !way.empty() && way.back().x == beside.x &&
+             way.back().z == beside.z;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
@@ -50,8 +77,8 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
   const nanommo::world::Building filled = nanommo::Filled(given);
   EXPECT_FLOAT_EQ(filled.house().width(), 6.0f);
   EXPECT_TRUE(filled.house().hipped());
-  EXPECT_FLOAT_EQ(filled.house().depth(), 4.0f);
-  EXPECT_FLOAT_EQ(filled.house().pitch(), 42.0f);
+  EXPECT_FLOAT_EQ(filled.house().depth(), 4.4f);
+  EXPECT_FLOAT_EQ(filled.house().pitch(), 54.0f);
   EXPECT_TRUE(filled.house().timbered());
   EXPECT_EQ(filled.house().windows(), 2u);
   EXPECT_FLOAT_EQ(filled.x(), 5.0f);
@@ -77,15 +104,20 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
 TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   nanommo::world::World world = World();
   Only(world, "x: 8 z: 8 facing: 90 house { width: 6 depth: 2 }");
+  const float door =
+      nanommo::FrontOf(nanommo::Filled(Town(world).buildings(0))).door;
   Add(world, "gatehouse { way: SOUTH }");
   const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
   ASSERT_EQ(shape.buildings.size(),
-            3u + 4u * static_cast<size_t>(world.lands(0).gates_size()));
+            4u + 4u * static_cast<size_t>(world.lands(0).gates_size()));
   const nanommo::Terrain terrain(7, shape);
   EXPECT_FALSE(terrain.Walkable(8.0f, 10.5f));
   EXPECT_FALSE(terrain.Walkable(8.9f, 8.0f));
   EXPECT_TRUE(terrain.Walkable(8.0f, 11.6f));
-  EXPECT_TRUE(terrain.Walkable(9.5f, 8.0f));
+  EXPECT_FALSE(terrain.Walkable(9.5f, 8.0f + door)) << "over the steps";
+  EXPECT_TRUE(terrain.Walkable(10.1f, 8.0f + door));
+  EXPECT_TRUE(terrain.Walkable(9.5f, 8.0f + door - 1.5f));
+  EXPECT_TRUE(terrain.Walkable(9.5f, 8.0f - door));
   const nanommo::Place south = terrain.WayIn(2);
   EXPECT_NEAR(south.x, 0.0f, 1e-3f);
   EXPECT_GT(south.z, 15.0f);
@@ -93,8 +125,8 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   EXPECT_TRUE(terrain.Walkable(2.5f, south.z));
   EXPECT_FALSE(terrain.Walkable(4.0f, south.z));
   EXPECT_FALSE(terrain.Walkable(-4.0f, south.z));
-  EXPECT_FALSE(terrain.Walkable(6.0f, south.z));
-  EXPECT_TRUE(terrain.InTheWall(6.0f, south.z));
+  const float beside = std::sqrt(south.z * south.z - 36.0f);
+  EXPECT_TRUE(terrain.InTheWall(6.0f, beside));
 }
 
 TEST(Buildings, PlayersWalkRoundTheWallAndTheGatesPillars) {
@@ -120,17 +152,124 @@ TEST(Buildings, TheWallStopsInsideAGatehouse) {
   EXPECT_FLOAT_EQ(nanommo::WallStops(Town(world), 0), 3.0f);
 }
 
-TEST(Buildings, TheFilesVillageStandsClearOfThePathsAndThePeople) {
+TEST(Buildings, APassageLeavesTheWayThroughAHouseOpen) {
+  nanommo::world::World world = World();
+  world.mutable_lands(0)->clear_gates();
+  Only(world, "x: 8 z: 0 house { width: 6 depth: 4 passage: 2.4 }");
+  Add(world, "x: -8 z: 0 facing: 90 clock_tower { passage: 2.4 }");
+  const nanommo::Terrain terrain(7, nanommo::ShapeOf(world, 0));
+  for (float along = -4.0f; along <= 4.0f; along += 0.25f) {
+    EXPECT_TRUE(terrain.Walkable(8.0f, along)) << along;
+    EXPECT_TRUE(terrain.Walkable(8.8f, along)) << along;
+    EXPECT_TRUE(terrain.Walkable(-8.0f + along, 0.0f)) << along;
+  }
+  EXPECT_FALSE(terrain.Walkable(9.5f, 0.0f));
+  EXPECT_FALSE(terrain.Walkable(6.5f, 0.0f));
+  EXPECT_FALSE(terrain.Walkable(-8.0f, 1.8f));
+}
+
+TEST(Buildings, AShopsWindowStandsBesideItsDoor) {
+  nanommo::world::Building shop;
+  for (uint32_t seed = 1; seed < 40; ++seed) {
+    shop.mutable_house()->set_shopfront(true);
+    shop.mutable_house()->set_width(4.2f);
+    shop.mutable_house()->set_seed(seed);
+    const nanommo::HouseFront front = nanommo::FrontOf(nanommo::Filled(shop));
+    EXPECT_GT(front.bay_width, 1.0f);
+    EXPECT_GE(std::abs(front.bay - front.door),
+              (front.bay_width + nanommo::HouseFront::kDoor) / 2.0f)
+        << seed;
+    EXPECT_LE(std::abs(front.bay) + front.bay_width / 2.0f, 2.1f) << seed;
+    EXPECT_LE(std::abs(front.door) + nanommo::HouseFront::kStoop / 2.0f, 2.1f)
+        << seed;
+  }
+}
+
+TEST(Buildings, TheFilesSquareAndItsWaysAreOpen) {
   const nanommo::world::World world = World();
-  EXPECT_GE(nanommo::LandOf(world, 0).town().buildings_size(), 6);
+  const nanommo::world::Land meadows = nanommo::LandOf(world, 0);
+  EXPECT_GE(meadows.town().buildings_size(), 20);
   const nanommo::Terrain terrain(0, nanommo::ShapeOf(world, 0));
-  for (int step = 0; step <= 18; ++step) {
+  for (int step = 0; step <= 12; ++step) {
     const auto out = static_cast<float>(step);
     for (const auto& [x, z] : std::vector<std::array<float, 2>>{
              {out, 0.0f}, {-out, 0.0f}, {0.0f, out}, {0.0f, -out}}) {
       EXPECT_FALSE(terrain.InABuilding(x, z)) << x << ", " << z;
     }
   }
+  int room = 0;
+  const nanommo::world::Square& square = meadows.town().paving().squares(0);
+  const auto reach = static_cast<int>(square.across() / 2.0f);
+  for (int i = -reach; i <= reach; ++i) {
+    for (int j = -reach; j <= reach; ++j) {
+      room += std::hypot(i, j) < reach &&
+              terrain.Walkable(square.x() + static_cast<float>(i),
+                               square.z() + static_cast<float>(j));
+    }
+  }
+  EXPECT_GE(room, 300) << "a hundred players each need a few squares of it";
+}
+
+TEST(Buildings, PlayersWalkToEachNpcGateAndFireInTown) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::world::Land meadows = nanommo::LandOf(content.world, 0);
+  for (const uint32_t seed : {1u, 2u, 7u, 90u}) {
+    const nanommo::Terrain terrain(seed, nanommo::ShapeOf(content.world, 0));
+    nanommo::Paths paths(terrain);
+    std::vector<std::pair<std::string, nanommo::Place>> places;
+    for (const nanommo::npcs::Spawn& spawn : content.npcs.spawns) {
+      if (spawn.land() == meadows.name() &&
+          spawn.way() == nanommo::npcs::Spawn::NONE) {
+        places.push_back({"the NPC of kind " + std::to_string(spawn.kind()),
+                          {spawn.x(), spawn.z()}});
+      }
+    }
+    ASSERT_GE(places.size(), 8u);
+    for (const nanommo::world::Gate& gate : meadows.gates()) {
+      places.push_back({"the gate to " + gate.to(), {gate.x(), gate.z()}});
+    }
+    for (const nanommo::world::Place& fire : meadows.town().campfires()) {
+      places.push_back({"a fire", {fire.x(), fire.z()}});
+    }
+    std::vector<nanommo::Place> starts = {{0.0f, 0.0f}};
+    for (int way = 0; way < 4; ++way) {
+      const nanommo::Place in = terrain.WayIn(way);
+      starts.push_back({in.x * 1.15f, in.z * 1.15f});
+    }
+    for (const nanommo::Place& start : starts) {
+      for (const auto& [what, place] : places) {
+        EXPECT_TRUE(Reaches(paths, start, place, 2.5f))
+            << what << " from " << start.x << ", " << start.z
+            << " with a seed of " << seed;
+      }
+    }
+  }
+}
+
+TEST(Buildings, PlayersWalkUpToEachDoorInTheFile) {
+  const nanommo::world::World world = World();
+  const nanommo::world::Land meadows = nanommo::LandOf(world, 0);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  nanommo::Paths paths(terrain);
+  int doors = 0;
+  for (const nanommo::world::Building& given : meadows.town().buildings()) {
+    const nanommo::world::Building building = nanommo::Filled(given);
+    const nanommo::world::House& house = building.house();
+    if (!building.has_house() || house.passage() > 0.0f) {
+      continue;
+    }
+    const float yaw = building.facing() * std::numbers::pi_v<float> / 180.0f;
+    const float ahead =
+        house.depth() / 2.0f + nanommo::HouseFront::kStoopOut + 0.8f;
+    const float across = nanommo::FrontOf(building).door;
+    const nanommo::Place door = {
+        building.x() + across * std::cos(yaw) + ahead * std::sin(yaw),
+        building.z() + across * std::sin(yaw) - ahead * std::cos(yaw)};
+    EXPECT_TRUE(Reaches(paths, {0.0f, 0.0f}, door, 1.0f))
+        << nanommo::Described(building);
+    ++doors;
+  }
+  EXPECT_GE(doors, 18);
 }
 
 TEST(Buildings, RefusesBuildingsThatDontFit) {
@@ -148,7 +287,7 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
             "Meadows has a town.buildings.house.width of -2, which is below "
             "zero");
   EXPECT_EQ(Refusal([](auto& world) {
-              Only(world, "x: 6 z: 6 facing: -45 house { chimney: 0 }");
+              Only(world, "x: 5 z: 5 facing: -45 house { chimney: 0 }");
             }),
             "");
   EXPECT_EQ(Refusal([](auto& world) {
@@ -157,7 +296,7 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
             "Meadows's house at 6, 6 has a roof pitched at 80 degrees, "
             "where a roof is from 10 to 70");
   EXPECT_EQ(Refusal([](auto& world) {
-              Only(world, "x: 6 z: 6 house { storeys: 4 jetty: 0 }");
+              Only(world, "x: 5 z: 5 house { storeys: 4 jetty: 0 }");
             }),
             "");
   EXPECT_EQ(Refusal([](auto& world) {
@@ -184,17 +323,17 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
 }
 
 TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 19 z: 11 house {}"); }),
-            "Meadows's house at 19, 11 reaches past its town's wall at its "
-            "nearest, 22.96 m out");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 23 z: 13 house {}"); }),
+            "Meadows's house at 23, 13 reaches past its town's wall at its "
+            "nearest, 27 m out");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 1 z: 1 well {}"); }),
             "Meadows's well at 1, 1 stands over the middle, where players "
             "start");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 3 z: -11 well {}"); }),
             "Meadows's well at 3, -11 stands on the gate at 0, -10 or where "
             "players arrive from it");
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 0 z: 10 flag {}"); }),
-            "Meadows's flag at 0, 10 stands on the campfire at 0, 9.5");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 6 z: 10 flag {}"); }),
+            "Meadows's flag at 6, 10 stands on the campfire at 6.6, 9.6");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 well {}");
               Add(world, "x: 8 z: 6 stall {}");
@@ -222,15 +361,64 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
       Refusal([](auto& world) { Only(world, "gatehouse { way: EAST }"); }), "");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "gatehouse { way: WEST }");
-              Add(world, "x: -22.2 z: 2 flag {}");
+              Add(world, "x: -26.2 z: 3.8 flag {}");
             }),
-            "Meadows's flag at -22.2, 2 stands in the gatehouse at its west "
+            "Meadows's flag at -26.2, 3.8 stands in the gatehouse at its west "
             "way in");
   EXPECT_EQ(
       Refusal([](auto& world) {
         world.mutable_lands(1)->mutable_town()->add_buildings()->mutable_well();
       }),
       "Ashlands's well at 0, 0 stands in a land without a town");
+}
+
+TEST(Buildings, RefusesQuirksThatCantBeBuilt) {
+  const auto house = [](const std::string& quirks) {
+    return Refusal([&quirks](auto& world) {
+      Only(world, "x: 5 z: 5 house { " + quirks + " }");
+    });
+  };
+  EXPECT_EQ(house("crooked: 1.5 sweep: 1 dormers: 4 chimneys: 4"), "");
+  EXPECT_EQ(
+      house("crooked: 1.6"),
+      "Meadows's house at 5, 5 has a crooked of 1.6, where the most is 1.5");
+  EXPECT_EQ(house("sweep: 1.1"),
+            "Meadows's house at 5, 5 has a sweep of 1.1, where the most is 1");
+  EXPECT_EQ(house("dormers: 5"),
+            "Meadows's house at 5, 5 has 5 dormers, where its kind has 0 to 4");
+  EXPECT_EQ(
+      house("chimneys: 5"),
+      "Meadows's house at 5, 5 has 5 chimneys, where its kind has 0 to 4");
+  EXPECT_EQ(house("width: 5 passage: 2.4"), "");
+  EXPECT_EQ(house("width: 3 passage: 2.4"),
+            "Meadows's house at 5, 5 has a passage of 2.4 m through its 3 m, "
+            "where each side needs 0.6 m");
+}
+
+TEST(Buildings, RefusesStreetsThatCantBeLaid) {
+  EXPECT_EQ(Refusal([](auto& world) { Town(world).set_snow(1.0f); }), "");
+  EXPECT_EQ(Refusal([](auto& world) { Town(world).set_snow(1.2f); }),
+            "Meadows's town has 1.2 of snow, where a share is from 0 to 1");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_paving()->set_cobble(0.1f);
+            }),
+            "Meadows's town is paved with cobbles of 0.1 m, where the smallest "
+            "are 0.2 m");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_paving()->add_lanes()->set_width(2.0f);
+            }),
+            "Meadows's town has a lane 2 m wide through 0 places, where a lane "
+            "needs a width and two places");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_garlands(0)->set_height(3.0f);
+            }),
+            "Meadows's town has a string of lights from -1.6, 15.6 that hangs "
+            "down to 1.9 m, where a rider needs 2.5 m");
+  EXPECT_EQ(
+      Refusal(
+          [](auto& world) { Town(world).mutable_garlands(0)->clear_colors(); }),
+      "Meadows's town has a string of lights from -1.6, 15.6 with 18 bulbs "
+      "in 0 colors, where it has 1 to 60 bulbs in 1 to 16 colors");
 }
 
 TEST(Buildings, RefusesAStoneWallThatCantStand) {
@@ -255,9 +443,9 @@ TEST(Buildings, RefusesAnNpcInABuilding) {
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   nanommo::world::Building& well =
       *content.world.mutable_lands(0)->mutable_town()->add_buildings();
-  well.set_x(3.2f);
-  well.set_z(-6.6f);
+  well.set_x(5.4f);
+  well.set_z(-8.9f);
   well.mutable_well();
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "an NPC of kind 5 stands in a building in Meadows, at 3.2, -5.6");
+            "an NPC of kind 5 stands in a building in Meadows, at 6.3, -9.6");
 }

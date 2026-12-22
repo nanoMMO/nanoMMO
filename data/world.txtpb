@@ -135,22 +135,153 @@ lands {
   clearing: 33
   town {
     name: "Kindlewick"
-    radius: 28
-    bulge: 0.18
+    radius: 30
+    bulge: 0.1
     bank_low: 0.5
     bank_rise: 1.1
     way_in: 6
-    palisade {
-      bundle: 4
-      stake_gap: 0.36
-      lean: 0.4
-      fan: 0.12
-      stake { smallest: 2.5 spread: 0.6 }
+    # Low, old and mossy, to see the roofs over.
+    stone_wall {
+      height: 1.9
+      thickness: 0.7
+      merlon: 0
+      piers: 1.1
+      block: 0.7
+      course: 0.36
+      stone: 0x8A857BFF
+      mortar: 0x5E5A54FF
+      moss: 0x5F7442FF
+      moss_share: 0.4
     }
-    campfires { x: 0 z: 9.5 }
-    campfires { x: -15.5 z: 2.25 }
-    campfires { x: 12.75 z: -9.5 }
-    campfires { x: -8 z: -17 }
+    # How much snow lies on the roofs this month.
+    snow: 0.62
+    paving {
+      cobble: 0.36
+      stone: 0x9A948AFF
+      joint: 0x6E685EFF
+      squares { x: 0 z: 1.5 across: 23.6 }
+      lanes {
+        width: 5.2
+        route { x: 0 z: 32 }
+        route { x: 0 z: 27 }
+        route { x: 1.6 z: 22.5 }
+        route { x: 2.6 z: 18 }
+        route { x: 1.6 z: 13 }
+        route { x: 0 z: 9 }
+      }
+      lanes {
+        width: 4.4
+        route { x: 0 z: -32 }
+        route { x: 0 z: -26 }
+        route { x: 0 z: -19.3 }
+        route { x: 0 z: -14 }
+        route { x: 0 z: -9 }
+      }
+      lanes {
+        width: 4.4
+        route { x: -32 z: 0 }
+        route { x: -26 z: 0 }
+        route { x: -20 z: 0.6 }
+        route { x: -14 z: 1.2 }
+        route { x: -9 z: 1 }
+      }
+      lanes {
+        width: 4.4
+        route { x: 32 z: 0 }
+        route { x: 26 z: 0 }
+        route { x: 20 z: 0.2 }
+        route { x: 14 z: 0 }
+        route { x: 9 z: 0 }
+      }
+      lanes {
+        width: 2.4
+        route { x: -8.2 z: 9.5 }
+        route { x: -9.6 z: 13 }
+        route { x: -10.2 z: 17 }
+        route { x: -9.4 z: 21.5 }
+        route { x: -5.5 z: 25.4 }
+        route { x: -1 z: 26.6 }
+      }
+      lanes {
+        width: 2.6
+        route { x: -9 z: -4 }
+        route { x: -12.6 z: -11 }
+        route { x: -12.8 z: -17 }
+        route { x: -9.8 z: -23 }
+        route { x: -4 z: -25.6 }
+        route { x: 0 z: -26 }
+      }
+      lanes {
+        width: 2.6
+        route { x: 9 z: -5 }
+        route { x: 12.4 z: -12 }
+        route { x: 12.6 z: -17 }
+        route { x: 9.6 z: -23 }
+        route { x: 4 z: -25.6 }
+        route { x: 0 z: -26 }
+      }
+      lanes {
+        width: 2.4
+        route { x: 9.5 z: 8 }
+        route { x: 11.4 z: 13 }
+        route { x: 12.6 z: 18 }
+        route { x: 9.6 z: 23.4 }
+        route { x: 4.5 z: 26.2 }
+        route { x: 1 z: 26.8 }
+      }
+    }
+    garlands {
+      from { x: -1.6 z: 15.6 }
+      to { x: 6.4 z: 15.4 }
+      height: 5.0
+      sag: 1.1
+      bulbs: 18
+      colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
+    }
+    garlands {
+      from { x: -1.6 z: 18.6 }
+      to { x: 6.4 z: 18.2 }
+      height: 5.2
+      sag: 1.0
+      bulbs: 18
+      colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
+    }
+    garlands {
+      from { x: -2.7 z: 22.8 }
+      to { x: 4.6 z: 22.9 }
+      height: 4.8
+      sag: 0.9
+      bulbs: 16
+      colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
+    }
+    garlands {
+      from { x: -18.8 z: -3.6 }
+      to { x: -19.0 z: 4.4 }
+      height: 4.6
+      sag: 0.8
+      bulbs: 18
+      colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
+    }
+    garlands {
+      from { x: 18.9 z: -4.0 }
+      to { x: 19.0 z: 4.2 }
+      height: 4.6
+      sag: 0.8
+      bulbs: 18
+      colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
+    }
+    garlands {
+      from { x: -5.6 z: -13.0 }
+      to { x: 5.8 z: -12.6 }
+      height: 6.6
+      sag: 1.6
+      bulbs: 26
+      colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
+    }
+    campfires { x: 6.6 z: 9.6 }
+    campfires { x: -8.2 z: -3.4 }
+    campfires { x: 12.8 z: -15.4 }
+    campfires { x: -13.6 z: 19.8 }
     # Clear of the ways in, the gates and the NPCs.
     buildings {
       x: 3.25 z: 3.25
@@ -161,59 +292,573 @@ lands {
       decorations { name: "presents" }
     }
     buildings {
-      x: 7.5 z: 6.75
+      x: -4.6 z: 5.4
       facing: 315
       well {}
     }
     buildings {
-      x: -6 z: 14.75
-      facing: 0
+      x: -8.6 z: 7.2
+      facing: 58
       stall {}
     }
+    # Over the lane to the north, where the streets from the other ways in look.
     buildings {
-      x: -5.5 z: 6
-      flag { cloth: 0x2E6B3AFF band: 0xE8D9A8FF }
+      x: 0 z: -19.3
+      facing: 180
+      clock_tower {}
+      decorations { name: "gold star" star { size: 0.7 } }
     }
+    # The inn, the tallest of the houses round the square.
     buildings {
-      x: 10 z: 14.75
-      facing: 0
-      house { storeys: 2 }
-    }
-    buildings {
-      x: 16.5 z: 9.25
-      facing: 270
+      x: -8.6 z: -13.6
+      facing: 150
       house {
-        width: 4.4
-        depth: 3.6
-        timbered: false
-        hipped: true
-        walls: 0xBFB6A6FF
-        beams: 0xD8D0C0FF
-        roof: 0x5A6470FF
+        width: 6.6
+        depth: 5.0
+        seed: 11
+        storeys: 3
+        pitch: 57
+        crooked: 1.3
+        gabled: true
+        walls: 0xDDBE8AFF
+        beams: 0x4A3324FF
+        roof: 0x8E4A34FF
+        door: 0x2F5A48FF
+        windows: 2
+        oriel: true
+        dormers: 2
+        chimneys: 3
+        smoke: 0xC8C4BEFF
+        flowers: 0xE0566EFF
+        sign: TRADE_TANKARD
+      }
+    }
+    # A bookshop.
+    buildings {
+      x: 8.4 z: -13.4
+      facing: 208
+      house {
+        width: 5.4
+        depth: 4.8
+        seed: 23
+        storeys: 3
+        pitch: 58
+        crooked: 1.3
+        walls: 0xC3CBB0FF
+        beams: 0x33291FFF
+        roof: 0x3D465EFF
+        door: 0x6A2E3AFF
         windows: 1
+        shopfront: true
+        turret: true
+        dormers: 1
+        chimneys: 2
+        smoke: 0xBDBAB6FF
+        sign: TRADE_BOOK
+      }
+    }
+    # The armory, all of stone below.
+    buildings {
+      x: 15.3 z: -7.8
+      facing: 250
+      house {
+        width: 5.4
+        depth: 4.6
+        seed: 35
+        storeys: 2
+        pitch: 52
+        crooked: 1.3
+        timbered: false
+        walls: 0xBDB6A8FF
+        beams: 0x9C968AFF
+        roof: 0x4C5C70FF
+        door: 0x7A3B2AFF
+        windows: 1
+        shopfront: true
+        chimneys: 2
+        chimney: 2.0
+        smoke: 0x8E8A88FF
+        sign: TRADE_SWORD
+      }
+    }
+    # An apothecary.
+    buildings {
+      x: 13.9 z: 8.6
+      facing: 302
+      house {
+        width: 4.6
+        depth: 4.4
+        seed: 47
+        storeys: 3
+        pitch: 60
+        crooked: 1.2
+        gabled: true
+        walls: 0xB9C6CFFF
+        beams: 0x4A3324FF
+        roof: 0x5E4458FF
+        door: 0x3E6B5CFF
+        windows: 1
+        shopfront: true
+        chimneys: 1
+        flowers: 0xB58BE0FF
+        sign: TRADE_POTION
+      }
+    }
+    # The general store.
+    buildings {
+      x: -13.9 z: 8.6
+      facing: 58
+      house {
+        width: 5.4
+        depth: 4.6
+        seed: 59
+        storeys: 3
+        pitch: 54
+        crooked: 1.3
+        walls: 0xEADFC4FF
+        beams: 0x6A4A32FF
+        roof: 0x5A6446FF
+        door: 0x9A5B2EFF
+        windows: 2
+        shopfront: true
+        dormers: 2
+        chimneys: 2
+        smoke: 0xC8C4BEFF
+        sign: TRADE_SACK
+      }
+    }
+    # The heralds' hall.
+    buildings {
+      x: -15.2 z: -7.0
+      facing: 112
+      house {
+        width: 5.8
+        depth: 4.8
+        height: 2.9
+        seed: 61
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        gabled: true
+        timbered: false
+        walls: 0xC9C0AEFF
+        beams: 0xA39A8AFF
+        roof: 0x3F6266FF
+        door: 0x2E3E6AFF
+        windows: 2
+        turret: true
+        chimneys: 1
+      }
+    }
+    # Down the high street, on its west side.
+    buildings {
+      x: -3.7 z: 17.0
+      facing: 84
+      house {
+        width: 5.0
+        depth: 4.4
+        seed: 73
+        storeys: 3
+        pitch: 58
+        crooked: 1.1
+        gabled: true
+        walls: 0xF1EBDCFF
+        beams: 0x33291FFF
+        roof: 0x4C5C70FF
+        door: 0x35607AFF
+        windows: 1
+        shopfront: true
+        chimneys: 2
+        smoke: 0xC8C4BEFF
+        sign: TRADE_FISH
       }
     }
     buildings {
-      x: -13.5 z: 12.75
-      facing: 45
+      x: -4.7 z: 22.6
+      facing: 80
+      house {
+        width: 4.2
+        depth: 4.2
+        seed: 85
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xD9A996FF
+        beams: 0x4A3324FF
+        roof: 0x6E4A38FF
+        door: 0x4E6B3AFF
+        windows: 1
+        oriel: true
+        dormers: 1
+        chimneys: 1
+        flowers: 0xF0E4C8FF
+      }
+    }
+    # And on its east side.
+    buildings {
+      x: 8.5 z: 16.8
+      facing: 264
+      house {
+        width: 5.2
+        depth: 4.4
+        seed: 97
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        walls: 0xEBD49AFF
+        beams: 0x4A3324FF
+        roof: 0xA3583AFF
+        door: 0x7C3440FF
+        windows: 1
+        shopfront: true
+        dormers: 2
+        chimneys: 2
+        chimney: 1.7
+        smoke: 0xD0CCC6FF
+        sign: TRADE_LOAF
+      }
+    }
+    buildings {
+      x: 6.4 z: 22.6
+      facing: 274
+      house {
+        width: 4.2
+        depth: 4.0
+        seed: 109
+        storeys: 3
+        pitch: 60
+        crooked: 1.25
+        gabled: true
+        walls: 0xEADFC4FF
+        beams: 0x6A4A32FF
+        roof: 0x5E4458FF
+        door: 0x35563EFF
+        windows: 1
+        shopfront: true
+        chimneys: 1
+        sign: TRADE_BOOT
+      }
+    }
+    # Over the lane behind the high street.
+    buildings {
+      x: -9.95 z: 16.75
+      facing: 8
+      house {
+        width: 5.5
+        depth: 3.8
+        height: 2.9
+        seed: 121
+        storeys: 2
+        pitch: 54
+        crooked: 1.2
+        walls: 0xDDBE8AFF
+        beams: 0x33291FFF
+        roof: 0x8E4A34FF
+        windows: 1
+        oriel: true
+        passage: 3.1
+        chimneys: 1
+      }
+    }
+    # Along the lane to the west.
+    buildings {
+      x: -21.6 z: -5.4
+      facing: 172
       house {
         width: 4.4
-        depth: 3.8
-        pitch: 48
-        walls: 0xEDE3CBFF
-        roof: 0xA8874EFF
-        door: 0x3F5E78FF
-        chimney: 0
+        depth: 4.0
+        seed: 133
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xEBD49AFF
+        beams: 0x4A3324FF
+        roof: 0x6E4A38FF
+        door: 0x44617AFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xE8743BFF
       }
     }
     buildings {
-      x: 14.25 z: -14.25
-      tower { radius: 1.5 height: 7.5 }
+      x: -21.0 z: 6.4
+      facing: 6
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 145
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xF1EBDCFF
+        beams: 0x6A4A32FF
+        roof: 0x3D465EFF
+        door: 0x8A4A30FF
+        windows: 1
+        oriel: true
+        chimneys: 1
+      }
+    }
+    # Along the lane to the east.
+    buildings {
+      x: 21.8 z: -5.6
+      facing: 190
+      house {
+        width: 4.2
+        depth: 4.0
+        seed: 157
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xD9A996FF
+        beams: 0x33291FFF
+        roof: 0x4C5C70FF
+        door: 0x3C5B4AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xF2D24AFF
+      }
+    }
+    buildings {
+      x: 21.0 z: 6.2
+      facing: 354
+      house {
+        width: 4.8
+        depth: 4.2
+        seed: 169
+        storeys: 2
+        pitch: 54
+        crooked: 1.2
+        walls: 0xC3CBB0FF
+        beams: 0x4A3324FF
+        roof: 0xA3583AFF
+        door: 0x5A3B6AFF
+        windows: 2
+        dormers: 1
+        chimneys: 2
+        sign: TRADE_HAMMER
+      }
+    }
+    # By the lane to the north.
+    buildings {
+      x: -7.0 z: -21.0
+      facing: 94
+      house {
+        width: 4.2
+        depth: 4.0
+        seed: 181
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xEADFC4FF
+        beams: 0x4A3324FF
+        roof: 0x5A6446FF
+        door: 0x7A2F35FF
+        windows: 1
+        chimneys: 1
+      }
+    }
+    buildings {
+      x: 6.9 z: -21.0
+      facing: 266
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 193
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        walls: 0xB9C6CFFF
+        beams: 0x6A4A32FF
+        roof: 0x6E4A38FF
+        door: 0x9A6A2EFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    # In the corners by the wall.
+    buildings {
+      x: -17.8 z: 15.7
+      facing: 84
+      house {
+        width: 4.2
+        depth: 3.9
+        seed: 205
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xD9A996FF
+        beams: 0x33291FFF
+        roof: 0x3F6266FF
+        door: 0x7A5A2EFF
+        windows: 1
+        chimneys: 1
+      }
+    }
+    buildings {
+      x: 17.4 z: 15.2
+      facing: 280
+      house {
+        width: 4.2
+        depth: 4.0
+        seed: 217
+        storeys: 3
+        pitch: 57
+        crooked: 1.2
+        gabled: true
+        walls: 0xDDBE8AFF
+        beams: 0x4A3324FF
+        roof: 0x3D465EFF
+        door: 0x3A5E6EFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: -17.0 z: -15.4
+      facing: 128
+      house {
+        width: 4.2
+        depth: 4.0
+        seed: 229
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xF1EBDCFF
+        beams: 0x4A3324FF
+        roof: 0xA3583AFF
+        door: 0x4A5A3AFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    # An old watchtower, for whoever comes from the east.
+    buildings {
+      x: 18.2 z: -14.2
+      tower { radius: 1.6 height: 8.5 roof_color: 0x5E4458FF }
       decorations { name: "gold star" star { size: 0.8 } }
     }
+    # Lanterns along the streets and round the square.
+    buildings { x: -5.2 z: -9.2 lamp {} }
+    buildings { x: 5.0 z: -8.8 lamp {} }
+    buildings { x: -10.6 z: -0.8 lamp {} }
+    buildings { x: 9.6 z: -6.0 lamp {} }
+    buildings { x: 9.4 z: 6.2 lamp {} }
+    buildings { x: -9.9 z: 3.2 lamp {} }
+    buildings { x: -3.2 z: 12.6 lamp {} }
+    buildings { x: 5.2 z: 12.9 lamp {} }
+    buildings { x: -0.9 z: 20.0 lamp {} }
+    buildings { x: 4.9 z: 20.0 lamp {} }
+    buildings { x: -2.4 z: 25.0 lamp {} }
+    buildings { x: 3.2 z: 25.4 lamp {} }
+    buildings { x: -16.6 z: -1.6 lamp {} }
+    buildings { x: -17.4 z: 3.6 lamp {} }
+    buildings { x: 16.8 z: -2.8 lamp {} }
+    buildings { x: 17.2 z: 2.9 lamp {} }
+    buildings { x: -3.2 z: -14.6 lamp {} }
+    buildings { x: 3.3 z: -14.4 lamp {} }
+    buildings { x: -3.0 z: -24.6 lamp {} }
+    buildings { x: 3.0 z: -24.4 lamp {} }
     buildings {
-      x: -16.25 z: -12.25
-      tower { radius: 1.5 height: 6 roof: 0 merlons: 9 pennant: 0x9E2E2EFF }
+      x: 3.25 z: 7.0
+      facing: 180
+      prop { kind: BENCH }
+    }
+    buildings {
+      x: 7.2 z: 3.3
+      facing: 270
+      prop { kind: BENCH }
+    }
+    buildings {
+      x: 0.72 z: 3.4
+      facing: 270
+      prop { kind: BENCH }
+    }
+    buildings {
+      x: -7.4 z: -7.6
+      facing: 140
+      prop { kind: NOTICE_BOARD color: 0x8E4A34FF }
+    }
+    buildings {
+      x: -4.1 z: -16.3
+      facing: 0
+      prop { kind: BARRELS count: 3 }
+    }
+    buildings {
+      x: -15.7 z: 20.6
+      facing: 20
+      prop { kind: CRATES count: 3 }
+    }
+    buildings {
+      x: -12.8 z: 4.05
+      facing: 0
+      prop { kind: SACKS count: 3 }
+    }
+    buildings {
+      x: -5.7 z: 12.9
+      facing: 275
+      prop { kind: CART }
+    }
+    buildings {
+      x: 11.5 z: -10.2
+      facing: 0
+      prop { kind: BARRELS count: 2 }
+    }
+    buildings {
+      x: 19.0 z: -9.4
+      facing: 100
+      prop { kind: WOODPILE }
+    }
+    buildings {
+      x: 4.9 z: 13.9
+      facing: 0
+      prop { kind: CRATES count: 2 }
+    }
+    buildings {
+      x: -0.6 z: 14.2
+      facing: 0
+      prop { kind: BARRELS count: 1 }
+    }
+    buildings {
+      x: 10.6 z: 10.2
+      facing: 302
+      prop { kind: PLANTER color: 0xB58BE0FF }
+    }
+    buildings {
+      x: 8.1 z: -9.65
+      facing: 208
+      prop { kind: PLANTER color: 0xF0E4C8FF }
+    }
+    buildings {
+      x: -19.8 z: -9.0
+      facing: 350
+      prop { kind: WOODPILE }
+    }
+    buildings {
+      x: 21.9 z: 10.7
+      facing: 350
+      prop { kind: CART color: 0xB5482EFF }
+    }
+    buildings {
+      x: -21.4 z: 9.5
+      facing: 0
+      prop { kind: BARRELS count: 2 }
+    }
+    buildings {
+      x: 9.4 z: 20.5
+      facing: 0
+      prop { kind: SACKS count: 2 }
     }
   }
   stones {

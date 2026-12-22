@@ -17,6 +17,7 @@
 
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/noise.h"
 
 namespace nanommo {
 
@@ -64,23 +65,81 @@ world::Tower FirstTower() {
 world::House FirstHouse() {
   world::House house;
   house.set_width(5.0f);
-  house.set_depth(4.0f);
-  house.set_height(2.6f);
-  house.set_pitch(42.0f);
-  house.set_overhang(0.4f);
+  house.set_depth(4.4f);
+  house.set_height(2.5f);
+  house.set_pitch(54.0f);
+  house.set_overhang(0.45f);
   house.set_hipped(false);
   house.set_timbered(true);
   house.set_windows(2);
-  house.set_chimney(0.8f);
+  house.set_chimney(1.3f);
   house.set_walls(0xE4D8BCFF);
   house.set_beams(0x4E3626FF);
   house.set_roof(0x8A4B36FF);
   house.set_door(0x6A4226FF);
   house.set_glass(0x2B3440FF);
-  house.set_storeys(1);
-  house.set_jetty(0.3f);
+  house.set_storeys(2);
+  house.set_jetty(0.32f);
   house.set_smoke(0xD9D5CEFF);
+  house.set_crooked(0.8f);
+  house.set_gabled(false);
+  house.set_sweep(0.5f);
+  house.set_sag(0.26f);
+  house.set_dormers(0);
+  house.set_shopfront(false);
+  house.set_oriel(false);
+  house.set_turret(false);
+  house.set_stone(0x8E8779FF);
+  house.set_passage(0.0f);
+  house.set_sign(world::TRADE_NONE);
+  house.set_chimneys(1);
+  house.set_flowers(0);
   return house;
+}
+
+world::ClockTower FirstClockTower() {
+  world::ClockTower tower;
+  tower.set_width(5.4f);
+  tower.set_depth(4.6f);
+  tower.set_height(13.0f);
+  tower.set_spire(10.5f);
+  tower.set_passage(3.2f);
+  tower.set_crooked(0.6f);
+  tower.set_stone(0x8E8779FF);
+  tower.set_walls(0xE4D8BCFF);
+  tower.set_beams(0x4E3626FF);
+  tower.set_roof(0x46586AFF);
+  tower.set_face(0xE0D2AEFF);
+  tower.set_hands(0x2A2420FF);
+  return tower;
+}
+
+world::Lamp FirstLamp() {
+  world::Lamp lamp;
+  lamp.set_height(3.0f);
+  lamp.set_reach(8.0f);
+  lamp.set_iron(0x2E2C2EFF);
+  lamp.set_glass(0xE8C27AFF);
+  return lamp;
+}
+
+world::Prop FirstProp(world::Prop::Kind kind) {
+  world::Prop prop;
+  prop.set_kind(kind);
+  prop.set_count(3);
+  prop.set_wood(0x74512FFF);
+  switch (kind) {
+    case world::Prop::PLANTER:
+      prop.set_color(0xD85A6AFF);
+      break;
+    case world::Prop::SACKS:
+      prop.set_color(0xBFA676FF);
+      break;
+    default:
+      prop.set_color(0xC98A34FF);
+      break;
+  }
+  return prop;
 }
 
 world::Well FirstWell() {
@@ -174,6 +233,12 @@ std::string_view KindOf(const world::Building& building) {
       return "flag";
     case world::Building::kTree:
       return "tree";
+    case world::Building::kClockTower:
+      return "clock tower";
+    case world::Building::kLamp:
+      return "lamp";
+    case world::Building::kProp:
+      return "prop";
     case world::Building::KIND_NOT_SET:
       break;
   }
@@ -209,7 +274,8 @@ int WayOf(const world::Building& building) {
 bool CanBeZero(std::string_view field) {
   return field == "merlon" || field == "piers" || field == "moss_share" ||
          field == "taper" || field == "roof" || field == "overhang" ||
-         field == "chimney" || field == "jetty";
+         field == "chimney" || field == "jetty" || field == "crooked" ||
+         field == "sweep" || field == "sag" || field == "passage";
 }
 
 absl::Status SizesAboveZero(const google::protobuf::Message& message,
@@ -242,6 +308,27 @@ absl::Status CountBetween(std::string_view what, std::string_view field,
   return absl::OkStatus();
 }
 
+absl::Status ShareBelow(std::string_view what, std::string_view field,
+                        float share, float most) {
+  if (share > most) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        what, " has a ", field, " of ", share, ", where the most is ", most));
+  }
+  return absl::OkStatus();
+}
+
+// In meters, the least that a wall beside a passage stands on.
+constexpr float kPier = 0.6f;
+
+absl::Status CheckPassage(std::string_view what, float passage, float width) {
+  if (passage > 0.0f && width - passage < 2.0f * kPier) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(what, " has a passage of ", passage, " m through its ",
+                     width, " m, where each side needs ", kPier, " m"));
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckShape(const world::Building& filled, std::string_view what) {
   switch (filled.kind_case()) {
     case world::Building::kTower: {
@@ -270,13 +357,46 @@ absl::Status CheckShape(const world::Building& filled, std::string_view what) {
       }
       for (const absl::Status& status :
            {CountBetween(what, "windows", house.windows(), 0, 12),
-            CountBetween(what, "storeys", house.storeys(), 1, 4)}) {
+            CountBetween(what, "storeys", house.storeys(), 1, 4),
+            CountBetween(what, "dormers", house.dormers(), 0, 4),
+            CountBetween(what, "chimneys", house.chimneys(), 0, 4),
+            ShareBelow(what, "crooked", house.crooked(), 1.5f),
+            ShareBelow(what, "sweep", house.sweep(), 1.0f),
+            CheckPassage(what, house.passage(), house.width())}) {
+        if (!status.ok()) {
+          return status;
+        }
+      }
+      if (house.passage() > 0.0f &&
+          (house.shopfront() || house.storeys() < 2)) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(what,
+                         " has a passage, which needs a floor over it "
+                         "and no shopfront"));
+      }
+      if (!world::Trade_IsValid(house.sign())) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(what, " has a sign numbered ", house.sign(),
+                         ", which is no trade"));
+      }
+      break;
+    }
+    case world::Building::kClockTower:
+      for (const absl::Status& status :
+           {ShareBelow(what, "crooked", filled.clock_tower().crooked(), 1.5f),
+            CheckPassage(what, filled.clock_tower().passage(),
+                         filled.clock_tower().width())}) {
         if (!status.ok()) {
           return status;
         }
       }
       break;
-    }
+    case world::Building::kProp:
+      if (!world::Prop::Kind_IsValid(filled.prop().kind())) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            what, " is of no kind of prop, with ", filled.prop().kind()));
+      }
+      return CountBetween(what, "count", filled.prop().count(), 1, 6);
     case world::Building::kGatehouse: {
       const world::Gatehouse& gatehouse = filled.gatehouse();
       if (gatehouse.arch() >= gatehouse.height()) {
@@ -345,6 +465,14 @@ std::vector<Place> Outline(const world::Building& filled,
     case world::Building::kHouse:
       half_x = filled.house().width() / 2.0f;
       far = filled.house().depth() / 2.0f;
+      near = -far;
+      if (filled.house().passage() <= 0.0f) {
+        far += HouseFront::kStoopOut;
+      }
+      break;
+    case world::Building::kClockTower:
+      half_x = filled.clock_tower().width() / 2.0f;
+      far = filled.clock_tower().depth() / 2.0f;
       break;
     case world::Building::kStall:
       half_x = filled.stall().width() / 2.0f;
@@ -365,6 +493,12 @@ std::vector<Place> Outline(const world::Building& filled,
       break;
     }
     default: {
+      if (const Place reach = PropReach(filled.prop());
+          filled.has_prop() && reach.z > 0.0f) {
+        half_x = reach.x;
+        far = reach.z;
+        break;
+      }
       // A circle, inside the twelve sides round it.
       const std::vector<Footprint> footprints = FootprintsOf(filled, town);
       const float radius = footprints.empty() ? 0.0f : footprints[0].half_x;
@@ -379,7 +513,7 @@ std::vector<Place> Outline(const world::Building& filled,
       return corners;
     }
   }
-  if (way < 0) {
+  if (way < 0 && near == 0.0f) {
     near = -far;
   }
   const float right_x = std::cos(yaw);
@@ -488,6 +622,18 @@ world::Building Filled(const world::Building& building) {
     case world::Building::kTree:
       *filled.mutable_tree() = Filled(building.tree());
       break;
+    case world::Building::kClockTower:
+      *filled.mutable_clock_tower() = FirstClockTower();
+      filled.mutable_clock_tower()->MergeFrom(building.clock_tower());
+      break;
+    case world::Building::kLamp:
+      *filled.mutable_lamp() = FirstLamp();
+      filled.mutable_lamp()->MergeFrom(building.lamp());
+      break;
+    case world::Building::kProp:
+      *filled.mutable_prop() = FirstProp(building.prop().kind());
+      filled.mutable_prop()->MergeFrom(building.prop());
+      break;
     case world::Building::KIND_NOT_SET:
       break;
   }
@@ -501,6 +647,53 @@ world::StoneWall Filled(const world::StoneWall& wall) {
   world::StoneWall filled = FirstStoneWall();
   filled.MergeFrom(wall);
   return filled;
+}
+
+uint32_t QuirksOf(const world::Building& filled) {
+  if (filled.has_house() && filled.house().seed() != 0) {
+    return filled.house().seed();
+  }
+  return Hash(4711, static_cast<int32_t>(std::lround(filled.x() * 100.0f)),
+              static_cast<int32_t>(std::lround(filled.z() * 100.0f)));
+}
+
+HouseFront FrontOf(const world::Building& filled) {
+  const world::House& house = filled.house();
+  const float half = house.width() / 2.0f;
+  const uint32_t roll = Hash(QuirksOf(filled), 11, 0);
+  const float side = roll % 2 == 0 ? -1.0f : 1.0f;
+  constexpr float kCorner = 0.3f;
+  constexpr float kBetween = 0.35f;
+  if (!house.shopfront()) {
+    const float room = half - kCorner - HouseFront::kStoop / 2.0f;
+    return {.door =
+                roll / 2 % 3 == 0 ? 0.0f : side * std::min(0.4f * half, room)};
+  }
+  HouseFront front;
+  front.door = side * (half - kCorner - HouseFront::kDoor / 2.0f);
+  const float from = kCorner - half;
+  const float to = half - kCorner - HouseFront::kDoor - kBetween;
+  front.bay = side * (from + to) / 2.0f;
+  front.bay_width = std::max(to - from, 0.0f);
+  return front;
+}
+
+Place PropReach(const world::Prop& filled) {
+  const auto count = static_cast<float>(filled.count());
+  switch (filled.kind()) {
+    case world::Prop::CART:
+      return {.x = 0.75f, .z = 1.5f};
+    case world::Prop::BENCH:
+      return {.x = 0.9f, .z = 0.3f};
+    case world::Prop::NOTICE_BOARD:
+      return {.x = 1.1f, .z = 0.2f};
+    case world::Prop::WOODPILE:
+      return {.x = 1.0f, .z = 0.4f};
+    case world::Prop::PLANTER:
+      return {.x = 0.6f, .z = 0.28f};
+    default:
+      return {.x = 0.22f + 0.2f * std::sqrt(count)};
+  }
 }
 
 std::vector<Footprint> FootprintsOf(const world::Building& filled,
@@ -519,11 +712,55 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
     footprint.half_z = depth / 2.0f;
     return std::vector<Footprint>{footprint};
   };
+  // Across to the right and out ahead of the building's middle.
+  const auto part = [&at](float across, float ahead, float half_x,
+                          float half_z) {
+    return Footprint{
+        .x = at.x + across * std::cos(at.yaw) + ahead * std::sin(at.yaw),
+        .z = at.z + across * std::sin(at.yaw) - ahead * std::cos(at.yaw),
+        .half_x = half_x,
+        .half_z = half_z,
+        .yaw = at.yaw};
+  };
+  const auto piers = [&part](float width, float depth, float passage) {
+    const float wide = (width - passage) / 4.0f;
+    const float across = passage / 2.0f + wide;
+    return std::vector<Footprint>{part(-across, 0.0f, wide, depth / 2.0f),
+                                  part(across, 0.0f, wide, depth / 2.0f)};
+  };
   switch (filled.kind_case()) {
     case world::Building::kTower:
       return round(filled.tower().radius());
-    case world::Building::kHouse:
-      return square(filled.house().width(), filled.house().depth());
+    case world::Building::kHouse: {
+      const world::House& house = filled.house();
+      if (house.passage() > 0.0f) {
+        return piers(house.width(), house.depth(), house.passage());
+      }
+      std::vector<Footprint> footprints = square(house.width(), house.depth());
+      const HouseFront front = FrontOf(filled);
+      footprints.push_back(
+          part(front.door, house.depth() / 2.0f + HouseFront::kStoopOut / 2.0f,
+               HouseFront::kStoop / 2.0f, HouseFront::kStoopOut / 2.0f));
+      if (front.bay_width > 0.0f) {
+        footprints.push_back(
+            part(front.bay, house.depth() / 2.0f + HouseFront::kBayOut / 2.0f,
+                 front.bay_width / 2.0f, HouseFront::kBayOut / 2.0f));
+      }
+      return footprints;
+    }
+    case world::Building::kClockTower: {
+      const world::ClockTower& tower = filled.clock_tower();
+      return tower.passage() > 0.0f
+                 ? piers(tower.width(), tower.depth(), tower.passage())
+                 : square(tower.width(), tower.depth());
+    }
+    case world::Building::kLamp:
+      return round(0.16f);
+    case world::Building::kProp: {
+      const Place reach = PropReach(filled.prop());
+      return reach.z > 0.0f ? square(2.0f * reach.x, 2.0f * reach.z)
+                            : round(reach.x);
+    }
     case world::Building::kWell:
       return round(filled.well().radius());
     case world::Building::kWindmill:
@@ -681,6 +918,47 @@ absl::Status CheckBuildings(const world::Land& land) {
     }
     filled.push_back(full);
     outlines.push_back(outline);
+  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckStreets(const world::Land& land) {
+  const world::Town& town = land.town();
+  const std::string whose = absl::StrCat(land.name(), "'s town");
+  if (town.snow() > 1.0f) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        whose, " has ", town.snow(), " of snow, where a share is from 0 to 1"));
+  }
+  const world::Paving& paving = town.paving();
+  if (paving.lanes_size() + paving.squares_size() > 0 &&
+      paving.cobble() < 0.2f) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(whose, " is paved with cobbles of ", paving.cobble(),
+                     " m, where the smallest are 0.2 m"));
+  }
+  for (const world::Lane& lane : paving.lanes()) {
+    if (lane.width() <= 0.0f || lane.route_size() < 2) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(whose, " has a lane ", lane.width(), " m wide through ",
+                       lane.route_size(),
+                       " places, where a lane needs a width and two places"));
+    }
+  }
+  for (const world::Garland& garland : town.garlands()) {
+    const std::string what =
+        absl::StrCat(whose, " has a string of lights from ", garland.from().x(),
+                     ", ", garland.from().z());
+    if (garland.height() - garland.sag() < 2.5f) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          what, " that hangs down to ", garland.height() - garland.sag(),
+          " m, where a rider needs 2.5 m"));
+    }
+    if (garland.bulbs() < 1 || garland.bulbs() > 60 ||
+        garland.colors_size() < 1 || garland.colors_size() > 16) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          what, " with ", garland.bulbs(), " bulbs in ", garland.colors_size(),
+          " colors, where it has 1 to 60 bulbs in 1 to 16 colors"));
+    }
   }
   return absl::OkStatus();
 }

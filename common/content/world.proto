@@ -133,6 +133,20 @@ message Tower {
   optional uint32 pennant = 12;
 }
 
+// What a house's sign shows, as a shape that hangs over the street.
+enum Trade {
+  TRADE_NONE = 0;
+  TRADE_SWORD = 1;
+  TRADE_POTION = 2;
+  TRADE_BOOT = 3;
+  TRADE_LOAF = 4;
+  TRADE_FISH = 5;
+  TRADE_BOOK = 6;
+  TRADE_TANKARD = 7;
+  TRADE_SACK = 8;
+  TRADE_HAMMER = 9;
+}
+
 message House {
   optional float width = 1;
   optional float depth = 2;
@@ -157,6 +171,82 @@ message House {
   optional float jetty = 16;
   // 0 for none.
   optional uint32 smoke = 17;
+  // What the house's lean, its timbers and its other quirks roll from, or 0
+  // for its place.
+  optional uint32 seed = 18;
+  // From 0, straight, to 1.5.
+  optional float crooked = 19;
+  // Its gable faces the street, and the ridge runs back from it.
+  optional bool gabled = 20;
+  // How far the eaves sweep out, from 0 for a straight slope to 1.
+  optional float sweep = 21;
+  // How far the middle of the ridge hangs down.
+  optional float sag = 22;
+  // On each long side of the roof, up to 4.
+  optional uint32 dormers = 23;
+  // A bay of small panes beside the door.
+  optional bool shopfront = 24;
+  // A bay window that hangs from the first floor.
+  optional bool oriel = 25;
+  // A round corner room under a pointed roof.
+  optional bool turret = 26;
+  // The ground floor's, or 0 for the walls and beams of the floors over it.
+  optional uint32 stone = 27;
+  // The width of an arch through the ground floor, or 0 for a door.
+  optional float passage = 28;
+  optional Trade sign = 29;
+  // Up to 4 stacks.
+  optional uint32 chimneys = 30;
+  // The flowers in the window boxes, or 0 for no boxes.
+  optional uint32 flowers = 31;
+}
+
+// A tower over an arch, whose hands tell the land's time of day.
+message ClockTower {
+  // From side to side, and from front to back.
+  optional float width = 1;
+  optional float depth = 2;
+  // To the eaves, and from there to the tip.
+  optional float height = 3;
+  optional float spire = 4;
+  // The width of the arch through it.
+  optional float passage = 5;
+  optional float crooked = 6;
+  optional uint32 stone = 7;
+  optional uint32 walls = 8;
+  optional uint32 beams = 9;
+  optional uint32 roof = 10;
+  optional uint32 face = 11;
+  optional uint32 hands = 12;
+}
+
+// A lantern on a post, which lights up at dusk.
+message Lamp {
+  optional float height = 1;
+  // How far its light reaches.
+  optional float reach = 2;
+  optional uint32 iron = 3;
+  optional uint32 glass = 4;
+}
+
+// What stands about in the streets.
+message Prop {
+  enum Kind {
+    BARRELS = 0;
+    CRATES = 1;
+    CART = 2;
+    BENCH = 3;
+    NOTICE_BOARD = 4;
+    WOODPILE = 5;
+    PLANTER = 6;
+    SACKS = 7;
+  }
+  Kind kind = 1;
+  // From 1 to 6 barrels, crates or sacks.
+  optional uint32 count = 2;
+  optional uint32 wood = 3;
+  // Of its goods, its flowers or its cloth.
+  optional uint32 color = 4;
 }
 
 message Well {
@@ -342,10 +432,49 @@ message Building {
     Stall stall = 9;
     Flag flag = 10;
     Tree tree = 12;
+    ClockTower clock_tower = 14;
+    Lamp lamp = 15;
+    Prop prop = 16;
   }
   reserved 11;
   reserved "christmas_tree";
   repeated Decoration decorations = 13;
+}
+
+// A street of cobbles, as wide all the way along its route.
+message Lane {
+  float width = 1;
+  repeated Place route = 2;
+}
+
+// A round place paved in rings.
+message Square {
+  float x = 1;
+  float z = 2;
+  float across = 3;
+}
+
+// The client alone reads it.
+message Paving {
+  repeated Lane lanes = 1;
+  repeated Square squares = 2;
+  // About how long a cobble is.
+  float cobble = 3;
+  uint32 stone = 4;
+  // Between the cobbles.
+  uint32 joint = 5;
+}
+
+// A string of lights between two places, such as the walls of two houses.
+message Garland {
+  Place from = 1;
+  Place to = 2;
+  // Of its ends over the ground, and of its middle under them.
+  float height = 3;
+  float sag = 4;
+  uint32 bulbs = 5;
+  // In turn, from 1 to 16.
+  repeated uint32 colors = 6;
 }
 
 message Town {
@@ -366,6 +495,11 @@ message Town {
   repeated Building buildings = 9;
   // Told to those who come in. A town without one is walked into quietly.
   string name = 10;
+  Paving paving = 11;
+  repeated Garland garlands = 12;
+  // How much of the roofs, the sills and the walls' tops lies under snow, from
+  // 0 to 1. The land's ground and its weather have none of it.
+  float snow = 13;
 }
 
 message Trees {
