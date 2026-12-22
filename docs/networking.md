@@ -87,13 +87,11 @@ in the fog.
   which protobuf reads as one message (`common/protocol/parts.h`). Over UDP the pieces are packed
   into parts. Players in one cell receive the same units, while a client's world leaves out what it
   already has (see [Only what's changed](#only-whats-changed)).
-- Names, levels and maximum health go out once a second, and the client keeps the last values in
-  between. A unit carries them in the first whole world after each twentieth (`kFullEvery`) and in
-  the first world that has it at all, as it comes into view, which stops the budget (below) holding
-  them back. Protobuf omits empty or zero fields, and names and levels are always set. A player's
-  looks go with their name, since they don't change (see [A character's looks](#a-characters-looks)),
-  as does their faction, which changes once at most (see [A faction's messages](#a-factions-messages)).
-
+- A unit is serialized in three parts, which go to a client apart, as it lacks them. Its place is where
+  it stands, the way it faces and whether it stands, walks or runs. Its name goes with its level,
+  maximum health, weapon, guild, faction and looks (see [A character's looks](#a-characters-looks)), or
+  with the kind of a monster. The rest is its health, its skill and what else changes in a fight. The
+  client keeps the parts it isn't sent.
 - A unit goes with its place in whole centimetres from the middle of the client's cell, which takes
   two bytes each way for all units the client gets (see [Places in whole
   millimetres](#places-in-whole-millimetres)).
@@ -216,16 +214,24 @@ worlds the client already has.
   time on the client clock. A world's later parts fill it in as they arrive.
 - The two clocks needn't agree. The world that arrived quickest gives the best offset between them,
   as the others were held up on the way by that much more.
-- Everyone else is drawn two ticks (100 ms) back on the server clock, between the two worlds on
-  either side of that time, which covers a world up to a tick late.
+- Everyone else is drawn a delay back on the server clock, between the two worlds on either side of
+  that time. The delay follows the link (`Interpolation::Wanted`). For each of the last 80 worlds the
+  client takes how long after the send time of the world before it that world came, less the quickest
+  trip, since until then the world before it is the newest there is to draw. The third longest of
+  those and 4 ms on top is the delay, between 60 ms (`kLeastDelay`) and 150 ms (`kMostDelay`). An even
+  link gives 60 ms, a lost world 100 ms and more once it happens more than twice in four seconds.
+- The drawing clock goes at most 5% faster or slower than the server clock while it closes on a new
+  delay, which changes a run of 3.1 m/s by 0.15 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
+  starts with and that of an even link. It goes over at once in the first second of worlds, when the
+  delay is 100 ms (`kDelay`), and when it is more than 0.25 s off, as with another server's clock.
 - When no world is newer than that time, as when the next one is lost, the last two carry units on
   the way they were going for two ticks at most, after which they wait.
-- You follow the prediction (above) and are drawn now, while everyone else is drawn 100 ms ago, which
-  is the cost of smooth movement.
+- You follow the prediction (above) and are drawn now, while everyone else is drawn 60 to 150 ms ago,
+  which is the cost of smooth movement.
 - A unit is drawn between the last world it came in at or before that time and the first after it.
   One the budget (below) held back from a few worlds therefore walks on in a straight line between
   the worlds it came in. The client leaves held-back units out of a world's snapshot, since its copy
-  of them is stale. Without a later world, a held-back unit is carried on for up to 0.5 s past its
+  of their places is stale. Without a later world, a held-back unit is carried on for up to 0.5 s past its
   last world (`kMostHeld`), then waits there, as its next world can be a while. Once that world arrives the
   unit is drawn between its own worlds again. A unit the client has unchanged stands where it is in
   all worlds.
@@ -241,27 +247,52 @@ Worlds used to carry everyone near you whole, 20 times a second, which made a pl
 crowd cost as much as one walking through it. A world now leaves out what hasn't changed since the
 newest world the client has.
 
-- Inputs carry the newest world the client has whole, with all its parts, by its send time (`seen`).
-  Bots send it per tick, as clients do.
-- The server remembers a second of what it sent a client, with the copy of the land and a hash of
-  each player and monster piece (`Server::Delta`).
-- A unit whose piece matches the client's world goes by its id in `still_players` or
-  `still_monsters`, and the client keeps those as it has them, still near it. In a whole world, a
-  unit in neither list and not held back by the budget (below) is gone. The ids lead the world, in
-  pieces of at most 128 (`kMostIds`), which fit in a datagram however many there are.
-- Per client, `Remembered` (`server/net/remembered.h`) keeps the send times and land copies of the last
-  worlds, and for each piece of the last one its hash and the world since which it has been
-  unchanged. A piece goes by its id when that world is no later than the client's, which is one
-  lookup however far behind the client is, and pieces are hashed once a tick as they're serialized.
-  Until episode 102 the server kept hashes per world and searched each world since the client's, a
-  lookup per world.
-- A world the server has forgotten, or one from another copy of a land, whose ids are its own, falls
-  back to sending all units whole. So does a client that reports no world.
+- Inputs carry which of the last worlds the client has whole, with all their parts, by their send
+  times. `seen` is the newest and `seen_before` has up to three before it, for a slow frame or a lost
+  world. Bots send them per tick, as clients do.
+- For each part of a unit the server keeps a hash and, in 32 bits, which of the last 32 worlds sent to
+  the client had it as it is (`Remembered` in `server/net/remembered.h`), for the reasons in
+  [decision 66](decisions/0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md). The
+  client has the part once one of those worlds came whole. The units are hashed once a tick as they're
+  serialized, and a client's units are kept in the order of their keys, which are walked along with
+  those in view.
+- A place that changed goes until a world with it has come, 20 times a second while the unit moves. A
+  name or the rest goes once, and again if its world turns out to be lost, which shows when a later
+  one came whole and that one didn't. In the player's own fight it goes per tick until it has come.
+- A unit whose place alone changed goes as four numbers in `moved_players` or `moved_monsters` (`AddMoved` in
+  `common/protocol/parts.h`), about 7 bytes against 35. They are its id as the gap from the one before
+  it, an `x_cm` and a `z_cm` from the world's origin, and a gait that packs the yaw to 1.4 degrees with
+  whether the unit stands, walks or runs (`PackGait`). The first id of a list is whole and
+  below zero, because protobuf joins the lists of a datagram into one.
+- Once the client has a world from this copy of the land, worlds are changes alone (`changes`), and it
+  keeps the units a world leaves out as it has them. Those that went out of view go by their ids in
+  `gone_players` or `gone_monsters`, until a world that says it has come.
+- Before that, a unit the client has unchanged goes by its id in `still_players` or `still_monsters`,
+  and in a whole world, a unit in neither list and not held back by the budget (below) is gone.
+- A world older than the last 32, or one from another copy of a land, whose ids are its own, is no
+  help, and all units go whole. So they do to a client that reports no world.
+- Lists lead the world, in pieces of at most 128 ids (`kMostIds`) or 32 moved units (`kMostMoved`),
+  which fill up datagrams however many there are. `Split` leaves room in a datagram for the client's
+  own part at its real size, 60 bytes or so, where it left 436 until 0.118.62.
 - Clients' worlds are their own, which ended datagram sharing among the clients in a cell.
 
-With 40 bots on one machine (`nanommo_bot localhost localhost 40 5 1 udp`), the server sent 16.8 KB a
-second to a client before and 7.6 KB after, by `nanommo_bytes_sent_total`. Moving units still go whole
-each tick, since walking changes their position and with it their piece.
+| Message | Field | What |
+|---|---|---|
+| `Hello` | `changes`, 2 | The client takes moved units and worlds of changes. Without it, as from a client up to 0.118.62, the server sends changed units whole and the others by their ids |
+| `Input` | `seen_before`, 54 | How long before `seen` the other worlds that came whole were sent, in microseconds, up to three |
+| `World` | `moved_players`, 40, and `moved_monsters`, 41 | Four numbers for each unit whose place alone goes, packed as above |
+| `World` | `changes`, 42 | The units near you that this world leaves out are as the client has them |
+| `World` | `gone_players`, 43, and `gone_monsters`, 44 | Those the client may have that are no longer near you, by their ids |
+
+A client from before these fields plays on a server that has them, since it doesn't set `changes`, and
+a client that has them plays on an older server, which ignores `changes` and `seen_before`. Places of
+held-back units went in the fields 38 and 39 for a time between releases, which are reserved now.
+
+With 40 bots on one machine (`nanommo_bot localhost localhost 40 5 1 udp`), leaving out unchanged units
+took what the server sent from 16.8 KB a second to a client to 7.6 KB, by `nanommo_bytes_sent_total`.
+Sending places apart takes a crowd of 106 that walks round the player from 50 KB a second to 18, and
+its worlds from three or four datagrams to one
+([Benchmarking](benchmarking.md#what-a-crowd-costs-and-how-it-looks)).
 
 ## A budget for each client
 
@@ -272,36 +303,31 @@ client got 170 KB a second, and at 1,200 the server spent 31 of its 59 ms a tick
 client's world now works to a budget, as Ryzom Core's frontend does
 ([decision 52](decisions/0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md)).
 
-- A world carries at most 2,400 bytes of whole players and monsters a tick (`kBudget` in
-  `server/net/budget.h`), two datagrams, 48 KB a second. The ids, the client's own part in each datagram
-  and the NPCs (once a second) don't count.
-- For each tick a piece waits, because the client lacks it as it is or its name is due, its priority
-  grows by `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend. With `d` the distance from
-  the player in millimetres, that is `10000 / max(d, 100)`. The most owed go whole first until the
-  budget is spent, and the last of them may overrun it, which lets a piece of whatever size go. A
-  piece that goes, or that the client has as it is, resets to zero. One twice as near goes twice as
-  often, up to once a tick.
+- A world carries at most 2,400 bytes of players and monsters a tick (`kBudget` in
+  `server/net/budget.h`), two datagrams, 48 KB a second. A moved unit counts as 7 bytes (`kMovedSize`).
+  Lists of ids, the client's own part in each datagram and the NPCs (once a second) don't count.
+- For each tick a part of a unit waits, because the client lacks it as it is, its priority grows by
+  `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend. With `d` the distance from the player
+  in millimetres, that is `10000 / max(d, 100)`. The place has a priority of its own, apart from the
+  one of the name and the rest. Whatever goes starts again from zero. A unit twice as near goes twice
+  as often, up to once a tick.
+- With room for all, all go. Otherwise the places most owed go first, for three quarters of what the
+  fight leaves, and then the units whose name or rest is most owed go whole until the budget is spent.
+  The last of them may overrun it, which lets a unit of whatever size go. At the full budget that is
+  about 260 places a tick, and with less than a quarter waiting to go whole, places take up the slack.
 - The player's fight goes regardless of the budget and is counted against it first. That covers the
   player's own unit, the monster and player they've picked, a monster coming for them, a player who
   has picked them, and a monster using a skill whose shape reaches them, which lets them see it in
   time to step out.
-- Units the budget holds back go by their ids in `held_players` or `held_monsters`. The client keeps
-  those as it has them, as it does still ones, which keeps them from being taken for gone.
-- Those owed the most also go with where they are, for up to a quarter of the budget (`kPlaceSize`),
-  which is a hundred units. A place is three numbers of about two bytes each, an `x_cm`, a `z_cm` and
-  a gait that packs the yaw to 1.4 degrees with whether the unit stands, walks or runs (`PackGait`).
-  The client moves its copy there and draws it as one that came whole, while its health and the rest
-  wait. In a crowd of 106 a monster 20 m off used to wait up to a second for its turn, and jumped to
-  its place when it came. Those without a place are drawn walking on (see
-  [Everyone else, a moment in the past](#everyone-else-a-moment-in-the-past)).
-- A held-back piece doesn't count as sent. `Remembered` marks it held, and the client lacks it until
-  it next goes whole, keeping what it had.
-- With room for all, all go, and the ordering by priority matters once room runs out.
+- Units whose place the budget holds back go by their ids in `held_players` or `held_monsters`. The
+  client keeps those as it has them and draws them walking on (see [Everyone else, a moment in the
+  past](#everyone-else-a-moment-in-the-past)). A unit that has yet to go for the first time in this
+  copy of the land isn't in the lists, as a unit with its id would be one from another copy.
+- A held-back part doesn't count as sent, and goes in its turn.
 
 | Message | Field | What |
 |---|---|---|
-| `World` | `held_players`, 31, and `held_monsters`, 32 | The changed players and monsters near you that the server held back from this world for its budget, by their ids. The client keeps them as it has them, still near you |
-| `World` | `held_player_places`, 38, and `held_monster_places`, 39 | Three numbers for each of the first of those, in their order, an `x_cm` and a `z_cm` from the world's origin and a gait |
+| `World` | `held_players`, 31, and `held_monsters`, 32 | The players and monsters near you that moved and that the server held back from this world for its budget, by their ids. The client keeps them as it has them, still near you |
 
 With 500 bots spread over the island, on an Apple M4 Pro, a client gets 63 KB a second, down from
 170, and with 1,200 the server sends 61 MB a second, down from 177
@@ -385,7 +411,7 @@ world, and leaves the servers to check that it fits its column ([Accounts](accou
 |---|---|---|
 | `LoginRequest` | `looks`, 13 | With `create_character` and the name, the chosen looks. Absent, as from a bot, the character's id picks them |
 | `CharacterListing` | `looks`, 9 | Each character's, for the characters screen to draw them in, unless it predates looks |
-| `Player` | `looks`, 17 | Of everyone near you, once a second with the name, which the client keeps in between as it keeps the name. A player with a name and no looks predates them. Your own part of a world leaves them out, as it does your name |
+| `Player` | `looks`, 17 | Of everyone near you, with the name as they come into view, which the client keeps as it keeps the name. A player with a name and no looks predates them. Your own part of a world leaves them out, as it does your name |
 
 ## Giving up a quest
 
@@ -406,7 +432,7 @@ the herald, and players near see the faction as they see a guild.
 | Message | Field | What |
 |---|---|---|
 | `Input` | `enlist`, 24 | A herald, by the NPC's id, once, over TCP. The world checks it as it does a trainer, for an NPC in your land, within talking reach, who is a herald, and for you to be in no faction yet. Zero, the default, swears to none |
-| `Player` | `faction`, 18 | The faction id, from the factions file, of players near you, once a second with the name, which the client keeps in between as it does a guild. A player with a name and no faction is in none. Your own part of a world leaves it out, as it does your name |
+| `Player` | `faction`, 18 | The faction id, from the factions file, of players near you, with the name as they come into view or it changes, which the client keeps as it does a guild. A player with a name and no faction is in none. Your own part of a world leaves it out, as it does your name |
 | `Arg` | `faction`, 11 | A faction in a server sentence, by its id, which the client names in its player's language, in the context `faction 1` |
 
 A refusal (not a herald here, too far away, or sworn already) is a line from nobody. A faction is a
@@ -447,7 +473,7 @@ before they've left, is dropped, since the other instance plays them by then.
 
 ## Blows where the attacker saw them
 
-A client draws everyone else 100 ms in the past (above), and its keys reach the server a round trip
+A client draws everyone else 60 to 150 ms in the past (above), and its keys reach the server a round trip
 after the world they answer left it, which means the target has moved on from where the attacker saw
 them by the time a blow lands. Running at 3.1 m/s with a round trip of 50 to 200 ms, that is 0.5 to
 0.9 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
@@ -458,20 +484,21 @@ war.
   (`server/world/history.h`), and gives where they were at a time in that second, between the ticks on
   either side.
 - A numbered input carries when, on the server clock, its client was drawing everyone else (`drawn`),
-  which is 100 ms before the newest world, by the clock offset (`Interpolation::Drawn`). As the input
+  by its clock offset and its delay (`Interpolation::Drawn`). As the input
   is applied, the server takes how far behind its own clock that is.
 - A player's blows on their duel opponent or an enemy at war are checked against where that player
   was that long before, for the reach and the arc, while the aim and the run-up go by where the
   picked player is now. The history is read alone, and no one is moved.
-- The server believes at most 200 ms (`Inputs::kMostRewind`), the 100 ms a client draws in the past
-  plus a round trip of up to 100 ms. A time further back counts as 200 ms, and a time ahead of the
+- The server believes at most 200 ms (`Inputs::kMostRewind`), which covers a round trip of up to 140 ms
+  on an even link, where a client draws 60 ms in the past, and of 50 ms at the most a client draws
+  behind. A time further back counts as 200 ms, and a time ahead of the
   server clock counts as now, as does an input without one, such as a bot's.
 - A monster is hit where it is, since a blow pushes and throws it from there. It stands still to swing
   and comes to whoever hurt it, which keeps where a client drew it a moment ago near enough.
 
 The cost falls on the player who is hit. Running off, out of reach on their own screen, they can still
 be hit where they were up to 200 ms before, 0.62 m behind them at a run. A modified client can always
-claim the maximum, which gains it about 100 ms over a client beside the server whatever its network
+claim the maximum, which gains it about 140 ms over a client beside the server whatever its network
 (`stale`, below). Over a round trip of 100 ms, a player still has to lead a runner a little, as before.
 Why it is 200 ms, and duels alone, is
 [decision 34](decisions/0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md).
@@ -534,7 +561,7 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 | `swap` | Its sword offered, then, with the partner ready, a move of the sword to another slot and its own ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) | 0.75.0 | The partner got the copy made at the offer while the sword stayed, three swords from two |
 | `run` | Its sword offered, then, with the partner ready, its own ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) | 0.75.0 | It left before the tick that would have saved its bag and came back to the pre-trade bag in Redis, three swords from two |
 | `twice` | A hello to the world's second instance with its own token, once a second for 20 s until let in, while it trades its sword away on the first and leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | A character plays on the instance holding its lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) | 0.79.0 | Both instances saved it, and the second wrote its pre-trade bag over the trade, three swords from two |
-| `stale` | In a duel, a `drawn` a second before its newest world (a client says 100 ms), to hit its opponent where they were a second ago | Capped at 200 ms (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints its claim, the opponent's distance then and now, and the blows that land. The gain over a client beside the server is 100 ms, 0.31 m on a runner | 0.82.0 | |
+| `stale` | In a duel, a `drawn` a second before its newest world (a client says 60 to 150 ms), to hit its opponent where they were a second ago | Capped at 200 ms (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints its claim, the opponent's distance then and now, and the blows that land. The gain over a client beside the server is 100 ms, 0.31 m on a runner | 0.82.0 | |
 | `farm` | In a war with a friend in the other guild, who runs `feed` (stands still until killed, respawns at once and walks back), picks them and swings each tick | 2 kills of 17 scored in 6.5 minutes, as a victim scores for a war once per five minutes at most (`Wars.AVictimScoresOnceEveryFiveMinutes`). The kills still happen | 0.92.0 | All scored, 15 to 0 in six minutes, 2.6 a minute, for as long as the war lasted |
 
 `walk`, `fight`, `swing`, `take`, `duel` and `feed` keep the rules, for comparison.

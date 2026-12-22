@@ -181,6 +181,53 @@ episode 102's code, where a client got all changed things near it whole, the sec
   8% (spread), and the tick is 0.6 ms higher, nearly all in choosing, which costs more than it saves
   while most of a world still goes.
 
+## What a crowd costs and how it looks
+
+`nanommo_network_bench` puts a crowd round its clients in one process, with the world, the
+serializing, the budget and `Split` of the server and the `Parts` and `Interpolation` of the client. A
+leader runs about a field of 70 m, the others keep up beside them as the bots of a town do, and one in
+five fights the 40 monsters they come past. A link in memory delays and loses the datagrams and the
+inputs that acknowledge them. Its clock runs as fast as the machine can, which makes runs of the same
+code give the same numbers but for the times.
+
+```bash
+cmake --build build --target nanommo_network_bench
+build/bin/nanommo_network_bench data 106 30
+build/bin/nanommo_network_bench data 500 9
+```
+
+The first number is the code before places went apart
+([Networking](networking.md#only-whats-changed)), the second the code after it, on an Apple M4 Pro
+that other jobs shared. The choosing is the time a tick takes to find what all the clients lack and
+what goes to them. Four of the clients draw at 60 frames a second, and each unit they draw is compared
+with where the world had it at that time. Its speed is off when it differs by more than 1 m/s from the
+true one in a frame. The delay runs from the server having a unit somewhere to a client drawing it
+there.
+
+| Crowd | Link | Each client a second | Datagrams a world | The choosing a tick | Speed off | Place off, p99 | Delay |
+|---|---|---|---|---|---|---|---|
+| 106 | even, 1 ms | 50.1 → 17.8 KB | 3.41 → 1.00 | 0.80 → 0.28 ms | 0.04 → 0.01% | 0.6 → 0.6 cm | 104 → 72 ms |
+| 106 | 50 ms round trip | 54.6 → 17.9 KB | 3.98 → 1.00 | 0.91 → 0.28 ms | 0.05 → 0.01% | 0.6 → 0.6 cm | 135 → 95 ms |
+| 106 | and 2% loss | 54.7 → 17.9 KB | 3.98 → 1.00 | 0.93 → 0.29 ms | 0.09 → 0.04% | 0.6 → 0.7 cm | 135 → 96 ms |
+| 106 | and 5% loss | 54.7 → 18.0 KB | 3.98 → 1.00 | 0.91 → 0.29 ms | 0.14 → 0.10% | 0.7 → 0.7 cm | 135 → 137 ms |
+| 106 | and 5% loss, 50 ms of jitter | 54.8 → 18.1 KB | 3.99 → 1.00 | 0.97 → 0.29 ms | 0.33 → 0.16% | 1.4 → 0.7 cm | 135 → 157 ms |
+| 500 | even, 1 ms | 76.4 → 57.0 KB | 5.52 → 3.00 | 13.1 → 6.7 ms | 31.7 → 0.07% | 262 → 0.8 cm | 102 → 67 ms |
+| 500 | 50 ms round trip | 76.9 → 57.1 KB | 5.63 → 3.00 | 12.8 → 6.7 ms | 33.8 → 0.09% | 295 → 0.8 cm | 135 → 95 ms |
+| 500 | and 2% loss | 76.9 → 57.1 KB | 5.63 → 3.00 | 13.1 → 6.7 ms | 34.1 → 0.13% | 299 → 1.0 cm | 135 → 95 ms |
+| 500 | and 5% loss | 76.9 → 57.2 KB | 5.63 → 3.00 | 12.9 → 6.8 ms | 34.5 → 0.19% | 300 → 1.2 cm | 135 → 95 ms |
+| 500 | and 5% loss, 50 ms of jitter | 76.8 → 57.3 KB | 5.63 → 3.00 | 13.0 → 6.8 ms | 36.6 → 0.28% | 315 → 1.6 cm | 135 → 122 ms |
+
+- At 106 the budget holds back none after the change, where it held back 47 units a world on the even
+  link and 82 with a round trip of 50 ms.
+- At 500, 102 units a world still wait their turn, and 314 go as places. The farthest wait the
+  longest, and the client draws them walking on meanwhile. Over 15 seconds, with more of them in
+  fights, the speeds are off for 0.18% on the even link and 0.61% on the worst.
+- With all 1,200 bots within the field, which is past what a tick has time for, the choosing goes from
+  71 to 53 ms, the datagrams of a world from 7.9 to 4 and the speeds off from 77 to 8%.
+- The bench leaves out sending. Tracy had that at 16 ms of a 60 ms tick with 1,200 bots, over three or
+  four datagrams a world ([What the budget saves](#what-the-budget-saves)), and it goes with their
+  number.
+
 ## What Campus Martius's field costs
 
 Episodes 104 and 105 measured Campus Martius on the same Mac, bots local, each build on a fresh

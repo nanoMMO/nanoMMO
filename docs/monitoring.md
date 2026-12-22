@@ -20,7 +20,7 @@ are made.
 | `nanommo_broadcast_duration_seconds` | | Putting the worlds together and sending them, a tick |
 | `nanommo_delta_duration_seconds` | | The part of that finding what each client has already |
 | `nanommo_world_bytes` | | Each client's world a tick, its datagrams with the client's own part (histogram) |
-| `nanommo_world_pieces_total` | `how` | Players and monsters sent `whole`, `still` (by the client's id) or `held` back by the budget |
+| `nanommo_world_pieces_total` | `how` | Players and monsters in the clients' worlds, sent `whole`, sent as a place alone when they `moved`, `still` as the client has them, or `held` back by the budget |
 | `nanommo_save_duration_seconds` | | Saving players, a tick |
 | `nanommo_bytes_sent_total`, `nanommo_messages_received_total` | | Bytes sent, messages received |
 | `nanommo_chat_lines_total` | `result` | Chat lines, said, whispered, nearby, rolled or refused |

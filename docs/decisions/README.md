@@ -79,11 +79,12 @@ The records by what they're about, each group in the order they were written.
 | [0003](0003-protobuf-as-the-contract.md) | Protobuf as the contract between the client and the servers | Accepted | 1, 3 |
 | [0012](0012-tcp-for-inputs-udp-for-worlds.md) | TCP for inputs and messages, UDP for the worlds | Accepted | 3, 9 |
 | [0022](0022-numbered-inputs-and-client-side-prediction.md) | Numbered inputs, and client-side prediction | Accepted | 68 |
-| [0023](0023-draw-everyone-else-in-the-past.md) | Draw everyone else 100 milliseconds in the past | Accepted | 69 |
-| [0024](0024-leave-out-what-has-not-changed.md) | Leave out of each world what hasn't changed, by its pieces' hashes | Accepted | 70 |
+| [0023](0023-draw-everyone-else-in-the-past.md) | Draw everyone else 100 milliseconds in the past | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 69 |
+| [0024](0024-leave-out-what-has-not-changed.md) | Leave out of each world what hasn't changed, by its pieces' hashes | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 70 |
 | [0032](0032-the-browser-reaches-the-servers-through-a-gateway.md) | A browser reaches the servers through a WebSocket gateway | Accepted | 80 |
 | [0046](0046-the-servers-send-their-sentences-as-their-english-and-args-for-the-client-to-translate.md) | The servers send their sentences as their English and args, which the client translates | Accepted | 96 |
-| [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes its nearest first, under a budget of bytes a tick | Accepted | 103 |
+| [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes its nearest first, under a budget of bytes a tick | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 103 |
+| [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | A unit's place goes apart from the rest of it, and a world is its changes alone | Accepted | 0.118.63 |
 
 ### Saving
 
