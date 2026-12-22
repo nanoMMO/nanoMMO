@@ -16,7 +16,11 @@ const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
 
 void main() {
   vec2 step = (sun - fragTexCoord) * kReach / float(kSteps);
-  vec2 at = fragTexCoord;
+  // From a different part of a step for each pixel, which keeps something small
+  // and bright from showing once per step.
+  float part = fract(52.9829189 *
+                     fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 at = fragTexCoord - step * part;
   float weight = 1.0;
   vec3 sum = vec3(0.0);
   for (int i = 0; i < kSteps; i++) {
