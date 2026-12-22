@@ -88,9 +88,6 @@ class Renderer {
 
   void Clear() const;
 
-  /// From straight above at noon, north up. Empty before set_terrain.
-  Image Overhead(int pixels) const;
-
   void set_background(const std::array<float, 3>& background) {
     atmosphere_.sky = background;
   }

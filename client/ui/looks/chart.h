@@ -23,8 +23,6 @@ RenderTexture2D CutLand(const Terrain& land, bool lava);
 
 /// The sheet the map is printed on, under it.
 void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max);
-/// A line of ink round a map in a window.
-void DrawEdge(ImDrawList* draw, ImVec2 min, ImVec2 max);
 
 struct ChartMarks {
   int land = 0;
@@ -59,7 +57,7 @@ float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
 
 /// A line at the right edge, whose top is at y. Returns its bottom.
 float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
-                  float y, const std::string& text, uint32_t seed, ImU32 color);
+                  float y, const std::string& text, ImU32 color);
 
 /// The biggest guild near you, such as "31 of PleaseSubscribe here", or empty.
 std::string CrowdLine(const std::vector<Figure>& figures);

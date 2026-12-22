@@ -49,27 +49,29 @@ stick and a skill act together.
 A phone is played in landscape, and held upright it shows a card asking to turn it while the game
 runs behind.
 
-At phone height the interface is at its smallest scale, 0.75, where the help, settings and quest
-log fit but the top and bottom rows of the desktop HUD are wider than the screen. `LayOut`
+At phone height the interface is at its smallest scale, 0.75, where the menu's tabs fit but the top
+and bottom rows of the desktop HUD are wider than the screen. `LayOut`
 (`client/ui/layout.h`) places each piece from the screen size, safe area, interface scale and
 `TouchScreen()`.
 
 | Piece | On a computer | On a phone |
 |---|---|---|
-| You | Top left | Top left |
-| Chat | Open, bottom left | Closed, as a button under you, opening under the buttons |
-| Buttons | Character, bag, quests, guild, crafting, map, help, menu, bottom right | Bag and menu, beside the chat button |
-| Quests | Under the minimap | The first one, under the buttons, while the chat is closed |
-| Compass | Top middle | Between you and the minimap, filling the gap |
-| Target frame, boss bar | Under the compass | Under the compass |
-| Party | Under you | The question to join alone, without the rows |
-| Campus Martius board | Under the target frame | In the compass's place |
-| Minimap | Top right, 100 points | Top right, 56 points |
+| Announcements | Top left | Top left, over 30 % of its width and 20 % of its height |
+| Your health | Over the hotbar | At the foot, between the thumbs |
+| Chat | Open, bottom left | Closed, as a button beside the other two, opening at the left |
+| Bag and menu | By their keys | Two buttons beside the minimap |
+| Quests | Under the minimap | The first one, at the left, while the chat is closed |
+| Compass | Top middle, in a land without a map | Top middle, in a land without a map |
+| Target frame, boss bar | Top middle | Top middle |
+| Party | At the left, in rows | At the left, a cloak each |
+| Campus Martius board | Under the target frame | Top middle |
+| Minimap | Top right, 220 points across | Top right, 112 points across |
 | Skills | Along the bottom | Round the attack button |
 | Stick | | Bottom left |
 
 `layout_test.cc` lays out an iPhone SE, iPhone 16, Android Medium Phone and iPhone 16 Plus, and
-checks that pieces don't overlap, stay inside the safe area, and keep their earlier desktop places.
+checks that pieces don't overlap and stay inside the safe area, and does the same for computers from
+720p to an ultrawide.
 
 ### Safe areas
 

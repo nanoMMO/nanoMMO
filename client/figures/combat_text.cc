@@ -16,8 +16,8 @@
 #include "client/figures/nameplates.h"
 #include "client/i18n/translations.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -105,7 +105,6 @@ void CombatText::Update(float seconds) {
 void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
                     const Camera3D& camera) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  ImFont* font = ImGui::GetFont();
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   for (const Popup& popup : text.popups()) {
@@ -118,8 +117,8 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
       continue;
     }
     const float share = popup.age / CombatText::kLife;
-    // The woodcut's rise beside the monster, clear of its frame at the top.
-    const bool beside = looks::Drawn() && figure->monster;
+    // They rise beside a monster, clear of its frame at the top.
+    const bool beside = figure->monster;
     const float start = Above(*figure) * (beside ? kBesideFrom : 1.0f) + kStart;
     const Vector3 over{figure->position.x,
                        figure->position.y + start + kRise * share,
@@ -129,26 +128,12 @@ void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
       continue;
     }
     Vector2 at = GetWorldToScreen(over, camera);
-    if (looks::Drawn()) {
-      if (beside) {
-        const auto seed = static_cast<uint32_t>(absl::HashOf(popup.text));
-        at.x += Ui((looks::Chance(seed) - 0.5f) * kBesideWide);
-      }
-      DrawCut(draw, popup, at, share);
-      continue;
+    if (beside) {
+      const auto seed = static_cast<uint32_t>(absl::HashOf(popup.text));
+      at.x += Ui((looks::Chance(seed) - 0.5f) * kBesideWide);
     }
-    const float alpha = std::clamp(2.0f * (1.0f - share), 0.0f, 1.0f);
-    const float size = ImGui::GetFontSize() * 2.4f * popup.scale;
-    const ImVec2 extent =
-        font->CalcTextSizeA(size, FLT_MAX, 0.0f, popup.text.c_str());
-    const ImVec2 corner{at.x - extent.x / 2, at.y - extent.y};
-    draw->AddText(font, size, {corner.x + 2, corner.y + 2},
-                  IM_COL32(0, 0, 0, static_cast<int>(200 * alpha)),
-                  popup.text.c_str());
-    draw->AddText(font, size, corner,
-                  IM_COL32(popup.color.r, popup.color.g, popup.color.b,
-                           static_cast<int>(255 * alpha)),
-                  popup.text.c_str());
+    DrawCut(draw, popup, at, share);
+    continue;
   }
 }
 

@@ -15,7 +15,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/looks/carve.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -57,7 +57,7 @@ std::optional<protocol::Input> HeraldWindow::Build(
       factions_.find(you != figures.end() ? you->faction : uint32_t{0});
   const char* faction = NameOf(theirs->second);
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.7f},
+  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
   ImGui::SetNextWindowSize({Ui(380.0f), 0.0f});
   bool open = true;
@@ -65,18 +65,13 @@ std::optional<protocol::Input> HeraldWindow::Build(
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   const Color color = GetColor(theirs->second.color());
   const ImU32 theirs_in = IM_COL32(color.r, color.g, color.b, 255);
-  ImGui::PushFont(GetFonts().title, looks::Drawn() ? 28.0f : 22.0f);
-  if (looks::Drawn()) {
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    looks::Block(ImGui::GetWindowDrawList(), {at.x, at.y + Ui(4.0f)},
-                 {at.x + Ui(10.0f), at.y + ImGui::GetTextLineHeight()}, 570,
-                 theirs_in);
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Ui(18.0f));
-    ImGui::TextUnformatted(faction);
-  } else {
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(theirs_in), "%s",
-                       faction);
-  }
+  ImGui::PushFont(GetFonts().title, 28.0f);
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  looks::Block(ImGui::GetWindowDrawList(), {at.x, at.y + Ui(4.0f)},
+               {at.x + Ui(10.0f), at.y + ImGui::GetTextLineHeight()}, 570,
+               theirs_in);
+  ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Ui(18.0f));
+  ImGui::TextUnformatted(faction);
   ImGui::PopFont();
   ImGui::Separator();
   std::optional<protocol::Input> asked;

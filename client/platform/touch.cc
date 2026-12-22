@@ -15,7 +15,7 @@
 
 #include "client/platform/device.h"
 #include "client/ui/looks/fight.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -220,37 +220,16 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Finger* thumb = fingers.Owned(Owner::kStick);
   const float reach = OnScreen(kStickReach);
-  const float line = OnScreen(2.0f);
-  if (looks::Drawn()) {
-    looks::StickFace face{
-        .rest = Im(thumb != nullptr ? thumb->landed
-                                    : fingers.last_stick().value_or(
-                                          controls.stick_rest.centre)),
-        .reach = reach};
-    if (thumb != nullptr) {
-      face.knob = Im(StickKnob(thumb->landed, thumb->at));
-      face.running = StickRunning(thumb->landed, thumb->at);
-    }
-    looks::DrawStick(draw, face);
-    return;
+  looks::StickFace face{
+      .rest = Im(thumb != nullptr ? thumb->landed
+                                  : fingers.last_stick().value_or(
+                                        controls.stick_rest.centre)),
+      .reach = reach};
+  if (thumb != nullptr) {
+    face.knob = Im(StickKnob(thumb->landed, thumb->at));
+    face.running = StickRunning(thumb->landed, thumb->at);
   }
-  if (thumb == nullptr) {
-    const ImVec2 rest =
-        Im(fingers.last_stick().value_or(controls.stick_rest.centre));
-    draw->AddCircle(rest, reach, Faded(colors::kBrass, 0.35f), 0, line);
-    return;
-  }
-  const ImVec2 base = Im(thumb->landed);
-  draw->AddCircleFilled(base, reach, Faded(colors::kNight, 0.35f));
-  draw->AddCircle(base, reach, Faded(colors::kBrass, 0.8f), 0, line);
-  draw->AddCircle(base, kDeadZone * reach, Faded(colors::kBrass, 0.5f), 0,
-                  OnScreen(1.5f));
-  const ImVec2 knob = Im(StickKnob(thumb->landed, thumb->at));
-  const float radius = reach * 0.45f;
-  const bool running = StickRunning(thumb->landed, thumb->at);
-  draw->AddCircleFilled(
-      knob, radius, Faded(running ? colors::kCrimson : colors::kWine, 0.9f));
-  draw->AddCircle(knob, radius, colors::kGold, 0, line);
+  looks::DrawStick(draw, face);
 }
 
 }  // namespace nanommo

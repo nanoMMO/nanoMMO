@@ -23,6 +23,7 @@
 #include "client/platform/input.h"
 #include "client/platform/text_field.h"
 #include "client/scenery/atmosphere.h"
+#include "client/ui/gilded.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -80,7 +81,7 @@ void App::Frame() {
       LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
              TouchScreen(),
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
-             now_.board, Lands()[land_].minimap, settings_.ui.look);
+             now_.board, Lands()[land_].minimap);
   ReadTouch(now_.layout.controls);
   const double began = GetTime();
   ReadWheel();
@@ -130,7 +131,7 @@ void App::Frame() {
       } else if (target_ != 0 || target_player_ != 0) {
         LetGo();
       } else {
-        windows_.OpenMenu();
+        windows_.game_menu.Open();
       }
     }
     Show(connection, terrain);
@@ -149,8 +150,6 @@ void App::Frame() {
       connection.Send(ride);
     }
     windows_.Render(renderer_);
-    player_frame_.Render(renderer_);
-    target_frame_.Render(renderer_, target_, target_player_);
   } else {
     nerd_.Close();
     renderer_.wires().Reset();
@@ -241,8 +240,7 @@ void App::Draw() {
   } else {
     renderer_.Clear();
   }
-  gui_.Begin(settings_.ui.scale,
-             now_.in_world ? settings_.ui.look : UiLook::kWineAndGold);
+  gui_.Begin(settings_.ui.scale);
   SetFaded(now_.in_world ? kFaded : 1.0f);
   if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
@@ -269,6 +267,7 @@ void App::Draw() {
     }
     nerd_.Build();
   } else if (LoggingIn()) {
+    const gilded::Dressed dressed;
     session_.LogIn(settings_.servers);
   }
   if (session_.offline() && session_.connection() == nullptr &&

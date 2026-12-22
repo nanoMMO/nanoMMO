@@ -20,9 +20,9 @@
 #include "client/i18n/names.h"
 #include "client/render/picking.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
 
@@ -319,37 +319,17 @@ void DrawBubble(ImDrawList* draw, ImVec2 min, ImVec2 max, ImVec2 tip,
                 bool pointed, ImFont* font, float size,
                 const std::vector<std::string>& rows, float alpha) {
   const float pad = size * 0.4f;
-  if (Modern()) {
-    const ImU32 ground = Faded(kSoot, 0.72f * alpha);
-    draw->AddRectFilled(min, max, ground);
-    if (pointed) {
-      draw->AddTriangleFilled({tip.x - pad * 0.7f, max.y},
-                              {tip.x + pad * 0.9f, max.y},
-                              {tip.x - pad * 0.2f, tip.y}, ground);
-    }
-    for (std::size_t i = 0; i < rows.size(); ++i) {
-      Write(draw, font, size,
-            {min.x + pad, min.y + pad + static_cast<float>(i) * size},
-            Faded(kChalk, alpha), rows[i]);
-    }
-    return;
-  }
-  const auto seed = static_cast<uint32_t>(max.x - min.x);
-  Path edge = Knifed(Rect(min, max), seed, Ui(18.0f), Ui(1.2f));
+  const ImU32 ground = Faded(kSoot, 0.72f * alpha);
+  draw->AddRectFilled(min, max, ground);
   if (pointed) {
-    Stroke(draw, {{tip.x - pad, max.y - pad}, {tip.x + pad, max.y - pad}, tip},
-           Even(Ui(2.2f)), Faded(kInk, alpha), true);
-  }
-  Stroke(draw, edge, Even(Ui(2.2f)), Faded(kInk, alpha), true);
-  Fill(draw, edge, Faded(kSheet, alpha));
-  if (pointed) {
-    Fill(draw, {{tip.x - pad, max.y - pad}, {tip.x + pad, max.y - pad}, tip},
-         Faded(kSheet, alpha));
+    draw->AddTriangleFilled({tip.x - pad * 0.7f, max.y},
+                            {tip.x + pad * 0.9f, max.y},
+                            {tip.x - pad * 0.2f, tip.y}, ground);
   }
   for (std::size_t i = 0; i < rows.size(); ++i) {
     Write(draw, font, size,
           {min.x + pad, min.y + pad + static_cast<float>(i) * size},
-          Faded(kInk, alpha), rows[i]);
+          Faded(kChalk, alpha), rows[i]);
   }
 }
 

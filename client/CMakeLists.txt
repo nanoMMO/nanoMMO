@@ -19,7 +19,7 @@ add_library(nanommo_client_core
   settings.proto
   platform/window.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/foley.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
-  ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help_window.cc i18n/names.cc i18n/messages.cc render/renderer.cc
+  ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/inbox.cc
@@ -38,13 +38,11 @@ add_library(nanommo_client_core
   scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
-  ui/looks/carve.cc ui/looks/chart.cc ui/looks/fight.cc ui/looks/hand.cc ui/looks/icons.cc ui/looks/look.cc
-  ui/looks/carve.cc ui/looks/chart.cc ui/looks/fight.cc ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/look.cc
-  ui/game_menu.cc ui/craft_page.cc ui/quest_page.cc ui/settings_page.cc ui/skills_page.cc ui/social_page.cc ui/worth.cc
-  ui/looks/modern.cc ui/looks/modern_fight.cc
-  ui/looks/pages.cc ui/looks/plates.cc ui/looks/press.cc ui/looks/sight.cc ui/looks/strips.cc
-  ui/looks/woodcut.cc
-  ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
+  ui/looks/carve.cc ui/looks/chart.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc
+  ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/sight.cc
+  ui/looks/strips.cc
+  ui/game_menu.cc ui/craft_page.cc ui/quest_page.cc ui/settings_page.cc ui/social_page.cc ui/worth.cc
+  ui/theme.cc ui/gilded.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -136,12 +134,6 @@ if(NANOMMO_PACK_CONTENT)
 else()
   list(PREPEND shipped content)
 endif()
-
-# Drawings of two more looks for the HUD, which the client doesn't link.
-add_library(nanommo_looks EXCLUDE_FROM_ALL
-  ui/looks/view.cc ui/looks/cloth.cc ui/looks/stone.cc
-)
-target_link_libraries(nanommo_looks PUBLIC nanommo_client_core)
 
 add_library(nanommo_client_app
   app/app.cc app/hot_reload.cc app/hud.cc app/session.cc app/sounds.cc
@@ -245,8 +237,8 @@ add_executable(nanommo_client_tests
   ui/quest_window_test.cc figures/cloaks_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc
   ui/tips_test.cc ui/merchant_window_test.cc
-  render/loading_test.cc ui/death_screen_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/eruption_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc ui/map_test.cc
-  ui/gui_renderer_test.cc ui/looks/look_test.cc ui/looks/plates_test.cc ui/looks/sight_test.cc
+  render/loading_test.cc ui/death_screen_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/eruption_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc
+  ui/gui_renderer_test.cc ui/looks/grounds_test.cc ui/looks/plates_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc
   net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc

@@ -8,12 +8,11 @@
 
 #include <imgui.h>
 #include "absl/strings/substitute.h"
-#include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 #include "server/world/inventory.h"
 
@@ -52,7 +51,7 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     return std::nullopt;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.6f},
+  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
   ImGui::SetNextWindowSize({Ui(370.0f), 0.0f});
   bool open = true;
@@ -83,24 +82,23 @@ std::optional<protocol::Buy> MerchantWindow::Build(
         "%s", GoldText(ware.price()).c_str());
     ImGui::SetCursorPos(
         {Ui(kButtons), top + ((picture - ImGui::GetFrameHeight()) / 2.0f)});
-    if (GameButton("Buy", Ui(90.0f), !looks::Modern(), enough && fits)) {
+    if (GameButton("Buy", Ui(90.0f), false, enough && fits)) {
       buy.emplace();
       buy->set_npc(*npc_);
       buy->set_item(ware.item());
     }
     if (!(enough && fits) &&
         ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-      ImGui::SetTooltip("%s",
-                        enough ? Tr("Your bag is full. Make room for it first.")
-                               : Tr("You haven't that much gold."));
+      Tooltip(enough ? Tr("Your bag is full. Make room for it first.")
+                     : Tr("You haven't that much gold."));
     }
     ImGui::SetCursorPosY(top + picture + Ui(6.0f));
     ImGui::Dummy({0.0f, 0.0f});
     ImGui::PopID();
   }
   ImGui::Separator();
-  ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGold),
-                     ICON_FA_COINS " %s", GoldText(bag.gold()).c_str());
+  looks::DrawCoin();
+  ImGui::TextUnformatted(GoldText(bag.gold()).c_str());
   EndPanel();
   if (!open) {
     npc_.reset();

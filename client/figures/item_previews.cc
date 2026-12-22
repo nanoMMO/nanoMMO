@@ -31,11 +31,6 @@ constexpr float kOuter = 0.017f;
 constexpr float kInner = 0.007f;
 constexpr float kGap = 0.056f;
 
-bool Shown(const items::Item& item) {
-  return !item.look().parts().empty() || item.look().has_pet() ||
-         item.has_mount() || Forged(item.look());
-}
-
 struct Middle {
   Vector3 at;
   float across;
@@ -47,7 +42,7 @@ Middle MiddleOf(const items::Item& item) {
         item.has_mount() ? item.mount().height() : item.look().pet().height();
     return {{0.0f, 0.5f * height, 0.0f}, 2.6f * height};
   }
-  if (!item.look().parts().empty()) {
+  if (!item.look().parts().empty() || item.look().has_cloak()) {
     return {{0.0f, 0.95f, 0.0f}, 2.4f};
   }
   return {{0.0f, 0.0f, 0.0f}, 1.8f};
@@ -77,6 +72,12 @@ RenderTexture2D LoadWithDepth(int pixels) {
 }
 
 }  // namespace
+
+bool HasPreview(const items::Item& item) {
+  const items::Look& look = item.look();
+  return !look.parts().empty() || look.has_cloak() || look.has_pet() ||
+         item.has_mount() || Forged(look);
+}
 
 ItemView ViewOf(const items::Item& item) {
   if (item.look().has_pet()) {
@@ -142,7 +143,7 @@ void ItemPreviews::Render(const Renderer& renderer) {
   }
   int made = 0;
   for (const auto& [id, item] : items_.by_id) {
-    if (Shown(item) && !prints_.contains(id)) {
+    if (HasPreview(item) && !prints_.contains(id)) {
       prints_.emplace(id, Print(renderer, *you, id));
       if (++made == kEachFrame) {
         return;
@@ -157,7 +158,7 @@ void ItemPreviews::Draw(const Renderer& renderer, const Figure& you,
   const double far = rlGetCullDistanceFar();
   rlSetClipPlanes(kNearest, 2.0 * kAway * shot.across);
   const items::Item& item = items_.by_id.at(id);
-  if (!item.look().parts().empty()) {
+  if (!item.look().parts().empty() || item.look().has_cloak()) {
     Figure dummy;
     dummy.id = you.id;
     dummy.features = you.features;

@@ -27,7 +27,7 @@
 #include "client/render/picking.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/fight.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -35,42 +35,8 @@ namespace nanommo {
 namespace {
 
 // In points, at a scale of one.
-constexpr float kSlot = 54.0f;
-constexpr float kGap = 6.0f;
 constexpr float kRowGap = 14.0f;
 constexpr float kPadding = 12.0f;
-
-constexpr ImU32 kNoTarget = IM_COL32(242, 77, 64, 255);
-
-void DrawCentered(ImDrawList* draw, ImFont* font, ImVec2 at, float size,
-                  ImU32 color, const std::string& text) {
-  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
-  DrawShadowedText(draw, font, size, {at.x - extent.x / 2, at.y - extent.y / 2},
-                   color, text.c_str());
-}
-
-void DrawCooldown(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
-                  uint32_t milliseconds) {
-  constexpr float kTop = -std::numbers::pi_v<float> / 2;
-  constexpr float kTurn = 2 * std::numbers::pi_v<float>;
-  const ImVec2 middle{(min.x + max.x) / 2, (min.y + max.y) / 2};
-  const float inset = Ui(2.5f);
-  draw->PushClipRect({min.x + inset, min.y + inset},
-                     {max.x - inset, max.y - inset}, true);
-  draw->PathLineTo(middle);
-  draw->PathArcTo(middle, max.x - min.x, kTop + kTurn * (1.0f - share),
-                  kTop + kTurn, 32);
-  draw->PathFillConcave(IM_COL32(0, 0, 0, 175));
-  const float edge = kTop + kTurn * (1.0f - share);
-  draw->AddLine(middle,
-                {middle.x + std::cos(edge) * (max.x - min.x),
-                 middle.y + std::sin(edge) * (max.x - min.x)},
-                Faded(colors::kGold, 0.6f), Ui(1.2f));
-  draw->PopClipRect();
-  DrawCentered(draw, GetFonts().bold, middle, Ui(22.0f), colors::kGoldLight,
-               std::to_string(static_cast<int>(
-                   std::ceil(static_cast<float>(milliseconds) / 1000.0f))));
-}
 
 looks::SkillFace FaceOf(const HotbarSlot& slot, std::string key) {
   looks::SkillFace face{.key = std::move(key)};
@@ -90,35 +56,8 @@ looks::SkillFace FaceOf(const HotbarSlot& slot, std::string key) {
 
 void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
               bool held) {
-  const ImVec2 centre{disc.centre.x, disc.centre.y};
-  const float radius = disc.radius;
-  if (looks::Drawn()) {
-    looks::DrawSkillDisc(draw, centre, radius, FaceOf(slot, ""), held);
-    return;
-  }
-  draw->AddCircleFilled(centre, radius, Faded(colors::kNight, 0.8f));
-  const ImVec2 min{centre.x - radius, centre.y - radius};
-  const ImVec2 max{centre.x + radius, centre.y + radius};
-  DrawSlotIcon(draw, min, max, Icon(slot.skill->look().icon()).c_str(),
-               slot.no_target ? kNoTarget : SkillColor(*slot.skill));
-  if (slot.cooling > 0) {
-    constexpr float kTop = -std::numbers::pi_v<float> / 2;
-    constexpr float kTurn = 2 * std::numbers::pi_v<float>;
-    const float share =
-        std::min(static_cast<float>(slot.cooling) /
-                     static_cast<float>(slot.skill->cooldown_ms()),
-                 1.0f);
-    draw->PathLineTo(centre);
-    draw->PathArcTo(centre, radius, kTop + kTurn * (1.0f - share), kTop + kTurn,
-                    32);
-    draw->PathFillConcave(IM_COL32(0, 0, 0, 175));
-    DrawCentered(draw, GetFonts().bold, centre, radius * 0.7f,
-                 colors::kGoldLight,
-                 std::to_string(static_cast<int>(
-                     std::ceil(static_cast<float>(slot.cooling) / 1000.0f))));
-  }
-  draw->AddCircle(centre, radius, held ? colors::kEmber : colors::kBrass, 0,
-                  2.5f);
+  looks::DrawSkillDisc(draw, {disc.centre.x, disc.centre.y}, disc.radius,
+                       FaceOf(slot, ""), held);
 }
 
 // 1 to 9, and s1 to s9 on Shift.
@@ -128,22 +67,10 @@ std::string KeyLabel(std::size_t slot) {
   if (!above) {
     return number;
   }
-  return looks::Modern() ? absl::StrCat(Tr("Shift"), " ", number)
-                         : absl::StrCat("s", number);
+  return absl::StrCat(Tr("Shift"), " ", number);
 }
 
 }  // namespace
-
-ImU32 SkillColor(const skills::Skill& skill) {
-  for (const skills::Fx& fx : skill.look().fx()) {
-    if (fx.color() != 0) {
-      const uint32_t rgba = fx.color();
-      return IM_COL32((rgba >> 24) & 0xFF, (rgba >> 16) & 0xFF,
-                      (rgba >> 8) & 0xFF, 255);
-    }
-  }
-  return colors::kPaper;
-}
 
 std::string SkillLine(const skills::Skill& skill) {
   if (EmoteOf(skill.id()) != 0) {
@@ -376,14 +303,13 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   if (shown.empty()) {
     return std::nullopt;
   }
-  const bool cut = looks::Drawn();
-  const float slot_size = Ui(cut ? looks::kSkillSlot : kSlot);
-  const float gap = Ui(cut ? looks::kSkillGap : kGap);
+  const float slot_size = Ui(looks::kSkillSlot);
+  const float gap = Ui(looks::kSkillGap);
   // With room for the keys over the lower one.
-  const float row_gap = looks::Modern() ? Ui(kRowGap) : gap;
+  const float row_gap = Ui(kRowGap);
   const float padding = Ui(kPadding);
-  const float swing_size = cut ? Ui(looks::kFirstSlot) : slot_size;
-  const float swing_gap = cut ? Ui(looks::kFirstGap) : gap;
+  const float swing_size = Ui(looks::kFirstSlot);
+  const float swing_gap = Ui(looks::kFirstGap);
   const ImGuiPayload* payload = ImGui::GetDragDropPayload();
   const bool dragging =
       payload != nullptr && payload->IsDataType(kSkillPayload);
@@ -416,9 +342,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 corner = ImGui::GetWindowPos();
   box_ = {{corner.x, corner.y}, {corner.x + size.x, corner.y + size.y}};
-  if (looks::Modern()) {
-    draw->PushClipRectFullScreen();
-  }
+  draw->PushClipRectFullScreen();
 
   if (dragging && from.slot >= 0 &&
       ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
@@ -478,47 +402,28 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       edge = held ? colors::kEmber : colors::kGold;
     }
 
-    if (cut) {
-      looks::SkillFace face = FaceOf(
-          here, swing ? Tr("Space") : KeyLabel(static_cast<std::size_t>(slot)));
-      face.waits = face.waits || source;
-      looks::DrawSkillBlock(
-          draw, min, max, face,
-          edge != 0 ? looks::InkFor(edge, looks::Ground::kInk) : 0);
-      if (source) {
-        const ImVec2 mouse = ImGui::GetMousePos();
-        const ImVec2 at{mouse.x - from.grab.x, mouse.y - from.grab.y};
-        looks::DrawSkillBlock(
-            ImGui::GetForegroundDrawList(), at, {at.x + side, at.y + side},
-            FaceOf(here, ""),
-            looks::InkFor(colors::kGold, looks::Ground::kInk));
-      }
-    } else {
-      DrawSlot(draw, min, max, edge);
+    looks::SkillFace face = FaceOf(
+        here, swing ? Tr("Space") : KeyLabel(static_cast<std::size_t>(slot)));
+    face.waits = face.waits || source;
+    looks::DrawSkillBlock(
+        draw, min, max, face,
+        edge != 0 ? looks::InkFor(edge, looks::Ground::kInk) : 0);
+    if (source) {
+      const ImVec2 mouse = ImGui::GetMousePos();
+      const ImVec2 at{mouse.x - from.grab.x, mouse.y - from.grab.y};
+      looks::DrawSkillBlock(ImGui::GetForegroundDrawList(), at,
+                            {at.x + side, at.y + side}, FaceOf(here, ""),
+                            looks::InkFor(colors::kGold, looks::Ground::kInk));
     }
     if (skill == nullptr) {
       ImGui::PopID();
       continue;
     }
-    const ImU32 color = here.no_target ? kNoTarget : SkillColor(*skill);
-    if (!cut) {
-      DrawSlotIcon(draw, min, max, Icon(skill->look().icon()).c_str(), color,
-                   source ? 0.25f : 1.0f);
-      if (source) {
-        DrawDragged(Icon(skill->look().icon()).c_str(), color, slot_size,
-                    from.grab);
-      }
-    }
+
     if (hovered && !dragging) {
       CentredTooltip(NameOf(*skill), {SkillLine(*skill)});
     }
-    if (here.cooling > 0 && !cut) {
-      DrawCooldown(draw, min, max,
-                   std::min(static_cast<float>(here.cooling) /
-                                static_cast<float>(skill->cooldown_ms()),
-                            1.0f),
-                   here.cooling);
-    }
+
     if ((clicked || (!swing && key == slot)) && !here.no_target) {
       used = skill->id();
     }
@@ -570,18 +475,9 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
   }
   if (pages > 1) {
     const ImVec2 centre{controls.page.centre.x, controls.page.centre.y};
-    if (looks::Drawn()) {
-      looks::DrawPageDisc(draw, centre, controls.page.radius,
-                          absl::StrCat(page_ + 1, "/", pages),
-                          fingers.Held(kPageButton));
-      return used;
-    }
-    DrawIconButton(draw, centre, controls.page.radius, ICON_FA_ROTATE,
-                   fingers.Held(kPageButton));
-    DrawCentered(draw, GetFonts().bold,
-                 {centre.x, centre.y + controls.page.radius * 0.62f},
-                 controls.page.radius * 0.42f, colors::kGoldLight,
-                 absl::StrCat(page_ + 1, "/", pages));
+    looks::DrawPageDisc(draw, centre, controls.page.radius,
+                        absl::StrCat(page_ + 1, "/", pages),
+                        fingers.Held(kPageButton));
   }
   return used;
 }

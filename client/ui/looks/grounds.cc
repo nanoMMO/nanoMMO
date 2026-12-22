@@ -1,4 +1,4 @@
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 
 #include <algorithm>
 #include <array>
@@ -13,14 +13,12 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/ui/looks/carve.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
 
 namespace {
-
-UiLook current = UiLook::kWineAndGold;
 
 struct Range {
   const ImDrawList* draw;
@@ -44,7 +42,7 @@ constexpr ImU32 kStraw = IM_COL32(214, 186, 136, 255);
 
 using Inks = std::pair<ImU32, ImU32>;
 
-// What the windows' files draw text in, beside the theme's colors.
+// What the windows' files draw text in, beside the colors of theme.h.
 constexpr ImU32 kTitle = IM_COL32(255, 209, 77, 255);
 constexpr ImU32 kEnough = IM_COL32(125, 214, 112, 255);
 constexpr ImU32 kShort = IM_COL32(143, 122, 112, 255);
@@ -88,37 +86,8 @@ constexpr std::array kOnPaper = std::to_array<Inks>({
     {kEpic, IM_COL32(104, 50, 120, 255)},
 });
 
-constexpr std::array kOnInk = std::to_array<Inks>({
-    {colors::kNight, kInk},
-    {colors::kCoal, kInk},
-    {colors::kWine, kUncut},
-    {colors::kCrimson, kRed},
-    {colors::kRed, kRed},
-    {colors::kEmber, kRed},
-    {colors::kFlame, kOchre},
-    {colors::kGold, kOchre},
-    {colors::kGoldLight, kBone},
-    {colors::kGoldDark, kOchre},
-    {colors::kPin, IM_COL32(126, 168, 190, 255)},
-    {colors::kBrass, kUncut},
-    {colors::kPaper, kBone},
-    {colors::kMuted, IM_COL32(184, 164, 136, 255)},
-    {colors::kFaint, kWaiting},
-    {colors::kHealth, kRed},
-    {colors::kGood, kGreen},
-    {kSpeaker, kOchre},
-    {kServer, kOchre},
-    {kGuildLine, kGreen},
-    {kWhisperLine, IM_COL32(222, 124, 92, 255)},
-    {kEmoteLine, IM_COL32(184, 164, 136, 255)},
-    {kTimeLine, kWaiting},
-    {kLandLine, kBone},
-    {kRefusedLine, IM_COL32(226, 96, 66, 255)},
-    {IM_COL32_WHITE, kBone},
-});
-
-// The game's colors, then the woodcut's inks, which it puts on paper.
-constexpr auto kInModern = std::to_array<Inks>({
+// The colors of theme.h, then the inks of what is drawn for paper.
+constexpr std::array kOnDark = std::to_array<Inks>({
     {colors::kNight, kSoot},
     {colors::kCoal, kSoot},
     {colors::kWine, kPeat},
@@ -154,22 +123,18 @@ constexpr auto kInModern = std::to_array<Inks>({
     {kWaiting, IM_COL32(216, 209, 199, 255)},
     {kGreen, kOchre},
 });
-constexpr auto kModernPaper = std::to_array<Inks>({
+// Ink and paper trade places on a slab.
+constexpr std::array kTurned = std::to_array<Inks>({
     {kInk, kChalk},
     {kBone, kSoot},
     {kSheet, kSoot},
     {kUnder, kPeat},
 });
-constexpr auto kModernInk = std::to_array<Inks>({
+constexpr std::array kKept = std::to_array<Inks>({
     {kInk, kSoot},
     {kBone, kChalk},
     {kSheet, kChalk},
 });
-
-std::span<const Inks> InksOn(Ground ground) {
-  return ground == Ground::kPaper ? std::span<const Inks>(kOnPaper)
-                                  : std::span<const Inks>(kOnInk);
-}
 
 ImVec4 Of(ImU32 color, float alpha = 1.0f) {
   ImVec4 out = ImGui::ColorConvertU32ToFloat4(color);
@@ -196,33 +161,20 @@ constexpr Palette kPaperPalette = {.text = kInk,
                                    .held = kOchre,
                                    .line = kInk,
                                    .picked = kOchre};
-constexpr Palette kInkPalette = {.text = kBone,
-                                 .quiet = IM_COL32(184, 164, 136, 255),
-                                 .ground = kInk,
-                                 .field = IM_COL32(46, 37, 31, 255),
-                                 .over = kUncut,
-                                 .held = kRed,
-                                 .line = kUncut,
-                                 .picked = kRed};
-
-constexpr Palette kModernPalette = {.text = kChalk,
-                                    .quiet = kAsh,
-                                    .ground = kSoot,
-                                    .field = kPeat,
-                                    .over = IM_COL32(56, 51, 47, 255),
-                                    .held = kDust,
-                                    .line = kDust,
-                                    .picked = kDust};
+constexpr Palette kDarkPalette = {.text = kChalk,
+                                  .quiet = kAsh,
+                                  .ground = kSoot,
+                                  .field = kPeat,
+                                  .over = IM_COL32(56, 51, 47, 255),
+                                  .held = kDust,
+                                  .line = kDust,
+                                  .picked = kDust};
 
 }  // namespace
 
-UiLook Current() { return current; }
-
-void Use(UiLook look) { current = look; }
-
 ImU32 InkFor(ImU32 color, Ground ground) {
   const ImU32 solid = color | IM_COL32_A_MASK;
-  const auto found = [&](std::span<const Inks> inks) -> std::optional<ImU32> {
+  const auto among = [&](std::span<const Inks> inks) -> std::optional<ImU32> {
     for (const auto& [from, to] : inks) {
       if (from == solid) {
         return (to & ~IM_COL32_A_MASK) | (color & IM_COL32_A_MASK);
@@ -230,13 +182,13 @@ ImU32 InkFor(ImU32 color, Ground ground) {
     }
     return std::nullopt;
   };
-  if (Modern() && ground != Ground::kPaper) {
-    const std::optional<ImU32> own =
-        found(ground == Ground::kSlab ? std::span<const Inks>(kModernPaper)
-                                      : std::span<const Inks>(kModernInk));
-    return own ? *own : found(kInModern).value_or(color);
+  if (ground == Ground::kPaper) {
+    return among(kOnPaper).value_or(color);
   }
-  return found(InksOn(ground)).value_or(color);
+  const std::optional<ImU32> turned =
+      among(ground == Ground::kSlab ? std::span<const Inks>(kTurned)
+                                    : std::span<const Inks>(kKept));
+  return turned ? *turned : among(kOnDark).value_or(color);
 }
 
 AsDrawn::AsDrawn(const ImDrawList* draw)
@@ -281,9 +233,7 @@ void Reink(ImGuiWindow* window, Ground ground) {
 }
 
 void Dress(ImGuiStyle& style, Ground ground) {
-  const Palette& of = ground == Ground::kPaper ? kPaperPalette
-                      : Modern()               ? kModernPalette
-                                               : kInkPalette;
+  const Palette& of = ground == Ground::kPaper ? kPaperPalette : kDarkPalette;
   ImVec4* c = style.Colors;
   c[ImGuiCol_Text] = Of(of.text);
   c[ImGuiCol_TextDisabled] = Of(of.quiet);

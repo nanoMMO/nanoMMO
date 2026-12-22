@@ -4,7 +4,6 @@
 #include <raylib.h>
 
 #include "client/platform/touch.h"
-#include "client/ui/looks/look.h"
 #include "client/ui/safe_area.h"
 
 namespace nanommo {
@@ -38,8 +37,7 @@ struct Layout {
 
 /// mapped is false in a land that hides the minimap.
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool battle, bool mapped = true,
-              UiLook look = UiLook::kWineAndGold);
+              bool battle, bool mapped = true);
 
 /// A card that asks for the phone on its side. Time is in seconds.
 void DrawSideways(float time);

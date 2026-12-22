@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_UI_HELP_WINDOW_H_
-#define NANOMMO_CLIENT_UI_HELP_WINDOW_H_
+#ifndef NANOMMO_CLIENT_UI_HELP_H_
+#define NANOMMO_CLIENT_UI_HELP_H_
 
 #include <array>
 #include <cstdint>
@@ -27,20 +27,6 @@ inline constexpr std::array<const char*, 6> kHelpPages = {
 /// In the player's language, for the keys or for a touch screen.
 std::vector<std::string> HelpLines(HelpPage page);
 
-/// How to play, a page for each part of the game, on H.
-class HelpWindow {
- public:
-  bool* mutable_visible() { return &visible_; }
-  void Toggle() { visible_ = !visible_; }
-
-  void Build();
-
- private:
-  bool visible_ = false;
-  HelpPage page_ = HelpPage::kMoving;
-  bool keys_ = false;
-};
-
 }  // namespace nanommo
 
-#endif  // NANOMMO_CLIENT_UI_HELP_WINDOW_H_
+#endif  // NANOMMO_CLIENT_UI_HELP_H_

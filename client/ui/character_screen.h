@@ -18,7 +18,7 @@
 
 namespace nanommo {
 
-/// You as others see you, with what you wear, on C.
+/// You as others see you, with what you wear, as a tab of the game menu.
 class CharacterScreen {
  public:
   CharacterScreen(const ItemTable& items,
@@ -29,29 +29,18 @@ class CharacterScreen {
   CharacterScreen(const CharacterScreen&) = delete;
   CharacterScreen& operator=(const CharacterScreen&) = delete;
 
-  bool* mutable_visible() { return &visible_; }
-  void Toggle() { visible_ = !visible_; }
+  /// The picture for BuildPage, before the frame.
+  void Render(const Renderer& renderer);
 
-  /// Large is for BuildPage, at the screen's own size.
-  void Render(const Renderer& renderer, bool large = false);
-
-  /// As a tab of the game menu, with what's in the bag to wear.
+  /// With what's in the bag to wear.
   std::optional<protocol::ItemAction> BuildPage(
       const MenuPage& page, const std::vector<Figure>& figures,
       const protocol::World& world, const protocol::Inventory& bag);
 
-  std::optional<protocol::ItemAction> Build(const std::vector<Figure>& figures,
-                                            const protocol::World& world,
-                                            const protocol::Inventory& bag);
-
  private:
-  static constexpr int kPreviewWidth = 360;
-  static constexpr int kPreviewHeight = 472;
-
   const ItemTable& items_;
   const std::map<uint32_t, factions::Faction>& factions_;
   const SkillTable& skills_;
-  bool visible_ = false;
   void DrawNumbers(const MenuPage& page, const Figure& you,
                    const protocol::World& world,
                    const protocol::Inventory& bag) const;
@@ -60,8 +49,7 @@ class CharacterScreen {
   std::optional<protocol::ItemAction> BuildGear(
       const MenuPage& page, const protocol::Inventory& bag) const;
 
-  Offscreen preview_{kPreviewWidth, kPreviewHeight};
-  std::optional<Offscreen> large_;
+  std::optional<Offscreen> preview_;
 };
 
 }  // namespace nanommo

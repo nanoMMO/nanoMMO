@@ -7,6 +7,7 @@
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include <imgui.h>
@@ -17,11 +18,10 @@
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/modern_fight.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -55,13 +55,6 @@ constexpr std::array<std::pair<uint32_t, std::string_view>, 18> kDrawn = {{
 float Share(int value, int most) {
   return most > 0 ? std::clamp(static_cast<float>(value) / most, 0.0f, 1.0f)
                   : 0.0f;
-}
-
-void Disc(ImDrawList* draw, ImVec2 centre, float radius, uint32_t seed,
-          ImU32 color) {
-  Stamped(draw, centre, StampKey("disc", seed, color, radius), [&](ImVec2 at) {
-    Fill(draw, Knifed(Round(at, radius, 26), seed, Ui(13.0f), Ui(1.6f)), color);
-  });
 }
 
 void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
@@ -108,8 +101,35 @@ void DrawFace(ImDrawList* draw, const SkillFace& face, ImVec2 middle,
            kInk, Ui(4.0f), left);
 }
 
-// The portrait leaves room round the head for the round frame it was made for.
-constexpr float kCrop = 0.07f;
+// In steps, which the kept drawings are few enough for.
+float Lit(float least) {
+  return std::round((least + (1.0f - least) * Stirred()) * 16.0f) / 16.0f;
+}
+
+void DrawFigureOver(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
+                    ImU32 body, ImU32 other) {
+  if (const std::string_view icon = SkillIcon(code); !icon.empty()) {
+    CutOver(draw, icon, middle, side, body, other);
+    return;
+  }
+  GlyphOver(draw, code, middle, side * 0.86f, body);
+}
+
+void DrawSeconds(ImDrawList* draw, ImVec2 middle, float size, float seconds) {
+  const std::string left = absl::StrCat(static_cast<int>(std::ceil(seconds)));
+  ImFont* font = GetFonts().bold;
+  const ImVec2 extent = Extent(font, size, left);
+  WriteOver(draw, font, size,
+            {middle.x - extent.x / 2.0f, middle.y - extent.y / 2.0f}, kChalk,
+            left);
+}
+
+void Ring(ImDrawList* draw, ImVec2 centre, float radius, float strong,
+          bool held) {
+  draw->AddCircleFilled(centre, radius, Faded(kSoot, held ? 0.6f : 0.34f));
+  draw->AddCircle(centre, radius, Faded(kChalk, held ? 1.0f : strong), 0,
+                  Ui(held ? 2.6f : 1.4f));
+}
 
 }  // namespace
 
@@ -149,161 +169,6 @@ void DrawSkillBlock(ImDrawList* draw, ImVec2 min, ImVec2 max,
   }
 }
 
-void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
-                   const SkillFace& face, bool held) {
-  if (Modern()) {
-    modern::DrawSkillDisc(draw, centre, radius, face, held);
-    return;
-  }
-  if (held) {
-    Disc(draw, centre, radius + Ui(4.0f), 409, kOchre);
-  }
-  Disc(draw, centre, radius, 400u + static_cast<uint32_t>(radius) % 13u, kInk);
-  if (face.icon != 0) {
-    DrawFace(draw, face, centre, radius * 1.72f, 0.0f);
-  }
-}
-
-void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
-                ImVec2 number_right, const HealthFace& face) {
-  if (Modern()) {
-    modern::DrawHealth(draw, health, experience, number_right, face);
-    return;
-  }
-  const ImVec2 min{health.min.x, health.min.y};
-  const ImVec2 max{health.max.x, health.max.y};
-  const Fonts& fonts = GetFonts();
-  const float share = Share(face.health, face.most);
-  Meter(draw, min, max, share, 77, kRed);
-  Chatter(draw, min, max, 78);
-  const std::string most = absl::Substitute(Tr("of $0"), face.most);
-  const ImVec2 extent = Extent(fonts.bold, Ui(17.0f), most);
-  WriteCut(draw, fonts.bold, Ui(17.0f),
-           {max.x - extent.x - Ui(10.0f), (min.y + max.y - extent.y) / 2.0f},
-           kBone, kInk, Ui(1.8f), most);
-  const std::string number = absl::StrCat(face.health);
-  const float huge = Ui(number.size() > 4 ? 46.0f : 58.0f);
-  const ImVec2 wide = Extent(fonts.title, huge, number);
-  WriteCut(draw, fonts.title, huge,
-           {number_right.x - wide.x, number_right.y - wide.y},
-           share < kLow ? kRed : kBone, kInk, Ui(5.0f), number);
-  Meter(draw, {experience.min.x, experience.min.y},
-        {experience.max.x, experience.max.y}, face.experience, 91, kOchre);
-}
-
-void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
-                const TargetFace& face) {
-  if (Modern()) {
-    modern::DrawTarget(draw, min, max, face);
-    return;
-  }
-  const Fonts& fonts = GetFonts();
-  const float picture = max.y - min.y;
-  if (face.portrait) {
-    draw->AddImage(*face.portrait, min, {min.x + picture, min.y + picture},
-                   {kCrop, 1.0f - kCrop}, {1.0f - kCrop, kCrop});
-  }
-  const float left = face.pictured ? min.x + picture + Ui(4.0f) : min.x;
-  const bool small = picture < Ui(90.0f);
-  float size = Ui(small ? 32.0f : 44.0f);
-  const std::string level = absl::Substitute(Tr("Level $0"), face.level);
-  const float level_wide = Extent(fonts.bold, Ui(16.0f), level).x + Ui(16.0f);
-  // A long name gives way to the level.
-  const float room = max.x - left - level_wide - Ui(16.0f);
-  if (const float wide = Extent(fonts.title, size, face.name).x; wide > room) {
-    size = std::floor(size * room / wide);
-  }
-  const float deep = Ui(small ? 31.0f : 43.0f);
-  const ImVec2 bar_min{left + Ui(2.0f), min.y + deep};
-  const ImVec2 bar_max{max.x, bar_min.y + Ui(small ? 17.0f : 21.0f)};
-  Meter(draw, bar_min, bar_max, Share(face.health, face.most), 131, kRed);
-  Chatter(draw, bar_min, bar_max, 133);
-  for (const float phase : face.phases) {
-    const float x = std::round(bar_min.x + (bar_max.x - bar_min.x) * phase);
-    Stamped(
-        draw, {x, bar_min.y}, StampKey("phase", 137, kBone), [&](ImVec2 at) {
-          const float down = bar_max.y - bar_min.y;
-          const auto notch = [&](float grown, ImU32 color) {
-            Fill(draw,
-                 Clockwise({{at.x - Ui(5.0f) - grown, at.y - Ui(5.0f) - grown},
-                            {at.x + Ui(5.0f) + grown, at.y - Ui(5.0f) - grown},
-                            {at.x + Ui(1.0f) + grown, at.y + down + grown},
-                            {at.x - Ui(1.0f) - grown, at.y + down + grown}}),
-                 color);
-          };
-          notch(Ui(1.5f), kInk);
-          notch(0.0f, kBone);
-        });
-  }
-  const std::string health = absl::StrCat(face.health, " / ", face.most);
-  const float digits = Ui(small ? 14.0f : 16.0f);
-  const ImVec2 counted = Extent(fonts.bold, digits, health);
-  WriteCut(draw, fonts.bold, digits,
-           {(bar_min.x + bar_max.x - counted.x) / 2.0f,
-            (bar_min.y + bar_max.y - counted.y) / 2.0f},
-           kBone, kInk, Ui(1.8f), health);
-  const ImVec2 name = Extent(fonts.title, size, face.name);
-  WriteCut(draw, fonts.title, size,
-           {left + Ui(8.0f), bar_min.y - name.y + Ui(1.0f)}, kBone, kInk,
-           Ui(5.0f), face.name);
-  Ribbon(draw, fonts.bold, Ui(16.0f),
-         {bar_max.x - level_wide, bar_min.y - Ui(24.0f)}, level, 134);
-  const float y = bar_max.y + Ui(7.0f);
-  if (face.cast.empty()) {
-    if (!face.phases.empty()) {
-      const std::string phase = absl::Substitute(
-          Tr("Phase $0 of $1"), face.phase, face.phases.size() + 1);
-      Ribbon(draw, fonts.bold, Ui(15.0f), {left + Ui(6.0f), y}, phase, 136,
-             kOchre);
-    }
-    return;
-  }
-  const ImVec2 end = Ribbon(draw, fonts.bold, Ui(18.0f), {left + Ui(6.0f), y},
-                            face.cast, 135, kInk, kOchre);
-  // A wick that burns down to the word.
-  const float middle = (y + end.y) / 2.0f;
-  const float reach = (bar_max.x - end.x) * (1.0f - face.wound);
-  if (reach > Ui(12.0f)) {
-    Stroke(
-        draw, Between({end.x + Ui(6.0f), middle}, {end.x + reach, middle}),
-        [](float s) { return Ui(9.0f) * (1.0f - s); }, kInk);
-    Stroke(
-        draw,
-        Between({end.x + Ui(6.0f), middle}, {end.x + reach - Ui(8.0f), middle}),
-        [](float s) { return Ui(6.0f) * (1.0f - s); }, kOchre);
-  }
-}
-
-void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
-                const MemberFace& face) {
-  if (Modern()) {
-    modern::DrawMember(draw, at, small, face);
-    return;
-  }
-  constexpr float kHurt = 0.4f;
-  const bool dead = face.share <= 0.0f;
-  float x = at.x;
-  if (!small) {
-    const float hood = Ui(46.0f);
-    const ImVec2 middle{x + hood / 2.0f, at.y + hood / 2.0f};
-    const ImU32 cloth = dead ? kUncut : face.cloth;
-    CarvedOver(draw, "cloak", middle, hood,
-               {.body = cloth, .other = cloth, .cut = kInk}, Ui(3.0f));
-    x += hood + Ui(8.0f);
-  }
-  ImFont* font = GetFonts().bold;
-  const std::string name =
-      face.leader ? absl::StrCat(ICON_FA_CROWN " ", face.name) : face.name;
-  const ImVec2 end =
-      Ribbon(draw, font, Ui(small ? 16.0f : 18.0f), {x, at.y + Ui(2.0f)}, name,
-             face.seed, dead ? kWaiting : kBone,
-             face.share < kHurt && !dead ? kRed : kInk);
-  const float right = at.x + Ui(kMemberWide) - Ui(2.0f);
-  Meter(draw, {x, end.y + Ui(small ? 0.0f : 3.0f)},
-        {right, end.y + Ui(small ? 9.0f : 15.0f)}, face.share, face.seed + 1u,
-        kRed);
-}
-
 void DrawHood(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
   const float hood = Ui(36.0f);
   const bool dead = face.share <= 0.0f;
@@ -317,96 +182,12 @@ void DrawHood(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
         face.seed + 1u, kRed);
 }
 
-void DrawStick(ImDrawList* draw, const StickFace& face) {
-  if (Modern()) {
-    modern::DrawStick(draw, face);
-    return;
-  }
-  const float strong = face.knob ? 0.82f : 0.4f;
-  const ImU32 ring = Faded(kInk, strong);
-  const ImU32 way = Faded(kBone, face.knob ? 1.0f : 0.6f);
-  const float reach = face.reach;
-  Stamped(draw, face.rest, StampKey("stick", 490, ring, reach), [&](ImVec2 at) {
-    Stroke(draw, Knifed(Round(at, reach, 40), 490, Ui(14.0f), Ui(1.4f)),
-           Even(Ui(12.0f)), ring, true);
-    for (int i = 0; i < 4; ++i) {
-      const float turn = std::numbers::pi_v<float> / 2.0f * i;
-      const ImVec2 along{std::cos(turn), std::sin(turn)};
-      const auto on = [&](float far, float over) {
-        return ImVec2{at.x + along.x * far - along.y * over,
-                      at.y + along.y * far + along.x * over};
-      };
-      Fill(draw,
-           Clockwise({on(reach + Ui(12.0f), 0.0f),
-                      on(reach - Ui(4.0f), Ui(9.0f)),
-                      on(reach - Ui(4.0f), -Ui(9.0f))}),
-           way);
-    }
-  });
-  if (!face.knob) {
-    return;
-  }
-  const float knob = reach * 0.4f;
-  const ImU32 top = face.running ? kOchre : kBone;
-  Stamped(draw, *face.knob, StampKey("knob", 491, top, knob), [&](ImVec2 at) {
-    Fill(draw, Knifed(Round(at, knob + Ui(4.0f), 24), 491, Ui(12.0f), Ui(1.4f)),
-         kInk);
-    const Path cut = Knifed(Round(at, knob, 24), 492, Ui(12.0f), Ui(1.2f));
-    Fill(draw, cut, top);
-    Hatch(draw, cut, 0.62f, Ui(6.0f), knob * 0.8f, Ui(3.0f), 493, kInk);
-  });
-}
-
-void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
-                  const std::string& page, bool held) {
-  if (Modern()) {
-    modern::DrawPageDisc(draw, centre, radius, page, held);
-    return;
-  }
-  if (held) {
-    Disc(draw, centre, radius + Ui(4.0f), 409, kOchre);
-  }
-  Disc(draw, centre, radius, 480, kInk);
-  const float y = centre.y - radius * 0.16f;
-  for (const float side : {-1.0f, 1.0f}) {
-    Fill(draw,
-         Clockwise({{centre.x + side * radius * 0.6f, y},
-                    {centre.x + side * radius * 0.12f, y - radius * 0.38f},
-                    {centre.x + side * radius * 0.18f, y + radius * 0.38f}}),
-         side > 0.0f ? kBone : kWaiting);
-  }
-  WriteMiddle(draw, GetFonts().bold, radius * 0.44f,
-              {centre.x, centre.y + radius * 0.55f}, kBone, page);
-}
-
 void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count) {
   ImFont* font = GetFonts().bold;
   const ImVec2 size = RibbonSize(font, Ui(15.0f), count);
-  Ribbon(draw, font, Ui(15.0f),
-         {corner.x - size.x * 0.6f, corner.y - size.y * 0.4f}, count, 520, kInk,
-         kOchre);
-}
-
-void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,
-                      std::string_view icon, const std::string& key, bool open,
-                      bool hovered) {
-  if (Modern()) {
-    modern::DrawCornerButton(draw, min, side, icon, open, hovered);
-    return;
-  }
-  const float size = side * (hovered ? 0.9f : 0.82f);
-  const ImVec2 middle{min.x + side / 2.0f, min.y + side / 2.0f};
-  const ImU32 color = open || hovered ? kOchre : kBone;
-  CarvedOver(draw, icon, middle, size,
-             {.body = color, .other = kRed, .cut = kInk}, Ui(3.5f));
-  if (key.empty()) {
-    return;
-  }
-  ImFont* font = GetFonts().bold;
-  const float wide = Extent(font, Ui(14.0f), key).x;
-  WriteCut(draw, font, Ui(14.0f),
-           {middle.x - wide / 2.0f, min.y + side - Ui(1.0f)}, kBone, kInk,
-           Ui(3.4f), key);
+  const ImVec2 at{corner.x - size.x * 0.6f, corner.y - size.y * 0.4f};
+  Block(draw, at, {at.x + size.x, at.y + size.y}, 520, kOchre);
+  Write(draw, font, Ui(15.0f), {at.x + Ui(8.0f), at.y + Ui(2.0f)}, kInk, count);
 }
 
 void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,
@@ -416,6 +197,215 @@ void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,
   const AsDrawn drawn(draw);
   Block(draw, at, {at.x + extent.x + Ui(9.0f), at.y + extent.y}, seed, kBone);
   Write(draw, font, Ui(15.0f), {at.x + Ui(4.5f), at.y}, kInk, key);
+}
+
+void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
+                   const SkillFace& face, bool held) {
+  Ring(draw, centre, radius, 0.5f, held);
+  if (face.icon == 0) {
+    return;
+  }
+  const bool cooling = face.cooling > 0.0f && !face.waits;
+  const ImU32 body = face.waits || cooling ? kDust : kChalk;
+  DrawFigureOver(draw, face.icon, centre, radius * 1.4f, body,
+                 body == kDust ? kDust : kAsh);
+  if (cooling) {
+    constexpr float kTop = -1.5707963f;
+    draw->PathArcTo(centre, radius, kTop,
+                    kTop + 6.2831853f * (1.0f - face.cooling), 40);
+    draw->PathStroke(kChalk, 0, Ui(3.0f));
+    DrawSeconds(draw, centre, radius * 0.8f, face.seconds);
+  }
+}
+
+void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
+                ImVec2 number_at, const HealthFace& face) {
+  const Fonts& fonts = GetFonts();
+  const float share = Share(face.health, face.most);
+  const float behind = Trailing("health", share);
+  const bool hurt = behind > share + 0.001f;
+  const float calm = share < 1.0f || hurt ? 1.0f : Lit(0.0f);
+  const ImVec2 min{health.min.x, health.max.y - Ui(17.0f)};
+  const ImVec2 max{health.max.x, health.max.y};
+  const int first = draw->VtxBuffer.Size;
+  Meter(draw, min, max, share, 77, kRed, behind);
+  FadeSince(draw, first, 0.55f + 0.45f * calm);
+  if (calm > 0.0f) {
+    const std::string number = absl::StrCat(face.health);
+    const float big = Ui(38.0f);
+    const ImVec2 wide = Extent(fonts.number, big, number);
+    const float base = min.y - Ui(2.0f);
+    WriteOver(draw, fonts.number, big, {number_at.x, number_at.y - wide.y},
+              Faded(hurt || share < kLow ? kVermilion : kChalk, calm), number);
+    const float small = Ui(17.0f);
+    const auto aside = [&](const std::string& text, bool right) {
+      const ImVec2 extent = Extent(fonts.text, small, text);
+      WriteOver(draw, fonts.text, small,
+                {right ? max.x - extent.x
+                       : std::max(min.x, number_at.x + wide.x + Ui(8.0f)),
+                 base - extent.y - Ui(5.0f)},
+                Faded(kChalk, 0.94f * calm), text);
+    };
+    aside(absl::Substitute(Tr("of $0"), face.most), false);
+    aside(absl::Substitute(Tr("Level $0"), face.level), true);
+  }
+  if (experience.max.x > experience.min.x) {
+    draw->AddRectFilled({experience.min.x, experience.min.y},
+                        {experience.max.x, experience.max.y},
+                        Faded(kSoot, 0.6f));
+    draw->AddRectFilled(
+        {experience.min.x, experience.min.y},
+        {experience.min.x +
+             (experience.max.x - experience.min.x) * face.experience,
+         experience.max.y},
+        Faded(kOchre, 0.85f));
+  }
+}
+
+namespace {
+
+// Where a boss changes, a cut through its bar.
+void DrawPhase(ImDrawList* draw, ImVec2 top, float down) {
+  Stamped(draw, top, StampKey("phase", 137, kBone, down), [&](ImVec2 at) {
+    const auto notch = [&](float grown, ImU32 color) {
+      Fill(draw,
+           Clockwise({{at.x - Ui(4.5f) - grown, at.y - Ui(5.0f) - grown},
+                      {at.x + Ui(4.5f) + grown, at.y - Ui(5.0f) - grown},
+                      {at.x + Ui(1.0f) + grown, at.y + down + grown},
+                      {at.x - Ui(1.0f) - grown, at.y + down + grown}}),
+           color);
+    };
+    notch(Ui(1.5f), kInk);
+    notch(0.0f, kBone);
+  });
+}
+
+}  // namespace
+
+void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
+                const TargetFace& face) {
+  const Fonts& fonts = GetFonts();
+  const bool small = max.y - min.y < Ui(90.0f);
+  const bool boss = !face.phases.empty();
+  Dusk({min.x - Ui(120.0f), 0.0f}, {max.x + Ui(120.0f), max.y + Ui(90.0f)},
+       {0.5f, 0.0f}, 0.6f);
+  const float skull = boss ? Ui(small ? 62.0f : 92.0f) : 0.0f;
+  const float left = min.x + (boss ? skull + Ui(6.0f) : 0.0f);
+  const float little = Ui(small ? 14.0f : 16.0f);
+  const std::string level = absl::Substitute(Tr("Level $0"), face.level);
+  const ImVec2 aside = Extent(fonts.text, little, level);
+  float size = Ui(small ? 30.0f : 42.0f);
+  const float room = max.x - left - aside.x - Ui(16.0f);
+  if (const float wide = Extent(fonts.title, size, face.name).x; wide > room) {
+    size = std::floor(size * room / wide);
+  }
+  const ImVec2 name = Extent(fonts.title, size, face.name);
+  const ImVec2 from{left, min.y + Ui(small ? 32.0f : 44.0f)};
+  const ImVec2 to{max.x, from.y + Ui(small ? 14.0f : 18.0f)};
+  const float share = Share(face.health, face.most);
+  Meter(draw, from, to, share, 131, kRed, Trailing(face.name.c_str(), share));
+  Chatter(draw, from, to, 133);
+  for (const float phase : face.phases) {
+    DrawPhase(draw, {std::round(from.x + (to.x - from.x) * phase), from.y},
+              to.y - from.y);
+  }
+  WriteCut(draw, fonts.title, size, {from.x + Ui(2.0f), from.y - name.y}, kBone,
+           kInk, Ui(3.4f), face.name);
+  WriteOver(draw, fonts.text, little,
+            {to.x - aside.x, from.y - aside.y - Ui(5.0f)}, kChalk, level);
+  if (boss) {
+    CarvedOver(draw, "skull",
+               {min.x + skull / 2.0f, min.y + skull / 2.0f - Ui(4.0f)}, skull,
+               {.body = kBone, .other = kBone, .cut = kInk, .hatched = 9.0f},
+               Ui(4.0f), -0.05f);
+  }
+  const float under = to.y + Ui(6.0f);
+  const std::string health = absl::StrCat(face.health, " / ", face.most);
+  const ImVec2 counted = Extent(fonts.text, little, health);
+  WriteOver(draw, fonts.text, little, {to.x - counted.x, under}, kChalk,
+            health);
+  if (face.cast.empty()) {
+    if (boss) {
+      WriteOver(draw, fonts.text, little, {from.x, under}, kChalk,
+                absl::Substitute(Tr("Phase $0 of $1"), face.phase,
+                                 face.phases.size() + 1));
+    }
+    return;
+  }
+  const float tall = Ui(small ? 15.0f : 17.0f);
+  const ImVec2 blow = Extent(fonts.bold, tall, face.cast);
+  const ImVec2 end{from.x + blow.x + Ui(16.0f), under + blow.y + Ui(3.0f)};
+  Block(draw, {from.x, under}, end, 135, kOchre);
+  Write(draw, fonts.bold, tall, {from.x + Ui(8.0f), under + Ui(1.5f)}, kInk,
+        face.cast);
+  // A wick that burns down to the word.
+  const float middle = (under + end.y) / 2.0f;
+  const float reach =
+      (to.x - counted.x - Ui(14.0f) - end.x) * (1.0f - face.wound);
+  if (reach > Ui(12.0f)) {
+    for (const auto& [color, wide, over] :
+         {std::tuple{kInk, 8.0f, 0.0f}, std::tuple{kOchre, 5.0f, 7.0f}}) {
+      Stroke(
+          draw,
+          Between({end.x + Ui(5.0f), middle},
+                  {end.x + reach - Ui(over), middle}),
+          [wide](float s) { return Ui(wide) * (1.0f - s); }, color);
+    }
+  }
+}
+
+void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
+                const MemberFace& face) {
+  constexpr float kHurt = 0.4f;
+  const bool dead = face.share <= 0.0f;
+  float x = at.x;
+  if (!small) {
+    const float cloak = Ui(36.0f);
+    const ImU32 cloth = dead ? kDust : face.cloth;
+    CarvedOver(draw, "cloak", {x + cloak / 2.0f, at.y + Ui(20.0f)}, cloak,
+               {.body = cloth, .other = cloth, .cut = kInk}, Ui(2.4f));
+    x += cloak + Ui(9.0f);
+  }
+  ImFont* font = GetFonts().bold;
+  const float size = Ui(small ? 15.0f : 17.0f);
+  const std::string name =
+      face.leader ? absl::StrCat(face.name, "  " ICON_FA_CROWN) : face.name;
+  WriteOver(draw, font, size, {x, at.y + Ui(3.0f)},
+            dead                 ? kDust
+            : face.share < kHurt ? kVermilion
+                                 : kChalk,
+            name);
+  if (face.share < 1.0f && !dead) {
+    const float y = at.y + Ui(3.0f) + Extent(font, size, name).y + Ui(2.0f);
+    Meter(draw, {x, y}, {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)},
+          face.share, face.seed + 1u, kRed);
+  }
+}
+
+void DrawStick(ImDrawList* draw, const StickFace& face) {
+  Ring(draw, face.rest, face.reach, face.knob ? 0.7f : 0.3f, false);
+  if (face.knob) {
+    draw->AddCircleFilled(*face.knob, face.reach * 0.38f,
+                          face.running ? kVermilion : kChalk);
+  }
+}
+
+void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
+                  const std::string& page, bool held) {
+  Ring(draw, centre, radius, 0.5f, held);
+  ImFont* font = GetFonts().bold;
+  const float size = radius * 0.7f;
+  const ImVec2 extent = Extent(font, size, page);
+  WriteOver(draw, font, size,
+            {centre.x - extent.x / 2.0f, centre.y - extent.y / 2.0f}, kChalk,
+            page);
+}
+
+void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,
+                      std::string_view icon, bool open, bool hovered) {
+  const ImU32 color = open || hovered ? kVermilion : kChalk;
+  CutOver(draw, icon, {min.x + side / 2.0f, min.y + side / 2.0f}, side * 0.84f,
+          color, color == kChalk ? kAsh : color);
 }
 
 }  // namespace nanommo::looks

@@ -33,20 +33,14 @@ struct Noticed {
   std::optional<uint64_t> pointed;
   uint32_t target = 0;
   uint32_t target_player = 0;
-  /// For the woodcut, which hides a name behind a wall, and keeps the names
-  /// out of these boxes on the screen.
+  /// A name hides behind a wall of it, and keeps out of these boxes on the
+  /// screen.
   const Terrain* land = nullptr;
   const protocol::Party* party = nullptr;
   std::vector<ImVec4> taken;
 };
 
 bool ShowsName(const Figure& figure, const Noticed& noticed);
-
-/// enemy is the guild at war with ours, and rival_of our own faction.
-void DrawNameplates(const std::vector<Figure>& figures, const Camera3D& camera,
-                    const std::map<uint32_t, Telegraph>& telegraphs = {},
-                    std::string_view enemy = {}, uint32_t rival_of = 0,
-                    const Noticed& noticed = {});
 
 }  // namespace nanommo
 

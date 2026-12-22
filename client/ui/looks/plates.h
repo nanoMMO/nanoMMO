@@ -40,6 +40,7 @@ void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken);
 /// Where the HUD is, for a name not to be under it.
 std::vector<ImVec4> TakenBy(const Layout& layout, bool party);
 
+/// enemy is the guild at war with ours, and rival_of our own faction.
 void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 const std::map<uint32_t, Telegraph>& telegraphs,
                 std::string_view enemy, uint32_t rival_of,

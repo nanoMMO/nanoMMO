@@ -19,7 +19,7 @@ struct Worth {
   /// In meters.
   float reach = 0.0f;
   /// Off each blow of a monster.
-  int armour = 0;
+  int armor = 0;
   /// More than the level gives.
   int health = 0;
   /// In meters a second, on what they ride if they have a mount.

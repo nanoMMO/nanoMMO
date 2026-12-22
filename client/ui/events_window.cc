@@ -10,8 +10,8 @@
 
 #include "client/i18n/messages.h"
 #include "client/i18n/translations.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/looks/strips.h"
 #include "client/ui/theme.h"
@@ -101,18 +101,17 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                  ImGuiWindowFlags_NoSavedSettings,
              hovered ? 0.94f : 0.25f);
   ImGui::BeginChild("Lines");
-  const bool cut = looks::Drawn();
-  looks::Strips strips(ImGui::GetWindowDrawList(),
-                       cut && !hovered ? looks::Strips::Behind::kAll
-                                       : looks::Strips::Behind::kNone);
+  looks::Strips strips(
+      ImGui::GetWindowDrawList(),
+      !hovered ? looks::Strips::Behind::kAll : looks::Strips::Behind::kNone);
   for (const protocol::Chat& line : lines) {
     if (IsEvent(line)) {
       strips.Next();
-      DrawEvent(line, content, cut);
+      DrawEvent(line, content, true);
     }
   }
   strips.End();
-  if (looks::Modern() && !hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
+  if (!hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
     looks::Dusk({place.min.x - Ui(110.0f), place.min.y - Ui(110.0f)},
                 ImGui::GetIO().DisplaySize, {1.0f, 0.72f}, 0.62f);
   }

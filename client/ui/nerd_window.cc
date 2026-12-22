@@ -20,8 +20,8 @@ namespace nanommo {
 namespace {
 
 // In points.
-constexpr float kWidth = 330.0f;
-constexpr float kValues = 190.0f;
+constexpr float kWidth = 390.0f;
+constexpr float kValues = 250.0f;
 constexpr float kGraphHeight = 54.0f;
 // In milliseconds, the top of the graph.
 constexpr float kSlowest = 40.0f;
@@ -311,7 +311,7 @@ void NerdWindow::Build() {
   ImGui::Checkbox(TrLabel("Light shafts"), &graphics_.light_shafts);
   ImGui::Checkbox(TrLabel("Anti-aliasing"), &graphics_.antialias);
   // Numbers are for reading with the hands elsewhere, which fades a panel.
-  ImGui::End();
+  EndPanel(false);
 }
 
 void DrawServerPlaces(const protocol::World& newest,

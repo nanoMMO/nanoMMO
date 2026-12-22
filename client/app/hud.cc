@@ -16,6 +16,7 @@
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
+#include "client/figures/item_previews.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -25,8 +26,8 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
 #include "client/ui/map.h"
 #include "client/ui/nerd_window.h"
@@ -117,11 +118,7 @@ void App::Learn(const protocol::World& world) {
   if (fresh.empty()) {
     return;
   }
-  if (looks::Modern()) {
-    windows_.skills.Learned(fresh);
-  } else {
-    windows_.skills.Open(fresh);
-  }
+  windows_.skills.Learned(fresh);
   for (const uint32_t id : fresh) {
     if (const auto skill = content_.skills.by_id.find(id);
         skill != content_.skills.by_id.end()) {
@@ -189,17 +186,15 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (nerd_.server_places()) {
     DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
   }
-  if (looks::Modern()) {
-    looks::Stir(Busy(world), GetFrameTime());
-    if (windows_.game_menu.open()) {
-      DrawUnderMenu(connection, terrain);
-      return;
-    }
+  looks::Stir(Busy(world), GetFrameTime());
+  if (windows_.game_menu.open()) {
+    DrawUnderMenu(connection, terrain);
+    return;
   }
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
   }
-  DrawNameplates(
+  looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
       connection.guild().war().enemy(), now_.rival_of,
       {.settings = settings_.ui.nameplates,
@@ -208,10 +203,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
        .target_player = target_player_,
        .land = &terrain,
        .party = &connection.party(),
-       .taken =
-           looks::Drawn()
-               ? looks::TakenBy(layout, connection.party().members_size() > 0)
-               : std::vector<ImVec4>()});
+       .taken = looks::TakenBy(layout, connection.party().members_size() > 0)});
   if (settings_.ui.bubbles) {
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera());
   }
@@ -220,9 +212,10 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     if (const auto item =
             content_.items.by_id.find(now_.pointed_item->stack().item());
         item != content_.items.by_id.end()) {
-      ImGui::SetTooltip(
-          "%s",
-          NameOf(item->second, CountOf(now_.pointed_item->stack())).c_str());
+      const std::optional<Texture2D> preview = ItemPreviews::Of(item->first);
+      CentredTooltip(NameOf(item->second, CountOf(now_.pointed_item->stack())),
+                     {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
+                     Ui(72.0f));
     }
   }
   // Over the nameplates, and under the windows.
@@ -244,12 +237,12 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   Announce(connection.quests(),
            {layout.announcements.x, layout.announcements.y});
   if (layout.touch &&
-      player_frame_.Draw(renderer_.figures(), world, layout.player_frame)) {
-    windows_.character.Toggle();
+      DrawPlayerOnTouch(renderer_.figures(), world, layout.player_frame)) {
+    windows_.game_menu.Open(MenuTab::kCharacter);
   }
-  if (target_frame_.Draw(renderer_.figures(), target_, target_player_,
-                         layout.target_frame, content_.monsters,
-                         telegraphs_.shown()) &&
+  if (DrawTargetFrame(renderer_.figures(), target_, target_player_,
+                      layout.target_frame, content_.monsters,
+                      telegraphs_.shown()) &&
       layout.touch) {
     LetGo();
   }
@@ -257,17 +250,16 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (now_.board) {
     bar = DrawBattleBoard(world.battle(), content_, layout.board);
   }
-  // The woodcut's target has a boss's phases on it.
+  // The target's frame has a boss's phases on it.
   if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
-      boss != nullptr && !(looks::Drawn() && boss->id == target_)) {
+      boss != nullptr && boss->id != target_) {
     // Which is where it goes until there's one.
-    const bool free = looks::Drawn() && target_ == 0 && target_player_ == 0;
+    const bool free = target_ == 0 && target_player_ == 0;
     DrawBossBar(*boss, content_.monsters,
                 free ? layout.target_frame : layout.boss_bar,
                 layout.touch || free ? 0.0f : bar);
   }
   Learn(world);
-  windows_.skills.Build(hotbar_, world);
   if (const std::optional<uint32_t> skill =
           layout.touch ? hotbar_.BuildArcs(renderer_.figures(), world, target_,
                                            target_player_, layout.controls)
@@ -285,7 +277,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (hotbar_.TakeRearranged()) {
     settings_.ui.hotbar = hotbar_.Order();
   }
-  if (looks::Modern() && !layout.touch) {
+  if (!layout.touch) {
     const Box& skills = hotbar_.box();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
     looks::Dusk({skills.min.x - Ui(170.0f), skills.min.y - Ui(120.0f)},
@@ -293,8 +285,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 0.35f + 0.27f * looks::Stirred());
   }
   if (!layout.touch &&
-      player_frame_.DrawBeside(renderer_.figures(), world, hotbar_.box())) {
-    windows_.character.Toggle();
+      DrawPlayerOverHotbar(renderer_.figures(), world, hotbar_.box())) {
+    windows_.game_menu.Open(MenuTab::kCharacter);
   }
   LandMap& land_map = windows_.land_map;
   FollowParty(connection.party());
@@ -308,36 +300,22 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                                                       : MinimapTurn::kNorthUp,
                            layout.minimap.min, layout.minimap_radius,
                            now_.standards)) {
-    windows_.map_open = !windows_.map_open;
+    windows_.game_menu.Open(MenuTab::kMap);
   }
   const float under = minimap ? land_map.minimap_bottom() : 0.0f;
   const float right = layout.minimap.max.x - Ui(6.0f);
   if (!layout.touch) {
     if (DrawQuestTracker(content_, connection.quests(), {right, under},
                          false)) {
-      windows_.quest_log.Open();
+      windows_.game_menu.Open(MenuTab::kQuests);
     }
   } else if (!windows_.chat.open() &&
              DrawQuestTracker(content_, connection.quests(), layout.quests,
                               true)) {
-    windows_.quest_log.Open();
+    windows_.game_menu.Open(MenuTab::kQuests);
   }
-  bool map_held = mapped && IsKeyDown(KEY_TAB) && !Typing();
-  windows_.map_open = windows_.map_open && mapped;
-  if (const std::optional<Place> place = land_map.DrawMap(
-          renderer_.figures(), target_, destination_,
-          Heading(renderer_.camera()),
-          windows_.map_open ? &windows_.map_open : &map_held, now_.standards);
-      place) {
-    // The map shows the land from above, and a castle's rooms by its ground.
-    if (const std::optional<Position> to =
-            terrain.Standing(PositionOf(*place))) {
-      WalkTo(connection, terrain, *to);
-    }
-  }
-  // /loc, or a click on where you stand under the map, puts it in the line.
-  const bool share = land_map.TakeShare();
-  if (windows_.chat.TakeMarkAsked() || share) {
+  // /loc puts it in the line.
+  if (windows_.chat.TakeMarkAsked()) {
     ShareMark();
   }
 }
@@ -350,8 +328,9 @@ std::optional<Vector3> App::Pin() {
     pin_.reset();
     if (!again) {
       pin_ = *std::move(clicked);
-      windows_.map_open =
-          windows_.map_open || static_cast<int>(pin_->land()) == land_;
+      if (static_cast<int>(pin_->land()) == land_) {
+        windows_.game_menu.Open(MenuTab::kMap);
+      }
     }
   }
   if (!pin_ || static_cast<int>(pin_->land()) != land_) {

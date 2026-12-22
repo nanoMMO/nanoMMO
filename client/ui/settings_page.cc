@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <span>
 #include <string>
-#include <utility>
+#include <vector>
 
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
@@ -14,9 +14,9 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/ui/game_menu.h"
-#include "client/ui/help_window.h"
+#include "client/ui/help.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/modern.h"
 #include "client/ui/menu.h"
 #include "client/ui/theme.h"
 
@@ -186,15 +186,6 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
   }
   language = rows.Choose(N_("Language"), languages, language);
   ui.language = kLanguages[static_cast<std::size_t>(language)].code;
-  std::vector<std::string> looks;
-  for (const auto& [look, name] : kLooks) {
-    looks.emplace_back(Tr(name));
-  }
-  const auto now = std::ranges::find(kLooks, ui.look,
-                                     &std::pair<UiLook, const char*>::first);
-  const int look = rows.Choose(
-      N_("Look"), looks, static_cast<int>(std::distance(kLooks.begin(), now)));
-  ui.look = kLooks[static_cast<std::size_t>(look)].first;
   constexpr float kLeast = 0.75f;
   constexpr float kRange = 0.75f;
   if (!ImGui::IsAnyItemActive() || scale == 0.0f) {
@@ -290,7 +281,7 @@ void BuildKeyRows(ImVec2 at, float wide, bool small) {
 }  // namespace
 
 Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
-                            bool* reset_hotbar) {
+                            bool* helps, bool* reset_hotbar) {
   constexpr std::array<const char*, 4> kPages = {N_("Interface"), N_("Sound"),
                                                  N_("Graphics"), N_("Keys")};
   Choice choice = Choice::kNothing;
@@ -312,9 +303,9 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   };
   for (std::size_t i = 0; i < kPages.size(); ++i) {
     const auto each = static_cast<Page>(i);
-    if (listed(kPages[i], !helps_ && page_ == each)) {
+    if (listed(kPages[i], !*helps && page_ == each)) {
       page_ = each;
-      helps_ = false;
+      *helps = false;
     }
   }
   at.y += Ui(page.small ? 14.0f : 26.0f);
@@ -324,9 +315,9 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   for (std::size_t i = 0; i < kHelpPages.size(); ++i) {
     ImGui::PushID("help");
     const auto each = static_cast<HelpPage>(i);
-    if (listed(kHelpPages[i], helps_ && help_ == each)) {
+    if (listed(kHelpPages[i], *helps && help_ == each)) {
       help_ = each;
-      helps_ = true;
+      *helps = true;
     }
     ImGui::PopID();
   }
@@ -343,7 +334,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   ImGui::EndChild();
 
   const float left = page.min.x + page.wide() * (page.small ? 0.36f : 0.32f);
-  const char* title = helps_ ? kHelpPages[static_cast<std::size_t>(help_)]
+  const char* title = *helps ? kHelpPages[static_cast<std::size_t>(help_)]
                              : kPages[static_cast<std::size_t>(page_)];
   float y = page.min.y;
   if (!page.small) {
@@ -359,7 +350,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   const float gap = Ui(72.0f);
   const float column =
       page.small ? across - Ui(16.0f) : (across - gap) / 2.0f - Ui(8.0f);
-  if (helps_) {
+  if (*helps) {
     ImGui::PushFont(fonts.text, Ui(page.small ? 18.0f : 21.0f));
     for (const std::string& line : HelpLines(help_)) {
       const ImVec2 here = ImGui::GetCursorScreenPos();

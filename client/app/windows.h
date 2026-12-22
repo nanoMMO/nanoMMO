@@ -17,7 +17,6 @@
 #include "client/ui/duel_window.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
-#include "client/ui/help_window.h"
 #include "client/ui/herald_window.h"
 #include "client/ui/hotbar.h"
 #include "client/ui/layout.h"
@@ -43,7 +42,7 @@ struct Windows {
   Windows(const Windows&) = delete;
   Windows& operator=(const Windows&) = delete;
 
-  /// The settings first, the character screen last. False when none was open.
+  /// The menu first, the bag last. False when none was open.
   bool CloseTop();
 
   /// The keys that open and close windows, while the player isn't typing.
@@ -53,9 +52,6 @@ struct Windows {
 
   /// Into textures, before the frame.
   void Render(const Renderer& renderer);
-
-  /// The modern look's menu over the whole screen, or the others' small one.
-  void OpenMenu();
 
   /// Sends what the player asks for on top of sent, which keeps us moving.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
@@ -73,16 +69,8 @@ struct Windows {
   void BuildMeetings(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures);
 
-  /// Turns what opened a window of the other looks into its tab.
-  void Gather();
-
-  /// The tab they share at the help or at the settings, and closed when it's
-  /// open there.
-  void ToggleSettings(bool helps);
-
   Menu menu;
   GameMenu game_menu;
-  HelpWindow help;
   CharacterScreen character;
   BagWindow bag;
   ItemPreviews item_previews;
@@ -102,7 +90,6 @@ struct Windows {
   SkillsWindow skills;
   PredictedBag predicted_bag;
   LandMap land_map;
-  bool map_open = false;
   // As of last frame, for the bag to open as a trade does.
   bool trading = false;
   // The chat has the size the settings kept.

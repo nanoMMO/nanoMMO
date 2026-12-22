@@ -37,12 +37,6 @@ Path Drawn(const char* path, int bends = 8);
 /// Short straight facets, as a knife leaves. The corners stay.
 Path Knifed(const Path& path, uint32_t seed, float step, float depth);
 
-/// Long shallow waves, as shears leave. The corners stay.
-Path Sheared(const Path& path, uint32_t seed, float step, float depth);
-
-/// Bites out of the edge, as where a flake came off.
-Path Chipped(const Path& path, uint32_t seed, float step, float depth);
-
 void Fill(ImDrawList* draw, const Path& path, ImU32 color);
 
 /// Half the width at a share of the way along it.
@@ -58,11 +52,6 @@ void Stroke(ImDrawList* draw, const Path& path, const Width& width, ImU32 color,
 /// Cuts that come in over the shape's edge, side by side, and end inside it.
 void Hatch(ImDrawList* draw, const Path& path, float radians, float gap,
            float reach, float width, uint32_t seed, ImU32 color);
-
-/// Stitches along the path, each a little off the line. Returns how many.
-int Stitches(ImDrawList* draw, const Path& path, bool closed, float length,
-             float gap, float width, uint32_t seed, ImU32 color,
-             float share = 1.0f, ImU32 holes = 0);
 
 float Length(const Path& path, bool closed);
 Path Resampled(const Path& path, bool closed, float step);

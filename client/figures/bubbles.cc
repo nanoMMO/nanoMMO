@@ -17,7 +17,7 @@
 #include "absl/strings/str_split.h"
 
 #include "client/figures/nameplates.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
 #include "client/ui/theme.h"
 
@@ -56,27 +56,7 @@ float DrawBubble(ImDrawList* draw, const SpeechBubble& bubble, ImVec2 tip,
                    tip.y - static_cast<float>(rows.size()) * size - 3 * pad};
   const ImVec2 max{tip.x + width / 2 + pad, tip.y - pad};
   const float alpha = std::clamp(bubble.life - bubble.age, 0.0f, 1.0f);
-  if (looks::Drawn()) {
-    looks::DrawBubble(draw, min, max, tip, pointed, font, size, rows, alpha);
-    return min.y;
-  }
-  const ImU32 fill = Faded(colors::kNight, 0.85f * alpha);
-  draw->AddRectFilled(min, max, fill);
-  std::vector<ImVec2> edge = {min, {max.x, min.y}, max};
-  if (pointed) {
-    draw->AddTriangleFilled({tip.x - pad, max.y}, {tip.x + pad, max.y}, tip,
-                            fill);
-    edge.insert(edge.end(), {{tip.x + pad, max.y}, tip, {tip.x - pad, max.y}});
-  }
-  edge.push_back({min.x, max.y});
-  draw->AddPolyline(edge.data(), static_cast<int>(edge.size()),
-                    Faded(colors::kBrass, 0.8f * alpha), ImDrawFlags_Closed,
-                    1.0f);
-  for (std::size_t i = 0; i < rows.size(); ++i) {
-    draw->AddText(font, size,
-                  {min.x + pad, min.y + pad + static_cast<float>(i) * size},
-                  Faded(colors::kPaper, alpha), rows[i].c_str());
-  }
+  looks::DrawBubble(draw, min, max, tip, pointed, font, size, rows, alpha);
   return min.y;
 }
 

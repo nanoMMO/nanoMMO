@@ -1,5 +1,5 @@
-#ifndef NANOMMO_CLIENT_UI_LOOKS_MODERN_H_
-#define NANOMMO_CLIENT_UI_LOOKS_MODERN_H_
+#ifndef NANOMMO_CLIENT_UI_LOOKS_DARK_H_
+#define NANOMMO_CLIENT_UI_LOOKS_DARK_H_
 
 #include <cstdint>
 #include <string>
@@ -78,4 +78,4 @@ float Stirred();
 
 }  // namespace nanommo::looks
 
-#endif  // NANOMMO_CLIENT_UI_LOOKS_MODERN_H_
+#endif  // NANOMMO_CLIENT_UI_LOOKS_DARK_H_

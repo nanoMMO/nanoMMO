@@ -9,16 +9,15 @@
 #include <imgui.h>
 
 #include "client/ui/looks/carve.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
 
 namespace {
 
-constexpr ImU32 kNamedInk = IM_COL32(112, 34, 22, 245);
-constexpr ImU32 kNamedModern = IM_COL32(164, 52, 26, 235);
+constexpr ImU32 kNamed = IM_COL32(164, 52, 26, 235);
 
 }  // namespace
 
@@ -85,7 +84,7 @@ void Strips::Lay() {
                      std::max(found->second.y, max.x)};
   }
   splitter_.SetCurrentChannel(draw_, 0);
-  if (Modern() && !named_) {
+  if (!named_) {
     Shade(first, last);
     splitter_.SetCurrentChannel(draw_, 1);
     first_ = draw_->VtxBuffer.Size;
@@ -101,7 +100,7 @@ void Strips::Lay() {
     const ImVec2 max{std::ceil(ends.y + Ui(8.0f)),
                      std::round(top + tall + Ui(1.5f))};
     Block(draw_, min, max, 500u + static_cast<uint32_t>(max.x - min.x) % 31u,
-          named_ ? (Modern() ? kNamedModern : kNamedInk) : Faded(kInk, 0.88f));
+          named_ ? kNamed : Faded(kInk, 0.88f));
   }
   draw_->PopClipRect();
   splitter_.SetCurrentChannel(draw_, 1);

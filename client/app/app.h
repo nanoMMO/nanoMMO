@@ -130,8 +130,6 @@ class App {
   Gui gui_;
   Windows windows_;
   Hotbar hotbar_;
-  PlayerFrame player_frame_;
-  TargetFrame target_frame_;
   LoginScreen login_screen_;
   Renderer renderer_;
   PostProcess post_;

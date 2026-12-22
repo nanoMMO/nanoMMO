@@ -10,10 +10,10 @@
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
-#include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -85,7 +85,8 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
       ImGui::PushID(static_cast<int>(i));
       const items::Stack* stack =
           i < offered.size() ? &yours.bag().at(offered[i]) : nullptr;
-      if (StackSlot(items_, stack, slot, yours.ready() ? colors::kGood : 0) &&
+      if (StackSlot(items_, stack, slot,
+                    stack != nullptr && yours.ready() ? colors::kGood : 0) &&
           stack != nullptr) {
         offer.clear_bag();
         for (const uint32_t place : offered) {
@@ -108,9 +109,7 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
     if (!typing_) {
       gold_ = yours.gold();
     }
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGold),
-                       ICON_FA_COINS);
-    ImGui::SameLine();
+    looks::DrawCoin();
     ImGui::SetNextItemWidth(Ui(110.0f));
     ImGui::InputScalar(TrLabel("gold##yours"), ImGuiDataType_U32, &gold_);
     typing_ = ImGui::IsItemActive();
@@ -133,13 +132,14 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
         ImGui::SameLine();
       }
       ImGui::PushID(static_cast<int>(100 + i));
-      StackSlot(items_,
-                i < places.size() ? &theirs.bag().at(places[i]) : nullptr, slot,
-                theirs.ready() ? colors::kGood : 0);
+      const items::Stack* stack =
+          i < places.size() ? &theirs.bag().at(places[i]) : nullptr;
+      StackSlot(items_, stack, slot,
+                stack != nullptr && theirs.ready() ? colors::kGood : 0);
       ImGui::PopID();
     }
-    ImGui::TextColored(
-        ImGui::ColorConvertU32ToFloat4(colors::kGold), ICON_FA_COINS " %s",
+    looks::DrawCoin();
+    ImGui::TextUnformatted(
         absl::Substitute(TrN("$0 gold", "$0 gold", theirs.gold()),
                          theirs.gold())
             .c_str());

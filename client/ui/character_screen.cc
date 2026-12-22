@@ -18,9 +18,8 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/press.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 #include "client/ui/worth.h"
 #include "common/protocol/places.h"
@@ -29,23 +28,10 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one.
-constexpr float kSlot = 52.0f;
-constexpr float kGap = 10.0f;
-constexpr ImVec2 kStage{250.0f, 328.0f};
-
+// Of the screen's height, and as wide by its own.
+constexpr float kPreviewShare = 0.82f;
+constexpr float kPreviewWide = 0.66f;
 constexpr Camera3D kPreviewCamera{
-    .position = {0.0f, 0.95f, 4.2f},
-    .target = {0.0f, 0.9f, 0.0f},
-    .up = {0.0f, 1.0f, 0.0f},
-    .fovy = 35.0f,
-    .projection = CAMERA_PERSPECTIVE,
-};
-
-// The page's, by the screen's height, and as wide by its own.
-constexpr float kLargeShare = 0.82f;
-constexpr float kLargeWide = 0.66f;
-constexpr Camera3D kLargeCamera{
     .position = {0.0f, 1.02f, 5.4f},
     .target = {0.0f, 0.98f, 0.0f},
     .up = {0.0f, 1.0f, 0.0f},
@@ -62,10 +48,7 @@ constexpr std::array<items::Slot, 4> kRight = {
 
 }  // namespace
 
-void CharacterScreen::Render(const Renderer& renderer, bool large) {
-  if (!visible_ && !large) {
-    return;
-  }
+void CharacterScreen::Render(const Renderer& renderer) {
   const std::vector<Figure>& figures = renderer.figures();
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end()) {
@@ -79,19 +62,16 @@ void CharacterScreen::Render(const Renderer& renderer, bool large) {
   idle.to_time = static_cast<float>(GetTime());
   idle.blend = 1.0f;
   idle.riding = false;
-  if (!large) {
-    preview_.RenderPreview(renderer, idle, kPreviewCamera);
-    return;
-  }
   const int height = std::max(
-      static_cast<int>(kLargeShare * static_cast<float>(GetRenderHeight())), 1);
-  if (!large_ || large_->texture().height != height) {
-    large_.reset();
-    large_.emplace(static_cast<int>(kLargeWide * static_cast<float>(height)),
-                   height);
-    SetTextureFilter(large_->texture(), TEXTURE_FILTER_BILINEAR);
+      static_cast<int>(kPreviewShare * static_cast<float>(GetRenderHeight())),
+      1);
+  if (!preview_ || preview_->texture().height != height) {
+    preview_.reset();
+    preview_.emplace(
+        static_cast<int>(kPreviewWide * static_cast<float>(height)), height);
+    SetTextureFilter(preview_->texture(), TEXTURE_FILTER_BILINEAR);
   }
-  large_->RenderPreview(renderer, idle, kLargeCamera);
+  preview_->RenderPreview(renderer, idle, kPreviewCamera);
 }
 
 std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
@@ -101,13 +81,13 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
   if (you == figures.end()) {
     return std::nullopt;
   }
-  if (large_) {
+  if (preview_) {
     const float tall = page.tall() + Ui(page.small ? 24.0f : 64.0f);
-    const float wide = tall * kLargeWide;
+    const float wide = tall * kPreviewWide;
     const float middle = page.min.x + page.wide() * (page.small ? 0.4f : 0.47f);
     const float foot = page.max.y + Ui(page.small ? 6.0f : 14.0f);
     ImGui::GetWindowDrawList()->AddImage(
-        static_cast<ImTextureID>(large_->texture().id),
+        static_cast<ImTextureID>(preview_->texture().id),
         {middle - wide / 2.0f, foot - tall}, {middle + wide / 2.0f, foot},
         {0.0f, 1.0f}, {1.0f, 0.0f});
   }
@@ -190,7 +170,7 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
     large(tenth(worth.damage_a_second), Tr("damage a second"));
     large(tenth(worth.reach), Tr("meters of reach"));
   }
-  large(absl::StrCat(worth.armour), Tr("armor"));
+  large(absl::StrCat(worth.armor), Tr("armor"));
   large(absl::StrCat("+", worth.health), Tr("health from gear"));
   large(tenth(worth.runs), worth.rides ? Tr("meters a second, riding")
                                        : Tr("meters a second, running"));
@@ -272,88 +252,6 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   }
   ImGui::EndChild();
   ImGui::PopStyleVar();
-  return action;
-}
-
-std::optional<protocol::ItemAction> CharacterScreen::Build(
-    const std::vector<Figure>& figures, const protocol::World& world,
-    const protocol::Inventory& bag) {
-  if (!visible_) {
-    return std::nullopt;
-  }
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  if (you == figures.end() || you->level == 0) {
-    return std::nullopt;
-  }
-  std::optional<protocol::ItemAction> action;
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x * 0.3f, display.y * 0.5f},
-                          ImGuiCond_FirstUseEver, {0.5f, 0.5f});
-  if (BeginPanel("Character", &visible_,
-                 ImGuiWindowFlags_AlwaysAutoResize |
-                     ImGuiWindowFlags_NoSavedSettings)) {
-    const float slot = Ui(kSlot);
-    const float gap = Ui(kGap);
-    const ImVec2 stage = Ui(kStage);
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-
-    const ImVec2 stage_min{origin.x + slot + gap, origin.y};
-    const ImVec2 stage_max{stage_min.x + stage.x, stage_min.y + stage.y};
-    // OpenGL keeps the rows bottom up, and the UVs turn the picture over.
-    const ImTextureID picture =
-        looks::Drawn()
-            ? looks::Printed(preview_.texture(),
-                             {.tint = 1.0f, .line = 0.007f, .gap = 0.026f}, 1)
-            : static_cast<ImTextureID>(preview_.texture().id);
-    draw->AddImage(picture, stage_min, stage_max, {0.0f, 1.0f}, {1.0f, 0.0f});
-
-    const auto slots = [&](auto column, float x) {
-      for (std::size_t i = 0; i < column.size(); ++i) {
-        ImGui::SetCursorScreenPos(
-            {x, origin.y + static_cast<float>(i) * (slot + gap)});
-        if (std::optional<protocol::ItemAction> done =
-                ItemSlot(items_, bag, Worn(column[i]), slot)) {
-          action = std::move(done);
-        }
-      }
-    };
-    slots(kLeft, origin.x);
-    slots(kRight, stage_max.x + gap);
-
-    const float width = stage_max.x + gap + slot - origin.x;
-    const float bars = stage_max.y + gap;
-    const std::string health =
-        absl::Substitute(Tr("Health $0 / $1"), you->health, you->max_health);
-    DrawBar(draw, {origin.x, bars}, {origin.x + width, bars + Ui(18.0f)},
-            you->max_health > 0
-                ? static_cast<float>(you->health) / you->max_health
-                : 0.0f,
-            colors::kHealth, colors::kHealthDark, health.c_str());
-    const std::string experience = absl::Substitute(
-        Tr("Experience $0 / $1"), world.experience(), world.next_level());
-    DrawBar(draw, {origin.x, bars + Ui(24.0f)},
-            {origin.x + width, bars + Ui(42.0f)},
-            world.next_level() > 0 ? static_cast<float>(world.experience()) /
-                                         static_cast<float>(world.next_level())
-                                   : 0.0f,
-            colors::kGoldDark, IM_COL32(90, 58, 10, 255), experience.c_str());
-    const auto faction = factions_.find(you->faction);
-    const bool sworn = faction != factions_.end();
-    if (sworn) {
-      const Color color = GetColor(faction->second.color());
-      const ImU32 shown = IM_COL32(color.r, color.g, color.b, 255);
-      const float top = bars + Ui(50.0f);
-      DrawDiamond(draw, {origin.x + Ui(5.0f), top + Ui(8.0f)}, Ui(5.0f), shown,
-                  colors::kNight);
-      DrawShadowedText(draw, GetFonts().bold, Ui(14.0f),
-                       {origin.x + Ui(16.0f), top}, shown,
-                       NameOf(faction->second));
-    }
-    ImGui::SetCursorScreenPos({origin.x, bars + Ui(42.0f)});
-    ImGui::Dummy({width, sworn ? Ui(28.0f) : Ui(4.0f)});
-  }
-  EndPanel();
   return action;
 }
 

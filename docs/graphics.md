@@ -27,14 +27,15 @@ Quaternius's skeleton in 0.116.8.
 | A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
-| Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
+| The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
+| Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
 | Skill sounds and footsteps | `client/sound/synth.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
-The files that remain from outside the code are the interface's fonts (Alegreya Sans, Cinzel and
-Cinzel Decorative, with Grenze, Grenze Gotisch and IM Fell DW Pica for
-[the woodcut look](#the-woodcut-look), all under the SIL Open Font License), Font Awesome's icons, which rlImGui carries, the game's
-own [music](#music), and Pixabay's recordings of [the weather's sounds](#the-weathers-sounds).
+The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
+Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
+carries, the game's own [music](#music), and Pixabay's recordings of
+[the weather's sounds](#the-weathers-sounds).
 
 ## Characters
 
@@ -621,25 +622,93 @@ side of the gates, and a new one is made beside a brazier a few steps from them.
 
 ## The interface
 
-The interface is ImGui with a theme of our own (`client/ui/theme.h`) in the colours of the videos and
-website (near black, reds and embers, gold, cream text), with titles in Cinzel and the rest in
-Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya Sans Bold merged into it
-(see [Translations](translations.md)). Both fonts are under the SIL Open Font License, in
-`client/assets/fonts` with their licences, and the build copies them next to the client.
+The interface is ImGui with shapes of our own, drawn as if cut in wood. The land's name, the tabs and
+the other headings are in Grenze Gotisch, and the rest is in Commissioner, whose FlairBold cut is for
+large numbers. Letters they lack, such as Greek and Cyrillic ones, come from Alegreya Sans, which is
+merged into each (see [Translations](translations.md)). The fonts are in `client/assets/fonts` with
+their licenses, and the build copies them next to the client.
+
+| Color | For |
+|---|---|
+| Ink | The dark behind a window's words, blocks under skills, and drawing on paper |
+| Bone | Words and icons on ink |
+| Cream | Paper, for the bag, the maps, a quest's picture and tooltips |
+| Red | Health, damage and what's hostile |
+| Mustard | The one accent, for the tab in front, experience, gold and an item picked |
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
-  interface size (75 to 150 percent, Interface page). ImGui's padding, spacing and text follow it,
-  with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
-- Windows are panels (`BeginPanel`), ImGui windows without title bar or background, over which we
-  draw a dark cut-corner frame, brass trim, a gold title and a close button. `GameButton` and
-  `DrawIconButton` draw buttons, and `DrawSlot` the brass slots of hotbar skills and bag items. A
-  dragged item or skill is drawn under the mouse through ImGui's drag and drop, its preview off.
-- In the world, the panels and the windows of the interface (the hotbar, the frames, the minimap,
-  the quest tracker and the menu buttons) fade once left alone for 3 s (`kLeftAlone`), over 0.6 s,
-  to half (`kFaded`). The mouse over a window, or something in it in use, such as a field being
-  typed in, brings it back at once, and a window that opens starts whole.
-  `FadeWhenLeftAlone` thins the alpha of each vertex the window and the windows inside it drew,
-  which covers our own drawing as well as ImGui's, and the login screens stay whole.
+  interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
+  it, with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
+- The login and the loading screen keep the wine red and gold of the logo with Cinzel, from
+  `client/ui/gilded.h`. `gilded::Dressed` gives ImGui that style for as long as it's in scope.
+
+### The menu
+
+`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with seven tabs.
+
+| Tab | Key | What it shows |
+|---|---|---|
+| Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's own sums) |
+| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab |
+| Quests | T | The quests you're on, with a picture for the one picked |
+| Map | M, or Tab while held | The land from above |
+| Crafting | K | The recipes, with what each takes and what you have of it |
+| Party and guild | Y or G | Both lists beside each other, as both are about who you play with |
+| Settings | O, or H for the help | The settings, the help, Log out and Quit |
+
+- Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
+  it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
+  ends. W, A, S and D close it at once, since they walk.
+- The world goes on behind it, darkened and blurred by `PostProcess::set_veil`. The HUD, the chat and
+  the announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
+- A blow leaves the menu open, as a weak creature would otherwise close a map you're reading or
+  lose a name you're typing. It lifts the dark for 0.9 s, colors the sides of the screen red and shows how much
+  health it took. Your health stays up for 4 s after it. Dying and the start of a trade close the menu.
+- On the Graphics page the right third of the screen stays clear, which shows what a setting does.
+- A tab comes in over 0.16 s and the menu over 0.18 s.
+
+### Windows over the world
+
+The bag, on I, is a window of its own, from which items are dragged onto another slot, into a trade or
+onto the ground. Talking, teachers, merchants, quest givers, heralds, trades, duels, the chat and the
+events have windows over the world as well.
+
+- `BeginPanel` draws a window on a dark slab, and `BeginSheet` on a sheet of paper. A window is dragged
+  by its title. `looks::Reink` goes over the vertices of a window once it's built and turns the colors
+  of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn` or
+  `OnSheet` drew, such as a paper tile on a dark window, keeps its colors.
+- A window over the world fades a little once left alone for 3 s (`kLeftAlone`), over 0.6 s, to nine
+  tenths. The mouse over a window, or something in it in use, such as a field being typed in, brings it back
+  at once, and a window that opens starts whole. `FadeWhenLeftAlone` thins the alpha of each vertex
+  the window and the windows inside it drew.
+- A window wider or taller than the screen shrinks to it, and one left past an edge by a smaller
+  screen or a larger interface size comes back inside (`KeepInside`, in `theme.cc`).
+- A tooltip is on paper, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
+  times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
+  rounds that multiple down, which under a scale of one put tooltips under the pointer.
+- Escape closes one thing at a time, which is the menu, then the window of whoever you're talking to,
+  then the bag. After that it drops the picked target, and then it opens the menu.
+
+### The HUD
+
+- Your health is over the hotbar, with its number large at the left, and your experience is a thin line
+  along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
+  its bar, with marks where its phases change. A party member has a cloak in the color of theirs.
+- The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
+  and come up again at once.
+- The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.
+- Names go to those the player asked for in the settings, then the party in mustard, then up to six
+  others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
+  hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
+  lose theirs, which `Sight` tests against the land's shapes.
+- Words over the world have a dark edge of their own, and `looks::Dusk` darkens the world softly behind
+  the chat, the quests and the events, which keeps them readable over snow and grass at noon.
+- The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
+  It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
+  gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
+  at its ends.
+- `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
+  the interface scale. The top left stays free for announcements.
 - Announcements (`client/ui/announcements.cc`) are written in pencil on a mist at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a level, a finished quest and a new
@@ -655,106 +724,64 @@ Alegreya Sans. Letters Cinzel lacks, such as ș, ț and ă, come from Alegreya S
   - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
     and off. By day it is graphite on a pale mist, and chalk on a dark one while the horizon is dark,
     picked as an announcement comes.
-- A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Cinzel Decorative
-  Black, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
+- A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
+  Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a rule with a diamond in the middle
   and a curl at each end draws itself out under them. Once the letters are in, a gleam whitens them
   in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
-- A tooltip goes 16 points right of the mouse and 10 below, times the interface scale, at 1.5
-  times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's
-  `ScaleAllSizes` rounds that multiple down, which under a scale of one put tooltips under the
-  pointer.
-- Escape closes the topmost window (settings, menu, map, help, quests, another player's window, bag,
-  crafting, guild, character), then drops the picked target, then opens the menu. O toggles the
-  settings (Interface, Sound, Graphics, Keys), and H the help, whose keys page comes from the
-  settings list (`BuildKeys`).
-- On a computer your frame sits round the hotbar (`PlayerFrame::DrawBeside`), your face in a brass
-  ring left of the slots, level with their bottom row, with your level in a disc on the ring, and
-  your health over the slots, as wide as they are, with your experience in a thin gold bar under it.
-  Hovering the face names you, your guild and level, and a click on it opens the character window.
-  A touch screen keeps the frame in the top left with your name, since the thumbs have the bottom.
-- The faces in your frame and the target's are drawn each frame into textures of their own from a
-  close camera (`PortraitCamera`), set by the height of a monster's look, and further back for a
-  monster, since some are long or wide or hold their heads out in front.
-- The compass (`client/ui/compass.h`) covers a quarter turn either side of the camera heading, with the
-  picked monster, quest NPCs, gates and the walk target, and the distance to the one nearest the
-  middle. Markers behind you wait at its ends.
 
-- `GuiRenderer` (`client/ui/gui_renderer.h`) uploads what ImGui laid out once per frame, in one vertex
-  and one index buffer, then draws its commands from them. rlImGui, which still loads the fonts,
-  sent off raylib's batch at each change of texture or clip instead, and an open bag changes texture
-  once per item. Lists longer than 65,536 vertices work, since the renderer takes ImGui's `VtxOffset`.
-- A window wider or taller than the screen shrinks to it, and one left past an edge by a smaller
-  screen or a larger interface size comes back inside (`KeepInside`, in `theme.cc`).
-
-### The woodcut look
-
-Settings, Interface, Look picks how the interface is drawn. "Wine and gold" is the default, described
-above, and "Woodcut" draws the same windows and controls as black prints on paper. The setting is
-`look` in `settings.txtpb`, `UiLook` in the code, and `looks::Woodcut()` tells a widget which one the
-frame has. The login keeps wine and gold.
+### How it's drawn
 
 | Piece | File in `client/ui/looks` |
 |---|---|
-| The look of the frame, and the ink that stands for each color of the theme | `look.cc` |
 | Strokes that swell, knife-cut edges and hatching, from a seed | `hand.cc` |
-| Blocks, strips, meters and paper | `carve.cc` |
+| Blocks, meters, paper and carved words | `carve.cc` |
 | Icons, drawn as paths | `icons.cc` |
-| Health, skills, target, party, stick and corner buttons | `fight.cc` |
+| The grounds, and the ink that stands for each color of the theme | `grounds.cc` |
+| The frame of a window, buttons and fields | `parts.cc` |
+| Lines, levels, rows and words over the dark | `dark.cc` |
+| Health, skills, target, party, the stick and a phone's buttons | `fight.cc` |
 | Names over heads | `plates.cc`, `sight.cc` |
-| The map | `chart.cc` |
-| Item places, headpieces, stories and tallies in windows | `pages.cc` |
-| Pictures of items and figures as prints | `press.cc`, `client/shaders/woodcut.frag` |
+| The maps | `chart.cc` |
+| Item places, stories and tallies | `pages.cc` |
+| The picture over a quest | `headpiece.cc` |
 
-- Windows are ink on paper and the HUD is paper on ink (`looks::Ground`). A window that isn't drawn
-  separately for the woodcut gets its frame, buttons and fields from `theme.cc`, and `InkFor` turns
-  its text colors into inks that read on its ground. Windows left alone fade to 0.9, and the HUD
-  stays whole.
-- Shapes are cut once and kept as vertices, by kind, seed, size and color (`Stamped`), and moved to
-  where they're drawn. The land map is drawn into a texture once per land. Text is laid out per frame.
-- `woodcut.frag` turns the picture of an item, a face or your character into a print of 384 pixels, with
-  an outline, slanted cuts where it's dark, and the picture's own colors where `tint` asks for them.
-  Items are printed again after 240 frames, and faces and a hovered item in each frame.
-- Names go to those the player asked for in the settings, then the party in ochre, then up to six
-  others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
-  hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
-  lose theirs, which `Sight` tests against the land's shapes.
-- On a phone, health and the party's cloaks are at the top left, and the bag and menu buttons beside
-  the map. The compass shows in lands without a minimap, since the minimap has its marks.
-- Titles are in Grenze Gotisch, labels in Grenze and stories in IM Fell DW Pica. Alegreya Sans is
-  merged into each for the letters they lack, such as Greek and Cyrillic.
+- An edge takes its cuts from a seed, which differs from one shape to the next and stays the same from
+  frame to frame. A shape is cut once and kept as vertices, by kind, seed, size and color (`Stamped`),
+  and moved to where it's drawn. Text is laid out per frame.
+- The picture over a quest (`DrawScene`) is worked out from the quest, with its land, its monster, how
+  many of them it asks for and its id as the seed.
+- A skill's icon is one of the drawings in `icons.cc`, found by the Font Awesome code point of the
+  skill's `icon`, or that glyph where there's no drawing for it.
+- `GuiRenderer` (`client/ui/gui_renderer.h`) uploads what ImGui laid out once per frame, in one vertex
+  and one index buffer, then draws its commands from them. rlImGui, which still loads the fonts,
+  sent off raylib's batch at each change of texture or clip instead, and an open bag changes texture
+  once per item. Lists longer than 65,536 vertices work, since the renderer takes ImGui's `VtxOffset`,
+  and what's between two callbacks goes through raylib's batch with the shader they put on.
 
 ## The map and the minimap
 
-While the land is built, the renderer draws it once from straight above (`Renderer::Overhead`), with
-an orthographic camera over the middle of the island, in the land's noon light and without fog or
-cloud shadows. That picture holds the ground, the trees and the gates as the world shows them. The
-map texture (`DrawLand` in `client/ui/map.h`) takes the land from it and paints the sea itself, from
-shallow to deep with a faint line where the shallows end and foam along the shore, since the sea's
-waves and edge fog look wrong from above. The texture is four pixels a metre, 2048 square for a
-512 m island, with mipmaps, and the whole build takes about 70 ms.
+`CutLand` (`client/ui/looks/chart.cc`) draws a land's map once, as the land is built, from its terrain.
+The coast, the hills, the trees, the walls and the houses are cut in ink on a clear texture, and both
+maps lay that over a sheet of paper (`LandMap`, `client/ui/map.h`).
 
 | | Minimap | Map |
 |---|---|---|
-| Area | a disc of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land (M toggles, Tab while held), draggable |
-| Gates (a ring of stones round their destination's colour), NPCs (diamonds), quest marks (on a badge), walk target, you | yes | yes |
-| A cone along the camera heading | yes | |
-| Monsters and players | the picked monster and towers | all, with a ring on the picked monster |
+| Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land, which a drag moves and the wheel zooms |
+| Gates, NPCs, quest marks, walk target, party, you | yes | yes |
+| Monsters and other players | the picked monster | all |
 | Past the edge | the picked monster and quests wait on the rim | |
-| Up | north, or the camera heading (Interface page) | north, with a corner compass for the heading |
+| Up | north, or the camera heading (Interface page) | north |
 
-- "Show the minimap" on the Interface page hides it, moving the round trip and quests up into the
-  corner.
-- A land whose entry in the world file says `minimap: false` hides the minimap and the map, as
-  Campus Martius does in its lobbies and on its field, where they would give away the other side
-  ([Lands and gates](world.md#lands-and-gates)). M and Tab leave the map shut there, the round trip
-  and quests move up into the corner, and the HUD's top row, the compass or the battle board with
-  the target's frame and a boss's bar, centres between the corner and the edge of the screen. A
-  phone's battle board takes the minimap's room this way (`LayOut`'s `mapped`).
-- The minimap disc is the map texture drawn as a triangle fan, each corner's map position turned by
-  the camera heading, which ImGui's upright square images can't do.
-- A click on the map walks you there (see [Walking by yourself](worlds.md#walking-by-yourself)).
+- "Show the minimap" on the Interface page hides it, moving the quests up into the corner.
+- A land whose entry in the world file says `minimap: false` hides both maps, as Campus Martius does in
+  its lobbies and on its field, where they would give away the other side
+  ([Lands and gates](world.md#lands-and-gates)). The Map tab says there that nobody has drawn a map of
+  the land, the quests move up into the corner, and the compass comes up at the top. A phone's battle
+  board takes the minimap's room this way (`LayOut`'s `mapped`).
+- A double click on the minimap opens the Map tab, and a click on the map walks you there (see
+  [Walking by yourself](worlds.md#walking-by-yourself)).
 
 ## Music
 

@@ -1776,59 +1776,6 @@ void Renderer::Draw() const {
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
 }
 
-Image Renderer::Overhead(int pixels) const {
-  if (!terrain_) {
-    return {};
-  }
-  const float half = terrain_->half_size();
-  // The fog would be the same for each pixel from straight above.
-  Atmosphere noon = LookOf(land_).atmosphere;
-  noon.stars = 0.0f;
-  noon.fog_near = 1e5f;
-  noon.fog_far = 2e5f;
-  noon.wetness = 0.0f;
-  // In meters, above the highest peak, with north at the top.
-  const Camera3D above{.position = {0.0f, 400.0f, 0.0f},
-                       .target = {0.0f, 0.0f, 0.0f},
-                       .up = {0.0f, 0.0f, -1.0f},
-                       .fovy = 2.0f * half,
-                       .projection = CAMERA_ORTHOGRAPHIC};
-  LightAlone();
-  for (const Shader& shader : WorldShaders()) {
-    SetAtmosphere(shader, noon);
-    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &above.position,
-                   SHADER_UNIFORM_VEC3);
-  }
-  RenderTexture2D target = LoadRenderTexture(pixels, pixels);
-  BeginTextureMode(target);
-  const Color deep = LookOf(land_).sea.deep;
-  ClearBackground({deep.r, deep.g, deep.b, 255});
-  BeginMode3D(above);
-  for (const Chunk& chunk : chunks_) {
-    DrawStill(chunk.model);
-    if (chunk.trim) {
-      DrawStill(*chunk.trim);
-    }
-  }
-  if (castle_) {
-    castle_->Draw(
-        above.position, 0.0f, [](const BoundingBox&) { return true; },
-        [](const Mesh& mesh, const Material& material) {
-          DrawMesh(mesh, material, MatrixIdentity());
-        });
-  }
-  for (const Cube& cube : cubes_) {
-    DrawCube(cube);
-  }
-  EndMode3D();
-  EndTextureMode();
-  Image image = LoadImageFromTexture(target.texture);
-  UnloadRenderTexture(target);
-  // OpenGL's rows go from the bottom up.
-  ImageFlipVertical(&image);
-  return image;
-}
-
 void Renderer::LightAlone() const {
   constexpr float kNone = 0.0f;
   constexpr Vector3 kNowhere{0.0f, 0.0f, 0.0f};
@@ -1860,13 +1807,6 @@ void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
   SetAtmosphere(cube_shader_, preview);
   SetAtmosphere(character_shader_, preview);
   LightAlone();
-  if (!lit) {
-    constexpr int kNoLights = 0;
-    for (const Shader& shader : {cube_shader_, character_shader_}) {
-      SetShaderValue(shader, GetShaderLocation(shader, "lightCount"),
-                     &kNoLights, SHADER_UNIFORM_INT);
-    }
-  }
   BeginMode3D(camera);
 }
 

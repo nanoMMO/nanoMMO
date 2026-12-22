@@ -24,7 +24,7 @@ Worth WorthOf(const ItemTable& items, const SkillTable& skills, int level,
         worth.health += modifier.amount();
         break;
       case items::STAT_ARMOUR:
-        worth.armour += modifier.amount();
+        worth.armor += modifier.amount();
         break;
       default:
         break;

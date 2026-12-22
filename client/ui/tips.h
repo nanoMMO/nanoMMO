@@ -33,8 +33,9 @@ class Tips {
   bool up_ = false;
 };
 
-void DrawTip(ImDrawList* draw, const char* text, float y, bool above,
-             float alpha);
+/// With the heading in the title's font, and the tip in the text's.
+void DrawTip(ImDrawList* draw, ImFont* title, ImFont* text, const char* tip,
+             float y, bool above, float alpha);
 
 }  // namespace nanommo
 

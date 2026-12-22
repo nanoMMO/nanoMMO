@@ -20,8 +20,6 @@ const char* StatName(items::Stat stat);
 
 void StackTooltip(const ItemTable& items, const items::Stack& stack);
 
-uint32_t TintOf(const items::Item* item);
-
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag);
 
 /// What double-clicking the stack does, which is to use, wear or take it off.
@@ -62,7 +60,7 @@ class BagWindow {
   }
 
  private:
-  /// What's worn, and the gold, beside the woodcut's bag.
+  /// What's worn, and the gold, beside the bag.
   std::optional<protocol::ItemAction> BuildWorn(const protocol::Inventory& bag,
                                                 float slot);
   /// What the item picked is, on a block of ink at the sheet's foot.

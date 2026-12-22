@@ -70,39 +70,43 @@ bool Overlap(const nanommo::Box& a, const nanommo::Box& b) {
 }  // namespace
 
 TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
-  for (const nanommo::UiLook look :
-       {nanommo::UiLook::kWineAndGold, nanommo::UiLook::kWoodcut}) {
-    for (const Phone& phone : kPhones) {
-      for (const bool battle : {false, true}) {
-        for (const bool mapped : {true, false}) {
-          const nanommo::Layout layout = nanommo::LayOut(
-              phone.size, phone.safe, true, kPhoneScale, battle, mapped, look);
-          auto pieces = Pieces(layout, battle);
-          if (!mapped) {
-            std::erase_if(pieces, [](const auto& piece) {
-              return piece.first == "the minimap";
-            });
-          }
-          const std::string where =
-              phone.name + (battle ? ", in a battle" : "") +
-              (mapped ? "" : ", without a map") +
-              (look == nanommo::UiLook::kWoodcut ? ", in the woodcut" : "");
-          for (std::size_t i = 0; i < pieces.size(); ++i) {
-            const auto& [name, box] = pieces[i];
-            EXPECT_GE(box.min.x, phone.safe.left) << where << ", " << name;
-            EXPECT_GE(box.min.y, phone.safe.top) << where << ", " << name;
-            EXPECT_LE(box.max.x, phone.size.x - phone.safe.right)
-                << where << ", " << name;
-            EXPECT_LE(box.max.y, phone.size.y - phone.safe.bottom)
-                << where << ", " << name;
-            for (std::size_t j = i + 1; j < pieces.size(); ++j) {
-              if (name.starts_with("touch") &&
-                  pieces[j].first.starts_with("touch")) {
-                continue;
-              }
-              EXPECT_FALSE(Overlap(box, pieces[j].second))
-                  << where << ", " << name << " and " << pieces[j].first;
+  for (const Phone& phone : kPhones) {
+    for (const bool battle : {false, true}) {
+      for (const bool mapped : {true, false}) {
+        const nanommo::Layout layout = nanommo::LayOut(
+            phone.size, phone.safe, true, kPhoneScale, battle, mapped);
+        auto pieces = Pieces(layout, battle);
+        if (!mapped) {
+          std::erase_if(pieces, [](const auto& piece) {
+            return piece.first == "the minimap";
+          });
+        }
+        pieces.emplace_back(
+            "the announcements",
+            nanommo::Box{layout.announcements,
+                         Vector2Add(layout.announcements,
+                                    Vector2Scale(phone.size, 0.2f))});
+        pieces.emplace_back("the party",
+                            nanommo::Box{layout.party, layout.party});
+        pieces.emplace_back("the quests",
+                            nanommo::Box{layout.quests, layout.quests});
+        const std::string where = phone.name + (battle ? ", in a battle" : "") +
+                                  (mapped ? "" : ", without a map");
+        for (std::size_t i = 0; i < pieces.size(); ++i) {
+          const auto& [name, box] = pieces[i];
+          EXPECT_GE(box.min.x, phone.safe.left) << where << ", " << name;
+          EXPECT_GE(box.min.y, phone.safe.top) << where << ", " << name;
+          EXPECT_LE(box.max.x, phone.size.x - phone.safe.right)
+              << where << ", " << name;
+          EXPECT_LE(box.max.y, phone.size.y - phone.safe.bottom)
+              << where << ", " << name;
+          for (std::size_t j = i + 1; j < pieces.size(); ++j) {
+            if (name.starts_with("touch") &&
+                pieces[j].first.starts_with("touch")) {
+              continue;
             }
+            EXPECT_FALSE(Overlap(box, pieces[j].second))
+                << where << ", " << name << " and " << pieces[j].first;
           }
         }
       }
@@ -110,14 +114,15 @@ TEST(Layout, OnAPhoneNoTwoPiecesOverlapAndEachIsInsideTheSafeArea) {
   }
 }
 
-TEST(Layout, OnAPhoneTheWoodcutsMapTakesTheCompasssPlace) {
-  const Phone& phone = kPhones[1];
-  const auto laid = [&](bool mapped) {
-    return nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, false,
-                           mapped, nanommo::UiLook::kWoodcut);
-  };
-  EXPECT_FALSE(laid(true).compass_shown);
-  EXPECT_TRUE(laid(false).compass_shown);
+TEST(Layout, TheMapTakesTheCompasssPlace) {
+  for (const bool touch : {true, false}) {
+    const auto laid = [&](bool mapped) {
+      return nanommo::LayOut(kPhones[1].size, kPhones[1].safe, touch,
+                             kPhoneScale, false, mapped);
+    };
+    EXPECT_FALSE(laid(true).compass_shown);
+    EXPECT_TRUE(laid(false).compass_shown);
+  }
 }
 
 TEST(Layout, OnAPhoneEachTouchControlIsAtLeast44PointsAcross) {
@@ -136,15 +141,13 @@ TEST(Layout, OnAPhoneEachTouchControlIsAtLeast44PointsAcross) {
 TEST(Layout, InCampusMartiusAPhonesBoardTakesTheCompasssPlace) {
   const Phone& phone = kPhones[1];
   const nanommo::Layout field =
-      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, false);
+      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, false, false);
   const nanommo::Layout battle =
-      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, true);
+      nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, true, false);
   EXPECT_TRUE(field.compass_shown);
   EXPECT_FALSE(battle.compass_shown);
   EXPECT_FLOAT_EQ(battle.board.min.y, field.compass.min.y);
   EXPECT_GT(battle.target_frame.min.y, field.target_frame.min.y);
-  EXPECT_TRUE(
-      nanommo::LayOut({1280.0f, 720.0f}, {}, false, 0.75f, true).compass_shown);
 }
 
 TEST(Layout, APhonesBoardTakesTheRoomOfAHiddenMinimap) {
@@ -153,18 +156,18 @@ TEST(Layout, APhonesBoardTakesTheRoomOfAHiddenMinimap) {
       nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, true);
   const nanommo::Layout hidden =
       nanommo::LayOut(phone.size, phone.safe, true, kPhoneScale, true, false);
-  EXPECT_GT(hidden.board.max.x, shown.minimap.min.x);
+  EXPECT_GT(hidden.board.max.x, shown.board.max.x);
   EXPECT_LE(shown.board.max.x, shown.minimap.min.x);
 }
 
-TEST(Layout, InTheWoodcutNoTwoPiecesOverlapFrom720pToAnUltrawide) {
+TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
   struct Desktop {
     Vector2 size;
     float player;
   };
   const std::vector<Desktop> desktops = {
       {{1280.0f, 720.0f}, 1.0f},   {{1920.0f, 1080.0f}, 1.0f},
-      {{1920.0f, 1080.0f}, 1.25f}, {{1920.0f, 1200.0f}, 1.6f},
+      {{1920.0f, 1080.0f}, 1.25f}, {{1920.0f, 1200.0f}, 1.5f},
       {{2560.0f, 1440.0f}, 1.0f},  {{3440.0f, 1440.0f}, 1.25f},
       {{3840.0f, 2160.0f}, 1.25f}};
   for (const Desktop& desktop : desktops) {
@@ -172,19 +175,25 @@ TEST(Layout, InTheWoodcutNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       const float scale =
           nanommo::InterfaceScale(desktop.size.y, desktop.player, 1.0f);
       const nanommo::Layout layout =
-          nanommo::LayOut(desktop.size, {}, false, scale, battle, true,
-                          nanommo::UiLook::kWoodcut);
+          nanommo::LayOut(desktop.size, {}, false, scale, battle);
       const float half = 372.0f * scale;
       std::vector<std::pair<std::string, nanommo::Box>> pieces = {
           {"the hotbar",
            {{layout.hotbar.x - half, layout.hotbar.y - 150.0f * scale},
             {layout.hotbar.x + half, layout.hotbar.y}}},
-          {"the buttons", layout.buttons},
           {"the target", layout.target_frame},
           {"the minimap", layout.minimap},
           {"the chat", layout.chat},
           {"the events", layout.events},
-          {"the compass", layout.compass}};
+          {"the party",
+           {layout.party,
+            {layout.party.x + 214.0f * scale,
+             desktop.size.y - 300.0f * scale}}}};
+      if (desktop.player <= 1.0f) {
+        pieces.push_back(
+            {"the announcements",
+             {layout.announcements, {560.0f * scale, 300.0f * scale}}});
+      }
       if (battle) {
         pieces.emplace_back("the board", layout.board);
       }
@@ -245,43 +254,21 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
   }
 }
 
-TEST(Layout, OnAComputerEachPieceIsWhereItWas) {
-  for (const auto& [size, s] : {std::pair{Vector2{1280.0f, 720.0f}, 0.75f},
-                                std::pair{Vector2{3840.0f, 2160.0f}, 2.0f}}) {
-    const float w = size.x;
-    const float h = size.y;
-    const nanommo::Layout layout = nanommo::LayOut(size, {}, false, s, false);
-    EXPECT_FALSE(layout.touch);
-    EXPECT_FLOAT_EQ(layout.player_frame.min.x, 18 * s);
-    EXPECT_FLOAT_EQ(layout.player_frame.min.y, 18 * s);
-    const float compass = std::min(620 * s, w * 0.6f);
-    EXPECT_FLOAT_EQ(layout.compass.min.x, (w - compass) / 2);
-    EXPECT_FLOAT_EQ(layout.compass.min.y, 14 * s);
-    EXPECT_FLOAT_EQ(layout.compass.max.x - layout.compass.min.x, compass);
-    EXPECT_FLOAT_EQ(layout.compass.max.y - layout.compass.min.y, 48 * s);
-    const float radius = 26 * s;
-    const float width = radius + 250 * s;
-    EXPECT_FLOAT_EQ(layout.target_frame.min.x, (w - width) / 2 - 6 * s);
-    EXPECT_FLOAT_EQ(layout.target_frame.min.y,
-                    70 * s + 33 * s - 33 * s + 6 * s - 4 * s);
-    EXPECT_FLOAT_EQ(layout.board.min.x, (w - 3 * 150 * s) / 2);
-    EXPECT_FLOAT_EQ(layout.board.min.y, 146 * s);
-    EXPECT_FLOAT_EQ(layout.boss_bar.min.x, (w - 520 * s) / 2);
-    EXPECT_FLOAT_EQ(layout.boss_bar.min.y, 146 * s);
-    EXPECT_FLOAT_EQ(layout.minimap_radius, 100);
-    EXPECT_FLOAT_EQ(layout.minimap.max.x, w - 18 * s);
-    EXPECT_FLOAT_EQ(layout.minimap.min.y, 18 * s);
-    EXPECT_FLOAT_EQ(layout.minimap.max.x - layout.minimap.min.x,
-                    2 * (100 * s + 7 * s) + 8 * s);
-    EXPECT_FLOAT_EQ(layout.hotbar.x, w / 2);
-    EXPECT_FLOAT_EQ(layout.hotbar.y, h - 14 * s);
-    EXPECT_FLOAT_EQ(layout.chat.min.x, 18 * s);
-    EXPECT_FLOAT_EQ(layout.chat.max.y, h - 18 * s);
-    EXPECT_FLOAT_EQ(layout.chat.max.x - layout.chat.min.x, 440 * s);
-    EXPECT_FLOAT_EQ(layout.chat.max.y - layout.chat.min.y, 240 * s);
-    EXPECT_FLOAT_EQ(layout.chat_button.min.x, 18 * s - 4 * s);
-    EXPECT_FLOAT_EQ(layout.chat_button.max.y, h - 18 * s + 4 * s);
-    EXPECT_FLOAT_EQ(layout.buttons.max.x, w - 18 * s + 4 * s);
-    EXPECT_FLOAT_EQ(layout.buttons.max.y, h - 18 * s + 4 * s);
+TEST(Layout, OnAComputerThePiecesGrowWithTheScreen) {
+  const nanommo::Layout small =
+      nanommo::LayOut({1920.0f, 1080.0f}, {}, false, 1.0f, false);
+  const nanommo::Layout large =
+      nanommo::LayOut({3840.0f, 2160.0f}, {}, false, 2.0f, false);
+  for (const auto& [one, other] :
+       {std::pair{small.chat, large.chat},
+        std::pair{small.events, large.events},
+        std::pair{small.minimap, large.minimap},
+        std::pair{small.target_frame, large.target_frame},
+        std::pair{small.boss_bar, large.boss_bar}}) {
+    EXPECT_FLOAT_EQ(one.min.x * 2.0f, other.min.x);
+    EXPECT_FLOAT_EQ(one.min.y * 2.0f, other.min.y);
+    EXPECT_FLOAT_EQ(one.max.x * 2.0f, other.max.x);
+    EXPECT_FLOAT_EQ(one.max.y * 2.0f, other.max.y);
   }
+  EXPECT_FLOAT_EQ(small.hotbar.y * 2.0f, large.hotbar.y);
 }

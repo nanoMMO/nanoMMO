@@ -15,9 +15,9 @@
 
 #include "client/i18n/translations.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -25,22 +25,11 @@ namespace nanommo {
 namespace {
 
 // In points at a scale of one.
-constexpr float kRow = 22.0f;
-constexpr float kName = 130.0f;
-constexpr float kLevel = 30.0f;
-constexpr float kBar = 90.0f;
-constexpr float kBarHeight = 10.0f;
 constexpr float kGap = 10.0f;
-constexpr float kText = 15.0f;
-// More than this many get smaller rows in the woodcut.
+// More than this many get smaller rows.
 constexpr std::size_t kLarge = 5;
 // On a phone.
 constexpr std::size_t kHoods = 4;
-
-constexpr ImU32 kHealth = IM_COL32(90, 200, 90, 255);
-constexpr ImU32 kHealthDark = IM_COL32(30, 80, 30, 255);
-
-float RowWidth() { return Ui(kName + kLevel + kBar + 2.0f * kGap); }
 
 float Share(uint32_t value, uint32_t most) {
   return most > 0 ? std::clamp(static_cast<float>(value) / most, 0.0f, 1.0f)
@@ -49,46 +38,9 @@ float Share(uint32_t value, uint32_t most) {
 
 void MemberTip(const protocol::PartyMember& member) {
   if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip(
-        "%s", absl::StrCat(absl::Substitute(Tr("Level $0"), member.level()),
-                           "\n", member.health(), " / ", member.max_health())
-                  .c_str());
+    Tooltip(absl::StrCat(absl::Substitute(Tr("Level $0"), member.level()), "\n",
+                         member.health(), " / ", member.max_health()));
   }
-}
-
-void DrawRow(ImDrawList* draw, const protocol::PartyMember& member,
-             bool leader) {
-  const ImVec2 at = ImGui::GetCursorScreenPos();
-  const float width = RowWidth();
-  ImGui::Dummy({width, Ui(kRow)});
-  const bool dead = member.health() == 0;
-  const float size = Ui(kText);
-  const float top = at.y + (Ui(kRow) - size) / 2.0f;
-  float left = at.x;
-  if (leader) {
-    DrawShadowedText(draw, GetFonts().text, size, {left, top}, colors::kGold,
-                     ICON_FA_CROWN);
-    left += size * 1.4f;
-  }
-  ImFont* bold = GetFonts().bold;
-  const float name_end = at.x + Ui(kName);
-  draw->PushClipRect({left, at.y}, {name_end, at.y + Ui(kRow)}, true);
-  DrawShadowedText(draw, bold, size, {left, top},
-                   dead ? colors::kFaint : colors::kPaper,
-                   member.name().c_str());
-  draw->PopClipRect();
-  const std::string level = std::to_string(member.level());
-  const ImVec2 extent = bold->CalcTextSizeA(size, FLT_MAX, 0.0f, level.c_str());
-  DrawShadowedText(draw, bold, size,
-                   {name_end + Ui(kGap + kLevel) - extent.x, top},
-                   colors::kMuted, level.c_str());
-  const float bar = at.x + width - Ui(kBar);
-  const float middle = at.y + Ui(kRow) / 2.0f;
-  DrawBar(draw, {bar, middle - Ui(kBarHeight) / 2.0f},
-          {at.x + width, middle + Ui(kBarHeight) / 2.0f},
-          Share(member.health(), member.max_health()), kHealth, kHealthDark,
-          nullptr);
-  MemberTip(member);
 }
 
 // A dark cloth would be lost on the ink.
@@ -137,65 +89,50 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
       others.push_back(&member);
     }
   }
-  if (party.members_size() > members_) {
-    visible_ = true;
-  }
-  members_ = party.members_size();
-  const bool cut = looks::Drawn();
-  if (cut && !rows && hoods) {
+  if (!rows && hoods) {
     DrawHoods(others, corner);
   }
-  if (!rows || others.empty() || !visible_) {
+  if (!rows || others.empty()) {
     return action;
   }
   const bool small = others.size() > kLarge;
-  if (cut) {
-    // Its rows line up with the chat under it.
-    corner.x -= ImGui::GetStyle().WindowPadding.x;
-    corner.y -= Ui(20.0f);
-  }
+  // Its rows line up with the chat under it.
+  corner.x -= ImGui::GetStyle().WindowPadding.x;
+  corner.y -= Ui(20.0f);
   ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
   // What follows ### is its ID, which the count in its title would change.
   const std::string title =
       absl::StrCat(Tr("Party"), " (", party.members_size(), ")###Party");
-  BeginPanel(title.c_str(), &visible_,
+  BeginPanel(title.c_str(), nullptr,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize |
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings |
                  ImGuiWindowFlags_NoBringToFrontOnFocus,
-             cut ? (hovered_ ? 0.94f : 0.0f) : 0.92f);
+             hovered_ ? 0.94f : 0.0f);
   hovered_ =
       ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows |
                              ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
   const ImGuiStyle& style = ImGui::GetStyle();
   const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
-  const float tall =
-      cut ? (small ? looks::kMemberSmall : looks::kMember) : kRow;
+  const float tall = small ? looks::kMemberSmall : looks::kMember;
   const float width =
-      (cut ? Ui(looks::kMemberWide) : RowWidth()) +
+      Ui(looks::kMemberWide) +
       (others.size() > kShown ? style.ScrollbarSize + Ui(kGap) : 0.0f);
-  if (looks::Modern()) {
-    const ImVec2 at = ImGui::GetWindowPos();
-    const float tall_all = rows_shown * Ui(tall) + Ui(40.0f);
-    looks::Dusk({0.0f, at.y - Ui(90.0f)},
-                {at.x + width + Ui(130.0f), at.y + tall_all + Ui(90.0f)},
-                {0.0f, 0.5f}, 0.62f);
-  }
+  const ImVec2 at = ImGui::GetWindowPos();
+  const float tall_all = rows_shown * Ui(tall) + Ui(40.0f);
+  looks::Dusk({0.0f, at.y - Ui(90.0f)},
+              {at.x + width + Ui(130.0f), at.y + tall_all + Ui(90.0f)},
+              {0.0f, 0.5f}, 0.62f);
   ImGui::BeginChild(
       "Rows",
       {width, rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const uint32_t leader = party.members(0).id();
   for (const protocol::PartyMember* member : others) {
-    if (cut) {
-      const ImVec2 at = ImGui::GetCursorScreenPos();
-      ImGui::Dummy({Ui(looks::kMemberWide), Ui(tall)});
-      looks::DrawMember(draw, at, small,
-                        FaceOf(*member, member->id() == leader));
-      MemberTip(*member);
-      continue;
-    }
-    DrawRow(draw, *member, member->id() == leader);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    ImGui::Dummy({Ui(looks::kMemberWide), Ui(tall)});
+    looks::DrawMember(draw, at, small, FaceOf(*member, member->id() == leader));
+    MemberTip(*member);
   }
   ImGui::EndChild();
   EndPanel();
@@ -215,7 +152,7 @@ void PartyWindow::DrawHoods(
   if (others.size() > shown) {
     looks::Ribbon(draw, GetFonts().bold, Ui(16.0f),
                   {at.x + Ui(4.0f), at.y + Ui(10.0f)},
-                  absl::StrCat("+", others.size() - shown), 230);
+                  absl::StrCat("+", others.size() - shown));
   }
 }
 

@@ -18,7 +18,6 @@ inline constexpr float kFirstSlot = 88.0f;
 inline constexpr float kSkillSlot = 62.0f;
 inline constexpr float kSkillGap = 8.0f;
 inline constexpr float kFirstGap = 12.0f;
-inline constexpr float kMapSide = 236.0f;
 
 struct SkillFace {
   /// The Font Awesome icon from the content, for one icons.cc doesn't draw.
@@ -50,7 +49,7 @@ struct HealthFace {
 
 /// Over and under the skills' row, or in a phone's corner.
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
-                ImVec2 number_right, const HealthFace& face);
+                ImVec2 number_at, const HealthFace& face);
 
 /// In points, at a scale of one, with the number at its left.
 inline constexpr ImVec2 kHealthOnTouch{290.0f, 60.0f};
@@ -60,9 +59,6 @@ struct TargetFace {
   int level = 1;
   int health = 0;
   int most = 1;
-  std::optional<ImTextureID> portrait;
-  /// False for a bar as wide as its box.
-  bool pictured = true;
   /// Where a boss changes, as shares of its health.
   std::vector<float> phases;
   int phase = 0;
@@ -118,10 +114,9 @@ void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
 /// How many lines are new, at a button's corner.
 void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count);
 
-/// A window's button in the corner, with its key under it.
+/// A button in the corner, by its drawing.
 void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,
-                      std::string_view icon, const std::string& key, bool open,
-                      bool hovered);
+                      std::string_view icon, bool open, bool hovered);
 
 /// A key, as on the skills.
 void DrawKeyCap(ImDrawList* draw, ImVec2 at, const std::string& key,

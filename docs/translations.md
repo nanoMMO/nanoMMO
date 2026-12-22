@@ -141,9 +141,9 @@ scripts/po.py check
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
 3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in its own language.
-4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and Cinzel
-   and the woodcut look's fonts take their missing letters from it. Another script needs a font that covers it, merged in
-   `LoadFonts`.
+4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and Cinzel,
+   Grenze Gotisch and Commissioner take their missing letters from it. Another script needs a font that
+   covers it, merged in `LoadFonts`.
 
 ## Pseudo
 

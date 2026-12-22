@@ -117,9 +117,6 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (ui.has_scale() && !std::isnan(ui.scale())) {
     loaded.ui.scale = std::clamp(ui.scale(), 0.5f, 2.0f);
   }
-  if (ui.has_look() && settings::Look_IsValid(ui.look())) {
-    loaded.ui.look = static_cast<UiLook>(ui.look());
-  }
   if (ui.has_minimap()) {
     loaded.ui.minimap = ui.minimap();
   }
@@ -180,7 +177,6 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
       static_cast<settings::Grass>(player.graphics.grass));
   file.mutable_graphics()->set_heavy_blows(player.graphics.heavy_blows);
   file.mutable_ui()->set_scale(player.ui.scale);
-  file.mutable_ui()->set_look(static_cast<settings::Look>(player.ui.look));
   file.mutable_ui()->set_minimap(player.ui.minimap);
   file.mutable_ui()->set_minimap_turns(player.ui.minimap_turns);
   file.mutable_ui()->set_events(player.ui.events);

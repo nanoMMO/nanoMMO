@@ -36,7 +36,7 @@ std::optional<protocol::Talk> TalkWindow::Build(
     return std::nullopt;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.75f},
+  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
   ImGui::SetNextWindowSize({Ui(380.0f), 0.0f});
   bool open = true;

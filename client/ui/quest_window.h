@@ -38,19 +38,11 @@ class QuestWindow {
   std::vector<uint32_t> quests_;
 };
 
-/// The player's quests, on T.
+/// The player's quests, as a tab of the game menu.
 class QuestLog {
  public:
   explicit QuestLog(const Content& content) : content_(content) {}
 
-  bool visible() const { return visible_; }
-  bool* mutable_visible() { return &visible_; }
-  void Toggle() { visible_ = !visible_; }
-  void Open() { visible_ = true; }
-
-  std::optional<protocol::Input> Build(const protocol::Quests& yours);
-
-  /// As a tab of the game menu.
   std::optional<protocol::Input> BuildPage(const MenuPage& page,
                                            const protocol::Quests& yours);
 
@@ -61,7 +53,6 @@ class QuestLog {
                                              const protocol::Quests& yours);
 
   const Content& content_;
-  bool visible_ = false;
   uint32_t picked_ = 0;
   bool giving_up_ = false;
 };

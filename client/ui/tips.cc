@@ -119,27 +119,24 @@ void Tips::Follow(bool up, bool touch) {
   up_ = up;
 }
 
-void DrawTip(ImDrawList* draw, const char* text, float y, bool above,
-             float alpha) {
-  if (text == nullptr || alpha <= 0.0f) {
+void DrawTip(ImDrawList* draw, ImFont* title, ImFont* text, const char* tip,
+             float y, bool above, float alpha) {
+  if (tip == nullptr || alpha <= 0.0f) {
     return;
   }
-  const Fonts& fonts = GetFonts();
   const float screen = ImGui::GetIO().DisplaySize.x;
   const float size = Ui(kTipSize);
   const float heading = Ui(kHeadingSize);
-  const std::vector<std::string_view> lines =
-      Wrapped(fonts.text, size,
-              std::min(Ui(kWidest), screen - 2.0f * Ui(kSides)), Tr(text));
+  const std::vector<std::string_view> lines = Wrapped(
+      text, size, std::min(Ui(kWidest), screen - 2.0f * Ui(kSides)), Tr(tip));
   if (above) {
     y -= heading + Ui(kGap) + size * static_cast<float>(lines.size());
   }
   const float middle = screen / 2.0f;
-  DrawCentred(draw, fonts.title, heading, middle, y, colors::kGold, alpha,
-              Tr("Tip"));
+  DrawCentred(draw, title, heading, middle, y, colors::kGold, alpha, Tr("Tip"));
   y += heading + Ui(kGap);
   for (const std::string_view line : lines) {
-    DrawCentred(draw, fonts.text, size, middle, y, colors::kPaper, alpha, line);
+    DrawCentred(draw, text, size, middle, y, colors::kPaper, alpha, line);
     y += size;
   }
 }

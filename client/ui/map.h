@@ -14,14 +14,13 @@
 #include "client/scenery/standards.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/looks/chart.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
 /// The ground and its sea, at kPixelsPerMetre pixels a meter.
-Image DrawLand(const Terrain& terrain, int land, const Image& overhead);
 
 enum class MinimapTurn { kNorthUp, kWithCamera };
 
@@ -44,12 +43,11 @@ struct MapView {
   }
 };
 
-/// The round minimap, and the map of the whole land on M or held Tab.
+/// The minimap, and the map of the whole land in the game menu.
 class LandMap {
  public:
   /// In meters from you to the minimap's rim.
   static constexpr std::array<float, 3> kZooms = {25.0f, 45.0f, 80.0f};
-  static constexpr int kPixelsPerMetre = 4;
   static constexpr float kWidest = 6.0f;
 
   LandMap() = default;
@@ -58,9 +56,7 @@ class LandMap {
   LandMap(const LandMap&) = delete;
   LandMap& operator=(const LandMap&) = delete;
 
-  /// Takes and unloads the picture, such as Renderer::Overhead draws. The
-  /// terrain is read again for another look, and has to outlast the map.
-  void Build(const Terrain& terrain, int land, Image overhead);
+  void Build(const Terrain& terrain, int land);
 
   /// The radius is in points at a scale of one. True on a double click.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
@@ -75,7 +71,7 @@ class LandMap {
 
   void set_pin(std::optional<Place> pin) { pin_ = pin; }
 
-  /// By their ids, which the woodcut's map marks.
+  /// By their ids, which the map marks.
   void set_party(std::vector<uint32_t> party) { party_ = std::move(party); }
 
   bool TakeShare() { return std::exchange(share_, false); }
@@ -95,30 +91,15 @@ class LandMap {
   void BuildPage(const MenuPage& page, const std::vector<Figure>& figures);
   std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
 
-  /// Returns the place clicked, to walk to.
-  std::optional<Place> DrawMap(const std::vector<Figure>& figures,
-                               uint32_t target,
-                               std::optional<Vector3> destination,
-                               float heading, bool* open,
-                               const std::vector<Banner>& standards = {});
-
  private:
   /// Closer by a factor, round a place on the screen that stays where it is.
   void Zoom(float by, ImVec2 at, ImVec2 origin, float across);
   void KeepOnLand();
-  void DrawRound(ImDrawList* draw, const MapView& view, float radius,
-                 float heading, const std::vector<Figure>& figures,
-                 uint32_t target, std::optional<Vector3> destination,
-                 const std::vector<Banner>& standards) const;
-  /// Cut the first time it's asked for.
-  const Texture2D& Sheet();
   looks::ChartMarks MarksOf(uint32_t target, std::optional<Vector3> destination,
                             const std::vector<Banner>& standards,
                             bool all) const;
 
-  Texture2D texture_{};
   RenderTexture2D sheet_{};
-  const Terrain* terrain_ = nullptr;
   std::vector<uint32_t> party_;
   float half_ = 0.0f;
   int land_ = 0;
@@ -128,7 +109,6 @@ class LandMap {
   Place middle_{};
   std::optional<Place> pin_;
   bool share_ = false;
-  UiLook sheet_look_ = UiLook::kWoodcut;
   Marked marked_;
   std::optional<Place> walk_;
   bool dragged_ = false;

@@ -1,4 +1,4 @@
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/dark.h"
 
 #include <algorithm>
 #include <array>

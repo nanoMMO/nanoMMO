@@ -7,7 +7,6 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/platform/touch.h"
-#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -36,12 +35,11 @@ Gui::~Gui() {
   rlImGuiShutdown();
 }
 
-void Gui::Begin(float player_scale, UiLook look) {
+void Gui::Begin(float player_scale) {
   // In points, as ImGui lays out, which halves a Retina screen's pixels.
   const float scale = InterfaceScale(static_cast<float>(GetScreenHeight()),
                                      player_scale, PixelsPerPoint());
-  if (scale != applied_ || look != looks::Current()) {
-    looks::Use(look);
+  if (scale != applied_) {
     ApplyTheme(scale);
     applied_ = scale;
   }

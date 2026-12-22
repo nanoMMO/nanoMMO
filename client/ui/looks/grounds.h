@@ -1,25 +1,11 @@
-#ifndef NANOMMO_CLIENT_UI_LOOKS_LOOK_H_
-#define NANOMMO_CLIENT_UI_LOOKS_LOOK_H_
+#ifndef NANOMMO_CLIENT_UI_LOOKS_GROUNDS_H_
+#define NANOMMO_CLIENT_UI_LOOKS_GROUNDS_H_
 
 #include <imgui.h>
 
 struct ImGuiWindow;
 
-namespace nanommo {
-
-/// How the interface is drawn, by settings.proto's Look.
-enum class UiLook { kWineAndGold, kWoodcut, kModern };
-
-namespace looks {
-
-/// The look of this frame. The login's always kWineAndGold.
-UiLook Current();
-void Use(UiLook look);
-
-inline bool Modern() { return Current() == UiLook::kModern; }
-inline bool Woodcut() { return Current() == UiLook::kWoodcut; }
-/// By the code in this folder, as all but the wine and gold are.
-inline bool Drawn() { return Current() != UiLook::kWineAndGold; }
+namespace nanommo::looks {
 
 /// What a panel is drawn on.
 enum class Ground {
@@ -31,10 +17,10 @@ enum class Ground {
   kSlab,
 };
 
-/// ImGui's colors on a ground.
+/// ImGui's own colors on a ground.
 void Dress(ImGuiStyle& style, Ground ground);
 
-/// Gives the look's colors to what a window drew in the game's own.
+/// Gives a ground's inks to what a window drew in the colors of theme.h.
 void Reink(ImGuiWindow* window, Ground ground);
 
 /// Keeps the colors of what's drawn while it's there from Reink, for a sheet
@@ -54,7 +40,6 @@ class AsDrawn {
 /// The ink for one of the game's colors, or the color as it is.
 ImU32 InkFor(ImU32 color, Ground ground);
 
-}  // namespace looks
-}  // namespace nanommo
+}  // namespace nanommo::looks
 
-#endif  // NANOMMO_CLIENT_UI_LOOKS_LOOK_H_
+#endif  // NANOMMO_CLIENT_UI_LOOKS_GROUNDS_H_

@@ -39,10 +39,7 @@ class PartyWindow {
   std::optional<protocol::PartyAction> BuildPage(const MenuPage& page,
                                                  const protocol::Party& party);
 
-  bool* mutable_visible() { return &visible_; }
-  void Toggle() { visible_ = !visible_; }
-
-  /// Takes the colors of the cloaks, which the woodcut puts by the names.
+  /// Takes the colors of the cloaks, which go by the names.
   void Follow(const protocol::Party& party, const std::vector<Figure>& figures,
               const ItemTable& items);
 
@@ -53,8 +50,6 @@ class PartyWindow {
   looks::MemberFace FaceOf(const protocol::PartyMember& member,
                            bool leader) const;
 
-  bool visible_ = true;
-  int members_ = 0;
   std::map<uint32_t, ImU32> cloths_;
   bool hovered_ = false;
   std::array<char, 17> asked_{};

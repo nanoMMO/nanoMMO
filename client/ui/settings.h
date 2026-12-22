@@ -10,7 +10,6 @@
 
 #include "client/render/graphics.h"
 #include "client/sound/sound.h"
-#include "client/ui/looks/look.h"
 
 namespace nanommo {
 
@@ -30,7 +29,6 @@ struct NameplateSettings {
 struct InterfaceSettings {
   /// From half to twice.
   float scale = 1.0f;
-  UiLook look = UiLook::kModern;
   bool minimap = true;
   bool minimap_turns = false;
   bool events = true;

@@ -14,7 +14,7 @@
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/fight.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -49,7 +49,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
     return std::nullopt;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.7f},
+  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
   ImGui::SetNextWindowSize({Ui(360.0f), 0.0f});
   bool open = true;
@@ -63,41 +63,31 @@ std::optional<protocol::Learn> TrainerWindow::Build(
     const skills::Skill& skill = skills_.by_id.at(id);
     ImGui::PushID(static_cast<int>(id));
     const float top = ImGui::GetCursorPosY();
-    if (looks::Drawn()) {
-      const float side = Ui(kPicture);
-      const ImVec2 at = ImGui::GetCursorScreenPos();
-      looks::DrawSkillBlock(ImGui::GetWindowDrawList(), at,
-                            {at.x + side, at.y + side},
-                            {.icon = skill.look().icon()}, 0);
-      ImGui::Dummy({side, side});
-      ImGui::SameLine();
-      ImGui::SetCursorPosY(top + (side - ImGui::GetFrameHeight()) / 2.0f);
-      ImGui::AlignTextToFramePadding();
-      ImGui::TextUnformatted(NameOf(skill));
-    } else {
-      ImGui::AlignTextToFramePadding();
-      ImGui::Text("%s  %s", Icon(skill.look().icon()).c_str(), NameOf(skill));
-    }
+    const float side = Ui(kPicture);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    looks::DrawSkillBlock(ImGui::GetWindowDrawList(), at,
+                          {at.x + side, at.y + side},
+                          {.icon = skill.look().icon()}, 0);
+    ImGui::Dummy({side, side});
+    ImGui::SameLine();
+    ImGui::SetCursorPosY(top + (side - ImGui::GetFrameHeight()) / 2.0f);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(NameOf(skill));
     ImGui::SameLine(Ui(kButtons));
-    if (looks::Drawn()) {
-      ImGui::SetCursorPosY(top +
-                           (Ui(kPicture) - ImGui::GetFrameHeight()) / 2.0f);
-      ImGui::AlignTextToFramePadding();
-    }
+    ImGui::SetCursorPosY(top + (Ui(kPicture) - ImGui::GetFrameHeight()) / 2.0f);
+    ImGui::AlignTextToFramePadding();
     if (std::ranges::find(world.skills(), id) != world.skills().end()) {
       ImGui::TextDisabled("%s", Tr("Known"));
     } else if (level < static_cast<int>(skill.level())) {
       ImGui::TextDisabled(
           "%s", absl::Substitute(Tr("From level $0"), skill.level()).c_str());
-    } else if (GameButton("Learn", Ui(90.0f), !looks::Modern())) {
+    } else if (GameButton("Learn", Ui(90.0f), false)) {
       learn.emplace();
       learn->set_npc(*npc_);
       learn->set_skill(id);
     }
-    if (looks::Drawn()) {
-      ImGui::SetCursorPosY(top + Ui(kPicture) + Ui(8.0f));
-      ImGui::Dummy({0.0f, 0.0f});
-    }
+    ImGui::SetCursorPosY(top + Ui(kPicture) + Ui(8.0f));
+    ImGui::Dummy({0.0f, 0.0f});
     ImGui::PopID();
   }
   EndPanel();

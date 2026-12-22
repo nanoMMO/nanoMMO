@@ -14,9 +14,9 @@
 
 #include <imgui.h>
 
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
+#include "client/ui/looks/parts.h"
 
 namespace nanommo::looks {
 
@@ -236,19 +236,6 @@ Path Knifed(const Path& path, uint32_t seed, float step, float depth) {
   });
 }
 
-Path Sheared(const Path& path, uint32_t seed, float step, float depth) {
-  return Along(path, seed, step * 0.25f, [=](float at, uint32_t) {
-    return depth * Drift(at / step, seed);
-  });
-}
-
-Path Chipped(const Path& path, uint32_t seed, float step, float depth) {
-  return Along(path, seed, step, [depth](float, uint32_t k) {
-    const float bite = Chance(k);
-    return -depth * (bite > 0.72f ? 1.0f : 0.28f * bite);
-  });
-}
-
 void Fill(ImDrawList* draw, const Path& path, ImU32 color) {
   if (path.size() >= 3) {
     draw->AddConcavePolyFilled(path.data(), static_cast<int>(path.size()),
@@ -418,46 +405,6 @@ void Hatch(ImDrawList* draw, const Path& path, float radians, float gap,
     }
     at += gap * (0.8f + 0.4f * Chance(seed * 17u + row));
   }
-}
-
-int Stitches(ImDrawList* draw, const Path& path, bool closed, float length,
-             float gap, float width, uint32_t seed, ImU32 color, float share,
-             ImU32 holes) {
-  const float whole = Length(path, closed);
-  const int count =
-      std::max(1, static_cast<int>(std::lround(whole / (length + gap))));
-  const Path points =
-      Resampled(path, closed, whole / static_cast<float>(count * 2));
-  const auto at = [&](int k) {
-    return points[static_cast<std::size_t>(k) % points.size()];
-  };
-  const int sewn =
-      static_cast<int>(std::lround(share * static_cast<float>(count)));
-  for (int i = 0; i < count; ++i) {
-    const ImVec2 middle{(at(2 * i).x + at(2 * i + 1).x) / 2.0f,
-                        (at(2 * i).y + at(2 * i + 1).y) / 2.0f};
-    const ImVec2 along = Unit(Minus(at(2 * i + 1), at(2 * i)));
-    const uint32_t k = seed * 57u + static_cast<uint32_t>(i);
-    const float lean = 0.16f * (2.0f * Chance(k) - 1.0f);
-    const ImVec2 way{along.x - along.y * lean, along.y + along.x * lean};
-    const float half = length * (0.44f + 0.14f * Chance(k + 9000u));
-    const ImVec2 off =
-        Times(Out(along), width * 0.35f * (2.0f * Chance(k + 5000u) - 1.0f));
-    const ImVec2 a = Plus(Plus(middle, off), Times(way, -half));
-    const ImVec2 b = Plus(Plus(middle, off), Times(way, half));
-    if (i < sewn) {
-      Stroke(
-          draw, Between(a, b, 5),
-          [width](float s) {
-            return width / 2.0f * (s < 0.02f || s > 0.98f ? 0.45f : 1.0f);
-          },
-          color);
-    } else if (holes != 0) {
-      draw->AddCircleFilled(a, width * 0.42f, holes, 8);
-      draw->AddCircleFilled(b, width * 0.42f, holes, 8);
-    }
-  }
-  return count;
 }
 
 ImVec2 Extent(ImFont* font, float size, const std::string& text) {

@@ -82,11 +82,11 @@ picks, which spreads the far monsters over the twenty ticks
 
 ## Fighting
 
-Clicking a monster picks it, which draws a target frame with its face, name, level and health, and
+Clicking a monster picks it, which draws a target frame with its name, level and health, and
 its name over its head. A click on the ground, Escape, its death or a change of land clears the
 pick. Each input carries the pick (`Input.target`), which the world keeps as the target of the
 player. The nameplate of a monster shows its level and health over its name, while the nameplate of
-a player shows the name alone, since the target frame and the party panel show theirs.
+a player shows the name alone, since the target frame and the party's rows show theirs.
 
 #### Strike
 
@@ -466,9 +466,10 @@ gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player d
   body with the player on its back.
 - The body leans with the slope under it while the rider stays upright.
 
-#### Bag and character windows
+#### The bag
 
-I opens the bag and C the worn items. Dragging moves, stacks, swaps, wears or removes an item (Shift
+I opens the bag, with what you wear at its left. The Character tab of the menu, on C, has both as
+well, for as much of the bag as can be worn. Dragging moves, stacks, swaps, wears or removes an item (Shift
 for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
 library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
 question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
@@ -527,7 +528,7 @@ sort needs no code.
 
 An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head,
 and a click opens its quests. Quests in progress, with kill counts, are tracked under the minimap,
-and T opens the quest log (`client/ui/quest_window.h`).
+and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
@@ -680,7 +681,7 @@ the older one over it, and a third line pushes the oldest out. The speaker sees 
 ### Emotes
 
 `/wave`, `/bow`, `/cheer`, `/dance` and `/sit` strike a pose, which the players nearby see, and they
-read a sentence such as "Adrian waves." in gray in the chat. The skills window lists them under its
+read a sentence such as "Adrian waves." in gray in the chat. The Skills tab lists them under its
 skills, each with its icon, and they go on the hotbar as skills do, by a drag, a double click or a
 tap, to be struck with a number key, a click or a finger anywhere.
 
@@ -701,7 +702,7 @@ tap, to be struck with a number key, a click or a finger anywhere.
   `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
   walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players
   carry it as `emote` (22) while they strike it.
-- On the hotbar and in the skills window an emote is a skill the client makes from it
+- On the hotbar and on the Skills tab an emote is a skill the client makes from it
   (`Hotbar::emotes`), with the id `EmoteSkill(id)`, the emote's id with bit 30 set (`kEmoteSkill`),
   which keeps it clear of the skills in the file and the designed ones, `/` and its command as its
   name, and the Font Awesome code point of its `icon` (6). Each player knows them, they need no
@@ -820,7 +821,7 @@ as `/report bob took my loot`, which the client sends as `Input`'s `report`.
 
 ## Guilds
 
-G, or the shield button, opens the guild window. A guild belongs to one world, like its characters,
+G opens the Party and guild tab of the menu. A guild belongs to one world, like its characters,
 and a character is in one guild at most.
 
 | Who | Can |
@@ -851,9 +852,9 @@ and a character is in one guild at most.
 
 ## Parties
 
-A party holds up to 40 players (`kMaxParty`), who see the name, level and health of the others in a
-panel under their own frame, titled with the number in the party. It shows ten at a time and scrolls
-to the rest (`PartyWindow::kShown`). `/invite` and a name, whatever its case, asks a player on this instance,
+A party holds up to 40 players (`kMaxParty`), who see the name and health of the others in rows at the
+left of the screen, and all of them with their levels on the Party and guild tab of the menu (Y).
+`/invite` and a name, whatever its case, asks a player on this instance,
 who answers from a question, "Join a party?", with Join or Not now. `/leave` takes a player out.
 
 - The leader is the first player of the party, and invites alone. A player in no party can invite
@@ -865,11 +866,9 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
   joined next leads, and a party ends once one player is left.
 - Parties live in the memory of the world server (`server/world/parties.h`) while their players stay
   logged in, which means a handover to the next instance or a march to Campus Martius drops them.
-- The panel lists the other players in rows, a crown on the leader, the name, faint while dead, the
-  level and a green health bar, with the level and health in a tooltip. Ten rows show, and "+N more"
-  under them counts the rest. It opens in the top left and moves where its title is dragged. Its
-  close button hides it until Y, or until someone joins. A touch screen shows the question and
-  leaves the rows out, since the chat button sits under the frame there.
+- A row has the player's cloak in its color, the name, with a crown for the leader and faint while
+  dead, and a red bar of health, with the level and health in a tooltip. Past five the rows get
+  smaller, and the last line counts the ones without a row. A phone shows four cloaks with a bar each.
 
 | Field | Message | What it holds |
 |---|---|---|
@@ -926,17 +925,17 @@ The server checks all trade actions against the bags it holds.
 
 ## Crafting
 
-K opens the crafting window anywhere. A recipe makes an item from what is in the bag, on the spot,
-without a station or a crafter NPC. Recipes belong to four professions, Armoursmithing for
+K opens the Crafting tab of the menu anywhere. A recipe makes an item from what is in the bag, on the spot,
+without a station or a crafter NPC. Recipes belong to four professions, Armorsmithing for
 equipment, Weaponsmithing for weapons, Alchemy for potions and Fishing for the rod, in which a
 player levels apart, and a player knows all recipes of a profession at or below their level in it.
 Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 
 | Recipe | Profession | Takes | Makes | From level | Experience | In |
 |---|---|---|---|---|---|---|
-| Carve a Bone Buckler | Armoursmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
-| Stud Leather Boots | Armoursmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
-| Temper an Ash Buckler | Armoursmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
+| Carve a Bone Buckler | Armorsmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
+| Stud Leather Boots | Armorsmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
+| Temper an Ash Buckler | Armorsmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
 | Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
 | Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
 | Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
@@ -982,7 +981,7 @@ give.
 |---|---|---|---|---|
 | Experience in it | 0 | 100 | 300 | 600 |
 
-The crafting window lists the recipes under their professions, from the lowest level up, with the
+The Crafting tab lists the recipes under their professions, from the lowest level up, with the
 player's level in each and a thin bar of their experience towards the next, which shows the numbers
 under the mouse. A recipe above that level is greyed, with the level it needs under what it makes,
 and the world refuses it with a line naming both, such as "You can make a Strength Potion from level
@@ -1109,7 +1108,7 @@ told.
 - While the war lasts, members can't leave, nobody can be removed, the leader can't disband the
   guild, and its characters can't be deleted, which keeps a losing side from dodging the war or
   erasing its kills.
-- The guild window shows the enemy, kills both ways and the time left. The score comes from MySQL
+- The guild's page shows the enemy, kills both ways and the time left. The score comes from MySQL
   and lags the game by a few seconds, like the roster levels.
 
 The world rules are independent of MySQL. The server tells the worlds the guild of a player as it
@@ -1145,7 +1144,7 @@ has the heralds with the same rules, though it doesn't save.
 - Factions are hostile in Campus Martius alone (below). Elsewhere players hurt each other in duels
   and guild wars, and guilds have no faction, which lets guildmates be sworn to different ones.
 - A sworn player has a diamond in the faction colour before their name over their head, and the
-  faction name under their frame. Both come with their name, once a second.
+  faction's name on their Character tab. Both come with their name, once a second.
 - Faction names are Latin and stay the same in each language, while the heralds' names are
   translated.
 - The faction is part of the tick's save, and the saver writes it to `players.faction`, from schema

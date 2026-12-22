@@ -14,6 +14,9 @@
 
 namespace nanommo {
 
+/// It has a model to make a print of.
+bool HasPreview(const items::Item& item);
+
 /// Where an item is seen from, in degrees round it from its front and up.
 struct ItemView {
   float turn = 0.0f;

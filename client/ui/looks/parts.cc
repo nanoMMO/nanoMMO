@@ -1,4 +1,4 @@
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/parts.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,9 +11,9 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -31,9 +31,10 @@ uint32_t SeedOf(ImVec2 min, ImVec2 max) {
          static_cast<uint32_t>(std::lround(max.y - min.y));
 }
 
-ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
+// What's written in or slides, on paper.
+constexpr ImU32 kField = IM_COL32(206, 188, 150, 255);
 
-bool Clear(ImU32 color) { return (color & IM_COL32_A_MASK) == 0; }
+ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
 
 // A block of ink, with the name cut large in it.
 void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
@@ -156,28 +157,16 @@ OnSheet::OnSheet(const ImDrawList* draw) : drawn_(draw) {
 OnSheet::~OnSheet() { Grounds().pop_back(); }
 
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground) {
-  if (Modern() && ground != Ground::kPaper) {
+  if (ground != Ground::kPaper) {
     DrawSlab(draw, face, ground);
     DrawGrip(draw, face, kDust);
     return;
   }
-  const ImVec2 min = face.min;
-  const ImVec2 max = face.max;
-  if (ground == Ground::kPaper) {
-    Paper(draw, min, max, 800);
-    if (!face.title.empty()) {
-      DrawName(draw, min, face.title);
-    }
-  } else {
-    if (face.alpha > 0.5f) {
-      Block(draw, min, max, 810, Faded(kInk, face.alpha));
-    }
-    if (!face.title.empty() && (face.alpha > 0.5f || face.alpha <= 0.0f)) {
-      Ribbon(draw, GetFonts().bold, Ui(18.0f),
-             {min.x + Ui(6.0f), min.y + Ui(5.0f)}, face.title, 811, kOchre);
-    }
+  Paper(draw, face.min, face.max, 800);
+  if (!face.title.empty()) {
+    DrawName(draw, face.min, face.title);
   }
-  DrawGrip(draw, face, ground == Ground::kPaper ? kInk : kWaiting);
+  DrawGrip(draw, face, kInk);
 }
 
 void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
@@ -185,9 +174,7 @@ void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
   if (!shown) {
     return;
   }
-  const ImU32 color = hovered                         ? kRed
-                      : GroundNow() == Ground::kPaper ? kInk
-                                                      : kAsh;
+  const ImU32 color = hovered ? kRed : Dark() ? kAsh : kInk;
   const float reach = arm * 1.5f;
   Stamped(draw, middle, StampKey("cross", 813, color, reach), [&](ImVec2 at) {
     Stroke(draw,
@@ -213,8 +200,7 @@ ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                                        : IM_COL32(126, 106, 84, 255)};
   ImU32 block = lit ? (hovered ? Mixed(kRed, kOchre, 0.25f) : kRed) : kInk;
   if (!enabled) {
-    block = GroundNow() == Ground::kPaper ? IM_COL32(206, 188, 150, 255)
-                                          : IM_COL32(46, 37, 31, 255);
+    block = kField;
   }
   Block(draw, face.min, face.max, SeedOf(min, max), block);
   return face;
@@ -222,15 +208,13 @@ ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
 
 void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 ImU32 color, const char* text) {
+  ImU32 full = InkFor(color, Ground::kInk);
+  if (full == kVermilion || (full == color && color != kOchre)) {
+    full = kRed;
+  }
   if (Dark()) {
-    ImU32 full = InkFor(color, Ground::kInk);
-    full = full == kVermilion || full == color ? kRed : full;
     DrawSlabBar(draw, min, max, share, full, text);
     return;
-  }
-  ImU32 full = InkFor(color, Ground::kInk);
-  if (full == color && color != kRed && color != kOchre) {
-    full = kRed;
   }
   Meter(draw, min, max, share, SeedOf(min, max), full);
   if (text == nullptr || text[0] == '\0') {
@@ -245,147 +229,14 @@ void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
       kBone, kInk, Ui(1.8f), text);
 }
 
-void DrawCutSlot(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge) {
-  if (Dark()) {
-    const uint32_t kind = SeedOf(min, max) + SeedAt(min);
-    if (!Clear(edge)) {
-      const float out = Ui(2.5f);
-      Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
-            kind + 1u, edge == colors::kHealth ? kRed : kOchre);
-    }
-    Block(draw, min, max, kind, kPeat);
-    return;
-  }
-  const uint32_t seed = SeedOf(min, max);
-  if (GroundNow() == Ground::kInk) {
-    if (!Clear(edge)) {
-      const float out = Ui(3.0f);
-      Block(draw, {min.x - out, min.y - out}, {max.x + out, max.y + out},
-            seed + 1u, InkFor(edge, Ground::kInk));
-    }
-    Block(draw, min, max, seed);
-    return;
-  }
-  ImU32 patch = IM_COL32(206, 188, 150, 150);
-  if (edge == colors::kGood) {
-    patch = kGreen;
-  } else if (edge == colors::kHealth) {
-    patch = Mixed(kSheet, kRed, 0.6f);
-  } else if (!Clear(edge)) {
-    patch = Mixed(kSheet, kOchre, 0.75f);
-  }
-  Block(draw, min, max, seed, patch);
-}
-
-void DrawCutGlyph(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
-                  ImU32 color, float alpha) {
-  if (Dark()) {
-    if (icon[0] != '\0') {
-      Glyph(draw, icon, {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f},
-            (max.y - min.y) * 0.5f, Faded(InkFor(color, Ground::kInk), alpha));
-    }
-    return;
-  }
-  if (icon[0] == '\0') {
-    return;
-  }
-  const ImVec2 middle{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
-  const float size = (max.y - min.y) * 0.56f;
-  if (GroundNow() == Ground::kInk) {
-    Glyph(draw, icon, middle, size, Faded(Shown(color), alpha));
-    return;
-  }
-  ImFont* font = GetFonts().text;
-  const ImVec2 extent = Extent(font, size, icon);
-  const ImU32 tint =
-      color == colors::kPaper || color == colors::kMuted ? kSheet : color;
-  WriteCut(draw, font, size,
-           {middle.x - extent.x / 2.0f, middle.y - extent.y / 2.0f},
-           Faded(tint, alpha), Faded(kInk, alpha), Ui(1.7f), icon);
-}
-
 void DrawCutWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
   if (Dark()) {
     Rule(draw, min.x, max.x, max.y - Ui(2.0f), 820, Mixed(kDust, kOchre, lit));
     return;
   }
-  const bool paper = GroundNow() == Ground::kPaper;
-  const ImU32 field =
-      paper ? IM_COL32(206, 188, 150, 255) : IM_COL32(46, 37, 31, 255);
-  Block(draw, min, max, SeedOf(min, max), field);
+  Block(draw, min, max, SeedOf(min, max), kField);
   Rule(draw, min.x + Ui(2.0f), max.x - Ui(2.0f), max.y - Ui(1.5f), 820,
-       Mixed(paper ? Shown(colors::kPaper) : kUncut, kRed, lit));
-}
-
-void DrawCutTab(ImDrawList* draw, ImVec2 min, ImVec2 max, const char* icon,
-                const char* text, bool picked, bool hovered, bool carved,
-                ImU32 ink) {
-  if (Dark()) {
-    const float across = (min.y + max.y) / 2.0f;
-    if (picked) {
-      DrawNick(draw, {min.x, across}, Ui(18.0f));
-    }
-    ImFont* face = picked ? GetFonts().bold : GetFonts().text;
-    const float tall = Ui(carved ? 20.0f : 19.0f);
-    const ImU32 tone = picked        ? kChalk
-                       : hovered     ? Mixed(kAsh, kChalk, 0.6f)
-                       : !Clear(ink) ? InkFor(ink, Ground::kInk)
-                                     : kAsh;
-    Write(draw, face, tall,
-          {min.x + Ui(18.0f), across - Extent(face, tall, text).y / 2.0f}, tone,
-          text);
-    return;
-  }
-  const bool paper = GroundNow() == Ground::kPaper;
-  const ImVec2 far{max.x - Ui(3.0f), max.y - Ui(1.0f)};
-  if (picked) {
-    Block(draw, {min.x + Ui(2.0f), min.y + Ui(1.0f)}, far, SeedOf(min, max),
-          paper ? kInk : kRed);
-  } else if (hovered) {
-    Block(draw, {min.x + Ui(2.0f), min.y + Ui(1.0f)}, far, SeedOf(min, max),
-          paper ? IM_COL32(214, 186, 136, 255) : kUncut);
-  }
-  const float middle = (min.y + max.y) / 2.0f;
-  const ImU32 color = picked        ? kBone
-                      : !Clear(ink) ? Shown(ink)
-                                    : Shown(colors::kPaper);
-  float x = min.x + Ui(14.0f);
-  if (icon != nullptr) {
-    Glyph(draw, icon, {x + Ui(9.0f), middle}, Ui(15.0f), color);
-    x += Ui(28.0f);
-  }
-  ImFont* font = GetFonts().bold;
-  const float size = Ui(carved ? 19.0f : 18.0f);
-  Write(draw, font, size, {x, middle - Extent(font, size, text).y / 2.0f},
-        color, text);
-}
-
-void DrawCutSlider(ImDrawList* draw, ImVec2 from, ImVec2 to, float share,
-                   bool held) {
-  const ImU32 ink = Shown(colors::kPaper);
-  Rule(draw, from.x, to.x, from.y, 821, ink);
-  const float at = std::round(from.x + (to.x - from.x) * share);
-  const float half = Ui(5.0f);
-  const float tall = Ui(9.0f);
-  Block(draw, {at - half, from.y - tall}, {at + half, from.y + tall}, 822,
-        held ? kRed : ink);
-}
-
-void DrawCutIconButton(ImDrawList* draw, ImVec2 centre, float radius,
-                       const char* icon, bool hovered, bool on) {
-  if (Dark()) {
-    if (on || hovered) {
-      draw->AddRectFilled({centre.x - radius, centre.y - radius},
-                          {centre.x + radius, centre.y + radius},
-                          on ? kChalk : Faded(kDust, 0.5f));
-    }
-    Glyph(draw, icon, centre, radius * 0.95f, on ? kSoot : kChalk);
-    return;
-  }
-  const ImVec2 min{centre.x - radius, centre.y - radius};
-  const ImVec2 max{centre.x + radius, centre.y + radius};
-  Block(draw, min, max, SeedOf(min, max), on ? kRed : kInk);
-  Glyph(draw, icon, centre, radius * 0.95f, hovered && !on ? kOchre : kBone);
+       Mixed(kInk, kRed, lit));
 }
 
 void DrawCutTitle(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
@@ -395,12 +246,7 @@ void DrawCutTitle(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
              text);
     return;
   }
-  if (GroundNow() == Ground::kPaper) {
-    Write(draw, font, size, at, Shown(color), text);
-    return;
-  }
-  WriteCut(draw, font, size, at, Shown(color), Faded(kInk, 1.0f),
-           std::max(Ui(1.8f), size * 0.1f), text);
+  Write(draw, font, size, at, Shown(color), text);
 }
 
 }  // namespace nanommo::looks

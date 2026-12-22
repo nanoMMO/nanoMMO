@@ -13,8 +13,8 @@
 #include "client/platform/text_field.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/modern.h"
 #include "client/ui/party_window.h"
 #include "client/ui/theme.h"
 

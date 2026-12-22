@@ -27,8 +27,6 @@ struct DraggedSkill {
   ImVec2 grab;
 };
 
-ImU32 SkillColor(const skills::Skill& skill);
-
 std::string SkillLine(const skills::Skill& skill);
 
 /// A null skill is an empty slot, or one this character hasn't learned.

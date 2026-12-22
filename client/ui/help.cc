@@ -1,4 +1,4 @@
-#include "client/ui/help_window.h"
+#include "client/ui/help.h"
 
 #include <array>
 #include <cstddef>
@@ -100,58 +100,6 @@ std::vector<std::string> HelpLines(HelpPage page) {
       break;
   }
   return lines;
-}
-
-void HelpWindow::Build() {
-  if (!visible_) {
-    return;
-  }
-  const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
-                          ImGuiCond_FirstUseEver, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize(Ui(ImVec2{720.0f, 460.0f}), ImGuiCond_Appearing);
-  ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{560.0f, 320.0f}),
-                                      Ui(ImVec2{1100.0f, 900.0f}));
-  if (!BeginPanel(
-          "Help", &visible_,
-          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
-    EndPanel();
-    return;
-  }
-  static constexpr std::array<const char*, 6> kIcons = {
-      ICON_FA_PERSON_WALKING, ICON_FA_HAND_FIST,     ICON_FA_BAG_SHOPPING,
-      ICON_FA_SCROLL,         ICON_FA_SHIELD_HALVED, ICON_FA_COMMENTS};
-  ImGui::BeginChild("Pages", {Ui(190.0f), 0.0f});
-  for (std::size_t i = 0; i < kHelpPages.size(); ++i) {
-    const auto page = static_cast<HelpPage>(i);
-    const std::string id = absl::StrCat("###", kHelpPages[i]);
-    if (SideTab(id.c_str(), kIcons[i], Tr(kHelpPages[i]),
-                !keys_ && page_ == page)) {
-      page_ = page;
-      keys_ = false;
-    }
-  }
-  if (SideTab("###Keys", ICON_FA_KEYBOARD, Tr("Keys"), keys_)) {
-    keys_ = true;
-  }
-  ImGui::EndChild();
-  DrawUpright(ImGui::GetWindowDrawList(),
-              {ImGui::GetItemRectMax().x + Ui(8.0f), ImGui::GetItemRectMin().y},
-              ImGui::GetItemRectSize().y);
-  ImGui::SameLine(0.0f, Ui(16.0f));
-  ImGui::BeginChild("Page");
-  if (keys_) {
-    ImGui::SeparatorText(Tr("Keys"));
-    BuildKeys();
-  } else {
-    ImGui::SeparatorText(Tr(kHelpPages[static_cast<std::size_t>(page_)]));
-    for (const std::string& line : HelpLines(page_)) {
-      ImGui::Bullet();
-      ImGui::TextWrapped("%s", line.c_str());
-    }
-  }
-  ImGui::EndChild();
-  EndPanel();
 }
 
 }  // namespace nanommo

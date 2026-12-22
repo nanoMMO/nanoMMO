@@ -16,11 +16,11 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/parts.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 
@@ -49,6 +49,19 @@ constexpr float kBaselineSmall = 46.0f;
 constexpr std::array<const char*, kMenuTabs> kNames = {
     N_("Character"), N_("Skills"),          N_("Quests"),  N_("Map"),
     N_("Crafting"),  N_("Party and guild"), N_("Settings")};
+
+constexpr std::array<std::pair<int, MenuTab>, 7> kTabKeys = {{
+    {KEY_C, MenuTab::kCharacter},
+    {KEY_P, MenuTab::kSkills},
+    {KEY_T, MenuTab::kQuests},
+    {KEY_M, MenuTab::kMap},
+    {KEY_K, MenuTab::kCrafting},
+    {KEY_Y, MenuTab::kSocial},
+    {KEY_G, MenuTab::kSocial},
+}};
+constexpr std::array<int, 11> kOtherKeys = {KEY_H,    KEY_O, KEY_TAB,   KEY_Q,
+                                            KEY_LEFT, KEY_E, KEY_RIGHT, KEY_W,
+                                            KEY_A,    KEY_S, KEY_D};
 
 float Eased(float share) {
   const float left = 1.0f - std::clamp(share, 0.0f, 1.0f);
@@ -81,19 +94,71 @@ void GameMenu::Turn(int by) {
   side_ = by > 0 ? 1.0f : -1.0f;
 }
 
+void GameMenu::ToggleSettings(bool helps) {
+  const bool there = open_ && tab_ == MenuTab::kSettings && helps_ == helps;
+  helps_ = helps;
+  if (there) {
+    Close();
+  } else {
+    Open(MenuTab::kSettings);
+  }
+}
+
 void GameMenu::Keys() {
-  if (!open_ || Writing()) {
+  if (Writing()) {
     return;
   }
-  if (IsKeyPressed(KEY_Q) || IsKeyPressed(KEY_LEFT)) {
-    Turn(-1);
-  } else if (IsKeyPressed(KEY_E) || IsKeyPressed(KEY_RIGHT)) {
-    Turn(1);
-  }
-  for (const int key : {KEY_W, KEY_A, KEY_S, KEY_D}) {
+  const auto read = [&](int key) {
     if (IsKeyPressed(key)) {
-      Close();
+      Press(key);
     }
+    if (IsKeyReleased(key)) {
+      Release(key);
+    }
+  };
+  for (const auto& [key, tab] : kTabKeys) {
+    read(key);
+  }
+  std::ranges::for_each(kOtherKeys, read);
+}
+
+void GameMenu::Press(int key) {
+  for (const auto& [opens, tab] : kTabKeys) {
+    if (key == opens) {
+      return Toggle(tab);
+    }
+  }
+  if (key == KEY_H || key == KEY_O) {
+    return ToggleSettings(key == KEY_H);
+  }
+  if (!open_) {
+    map_held_ = key == KEY_TAB;
+    if (map_held_) {
+      Open(MenuTab::kMap);
+    }
+    return;
+  }
+  switch (key) {
+    case KEY_Q:
+    case KEY_LEFT:
+      return Turn(-1);
+    case KEY_E:
+    case KEY_RIGHT:
+      return Turn(1);
+    case KEY_W:
+    case KEY_A:
+    case KEY_S:
+    case KEY_D:
+      return Close();
+    default:
+      return;
+  }
+}
+
+void GameMenu::Release(int key) {
+  if (key == KEY_TAB && std::exchange(map_held_, false) &&
+      tab_ == MenuTab::kMap) {
+    Close();
   }
 }
 

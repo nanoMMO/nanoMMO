@@ -42,7 +42,7 @@ struct MenuHealth {
   float experience = 0.0f;
 };
 
-/// The full-screen menu of the modern look, on Escape and each tab's key.
+/// The full-screen menu, on Escape and each tab's key.
 class GameMenu {
  public:
   bool open() const { return open_; }
@@ -59,8 +59,17 @@ class GameMenu {
   /// To the tab that many places to the right, and round at the ends.
   void Turn(int by);
 
-  /// Q, E and the arrows turn the tabs, and a walking key closes it.
+  /// Gives it the keys of this frame.
   void Keys();
+  /// Each tab has a key, and H and O have the last one's two halves. Q, E and
+  /// the arrows turn the tabs, and a walking key closes it.
+  void Press(int key);
+  /// Tab has the map up while it's held.
+  void Release(int key);
+
+  /// What the last tab shows, the help or the settings.
+  bool helps() const { return helps_; }
+  void set_helps(bool helps) { helps_ = helps; }
 
   /// How far the world behind it goes soft and dark, from 0 to 1. A blow brings
   /// the world back for a moment.
@@ -83,7 +92,11 @@ class GameMenu {
   void DrawTabs(const MenuPage& page);
   void DrawHealth(const MenuPage& page);
 
+  void ToggleSettings(bool helps);
+
   bool open_ = false;
+  bool map_held_ = false;
+  bool helps_ = false;
   bool view_ = false;
   float viewed_ = 0.0f;
   MenuTab tab_ = MenuTab::kCharacter;

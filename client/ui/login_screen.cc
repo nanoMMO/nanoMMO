@@ -30,6 +30,7 @@
 #include "client/platform/text_field.h"
 #include "client/render/login_scene.h"
 #include "client/render/scene.h"
+#include "client/ui/gilded.h"
 #include "client/ui/logo.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
@@ -248,10 +249,10 @@ bool WellField(const char* id, const char* hint, std::span<char> text,
            Faded(Mixed(colors::kFlame, colors::kEmber, fire.refused),
                  0.24f * lit * fire.glow + 0.4f * fire.refused),
            Ui(4.0f));
-  DrawWell(draw, min, max, lit);
+  gilded::DrawWell(draw, min, max, lit);
   DrawUnderlight(draw, min, max, fire.glow);
   if (fire.refused > 0.0f) {
-    PathPanel(draw, min, max, Ui(4.0f));
+    gilded::PathPanel(draw, min, max, Ui(4.0f));
     draw->PathStroke(Faded(colors::kEmber, fire.refused), ImDrawFlags_Closed,
                      std::max(1.0f, Ui(1.6f)));
   }
@@ -269,8 +270,8 @@ bool WarmButton(const char* label, float width, float glow,
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
   draw->ChannelsSplit(2);
   draw->ChannelsSetCurrent(1);
-  const bool clicked =
-      GameButton(label, width, primary, enabled, ImGuiButtonFlags_EnableNav);
+  const bool clicked = gilded::GameButton(label, width, primary, enabled,
+                                          ImGuiButtonFlags_EnableNav);
   ImGui::PopStyleColor();
   const bool focused = ImGui::GetIO().NavVisible && ImGui::IsItemFocused();
   const float lit =
@@ -278,7 +279,7 @@ bool WarmButton(const char* label, float width, float glow,
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
   if (focused) {
-    PathPanel(draw, min, max, Ui(5.0f));
+    gilded::PathPanel(draw, min, max, Ui(5.0f));
     draw->PathStroke(colors::kGoldLight, ImDrawFlags_Closed, Ui(2.0f));
   }
   if (enabled && primary) {
@@ -292,7 +293,8 @@ bool WarmButton(const char* label, float width, float glow,
       const float x =
           min.x - 2.0f * tall + Eased(t) * (max.x - min.x + 3.0f * tall);
       draw->PushClipRect({min.x + Ui(2.0f), min.y + Ui(2.0f)},
-                         {max.x - Ui(2.0f), max.y - ButtonShadow(tall)}, true);
+                         {max.x - Ui(2.0f), max.y - gilded::ButtonShadow(tall)},
+                         true);
       for (int k = 1; k <= 6; ++k) {
         const float wide = 0.13f * static_cast<float>(k) * tall;
         const float middle = x + 0.5f * tall;
@@ -306,8 +308,8 @@ bool WarmButton(const char* label, float width, float glow,
     }
   }
   if (enabled) {
-    DrawUnderlight(draw, min, {max.x, max.y - ButtonShadow(max.y - min.y)},
-                   glow);
+    DrawUnderlight(draw, min,
+                   {max.x, max.y - gilded::ButtonShadow(max.y - min.y)}, glow);
   }
   draw->ChannelsSetCurrent(0);
   if (enabled) {
@@ -322,7 +324,7 @@ bool WarmButton(const char* label, float width, float glow,
 
 bool Link(const char* label) {
   const char* text = Tr(label);
-  ImFont* font = GetFonts().title;
+  ImFont* font = gilded::GetFonts().title;
   const float size = Ui(14.0f);
   const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
   const bool clicked = ImGui::InvisibleButton(
@@ -330,9 +332,10 @@ bool Link(const char* label) {
   const float lit = Grown(ImGui::GetItemID(), Pointed() ? 1.0f : 0.0f);
   const ImVec2 min = ImGui::GetItemRectMin();
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  DrawShadowedText(draw, font, size, min,
-                   Mixed(colors::kMuted, colors::kGoldLight, lit), text);
-  DrawDivider(
+  gilded::DrawShadowedText(draw, font, size, min,
+                           Mixed(colors::kMuted, colors::kGoldLight, lit),
+                           text);
+  gilded::DrawDivider(
       draw,
       {min.x + 0.5f * (1.0f - lit) * extent.x, min.y + extent.y + Ui(1.0f)},
       lit * extent.x);
@@ -340,12 +343,14 @@ bool Link(const char* label) {
 }
 
 float LinkWidth(const char* label) {
-  return GetFonts().title->CalcTextSizeA(Ui(14.0f), FLT_MAX, 0.0f, Tr(label)).x;
+  return gilded::GetFonts()
+      .title->CalcTextSizeA(Ui(14.0f), FLT_MAX, 0.0f, Tr(label))
+      .x;
 }
 
 void Notice(const char* text, ImU32 color) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  ImFont* font = GetFonts().text;
+  ImFont* font = gilded::GetFonts().text;
   const float size = ImGui::GetFontSize();
   const float width = ImGui::GetContentRegionAvail().x;
   const float inset = Ui(12.0f);
@@ -372,8 +377,9 @@ void ShowStatus(const std::string& error, bool connecting) {
     const float wide = 0.3f * (max.x - min.x);
     const float at =
         0.5f - 0.5f * std::cos(3.2f * static_cast<float>(ImGui::GetTime()));
-    DrawDivider(ImGui::GetWindowDrawList(),
-                {min.x + at * (max.x - min.x - wide), max.y - Ui(1.0f)}, wide);
+    gilded::DrawDivider(ImGui::GetWindowDrawList(),
+                        {min.x + at * (max.x - min.x - wide), max.y - Ui(1.0f)},
+                        wide);
   } else if (!error.empty()) {
     Notice(error.c_str(), colors::kEmber);
   }
@@ -404,8 +410,8 @@ float DrawCentred(ImDrawList* draw, ImFont* font, float size, ImVec2 top,
     size *= room / extent.x;
     extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
   }
-  DrawGradientText(draw, font, size, {top.x - extent.x / 2.0f, top.y}, light,
-                   dark, text);
+  gilded::DrawGradientText(draw, font, size, {top.x - extent.x / 2.0f, top.y},
+                           light, dark, text);
   return extent.x;
 }
 
@@ -445,13 +451,14 @@ void DrawHeading(const char* text, float alpha) {
   // Between the back button and its like on the other side.
   const float room = screen.x - Ui(tight ? 280.0f : 360.0f);
   const float wide = std::min(
-      GetFonts().title->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x, room);
+      gilded::GetFonts().title->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x,
+      room);
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   DrawPatch(draw, {screen.x / 2.0f, top + 0.6f * size},
             {0.5f * wide + Ui(90.0f), 1.5f * size}, alpha);
-  DrawCentred(draw, GetFonts().title, size, {screen.x / 2.0f, top}, room,
-              Faded(colors::kGoldLight, alpha), Faded(colors::kGold, alpha),
-              text);
+  DrawCentred(draw, gilded::GetFonts().title, size, {screen.x / 2.0f, top},
+              room, Faded(colors::kGoldLight, alpha),
+              Faded(colors::kGold, alpha), text);
 }
 
 // Points left for a way below zero, or right.
@@ -459,7 +466,7 @@ bool Arrow(const char* id, float width, float way) {
   const bool clicked = WarmButton(id, width, 0.0f);
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
-  const float depth = ButtonShadow(max.y - min.y);
+  const float depth = gilded::ButtonShadow(max.y - min.y);
   const float sunk = ImGui::IsItemActive() ? depth : 0.0f;
   const ImVec2 centre{(min.x + max.x) / 2.0f,
                       (min.y + max.y - depth) / 2.0f + sunk};
@@ -495,11 +502,11 @@ void Stepper(const char* label, const std::vector<std::string>& names,
   ImGui::Dummy({middle, Ui(kButtonHeight)});
   const ImVec2 min = ImGui::GetItemRectMin();
   const ImVec2 max = ImGui::GetItemRectMax();
-  ImFont* font = GetFonts().text;
+  ImFont* font = gilded::GetFonts().text;
   const float size = Ui(17.0f);
   const std::string& name = names[*at];
   const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, name.c_str());
-  DrawShadowedText(
+  gilded::DrawShadowedText(
       ImGui::GetWindowDrawList(), font, size,
       {(min.x + max.x - extent.x) / 2.0f, (min.y + max.y - extent.y) / 2.0f},
       colors::kPaper, name.c_str());
@@ -632,8 +639,8 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   ImDrawList* back = ImGui::GetBackgroundDrawList();
   if (scene_ < 1.0f) {
-    DrawBackdrop(back, screen, static_cast<float>(ImGui::GetTime()),
-                 1.0f - scene_);
+    gilded::DrawBackdrop(back, screen, static_cast<float>(ImGui::GetTime()),
+                         1.0f - scene_);
   }
   if (shown_step_ != step_ || shown_since_ == 0.0) {
     shown_step_ = step_;
@@ -647,7 +654,7 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
 
   const SafeArea safe = ScreenSafeArea();
   const std::string version = absl::StrCat("nanoMMO ", kVersion);
-  ImFont* font = GetFonts().text;
+  ImFont* font = gilded::GetFonts().text;
   const float size = Ui(14.0f);
   const ImVec2 extent =
       font->CalcTextSizeA(size, FLT_MAX, 0.0f, version.c_str());
@@ -932,9 +939,9 @@ void LoginScreen::BuildQuestion() {
   PlaceMiddlePanel(420.0f);
   const bool changed = question.changed;
   if (changed) {
-    BeginPanel("Another authority###question", nullptr, kWindowFlags);
+    gilded::BeginPanel("Another authority###question", kWindowFlags);
   } else {
-    BeginPanel("A new server###question", nullptr, kWindowFlags);
+    gilded::BeginPanel("A new server###question", kWindowFlags);
   }
   ImGui::PushTextWrapPos(0.0f);
   if (changed) {
@@ -978,10 +985,10 @@ void LoginScreen::BuildQuestion() {
   const float half =
       (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) /
       2.0f;
-  const bool cancel = GameButton("Cancel", half);
+  const bool cancel = gilded::GameButton("Cancel", half);
   ImGui::SameLine();
-  const bool trust = GameButton("Trust", half, !changed);
-  EndPanel();
+  const bool trust = gilded::GameButton("Trust", half, !changed);
+  gilded::EndPanel();
   ImGui::PopStyleVar();
 
   if (cancel || trust) {
@@ -992,11 +999,11 @@ void LoginScreen::BuildQuestion() {
 
 void LoginScreen::BuildLost() {
   PlaceMiddlePanel(420.0f);
-  BeginPanel("##lost", nullptr, kWindowFlags);
+  gilded::BeginPanel("##lost", kWindowFlags);
   ImGui::TextWrapped(ICON_FA_LINK_SLASH " %s", lost_.c_str());
   ImGui::Spacing();
-  const bool on = GameButton("Continue", -1.0f, true);
-  EndPanel();
+  const bool on = gilded::GameButton("Continue", -1.0f, true);
+  gilded::EndPanel();
   ImGui::PopStyleVar();
   if (on) {
     lost_.clear();
@@ -1149,7 +1156,7 @@ std::optional<int> LoginScreen::BuildGates(const std::vector<Entry>& entries) {
     const float half_name =
         0.5f *
         std::min(
-            GetFonts()
+            gilded::GetFonts()
                 .title->CalcTextSizeA(name, FLT_MAX, 0.0f, world.name.c_str())
                 .x,
             room);
@@ -1165,15 +1172,16 @@ std::optional<int> LoginScreen::BuildGates(const std::vector<Entry>& entries) {
     const float deep = spot.top.y - y + 1.1f * name;
     DrawPatch(draw, {x, spot.top.y - 0.5f * deep},
               {half_name + Ui(56.0f), 0.72f * deep}, alpha);
-    DrawCentred(draw, GetFonts().title, name, {x, y - 1.2f * name}, room,
+    DrawCentred(draw, gilded::GetFonts().title, name, {x, y - 1.2f * name},
+                room,
                 Faded(Mixed(colors::kPaper, colors::kGoldLight, grown), alpha),
                 Faded(Mixed(colors::kMuted, colors::kGold, grown), alpha),
                 world.name.c_str());
     const float rule =
         Eased(1.6f * grown - 0.6f) * alpha * (2.0f * half_name + Ui(30.0f));
-    DrawDivider(draw, {x - rule / 2.0f, y - Ui(5.0f)}, rule);
+    gilded::DrawDivider(draw, {x - rule / 2.0f, y - Ui(5.0f)}, rule);
     for (const std::string& each : lines) {
-      DrawCentred(draw, GetFonts().text, line, {x, y}, room,
+      DrawCentred(draw, gilded::GetFonts().text, line, {x, y}, room,
                   Faded(colors::kPaper, 0.9f * alpha),
                   Faded(colors::kPaper, 0.9f * alpha), each.c_str());
       y += 1.25f * line;
@@ -1220,8 +1228,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
                              Tr("Start nanommo_server, and it shows here.")}) {
       const float width = ImGui::GetContentRegionAvail().x;
       const ImVec2 at = ImGui::GetCursorScreenPos();
-      DrawCentred(ImGui::GetWindowDrawList(), GetFonts().text, Ui(18.0f),
-                  {at.x + width / 2.0f, at.y}, width, colors::kPaper,
+      DrawCentred(ImGui::GetWindowDrawList(), gilded::GetFonts().text,
+                  Ui(18.0f), {at.x + width / 2.0f, at.y}, width, colors::kPaper,
                   colors::kPaper, line);
       ImGui::Dummy({width, Ui(24.0f)});
     }
@@ -1337,7 +1345,7 @@ bool LoginScreen::BuildCamp(
     ImGui::PopID();
     // The one who's picked has theirs at the bottom.
     DrawCentred(
-        draw, GetFonts().title, Ui(18.0f),
+        draw, gilded::GetFonts().title, Ui(18.0f),
         {spot.top.x,
          std::max(spot.top.y - Ui(26.0f), ScreenSafeArea().top + Ui(6.0f))},
         std::max(2.9f * spot.half, Ui(90.0f)),
@@ -1409,7 +1417,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     const float bin = Ui(30.0f);
     const float y = ImGui::GetCursorScreenPos().y;
     const float wide =
-        DrawCentred(draw, GetFonts().title, size, {middle, y},
+        DrawCentred(draw, gilded::GetFonts().title, size, {middle, y},
                     width - 2.0f * (bin + Ui(10.0f)), colors::kGoldLight,
                     colors::kGold, character->name().c_str());
     ImGui::SetCursorScreenPos(
@@ -1422,29 +1430,29 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     }
     const ImVec2 corner = ImGui::GetItemRectMin();
     const float icon = Ui(18.0f);
-    const ImVec2 extent =
-        GetFonts().text->CalcTextSizeA(icon, FLT_MAX, 0.0f, ICON_FA_TRASH);
-    draw->AddText(GetFonts().text, icon,
+    const ImVec2 extent = gilded::GetFonts().text->CalcTextSizeA(
+        icon, FLT_MAX, 0.0f, ICON_FA_TRASH);
+    draw->AddText(gilded::GetFonts().text, icon,
                   {corner.x + (bin - extent.x) / 2.0f,
                    corner.y + (bin - extent.y) / 2.0f},
                   ImGui::IsItemHovered() ? colors::kEmber : colors::kMuted,
                   ICON_FA_TRASH);
     const float under = y + 1.2f * size + Ui(tight ? 2.0f : 8.0f);
     const float rule = shown * std::max(1.3f * wide, Ui(220.0f));
-    DrawDivider(draw, {middle - rule / 2.0f, under - Ui(tight ? 2.0f : 5.0f)},
-                rule);
+    gilded::DrawDivider(
+        draw, {middle - rule / 2.0f, under - Ui(tight ? 2.0f : 5.0f)}, rule);
     // Translators: $0 is their level, and $1 the land they're in.
     const std::string level = absl::Substitute(
         Tr("Level $0, $1"), character->level(), LandName(character->land()));
-    DrawCentred(draw, GetFonts().text, Ui(18.0f), {middle, under}, width,
-                colors::kPaper, colors::kPaper, level.c_str());
+    DrawCentred(draw, gilded::GetFonts().text, Ui(18.0f), {middle, under},
+                width, colors::kPaper, colors::kPaper, level.c_str());
     if (shown < 1.0f) {
       Settle(draw, from, {0.0f, Ui(10.0f) * (1.0f - shown)}, shown);
     }
     ImGui::SetCursorScreenPos(
         {middle - width / 2.0f, under + Ui(tight ? 26.0f : 36.0f)});
   } else {
-    DrawCentred(draw, GetFonts().title, Ui(26.0f),
+    DrawCentred(draw, gilded::GetFonts().title, Ui(26.0f),
                 {middle, ImGui::GetCursorScreenPos().y}, width, colors::kPaper,
                 colors::kMuted, Tr("Nobody yet."));
     ImGui::Dummy({width, Ui(40.0f)});
@@ -1462,7 +1470,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     create = WarmButton("Create adventurer", half, spots_.glow, true);
   } else if (deleting_) {
     DrawCentred(
-        draw, GetFonts().text, Ui(18.0f),
+        draw, gilded::GetFonts().text, Ui(18.0f),
         {middle, ImGui::GetCursorScreenPos().y}, width, colors::kFlame,
         colors::kFlame,
         absl::Substitute(Tr("Delete $0 for good?"), character->name()).c_str());
@@ -1482,7 +1490,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     enter = WarmButton("Enter the world", half, spots_.glow, true) || twice ||
             (!typing && ImGui::IsKeyPressed(ImGuiKey_Enter));
     if (!room) {
-      DrawCentred(draw, GetFonts().text, Ui(16.0f),
+      DrawCentred(draw, gilded::GetFonts().text, Ui(16.0f),
                   {middle, ImGui::GetCursorScreenPos().y}, width,
                   colors::kMuted, colors::kMuted,
                   absl::Substitute(Tr("$0 is the most a world has room for."),
@@ -1579,10 +1587,10 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const Firelight fire{.glow = spots_.glow, .refused = Refusal()};
   if (!tight) {
     const ImVec2 at = ImGui::GetCursorScreenPos();
-    DrawTitle(ImGui::GetWindowDrawList(), {at.x + room / 2.0f, at.y}, Ui(28.0f),
-              Tr("Create adventurer"));
-    DrawDivider(ImGui::GetWindowDrawList(),
-                {at.x + 0.1f * room, at.y + Ui(38.0f)}, 0.8f * room);
+    gilded::DrawTitle(ImGui::GetWindowDrawList(), {at.x + room / 2.0f, at.y},
+                      Ui(28.0f), Tr("Create adventurer"));
+    gilded::DrawDivider(ImGui::GetWindowDrawList(),
+                        {at.x + 0.1f * room, at.y + Ui(38.0f)}, 0.8f * room);
     ImGui::Dummy({room, Ui(48.0f)});
     rows.End();
   }

@@ -5,7 +5,6 @@
 
 #include "client/platform/touch.h"
 #include "client/ui/gui_renderer.h"
-#include "client/ui/looks/look.h"
 
 namespace nanommo {
 
@@ -17,7 +16,7 @@ class Gui {
   Gui(const Gui&) = delete;
   Gui& operator=(const Gui&) = delete;
 
-  void Begin(float player_scale = 1.0f, UiLook look = UiLook::kWineAndGold);
+  void Begin(float player_scale = 1.0f);
 
   /// With shown false, as in photo mode, the keys and buttons still work.
   void End(bool shown = true);

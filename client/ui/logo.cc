@@ -6,6 +6,7 @@
 #include <raylib.h>
 
 #include "client/platform/files.h"
+#include "client/ui/gilded.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -45,7 +46,8 @@ void DrawLogo(ImDrawList* draw, ImVec2 middle, float width, float alpha) {
   const Texture2D& picture = Picture();
   if (picture.id == 0) {
     const float size = LogoHeight(width);
-    DrawTitle(draw, {middle.x, middle.y - size / 2.0f}, size, "nanoMMO");
+    gilded::DrawTitle(draw, {middle.x, middle.y - size / 2.0f}, size,
+                      "nanoMMO");
     return;
   }
   const float scale = width / kLettersWide;

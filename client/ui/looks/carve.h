@@ -66,10 +66,9 @@ void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
 void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
            ImU32 color, float before = 0.0f);
 
-/// A strip of ink no longer than its words. Returns its far corner.
+/// A line over the world, with some room round it. Returns its far corner.
 ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
-              const std::string& text, uint32_t seed, ImU32 color = kBone,
-              ImU32 block = kInk);
+              const std::string& text, ImU32 color = kBone);
 ImVec2 RibbonSize(ImFont* font, float size, const std::string& text);
 
 /// A sheet of paper over another.
@@ -85,9 +84,7 @@ void Plumb(ImDrawList* draw, ImVec2 top, float height, ImU32 color = kInk);
 /// A cut that runs out to a point.
 void Wedge(ImDrawList* draw, ImVec2 from, ImVec2 to, float width, ImU32 color);
 
-/// An icon of icons.cc in bone on ink.
-void Carved(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
-            const IconInks& inks, float turn = 0.0f);
+/// Bone cut out of ink, for DrawIcon.
 IconInks OnInk(float hatched);
 
 /// With the block left standing round it, for one straight over the world.

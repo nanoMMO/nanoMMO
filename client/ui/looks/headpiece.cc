@@ -11,7 +11,7 @@
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {

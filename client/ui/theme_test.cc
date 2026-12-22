@@ -11,6 +11,8 @@
 
 #include "client/ui/chat_window.h"
 #include "client/ui/hotbar.h"
+#include "client/ui/looks/grounds.h"
+#include "client/ui/looks/parts.h"
 #include "common/content/content.h"
 
 TEST(Theme, ScalesTheInterfaceWithTheScreen) {
@@ -87,7 +89,7 @@ TEST(Hotbar, KeepsThePlayersSlots) {
   hotbar.Place(ids[1], 0);
   EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[1], 0, ids[0]}));
   hotbar.Place(ids[0], 10);
-  EXPECT_EQ(hotbar.KeyOf(ids[0]), "s2");
+  EXPECT_EQ(hotbar.KeyOf(ids[0]), "Shift 2");
   hotbar.Add(ids[2]);
   hotbar.Add(ids[2]);
   EXPECT_EQ(hotbar.KeyOf(ids[2]), "2");
@@ -180,5 +182,29 @@ TEST(Theme, PutsTooltipsClearOfThePointerAtEachScale) {
     nanommo::ApplyTheme(scale);
     EXPECT_GE(ImGui::GetStyle().MouseCursorScale, 1.5f) << scale;
   }
+  ImGui::DestroyContext(context);
+}
+
+TEST(Theme, LeavesTheGroundOfAPanelBehindIt) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  ImGui::NewFrame();
+  const nanommo::looks::Ground before = nanommo::looks::GroundNow();
+  for (const bool fades : {true, false}) {
+    nanommo::BeginPanel("Trade", nullptr);
+    EXPECT_EQ(nanommo::looks::GroundNow(), nanommo::looks::Ground::kSlab);
+    nanommo::EndPanel(fades);
+    EXPECT_EQ(nanommo::looks::GroundNow(), before);
+  }
+  bool open = true;
+  nanommo::BeginSheet("Bag", &open);
+  EXPECT_EQ(nanommo::looks::GroundNow(), nanommo::looks::Ground::kPaper);
+  nanommo::EndPanel();
+  EXPECT_EQ(nanommo::looks::GroundNow(), before);
+  ImGui::Render();
   ImGui::DestroyContext(context);
 }

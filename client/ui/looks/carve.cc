@@ -14,11 +14,11 @@
 #include "absl/base/no_destructor.h"
 #include "absl/hash/hash.h"
 
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -219,17 +219,10 @@ ImVec2 RibbonSize(ImFont* font, float size, const std::string& text) {
 }
 
 ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
-              const std::string& text, uint32_t seed, ImU32 color,
-              ImU32 block) {
-  if (Dark()) {
-    const ImVec2 to{at.x + Ui(8.0f), at.y + Ui(2.0f)};
-    WriteOver(draw, font, size, to, Lit(color == kInk ? kBone : color), text);
-    return Plus(at, RibbonSize(font, size, text));
-  }
-  const ImVec2 max = Plus(at, RibbonSize(font, size, text));
-  Block(draw, at, max, seed, block);
-  Write(draw, font, size, {at.x + Ui(8.0f), at.y + Ui(2.0f)}, color, text);
-  return max;
+              const std::string& text, ImU32 color) {
+  WriteOver(draw, font, size, {at.x + Ui(8.0f), at.y + Ui(2.0f)}, Lit(color),
+            text);
+  return Plus(at, RibbonSize(font, size, text));
 }
 
 void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
@@ -302,20 +295,6 @@ void Wedge(ImDrawList* draw, ImVec2 from, ImVec2 to, float width, ImU32 color) {
 
 IconInks OnInk(float hatched) {
   return {.body = kBone, .other = kRed, .cut = kInk, .hatched = hatched};
-}
-
-void Carved(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
-            const IconInks& inks, float turn) {
-  if (Modern() && GroundNow() == Ground::kInk) {
-    CutOver(draw, icon, centre, size, Lit(inks.body), Lit(inks.other));
-    return;
-  }
-  const uint64_t key =
-      absl::HashOf(std::string_view("icon"), icon, size, turn, inks.body,
-                   inks.other, inks.cut, inks.hatched);
-  Stamped(draw, Whole(centre), key, [&](ImVec2 at) {
-    DrawIcon(draw, IconNamed(icon), at, size, inks, turn);
-  });
 }
 
 void CarvedOver(ImDrawList* draw, std::string_view icon, ImVec2 centre,

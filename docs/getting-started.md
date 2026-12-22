@@ -157,22 +157,22 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | Q and E, or the right button held | Turn the camera |
 | The mouse wheel | Zooms |
-| M | The map |
+| M, or Tab while it's held | The map |
 | C | The character |
 | I | The bag |
 | Shift and a click on an item in the bag | Links it in the chat line |
 | T | The quests |
-| G | The guild |
+| G or Y | The party and the guild |
 | K | Crafting |
-| P | Skills, which are dragged from there onto the hotbar |
-| Y | The party, once closed |
+| P | The skills, which a number or a drag puts on the hotbar |
 | H | Help |
 | O | Settings |
 | X | Gets on the mount in the mount slot, and off it |
 | Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |
 | N | Stats for nerds, a window with the numbers of the frame and of the network, which also shows the world as its wires ([Stats for nerds](graphics.md#stats-for-nerds)) |
 | Enter | The chat, with `/g` and a space first for the guild |
-| Escape | Closes what's open, or opens the menu, with Settings and Log out |
+| Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party and guild, and the settings with Log out |
+| Q and E, or the arrows, in the menu | Turn its tabs |
 | Dragging an item out of the bag | Throws it away |
 
 On a phone, or in a page opened with `?touch=1`, the client switches to touch controls

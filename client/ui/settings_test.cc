@@ -24,7 +24,6 @@ TEST(Settings, KeepsThemBetweenRuns) {
                    .reflections = false,
                    .grass = nanommo::GrassDetail::kLow},
       .ui = {.scale = 1.25f,
-             .look = nanommo::UiLook::kWoodcut,
              .minimap_turns = true,
              .chat_width = 420.0f,
              .chat_height = 260.0f,
@@ -67,17 +66,20 @@ TEST(Settings, KeepsTheGrassOff) {
             nanommo::GrassDetail::kOff);
 }
 
-TEST(Settings, StartsInTheModernLookAndKeepsItForOneItDoesntKnow) {
-  EXPECT_EQ(nanommo::Settings().ui.look, nanommo::UiLook::kModern);
+TEST(Settings, SkipsALookThatAnOldFileKept) {
   const std::string path = TestPath("look.txtpb");
   MakeDirectory(GetDirectoryPath(path.c_str()));
-  std::ofstream(path) << "ui { look: LOOK_WOODCUT }";
-  EXPECT_EQ(nanommo::LoadSettings(path)->ui.look, nanommo::UiLook::kWoodcut);
-  std::ofstream(path) << "ui { look: 7 }";
-  EXPECT_EQ(nanommo::LoadSettings(path)->ui.look, nanommo::UiLook::kModern);
-  std::ofstream(path) << "ui { look: LOOK_WINE_AND_GOLD }";
-  EXPECT_EQ(nanommo::LoadSettings(path)->ui.look,
-            nanommo::UiLook::kWineAndGold);
+  for (const char* look : {"LOOK_WOODCUT", "LOOK_WINE_AND_GOLD", "7"}) {
+    std::ofstream(path) << "ui { scale: 1.25 look: " << look
+                        << " minimap: false }";
+    const absl::StatusOr<nanommo::Settings> loaded =
+        nanommo::LoadSettings(path);
+    ASSERT_TRUE(loaded.ok()) << loaded.status();
+    EXPECT_EQ(loaded->ui.scale, 1.25f);
+    EXPECT_FALSE(loaded->ui.minimap);
+  }
+  std::ofstream(path) << "ui { loook: LOOK_WOODCUT }";
+  EXPECT_FALSE(nanommo::LoadSettings(path).ok());
 }
 
 TEST(Settings, KeepsTheVolumesBetweenNothingAndFull) {

@@ -18,11 +18,11 @@
 
 #include "client/i18n/translations.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -384,15 +384,6 @@ void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max) {
           });
 }
 
-void DrawEdge(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  Stamped(draw, min, StampKey("edge", 305, kInk, max.x - min.x, max.y - min.y),
-          [&](ImVec2 at) {
-            const ImVec2 far{at.x + max.x - min.x, at.y + max.y - min.y};
-            Stroke(draw, Knifed(Rect(at, far), 305, Ui(16.0f), Ui(1.0f)),
-                   Even(Ui(2.6f)), kInk, true);
-          });
-}
-
 void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks) {
@@ -534,13 +525,10 @@ float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
 }
 
 float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
-                  float y, const std::string& text, uint32_t seed,
-                  ImU32 color) {
-  if (Modern()) {
-    right -= Ui(8.0f);
-  }
+                  float y, const std::string& text, ImU32 color) {
+  right -= Ui(8.0f);
   const float wide = Extent(font, size, text).x + Ui(16.0f);
-  return Ribbon(draw, font, size, {right - wide, y}, text, seed, color).y;
+  return Ribbon(draw, font, size, {right - wide, y}, text, color).y;
 }
 
 std::string CrowdLine(const std::vector<Figure>& figures) {

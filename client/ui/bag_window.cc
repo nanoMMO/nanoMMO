@@ -23,8 +23,8 @@
 #include "client/platform/device.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/dark.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
@@ -38,10 +38,8 @@ namespace {
 constexpr char kPayload[] = "ITEM";
 // In points, at a scale of one.
 constexpr float kBagSlot = 52.0f;
-// In points over the screen's foot, clear of the corner's buttons, and of the
-// woodcut's hotbar, which is wider.
-constexpr float kOverButtons = 84.0f;
-constexpr float kOverCut = 52.0f;
+// In points over the screen's foot.
+constexpr float kFoot = 52.0f;
 
 // Down the first column, and then the second.
 constexpr std::size_t kWornRows = 5;
@@ -155,16 +153,6 @@ const char* StatName(items::Stat stat) {
     default:
       return Tr("nothing");
   }
-}
-
-uint32_t TintOf(const items::Item* item) {
-  if (item == nullptr || !item->look().has_tint()) {
-    return colors::kPaper;
-  }
-  // 0xRRGGBBAA in the file.
-  const uint32_t rgba = item->look().tint();
-  return IM_COL32((rgba >> 24) & 0xFF, (rgba >> 16) & 0xFF, (rgba >> 8) & 0xFF,
-                  rgba & 0xFF);
 }
 
 std::vector<std::string> ItemLines(const ItemTable& items,
@@ -331,10 +319,7 @@ std::optional<protocol::ItemAction> ItemSlot(
     *front = place;
   } else if (hovered && !held && !ImGui::IsPopupOpen("menu")) {
     if (stack == nullptr) {
-      ImGui::BeginTooltip();
-      ImGui::TextDisabled(
-          "%s", place.has_worn() ? NameOf(place.worn()) : Tr("Empty"));
-      ImGui::EndTooltip();
+      Tooltip(place.has_worn() ? NameOf(place.worn()) : Tr("Empty"));
     } else {
       ItemTooltip(stack->item(), ItemLines(items, *stack),
                   locked ? Tr("Offered in the trade") : nullptr);
@@ -416,26 +401,19 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     return action;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  const bool cut = looks::Drawn();
   if (TouchScreen()) {
     ImGui::SetNextWindowPos(
         {display.x - ScreenSafeArea().right - Ui(18.0f), display.y * 0.55f},
         ImGuiCond_FirstUseEver, {1.0f, 0.5f});
   } else {
-    ImGui::SetNextWindowPos({display.x - Ui(cut ? 26.0f : 18.0f),
-                             display.y - Ui(cut ? kOverCut : kOverButtons)},
+    ImGui::SetNextWindowPos({display.x - Ui(26.0f), display.y - Ui(kFoot)},
                             ImGuiCond_FirstUseEver, {1.0f, 1.0f});
   }
-  const auto begin = [&](const char* name, ImGuiWindowFlags flags) {
-    return cut ? BeginSheet(name, &visible_, flags)
-               : BeginPanel(name, &visible_, flags);
-  };
-  if (begin("Bag", ImGuiWindowFlags_AlwaysAutoResize |
-                       ImGuiWindowFlags_NoSavedSettings)) {
+  if (BeginSheet("Bag", &visible_,
+                 ImGuiWindowFlags_AlwaysAutoResize |
+                     ImGuiWindowFlags_NoSavedSettings)) {
     const float slot = Ui(kBagSlot);
-    if (cut) {
-      action = BuildWorn(bag, slot);
-    }
+    action = BuildWorn(bag, slot);
     ImGui::BeginGroup();
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Ui(ImVec2{5.0f, 5.0f}));
     for (uint32_t index = 0; index < kBagSlots; ++index) {
@@ -450,12 +428,7 @@ std::optional<protocol::ItemAction> BagWindow::Build(
     }
     ImGui::PopStyleVar();
     ImGui::EndGroup();
-    if (cut) {
-      BuildFront(bag, offered);
-    } else {
-      ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(colors::kGold),
-                         ICON_FA_COINS " %s", GoldLine(bag).c_str());
-    }
+    BuildFront(bag, offered);
   }
   EndPanel();
   return action;
@@ -527,7 +500,7 @@ std::optional<protocol::ItemAction> BagWindow::BuildWorn(
   ImGui::Dummy({wide, slot});
   looks::DrawGold(draw, {origin.x, foot}, wide, slot, bag.gold());
   if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip("%s", GoldLine(bag).c_str());
+    Tooltip(GoldLine(bag));
   }
   looks::Plumb(draw, {origin.x + wide + Ui(10.0f), origin.y},
                foot + slot - origin.y);

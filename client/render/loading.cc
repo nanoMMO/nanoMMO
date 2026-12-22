@@ -4,6 +4,7 @@
 
 #include <imgui.h>
 
+#include "client/ui/gilded.h"
 #include "client/ui/logo.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
@@ -122,8 +123,8 @@ void DrawLoadingScreen(float cover, const char* tip) {
   draw->AddRectFilled({0.0f, 0.0f}, screen, Faded(colors::kNight, alpha));
   DrawLogo(draw, {screen.x / 2.0f, screen.y * kLogoAt}, screen.x * kLogoWide,
            alpha);
-  DrawTip(draw, tip, screen.y - ScreenSafeArea().bottom - Ui(kTipAbove), true,
-          alpha);
+  DrawTip(draw, gilded::GetFonts().title, gilded::GetFonts().text, tip,
+          screen.y - ScreenSafeArea().bottom - Ui(kTipAbove), true, alpha);
 }
 
 }  // namespace nanommo

@@ -15,7 +15,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
 #include "client/ui/icon.h"
-#include "client/ui/looks/look.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 
@@ -30,9 +30,7 @@ constexpr std::array<std::pair<skills::Part::Kind, const char*>, 3> kKinds = {{
 }};
 
 void Offer(const char* name, int& picked, int value) {
-  if (!looks::Modern()) {
-    ImGui::RadioButton(name, &picked, value);
-  } else if (looks::DrawOption(name, picked == value)) {
+  if (looks::DrawOption(name, picked == value)) {
     picked = value;
   }
 }

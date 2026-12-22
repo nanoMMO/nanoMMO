@@ -123,10 +123,7 @@ void App::Arrive(Link& connection) {
     terrain_.emplace(world.seed(), ShapeOf(content_.world, land_));
     renderer_.set_terrain(*terrain_, land_);
     renderer_.set_cubes(GateCubes(*terrain_, land_));
-    windows_.land_map.Build(
-        *terrain_, land_,
-        renderer_.Overhead(static_cast<int>(2.0f * terrain_->half_size()) *
-                           LandMap::kPixelsPerMetre));
+    windows_.land_map.Build(*terrain_, land_);
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     LetGo();

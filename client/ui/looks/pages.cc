@@ -14,12 +14,12 @@
 
 #include "client/figures/item_previews.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
-#include "client/ui/looks/woodcut.h"
+#include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -32,55 +32,13 @@ ImVec2 Middle(ImVec2 min, ImVec2 max) {
   return {(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
 }
 
-// Rays from behind the skull, over a hill.
-void CutHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  const float wide = max.x - min.x;
-  const float tall = max.y - min.y;
-  Fill(draw, Knifed(Rect(min, max), 940, Ui(14.0f), Ui(1.6f)), kInk);
-  const float edge = Ui(6.0f);
-  const auto at = [&](float x, float y) {
-    return ImVec2{min.x + x * wide, min.y + y * tall};
-  };
-  const ImVec2 sun = at(0.74f, 0.62f);
-  constexpr int kRays = 34;
-  for (int i = 0; i < kRays; ++i) {
-    const auto k = static_cast<uint32_t>(950 + i * 3);
-    const float turn = -3.25f + 3.36f *
-                                    (static_cast<float>(i) + 0.4f * Chance(k)) /
-                                    static_cast<float>(kRays);
-    const ImVec2 way{std::cos(turn), std::sin(turn)};
-    // As far as the picture's edge.
-    float reach = tall * (0.9f + 3.4f * Chance(k + 2u));
-    reach = std::min(reach, (sun.y - min.y - edge) / std::max(-way.y, 0.001f));
-    reach = std::min(reach, way.x > 0.0f ? (max.x - edge - sun.x) / way.x
-                                         : (sun.x - min.x - edge) /
-                                               std::max(-way.x, 0.001f));
-    const float from = tall * (0.5f + 0.12f * Chance(k + 1u));
-    if (reach > from + Ui(6.0f)) {
-      Stroke(draw,
-             Between({sun.x + way.x * from, sun.y + way.y * from},
-                     {sun.x + way.x * reach, sun.y + way.y * reach}),
-             Swelling(Ui(3.6f)), i % 5 == 2 ? kOchre : kBone);
-    }
-  }
-  const float low = max.y - edge;
-  const Path hill = {{min.x + edge, at(0.0f, 0.86f).y},
-                     at(0.12f, 0.79f),
-                     at(0.3f, 0.86f),
-                     at(0.5f, 0.9f),
-                     at(0.68f, 0.84f),
-                     at(0.86f, 0.87f),
-                     {max.x - edge, at(0.0f, 0.8f).y},
-                     {max.x - edge, low},
-                     {min.x + edge, low}};
-  Fill(draw, hill, kInk);
-  Stroke(draw, {hill[0], hill[1], hill[2], hill[3], hill[4], hill[5], hill[6]},
-         Swelling(Ui(2.6f)), kBone);
-  Hatch(draw, hill, 1.35f, Ui(8.0f), Ui(14.0f), Ui(3.0f), 962, kBone);
-  DrawSilhouette(draw, IconNamed("skull"), {sun.x, sun.y - tall * 0.06f},
-                 tall * 0.74f, kInk, Ui(4.0f), 0.1f);
-  DrawIcon(draw, IconNamed("skull"), {sun.x, sun.y - tall * 0.06f},
-           tall * 0.74f, OnInk(8.0f), 0.1f);
+void CutCoin(ImDrawList* draw, ImVec2 centre, float side) {
+  const OnSheet drawn(draw);
+  Stamped(draw, centre, StampKey("gold", 942, kOchre, side), [&](ImVec2 to) {
+    DrawSilhouette(draw, IconNamed("coin"), to, side, kInk, Ui(1.0f));
+    DrawIcon(draw, IconNamed("coin"), to, side,
+             {.body = kOchre, .other = kSheet, .cut = kInk});
+  });
 }
 
 }  // namespace
@@ -153,6 +111,17 @@ void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {
   }
 }
 
+void DrawCoin() {
+  const float side = Ui(24.0f);
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  ImGui::Dummy({side, ImGui::GetTextLineHeight()});
+  CutCoin(ImGui::GetWindowDrawList(),
+          {std::round(at.x + side / 2.0f),
+           std::round(at.y + ImGui::GetTextLineHeight() / 2.0f)},
+          side);
+  ImGui::SameLine(0.0f, Ui(7.0f));
+}
+
 void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
               uint64_t gold) {
   ImFont* font = GetFonts().bold;
@@ -164,25 +133,9 @@ void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
   const float left = at.x + (wide - coin - gap - extent.x) / 2.0f;
   const float middle = at.y + tall / 2.0f;
   const ImVec2 centre{std::round(left + coin / 2.0f), std::round(middle)};
-  Stamped(draw, centre, StampKey("gold", 942, kOchre, coin), [&](ImVec2 to) {
-    DrawSilhouette(draw, IconNamed("coin"), to, coin, kInk, Ui(1.0f));
-    DrawIcon(draw, IconNamed("coin"), to, coin,
-             Dark() ? IconInks{.body = kInk, .other = kSheet, .cut = kSheet}
-                    : IconInks{.body = kOchre, .other = kSheet, .cut = kInk});
-  });
+  CutCoin(draw, centre, coin);
   Write(draw, font, size, {left + coin + gap, middle - extent.y / 2.0f}, kInk,
         text);
-}
-
-void DrawHeadpiece(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  if (Dark()) {
-    return;
-  }
-  const ImVec2 size{max.x - min.x, max.y - min.y};
-  Stamped(draw, min, StampKey("headpiece", 940, kInk, size.x, size.y),
-          [&](ImVec2 at) {
-            CutHeadpiece(draw, at, {at.x + size.x, at.y + size.y});
-          });
 }
 
 float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted) {
@@ -244,7 +197,7 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
         {(at.x + far.x - letter.x) / 2.0f, (at.y + far.y - letter.y) / 2.0f},
         dark ? kInk : kBone, block, Ui(3.4f), first);
   }
-  ImFont* font = fonts.read;
+  ImFont* font = fonts.text;
   const float size = std::round(Ui(20.0f));
   float y = at.y - Ui(1.0f);
   while (words < end) {
@@ -260,24 +213,6 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
     y += line;
   }
   return std::max(y, far.y) - at.y;
-}
-
-void DrawRowKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
-  if (Dark()) {
-    ImFont* bold = GetFonts().bold;
-    const ImVec2 wide = Extent(bold, Ui(17.0f), key);
-    Write(draw, bold, Ui(17.0f),
-          {right_middle.x - wide.x, right_middle.y - wide.y / 2.0f}, kAsh, key);
-    return;
-  }
-  ImFont* font = GetFonts().bold;
-  const float size = Ui(17.0f);
-  const ImVec2 extent = Extent(font, size, key);
-  const float wide = std::max(extent.x + Ui(12.0f), extent.y);
-  const ImVec2 min{right_middle.x - wide, right_middle.y - extent.y / 2.0f};
-  Block(draw, min, {right_middle.x, min.y + extent.y}, SeedAt(min));
-  Write(draw, font, size, {min.x + (wide - extent.x) / 2.0f, min.y}, kBone,
-        key);
 }
 
 bool DrawOption(const char* name, bool picked) {

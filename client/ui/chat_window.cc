@@ -35,9 +35,9 @@
 #include "client/ui/bag_window.h"
 #include "client/ui/events_window.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
-#include "client/ui/looks/look.h"
-#include "client/ui/looks/modern.h"
+#include "client/ui/looks/grounds.h"
 #include "client/ui/looks/strips.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
@@ -226,7 +226,7 @@ std::optional<protocol::Mark> DrawLinked(std::string_view text,
       ImGui::PopStyleColor();
       if (ImGui::IsItemHovered()) {
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        ImGui::SetTooltip("%s", Tr("Pin it on the map"));
+        Tooltip(Tr("Pin it on the map"));
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
           clicked = line.mark();
         }
@@ -1083,35 +1083,15 @@ std::optional<std::string> ChatWindow::Build(
         ImGui::InvisibleButton("##open", {radius * 2.0f, radius * 2.0f});
     const bool hovered = ImGui::IsItemHovered();
     if (hovered) {
-      ImGui::SetTooltip("%s", Tr("Chat (Enter)"));
+      Tooltip(Tr("Chat (Enter)"));
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    const bool cut = looks::Drawn();
-    if (cut) {
-      looks::DrawCornerButton(draw, {centre.x - radius, centre.y - radius},
-                              radius * 2.0f, "chat", "", false, hovered);
-    } else {
-      DrawIconButton(draw, centre, radius, ICON_FA_COMMENTS, hovered);
-    }
+    looks::DrawCornerButton(draw, {centre.x - radius, centre.y - radius},
+                            radius * 2.0f, "chat", false, hovered);
     if (const std::size_t unread = Unread(lines, seen_, events_); unread > 0) {
       const std::string count = unread > 99 ? "99+" : std::to_string(unread);
       const ImVec2 badge{centre.x + radius * 0.75f, centre.y - radius * 0.75f};
-      if (cut) {
-        looks::DrawBadge(draw, badge, count);
-      } else {
-        ImFont* bold = GetFonts().bold;
-        const float size = Ui(13.0f);
-        const ImVec2 count_extent =
-            bold->CalcTextSizeA(size, FLT_MAX, 0.0f, count.c_str());
-        const float badge_radius =
-            std::max(Ui(9.0f), count_extent.x / 2.0f + Ui(4.0f));
-        draw->AddCircleFilled(badge, badge_radius, colors::kEmber);
-        draw->AddCircle(badge, badge_radius, colors::kNight, 0, Ui(1.5f));
-        draw->AddText(
-            bold, size,
-            {badge.x - count_extent.x / 2.0f, badge.y - count_extent.y / 2.0f},
-            colors::kNight, count.c_str());
-      }
+      looks::DrawBadge(draw, badge, count);
     }
     FadeWhenLeftAlone();
     ImGui::End();
@@ -1123,7 +1103,7 @@ std::optional<std::string> ChatWindow::Build(
   }
 
   const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
-  // One left at its least follows it, as when the look or the scale changes.
+  // One left at its least follows it, as when the scale changes.
   if (size_.x <= least_.x + 1.0f && size_.y <= least_.y + 1.0f &&
       (least.x < least_.x || least.y < least_.y)) {
     size_ = {least.x, least.y};
@@ -1138,11 +1118,9 @@ std::optional<std::string> ChatWindow::Build(
                                                    ? ImGuiCond_Always
                                                    : ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
-  // The woodcut's shows once its own field is typed in, not another window's.
-  const bool using_it =
-      (looks::Drawn() ? typing_here_ : ImGui::GetIO().WantTextInput) ||
-      ImGui::IsMouseHoveringRect({place.min.x, place.min.y},
-                                 {place.max.x, place.max.y}, false);
+  const bool using_it = typing_here_ || ImGui::IsMouseHoveringRect(
+                                            {place.min.x, place.min.y},
+                                            {place.max.x, place.max.y}, false);
   // Without NoNavInputs, Space would open the field again after each line.
   bool open = true;
   BeginPanel("##Chat", &open,
@@ -1155,9 +1133,8 @@ std::optional<std::string> ChatWindow::Build(
   size_ = {size.x, size.y};
   place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
-  // The woodcut's has its words alone over the world until it's used.
-  const bool cut = looks::Drawn();
-  const bool bare = cut && !using_it;
+  // Its words are alone over the world until it's used.
+  const bool bare = !using_it;
   ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
                       bare ? 0.0f : ImGui::GetStyle().Alpha);
   Tabs(lines);
@@ -1168,10 +1145,9 @@ std::optional<std::string> ChatWindow::Build(
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
-  looks::Strips strips(lines_draw, bare  ? looks::Strips::Behind::kAll
-                                   : cut ? looks::Strips::Behind::kNamed
-                                         : looks::Strips::Behind::kNone);
-  if (looks::Modern() && bare && !lines.empty()) {
+  looks::Strips strips(lines_draw, bare ? looks::Strips::Behind::kAll
+                                        : looks::Strips::Behind::kNamed);
+  if (bare && !lines.empty()) {
     looks::Dusk({0.0f, place.min.y - Ui(110.0f)},
                 {place.max.x + Ui(170.0f), ImGui::GetIO().DisplaySize.y},
                 {0.0f, 0.72f}, 0.7f);
@@ -1189,26 +1165,15 @@ std::optional<std::string> ChatWindow::Build(
       }
       earlier = line.earlier();
     }
-    strips.Next(cut && !IsEvent(line) && Mentions(line, you_));
+    strips.Next(!IsEvent(line) && Mentions(line, you_));
     if (IsEvent(line)) {
       DrawEvent(line, content);
       continue;
     }
-    const float top = ImGui::GetCursorScreenPos().y;
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
                         ImGui::GetStyle().Alpha * (earlier ? 0.55f : 1.0f));
     DrawLine(line, content);
     ImGui::PopStyleVar();
-    if (!cut && Mentions(line, you_)) {
-      const float bottom =
-          ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y / 2;
-      const float left = ImGui::GetWindowPos().x;
-      lines_draw->ChannelsSetCurrent(0);
-      lines_draw->AddRectFilled({left, top - Ui(1.0f)},
-                                {left + ImGui::GetWindowWidth(), bottom},
-                                Faded(colors::kGold, 0.22f), Ui(3.0f));
-      lines_draw->ChannelsSetCurrent(1);
-    }
   }
   if (help_) {
     ImGui::PushStyleColor(ImGuiCol_Text, kServer);
@@ -1239,7 +1204,6 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::SetKeyboardFocusHere();
     focus_ = false;
   }
-  const float corner = Ui(10.0f);
   const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
@@ -1249,19 +1213,9 @@ std::optional<std::string> ChatWindow::Build(
         {place.min.x + ImGui::GetStyle().WindowPadding.x - Ui(2.0f),
          field.y + Ui(4.0f)},
         Tr("Enter"), 520);
-  } else if (cut) {
+  } else {
     looks::Rule(draw, place.min.x + Ui(8.0f), place.max.x - Ui(8.0f), field.y,
                 521, looks::kWaiting);
-  } else {
-    draw->PathLineTo(field);
-    draw->PathLineTo({place.max.x, field.y});
-    draw->PathLineTo({place.max.x, place.max.y - corner});
-    draw->PathLineTo({place.max.x - corner, place.max.y});
-    draw->PathLineTo({place.min.x + corner, place.max.y});
-    draw->PathLineTo({place.min.x, place.max.y - corner});
-    draw->PathFillConvex(Faded(IM_COL32_BLACK, using_it ? 0.5f : 0.3f));
-    draw->AddLine(field, {place.max.x, field.y},
-                  Faded(colors::kBrass, using_it ? 0.9f : 0.5f), Ui(1.0f));
   }
   draw->PopClipRect();
   ImGui::SetCursorScreenPos(field);
