@@ -14,7 +14,10 @@ namespace {
 // The game's color by night, which the shade of flat color turns to.
 constexpr std::array<float, 3> kViolet = {0.42f, 0.36f, 0.92f};
 
-constexpr std::array<Style, 4> kStyles = {{
+// Wine, for the shade of a painted afternoon.
+constexpr std::array<float, 3> kWine = {0.62f, 0.36f, 0.68f};
+
+constexpr std::array<Style, 5> kStyles = {{
     {.key = "original", .name = N_("Original")},
     {.key = "flat",
      .name = N_("Flat color"),
@@ -59,7 +62,29 @@ constexpr std::array<Style, 4> kStyles = {{
      .figure_inks = 0.22f,
      .cuts = 0.34f,
      .paper = 1.0f,
-     .line_ink = 0.8f},
+     .line_ink = 0.8f,
+     .saturation = 1.1f},
+    {.key = "painted",
+     .name = N_("Painted"),
+     .surface = Style::Surface::kFlat,
+     .sun = 0.95f,
+     .shade_depth = 0.55f,
+     .shade = kWine,
+     .shade_turn = 0.64f,
+     .shade_sky = 0.12f,
+     .calm = 0.4f,
+     .lines = 0.85f,
+     .line_width = 0.9f,
+     .line_dark = 0.3f,
+     .line_reach = 30.0f,
+     .fold = 1.2f,
+     .line_ink = 0.75f,
+     .paint = 1.0f,
+     .sun_tint = {1.17f, 1.0f, 0.8f},
+     .line_color = {0.2f, 0.09f, 0.07f},
+     .own_line = true,
+     .saturation = 1.15f,
+     .contrast = 0.12f},
 }};
 
 float Luma(const std::array<float, 3>& color) {
@@ -118,7 +143,7 @@ StyleLight LightOf(const Style& style, const Atmosphere& atmosphere) {
     const float above = atmosphere.ambient[i] * atmosphere.sky_tint[i];
     const float below = atmosphere.ambient[i] * atmosphere.ground_tint[i] +
                         atmosphere.bounce[i];
-    direct[i] = style.sun * atmosphere.sunlight[i];
+    direct[i] = style.sun * style.sun_tint[i] * atmosphere.sunlight[i];
     lights.light[i] = direct[i] + above;
     lights.full[i] = 1.03f * (atmosphere.sunlight[i] + std::max(above, below));
   }
@@ -185,6 +210,7 @@ void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
   Set(shader, "styleEye", {eye.x, eye.y, eye.z});
   Set(shader, "styleLined", style.lines > 0.0f ? 1.0f : 0.0f);
   Set(shader, "styleClock", clock);
+  Set(shader, "stylePaint", style.paint);
   const std::array<float, 4> print = {style.inks * atmosphere.inked,
                                       style.figure_inks * atmosphere.inked,
                                       style.cuts, atmosphere.moon};

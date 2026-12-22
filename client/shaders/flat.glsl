@@ -152,7 +152,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     float against = max(dot(-view, sun), 0.0);
     float side = smoothstep(
         0.0, 0.3, dot(facing, normalize(sun + vec3(0.0, 0.5, 0.0))));
-    float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
+    float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side *
+                (Painted() ? 0.0 : 1.0);
     vec3 bright = light * 1.3 + 0.1 * styleLight;
     shown = mix(shown, bright, rim * open);
     // A band of light round the hair, with a ragged edge.
@@ -225,6 +226,12 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   // One in seven stands a little darker at its foot.
   own *= 1.0 - 0.07 * (1.0 - smoothstep(0.12, 0.14, dice)) *
                    (1.0 - smoothstep(0.3, 0.5, mass.a));
+  if (Painted()) {
+    // Yellower in some places and bluer in others, as a painted field is.
+    own *= mix(vec3(0.8, 0.94, 0.98), vec3(0.98, 0.97, 0.8),
+               FlatNoise(where * 0.09 + 5.0)) *
+           (0.94 + 0.12 * FlatNoise(where * 0.7));
+  }
   vec3 light = own * styleLight;
   vec3 shade = own * styleShade;
   if (Printed()) {
@@ -348,6 +355,14 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   if (Printed()) {
     color = PrintSky(sky, own, look, clear);
   }
+  if (Painted()) {
+    // A deep blue overhead that pales to the horizon, laid on unevenly.
+    float laid = StyleNoise(look * 3.0) - 0.5;
+    vec3 deep = zenith * vec3(0.62, 0.86, 1.18);
+    color = sky + (mix(horizon * vec3(0.96, 1.02, 1.08), deep,
+                       smoothstep(0.02, 0.5, max(look.y, 0.0) + 0.06 * laid)) -
+                   own) * clear;
+  }
   float level = max(length(look.xz), 0.05);
   float high = look.y / level;
   if (high < -0.03 || high > 0.7 || clear <= 0.0) {
@@ -356,6 +371,12 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   float turn = styleClock * 0.003;
   vec2 at = vec2(atan(look.z, look.x) + turn, high);
   float pixel = 0.75 * max(fwidth(at.y), 1e-4);
+  if (Painted()) {
+    // Soft at the edge and uneven along it, as a cloud is painted.
+    pixel = 0.016;
+    at += 0.03 * (vec2(StyleNoise(look * 9.0), StyleNoise(look * 9.0 + 13.0)) -
+                  0.5);
+  }
   float sun_turn = atan(styleSun.z, styleSun.x) + turn;
   // The way to the sun across the sky, by which a cloud's lit side is found
   // as what its own shape, moved from the sun, leaves bare.

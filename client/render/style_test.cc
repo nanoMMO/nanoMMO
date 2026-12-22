@@ -74,6 +74,29 @@ TEST(Style, APrintIsFlatColorWithLinesInksCutsAndPaper) {
   EXPECT_TRUE(print.finishes());
 }
 
+TEST(Style, APaintedLandIsFlatColorWithPaintAWarmSunAndALineOfItsOwn) {
+  const nanommo::Style& painted = nanommo::StyleAt(nanommo::StyleOf("painted"));
+  const nanommo::Style& flat = nanommo::StyleAt(nanommo::StyleOf("flat"));
+  const nanommo::Atmosphere noon = {.sunlight = {0.75f, 0.68f, 0.55f},
+                                    .ambient = {0.4f, 0.44f, 0.52f},
+                                    .zenith = {0.3f, 0.5f, 0.84f}};
+
+  const nanommo::StyleLight warm = nanommo::LightOf(painted, noon);
+  const nanommo::StyleLight plain = nanommo::LightOf(flat, noon);
+
+  EXPECT_EQ(painted.surface, nanommo::Style::Surface::kFlat);
+  EXPECT_GT(painted.paint, 0.0f);
+  EXPECT_FLOAT_EQ(painted.inks, 0.0f);
+  EXPECT_TRUE(painted.own_line);
+  EXPECT_GT(painted.lines, 0.0f);
+  EXPECT_GT(warm.light[0] / warm.light[2],
+            1.15f * plain.light[0] / plain.light[2]);
+  EXPECT_GT(warm.shade[0], warm.shade[1]);
+  EXPECT_GT(warm.shade[2], warm.shade[1]);
+  EXPECT_LT(warm.shade[0] + warm.shade[1] + warm.shade[2],
+            0.75f * (warm.light[0] + warm.light[1] + warm.light[2]));
+}
+
 TEST(Style, TheInksOfAPrintAreGrayerAndDarkerUnderACeilingOfCloud) {
   nanommo::Atmosphere clear;
   clear.inks[static_cast<std::size_t>(nanommo::Ink::kAccent)] = {0.9f, 0.3f,

@@ -24,6 +24,9 @@ uniform vec2 finishGrade;
 uniform vec4 finishInk;
 // From 0 to 1, how much of the paper shows in the picture.
 uniform float finishPaper;
+// Above 0 for a painted land, where a figure's line is clean and the land's
+// is broken.
+uniform float finishPaint;
 
 #include "wires.glsl"
 
@@ -111,18 +114,31 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
   vec3 curved = min(graded, 1.0);
   graded = mix(graded, curved * curved * (3.0 - 2.0 * curved),
                finishGrade.y * step(max(graded.r, max(graded.g, graded.b)), 1.0));
+  // A figure of a painted land leaves 0.98 and a crown's leaves 0.96.
+  float figure = finishPaint > 0.0
+                     ? step(0.972, mark) * (1.0 - step(0.99, mark))
+                     : 0.0;
+  float crown = finishPaint > 0.0 ? step(0.9, mark) * (1.0 - step(0.972, mark))
+                                  : 0.0;
   float gone = 1.0 - smoothstep(finishReach, 2.0 * finishReach, away);
-  float drawn = finishLine.x * gone * smoothstep(0.55, 0.75, mark);
+  gone = mix(gone, 1.0 - smoothstep(70.0, 110.0, away), figure);
+  float drawn = finishLine.x * gone * smoothstep(0.55, 0.75, mark) *
+                (1.0 - crown);
   if (drawn > 0.0) {
     // Wider up close, and a drawn line swells and thins along its way.
     float wide = finishLine.y * mix(1.7, 1.0, smoothstep(2.0, 16.0, away));
     float taper = 0.6 + 0.7 * FinishNoise(place.xz * 1.3 + place.y * 1.9);
     // A cut line is wide in one place and fine in the next.
-    wide *= 1.0 + finishInk.a *
+    wide *= 1.0 + finishInk.a * (1.0 - finishPaint) *
                       (1.5 * FinishNoise(place.xz * 0.7 - place.y * 1.1) - 0.6);
     float thin = mix(1.0, 0.4, smoothstep(0.0, finishReach, away));
+    if (finishPaint > 0.0) {
+      // The land's line is fine and broken in places, and a figure's is whole.
+      taper = mix(smoothstep(0.3, 0.55, taper - 0.6) * 1.3, 1.0, figure);
+      thin = mix(thin, 1.0, figure);
+    }
     float line = FinishEdge(at, depth, away, wide,
-                            smoothstep(0.975, 0.99, mark)) *
+                            smoothstep(0.965, 0.975, mark)) *
                  min(taper * thin, 1.0);
     // A dark of what the line borders, with more color to it.
     vec3 ink = graded * finishLine.z;

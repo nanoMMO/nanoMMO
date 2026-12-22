@@ -18,6 +18,12 @@ uniform vec3 styleEye;
 uniform float styleLined;
 // In seconds.
 uniform float styleClock;
+// From 0 to 1, how much paint the land takes, with its figures left flat.
+uniform float stylePaint;
+
+bool Painted() {
+  return stylePaint > 0.0;
+}
 
 const int kOwn = 0;
 const int kFlat = 1;
@@ -55,6 +61,7 @@ float StyleNoise(vec3 p) {
 
 #include "print.glsl"
 #include "flat.glsl"
+#include "paint.glsl"
 
 // The normal a look lights by, which is the shape's rounded one for flat color.
 vec3 StyleFacing(vec3 facing, vec3 rounded) {
@@ -68,10 +75,14 @@ vec3 StyleFacing(vec3 facing, vec3 rounded) {
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it was lit by, `sunny` is what the shadows
-// leave of the sun there, and `sheen` is 1 on hair.
+// leave of the sun there, `sheen` is 1 on hair, and `shut` is how shut in from
+// the sky a place that stands still is, from 0 to 1.
 vec3 Styled(vec3 lit, vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
-            vec3 facing, float sunny, float sheen, float kind) {
+            vec3 facing, float sunny, float sheen, float shut, float kind) {
   if (style == kFlat) {
+    if (Painted() && kind != kFigure) {
+      return PaintSurface(own, lamps, aglow, at, facing, sunny, shut, kind);
+    }
     return FlatSurface(own, lamps, aglow, at, anchor, facing, sunny, sheen,
                        kind);
   }
@@ -106,8 +117,13 @@ float StyledGrassMark() {
 
 // The same for a surface of the world. A crown of leaves is 4% short of
 // opaque, which tells the lines to keep to its outline.
+// What a pixel leaves in the frame's alpha for finish.glsl, which draws no
+// line inside a crown and, for a painted land, a cleaner one round a figure.
 float StyledMark(float kind) {
-  return style != kOwn && styleLined > 0.5 && kind == kLeaves ? 0.96 : 1.0;
+  if (style == kOwn || styleLined < 0.5) {
+    return 1.0;
+  }
+  return kind == kLeaves ? 0.96 : kind == kFigure && Painted() ? 0.98 : 1.0;
 }
 
 // How much the water hides of what's under it, which a look with lines keeps

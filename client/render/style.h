@@ -57,6 +57,16 @@ struct Style {
   /// How much of the key ink a line takes, where 0 leaves it a dark of what
   /// it borders.
   float line_ink = 0.0f;
+  /// From 0 to 1, how much paint the land takes, which is wear on its
+  /// surfaces, stones lit at their edges, crowns in dabs of leaves and a soft
+  /// sky. Figures stay in flat color with a clean line, apart from it.
+  float paint = 0.0f;
+  /// What the sun's light is multiplied by.
+  std::array<float, 3> sun_tint = {1.0f, 1.0f, 1.0f};
+  /// The color of a line for a look that has its own, which `line_ink` takes
+  /// in place of the land's key ink.
+  std::array<float, 3> line_color = {0.0f, 0.0f, 0.0f};
+  bool own_line = false;
   /// 1 and 0 leave the picture's colors and its contrast alone.
   float saturation = 1.0f;
   float contrast = 0.0f;
