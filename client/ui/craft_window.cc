@@ -10,9 +10,14 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
+#include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
+#include "client/ui/bag_window.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 #include "server/world/levels.h"
 
@@ -58,6 +63,54 @@ void DrawExperience(const Level& level) {
   }
 }
 
+void DrawPicture(const Content& content, uint32_t item, float side) {
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  ImGui::Dummy({side, side});
+  if (const std::optional<Texture2D> preview = ItemPreviews::Of(item)) {
+    looks::DrawItem(ImGui::GetWindowDrawList(), at, {at.x + side, at.y + side},
+                    *preview);
+  } else if (const auto known = content.items.by_id.find(item);
+             known != content.items.by_id.end()) {
+    DrawSlotIcon(ImGui::GetWindowDrawList(), at, {at.x + side, at.y + side},
+                 Icon(known->second.look().icon()).c_str(),
+                 TintOf(&known->second));
+  }
+}
+
+// What it makes in large, over what goes in it.
+void DrawCutRecipe(const Content& content, const recipes::Recipe& recipe,
+                   const protocol::Inventory& bag) {
+  const auto name = [&](uint32_t id) {
+    const auto item = content.items.by_id.find(id);
+    return std::string(item != content.items.by_id.end() ? NameOf(item->second)
+                                                         : "");
+  };
+  ImGui::PushFont(GetFonts().title, 30.0f);
+  ImGui::TextWrapped("%s", NameOf(recipe));
+  ImGui::PopFont();
+  DrawPicture(content, recipe.output().item(), Ui(120.0f));
+  ImGui::PushFont(GetFonts().read, 20.0f);
+  ImGui::TextWrapped("%s",
+                     absl::Substitute(Tr("Makes $0 x$1, in $2 s"),
+                                      name(recipe.output().item()),
+                                      recipe.output().count(), recipe.seconds())
+                         .c_str());
+  ImGui::Spacing();
+  const float side = Ui(44.0f);
+  for (const recipes::ItemCount& input : recipe.inputs()) {
+    const uint32_t have = HowMany(bag, input.item());
+    DrawPicture(content, input.item(), side);
+    ImGui::SameLine();
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
+                         (side - ImGui::GetTextLineHeight()) / 2.0f);
+    ImGui::TextColored(
+        ImGui::ColorConvertU32ToFloat4(have >= input.count() ? looks::kInk
+                                                             : looks::kRed),
+        "%s  %u / %u", name(input.item()).c_str(), have, input.count());
+  }
+  ImGui::PopFont();
+}
+
 }  // namespace
 
 uint32_t HowMany(const protocol::Inventory& bag, uint32_t item) {
@@ -96,7 +149,9 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y * 0.45f},
                           ImGuiCond_Appearing, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize(Ui(ImVec2{540.0f, 440.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize(
+      Ui(looks::Woodcut() ? ImVec2{620.0f, 520.0f} : ImVec2{540.0f, 440.0f}),
+      ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{460.0f, 320.0f}),
                                       Ui(ImVec2{1000.0f, 900.0f}));
   BeginPanel("Crafting", &visible_, ImGuiWindowFlags_NoSavedSettings);
@@ -141,20 +196,24 @@ std::optional<protocol::CraftAction> CraftWindow::Build(
       picked != content_.recipes.end()) {
     const recipes::Recipe& recipe = picked->second;
     const int level = LevelIn(yours, recipe.profession()).number;
-    ImGui::PushFont(GetFonts().title, 17.0f);
-    ImGui::TextColored(kTitle, "%s", NameOf(recipe));
-    ImGui::PopFont();
-    for (const recipes::ItemCount& input : recipe.inputs()) {
-      const uint32_t have = HowMany(bag, input.item());
-      ImGui::TextColored(
-          have >= input.count() ? kEnough : kShort, "%s  %u / %u",
-          Named(content_.items, input.item()).c_str(), have, input.count());
+    if (looks::Woodcut()) {
+      DrawCutRecipe(content_, recipe, bag);
+    } else {
+      ImGui::PushFont(GetFonts().title, 17.0f);
+      ImGui::TextColored(kTitle, "%s", NameOf(recipe));
+      ImGui::PopFont();
+      for (const recipes::ItemCount& input : recipe.inputs()) {
+        const uint32_t have = HowMany(bag, input.item());
+        ImGui::TextColored(
+            have >= input.count() ? kEnough : kShort, "%s  %u / %u",
+            Named(content_.items, input.item()).c_str(), have, input.count());
+      }
+      ImGui::TextUnformatted(
+          absl::Substitute(Tr("Makes $0 x$1, in $2 s"),
+                           Named(content_.items, recipe.output().item()),
+                           recipe.output().count(), recipe.seconds())
+              .c_str());
     }
-    ImGui::TextUnformatted(
-        absl::Substitute(Tr("Makes $0 x$1, in $2 s"),
-                         Named(content_.items, recipe.output().item()),
-                         recipe.output().count(), recipe.seconds())
-            .c_str());
     if (static_cast<int>(recipe.level()) > level) {
       ImGui::TextColored(
           kShort, "%s",

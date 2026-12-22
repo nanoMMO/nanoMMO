@@ -215,6 +215,7 @@ class ChatWindow {
   bool times_ = false;
   bool named_ = false;
   bool restore_ = false;
+  bool typing_here_ = false;
   Vector2 least_{};
   ChatTab tab_ = ChatTab::kAll;
   std::array<std::optional<protocol::Chat>, kChatTabs> tab_seen_;

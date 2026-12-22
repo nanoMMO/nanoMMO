@@ -194,7 +194,9 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
   const char* end = words + text.size();
   words += ImTextCharFromUtf8(&code, words, end);
   const std::string first(text.c_str(), words);
-  const float side = Ui(56.0f);
+  const float line = std::round(Ui(25.0f));
+  // Two lines are beside it.
+  const float side = 2.0f * line - Ui(2.0f);
   const ImVec2 far{at.x + side, at.y + side};
   Stamped(draw, at, StampKey("letter", 910, kInk, side), [&](ImVec2 to) {
     const Path cut =
@@ -202,14 +204,13 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
     Fill(draw, cut, kInk);
     Hatch(draw, cut, 0.8f, Ui(6.0f), Ui(15.0f), Ui(2.4f), 911, kSheet);
   });
-  const float tall = Ui(50.0f);
+  const float tall = Ui(44.0f);
   const ImVec2 letter = Extent(fonts.title, tall, first);
   WriteCut(draw, fonts.title, tall,
            {(at.x + far.x - letter.x) / 2.0f, (at.y + far.y - letter.y) / 2.0f},
            kBone, kInk, Ui(3.4f), first);
   ImFont* font = fonts.read;
   const float size = std::round(Ui(20.0f));
-  const float line = std::round(Ui(25.0f));
   float y = at.y - Ui(1.0f);
   while (words < end) {
     const float x = y + line * 0.4f < far.y ? far.x + Ui(8.0f) : at.x;

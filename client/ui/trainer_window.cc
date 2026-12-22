@@ -13,6 +13,8 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/look.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -20,6 +22,7 @@ namespace nanommo {
 namespace {
 
 // In points from the window's left.
+constexpr float kPicture = 50.0f;
 constexpr float kButtons = 200.0f;
 
 // In meters, how far the player walks before the window closes.
@@ -59,9 +62,28 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   for (const uint32_t id : teaches_) {
     const skills::Skill& skill = skills_.by_id.at(id);
     ImGui::PushID(static_cast<int>(id));
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("%s  %s", Icon(skill.look().icon()).c_str(), NameOf(skill));
+    const float top = ImGui::GetCursorPosY();
+    if (looks::Woodcut()) {
+      const float side = Ui(kPicture);
+      const ImVec2 at = ImGui::GetCursorScreenPos();
+      looks::DrawSkillBlock(ImGui::GetWindowDrawList(), at,
+                            {at.x + side, at.y + side},
+                            {.icon = skill.look().icon()}, 0);
+      ImGui::Dummy({side, side});
+      ImGui::SameLine();
+      ImGui::SetCursorPosY(top + (side - ImGui::GetFrameHeight()) / 2.0f);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted(NameOf(skill));
+    } else {
+      ImGui::AlignTextToFramePadding();
+      ImGui::Text("%s  %s", Icon(skill.look().icon()).c_str(), NameOf(skill));
+    }
     ImGui::SameLine(Ui(kButtons));
+    if (looks::Woodcut()) {
+      ImGui::SetCursorPosY(top +
+                           (Ui(kPicture) - ImGui::GetFrameHeight()) / 2.0f);
+      ImGui::AlignTextToFramePadding();
+    }
     if (std::ranges::find(world.skills(), id) != world.skills().end()) {
       ImGui::TextDisabled("%s", Tr("Known"));
     } else if (level < static_cast<int>(skill.level())) {
@@ -71,6 +93,10 @@ std::optional<protocol::Learn> TrainerWindow::Build(
       learn.emplace();
       learn->set_npc(*npc_);
       learn->set_skill(id);
+    }
+    if (looks::Woodcut()) {
+      ImGui::SetCursorPosY(top + Ui(kPicture) + Ui(8.0f));
+      ImGui::Dummy({0.0f, 0.0f});
     }
     ImGui::PopID();
   }

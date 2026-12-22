@@ -186,6 +186,14 @@ msgstr "ws:// transmite parola ca text simplu."
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
 
+# To check: galbeni, the old gold coins; or "$0 aur"?
+#: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
+msgid "$0 gold"
+msgid_plural "$0 gold"
+msgstr[0] "$0 galben"
+msgstr[1] "$0 galbeni"
+msgstr[2] "$0 de galbeni"
+
 #: client/ui/bag_window.cc
 msgid "damage"
 msgstr "daune"
@@ -259,14 +267,6 @@ msgstr "Lăsare pe jos"
 #: client/ui/bag_window.cc client/ui/menu.cc
 msgid "Bag"
 msgstr "Rucsac"
-
-# To check: galbeni, the old gold coins; or "$0 aur"?
-#: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
-msgid "$0 gold"
-msgid_plural "$0 gold"
-msgstr[0] "$0 galben"
-msgstr[1] "$0 galbeni"
-msgstr[2] "$0 de galbeni"
 
 #: client/ui/bag_window.cc
 msgid "Drop?"
@@ -559,14 +559,14 @@ msgstr "$0 m"
 msgid "Experience: $0 / $1"
 msgstr "Experiență: $0 / $1"
 
+#: client/ui/craft_window.cc
+msgid "Makes $0 x$1, in $2 s"
+msgstr "Face $0 x$1, în $2 s"
+
 # To check: or "Făurire"?
 #: client/ui/craft_window.cc client/ui/menu.cc
 msgid "Crafting"
 msgstr "Meșteșug"
-
-#: client/ui/craft_window.cc
-msgid "Makes $0 x$1, in $2 s"
-msgstr "Face $0 x$1, în $2 s"
 
 #: client/ui/craft_window.cc client/ui/trainer_window.cc
 msgid "From level $0"
@@ -1903,6 +1903,10 @@ msgid "$0 x$1"
 msgstr "$0 x$1"
 
 #: client/ui/quest_window.cc
+msgid "From $0"
+msgstr "De la $0"
+
+#: client/ui/quest_window.cc
 msgid "Kill $0"
 msgstr "De ucis: $0"
 
@@ -1932,10 +1936,6 @@ msgid "someone"
 msgstr "cineva"
 
 #: client/ui/quest_window.cc
-msgid "From $0"
-msgstr "De la $0"
-
-#: client/ui/quest_window.cc
 msgid "Turned in."
 msgstr "Predată."
 
@@ -1957,12 +1957,12 @@ msgid "$0 / $1, done"
 msgstr "$0 / $1, gata"
 
 #: client/ui/skills_window.cc
-msgid "Trainers teach skills, and they go here."
-msgstr "Abilitățile învățate de la antrenori apar aici."
-
-#: client/ui/skills_window.cc
 msgid "New"
 msgstr "Nou"
+
+#: client/ui/skills_window.cc
+msgid "Trainers teach skills, and they go here."
+msgstr "Abilitățile învățate de la antrenori apar aici."
 
 #: client/ui/skills_window.cc
 msgid "Emotes"

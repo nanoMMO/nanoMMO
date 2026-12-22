@@ -15,11 +15,14 @@
 #include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
+#include "client/figures/item_previews.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/hand.h"
 #include "client/ui/looks/look.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -46,10 +49,85 @@ std::string Experience(const quests::Quest& quest) {
       quest.experience());
 }
 
-std::string Prize(const items::Item& item, uint32_t count) {
+std::string PrizeName(const items::Item& item, uint32_t count) {
   // Translators: An item's name, and how many of it.
-  return absl::StrCat(Icon(item.look().icon()), "  ",
-                      absl::Substitute(Tr("$0 x$1"), NameOf(item), count));
+  return absl::Substitute(Tr("$0 x$1"), NameOf(item), count);
+}
+
+std::string Prize(const items::Item& item, uint32_t count) {
+  return absl::StrCat(Icon(item.look().icon()), "  ", PrizeName(item, count));
+}
+
+void DrawPrizes(const Content& content, const quests::Quest& quest) {
+  const float side = Ui(48.0f);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  ImFont* font = GetFonts().read;
+  const float size = Ui(20.0f);
+  for (const quests::Prize& prize : quest.prizes()) {
+    const auto item = content.items.by_id.find(prize.item());
+    if (item == content.items.by_id.end()) {
+      continue;
+    }
+    const std::optional<Texture2D> preview = ItemPreviews::Of(prize.item());
+    if (!preview) {
+      ImGui::TextUnformatted(Prize(item->second, prize.count()).c_str());
+      continue;
+    }
+    const std::string name = PrizeName(item->second, prize.count());
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const ImVec2 extent = looks::Extent(font, size, name);
+    const float gap = Ui(8.0f);
+    ImGui::Dummy({side + gap + extent.x, side});
+    looks::DrawItem(draw, at, {at.x + side, at.y + side}, *preview);
+    looks::Write(draw, font, size,
+                 {at.x + side + gap, at.y + (side - extent.y) / 2.0f},
+                 looks::kInk, name);
+  }
+}
+
+// A page of a broadsheet. Without a giver, as in what they say themselves.
+void DrawCutQuest(const Content& content, const quests::Quest& quest,
+                  std::optional<uint32_t> kills, const char* giver) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const float width = ImGui::GetContentRegionAvail().x;
+  const auto here = [] { return ImGui::GetCursorScreenPos(); };
+  if (giver != nullptr) {
+    const float tall = Ui(110.0f);
+    const ImVec2 at = here();
+    looks::DrawHeadpiece(draw, at, {at.x + width, at.y + tall});
+    ImGui::Dummy({width, tall + Ui(4.0f)});
+  }
+  ImGui::PushFont(GetFonts().title, 30.0f);
+  ImGui::TextWrapped("%s", NameOf(quest));
+  ImGui::PopFont();
+  if (giver != nullptr) {
+    ImGui::PushFont(GetFonts().read, 18.0f);
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(looks::kRed), "%s",
+                       absl::Substitute(Tr("From $0"), giver).c_str());
+    ImGui::PopFont();
+  }
+  ImGui::Spacing();
+  ImGui::Dummy({width, looks::DrawStory(draw, here(), width, TextOf(quest))});
+  ImGui::Spacing();
+  ImGui::PushFont(GetFonts().read, 20.0f);
+  const uint32_t wanted = std::max(quest.kill().count(), 1u);
+  const ImVec2 at = here();
+  const float tally =
+      kills ? looks::DrawTally(draw, at, std::min(*kills, wanted), wanted)
+            : 0.0f;
+  if (tally > 0.0f) {
+    ImGui::Dummy({tally, Ui(28.0f)});
+    ImGui::SameLine();
+  }
+  const std::string ask =
+      absl::Substitute(Tr("Kill $0"), Monsters(content, quest.kill()));
+  ImGui::TextUnformatted(
+      kills ? absl::StrCat(ask, "  ", std::min(*kills, wanted), " / ", wanted)
+                  .c_str()
+            : ask.c_str());
+  ImGui::TextUnformatted(Experience(quest).c_str());
+  DrawPrizes(content, quest);
+  ImGui::PopFont();
 }
 
 }  // namespace
@@ -96,19 +174,27 @@ std::optional<protocol::Input> QuestWindow::Build(
       continue;
     }
     ImGui::PushID(static_cast<int>(id));
-    ImGui::PushFont(GetFonts().title, 17.0f);
-    ImGui::TextColored(kTitle, "%s", NameOf(quest));
-    ImGui::PopFont();
-    ImGui::TextWrapped("%s", TextOf(quest));
-    ImGui::Spacing();
-    ImGui::Text(
-        "%s  %s", ICON_FA_SKULL,
-        absl::Substitute(Tr("Kill $0"), Monsters(content_, quest.kill()))
-            .c_str());
-    ImGui::Text("%s  %s", ICON_FA_STAR, Experience(quest).c_str());
-    for (const quests::Prize& prize : quest.prizes()) {
-      ImGui::TextUnformatted(
-          Prize(content_.items.by_id.at(prize.item()), prize.count()).c_str());
+    if (looks::Woodcut()) {
+      DrawCutQuest(
+          content_, quest,
+          on == yours.on().end() ? std::nullopt : std::optional(on->second),
+          nullptr);
+    } else {
+      ImGui::PushFont(GetFonts().title, 17.0f);
+      ImGui::TextColored(kTitle, "%s", NameOf(quest));
+      ImGui::PopFont();
+      ImGui::TextWrapped("%s", TextOf(quest));
+      ImGui::Spacing();
+      ImGui::Text(
+          "%s  %s", ICON_FA_SKULL,
+          absl::Substitute(Tr("Kill $0"), Monsters(content_, quest.kill()))
+              .c_str());
+      ImGui::Text("%s  %s", ICON_FA_STAR, Experience(quest).c_str());
+      for (const quests::Prize& prize : quest.prizes()) {
+        ImGui::TextUnformatted(
+            Prize(content_.items.by_id.at(prize.item()), prize.count())
+                .c_str());
+      }
     }
     ImGui::Spacing();
     if (done) {
@@ -155,7 +241,9 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.45f},
                           ImGuiCond_FirstUseEver, {0.5f, 0.5f});
-  ImGui::SetNextWindowSize(Ui(ImVec2{680.0f, 420.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize(
+      Ui(looks::Woodcut() ? ImVec2{800.0f, 580.0f} : ImVec2{680.0f, 420.0f}),
+      ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{520.0f, 300.0f}),
                                       Ui(ImVec2{1100.0f, 900.0f}));
   std::optional<protocol::Input> ask;
@@ -214,35 +302,42 @@ std::optional<protocol::Input> QuestLog::Build(const protocol::Quests& yours) {
   const auto giver = content_.npcs.kinds.find(quest.giver());
   const char* from = giver != content_.npcs.kinds.end() ? NameOf(giver->second)
                                                         : Tr("someone");
-  ImGui::PushFont(GetFonts().title, 19.0f);
-  ImGui::TextColored(kTitle, "%s", NameOf(quest));
-  ImGui::PopFont();
-  ImGui::TextDisabled("%s", absl::Substitute(Tr("From $0"), from).c_str());
-  ImGui::Spacing();
-  ImGui::TextWrapped("%s", TextOf(quest));
-  ImGui::Spacing();
-  ImGui::Text("%s  %s", ICON_FA_SKULL,
-              absl::Substitute(Tr("Kill $0"), Monsters(content_, quest.kill()))
-                  .c_str());
   const auto kills = on.find(picked_);
-  if (kills != on.end()) {
-    const uint32_t wanted = std::max(quest.kill().count(), 1u);
-    const uint32_t got = std::min(kills->second, wanted);
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const float width = ImGui::GetContentRegionAvail().x;
-    const std::string count = absl::StrCat(got, " / ", wanted);
-    DrawBar(ImGui::GetWindowDrawList(), at, {at.x + width, at.y + Ui(18.0f)},
-            static_cast<float>(got) / static_cast<float>(wanted),
-            colors::kGoldDark, IM_COL32(90, 58, 10, 255), count.c_str());
-    ImGui::Dummy({width, Ui(22.0f)});
-  }
-  ImGui::Text("%s  %s", ICON_FA_STAR, Experience(quest).c_str());
-  for (const quests::Prize& prize : quest.prizes()) {
-    const auto item = content_.items.by_id.find(prize.item());
-    if (item == content_.items.by_id.end()) {
-      continue;
+  if (looks::Woodcut()) {
+    DrawCutQuest(
+        content_, quest,
+        kills == on.end() ? std::nullopt : std::optional(kills->second), from);
+  } else {
+    ImGui::PushFont(GetFonts().title, 19.0f);
+    ImGui::TextColored(kTitle, "%s", NameOf(quest));
+    ImGui::PopFont();
+    ImGui::TextDisabled("%s", absl::Substitute(Tr("From $0"), from).c_str());
+    ImGui::Spacing();
+    ImGui::TextWrapped("%s", TextOf(quest));
+    ImGui::Spacing();
+    ImGui::Text(
+        "%s  %s", ICON_FA_SKULL,
+        absl::Substitute(Tr("Kill $0"), Monsters(content_, quest.kill()))
+            .c_str());
+    if (kills != on.end()) {
+      const uint32_t wanted = std::max(quest.kill().count(), 1u);
+      const uint32_t got = std::min(kills->second, wanted);
+      const ImVec2 at = ImGui::GetCursorScreenPos();
+      const float width = ImGui::GetContentRegionAvail().x;
+      const std::string count = absl::StrCat(got, " / ", wanted);
+      DrawBar(ImGui::GetWindowDrawList(), at, {at.x + width, at.y + Ui(18.0f)},
+              static_cast<float>(got) / static_cast<float>(wanted),
+              colors::kGoldDark, IM_COL32(90, 58, 10, 255), count.c_str());
+      ImGui::Dummy({width, Ui(22.0f)});
     }
-    ImGui::TextUnformatted(Prize(item->second, prize.count()).c_str());
+    ImGui::Text("%s  %s", ICON_FA_STAR, Experience(quest).c_str());
+    for (const quests::Prize& prize : quest.prizes()) {
+      const auto item = content_.items.by_id.find(prize.item());
+      if (item == content_.items.by_id.end()) {
+        continue;
+      }
+      ImGui::TextUnformatted(Prize(item->second, prize.count()).c_str());
+    }
   }
   ImGui::Spacing();
   if (kills == on.end()) {

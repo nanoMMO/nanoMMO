@@ -14,6 +14,11 @@
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/fight.h"
+#include "client/ui/looks/hand.h"
+#include "client/ui/looks/look.h"
+#include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -23,6 +28,8 @@ namespace {
 // In points, at a scale of one.
 constexpr float kRow = 60.0f;
 constexpr float kSlot = 48.0f;
+constexpr float kCutRow = 72.0f;
+constexpr float kCutSlot = 60.0f;
 
 void DrawKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
   ImFont* font = GetFonts().bold;
@@ -38,6 +45,47 @@ void DrawKey(ImDrawList* draw, ImVec2 right_middle, const std::string& key) {
                 key.c_str());
 }
 
+struct Row {
+  const skills::Skill* skill = nullptr;
+  ImVec2 min;
+  ImVec2 max;
+  bool hovered = false;
+  bool fresh = false;
+  bool source = false;
+  std::optional<std::string> key;
+};
+
+void DrawCutRow(ImDrawList* draw, const Row& row, bool last) {
+  const Fonts& fonts = GetFonts();
+  const float side = Ui(kCutSlot);
+  const float top = row.min.y + (row.max.y - row.min.y - side) / 2.0f;
+  const ImVec2 at{row.min.x + Ui(2.0f), top};
+  looks::DrawSkillBlock(draw, at, {at.x + side, at.y + side},
+                        {.icon = row.skill->look().icon(), .waits = row.source},
+                        row.hovered ? looks::kOchre : 0);
+  const float left = at.x + side + Ui(14.0f);
+  const std::string name = NameOf(*row.skill);
+  looks::Write(draw, fonts.title, Ui(25.0f), {left, top + Ui(1.0f)},
+               looks::kInk, name);
+  if (row.fresh) {
+    const float after = looks::Extent(fonts.title, Ui(25.0f), name).x;
+    looks::Write(draw, fonts.bold, Ui(15.0f),
+                 {left + after + Ui(10.0f), top + Ui(9.0f)}, looks::kRed,
+                 Tr("New"));
+  }
+  draw->AddText(fonts.read, Ui(18.0f), {left, top + Ui(32.0f)}, looks::kInk,
+                SkillLine(*row.skill).c_str(), nullptr,
+                row.max.x - left - Ui(48.0f));
+  if (row.key) {
+    looks::DrawRowKey(draw, {row.max.x - Ui(4.0f), top + side / 2.0f},
+                      *row.key);
+  }
+  if (!last) {
+    looks::Rule(draw, left, row.max.x - Ui(4.0f), row.max.y + Ui(3.0f), 870,
+                Faded(looks::kInk, 0.5f));
+  }
+}
+
 }  // namespace
 
 void SkillsWindow::Open(const std::vector<uint32_t>& fresh) {
@@ -50,7 +98,9 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
     fresh_.clear();
     return;
   }
-  ImGui::SetNextWindowSize(Ui(ImVec2{440.0f, 480.0f}), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize(
+      Ui(looks::Woodcut() ? ImVec2{520.0f, 600.0f} : ImVec2{440.0f, 480.0f}),
+      ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(Ui(ImVec2{360.0f, 260.0f}),
                                       Ui(ImVec2{800.0f, 900.0f}));
   if (!BeginPanel("Skills", &visible_, ImGuiWindowFlags_NoSavedSettings)) {
@@ -69,8 +119,9 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
     std::memcpy(&from, payload->Data, sizeof(from));
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  const float row = Ui(kRow);
-  const float slot = Ui(kSlot);
+  const bool cut = looks::Woodcut();
+  const float row = Ui(cut ? kCutRow : kRow);
+  const float slot = Ui(cut ? kCutSlot : kSlot);
   const auto row_of = [&](const skills::Skill* skill) {
     ImGui::PushID(static_cast<int>(skill->id()));
     const float width = ImGui::GetContentRegionAvail().x;
@@ -98,6 +149,26 @@ void SkillsWindow::Build(Hotbar& hotbar, const protocol::World& world) {
     }
     const bool source = dragging && from.slot < 0 && from.skill == skill->id();
     const bool fresh = fresh_.contains(skill->id());
+    if (cut) {
+      DrawCutRow(draw,
+                 {.skill = skill,
+                  .min = min,
+                  .max = max,
+                  .hovered = hovered && !dragging,
+                  .fresh = fresh,
+                  .source = source,
+                  .key = hotbar.KeyOf(skill->id())},
+                 skill == learnt.back());
+      if (source) {
+        const ImVec2 mouse = ImGui::GetMousePos();
+        const ImVec2 at{mouse.x - from.grab.x, mouse.y - from.grab.y};
+        looks::DrawSkillBlock(ImGui::GetForegroundDrawList(), at,
+                              {at.x + slot, at.y + slot},
+                              {.icon = skill->look().icon()}, looks::kOchre);
+      }
+      ImGui::PopID();
+      return;
+    }
     if (fresh) {
       draw->AddRectFilledMultiColor(
           min, max, Faded(colors::kGold, 0.18f), Faded(colors::kGold, 0.0f),

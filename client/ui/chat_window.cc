@@ -1127,8 +1127,9 @@ std::optional<std::string> ChatWindow::Build(
                                                    ? ImGuiCond_Always
                                                    : ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
+  // The woodcut's shows once its own field is typed in, not another window's.
   const bool using_it =
-      ImGui::GetIO().WantTextInput ||
+      (looks::Woodcut() ? typing_here_ : ImGui::GetIO().WantTextInput) ||
       ImGui::IsMouseHoveringRect({place.min.x, place.min.y},
                                  {place.max.x, place.max.y}, false);
   // Without NoNavInputs, Space would open the field again after each line.
@@ -1256,6 +1257,7 @@ std::optional<std::string> ChatWindow::Build(
                                      ImGuiInputTextFlags_CallbackHistory |
                                      ImGuiInputTextFlags_CallbackCompletion,
                                  &ChatWindow::Keys, this);
+  typing_here_ = ImGui::IsItemActive() || typing_[0] != '\0';
   if (to_end_ && ImGui::IsItemActive()) {
     if (ImGuiInputTextState* state =
             ImGui::GetInputTextState(ImGui::GetItemID())) {

@@ -140,8 +140,10 @@ void ShareIcons() {
   config.RasterizerMultiply = icons.RasterizerMultiply;
   config.GlyphRanges = icons.GlyphRanges;
   config.MergeMode = true;
-  config.DstFont = woodcut.text;
-  ImGui::GetIO().Fonts->AddFont(&config);
+  for (ImFont* font : {fonts.bold, woodcut.text, woodcut.bold, woodcut.read}) {
+    config.DstFont = font;
+    ImGui::GetIO().Fonts->AddFont(&config);
+  }
 }
 
 std::string FontFolder() { return AppFolder() + "fonts"; }

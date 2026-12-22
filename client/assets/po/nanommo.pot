@@ -179,6 +179,12 @@ msgstr ""
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr ""
 
+#: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
+msgid "$0 gold"
+msgid_plural "$0 gold"
+msgstr[0] ""
+msgstr[1] ""
+
 #: client/ui/bag_window.cc
 msgid "damage"
 msgstr ""
@@ -250,12 +256,6 @@ msgstr ""
 #: client/ui/bag_window.cc client/ui/menu.cc
 msgid "Bag"
 msgstr ""
-
-#: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
-msgid "$0 gold"
-msgid_plural "$0 gold"
-msgstr[0] ""
-msgstr[1] ""
 
 #: client/ui/bag_window.cc
 msgid "Drop?"
@@ -547,12 +547,12 @@ msgstr ""
 msgid "Experience: $0 / $1"
 msgstr ""
 
-#: client/ui/craft_window.cc client/ui/menu.cc
-msgid "Crafting"
-msgstr ""
-
 #: client/ui/craft_window.cc
 msgid "Makes $0 x$1, in $2 s"
+msgstr ""
+
+#: client/ui/craft_window.cc client/ui/menu.cc
+msgid "Crafting"
 msgstr ""
 
 #: client/ui/craft_window.cc client/ui/trainer_window.cc
@@ -1879,6 +1879,10 @@ msgid "$0 x$1"
 msgstr ""
 
 #: client/ui/quest_window.cc
+msgid "From $0"
+msgstr ""
+
+#: client/ui/quest_window.cc
 msgid "Kill $0"
 msgstr ""
 
@@ -1907,10 +1911,6 @@ msgid "someone"
 msgstr ""
 
 #: client/ui/quest_window.cc
-msgid "From $0"
-msgstr ""
-
-#: client/ui/quest_window.cc
 msgid "Turned in."
 msgstr ""
 
@@ -1932,11 +1932,11 @@ msgid "$0 / $1, done"
 msgstr ""
 
 #: client/ui/skills_window.cc
-msgid "Trainers teach skills, and they go here."
+msgid "New"
 msgstr ""
 
 #: client/ui/skills_window.cc
-msgid "New"
+msgid "Trainers teach skills, and they go here."
 msgstr ""
 
 #: client/ui/skills_window.cc
