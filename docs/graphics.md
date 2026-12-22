@@ -1345,13 +1345,10 @@ its lines and its grade, and a `Surface` that names the functions of `client/sha
 draw the world for it.
 
 - `Renderer::set_style` takes the setting, and `ShadeStyle` hands the row to the shaders of the
-  ground, the figures, the grass, the sea, the sky and the clouds as uniforms whose names start with
-  `style`. `LightOf` works out the light and the shade from the hour's atmosphere, which gives a land
-  and an hour their own pair of colors.
-- These shaders pull in `style.glsl` and call one of its functions near their end, which gives back
-  what it was handed for Original. `world.frag` calls `StyleFacing`, `StyledFog` and `Styled`,
-  `grass.frag` calls `StyledGrass`, `sea.frag` calls `StyledWater`, `sky.frag` calls `StyledSky` and
-  `clouds.frag` calls `StyledCloud`.
+  ground, the figures, the grass, the undergrowth, the sea, the sky and the clouds as uniforms whose
+  names start with `style`.
+- These shaders pull in `style.glsl` and call its functions near their end, which give back what
+  they were handed for Original. The table below has which shader calls what.
 - A look's surfaces are in a file of their own, which is `flat.glsl` for flat color, and the two flat
   styles share it.
 - What a look does to the whole frame is in `finish.glsl`, which `combine.frag` calls as `Finished`
@@ -1361,10 +1358,37 @@ draw the world for it.
   wires alone look the same in all of them, since `Finished` leaves a pixel as it is where the wires
   stand alone, and follows the wave between the two.
 - The character preview of the login and the bag is lit by the style too, without the finish.
+- The skills' strokes and pieces ([Moves and fx](#moves-and-fx)) keep their own shaders under each
+  style.
+
+| Shader | Calls | For |
+|---|---|---|
+| `world.frag` | `StyleFacing`, `Styled`, `StyledFog`, `StyledMark` | The normal to light by, the surface's color, the fog in layers, and the alpha that marks leaves for the lines |
+| `grass.frag`, which `plants.vert` shares | `StyledGrass`, `StyledGrassMark` | A blade's or a plant's color, and the alpha that keeps the lines off them |
+| `sea.frag` | `StyledWater`, `StyledWaterMark` | The water's color, and the alpha that keeps folds off its waves |
+| `sky.frag` | `StyledSky` | The sky's steps and its banks of cumulus |
+| `clouds.frag` | `StyledCloud` | A cloud over the land |
+| `combine.frag` | `Finished` | The lines and the grade |
+
+`world.frag` hands `Styled` three things it keeps on the way to its own lighting. `lamps` is the
+light of the fires, the lamps and a glow of the surface's own, `aglow` is what a window, a bulb, a star
+or an ember shines with, and the wet of the rain darkens the color.
 
 A later look is a row in `Styles()`, a value of `Style::Surface` with its constant in `style.glsl`,
 a file of its own beside `flat.glsl`, a branch in the functions of `style.glsl` it draws differently,
 and its name in the translations ([Translations](translations.md)).
+
+### Light and shade
+
+`LightOf` works out a style's light and its shade from the hour's atmosphere, which gives a land and
+an hour their own pair of colors.
+
+| Part | What it is |
+|---|---|
+| Light | `sun` of the sun's light, 80% for flat color, with what the sky gives a face turned up |
+| Shade | `shade_depth` of the light, 70%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
+| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, which leaves a storm in greys |
+| Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
 ### Rounded normals
 
@@ -1396,20 +1420,21 @@ which Original leaves unread.
 
 | Part | How it's drawn |
 |---|---|
-| Light and shade | The light is 80% of the sun's with the sky's, and the shade is 70% of the light, turned 42% of the way to a violet (0.42, 0.36, 0.92) that takes 30% of the color of the sky overhead |
-| Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across |
+| Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker |
 | Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its own hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun, and hair has a ragged band of light |
-| Trees | A crown is in two tones, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
-| Grass | A blade takes the color of the ground under it and the tone of its patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
-| Water | Four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
-| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
+| Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
+| Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
+| Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
+| Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
+| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
 | Clouds over the land | A ball in two tones |
-| Fires, lamps and glows | What a pixel has past the most that the sun and the sky give goes on in two flat steps, the outer one faint, and a light past the second stays as it is |
+| Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
+| Windows, bulbs, stars and embers | What they shine with stays as it is |
 | Distance | Past 90 m a surface goes to one tone, and the fog comes on in six steps, which sets far hills and trees apart as flat layers |
 
 ### Lines
 
-`inked` adds lines in `finish.glsl`, from the frame's depth alone.
+`inked` adds lines in `finish.glsl`, from the frame's depth and its alpha.
 
 - The depth that OpenGL keeps is even across a flat face however it leans, so twice a pixel's depth
   less its neighbors' is zero on a face, and large where two faces fold or one thing ends before
@@ -1420,17 +1445,28 @@ which Original leaves unread.
 - A line is a dark of the color under it with more color to it, 1.1 pixels wide on a frame 1,080
   high and up to 1.7 times that up close. It swells and thins along its way by a noise in the
   world, thins to 40% by 45 m and is gone by 90 m, which leaves far trees and clouds bare.
-- Grass stays bare of lines. A blade writes an alpha of 0.25 into the frame, which the grass draws
-  without blending for this, and `Finished` draws lines where the alpha is high.
+- The frame's alpha says what a pixel is. Grass and undergrowth write 0.25 and take no lines, for
+  which they're drawn without blending. A crown of leaves writes 0.96, and the water at most 0.9
+  blended over its bed, and both take lines where one thing ends before another and none at their
+  folds.
+- What's see-through, such as the weather, the fires, the skills' strokes and the shadows under
+  feet, is drawn with the alpha's writes off (`rlColorMask`), which keeps the marks under it.
+- The lines come after the frame is whole. A line of something behind a skill's dust or smoke
+  therefore shows through it.
+
+### What a style costs
+
+COST_TABLE
 
 ### Checks
 
 Tests check that the settings keep a style by its key and take Original for a key they don't know
-(`client/ui/settings_test.cc`), that Original is the same frame once the other styles have been and
-gone, that each style draws a frame of its own, that flat color has fewer colors than Original, that
-the lines add dark pixels, and that the wires alone look the same under each style
-(`client/render/style_test.cc`). `client/render/triangles_test.cc` checks what a corner packs and
-which faces round together.
+(`client/ui/settings_test.cc`), what the light and the shade are at noon, under a ceiling of cloud
+and under a moon, that Original is the same frame once the other styles have been and gone, that
+each style draws a frame of its own, that flat color lays more of the frame in runs of one color and
+keeps its shade lighter than Original's, that the lines darken edges, and that the wires alone look
+the same under each style (`client/render/style_test.cc`). `client/render/triangles_test.cc` checks
+what a corner packs and which faces round together.
 
 ## Post-processing
 

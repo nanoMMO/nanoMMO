@@ -40,11 +40,26 @@ vec3 FlatGlow(vec3 lamps) {
   return lamps * (kept / max(much, 1e-4));
 }
 
+float FlatDice(vec2 cell) {
+  vec3 p = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+// Value noise over the ground, from 0 to 1.
+float FlatNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(FlatDice(i), FlatDice(i + vec2(1.0, 0.0)), f.x),
+             mix(FlatDice(i + vec2(0.0, 1.0)), FlatDice(i + vec2(1.0)), f.x),
+             f.y);
+}
+
 // The ground's tone at a place, in broad patches of three, which the grass on
 // it shares.
 float FlatPatch(vec2 at) {
-  float broad = StyleNoise(vec3(at / 13.0, 3.0)) +
-                0.45 * StyleNoise(vec3(at / 4.7, 11.0));
+  float broad = FlatNoise(at / 13.0) + 0.45 * FlatNoise(at / 4.7 + 11.0);
   return 1.0 + 0.075 * smoothstep(0.93, 0.95, broad) -
          0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
 }
@@ -73,8 +88,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     if (kind == kLeaves) {
       // A crown's edge between light and shade is clumped, as its leaves are,
       // and its green is fresher.
-      past += 0.5 * (StyleNoise(at * 0.8) - 0.5) +
-              0.1 * (StyleNoise(at * 2.3 + 5.0) - 0.5);
+      past += 0.55 * (StyleNoise(at * 0.8) - 0.5);
       own *= vec3(0.9, 1.06, 0.88);
     }
   } else if (facing.y > 0.75) {
@@ -148,12 +162,6 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   return own * (mix(styleShade, styleLight, tone) + FlatGlow(lamps));
 }
 
-float FlatDice(vec2 cell) {
-  vec3 p = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yzx + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-
 // In flat steps, which turns the light on it into shapes, with glints that
 // each hold for a moment.
 vec3 FlatWater(vec3 water, vec3 at) {
@@ -190,12 +198,18 @@ vec3 FlatWater(vec3 water, vec3 at) {
 }
 
 // In radians, how far a point of the sky is from the edge of the nearest
-// cumulus of a bank along the horizon, under 0 inside one. `at` is in radians
-// round the horizon and the tangent of the height. A cloud is a mound with a
-// flat foot in one of `around` places, of discs that scallop its top.
-float FlatBank(vec2 at, float around, float seed, float grown, float sun_turn) {
+// cumulus of a bank along the horizon, under 0 inside one, and the same for the
+// point moved by `moved`. `at` is in radians round the horizon and the tangent
+// of the height. A cloud is a mound with a flat foot in one of `around`
+// places, of discs that scallop its top.
+vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
+              float sun_turn) {
+  vec2 nearest = vec2(1.0);
+  // Higher than a cloud of the bank reaches.
+  if (at.y > 0.66 * grown + 0.02) {
+    return nearest;
+  }
   float width = 6.2831853 / around;
-  float nearest = 1.0;
   for (int k = -1; k <= 1; ++k) {
     float cell = floor(at.x / width) + float(k);
     vec2 id = vec2(mod(cell, around), seed);
@@ -209,15 +223,18 @@ float FlatBank(vec2 at, float around, float seed, float grown, float sun_turn) {
     float size = grown * (0.7 + 0.45 * FlatDice(id + 2.0)) *
                  smoothstep(0.2, 0.6, beside);
     float wide = 0.3 * size * (0.7 + 0.5 * FlatDice(id + 3.0));
-    float tall = 0.34 * size * (0.5 + 0.7 * FlatDice(id + 4.0));
     float along = (at.x - middle) / (2.0 * wide) + 0.5;
     if (size <= 0.0 || along < -0.25 || along > 1.25) {
       continue;
     }
+    float tall = 0.34 * size * (0.5 + 0.7 * FlatDice(id + 4.0));
     float foot = grown * 0.05 * FlatDice(id + 5.0);
+    if (at.y > foot + tall + 0.3 * wide || at.y < foot - 0.02) {
+      continue;
+    }
     // Leans to one side, as a cloud that the wind has pushed does.
     float lean = 0.5 + 0.36 * (FlatDice(id + 7.0) - 0.5);
-    float cloud = 1.0;
+    vec2 cloud = vec2(1.0);
     for (int j = 0; j < 12; ++j) {
       float nth = (float(j) + 0.5) / 12.0 +
                   (FlatDice(id + 9.0 + float(j)) - 0.5) * 0.06;
@@ -231,13 +248,15 @@ float FlatBank(vec2 at, float around, float seed, float grown, float sun_turn) {
                      (0.8 + 0.2 * FlatDice(id + 53.0 + float(j)));
       vec2 disc = vec2(middle + (nth - 0.5) * 2.0 * wide * 0.92,
                        foot + max(height, 0.7 * radius));
-      vec2 from = at - disc;
       // A disc, and all that's under it down to the foot.
-      float ball = length(from) - radius;
-      float column = max(abs(from.x) - radius, from.y);
-      cloud = min(cloud, min(ball, column));
+      vec2 from = at - disc;
+      cloud.x = min(cloud.x, min(length(from) - radius,
+                                 max(abs(from.x) - radius, from.y)));
+      from += moved;
+      cloud.y = min(cloud.y, min(length(from) - radius,
+                                 max(abs(from.x) - radius, from.y)));
     }
-    nearest = min(nearest, max(cloud, foot - at.y));
+    nearest = min(nearest, max(cloud, foot - vec2(at.y, at.y + moved.y)));
   }
   return nearest;
 }
@@ -252,12 +271,13 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   // to show.
   vec3 color = sky + (mix(horizon * 1.03 + 0.02, zenith * 0.9, stepped) -
                       mix(horizon, zenith, up));
-  if (look.y < -0.02 || look.y > 0.7 || clear <= 0.0) {
+  float level = max(length(look.xz), 0.05);
+  float high = look.y / level;
+  if (high < -0.03 || high > 0.7 || clear <= 0.0) {
     return color;
   }
-  float level = max(length(look.xz), 0.05);
   float turn = styleClock * 0.003;
-  vec2 at = vec2(atan(look.z, look.x) + turn, look.y / level);
+  vec2 at = vec2(atan(look.z, look.x) + turn, high);
   float pixel = 0.75 * max(fwidth(at.y), 1e-4);
   float sun_turn = atan(styleSun.z, styleSun.x) + turn;
   // The way to the sun across the sky, by which a cloud's lit side is found
@@ -270,25 +290,25 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   // One tone of shade, which is the light's turned to lavender.
   vec3 shade = bright * mix(vec3(0.81, 0.84, 0.99),
                             styleShade / max(styleLight, vec3(1e-3)), 0.3);
-  // A far bank, small and pale, behind a near one.
-  float far = FlatBank(at, 13.0, 5.0, 0.5, sun_turn);
-  if (far < pixel) {
-    float lit = smoothstep(-pixel, pixel,
-                           FlatBank(at + 0.1 * light, 13.0, 5.0, 0.5,
-                                    sun_turn));
-    vec3 cloud = mix(mix(shade, bright, lit), color, 0.4);
-    color = mix(color, cloud, clear * (1.0 - smoothstep(-pixel, pixel, far)));
-  }
   vec2 moved = at + vec2(0.37, 0.0);
-  float near = FlatBank(moved, 8.0, 2.0, 1.0, sun_turn + 0.37);
-  if (near < pixel) {
-    float lit = smoothstep(-pixel, pixel,
-                           FlatBank(moved + 0.21 * light, 8.0, 2.0, 1.0,
-                                    sun_turn + 0.37));
+  vec2 near = FlatBank(moved, 0.21 * light, 8.0, 2.0, 1.0, sun_turn + 0.37);
+  // A far bank, small and pale, behind the near one.
+  if (near.x > -pixel) {
+    vec2 far = FlatBank(at, 0.1 * light, 13.0, 5.0, 0.5, sun_turn);
+    if (far.x < pixel) {
+      float lit = smoothstep(-pixel, pixel, far.y);
+      vec3 cloud = mix(mix(shade, bright, lit), color, 0.4);
+      color =
+          mix(color, cloud, clear * (1.0 - smoothstep(-pixel, pixel, far.x)));
+    }
+  }
+  if (near.x < pixel) {
+    float lit = smoothstep(-pixel, pixel, near.y);
     vec3 cloud = mix(shade, bright, lit);
     // Thinner in the haze along the horizon.
     cloud = mix(cloud, color, 0.3 * (1.0 - smoothstep(0.0, 0.14, at.y)));
-    color = mix(color, cloud, clear * (1.0 - smoothstep(-pixel, pixel, near)));
+    color =
+        mix(color, cloud, clear * (1.0 - smoothstep(-pixel, pixel, near.x)));
   }
   return color;
 }
