@@ -1,9 +1,11 @@
 #include "server/world/walking.h"
 
 #include <cmath>
+#include <memory>
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 TEST(Walking, GoesAlongTheDirectionAtTheSpeed) {
@@ -65,4 +67,37 @@ TEST(Walking, StopsAtWallsAndColumnsAndSlidesAlongThem) {
   EXPECT_EQ(at.z, 1.0f);
   nanommo::Walk(flat, at, 2.0f, 1.0f);
   EXPECT_EQ(at.x, 2.0f);
+}
+
+TEST(Walking, RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey) {
+  nanommo::StoreyPlan plan;
+  plan.floors.push_back({.storey = 1,
+                         .x0 = 40.0f,
+                         .z0 = -5.0f,
+                         .x1 = 60.0f,
+                         .z1 = 5.0f,
+                         .low = 30.0f,
+                         .high = 30.0f});
+  plan.solids.push_back({.x = 50.0f,
+                         .half_x = 0.997f,
+                         .half_z = 5.0f,
+                         .low = 30.0f,
+                         .high = 33.0f});
+  nanommo::IslandShape shape;
+  shape.storeys = std::make_shared<nanommo::Storeys>(plan);
+  const nanommo::Terrain walled(1, shape);
+  nanommo::Position at{.x = 45.0f, .z = 0.0f, .storey = 1};
+  for (int tick = 0; tick < 60; ++tick) {
+    nanommo::WalkAlong(walled, at, 1.0f, 0.013f, true, 0.05f);
+    nanommo::RoundOff(walled, at);
+    ASSERT_EQ(at.x.millimetres() % 10, 0) << tick;
+    ASSERT_EQ(at.z.millimetres() % 10, 0) << tick;
+    ASSERT_TRUE(walled.Walkable(at)) << tick;
+  }
+  EXPECT_NEAR(at.x.metres(), 48.6f, 0.0101f);
+
+  const nanommo::Terrain flat;
+  nanommo::Position exact{.x = 1.234f};
+  nanommo::RoundOff(flat, exact);
+  EXPECT_EQ(exact.x, 1.234f);
 }

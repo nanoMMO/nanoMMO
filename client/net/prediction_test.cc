@@ -6,6 +6,7 @@
 #include <deque>
 #include <random>
 
+#include <raymath.h>
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
@@ -159,6 +160,15 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
   std::mt19937 random(9);
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   constexpr uint32_t kLate = 4;
+  const auto slope = [&](nanommo::Position at) {
+    const auto height = [&](float dx, float dz) {
+      return castle.storeys()
+          ->Height(at.storey, at.x.metres() + dx, at.z.metres() + dz)
+          .value_or(castle.Height(at));
+    };
+    return Vector2{height(0.2f, 0.0f) - height(-0.2f, 0.0f),
+                   height(0.0f, 0.2f) - height(0.0f, -0.2f)};
+  };
   int climbed = 0;
   int walks = 0;
   while (walks < 120) {
@@ -166,9 +176,12 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
         .x = std::lerp(in.x0, in.x1, unit(random)),
         .z = std::lerp(in.z0, in.z1, unit(random)),
         .storey = static_cast<int>(8.0f * unit(random)) - 1};
-    if (!castle.Walkable(server)) {
+    const bool on_stairs = walks % 2 == 0;
+    if (!castle.Walkable(server) ||
+        (on_stairs && Vector2Length(slope(server)) < 0.05f)) {
       continue;
     }
+    const float way = unit(random) < 0.5f ? 1.0f : -1.0f;
     ++walks;
     // As they come over the wire.
     const auto sent = [](nanommo::Position at) {
@@ -184,6 +197,10 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
     float turn = 6.28f * unit(random);
     for (uint32_t tick = 1; tick <= 100; ++tick) {
       turn += 0.3f * (unit(random) - 0.5f);
+      const Vector2 up = slope(server);
+      if (on_stairs && Vector2Length(up) > 0.05f) {
+        turn = std::atan2(way * up.x, way * up.y) + unit(random) - 0.5f;
+      }
       const float x = std::sin(turn);
       const float z = std::cos(turn);
       prediction.Walk(castle, tick, x, z, true, kTick);
@@ -192,16 +209,17 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
                            .storey = prediction.storey()});
       const int before = server.storey;
       nanommo::WalkAlong(castle, server, x, z, true, kTick);
+      nanommo::RoundOff(castle, server);
       climbed += server.storey != before ? 1 : 0;
       late.push_back(server);
-      ASSERT_EQ(predicted.back().storey, server.storey) << walks;
-      ASSERT_NEAR(predicted.back().x - server.x, 0.0f, 0.02f) << walks;
-      ASSERT_NEAR(predicted.back().z - server.z, 0.0f, 0.02f) << walks;
+      ASSERT_EQ(predicted.back(), server)
+          << walks << " at " << tick << " by " << predicted.back().x << ", "
+          << predicted.back().z << " and " << server.x << ", " << server.z;
       if (late.size() > kLate) {
         prediction.Correct(castle, sent(late.front()), tick - kLate, kTick);
         late.pop_front();
       }
     }
   }
-  EXPECT_GT(climbed, 20);
+  EXPECT_GT(climbed, 40);
 }

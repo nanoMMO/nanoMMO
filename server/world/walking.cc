@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <optional>
 
 namespace nanommo {
@@ -126,6 +127,45 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
   const float speed = run ? pace.run : pace.walk;
   Walk(terrain, at, InsideEdge(terrain, at.x + direction_x * speed * seconds),
        InsideEdge(terrain, at.z + direction_z * speed * seconds), built);
+}
+
+void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
+  if (terrain.storeys() == nullptr) {
+    return;
+  }
+  // In centimeters, far enough to back out of a corner.
+  constexpr int32_t kFar = 3;
+  const Position from = at;
+  std::optional<Position> nearest;
+  float least = 0.0f;
+  const auto consider = [&](int32_t across, int32_t down) {
+    Position next{
+        .x = Coordinate::FromCentimetres(from.x.centimetres() + across),
+        .z = Coordinate::FromCentimetres(from.z.centimetres() + down)};
+    const float dx = next.x - from.x;
+    const float dz = next.z - from.z;
+    const float apart = dx * dx + dz * dz;
+    if ((nearest && apart >= least) ||
+        (built != nullptr &&
+         Blocks(*built, next.x.metres(), next.z.metres()))) {
+      return;
+    }
+    if (const std::optional<int> storey = terrain.Step(from, next.x, next.z)) {
+      next.storey = *storey;
+      nearest = next;
+      least = apart;
+    }
+  };
+  consider(0, 0);
+  if (!nearest) {
+    // It's in the wall that the place is up against.
+    for (int32_t down = -kFar; down <= kFar; ++down) {
+      for (int32_t across = -kFar; across <= kFar; ++across) {
+        consider(across, down);
+      }
+    }
+  }
+  at = nearest.value_or(from);
 }
 
 void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,

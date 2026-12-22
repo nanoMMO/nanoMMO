@@ -56,6 +56,12 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
                float direction_z, bool run, float seconds,
                const Built* built = nullptr, const Pace& pace = {});
 
+/// In a land with storeys, to a whole centimeter, as places are sent. The
+/// client then predicts from the very place the server has, where one a few
+/// millimeters off could pass a doorpost that stops the other.
+void RoundOff(const Terrain& terrain, Position& at,
+              const Built* built = nullptr);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_SERVER_WORLD_WALKING_H_

@@ -1639,6 +1639,7 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
   WalkAlong(terrain_, at, to_x, to_z, run,
             std::chrono::duration<float>(time).count(), &built_,
             player.stats.pace);
+  RoundOff(terrain_, at, &built_);
   // From how far it went, or pushing against the sea would walk on the spot.
   const float dx = at.x - player.x;
   const float dz = at.z - player.z;
