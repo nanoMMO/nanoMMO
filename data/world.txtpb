@@ -223,6 +223,120 @@ lands {
     foot: 0x625848FF
     foot_share: 0.35
   }
+  # Roads from the four ways in, past what there is to see.
+  roads {
+    width: 2.6
+    earth: 0xA98A5CFF
+    lanterns: 24
+    through { x: 0 z: -31 }
+    through { x: 0 z: -42 }
+    through { x: 0 z: -52 }
+    through { x: -2 z: -62 }
+    through { x: -4 z: -70 }
+    through { x: -6 z: -78 }
+    through { x: -4 z: -86 }
+    through { x: -10 z: -96 }
+    through { x: -12 z: -104 }
+    through { x: -6 z: -110 }
+    through { x: 0 z: -118 }
+    through { x: 4 z: -128 }
+    through { x: 6 z: -138 }
+  }
+  roads {
+    width: 2.6
+    earth: 0xA98A5CFF
+    lanterns: 24
+    through { x: 31 z: 0 }
+    through { x: 32.5 z: 6 }
+    through { x: 36 z: 12 }
+    through { x: 42 z: 13.5 }
+    through { x: 50 z: 12 }
+    through { x: 60 z: 8 }
+    through { x: 68 z: 6 }
+    through { x: 80 z: 6 }
+    through { x: 90 z: 8 }
+    through { x: 100 z: 8 }
+    through { x: 110 z: 12 }
+    through { x: 118 z: 18 }
+    through { x: 126 z: 22 }
+  }
+  roads {
+    width: 2.6
+    earth: 0xA98A5CFF
+    lanterns: 24
+    through { x: 0 z: 31 }
+    through { x: 2 z: 42 }
+    through { x: 2 z: 52 }
+    through { x: 0 z: 60 }
+    through { x: -2 z: 66 }
+    through { x: -2 z: 74 }
+    through { x: -8 z: 82 }
+    through { x: -14 z: 92 }
+    through { x: -18 z: 102 }
+    through { x: -22 z: 112 }
+    through { x: -18 z: 120 }
+    through { x: -12 z: 126 }
+    through { x: -6 z: 136 }
+    through { x: -2 z: 146 }
+    through { x: 0 z: 150 }
+  }
+  roads {
+    width: 2.4
+    earth: 0xA98A5CFF
+    lanterns: 26
+    through { x: 2 z: 46 }
+    through { x: 8 z: 50 }
+    through { x: 18 z: 56 }
+    through { x: 24 z: 64 }
+    through { x: 30 z: 72 }
+    through { x: 38 z: 74 }
+    through { x: 46 z: 72 }
+    through { x: 56 z: 76 }
+    through { x: 64 z: 78 }
+    through { x: 74 z: 80 }
+    through { x: 82 z: 86 }
+    through { x: 90 z: 94 }
+    through { x: 98 z: 102 }
+    through { x: 106 z: 108 }
+    through { x: 110 z: 118 }
+    through { x: 118 z: 124 }
+    through { x: 128 z: 130 }
+    through { x: 136 z: 138 }
+    through { x: 144 z: 144 }
+    through { x: 150 z: 152 }
+  }
+  roads {
+    width: 2.4
+    earth: 0xA98A5CFF
+    lanterns: 26
+    through { x: -31 z: 0 }
+    through { x: -40 z: 2 }
+    through { x: -50 z: -2 }
+    through { x: -62 z: 2 }
+    through { x: -64 z: 10 }
+    through { x: -72 z: 14 }
+    through { x: -82 z: 16 }
+    through { x: -86 z: 24 }
+    through { x: -86 z: 34 }
+    through { x: -88 z: 44 }
+    through { x: -87 z: 53 }
+    through { x: -92 z: 62 }
+    through { x: -92 z: 72 }
+    through { x: -88 z: 82 }
+    through { x: -86 z: 92 }
+    through { x: -76 z: 96 }
+    through { x: -68 z: 98 }
+    through { x: -58 z: 102 }
+    through { x: -46 z: 104 }
+    through { x: -38 z: 100 }
+    through { x: -28 z: 100 }
+    through { x: -19 z: 105 }
+  }
+  # It stands on a skerry off the east coast, where the road ends.
+  landmarks {
+    x: 155.5 z: 42 facing: 270 size: 15
+    lighthouse { walls: 0xF2EADAFF bands: 0xC23A30FF roof: 0x8E2C28FF light: 0xFFD98AFF }
+  }
 }
 
 # --8<-- [start:ashlands]
@@ -244,6 +358,93 @@ lands {
     foot: 0x962A12FF
     foot_share: 0.45
   }
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  roads {
+    width: 2.2
+    earth: 0x3A3032FF
+    through { x: 0 z: -4 }
+    through { x: -4 z: 6 }
+    through { x: -6 z: 14 }
+    through { x: -6 z: 26 }
+    through { x: -7 z: 37 }
+    through { x: -3 z: 44 }
+    through { x: 1.5 z: 51 }
+    through { x: 0 z: 60 }
+    through { x: 0 z: 70 }
+    through { x: -2 z: 80 }
+    through { x: -6 z: 90 }
+    through { x: -14 z: 96 }
+    through { x: -20 z: 102 }
+    through { x: -14 z: 110 }
+    through { x: -6 z: 116 }
+    through { x: 0 z: 126 }
+    through { x: 4 z: 136 }
+    through { x: 6 z: 144 }
+  }
+  roads {
+    width: 2.2
+    earth: 0x3A3032FF
+    through { x: 0 z: -14 }
+    through { x: -8 z: -18 }
+    through { x: -18 z: -24 }
+    through { x: -20 z: -32 }
+    through { x: -26 z: -42 }
+    through { x: -30 z: -50 }
+    through { x: -34 z: -56 }
+    through { x: -44 z: -58 }
+    through { x: -52 z: -61 }
+    through { x: -61 z: -62 }
+    through { x: -70 z: -56 }
+    through { x: -80 z: -52 }
+    through { x: -88 z: -54 }
+    through { x: -96 z: -60 }
+    through { x: -95 z: -68 }
+    through { x: -100 z: -76 }
+    through { x: -106 z: -82 }
+    through { x: -105.5 z: -92 }
+    through { x: -109.5 z: -101 }
+  }
+  roads {
+    width: 2.2
+    earth: 0x3A3032FF
+    through { x: 0 z: -14 }
+    through { x: 8 z: -14 }
+    through { x: 18 z: -18 }
+    through { x: 24 z: -26 }
+    through { x: 30 z: -34 }
+    through { x: 28 z: -42 }
+    through { x: 26 z: -52 }
+    through { x: 32 z: -58 }
+    through { x: 40 z: -64 }
+    through { x: 40 z: -72 }
+  }
+  # Out in the lava. The first lies where the southern trail ends.
+  landmarks {
+    x: 1 z: 167 facing: 32 size: 36
+    carcass { bones: 0xDCCDB0FF ribs: 9 }
+  }
+  landmarks { x: -32 z: 182 size: 9 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 15 } }
+  landmarks { x: 48 z: 190 size: 13 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 18 } }
+  landmarks { x: 137 z: 99 size: 10 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
+  landmarks { x: -104 z: 112 size: 8 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 13 } }
+  landmarks { x: 229 z: -30 size: 14 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 20 } }
+  landmarks { x: -150 z: 66 size: 9 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 14 } }
+  landmarks { x: -10 z: -196 size: 12 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 18 } }
+  landmarks { x: 128 z: -160 size: 10 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
+  landmarks { x: -226 z: 60 size: 11 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
+  landmarks { x: 76 z: 166 size: 6 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 9 } }
 }
 # --8<-- [end:ashlands]
 
@@ -264,6 +465,71 @@ lands {
     top_share: 0.3
     foot: 0x46424AFF
     foot_share: 0.35
+  }
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  # Old paths of pale flagstones.
+  roads {
+    width: 2.2
+    earth: 0x8E889AFF
+    through { x: 0 z: -4 }
+    through { x: 0 z: 6 }
+    through { x: -2 z: 14 }
+    through { x: -4 z: 24 }
+    through { x: -6 z: 32 }
+    through { x: 1 z: 39 }
+    through { x: 4 z: 50 }
+    through { x: 4 z: 60 }
+    through { x: 6 z: 70 }
+    through { x: 6 z: 80 }
+    through { x: 14 z: 86 }
+    through { x: 22 z: 88 }
+    through { x: 26 z: 96 }
+    through { x: 28 z: 104 }
+    through { x: 36 z: 110 }
+    through { x: 40 z: 118 }
+  }
+  roads {
+    width: 2.2
+    earth: 0x8E889AFF
+    through { x: 0 z: -15.5 }
+    through { x: -10 z: -15 }
+    through { x: -18 z: -16 }
+    through { x: -24 z: -22 }
+    through { x: -30 z: -28 }
+    through { x: -38 z: -36 }
+    through { x: -43 z: -42 }
+    through { x: -41 z: -49 }
+    through { x: -35 z: -54 }
+    through { x: -36.5 z: -62 }
+    through { x: -35.5 z: -69 }
+    through { x: -44 z: -74 }
+  }
+  roads {
+    width: 2.2
+    earth: 0x8E889AFF
+    through { x: 4 z: -4 }
+    through { x: 14 z: -4 }
+    through { x: 24 z: -4 }
+    through { x: 34 z: -5 }
+    through { x: 42 z: -3 }
+    through { x: 50 z: 4 }
+    through { x: 54 z: 12 }
+    through { x: 64 z: 16 }
+    through { x: 74 z: 16 }
+    through { x: 84 z: 12 }
+    through { x: 92 z: 12 }
+    through { x: 100 z: 14 }
   }
 }
 
@@ -376,6 +642,7 @@ biomes {
     highest: 12
     shine: 0.6
     heads { share: 0.02 colors: [0xFFF6E0FF, 0xF6D860FF, 0xC9A2E8FF] size: 0.06 }
+    shade: 0.85
   }
   sea {
     deep: 0x144682F0
@@ -399,6 +666,142 @@ biomes {
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 2 }
   ambience { wind: 0.12 }
+  floor { soil: 0x5E9C3CFF soil_share: 0.5 woods: 0x6E6A34FF woods_share: 0.6 mud: 0x7C6444FF mud_share: 0.75 patches: 0x9DB04AFF patches_share: 0.5 patch: 38 }
+  # Drifts of flowers in the open.
+  plants {
+    name: "poppy"
+    flower { petals: 4 across: 0.13 colors: [0xD8342CFF, 0xE4482EFF, 0xC82A2AFF] heart: 0x2A1C22FF stem: 0x5E8E3AFF stalks: 3 }
+    size { smallest: 0.42 spread: 0.26 }
+    spacing: 0.62 share: 0.75 drift: 19 drifts: 0.14 lowest: 0.8 highest: 8 nearest: 1.6 blush: 0.2
+  }
+  plants {
+    name: "daisy"
+    flower { petals: 8 across: 0.085 colors: [0xFFFFFFFF, 0xFFF8F0FF, 0xFFE8EEFF] heart: 0xF2C230FF stem: 0x6A9C42FF stalks: 4 }
+    size { smallest: 0.2 spread: 0.14 }
+    spacing: 0.8 share: 0.5 drift: 13 drifts: 0.2 lowest: 0.7 highest: 9 nearest: 0.8
+  }
+  plants {
+    name: "cornflower"
+    flower { petals: 7 across: 0.1 colors: [0x3F6FD8FF, 0x587EEAFF, 0x6C5FD0FF] heart: 0x2C2A6AFF stem: 0x6E8E58FF stalks: 3 }
+    size { smallest: 0.4 spread: 0.26 }
+    spacing: 0.65 share: 0.7 drift: 17 drifts: 0.13 lowest: 0.8 highest: 8 nearest: 1.6 blush: 0.14
+  }
+  plants {
+    name: "buttercup"
+    flower { petals: 5 across: 0.07 colors: [0xFFD62EFF, 0xF8C41EFF] heart: 0xC98A18FF stem: 0x5E9A3AFF stalks: 5 }
+    size { smallest: 0.22 spread: 0.16 }
+    spacing: 0.8 share: 0.5 drift: 20 drifts: 0.16 lowest: 0.6 highest: 7 nearest: 0.6 blush: 0.1
+  }
+  plants {
+    name: "lupin"
+    flower { head: SPIKE petals: 6 across: 0.12 colors: [0x7C4FC4FF, 0xA85CD0FF, 0xE07AB0FF, 0x5A5AD8FF] stem: 0x5C8C40FF stalks: 3 }
+    size { smallest: 0.58 spread: 0.36 }
+    spacing: 0.8 share: 0.65 drift: 14 drifts: 0.11 lowest: 0.9 highest: 7 nearest: 1.5
+  }
+  plants {
+    name: "heather"
+    flower { head: SPIKE petals: 3 across: 0.075 colors: [0xA8508CFF, 0xC46CAAFF, 0x8E4A86FF] stem: 0x6A6E44FF stalks: 8 }
+    size { smallest: 0.26 spread: 0.18 }
+    spacing: 0.75 share: 0.7 drift: 22 drifts: 0.5 lowest: 4.5 highest: 14 blush: 0.4
+  }
+  plants {
+    name: "gorse"
+    bush { colors: [0x4C7434FF, 0x5A7E38FF] berries: 0xFFD62CFF bloom: 0.7 }
+    size { smallest: 0.55 spread: 0.45 }
+    spacing: 3.6 share: 0.35 drift: 26 drifts: 0.18 lowest: 1.4 highest: 11 nearest: 4 seen: 60
+  }
+  # Under the trees.
+  plants {
+    name: "fern"
+    fern { color: 0x4C9038FF fronds: 8 }
+    size { smallest: 0.42 spread: 0.36 }
+    spacing: 1.1 share: 0.65 drift: 14 drifts: 0.75 lowest: 0.9 highest: 12 nearest: 0.2 furthest: 5.5
+  }
+  plants {
+    name: "bluebell"
+    flower { head: SPIKE petals: 4 across: 0.085 colors: [0x5A62E0FF, 0x6E58D8FF, 0x7C78F0FF] stem: 0x5A9040FF stalks: 4 }
+    size { smallest: 0.24 spread: 0.16 }
+    spacing: 0.68 share: 0.75 drift: 18 drifts: 0.42 lowest: 1 highest: 12 nearest: 0.3 furthest: 7 blush: 0.12
+  }
+  plants {
+    name: "foxfire"
+    mushrooms { caps: [0x86E8C8FF, 0x9AD8F0FF] stem: 0xD8ECE0FF count: 6 }
+    size { smallest: 0.11 spread: 0.1 }
+    spacing: 1.2 share: 0.3 drift: 20 drifts: 0.3 lowest: 1 highest: 12 furthest: 1.6 glow: 0.5 seen: 40
+  }
+  plants {
+    name: "foxglove"
+    flower { head: SPIKE petals: 6 across: 0.13 colors: [0xD86AA8FF, 0xC24E96FF, 0xF0C0DCFF] stem: 0x5C8440FF stalks: 2 }
+    size { smallest: 0.75 spread: 0.4 }
+    spacing: 1.3 share: 0.2 drift: 11 drifts: 0.35 lowest: 0.9 highest: 10 nearest: 0.6 furthest: 5
+  }
+  plants {
+    name: "fallen leaves"
+    litter { colors: [0xC9963AFF, 0xB5652EFF, 0x8FA63CFF, 0xDDB84AFF, 0x9A4E28FF] count: 16 across: 1.7 }
+    size { smallest: 0.11 spread: 0.05 }
+    spacing: 1.4 share: 0.75 lowest: 0.7 highest: 14 nearest: 0.1 furthest: 4.5 seen: 30
+  }
+  plants {
+    name: "red cap"
+    mushrooms { caps: [0xD2362AFF, 0xC8302CFF] spots: 0xFFF4E4FF stem: 0xF0E4CEFF count: 4 }
+    size { smallest: 0.17 spread: 0.13 }
+    spacing: 1.3 share: 0.3 lowest: 0.9 highest: 12 furthest: 2 seen: 32
+  }
+  plants {
+    name: "berry bush"
+    bush { colors: [0x46782EFF, 0x568838FF, 0x6A8A36FF] berries: 0xD83A34FF }
+    size { smallest: 0.65 spread: 0.55 }
+    spacing: 3 share: 0.42 drift: 18 drifts: 0.5 lowest: 0.9 highest: 11 nearest: 0.8 furthest: 7 seen: 60
+  }
+  plants {
+    name: "fallen trunk"
+    log { bark: 0x6E5440FF wood: 0xCDAA78FF moss: 0x669638FF }
+    size { smallest: 2 spread: 1.5 }
+    spacing: 7 share: 0.45 lowest: 1 highest: 12 nearest: 1.6 furthest: 8 seen: 60
+  }
+  plants {
+    name: "stump"
+    log { bark: 0x74563CFF wood: 0xD8B684FF moss: 0x5E9034FF standing: true }
+    size { smallest: 0.34 spread: 0.24 }
+    spacing: 8 share: 0.4 lowest: 1 highest: 12 nearest: 2.4 furthest: 8 seen: 55
+  }
+  # By the river and the lake.
+  plants {
+    name: "bulrush"
+    reeds { color: 0x7E9E46FF blades: 11 heads: 0x6E4426FF }
+    size { smallest: 1.05 spread: 0.75 }
+    spacing: 0.75 share: 0.7 drift: 9 drifts: 0.5 lowest: -0.55 highest: 0.75 inland: true seen: 60
+  }
+  plants {
+    name: "cotton grass"
+    flower { head: TUFT across: 0.09 colors: [0xFFFFFFFF, 0xF6F2E6FF] stem: 0x8AA24CFF stalks: 6 }
+    size { smallest: 0.36 spread: 0.24 }
+    spacing: 0.9 share: 0.55 drift: 11 drifts: 0.4 lowest: 0.5 highest: 2.2 inland: true
+  }
+  # On the beach.
+  plants {
+    name: "beach grass"
+    reeds { color: 0xB4B668FF blades: 13 }
+    size { smallest: 0.4 spread: 0.35 }
+    spacing: 1 share: 0.5 drift: 10 drifts: 0.35 lowest: 0.45 highest: 1.7
+  }
+  plants {
+    name: "shells"
+    litter { colors: [0xF8ECDCFF, 0xF0B8A0FF, 0xE8D0E0FF, 0xFFFFFFFF] count: 7 across: 1.6 }
+    size { smallest: 0.07 spread: 0.05 }
+    spacing: 2.4 share: 0.3 lowest: 0.05 highest: 0.7 seen: 24
+  }
+  plants {
+    name: "driftwood"
+    log { bark: 0xB4A48CFF wood: 0xD6C8ACFF }
+    size { smallest: 1.3 spread: 1.5 }
+    spacing: 9 share: 0.3 lowest: 0.1 highest: 0.8 nearest: 3 seen: 60
+  }
+  # Life in the air. Each client moves its own.
+  flyers { name: "finches" colors: [0xB08050FF, 0x8C6A4AFF, 0xD08A5AFF] span: 0.42 body: 0.62 groups: 26 count: 7 startle: 7 circle: 9 high: 6.5 pace: 7 beat: 6 hours: DAY lowest: 1 highest: 8 }
+  flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.85 body: 0.55 groups: 9 count: 4 startle: 9 circle: 13 high: 9 pace: 7.5 beat: 3 hours: DAY lowest: 1 highest: 9 }
+  flyers { name: "gulls" colors: [0xF4F6F8FF, 0xDCE2E8FF] span: 1.3 body: 0.45 groups: 11 count: 4 circle: 15 high: 11 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
+  flyers { name: "butterflies" colors: [0xF6A21EFF, 0xFFF2D8FF, 0x5AA0F0FF, 0xF6DC4AFF, 0xE87AA8FF] span: 0.19 groups: 90 count: 4 circle: 2 high: 0.85 pace: 1.7 beat: 5 hours: DAY among: ["poppy", "cornflower", "daisy", "lupin", "buttercup", "heather"] }
 }
 
 # --8<-- [start:ashlands-biome]
@@ -479,6 +882,7 @@ biomes {
     lowest: 2
     highest: 12
     heads { share: 0.03 colors: [0xFF7A2EFF, 0xFFB040FF] size: 0.02 glow: 2.5 }
+    shade: 0.5
   }
   sea {
     deep: 0xFF821EFF
@@ -507,6 +911,79 @@ biomes {
   weather { weather: WEATHER_ASH weight: 6 }
   weather { weather: WEATHER_FIRE weight: 7 }
   ambience { wind: 0.2 lava: 0.55 }
+  floor { soil: 0x58608AFF soil_share: 0.6 woods: 0x26242EFF woods_share: 0.7 patches: 0x868EB2FF patches_share: 0.75 patch: 24 }
+  # Fire under the crust, which shows in seams.
+  plants {
+    name: "ember seam"
+    crack { color: 0xFF7A22FF rim: 0x1C1412FF }
+    size { smallest: 1.3 spread: 1.7 }
+    spacing: 2.8 share: 0.6 drift: 24 drifts: 0.34 lowest: 0.7 highest: 34 glow: 2.2 light: 3.2 seen: 75
+  }
+  plants {
+    name: "sulfur"
+    litter { colors: [0xE0CC3AFF, 0xC8AC2CFF, 0xF0E070FF] count: 22 across: 1.7 }
+    size { smallest: 0.13 spread: 0.08 }
+    spacing: 1.3 share: 0.6 drift: 19 drifts: 0.12 lowest: 0.8 highest: 20 blush: 0.3
+  }
+  # What grows on it.
+  plants {
+    name: "fire lily"
+    flower { petals: 6 across: 0.2 colors: [0xFF5A24FF, 0xFF8232FF, 0xF03A2EFF] heart: 0xFFE070FF stem: 0x4A3A30FF stalks: 3 }
+    size { smallest: 0.4 spread: 0.28 }
+    spacing: 0.95 share: 0.5 drift: 14 drifts: 0.17 lowest: 0.9 highest: 12 nearest: 0.8 glow: 0.9
+  }
+  plants {
+    name: "ash bell"
+    flower { head: SPIKE petals: 5 across: 0.13 colors: [0x58C8F0FF, 0x7C8CFFFF, 0x9A6CF8FF] stem: 0x3E3A48FF stalks: 3 }
+    size { smallest: 0.45 spread: 0.35 }
+    spacing: 0.95 share: 0.5 drift: 13 drifts: 0.11 lowest: 0.9 highest: 12 nearest: 0.5 glow: 0.7
+  }
+  plants {
+    name: "ghost grass"
+    reeds { color: 0xBCC4D8FF blades: 14 }
+    size { smallest: 0.4 spread: 0.4 }
+    spacing: 0.9 share: 0.6 drift: 16 drifts: 0.22 lowest: 0.8 highest: 13
+  }
+  plants {
+    name: "ember bush"
+    bush { colors: [0x4A342EFF, 0x3A2C2AFF, 0x584038FF] berries: 0xFFB43CFF bare: true }
+    size { smallest: 0.55 spread: 0.55 }
+    spacing: 3.4 share: 0.4 drift: 22 drifts: 0.4 lowest: 1 highest: 12 nearest: 0.9 glow: 1.6 seen: 60
+  }
+  plants {
+    name: "charred trunk"
+    log { bark: 0x2A2220FF wood: 0xE05A20FF }
+    size { smallest: 1.9 spread: 1.7 }
+    spacing: 6 share: 0.4 lowest: 0.8 highest: 13 nearest: 1.4 furthest: 9 glow: 0.7 seen: 60
+  }
+  plants {
+    name: "charred stump"
+    log { bark: 0x30282AFF wood: 0xF07028FF standing: true }
+    size { smallest: 0.4 spread: 0.4 }
+    spacing: 7 share: 0.4 lowest: 0.8 highest: 13 nearest: 2 furthest: 10 glow: 1.1 light: 3.6 seen: 55
+  }
+  # Glass from the volcano, cool against the embers.
+  plants {
+    name: "obsidian"
+    crystals { colors: [0x5A4EC0FF, 0x4452A8FF, 0x7E58D8FF] count: 6 }
+    size { smallest: 0.6 spread: 1.1 }
+    spacing: 4.6 share: 0.4 drift: 26 drifts: 0.3 lowest: 0.6 highest: 40 glow: 0.4 seen: 75
+  }
+  # Out in the lava.
+  plants {
+    name: "obsidian spire"
+    crystals { colors: [0x4A4498FF, 0x3C3C78FF, 0x5A4AB0FF] count: 5 }
+    size { smallest: 2.4 spread: 2.4 }
+    spacing: 9 share: 0.42 drift: 40 drifts: 0.4 lowest: -2.4 highest: -0.3 glow: 0.25 seen: 130
+  }
+  plants {
+    name: "bones"
+    bones { color: 0xDCDCE4FF }
+    size { smallest: 0.45 spread: 0.6 }
+    spacing: 13 share: 0.35 lowest: 0.7 highest: 10 nearest: 1.5
+  }
+  flyers { name: "crows" colors: [0x1E1A1EFF, 0x2A2226FF] span: 0.95 body: 0.55 groups: 24 count: 6 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 lowest: 0.9 highest: 11 }
+  flyers { name: "ember moths" colors: [0xFFB04AFF, 0xFF7A3AFF, 0xF0E0C8FF] span: 0.2 groups: 60 count: 4 circle: 2 high: 0.9 pace: 1.5 beat: 5 among: ["fire lily"] }
 }
 # --8<-- [end:ashlands-biome]
 
@@ -549,6 +1026,7 @@ biomes {
     lowest: 1.2
     highest: 12
     shine: 0.3
+    shade: 0.6
   }
   sea {
     deep: 0x28C896FF
@@ -576,6 +1054,59 @@ biomes {
   weather { weather: WEATHER_CLEAR weight: 1 }
   weather { weather: WEATHER_MIST weight: 1 }
   ambience { wind: 0.25 drips: 0.9 }
+  floor { woods: 0x3A3444FF woods_share: 0.55 patches: 0x567262FF patches_share: 0.6 patch: 17 }
+  plants {
+    name: "glowcap"
+    mushrooms { caps: [0x38D8C6FF, 0x54A8F4FF, 0x8E70F4FF] stem: 0xC4D8DAFF count: 6 }
+    size { smallest: 0.18 spread: 0.2 }
+    spacing: 1.7 share: 0.35 drift: 15 drifts: 0.4 lowest: 0.6 highest: 30 furthest: 6 glow: 0.9
+  }
+  plants {
+    name: "great glowcap"
+    mushrooms { caps: [0x34C8C0FF, 0x7E68F0FF] spots: 0xD8FFF6FF stem: 0xB8CCD4FF count: 3 }
+    size { smallest: 0.65 spread: 0.6 }
+    spacing: 5 share: 0.35 drift: 24 drifts: 0.4 lowest: 0.6 highest: 30 nearest: 0.6 furthest: 8 glow: 0.8 seen: 70
+  }
+  # Somebody still lights these.
+  plants {
+    name: "candles"
+    candles { wax: 0xEADEC2FF flame: 0xFFAE4CFF count: 7 }
+    size { smallest: 0.16 spread: 0.16 }
+    spacing: 3.6 share: 0.4 drift: 20 drifts: 0.32 lowest: 0.6 highest: 30 glow: 2.6 light: 4.5 seen: 65
+  }
+  plants {
+    name: "bones"
+    bones { color: 0xCFC6AEFF }
+    size { smallest: 0.45 spread: 0.4 }
+    spacing: 7 share: 0.4 lowest: 0.6 highest: 30
+  }
+  plants {
+    name: "grave lily"
+    flower { petals: 6 across: 0.18 colors: [0xE8E0FFFF, 0xF4ECF8FF] heart: 0xF0D878FF stem: 0x567258FF stalks: 3 }
+    size { smallest: 0.34 spread: 0.2 }
+    spacing: 0.95 share: 0.45 drift: 12 drifts: 0.16 lowest: 0.7 highest: 30 glow: 0.25
+  }
+  plants {
+    name: "shade fern"
+    fern { color: 0x4A7E68FF fronds: 8 }
+    size { smallest: 0.4 spread: 0.36 }
+    spacing: 1.3 share: 0.5 drift: 13 drifts: 0.5 lowest: 0.7 highest: 30 nearest: 0.2 furthest: 5
+  }
+  plants {
+    name: "crystal"
+    crystals { colors: [0x8C6CF4FF, 0x5C8EF0FF, 0xB878E8FF] count: 6 }
+    size { smallest: 0.5 spread: 0.9 }
+    spacing: 5.5 share: 0.35 drift: 22 drifts: 0.28 lowest: 0.5 highest: 40 glow: 0.45 seen: 75
+  }
+  # Out in the ooze.
+  plants {
+    name: "crystal spire"
+    crystals { colors: [0x7C5CE8FF, 0x4C7CE0FF] count: 5 }
+    size { smallest: 2.2 spread: 2.6 }
+    spacing: 9 share: 0.4 drift: 36 drifts: 0.35 lowest: -2.4 highest: -0.3 glow: 0.5 seen: 130
+  }
+  flyers { name: "bats" colors: [0x6E6284FF, 0x584E6CFF] span: 0.75 body: 0.32 groups: 22 count: 5 circle: 7 high: 4.2 pace: 7.5 beat: 5.5 lowest: 0.6 highest: 14 }
+  flyers { name: "pale moths" colors: [0xE8E4D8FF, 0xC8D8E8FF] span: 0.17 groups: 50 count: 3 circle: 1.1 high: 0.8 pace: 1.5 beat: 6 among: ["candles", "glowcap"] }
 }
 
 biomes {
@@ -656,6 +1187,7 @@ biomes {
     highest: 12
     shine: 0.6
     heads { share: 0.04 colors: [0xE8D49AFF] size: 0.04 }
+    shade: 0.6
   }
   sea {
     deep: 0x28628AE6
@@ -675,4 +1207,31 @@ biomes {
   weather { weather: WEATHER_RAIN weight: 5 }
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 2 }
+  floor { woods: 0x7E6A40FF woods_share: 0.5 patches: 0xB49A5AFF patches_share: 0.45 patch: 30 }
+  plants {
+    name: "poppy"
+    flower { petals: 4 across: 0.13 colors: [0xD8342CFF, 0xC02A2AFF] heart: 0x2A1C22FF stem: 0x7E8E4AFF stalks: 3 }
+    size { smallest: 0.34 spread: 0.22 }
+    spacing: 0.9 share: 0.5 drift: 18 drifts: 0.2 lowest: 0.8 highest: 9 nearest: 1.2
+  }
+  plants {
+    name: "thistle"
+    flower { head: TUFT across: 0.11 colors: [0xA05AC0FF, 0xC070C8FF] stem: 0x8A9468FF stalks: 4 }
+    size { smallest: 0.45 spread: 0.35 }
+    spacing: 1.1 share: 0.4 drift: 13 drifts: 0.18 lowest: 0.8 highest: 10
+  }
+  plants {
+    name: "dry grass"
+    reeds { color: 0xC8B06AFF blades: 13 }
+    size { smallest: 0.45 spread: 0.4 }
+    spacing: 1 share: 0.5 drift: 17 drifts: 0.3 lowest: 0.8 highest: 11
+  }
+  plants {
+    name: "stump"
+    log { bark: 0x6E5A44FF wood: 0xCDB084FF standing: true }
+    size { smallest: 0.34 spread: 0.24 }
+    spacing: 9 share: 0.3 lowest: 1 highest: 11 nearest: 2.4 furthest: 9
+  }
+  flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.9 body: 0.55 groups: 10 count: 6 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 hours: DAY lowest: 0.9 highest: 11 }
+  flyers { name: "butterflies" colors: [0xFFF2D8FF, 0xF6DC4AFF] span: 0.18 groups: 24 count: 3 circle: 2 high: 0.85 pace: 1.7 beat: 5 hours: DAY among: ["poppy", "thistle"] }
 }

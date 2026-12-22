@@ -90,6 +90,8 @@ look at a land.
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
 | `channels` | | none | terrain | channels of sea cut through the island, below |
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
+| `roads` | | none | client | trodden ground between places, below |
+| `landmarks` | | none | client | what shows from afar where nobody can walk, below |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 
 A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A
@@ -253,6 +255,31 @@ back where an earlier one is bare. The client hash leaves them out, since the cl
 | `across` | m | how wide it is, with a ragged edge over the last 3 m |
 | `grass` | | `BARE` for none, `LOW` for short grass or `TALL` for tall |
 
+A land's `roads` are trodden ground that the grass and the plants keep off
+([Undergrowth](graphics.md#undergrowth)). They change how the ground looks and leave its height and
+its walking alone. Their places fit the island of the usual seed, 1, whose trunks and boulders they
+go round, which a test checks.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `width` | m | how wide it is, with a ragged edge |
+| `earth` | color | the color of the ground on it |
+| `through` | places | where it bends, two or more, joined by a smooth curve |
+| `lanterns` | m | how far apart lanterns on posts stand beside it, on alternate sides, or 0 for none. They light up at night |
+
+A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
+servers leave them out of their walking. A test walks each island from its middle and checks that
+nobody reaches them.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z`, `facing` | m, degrees | its middle and the way its front looks, as a building's |
+| `size` | m | how high it stands, or how long it lies |
+| `lighthouse` | | a tower with courses of `walls` and `bands`, a `roof`, and a `light` whose two beams go round at night |
+| `carcass` | | the bones of a giant beast on its back, with from 3 to 12 pairs of `ribs` in the air |
+| `columns` | | a stack of six-sided basalt columns `across` meters wide, with their `sides` and `tops` |
+| `wreck` | | a ship on its side, with holes between its `planks` and what's left of its `sail` |
+
 ## Biomes
 
 A biome holds what a land looks, sounds and feels like, which lands name and can share.
@@ -275,6 +302,9 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `motes` | client | Specks drifting in the air round the camera, `count` of them in clear weather, `size` metres wide, in `colors` as 0xRRGGBBAA, which `rise` in metres a second (sinking below 0), `wander` metres from side to side, give off a `glow` of their own and catch the sun as much as `shine` says ([The weather](graphics.md#the-weather)). A biome without colours has none, and the client hash leaves them out |
 | `discs` | client | How the sun and the moon look ([The sky](graphics.md#the-sky)), how many times as wide they `swell` on the horizon (2 unset), the colours they warm to there (`sun_low`, `moon_low`), how strongly the sky round a low sun takes its colour (`sky_glow`, 1 unset), the sun's `rays` and `ray_glow`, the darker `patches` on the moon's face, and whether the disc of a biome without a night is the `moon`. The client hash leaves them out |
 | `turf` | client | The grass ([Grass](graphics.md#grass)), below. A biome without it has none, and the client hash leaves it out |
+| `plants` | client | What stands or lies between the grass, below. The client hash leaves them out |
+| `floor` | client | What colors the ground beyond its height and slope, with a color and a share from 0 to 1 for all that has the color of grass (`soil`), under trees (`woods`), beside a lake or a river (`mud`) and in `patches` about `patch` meters wide. The client hash leaves it out |
+| `flyers` | client | The birds, butterflies and bats, below. The client hash leaves them out |
 | `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
 
 A biome's `turf` grows on the ground that has its `grass` color.
@@ -289,7 +319,46 @@ A biome's `turf` grows on the ground that has its `grass` color.
 | `tips` | color | the colors of the tips by patches, from 1 to 3, while the feet take the color of the ground |
 | `lowest`, `highest` | m | the heights over the sea that it grows between |
 | `shine` | share | how much of the sun shines through a blade |
+| `shade` | share | how much thinner and lower it grows within about 5 m of a trunk |
 | `heads` | | what a `share` of the blades end in, such as flowers, ears or embers, in 1 to 3 `colors`, `size` m across, with a `glow` of their own that blooms past 1 |
+
+A biome's `plants` are kinds of flowers, ferns, bushes, logs, crystals and the like, too small or too
+soft to be in the way ([Undergrowth](graphics.md#undergrowth)). A kind takes one of the shapes below,
+whose fields `world.proto` describes.
+
+| Shape | What it is |
+|---|---|
+| `flower` | From 1 to 9 stalks in a clump, each with petals round a heart (`OPEN`), florets up the stalk (`SPIKE`) or a ball of fluff (`TUFT`) |
+| `fern`, `reeds`, `bush` | Fronds from one root, blades with or without seed heads, and lumps of leaves with or without berries, of which the `bloom` share are flowers, or thorny twigs when `bare` |
+| `mushrooms`, `crystals`, `candles` | Clusters of up to 9 |
+| `log` | A fallen trunk, or a stump when `standing`, with moss or without |
+| `litter` | Flat pieces such as fallen leaves, shells or crusts of sulfur |
+| `bones`, `crack` | A skull with ribs behind it, and a seam in the ground |
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `size` | m | its height, a lying log's or a crack's length, or the length of a piece of litter, from `smallest` up to `spread` more, 5 m at most |
+| `spacing`, `share` | m, share | the squares of ground that grow one plant at most, and the chance of it |
+| `drift`, `drifts` | m, share | how wide its drifts are and how much of the land they cover, or 0 to grow all over |
+| `lowest`, `highest` | m | the heights over the sea that it grows between |
+| `nearest`, `furthest` | m | how far from the bark of the nearest tree it grows, or 0 for however far |
+| `inland` | | whether it grows beside a lake or a river alone |
+| `glow` | | the light it gives off by its flowers, caps, berries, flames or cut wood, which blooms past 1 |
+| `light` | m | how far the light of a plant that glows falls on what's round it, or 0 for the glow alone |
+| `blush` | share | how much of its color the ground of its drifts takes |
+| `seen` | m | how far off it still draws, 45 unset |
+
+A biome's `flyers` move on the client, without the servers ([Flocks](graphics.md#flocks)).
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `colors` | color | one a flyer |
+| `span`, `body` | m, share | from wing tip to wing tip, and its body's length as a share of that, or 0 for a butterfly's |
+| `groups`, `count` | | how many flocks the land has, and how many fly in each, up to 12 |
+| `startle` | m | how near a player comes before they take off, or 0 for those that stay on the wing |
+| `circle`, `high`, `pace`, `beat` | m, m, m/s, 1/s | how far out and how high they circle, how fast, and their wing beats |
+| `hours` | | `ALWAYS`, `DAY` or `NIGHT` |
+| `among` | names | the plants that they gather round, or none for open ground from `lowest` to `highest` meters over the sea |
 
 | Climate | What the client does |
 |---|---|
@@ -346,6 +415,15 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A `turf` with a share outside 0 to 1, blades of no height or over 3 m, a `width` or a `patch` of 0, a
   `highest` that isn't above its `lowest`, or tips or heads without a color or with more than three.
 - A pasture without its kind of `grass` or a width, or in a land whose biome has no `turf`.
+- A plant without a name, a shape or the colors its shape takes, a bush with a `bloom` outside 0 to 1, two plants of one name in a biome, a
+  share outside 0 to 1, a size of 0 or over 5 m, squares under 0.3 m, a drift without a share of the
+  land, or a range of heights or of distances from a tree that doesn't go up.
+- A `floor` with a share outside 0 to 1, or patches of no width.
+- Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
+  `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
+- A road without a width or with fewer than two places, or with lanterns closer than its width.
+- A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
+  ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a
   `coast.stretch` of 0, and hills or peaks whose noise has a size of 0.
 - Lilies without colors, with a `largest` under their `smallest`, a `blooming` over 1, or in bloom
