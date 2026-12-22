@@ -1713,7 +1713,7 @@ biomes {
     fog_far: 150
     sun: [0.55, 0.75, 0.35]
     sunlight: [0.86, 0.75, 0.55]
-    ambient: [0.34, 0.41, 0.54]
+    ambient: [0.38, 0.45, 0.57]
     zenith: [0.3, 0.5, 0.84]
     disc: [4, 3.7, 3.1]
     disc_across: 3
@@ -1724,7 +1724,7 @@ biomes {
     horizon: [0.92, 0.68, 0.58]
     fog_near: 40
     fog_far: 140
-    sunlight: [1, 0.68, 0.46]
+    sunlight: [0.96, 0.77, 0.58]
     ambient: [0.42, 0.42, 0.56]
     zenith: [0.33, 0.45, 0.74]
     disc: [4, 2.7, 1.7]
@@ -1733,11 +1733,11 @@ biomes {
     cloudiness: 0.5
   }
   dusk {
-    horizon: [0.88, 0.54, 0.42]
+    horizon: [0.9, 0.6, 0.44]
     fog_near: 40
     fog_far: 140
-    sunlight: [1.05, 0.56, 0.3]
-    ambient: [0.36, 0.33, 0.54]
+    sunlight: [0.98, 0.77, 0.52]
+    ambient: [0.35, 0.36, 0.54]
     zenith: [0.17, 0.2, 0.5]
     disc: [4, 2, 0.85]
     disc_across: 4.5
@@ -1749,7 +1749,7 @@ biomes {
     fog_near: 25
     fog_far: 125
     sunlight: [0.35, 0.42, 0.66]
-    ambient: [0.125, 0.155, 0.25]
+    ambient: [0.205, 0.25, 0.39]
     zenith: [0.012, 0.024, 0.085]
     disc: [1.8, 1.9, 2.3]
     disc_across: 3.2
@@ -1764,8 +1764,8 @@ biomes {
   trees: 0xFFFFFFFF
   glow { rim: 0.45 bloom: 0.3 soft_bloom: 0.3 bloom_reach: 1.4 haze: 0.3 haze_height: 3 }
   flakes { shape: LEAF colors: [0x7FA83EFF, 0xA8B848FF, 0xC9963AFF] edge: 0xFFD98AFF count: 36 size: 0.07 }
-  grade { lift: [0.004, 0.006, 0.014] gain: [1.02, 1, 0.98] vibrance: 0.14 contrast: 0.15 }
-  night_grade { lift: [0.002, 0.008, 0.026] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.12 }
+  grade { lift: [0.004, 0.006, 0.014] gain: [1.02, 1, 0.98] vibrance: 0.14 contrast: 0.07 }
+  night_grade { lift: [0.006, 0.012, 0.03] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.05 }
   motes { colors: [0xFFF2A8FF, 0xF4E890FF, 0xFFFFE0FF] count: 140 size: 0.05 rise: 0.04 wander: 0.7 glow: 0.15 shine: 1.6 night_colors: [0xFFC850FF, 0xFFDC68FF, 0xF2E46CFF] night_glow: 3.2 }
   discs { swell: 2 sun_low: [4, 2, 0.8] rays: 12 ray_glow: 0.05 patches: 0.45 }
   turf {
@@ -1960,49 +1960,49 @@ biomes {
   name: "ashlands"
   climate: CLIMATE_VOLCANIC
   day {
-    horizon: [0.5, 0.29, 0.2]
+    horizon: [0.45, 0.35, 0.31]
     fog_near: 35
     fog_far: 130
     sun: [0.6, 0.45, -0.4]
-    sunlight: [1, 0.68, 0.44]
-    ambient: [0.38, 0.36, 0.45]
-    zenith: [0.2, 0.14, 0.17]
+    sunlight: [0.94, 0.83, 0.69]
+    ambient: [0.38, 0.36, 0.37]
+    zenith: [0.2, 0.17, 0.18]
     disc: [4, 1.4, 0.5]
     disc_across: 5
-    clouds: [0.42, 0.33, 0.3]
+    clouds: [0.42, 0.36, 0.35]
     cloudiness: 0.8
   }
   dawn {
-    horizon: [0.56, 0.28, 0.16]
+    horizon: [0.5, 0.36, 0.3]
     fog_near: 35
     fog_far: 130
-    sunlight: [1.05, 0.56, 0.32]
-    ambient: [0.36, 0.3, 0.38]
-    zenith: [0.24, 0.11, 0.09]
+    sunlight: [1, 0.74, 0.55]
+    ambient: [0.36, 0.33, 0.36]
+    zenith: [0.22, 0.15, 0.15]
     disc: [4, 1.2, 0.4]
     disc_across: 6
     clouds: [0.5, 0.33, 0.28]
     cloudiness: 0.8
   }
   dusk {
-    horizon: [0.5, 0.18, 0.1]
+    horizon: [0.42, 0.25, 0.2]
     fog_near: 35
     fog_far: 130
-    sunlight: [1.1, 0.5, 0.25]
-    ambient: [0.36, 0.28, 0.4]
-    zenith: [0.18, 0.06, 0.06]
+    sunlight: [1, 0.64, 0.44]
+    ambient: [0.36, 0.32, 0.37]
+    zenith: [0.16, 0.09, 0.1]
     disc: [4, 1, 0.3]
     disc_across: 6
     clouds: [0.45, 0.22, 0.16]
     cloudiness: 0.8
   }
   night {
-    horizon: [0.24, 0.075, 0.05]
+    horizon: [0.17, 0.1, 0.1]
     fog_near: 25
     fog_far: 120
-    sunlight: [0.48, 0.42, 0.6]
-    ambient: [0.25, 0.19, 0.27]
-    zenith: [0.035, 0.018, 0.035]
+    sunlight: [0.46, 0.45, 0.53]
+    ambient: [0.29, 0.27, 0.31]
+    zenith: [0.035, 0.022, 0.035]
     disc: [1.7, 1, 0.7]
     disc_across: 3.4
     clouds: [0.22, 0.1, 0.08]
@@ -2016,10 +2016,10 @@ biomes {
   trees: 0x3A2E2AFF
   glow { rim: 0.45 bloom: 0.35 soft_bloom: 0.2 bloom_reach: 1.6 haze: 0.5 haze_height: 4 under: [0.42, 0.11, 0.03] }
   flakes { shape: ASH colors: [0x3A3432FF, 0x5A504CFF, 0x8C8078FF] edge: 0xFF7A2EFF count: 60 size: 0.045 }
-  grade { lift: [0.022, 0.01, 0.018] gain: [1.03, 0.98, 0.95] vibrance: 0.15 contrast: 0.2 }
-  night_grade { lift: [0.02, 0.008, 0.022] gain: [1, 0.96, 1] vibrance: 0.2 contrast: 0.1 }
+  grade { lift: [0.01, 0.009, 0.01] gain: [1.02, 1, 0.97] vibrance: 0.12 contrast: 0.12 }
+  night_grade { lift: [0.014, 0.009, 0.016] gain: [1, 0.98, 0.98] vibrance: 0.12 contrast: 0.06 }
   motes { colors: [0xFFB040FF, 0xFF7A2EFF, 0xFFD080FF] count: 110 size: 0.05 rise: 0.6 wander: 0.4 glow: 2.4 night_colors: [0xFF9A30FF, 0xFF6A1EFF] night_glow: 2.8 }
-  discs { swell: 2.4 sun_low: [4, 0.6, 0.2] sky_glow: 1.5 patches: 0.3 }
+  discs { swell: 2.4 sun_low: [3.2, 1.15, 0.4] sky_glow: 0.8 patches: 0.3 }
   # Burnt, with embers still in a few of the tips.
   turf {
     cover: 0.35
@@ -2062,7 +2062,7 @@ biomes {
   weather { weather: WEATHER_ASH weight: 6 }
   weather { weather: WEATHER_FIRE weight: 7 }
   ambience { wind: 0.2 lava: 0.55 }
-  floor { soil: 0x58608AFF soil_share: 0.6 woods: 0x26242EFF woods_share: 0.7 patches: 0x868EB2FF patches_share: 0.75 patch: 24 }
+  floor { soil: 0x625F64FF soil_share: 0.6 woods: 0x282629FF woods_share: 0.7 patches: 0x949197FF patches_share: 0.75 patch: 24 }
   # Fire under the crust, which shows in seams.
   plants {
     name: "ember seam"
@@ -2299,7 +2299,7 @@ biomes {
     horizon: [0.92, 0.68, 0.58]
     fog_near: 40
     fog_far: 140
-    sunlight: [1, 0.68, 0.46]
+    sunlight: [0.96, 0.77, 0.58]
     ambient: [0.42, 0.42, 0.56]
     zenith: [0.33, 0.45, 0.74]
     disc: [4, 2.7, 1.7]
@@ -2308,11 +2308,11 @@ biomes {
     cloudiness: 0.5
   }
   dusk {
-    horizon: [0.88, 0.54, 0.42]
+    horizon: [0.9, 0.6, 0.44]
     fog_near: 40
     fog_far: 140
-    sunlight: [1.05, 0.56, 0.3]
-    ambient: [0.38, 0.35, 0.56]
+    sunlight: [0.98, 0.77, 0.52]
+    ambient: [0.35, 0.36, 0.54]
     zenith: [0.17, 0.2, 0.5]
     disc: [4, 2, 0.85]
     disc_across: 4.5

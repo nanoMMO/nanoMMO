@@ -181,14 +181,16 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   const float day = 1.0f - night;
   a.sunlight =
       Mix(a.sunlight,
-          {a.sunlight[0] * 1.3f, a.sunlight[1] * 1.05f, a.sunlight[2] * 0.75f},
+          {a.sunlight[0] * 1.15f, a.sunlight[1] * 1.03f, a.sunlight[2] * 0.85f},
           0.7f * low * day);
   a.light_from = ShadowSun(a.sun);
   a.sky_tint = Mix(Rgb{1.0f, 1.02f, 1.12f}, Rgb{0.94f, 1.0f, 1.14f}, night);
   a.ground_tint = {0.8f, 0.7f, 0.6f};
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},
                    0.18f * day);
-  a.rim = Scale(Mix(a.sunlight, a.sky, 0.3f), glow.rim() * (1.0f + 1.5f * low));
+  // More of it at night, when a dark cloak is as dark as the woods behind it.
+  a.rim = Scale(Mix(a.sunlight, a.sky, 0.3f),
+                glow.rim() * (1.0f + 1.5f * std::max(low, night)));
   a.lamplight = Smooth(0.1f, 0.6f, night);
   a.haze = glow.haze();
   a.haze_height = glow.has_haze_height() ? glow.haze_height() : 4.0f;
@@ -228,7 +230,8 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   const float most = std::max({a.disc_low[0], a.disc_low[1], a.disc_low[2]});
   a.under = Or(glow.under(), {});
   for (int c = 0; c < 3; ++c) {
-    a.under[c] += 0.8f * setting * a.disc_low[c] / std::max(most, 0.001f);
+    a.under[c] = std::max(
+        a.under[c], 0.8f * setting * a.disc_low[c] / std::max(most, 0.001f));
   }
   a.aurora_low = Or(biome.aurora().low(), {});
   a.aurora_high = Or(biome.aurora().high(), a.aurora_low);

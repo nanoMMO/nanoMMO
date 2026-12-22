@@ -275,7 +275,7 @@ void main() {
                   ? textureLod(groundMap, at / (2.0 * landHalf) + 0.5, 0.0)
                   : vec4(0.0);
   vec3 light = (ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up)) *
-                   (1.0 - 0.5 * soil.r) +
+                   (1.0 - 0.25 * soil.r) +
                sunlight * wrapped * shade +
                seaGlow * exp(-max(point.y, 0.0) / 1.2);
   vec3 near = Nearby(point, face);

@@ -490,10 +490,10 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
            {4, offsetof(Instance, lay)}}};
       for (std::size_t part = 0; part < kParts.size(); ++part) {
         if (attributes_[part] >= 0) {
-          rlSetVertexAttribute(attributes_[part], kParts[part].first, RL_FLOAT,
-                               false, sizeof(Instance),
-                               static_cast<int>(first * sizeof(Instance) +
-                                                kParts[part].second));
+          rlSetVertexAttribute(
+              attributes_[part], kParts[part].first, RL_FLOAT, false,
+              sizeof(Instance),
+              static_cast<int>(first * sizeof(Instance) + kParts[part].second));
         }
       }
       const Stretch& stretch = kind.shapes[shape];

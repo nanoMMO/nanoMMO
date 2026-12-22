@@ -297,7 +297,7 @@ void main() {
     over = max(world.y - spot.b, 0.0);
   }
   float open =
-      1.0 - mix(0.25, 0.5, level) * spot.r * (1.0 - smoothstep(1.0, 4.5, over));
+      1.0 - mix(0.15, 0.25, level) * spot.r * (1.0 - smoothstep(1.0, 4.5, over));
   open *= 1.0 - 0.3 * exp(-over * 2.0) * (1.0 - level);
 
   // Wraps a little past the side turned to the sun, for softer shade.

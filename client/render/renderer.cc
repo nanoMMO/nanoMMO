@@ -1349,8 +1349,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   }
   if (undergrowth_ && grass_detail_ != GrassDetail::kOff) {
     constexpr std::size_t kPlantLights = 48;
-    for (const PlantLight& light : NearestLights(
-             undergrowth_->lights(), camera_.target, kPlantLights)) {
+    for (const PlantLight& light :
+         NearestLights(undergrowth_->lights(), camera_.target, kPlantLights)) {
       const Vector4 color = ColorNormalize(light.color);
       const float shine = 0.55f * light.glow *
                           (1.0f + 0.1f * std::sin(clock_ * 7.0f + light.at.x) +
