@@ -1,0 +1,208 @@
+#include "client/scenery/lamplight.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <utility>
+#include <vector>
+
+#include <raymath.h>
+
+#include "client/render/spread.h"
+
+namespace nanommo {
+
+namespace {
+
+// In meters, how far a wall can shade what's beside it, and how far the light
+// goes past the town.
+constexpr float kShade = 1.8f;
+constexpr float kPast = 9.0f;
+
+constexpr std::array<Vector3, 9> kWays = {
+    Vector3{0.0f, 1.0f, 0.0f}, {0.82f, 0.57f, 0.0f},   {-0.82f, 0.57f, 0.0f},
+    {0.0f, 0.57f, 0.82f},      {0.0f, 0.57f, -0.82f},  {0.66f, 0.36f, 0.66f},
+    {-0.66f, 0.36f, 0.66f},    {0.66f, 0.36f, -0.66f}, {-0.66f, 0.36f, -0.66f}};
+
+// In meters. A bigger face is lit at each of its corners.
+constexpr float kSmall = 0.95f;
+
+float Longest(const std::array<Vector3, 3>& corners) {
+  return std::max({Vector3Distance(corners[0], corners[1]),
+                   Vector3Distance(corners[1], corners[2]),
+                   Vector3Distance(corners[2], corners[0])});
+}
+
+}  // namespace
+
+Lamplight::Lamplight(const std::vector<Raised>& pieces,
+                     std::vector<StillLight> lights)
+    : lights_(std::move(lights)) {
+  Vector3 least = {1e9f, 1e9f, 1e9f};
+  Vector3 most = {-1e9f, -1e9f, -1e9f};
+  for (const Raised& piece : pieces) {
+    for (const Face& face : piece.parts.solid) {
+      for (const Vector3& corner : {face.a, face.b, face.c}) {
+        least = Vector3Min(least, corner);
+        most = Vector3Max(most, corner);
+      }
+    }
+  }
+  if (least.x > most.x) {
+    return;
+  }
+  least_ = Vector3SubtractValue(least, kCube);
+  most_ = Vector3AddValue(most, kCube);
+  const auto cubes = [](float from, float to) {
+    return static_cast<int>((to - from) / kCube) + 1;
+  };
+  wide_ = cubes(least_.x, most_.x);
+  tall_ = cubes(least_.y, most_.y);
+  deep_ = cubes(least_.z, most_.z);
+  cubes_.assign(static_cast<std::size_t>(wide_) * tall_ * deep_, 0);
+  for (const Raised& piece : pieces) {
+    for (const Face& face : piece.parts.solid) {
+      Fill(face);
+    }
+  }
+}
+
+bool Lamplight::Full(Vector3 at) const {
+  const int i = static_cast<int>(std::floor((at.x - least_.x) / kCube));
+  const int j = static_cast<int>(std::floor((at.y - least_.y) / kCube));
+  const int k = static_cast<int>(std::floor((at.z - least_.z) / kCube));
+  if (i < 0 || j < 0 || k < 0 || i >= wide_ || j >= tall_ || k >= deep_) {
+    return false;
+  }
+  return cubes_[(static_cast<std::size_t>(j) * deep_ + k) * wide_ + i] != 0;
+}
+
+void Lamplight::Fill(const Face& face) {
+  const float longest = std::max({Vector3Distance(face.a, face.b),
+                                  Vector3Distance(face.b, face.c),
+                                  Vector3Distance(face.c, face.a)});
+  const int steps = std::max(1, static_cast<int>(longest / (0.6f * kCube)) + 1);
+  const auto count = static_cast<float>(steps);
+  for (int i = 0; i <= steps; ++i) {
+    for (int j = 0; i + j <= steps; ++j) {
+      const float u = static_cast<float>(i) / count;
+      const float v = static_cast<float>(j) / count;
+      const Vector3 at = Vector3Add(
+          Vector3Scale(face.a, 1.0f - u - v),
+          Vector3Add(Vector3Scale(face.b, u), Vector3Scale(face.c, v)));
+      const int x = static_cast<int>((at.x - least_.x) / kCube);
+      const int y = static_cast<int>((at.y - least_.y) / kCube);
+      const int z = static_cast<int>((at.z - least_.z) / kCube);
+      cubes_[(static_cast<std::size_t>(y) * deep_ + z) * wide_ + x] = 1;
+    }
+  }
+}
+
+bool Lamplight::Clear(Vector3 from, Vector3 to) const {
+  const Vector3 way = Vector3Subtract(to, from);
+  const float far = Vector3Length(way);
+  // A light's own post and bracket don't count.
+  constexpr float kNear = 0.45f;
+  const int steps = static_cast<int>((far - kNear) / (0.8f * kCube));
+  const Vector3 step = Vector3Scale(way, 0.8f * kCube / std::max(far, 0.01f));
+  Vector3 at = from;
+  for (int k = 0; k < steps; ++k) {
+    if (Full(at)) {
+      return false;
+    }
+    at = Vector3Add(at, step);
+  }
+  return true;
+}
+
+bool Lamplight::Touches(const BoundingBox& box) const {
+  return wide_ > 0 && box.min.x < most_.x + kPast &&
+         box.max.x > least_.x - kPast && box.min.z < most_.z + kPast &&
+         box.max.z > least_.z - kPast;
+}
+
+Lamplight::Mood Lamplight::At(Vector3 at, Vector3 normal) const {
+  Mood mood;
+  const Vector3 from = Vector3Add(at, Vector3Scale(normal, 1.3f * kCube));
+  for (const StillLight& light : lights_) {
+    const Vector3 apart = Vector3Subtract(light.at, at);
+    const float far = Vector3Length(apart);
+    if (far >= light.reach) {
+      continue;
+    }
+    const float fall = 1.0f - far / light.reach;
+    const float turned =
+        0.65f * Vector3DotProduct(normal, apart) / std::max(far, 0.01f) + 0.35f;
+    if (turned > 0.0f && Clear(from, light.at)) {
+      mood.lamp += light.strength * fall * fall * turned;
+    }
+  }
+  mood.lamp = std::min(mood.lamp, 1.6f);
+  float open = 0.0f;
+  float all = 0.0f;
+  for (const Vector3& way : kWays) {
+    const float facing = Vector3DotProduct(way, normal);
+    if (facing <= 0.05f) {
+      continue;
+    }
+    all += facing;
+    float share = 1.0f;
+    constexpr int kSteps = 7;
+    for (int k = 0; k < kSteps; ++k) {
+      const float along = static_cast<float>(k) / kSteps;
+      if (Full(Vector3Add(from, Vector3Scale(way, kShade * along)))) {
+        share = along;
+        break;
+      }
+    }
+    open += facing * share;
+  }
+  // Faces turned down see little of the sky as it is.
+  mood.shut = all > 0.0f ? 1.0f - open / all : 0.0f;
+  return mood;
+}
+
+void Lamplight::Paint(Triangles& triangles) const {
+  constexpr int kEach = 4096;
+  const int count = triangles.size();
+  triangles.Prepare();
+  Spread((count + kEach - 1) / kEach, [&](int part) {
+    const int last = std::min(count, (part + 1) * kEach);
+    for (int k = part * kEach; k < last; ++k) {
+      const std::array<Vector3, 3> corners = triangles.Corners(k);
+      const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
+      if (Longest(corners) < kSmall) {
+        // The triangles of one stone or one pane are lit as one.
+        Vector3 sum{};
+        int end = k;
+        for (; end < last; ++end) {
+          const std::array<Vector3, 3> next = triangles.Corners(end);
+          if (Longest(next) >= kSmall ||
+              Vector3Distance(next[0], corners[0]) > 1e-4f ||
+              Vector3DotProduct(FaceNormal(next[0], next[1], next[2]), normal) <
+                  0.97f) {
+            break;
+          }
+          for (const Vector3& corner : next) {
+            sum = Vector3Add(sum, corner);
+          }
+        }
+        end = std::max(end, k + 1);
+        const Mood mood =
+            At(Vector3Scale(sum, 1.0f / static_cast<float>(3 * (end - k))),
+               normal);
+        for (int corner = 3 * k; corner < 3 * end; ++corner) {
+          triangles.Light(corner, mood.lamp, mood.shut);
+        }
+        k = end - 1;
+        continue;
+      }
+      for (int corner = 0; corner < 3; ++corner) {
+        const Mood mood = At(corners.at(corner), normal);
+        triangles.Light(3 * k + corner, mood.lamp, mood.shut);
+      }
+    }
+  });
+}
+
+}  // namespace nanommo

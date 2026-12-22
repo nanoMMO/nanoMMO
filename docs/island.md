@@ -18,7 +18,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 - The server lets players and monsters walk the whole island and wade into the sea, while trunks hold
   them about a metre from a tree's middle, more for a tall tree's thicker trunk, up to about two
   metres for a giant (`Terrain::TrunkReach`), and a town's buildings hold them 0.3 m from their
-  walls ([Town buildings](world.md#town-buildings)), as a gate's four pillars do, 3 m from its middle
+  walls, while passages through houses and the clock tower stay open ([Town buildings](world.md#town-buildings)), as a gate's four pillars do, 3 m from its middle
   along x and along z (`kGatePillars`), round each of which players are kept 0.78 m away. A town's
   wall stands in their way from 0.45 m inside its line to 0.7 m outside it for a palisade, whose logs
   lean out, and half its thickness either side for a stone wall, leaving its four ways in open

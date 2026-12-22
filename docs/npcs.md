@@ -54,10 +54,10 @@ stall.
 --8<-- "data/npcs.txtpb:merchant"
 ```
 
-In the Meadows, the guard, the healer, the storyteller and the trainer stand within ten metres of
-where players start. The merchant stands behind the market stall, facing over its counter, the heralds
-stand round the open watchtower, and the gate guards stand 1.5 m outside the palisade, beside the
-posts 4 m either side of each way in, facing out along the road. A spawn with a `way` stands by where
+In the Meadows, the NPCs stand round the square where players start, up to 14 metres from its middle.
+The merchant stands behind the market stall, facing over its counter, the healer by the apothecary, the
+trainer by the armory, the storyteller by the bookshop and the heralds by their hall, while the gate
+guards stand 1.5 m outside the wall, beside the posts 4 m either side of each way in, facing out along the road. A spawn with a `way` stands by where
 the wall crosses that way, which a world's seed moves, with `x` across the way to the right looking
 out, `z` out from the wall and a `yaw` of 0 facing out (`PlaceOf` in `server/world/npcs.cc`). The
 content check leaves those out of its check for buildings, and the server leaves one out where its

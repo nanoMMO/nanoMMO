@@ -25,30 +25,6 @@ constexpr unsigned char kBark = 253;
 // In meters, past which a taller fir's trunk is thicker too.
 constexpr float kFirstFir = 6.5f;
 
-void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
-             int index) {
-  const auto nudge = [](unsigned char channel, int by) {
-    return static_cast<unsigned char>(std::clamp(channel + by, 0, 255));
-  };
-  const Color own = {nudge(color.r, index % 5 - 2),
-                     nudge(color.g, (index / 5) % 5 - 2),
-                     nudge(color.b, (index / 25) % 5 - 2), kBulb};
-  const std::array<Vector3, 6> tips = {
-      Vector3{at.x + radius, at.y, at.z},
-      Vector3{at.x - radius, at.y, at.z},
-      Vector3{at.x, at.y + radius * 1.3f, at.z},
-      Vector3{at.x, at.y - radius * 1.3f, at.z},
-      Vector3{at.x, at.y, at.z + radius},
-      Vector3{at.x, at.y, at.z - radius}};
-  for (const int x : {0, 1}) {
-    for (const int y : {2, 3}) {
-      for (const int z : {4, 5}) {
-        AddFacing(faces, tips[x], tips[y], tips[z], at, own);
-      }
-    }
-  }
-}
-
 void AddStar(std::vector<Face>& faces, Vector3 middle, Vector3 across,
              Vector3 out, float radius, Color color) {
   std::array<Vector3, 10> outline{};
@@ -132,6 +108,30 @@ void AddPresents(std::vector<Face>& faces, const world::Presents& presents,
 }
 
 }  // namespace
+
+void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
+             int index) {
+  const auto nudge = [](unsigned char channel, int by) {
+    return static_cast<unsigned char>(std::clamp(channel + by, 0, 255));
+  };
+  const Color own = {nudge(color.r, index % 5 - 2),
+                     nudge(color.g, (index / 5) % 5 - 2),
+                     nudge(color.b, (index / 25) % 5 - 2), kBulb};
+  const std::array<Vector3, 6> tips = {
+      Vector3{at.x + radius, at.y, at.z},
+      Vector3{at.x - radius, at.y, at.z},
+      Vector3{at.x, at.y + radius * 1.3f, at.z},
+      Vector3{at.x, at.y - radius * 1.3f, at.z},
+      Vector3{at.x, at.y, at.z + radius},
+      Vector3{at.x, at.y, at.z - radius}};
+  for (const int x : {0, 1}) {
+    for (const int y : {2, 3}) {
+      for (const int z : {4, 5}) {
+        AddFacing(faces, tips[x], tips[y], tips[z], at, own);
+      }
+    }
+  }
+}
 
 Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
                 const Frame& frame, float foot, uint32_t seed, float lift) {

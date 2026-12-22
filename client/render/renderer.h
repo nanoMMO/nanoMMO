@@ -125,6 +125,9 @@ class Renderer {
   void set_soft_light(bool on) { soft_light_ = on; }
   /// Off, the water has the sky's colors in place of what stands round it.
   void set_reflections(bool on) { reflections_on_ = on; }
+  /// Of the land's town, for a camera to stay out of.
+  const std::vector<Bulk>& bulks() const { return bulks_; }
+
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
 
   /// What Draw leaves out, to see what each part of the picture is and costs.
@@ -245,6 +248,8 @@ class Renderer {
   void UseShaders();
   void UnloadTerrain();
   void BeginPreview(const Camera3D& camera) const;
+  /// What a chunk is made of.
+  void DrawStill(const Model& model) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   void DrawDrifting(const Model& model, const Cube& cube) const;
@@ -297,6 +302,9 @@ class Renderer {
     Color light{};
   };
   std::vector<Lamp> lighthouses_;
+  std::vector<StillLight> village_lanterns_;
+  std::vector<Chimney> chimneys_;
+  std::vector<Bulk> bulks_;
   std::vector<Cube> stones_;
   std::vector<Prop> props_;
   std::vector<PointLight> lamps_;

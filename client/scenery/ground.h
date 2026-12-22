@@ -5,6 +5,7 @@
 
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/paving.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -41,8 +42,10 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
 
 Color EarthOf(const Look& look);
 
+/// Sunk under the cobbles of what's paved, with the land's earth beside them.
 void AddGround(Triangles& triangles, const Terrain& terrain,
-               const GroundPaint& paint, int left, int top, int cells);
+               const GroundPaint& paint, const Paved& paved, Color earth,
+               int left, int top, int cells);
 
 }  // namespace nanommo
 

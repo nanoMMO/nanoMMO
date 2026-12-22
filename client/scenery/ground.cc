@@ -72,6 +72,14 @@ Color Vary(Color color, float shade) {
   return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
 }
 
+// Feet and carts leave little grass along a street.
+Color Trodden(Color ground, Color earth, float inside) {
+  constexpr float kVerge = 3.4f;
+  const float share = std::clamp(1.0f + inside / kVerge, 0.0f, 1.0f);
+  const Color dust = ColorLerp(earth, {150, 134, 108, 255}, 0.45f);
+  return ColorLerp(ground, dust, 0.85f * share);
+}
+
 }  // namespace
 
 Vector3 GroundNormal(const Terrain& terrain, int i, int j) {
@@ -93,12 +101,14 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
 }
 
 void AddGround(Triangles& triangles, const Terrain& terrain,
-               const GroundPaint& paint, int left, int top, int cells) {
+               const GroundPaint& paint, const Paved& paved, Color earth,
+               int left, int top, int cells) {
   const float half_size = terrain.half_size();
   const int last = terrain.cells();
   const auto corner = [&](int i, int j) {
-    return Vector3{i * Terrain::kCell - half_size, terrain.Corner(i, j),
-                   j * Terrain::kCell - half_size};
+    const float x = i * Terrain::kCell - half_size;
+    const float z = j * Terrain::kCell - half_size;
+    return Vector3{x, terrain.Corner(i, j) - SunkFor(paved, x, z), z};
   };
   const auto face = [&](std::array<std::pair<int, int>, 3> ij, uint32_t hash) {
     const float own_shade =
@@ -113,7 +123,9 @@ void AddGround(Triangles& triangles, const Terrain& terrain,
     for (std::size_t k = 0; k < 3; ++k) {
       const Vector3 own = GroundNormal(terrain, ij[k].first, ij[k].second);
       normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth));
-      colors[k] = Vary(paint.At(ij[k].first, ij[k].second), own_shade);
+      colors[k] = Vary(Trodden(paint.At(ij[k].first, ij[k].second), earth,
+                               paved.Inside(at[k].x, at[k].z)),
+                       own_shade);
     }
     triangles.Add(at, normals, colors);
   };

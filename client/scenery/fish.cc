@@ -121,7 +121,7 @@ Fish::Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader) {
                 .to = at,
                 .yaw = kTurn * Roll(own, 0, 0),
                 .seed = own};
-    Color color = ColorOf(shoals.colors(static_cast<int>(
+    Color color = GetColor(shoals.colors(static_cast<int>(
         Roll(own, 0, 1) * (static_cast<float>(shoals.colors_size()) - 0.01f))));
     color.a = 255;
     const int count = 5 + static_cast<int>(Roll(own, 0, 2) * 3.99f);

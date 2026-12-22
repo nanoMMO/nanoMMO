@@ -36,6 +36,10 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
                 const Frame& frame, float foot, uint32_t seed,
                 float lift = 0.0f);
 
+/// The index sets it twinkling out of step with its neighbors.
+void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
+             int index);
+
 /// Adds the decorations that a tree or a building wears.
 void AddDecorations(
     std::vector<Face>& faces,

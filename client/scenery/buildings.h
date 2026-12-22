@@ -5,8 +5,10 @@
 
 #include <raylib.h>
 
+#include "client/render/camera.h"
 #include "client/render/triangles.h"
-#include "client/scenery/palisade.h"
+#include "client/scenery/campfires.h"
+#include "client/scenery/carpentry.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -27,13 +29,9 @@ struct Placed {
 std::vector<Placed> PlaceBuildings(const Terrain& terrain,
                                    const world::Town& town);
 
-/// The parts that stand still, for the chunks.
-std::vector<Piece> BuildingPieces(const std::vector<Placed>& placed,
-                                  const world::Town& town);
-
-/// A windmill's sails, the cloth of a flag or a pennant, or a chimney's smoke.
+/// A windmill's sails, the cloth of a flag or a pennant, or a clock's hands.
 struct Mover {
-  enum class Kind { kSails, kCloth, kSmoke };
+  enum class Kind { kSails, kCloth, kHands };
   Kind kind = Kind::kCloth;
   Vector3 at{};
   Vector3 ahead{};
@@ -54,8 +52,18 @@ struct Mover {
   float phase = 0.0f;
 };
 
-std::vector<Mover> BuildingMovers(const std::vector<Placed>& placed,
-                                  const world::Town& town);
+/// All that stands in a town but for its wall.
+struct Townscape {
+  std::vector<Raised> pieces;
+  std::vector<Mover> movers;
+  std::vector<Chimney> chimneys;
+};
+
+Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
+                    const world::Town& town);
+
+/// The boxes that a camera stays out of, two for a house and its roof.
+std::vector<Bulk> BulksOf(const std::vector<Placed>& placed);
 
 /// The middle of each fir that wears a string of lights.
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed);
@@ -69,8 +77,8 @@ class Movers {
   Movers(const Movers&) = delete;
   Movers& operator=(const Movers&) = delete;
 
-  /// The wind is in m/s, east and south.
-  void Update(float seconds, Vector2 wind);
+  /// The wind is in m/s, east and south, and the day from midnight, 0, to 1.
+  void Update(float seconds, Vector2 wind, float day);
 
   void Draw() const;
 

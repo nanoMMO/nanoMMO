@@ -1,0 +1,109 @@
+#include "client/render/camera.h"
+
+#include <vector>
+
+#include <raylib.h>
+#include <raymath.h>
+#include "gtest/gtest.h"
+
+#include "client/scenery/buildings.h"
+#include "common/content/world.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
+
+namespace {
+
+float Behind(const nanommo::FollowCamera& camera) {
+  return Vector3Distance(camera.camera().position, camera.camera().target);
+}
+
+void Settle(nanommo::FollowCamera& camera,
+            const std::vector<nanommo::Bulk>& bulks, float seconds) {
+  const nanommo::Terrain terrain;
+  constexpr float kStep = 1.0f / 60.0f;
+  for (float at = 0.0f; at < seconds; at += kStep) {
+    camera.Update({}, 0.0f, 0.0f, 0.0f, terrain, bulks, kStep);
+  }
+}
+
+const nanommo::Bulk kHouse = {
+    .at = {0.0f, 0.0f, 8.0f}, .half_x = 3.0f, .half_z = 2.0f, .high = 9.0f};
+
+}  // namespace
+
+TEST(FollowCamera, ComesInFrontOfAHouseAndBacksOutAgain) {
+  nanommo::FollowCamera camera;
+  Settle(camera, {}, 2.0f);
+  const float open = Behind(camera);
+  EXPECT_GT(open, 10.0f);
+  Settle(camera, {kHouse}, 2.0f);
+  EXPECT_LT(camera.camera().position.z, 6.0f);
+  EXPECT_GT(Behind(camera), nanommo::FollowCamera::kCornered);
+  Settle(camera, {}, 0.1f);
+  EXPECT_LT(Behind(camera), open - 1.0f) << "it backs out at leisure";
+  Settle(camera, {}, 4.0f);
+  EXPECT_NEAR(Behind(camera), open, 0.1f);
+}
+
+TEST(FollowCamera, LooksFromHigherInACorner) {
+  nanommo::FollowCamera camera;
+  Settle(camera, {}, 2.0f);
+  const float before =
+      (camera.camera().position.y - camera.camera().target.y) / Behind(camera);
+  nanommo::Bulk close = kHouse;
+  close.at.z = 3.0f;
+  close.high = 5.0f;
+  Settle(camera, {close}, 3.0f);
+  const float after =
+      (camera.camera().position.y - camera.camera().target.y) / Behind(camera);
+  EXPECT_GT(after, before + 0.1f);
+}
+
+TEST(ClearFor, MeetsAHouseTurnedAsItStands) {
+  nanommo::Bulk bulk = {
+      .at = {0.0f, 0.0f, 10.0f}, .half_x = 4.0f, .half_z = 1.0f, .high = 4.0f};
+  const Vector3 from = {0.0f, 1.0f, 0.0f};
+  const Vector3 south = {0.0f, 0.0f, 1.0f};
+  const auto clear = [&] {
+    const std::vector<nanommo::Bulk> bulks = {bulk};
+    return nanommo::ClearFor(from, south, 20.0f, bulks);
+  };
+  EXPECT_FLOAT_EQ(clear(), 9.0f);
+  bulk.right = {0.0f, 0.0f, 1.0f};
+  EXPECT_FLOAT_EQ(clear(), 6.0f);
+  bulk.low = 2.0f;
+  EXPECT_FLOAT_EQ(clear(), 20.0f) << "it passes under";
+  bulk.low = 0.0f;
+  bulk.at.x = 2.0f;
+  EXPECT_FLOAT_EQ(clear(), 20.0f) << "it passes beside";
+}
+
+TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(
+      nanommo::PlaceBuildings(terrain, nanommo::LandOf(world, 0).town()));
+  ASSERT_GE(bulks.size(), 40u);
+  int hidden = 0;
+  int places = 0;
+  for (float x = -24.0f; x <= 24.0f; x += 4.0f) {
+    for (float z = -24.0f; z <= 24.0f; z += 4.0f) {
+      if (!terrain.Walkable(x, z)) {
+        continue;
+      }
+      nanommo::FollowCamera camera;
+      for (int step = 0; step < 240; ++step) {
+        camera.Update({x, terrain.Height(x, z), z}, 0.0f, 0.0f, 0.0f, terrain,
+                      bulks, 1.0f / 60.0f);
+      }
+      const Vector3 target = camera.camera().target;
+      const float away = Behind(camera);
+      const Vector3 way =
+          Vector3Normalize(Vector3Subtract(camera.camera().position, target));
+      ++places;
+      hidden += nanommo::ClearFor(target, way, away, bulks) < away - 0.01f;
+    }
+  }
+  EXPECT_GT(places, 60);
+  EXPECT_LE(hidden, places / 20);
+}

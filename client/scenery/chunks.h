@@ -8,6 +8,8 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/buildings.h"
+#include "client/scenery/carpentry.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
@@ -24,13 +26,23 @@ struct Chunk {
   Model model;
   BoundingBox box;
   std::optional<Model> marks;
+  /// Of its buildings, what's too small to cast a shadow.
+  std::optional<Model> trim;
+  /// And what's too small to show from afar, in squares kPatch meters across.
+  struct Patch {
+    Model model;
+    BoundingBox box;
+  };
+  std::vector<Patch> fine;
 };
 
 /// The land's chunks, with what its entry in the world file puts on it.
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                               const GroundPaint& paint, const world::Land& own,
                               int land, const world::Biome& biome,
-                              std::span<const Planted> plants, Shader shader);
+                              std::span<const Planted> plants,
+                              const std::vector<Placed>& placed,
+                              const std::vector<Raised>& town, Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 

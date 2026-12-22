@@ -35,6 +35,18 @@ class Triangles {
 
   int size() const { return static_cast<int>(colors_.size() / 12); }
 
+  std::array<Vector3, 3> Corners(int triangle) const;
+
+  /// Makes room for what Light and Sway set, which world.vert takes in place of
+  /// a tangent. Light may then run on several threads.
+  void Prepare();
+
+  /// The lamplight on a corner, and how shut in from the sky it is.
+  void Light(int corner, float lamp, float shut);
+
+  /// In meters east and south, as far as the wind moves the corner.
+  void Sway(int corner, Vector2 most);
+
   /// A mesh for LoadModelFromMesh.
   Mesh Upload() const;
 
@@ -42,6 +54,7 @@ class Triangles {
   std::vector<float> positions_;
   std::vector<float> normals_;
   std::vector<unsigned char> colors_;
+  std::vector<float> extras_;
 };
 
 }  // namespace nanommo

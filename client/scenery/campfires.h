@@ -29,6 +29,16 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
                    const Camera3D& camera, const Atmosphere& atmosphere,
                    const protocol::Sky& sky, float wetness, float clock);
 
+/// The place of its pot, and its smoke's color.
+struct Chimney {
+  Vector3 at{};
+  Color smoke = GRAY;
+};
+
+void DrawChimneys(const std::vector<Chimney>& chimneys, const Camera3D& camera,
+                  const Atmosphere& atmosphere, const protocol::Sky& sky,
+                  float clock);
+
 /// The place of its feet, and its height in meters.
 struct Ablaze {
   Vector3 at;

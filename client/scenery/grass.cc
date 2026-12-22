@@ -320,7 +320,7 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
   const auto colors = [&](const char* name, const auto& given) {
     std::array<Vector3, 3> three{};
     for (int k = 0; k < 3 && !given.empty(); ++k) {
-      const Vector4 color = ColorNormalize(ColorOf(given[k % given.size()]));
+      const Vector4 color = ColorNormalize(GetColor(given[k % given.size()]));
       three[k] = {color.x, color.y, color.z};
     }
     Set(name, three.data(), SHADER_UNIFORM_VEC3, 3);

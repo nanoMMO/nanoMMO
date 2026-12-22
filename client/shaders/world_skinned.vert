@@ -17,6 +17,7 @@ out vec3 world;
 out vec3 local;
 out vec3 extent;
 out vec3 corner;
+out vec2 still;
 
 void main() {
   mat4 skin = boneMatrices[int(vertexBoneIndices.x)] * vertexBoneWeights.x
@@ -27,6 +28,7 @@ void main() {
   color = vertexColor;
   local = vec3(0.0);
   extent = vec3(0.0);
+  still = vec2(0.0);
   world = (matModel * skin * vec4(vertexPosition, 1.0)).xyz;
   gl_Position = mvp * skin * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;

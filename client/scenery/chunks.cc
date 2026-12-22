@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <span>
 #include <utility>
 #include <vector>
@@ -14,8 +15,10 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/ground.h"
+#include "client/scenery/lamplight.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
+#include "client/scenery/paving.h"
 #include "client/scenery/plants.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/rocks.h"
@@ -26,10 +29,46 @@
 
 namespace nanommo {
 
+namespace {
+
+// The signs and the lines, with how far the wind swings each of their corners.
+void AddHung(Triangles& triangles, const BuiltParts& parts) {
+  const auto add = [&](const std::vector<Face>& faces, Vector3 along,
+                       const auto& far) {
+    const Vector2 across = Vector2Normalize({-along.z, along.x});
+    const int from = 3 * triangles.size();
+    AddFaces(triangles, faces, MatrixIdentity(), WHITE);
+    triangles.Prepare();
+    for (int corner = from; corner < 3 * triangles.size(); ++corner) {
+      const Vector3 at = triangles.Corners(corner / 3).at(corner % 3);
+      triangles.Sway(corner, Vector2Scale(across, far(at)));
+    }
+  };
+  for (const HungSign& sign : parts.signs) {
+    constexpr float kSwing = 0.13f;
+    add(sign.faces, sign.along,
+        [&](Vector3 at) { return kSwing * std::max(0.0f, sign.at.y - at.y); });
+  }
+  for (const HungLine& line : parts.lines) {
+    const Vector3 way = Vector3Subtract(line.to, line.from);
+    const float length = Vector3DotProduct(way, way);
+    add(line.faces, way, [&](Vector3 at) {
+      const float share = std::clamp(
+          Vector3DotProduct(Vector3Subtract(at, line.from), way) / length, 0.0f,
+          1.0f);
+      return 0.22f * std::sin(PI * share);
+    });
+  }
+}
+
+}  // namespace
+
 std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                               const GroundPaint& paint, const world::Land& own,
                               int land, const world::Biome& biome,
-                              std::span<const Planted> plants, Shader shader) {
+                              std::span<const Planted> plants,
+                              const std::vector<Placed>& placed,
+                              const std::vector<Raised>& town, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
   std::vector<Triangles> squares(across * across);
   const Grid<Triangles> grid(squares.data(), across, across);
@@ -43,6 +82,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                        across - 1)};
   };
   const Color earth = EarthOf(look);
+  const Paved paved(own.town().paving());
   const auto mark = [&](Vector2 at, Vector2 way, float along, float wide,
                         float share) {
     const auto [j, i] = square(at.x, at.y);
@@ -50,8 +90,8 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   };
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
-      AddGround(grid[j, i], terrain, paint, i * kChunkCells, j * kChunkCells,
-                kChunkCells);
+      AddGround(grid[j, i], terrain, paint, paved, earth, i * kChunkCells,
+                j * kChunkCells, kChunkCells);
     }
   }
   const world::Wild plain = Filled(world::Wild());
@@ -100,7 +140,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   for (const Piece& piece : walls) {
     const float out = std::hypot(piece.at.x, piece.at.z);
-    if (out > 0.0f) {
+    if (out > 0.0f && paved.Inside(piece.at.x, piece.at.z) < -1.5f) {
       mark({piece.at.x, piece.at.z}, {-piece.at.z / out, piece.at.x / out},
            3.4f, 2.2f, 0.65f);
     }
@@ -112,15 +152,30 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                    0, across - 1);
     AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
   }
-  const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   for (const Placed& building : placed) {
     const Vector3& at = building.frame.origin;
+    if (building.building.has_lamp() || building.building.has_prop() ||
+        paved.Inside(at.x, at.z) > 0.0f) {
+      continue;
+    }
     mark({at.x, at.z}, {building.frame.right.x, building.frame.right.z},
          2.0f * building.half_x + 1.6f, 2.0f * building.half_z + 1.6f, 0.55f);
   }
-  for (const Piece& piece : BuildingPieces(placed, own.town())) {
+  std::vector<Triangles> trims(across * across);
+  const Grid<Triangles> trim(trims.data(), across, across);
+  std::map<std::pair<int, int>, Triangles> patches;
+  std::vector<StillLight> lights;
+  for (const Raised& piece : town) {
     const auto [j, i] = square(piece.at.x, piece.at.z);
-    AddFaces(grid[j, i], piece.faces, MatrixIdentity(), WHITE);
+    const BuiltParts& parts = piece.parts;
+    AddFaces(grid[j, i], parts.solid, MatrixIdentity(), WHITE);
+    AddFaces(trim[j, i], parts.trim, MatrixIdentity(), WHITE);
+    Triangles& patch =
+        patches[{static_cast<int>(std::floor(piece.at.z / kPatch)),
+                 static_cast<int>(std::floor(piece.at.x / kPatch))}];
+    AddFaces(patch, parts.fine, MatrixIdentity(), WHITE);
+    AddHung(trim[j, i], parts);
+    lights.insert(lights.end(), parts.lights.begin(), parts.lights.end());
   }
 
   for (const world::Landmark& landmark : own.landmarks()) {
@@ -161,17 +216,48 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     mark({spot.x, spot.z}, {1.0f, 0.0f}, 3.4f, 3.4f, 0.8f);
   }
 
+  const Lamplight lamplight(town, std::move(lights));
+  const auto model = [shader](const Mesh& mesh) {
+    Model loaded = LoadModelFromMesh(mesh);
+    loaded.materials[0].shader = shader;
+    return loaded;
+  };
   std::vector<Chunk> chunks;
-  for (std::size_t k = 0; k < squares.size(); ++k) {
-    const Mesh mesh = squares[k].Upload();
-    Chunk chunk{.model = LoadModelFromMesh(mesh),
-                .box = GetMeshBoundingBox(mesh)};
-    chunk.model.materials[0].shader = shader;
-    if (marked[k].size() > 0) {
-      chunk.marks = LoadModelFromMesh(marked[k].Upload());
-      chunk.marks->materials[0].shader = shader;
+  for (int j = 0; j < across; ++j) {
+    for (int i = 0; i < across; ++i) {
+      const float left = static_cast<float>(i) * size - terrain.half_size();
+      const float top = static_cast<float>(j) * size - terrain.half_size();
+      if (lamplight.Touches(
+              {{left, 0.0f, top}, {left + size, 0.0f, top + size}})) {
+        lamplight.Paint(grid[j, i]);
+        lamplight.Paint(trim[j, i]);
+      }
+      const Mesh mesh = grid[j, i].Upload();
+      Chunk chunk{.model = model(mesh), .box = GetMeshBoundingBox(mesh)};
+      if (marks[j, i].size() > 0) {
+        chunk.marks = model(marks[j, i].Upload());
+      }
+      if (trim[j, i].size() > 0) {
+        const Mesh trimmed = trim[j, i].Upload();
+        const BoundingBox box = GetMeshBoundingBox(trimmed);
+        chunk.box = {Vector3Min(chunk.box.min, box.min),
+                     Vector3Max(chunk.box.max, box.max)};
+        chunk.trim = model(trimmed);
+      }
+      chunks.push_back(std::move(chunk));
     }
-    chunks.push_back(chunk);
+  }
+  for (auto& [cell, patch] : patches) {
+    if (patch.size() == 0) {
+      continue;
+    }
+    lamplight.Paint(patch);
+    const Mesh mesh = patch.Upload();
+    const auto [j, i] =
+        square((static_cast<float>(cell.second) + 0.5f) * kPatch,
+               (static_cast<float>(cell.first) + 0.5f) * kPatch);
+    chunks[j * across + i].fine.push_back(
+        {.model = model(mesh), .box = GetMeshBoundingBox(mesh)});
   }
   return chunks;
 }
@@ -181,6 +267,12 @@ void UnloadChunks(std::vector<Chunk>& chunks) {
     UnloadModel(chunk.model);
     if (chunk.marks) {
       UnloadModel(*chunk.marks);
+    }
+    if (chunk.trim) {
+      UnloadModel(*chunk.trim);
+    }
+    for (const Chunk::Patch& patch : chunk.fine) {
+      UnloadModel(patch.model);
     }
   }
   chunks.clear();

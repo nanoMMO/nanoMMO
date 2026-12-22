@@ -7,6 +7,8 @@ in vec3 world;
 in vec3 local;
 in vec3 extent;
 in vec3 corner;
+// The lamplight and the shade that a town's own walls leave.
+in vec2 still;
 uniform vec4 colDiffuse;
 // From 0 to 1, for cut stone.
 uniform float stone;
@@ -70,6 +72,7 @@ const int kReads = 8;
 #else
 const int kReads = 16;
 #endif
+const vec3 kLantern = vec3(1.65, 1.0, 0.48);
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
@@ -228,7 +231,9 @@ void main() {
   float sunlit = wrapped * shade;
   float up = facing.y * 0.5 + 0.5;
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
-  vec3 light = fill + sunlight * sunlit + emission + Nearby(facing);
+  fill *= 1.0 - 0.62 * still.y;
+  vec3 light = fill + sunlight * sunlit + emission + Nearby(facing) +
+               kLantern * still.x * lamplight;
   vec3 lit = colDiffuse.rgb * color.rgb * light;
   if (stone > 0.0 && extent.x > 0.0) {
     lit *= mix(1.0, Stone(facing), stone);
@@ -251,7 +256,11 @@ void main() {
   bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
   bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
   if (lamp) {
-    lit = mix(lit, vec3(1.0, 0.66, 0.3) * 1.6, lamplight);
+    // Some rooms burn low and some bright, by the pane's own color.
+    float glow = 0.55 + 1.1 * dot(color.rgb, vec3(0.45, 0.4, 0.15)) / 0.42;
+    vec3 flame = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.76, 0.4),
+                     clamp(glow - 0.6, 0.0, 1.0));
+    lit = mix(lit, flame * 1.25 * clamp(glow, 0.5, 1.5), lamplight);
   }
   // The last bits of a bulb's color set it twinkling out of step.
   bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;

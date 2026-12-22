@@ -81,6 +81,16 @@ float Seen(Vector3 at, const Camera3D& camera, const Atmosphere& atmosphere) {
                            0.0f, 1.0f);
 }
 
+Color InAir(Color smoke, const Atmosphere& atmosphere) {
+  const auto shade = [&](unsigned char value, int c) {
+    const float lit =
+        0.5f * atmosphere.sky[c] +
+        0.45f * (atmosphere.ambient[c] + 0.6f * atmosphere.sunlight[c]);
+    return static_cast<unsigned char>(value * std::min(1.0f, lit));
+  };
+  return {shade(smoke.r, 0), shade(smoke.g, 1), shade(smoke.b, 2), 255};
+}
+
 }  // namespace
 
 std::vector<Vector3> CampfireSpots(const Terrain& terrain,
@@ -167,14 +177,7 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
   const float burning = Burning(wetness);
   const float dark = Darkness(sky.day());
   const Color steam = ColorLerp(kSmoke, kSteam, std::min(1.0f, 2.0f * wetness));
-  const auto shade = [&](unsigned char value, int c) {
-    const float lit =
-        0.5f * atmosphere.sky[c] +
-        0.45f * (atmosphere.ambient[c] + 0.6f * atmosphere.sunlight[c]);
-    return static_cast<unsigned char>(value * std::min(1.0f, lit));
-  };
-  const Color smoke = {shade(steam.r, 0), shade(steam.g, 1), shade(steam.b, 2),
-                       255};
+  const Color smoke = InAir(steam, atmosphere);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   rlBegin(RL_TRIANGLES);
@@ -230,6 +233,49 @@ void DrawCampfires(const std::vector<Vector3>& spots, const Terrain& terrain,
   }
   rlEnd();
   EndBlendMode();
+  rlEnableDepthMask();
+  rlEnableBackfaceCulling();
+}
+
+void DrawChimneys(const std::vector<Chimney>& chimneys, const Camera3D& camera,
+                  const Atmosphere& atmosphere, const protocol::Sky& sky,
+                  float clock) {
+  constexpr int kWisps = 9;
+  constexpr float kFar = 90.0f;
+  const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
+  const Vector3 right = Vector3Normalize({-ahead.z, 0.0f, ahead.x});
+  const Vector3 looking = Vector3Normalize(ahead);
+  rlDisableBackfaceCulling();
+  rlDisableDepthMask();
+  rlBegin(RL_TRIANGLES);
+  for (std::size_t k = 0; k < chimneys.size(); ++k) {
+    const Chimney& chimney = chimneys[k];
+    const Vector3 to = Vector3Subtract(chimney.at, camera.position);
+    if (Vector3Length(to) > kFar || Vector3DotProduct(to, looking) < -6.0f) {
+      continue;
+    }
+    const Color smoke = InAir(chimney.smoke, atmosphere);
+    const float seen = Seen(chimney.at, camera, atmosphere);
+    const float phase = 0.31f * static_cast<float>(k);
+    for (int i = 0; i < kWisps; ++i) {
+      const float age = std::fmod(
+          0.11f * clock + phase + static_cast<float>(i) / kWisps, 1.0f);
+      const float up = 5.2f * age;
+      // The wind takes hold of it over the roofs.
+      const float blown = 0.55f * up * age;
+      const float curl =
+          0.35f * age * std::sin(0.8f * clock + 2.1f * static_cast<float>(i));
+      const Vector3 at = {chimney.at.x + sky.wind_x() * blown + right.x * curl,
+                          chimney.at.y + up,
+                          chimney.at.z + sky.wind_z() * blown + right.z * curl};
+      const float size = 0.14f + 1.05f * age;
+      Blob(at, size, 0.85f * size, right,
+           Fade(smoke, 0.5f * seen * (1.0f - age) * (1.0f - age) *
+                           std::min(1.0f, 8.0f * age)));
+    }
+  }
+  rlEnd();
+  rlDrawRenderBatchActive();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
 }

@@ -40,19 +40,12 @@ Atmosphere AtmosphereOf(const world::Sky& sky) {
   return a;
 }
 
-Color ColorOf(uint32_t rgba) {
-  return {static_cast<unsigned char>(rgba >> 24),
-          static_cast<unsigned char>(rgba >> 16),
-          static_cast<unsigned char>(rgba >> 8),
-          static_cast<unsigned char>(rgba)};
-}
-
 Look LookOf(int land) {
   const world::Biome& biome = BiomeOf(land);
   const world::Sea& sea = biome.sea();
-  Liquid liquid = {.deep = ColorOf(sea.deep()),
-                   .shallow = ColorOf(sea.shallow()),
-                   .edge = ColorOf(sea.edge()),
+  Liquid liquid = {.deep = GetColor(sea.deep()),
+                   .shallow = GetColor(sea.shallow()),
+                   .edge = GetColor(sea.edge()),
                    .height = sea.height(),
                    .glint = sea.glint(),
                    .emission = sea.emission()};
@@ -63,21 +56,21 @@ Look LookOf(int land) {
     liquid.pace = sea.pace();
   }
   const world::Crust& crust = sea.crust();
-  liquid.crust = ColorOf(crust.color());
+  liquid.crust = GetColor(crust.color());
   liquid.plate = crust.size();
-  liquid.seam = ColorOf(crust.seam());
+  liquid.seam = GetColor(crust.seam());
   liquid.seam_glow = crust.glow();
   liquid.seam_width = crust.seam_width();
   liquid.drift = crust.drift();
   liquid.bubbles = crust.bubbles();
   liquid.haze = crust.haze();
   return {.atmosphere = AtmosphereOf(biome.day()),
-          .sand = ColorOf(biome.sand()),
-          .grass = ColorOf(biome.grass()),
-          .rock = ColorOf(biome.rock()),
-          .snow = ColorOf(biome.snow()),
+          .sand = GetColor(biome.sand()),
+          .grass = GetColor(biome.grass()),
+          .rock = GetColor(biome.rock()),
+          .snow = GetColor(biome.snow()),
           .sea = liquid,
-          .trees = ColorOf(biome.trees())};
+          .trees = GetColor(biome.trees())};
 }
 
 }  // namespace nanommo

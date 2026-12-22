@@ -32,6 +32,7 @@ add_library(nanommo_client_core
   scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/grass.cc scenery/roads.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc render/shadows.cc render/reflections.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
+  scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
   ui/theme.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
@@ -221,7 +222,7 @@ add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
   render/glsl_test.cc render/wires_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/characters_test.cc
   figures/moves_test.cc figures/rig_test.cc figures/fx_test.cc figures/telegraphs_test.cc figures/growth_test.cc
-  figures/figures_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
+  figures/figures_test.cc render/camera_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/jukebox_test.cc sound/sound_test.cc ui/settings_test.cc ui/bag_window_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc
@@ -233,7 +234,7 @@ add_executable(nanommo_client_tests
   scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc
-  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/roads_test.cc scenery/undergrowth_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc
+  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/paving_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/roads_test.cc scenery/undergrowth_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

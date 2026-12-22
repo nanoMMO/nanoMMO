@@ -122,9 +122,6 @@ struct Look {
 
 Atmosphere AtmosphereOf(const world::Sky& sky);
 
-/// 0xRRGGBBAA.
-Color ColorOf(uint32_t rgba);
-
 /// The land is a place in Lands().
 Look LookOf(int land);
 

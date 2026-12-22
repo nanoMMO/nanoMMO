@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -13,6 +14,10 @@
 #include <rlgl.h>
 
 #include "client/scenery/firs.h"
+#include "client/scenery/houses.h"
+#include "client/scenery/palisade.h"
+#include "client/scenery/paving.h"
+#include "client/scenery/street.h"
 #include "client/scenery/trees.h"
 #include "common/content/buildings.h"
 
@@ -26,14 +31,6 @@ constexpr float kDegree = kPi / 180.0f;
 constexpr Color kFootings = {138, 130, 118, 255};
 constexpr Color kRope = {150, 128, 92, 255};
 constexpr Color kIron = {58, 54, 52, 255};
-
-// On the wall's face, at the floor, with quarters clockwise from the front.
-Frame Wall(const Placed& placed, float yaw, int quarter, float out) {
-  const Frame turned = FrameAt(placed.frame.origin,
-                               yaw + kPi / 2.0f * static_cast<float>(quarter));
-  return FrameAt(turned.At(0.0f, 0.0f, out),
-                 yaw + kPi / 2.0f * static_cast<float>(quarter));
-}
 
 float YawOf(const Placed& placed) {
   return std::atan2(placed.frame.right.z, placed.frame.right.x);
@@ -61,35 +58,6 @@ void AddSheet(std::vector<Face>& faces, const std::vector<Vector3>& corners,
     back.push_back(Vector3Add(corner, across));
   }
   AddSolid(faces, corners, back, color, color);
-}
-
-void AddWindow(std::vector<Face>& faces, const Frame& wall, float x, float y,
-               float wide, float tall, Color glass, Color frame,
-               Color shutters) {
-  const float half = wide / 2.0f;
-  AddBox(faces, wall, {x - half, y, -0.03f}, {x + half, y + tall, 0.02f},
-         glass);
-  constexpr float kBar = 0.07f;
-  AddBox(faces, wall, {x - half - kBar, y - kBar, -0.02f},
-         {x + half + kBar, y, 0.07f}, frame);
-  AddBox(faces, wall, {x - half - kBar, y + tall, -0.02f},
-         {x + half + kBar, y + tall + kBar, 0.07f}, frame);
-  AddBox(faces, wall, {x - half - kBar, y, -0.02f}, {x - half, y + tall, 0.07f},
-         frame);
-  AddBox(faces, wall, {x + half, y, -0.02f}, {x + half + kBar, y + tall, 0.07f},
-         frame);
-  AddBox(faces, wall, {x - 0.025f, y, -0.02f}, {x + 0.025f, y + tall, 0.05f},
-         frame);
-  AddBox(faces, wall, {x - half, y + 0.55f * tall - 0.025f, -0.02f},
-         {x + half, y + 0.55f * tall + 0.025f, 0.05f}, frame);
-  AddBox(faces, wall, {x - half - 0.12f, y - kBar - 0.06f, -0.02f},
-         {x + half + 0.12f, y - kBar, 0.16f}, Shade(frame, 1.1f));
-  for (const float side : {-1.0f, 1.0f}) {
-    const float inner = x + side * (half + kBar + 0.02f);
-    const float outer = inner + side * half * 0.95f;
-    AddBox(faces, wall, {std::min(inner, outer), y + 0.02f, 0.02f},
-           {std::max(inner, outer), y + tall - 0.02f, 0.07f}, shutters);
-  }
 }
 
 void AddSlit(std::vector<Face>& faces, const Frame& frame, float angle,
@@ -121,297 +89,6 @@ void Settle(Placed& placed, const Terrain& terrain, bool on_the_street) {
       on_the_street ? terrain.Height(middle.x, middle.z) : highest;
   placed.frame.origin.y = floor;
   placed.foot = lowest - floor;
-}
-
-// The w and d are half its width and depth.
-struct Storey {
-  float w = 0.0f;
-  float d = 0.0f;
-  float low = 0.0f;
-  float high = 0.0f;
-  bool ground = false;
-};
-
-void AddStorey(std::vector<Face>& faces, const Placed& placed,
-               const Storey& storey, int level) {
-  const world::House& house = placed.building.house();
-  const Frame& frame = placed.frame;
-  const float yaw = YawOf(placed);
-  const uint32_t seed = 500u + static_cast<uint32_t>(placed.index);
-  const bool timbered = house.timbered();
-  const Color walls = ColorOf(house.walls());
-  const Color beams =
-      timbered ? ColorOf(house.beams(), kWood) : ColorOf(house.beams());
-  const Color door = ColorOf(house.door(), kWood);
-  const Color glass = ColorOf(house.glass(), kLamplit);
-  const float w = storey.w;
-  const float d = storey.d;
-  const float floor = storey.low;
-  const float top = storey.high;
-  AddBox(faces, frame, {-w, floor - 0.05f, -d}, {w, top, d}, walls);
-  const Frame front = Wall(placed, yaw, 0, d);
-  if (storey.ground) {
-    const float door_tall = std::min(2.0f, 0.8f * (top - floor));
-    for (int plank = 0; plank < 3; ++plank) {
-      const float from = -0.48f + 0.32f * static_cast<float>(plank);
-      AddBox(faces, front, {from, floor, -0.03f},
-             {from + 0.32f, floor + door_tall, 0.04f},
-             Shade(door, 0.9f + 0.1f * static_cast<float>(plank % 2)));
-    }
-    AddBox(faces, front, {0.28f, floor + 0.95f, 0.03f},
-           {0.36f, floor + 1.03f, 0.08f}, kIron);
-    AddBox(faces, front, {-0.6f, floor + door_tall, -0.02f},
-           {0.6f, floor + door_tall + 0.14f, 0.08f}, beams);
-    for (const float side : {-1.0f, 1.0f}) {
-      AddBox(faces, front, {side * 0.55f - 0.06f, floor, -0.02f},
-             {side * 0.55f + 0.06f, floor + door_tall, 0.08f}, beams);
-    }
-  }
-  const float sill = floor + 0.42f * (top - floor);
-  const float window_tall = std::min(1.0f, 0.36f * (top - floor));
-  const auto row = [&](const Frame& wall, float from, float to,
-                       uint32_t count) {
-    if (count == 0) {
-      return;
-    }
-    const float each = (to - from) / static_cast<float>(count);
-    const float window_wide = std::min(0.8f, each - 0.75f);
-    if (window_wide < 0.3f) {
-      return;
-    }
-    for (uint32_t k = 0; k < count; ++k) {
-      const float x = from + each * (static_cast<float>(k) + 0.5f);
-      AddWindow(faces, wall, x, sill, window_wide, window_tall, glass, beams,
-                door);
-    }
-  };
-  const uint32_t windows = house.windows();
-  if (storey.ground) {
-    row(front, 0.7f, w - 0.2f, windows / 2);
-    row(front, -w + 0.2f, -0.7f, windows - windows / 2);
-  } else {
-    row(front, -w + 0.2f, w - 0.2f, windows + 1);
-  }
-  row(Wall(placed, yaw, 2, d), -w + 0.2f, w - 0.2f, windows);
-  row(Wall(placed, yaw, 1, w), -d + 0.2f, d - 0.2f, 1);
-  row(Wall(placed, yaw, 3, w), -d + 0.2f, d - 0.2f, 1);
-
-  if (timbered) {
-    for (const float x : {-w, w}) {
-      for (const float z : {-d, d}) {
-        AddBox(faces, frame, {x - 0.11f, floor, z - 0.11f},
-               {x + 0.11f, top, z + 0.11f}, beams);
-      }
-    }
-    for (int quarter = 0; quarter < 4; ++quarter) {
-      const float half = quarter % 2 == 0 ? w : d;
-      const Frame wall = Wall(placed, yaw, quarter, quarter % 2 == 0 ? d : w);
-      for (const float y : {floor, top - 0.18f}) {
-        AddBox(faces, wall, {-half, y, -0.02f}, {half, y + 0.18f, 0.06f},
-               beams);
-      }
-      const float rail = sill - 0.16f;
-      for (const float side : {-1.0f, 1.0f}) {
-        const float from = quarter == 0 && storey.ground ? side * 0.62f : 0.0f;
-        AddBox(faces, wall, {std::min(from, side * half), rail, -0.02f},
-               {std::max(from, side * half), rail + 0.14f, 0.05f}, beams);
-        AddBar(
-            faces, wall.At(side * (half - 0.1f), floor + 0.15f, 0.02f),
-            wall.At(side * (half - 0.25f - 0.8f * (rail - floor)), rail, 0.02f),
-            0.06f, beams);
-        if (!storey.ground) {
-          AddBar(faces, wall.At(side * (half - 0.1f), rail + 0.14f, 0.02f),
-                 wall.At(side * (half - 0.2f - 0.5f * (top - rail)),
-                         top - 0.18f, 0.02f),
-                 0.06f, beams);
-        }
-      }
-    }
-  } else {
-    for (int quarter = 0; quarter < 4; ++quarter) {
-      const float half = quarter % 2 == 0 ? w : d;
-      const Frame wall = Wall(placed, yaw, quarter, quarter % 2 == 0 ? d : w);
-      constexpr float kCourse = 0.34f;
-      const int courses = static_cast<int>((top - floor - 0.1f) / kCourse) + 1;
-      for (int course = 0; course < courses; ++course) {
-        const float y = floor + kCourse * static_cast<float>(course);
-        const float long_way = course % 2 == 0 ? 0.62f : 0.34f;
-        const int i = level * 512 + quarter * 64 + course;
-        AddBox(faces, wall, {half - long_way, y + 0.02f, -0.01f},
-               {half + 0.03f, std::min(y + 0.32f, top), 0.04f},
-               Stone(beams, seed, i));
-        AddBox(faces, wall, {-half - 0.03f, y + 0.02f, -0.01f},
-               {-half + long_way, std::min(y + 0.32f, top), 0.04f},
-               Stone(beams, seed, i + 32));
-      }
-    }
-  }
-}
-
-void AddHouse(std::vector<Face>& faces, std::vector<Mover>& movers,
-              const Placed& placed) {
-  const world::House& house = placed.building.house();
-  const Frame& frame = placed.frame;
-  const uint32_t seed = 500u + static_cast<uint32_t>(placed.index);
-  constexpr float kPlinth = 0.25f;
-  const float slope = std::tan(house.pitch() * kDegree);
-  const float over = house.overhang();
-  const Color walls = ColorOf(house.walls());
-  const Color beams =
-      house.timbered() ? ColorOf(house.beams(), kWood) : ColorOf(house.beams());
-  const Color roof = ColorOf(house.roof());
-  const Color under = Shade(roof, 0.6f);
-  const float tall = house.height();
-
-  const float ground_w = house.width() / 2.0f;
-  const float ground_d = house.depth() / 2.0f;
-  AddBox(faces, frame,
-         {-ground_w - 0.12f, placed.foot - 0.3f, -ground_d - 0.12f},
-         {ground_w + 0.12f, kPlinth, ground_d + 0.12f}, kFootings);
-  constexpr float kRise = 0.22f;
-  constexpr float kTread = 0.34f;
-  const int steps = std::max(
-      1, static_cast<int>(std::ceil((kPlinth - placed.foot) / kRise)) - 1);
-  for (int step = 0; step < steps; ++step) {
-    const auto down = static_cast<float>(step);
-    AddBox(faces, frame,
-           {-0.75f, placed.foot - 0.2f, ground_d + 0.1f + kTread * down},
-           {0.75f, kPlinth - 0.06f - kRise * down,
-            ground_d + 0.1f + kTread * (down + 1.0f)},
-           Stone(kFootings, seed, 700 + step));
-  }
-
-  const int storeys = static_cast<int>(house.storeys());
-  float w = ground_w;
-  float d = ground_d;
-  float top = kPlinth;
-  for (int level = 0; level < storeys; ++level) {
-    const float jut = level == 0 ? 0.0f : house.jetty();
-    w += jut;
-    d += jut;
-    const float low = top;
-    top = level == 0 ? tall : top + tall - kPlinth;
-    if (level > 0 && jut > 0.0f) {
-      AddBox(faces, frame, {-w + 0.02f, low - 0.16f, -d + 0.02f},
-             {w - 0.02f, low + 0.02f, d - 0.02f}, Shade(beams, 0.85f));
-    }
-    AddStorey(faces, placed,
-              {.w = w, .d = d, .low = low, .high = top, .ground = level == 0},
-              level);
-  }
-
-  const float eaves = top - over * slope;
-  const float wide = w + over;
-  const float deep = d + over;
-  float ridge_top = 0.0f;
-  if (house.hipped()) {
-    const bool along_x = w >= d;
-    const float rise = (along_x ? d : w) * slope;
-    ridge_top = top + rise;
-    const float run = std::abs(w - d);
-    const Vector3 inside = frame.At(0.0f, (eaves + ridge_top) / 2.0f, 0.0f);
-    const std::array<Vector3, 4> corner = {
-        frame.At(-wide, eaves, -deep), frame.At(wide, eaves, -deep),
-        frame.At(wide, eaves, deep), frame.At(-wide, eaves, deep)};
-    const Vector3 r0 = along_x ? frame.At(-run, ridge_top, 0.0f)
-                               : frame.At(0.0f, ridge_top, -run);
-    const Vector3 r1 = along_x ? frame.At(run, ridge_top, 0.0f)
-                               : frame.At(0.0f, ridge_top, run);
-    const auto side = [&](Vector3 a, Vector3 b, Vector3 c, Vector3 e,
-                          float shade) {
-      AddFacing(faces, a, b, c, inside, Shade(roof, shade));
-      if (Vector3Distance(c, e) > 0.01f) {
-        AddFacing(faces, a, c, e, inside, Shade(roof, shade));
-      }
-    };
-    if (along_x) {
-      side(corner[3], corner[2], r1, r0, 1.0f);
-      side(corner[0], corner[1], r1, r0, 0.94f);
-      side(corner[1], corner[2], r1, r1, 0.97f);
-      side(corner[3], corner[0], r0, r0, 0.97f);
-    } else {
-      side(corner[0], corner[3], r1, r0, 1.0f);
-      side(corner[1], corner[2], r1, r0, 0.94f);
-      side(corner[2], corner[3], r1, r1, 0.97f);
-      side(corner[0], corner[1], r0, r0, 0.97f);
-    }
-    const auto eave = [&](float y) {
-      return std::vector<Vector3>{
-          frame.At(-wide, y, -deep), frame.At(wide, y, -deep),
-          frame.At(wide, y, deep), frame.At(-wide, y, deep)};
-    };
-    AddSolid(faces, eave(eaves - 0.14f), eave(eaves), under, roof);
-    if (Vector3Distance(r0, r1) > 0.01f) {
-      AddBar(faces, r0, r1, 0.09f, Shade(roof, 0.75f));
-    }
-  } else {
-    const float rise = d * slope;
-    ridge_top = top + rise;
-    constexpr float kThick = 0.16f;
-    constexpr int kCourses = 5;
-    for (const float side : {-1.0f, 1.0f}) {
-      for (int course = 0; course < kCourses; ++course) {
-        const float from = static_cast<float>(course) / kCourses;
-        const float to = static_cast<float>(course + 1) / kCourses;
-        const auto at = [&](float x, float share) {
-          return frame.At(x, eaves + (ridge_top - eaves) * share,
-                          side * deep * (1.0f - share));
-        };
-        const std::vector<Vector3> low = {at(-wide, from), at(wide, from),
-                                          at(wide, to), at(-wide, to)};
-        std::vector<Vector3> high = low;
-        for (Vector3& corner : high) {
-          corner.y += kThick;
-        }
-        AddSolid(faces, low, high, under,
-                 Shade(roof, (side > 0.0f ? 1.0f : 0.94f) *
-                                 (course % 2 == 0 ? 1.0f : 0.9f)));
-      }
-    }
-    AddBar(faces, frame.At(-wide - 0.05f, ridge_top + kThick, 0.0f),
-           frame.At(wide + 0.05f, ridge_top + kThick, 0.0f), 0.1f,
-           Shade(roof, 0.75f));
-    for (const float side : {-1.0f, 1.0f}) {
-      AddFacing(faces, frame.At(side * w, top - 0.01f, -d),
-                frame.At(side * w, top - 0.01f, d),
-                frame.At(side * w, ridge_top, 0.0f), frame.At(0.0f, top, 0.0f),
-                walls);
-      if (house.timbered()) {
-        AddBox(faces, frame, {side * w - 0.09f, top, -0.09f},
-               {side * w + 0.09f, ridge_top - 0.1f, 0.09f}, beams);
-        for (const float face : {-1.0f, 1.0f}) {
-          AddBar(faces, frame.At(side * w, top + 0.1f, face * (d - 0.15f)),
-                 frame.At(side * w, ridge_top - 0.5f, face * 0.25f), 0.06f,
-                 beams);
-        }
-      }
-      for (const float face : {-1.0f, 1.0f}) {
-        AddBar(
-            faces,
-            frame.At(side * (wide + 0.04f), eaves + kThick * 0.5f, face * deep),
-            frame.At(side * (wide + 0.04f), ridge_top + kThick * 0.5f, 0.0f),
-            0.07f, Shade(beams, 0.9f));
-      }
-    }
-  }
-
-  if (house.chimney() > 0.0f) {
-    const float x = w * 0.55f;
-    const float z = -d * 0.45f;
-    const float chimney_top = ridge_top + house.chimney();
-    AddBox(faces, frame, {x - 0.33f, top - 0.4f, z - 0.33f},
-           {x + 0.33f, chimney_top, z + 0.33f}, Stone(kFootings, seed, 900));
-    AddBox(faces, frame, {x - 0.42f, chimney_top, z - 0.42f},
-           {x + 0.42f, chimney_top + 0.12f, z + 0.42f}, Shade(kFootings, 0.8f));
-    AddBox(faces, frame, {x - 0.12f, chimney_top + 0.12f, z - 0.12f},
-           {x + 0.12f, chimney_top + 0.35f, z + 0.12f}, {150, 92, 64, 255});
-    if (house.smoke() != 0) {
-      movers.push_back({.kind = Mover::Kind::kSmoke,
-                        .at = frame.At(x, chimney_top + 0.4f, z),
-                        .cloth = ColorOf(house.smoke()),
-                        .phase = 3.1f * static_cast<float>(placed.index)});
-    }
-  }
 }
 
 void AddTower(std::vector<Face>& faces, std::vector<Mover>& movers,
@@ -538,7 +215,8 @@ void AddTower(std::vector<Face>& faces, std::vector<Mover>& movers,
   }
 }
 
-void AddWell(std::vector<Face>& faces, const Placed& placed) {
+void AddWell(BuiltParts& parts, const Placed& placed, float snow) {
+  std::vector<Face>& faces = parts.solid;
   const world::Well& well = placed.building.well();
   const Frame& frame = placed.frame;
   const uint32_t seed = 700u + static_cast<uint32_t>(placed.index);
@@ -591,24 +269,17 @@ void AddWell(std::vector<Face>& faces, const Placed& placed) {
     AddBox(faces, frame, {side * post - 0.08f, tall - 0.1f, -0.08f},
            {side * post + 0.08f, ridge - 0.08f, 0.08f}, wood);
   }
-  const float half = outer + 0.35f;
-  const float reach = outer * 0.75f + 0.35f;
-  const float eaves = tall + well.roof() * 0.62f;
-  const Color roof = ColorOf(well.roof_color());
-  for (const float side : {-1.0f, 1.0f}) {
-    const std::vector<Vector3> low = {frame.At(-half, eaves, side * reach),
-                                      frame.At(half, eaves, side * reach),
-                                      frame.At(half, ridge, 0.0f),
-                                      frame.At(-half, ridge, 0.0f)};
-    std::vector<Vector3> high = low;
-    for (Vector3& corner : high) {
-      corner.y += 0.1f;
-    }
-    AddSolid(faces, low, high, Shade(roof, 0.6f),
-             Shade(roof, side > 0.0f ? 1.0f : 0.93f));
-  }
-  AddBar(faces, frame.At(-half - 0.04f, ridge + 0.1f, 0.0f),
-         frame.At(half + 0.04f, ridge + 0.1f, 0.0f), 0.07f, Shade(roof, 0.75f));
+  Carpenter carpenter(frame, seed, 0.0f, snow, parts);
+  const float under = tall + 0.66f * well.roof();
+  AddRoof(carpenter,
+          {.along = outer,
+           .across = 0.75f * outer,
+           .top = under,
+           .slope = 0.36f * well.roof() / (0.75f * outer),
+           .overhang = 0.35f,
+           .sweep = 0.4f,
+           .sag = 0.07f},
+          ColorOf(well.roof_color()), wood);
   const float winch = tall + 0.42f * well.roof();
   AddBar(faces, frame.At(-post, winch, 0.0f),
          frame.At(post + 0.3f, winch, 0.0f), 0.07f, wood);
@@ -1047,19 +718,49 @@ float SpanOf(const Placed& placed, const world::Town& town) {
                                                    : gatehouse.span();
 }
 
-void Build(const Placed& placed, float span, std::vector<Face>& faces,
-           std::vector<Mover>& movers) {
-  const std::size_t from = faces.size();
+BuiltParts Build(const Placed& placed, float span, float snow,
+                 Townscape& townscape) {
+  BuiltParts parts;
+  std::vector<Face>& faces = parts.solid;
+  std::vector<Mover>& movers = townscape.movers;
   Dressing dressing;
   switch (placed.building.kind_case()) {
-    case world::Building::kHouse:
-      AddHouse(faces, movers, placed);
+    case world::Building::kHouse: {
+      parts = BuildHouse(placed, snow);
+      const Color smoke = ColorOf(placed.building.house().smoke());
+      for (const Vector3& top : parts.smoke) {
+        townscape.chimneys.push_back({.at = top, .smoke = smoke});
+      }
+      break;
+    }
+    case world::Building::kClockTower: {
+      std::vector<ClockFace> clocks;
+      parts = BuildClockTower(placed, snow, clocks);
+      for (const ClockFace& clock : clocks) {
+        // Its right as someone who reads it has it.
+        const Vector3 right = Vector3Normalize(
+            Vector3CrossProduct({0.0f, 1.0f, 0.0f}, clock.out));
+        movers.push_back(
+            {.kind = Mover::Kind::kHands,
+             .at = clock.at,
+             .ahead = clock.out,
+             .right = right,
+             .length = clock.radius,
+             .cloth = ColorOf(placed.building.clock_tower().hands())});
+      }
+      break;
+    }
+    case world::Building::kLamp:
+      parts = BuildLamp(placed, snow);
+      break;
+    case world::Building::kProp:
+      parts = BuildProp(placed, snow);
       break;
     case world::Building::kTower:
       AddTower(faces, movers, placed);
       break;
     case world::Building::kWell:
-      AddWell(faces, placed);
+      AddWell(parts, placed, snow);
       break;
     case world::Building::kGatehouse:
       AddGatehouse(faces, movers, placed, span);
@@ -1075,23 +776,26 @@ void Build(const Placed& placed, float span, std::vector<Face>& faces,
       break;
     case world::Building::kTree:
       dressing = AddTree(faces, placed);
+      for (const Vector3& lit : TreeLights({placed})) {
+        parts.lights.push_back(
+            {.at = lit, .reach = 9.5f, .strength = 0.9f, .lantern = false});
+      }
       break;
     case world::Building::KIND_NOT_SET:
       break;
   }
   if (placed.building.decorations().empty()) {
-    return;
+    return parts;
   }
   if (!placed.building.has_tree()) {
-    const std::vector<Face> own(
-        faces.begin() + static_cast<std::ptrdiff_t>(from), faces.end());
     const Vector3& at = placed.frame.origin;
-    dressing.top = {at.x, HighestOver(own, at.x, at.z, at.y), at.z};
+    dressing.top = {at.x, HighestOver(faces, at.x, at.z, at.y), at.z};
     dressing.presents = std::hypot(placed.half_x, placed.half_z) + 0.35f;
     dressing.spread = 0.5f;
   }
   AddDecorations(faces, placed.building.decorations(), dressing, placed.frame,
                  900u + static_cast<uint32_t>(placed.index));
+  return parts;
 }
 
 // way is where the wind blows to, and strength is in m/s.
@@ -1146,43 +850,21 @@ void AddCloth(std::vector<Face>& faces, const Mover& mover, Vector2 way,
   }
 }
 
-void AddSmoke(std::vector<Face>& faces, const Mover& mover, Vector2 way,
-              float strength, float clock) {
-  constexpr int kPuffs = 7;
-  const float drift = 0.25f + 0.35f * std::min(strength, 6.0f);
-  for (int k = 0; k < kPuffs; ++k) {
-    const auto puff = static_cast<float>(k);
-    const float age =
-        std::fmod(clock * 0.22f + mover.phase + puff / kPuffs, 1.0f);
-    const float rise = 3.4f * age;
-    const float wander = 0.1f + 0.6f * age;
-    const Vector3 at = {mover.at.x + way.x * drift * rise +
-                            wander * std::sin(0.7f * clock + 2.3f * puff),
-                        mover.at.y + rise,
-                        mover.at.z + way.y * drift * rise +
-                            wander * std::cos(0.5f * clock + 1.7f * puff)};
-    const float size =
-        std::max(0.02f, (0.2f + 0.65f * age) * (1.0f - std::pow(age, 6.0f)));
-    const float turn = 1.7f * puff + 0.6f * clock;
-    const Vector3 across = {std::cos(turn) * size, 0.0f, std::sin(turn) * size};
-    const Vector3 along = {-std::sin(turn) * size, 0.0f, std::cos(turn) * size};
-    const std::array<Vector3, 6> tips = {
-        Vector3Add(at, across),
-        Vector3Subtract(at, across),
-        Vector3{at.x, at.y + 0.8f * size, at.z},
-        Vector3{at.x, at.y - 0.7f * size, at.z},
-        Vector3Add(at, along),
-        Vector3Subtract(at, along)};
-    const Color color = Shade(mover.cloth, 1.05f + 0.15f * age);
-    for (const int x : {0, 1}) {
-      for (const int y : {2, 3}) {
-        for (const int z : {4, 5}) {
-          AddFacing(faces, tips.at(x), tips.at(y), tips.at(z), at,
-                    Shade(color, y == 2 ? 1.05f : 0.95f));
-        }
-      }
-    }
-  }
+void AddHands(std::vector<Face>& faces, const Mover& mover, float day) {
+  const float hours = std::fmod(24.0f * day, 12.0f);
+  const float minutes = 60.0f * (hours - std::floor(hours));
+  // Off the face one over the other, clockwise from its top.
+  const auto hand = [&](float turn, float length, float half, float off) {
+    const Vector3 out = Vector3Add(Vector3Scale(mover.right, std::sin(turn)),
+                                   Vector3{0.0f, std::cos(turn), 0.0f});
+    const Vector3 at = Vector3Add(mover.at, Vector3Scale(mover.ahead, off));
+    AddBar(faces, Vector3Add(at, Vector3Scale(out, -0.16f * length)),
+           Vector3Add(at, Vector3Scale(out, length)), half, mover.cloth);
+  };
+  hand(kPi * hours / 6.0f, 0.52f * mover.length, 0.045f, 0.03f);
+  hand(kPi * minutes / 30.0f, 0.82f * mover.length, 0.03f, 0.08f);
+  AddKnob(faces, Vector3Add(mover.at, Vector3Scale(mover.ahead, 0.08f)), 0.08f,
+          mover.cloth);
 }
 
 // turned is in radians.
@@ -1251,6 +933,7 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
       case world::Building::kHouse:
         building.half_x = filled.house().width() / 2.0f;
         building.half_z = filled.house().depth() / 2.0f;
+        on_the_street = filled.house().passage() > 0.0f;
         break;
       case world::Building::kTower:
         building.half_x = building.half_z = filled.tower().radius();
@@ -1265,6 +948,20 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
         building.half_x = filled.stall().width() / 2.0f;
         building.half_z = filled.stall().depth() / 2.0f;
         break;
+      case world::Building::kClockTower:
+        building.half_x = filled.clock_tower().width() / 2.0f;
+        building.half_z = filled.clock_tower().depth() / 2.0f;
+        on_the_street = filled.clock_tower().passage() > 0.0f;
+        break;
+      case world::Building::kLamp:
+        building.half_x = building.half_z = 0.16f;
+        break;
+      case world::Building::kProp: {
+        const Place reach = PropReach(filled.prop());
+        building.half_x = reach.x;
+        building.half_z = reach.z > 0.0f ? reach.z : reach.x;
+        break;
+      }
       case world::Building::kGatehouse:
         building.half_x =
             SpanOf(building, town) / 2.0f + filled.gatehouse().tower();
@@ -1291,33 +988,80 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
   return placed;
 }
 
-std::vector<Piece> BuildingPieces(const std::vector<Placed>& placed,
-                                  const world::Town& town) {
-  std::vector<Piece> pieces;
-  std::vector<Mover> movers;
+Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
+                    const world::Town& town) {
+  Townscape townscape;
+  if (terrain.town() <= 0.0f) {
+    return townscape;
+  }
   for (const Placed& building : placed) {
-    Piece piece{.at = building.frame.origin};
     const float span =
         building.building.has_gatehouse() ? SpanOf(building, town) : 0.0f;
-    Build(building, span, piece.faces, movers);
-    pieces.push_back(std::move(piece));
+    townscape.pieces.push_back(
+        {.at = building.frame.origin,
+         .parts = Build(building, span, town.snow(), townscape)});
   }
-  return pieces;
+  const Paved paved(town.paving());
+  for (std::vector<Raised> laid :
+       {LayCobbles(terrain, town.paving(), paved, town.snow()),
+        HangGarlands(terrain, town),
+        DriftSnow(terrain, placed, paved, town.snow())}) {
+    std::ranges::move(laid, std::back_inserter(townscape.pieces));
+  }
+  return townscape;
 }
 
-std::vector<Mover> BuildingMovers(const std::vector<Placed>& placed,
-                                  const world::Town& town) {
-  std::vector<Mover> movers;
-  std::vector<Face> faces;
+std::vector<Bulk> BulksOf(const std::vector<Placed>& placed) {
+  std::vector<Bulk> bulks;
   for (const Placed& building : placed) {
-    if (!building.building.has_well() && !building.building.has_stall() &&
-        !building.building.has_tree()) {
-      const float span =
-          building.building.has_gatehouse() ? SpanOf(building, town) : 0.0f;
-      Build(building, span, faces, movers);
+    const world::Building& filled = building.building;
+    const auto add = [&](float across, float half_x, float half_z, float low,
+                         float high) {
+      bulks.push_back({.at = building.frame.At(across, 0.0f, 0.0f),
+                       .right = building.frame.right,
+                       .half_x = half_x,
+                       .half_z = half_z,
+                       .low = building.frame.origin.y + low,
+                       .high = building.frame.origin.y + high});
+    };
+    // Walls from `low` up, or two piers with those walls over them.
+    const auto walls = [&](float passage, float over, float half_x,
+                           float half_z, float high) {
+      if (passage <= 0.0f) {
+        add(0.0f, half_x, half_z, building.foot, high);
+        return;
+      }
+      const float pier = (half_x - passage / 2.0f) / 2.0f;
+      for (const float hand : {-1.0f, 1.0f}) {
+        add(hand * (half_x - pier), pier, half_z, building.foot, over);
+      }
+      add(0.0f, half_x, half_z, over, high);
+    };
+    if (filled.has_house()) {
+      const world::House& house = filled.house();
+      const auto storeys = static_cast<float>(house.storeys());
+      const float grown = 0.4f * house.jetty() * (storeys - 1.0f);
+      const float half_x = building.half_x + grown;
+      const float half_z = building.half_z + grown;
+      const float eaves = house.height() * storeys;
+      walls(house.passage(), house.height() - 0.2f, half_x, half_z, eaves);
+      const bool turned = house.hipped() ? half_z > half_x : house.gabled();
+      const float across = turned ? half_x : half_z;
+      const float rise = across * std::tan(house.pitch() * kDegree);
+      add(0.0f, turned ? 0.55f * half_x : half_x,
+          turned ? half_z : 0.55f * half_z, eaves, eaves + 0.6f * rise);
+    } else if (filled.has_clock_tower()) {
+      const world::ClockTower& tower = filled.clock_tower();
+      walls(tower.passage(), 3.4f, building.half_x, building.half_z,
+            tower.height());
+      add(0.0f, 0.5f * building.half_x, 0.5f * building.half_z, tower.height(),
+          tower.height() + 0.5f * tower.spire());
+    } else if (filled.has_tower()) {
+      add(0.0f, building.half_x, building.half_z, building.foot,
+          filled.tower().height() + filled.tower().roof());
     }
   }
-  return movers;
+  return bulks;
 }
 
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed) {
@@ -1341,7 +1085,7 @@ Movers::Movers(std::vector<Mover> movers, Shader shader)
   for (std::size_t k = 0; k < movers_.size(); ++k) {
     turned_[k] = movers_[k].phase;
   }
-  Update(0.0f, {});
+  Update(0.0f, {}, 0.5f);
   most_ = shown_;
   if (most_ == 0) {
     return;
@@ -1355,7 +1099,7 @@ Movers::Movers(std::vector<Mover> movers, Shader shader)
   UploadMesh(&mesh, true);
   model_ = LoadModelFromMesh(mesh);
   model_.materials[0].shader = shader;
-  Update(0.0f, {});
+  Update(0.0f, {}, 0.5f);
 }
 
 Movers::~Movers() {
@@ -1376,7 +1120,7 @@ void Movers::Add(const std::vector<Face>& faces) {
   }
 }
 
-void Movers::Update(float seconds, Vector2 wind) {
+void Movers::Update(float seconds, Vector2 wind, float day) {
   clock_ += seconds;
   // Eases over seconds, which keeps a gust from snapping the cloth round.
   const float strength = Vector2Length(wind);
@@ -1401,8 +1145,8 @@ void Movers::Update(float seconds, Vector2 wind) {
                           (0.6f + 0.25f * std::min(strength_, 4.0f));
       turned_[k] = std::remainder(turned_[k] + speed * seconds, 2.0f * kPi);
       AddSails(faces, mover, turned_[k]);
-    } else if (mover.kind == Mover::Kind::kSmoke) {
-      AddSmoke(faces, mover, way_, strength_, clock_);
+    } else if (mover.kind == Mover::Kind::kHands) {
+      AddHands(faces, mover, day);
     } else {
       AddCloth(faces, mover, way_, strength_, clock_);
     }

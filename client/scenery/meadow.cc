@@ -11,6 +11,7 @@
 
 #include "client/scenery/campfires.h"
 #include "client/scenery/ground.h"
+#include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
@@ -218,6 +219,12 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
     if (gate.land == land) {
       Clear(gate.place.x, gate.place.z, kGateBare, kGateBare + 1.5f);
     }
+  }
+  if (const Paved paved(own.town().paving()); !paved.empty()) {
+    const float town = 1.6f * terrain.town();
+    Around(0.0f, 0.0f, town, [&](Spot& spot, float x, float z) {
+      spot.cover *= Ramp(-paved.Inside(x, z), 0.1f, 1.1f);
+    });
   }
   for (const Vector3& fire : CampfireSpots(terrain, own.town())) {
     Clear(fire.x, fire.z, kFireBare, kFireBare + 1.5f);

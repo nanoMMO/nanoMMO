@@ -1,7 +1,11 @@
 #include "client/render/camera.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <span>
+
+#include <raymath.h>
 
 namespace nanommo {
 
@@ -16,8 +20,14 @@ constexpr float kAboveGround = 1.0f;
 constexpr float kLowest = 5.0f * DEG2RAD;
 constexpr float kHighest = 80.0f * DEG2RAD;
 
-// Per second, as an exponential.
+// Per second, as exponentials.
 constexpr float kGlide = 15.0f;
+constexpr float kRise = 7.0f;
+constexpr float kDuck = 14.0f;
+constexpr float kRecover = 2.5f;
+
+// In meters, in front of a wall.
+constexpr float kShortOf = 0.45f;
 
 }  // namespace
 
@@ -29,17 +39,69 @@ Camera3D GameCamera() {
           .projection = CAMERA_PERSPECTIVE};
 }
 
+float ClearFor(Vector3 from, Vector3 way, float far,
+               std::span<const Bulk> bulks) {
+  for (const Bulk& bulk : bulks) {
+    const Vector3 to = Vector3Subtract(from, bulk.at);
+    const Vector3& right = bulk.right;
+    // Along its right, up, and across.
+    const std::array<float, 3> start = {to.x * right.x + to.z * right.z, from.y,
+                                        to.x * -right.z + to.z * right.x};
+    const std::array<float, 3> step = {way.x * right.x + way.z * right.z, way.y,
+                                       way.x * -right.z + way.z * right.x};
+    const std::array<float, 3> least = {-bulk.half_x, bulk.low, -bulk.half_z};
+    const std::array<float, 3> most = {bulk.half_x, bulk.high, bulk.half_z};
+    float enters = 0.0f;
+    float leaves = far;
+    for (int axis = 0; axis < 3; ++axis) {
+      if (std::abs(step.at(axis)) < 1e-6f) {
+        if (start.at(axis) < least.at(axis) || start.at(axis) > most.at(axis)) {
+          leaves = -1.0f;
+        }
+        continue;
+      }
+      const float a = (least.at(axis) - start.at(axis)) / step.at(axis);
+      const float b = (most.at(axis) - start.at(axis)) / step.at(axis);
+      enters = std::max(enters, std::min(a, b));
+      leaves = std::min(leaves, std::max(a, b));
+    }
+    if (enters < leaves) {
+      far = std::min(far, enters);
+    }
+  }
+  return far;
+}
+
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
-                          const Terrain& terrain, float seconds) {
+                          const Terrain& terrain, std::span<const Bulk> bulks,
+                          float seconds) {
   yaw_ += turn;
   pitch_ = std::clamp(pitch_ + tilt, kLowest, kHighest);
   wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);
   distance_ += (wanted_ - distance_) * (1.0f - std::exp(-kGlide * seconds));
 
   const Vector3 target{player.x, player.y + kChest, player.z};
-  Vector3 position{target.x + distance_ * std::cos(pitch_) * std::sin(yaw_),
-                   target.y + distance_ * std::sin(pitch_),
-                   target.z + distance_ * std::cos(pitch_) * std::cos(yaw_)};
+  const auto back = [this](float pitch) {
+    return Vector3{std::cos(pitch) * std::sin(yaw_), std::sin(pitch),
+                   std::cos(pitch) * std::cos(yaw_)};
+  };
+  const auto clear = [&](float pitch) {
+    return ClearFor(target, back(pitch), kFarthest + kShortOf, bulks) -
+           kShortOf;
+  };
+  float pitch = pitch_;
+  while (clear(pitch) < kCornered && pitch < kHighest) {
+    pitch = std::min(pitch + 4.0f * DEG2RAD, kHighest);
+  }
+  raised_ += (pitch - pitch_ - raised_) * (1.0f - std::exp(-kRise * seconds));
+  const Vector3 way = back(std::min(pitch_ + raised_, kHighest));
+  const float open =
+      std::max(clear(std::min(pitch_ + raised_, kHighest)), kCornered);
+  // In at once and out at leisure, which keeps a row of houses from pumping it.
+  open_ += (open - open_) *
+           (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));
+  const float away = std::min(distance_, open_);
+  Vector3 position = Vector3Add(target, Vector3Scale(way, away));
   // Up a hill behind the player, it would see the inside of the hill.
   position.y = std::max(position.y,
                         terrain.Height(position.x, position.z) + kAboveGround);

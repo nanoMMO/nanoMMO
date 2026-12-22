@@ -24,7 +24,7 @@ Quaternius's skeleton in 0.116.8.
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
-| A town's stone wall and buildings | `client/scenery/stone_wall.cc`, `buildings.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | Panels, buttons, map and compass | `client/ui/theme.cc`, `map.cc`, `compass.cc` | Paths drawn through ImGui ([The interface](#the-interface)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
@@ -773,20 +773,67 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 - What stands still goes into the chunk it stands in, with the ground and the trees, which draws it
   in the chunk's one draw call, culls it with the chunk and casts its shadow into the shadow map.
   The ground round each building's foot is marked bare earth.
-- A house's storeys stack up, each over the ground floor jutting out past the one under it on the
-  ends of its joists, and a gabled roof is laid in courses of tiles, every other a shade darker.
-- A windmill's sails, the cloth of the flags and of the watchtowers' pennants, and the smoke from
-  the houses' chimneys move (`Movers`),
-  in a mesh that `Renderer::Animate` fills again each frame. The sails turn at the windmill's
+- A windmill's sails, the cloth of the flags and of the watchtowers' pennants, and the hands of a clock
+  tower, which tell the land's time of day, move (`Movers`), in a mesh that `Renderer::Animate` fills again each frame. The sails turn at the windmill's
   `turns`, faster in a stronger wind. The cloth is a grid that flies out the way the wind blows,
   easing round over a few seconds, ripples in a wave from the pole to its free end, faster in a
   stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
-  is cut into its tails. Smoke rises in low-poly puffs that swell, drift downwind and shrink away.
+  is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
+  fade (`DrawChimneys`).
 - The stone wall's courses follow the ground along the wall's line, evened out over a few metres,
   so that they rise and fall with the bank in long slopes, over a core of mortar that shows between
   the blocks. Its lowest course reaches under where the bank falls away.
 
-The client builds them again with the land, so that saving `world.txtpb` while the client runs with
+### Houses
+
+`HouseBuilder` (`client/scenery/houses.cc`) builds a house from the numbers in its entry with a
+`Carpenter` (`client/scenery/carpentry.cc`), which measures in the house's own meters and moves each
+corner as the house leans, bends and twists with its height. What touches the ground stays on the
+footprint, and a test holds the walls to it up to a player's head. The quirks roll from the house's
+`seed` with integer hashes, which come out alike on each machine.
+
+- Each floor over the ground floor stands a few degrees out of line with the one under it and juts out
+  on brackets. Its walls are panels about a meter across, for the bend to show, under timbers in one of
+  six patterns or plaster with quoins. The ground floor is laid in stones with an arch round the door.
+- `RoofShape` gives the height of a roof at each place in plan, with the ridge hanging in the middle and
+  the eaves sweeping out. `AddRoof` lays courses of tiles over it, `AddDormer` and `AddChimney` cut into
+  it, and `AddGables` closes the walls up to its underside.
+- Where the town has `snow`, it lies longest under the ridge and slides off the eaves in ragged edges, by
+  a noise over each slope. Sills, signs, lamps and carts wear a cap of it, icicles hang from the eaves,
+  and `DriftSnow` heaps it on the ground along the walls that face away from the sun.
+- `BuiltParts` keeps what a building is made of in three lists. The `solid` ones, such as walls, roofs
+  and chimneys, are closed, which a test checks edge by edge, and cast shadows. The `trim`, such as
+  timbers, shows from afar without a shadow of its own. The `fine` ones, such as tiles, panes, stones and
+  cobbles, are drawn in squares of 16 m within 46 m of the camera, or 24 m on a phone and in a browser.
+- Signs and strings of lights sway on the GPU. `Triangles::Sway` gives a corner how far the wind moves it
+  in its vertex, and `world.vert` moves it by the renderer's `swing`, which grows with the wind.
+
+### Streets
+
+`LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
+a stone at a time with a bevelled top, as high as the terrain says players stand. The ground's own mesh
+sinks under them (`SunkFor`), a plain bed shows between them and from afar, and grass keeps off them.
+
+### Lamplight
+
+A town's windows and lanterns shine on the walls and the cobbles round them, which would take far more
+point lights than the shader's eight. `Lamplight` (`client/scenery/lamplight.cc`) works their light out
+once as the land loads, on several threads. It fills a grid of 25 cm cubes with the town's solids, walks
+from each corner of the ground and the buildings to the lights in reach, and keeps the light that arrives
+and how shut in from the sky the corner is, as under eaves and in alleys, in the vertex attribute that
+holds a tangent in other games. `world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the
+sky's light by the rest, at the same cost for one lantern as for forty. Figures have the nearest lanterns
+as point lights instead, where the eight have room for them and soft light is on.
+
+The windows glow in colours a little apart, some with a candle's flicker of difference and some dark.
+
+### The camera in town
+
+`BulksOf` gives the camera a box for the walls and the roof of each house and tower. `FollowCamera` comes in
+front of one that stands between it and the player at once, backs out again at leisure, and looks from
+higher up where the player stands with their back to a wall, 2.4 m away at its nearest (`kCornered`).
+
+The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
 `--watch` redraws them, as it does the palisade.
 
 ## Grass
@@ -953,7 +1000,7 @@ the atmosphere from it each frame.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
   to bloom, twinkling at their own phases. Weather that covers the sky hides them.
 - The Crypt keeps its night and moon, with stars out when the mist allows.
-- The windows and arrow slits of a town's buildings light up warm from dusk to dawn
+- The windows, lanterns and arrow slits of a town's buildings light up warm from dusk to dawn
   ([Buildings](#buildings)).
 - Day and night, in the Graphics settings, turns it off, fixing the land at its day.
 

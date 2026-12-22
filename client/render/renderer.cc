@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <memory>
@@ -92,6 +93,12 @@ constexpr float kCrystalNight = 2.0f;
 constexpr float kCrystalReach = 9.0f;
 constexpr float kCrystalsDown = 1.8f;
 constexpr float kCrystalsApart = 8.0f;
+// In meters, as far as a town's tiles, stones and panes show.
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
+constexpr float kFineFar = 24.0f;
+#else
+constexpr float kFineFar = 46.0f;
+#endif
 
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
@@ -495,8 +502,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
                    : std::span<const Planted>();
+  const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
+  Townscape town = RaiseTown(terrain, placed, own.town());
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
-                       cube_shader_);
+                       placed, town.pieces, cube_shader_);
   sea_ = std::make_unique<Sea>(terrain, look);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
@@ -527,10 +536,16 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   campfires_ = CampfireSpots(terrain, own.town());
   fire_shine_ = 1.0f;
   stones_ = CampfireCubes(campfires_);
-  const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   tree_lights_ = TreeLights(placed);
-  movers_ = std::make_unique<Movers>(BuildingMovers(placed, own.town()),
-                                     cube_shader_);
+  bulks_ = BulksOf(placed);
+  village_lanterns_.clear();
+  for (const Raised& piece : town.pieces) {
+    std::ranges::copy_if(piece.parts.lights,
+                         std::back_inserter(village_lanterns_),
+                         &StillLight::lantern);
+  }
+  chimneys_ = std::move(town.chimneys);
+  movers_ = std::make_unique<Movers>(std::move(town.movers), cube_shader_);
 }
 
 void Renderer::set_campfires(std::vector<Vector3> campfires, float shine) {
@@ -798,7 +813,7 @@ void Renderer::Animate(float seconds) {
                    camera_);
   shown_ = shown;
   if (movers_) {
-    movers_->Update(seconds, {shown.wind_x(), shown.wind_z()});
+    movers_->Update(seconds, {shown.wind_x(), shown.wind_z()}, shown.day());
   }
   cloaks_->Update(figures_, *characters_, saddles_, camera_,
                   {shown.wind_x(), 0, shown.wind_z()}, seconds);
@@ -863,6 +878,14 @@ void Renderer::UnloadTerrain() {
   movers_.reset();
 }
 
+void Renderer::DrawStill(const Model& model) const {
+  DrawMesh(model.meshes[0], model.materials[0], MatrixIdentity());
+  // Drawing an attribute's array leaves what a mesh without one reads unknown.
+  constexpr std::array<float, 4> kNone{};
+  rlSetVertexAttributeDefault(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT,
+                              kNone.data(), RL_SHADER_ATTRIB_VEC4, 4);
+}
+
 void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
                            const Matrix& transform) const {
   DrawMesh(mesh, material, transform);
@@ -897,8 +920,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
                                std::numeric_limits<float>::max())) {
-      DrawMesh(chunk.model.meshes[0], chunk.model.materials[0],
-               MatrixIdentity());
+      DrawStill(chunk.model);
       ++work_.shadow_draws;
     }
   }
@@ -994,9 +1016,12 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && shown(chunk.box, mistier.fog_far)) {
-      DrawMesh(chunk.model.meshes[0], chunk.model.materials[0],
-               MatrixIdentity());
+      DrawStill(chunk.model);
       ++work_.reflected_draws;
+      if (chunk.trim) {
+        DrawStill(*chunk.trim);
+        ++work_.reflected_draws;
+      }
     }
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
@@ -1251,11 +1276,27 @@ void Renderer::Draw() const {
     }
     fx_->Lights(camera_, *terrain_, lights);
   }
+  // The town is painted with its lanterns' light, which leaves the figures.
+  std::vector<PointLight> walking = lights;
+  if (soft_light_ && atmosphere.lamplight > 0.0f) {
+    for (const StillLight& lantern : village_lanterns_) {
+      const float glow = 1.3f * lantern.strength * atmosphere.lamplight;
+      walking.push_back({.at = lantern.at,
+                         .color = {glow, 0.62f * glow, 0.28f * glow},
+                         .reach = lantern.reach});
+    }
+  }
+  SetLights(cube_shader_, lights, camera_.position);
+  SetLights(character_shader_, walking, camera_.target);
   for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetLights(shader, lights, camera_.position);
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
   }
+  const float wind = std::hypot(shown_.wind_x(), shown_.wind_z());
+  const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
+                         0.25f + 0.22f * std::min(wind, 6.0f)};
+  SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "swing"), &swing,
+                 SHADER_UNIFORM_VEC2);
   SetShaderValue(character_shader_,
                  GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
                  SHADER_UNIFORM_FLOAT);
@@ -1293,11 +1334,23 @@ void Renderer::Draw() const {
   if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
     DrawPlants(camera, view_projection, atmosphere, strength, lights);
   }
+  const auto still = [this](const Model& model) {
+    DrawStill(model);
+    ++work_.draws;
+    work_.triangles += model.meshes[0].triangleCount;
+  };
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, view_projection,
                                atmosphere.fog_far)) {
-      DrawCounted(chunk.model.meshes[0], chunk.model.materials[0],
-                  MatrixIdentity());
+      still(chunk.model);
+      if (chunk.trim) {
+        still(*chunk.trim);
+      }
+      for (const Chunk::Patch& patch : chunk.fine) {
+        if (InSight(patch.box, camera_.position, view_projection, kFineFar)) {
+          still(patch.model);
+        }
+      }
     }
   }
   // Without depth, which lets marks that overlap both show.
@@ -1422,6 +1475,7 @@ void Renderer::Draw() const {
   if (terrain_ && parts_.effects) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
                   weather_->wetness(), clock_);
+    DrawChimneys(chimneys_, camera, atmosphere, shown_, clock_);
     DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }
   if (parts_.effects) {
@@ -1468,7 +1522,10 @@ Image Renderer::Overhead(int pixels) const {
   ClearBackground({deep.r, deep.g, deep.b, 255});
   BeginMode3D(above);
   for (const Chunk& chunk : chunks_) {
-    DrawMesh(chunk.model.meshes[0], chunk.model.materials[0], MatrixIdentity());
+    DrawStill(chunk.model);
+    if (chunk.trim) {
+      DrawStill(*chunk.trim);
+    }
   }
   for (const Cube& cube : cubes_) {
     DrawCube(cube);

@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
@@ -62,17 +63,36 @@ Color Stone(Color color, uint32_t seed, int i) {
 void AddSolid(std::vector<Face>& faces, const std::vector<Vector3>& low,
               const std::vector<Vector3>& high, Color sides, Color top,
               bool bottom) {
-  const Vector3 inside = Middle(low, high);
+  // Wound alike all round and turned together, as a thin slab that's twisted
+  // leaves its middle on the wrong side of some of its faces.
+  const std::size_t first = faces.size();
   const std::size_t count = low.size();
+  const auto add = [&](Vector3 a, Vector3 b, Vector3 c, Color color) {
+    faces.push_back({.a = a, .b = b, .c = c, .color = color});
+  };
   for (std::size_t k = 0; k < count; ++k) {
     const std::size_t next = (k + 1) % count;
-    AddFacing(faces, low[k], low[next], high[next], inside, sides);
-    AddFacing(faces, low[k], high[next], high[k], inside, sides);
+    add(low[k], low[next], high[next], sides);
+    add(low[k], high[next], high[k], sides);
   }
   for (std::size_t k = 1; k + 1 < count; ++k) {
-    AddFacing(faces, high[0], high[k], high[k + 1], inside, top);
+    add(high[0], high[k], high[k + 1], top);
     if (bottom) {
-      AddFacing(faces, low[0], low[k], low[k + 1], inside, sides);
+      add(low[0], low[k + 1], low[k], sides);
+    }
+  }
+  const Vector3 inside = Middle(low, high);
+  float volume = 0.0f;
+  for (std::size_t k = first; k < faces.size(); ++k) {
+    const Face& face = faces[k];
+    volume +=
+        Vector3DotProduct(Vector3Subtract(face.a, inside),
+                          Vector3CrossProduct(Vector3Subtract(face.b, inside),
+                                              Vector3Subtract(face.c, inside)));
+  }
+  if (volume < 0.0f) {
+    for (std::size_t k = first; k < faces.size(); ++k) {
+      std::swap(faces[k].b, faces[k].c);
     }
   }
 }

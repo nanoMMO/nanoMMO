@@ -57,6 +57,28 @@ void Triangles::Add(const std::array<Vector3, 3>& corners,
   }
 }
 
+std::array<Vector3, 3> Triangles::Corners(int triangle) const {
+  std::array<Vector3, 3> corners;
+  for (int k = 0; k < 3; ++k) {
+    const float* at =
+        &positions_[9 * static_cast<std::size_t>(triangle) + 3 * k];
+    corners.at(k) = {at[0], at[1], at[2]};
+  }
+  return corners;
+}
+
+void Triangles::Prepare() { extras_.resize(colors_.size()); }
+
+void Triangles::Light(int corner, float lamp, float shut) {
+  extras_[4 * static_cast<std::size_t>(corner)] = lamp;
+  extras_[4 * static_cast<std::size_t>(corner) + 1] = shut;
+}
+
+void Triangles::Sway(int corner, Vector2 most) {
+  extras_[4 * static_cast<std::size_t>(corner) + 2] = most.x;
+  extras_[4 * static_cast<std::size_t>(corner) + 3] = most.y;
+}
+
 Mesh Triangles::Upload() const {
   Mesh mesh{};
   mesh.triangleCount = size();
@@ -64,6 +86,9 @@ Mesh Triangles::Upload() const {
   mesh.vertices = Copy(positions_);
   mesh.normals = Copy(normals_);
   mesh.colors = Copy(colors_);
+  if (extras_.size() == colors_.size()) {
+    mesh.tangents = Copy(extras_);
+  }
   UploadMesh(&mesh, false);
   return mesh;
 }

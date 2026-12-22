@@ -63,7 +63,7 @@ int main(int argc, char* argv[]) {
     const float z = kRadius * std::cos(angle);
     // Turns with the walk, to look over the player at the island's middle.
     camera.Update({x, terrain.Height(x, z), z}, frame > 0 ? step : 0.0f, 0.0f,
-                  0.0f, terrain, 0.0f);
+                  0.0f, terrain, renderer.bulks(), 0.0f);
     renderer.set_camera(camera.camera());
     BeginDrawing();
     renderer.Draw();
