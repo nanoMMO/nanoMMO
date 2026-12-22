@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <span>
 
 #include <raymath.h>
@@ -28,6 +29,11 @@ constexpr float kRecover = 2.5f;
 
 // In meters, in front of a wall.
 constexpr float kShortOf = 0.45f;
+constexpr float kLetOut = 4.0f;
+
+// In meters from a castle's wall or ceiling, and from the player's chest.
+constexpr float kRoom = 0.2f;
+constexpr float kClosest = 0.5f;
 
 }  // namespace
 
@@ -113,11 +119,28 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   // In at once and out at leisure, which keeps a row of houses from pumping it.
   open_ += (open - open_) *
            (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));
-  const float away = std::min(distance_, open_);
-  Vector3 position = Vector3Add(target, Vector3Scale(way, away));
+  const auto behind = [&](float distance) {
+    return Vector3Add(target, Vector3Scale(way, distance));
+  };
+  if (terrain.storeys() == nullptr) {
+    room_ = std::numeric_limits<float>::max();
+  } else {
+    // In at once, or it would see through the wall, and out gently.
+    const Vector3 far = behind(kFarthest);
+    const float open =
+        kFarthest * terrain.storeys()->Clear({target.x, target.y, target.z},
+                                             {far.x, far.y, far.z}, kRoom);
+    room_ = std::max(
+        std::min(open, room_ + (open - room_) *
+                                   (1.0f - std::exp(-kLetOut * seconds))),
+        kClosest);
+    room_ = std::min(room_, kFarthest);
+  }
+  Vector3 position = behind(distance());
   // Up a hill behind the player, it would see the inside of the hill.
-  position.y = std::max(position.y,
-                        terrain.Height(position.x, position.z) + kAboveGround);
+  position.y = std::max(
+      position.y, terrain.HeightUnder(position.x, position.y, position.z) +
+                      std::min(kAboveGround, 0.3f * distance()));
   camera_.position = position;
   camera_.target = target;
 }

@@ -1,5 +1,7 @@
 #include "client/render/camera.h"
 
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include <raylib.h>
@@ -9,6 +11,7 @@
 #include "client/scenery/buildings.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -120,3 +123,74 @@ TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   EXPECT_GT(places, 60);
   EXPECT_LE(hidden, places / 20);
 }
+
+namespace nanommo {
+namespace {
+
+Terrain Candlemere() {
+  const world::World world = *ReadWorld(NANOMMO_CONTENT);
+  const int land = LandNamed("Candlemere");
+  return {1 + Lands()[land].seed, ShapeOf(world, land)};
+}
+
+TEST(FollowCamera, StaysOnThePlayersSideOfWallsAndCeilings) {
+  const Terrain castle = Candlemere();
+  const Storeys& storeys = *castle.storeys();
+  int looked = 0;
+  float nearest = FollowCamera::kFarthest;
+  for (const int storey : storeys.storeys()) {
+    const Storeys::Bounds in = storeys.BoundsOf(storey);
+    for (float z = in.z0 + 1.0f; z < in.z1; z += 7.3f) {
+      for (float x = in.x0 + 1.0f; x < in.x1; x += 7.3f) {
+        const Position at{.x = x, .z = z, .storey = storey};
+        if (!castle.Walkable(at)) {
+          continue;
+        }
+        const float height = castle.Height(at);
+        FollowCamera camera;
+        for (int frame = 0; frame < 40; ++frame) {
+          camera.Update({x, height, z}, 0.16f, 0.0f, 0.0f, castle, {}, 0.016f);
+          const Vector3 eye = camera.camera().position;
+          const Vector3 chest = camera.camera().target;
+          ASSERT_GE(storeys.Clear({chest.x, chest.y, chest.z},
+                                  {eye.x, eye.y, eye.z}, 0.0f),
+                    1.0f)
+              << x << ", " << z << " on " << storey;
+          nearest = std::min(nearest, camera.distance());
+          ++looked;
+        }
+      }
+    }
+  }
+  EXPECT_GT(looked, 2000);
+  EXPECT_LT(nearest, 3.0f);
+}
+
+TEST(FollowCamera, GoesBackOutOnceThereIsRoom) {
+  const Terrain castle = Candlemere();
+  const Terrain flat;
+  FollowCamera outside;
+  outside.Update({0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f, flat, {}, 1.0f);
+  const float wanted = outside.distance();
+
+  const Storeys::Bounds in = castle.storeys()->BoundsOf(-1);
+  FollowCamera camera;
+  float inside = wanted;
+  for (float x = in.x0; x < in.x1; x += 0.5f) {
+    const Position at{.x = x, .z = (in.z0 + in.z1) / 2.0f, .storey = -1};
+    if (castle.Walkable(at)) {
+      camera.Update({x, castle.Height(at), at.z.metres()}, 0.0f, 0.0f, 0.0f,
+                    castle, {}, 0.1f);
+      inside = std::min(inside, camera.distance());
+    }
+  }
+  EXPECT_LT(inside, 0.8f * wanted);
+  const float ground = castle.Height(0.0f, 10.0f);
+  for (int frame = 0; frame < 200; ++frame) {
+    camera.Update({0.0f, ground, 10.0f}, 0.0f, 0.0f, 0.0f, castle, {}, 0.016f);
+  }
+  EXPECT_NEAR(camera.distance(), wanted, 0.05f);
+}
+
+}  // namespace
+}  // namespace nanommo

@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_RENDER_CAMERA_H_
 #define NANOMMO_CLIENT_RENDER_CAMERA_H_
 
+#include <algorithm>
+#include <limits>
 #include <span>
 
 #include <raylib.h>
@@ -45,6 +47,10 @@ class FollowCamera {
   /// From the screen's direction to the world's.
   Vector3 Relative(Vector3 direction) const;
 
+  /// In meters from the player's chest, less than wanted before a wall or under
+  /// a low roof.
+  float distance() const { return std::min({distance_, open_, room_}); }
+
   const Camera3D& camera() const { return camera_; }
 
  private:
@@ -57,6 +63,8 @@ class FollowCamera {
   /// How far of that is clear, and how much higher than its pitch it looks.
   float open_ = kFarthest;
   float raised_ = 0.0f;
+  /// Up to a castle's walls, floors and roofs.
+  float room_ = std::numeric_limits<float>::max();
   Camera3D camera_ = GameCamera();
 };
 
