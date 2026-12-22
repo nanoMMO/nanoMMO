@@ -4,7 +4,7 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 `common/content/skills.proto`. Its `effect` is the server's (what it does to whom, and when), and its
 `look` is the client's (the icon, the move and the effects drawn with it), while `level` and
 `cooldown_ms` are read by both. What each skill does in play is in [Gameplay](gameplay.md#skills),
-and the website's [About page](https://nanommo.nenuadrian.com/about/) has each one in motion, drawn
+and the website's [About page](https://nanommo.github.io/about/) has each one in motion, drawn
 by the client from this file.
 
 ## The schema

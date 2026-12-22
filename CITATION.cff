@@ -11,7 +11,7 @@ authors:
   - given-names: Adrian Mircea
     family-names: Nenu
 repository-code: "https://github.com/nenuadrian/nanoMMO"
-url: "https://nanommo.nenuadrian.com"
+url: "https://nanommo.github.io"
 license: MIT
 keywords:
   - MMORPG
