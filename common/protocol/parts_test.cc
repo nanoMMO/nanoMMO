@@ -532,6 +532,33 @@ TEST(Parts, LeavesRoomInADatagramForAsMuchAsTheOwnPartTakes) {
   }
 }
 
+TEST(Parts, KeepsTheStoreyOfThoseItGetsWholeAndMoved) {
+  for (const int storey : {-1, 0, 3, 14}) {
+    nanommo::Parts parts;
+    nanommo::protocol::World world;
+    world.set_sent(1);
+    nanommo::protocol::Player* player = world.add_players();
+    player->set_id(1);
+    nanommo::Put(*player, {.x = 1.0f, .z = 2.0f, .storey = storey});
+    const std::string unplaced = nanommo::Unplaced(*player);
+    std::string bytes;
+    nanommo::AppendTo(bytes, nanommo::Placed(*player, unplaced), {});
+    nanommo::protocol::World whole;
+    ASSERT_TRUE(whole.ParseFromString(bytes));
+    whole.set_sent(1);
+    parts.Add(whole);
+    EXPECT_EQ(parts.world().players(0).storey(), storey);
+
+    parts.Add(Moved(2, {{1}}, 120, 200,
+                    nanommo::PackGait(-1.0f, nanommo::protocol::MOTION_WALK,
+                                      storey + 1)));
+    EXPECT_EQ(parts.world().players(0).storey(), storey + 1);
+    EXPECT_EQ(parts.world().players(0).motion(),
+              nanommo::protocol::MOTION_WALK);
+    EXPECT_NEAR(parts.world().players(0).yaw(), -1.0f, 0.03f);
+  }
+}
+
 TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {
   nanommo::Parts assembled;
   nanommo::protocol::World world = MakeWorld(2, 1);

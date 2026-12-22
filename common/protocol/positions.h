@@ -20,19 +20,22 @@ inline protocol::Position ToProtocol(Position at) {
   protocol::Position sent;
   sent.set_x_cm(at.x.centimetres());
   sent.set_z_cm(at.z.centimetres());
+  sent.set_storey(at.storey);
   return sent;
 }
 
 inline Position FromProtocol(const protocol::Position& sent) {
   return {.x = Coordinate::FromCentimetres(sent.x_cm()),
-          .z = Coordinate::FromCentimetres(sent.z_cm())};
+          .z = Coordinate::FromCentimetres(sent.z_cm()),
+          .storey = sent.storey()};
 }
 
 /// For a world from Parts, whose origin is the land's middle.
 template <typename Unit>
 Position PositionOf(const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(unit.x_cm()),
-          .z = Coordinate::FromCentimetres(unit.z_cm())};
+          .z = Coordinate::FromCentimetres(unit.z_cm()),
+          .storey = unit.storey()};
 }
 
 /// Held within 32 bits.
@@ -48,13 +51,15 @@ Position PositionIn(const protocol::World& world, const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(
               AddCentimetres(world.origin().x_cm(), unit.x_cm())),
           .z = Coordinate::FromCentimetres(
-              AddCentimetres(world.origin().z_cm(), unit.z_cm()))};
+              AddCentimetres(world.origin().z_cm(), unit.z_cm())),
+          .storey = unit.storey()};
 }
 
 template <typename Unit>
 void Put(Unit& unit, Position at) {
   unit.set_x_cm(at.x.centimetres());
   unit.set_z_cm(at.z.centimetres());
+  unit.set_storey(at.storey);
 }
 
 }  // namespace nanommo

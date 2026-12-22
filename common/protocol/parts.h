@@ -56,8 +56,9 @@ Piece Placed(const protocol::GroundItem& item, std::string_view unplaced);
 std::size_t SizeOf(const Piece& piece, Origin origin);
 void AppendTo(std::string& world, const Piece& piece, Origin origin);
 
-/// The yaw to 1.4 degrees, and whether it stands, walks or runs.
-int32_t PackGait(float yaw, protocol::Motion motion);
+/// The yaw to 1.4 degrees, whether it stands, walks or runs, and its storey,
+/// which a client from before storeys takes for whole turns.
+int32_t PackGait(float yaw, protocol::Motion motion, int storey = 0);
 
 /// A packed field's numbers in protobuf's bytes, quicker than through a
 /// message.

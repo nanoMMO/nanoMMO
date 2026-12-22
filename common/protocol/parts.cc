@@ -100,6 +100,10 @@ uint32_t ZigZag(int32_t value) {
          static_cast<uint32_t>(value >> 31);
 }
 
+int32_t UnZigZag(uint32_t value) {
+  return static_cast<int32_t>(value >> 1) ^ -static_cast<int32_t>(value & 1);
+}
+
 int32_t From(int32_t coordinate, int32_t origin) {
   return static_cast<int32_t>(std::clamp<int64_t>(
       int64_t{coordinate} - origin, std::numeric_limits<int32_t>::min(),
@@ -167,11 +171,12 @@ constexpr int32_t kElse = 3;
 template <typename Unit>
 void TakeGait(Unit& unit, int32_t gait) {
   const float turn =
-      static_cast<float>(gait / kGaits) / static_cast<float>(kYaws);
+      static_cast<float>(gait / kGaits % kYaws) / static_cast<float>(kYaws);
   unit.set_yaw((turn > 0.5f ? turn - 1.0f : turn) * kTurn);
   const bool on_foot = unit.motion() == protocol::MOTION_IDLE ||
                        unit.motion() == protocol::MOTION_WALK ||
                        unit.motion() == protocol::MOTION_RUN;
+  unit.set_storey(UnZigZag(static_cast<uint32_t>(gait / kGaits / kYaws)));
   const int32_t motion = gait % kGaits;
   if (motion != kElse) {
     unit.set_motion(static_cast<protocol::Motion>(motion));
@@ -203,7 +208,7 @@ void Move(std::map<uint32_t, Unit>& units, const Numbers& moved,
 
 }  // namespace
 
-int32_t PackGait(float yaw, protocol::Motion motion) {
+int32_t PackGait(float yaw, protocol::Motion motion, int storey) {
   const auto step = static_cast<int32_t>(
       std::lround(std::remainder(yaw, kTurn) / kTurn * kYaws));
   const int32_t gait = motion == protocol::MOTION_IDLE ||
@@ -211,7 +216,10 @@ int32_t PackGait(float yaw, protocol::Motion motion) {
                                motion == protocol::MOTION_RUN
                            ? static_cast<int32_t>(motion)
                            : kElse;
-  return ((step + kYaws) % kYaws) * kGaits + gait;
+  return (static_cast<int32_t>(ZigZag(storey)) * kYaws +
+          (step + kYaws) % kYaws) *
+             kGaits +
+         gait;
 }
 
 void Packed::Add(uint32_t number) { AppendVarint(numbers_, number); }

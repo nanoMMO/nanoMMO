@@ -192,6 +192,8 @@ message Point {
 message Position {
   sint32 x_cm = 1;
   sint32 z_cm = 2;
+  // Of a castle, up from 1 and down from -1, or 0 on the ground.
+  sint32 storey = 3;
 }
 
 enum Affliction {
@@ -241,6 +243,8 @@ message Player {
   float drawn_z = 21;
   uint32 emote = 22;
   repeated Affliction afflictions = 23;
+  // As a position's.
+  sint32 storey = 24;
 }
 
 // Indexes into the content's lists of each.
@@ -279,6 +283,7 @@ message Monster {
   float drawn_x = 16;
   float drawn_z = 17;
   repeated Affliction afflictions = 18;
+  sint32 storey = 19;
 }
 
 // Sent once a second.
@@ -293,6 +298,7 @@ message Npc {
   // As a player's.
   float drawn_x = 10;
   float drawn_z = 11;
+  sint32 storey = 12;
 }
 
 // Each change raises the revision.
@@ -412,6 +418,7 @@ message GroundItem {
   // As a player's.
   float drawn_x = 5;
   float drawn_z = 6;
+  sint32 storey = 7;
 }
 
 message World {
