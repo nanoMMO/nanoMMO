@@ -35,8 +35,10 @@ std::optional<Position> History::At(uint32_t id,
   const Moment& from = *std::prev(after);
   const float share = std::chrono::duration<float>(time - from.time) /
                       std::chrono::duration<float>(after->time - from.time);
-  return Position{.x = from.place.x + (after->place.x - from.place.x) * share,
-                  .z = from.place.z + (after->place.z - from.place.z) * share};
+  return Position{
+      .x = from.place.x + (after->place.x - from.place.x) * share,
+      .z = from.place.z + (after->place.z - from.place.z) * share,
+      .storey = share < 0.5f ? from.place.storey : after->place.storey};
 }
 
 void History::Leave(uint32_t id) { moments_.erase(id); }

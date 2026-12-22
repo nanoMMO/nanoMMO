@@ -59,6 +59,7 @@ struct Player {
   uint32_t faction = 0;
   Coordinate x;
   Coordinate z;
+  int storey = 0;
   /// In radians, around the vertical. Zero faces along z, towards the camera.
   float yaw = 0.0f;
   Motion motion = Motion::kIdle;
@@ -148,6 +149,7 @@ struct Monster {
   uint32_t kind = 0;
   Coordinate x;
   Coordinate z;
+  int storey = 0;
   float yaw = 0.0f;
   Motion motion = Motion::kIdle;
   int level = 1;
@@ -174,10 +176,14 @@ struct Monster {
   uint32_t called_by = 0;
   Coordinate home_x;
   Coordinate home_z;
+  int home_storey = 0;
   Coordinate target_x;
   Coordinate target_z;
   std::chrono::nanoseconds rest{0};
   uint32_t prey = 0;
+  /// By a castle's stairs and doors, found again after way_left.
+  std::vector<Position> way;
+  std::chrono::nanoseconds way_left{0};
   /// Damage taken from each player, by their id.
   std::map<uint32_t, int> threat;
   bool evading = false;
@@ -187,6 +193,7 @@ struct Monster {
   std::chrono::nanoseconds cast{0};
   Coordinate cast_x;
   Coordinate cast_z;
+  int cast_storey = 0;
   std::map<uint32_t, std::chrono::nanoseconds> cooldowns;
   std::chrono::nanoseconds respawn_time{0};
   std::chrono::nanoseconds respawn{0};
@@ -217,12 +224,26 @@ struct Npc {
   uint32_t kind = 0;
   Coordinate x;
   Coordinate z;
+  int storey = 0;
   float yaw = 0.0f;
   bool talks = false;
   std::set<uint32_t> teaches;
   /// Prices in gold, by the item's id.
   std::map<uint32_t, uint32_t> sells;
 };
+
+/// Where a player, a monster or an NPC is.
+template <typename Unit>
+Position At(const Unit& unit) {
+  return {.x = unit.x, .z = unit.z, .storey = unit.storey};
+}
+
+template <typename Unit>
+void MoveTo(Unit& unit, Position at) {
+  unit.x = at.x;
+  unit.z = at.z;
+  unit.storey = at.storey;
+}
 
 struct Notice {
   uint32_t player = 0;
@@ -534,6 +555,8 @@ class World {
   void Follow(Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
   std::optional<Position> Target(const Player& player, float reach) const;
+  /// Within that many meters, with no floor or wall between.
+  bool Reaches(Position from, Position to, float reach) const;
   /// Where the player's client drew the other one at the time.
   Position Seen(const Player& player, uint32_t other) const;
   void Aim(Player& player, float reach);

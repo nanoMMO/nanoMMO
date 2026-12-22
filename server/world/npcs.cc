@@ -14,7 +14,10 @@ namespace nanommo {
 
 NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn) {
   if (spawn.way() == npcs::Spawn::NONE) {
-    return {.x = spawn.x(), .z = spawn.z(), .yaw = spawn.yaw()};
+    return {.x = spawn.x(),
+            .z = spawn.z(),
+            .yaw = spawn.yaw(),
+            .storey = spawn.storey()};
   }
   // As buildings at a way in are placed, looking out.
   const int way = static_cast<int>(spawn.way()) - 1;
@@ -45,7 +48,8 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
     const npcs::Kind& kind = table.kinds.at(spawn.kind());
     const NpcPlace place = PlaceOf(land.terrain(), spawn);
     // A seed of its own can put the sea or a tree where the table says.
-    if (!land.terrain().Walkable(place.x, place.z)) {
+    if (!land.terrain().Walkable(
+            {.x = place.x, .z = place.z, .storey = place.storey})) {
       std::cerr << "no " << kind.name() << " at " << place.x << ", " << place.z
                 << ": the ground isn't walkable there\n";
       continue;
@@ -58,6 +62,7 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
                    .kind = kind.id(),
                    .x = place.x,
                    .z = place.z,
+                   .storey = place.storey,
                    .yaw = place.yaw,
                    .talks = kind.talks(),
                    .teaches = {kind.teaches().begin(), kind.teaches().end()},

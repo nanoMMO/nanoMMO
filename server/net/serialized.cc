@@ -20,10 +20,12 @@ Serialized Serialize(Unit& unit, const Unit& name, Position at) {
   Serialized serialized;
   serialized.id = unit.id();
   serialized.at = at;
-  serialized.gait = PackGait(unit.yaw(), unit.motion());
+  serialized.gait = PackGait(unit.yaw(), unit.motion(), unit.storey());
   Unit stance;
   stance.set_yaw(unit.yaw());
   unit.clear_yaw();
+  stance.set_storey(unit.storey());
+  unit.clear_storey();
   if (unit.motion() == protocol::MOTION_WALK ||
       unit.motion() == protocol::MOTION_RUN) {
     stance.set_motion(unit.motion());
@@ -105,8 +107,7 @@ Serialized Serialize(uint32_t id, const Player& player,
                      const std::string& guild) {
   protocol::Player entry = ToProtocol(id, player);
   entry.set_guild(guild);
-  Serialized serialized =
-      Serialize(std::move(entry), {.x = player.x, .z = player.z});
+  Serialized serialized = Serialize(std::move(entry), At(player));
   serialized.after = player.target_player;
   return serialized;
 }
@@ -114,8 +115,7 @@ Serialized Serialize(uint32_t id, const Player& player,
 Serialized Serialize(uint32_t id, const Monster& monster, uint32_t faction) {
   protocol::Monster entry = ToProtocol(id, monster);
   entry.set_faction(faction);
-  Serialized serialized =
-      Serialize(std::move(entry), {.x = monster.x, .z = monster.z});
+  Serialized serialized = Serialize(std::move(entry), At(monster));
   serialized.after = monster.prey;
   serialized.reach =
       monster.motion == Motion::kSkill ? monster.casting.size() : 0.0f;

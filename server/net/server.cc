@@ -530,8 +530,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     }
     returns_[*id] = {.land = player->land, .x = player->x, .z = player->z};
     player->land = BattleLand();
-    player->x = base->x;
-    player->z = base->z;
+    MoveTo(*player, PositionOf(*base));
   }
   // A game master can't be hurt from the moment they join.
   player->invincible = game_masters_.contains(player->name);

@@ -47,15 +47,13 @@ Copies::Copies(uint32_t seed, Content content, bool battle)
 void Copies::Join(uint32_t id, Player player) {
   if (Lands()[player.land].battle != battle_) {
     player.land = battle_ ? BattleLand() : 0;
-    player.x = 0.0f;
-    player.z = 0.0f;
+    MoveTo(player, {});
   }
   const Field* phases = field();
   const bool waits = Lands()[player.land].battle && phases != nullptr &&
                      phases->phase() == Phase::kLobby;
   if (waits) {
-    player.x = 0.0f;
-    player.z = 0.0f;
+    MoveTo(player, {});
   }
   const uint32_t copy = waits ? Lobby(player.faction) : For(player.land, id);
   copies_.at(copy).world.Join(id, std::move(player));
@@ -85,12 +83,14 @@ absl::Status Copies::Summon(uint32_t id, uint32_t to) {
   }
   const uint32_t there = where_.at(to);
   const Player& them = copies_.at(there).world.players().at(to);
-  const Position at{.x = them.x, .z = them.z};
+  const Position at = At(them);
   if (where_.at(id) != there) {
     Carry(id, there, at);
   }
   World& land = copies_.at(there).world;
-  if (land.Teleport(id, {.x = at.x + kSummonOffset, .z = at.z}).ok()) {
+  if (land.Teleport(id,
+                    {.x = at.x + kSummonOffset, .z = at.z, .storey = at.storey})
+          .ok()) {
     return absl::OkStatus();
   }
   return land.Teleport(id, at);
@@ -196,8 +196,7 @@ std::vector<uint32_t> Copies::Muster() {
       copy.world.Leave(id);
       const Place base =
           BaseOf(content_->campus, player.faction).value_or(Place{});
-      player.x = base.x;
-      player.z = base.z;
+      MoveTo(player, PositionOf(base));
       battle.Join(id, std::move(player));
       where_[id] = to;
       mustered.push_back(id);
@@ -339,8 +338,7 @@ void Copies::Carry(uint32_t id, uint32_t to, Position at) {
   World& from = copies_.at(where_.at(id)).world;
   Player player = from.players().at(id);
   from.Leave(id);
-  player.x = at.x;
-  player.z = at.z;
+  MoveTo(player, at);
   player.land = copies_.at(to).land;
   copies_.at(to).world.Join(id, std::move(player));
   where_[id] = to;

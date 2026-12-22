@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace nanommo {
 
@@ -11,6 +12,52 @@ constexpr float kBody = 0.4f;
 
 // Takes a run's step of 0.35 m to within 1.4 mm of what's in the way.
 constexpr int kHalvings = 8;
+
+// In meters.
+constexpr float kShortStep = 0.25f;
+
+void Step(const Terrain& terrain, Position& at, Coordinate to_x,
+          Coordinate to_z, const Built* built) {
+  const auto lands = [&terrain, built](Position from, Coordinate x,
+                                       Coordinate z) -> std::optional<int> {
+    if (built != nullptr && Blocks(*built, x.metres(), z.metres())) {
+      return std::nullopt;
+    }
+    return terrain.Step(from, x, z);
+  };
+  // Up to what's in the way, whatever the step's length. Stopping short would
+  // leave the server and the client's shorter steps apart.
+  const auto reach = [&lands, &at](Coordinate want_x, Coordinate want_z) {
+    const Position from = at;
+    const float dx = want_x - from.x;
+    const float dz = want_z - from.z;
+    float open_part = 0.0f;
+    float shut_part = 1.0f;
+    for (int halving = 0; halving < kHalvings; ++halving) {
+      const float middle = (open_part + shut_part) / 2.0f;
+      const Coordinate x = from.x + dx * middle;
+      const Coordinate z = from.z + dz * middle;
+      if (const std::optional<int> storey = lands(from, x, z)) {
+        open_part = middle;
+        at = {.x = x, .z = z, .storey = *storey};
+      } else {
+        shut_part = middle;
+      }
+    }
+  };
+  if (const std::optional<int> both = lands(at, to_x, to_z)) {
+    at = {.x = to_x, .z = to_z, .storey = *both};
+  } else if (const std::optional<int> along_x = lands(at, to_x, at.z)) {
+    // Along x, sliding along what's in the way, and up to it along z.
+    at = {.x = to_x, .z = at.z, .storey = *along_x};
+    reach(to_x, to_z);
+  } else if (const std::optional<int> along_z = lands(at, at.x, to_z)) {
+    at = {.x = at.x, .z = to_z, .storey = *along_z};
+    reach(to_x, to_z);
+  } else {
+    reach(to_x, to_z);
+  }
+}
 
 }  // namespace
 
@@ -42,49 +89,34 @@ Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate) {
                     Coordinate(terrain.edge()));
 }
 
-void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
+void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built) {
-  const auto open = [&terrain, built](Coordinate at_x, Coordinate at_z) {
-    return terrain.Walkable(at_x.metres(), at_z.metres()) &&
-           (built == nullptr || !Blocks(*built, at_x.metres(), at_z.metres()));
-  };
-  // Up to what's in the way, whatever the step's length. Stopping short would
-  // leave the server and the client's shorter steps apart.
-  const auto reach = [&open](Coordinate& at_x, Coordinate& at_z,
-                             Coordinate want_x, Coordinate want_z) {
-    const float dx = want_x - at_x;
-    const float dz = want_z - at_z;
-    float open_part = 0.0f;
-    float shut_part = 1.0f;
-    for (int halving = 0; halving < kHalvings; ++halving) {
-      const float middle = (open_part + shut_part) / 2.0f;
-      if (open(at_x + dx * middle, at_z + dz * middle)) {
-        open_part = middle;
-      } else {
-        shut_part = middle;
-      }
-    }
-    at_x = at_x + dx * open_part;
-    at_z = at_z + dz * open_part;
-  };
-  if (open(to_x, to_z)) {
-    x = to_x;
-    z = to_z;
-  } else if (open(to_x, z)) {
-    // Along x, sliding along what's in the way, and up to it along z.
-    x = to_x;
-    reach(x, z, x, to_z);
-  } else if (open(x, to_z)) {
-    z = to_z;
-    reach(x, z, to_x, z);
-  } else {
-    reach(x, z, to_x, to_z);
+  if (terrain.storeys() == nullptr) {
+    Step(terrain, at, to_x, to_z, built);
+    return;
+  }
+  // In short steps, as a stair rises too much in a long one and a rail is
+  // thinner than one.
+  const float dx = to_x - at.x;
+  const float dz = to_z - at.z;
+  const int steps = std::max(
+      static_cast<int>(std::ceil(std::sqrt(dx * dx + dz * dz) / kShortStep)),
+      1);
+  const Position start = at;
+  Position last = start;
+  for (int step = 1; step <= steps; ++step) {
+    const float share = static_cast<float>(step) / static_cast<float>(steps);
+    const Position next{.x = step == steps ? to_x : start.x + dx * share,
+                        .z = step == steps ? to_z : start.z + dz * share};
+    Step(terrain, at, at.x + (next.x - last.x), at.z + (next.z - last.z),
+         built);
+    last = next;
   }
 }
 
-void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
-               float direction_x, float direction_z, bool run, float seconds,
-               const Built* built, const Pace& pace) {
+void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
+               float direction_z, bool run, float seconds, const Built* built,
+               const Pace& pace) {
   // The client walks with the raw keys, and W and D would take it ahead.
   const float length = std::hypot(direction_x, direction_z);
   if (length > 1.0f) {
@@ -92,17 +124,17 @@ void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
     direction_z /= length;
   }
   const float speed = run ? pace.run : pace.walk;
-  Walk(terrain, x, z, InsideEdge(terrain, x + direction_x * speed * seconds),
-       InsideEdge(terrain, z + direction_z * speed * seconds), built);
+  Walk(terrain, at, InsideEdge(terrain, at.x + direction_x * speed * seconds),
+       InsideEdge(terrain, at.z + direction_z * speed * seconds), built);
 }
 
-void Prowl(const Terrain& terrain, Coordinate& x, Coordinate& z,
-           Coordinate to_x, Coordinate to_z) {
+void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
+           Coordinate to_z) {
   if (terrain.InTown(to_x.metres(), to_z.metres()) &&
-      !terrain.InTown(x.metres(), z.metres())) {
+      !terrain.InTown(at.x.metres(), at.z.metres())) {
     return;
   }
-  Walk(terrain, x, z, to_x, to_z);
+  Walk(terrain, at, to_x, to_z);
 }
 
 }  // namespace nanommo

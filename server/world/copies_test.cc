@@ -67,12 +67,18 @@ nanommo::Content CryptWithASkeleton() {
   return content;
 }
 
+std::size_t OpenLands() {
+  return static_cast<std::size_t>(std::ranges::count_if(
+      nanommo::Lands(),
+      [](const nanommo::Land& land) { return !land.dungeon && !land.battle; }));
+}
+
 }  // namespace
 
 TEST(Copies, StartWithACopyOfEachOpenLand) {
   const nanommo::Copies copies(1, {});
 
-  ASSERT_EQ(copies.all().size(), 2);
+  ASSERT_EQ(copies.all().size(), OpenLands());
   for (const auto& [id, copy] : copies.all()) {
     EXPECT_FALSE(nanommo::Lands()[copy.land].dungeon);
     EXPECT_FALSE(nanommo::Lands()[copy.land].battle);
@@ -129,7 +135,7 @@ TEST(Copies, GiveEachPlayerADungeonOfTheirOwn) {
   EXPECT_EQ(copies.Of(7)->owner, 7);
   EXPECT_EQ(copies.Of(8)->owner, 8);
   EXPECT_NE(CopyOf(copies, 7), CopyOf(copies, 8));
-  EXPECT_EQ(copies.all().size(), 4);
+  EXPECT_EQ(copies.all().size(), OpenLands() + 2);
   EXPECT_EQ(copies.players(), 2);
 }
 
@@ -151,7 +157,7 @@ TEST(Copies, KeepAnEmptyDungeonForItsPlayerForAWhile) {
   copies.Leave(7);
   copies.Step(nanommo::Copies::kEmptyLife);
   EXPECT_FALSE(copies.all().contains(crypt));
-  EXPECT_EQ(copies.all().size(), 2);
+  EXPECT_EQ(copies.all().size(), OpenLands());
 }
 
 TEST(Copies, StopADungeonWithNobodyInIt) {

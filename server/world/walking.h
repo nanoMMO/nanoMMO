@@ -41,18 +41,19 @@ bool Blocks(const Built& built, float x, float z);
 
 Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
 
-/// Slides along what's in the way, and stops within a few millimeters of it.
-void Walk(const Terrain& terrain, Coordinate& x, Coordinate& z, Coordinate to_x,
+/// Slides along what's in the way, and stops within a few millimeters of it. In
+/// a castle, `at` ends on the storey whose floor the steps lead to.
+void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built = nullptr);
 
 /// As Walk, but a monster doesn't step into a town. One inside may walk out.
-void Prowl(const Terrain& terrain, Coordinate& x, Coordinate& z,
-           Coordinate to_x, Coordinate to_z);
+void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
+           Coordinate to_z);
 
 /// To the nearest millimeter, as the server and the client's prediction have to
 /// agree. Diagonals aren't faster.
-void WalkAlong(const Terrain& terrain, Coordinate& x, Coordinate& z,
-               float direction_x, float direction_z, bool run, float seconds,
+void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
+               float direction_z, bool run, float seconds,
                const Built* built = nullptr, const Pace& pace = {});
 
 }  // namespace nanommo

@@ -22,20 +22,24 @@
 namespace nanommo {
 namespace {
 
-Serialized PlayerAt(uint32_t id, float x, float z, uint32_t health) {
+Serialized PlayerAt(uint32_t id, float x, float z, uint32_t health,
+                    int storey = 0) {
   protocol::Player player;
   player.set_id(id);
   player.set_health(health);
   player.set_name(absl::StrCat("player ", id));
-  return Serialize(std::move(player), {.x = x, .z = z});
+  player.set_storey(storey);
+  return Serialize(std::move(player), {.x = x, .z = z, .storey = storey});
 }
 
-Serialized MonsterAt(uint32_t id, float x, float z, uint32_t health) {
+Serialized MonsterAt(uint32_t id, float x, float z, uint32_t health,
+                     int storey = 0) {
   protocol::Monster monster;
   monster.set_id(id);
   monster.set_health(health);
   monster.set_kind(1);
-  return Serialize(std::move(monster), {.x = x, .z = z});
+  monster.set_storey(storey);
+  return Serialize(std::move(monster), {.x = x, .z = z, .storey = storey});
 }
 
 struct Went {
@@ -180,6 +184,20 @@ TEST_F(Budget, OneThatOnlyMovedGoesAsAPlace) {
   EXPECT_TRUE(went.players.empty());
   EXPECT_TRUE(went.monsters.empty());
   EXPECT_EQ(tally_.moved, 2u);
+}
+
+TEST_F(Budget, OneThatOnlyChangedItsStoreyGoesAsAPlace) {
+  Put(PlayerAt(2, 2.0f, 0.0f, 100));
+  Put(MonsterAt(2, 3.0f, 0.0f, 100));
+  Tick(10'000);
+  EXPECT_TRUE(Tick(10'000).moved_players.empty());
+  Put(PlayerAt(2, 2.0f, 0.0f, 100, 1));
+  Put(MonsterAt(2, 3.0f, 0.0f, 100, -1));
+  const Went went = Tick(10'000);
+  EXPECT_EQ(went.moved_players, std::set<uint32_t>{2});
+  EXPECT_EQ(went.moved_monsters, std::set<uint32_t>{2});
+  EXPECT_TRUE(went.players.empty());
+  EXPECT_TRUE(went.monsters.empty());
 }
 
 TEST_F(Budget, APlaceGoesUntilTheClientHasIt) {
@@ -404,6 +422,7 @@ struct Truth {
   float x = 0.0f;
   float z = 0.0f;
   uint32_t health = 100;
+  int storey = 0;
   bool in_view = true;
 };
 
@@ -418,6 +437,9 @@ class BudgetedWorlds : public testing::TestWithParam<bool> {
       if (random() % 10 == 0) {
         unit.health = 50 + random() % 50;
       }
+      if (random() % 10 == 0) {
+        unit.storey = static_cast<int>(random() % 6) - 1;
+      }
       if (key != 1 && random() % 100 == 0) {
         unit.in_view = !unit.in_view;
       }
@@ -429,9 +451,10 @@ class BudgetedWorlds : public testing::TestWithParam<bool> {
     for (const auto& [key, unit] : units_) {
       if (unit.in_view) {
         const auto id = static_cast<uint32_t>(key % kMonsterKeys);
-        in_view.emplace(key, key < kMonsterKeys
-                                 ? PlayerAt(id, unit.x, unit.z, unit.health)
-                                 : MonsterAt(id, unit.x, unit.z, unit.health));
+        in_view.emplace(
+            key, key < kMonsterKeys
+                     ? PlayerAt(id, unit.x, unit.z, unit.health, unit.storey)
+                     : MonsterAt(id, unit.x, unit.z, unit.health, unit.storey));
       }
     }
     return in_view;
@@ -444,14 +467,16 @@ std::map<uint64_t, Truth> Has(const protocol::World& world,
                               std::set<uint64_t>& named) {
   std::map<uint64_t, Truth> has;
   for (const protocol::Player& player : world.players()) {
-    has[player.id()] = {player.drawn_x(), player.drawn_z(), player.health()};
+    has[player.id()] = {player.drawn_x(), player.drawn_z(), player.health(),
+                        player.storey()};
     if (!player.name().empty()) {
       named.insert(player.id());
     }
   }
   for (const protocol::Monster& monster : world.monsters()) {
     const uint64_t key = kMonsterKeys + monster.id();
-    has[key] = {monster.drawn_x(), monster.drawn_z(), monster.health()};
+    has[key] = {monster.drawn_x(), monster.drawn_z(), monster.health(),
+                monster.storey()};
     if (monster.kind() != 0) {
       named.insert(key);
     }
@@ -504,6 +529,7 @@ TEST_P(BudgetedWorlds, KeepAllInViewWhereTheyAreThoughSomeAreLost) {
       you.set_x_cm(units.at(1).at.x.centimetres() - origin.x_cm);
       you.set_z_cm(units.at(1).at.z.centimetres() - origin.z_cm);
       you.set_health(units_.at(1).health);
+      you.set_storey(units_.at(1).storey);
       bool whole = true;
       for (const std::string& part :
            Split(chosen.pieces, origin, sent, own.ByteSizeLong(), 400)) {
@@ -550,6 +576,8 @@ TEST_P(BudgetedWorlds, KeepAllInViewWhereTheyAreThoughSomeAreLost) {
               << "run " << run << ", world " << world << ", unit " << key;
           ASSERT_EQ(Coordinate(unit.z).centimetres(),
                     units.at(key).at.z.centimetres())
+              << "run " << run << ", world " << world << ", unit " << key;
+          ASSERT_EQ(unit.storey, units.at(key).at.storey)
               << "run " << run << ", world " << world << ", unit " << key;
         }
       }

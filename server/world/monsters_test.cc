@@ -98,37 +98,39 @@ TEST(Monsters, RunsAndWalksAtItsKindsSpeeds) {
 }
 
 TEST(Monsters, SpotsLivingPlayersInSightAndNearHome) {
+  const nanommo::Terrain board;
   nanommo::Monster monster =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), -3.0f, 0.0f);
   monster.home_x = -3.0f;
 
-  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 0.5f}}}, {1}), 0u);
-  EXPECT_EQ(
-      nanommo::Spot(monster,
-                    {{1, {.x = -1.0f, .motion = nanommo::Motion::kDead}}}, {1}),
-      0u);
+  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 0.5f}}}, {1}, board), 0u);
+  EXPECT_EQ(nanommo::Spot(monster,
+                          {{1, {.x = -1.0f, .motion = nanommo::Motion::kDead}}},
+                          {1}, board),
+            0u);
   monster.x = 0.0f;
-  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 1.5f}}}, {1}), 0u);
-  EXPECT_EQ(
-      nanommo::Spot(monster, {{1, {.x = -1.0f}}, {2, {.x = 0.5f}}}, {1, 2}),
-      2u);
+  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = 1.5f}}}, {1}, board), 0u);
+  EXPECT_EQ(nanommo::Spot(monster, {{1, {.x = -1.0f}}, {2, {.x = 0.5f}}},
+                          {1, 2}, board),
+            2u);
   EXPECT_EQ(nanommo::Spot(monster,
                           {{1, {.x = -1.0f}}, {2, {.x = 0.5f, .unseen = true}}},
-                          {1, 2}),
+                          {1, 2}, board),
             1u);
 }
 
 TEST(Monsters, SpotsOnlyThePlayersAroundIt) {
+  const nanommo::Terrain board;
   nanommo::Monster monster =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
   const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 1.0f}},
                                                    {2, {.x = 2.0f}}};
 
-  EXPECT_EQ(nanommo::Spot(monster, players, {1, 2}), 1u);
-  EXPECT_EQ(nanommo::Spot(monster, players, {2}), 2u);
-  EXPECT_EQ(nanommo::Spot(monster, players, {}), 0u);
+  EXPECT_EQ(nanommo::Spot(monster, players, {1, 2}, board), 1u);
+  EXPECT_EQ(nanommo::Spot(monster, players, {2}, board), 2u);
+  EXPECT_EQ(nanommo::Spot(monster, players, {}, board), 0u);
   monster.threat[1] = 10;
-  EXPECT_EQ(nanommo::Spot(monster, players, {}), 1u);
+  EXPECT_EQ(nanommo::Spot(monster, players, {}, board), 1u);
 }
 
 TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {

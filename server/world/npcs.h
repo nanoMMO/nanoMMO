@@ -11,6 +11,7 @@ struct NpcPlace {
   float x = 0.0f;
   float z = 0.0f;
   float yaw = 0.0f;
+  int storey = 0;
 };
 
 /// One at a way in moves with the town's wall.

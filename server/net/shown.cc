@@ -30,7 +30,7 @@ protocol::Motion ToProtocol(Motion motion) {
 protocol::Player ToProtocol(uint32_t id, const Player& player) {
   protocol::Player sent;
   sent.set_id(id);
-  Put(sent, {.x = player.x, .z = player.z});
+  Put(sent, At(player));
   sent.set_name(player.name);
   if (player.looks) {
     *sent.mutable_looks() = *player.looks;
@@ -69,7 +69,7 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
   protocol::Monster sent;
   sent.set_id(id);
   sent.set_kind(monster.kind);
-  Put(sent, {.x = monster.x, .z = monster.z});
+  Put(sent, At(monster));
   sent.set_yaw(monster.yaw);
   sent.set_motion(ToProtocol(monster.motion));
   sent.set_level(monster.level);
@@ -100,7 +100,7 @@ protocol::Npc ToProtocol(uint32_t id, const Npc& npc) {
   protocol::Npc sent;
   sent.set_id(id);
   sent.set_kind(npc.kind);
-  Put(sent, {.x = npc.x, .z = npc.z});
+  Put(sent, At(npc));
   sent.set_yaw(npc.yaw);
   return sent;
 }

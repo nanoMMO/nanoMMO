@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
 
 namespace nanommo {
 
@@ -30,6 +31,17 @@ constexpr std::array<std::pair<float, float>, 3> kCampLayout = {{
     {0.0f, -1.5f},
 }};
 
+// How often a hunt round corners finds its way again.
+constexpr std::chrono::milliseconds kWayAgain{600};
+
+// In meters.
+constexpr float kTurnReach = 0.35f;
+
+Position HomeOf(const Monster& monster) {
+  return {
+      .x = monster.home_x, .z = monster.home_z, .storey = monster.home_storey};
+}
+
 // The square root spreads the places evenly, not bunched up around home.
 void PickTarget(Monster& monster, const Terrain& terrain,
                 std::mt19937& random) {
@@ -42,6 +54,30 @@ void PickTarget(Monster& monster, const Terrain& terrain,
       InsideEdge(terrain, monster.home_z + distance * std::cos(angle));
 }
 
+// To the place, or in a castle to the next turn of the way there.
+Position Ahead(Monster& monster, Position to, const Terrain& terrain,
+               Paths* paths, std::chrono::nanoseconds time) {
+  if (paths == nullptr || terrain.storeys() == nullptr ||
+      paths->Straight(terrain, At(monster), to)) {
+    monster.way.clear();
+    monster.way_left = std::chrono::nanoseconds::zero();
+    return to;
+  }
+  monster.way_left -= time;
+  if (monster.way_left <= std::chrono::nanoseconds::zero()) {
+    monster.way = paths->Route(terrain, At(monster), to);
+    monster.way_left = kWayAgain;
+  }
+  // Within a step of a turn it goes on to the next.
+  const auto passed = [&](Position turn) {
+    return std::hypot(turn.x - monster.x, turn.z - monster.z) < kTurnReach;
+  };
+  while (!monster.way.empty() && passed(monster.way.front())) {
+    monster.way.erase(monster.way.begin());
+  }
+  return monster.way.empty() ? to : monster.way.front();
+}
+
 bool Uses(const Monster& monster, uint32_t skill) {
   if (!monster.boss()) {
     return true;
@@ -52,23 +88,25 @@ bool Uses(const Monster& monster, uint32_t skill) {
 
 // Something in its way counts as home, or a tree could keep it from resting.
 void GoHome(Monster& monster, const Terrain& terrain,
-            std::chrono::nanoseconds time, std::mt19937& random) {
-  const float dx = monster.home_x - monster.x;
-  const float dz = monster.home_z - monster.z;
+            std::chrono::nanoseconds time, std::mt19937& random, Paths* paths) {
+  const Position home = HomeOf(monster);
+  const Position next = Ahead(monster, home, terrain, paths, time);
+  const float dx = next.x - monster.x;
+  const float dz = next.z - monster.z;
   const float distance = std::hypot(dx, dz);
   const float step =
       monster.run_speed * std::chrono::duration<float>(time).count();
-  const Coordinate x = monster.x;
-  const Coordinate z = monster.z;
+  const Position from = At(monster);
+  Position at = from;
   if (distance > step) {
-    Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
-          z + dz / distance * step);
+    Prowl(terrain, at, from.x + dx / distance * step,
+          from.z + dz / distance * step);
+    MoveTo(monster, at);
     monster.yaw = std::atan2(dx, dz);
     monster.motion = Motion::kRun;
   }
-  if (distance <= step || (monster.x == x && monster.z == z)) {
-    monster.x = monster.home_x;
-    monster.z = monster.home_z;
+  if ((distance <= step && next == home) || at == from) {
+    MoveTo(monster, home);
     monster.evading = false;
     monster.motion = Motion::kIdle;
     monster.rest = RandomRest(random);
@@ -77,11 +115,13 @@ void GoHome(Monster& monster, const Terrain& terrain,
 
 }  // namespace
 
-Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z) {
+Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
+                  int storey) {
   const monsters::Fight& fight = kind.fight();
   return {.kind = kind.id(),
           .x = x,
           .z = z,
+          .storey = storey,
           .level = static_cast<int>(kind.level()),
           .max_health = static_cast<int>(kind.max_health()),
           .experience = kind.experience(),
@@ -106,7 +146,8 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z) {
 void SpawnMonsters(World& land, int index, const MonsterTable& table) {
   for (const monsters::Spawn& spawn : table.spawns) {
     if (LandNamed(spawn.land()) == index) {
-      land.Spawn(MonsterOf(table.kinds.at(spawn.kind()), spawn.x(), spawn.z()));
+      land.Spawn(MonsterOf(table.kinds.at(spawn.kind()), spawn.x(), spawn.z(),
+                           spawn.storey()));
     }
   }
   // Dealt out in turn from one spread, as places of their own come out the same
@@ -184,23 +225,28 @@ void Wander(Monster& monster, const Terrain& terrain,
   const float distance = std::hypot(dx, dz);
   const float step =
       monster.walk_speed * std::chrono::duration<float>(time).count();
-  const Coordinate x = monster.x;
-  const Coordinate z = monster.z;
+  const Position from = At(monster);
+  Position at = from;
   if (distance <= step) {
-    Prowl(terrain, monster.x, monster.z, monster.target_x, monster.target_z);
+    Prowl(terrain, at, monster.target_x, monster.target_z);
   } else {
-    Prowl(terrain, monster.x, monster.z, x + dx / distance * step,
-          z + dz / distance * step);
+    Prowl(terrain, at, from.x + dx / distance * step,
+          from.z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
   }
-  if (distance <= step || (monster.x == x && monster.z == z)) {
+  // It doesn't wander off up the stairs.
+  if (at.storey != from.storey) {
+    at = from;
+  }
+  MoveTo(monster, at);
+  if (distance <= step || at == from) {
     monster.motion = Motion::kIdle;
     monster.rest = RandomRest(random);
   }
 }
 
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
-              const std::vector<uint32_t>& around) {
+              const std::vector<uint32_t>& around, const Terrain& terrain) {
   const auto in_leash = [&monster](const Player& player) {
     return !player.unseen && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
@@ -225,7 +271,8 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
   for (const uint32_t id : around) {
     const Player& player = players.at(id);
     const float away = std::hypot(player.x - monster.x, player.z - monster.z);
-    if (in_leash(player) && away <= closest) {
+    if (in_leash(player) && away <= closest &&
+        terrain.Meets(At(monster), At(player))) {
       nearest = id;
       closest = away;
     }
@@ -235,12 +282,12 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
 
 void Hunt(Monster& monster, const IdMap<Player>& players,
           const std::vector<uint32_t>& around, const Terrain& terrain,
-          std::chrono::nanoseconds time, std::mt19937& random) {
+          std::chrono::nanoseconds time, std::mt19937& random, Paths* paths) {
   if (monster.evading) {
-    GoHome(monster, terrain, time, random);
+    GoHome(monster, terrain, time, random, paths);
     return;
   }
-  monster.prey = Spot(monster, players, around);
+  monster.prey = Spot(monster, players, around, terrain);
   // A boss heals, or a lost fight would leave it weaker for the next.
   if (!monster.threat.empty() && !monster.threat.contains(monster.prey)) {
     monster.threat.clear();
@@ -249,7 +296,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
       monster.health = monster.max_health;
       monster.phase = 0;
       monster.prey = 0;
-      GoHome(monster, terrain, time, random);
+      GoHome(monster, terrain, time, random, paths);
       return;
     }
   }
@@ -267,31 +314,43 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float dz = player.z - monster.z;
   const float distance = std::hypot(dx, dz);
   monster.yaw = std::atan2(dx, dz);
+  const bool meets = terrain.Meets(At(monster), At(player));
   // It stands and faces the player while the skill's shape shows.
   for (const monsters::Skill& skill : monster.skills) {
-    if (Uses(monster, skill.id()) && distance <= skill.range() &&
+    if (Uses(monster, skill.id()) && meets && distance <= skill.range() &&
         !monster.cooldowns.contains(skill.id())) {
       monster.motion = Motion::kSkill;
       monster.casting = skill;
       monster.cast = std::chrono::nanoseconds::zero();
       monster.cast_x = monster.x;
       monster.cast_z = monster.z;
+      monster.cast_storey = monster.storey;
       monster.cooldowns[skill.id()] =
           std::chrono::milliseconds(skill.cooldown_ms());
       return;
     }
   }
-  if (distance <= monster.reach) {
+  if (meets && distance <= monster.reach) {
     monster.motion = Motion::kAttack;
     monster.swing = std::chrono::nanoseconds::zero();
     return;
   }
+  const Position next = Ahead(monster, At(player), terrain, paths, time);
+  const float ahead_x = next.x - monster.x;
+  const float ahead_z = next.z - monster.z;
+  const float ahead = std::hypot(ahead_x, ahead_z);
   // Inside its reach, or rounding could leave it running on the spot.
-  const float step =
-      std::min(monster.run_speed * std::chrono::duration<float>(time).count(),
-               distance - monster.reach * World::kCloseIn);
-  Prowl(terrain, monster.x, monster.z, monster.x + dx / distance * step,
-        monster.z + dz / distance * step);
+  const float step = std::min(
+      monster.run_speed * std::chrono::duration<float>(time).count(),
+      next == At(player) && meets ? ahead - monster.reach * World::kCloseIn
+                                  : ahead);
+  if (ahead > 0.0f) {
+    Position at = At(monster);
+    Prowl(terrain, at, monster.x + ahead_x / ahead * step,
+          monster.z + ahead_z / ahead * step);
+    MoveTo(monster, at);
+    monster.yaw = std::atan2(ahead_x, ahead_z);
+  }
   monster.motion = Motion::kRun;
 }
 
@@ -301,8 +360,8 @@ void Revive(Monster& monster, std::chrono::nanoseconds time,
   if (monster.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
-  monster.x = monster.home_x;
-  monster.z = monster.home_z;
+  MoveTo(monster, HomeOf(monster));
+  monster.way.clear();
   monster.health = monster.max_health;
   monster.phase = 0;
   monster.motion = Motion::kIdle;
