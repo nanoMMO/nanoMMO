@@ -3,14 +3,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
-#include "absl/container/flat_hash_map.h"
-
 #include "common/protocol/parts.h"
-#include "server/net/interest.h"
 #include "server/net/remembered.h"
 #include "server/net/serialized.h"
 #include "server/world/world.h"
@@ -23,9 +20,11 @@ constexpr std::size_t kBudget = 2400;
 /// At five bytes each at most, this fits in a datagram with the own part.
 constexpr int kMostIds = 128;
 
-/// What the place of one held back takes, in ids and about in bytes.
-constexpr int kPlaceIds = 2;
-constexpr std::size_t kPlaceSize = 6;
+/// Moved units are in lists this long, which fill up a datagram's end.
+constexpr int kMostMoved = 32;
+
+/// About what one that has only moved takes, in bytes.
+constexpr std::size_t kMovedSize = 7;
 
 /// 10,000 over the distance in millimeters, from 0.1 m up, as in Ryzom's
 /// frontend (Olivier Cado, 2002).
@@ -33,18 +32,25 @@ float Growth(float distance);
 
 struct Tally {
   std::size_t whole = 0;
+  std::size_t moved = 0;
   std::size_t still = 0;
   std::size_t held = 0;
 };
 
-/// The player's fight goes whole first, and then what's owed the most, up to
-/// the budget. The rest go by their ids, with their places for a quarter of it.
-std::vector<Piece> Choose(
-    Remembered& remembered, const View& view, uint32_t you,
-    const Player& player,
-    const absl::flat_hash_map<uint32_t, Serialized>& players,
-    const absl::flat_hash_map<uint32_t, Serialized>& monsters, Origin origin,
-    std::size_t budget, std::vector<std::string>& ids, Tally& tally);
+struct Chosen {
+  /// Pieces that are lists of units have their bytes here.
+  std::vector<std::string> lists;
+  std::vector<Piece> pieces;
+  /// The client keeps those the pieces leave out.
+  bool changes = false;
+};
+
+/// What the client lacks of the units, which are in order of their keys. The
+/// player's fight goes first, and then what's owed the most, up to the budget.
+/// An older client doesn't take `changes`, and gets the ids of the rest.
+Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
+              uint32_t you, const Player& player, Origin origin,
+              std::size_t budget, bool changes, Tally& tally);
 
 }  // namespace nanommo
 

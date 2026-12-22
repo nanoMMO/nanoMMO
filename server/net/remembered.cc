@@ -1,70 +1,100 @@
 #include "server/net/remembered.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <utility>
-
-#include "absl/container/flat_hash_map.h"
+#include <limits>
+#include <vector>
 
 namespace nanommo {
 
-void Remembered::Start(int64_t sent, uint32_t copy, int64_t seen, bool full,
-                       std::size_t size) {
-  if (!worlds_.empty() && sent <= worlds_.back().first) {
+void Remembered::Heard(int64_t sent) {
+  const auto world = std::ranges::find(worlds_, sent, &World::sent);
+  if (world != worlds_.end()) {
+    world->heard = true;
+  }
+}
+
+void Remembered::Start(int64_t sent, uint32_t copy) {
+  passed_ = 0;
+  if (copy != copy_ || (!worlds_.empty() && sent <= worlds_.back().sent)) {
     worlds_.clear();
-    pieces_.clear();
+    units_.clear();
+    new_.clear();
   }
-  // Ids are a copy's own, and don't carry on into another.
-  before_ = !worlds_.empty() && worlds_.back().second == copy
-                ? worlds_.back().first
-                : 0;
-  if (before_ == 0) {
-    pieces_.clear();
-  } else {
-    absl::erase_if(pieces_, [this](const auto& entry) {
-      return entry.second.last != before_;
-    });
-  }
-  has_ = 0;
-  for (const auto& [when, in] : worlds_) {
-    if (when == seen && in == copy) {
-      has_ = when;
-    }
-  }
+  copy_ = copy;
   sent_ = sent;
-  if (full) {
-    named_from_ = sent;
-  }
-  worlds_.emplace_back(sent, copy);
-  while (worlds_.size() > kMostWorlds) {
+  worlds_.push_back({.sent = sent});
+  if (worlds_.size() > kMostWorlds) {
     worlds_.pop_front();
   }
-  pieces_.reserve(pieces_.size() + size);
+  heard_ = 0;
+  coming_ = 0;
+  newest_heard_ = 0;
+  uint32_t bit = 1;
+  for (auto world = worlds_.rbegin(); world != worlds_.rend(); ++world) {
+    if (world->heard) {
+      newest_heard_ = std::max(newest_heard_, world->sent);
+      heard_ |= bit;
+    } else if (heard_ == 0) {
+      coming_ |= bit;
+    }
+    bit <<= 1;
+  }
+  std::erase_if(units_, [this](const Unit& unit) {
+    return unit.gone != 0 && !Lingers(unit);
+  });
+  const auto old = static_cast<std::ptrdiff_t>(units_.size());
+  units_.insert(units_.end(), new_.begin(), new_.end());
+  new_.clear();
+  std::ranges::inplace_merge(units_, units_.begin() + old, {}, &Unit::key);
 }
 
-Remembered::Piece& Remembered::Note(uint64_t key, std::size_t hash) {
-  Piece& piece = pieces_[key];
-  if (piece.last != before_ || before_ == 0 || piece.hash != hash ||
-      piece.held) {
-    piece.hash = hash;
-    piece.since = sent_;
-    piece.held = false;
-  }
-  piece.last = sent_;
-  return piece;
+bool Remembered::Lingers(const Unit& unit) const {
+  // The client's worlds from then on, or all we remember, are without it.
+  return unit.went && newest_heard_ < unit.gone &&
+         worlds_.front().sent <= unit.gone;
 }
 
-void Remembered::Sent(Piece& piece, bool named) {
-  piece.priority = 0.0f;
-  if (named) {
-    piece.named = sent_;
+void Remembered::PassUntil(uint64_t key) {
+  for (; passed_ < units_.size() && units_[passed_].key < key; ++passed_) {
+    if (units_[passed_].gone == 0) {
+      units_[passed_].gone = sent_;
+    }
   }
 }
 
-void Remembered::Hold(Piece& piece) {
-  if (!Has(piece)) {
-    piece.held = true;
+Remembered::Unit& Remembered::Note(uint64_t key, const Hashes& hashes) {
+  PassUntil(key);
+  const bool known = passed_ < units_.size() && units_[passed_].key == key;
+  Unit& unit = known ? units_[passed_++] : new_.emplace_back();
+  if (unit.gone != 0) {
+    unit = {.went = unit.went};
   }
+  unit.key = key;
+  const auto note = [this](Part& part, std::size_t hash) {
+    if (part.hash != hash) {
+      part = {.hash = hash};
+    } else if (!part.has) {
+      part.sent <<= 1;
+      part.has = (part.sent & heard_) != 0;
+    }
+  };
+  note(unit.rest, hashes.rest);
+  note(unit.name, hashes.name);
+  note(unit.place, hashes.place);
+  return unit;
+}
+
+const std::vector<uint64_t>& Remembered::Gone() {
+  PassUntil(std::numeric_limits<uint64_t>::max());
+  gone_.clear();
+  for (const Unit& unit : units_) {
+    if (unit.gone != 0 && Lingers(unit)) {
+      gone_.push_back(unit.key);
+    }
+  }
+  return gone_;
 }
 
 }  // namespace nanommo

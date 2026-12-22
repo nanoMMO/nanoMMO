@@ -43,8 +43,8 @@ class Link {
   /// The lines said on the instance we're moving from.
   virtual void KeepChat(const std::deque<protocol::Chat>& earlier) = 0;
 
-  /// When the newest world was sent, for the server to send what changed since.
-  virtual int64_t whole() const = 0;
+  /// For the server to leave out of the next worlds what these had.
+  virtual void TellSeen(protocol::Input& input) const = 0;
 
   /// Where to go, once the instance hands its players over.
   virtual const std::optional<protocol::Move>& move() const = 0;

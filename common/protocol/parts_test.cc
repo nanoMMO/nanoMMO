@@ -1,8 +1,12 @@
 #include "common/protocol/parts.h"
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -26,6 +30,9 @@ nanommo::protocol::World MakeWorld(int players, int64_t sent,
   return world;
 }
 
+// As much as the own part takes at the most.
+constexpr std::size_t kOwn = 436;
+
 std::vector<std::string> Split(const nanommo::protocol::World& world,
                                nanommo::Origin origin = {}) {
   std::deque<std::string> unplaced;
@@ -38,7 +45,8 @@ std::vector<std::string> Split(const nanommo::protocol::World& world,
     pieces.push_back(nanommo::Placed(
         monster, unplaced.emplace_back(nanommo::Unplaced(monster))));
   }
-  std::vector<std::string> parts = nanommo::Split(pieces, origin, world.sent());
+  std::vector<std::string> parts =
+      nanommo::Split(pieces, origin, world.sent(), kOwn);
   nanommo::protocol::World own;
   own.mutable_origin()->set_x_cm(origin.x_cm);
   own.mutable_origin()->set_z_cm(origin.z_cm);
@@ -88,6 +96,7 @@ TEST(Parts, SplitsAWorldIntoDatagrams) {
   you.mutable_game_master()->set_invincible(true);
   you.mutable_origin()->set_x_cm(-2'000'000'000);
   you.mutable_origin()->set_z_cm(-2'000'000'000);
+  EXPECT_LE(you.ByteSizeLong(), kOwn);
   int players = 0;
   for (std::size_t i = 0; i < parts.size(); ++i) {
     EXPECT_LE(parts[i].size() + you.ByteSizeLong(), nanommo::kMaxDatagramSize);
@@ -367,6 +376,28 @@ TEST(Parts, SaysThatThoseOfALostPartAreAsTheyLastCame) {
   EXPECT_EQ(assembled.world().held_players_size(), 2);
 }
 
+nanommo::protocol::World Moved(int64_t sent,
+                               const std::vector<std::vector<uint32_t>>& lists,
+                               int32_t x_cm, int32_t z_cm = 0, int32_t gait = 0,
+                               nanommo::Origin origin = {}) {
+  std::string bytes;
+  for (const std::vector<uint32_t>& ids : lists) {
+    nanommo::Packed moved(nanommo::protocol::World::kMovedPlayersFieldNumber);
+    uint32_t before = 0;
+    for (const uint32_t id : ids) {
+      nanommo::AddMoved(moved, before, id, {.x_cm = x_cm, .z_cm = z_cm}, gait,
+                        origin);
+      before = id;
+    }
+    bytes += moved.Take();
+  }
+  nanommo::protocol::World world = Parse(bytes);
+  world.set_sent(sent);
+  world.mutable_origin()->set_x_cm(origin.x_cm);
+  world.mutable_origin()->set_z_cm(origin.z_cm);
+  return world;
+}
+
 TEST(Parts, PacksAYawAndWhetherItWalks) {
   nanommo::Parts assembled;
   nanommo::protocol::World first = MakeWorld(1, 1);
@@ -381,19 +412,123 @@ TEST(Parts, PacksAYawAndWhetherItWalks) {
          nanommo::protocol::MOTION_IDLE},
         {-0.7f, nanommo::protocol::MOTION_IDLE,
          nanommo::protocol::MOTION_IDLE}}) {
-    nanommo::protocol::World next;
-    next.set_sent(++sent);
-    next.add_held_players(first.players(0).id());
-    next.add_held_player_places(100);
-    next.add_held_player_places(-200);
-    next.add_held_player_places(nanommo::PackGait(yaw, motion));
-    assembled.Add(next);
+    assembled.Add(Moved(++sent, {{first.players(0).id()}}, 100, -200,
+                        nanommo::PackGait(yaw, motion)));
     const nanommo::protocol::Player player = assembled.world().players(0);
     EXPECT_EQ(player.x_cm(), 100);
     EXPECT_EQ(player.z_cm(), -200);
     EXPECT_FLOAT_EQ(player.drawn_z(), -2.0f);
     EXPECT_NEAR(player.yaw(), yaw, 0.013f);
     EXPECT_EQ(player.motion(), shown);
+  }
+}
+
+TEST(Parts, MovesThoseOfSeveralListsWithTheRestAsItWas) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(9, 1);
+  for (nanommo::protocol::Player& player : *first.mutable_players()) {
+    player.set_health(70);
+  }
+  assembled.Add(first);
+  assembled.Add(Moved(2, {{1, 4, 5}, {2, 9}}, 40'000, -30'000, 0,
+                      {.x_cm = 39'000, .z_cm = -29'000}));
+
+  const nanommo::protocol::World world = assembled.world();
+  ASSERT_EQ(world.players_size(), 5);
+  for (const nanommo::protocol::Player& player : world.players()) {
+    EXPECT_EQ(player.x_cm(), 40'000) << player.id();
+    EXPECT_EQ(player.z_cm(), -30'000) << player.id();
+    EXPECT_EQ(player.health(), 70u);
+    EXPECT_EQ(player.name(), "bot" + std::to_string(player.id()));
+  }
+}
+
+TEST(Parts, LeavesOutOneMovedThatItHasntHadWhole) {
+  nanommo::Parts assembled;
+  assembled.Add(MakeWorld(1, 1));
+  assembled.Add(Moved(2, {{1, 2}}, 500));
+  EXPECT_EQ(assembled.world().players_size(), 1);
+}
+
+TEST(Parts, KeepsThoseThatAWorldOfChangesLeavesOutUntilTheyreGone) {
+  nanommo::Parts assembled;
+  nanommo::protocol::World first = MakeWorld(3, 1);
+  first.add_monsters()->set_id(2);
+  assembled.Add(first);
+
+  nanommo::protocol::World next = Moved(2, {{1}}, 900);
+  next.set_changes(true);
+  assembled.Add(next);
+  nanommo::protocol::World world = assembled.world();
+  ASSERT_EQ(world.players_size(), 3);
+  EXPECT_EQ(world.players(0).x_cm(), 900);
+  EXPECT_EQ(world.players(1).x_cm(), first.players(1).x_cm());
+  EXPECT_EQ(world.monsters_size(), 1);
+  EXPECT_EQ(world.held_players_size(), 0);
+
+  next.set_sent(3);
+  next.add_gone_players(2);
+  assembled.Add(next);
+  EXPECT_EQ(assembled.world().players_size(), 2);
+  EXPECT_EQ(assembled.world().monsters_size(), 1);
+  next.set_sent(4);
+  next.add_gone_monsters(2);
+  assembled.Add(next);
+  EXPECT_EQ(assembled.world().monsters_size(), 0);
+
+  assembled.Add(MakeWorld(1, 5));
+  EXPECT_EQ(assembled.world().players_size(), 1);
+}
+
+TEST(Parts, TellsWhichOfTheLastWorldsCameWhole) {
+  nanommo::Parts assembled;
+  nanommo::protocol::Input input;
+  assembled.TellSeen(input);
+  EXPECT_EQ(input.seen(), 0);
+  for (const int64_t sent : {100, 150, 200, 250, 300, 350}) {
+    nanommo::protocol::World world = MakeWorld(1, sent);
+    world.set_parts(sent == 250 ? 2 : 1);
+    assembled.Add(world);
+  }
+  assembled.TellSeen(input);
+  EXPECT_EQ(input.seen(), 350);
+  EXPECT_EQ(std::vector<uint32_t>(input.seen_before().begin(),
+                                  input.seen_before().end()),
+            (std::vector<uint32_t>{50, 150, 200}));
+}
+
+TEST(Parts, PacksNumbersAsProtobufWould) {
+  nanommo::protocol::World world;
+  nanommo::Packed ids(nanommo::protocol::World::kStillPlayersFieldNumber);
+  for (const uint32_t id : {1u, 127u, 128u, 4'000'000'000u}) {
+    ids.Add(id);
+    world.add_still_players(id);
+  }
+  EXPECT_EQ(ids.Take(), world.SerializeAsString());
+  nanommo::Packed moved(nanommo::protocol::World::kMovedPlayersFieldNumber);
+  world.Clear();
+  for (const std::array<int32_t, 4>& numbers :
+       {std::array{0, -1, 63, -64},
+        std::array{64, -65, 2'000'000'000, -2'000'000'000}}) {
+    moved.AddSigned(numbers);
+    world.mutable_moved_players()->Add(numbers.begin(), numbers.end());
+  }
+  EXPECT_EQ(moved.Take(), world.SerializeAsString());
+}
+
+TEST(Parts, LeavesRoomInADatagramForAsMuchAsTheOwnPartTakes) {
+  const std::string unplaced(100, 'x');
+  const std::vector<nanommo::Piece> pieces(
+      40, {.kind = nanommo::Piece::Kind::kPlayer, .bytes = unplaced});
+  for (const std::size_t own : {0u, 60u, 400u}) {
+    const std::vector<std::string> parts =
+        nanommo::Split(pieces, {}, 1'800'000'000'000'000, own);
+    std::size_t most = 0;
+    for (const std::string& part : parts) {
+      most = std::max(most, part.size() + own);
+    }
+    EXPECT_LE(most, nanommo::kMaxDatagramSize);
+    EXPECT_GT(most, nanommo::kMaxDatagramSize - 130);
   }
 }
 

@@ -1,9 +1,11 @@
 #ifndef NANOMMO_COMMON_PROTOCOL_PARTS_H_
 #define NANOMMO_COMMON_PROTOCOL_PARTS_H_
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <optional>
 #include <set>
@@ -57,16 +59,39 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin);
 /// The yaw to 1.4 degrees, and whether it stands, walks or runs.
 int32_t PackGait(float yaw, protocol::Motion motion);
 
-/// Datagrams of up to max_size bytes.
+/// A packed field's numbers in protobuf's bytes, quicker than through a
+/// message.
+class Packed {
+ public:
+  explicit Packed(uint32_t field) : field_(field) {}
+
+  void Add(uint32_t number);
+  /// Four at a time, as a moved unit takes.
+  void AddSigned(const std::array<int32_t, 4>& numbers);
+  /// The field on its own, which leaves this one empty.
+  std::string Take();
+
+ private:
+  uint32_t field_;
+  std::string numbers_;
+};
+
+/// Adds where a player or monster is to the moved ones, without the rest of it.
+/// `before` is the id before it in a list whose ids go up, or 0 for the first.
+void AddMoved(Packed& moved, uint32_t before, uint32_t id, Origin at,
+              int32_t gait, Origin origin);
+
+/// Datagrams of up to max_size bytes, with room in each for `own` more.
 std::vector<std::string> Split(const std::vector<Piece>& pieces, Origin origin,
-                               int64_t sent,
+                               int64_t sent, std::size_t own = 0,
                                std::size_t max_size = kMaxDatagramSize);
 
 class Parts {
  public:
   void Add(const protocol::World& part);
 
-  /// Units are from the land's middle here, with held ones as they last came.
+  /// Units are from the land's middle here, with held ones as they last came,
+  /// among them those of a part that's lost or still on its way.
   protocol::World world() const;
 
   /// Without copying the world.
@@ -74,8 +99,15 @@ class Parts {
     return monsters_;
   }
 
+  const std::map<uint32_t, protocol::Player>& players() const {
+    return players_;
+  }
+
   /// When the newest world with all its parts here was sent, or 0.
-  int64_t whole() const { return whole_; }
+  int64_t whole() const { return wholes_.empty() ? 0 : wholes_.front(); }
+
+  /// Tells the server which of its last worlds came with all their parts.
+  void TellSeen(protocol::Input& input) const;
 
  private:
   struct HeardNpc {
@@ -99,19 +131,16 @@ class Parts {
   std::vector<uint32_t> skills_;
   std::map<uint32_t, std::string> designs_;
   int64_t sent_ = 0;
-  int64_t whole_ = 0;
+  /// The newest first.
+  std::deque<int64_t> wholes_;
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
   std::map<uint32_t, HeardNpc> npcs_;
   std::map<uint32_t, protocol::GroundItem> ground_;
   int64_t ground_sent_ = 0;
   std::set<uint32_t> arrived_;
-  /// For the first of the held, places three numbers each.
-  template <typename Unit, typename Ids, typename Places>
-  static void Move(std::map<uint32_t, Unit>& units, const Ids& held,
-                   const Places& places, const protocol::Position& origin,
-                   std::set<uint32_t>& without);
-
+  /// Whether the newest world has changes alone.
+  bool changes_ = false;
   std::set<uint32_t> seen_;
   std::set<uint32_t> seen_monsters_;
   std::set<uint32_t> held_;

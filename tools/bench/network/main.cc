@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <deque>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -23,8 +24,8 @@
 
 #include "client/net/interpolation.h"
 #include "common/content/content.h"
+#include "common/content/world.h"
 #include "common/protocol/parts.h"
-#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/net/budget.h"
 #include "server/net/interest.h"
@@ -40,11 +41,13 @@ namespace {
 
 constexpr std::chrono::milliseconds kTick{50};
 constexpr double kTickSeconds = 0.05;
-constexpr int kFullEvery = 20;
 constexpr double kFrame = 1.0 / 60.0;
 // In seconds, left out while the clients settle.
 constexpr double kWarmUp = 3.0;
 constexpr uint32_t kFirstId = 500;
+// In meters each way.
+constexpr float kField = 35.0f;
+constexpr uint32_t kMonsters = 40;
 constexpr double kEpoch = 1000.0;
 // In seconds, when TCP sends a lost input again.
 constexpr double kResend = 0.2;
@@ -95,9 +98,8 @@ class Truth {
     }
     const auto share =
         static_cast<float>((at - before->at) / (after->at - before->at));
-    return Where{
-        from->second.x + (to->second.x - from->second.x) * share,
-        from->second.z + (to->second.z - from->second.z) * share};
+    return Where{from->second.x + (to->second.x - from->second.x) * share,
+                 from->second.z + (to->second.z - from->second.z) * share};
   }
 
  private:
@@ -119,19 +121,22 @@ struct Scores {
 class Client {
  public:
   Client(uint32_t id, double phase, bool watched)
-      : id_(id), next_frame_(kEpoch + phase * kFrame),
-        next_input_(kEpoch + phase * kTickSeconds), watched_(watched) {}
+      : id_(id),
+        next_frame_(kEpoch + phase * kFrame),
+        next_input_(kEpoch + phase * kTickSeconds),
+        watched_(watched) {}
 
-  void Take(double at, std::string datagram) {
-    inbox_.emplace(at, std::move(datagram));
+  void Take(double at, int64_t sent, std::size_t parts, std::string datagram) {
+    inbox_.emplace(at, Datagram{sent, parts, std::move(datagram)});
   }
 
-  int64_t Seen(double now) {
+  void TellSeen(double now, Remembered& remembered) {
     while (!seen_.empty() && seen_.front().first <= now) {
-      has_ = std::max(has_, seen_.front().second);
+      for (const int64_t world : seen_.front().second) {
+        remembered.Heard(world);
+      }
       seen_.pop_front();
     }
-    return has_;
   }
 
   void Run(double until, const Link& link, std::mt19937& random,
@@ -140,10 +145,7 @@ class Client {
       const double now = next_frame_;
       next_frame_ += watched_ ? kFrame : kTickSeconds;
       while (!inbox_.empty() && inbox_.begin()->first <= now) {
-        protocol::World part;
-        if (part.ParseFromString(inbox_.begin()->second)) {
-          parts_.Add(part);
-        }
+        Read(inbox_.begin()->second);
         inbox_.erase(inbox_.begin());
       }
       if (now >= next_input_) {
@@ -154,7 +156,7 @@ class Client {
         if (!seen_.empty()) {
           at = std::max(at, seen_.back().first);
         }
-        seen_.emplace_back(at, parts_.whole());
+        seen_.emplace_back(at, std::exchange(wholes_, {}));
       }
       if (watched_ && parts_.whole() != 0) {
         Watch(now, truth, scores);
@@ -163,10 +165,30 @@ class Client {
   }
 
  private:
+  struct Datagram {
+    int64_t sent = 0;
+    std::size_t parts = 0;
+    std::string bytes;
+  };
   struct Drawn {
     double at = 0.0;
     Where where;
   };
+
+  // The ones nobody watches tell which worlds came whole, and no more.
+  void Read(const Datagram& datagram) {
+    if (watched_) {
+      protocol::World part;
+      if (part.ParseFromString(datagram.bytes)) {
+        parts_.Add(part);
+      }
+    }
+    if (datagram.sent >= newest_ && ++came_[datagram.sent] == datagram.parts) {
+      wholes_.push_back(datagram.sent);
+    }
+    newest_ = std::max(newest_, datagram.sent);
+    came_.erase(came_.begin(), came_.lower_bound(newest_));
+  }
 
   void Watch(double now, const Truth& truth, Scores& scores) {
     const protocol::World world = parts_.world();
@@ -218,16 +240,18 @@ class Client {
   bool watched_;
   Parts parts_;
   Interpolation smooth_;
-  std::multimap<double, std::string> inbox_;
-  std::deque<std::pair<double, int64_t>> seen_;
-  int64_t has_ = 0;
+  std::multimap<double, Datagram> inbox_;
+  std::map<int64_t, std::size_t> came_;
+  int64_t newest_ = 0;
+  std::vector<int64_t> wholes_;
+  std::deque<std::pair<double, std::vector<int64_t>>> seen_;
   double then_ = 0.0;
   double now_ = 0.0;
   absl::flat_hash_map<uint64_t, Drawn> drawn_;
 };
 
-// A leader runs from place to place, and the rest keep up beside them, as the
-// bots of a town do. One in five fights what's near instead.
+// A leader runs about, and the rest keep up beside them, as the bots of a town
+// do. One in five fights the monsters it comes past instead.
 class Crowd {
  public:
   Crowd(World& world, const ItemTable& items, uint32_t size, bool stops)
@@ -258,13 +282,14 @@ class Crowd {
     const Player& leader = world_.players().at(kFirstId);
     const float dx = to_.x - leader.x.metres();
     const float dz = to_.z - leader.z.metres();
-    const bool standing = stops_ && tick % 200 < 60;
-    if (std::hypot(dx, dz) < 2.0f || tick % 160 == 0) {
-      std::uniform_real_distribution<float> place(-45.0f, 45.0f);
-      to_ = {place(random_), place(random_)};
+    const bool standing = stops_ && tick % 160 < 60;
+    if (std::hypot(dx, dz) < 2.0f || tick % 400 == 0) {
+      std::uniform_real_distribution<float> place(-kField, kField);
+      do {
+        to_ = {place(random_), place(random_)};
+      } while (!Clear(leader.x.metres(), leader.z.metres()));
     }
-    world_.SetInput(kFirstId, standing ? 0.0f : dx, standing ? 0.0f : dz,
-                    tick % 400 < 250);
+    world_.SetInput(kFirstId, standing ? 0.0f : dx, standing ? 0.0f : dz, true);
     for (uint32_t i = 1; i < states_.size(); ++i) {
       const uint32_t id = kFirstId + i;
       const Player& walker = world_.players().at(id);
@@ -279,9 +304,20 @@ class Crowd {
   }
 
  private:
+  bool Clear(float x, float z) const {
+    const float distance = std::hypot(to_.x - x, to_.z - z);
+    for (float share = 0.0f; share < 1.0f; share += 0.5f / distance) {
+      if (!world_.terrain().Walkable(x + (to_.x - x) * share,
+                                     z + (to_.z - z) * share)) {
+        return false;
+      }
+    }
+    return distance > 10.0f;
+  }
+
   bool Fight(uint32_t id, const Player& walker) {
     uint32_t nearest = 0;
-    float least = 10.0f;
+    float least = 15.0f;
     for (const auto& [monster_id, monster] : world_.monsters()) {
       const float distance =
           std::hypot(monster.x - walker.x, monster.z - walker.z);
@@ -312,8 +348,8 @@ double Share(std::vector<float>& values, double share) {
   if (values.empty()) {
     return 0.0;
   }
-  const auto at = values.begin() + static_cast<std::ptrdiff_t>(
-                                       share * (values.size() - 1));
+  const auto at =
+      values.begin() + static_cast<std::ptrdiff_t>(share * (values.size() - 1));
   std::ranges::nth_element(values, at);
   return *at;
 }
@@ -323,16 +359,21 @@ double Over(const std::vector<float>& values, float limit) {
              ? 0.0
              : 100.0 *
                    static_cast<double>(std::ranges::count_if(
-                       values, [limit](float value) { return value > limit; })) /
+                       values,
+                       [limit](float value) { return value > limit; })) /
                    static_cast<double>(values.size());
 }
 
 void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
              double seconds, const Link& link) {
   using Clock = std::chrono::steady_clock;
-  World world(1, Terrain(1 + Lands()[0].seed, ShapeOf(content->world, 0)),
-              content);
-  SpawnMonsters(world, 0, content->monsters);
+  World world(1, Terrain(1, PlainShape(content->world)), content);
+  for (uint32_t i = 0; i < kMonsters; ++i) {
+    const Place place = FollowPlace(16 * i, 0.0f, 0.0f);
+    auto kind = content->monsters.kinds.begin();
+    std::advance(kind, i % 4);
+    world.Spawn(MonsterOf(kind->second, place.x, place.z));
+  }
   Crowd crowd(world, content->items, size, stops);
   std::mt19937 random(3);
   std::uniform_real_distribution<double> chance;
@@ -363,18 +404,12 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
     }
     ticks += counted ? 1 : 0;
     const auto start = Clock::now();
-    absl::flat_hash_map<uint32_t, Serialized> players;
-    absl::flat_hash_map<uint32_t, Serialized> monsters;
+    Units units;
     for (const auto& [id, player] : world.players()) {
-      players.emplace(id, SerializedOf(id, player, "PleaseSubscribe"));
+      units.emplace(id, Serialize(id, player, "PleaseSubscribe"));
     }
     for (const auto& [id, monster] : world.monsters()) {
-      monsters.emplace(
-          id, SerializedOf(ToProtocol(id, monster),
-                           {.x = monster.x, .z = monster.z}, monster.prey,
-                           monster.motion == Motion::kSkill
-                               ? monster.casting.size()
-                               : 0.0f));
+      units.emplace(kMonsterKeys + id, Serialize(id, monster));
     }
     views.Fill(world.players(), world.monsters(), {});
     serializing += counted ? Clock::now() - start : Clock::duration{0};
@@ -383,37 +418,39 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
       const Position middle = MiddleOf(cell);
       const Origin origin{.x_cm = middle.x.centimetres(),
                           .z_cm = middle.z.centimetres()};
+      const std::vector<const Serialized*> in_view = UnitsIn(view, units);
       for (const uint32_t id : view.here) {
         Client& client = clients[id - kFirstId];
         const Player& player = world.players().at(id);
         const auto from = Clock::now();
-        std::vector<std::string> ids;
         Remembered& known = remembered[id];
-        known.Start(sent, 1, client.Seen(now), tick % kFullEvery == 0,
-                    view.players.size() + view.monsters.size());
-        const std::vector<Piece> pieces =
-            Choose(known, view, id, player, players, monsters, origin, kBudget,
-                   ids, tally);
-        const auto chosen = Clock::now();
-        std::vector<std::string> parts = Split(pieces, origin, sent);
+        client.TellSeen(now, known);
+        known.Start(sent, 1);
+        const Chosen chosen =
+            Choose(known, in_view, id, player, origin, kBudget, true, tally);
+        const auto chose = Clock::now();
+        protocol::World you =
+            YouIn(id, player, 1, 0, static_cast<uint32_t>(tick), middle);
+        you.set_changes(chosen.changes);
+        const std::string own = you.SerializeAsString();
+        const auto wrote = Clock::now();
+        const std::vector<std::string> parts =
+            Split(chosen.pieces, origin, sent, own.size());
         const auto split = Clock::now();
-        const std::string own =
-            YouIn(id, player, 1, 0, static_cast<uint32_t>(tick), middle)
-                .SerializeAsString();
-        for (std::string& part : parts) {
+        for (const std::string& part : parts) {
           if (counted) {
             bytes += part.size() + own.size();
             own_bytes += own.size();
             ++datagrams;
           }
           if (chance(random) >= link.loss) {
-            client.Take(now + link.delay + chance(random) * link.jitter,
-                        part + own);
+            client.Take(now + link.delay + chance(random) * link.jitter, sent,
+                        parts.size(), part + own);
           }
         }
         if (counted) {
-          choosing += chosen - from;
-          splitting += split - chosen;
+          choosing += chose - from;
+          splitting += split - wrote;
         }
       }
     }
@@ -427,14 +464,16 @@ void Measure(std::shared_ptr<const Content> content, uint32_t size, bool stops,
   };
   std::printf(
       "%4u %-6s %-14s | %6.1f KB/s, %5.2f datagrams, own %4.0f B, whole %5.1f "
-      "still %5.1f held %5.1f | ms a tick: serialize %.2f choose %.2f split "
-      "%.2f | off by over 1 m/s %5.2f%%, p99 %5.2f m/s, place p99 %5.1f cm | "
-      "behind %3.0f ms, clock slips p99 %4.1f%%\n",
+      "moved %5.1f still %5.1f held %5.1f | ms a tick: serialize %.2f "
+      "choose %.2f split %.2f | off by over 1 m/s %5.2f%%, p99 %5.2f m/s, "
+      "place p99 %5.1f cm | behind %3.0f ms, clock slips p99 %4.1f%%\n",
       size, stops ? "stops" : "moves", link.name, bytes / worlds * 20 / 1000,
-      datagrams / worlds, own_bytes / std::max(1.0, double(datagrams)),
-      tally.whole / worlds, tally.still / worlds, tally.held / worlds,
-      per_tick(serializing), per_tick(choosing), per_tick(splitting),
-      Over(scores.speed_errors, 1.0f), Share(scores.speed_errors, 0.99),
+      datagrams / worlds,
+      own_bytes / std::max(1.0, static_cast<double>(datagrams)),
+      tally.whole / worlds, tally.moved / worlds, tally.still / worlds,
+      tally.held / worlds, per_tick(serializing), per_tick(choosing),
+      per_tick(splitting), Over(scores.speed_errors, 1.0f),
+      Share(scores.speed_errors, 0.99),
       100.0 * Share(scores.place_errors, 0.99),
       1000.0 * Share(scores.behind, 0.5), 100.0 * Share(scores.slips, 0.99));
   std::fflush(stdout);
@@ -465,8 +504,10 @@ int main(int argc, char* argv[]) {
             .name = "50 ms, 2%", .delay = 0.025, .jitter = 0.005, .loss = 0.02},
         nanommo::Link{
             .name = "50 ms, 5%", .delay = 0.025, .jitter = 0.005, .loss = 0.05},
-        nanommo::Link{
-            .name = "jitter, 5%", .delay = 0.025, .jitter = 0.05, .loss = 0.05}}) {
+        nanommo::Link{.name = "jitter, 5%",
+                      .delay = 0.025,
+                      .jitter = 0.05,
+                      .loss = 0.05}}) {
     nanommo::Measure(content, static_cast<uint32_t>(size), false, seconds,
                      link);
   }

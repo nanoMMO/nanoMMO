@@ -40,7 +40,8 @@ class Metrics {
   void ObserveWorld(std::size_t bytes);
 
   /// Sent whole, by id as the client has them, or by id over the budget.
-  void AddPieces(std::size_t whole, std::size_t still, std::size_t held);
+  void AddPieces(std::size_t whole, std::size_t moved, std::size_t still,
+                 std::size_t held);
 
   void AddMessageReceived();
 

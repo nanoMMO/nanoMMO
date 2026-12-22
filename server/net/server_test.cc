@@ -2225,9 +2225,7 @@ TEST_F(ServerTest, CatchesUpWithAClientItFellBehind) {
 TEST_F(ServerTest, LeavesOutWhatHasntChangedSinceTheWorldTheClientHas) {
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
-  ASSERT_TRUE(RunUntil([&] {
-    return alice.Sees(bob_) && alice.world().players(0).name().empty();
-  }));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(bob_); }));
 
   nanommo::protocol::Input input;
   input.set_seen(alice.world().sent());

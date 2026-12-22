@@ -136,6 +136,7 @@ void Bot::Greet(const std::string& token, const std::string& host,
   // Blocking is fine, as a hello this small fits in the socket's buffer.
   protocol::Hello hello;
   hello.set_token(token);
+  hello.set_changes(true);
   asio::write(stream_, asio::buffer(Frame(hello)), error);
   if (error) {
     return;
@@ -272,12 +273,13 @@ void Bot::Receive(std::string_view bytes) {
   if (world.part() < parts) {
     newest_[world.part()] = std::max(newest_[world.part()], world.sent());
   }
+  if (const auto them = parts_.players().find(followed_);
+      place_ && them != parts_.players().end()) {
+    place_ =
+        FollowPlace(number_, them->second.drawn_x(), them->second.drawn_z());
+    they_run_ = them->second.motion() == protocol::MOTION_RUN;
+  }
   for (const protocol::Player& player : world.players()) {
-    if (place_ && player.id() == followed_) {
-      const Position at = PositionIn(world, player);
-      place_ = FollowPlace(number_, at.x.metres(), at.z.metres());
-      they_run_ = player.motion() == protocol::MOTION_RUN;
-    }
     if (player.id() == world.you()) {
       const Position at = PositionIn(world, player);
       x_ = at.x.metres();
@@ -695,7 +697,7 @@ void Bot::Send(const protocol::Input& input) {
   keys_.set_target(input.target());
   keys_.set_target_player(input.target_player());
   protocol::Input with = input;
-  with.set_seen(parts_.whole());
+  parts_.TellSeen(with);
   Write(Frame(with));
 }
 
@@ -712,7 +714,7 @@ void Bot::Tick() {
   }
   // The keys alone, as the rest would happen again.
   protocol::Input keys = keys_;
-  keys.set_seen(parts_.whole());
+  parts_.TellSeen(keys);
   Write(Frame(keys));
   tick_timer_.expires_after(std::chrono::milliseconds(50));
   tick_timer_.async_wait([this](std::error_code error) {

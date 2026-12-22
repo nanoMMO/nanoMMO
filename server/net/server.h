@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -227,11 +228,9 @@ class Server {
                                          const protocol::Battle& battle,
                                          Tally& tally);
   /// The units owed the most first, up to the client's budget.
-  std::vector<Piece> Delta(
-      uint32_t id, uint32_t copy_id, const View& view, const Player& player,
-      const absl::flat_hash_map<uint32_t, Serialized>& players,
-      const absl::flat_hash_map<uint32_t, Serialized>& monsters, Origin origin,
-      int64_t sent, bool full, std::vector<std::string>& ids, Tally& tally);
+  Chosen Delta(uint32_t id, uint32_t copy_id,
+               std::span<const Serialized* const> units, const Player& player,
+               Origin origin, int64_t sent, Tally& tally);
   void SendChat();
   void SendBags();
   void SendQuests();
@@ -325,8 +324,8 @@ class Server {
   Inputs inputs_;
   /// What each client got in its last worlds, to leave out of the next.
   std::map<uint32_t, Remembered> remembered_;
-  /// By when it was sent, the newest world each client has whole.
-  std::map<uint32_t, int64_t> seen_;
+  /// Those whose hello says their client does.
+  std::set<uint32_t> take_changes_;
   /// By revision.
   std::map<uint32_t, uint32_t> sent_bags_;
   std::map<uint32_t, uint32_t> sent_quests_;

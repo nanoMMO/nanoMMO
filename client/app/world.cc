@@ -85,7 +85,7 @@ void App::SendKeys(Link& connection) {
     input_clock_ -= kInputTick;
     protocol::Input numbered = sent_;
     numbered.set_sequence(++sequence_);
-    numbered.set_seen(connection.whole());
+    connection.TellSeen(numbered);
     numbered.set_drawn(interpolation_.Drawn(GetTime()));
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());

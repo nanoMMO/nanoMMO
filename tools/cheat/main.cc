@@ -503,7 +503,7 @@ int Duel(Cheat cheat, const std::string& partner,
       input.set_target_player(them);
       input.set_attack(true);
       input.set_sequence(++sequence);
-      input.set_seen(connection->whole());
+      connection->TellSeen(input);
       input.set_drawn((sent - says).count());
       connection->Send(input);
     }
@@ -584,7 +584,7 @@ int War(Cheat cheat, const std::string& partner,
       input.set_target_player(them->id());
       input.set_attack(true);
       input.set_sequence(++sequence);
-      input.set_seen(connection->whole());
+      connection->TellSeen(input);
       connection->Send(input);
     }
     const bool killed = them->motion() == nanommo::protocol::MOTION_DEAD;
@@ -783,7 +783,7 @@ int main(int argc, char** argv) {
           input.set_run(true);
         }
         input.set_sequence(++sequence);
-        input.set_seen((*connection)->whole());
+        (*connection)->TellSeen(input);
         (*connection)->Send(input);
         ++sent;
       }

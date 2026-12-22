@@ -1,6 +1,7 @@
 #include "common/protocol/parts.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -21,11 +22,16 @@ namespace nanommo {
 
 namespace {
 
-// The most bytes for fields besides players and monsters, term by term.
-constexpr std::size_t kRoom = 65 + 9 * 10 + 2 + 9 + 60 + 25 + 15 + 10 + 3 * 14 +
-                              4 * 8 + 3 * 14 + 3 * 8 + 7 + 15;
+// The most that sent, part and parts take in front of the pieces.
+constexpr std::size_t kHeader = 10 + 3 + 3;
 
-// Names, kinds, levels and looks come once a second, and stay until then.
+// A frame of 200 ms has as many worlds in it.
+constexpr std::size_t kMostTold = 4;
+
+// How many numbers AddMoved puts in for one.
+constexpr int kMovedNumbers = 4;
+
+// Names, kinds, levels and looks come as they change, and stay until then.
 template <typename Unit>
 void Update(Unit& known, const Unit& now) {
   Unit merged = now;
@@ -70,12 +76,22 @@ std::size_t VarintSize(uint64_t value) {
   return size;
 }
 
-void AppendVarint(std::string& bytes, uint64_t value) {
+// The most a varint of 32 bits and one of 64 take.
+constexpr std::size_t kMostVarint32 = 5;
+constexpr std::size_t kMostVarint = 10;
+
+char* PutVarint(char* to, uint64_t value) {
   while (value >= 0x80) {
-    bytes.push_back(static_cast<char>((value & 0x7f) | 0x80));
+    *to++ = static_cast<char>((value & 0x7f) | 0x80);
     value >>= 7;
   }
-  bytes.push_back(static_cast<char>(value));
+  *to++ = static_cast<char>(value);
+  return to;
+}
+
+void AppendVarint(std::string& bytes, uint64_t value) {
+  std::array<char, kMostVarint> varint;
+  bytes.append(varint.data(), PutVarint(varint.data(), value));
 }
 
 // As protobuf writes a sint32.
@@ -164,6 +180,27 @@ void TakeGait(Unit& unit, int32_t gait) {
   }
 }
 
+// One we've never had whole is left out, as it was from the world.
+template <typename Unit, typename Numbers>
+void Move(std::map<uint32_t, Unit>& units, const Numbers& moved,
+          const protocol::Position& origin, std::set<uint32_t>& seen) {
+  uint32_t id = 0;
+  for (int i = 0; i + kMovedNumbers <= moved.size(); i += kMovedNumbers) {
+    // A list's first is its id below zero, as a datagram can hold several.
+    id = moved[i] > 0 ? id + static_cast<uint32_t>(moved[i])
+                      : static_cast<uint32_t>(-int64_t{moved[i]});
+    const auto unit = units.find(id);
+    if (unit == units.end() || moved[i + 3] < 0) {
+      continue;
+    }
+    seen.insert(id);
+    unit->second.set_x_cm(moved[i + 1]);
+    unit->second.set_z_cm(moved[i + 2]);
+    FromOrigin(unit->second, origin);
+    TakeGait(unit->second, moved[i + 3]);
+  }
+}
+
 }  // namespace
 
 int32_t PackGait(float yaw, protocol::Motion motion) {
@@ -177,22 +214,32 @@ int32_t PackGait(float yaw, protocol::Motion motion) {
   return ((step + kYaws) % kYaws) * kGaits + gait;
 }
 
-template <typename Unit, typename Ids, typename Places>
-void Parts::Move(std::map<uint32_t, Unit>& units, const Ids& held,
-                 const Places& places, const protocol::Position& origin,
-                 std::set<uint32_t>& without) {
-  for (int i = 0; i < held.size(); ++i) {
-    const auto unit = units.find(held[i]);
-    if (3 * i + 2 >= places.size() || places[3 * i + 2] < 0 ||
-        unit == units.end()) {
-      without.insert(held[i]);
-      continue;
-    }
-    unit->second.set_x_cm(places[3 * i]);
-    unit->second.set_z_cm(places[3 * i + 1]);
-    FromOrigin(unit->second, origin);
-    TakeGait(unit->second, places[3 * i + 2]);
+void Packed::Add(uint32_t number) { AppendVarint(numbers_, number); }
+
+void Packed::AddSigned(const std::array<int32_t, 4>& numbers) {
+  std::array<char, 4 * kMostVarint32> varints;
+  char* end = varints.data();
+  for (const int32_t number : numbers) {
+    end = PutVarint(end, ZigZag(number));
   }
+  numbers_.append(varints.data(), end);
+}
+
+std::string Packed::Take() {
+  std::string field;
+  AppendVarint(field, Tag(field_, kLengthDelimited));
+  AppendVarint(field, numbers_.size());
+  field += numbers_;
+  numbers_.clear();
+  return field;
+}
+
+void AddMoved(Packed& moved, uint32_t before, uint32_t id, Origin at,
+              int32_t gait, Origin origin) {
+  moved.AddSigned({before == 0 ? -static_cast<int32_t>(id)
+                               : static_cast<int32_t>(id - before),
+                   From(at.x_cm, origin.x_cm), From(at.z_cm, origin.z_cm),
+                   gait});
 }
 
 std::string Unplaced(protocol::Player player) {
@@ -283,12 +330,14 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin) {
 }
 
 std::vector<std::string> Split(const std::vector<Piece>& pieces, Origin origin,
-                               int64_t sent, std::size_t max_size) {
+                               int64_t sent, std::size_t own,
+                               std::size_t max_size) {
   std::vector<std::vector<const Piece*>> groups(1);
   std::vector<std::size_t> sizes(1, 0);
   for (const Piece& piece : pieces) {
     const std::size_t size = SizeOf(piece, origin);
-    if (!groups.back().empty() && sizes.back() + size + kRoom > max_size) {
+    if (!groups.back().empty() &&
+        sizes.back() + size + kHeader + own > max_size) {
       groups.emplace_back();
       sizes.push_back(0);
     }
@@ -337,6 +386,7 @@ void Parts::Add(const protocol::World& part) {
   respawn_ = part.respawn();
   acked_ = part.acked();
   steered_ = part.steered();
+  changes_ = part.changes();
   sky_ = part.sky();
   crafting_ = part.crafting();
   battle_ = part.battle();
@@ -365,10 +415,17 @@ void Parts::Add(const protocol::World& part) {
   seen_.insert(part.held_players().begin(), part.held_players().end());
   seen_monsters_.insert(part.held_monsters().begin(),
                         part.held_monsters().end());
-  Move(players_, part.held_players(), part.held_player_places(), part.origin(),
-       held_);
-  Move(monsters_, part.held_monsters(), part.held_monster_places(),
-       part.origin(), held_monsters_);
+  held_.insert(part.held_players().begin(), part.held_players().end());
+  held_monsters_.insert(part.held_monsters().begin(),
+                        part.held_monsters().end());
+  Move(players_, part.moved_players(), part.origin(), seen_);
+  Move(monsters_, part.moved_monsters(), part.origin(), seen_monsters_);
+  for (const uint32_t id : part.gone_players()) {
+    players_.erase(id);
+  }
+  for (const uint32_t id : part.gone_monsters()) {
+    monsters_.erase(id);
+  }
   for (protocol::Npc npc : part.npcs()) {
     FromOrigin(npc, part.origin());
     // The id first, since the right side of an assignment goes before its left.
@@ -390,13 +447,30 @@ void Parts::Add(const protocol::World& part) {
     ground_.clear();
   }
   if (arrived_.size() == std::max(part.parts(), 1u)) {
-    whole_ = sent_;
-    std::erase_if(players_, [this](const auto& player) {
-      return !seen_.contains(player.first);
-    });
-    std::erase_if(monsters_, [this](const auto& monster) {
-      return !seen_monsters_.contains(monster.first);
-    });
+    if (whole() != sent_) {
+      wholes_.push_front(sent_);
+      wholes_.resize(std::min(wholes_.size(), kMostTold));
+    }
+    if (!changes_) {
+      std::erase_if(players_, [this](const auto& player) {
+        return !seen_.contains(player.first);
+      });
+      std::erase_if(monsters_, [this](const auto& monster) {
+        return !seen_monsters_.contains(monster.first);
+      });
+    }
+  }
+}
+
+void Parts::TellSeen(protocol::Input& input) const {
+  input.set_seen(whole());
+  input.clear_seen_before();
+  for (std::size_t i = 1; i < wholes_.size(); ++i) {
+    const int64_t before = wholes_.front() - wholes_[i];
+    if (before > std::numeric_limits<uint32_t>::max()) {
+      break;
+    }
+    input.add_seen_before(static_cast<uint32_t>(before));
   }
 }
 
@@ -435,7 +509,9 @@ protocol::World Parts::world() const {
   world.mutable_held_players()->Add(held_.begin(), held_.end());
   world.mutable_held_monsters()->Add(held_monsters_.begin(),
                                      held_monsters_.end());
-  // Those in a part that's still on its way, or lost, are as they last came.
+  if (whole() == sent_) {
+    return world;
+  }
   for (const auto& [id, player] : players_) {
     if (!seen_.contains(id)) {
       world.add_held_players(id);

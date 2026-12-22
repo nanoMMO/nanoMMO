@@ -1,10 +1,10 @@
 #include "server/net/remembered.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <map>
 #include <random>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -12,338 +12,262 @@
 
 namespace nanommo {
 namespace {
-TEST(Remembered, AClientWithNoWorldGetsEverythingWhole) {
-  Remembered remembered;
-  remembered.Start(100, 1, 0);
-  EXPECT_FALSE(remembered.Has(7, 70));
-  remembered.Start(150, 1, 120);
-  EXPECT_FALSE(remembered.Has(7, 70));
+
+constexpr uint64_t kKey = 7;
+
+bool HasRest(Remembered& remembered, std::size_t rest) {
+  return remembered.Note(kKey, {.rest = rest}).rest.has;
 }
 
-TEST(Remembered, WhatTheClientHasAsItIsGoesByItsId) {
-  Remembered remembered;
-  remembered.Start(100, 1, 0);
-  EXPECT_FALSE(remembered.Has(7, 70));
-  EXPECT_FALSE(remembered.Has(8, 80));
-
-  remembered.Start(150, 1, 100);
-  EXPECT_TRUE(remembered.Has(7, 70));
-  EXPECT_FALSE(remembered.Has(8, 81));
-  EXPECT_FALSE(remembered.Has(9, 90));
+void SendRest(Remembered& remembered, std::size_t rest) {
+  Remembered::Unit& unit = remembered.Note(kKey, {.rest = rest});
+  Remembered::Send(unit.rest);
+  unit.went = true;
 }
 
-TEST(Remembered, WhatChangedAndChangedBackSinceGoesWhole) {
+TEST(Remembered, AClientThatHasntSaidSoHasNothing) {
   Remembered remembered;
-  remembered.Start(100, 1, 0);
-  remembered.Has(7, 70);
-  remembered.Start(150, 1, 0);
-  remembered.Has(7, 71);
-  remembered.Start(200, 1, 100);
-  EXPECT_FALSE(remembered.Has(7, 70));
-  remembered.Start(250, 1, 200);
-  EXPECT_TRUE(remembered.Has(7, 70));
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Start(150, 1);
+  EXPECT_FALSE(HasRest(remembered, 70));
+  EXPECT_FALSE(remembered.has_world());
 }
 
-TEST(Remembered, WhatWasMissingFromAWorldSinceGoesWhole) {
+TEST(Remembered, AClientHasWhatWentInAWorldItHas) {
   Remembered remembered;
-  remembered.Start(100, 1, 0);
-  remembered.Has(7, 70);
-  remembered.Start(150, 1, 0);
-  remembered.Start(200, 1, 100);
-  EXPECT_FALSE(remembered.Has(7, 70));
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Heard(100);
+  remembered.Start(150, 1);
+  EXPECT_TRUE(remembered.has_world());
+  EXPECT_TRUE(HasRest(remembered, 70));
+  remembered.Start(200, 1);
+  EXPECT_FALSE(HasRest(remembered, 71));
 }
 
-TEST(Remembered, WhatsTheSameInEveryWorldSinceTheClientsIsOneLookup) {
+TEST(Remembered, AWorldThatCameSaysNothingOfOneThatDidnt) {
   Remembered remembered;
-  for (int64_t sent = 100; sent < 600; sent += 50) {
-    remembered.Start(sent, 1, 100);
-    EXPECT_EQ(remembered.Has(7, 70), sent > 100);
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Start(150, 1);
+  HasRest(remembered, 70);
+  remembered.Heard(150);
+  remembered.Start(200, 1);
+  EXPECT_FALSE(HasRest(remembered, 70));
+}
+
+TEST(Remembered, WhatChangedAndChangedBackHasToGoAgain) {
+  Remembered remembered;
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Start(150, 1);
+  SendRest(remembered, 71);
+  remembered.Start(200, 1);
+  remembered.Heard(100);
+  EXPECT_FALSE(HasRest(remembered, 70));
+}
+
+TEST(Remembered, WhatWentIsOnItsWayUntilALaterWorldIsHeardOf) {
+  Remembered remembered;
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  EXPECT_FALSE(remembered.OnItsWay(remembered.Note(8, {}).rest));
+  remembered.Start(150, 1);
+  EXPECT_TRUE(remembered.OnItsWay(remembered.Note(kKey, {.rest = 70}).rest));
+  remembered.Heard(150);
+  remembered.Start(200, 1);
+  EXPECT_FALSE(remembered.OnItsWay(remembered.Note(kKey, {.rest = 70}).rest));
+}
+
+TEST(Remembered, WhatWentTooLongAgoIsntOnItsWay) {
+  Remembered remembered;
+  remembered.Start(50, 1);
+  SendRest(remembered, 70);
+  for (std::size_t world = 2; world <= Remembered::kMostWorlds; ++world) {
+    remembered.Start(static_cast<int64_t>(world) * 50, 1);
+    EXPECT_TRUE(remembered.OnItsWay(remembered.Note(kKey, {.rest = 70}).rest))
+        << world;
   }
+  remembered.Start((Remembered::kMostWorlds + 1) * 50, 1);
+  EXPECT_FALSE(remembered.OnItsWay(remembered.Note(kKey, {.rest = 70}).rest));
+}
+
+TEST(Remembered, ThePartsOfAUnitGoApart) {
+  Remembered remembered;
+  remembered.Start(100, 1);
+  Remembered::Unit& sent =
+      remembered.Note(kKey, {.rest = 70, .name = 80, .place = 90});
+  Remembered::Send(sent.rest);
+  Remembered::Send(sent.place);
+  remembered.Heard(100);
+  remembered.Start(150, 1);
+  const Remembered::Unit& unit =
+      remembered.Note(kKey, {.rest = 70, .name = 80, .place = 91});
+  EXPECT_TRUE(unit.rest.has);
+  EXPECT_FALSE(unit.name.has);
+  EXPECT_FALSE(unit.place.has);
 }
 
 TEST(Remembered, AWorldInAnotherCopyIsNoHelp) {
   Remembered remembered;
-  remembered.Start(100, 1, 0);
-  remembered.Has(7, 70);
-  remembered.Start(150, 2, 100);
-  EXPECT_FALSE(remembered.Has(7, 70));
-  remembered.Start(200, 1, 100);
-  EXPECT_FALSE(remembered.Has(7, 70));
-  remembered.Start(250, 1, 200);
-  EXPECT_TRUE(remembered.Has(7, 70));
-}
-
-TEST(Remembered, AWorldOlderThanTheMostRememberedIsNoHelp) {
-  Remembered remembered;
-  constexpr int64_t kWorlds = Remembered::kMostWorlds + 1;
-  for (int64_t world = 1; world <= kWorlds; ++world) {
-    remembered.Start(world * 50, 1, 0);
-    remembered.Has(7, 70);
-  }
-  Remembered second = remembered;
-  remembered.Start((kWorlds + 1) * 50, 1, 50);
-  EXPECT_FALSE(remembered.Has(7, 70));
-  second.Start((kWorlds + 1) * 50, 1, 100);
-  EXPECT_TRUE(second.Has(7, 70));
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Heard(100);
+  remembered.Start(150, 2);
+  EXPECT_FALSE(HasRest(remembered, 70));
+  remembered.Heard(100);
+  remembered.Start(200, 1);
+  EXPECT_FALSE(HasRest(remembered, 70));
+  EXPECT_FALSE(remembered.has_world());
 }
 
 TEST(Remembered, AClockThatStepsBackStartsAgain) {
   Remembered remembered;
-  remembered.Start(100, 1, 0);
-  remembered.Has(7, 70);
-  remembered.Start(150, 1, 100);
-  EXPECT_TRUE(remembered.Has(7, 70));
-  remembered.Start(120, 1, 150);
-  EXPECT_FALSE(remembered.Has(7, 70));
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Heard(100);
+  remembered.Start(150, 1);
+  EXPECT_TRUE(HasRest(remembered, 70));
+  remembered.Start(120, 1);
+  EXPECT_FALSE(HasRest(remembered, 70));
 }
 
-TEST(Remembered, AHeldPieceIsntHadUntilItNextGoesWhole) {
-  Remembered held;
-  Remembered sent;
-  for (Remembered* remembered : {&held, &sent}) {
-    remembered->Start(100, 1, 0);
-    remembered->Sent(remembered->Note(7, 70), false);
-    remembered->Start(150, 1, 100);
-    Remembered::Piece& piece = remembered->Note(7, 71);
-    ASSERT_FALSE(remembered->Has(piece));
-    if (remembered == &held) {
-      remembered->Hold(piece);
-    } else {
-      remembered->Sent(piece, false);
-    }
-  }
-  held.Start(200, 1, 150);
-  EXPECT_FALSE(held.Has(7, 71));
-  sent.Start(200, 1, 150);
-  EXPECT_TRUE(sent.Has(7, 71));
-  held.Start(250, 1, 200);
-  EXPECT_TRUE(held.Has(7, 71));
-}
-
-TEST(Remembered, HoldingAPieceTheClientHasChangesNothing) {
+TEST(Remembered, TellsWhosGoneUntilTheClientHasAWorldWithoutThem) {
   Remembered remembered;
-  remembered.Start(100, 1, 0);
-  remembered.Note(7, 70);
-  remembered.Start(150, 1, 100);
-  Remembered::Piece& piece = remembered.Note(7, 70);
-  ASSERT_TRUE(remembered.Has(piece));
-  remembered.Hold(piece);
-  remembered.Start(200, 1, 150);
-  EXPECT_TRUE(remembered.Has(7, 70));
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  EXPECT_TRUE(remembered.Gone().empty());
+  remembered.Heard(100);
+  remembered.Start(150, 1);
+  EXPECT_EQ(remembered.Gone(), std::vector<uint64_t>{kKey});
+  remembered.Start(200, 1);
+  EXPECT_EQ(remembered.Gone(), std::vector<uint64_t>{kKey});
+  remembered.Heard(150);
+  remembered.Start(250, 1);
+  EXPECT_TRUE(remembered.Gone().empty());
 }
 
-TEST(Remembered, ANamesDueUntilItGoesWithItAndAgainEachFullWorld) {
+TEST(Remembered, SaysNothingOfOneGoneThatNeverWent) {
   Remembered remembered;
-  remembered.Start(100, 1, 0, true);
-  Remembered::Piece* piece = &remembered.Note(7, 70);
-  EXPECT_TRUE(remembered.Due(*piece));
-  remembered.Sent(*piece, false);
-  remembered.Start(150, 1, 0);
-  piece = &remembered.Note(7, 70);
-  EXPECT_TRUE(remembered.Due(*piece));
-  remembered.Hold(*piece);
-  remembered.Start(200, 1, 0);
-  piece = &remembered.Note(7, 70);
-  EXPECT_TRUE(remembered.Due(*piece));
-  remembered.Sent(*piece, true);
-  remembered.Start(250, 1, 0);
-  piece = &remembered.Note(7, 70);
-  EXPECT_FALSE(remembered.Due(*piece));
-  EXPECT_TRUE(remembered.Due(remembered.Note(8, 80)));
-  remembered.Start(300, 1, 0, true);
-  EXPECT_TRUE(remembered.Due(remembered.Note(7, 70)));
+  remembered.Start(100, 1);
+  HasRest(remembered, 70);
+  remembered.Heard(100);
+  remembered.Start(150, 1);
+  EXPECT_TRUE(remembered.Gone().empty());
+}
+
+TEST(Remembered, OneThatComesBackGoesAgainAndCanGoAgain) {
+  Remembered remembered;
+  remembered.Start(100, 1);
+  SendRest(remembered, 70);
+  remembered.Heard(100);
+  remembered.Start(150, 1);
+  remembered.Gone();
+  remembered.Start(200, 1);
+  EXPECT_FALSE(HasRest(remembered, 70));
+  EXPECT_TRUE(remembered.Gone().empty());
+  remembered.Start(250, 1);
+  EXPECT_EQ(remembered.Gone(), std::vector<uint64_t>{kKey});
 }
 
 TEST(Remembered, WhatNoteGivesStaysWhereItIsUntilTheNextWorld) {
   Remembered remembered;
-  remembered.Start(100, 1, 0, false, 10);
-  for (uint64_t key = 1; key <= 10; ++key) {
-    remembered.Note(key, key * 10);
-  }
-  remembered.Start(150, 1, 0, false, 500);
-  std::vector<Remembered::Piece*> pieces;
-  for (uint64_t key = 1; key <= 500; ++key) {
-    pieces.push_back(&remembered.Note(key, key * 10));
-  }
-  for (uint64_t key = 1; key <= 500; ++key) {
-    EXPECT_EQ(pieces[key - 1]->hash, key * 10);
-  }
-}
-
-constexpr Piece::Kind kPlayer = Piece::Kind::kPlayer;
-
-TEST(Serialized, HashesItsPieceAndItsPlace) {
-  const Position at{.x = 1.5f, .z = -2.0f};
-  const Serialized one(kPlayer, at, "abc");
-  EXPECT_EQ(one.piece, "abc");
-  EXPECT_EQ(one.hash, Serialized(kPlayer, at, "abc").hash);
-  EXPECT_NE(one.hash, Serialized(kPlayer, at, "abd").hash);
-  EXPECT_NE(one.hash, Serialized(kPlayer, {.x = 1.5f}, "abc").hash);
-  EXPECT_EQ(one.hash,
-            Serialized(kPlayer, {.x = 1.504f, .z = -2.0f}, "abc").hash);
-}
-
-TEST(Serialized, HashesItsPieceWithoutItsName) {
-  const Serialized one(kPlayer, {}, "abc", "abc and its name");
-  EXPECT_EQ(one.named, "abc and its name");
-  EXPECT_EQ(one.hash, Serialized(kPlayer, {}, "abc").hash);
-}
-
-TEST(Serialized, GoesWholeAtItsPlaceWithItsNameOrWithout) {
-  const Serialized one(kPlayer, {.x = 1.5f, .z = -2.0f}, "abc",
-                       "abc and its name");
-  const Piece piece = one.Whole(false);
-  EXPECT_EQ(piece.kind, kPlayer);
-  EXPECT_EQ(piece.bytes, "abc");
-  EXPECT_EQ(piece.x_cm, 150);
-  EXPECT_EQ(piece.z_cm, -200);
-  EXPECT_EQ(one.Whole(true).bytes, "abc and its name");
-}
-
-class EachWorld {
- public:
-  void Start(int64_t sent, uint32_t copy, int64_t seen) {
-    baseline_ = worlds_.end();
-    if (const auto found = worlds_.find(seen);
-        found != worlds_.end() && found->second.copy == copy) {
-      baseline_ = found;
+  for (int64_t world = 1; world <= 3; ++world) {
+    remembered.Start(world * 50, 1);
+    std::vector<Remembered::Unit*> units;
+    for (uint64_t key = 1; key <= 500; ++key) {
+      units.push_back(&remembered.Note(key + 100 * world, {.rest = key}));
+      units.back()->went = true;
     }
-    now_ = &worlds_[sent];
-    now_->copy = copy;
-    sent_ = sent;
-    seen_ = seen;
-  }
-
-  bool Has(uint64_t key, std::size_t hash) {
-    now_->pieces[key] = hash;
-    bool same = baseline_ != worlds_.end();
-    for (auto world = baseline_;
-         same && world != worlds_.end() && world->first != sent_; ++world) {
-      const auto before = world->second.pieces.find(key);
-      same = world->second.copy == now_->copy &&
-             before != world->second.pieces.end() && before->second == hash;
-    }
-    return same;
-  }
-
-  void End() {
-    worlds_.erase(worlds_.begin(), worlds_.lower_bound(seen_));
-    while (worlds_.size() > Remembered::kMostWorlds) {
-      worlds_.erase(worlds_.begin());
-    }
-  }
-
- private:
-  struct World {
-    uint32_t copy = 0;
-    std::map<uint64_t, std::size_t> pieces;
-  };
-  std::map<int64_t, World> worlds_;
-  std::map<int64_t, World>::iterator baseline_;
-  World* now_ = nullptr;
-  int64_t sent_ = 0;
-  int64_t seen_ = 0;
-};
-
-TEST(Remembered, AnswersAsLookingAtEachWorldSinceTheClientsDid) {
-  std::mt19937 random(102);
-  for (int run = 0; run < 50; ++run) {
-    Remembered remembered;
-    EachWorld each;
-    std::vector<int64_t> sent;
-    std::map<uint64_t, std::size_t> hashes;
-    uint32_t copy = 1;
-    int64_t seen = 0;
-    for (int world = 1; world <= 300; ++world) {
-      sent.push_back(world * 50);
-      if (random() % 40 == 0) {
-        copy = copy == 1 ? 2 : 1;
-      }
-      if (random() % 3 != 0) {
-        const std::size_t back = 1 + random() % 30;
-        if (back < sent.size()) {
-          seen = std::max(seen, sent[sent.size() - 1 - back]);
-        }
-      }
-      remembered.Start(sent.back(), copy, seen);
-      each.Start(sent.back(), copy, seen);
-      for (uint64_t key = 1; key <= 20; ++key) {
-        if (random() % 10 == 0) {
-          continue;
-        }
-        if (random() % 6 == 0) {
-          hashes[key] = random() % 3;
-        }
-        const std::size_t hash = hashes[key];
-        ASSERT_EQ(remembered.Has(key, hash), each.Has(key, hash))
-            << "run " << run << ", world " << world << ", key " << key;
-      }
-      each.End();
+    remembered.Gone();
+    for (uint64_t key = 1; key <= 500; ++key) {
+      EXPECT_EQ(units[key - 1]->rest.hash, key);
     }
   }
 }
 
-TEST(Remembered, NeverTakesAPieceHeldBackForOneTheClientHas) {
+TEST(Remembered, TakesTheClientToHaveWhatItHas) {
   std::mt19937 random(103);
   for (int run = 0; run < 50; ++run) {
     Remembered remembered;
     struct Sent {
       int64_t at = 0;
-      uint32_t copy = 0;
+      bool changes = false;
+      std::set<uint64_t> kept;
       std::map<uint64_t, std::size_t> whole;
-      std::vector<uint64_t> by_id;
+      std::set<uint64_t> gone;
     };
     std::vector<Sent> worlds;
     std::map<uint64_t, std::size_t> client;
     std::size_t delivered = 0;
-    int64_t seen = 0;
     std::map<uint64_t, std::size_t> hashes;
     uint32_t copy = 1;
+    int had = 0;
     for (int world = 1; world <= 300; ++world) {
       if (random() % 40 == 0) {
         copy = copy == 1 ? 2 : 1;
       }
-      Sent sent{.at = world * 50, .copy = copy};
-      remembered.Start(sent.at, copy, seen);
+      Sent sent{.at = world * 50};
+      remembered.Start(sent.at, copy);
+      sent.changes = remembered.has_world();
+      std::set<uint64_t> in_view;
       for (uint64_t key = 1; key <= 20; ++key) {
         if (random() % 10 == 0) {
           continue;
         }
+        in_view.insert(key);
         if (random() % 3 == 0) {
           hashes[key] = random() % 4;
         }
         const std::size_t hash = hashes[key] + 10 * copy;
-        Remembered::Piece& piece = remembered.Note(key, hash);
-        if (remembered.Has(piece)) {
+        Remembered::Unit& unit = remembered.Note(key, {.rest = hash});
+        if (unit.rest.has) {
+          ++had;
           ASSERT_TRUE(client.contains(key) && client.at(key) == hash)
               << "run " << run << ", world " << world << ", key " << key;
-          sent.by_id.push_back(key);
         } else if (random() % 2 == 0) {
-          remembered.Hold(piece);
-          sent.by_id.push_back(key);
-        } else {
-          remembered.Sent(piece, false);
+          Remembered::Send(unit.rest);
+          unit.went = true;
           sent.whole[key] = hash;
         }
+        if (unit.went) {
+          sent.kept.insert(key);
+        }
+      }
+      for (const uint64_t key : remembered.Gone()) {
+        ASSERT_FALSE(in_view.contains(key));
+        sent.gone.insert(key);
       }
       worlds.push_back(std::move(sent));
-      for (; delivered < worlds.size(); ++delivered) {
+      while (delivered < worlds.size() && random() % 3 != 0) {
+        const Sent& got = worlds[delivered++];
         if (random() % 4 == 0) {
           continue;
         }
-        const Sent& got = worlds[delivered];
-        std::map<uint64_t, std::size_t> kept = got.whole;
-        for (const uint64_t key : got.by_id) {
-          if (client.contains(key)) {
-            kept[key] = client.at(key);
-          }
+        if (!got.changes) {
+          std::erase_if(client, [&got](const auto& unit) {
+            return !got.kept.contains(unit.first);
+          });
         }
-        client = std::move(kept);
-        if (random() % 5 == 0) {
-          seen = got.at;
+        for (const uint64_t key : got.gone) {
+          client.erase(key);
+        }
+        for (const auto& [key, hash] : got.whole) {
+          client[key] = hash;
+        }
+        if (random() % 5 != 0) {
+          remembered.Heard(got.at);
+        }
+        if (delivered == worlds.size() && got.changes) {
+          for (const auto& [key, hash] : client) {
+            ASSERT_TRUE(in_view.contains(key))
+                << "run " << run << ", world " << world << ", key " << key;
+          }
         }
       }
     }
+    EXPECT_GT(had, 100);
   }
 }
 

@@ -62,6 +62,7 @@ absl::Status Connection::Start(const std::string& host, uint16_t port,
   }
   protocol::Hello hello;
   hello.set_token(token);
+  hello.set_changes(true);
   asio::write(stream_, asio::buffer(Frame(hello)), error);
   if (error) {
     return absl::UnavailableError(

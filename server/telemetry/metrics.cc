@@ -93,7 +93,7 @@ Metrics::Metrics()
       pieces_(prometheus::BuildCounter()
                   .Name("nanommo_world_pieces_total")
                   .Help("Players and monsters in the worlds sent, by how "
-                        "each went: whole, still or held")
+                        "each went: whole, moved, still or held")
                   .Register(*registry_)),
       messages_received_(prometheus::BuildCounter()
                              .Name("nanommo_messages_received_total")
@@ -160,7 +160,7 @@ Metrics::Metrics()
   for (const char* why : {"lease", "trade"}) {
     dropped_.Add({{"why", why}});
   }
-  for (const char* how : {"whole", "still", "held"}) {
+  for (const char* how : {"whole", "moved", "still", "held"}) {
     pieces_.Add({{"how", how}});
   }
 }
@@ -201,9 +201,10 @@ void Metrics::ObserveWorld(std::size_t bytes) {
   world_bytes_.Observe(static_cast<double>(bytes));
 }
 
-void Metrics::AddPieces(std::size_t whole, std::size_t still,
+void Metrics::AddPieces(std::size_t whole, std::size_t moved, std::size_t still,
                         std::size_t held) {
   pieces_.Add({{"how", "whole"}}).Increment(static_cast<double>(whole));
+  pieces_.Add({{"how", "moved"}}).Increment(static_cast<double>(moved));
   pieces_.Add({{"how", "still"}}).Increment(static_cast<double>(still));
   pieces_.Add({{"how", "held"}}).Increment(static_cast<double>(held));
 }

@@ -127,6 +127,9 @@ message Input {
   bool mark = 51;
   Buy buy = 52;
   bool ride = 53;
+  // How long before `seen` the other ones of the last few it has whole were sent,
+  // in microseconds, as the server sends again what was in the missing ones.
+  repeated uint32 seen_before = 54;
 }
 
 // From 1 to 1440 minutes.
@@ -412,6 +415,8 @@ message GroundItem {
 }
 
 message World {
+  // Places of those held back, which moved_players and moved_monsters replace.
+  reserved 38, 39;
   uint32 you = 1;
   repeated Player players = 2;
   int64 sent = 3;
@@ -441,7 +446,8 @@ message World {
   uint32 acked = 22;
   // The server moved you this tick, not your keys.
   bool steered = 23;
-  // Those near you that haven't changed since the world your client has whole.
+  // Those near you that haven't changed since the world your client has whole,
+  // unless this one has changes alone.
   repeated uint32 still_players = 24;
   repeated uint32 still_monsters = 25;
   // Over TCP as it changes, with nobody in it as it ends.
@@ -463,10 +469,15 @@ message World {
   Position origin = 36;
   // Over TCP as it changes.
   Party party = 37;
-  // Where the first of those held back are, three numbers each, an x_cm, a
-  // z_cm and a gait, which common/protocol/parts.h packs.
-  repeated sint32 held_player_places = 38;
-  repeated sint32 held_monster_places = 39;
+  // Where those are whose place alone goes, four numbers each, which AddMoved in
+  // common/protocol/parts.h packs. The rest of them is as your client has it.
+  repeated sint32 moved_players = 40;
+  repeated sint32 moved_monsters = 41;
+  // Those near you that this world leaves out are as your client has them. Those
+  // it has that are no longer near you are in the gone ones.
+  bool changes = 42;
+  repeated uint32 gone_players = 43;
+  repeated uint32 gone_monsters = 44;
 }
 
 enum Weather {
@@ -548,6 +559,8 @@ message LoginReply {
 
 message Hello {
   string token = 1;
+  // This client takes worlds with moved units and changes alone.
+  bool changes = 2;
 }
 
 // MySQL keeps the number as the member's grade.

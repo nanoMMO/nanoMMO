@@ -79,7 +79,9 @@ class WebSocketLink final : public Link {
   void KeepChat(const std::deque<protocol::Chat>& earlier) override {
     inbox_.KeepChat(earlier);
   }
-  int64_t whole() const override { return inbox_.whole(); }
+  void TellSeen(protocol::Input& input) const override {
+    inbox_.TellSeen(input);
+  }
   const std::optional<protocol::Move>& move() const override {
     return inbox_.move();
   }

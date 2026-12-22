@@ -105,11 +105,12 @@ TEST(Metrics, CountsThePiecesByHowTheyWent) {
   nanommo::Metrics metrics;
   const std::string before = Scrape(metrics);
   EXPECT_TRUE(Has(before, R"(nanommo_world_pieces_total{how="held"} 0)"));
-  metrics.AddPieces(250, 17, 0);
-  metrics.AddPieces(80, 20, 150);
+  metrics.AddPieces(250, 5, 17, 0);
+  metrics.AddPieces(80, 6, 20, 150);
   const std::string text = Scrape(metrics);
 
   EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="whole"} 330)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="moved"} 11)"));
   EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="still"} 37)"));
   EXPECT_TRUE(Has(text, R"(nanommo_world_pieces_total{how="held"} 150)"));
 }

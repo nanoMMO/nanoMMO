@@ -27,7 +27,7 @@ class Inbox {
   const protocol::World& world() const { return world_; }
   /// The oldest first.
   const std::deque<protocol::Chat>& chat() const { return chat_; }
-  int64_t whole() const { return parts_.whole(); }
+  void TellSeen(protocol::Input& input) const { parts_.TellSeen(input); }
   const std::optional<protocol::Move>& move() const { return move_; }
   const protocol::Inventory& inventory() const { return inventory_; }
   const protocol::Quests& quests() const { return quests_; }

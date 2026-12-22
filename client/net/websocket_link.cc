@@ -138,6 +138,7 @@ absl::StatusOr<std::unique_ptr<WebSocketLink>> WebSocketLink::Open(
   }
   protocol::Hello hello;
   hello.set_token(token);
+  hello.set_changes(true);
   if (const absl::Status sent = (*socket)->Send(Frame(hello)); !sent.ok()) {
     return sent;
   }

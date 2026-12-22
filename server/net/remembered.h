@@ -4,63 +4,94 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <utility>
-
-#include "absl/container/flat_hash_map.h"
+#include <vector>
 
 namespace nanommo {
 
-/// What a client was sent in its last worlds, to leave out what it has.
+/// A unit's three parts, which go to a client apart, as it lacks them.
+struct Hashes {
+  /// Its health, its skill and what else changes in a fight.
+  std::size_t rest = 0;
+  /// Its name, its looks and what else rarely changes.
+  std::size_t name = 0;
+  /// With the way it faces, and whether it stands, walks or runs.
+  std::size_t place = 0;
+};
+
+/// What a client was sent and has, to leave out of its next worlds.
 class Remembered {
  public:
-  /// A second's worth. A client further behind gets it whole.
-  static constexpr std::size_t kMostWorlds = 20;
+  /// As many as a mask has bits. What went in one further back goes again.
+  static constexpr std::size_t kMostWorlds = 32;
 
-  struct Piece {
+  struct Part {
     std::size_t hash = 0;
-    /// The first world of those in a row that had it the same.
-    int64_t since = 0;
-    int64_t last = 0;
-    /// The budget held it back, and the client has an older one.
-    bool held = false;
-    /// The world it last went in with its name, or 0.
-    int64_t named = 0;
-    /// Goes up while it waits, faster the nearer it is, as in Ryzom's frontend.
-    float priority = 0.0f;
+    /// The worlds it went in as it is, this one in the lowest bit.
+    uint32_t sent = 0;
+    /// Whether the client has it as it is.
+    bool has = false;
   };
 
-  /// The client has `seen` whole. Room for `size` keeps Note's pieces put.
-  void Start(int64_t sent, uint32_t copy, int64_t seen, bool full = false,
-             std::size_t size = 0);
+  struct Unit {
+    uint64_t key = 0;
+    Part rest;
+    Part name;
+    Part place;
+    /// The first world since it was last in view, or 0 while it is.
+    int64_t gone = 0;
+    /// Go up while the rest and the place wait, faster the nearer it is, as in
+    /// Ryzom's frontend.
+    float priority = 0.0f;
+    float place_priority = 0.0f;
+    /// Whether it has gone whole, so that the client may have one of it.
+    bool went = false;
+  };
 
-  Piece& Note(uint64_t key, std::size_t hash);
+  /// The client has the world sent then, with all its parts.
+  void Heard(int64_t sent);
 
-  /// Whether the client has it as it is, from `seen` and the worlds since.
-  bool Has(const Piece& piece) const {
-    return has_ != 0 && piece.since <= has_;
-  }
+  void Start(int64_t sent, uint32_t copy);
 
-  bool Has(uint64_t key, std::size_t hash) { return Has(Note(key, hash)); }
+  /// For those in view, with their keys going up. They stay put until the next
+  /// Start.
+  Unit& Note(uint64_t key, const Hashes& hashes);
 
-  /// Once in each full world, and as the unit comes into view.
-  bool Due(const Piece& piece) const {
-    return piece.named == 0 || piece.named < named_from_;
-  }
+  /// After the last Note, the keys of those the client may still have that
+  /// aren't in view.
+  const std::vector<uint64_t>& Gone();
 
-  void Sent(Piece& piece, bool named);
+  /// Whether the client has a world from here to tell changes from.
+  bool has_world() const { return heard_ != 0; }
 
-  /// The client keeps the one it has until this goes whole.
-  void Hold(Piece& piece);
+  /// Whether it went in a world that the client can still say it has.
+  bool OnItsWay(const Part& part) const { return (part.sent & coming_) != 0; }
+
+  static void Send(Part& part) { part.sent |= 1; }
 
  private:
-  std::deque<std::pair<int64_t, uint32_t>> worlds_;
-  absl::flat_hash_map<uint64_t, Piece> pieces_;
+  struct World {
+    int64_t sent = 0;
+    bool heard = false;
+  };
+
+  /// Moves on to the first unit from `key` up, as those before it are gone.
+  void PassUntil(uint64_t key);
+  /// Whether the client may have it, though it isn't in view.
+  bool Lingers(const Unit& unit) const;
+
+  /// In this copy of the land, as ids are a copy's own. The newest is last.
+  std::deque<World> worlds_;
+  uint32_t copy_ = 0;
+  /// The worlds the client has, and those after the newest of them.
+  uint32_t heard_ = 0;
+  uint32_t coming_ = 0;
+  int64_t newest_heard_ = 0;
   int64_t sent_ = 0;
-  /// The world before in the same copy, or 0.
-  int64_t before_ = 0;
-  /// The world the client has, if it's remembered and in the same copy, or 0.
-  int64_t has_ = 0;
-  int64_t named_from_ = 0;
+  /// By their keys. The new ones wait apart until the next world, as few come.
+  std::vector<Unit> units_;
+  std::deque<Unit> new_;
+  std::size_t passed_ = 0;
+  std::vector<uint64_t> gone_;
 };
 
 }  // namespace nanommo
