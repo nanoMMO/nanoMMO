@@ -21,6 +21,13 @@ namespace {
 // A second of worlds.
 constexpr std::size_t kMostSnapshots = 20;
 
+// The share of a wrong guess left after a second is e to the minus this.
+constexpr float kPuttingRight = 12.0f;
+// In meters. Further off, it wasn't a guess but a leap, such as a gate's.
+constexpr float kMostWrong = 1.5f;
+// In seconds without a frame, after which it starts afresh.
+constexpr double kUnseen = 0.25;
+
 // In meters, from the exact difference between the two.
 float Mix(Coordinate a, Coordinate b, float share) {
   return a.metres() + (b - a) * share;
@@ -98,7 +105,7 @@ std::optional<Interpolation::Place> Interpolation::At(
     start = std::find_if(std::next(from), snapshots_.crend(), in);
     if (start == snapshots_.crend()) {
       const Position& at = places(*from).at(id);
-      return Place{.x = at.x.metres(), .z = at.z.metres()};
+      return Place{.x = at.x.metres(), .z = at.z.metres(), .sent = from->sent};
     }
     to = std::prev(from.base());
   }
@@ -107,11 +114,47 @@ std::optional<Interpolation::Place> Interpolation::At(
       std::min((then - start->sent) / gap, 1.0 + most / gap));
   const Position& a = places(*start).at(id);
   const Position& b = places(*to).at(id);
-  return Place{.x = Mix(a.x, b.x, share), .z = Mix(a.z, b.z, share)};
+  return Place{.x = Mix(a.x, b.x, share),
+               .z = Mix(a.z, b.z, share),
+               .guessed = share > 1.0f,
+               .sent = to->sent};
+}
+
+Interpolation::Place Interpolation::Eased(Last& last, Place place,
+                                          double now) const {
+  const float seconds = static_cast<float>(now - last.at);
+  if (last.at == 0.0 || now - last.at > kUnseen) {
+    last = {.place = place, .at = now};
+    return place;
+  }
+  if (seconds <= 0.0f) {
+    return {.x = place.x + last.off_x, .z = place.z + last.off_z};
+  }
+  float x = 0.0f;
+  float z = 0.0f;
+  if (last.place.guessed && place.sent != last.place.sent) {
+    x = last.place.x + last.speed_x * seconds - place.x;
+    z = last.place.z + last.speed_z * seconds - place.z;
+    if (std::hypot(last.off_x + x, last.off_z + z) < kMostWrong) {
+      last.off_x += x;
+      last.off_z += z;
+    } else {
+      last.off_x = last.off_z = 0.0f;
+    }
+  }
+  const float left = std::exp(-kPuttingRight * seconds);
+  last.off_x *= left;
+  last.off_z *= left;
+  // Without the correction, which isn't their own speed.
+  last.speed_x = (place.x - last.place.x + x) / seconds;
+  last.speed_z = (place.z - last.place.z + z) / seconds;
+  last.place = place;
+  last.at = now;
+  return {.x = place.x + last.off_x, .z = place.z + last.off_z};
 }
 
 protocol::World Interpolation::Shown(const protocol::World& newest,
-                                     double now) const {
+                                     double now) {
   protocol::World shown = newest;
   if (snapshots_.size() < 2) {
     return shown;
@@ -133,8 +176,9 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
         At(false, player.id(), then, after,
            held.contains(player.id()) ? kMostHeld : kMostAhead);
     if (place) {
-      player.set_drawn_x(place->x);
-      player.set_drawn_z(place->z);
+      const Place eased = Eased(players_[player.id()], *place, now);
+      player.set_drawn_x(eased.x);
+      player.set_drawn_z(eased.z);
     }
   }
   const std::set<uint32_t> held_monsters(newest.held_monsters().begin(),
@@ -144,9 +188,15 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
         At(true, monster.id(), then, after,
            held_monsters.contains(monster.id()) ? kMostHeld : kMostAhead);
     if (place) {
-      monster.set_drawn_x(place->x);
-      monster.set_drawn_z(place->z);
+      const Place eased = Eased(monsters_[monster.id()], *place, now);
+      monster.set_drawn_x(eased.x);
+      monster.set_drawn_z(eased.z);
     }
+  }
+  for (std::map<uint32_t, Last>* units : {&players_, &monsters_}) {
+    std::erase_if(*units, [now](const auto& entry) {
+      return now - entry.second.at > kUnseen;
+    });
   }
   return shown;
 }

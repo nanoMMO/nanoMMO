@@ -1,5 +1,6 @@
 #include "client/net/interpolation.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -111,6 +112,31 @@ TEST(Interpolation, CarriesOnOneHeldBackForUpToHalfASecond) {
               1e-3f);
   EXPECT_NEAR(interpolation.Shown(newest, 1005.73).players(0).drawn_x(), 11.0f,
               1e-3f);
+}
+
+TEST(Interpolation, ClosesOnTheirPlaceAfterAWrongGuess) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.00);
+  interpolation.Add(At(5.05, 0.2f), 1005.05);
+  nanommo::protocol::World newest;
+  float before = 0.0f;
+  float most = 0.0f;
+  for (int frame = 7; frame <= 40; ++frame) {
+    if (frame == 14) {
+      newest = At(5.20, 0.2f);
+      interpolation.Add(newest, 1005.20);
+    } else if (frame < 14) {
+      newest = Held(5.05, 0.2f);
+    }
+    const float x =
+        interpolation.Shown(newest, 1005.0 + frame / 60.0).players(0).drawn_x();
+    if (frame > 7) {
+      most = std::max(most, std::abs(x - before));
+    }
+    before = x;
+  }
+  EXPECT_LT(most, 0.09f);
+  EXPECT_NEAR(before, 0.2f, 0.01f);
 }
 
 TEST(Interpolation, LeavesOneStandingStillWhereItStands) {

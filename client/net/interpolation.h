@@ -26,7 +26,7 @@ class Interpolation {
   /// Leaves out figures the server held back. now is in seconds.
   void Add(const protocol::World& world, double now);
 
-  protocol::World Shown(const protocol::World& newest, double now) const;
+  protocol::World Shown(const protocol::World& newest, double now);
 
   /// In microseconds on the server's clock, or 0 before a world has come.
   int64_t Drawn(double now) const;
@@ -35,6 +35,21 @@ class Interpolation {
   struct Place {
     float x = 0.0f;
     float z = 0.0f;
+    /// Past its last world, where it would be if it had gone on.
+    bool guessed = false;
+    /// When the later of the worlds it's from was sent.
+    double sent = 0.0;
+  };
+  /// Where one was drawn last, to close on its true place from a wrong guess.
+  struct Last {
+    Place place;
+    double at = 0.0;
+    /// In m/s.
+    float speed_x = 0.0f;
+    float speed_z = 0.0f;
+    /// In meters from its true place.
+    float off_x = 0.0f;
+    float off_z = 0.0f;
   };
   struct Snapshot {
     /// In seconds on the server's clock.
@@ -51,7 +66,11 @@ class Interpolation {
                           const std::deque<Snapshot>::const_iterator& after,
                           double most) const;
 
+  Place Eased(Last& last, Place place, double now) const;
+
   std::deque<Snapshot> snapshots_;
+  std::map<uint32_t, Last> players_;
+  std::map<uint32_t, Last> monsters_;
 };
 
 }  // namespace nanommo

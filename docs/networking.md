@@ -215,8 +215,12 @@ worlds the client already has.
   the worlds it came in. The client leaves held-back units out of a world's snapshot, since its copy
   of them is stale. Without a later world, a held-back unit is carried on for up to 0.5 s past its
   last world (`kMostHeld`), then waits, as its next world can be a while. Once that world arrives the
-  unit is drawn between its own worlds again, and one that turned or stopped meanwhile jumps to where
-  it is in one frame. A unit the client has unchanged stands where it is in all worlds.
+  unit is drawn between its own worlds again. A unit the client has unchanged stands where it is in
+  all worlds.
+- One that turned or stopped while it was carried on is somewhere else than it was drawn. The client
+  keeps that difference and closes it over about a quarter of a second (`Interpolation::Eased`),
+  where it used to jump there in one frame. A difference of 1.5 m or more (`kMostWrong`) is a leap,
+  such as through a gate, and is drawn at once.
 
 ## Only what's changed
 

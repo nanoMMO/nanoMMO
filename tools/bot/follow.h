@@ -18,9 +18,16 @@ Place FollowPlace(uint32_t number, float x, float z);
 struct KeepingUp {
   bool moving = false;
   bool running = false;
+  /// In m/s.
+  float x = 0.0f;
+  float z = 0.0f;
 };
 
-/// The keys that take it to its place, slowing as it gets there.
+/// Running to its place already, as the world's way there leaves it.
+KeepingUp AtARun(Place place, float x, float z);
+
+/// The keys that take it to its place, for once a tick. It eases into a new
+/// speed and a new way, and slows as it gets there.
 protocol::Input KeepUp(KeepingUp& state, Place place, float x, float z,
                        bool they_run);
 

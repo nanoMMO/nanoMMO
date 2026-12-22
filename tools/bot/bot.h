@@ -150,6 +150,9 @@ class Bot {
   std::chrono::steady_clock::time_point follow_until_;
   uint32_t followed_ = 0;
   KeepingUp keeping_up_;
+  /// Beside the player it follows, while its keys take it there.
+  std::optional<Place> place_;
+  bool they_run_ = false;
   bool walking_up_ = false;
   std::chrono::steady_clock::time_point walked_;
   Assist assist_;

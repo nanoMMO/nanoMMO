@@ -58,6 +58,9 @@ constexpr auto kWalkAgain = std::chrono::seconds(1);
 // In meters from its place, where it starts to take that way and stops.
 constexpr float kFarBehind = 8.0f;
 constexpr float kNearBehind = 6.0f;
+// The places nearest a player it follows, whose bots help them fight. A crowd
+// would all run at one monster.
+constexpr uint32_t kFighters = 12;
 
 // As long as a potion's cooldown on the server.
 constexpr std::chrono::seconds kDrinkEvery{10};
@@ -270,6 +273,11 @@ void Bot::Receive(std::string_view bytes) {
     newest_[world.part()] = std::max(newest_[world.part()], world.sent());
   }
   for (const protocol::Player& player : world.players()) {
+    if (place_ && player.id() == followed_) {
+      const Position at = PositionIn(world, player);
+      place_ = FollowPlace(number_, at.x.metres(), at.z.metres());
+      they_run_ = player.motion() == protocol::MOTION_RUN;
+    }
     if (player.id() == world.you()) {
       const Position at = PositionIn(world, player);
       x_ = at.x.metres();
@@ -318,6 +326,7 @@ void Bot::Receive(std::string_view bytes) {
 }
 
 void Bot::Wander() {
+  place_.reset();
   hunting_ = 0;
   enemy_ = 0;
   std::optional<protocol::GuildAction> action;
@@ -537,6 +546,7 @@ void Bot::Follow(std::string name,
   follow_until_ = until;
   followed_ = 0;
   keeping_up_ = {};
+  place_.reset();
   walking_up_ = false;
   assist_ = {};
   lost_since_.reset();
@@ -615,7 +625,7 @@ void Bot::Stroll() {
       followed_ = them->id();
       lost_since_.reset();
       if (const uint32_t foe = assist_.Foe(*them, parts_.monsters(), now);
-          foe != 0) {
+          foe != 0 && number_ <= kFighters) {
         protocol::Input input;
         input.set_attack(true);
         input.set_target(foe);
@@ -641,8 +651,12 @@ void Bot::Stroll() {
           Send(input);
         }
       } else {
-        Send(KeepUp(keeping_up_, place, x_, z_,
-                    them->motion() == protocol::MOTION_RUN));
+        if (was_walking_up) {
+          keeping_up_ = AtARun(place, x_, z_);
+        }
+        place_ = place;
+        they_run_ = them->motion() == protocol::MOTION_RUN;
+        Send(KeepUp(keeping_up_, place, x_, z_, they_run_));
       }
       WanderIn(kHeel);
       return;
@@ -689,6 +703,13 @@ void Bot::Send(const protocol::Input& input) {
 void Bot::Tick() {
   if (!connected_) {
     return;
+  }
+  if (place_) {
+    const protocol::Input walk =
+        KeepUp(keeping_up_, *place_, x_, z_, they_run_);
+    keys_.set_x(walk.x());
+    keys_.set_z(walk.z());
+    keys_.set_run(walk.run());
   }
   // The keys alone, as the rest would happen again.
   protocol::Input keys = keys_;

@@ -24,7 +24,11 @@ constexpr float kRunFrom = 4.0f;
 constexpr float kWalkUnder = 1.5f;
 
 // In seconds, how long it takes to close the gap.
-constexpr float kClosing = 0.4f;
+constexpr float kClosing = 0.6f;
+// The share of the way to the speed it wants that it gets in a tick, and the
+// m/s under which it stands.
+constexpr float kEase = 0.2f;
+constexpr float kStanding = 0.15f;
 
 // In meters from the player it follows.
 constexpr float kNear = 6.0f;
@@ -52,6 +56,14 @@ Place FollowPlace(uint32_t number, float x, float z) {
   return {.x = x + std::cos(angle) * ring, .z = z + std::sin(angle) * ring};
 }
 
+KeepingUp AtARun(Place place, float x, float z) {
+  const float distance = std::max(std::hypot(place.x - x, place.z - z), 0.01f);
+  return {.moving = true,
+          .running = true,
+          .x = (place.x - x) / distance * kRunSpeed,
+          .z = (place.z - z) / distance * kRunSpeed};
+}
+
 protocol::Input KeepUp(KeepingUp& state, Place place, float x, float z,
                        bool they_run) {
   const float dx = place.x - x;
@@ -67,15 +79,22 @@ protocol::Input KeepUp(KeepingUp& state, Place place, float x, float z,
   } else if (distance < kWalkUnder) {
     state.running = false;
   }
+  const float most = state.running ? kRunSpeed : kWalkSpeed;
+  const float wanted = state.moving ? std::min(distance / kClosing, most) : 0;
+  const float share = distance > 0.0f ? wanted / distance : 0.0f;
+  state.x += kEase * (dx * share - state.x);
+  state.z += kEase * (dz * share - state.z);
+  const float speed = std::hypot(state.x, state.z);
   protocol::Input input;
-  if (!state.moving || distance <= 0.0f) {
+  if (!state.moving && speed < kStanding) {
+    state.x = state.z = 0.0f;
     return input;
   }
-  const float speed = state.running ? kRunSpeed : kWalkSpeed;
-  const float share = std::min(distance / (speed * kClosing), 1.0f);
-  input.set_x(dx / distance * share);
-  input.set_z(dz / distance * share);
-  input.set_run(state.running);
+  const bool run = speed > kWalkSpeed;
+  const float full = run ? kRunSpeed : kWalkSpeed;
+  input.set_x(state.x / full);
+  input.set_z(state.z / full);
+  input.set_run(run);
   return input;
 }
 
