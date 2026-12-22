@@ -3,10 +3,14 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include <imgui.h>
+#include <imgui_internal.h>
 #include "gtest/gtest.h"
 
+#include "client/ui/theme.h"
 #include "common/content/content.h"
 #include "common/protocol/places.h"
 
@@ -26,6 +30,103 @@ constexpr uint32_t kSword = 1;
 constexpr uint32_t kPotion = 2;
 constexpr uint32_t kTunic = 5;
 constexpr uint32_t kBlade = 6;
+
+// The bag and a place of a trade beside it, with a mouse to drag from the one
+// to the other.
+class Drag {
+ public:
+  Drag() : items_(Items()), window_(items_) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = {1920.0f, 1080.0f};
+    io.IniFilename = nullptr;
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    nanommo::LoadFonts(nanommo::FontFolder());
+    nanommo::ApplyTheme(1.0f);
+    *window_.mutable_visible() = true;
+    (*bag_.mutable_bag())[0] = Of(kPotion, 4);
+    (*bag_.mutable_bag())[1] = Of(kTunic);
+  }
+  ~Drag() { ImGui::DestroyContext(context_); }
+
+  void Frame(ImVec2 mouse, bool down) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 1.0f / 60.0f;
+    io.AddMousePosEvent(mouse.x, mouse.y);
+    io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+    ImGui::NewFrame();
+    if (std::optional<nanommo::protocol::ItemAction> asked =
+            window_.Build(bag_)) {
+      asked_ = std::move(asked);
+    }
+    ImGui::SetNextWindowPos({100.0f, 100.0f});
+    ImGui::Begin("trade");
+    ImGui::InvisibleButton("place", {60.0f, 60.0f});
+    if (ImGui::BeginDragDropTarget()) {
+      if (std::optional<nanommo::protocol::Place> from =
+              nanommo::AcceptItem()) {
+        offered_ = std::move(from);
+      }
+      ImGui::EndDragDropTarget();
+    }
+    trade_ = {(ImGui::GetItemRectMin().x + ImGui::GetItemRectMax().x) / 2.0f,
+              (ImGui::GetItemRectMin().y + ImGui::GetItemRectMax().y) / 2.0f};
+    ImGui::End();
+    ImGui::Render();
+  }
+
+  // Where a slot of the bag is, found by what the mouse is over.
+  ImVec2 Slot(uint32_t slot) {
+    Frame({1.0f, 1.0f}, false);
+    Frame({1.0f, 1.0f}, false);
+    const ImGuiWindow* sheet = ImGui::FindWindowByName("Bag###Bag");
+    if (sheet == nullptr) {
+      sheet = ImGui::FindWindowByName("Bag");
+    }
+    ImGuiID wanted =
+        ImHashStr("##slot", 0, ImHashData(&slot, sizeof(slot), sheet->ID));
+    for (float y = sheet->Pos.y; y < sheet->Pos.y + sheet->Size.y; y += 20.0f) {
+      for (float x = sheet->Pos.x; x < sheet->Pos.x + sheet->Size.x;
+           x += 20.0f) {
+        Frame({x, y}, false);
+        if (ImGui::GetCurrentContext()->HoveredId == wanted) {
+          return {x, y};
+        }
+      }
+    }
+    ADD_FAILURE() << "no slot " << slot;
+    return {};
+  }
+
+  void Go(ImVec2 from, ImVec2 to) {
+    Frame(from, false);
+    Frame(from, true);
+    for (int i = 1; i <= 10; ++i) {
+      const float share = static_cast<float>(i) / 10.0f;
+      Frame(
+          {from.x + share * (to.x - from.x), from.y + share * (to.y - from.y)},
+          true);
+    }
+    Frame(to, false);
+    Frame(to, false);
+  }
+
+  ImVec2 trade() const { return trade_; }
+  const std::optional<nanommo::protocol::ItemAction>& asked() const {
+    return asked_;
+  }
+  const std::optional<nanommo::protocol::Place>& offered() const {
+    return offered_;
+  }
+
+ private:
+  ImGuiContext* context_ = ImGui::CreateContext();
+  nanommo::ItemTable items_;
+  nanommo::BagWindow window_;
+  nanommo::protocol::Inventory bag_;
+  std::optional<nanommo::protocol::ItemAction> asked_;
+  std::optional<nanommo::protocol::Place> offered_;
+  ImVec2 trade_;
+};
 
 }  // namespace
 
@@ -80,4 +181,32 @@ TEST(BagWindow, FindsTheFirstEmptySlot) {
   EXPECT_EQ(nanommo::FirstEmptySlot(bag), 7u);
   (*bag.mutable_bag())[7] = Of(kPotion);
   EXPECT_EQ(nanommo::FirstEmptySlot(bag), std::nullopt);
+}
+
+TEST(BagWindow, DragsAnItemToAnotherSlot) {
+  Drag drag;
+  const ImVec2 from = drag.Slot(0);
+  drag.Go(from, drag.Slot(8));
+  ASSERT_TRUE(drag.asked() && drag.asked()->has_move());
+  EXPECT_EQ(drag.asked()->move().from().bag(), 0u);
+  EXPECT_EQ(drag.asked()->move().to().bag(), 8u);
+  EXPECT_FALSE(drag.offered());
+}
+
+TEST(BagWindow, DragsAnItemIntoATrade) {
+  Drag drag;
+  drag.Go(drag.Slot(1), drag.trade());
+  ASSERT_TRUE(drag.offered().has_value());
+  EXPECT_EQ(drag.offered()->bag(), 1u);
+  EXPECT_FALSE(drag.asked());
+}
+
+TEST(BagWindow, AsksBeforeItDropsAnItemDraggedOntoTheGround) {
+  Drag drag;
+  drag.Go(drag.Slot(1), {600.0f, 900.0f});
+  EXPECT_FALSE(drag.asked());
+  EXPECT_FALSE(drag.offered());
+  const ImGuiWindow* question = ImGui::FindWindowByName("Drop?");
+  ASSERT_NE(question, nullptr);
+  EXPECT_TRUE(question->Active);
 }

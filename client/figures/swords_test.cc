@@ -55,6 +55,26 @@ TEST(Swords, FlasksStandAndBonesHaveKnucklesAtBothEnds) {
   EXPECT_NEAR(bone.widest, 0.05f + 0.065f, 0.01f);
 }
 
+TEST(Swords, AFishIsAsTallAsItsDepthAndAnEelBends) {
+  nanommo::items::Fish herring;
+  herring.set_depth(0.34f);
+  const Extent straight = Measure(nanommo::ForgeFish(herring));
+  EXPECT_NEAR(straight.highest - straight.lowest, 1.0f, 0.05f);
+  nanommo::items::Fish eel = herring;
+  eel.set_depth(0.12f);
+  eel.set_winds(0.42f);
+  const std::vector<nanommo::Face> bent = nanommo::ForgeFish(eel);
+  EXPECT_FALSE(bent.empty());
+  EXPECT_GT(Measure(bent).widest, 0.2f);
+}
+
+TEST(Swords, ARodHasItsLineInItsPictureAlone) {
+  const nanommo::items::Pole pole;
+  const std::vector<nanommo::Face> rod = nanommo::ForgePole(pole);
+  const std::vector<nanommo::Face> pictured = nanommo::ForgeRodAndLine(pole);
+  EXPECT_GT(pictured.size(), rod.size());
+}
+
 TEST(Swords, AnItemIsForgedFromWhatItsLookHas) {
   nanommo::items::Look look;
   EXPECT_FALSE(nanommo::Forged(look));
