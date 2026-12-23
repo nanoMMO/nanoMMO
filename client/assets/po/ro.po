@@ -4229,6 +4229,18 @@ msgctxt "skill 38"
 msgid "Gnaw"
 msgstr "Roadere"
 
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 39"
+msgid "Scorched Earth"
+msgstr "Pământ pârjolit"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 40"
+msgid "Heart of Stone"
+msgstr "Inimă de piatră"
+
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
 msgctxt "part 1"
