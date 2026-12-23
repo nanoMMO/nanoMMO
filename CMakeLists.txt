@@ -144,6 +144,11 @@ target_compile_definitions(raylib PRIVATE SUPPORT_GPU_SKINNING=1)
 if(EMSCRIPTEN OR ANDROID)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()
+# raylib adds offsets to null pointers, and casts the NaN of a ray that misses.
+if(NANOMMO_SANITIZE MATCHES "undefined")
+  target_compile_options(raylib PRIVATE
+    -fno-sanitize=pointer-overflow,float-cast-overflow)
+endif()
 
 FetchContent_Declare(
   asio

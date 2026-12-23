@@ -148,7 +148,8 @@ void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
   const float z0 = castle.z() + wing.in().z0();
   const float x1 = castle.x() + wing.in().x1();
   const float z1 = castle.z() + wing.in().z1();
-  const auto seed = static_cast<uint32_t>(1000.0f + x0 * 31.0f + z0 * 17.0f);
+  const auto seed = static_cast<uint32_t>(
+      static_cast<int32_t>(1000.0f + x0 * 31.0f + z0 * 17.0f));
   constexpr float kOver = 0.55f;
   if (wing.roof() == castle::Wing::HIPPED) {
     const float half = std::min(x1 - x0, z1 - z0) / 2.0f;
@@ -708,7 +709,8 @@ void AddCloister(Works& works, const Quarry& quarry,
            {front.At(0.0f, low, 0.4f), along, length,
             Vector3Add(Vector3Scale(ahead, -(deep + 0.4f)),
                        {0.0f, cloister.rise(), 0.0f})},
-           quarry.slate, static_cast<uint32_t>(x0 * 7.0f + z0));
+           quarry.slate,
+           static_cast<uint32_t>(static_cast<int32_t>(x0 * 7.0f + z0)));
   // The vault's boards, and a beam at each pillar.
   Skin boards = quarry.wood;
   boards.tint = Tinted(boards.tint, 0.8f);
