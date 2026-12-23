@@ -89,8 +89,8 @@ enum Ease {
   SETTLE = 3;
 }
 
-// Unrolled on load, in idles. The entries played again are the last ones of the
-// list up to this one.
+// Unrolled on load, in idles and skills. The entries played again are the last
+// ones of the list up to this one.
 message Repeat {
   // 0 for this one alone.
   uint32 last = 1;
@@ -130,11 +130,16 @@ message Place {
   // A foot in the air, which follows the turns of its leg.
   bool loose = 9;
   Repeat repeat = 10;
+  // For a blade. `at` is an offset from the feet of the one it swings at, in
+  // meters of the world.
+  bool target = 11;
 }
 
 // Path of a hand or a foot. The limb follows by two-bone inverse kinematics.
 message Track {
-  // "LeftHand", or the ankle of a leg.
+  // "LeftHand", the ankle of a leg, or "Blade" for the tip of the weapon in the
+  // right hand, which the arm and the wrist follow. A body whose blade goes to
+  // the target steps further for one that is far away.
   string joint = 1;
   // Adds a mirrored track, with Right for Left in the names.
   bool mirrored = 2;
@@ -307,6 +312,18 @@ message Look {
   // Client-side visuals, which replace the drawing of `fx`. The sounds and
   // camera effects of `fx` stay. Color 0 is the player's color.
   repeated Fx art = 8;
+  // Other moves of a monster's swing, as long as `move` and with the same hit.
+  // Clients pick by the figure's id and the number of the swing.
+  repeated Move variants = 9;
+  // Moves for the skills of the monsters that swing with this.
+  repeated Cast casts = 10;
+}
+
+message Cast {
+  // As in Skill.name of monsters.proto.
+  string name = 1;
+  // From the start of the skill, which lands at its telegraph_ms.
+  Move move = 2;
 }
 
 message Skill {

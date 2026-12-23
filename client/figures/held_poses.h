@@ -4,8 +4,11 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <tuple>
 #include <vector>
+
+#include <raylib.h>
 
 #include "client/figures/animator.h"
 #include "client/figures/slings.h"
@@ -33,9 +36,10 @@ class HeldPoses {
 
  private:
   /// The fields of Figure that a pose depends on.
-  using Pose = std::tuple<protocol::Motion, uint32_t, float, protocol::Motion,
-                          uint32_t, float, float, std::array<Stow, 2>, float,
-                          float, float, float, float, Leap>;
+  using Pose =
+      std::tuple<protocol::Motion, uint32_t, float, protocol::Motion, uint32_t,
+                 float, float, std::array<Stow, 2>, float, float, float, float,
+                 float, std::optional<Vector3>, Leap>;
 
   struct Held {
     Pose pose;

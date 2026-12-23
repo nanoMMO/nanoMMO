@@ -14,7 +14,7 @@ auto PoseOf(auto& figure) {
   return std::tie(figure.from, figure.from_skill, figure.from_time, figure.to,
                   figure.to_skill, figure.to_time, figure.blend, figure.stows,
                   figure.lean, figure.lean_yaw, figure.climb, figure.afloat,
-                  figure.strokes, figure.leap);
+                  figure.strokes, figure.aim, figure.leap);
 }
 
 // Spreads the figures over the frames of a step.

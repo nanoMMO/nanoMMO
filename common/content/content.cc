@@ -1,5 +1,6 @@
 #include "common/content/content.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <set>
@@ -56,6 +57,47 @@ void Add(uint64_t& hash, const google::protobuf::Message& message) {
     hash ^= static_cast<unsigned char>(byte);
     hash *= kPrime;
   }
+}
+
+bool HasEntryAt(const skills::Move& move, uint32_t ms) {
+  return std::ranges::contains(move.keys(), ms, &skills::Key::at_ms) ||
+         std::ranges::any_of(move.tracks(), [ms](const skills::Track& track) {
+           return std::ranges::contains(track.places(), ms,
+                                        &skills::Place::at_ms);
+         });
+}
+
+absl::Status CheckCasts(const Content& content) {
+  std::set<std::pair<uint32_t, std::string>> used;
+  for (const auto& [id, kind] : content.monsters.kinds) {
+    const auto swing = content.skills.by_id.find(kind.look().swing());
+    if (swing == content.skills.by_id.end()) {
+      continue;
+    }
+    for (const skills::Cast& cast : swing->second.look().casts()) {
+      const auto skill =
+          std::ranges::find(kind.skills(), cast.name(), &monsters::Skill::name);
+      if (skill == kind.skills().end()) {
+        continue;
+      }
+      used.emplace(swing->first, cast.name());
+      if (!HasEntryAt(cast.move(), skill->telegraph_ms())) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            "the ", kind.name(), "'s ", cast.name(), " lands at ",
+            skill->telegraph_ms(), " ms, where its move has no key"));
+      }
+    }
+  }
+  for (const auto& [id, skill] : content.skills.by_id) {
+    for (const skills::Cast& cast : skill.look().casts()) {
+      if (!used.contains({id, cast.name()})) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", skill.name(), " has a move for a ",
+                         cast.name(), ", which its monsters don't have"));
+      }
+    }
+  }
+  return absl::OkStatus();
 }
 
 // Checks that the people a quest needs exist and stand in its land.
@@ -269,6 +311,9 @@ absl::Status CheckContent(const Content& content) {
   if (!rigged.ok()) {
     return rigged;
   }
+  if (const absl::Status casts = CheckCasts(content); !casts.ok()) {
+    return casts;
+  }
   for (const auto& [id, kind] : content.monsters.kinds) {
     for (const monsters::Drop& drop : kind.loot()) {
       if (!content.items.by_id.contains(drop.item())) {
@@ -295,22 +340,30 @@ absl::Status CheckContent(const Content& content) {
           body->second.rig().empty()
               ? joints
               : JointNames(content.monsters.rigs.at(body->second.rig()));
-      for (const std::string& bone : BonesOf(swing.look().move())) {
-        if (!bones.contains(bone)) {
-          return absl::InvalidArgumentError(absl::StrCat(
-              "the ", kind.name(), " swings with the ", swing.name(),
-              ", which turns a bone ", bone, " its rig doesn't have"));
-        }
+      const rig::Rig& rig = body->second.rig().empty()
+                                ? content.rig
+                                : content.monsters.rigs.at(body->second.rig());
+      std::vector<const skills::Move*> moves = {&swing.look().move()};
+      for (const skills::Move& variant : swing.look().variants()) {
+        moves.push_back(&variant);
       }
-      if (const absl::Status checked =
-              CheckMove(swing.look().move(), "move",
-                        body->second.rig().empty()
-                            ? content.rig
-                            : content.monsters.rigs.at(body->second.rig()));
-          !checked.ok()) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", kind.name(), " swings with the ", swing.name(),
-                         ", where ", checked.message()));
+      for (const skills::Cast& cast : swing.look().casts()) {
+        moves.push_back(&cast.move());
+      }
+      for (const skills::Move* move : moves) {
+        for (const std::string& bone : BonesOf(*move)) {
+          if (!bones.contains(bone)) {
+            return absl::InvalidArgumentError(absl::StrCat(
+                "the ", kind.name(), " swings with the ", swing.name(),
+                ", which turns a bone ", bone, " its rig doesn't have"));
+          }
+        }
+        if (const absl::Status checked = CheckMove(*move, "move", rig);
+            !checked.ok()) {
+          return absl::InvalidArgumentError(
+              absl::StrCat("the ", kind.name(), " swings with the ",
+                           swing.name(), ", where ", checked.message()));
+        }
       }
     }
   }
@@ -591,6 +644,9 @@ uint64_t ClientHash(const Content& content) {
     seen.clear_effect();
     seen.mutable_look()->clear_element();
     seen.mutable_look()->clear_art();
+    seen.mutable_look()->clear_move();
+    seen.mutable_look()->clear_variants();
+    seen.mutable_look()->clear_casts();
     Add(hash, seen);
   }
   for (const auto& [id, part] : content.skills.parts) {
