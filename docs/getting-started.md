@@ -161,6 +161,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | Shift | Run |
 | Space | Jump, higher while it is held ([Jumping](gameplay.md#jumping)) |
 | V and Space, in deep water | Dive and rise ([Swimming](gameplay.md#swimming)) |
+| Space held, on a mount with wings | Takes off, then climbs, while V sinks and lands ([Flying](gameplay.md#flying)) |
 | 1 to 9 and 0, and with Shift | The skills on the hotbar's two rows, with Strike on 1, which swings what you hold at the monster picked, running up to it first |
 | A click on a monster | Picks it, to fight, and swings at it in reach |
 | A double click on the ground | Walks there |
