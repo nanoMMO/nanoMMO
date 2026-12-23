@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/figures/characters.h"
+#include "client/render/instances.h"
 #include "common/content/items.h"
 
 namespace nanommo {
@@ -65,15 +66,14 @@ class Cloth {
 
 class Cloaks {
  public:
-  Cloaks(const ItemTable& items, Shader shader);
-  ~Cloaks();
+  explicit Cloaks(const ItemTable& items);
 
   /// The backs of the mounts are by their riders.
   void Update(const std::vector<Figure>& figures, const Characters& characters,
               const std::map<uint64_t, Limb>& mounts, const Camera3D& camera,
               Vector3 wind, float seconds);
 
-  void Draw(const Figure& figure, Color color) const;
+  void Draw(const Figure& figure, Color color, Instances& into) const;
 
  private:
   struct Worn {
@@ -89,7 +89,6 @@ class Cloaks {
   std::map<uint32_t, items::Look> looks_;
   std::map<uint64_t, Worn> worn_;
   std::map<uint32_t, std::shared_ptr<Mesh>> pictures_;
-  Material material_;
 };
 
 }  // namespace nanommo
