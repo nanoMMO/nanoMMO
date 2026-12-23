@@ -61,13 +61,18 @@ absl::StatusOr<uint32_t> Parties::Accept(uint32_t player, Time now) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("Nobody's asked you, or it's run out."));
   }
-  const uint32_t from = invitation->second.from;
-  invitations_.erase(invitation);
   if (Of(player) != 0) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You're in a party already."));
   }
+  const uint32_t from = invitation->second.from;
+  invitations_.erase(invitation);
   uint32_t party = Of(from);
+  // The inviter has joined someone else's party since.
+  if (party != 0 && parties_.at(party).members.front() != from) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("Nobody's asked you, or it's run out."));
+  }
   if (party == 0) {
     party = Start(from);
   }

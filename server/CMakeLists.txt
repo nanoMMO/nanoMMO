@@ -70,7 +70,7 @@ add_executable(nanommo_server_tests
   world/levels_test.cc world/inputs_test.cc net/shown_test.cc world/weather_test.cc telemetry/metrics_test.cc login/password_test.cc
   storage/database_test.cc login/accounts_test.cc world/guilds_test.cc storage/players_test.cc storage/redis_test.cc login/tokens_test.cc
   login/login_server_test.cc login/consul_test.cc net/token_bucket_test.cc world/id_map_test.cc world/stories_test.cc
-  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc world/battles_test.cc storage/chat_log_test.cc net/remembered_test.cc net/budget_test.cc
+  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc world/battles_test.cc world/parties_test.cc storage/chat_log_test.cc net/remembered_test.cc net/budget_test.cc
   net/listen_test.cc net/server_test.cc
 )
 target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gtest_main)
