@@ -494,7 +494,7 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 | `LIGHTNING`, `ROOTS` | A forked bolt, and the branched figure that lightning burns into the ground | `showpieces.cc` |
 | `RIFT` | A torn seam in the air with a night sky behind it, `size` meters tall | `showpieces.cc` |
 | `MOON` | A faceted moon that waxes for `for_ms` and is cut in two along `angle` | `showpieces.cc` |
-| `LETTER`, `VOID`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
+| `LETTER`, `HOLE`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
 | `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
 | `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
 | `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |

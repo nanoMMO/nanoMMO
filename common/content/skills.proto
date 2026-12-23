@@ -218,7 +218,7 @@ message Fx {
     MOON = 31;
     // Greek letter in ink, one part per hit.
     LETTER = 32;
-    VOID = 33;
+    HOLE = 33;
     // Wave packet that collapses to a spike after for_ms.
     PACKET = 34;
     // Straight thrust of `size` meters through `count` rings.

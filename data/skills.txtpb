@@ -2329,7 +2329,7 @@ skills {
       size: 2.2 up: 1.7 letter: "Ω"
     }
     art {
-      kind: VOID from_ms: 760 for_ms: 200 stay_ms: 520
+      kind: HOLE from_ms: 760 for_ms: 200 stay_ms: 520
       color: 0xB48CFFFF
       size: 0.8 up: 1.88 ahead: 1.2
     }

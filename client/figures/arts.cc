@@ -923,7 +923,7 @@ void DrawArt(const Moment& m, Canvas& canvas) {
     case skills::Fx::LETTER:
       DrawLetter(m, canvas);
       break;
-    case skills::Fx::VOID:
+    case skills::Fx::HOLE:
       DrawVoid(m, canvas);
       break;
     case skills::Fx::PACKET:

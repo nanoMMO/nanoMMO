@@ -175,7 +175,11 @@
       "configurePreset": "android",
       "targets": ["nanommo_apk"]
     },
-    { "name": "windows", "configurePreset": "windows" }
+    {
+      "name": "windows",
+      "configurePreset": "windows",
+      "nativeToolOptions": ["-k", "0"]
+    }
   ],
   "testPresets": [
     { "name": "tests", "hidden": true, "output": { "outputOnFailure": true } },
