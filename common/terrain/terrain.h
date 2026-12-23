@@ -444,6 +444,10 @@ class Terrain {
     return at;
   }
 
+  /// Meters from a place over a boulder to its edge, which is as near as a body
+  /// on foot gets. 0 elsewhere.
+  float Inset(Position at) const;
+
   bool Walkable(Position at) const;
 
   /// `at` if walkable, else the ground, else the lowest walkable floor.

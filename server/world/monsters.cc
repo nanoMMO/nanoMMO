@@ -362,7 +362,9 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float dx = player.x - monster.x;
   const float dz = player.z - monster.z;
   const Position prey = Terrain::Within(At(player));
-  const float distance = DistanceBetween(At(monster), prey);
+  // Up to the boulder that the player stands on.
+  const float distance =
+      DistanceBetween(At(monster), prey) - terrain.Inset(At(player));
   monster.yaw = std::atan2(dx, dz);
   const bool meets = terrain.Meets(At(monster), prey);
   // The monster stands still during the telegraph.

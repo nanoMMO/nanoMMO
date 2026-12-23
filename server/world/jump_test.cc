@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 #include "gtest/gtest.h"
@@ -8,8 +10,10 @@
 #include "common/content/content.h"
 #include "common/content/monsters.h"
 #include "common/content/skills.h"
+#include "common/content/world.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
 #include "server/world/inputs.h"
@@ -207,6 +211,49 @@ TEST(Jump, LeavesTheDeadOnTheGround) {
   world.Step(kTick);
   world.Step(kTick);
   EXPECT_FALSE(world.InTheAir(1));
+}
+
+TEST(Jump, KeepsAPlayerOnABoulderInReachOfMonsters) {
+  const auto content = nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok());
+  const auto shared = std::make_shared<const nanommo::Content>(*content);
+  const nanommo::Terrain meadows(1 + nanommo::Lands()[0].seed,
+                                 nanommo::ShapeOf(content->world, 0));
+  const nanommo::monsters::Kind& kind = content->monsters.kinds.at(1);
+  ASSERT_LT(kind.fight().reach(), 1.3f);
+  int boulders = 0;
+  for (const nanommo::Rock& rock : meadows.rocks()) {
+    const float level = meadows.Height(rock.x, rock.z) + 1.15f;
+    const auto room = meadows.RoomAt(0, rock.x, rock.z, level);
+    if (rock.size < 3.4f || !room || room->under <= room->rest) {
+      continue;
+    }
+    for (int side = 0; side < 4; ++side) {
+      const float turn = static_cast<float>(side) * 1.57f;
+      const float x = rock.x + 2.8f * std::sin(turn);
+      const float z = rock.z + 2.8f * std::cos(turn);
+      if (!meadows.Walkable(x, z)) {
+        continue;
+      }
+      nanommo::World world(1, meadows, shared);
+      world.Join(1, {.name = "alice",
+                     .x = rock.x,
+                     .z = rock.z,
+                     .height = room->under - room->rest});
+      const int full = world.players().at(1).health;
+      world.Spawn(nanommo::MonsterOf(kind, x, z));
+      for (int tick = 0; tick < 200 && world.players().at(1).health == full;
+           ++tick) {
+        world.Step(kTick);
+      }
+      EXPECT_GT(nanommo::At(world.players().at(1)).height,
+                nanommo::Coordinate(0.1f));
+      EXPECT_LT(world.players().at(1).health, full)
+          << rock.x << " " << rock.z << " " << side;
+      ++boulders;
+    }
+  }
+  EXPECT_GT(boulders, 8);
 }
 
 TEST(Jump, HangsForAFewTicksWithoutInput) {

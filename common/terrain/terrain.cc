@@ -984,6 +984,18 @@ bool Terrain::Carry(float x, float z, float level, Room& room) const {
   return true;
 }
 
+float Terrain::Inset(Position at) const {
+  if (at.storey != 0 || !Aloft(at)) {
+    return 0.0f;
+  }
+  const float x = at.x.metres();
+  const float z = at.z.metres();
+  const Rock* boulder = BoulderAt(x, z);
+  return boulder != nullptr
+             ? RockReach(*boulder) - std::hypot(x - boulder->x, z - boulder->z)
+             : 0.0f;
+}
+
 std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
                                     Coordinate to_z, float level) const {
   const float x = to_x.metres();

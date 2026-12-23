@@ -3189,7 +3189,8 @@ void World::Hit(Monster& monster) {
   }
   Player& player = found->second;
   if (player.motion == Motion::kDead ||
-      !Reaches(At(monster), At(player), monster.reach)) {
+      !Reaches(At(monster), At(player),
+               monster.reach + terrain_.Inset(At(player)))) {
     return;
   }
   Strike(found->first, player, monster, monster.damage, monster.low);

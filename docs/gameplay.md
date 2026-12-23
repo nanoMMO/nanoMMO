@@ -115,8 +115,10 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
   top (`Footprint::top`, and `RockTop` for boulders). A body whose soles are over the top passes over
   the solid or lands on it, and walks on it as on a floor. Who stands with their middle past the edge
   slides off.
-- Walls, houses, gates, market stalls, trees and people's shops have no top, which keeps them closed from
+- Walls, houses, gates, market stalls and trees have no top, which keeps them closed from
   the ground and from the top of something else.
+- Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
+  it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
 - A landing takes the floor that is under the soles, in a castle too. A fall doesn't hurt.
 - The dead, those who sit, those in the middle of a skill or a swing and swimmers don't take off. Wading
   players do. A skill or a swing asked for in the air starts with the landing.

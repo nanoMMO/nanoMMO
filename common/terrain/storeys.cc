@@ -394,6 +394,8 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
   const int cell = CellOf(x, z);
   const Obstacle* carrier = nullptr;
   bool walled = false;
+  // Underside of the solids overhead, which a body on the floor fits under too.
+  float overhead = std::numeric_limits<float>::infinity();
   for (const uint16_t k : solids_in_[cell]) {
     const Obstacle& solid = plan_.solids[k];
     if (solid.high <= room.rest + kKnee || solid.Away(x, z) >= kBody) {
@@ -405,15 +407,20 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
         carrier = &solid;
       }
     } else if (solid.low >= level + kHead) {
-      ceiling = std::min(ceiling, solid.low);
+      overhead = std::min(overhead, solid.low);
     } else if (solid.whole) {
       return std::nullopt;
     } else {
       walled = true;
     }
   }
+  if (overhead < room.under + kHead) {
+    return std::nullopt;
+  }
+  ceiling = std::min(ceiling, overhead);
   if (walled) {
-    const std::optional<float> top = Through(x, z, level, kBody);
+    const std::optional<float> top =
+        Through(x, z, std::max(level, room.rest), kBody);
     if (!top) {
       return std::nullopt;
     }
