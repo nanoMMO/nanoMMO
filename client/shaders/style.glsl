@@ -37,6 +37,8 @@ const float kLeaves = 2.0;
 const float kBark = 3.0;
 // Ground that has climbed what stands in it, which is drawn as if it lay flat.
 const float kClimbed = 4.0;
+// Leaves on a wall, which are in its light and its shadows.
+const float kCreeper = 5.0;
 
 float StyleLuma(vec3 color) {
   return dot(color, vec3(0.299, 0.587, 0.114));
@@ -127,7 +129,9 @@ float StyledMark(float kind) {
   if (style == kOwn || styleLined < 0.5) {
     return 1.0;
   }
-  return kind == kLeaves ? 0.96 : kind == kFigure && Painted() ? 0.98 : 1.0;
+  return kind == kLeaves || kind == kCreeper ? 0.96
+         : kind == kFigure && Painted()      ? 0.98
+                                             : 1.0;
 }
 
 // How much the water hides of what's under it, which a look with lines keeps
