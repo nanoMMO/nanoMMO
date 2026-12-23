@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
 
+#include "common/terrain/storeys.h"
 #include "server/world/slide.h"
 
 namespace nanommo {
@@ -24,6 +26,11 @@ constexpr float kFollows = 0.12f;
 
 // m/s, off a solid whose edge the middle of the body is past.
 constexpr float kSlip = 1.6f;
+
+// m/s of a fall that the surface of deep water takes off. The rest dives, and
+// slows down by the other one, in m/s2.
+constexpr float kBreaks = 12.0f;
+constexpr float kSlows = 7.0f;
 
 struct Velocity {
   float x = 0.0f;
@@ -65,6 +72,27 @@ Velocity Steer(Air& air, const Flight& flight, float seconds) {
   air.drift_x += dx * share;
   air.drift_z += dz * share;
   return across;
+}
+
+// Meters sunk, as a negative number, with the climb updated.
+float Sink(float& climb, float seconds) {
+  const float slowing = std::min(seconds, -climb / kSlows);
+  const float sunk = climb * slowing + kSlows * slowing * slowing / 2.0f;
+  climb = slowing < seconds ? 0.0f : climb + kSlows * slowing;
+  return sunk;
+}
+
+// Whether a step ends past the edge of a floating island, with a fall below.
+bool StepsOff(const Terrain& terrain, Position at, float along_x,
+              float along_z) {
+  if (!terrain.OnSkyIsland(at)) {
+    return false;
+  }
+  const Coordinate x = InsideEdge(terrain, at.x + along_x);
+  const Coordinate z = InsideEdge(terrain, at.z + along_z);
+  const float level = terrain.Level(at);
+  const std::optional<Room> room = terrain.RoomAt(at.storey, x, z, level);
+  return room && room->under < level - Storeys::kStep;
 }
 
 bool OnTop(const Room& room, const Air& air, float level) {
@@ -150,11 +178,14 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
       level = std::max(level, room->under);
     }
     if (carried) {
-      air.climb = 0.0f;
+      const float fell = std::exchange(air.climb, 0.0f);
       air.late = 0.0f;
       if (room->under <= room->rest) {
         at.height = {};
         air.drift_x = air.drift_z = 0.0f;
+        if (terrain.Swims(at)) {
+          air.climb = std::min(fell + kBreaks, 0.0f);
+        }
         return seconds - slice * static_cast<float>(k + 1);
       }
     }
@@ -189,9 +220,26 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
             .presses = air.presses};
       }
     }
-    if (!Aloft(at, air)) {
+    const bool dives = air.climb < 0.0f && terrain.Swims(at);
+    if (!dives && !Aloft(at, air)) {
+      const float speed = SpeedAt(terrain, at, keys.run, pace);
+      if (StepsOff(terrain, at, x * speed * left, z * speed * left)) {
+        // Fly() walks to the edge and past it.
+        at.height = Coordinate::FromMillimetres(1);
+      }
+    }
+    if (dives || !Aloft(at, air)) {
       WalkAlong(terrain, at, keys.x, keys.z, keys.run, left, built, pace,
                 keys.rise);
+      if (dives) {
+        const float before = at.height.metres();
+        at.height += Sink(air.climb, left);
+        at = terrain.Clamped(at);
+        if (at.height.metres() >= before) {
+          // On the bed, or out of the deep water.
+          air.climb = 0.0f;
+        }
+      }
       RoundOff(terrain, at, built);
       break;
     }

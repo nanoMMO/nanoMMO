@@ -238,12 +238,15 @@ which the terrain adds to those of the land, with these parts.
 | Part of the plan | From |
 |---|---|
 | Floor | A `HeightField` with the corners of `ground()` around the island, their heights and their distances to the edge. It splits its cells along the same diagonal as the ground, which gives the same height at a place, and ends where the mesh is cut |
-| Trunks and boulders | Round obstacles that block a walker and leave the view open, as on the land |
+| Trunks and boulders | Round obstacles that block a walker and leave the view open, as on the land. A boulder carries whoever jumps onto it |
 | Rock | A box per cell of 2 m from `Underside` to the bottom of the floor, which stops the camera, a shot and somebody who flies in from below |
 
-A plan has no way in, since the ground doesn't lead there. A walker who comes to the edge stops, because no
-floor lies within a step of it. `Terrain::OnSkyIsland` says whether a position is on a top, which footsteps,
-loot and the snow line ask, since the height above the sea would make an island a bare summit.
+A plan has no way in, since the ground doesn't lead there. A player who walks past the edge falls to the land
+below, which `StepsOff` in `server/world/air.cc` decides from the room at the end of the step.
+`Terrain::Step`, which monsters walk by, stops at the edge, because no floor lies within a step of it.
+`Terrain::OnSkyIsland` says whether a position is on a top, which footsteps, loot and the snow line ask, since
+the height above the sea would make an island a bare summit. As in a castle, the storey isn't saved, and a
+player who logs out on an island comes back on the land below.
 
 `SkyIslands::Top`, `Underside` and `At` give the top, the rock below and the index of the island at a
 place, without a value where the sky is open. The bob of a small island is left to the client and is at

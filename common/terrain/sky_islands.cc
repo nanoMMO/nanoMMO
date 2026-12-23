@@ -343,8 +343,8 @@ float SkyIslands::Depth(int island, float x, float z) const {
 
 std::vector<StoreyPlan> PlansOf(const SkyIslands& sky) {
   constexpr float kCell = Terrain::kCell;
-  // Meters. How far trunks and boulders go into the ground and stand out of it,
-  // and the least thickness of the rock.
+  // Meters. How far trunks and boulders go into the ground, the height of the
+  // trunks, and the least thickness of the rock.
   constexpr float kFoot = 1.0f;
   constexpr float kTall = 4.0f;
   constexpr float kThick = 0.5f;
@@ -412,7 +412,7 @@ std::vector<StoreyPlan> PlansOf(const SkyIslands& sky) {
         }
       }
     }
-    const auto stand = [&](float x, float z, float reach) {
+    const auto stand = [&](float x, float z, float reach, float high) {
       if (sky.At(x, z) != k) {
         return;
       }
@@ -422,17 +422,19 @@ std::vector<StoreyPlan> PlansOf(const SkyIslands& sky) {
                              .z = z,
                              .outer = std::max(reach - Storeys::kBody, 0.0f),
                              .low = foot - kFoot,
-                             .high = foot + kTall,
+                             .high = std::min(high, foot + kTall),
                              .whole = true,
                              .open = true});
     };
     for (const Tree& tree : ground.trees()) {
-      stand(tree.x, tree.z, Terrain::TrunkReach(tree));
+      stand(tree.x, tree.z, Terrain::TrunkReach(tree),
+            std::numeric_limits<float>::max());
     }
-    for (const Rock& rock : ground.rocks()) {
+    for (int r = 0; r < std::ssize(ground.rocks()); ++r) {
+      const Rock& rock = ground.rocks()[r];
       // Pebbles are walked over.
       if (!ground.Walkable(rock.x, rock.z)) {
-        stand(rock.x, rock.z, Terrain::RockReach(rock));
+        stand(rock.x, rock.z, Terrain::RockReach(rock), ground.RockTopAt(r));
       }
     }
     plan.floors.push_back(

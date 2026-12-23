@@ -154,7 +154,7 @@ TEST(Walking, GoesOverAFloatingIslandUpToItsEdge) {
         .x = 30.0f, .z = 20.0f, .storey = nanommo::SkyIslands::kStorey};
     const float before = land.sky()->Out(0, 30.0f, 20.0f);
     EXPECT_LT(before, -10.0f);
-    for (int tick = 0; tick < 100; ++tick) {
+    for (int tick = 0; tick < 200; ++tick) {
       nanommo::WalkAlong(land, at, way_x, way_z, true, 0.05f);
       nanommo::RoundOff(land, at);
       ASSERT_TRUE(land.Walkable(at)) << tick;

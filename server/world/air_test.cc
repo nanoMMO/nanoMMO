@@ -16,6 +16,7 @@
 #include "common/content/world.h"
 #include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 #include "server/world/walking.h"
 
@@ -269,6 +270,89 @@ TEST(Air, FallsIntoDeepWaterAndStaysThereWithTheKeyHeld) {
   EXPECT_TRUE(meadows.Swims(jumper.at()));
   EXPECT_EQ(jumper.at().height, Coordinate());
   EXPECT_EQ(jumper.air().climb, 0.0f);
+}
+
+TEST(Air, DivesAfterALongFallIntoDeepWater) {
+  const Terrain& meadows = Named("Meadows");
+  Position over{.x = 0.0f, .z = 0.0f};
+  while (meadows.Height(over) > Terrain::kSeaLevel - 6.0f) {
+    over.x += 1.0f;
+    ASSERT_LT(over.x.metres(), meadows.edge());
+  }
+  over.height = 60.0f;
+  Jumper jumper(meadows, over);
+  float deepest = 0.0f;
+  int under = 0;
+  for (int tick = 0; tick < 400; ++tick) {
+    jumper.Tick(0.0f, 0.0f, false);
+    deepest = std::min(deepest, jumper.at().height.metres());
+    under += meadows.Dives(jumper.at()) ? 1 : 0;
+  }
+  EXPECT_LT(deepest, -1.0f);
+  EXPECT_GT(deepest, -3.5f);
+  EXPECT_GT(under, 20);
+  EXPECT_EQ(jumper.at().height, Coordinate());
+  EXPECT_EQ(jumper.air().climb, 0.0f);
+}
+
+TEST(Air, ARunPastTheEdgeOfAFloatingIslandFallsToTheGround) {
+  IslandShape shape;
+  shape.jump = Named("Meadows").shape().jump;
+  shape.liquid = Named("Meadows").shape().liquid;
+  shape.sky_islands = {{.x = 30.0f,
+                        .z = 20.0f,
+                        .height = 80.0f,
+                        .across = 40.0f,
+                        .deep = 20.0f,
+                        .ragged = 0.2f,
+                        .hills = 3.0f,
+                        .seed = 4}};
+  const Terrain land(1, shape);
+  constexpr int kWays = 16;
+  for (int way = 0; way < kWays; ++way) {
+    const float angle =
+        2.0f * std::numbers::pi_v<float> * static_cast<float>(way) / kWays;
+    const float x = std::cos(angle);
+    const float z = std::sin(angle);
+    Jumper walker(land,
+                  {.x = 30.0f, .z = 20.0f, .storey = SkyIslands::kStorey});
+    int ticks = 0;
+    while (walker.at().storey == SkyIslands::kStorey && ticks < 200) {
+      EXPECT_FALSE(walker.flying()) << way;
+      walker.Tick(x, z, false);
+      ++ticks;
+    }
+    ASSERT_LT(ticks, 200) << way;
+    const Position off = walker.at();
+    EXPECT_NEAR(land.sky()->Out(0, off.x.metres(), off.z.metres()), 0.0f, 0.3f);
+    float level = land.Level(off);
+    EXPECT_GT(level, 70.0f);
+    ticks = 0;
+    while (walker.flying() && ticks < 200) {
+      walker.Tick(0.0f, 0.0f, false);
+      EXPECT_LE(land.Level(walker.at()), level);
+      level = land.Level(walker.at());
+      ++ticks;
+    }
+    EXPECT_NEAR(static_cast<float>(ticks) * kTick, 4.8f, 0.8f) << way;
+    EXPECT_EQ(walker.at().storey, 0);
+    EXPECT_LE(walker.at().height, Coordinate());
+  }
+}
+
+TEST(Air, AWalkAlongTheTopOfAFloatingIslandStaysOnFoot) {
+  const Terrain& meadows = Named("Meadows");
+  const SkyIsland& island = meadows.sky()->islands().front();
+  Jumper walker(meadows,
+                {.x = island.x, .z = island.z, .storey = SkyIslands::kStorey});
+  for (int tick = 0; tick < 200; ++tick) {
+    const float angle = 0.05f * static_cast<float>(tick);
+    walker.Tick(std::cos(angle), std::sin(angle), false);
+    ASSERT_EQ(walker.at().storey, SkyIslands::kStorey) << tick;
+    ASSERT_EQ(walker.at().height, Coordinate()) << tick;
+  }
+  EXPECT_GT(walker.Jump(0.0f, 0.0f, 100), 1.0f);
+  EXPECT_EQ(walker.at().storey, SkyIslands::kStorey);
 }
 
 TEST(Air, StaysLowUnderACeilingAndInADoorway) {

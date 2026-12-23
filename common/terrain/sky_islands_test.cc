@@ -40,6 +40,18 @@ nanommo::IslandShape Shape() {
   return shape;
 }
 
+bool IsOverALowStone(const nanommo::SkyIslands& sky, float x, float z) {
+  const nanommo::Terrain& ground = sky.ground();
+  for (int r = 0; r < std::ssize(ground.rocks()); ++r) {
+    const nanommo::Rock& rock = ground.rocks()[r];
+    if (std::hypot(x - rock.x, z - rock.z) < nanommo::Terrain::RockReach(rock)) {
+      return ground.RockTopAt(r) <=
+             ground.Height(x, z) + nanommo::Storeys::kKnee;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 TEST(SkyIslands, AreTheSameOnEveryMachine) {
@@ -183,7 +195,8 @@ TEST(SkyIslands, AreWalkedOnAsAStorey) {
         continue;
       }
       EXPECT_NEAR(land.Height(at), *top, 2e-3f) << in_x << ", " << in_z;
-      const bool free = sky.Walkable(in_x, in_z);
+      const bool free =
+          sky.Walkable(in_x, in_z) || IsOverALowStone(sky, in_x, in_z);
       EXPECT_EQ(land.Walkable(at), free) << in_x << ", " << in_z;
       EXPECT_EQ(land.Under(in_x, *top + 1.0f, in_z).storey, at.storey);
       ++(free ? walked : blocked);

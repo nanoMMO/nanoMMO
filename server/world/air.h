@@ -27,7 +27,7 @@ struct Keys {
 /// What a body in the air has besides its Position. All zero on foot, apart
 /// from `presses`.
 struct Air {
-  /// m/s, up.
+  /// m/s, up. Below 0 in deep water during the dive after a long fall.
   float climb = 0.0f;
   /// m/s along x and z.
   float drift_x = 0.0f;

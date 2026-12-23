@@ -121,6 +121,10 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
 - Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
   it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
 - A landing takes the floor that is under the soles, in a castle too. A fall doesn't hurt.
+- Whoever walks past the edge of a [floating island](island.md#floating-islands) falls, at up to 18 m/s
+  (`fastest_fall`). Other floors stop a walker at their edge.
+- Deep water takes 12 m/s off a fall. What is left of a faster one goes on as a dive, up to 2.6 m deep, and
+  the diver floats up from there.
 - The dead, those who sit, those in the middle of a skill or a swing and swimmers don't take off. Wading
   players do. A skill or a swing asked for in the air starts with the landing.
 - Space held on the way out of deep water doesn't jump on the bank, which takes a fresh press.

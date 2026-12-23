@@ -629,6 +629,10 @@ class Terrain {
   /// Collision radius. Smaller than half the size, since the sides slope.
   static float RockReach(const Rock& rock);
 
+  /// Height of the top by index into rocks(). Infinite for rocks below
+  /// kBoulderSize and for those that lean.
+  float RockTopAt(int index) const { return rock_tops_[index].height; }
+
   /// Lowest ground round a rock's foot, which keeps it from floating.
   float RockFoot(const Rock& rock) const;
 
