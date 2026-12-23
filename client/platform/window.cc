@@ -19,9 +19,20 @@ constexpr int kQuads = 2048;
 // Frames per second.
 constexpr int kRate = 60;
 
+rlRenderBatch LoadBatch() {
+  // The default shader has no normals, and WebGL throws on location -1. As
+  // raylib does for its batch.
+  int& normal = rlGetShaderLocsDefault()[RL_SHADER_LOC_VERTEX_NORMAL];
+  const int before = normal;
+  normal = RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL;
+  const rlRenderBatch batch = rlLoadRenderBatch(kBuffers, kQuads);
+  normal = before;
+  return batch;
+}
+
 }  // namespace
 
-Window::Window() : batch_(rlLoadRenderBatch(kBuffers, kQuads)), clock_(kRate) {
+Window::Window() : batch_(LoadBatch()), clock_(kRate) {
   rlSetRenderBatchActive(&batch_);
 }
 
