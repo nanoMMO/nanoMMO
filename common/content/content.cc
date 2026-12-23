@@ -79,7 +79,8 @@ absl::Status CheckPeople(const Content& content, const quests::Quest& quest) {
                        kind->second.name(), ", who doesn't stand in ",
                        quest.land().empty() ? "a land" : quest.land()));
     }
-    // The tracker needs a place to send players to.
+  }
+  for (const quests::Meet& meet : quest.meet()) {
     if (std::ranges::none_of(content.npcs.spawns,
                              [&](const npcs::Spawn& spawn) {
                                return spawn.kind() == meet.npc() &&
@@ -88,7 +89,8 @@ absl::Status CheckPeople(const Content& content, const quests::Quest& quest) {
                              })) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", quest.name(), " asks to meet the ",
-                       kind->second.name(), ", whose spawn has no where"));
+                       content.npcs.kinds.at(meet.npc()).name(),
+                       ", whose spawn has no where"));
     }
   }
   if (!quest.land().empty() && !stands(quest.giver())) {
