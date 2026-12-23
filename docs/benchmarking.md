@@ -228,6 +228,40 @@ there.
   four datagrams a world ([What the budget saves](#what-the-budget-saves)), and it goes with their
   number.
 
+## Drops on the ground
+
+A program outside the repo put 500 [drops](networking.md#drops), which is the most a land holds, among
+players on the island and timed 300 steps of the world with the messages about drops to all players. In
+the second half of the run one drop falls and one player picks up all in reach in each tick. The numbers
+are medians in one process on an Apple M4 Pro beside other work, without sockets.
+
+| Players | Step, without drops → with 500 | News of a tick where all lie still | News of a tick with a fall and a pick-up | `PickUpAll` | First list per client | Then per client a second |
+|---|---|---|---|---|---|---|
+| 100 within 20 m | 29.5 → 32.2 µs | 0.7 µs | 11 µs | 8.9 µs | 11.7 KB | 684 B |
+| 100 within 120 m | 25.3 → 27.3 µs | 0.6 µs | 6 µs | 1.3 µs | 5.0 KB | 314 B |
+| 400 within 20 m | 120 → 123 µs | 2.9 µs | 44 µs | 8.3 µs | 12.1 KB | 700 B |
+| 400 within 120 m | 98 → 102 µs | 2.9 µs | 27 µs | 1.4 µs | 5.0 KB | 319 B |
+
+- The 500 drops add 2 to 3 µs to a step, which looks through them for those whose time is up.
+- Clients are told what changed, and a tick without a change costs a look at the cell of each player.
+- The first list is what a player gets on joining or coming back from another land, once, over TLS.
+
+The client was measured on the same Mac at 2560×1440 in the Woodblock print, with drops of all kinds
+spread over the 23 m before the camera and the same frame drawn with and without them in turns. The
+numbers are medians, and other jobs on the computer make the same frame vary by 1 ms between runs.
+
+| Drops in view | Place | GPU | CPU | Draws |
+|---|---|---|---|---|
+| 50 | Tall grass | 9.9 → 10.6 ms | 4.0 → 4.2 ms | 127 → 189 |
+| 200 | Tall grass | 9.2 → 12.1 ms | 3.8 → 4.5 ms | 127 → 381 |
+| 200 | Cobbles in the town | 10.9 → 12.0 ms | 4.5 → 5.3 ms | 71 → 325 |
+
+- A drop costs the GPU about 14 µs, a third of which is its pixels. The rest is its triangles, 700 for
+  a sword and 1,140 for three bones. The grass that it presses and its glint cost less than the runs
+  vary by.
+- `LyingDrops::Update` takes 4 µs a frame for the 200.
+- Shadows of drops reached 16 m at first, where 200 drops took 12.8 ms of the GPU.
+
 ## What Campus Martius's field costs
 
 Episodes 104 and 105 measured Campus Martius on the same Mac, bots local, each build on a fresh

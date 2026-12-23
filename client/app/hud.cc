@@ -13,7 +13,6 @@
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
-#include "client/figures/item_previews.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -23,6 +22,7 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
+#include "client/ui/drop_names.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
@@ -222,16 +222,17 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 target ? layout.target_frame : Box());
   }
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
-  if (now_.pointed_item) {
-    if (const auto item =
-            content_.items.by_id.find(now_.pointed_item->stack().item());
-        item != content_.items.by_id.end()) {
-      const std::optional<Texture2D> preview = ItemPreviews::Of(item->first);
-      CentredTooltip(NameOf(item->second, CountOf(now_.pointed_item->stack())),
-                     {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
-                     Ui(72.0f));
-    }
-  }
+  DrawDropNames(
+      renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
+      now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
+      content_.items);
+  const Vector2 over =
+      layout.touch
+          ? Vector2{(layout.player_frame.min.x + layout.player_frame.max.x) /
+                        2.0f,
+                    layout.player_frame.min.y - Ui(12.0f)}
+          : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
+  PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);

@@ -393,7 +393,7 @@ LoginScene::LoginScene(Renderer& renderer, const Content& content)
   renderer_.set_grass(GrassDetail::kOff);
   renderer_.set_terrain(terrain_, land, Ashen(land));
   renderer_.set_cubes({});
-  renderer_.set_ground({});
+  renderer_.set_drops({});
   renderer_.set_telegraphs({});
   renderer_.set_target(0);
   renderer_.set_destination(std::nullopt);

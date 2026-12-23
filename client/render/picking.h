@@ -1,7 +1,6 @@
 #ifndef NANOMMO_CLIENT_RENDER_PICKING_H_
 #define NANOMMO_CLIENT_RENDER_PICKING_H_
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -10,9 +9,6 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
-#include "client/render/cube.h"
-#include "common/content/items.h"
-#include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -42,12 +38,6 @@ std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray);
 
 /// nullopt if the ray hits land above sea level.
 std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray);
-
-std::vector<Cube> GroundCubes(const protocol::World& world,
-                              const ItemTable& items, const Terrain& terrain);
-
-std::optional<std::size_t> PickCube(const std::vector<Cube>& cubes,
-                                    const Ray& ray, Vector3 you);
 
 }  // namespace nanommo
 

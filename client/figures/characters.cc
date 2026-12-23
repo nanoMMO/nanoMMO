@@ -1176,6 +1176,32 @@ void Characters::DrawGhost(const Figure& figure, Color color) const {
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
 }
 
+namespace {
+
+std::vector<Face> FacesIn(const Model& model, const Matrix& to) {
+  std::vector<Face> faces;
+  const Mesh& mesh = model.meshes[0];
+  const Color tint = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color;
+  const auto vertex = [&](int corner) {
+    return mesh.indices != nullptr ? static_cast<int>(mesh.indices[corner])
+                                   : corner;
+  };
+  const auto at = [&](int corner) {
+    const float* place = mesh.vertices + 3 * vertex(corner);
+    return Vector3Transform({place[0], place[1], place[2]}, to);
+  };
+  faces.reserve(mesh.triangleCount);
+  for (int i = 0; i < mesh.triangleCount; ++i) {
+    const unsigned char* color = mesh.colors + 4 * vertex(3 * i);
+    faces.push_back(
+        {at(3 * i), at(3 * i + 1), at(3 * i + 2),
+         ColorTint({color[0], color[1], color[2], color[3]}, tint)});
+  }
+  return faces;
+}
+
+}  // namespace
+
 void Characters::DrawItem(uint32_t item) const {
   const auto held = weapons_.find(item);
   if (held == weapons_.end()) {
@@ -1210,6 +1236,36 @@ void Characters::DrawItem(uint32_t item) const {
                          MatrixScale(scale * thick, scale, scale * thick)),
           MatrixRotateZ(held->second.lean * DEG2RAD)),
       WHITE, false);
+}
+
+Characters::ItemFaces Characters::FacesOf(uint32_t item) const {
+  if (const auto held = weapons_.find(item); held != weapons_.end()) {
+    const Weapon& weapon = held->second;
+    ItemFaces faces{.faces = FacesIn(weapon.model, weapon.sized),
+                    .light = weapon.light};
+    if (weapon.glow) {
+      faces.glowing = FacesIn(*weapon.glow, weapon.sized);
+    }
+    return faces;
+  }
+  if (!characters_.empty()) {
+    const Character& character = characters_.front();
+    if (const auto worn = character.garments.find(item);
+        worn != character.garments.end()) {
+      return {.faces = FacesIn(worn->second.model,
+                               MatrixScale(character.scale, character.scale,
+                                           character.scale))};
+    }
+  }
+  return {};
+}
+
+std::vector<Face> Characters::BodyFaces() const {
+  if (characters_.empty()) {
+    return {};
+  }
+  const float scale = characters_.front().scale;
+  return FacesIn(characters_.front().model, MatrixScale(scale, scale, scale));
 }
 
 void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,

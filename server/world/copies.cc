@@ -116,6 +116,27 @@ std::vector<Event> Copies::TakeEvents() {
   return events;
 }
 
+std::map<uint32_t, std::vector<DropChange>> Copies::TakeDropChanges() {
+  std::map<uint32_t, std::vector<DropChange>> changes;
+  for (auto& [id, copy] : copies_) {
+    changes[id] = copy.world.drops().TakeChanges();
+  }
+  return changes;
+}
+
+// The player may have left the land where they threw something away.
+void Copies::BagSaved(uint32_t id) {
+  for (auto& [copy_id, copy] : copies_) {
+    copy.world.drops().Saved(id);
+  }
+}
+
+void Copies::BagLost(uint32_t id) {
+  for (auto& [copy_id, copy] : copies_) {
+    copy.world.drops().Lost(id);
+  }
+}
+
 std::set<uint32_t> Copies::TakeTradeNews() {
   std::set<uint32_t> news;
   for (auto& [id, copy] : copies_) {

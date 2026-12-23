@@ -110,6 +110,9 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   hit, or after a blow on them the nearest within 6 m of them, and follows again once it's dead, 20
   m from them, or 8 s have passed without a swing, a hit or a blow. `follow` sets it after them
   again, and `stroll` sends it back round the town until its next login.
+- A bot picks up what it earned as it goes, without a stop. With the keys it walks by, it asks for all
+  drops in reach once a second while one of them is its own, and out of a fight it walks to a drop of
+  its own within 12 m, once per drop (`tools/bot/gather.h`). It leaves other players' drops.
 - `hunt` takes a bot out to quests and fights near the town for two minutes, and `duel` has it
   challenge another viewer's character, picked at random, for a minute. `say` speaks a line from a
   short list, such as `hi` or `gg`, while `skill` uses one of its skills at random, at the monster
