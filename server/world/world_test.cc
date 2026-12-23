@@ -461,11 +461,14 @@ TEST(World, ABlastStaysWhereItsFirstBlowWas) {
   world.Pick(1, target);
 
   world.UseSkill(1, 1);
-  for (int tick = 0; tick < 14; ++tick) {
+  for (int tick = 0; tick < 4; ++tick) {
+    world.Step(kTick);
+  }
+  ASSERT_EQ(world.monsters().at(target).motion, nanommo::Motion::kDead);
+  for (int tick = 0; tick < 10; ++tick) {
     world.Step(kTick);
   }
 
-  EXPECT_EQ(world.monsters().at(target).motion, nanommo::Motion::kDead);
   EXPECT_EQ(world.monsters().at(beside).health, 50 - 20);
 }
 

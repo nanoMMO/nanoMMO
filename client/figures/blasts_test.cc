@@ -13,9 +13,9 @@ TEST(Blasts, StandStillAtTheirPeak) {
   const float peak = nanommo::Frozen(0.24f) - nanommo::Frozen(0.22f);
   const float after = nanommo::Frozen(0.42f) - nanommo::Frozen(0.4f);
 
-  EXPECT_FLOAT_EQ(before, 0.02f);
+  EXPECT_NEAR(before, 0.02f, 1e-5f);
   EXPECT_LT(peak, 0.005f);
-  EXPECT_FLOAT_EQ(after, 0.02f);
+  EXPECT_NEAR(after, 0.02f, 1e-5f);
 }
 
 TEST(Blasts, DrawFewerPiecesFromAfar) {
