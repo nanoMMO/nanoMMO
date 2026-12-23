@@ -1270,6 +1270,7 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
   const float off = bent * spire * 0.5f;
   const Vector3 tip = carpenter.At(off, last.y - 0.4f, 0.0f);
   const Vector3 over = carpenter.At(off, last.y + 1.3f, 0.0f);
+  parts.tip = over;
   AddBar(parts.trim, tip, over, 0.05f, kIron);
   AddKnob(parts.trim, Vector3Lerp(tip, over, 0.4f), 0.17f, {214, 176, 74, 255});
   AddKnob(parts.trim, Vector3Lerp(tip, over, 0.62f), 0.1f, {214, 176, 74, 255});
