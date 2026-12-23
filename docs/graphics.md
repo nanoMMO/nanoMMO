@@ -1199,14 +1199,16 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - The weather's wind bends it, in gusts that roll across the land along the wind. It hardly moves in
   calm air and lies almost flat in a storm. The gusts move by a distance that adds up from frame to
   frame, since a turn of the wind would otherwise throw them across the land.
-- Players, monsters, mounts and pets push it aside, and it rises again behind them over about a second.
+- Players, monsters, mounts and pets lean it aside by about a third of the way to the ground, and it rises
+  again behind them over about a second. Toward the edge of the map that keeps this, 11.5 to 15.5 m from
+  the player, the lean fades out.
   The tread goes to the GPU as a texture, written to four textures in turn. Written to one, the
   upload waited each frame until the GPU had finished the frame that drew with it, which took 23 ms
   of a frame on a busy GPU.
 
-Tall grass would hide what matters in a fight, so `Renderer::Feet` presses it flat there. It lies down
-round monsters by their size, 1.5 m round the player's target, 1 m round loot, over the reach of a
-monster's blow as the blow lands, and along the ring of a duel's flag within 16 m of the player.
+`Renderer::Feet` gives what leans it and by how much. It leans round monsters by their size and 1.5 m round
+the player's target. Loot presses it lower within 1 m, a monster's blow blows it half down over its reach as
+it lands, and the ring of a duel's flag lays it flat within 16 m of the player.
 
 The Grass setting has Off, Low, Medium and High.
 
@@ -1237,16 +1239,16 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
   place, the size, the turn and the color. Sharing them is the
   [Flyweight](https://gameprogrammingpatterns.com/flyweight.html) pattern of Game Programming Patterns,
   which the chapter explains with a forest drawn this way.
-- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last seventh
-  of the distance that they show from.
+- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last two
+  fifths of the distance that they show from.
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
   shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
   color times its `glow`, which the bloom spreads.
 - The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
   lights of the world. The light of the furthest fades as another gets as near.
 - Bushes, logs and crystals darken the ground under them with the same marks as trunks and boulders.
-- Flowers, ferns, reeds and bushes sway in the same gusts as the grass and bend away from the feet that
-  the grass's `Tread` keeps.
+- Flowers, ferns, reeds and bushes sway in the same gusts as the grass. They lean away from the feet that
+  the grass's `Tread` keeps, by about a tenth of their height, and keep their size.
 - The Grass setting covers plants too. Medium draws 80% of them from 80% of the distance, Low 50% from
   60%, and Off none.
 

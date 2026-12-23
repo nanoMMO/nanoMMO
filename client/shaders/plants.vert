@@ -113,6 +113,8 @@ void main() {
                      s * vertexNormal.x + c * vertexNormal.z);
   float up = clamp(stood.y / nature.x, 0.0, 1.2);
 
+  // Shadows are looked up here, since a swaying corner would cross their edges.
+  vec3 still = place.xyz + local + vec3(0.0, dot(lay.xy, local.xz), 0.0);
   if (nature.y > 0.0) {
     // Gusts roll along the wind, with the flutter of each plant on top.
     float along = dot(place.xz, wind.xy);
@@ -124,8 +126,7 @@ void main() {
     vec2 bend = wind.xy * wind.z * (0.1 + 0.42 * gust * gust) +
                 vec2(-wind.y, wind.x) * flutter * (0.02 + 0.07 * wind.z);
     float tall = nature.x * place.w;
-    float pushed = min(length(lay.zw), 1.0);
-    bend = bend * (1.0 - pushed) + lay.zw * 0.9;
+    bend += 0.4 * lay.zw;
     local.xz += bend * up * up * tall;
     local.y *= 1.0 - 0.45 * min(dot(bend, bend), 1.0) * up;
   }
@@ -145,7 +146,7 @@ void main() {
   float rooted = glows ? 1.0 : mix(0.68, 1.0, smoothstep(0.0, 0.45, up));
 
   vec3 toward = normalize(sun);
-  float shade = Shadow(at);
+  float shade = Shadow(still);
   if (cloudShade > 0.0) {
     vec2 below = place.xz - slant * place.y;
     shade *= textureLod(cloudMap,
@@ -194,5 +195,8 @@ void main() {
   placed = vec2(at.y, depth);
   // What glows keeps the color it has, and the rest is one mass.
   mass = vec4(albedo * (1.0 - 0.22 * wetness), glows ? -1.0 : 2.0);
-  lightly = shade * smoothstep(-0.35, 0.05, dot(facing, toward));
+  // Without the facing for leaves, which turn to the eye and would change tone.
+  lightly = shade * (nature.y > 0.0
+                         ? 1.0
+                         : smoothstep(-0.35, 0.05, dot(facing, toward)));
 }

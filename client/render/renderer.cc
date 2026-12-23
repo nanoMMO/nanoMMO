@@ -1399,6 +1399,10 @@ std::vector<Foot> Renderer::Feet() const {
   constexpr float kNest = 0.7f;
   constexpr float kPicked = 1.5f;
   constexpr float kLoot = 1.0f;
+  // Weights. 1 lays the grass flat.
+  constexpr float kLean = 0.3f;
+  constexpr float kUnderLoot = 0.7f;
+  constexpr float kBlown = 0.5f;
   std::vector<Foot> feet;
   for (const Figure& figure : figures_) {
     const Vector2 at{figure.position.x, figure.position.z};
@@ -1406,12 +1410,12 @@ std::vector<Foot> Renderer::Feet() const {
       continue;
     }
     if (Picked(figure, target_, target_player_)) {
-      feet.push_back({.at = at, .radius = kPicked, .weight = 0.9f});
+      feet.push_back({.at = at, .radius = kPicked, .weight = kLean});
     } else if (figure.monster) {
       feet.push_back(
-          {.at = at, .radius = kNest + 0.3f * figure.height, .weight = 0.85f});
+          {.at = at, .radius = kNest + 0.3f * figure.height, .weight = kLean});
     } else {
-      feet.push_back({.at = at, .radius = kPlayer, .weight = 0.9f});
+      feet.push_back({.at = at, .radius = kPlayer, .weight = kLean});
     }
   }
   for (const auto& [item, mount] : mounts_) {
@@ -1420,18 +1424,18 @@ std::vector<Foot> Renderer::Feet() const {
       feet.push_back({.at = {mount.position.x + along * ahead.x,
                              mount.position.z + along * ahead.y},
                       .radius = 0.55f,
-                      .weight = 0.85f});
+                      .weight = kLean});
     }
   }
   for (const auto& [owner, pet] : pets_) {
     feet.push_back({.at = {pet.figure.position.x, pet.figure.position.z},
                     .radius = 0.3f,
-                    .weight = 0.6f});
+                    .weight = 0.5f * kLean});
   }
   for (const Cube& loot : ground_) {
     feet.push_back({.at = {loot.position.x, loot.position.z},
                     .radius = kLoot,
-                    .weight = 1.0f});
+                    .weight = kUnderLoot});
   }
   // Detached limbs, once landed. Fractions of the monster's height.
   constexpr float kLimbNest = 0.3f;
@@ -1443,7 +1447,7 @@ std::vector<Foot> Renderer::Feet() const {
           at.y - terrain_->Height(at.x, at.z) < kLimbLies * figure.height) {
         feet.push_back({.at = {at.x, at.z},
                         .radius = kLimbNest * figure.height,
-                        .weight = 1.0f});
+                        .weight = kUnderLoot});
       }
     }
   }
@@ -1454,7 +1458,7 @@ std::vector<Foot> Renderer::Feet() const {
     feet.push_back({.at = {telegraph.at.x + out * std::sin(telegraph.yaw),
                            telegraph.at.z + out * std::cos(telegraph.yaw)},
                     .radius = telegraph.skill.size() - out,
-                    .weight = 1.0f});
+                    .weight = kBlown});
   }
   if (flag_) {
     const Vector2 at{flag_->x, flag_->z};

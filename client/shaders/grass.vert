@@ -218,12 +218,13 @@ void main() {
           give * (0.05 + 0.09 * gust);
 
   vec2 off = abs(at - middle);
-  float mapped = 1.0 - smoothstep(14.0, 15.5, max(off.x, off.y));
+  float mapped = 1.0 - smoothstep(11.5, 15.5, max(off.x, off.y));
   vec4 trodden = textureLod(tread, at / kTread, 0.0);
   vec2 push = (trodden.rg * 255.0 - 128.0) / 127.0 * mapped;
   float pushed = min(length(push), 1.0);
   bend = bend * (1.0 - pushed) + push * 0.97;
-  height *= 1.0 - 0.7 * trodden.b * mapped;
+  // Squared, since a foot bends the grass more than it lowers it.
+  height *= 1.0 - 0.7 * trodden.b * trodden.b * mapped;
   float most = length(bend);
   bend *= min(1.0, 0.96 / max(most, 0.001));
   most = min(most, 0.96);
