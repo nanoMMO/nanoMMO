@@ -24,6 +24,8 @@ class Metrics {
 
   void SetCopies(std::string_view land, std::size_t count);
 
+  void SetMonsters(std::string_view land, std::size_t count);
+
   void ObserveTick(std::chrono::nanoseconds time);
 
   void ObserveMonsters(std::size_t thinking, std::chrono::nanoseconds time);
@@ -79,6 +81,7 @@ class Metrics {
   std::shared_ptr<prometheus::Registry> registry_;
   prometheus::Family<prometheus::Gauge>& players_;
   prometheus::Family<prometheus::Gauge>& copies_;
+  prometheus::Family<prometheus::Gauge>& monsters_;
   prometheus::Histogram& tick_seconds_;
   prometheus::Gauge& monsters_thinking_;
   prometheus::Histogram& monsters_seconds_;
