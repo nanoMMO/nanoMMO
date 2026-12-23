@@ -119,7 +119,7 @@ class SlingsTest : public testing::Test {
         content_.rig, LoadShaderFromMemory(nullptr, nullptr), content_.figures);
     for (const auto& [id, item] : content_.items.by_id) {
       if (item.has_weapon()) {
-        people_->Hold(id, item.look(), LoadShaderFromMemory(nullptr, nullptr));
+        people_->Hold(id, item.look());
         weapons_[id] = item.name();
       } else if (item.look().parts_size() > 0) {
         people_->Wear(id, item.look(), item.equip().slot());

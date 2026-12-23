@@ -21,6 +21,10 @@ namespace {
 
 constexpr std::size_t kKept = 256;
 
+// Calls of Of(), more than the figures of a frame, which are drawn once all of
+// them have their mesh.
+constexpr int kInFrame = 1024;
+
 template <typename T>
 void Append(std::vector<T>& to, const std::vector<T>& from) {
   to.insert(to.end(), from.begin(), from.end());
@@ -177,8 +181,10 @@ const Mesh& Outfits::Of(const std::vector<Part>& parts) {
   if (outfits_.size() >= kKept) {
     const auto oldest = std::ranges::min_element(
         outfits_, {}, [](const auto& entry) { return entry.second.drawn; });
-    UnloadMesh(oldest->second.mesh);
-    outfits_.erase(oldest);
+    if (drawn_ - oldest->second.drawn > kInFrame) {
+      UnloadMesh(oldest->second.mesh);
+      outfits_.erase(oldest);
+    }
   }
   Skinned joined;
   const bool rounded = std::ranges::all_of(parts, [](const Part& part) {
