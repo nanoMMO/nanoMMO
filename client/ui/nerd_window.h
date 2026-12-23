@@ -66,7 +66,7 @@ struct NerdNumbers {
   float update = 0.0f;
 };
 
-/// Stats for nerds: performance numbers and rendering debug switches.
+/// Stats for nerds, with performance numbers and rendering debug switches.
 class NerdWindow {
  public:
   static constexpr double kEvery = 0.5;

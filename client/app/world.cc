@@ -148,7 +148,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     prediction_.set_built(lobby_ ? lobby_->built() : Built{});
   }
   interpolation_.Add(world, GetTime());
-  // Reconcile: server position plus the inputs after acked().
+  // Reconciles to the server position plus the inputs after acked().
   if (world.sent() != corrected_at_) {
     corrected_at_ = world.sent();
     for (const protocol::Player& player : world.players()) {

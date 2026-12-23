@@ -97,7 +97,7 @@ Hotbar::Hotbar(const SkillTable& skills,
     skill.set_name(absl::StrCat("/", emote.name()));
     skill.mutable_look()->set_icon(emote.icon());
   }
-  // Not placeable: follow-ups of the basic attack, and the fishing skills.
+  // Follow-ups of the basic attack and the fishing skills can't be placed.
   for (const auto& [id, skill] : skills.by_id) {
     barred_.insert(skill.next());
   }

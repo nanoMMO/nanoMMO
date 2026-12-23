@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// Dialog of a faction herald: join the faction for good, or enter the battle.
+/// Dialog of a faction herald, to join the faction for good or enter its battle.
 class HeraldWindow {
  public:
   HeraldWindow(const std::map<uint32_t, factions::Faction>& factions,

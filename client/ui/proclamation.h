@@ -10,7 +10,7 @@ namespace nanommo {
 /// Animated title across the screen, shown on death.
 class Proclamation {
  public:
-  /// Seconds: delay per letter, rise, hold and fade.
+  /// Seconds for the delay per letter, rise, hold and fade.
   static constexpr double kStagger = 0.055;
   static constexpr double kRise = 0.5;
   static constexpr double kHold = 2.6;

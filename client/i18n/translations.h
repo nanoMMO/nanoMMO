@@ -51,7 +51,7 @@ class Catalog {
                    uint64_t n) const;
 
  private:
-  // Key: context, EOT (\x04) and the English text, like gettext's MO files.
+  // Keyed by context, EOT (\x04) and the English text, like gettext's MO files.
   std::map<std::string, std::vector<std::string>, std::less<>> translations_;
   PluralRule plurals_;
 };

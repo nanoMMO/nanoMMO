@@ -35,8 +35,8 @@ constexpr int kPairs = 1024;
 constexpr int kContacts = 1024;
 constexpr int kScratch = 1024 * 1024;
 
-// Meters, for bones a few centimeters thick: convex radius, hull
-// tolerance and penetration slop.
+// Convex radius, hull tolerance and penetration slop in meters, for bones a
+// few centimeters thick.
 constexpr float kRounded = 0.004f;
 constexpr float kCoarse = 0.004f;
 constexpr float kSlop = 0.004f;

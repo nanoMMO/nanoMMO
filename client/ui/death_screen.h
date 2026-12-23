@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// Overlay for a dead player: dimmed world, title, tip and respawn button.
+/// Overlay with a title, a tip and the respawn button on the dimmed world.
 class DeathScreen {
  public:
   static constexpr float kDim = 0.6f;

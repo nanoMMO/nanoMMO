@@ -22,7 +22,7 @@ void StackTooltip(const ItemTable& items, const items::Stack& stack);
 
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag);
 
-/// Action for a double click: use, equip or unequip.
+/// Use, equip or unequip, for a double click.
 std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
                                                 const protocol::Inventory& bag,
                                                 const protocol::Place& place);

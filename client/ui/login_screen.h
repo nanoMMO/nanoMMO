@@ -27,7 +27,7 @@ namespace nanommo {
 ///     +-- reply without session   +---- GoBack() ----+    +-- enter --> world
 /// ```
 ///
-/// kWorlds repeats its request every few seconds to refresh the list.
+/// kWorlds repeats its request periodically to refresh the list.
 class LoginScreen {
  public:
   /// content is the ClientHash() of this client, to flag

@@ -67,7 +67,7 @@ std::string SettingsPath();
 /// Missing fields get their defaults, and so does a missing file.
 absl::StatusOr<Settings> LoadSettings(const std::string& path);
 
-/// Atomic: writes a temporary file and renames it.
+/// Writes a temporary file and renames it, which makes the update atomic.
 absl::Status SaveSettings(const std::string& path, const Settings& player);
 
 }  // namespace nanommo
