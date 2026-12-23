@@ -1164,7 +1164,7 @@ std::optional<std::string> ChatWindow::Build(
     }
     strips.Next(!IsEvent(line) && Mentions(line, you_));
     if (IsEvent(line)) {
-      DrawEvent(line, content);
+      DrawEvent(line, content, strips);
       continue;
     }
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
