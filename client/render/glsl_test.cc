@@ -1,6 +1,5 @@
 #include "client/render/glsl.h"
 
-#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -79,10 +78,10 @@ TEST(Glsl, EachShaderCompiles) {
   const auto window = nanommo::Window::Create(
       "test", 64, 64, nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
+  const FilePathList files = LoadDirectoryFiles(NANOMMO_SHADERS);
   int compiled = 0;
-  for (const auto& entry :
-       std::filesystem::directory_iterator(NANOMMO_SHADERS)) {
-    const std::string name = entry.path().filename().string();
+  for (unsigned int i = 0; i < files.count; ++i) {
+    const std::string name = GetFileName(files.paths[i]);
     const bool fragment = name.ends_with(".frag");
     if (!fragment && !name.ends_with(".vert")) {
       continue;
@@ -96,6 +95,7 @@ TEST(Glsl, EachShaderCompiles) {
     rlUnloadShader(shader);
     ++compiled;
   }
+  UnloadDirectoryFiles(files);
   EXPECT_GT(compiled, 40);
 }
 
