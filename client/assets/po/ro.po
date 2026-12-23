@@ -4397,6 +4397,21 @@ msgstr[0] "o pereche de Cizme negre"
 msgstr[1] "$0 perechi de Cizme negre"
 msgstr[2] "$0 de perechi de Cizme negre"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 54"
+msgid "Paper Crane"
+msgstr "Cocor de hârtie"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 54"
+msgid "a Paper Crane"
+msgid_plural "$0 Paper Cranes"
+msgstr[0] "un Cocor de hârtie"
+msgstr[1] "$0 Cocori de hârtie"
+msgstr[2] "$0 de Cocori de hârtie"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"

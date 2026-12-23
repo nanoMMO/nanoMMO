@@ -94,7 +94,7 @@ An item that lies on the ground as a drop is the same model, turned by `LayDown`
 | Tunic, shirt, trousers | On their back, flattened to 40 % |
 | Cloak | Rolled up, with the lining in the turns of the roll and two straps in its trim |
 | Cap, boots, shoes, pet | Upright |
-| Horse | Upright, 0.6 m long |
+| Horse, crane | Upright, 0.6 m long |
 
 - An item shorter than 0.8 m is drawn larger than it is, 0.32 m plus 0.6 of its length, which makes a
   potion of 0.2 m one of 0.44 m. A weapon keeps its length and is half as thick again.

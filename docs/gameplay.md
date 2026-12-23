@@ -701,7 +701,8 @@ gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player d
 #### Flying
 
 A mount whose item has `wings` flies in the lands with a `ceiling` ([World](world.md#flight)), which are the
-Meadows and the Ashlands. Space held through the top of a jump opens the wings, and from there Space climbs,
+Meadows and the Ashlands. The Paper Crane has them, for 2400 gold at the Merchant and in the website shop. It flies
+at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 5.4 m/s, slower than the horse. Space held through the top of a jump opens the wings, and from there Space climbs,
 V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and keeps its height.
 
 ```
