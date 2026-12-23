@@ -584,7 +584,12 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
           Vector3Subtract(spot.at, Vector3Scale(down, look.length));
       const Color own = !carved ? drop : i % 3 == 0 ? pale : dark;
       const Color seen = Faded(own, AwayFromTheEye(spot.at, camera.position));
-      Streak(spot.at, tail, look.width, camera.position, seen,
+      // A carved line keeps its weight on the screen from near to far.
+      const float away = Vector3Distance(spot.at, camera.position);
+      const float width =
+          carved ? look.width * std::clamp(away / 14.0f, 0.3f, 1.6f)
+                 : look.width;
+      Streak(spot.at, tail, width, camera.position, seen,
              Faded(seen, look.tail), 1.0f);
       if (spot.since < kSplash && spot.landed.y <= snow_line_) {
         const float t = spot.since / kSplash;
