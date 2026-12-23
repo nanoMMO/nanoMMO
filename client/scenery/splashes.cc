@@ -101,7 +101,9 @@ void Splashes::Follow(const std::vector<Figure>& figures) {
       } else if (was.swim == Swim::kUnder) {
         Throw(OnBody(figure, kHead), kComesUp);
       } else {
-        Throw(figure.position, kEnters);
+        const bool jumped = figure.leap.down < kApart;
+        Throw(figure.position,
+              std::lerp(kEnters, kDives, jumped ? figure.leap.impact : 0.0f));
       }
     }
     const Stroke stroke = StrokeOf(figure);

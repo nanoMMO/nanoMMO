@@ -30,7 +30,6 @@ struct Dressing {
   float presents = 1.0f;
   float spread = 0.4f;
   float ground = 0.0f;
-  /// Of a fir.
   Butt butt;
 };
 

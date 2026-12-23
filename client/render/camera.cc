@@ -147,6 +147,9 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);
   distance_ += (wanted_ - distance_) * (1.0f - std::exp(-kGlide * seconds));
 
+  foothold_ =
+      aloft_ ? std::clamp(foothold_, player.y - *aloft_, player.y) : player.y;
+  player.y = foothold_;
   if (!(std::abs(player.y - height_) < kLeap)) {
     height_ = player.y;
     climb_ = 0.0f;

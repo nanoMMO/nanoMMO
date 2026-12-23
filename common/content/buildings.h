@@ -40,6 +40,10 @@ HouseFront FrontOf(const world::Building& filled);
 /// Half extents, or the radius in x of a round prop, whose z is 0.
 Place PropReach(const world::Prop& filled);
 
+/// Meters from the ground to the top that carries a player, as drawn by
+/// client/scenery/street.cc. 0 for one that's too tall.
+float PropTop(const world::Prop& filled);
+
 /// Collision shapes of a filled building, with its passage left open.
 std::vector<Footprint> FootprintsOf(const world::Building& filled,
                                     const world::Town& town);

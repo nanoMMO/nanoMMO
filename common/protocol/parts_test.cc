@@ -595,6 +595,29 @@ TEST(Parts, MovesADiverToTheHeightInItsGait) {
   }
 }
 
+TEST(Parts, MovesAPlayerInTheAirOverAStorey) {
+  for (const int32_t storey : {-1, 0, 2, 7}) {
+    for (const int32_t height : {1, 115, 2'400}) {
+      nanommo::Parts parts;
+      nanommo::protocol::World world;
+      world.set_sent(1);
+      nanommo::protocol::Player* player = world.add_players();
+      player->set_id(1);
+      nanommo::Put(*player, {.x = 1.0f, .z = 2.0f, .storey = storey});
+      parts.Add(world);
+      parts.Add(Moved(2, {{1}}, 120, 200,
+                      nanommo::PackGait(1.0f, nanommo::protocol::MOTION_RUN,
+                                        storey, height)));
+      const nanommo::Position at =
+          nanommo::PositionOf(parts.world().players(0));
+      EXPECT_EQ(at.storey, storey);
+      EXPECT_FLOAT_EQ(at.height.metres(), static_cast<float>(height) / 100.0f);
+      EXPECT_EQ(parts.world().players(0).motion(),
+                nanommo::protocol::MOTION_RUN);
+    }
+  }
+}
+
 TEST(Parts, AHeightCostsNothingOnFootAndAtMostTwoBytesInAMove) {
   const auto moved = [](int32_t height) {
     nanommo::Packed list(1);

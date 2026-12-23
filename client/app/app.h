@@ -115,6 +115,9 @@ class App {
   // True while the login UI is visible, also as the loading screen fades in.
   bool LoggingIn() const;
   void MoveLogin();
+  // Builds the terrain and its models, unless they're of this seed and land
+  // already. Blocks for tenths of a second.
+  void Settle(uint32_t seed, int land);
   void Draw();
   void DrawLoading();
   void KeepSettings();
@@ -129,6 +132,8 @@ class App {
   void Touch(int terminal);
   void PickUp(bool clicked);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
+  bool InReach(const Figure& target) const;
+  bool Attacking() const;
   // Goes through a gate, after a walk to it from out of reach.
   void GoThrough(Link& connection, const Terrain& terrain, const Gate& gate);
   void LetGo();
@@ -184,15 +189,19 @@ class App {
   bool turn_due_ = false;
   Session session_;
 
-  // Draws on renderer_, hence reset before a world uses it.
+  // Draws on renderer_ and terrain_, hence reset before a world uses them.
   std::unique_ptr<LoginScene> login_scene_;
   float login_shown_ = 0.0f;
   bool login_drawn_ = false;
 
+  // The land of the world, or of the login before the player arrives.
   std::optional<Terrain> terrain_;
   int land_ = 0;
+  // The own player has arrived in terrain_.
+  bool arrived_ = false;
   std::optional<Lobby> lobby_;
   FollowCamera camera_;
+  // Height of the ground or top that the camera follows, also in a jump.
   protocol::Input sent_;
   uint32_t sequence_ = 0;
   float input_clock_ = 0.0f;
@@ -200,11 +209,16 @@ class App {
   Prediction prediction_;
   Interpolation interpolation_;
   int64_t corrected_at_ = 0;
-  Vector3 keys_{0.0f, 0.0f, 0.0f};
-  bool keys_run_ = false;
-  float keys_rise_ = 0.0f;
+  // Of the last frame.
+  Keys keys_;
+  bool jump_held_ = false;
+  // An attack by key or click that no input has had yet.
+  bool attack_due_ = false;
+  // The mouse button went down on a monster in reach.
+  bool click_attacks_ = false;
   // The own player is alive and too deep to stand.
   bool swims_ = false;
+  bool sits_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
   StandingGlass glass_;

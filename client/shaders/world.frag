@@ -342,7 +342,7 @@ void main() {
   vec3 along = dFdy(world);
 #ifdef PARTING
   float whole = Left(world, color);
-  if (Parted(whole)) {
+  if (trunkLeft < 1.0 ? Covered(gl_FragCoord.xyz) : Parted(whole)) {
     discard;
   }
 #endif
@@ -623,6 +623,16 @@ void main() {
                   smoothstep(0.35, 0.75, fog));
   }
 #ifdef PARTING
+  if (trunkLeft < 1.0) {
+    if (style == kFlat && styleLined > 0.5) {
+      vec3 ink = 0.34 * shown;
+      ink = Printed() ? mix(ink, styleInks[kKey], 0.8) : ink;
+      shown = mix(shown, ink, 0.9 * LayerEdge(gl_FragCoord.xyz));
+    }
+    pixel = vec4(shown, trunkLeft * smoothstep(woodGives.x, woodGives.y,
+                                               distance(world, lens)));
+    return;
+  }
   // No lines round the dots, as none are drawn round blades.
   pixel.a = whole < 1.0 ? StyledGrassMark() : pixel.a;
 #endif

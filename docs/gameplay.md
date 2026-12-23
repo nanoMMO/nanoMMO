@@ -30,7 +30,7 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 | Swimming | over 1.3 m | 0.7 of the full speed, 1.26 m/s and 2.17 m/s with Shift | Refused |
 | Diving | down to the bed | The same, with 1.2 m/s down (`dive`) and 1.4 m/s up (`rise`) | Refused |
 
-V held down dives, and Space, which attacks on land, rises. Without either, a diver floats up at 0.4 m/s
+V held down dives, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
 (`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
 The camera follows a diver under the surface from 0.9 m down
 ([The view from under the water](graphics.md#the-view-from-under-the-water)).
@@ -92,6 +92,64 @@ and the burning affliction, and the death names no monster.
 Monsters walk as deep as a player can stand, and those with `swims` in their `fight` go deeper. A
 monster whose attackers all swim out of its reach evades. It walks home, heals to full and can't be
 hit on its way, as past its leash. On a land of lava, monsters keep to `wading`.
+
+## Jumping
+
+Space jumps, 1.15 m high with the key held and lower when it is let go on the way up. A run carries a
+player about 2.2 m over the ground in the 0.7 s of a full jump, with some steering in the air. The numbers
+come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
+
+```
+  height
+  1.15 m          . - .
+              .           .         rising  16 m/s2, times let_go once the key is up
+           .                .       falling 21.6 m/s2
+         .                   .
+  0 ----+---------------------+---- 0.38 s up, 0.33 s down
+      press                landing
+```
+
+- A press up to 0.12 s before a landing counts as the player lands (`early`), and so does one up to 0.1 s
+  after a walk off an edge (`late`).
+- A jump uses `Position::height`, the number a diver has below 0. `Fly` in `server/world/air.h` is the
+  vertical step, and the server and the client's prediction both run it.
+- Benches, crates, barrels, sacks, planters, carts, woodpiles, wells without a roof and boulders have a
+  top (`Footprint::top`, and `RockTop` for boulders). A body whose soles are over the top passes over
+  the solid or lands on it, and walks on it as on a floor. Who stands with their middle past the edge
+  slides off.
+- The rim of a fountain has a top as well, and the water inside it is closed.
+- Walls, houses, gates, market stalls, trees and terminals have no top, which keeps them closed from
+  the ground and from the top of something else.
+- Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
+  it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
+- A landing takes the floor that is under the soles, in a castle too. A fall doesn't hurt.
+- The dead, those who sit, those in the middle of a skill or a swing and swimmers don't take off. Wading
+  players do. A skill or a swing asked for in the air starts with the landing.
+- Space held on the way out of deep water doesn't jump on the bank, which takes a fresh press.
+- A mount jumps to `jump` times the height, 0.85 for the horse, which carries it about 4 m at a run.
+- The height travels as `height_cm` with the position, as a diver's does, and the interpolation draws the
+  others in the air along the same curve.
+
+#### Jumping over a blow
+
+A blow of a monster with a `low` in the monsters file runs along the ground, and misses a player who is
+in the air with their soles higher than that. The Crypt Skeleton's Bone Sweep, the slams and sweeps of
+the bosses, the Ash Skeleton's Ground Slam, the Living Armor's Halberd Sweep and the stomp of the
+Woolly Mammoth have a `low` of 0.5 m, which a full jump is over for about 0.5 s. Standing on a crate is no
+dodge, and the blows of players land as before.
+
+The server decides by what the player saw. It keeps a low blow as it lands (`World::Strike`) until an input
+arrives from a moment at which its player had that moment on the screen (`Input.seen`), then looks at
+whether they were in the air (`World::Judge`).
+
+```
+  server   blow lands ---- snapshot --+            +-- input --> Judge()
+                                      v            |
+  client                           shows it --- in the air?
+           |<------------- at most 200 ms ------------->|
+```
+
+Without such an input within 200 ms (`kMostRewind`) the blow lands, and a later one doesn't take it back.
 
 ## Monsters, health and levels
 
@@ -213,12 +271,13 @@ a player shows the name alone, since the target frame and the party's rows show 
 
 #### Strike
 
-Space uses Strike, which all players have. It turns the player to the target, and out of reach first
+Strike is the attack that all players have. It is a skill of the hotbar, on 1 until its player moves it,
+and a click on a monster in reach uses it too. A key or a button held down goes on attacking. It turns the player to the target, and out of reach first
 runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that steps back within it.
 The run goes straight while the line to the target is clear, and otherwise along the shortest way
 over the walkable squares round a tree, a rock or a wall, as a walk to a place does, found again
 each half second as the target moves (`World::kChaseAgain`). Movement keys cancel the run. Without a
-target Space doesn't swing, and the hotbar shows Strike in red, as it does other skills at one foe.
+target it doesn't swing, and the hotbar shows Strike in red, as it does other skills at one foe.
 The effect of Strike is `weapon: true`, which takes reach, damage and timing from the weapon in the
 main hand, as the items file gives them.
 
@@ -232,16 +291,16 @@ A skill's `pace` scales the weapon swing. Strike has 0.55, which makes it 1.1 s 
 much sooner and deals that share of the damage, if the monster is still alive and in reach. The
 player stands still until a swing ends.
 
-| Chain on Space | `pace` | Effect |
+| Chain of Strike | `pace` | Effect |
 |---|---|---|
 | Strike | 0.55 | A quick swing |
 | Return Cut | 0.55 | The same cut back the other way |
 | Overhead Cut | 0.9 | Pushes harder |
 
-Space within 0.6 s of one ending (`next` and `window_ms`) uses the next in the chain, and later, or
-after another skill, it uses Strike again. Holding Space cycles the three, which deal as much per
-second as the full swing. Space needs a weapon in the main hand, and putting the weapon away ends a
-swing. The client sends that Space is down in `Input`, and the server uses the skill the skills file
+A press within 0.6 s of one ending (`next` and `window_ms`) uses the next in the chain, and later, or
+after another skill, it uses Strike again. Holding the key cycles the three, which deal as much per
+second as the full swing. Strike needs a weapon in the main hand, and putting the weapon away ends a
+swing. The client sends that the key is down as `attack` in `Input`, and the server uses the skill the skills file
 names as its `attack`, or the next in its chain, as if its key had gone down.
 
 #### Monster attacks
@@ -310,7 +369,7 @@ file (see [Content](content.md)).
   `common/content/monsters.h`). A push neither stops the skill nor moves its shape, while a throw
   cancels it, as it does a swing.
 - A player's own swing or skill holds them in place until it ends (Strike for 1.1 s), which means
-  letting go of Space as a monster winds up to step out in time.
+  letting go of Strike as a monster winds up to step out in time.
 - The world tests the shape against server positions as it lands. Keys take half a round trip to
   arrive and the landing takes half a round trip to reach the client, which means a player has to be
   out a round trip before the cast bar fills on their screen
@@ -401,15 +460,15 @@ heavier, while its strike follows its kind's swing, the front legs stabbing down
 
 ## Skills
 
-A skill is a move with a cooldown. All players know Strike, the swings it chains into on Space, and
+A skill is a move with a cooldown. All players know Strike, the swings it chains into, and
 Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
 For now, while they're tried out, all twenty-one in `data/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
 | Strike | 1 | none | 0.55 of the weapon's damage to the target, within its reach |
-| Return Cut | 1 | none | The same, back the other way, after Strike, on Space |
-| Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.8 m back, after Return Cut, on Space |
+| Return Cut | 1 | none | The same, back the other way, after Strike |
+| Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.8 m back, after Return Cut |
 | Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m |
 | Kick | 1 | 6 s | 10 damage to the target, within 1.4 m, and knocks it 3 m back |
 | Second Wind | 1 | 30 s | Heals 40, up to your most |
@@ -434,13 +493,15 @@ skill tree, and a trainer teaches its skills to players who have reached their l
 
 #### Hotbar
 
-The hotbar has Strike on Space (the chain swings share it), then 18 slots on 1 to 9 and Shift+1 to
-Shift+9, whose Shift row shows while it holds a skill or one is being dragged. Learnt skills go to
+The hotbar has 20 slots on 1 to 9 and 0 and on the same keys with Shift, whose Shift row shows while it holds a skill or one is being dragged. Learnt skills go to
 the Skills tab of the menu (P), which marks one as new, as an announcement says too, and shows the key
 of the skill picked. A skill goes onto the bar by a drag from there, by a press of the number it
 should have, or by a double click or a tap, which takes the first empty slot. Slots are clicked to use, dragged onto another to swap, and
 dragged off the bar to empty them. The client keeps the slots in its settings, with the empty ones,
-and a slot kept for a skill the character has not learnt shows empty. Without saved slots, or after
+and a slot kept for a skill the character has not learnt shows empty. Strike starts in the first slot
+(the chain swings share it) and moves like the others. A settings file from before that has its slots
+in `hotbar`, for 1 to 9 beside a fixed Strike on Space, and the client puts Strike first and moves the
+skills on 1 to 9 one key along (`Hotbar::FromNine`), while the Shift row keeps its keys. Without saved slots, or after
 the Interface page puts the bar back in order, the bar fills with the learnt skills by level. A
 cooldown is a clockwise shade with the seconds left, computed from the milliseconds the server sends
 and the cooldown in the skills file.

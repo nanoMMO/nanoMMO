@@ -196,6 +196,37 @@ TEST(Corruption, TheGroundHurtsInsideAPatchAndNotOutside) {
   EXPECT_EQ(world.players().at(1).health, left);
 }
 
+TEST(Corruption, TheGroundSparesWhoeverIsInTheAir) {
+  nanommo::IslandShape shape;
+  shape.jump = {.height = 1.15f,
+                .rising = 16.0f,
+                .falling = 21.6f,
+                .let_go = 3.0f,
+                .fastest_fall = 18.0f,
+                .steering = 12.0f,
+                .coasting = 3.0f,
+                .early = 0.12f,
+                .late = 0.1f};
+  nanommo::World world(1, nanommo::Terrain(1, shape), Corrupted(0.0f));
+  world.SetBlights(WithAPatch(0.0f, 0.0f));
+  world.Join(1, {});
+  world.Join(2, {.x = 1.0f});
+  Pass(world, std::chrono::seconds(3));
+  const int before = world.players().at(1).health;
+  const int still = world.players().at(2).health;
+  uint32_t jumps = 0;
+  for (int tick = 0; tick < 100; ++tick) {
+    if (tick % 16 == 0) {
+      ++jumps;
+    }
+    world.SetInput(1, 0.0f, 0.0f, false, false, 0.0f, jumps, true);
+    world.Step(kTick);
+  }
+  EXPECT_LE(before - world.players().at(1).health,
+            (still - world.players().at(2).health) / 3);
+  EXPECT_LT(world.players().at(2).health, still);
+}
+
 TEST(Corruption, APatchRisesStaysAndGoes) {
   nanommo::Blights blights = WithAPatch(0.0f, 0.0f);
   std::mt19937 random(1);

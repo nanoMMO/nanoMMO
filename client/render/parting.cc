@@ -3,6 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <limits>
+#include <map>
+#include <span>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 #include <raymath.h>
 
@@ -24,6 +31,39 @@ constexpr float kBefore = 0.9f;
 // Meters above the player's chest. Branches blend from wood to leaves.
 constexpr float kBoughs = 4.0f;
 constexpr float kAmongLeaves = 9.0f;
+
+// Meters at the player from the middle of the body. A trunk that hides the body
+// up to kCovers on both sides fades, until its edge is kClears away.
+constexpr float kCovers = 0.2f;
+constexpr float kClears = 0.3f;
+
+// Meters from the chest to the feet and to the top of the head.
+constexpr float kFeet = 1.3f;
+constexpr float kHead = 0.7f;
+
+// Meters from the line of sight to the edge of the trunk, as projected to the
+// player. Negative on the line. Infinity for a trunk behind the camera, beside
+// or behind the player, or under the line.
+float OffSight(const Camera3D& camera, const Trunk& trunk) {
+  constexpr float kOpen = std::numeric_limits<float>::infinity();
+  const Vector2 way{camera.target.x - camera.position.x,
+                    camera.target.z - camera.position.z};
+  const Vector2 apart{trunk.foot.x - camera.position.x,
+                      trunk.foot.z - camera.position.z};
+  const float far = Vector2Length(way);
+  const float along = Vector2DotProduct(way, apart) / std::max(far, 0.01f);
+  if (along <= 0.0f || along >= far - 0.2f) {
+    return kOpen;
+  }
+  const float share = along / far;
+  const float sight =
+      std::lerp(camera.position.y, camera.target.y, share) - trunk.foot.y;
+  if (sight - kFeet * share > trunk.height || sight + kHead * share < 0.0f) {
+    return kOpen;
+  }
+  return (std::abs(way.x * apart.y - way.y * apart.x) / far - trunk.radius) /
+         share;
+}
 
 float Ramp(float at, float from, float to) {
   const float t = std::clamp((at - from) / (to - from), 0.0f, 1.0f);
@@ -123,6 +163,60 @@ void Parting::Shade(Shader shader, bool built) const {
   set("upward", &up_, SHADER_UNIFORM_VEC3);
   set("leavesGive", built ? &built_ : &leaves_, SHADER_UNIFORM_VEC4);
   set("woodGives", built ? &built_ : &wood_, SHADER_UNIFORM_VEC4);
+}
+
+void TrunkFades::Update(const Camera3D& camera, std::span<const Trunk> trunks,
+                        float seconds) {
+  // Those that fade already come first, then the most central ones.
+  std::vector<std::tuple<bool, float, int>> covering;
+  for (std::size_t k = 0; k < trunks.size(); ++k) {
+    const int trunk = static_cast<int>(k);
+    const auto before = covering_.find(trunk);
+    const bool solid =
+        before == covering_.end() || before->second.faded <= 0.0f;
+    const float off = OffSight(camera, trunks[k]);
+    if (off < (solid ? -kCovers : kClears)) {
+      covering.emplace_back(solid, off, trunk);
+    }
+  }
+  std::ranges::sort(covering);
+  if (covering.size() > kMost) {
+    covering.resize(kMost);
+  }
+  std::map<int, Covering> now;
+  for (const auto& [solid, off, trunk] : covering) {
+    Covering& one = now[trunk];
+    const auto before = covering_.find(trunk);
+    one = before != covering_.end() ? before->second : Covering{};
+    one.seconds += seconds;
+    if (one.faded > 0.0f || one.seconds > kWaits) {
+      one.faded = std::min(one.faded + seconds / kFades, 1.0f);
+    }
+  }
+  for (const auto& [trunk, before] : covering_) {
+    const float faded = before.faded - seconds / kFades;
+    if (faded > 0.0f && !now.contains(trunk)) {
+      now[trunk] = {.faded = faded};
+    }
+  }
+  covering_ = std::move(now);
+}
+
+float TrunkFades::Left(int trunk) const {
+  const auto found = covering_.find(trunk);
+  return found == covering_.end()
+             ? 1.0f
+             : std::lerp(1.0f, kLeft, Ramp(found->second.faded, 0.0f, 1.0f));
+}
+
+std::vector<int> TrunkFades::fading() const {
+  std::vector<int> fading;
+  for (const auto& [trunk, covering] : covering_) {
+    if (covering.faded > 0.0f) {
+      fading.push_back(trunk);
+    }
+  }
+  return fading;
 }
 
 }  // namespace nanommo

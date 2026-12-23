@@ -147,6 +147,21 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
     you.set_acked(*acked);
   }
   you.set_steered(player.steered);
+  you.set_jumps(player.air.presses);
+  const Air& air = player.air;
+  if (Aloft(At(player), air) || air.early > 0.0f ||
+      player.x.millimetres() % 10 != 0 || player.z.millimetres() % 10 != 0) {
+    protocol::Air& sent = *you.mutable_air();
+    sent.set_x_mm(player.x.millimetres());
+    sent.set_z_mm(player.z.millimetres());
+    sent.set_height_mm(player.height.millimetres());
+    sent.set_climb(air.climb);
+    sent.set_drift_x(air.drift_x);
+    sent.set_drift_z(air.drift_z);
+    sent.set_early(air.early);
+    sent.set_late(air.late);
+    sent.set_held(air.held);
+  }
   // In each datagram, so that the position and the acked input arrive together.
   *you.mutable_origin() = ToProtocol(origin);
   protocol::Player* here = you.add_players();

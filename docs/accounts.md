@@ -39,7 +39,7 @@ Patterns, and ours holds functions to call in place of events.
 
 | Call | Thread | What it does |
 |---|---|---|
-| `Servers::Create` | Its own | Makes the servers for the Server row's address, when the address changed or the last attempt failed |
+| `Servers::Create` | Its own | Makes the servers for the address in the Server field, when the address changed or the last attempt failed |
 | `LearnServerAuthority` | Its own | Fetches the authority of a server the player hasn't met, or of one that changed its authority, for the player to compare |
 | `Servers::Ask` | Its own | Sends the login request and waits for the reply |
 | `Servers::Enter` | The main loop's, behind the loading screen | Connects to the world with the token |
@@ -52,17 +52,32 @@ Patterns, and ours holds functions to call in place of events.
   `client/ui/login_screen.cc`), and the world picked stays picked as others come and go. A world with
   a character of the account in it that isn't listed is shown as offline.
 - While a call is out, the login screen's buttons are off, which keeps the client to one call at a
-  time. Connecting… shows under them in place of the last error, except while the list of worlds is
-  asked for again on its own.
-- After a login is refused the form shakes, by as much as the setting for heavy blows allows, and the
-  password is typed again without a click. Escape, or Back on a phone, goes from the new character to
-  the characters and from there to the worlds (`LoginScreen::GoBack`).
+  time. The main button reads Connecting… for that time, except while the list of worlds is asked for
+  again on its own.
+- An error stands under the field it's about (`LoginScreen::About`), which `AboutOf` works out from
+  the English text of the server's refusal, and under the main button where it's about none of them.
+  After a refused password the keyboard is in that field again, and an address that can't be reached
+  opens the Server field.
+- After a login, `LoginScreen::Choose` picks the step to go on with, as in the table. The client
+  keeps the last address, username, world and character in the `servers` of its settings file, and
+  writes the last two once the login server accepts that character.
+- Escape, or Back on a phone, goes one step back (`LoginScreen::GoBack`), from a new character to the
+  characters and from them to the login. While a field has the keyboard, the first press leaves the
+  field.
 - The browser build runs on one thread, where `Start` makes the call at once, and its answer
   reaches the login screen on the next `Run`.
 - A lost connection, to the world or to the next instance of a move, brings the login screen back
-  under a panel that says "Lost the connection to the server." with a Continue button, which closes
-  the panel and leaves the login screen as the player left it. Until 0.118.22 it was a line of red
-  text in the login panel.
+  with "Lost the connection to the server." and a Continue button in place of its step, which stays as
+  the player left it and comes back with Continue. Until 0.118.22 it was a line of red text in the
+  login panel.
+
+| After a login, with | The next step is |
+|---|---|
+| Characters in the world played last | Those characters, with the one played last picked |
+| Characters in one open world | Those characters |
+| Characters in several open worlds, none of them played last on this computer | The list of worlds |
+| An account without characters | A new character, in the open world with the most players |
+| Characters in worlds that are down, or a server without open worlds | The list of worlds, which goes on by itself once the first world is up |
 
 ## Characters
 

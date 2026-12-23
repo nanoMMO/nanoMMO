@@ -287,8 +287,7 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "zenith", atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
-  const float glow = seam_glow_ * glow_;
-  Set(shader_, "seamGlow", &glow, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "seamGlow", &seam_glow_, SHADER_UNIFORM_FLOAT);
   Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);

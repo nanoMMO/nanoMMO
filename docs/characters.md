@@ -34,6 +34,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `walk`, `run` | The parameters of a step, such as speed, cycle and the share of it a foot is down, with `lands`, when the legs land as shares of the cycle, and a `move` that loops over the cycle, such as a tail that sways, and `fold`, the degrees a hoof folds back while it is in the air |
 | rig | `ride` | The pose of a player on a mount, whose keys turn the legs and the arms over the standing pose |
 | rig | `tread`, `swim`, `crawl`, `dive` | Loops over the standing pose for treading water, the slow stroke, the fast one at the surface and the fast one under it. Their keys stand upright, since the client tips the body forward by the way it swims |
+| rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 
 ## The choices
@@ -51,6 +52,29 @@ busts. Each names an entry in the lists above, a new character starts from one o
 choices can still be changed. A preset isn't stored, and `ClientHash` leaves the list out, which means it
 can change without a new server.
 
+## Leaps
+
+The `leaps` of a rig are its poses in the air, four moves over time and the `dust` of a landing, as an fx of
+the skills file. The client works out from the height it draws whether a figure is off the ground
+(`Soar` in `client/figures/animator.cc`), for players and mounts alike.
+
+```
+  stand or run            fall                land
+  crouch, push off, rise  over the top, down  feet down, knees give
+  |--- since the jump --->|-- by the speed -->|--- since the landing, by the impact --->
+```
+
+| Field | Played |
+|---|---|
+| `stand` | From the push off a standing player makes |
+| `run` | From the push off on the move, with the leading leg changing from jump to jump |
+| `fall` | From the top of the jump on, and from a walk off an edge, blended in by the speed down |
+| `land` | For a landing, over the walk or the standing pose, deeper with a harder impact |
+
+A figure in the air takes no steps, which stops the sound of its footsteps, and a landing plays one step.
+The own player leaves the ground in the frame of the key, which puts the crouch into the first moments
+in the air.
+
 ## Idles
 
 The `idle` of a rig is a short loop, such as breathing, and its `idles` are played over it. A body in
@@ -64,7 +88,8 @@ the monsters file can have `idles` as well, which replace those of its rig, as t
 
 The client picks among those of a kind by `weight`, from the id of the figure and the seconds it has
 stood (`Idles::At` in `client/figures/idles.cc`). The same id and time give the same pose, clients
-show different figures out of step with one another, and nothing about it goes over the network.
+show different figures out of step with one another, and nothing about it goes over the network. A
+figure with a `pose` holds the idle of that name instead, as the characters at the login do.
 
 | Field | Limits an idle to |
 |---|---|

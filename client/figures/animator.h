@@ -9,6 +9,7 @@
 #include <numbers>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -39,6 +40,36 @@ inline constexpr char kToMeet = '.';
 
 /// Whether a figure is too deep to stand. A wader is kNone with a depth.
 enum class Swim { kNone, kSurface, kUnder };
+
+/// Phases of a jump or a fall, for the pose.
+///
+/// ```
+///   aloft     ____________________
+///         ___|                    |______________
+///   up       0 ----> seconds      |
+///   down                          0 ----> seconds
+///   climb    +4 m/s  ..  0  ..  -5 m/s
+/// ```
+struct Leap {
+  /// Off the ground and off the tops of solids.
+  bool aloft = false;
+  /// Took off on the move.
+  bool ran = false;
+  /// Seconds since the take-off. Starts at kFell for a fall.
+  float up = 0.0f;
+  /// Seconds since the landing.
+  float down = 60.0f;
+  /// m/s, smoothed.
+  float climb = 0.0f;
+  /// Impact of the landing, from 0 to 1.
+  float impact = 0.0f;
+  /// Radians, nose up, for a body on four legs.
+  float tilt = 0.0f;
+  /// Jumps so far, for the leading leg.
+  uint32_t count = 0;
+
+  static constexpr float kFell = 1.0f;
+};
 
 struct Figure {
   uint32_t id = 0;
@@ -100,8 +131,11 @@ struct Figure {
   /// Meters from the surface of the water or lava down to the soles. 0 if dry.
   float depth = 0.0f;
   /// Meters, protocol::Player::height_cm() interpolated. 0 on foot and at the
-  /// surface, negative for a diver.
+  /// surface, negative for a diver, positive in the air or on top of a solid.
   float elevation = 0.0f;
+  /// Meters above the sea, with the elevation.
+  float soles = 0.0f;
+  Leap leap;
   /// Meters per second, vertical and smoothed.
   float climb = 0.0f;
   Swim swim = Swim::kNone;
@@ -134,6 +168,8 @@ struct Figure {
   uint32_t casts = 0;
   float to_time = 0.0f;
   float blend = 1.0f;
+  /// Name of the idle it holds in place of those that its id picks, or empty.
+  std::string_view pose;
   std::optional<Vector3> fishing;
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
   uint32_t stance = 0;
@@ -183,6 +219,9 @@ void Heel(Figure& pet, const Figure& owner, float seconds,
 /// ```
 void Immerse(Figure& figure, const Terrain& terrain, float elevation,
              float seconds);
+
+/// Updates the figure's leap from its x, z, storey and elevation.
+void Soar(Figure& figure, const Terrain& terrain, float seconds);
 
 /// Meters from the soles to where a swimmer's body tips forward.
 inline constexpr float kWaist = 1.1f;

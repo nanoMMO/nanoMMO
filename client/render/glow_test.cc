@@ -112,3 +112,12 @@ TEST_F(GlowMapTest, TellsHowMuchTheLandIsPaintedWith) {
   EXPECT_GT(fire.x, 0.5f);
   EXPECT_EQ(fire.w, 0.0f);
 }
+
+TEST_F(GlowMapTest, TellsWhatIsForTheFiguresAlone) {
+  nanommo::PointLight key = At(0.0f, 0.0f);
+  key.figures_alone = true;
+  glow_->Cast(kCamera, std::vector<nanommo::PointLight>{key});
+  const Vector4 lit = ColorAt(glow_->plan(), 0.0f, 0.0f);
+  EXPECT_GT(lit.x, 0.5f);
+  EXPECT_NEAR(lit.w, 2.0f * lit.x, 0.02f);
+}
