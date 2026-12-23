@@ -104,12 +104,13 @@ Camera3D Round(const Orbit& orbit, float share, const Terrain& terrain) {
 struct Spot {
   Vector2 at;
   float yaw = 0.0f;
+  float up = 0.0f;
   protocol::Motion motion = protocol::MOTION_IDLE;
 };
 
 Spot Walked(const Point& start, float yaw,
             const google::protobuf::RepeatedPtrField<Leg>& legs, float game) {
-  Spot spot{.at = {start.x(), start.z()}, .yaw = yaw};
+  Spot spot{.at = {start.x(), start.z()}, .yaw = yaw, .up = start.up()};
   // Arrival time of the previous leg.
   float free = -1e9f;
   for (const Leg& leg : legs) {
@@ -119,18 +120,24 @@ Spot Walked(const Point& start, float yaw,
     }
     const Vector2 to = {leg.to().x(), leg.to().z()};
     const Vector2 way = Vector2Subtract(to, spot.at);
-    const float distance = Vector2Length(way);
-    const float speed = leg.run() ? kRunSpeed : kWalkSpeed;
+    const float along = Vector2Length(way);
+    const float distance = std::hypot(along, leg.to().up() - spot.up);
+    const float speed = leg.speed() > 0.0f ? leg.speed()
+                        : leg.run()        ? kRunSpeed
+                                           : kWalkSpeed;
     const float arrive = off + distance / speed;
-    if (distance > 1e-3f) {
+    if (along > 1e-3f) {
       spot.yaw = std::atan2(way.x, way.y);
     }
     if (game < arrive) {
-      spot.at = Vector2Lerp(spot.at, to, (game - off) / (arrive - off));
+      const float share = (game - off) / (arrive - off);
+      spot.at = Vector2Lerp(spot.at, to, share);
+      spot.up = std::lerp(spot.up, leg.to().up(), share);
       spot.motion = leg.run() ? protocol::MOTION_RUN : protocol::MOTION_WALK;
       return spot;
     }
     spot.at = to;
+    spot.up = leg.to().up();
     free = arrive;
   }
   return spot;
@@ -589,7 +596,18 @@ protocol::World Stage::At(float game) {
         facing(cast.target());
       }
     }
+    for (const Gesture& gesture : who.gestures()) {
+      if (gesture.at() > game) {
+        continue;
+      }
+      ++casts;
+      const bool over =
+          gesture.lasts() > 0.0f && game > gesture.at() + gesture.lasts();
+      player->set_emote(
+          over || spot.motion != protocol::MOTION_IDLE ? 0 : gesture.emote());
+    }
     player->set_casts(casts);
+    player->set_drawn_height(spot.up);
     player->set_drawn_x(spot.at.x);
     player->set_drawn_z(spot.at.y);
     player->set_yaw(spot.yaw);

@@ -306,12 +306,15 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     const float game = clock.game();
     nanommo::protocol::World world = stage.At(game);
     PutOnDecks(shot, terrain, world);
-    std::vector<nanommo::Figure> figures = animator.Update(world, moved);
+    std::vector<nanommo::Figure> figures =
+        animator.Update(world, moved, &terrain);
     for (nanommo::Figure& figure : figures) {
-      figure.position.y =
-          terrain.Height(nanommo::Position{.x = figure.position.x,
-                                           .z = figure.position.z,
-                                           .storey = figure.storey});
+      const nanommo::Position at{.x = figure.position.x,
+                                 .z = figure.position.z,
+                                 .storey = figure.storey};
+      figure.position.y = figure.elevation > 0.0f
+                              ? terrain.Rest(at) + figure.elevation
+                              : terrain.Height(at);
     }
     renderer.set_figures(std::move(figures));
     const Camera3D camera =

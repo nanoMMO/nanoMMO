@@ -47,10 +47,21 @@ message Cast {
   uint32 target = 3;
 }
 
+// With `up`, through the air. A mount with wings opens them there.
 message Leg {
   float at = 1;
   Point to = 2;
   bool run = 3;
+  // m/s. Unset, that of a walk or a run.
+  float speed = 4;
+}
+
+message Gesture {
+  float at = 1;
+  // Id in emotes.txtpb.
+  uint32 emote = 2;
+  // Seconds. 0 lasts until the next leg or gesture.
+  float lasts = 3;
 }
 
 // By the numbers of the land's dash, over what stands in the way. Moves the
@@ -79,6 +90,7 @@ message Player {
   // Goes under bridges on the ground, in place of over them.
   bool wades = 12;
   repeated Dash dashes = 13;
+  repeated Gesture gestures = 14;
 }
 
 message Monster {
