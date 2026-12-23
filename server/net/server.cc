@@ -356,6 +356,9 @@ void Server::Accept() {
           if (input.has_take()) {
             TakeQuest(*id, input.take());
           }
+          if (input.has_hear()) {
+            Hear(*id, input.hear());
+          }
           if (input.has_turn_in()) {
             TurnIn(*id, input.turn_in());
           }
@@ -945,6 +948,18 @@ void Server::TakeQuest(uint32_t id, const protocol::Quest& quest) {
   }
   std::cout << land.players().at(id).name << " took quest " << quest.quest()
             << std::endl;
+}
+
+void Server::Hear(uint32_t id, const protocol::Quest& quest) {
+  World& land = *WorldOf(id);
+  const absl::Status heard = land.Hear(id, quest.npc(), quest.quest());
+  if (!heard.ok()) {
+    Refuse(id, SentenceOf(heard));
+    return;
+  }
+  const Player& player = land.players().at(id);
+  std::cout << player.name << " met the " << land.npcs().at(quest.npc()).name
+            << " for quest " << quest.quest() << std::endl;
 }
 
 void Server::TurnIn(uint32_t id, const protocol::Quest& quest) {

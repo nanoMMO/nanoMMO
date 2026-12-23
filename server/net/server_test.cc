@@ -1294,6 +1294,35 @@ TEST_F(ServerTest, SendsEachPlayerTheirQuestsAsTheyChange) {
   EXPECT_EQ(alice.notices().back(), "You're on Bones already.");
 }
 
+TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
+  nanommo::Content content{.items = nanommo::testing::Gear(),
+                           .npcs = nanommo::testing::Townsfolk(),
+                           .quests = nanommo::testing::Faces()};
+  nanommo::npcs::Spawn& spawn = content.npcs.spawns.emplace_back();
+  spawn.set_kind(5);
+  spawn.set_land("Meadows");
+  spawn.set_x(1.0f);
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> settled =
+      nanommo::Server::Create(io_, 0, *server_tls_,
+                              std::chrono::milliseconds(50), world_, 1, content,
+                              metrics_, *tokens_, *players_, *guilds_, *events_,
+                              *storyteller_);
+  ASSERT_TRUE(settled.ok()) << settled.status();
+  TestPlayer alice(io_, *client_tls_, (*settled)->port(), Token(alice_),
+                   content);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice.quests().has_value() && alice.quests()->on().contains(4);
+  }));
+
+  nanommo::protocol::Input hear;
+  hear.mutable_hear()->set_npc(1);
+  hear.mutable_hear()->set_quest(4);
+  alice.Send(hear);
+  ASSERT_TRUE(RunUntil([&] { return alice.quests()->on().at(4) == 1u; }));
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(), "You've met 1 of 3 for Faces.");
+}
+
 TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
   nanommo::Content content;
   content.npcs = *nanommo::ParseNpcs(R"pb(
