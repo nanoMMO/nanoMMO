@@ -346,20 +346,106 @@ Storeys::Footing Storeys::Under(float height, float x, float z,
   return under;
 }
 
-bool Storeys::Through(float x, float z, float height, float room) const {
+std::optional<float> Storeys::Through(float x, float z, float height,
+                                      float room) const {
   const int cell = CellOf(x, z);
   if (cell < 0) {
-    return false;
+    return std::nullopt;
   }
-  return std::ranges::any_of(doorways_in_[cell], [&](uint16_t k) {
+  for (const uint16_t k : doorways_in_[cell]) {
     const Doorway& door = plan_.doorways[k];
     const float dx = std::abs(x - door.x);
     const float dz = std::abs(z - door.z);
     const float along = door.along_x ? dx : dz;
     const float across = door.along_x ? dz : dx;
-    return along <= door.reach && across <= door.half - room &&
-           door.sill <= height + kKnee && door.top >= height + kHead;
-  });
+    if (along <= door.reach && across <= door.half - room &&
+        door.sill <= height + kKnee && door.top >= height + kHead) {
+      return door.top;
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
+                                    float ground, bool swims) const {
+  Heights heights = At(x, z, swims);
+  if (!std::isnan(heights[-kLowest])) {
+    heights[-kLowest] = ground;
+  }
+  std::optional<Room> found;
+  float ceiling = std::numeric_limits<float>::infinity();
+  for (int k = 0; k < kMost; ++k) {
+    if (std::isnan(heights[k])) {
+      continue;
+    }
+    if (heights[k] <= level + (k + kLowest == storey ? kStep : kLip)) {
+      if (!found || heights[k] > found->rest) {
+        found = Room{
+            .storey = k + kLowest, .rest = heights[k], .under = heights[k]};
+      }
+    } else {
+      ceiling = std::min(ceiling, heights[k] - kSlab);
+    }
+  }
+  if (!found) {
+    return std::nullopt;
+  }
+  Room room = *found;
+  const int cell = CellOf(x, z);
+  const Obstacle* carrier = nullptr;
+  bool walled = false;
+  for (const uint16_t k : solids_in_[cell]) {
+    const Obstacle& solid = plan_.solids[k];
+    if (solid.high <= room.rest + kKnee || solid.Away(x, z) >= kBody) {
+      continue;
+    }
+    if (solid.high <= level + kLip) {
+      if (solid.high > room.under) {
+        room.under = solid.high;
+        carrier = &solid;
+      }
+    } else if (solid.low >= level + kHead) {
+      ceiling = std::min(ceiling, solid.low);
+    } else if (solid.whole) {
+      return std::nullopt;
+    } else {
+      walled = true;
+    }
+  }
+  if (walled) {
+    const std::optional<float> top = Through(x, z, level, kBody);
+    if (!top) {
+      return std::nullopt;
+    }
+    ceiling = std::min(ceiling, *top);
+  }
+  // A roof carries nobody.
+  for (const uint16_t k : covers_in_[cell]) {
+    const std::optional<float> roof = plan_.covers[k].Height(x, z);
+    if (!roof || *roof <= room.rest) {
+      continue;
+    }
+    if (*roof <= level) {
+      return std::nullopt;
+    }
+    ceiling = std::min(ceiling, *roof);
+  }
+  room.over = std::max(ceiling - kHead, room.under);
+  if (level > room.over + kLip) {
+    return std::nullopt;
+  }
+  if (carrier != nullptr && carrier->Away(x, z) > kPerch) {
+    constexpr float kNearby = 0.01f;
+    const float dx =
+        carrier->Away(x + kNearby, z) - carrier->Away(x - kNearby, z);
+    const float dz =
+        carrier->Away(x, z + kNearby) - carrier->Away(x, z - kNearby);
+    if (const float length = Length(dx, dz); length > 0.0f) {
+      room.off_x = dx / length;
+      room.off_z = dz / length;
+    }
+  }
+  return room;
 }
 
 bool Storeys::Blocked(float x, float z, float height) const {
@@ -379,7 +465,7 @@ bool Storeys::Blocked(float x, float z, float height) const {
     }
     walled = true;
   }
-  return walled && !Through(x, z, height, kBody);
+  return walled && !Through(x, z, height, kBody).has_value();
 }
 
 bool Storeys::Inside(float x, float y, float z, float room) const {

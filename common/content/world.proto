@@ -811,6 +811,26 @@ message Liquid {
   Burn burn = 7;
 }
 
+// Jumps of the players. Meters, seconds and m/s.
+message Jump {
+  // Height reached with the key held.
+  float height = 1;
+  // Downward acceleration on the way up and on the way down. m/s^2.
+  float rising = 2;
+  float falling = 3;
+  // Multiplies `rising` after the key is let go. At least 1.
+  float let_go = 4;
+  float fastest_fall = 5;
+  // Horizontal acceleration toward the held direction, and to a stop without
+  // one. m/s^2.
+  float steering = 6;
+  float coasting = 7;
+  // A press counts this long before the landing, and after stepping off an
+  // edge.
+  float early = 8;
+  float late = 9;
+}
+
 // Unset fields take the whole message from World.defaults.
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
@@ -829,6 +849,8 @@ message Land {
   optional float wading = 2;
   // Unset in the land and in World.defaults, players stop at the wading depth.
   Liquid liquid = 50;
+  // Unset in the land and in World.defaults, nobody jumps.
+  Jump jump = 51;
   // Radius of the center without trees.
   optional float clearing = 3;
   // Diameter of the islet to the south-east. 0 for none.

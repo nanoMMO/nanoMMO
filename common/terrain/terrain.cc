@@ -39,6 +39,11 @@ constexpr float kRockRoom = 0.2f;
 // Radius of a rock as a fraction of its size. Rocks are irregular.
 constexpr float kRockHalf = 0.45f;
 
+// As shares of a rock's size, the distance from its middle at which the ground
+// is sampled, and the radius of its flat top.
+constexpr float kRockFoot = 0.25f;
+constexpr float kRockFlat = 0.3f;
+
 // Maps the top 24 bits to [0, 1].
 float Unit(uint32_t hash) {
   return static_cast<float>(hash >> 8) / 16777215.0f;
@@ -437,6 +442,70 @@ bool InAnOpening(const IslandShape& shape, float x, float z) {
   });
 }
 
+// A place next to a footprint.
+struct Past {
+  /// Within the clearance.
+  bool inside = false;
+  /// Meters outside the footprint, with the unit vector that leads away.
+  float away = 0.0f;
+  float off_x = 0.0f;
+  float off_z = 0.0f;
+};
+
+Past PastOf(const Footprint& footprint, float x, float z) {
+  const float dx = x - footprint.x;
+  const float dz = z - footprint.z;
+  if (footprint.round) {
+    const float out = std::hypot(dx, dz);
+    if (out >= footprint.half_x + footprint.room) {
+      return {};
+    }
+    return {.inside = true,
+            .away = out - footprint.half_x,
+            .off_x = out > 0.0f ? dx / out : 1.0f,
+            .off_z = out > 0.0f ? dz / out : 0.0f};
+  }
+  const float cosine = std::cos(footprint.yaw);
+  const float sine = std::sin(footprint.yaw);
+  const float across = dx * cosine + dz * sine;
+  const float ahead = dx * sine - dz * cosine;
+  if (std::abs(across) >= footprint.half_x + footprint.room ||
+      std::abs(ahead) >= footprint.half_z + footprint.room) {
+    return {};
+  }
+  const float past_x = std::max(std::abs(across) - footprint.half_x, 0.0f);
+  const float past_z = std::max(std::abs(ahead) - footprint.half_z, 0.0f);
+  const float away = std::hypot(past_x, past_z);
+  if (away <= 0.0f) {
+    return {.inside = true};
+  }
+  const float right = std::copysign(past_x / away, across);
+  const float front = std::copysign(past_z / away, ahead);
+  return {.inside = true,
+          .away = away,
+          .off_x = right * cosine + front * sine,
+          .off_z = right * sine - front * cosine};
+}
+
+// Of a grid of samples, as the client places buildings.
+float HighestUnder(const Terrain& terrain, const Footprint& footprint) {
+  const float half_z = footprint.round ? footprint.half_x : footprint.half_z;
+  const float cosine = std::cos(footprint.yaw);
+  const float sine = std::sin(footprint.yaw);
+  float highest = -std::numeric_limits<float>::infinity();
+  for (int i = -2; i <= 2; ++i) {
+    for (int j = -2; j <= 2; ++j) {
+      const float across = footprint.half_x * static_cast<float>(i) / 2.0f;
+      const float ahead = half_z * static_cast<float>(j) / 2.0f;
+      highest = std::max(
+          highest,
+          terrain.Height(footprint.x + across * cosine + ahead * sine,
+                         footprint.z + across * sine - ahead * cosine));
+    }
+  }
+  return highest;
+}
+
 }  // namespace
 
 std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake) {
@@ -484,6 +553,10 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
             std::hypot(placed.half_x, placed.round ? 0.0f : placed.half_z) +
             kBuildingRoom);
     footprints_.push_back(placed);
+    tops_.push_back(std::numeric_limits<float>::infinity());
+    if (placed.top > 0.0f) {
+      tops_.back() = placed.top + HighestUnder(*this, placed);
+    }
   }
   Plant();
   Scatter();
@@ -724,6 +797,18 @@ void Terrain::Scatter() {
   }
   for (std::size_t r = 0; r < boulders; ++r) {
     const Rock& rock = rocks_[r];
+    rock_tops_.push_back({.height = std::numeric_limits<float>::infinity()});
+    if (const Place slope = RockSlope(rock);
+        std::sqrt(slope.x * slope.x + slope.z * slope.z) <= kLeaning) {
+      RockDice dice(rock.seed);
+      const RockTop top = ShapeOfRock(rock.seed, rock.size, dice).top;
+      const float cosine = std::cos(rock.yaw);
+      const float sine = std::sin(rock.yaw);
+      rock_tops_.back() = {
+          .height = RockFoot(rock) + top.height,
+          .along_x = top.along_x * cosine + top.along_z * sine,
+          .along_z = top.along_z * cosine - top.along_x * sine};
+    }
     const int i =
         static_cast<int>(std::floor((rock.x + half_size()) / scatter.spacing));
     const int j =
@@ -779,6 +864,27 @@ float Terrain::Height(float x, float z) const {
 
 float Terrain::RockReach(const Rock& rock) { return 0.42f * rock.size; }
 
+float Terrain::RockFoot(const Rock& rock) const {
+  constexpr int kAround = 6;
+  const float out = kRockFoot * rock.size;
+  float ground = Height(rock.x, rock.z);
+  for (int k = 0; k < kAround; ++k) {
+    const float angle =
+        2.0f * std::numbers::pi_v<float> * static_cast<float>(k) / kAround;
+    ground = std::min(ground, Height(rock.x + out * std::cos(angle),
+                                     rock.z + out * std::sin(angle)));
+  }
+  return ground;
+}
+
+Place Terrain::RockSlope(const Rock& rock) const {
+  const float out = kRockFoot * rock.size;
+  return {.x = (Height(rock.x + out, rock.z) - Height(rock.x - out, rock.z)) /
+               (2.0f * out),
+          .z = (Height(rock.x, rock.z + out) - Height(rock.x, rock.z - out)) /
+               (2.0f * out)};
+}
+
 bool Terrain::Walkable(float x, float z) const {
   return GroundFree(x, z) && !InTheWall(x, z);
 }
@@ -823,19 +929,85 @@ float Terrain::Depth(Position at) const {
 }
 
 bool Terrain::Swims(Position at) const {
-  return at.storey == 0 && shape_.liquid.floats > 0.0f &&
+  return at.storey == 0 && !Aloft(at) && shape_.liquid.floats > 0.0f &&
          Height(at.x.metres(), at.z.metres()) <
              kSeaLevel - shape_.liquid.floats;
 }
 
 Position Terrain::Clamped(Position at) const {
-  if (at.height == Coordinate()) {
-    return at;
+  if (at.height < Coordinate()) {
+    const float bed = Height(at) - Rest(at);
+    at.height = std::max(at.height, Coordinate(std::min(bed, 0.0f)));
   }
-  const float bed = Height(at) - Rest(at);
-  at.height =
-      std::clamp(at.height, Coordinate(std::min(bed, 0.0f)), Coordinate());
   return at;
+}
+
+bool Terrain::Carry(float x, float z, float level, Room& room) const {
+  // A top keeps this much above the ground, which tells a body on it from one
+  // on foot.
+  constexpr float kLeast = 0.12f;
+  const auto carries = [&room, level](float top, float past, float off_x,
+                                      float off_z) {
+    const float raised = std::max(top, room.rest + kLeast);
+    if (raised > level + Storeys::kLip) {
+      return false;
+    }
+    if (raised > room.under) {
+      const bool perched = past <= Storeys::kPerch;
+      room.under = raised;
+      room.off_x = perched ? 0.0f : off_x;
+      room.off_z = perched ? 0.0f : off_z;
+    }
+    return true;
+  };
+  if (std::abs(x) <= footprints_reach_ && std::abs(z) <= footprints_reach_) {
+    for (std::size_t k = 0; k < footprints_.size(); ++k) {
+      const Footprint& footprint = footprints_[k];
+      const Past past = PastOf(footprint, x, z);
+      if (past.inside &&
+          !carries(tops_[k], past.away, past.off_x, past.off_z)) {
+        return false;
+      }
+    }
+  }
+  if (const Rock* boulder = BoulderAt(x, z); boulder != nullptr) {
+    const RockTop& top = rock_tops_[boulder - rocks_.data()];
+    const float dx = x - boulder->x;
+    const float dz = z - boulder->z;
+    const float out = std::sqrt(dx * dx + dz * dz);
+    const float flat = kRockFlat * boulder->size;
+    if (!carries(top.height + top.along_x * dx + top.along_z * dz, out - flat,
+                 out > 0.0f ? dx / out : 1.0f, out > 0.0f ? dz / out : 0.0f)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
+                                    Coordinate to_z, float level) const {
+  const float x = to_x.metres();
+  const float z = to_z.metres();
+  const float ground = Height(x, z);
+  const float rest = shape_.liquid.floats > 0.0f
+                         ? std::max(ground, kSeaLevel - shape_.liquid.floats)
+                         : ground;
+  const bool deep = ground < kSeaLevel - shape_.wading;
+  Room room{.rest = rest, .under = rest};
+  if (storeys() != nullptr && storeys()->bounds().Has(x, z)) {
+    const std::optional<Room> found =
+        storeys()->RoomAt(storey, level, x, z, rest, deep);
+    if (!found || found->storey != 0) {
+      return found;
+    }
+    room = *found;
+  }
+  if (std::abs(x) > edge() || std::abs(z) > edge() ||
+      (deep ? shape_.liquid.floats <= 0.0f : OnTheCliff(x, z)) ||
+      InATree(x, z) || InTheWall(x, z) || !Carry(x, z, level, room)) {
+    return std::nullopt;
+  }
+  return room;
 }
 
 float Terrain::FromCrag(float x, float z) const {
@@ -894,9 +1066,18 @@ std::optional<Position> Terrain::Standing(Position at) const {
 std::optional<Position> Terrain::Placed(Position at) const {
   const float x = at.x.metres();
   const float z = at.z.metres();
-  if (at.storey == 0 && shape_.liquid.floats > 0.0f &&
+  if (at.storey == 0 && !Aloft(at) && shape_.liquid.floats > 0.0f &&
       Passable(x, z, kAnyDepth, Rest(at))) {
     return Clamped(at);
+  }
+  if (Aloft(at)) {
+    if (const std::optional<Room> room =
+            RoomAt(at.storey, at.x, at.z, Level(at));
+        room && room->under > room->rest) {
+      at.storey = room->storey;
+      at.height = room->under - room->rest;
+      return at;
+    }
   }
   at.height = {};
   return Standing(at);
@@ -934,6 +1115,8 @@ std::optional<int> Terrain::Step(Position from, Coordinate to_x,
 }
 
 bool Terrain::Meets(Position a, Position b) const {
+  a = Within(a);
+  b = Within(b);
   if (std::abs(a.height - b.height) > kSunk) {
     return false;
   }
@@ -1011,25 +1194,9 @@ bool Terrain::InABuilding(float x, float z) const {
   if (std::abs(x) > footprints_reach_ || std::abs(z) > footprints_reach_) {
     return false;
   }
-  for (const Footprint& footprint : footprints_) {
-    const float dx = x - footprint.x;
-    const float dz = z - footprint.z;
-    if (footprint.round) {
-      if (std::hypot(dx, dz) < footprint.half_x + kBuildingRoom) {
-        return true;
-      }
-      continue;
-    }
-    const float across =
-        dx * std::cos(footprint.yaw) + dz * std::sin(footprint.yaw);
-    const float ahead =
-        dx * std::sin(footprint.yaw) - dz * std::cos(footprint.yaw);
-    if (std::abs(across) < footprint.half_x + kBuildingRoom &&
-        std::abs(ahead) < footprint.half_z + kBuildingRoom) {
-      return true;
-    }
-  }
-  return false;
+  return std::ranges::any_of(footprints_, [x, z](const Footprint& footprint) {
+    return PastOf(footprint, x, z).inside;
+  });
 }
 
 bool Terrain::InATree(float x, float z) const {
@@ -1051,9 +1218,9 @@ bool Terrain::InATree(float x, float z) const {
   return false;
 }
 
-bool Terrain::OnABoulder(float x, float z) const {
+const Rock* Terrain::BoulderAt(float x, float z) const {
   if (rock_squares_ == 0) {
-    return false;
+    return nullptr;
   }
   const float spacing = shape_.rocks.spacing;
   const int i = static_cast<int>(std::floor((x + half_size()) / spacing));
@@ -1074,11 +1241,11 @@ bool Terrain::OnABoulder(float x, float z) const {
       const float dx = rock.x - x;
       const float dz = rock.z - z;
       if (dx * dx + dz * dz < reach * reach) {
-        return true;
+        return &rock;
       }
     }
   }
-  return false;
+  return nullptr;
 }
 
 bool Terrain::NearATrunk(float x, float z, float room) const {
