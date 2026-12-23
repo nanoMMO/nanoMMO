@@ -207,8 +207,11 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
     EXPECT_EQ(twin.land, gate.to);
     EXPECT_EQ(twin.to, gate.land);
     const nanommo::Place arrival = nanommo::Arrival(gate, 0.0f);
-    EXPECT_FLOAT_EQ(arrival.x, twin.place.x);
-    EXPECT_FLOAT_EQ(arrival.z, twin.place.z + nanommo::kArrival);
+    const float way = twin.facing.value_or(0.0f);
+    EXPECT_FLOAT_EQ(arrival.x,
+                    twin.place.x + nanommo::kArrival * std::sin(way));
+    EXPECT_FLOAT_EQ(arrival.z,
+                    twin.place.z + nanommo::kArrival * std::cos(way));
   }
 }
 

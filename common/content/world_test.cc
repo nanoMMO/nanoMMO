@@ -90,12 +90,12 @@ TEST(World, RefusesLandsThatDontAddUp) {
               world.mutable_defaults()->set_name("Meadows");
             }),
             "the defaults are for all lands' islands, without a name, seed, "
-            "kind, biome, gates or minimap");
+            "kind, biome, gates, crossing or minimap");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_defaults()->set_minimap(false);
             }),
             "the defaults are for all lands' islands, without a name, seed, "
-            "kind, biome, gates or minimap");
+            "kind, biome, gates, crossing or minimap");
   EXPECT_EQ(Refusal([](auto& world) { Meadows(world).set_dungeon(true); }),
             "the first land, Meadows, is where new players start, which a "
             "dungeon or the battle land can't be");
@@ -343,6 +343,14 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
         Meadows(world).mutable_town()->set_radius(14.0f);
         Meadows(world).mutable_town()->clear_campfires();
         Meadows(world).mutable_town()->clear_buildings();
+        Meadows(world).clear_crossing();
+        nanommo::world::Gate& gate = *Meadows(world).mutable_gates(0);
+        gate.set_x(0.0f);
+        gate.set_z(-10.0f);
+        for (nanommo::world::Gate& each : *Meadows(world).mutable_gates()) {
+          each.clear_mark();
+          each.clear_inlay();
+        }
       }),
       "Meadows's town wall, from 12.6 to 15.4 m out, runs across its gate "
       "at 0, -10");

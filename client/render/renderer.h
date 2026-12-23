@@ -38,6 +38,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/chunks.h"
+#include "client/scenery/crossing.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/fish.h"
@@ -364,6 +365,8 @@ class Renderer {
   /// Campfires without flicker.
   std::vector<PointLight> fires_;
   std::vector<Chimney> chimneys_;
+  std::vector<TaperFlame> flames_;
+  std::vector<PointLight> flame_lights_;
   std::vector<Bulk> bulks_;
   std::vector<PointLight> window_lights_;
   std::vector<Cube> stones_;

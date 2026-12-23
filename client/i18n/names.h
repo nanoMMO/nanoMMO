@@ -41,6 +41,7 @@ std::string NameOf(const items::Item& item, uint32_t count);
 /// Looked up by the English name, returned unchanged if unknown.
 std::string LandName(std::string_view land);
 std::string TownName(std::string_view town);
+std::string CrossingName(std::string_view crossing);
 
 /// With an article where the language needs one, as in "The Meadows".
 std::string LandTitle(const Land& land);
