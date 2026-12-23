@@ -49,6 +49,12 @@ uniform float reflecting;
 uniform float height;
 uniform mat4 matView;
 uniform mat4 matProjection;
+// As in world.frag.
+uniform highp sampler2DShadow shadowMap;
+uniform mat4 lightSpace;
+uniform float shadowTexel;
+uniform float shadowDepth;
+uniform float shadowStrength;
 out vec4 pixel;
 
 #include "wires.glsl"
@@ -72,6 +78,9 @@ const float kBurst = 0.6;
 // In seconds, as Wake::kLife, and in meters a second.
 const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
+
+// Light left in a shadow on the water.
+const float kShaded = 0.55;
 
 // From 0 to 1, the vertex shader's waves, but smooth across each face.
 float Swell(vec2 at) {
@@ -97,6 +106,29 @@ vec2 Slope(vec2 at) {
   slope += 0.05 * vec2(sin(at.x * 2.3 + at.y * 1.1 + t * 1.9),
                        cos(at.y * 3.1 - at.x * 0.8 + t * 2.3));
   return slope;
+}
+
+// Sunlight past the shadow map, with an edge that the waves bend.
+float Sunned() {
+  if (shadowStrength <= 0.0) {
+    return 1.0;
+  }
+  vec2 bend = 0.6 * Slope(world.xz);
+  vec4 seen = lightSpace * vec4(world.x + bend.x, 0.0, world.z + bend.y, 1.0);
+  vec3 at = seen.xyz / seen.w * 0.5 + 0.5;
+  vec2 edge = abs(at.xy - 0.5) * 2.0;
+  float fade = 1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y));
+  if (fade <= 0.0 || at.z >= 1.0) {
+    return 1.0;
+  }
+  float texel = 1.0 / float(textureSize(shadowMap, 0).x);
+  float bias = 2.0 * shadowTexel / shadowDepth;
+  float lit = 0.0;
+  for (int i = 0; i < 4; ++i) {
+    vec2 shift = texel * (vec2(float(i & 1), float(i >> 1)) * 1.5 - 0.75);
+    lit += texture(shadowMap, vec3(at.xy + shift, at.z - bias));
+  }
+  return mix(1.0, 0.25 * lit, shadowStrength * fade);
 }
 
 vec3 Glowing(vec2 ground) {
@@ -229,7 +261,8 @@ void main() {
   if (surface.y < 0.0) {
     surface = -surface;
   }
-  float sunlit = max(dot(surface, normalize(sun)), 0.0);
+  float sunned = Sunned();
+  float sunlit = max(dot(surface, normalize(sun)), 0.0) * sunned;
   float moment = seconds * pace;
 
   float thick = 1.0 - exp(-max(under, 0.0) / kClearness);
@@ -283,7 +316,7 @@ void main() {
     vec3 way = reflect(-eyeward, rippled);
     float path = max(dot(way, normalize(sun)), 0.0);
     float fine = 1.0 - smoothstep(20.0, 80.0, depth);
-    spark += sunlight * glint *
+    spark += sunlight * glint * sunned *
              (0.16 * pow(path, 40.0) + 1.8 * fine * pow(path, 500.0));
     vec2 out_there = normalize(way.xz + vec2(1e-4));
     vec3 lamps = Glowing(world.xz + 2.5 * out_there) +
@@ -446,6 +479,7 @@ void main() {
   }
 
   hidden = max(hidden, 0.001);
+  added *= mix(kShaded, 1.0, sunned);
   added = StyledWater(added, hidden, world);
   if (above > 0.0 && glint > 0.0) {
     float path = max(dot(reflect(-eyeward, vec3(0.0, 1.0, 0.0)),

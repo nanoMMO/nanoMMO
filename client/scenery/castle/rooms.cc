@@ -57,7 +57,7 @@ void AddFloor(Masonry& masonry, const Storeys& storeys, int storey,
               const Skin& skin, const Skin& edge) {
   std::vector<float> xs;
   std::vector<float> zs;
-  for (const Floor& floor : storeys.plan().floors) {
+  for (const Floor& floor : storeys.sites().front().plan().floors) {
     if (floor.storey == storey && !floor.round) {
       xs.insert(xs.end(), {floor.x0, floor.x1});
       zs.insert(zs.end(), {floor.z0, floor.z1});

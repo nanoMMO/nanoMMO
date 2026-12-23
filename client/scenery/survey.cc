@@ -110,6 +110,9 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
   for (const Lantern& lantern : RoadLanterns(terrain, own)) {
     Take(lantern.foot.x, lantern.foot.z, kPostRoom);
   }
+  for (const Terminal& terminal : terrain.shape().terminals) {
+    Take(terminal.x, terminal.z, Terminal::kReach);
+  }
   for (const Footprint& footprint : terrain.footprints()) {
     Take(footprint.x, footprint.z,
          kBuildingRoom + (footprint.round ? footprint.half_x
@@ -121,6 +124,16 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
            [&](std::size_t k, float x, float z, float) {
              const auto [out, right] = fall.Out(x, z);
              if (out < 3.0f && std::abs(right) < fall.width / 2.0f + 1.5f) {
+               taken_[k] = 1;
+             }
+           });
+  }
+  for (const Bridge& bridge : terrain.bridges()) {
+    constexpr float kBeside = 0.8f;
+    const auto [x, z] = bridge.At(bridge.length() / 2.0f, 0.0f);
+    Around(x, z, bridge.length() / 2.0f + 2.0f,
+           [&](std::size_t k, float at_x, float at_z, float) {
+             if (bridge.Away(at_x, at_z, 0.0f) < kBeside) {
                taken_[k] = 1;
              }
            });

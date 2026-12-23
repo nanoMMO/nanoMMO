@@ -22,7 +22,7 @@ struct CastlePrint {
 std::optional<float> LevelAt(const Terrain& land, Vector3 at);
 
 /// Roofs seen from the south, or for a level its walls, doorways and stairs.
-/// land.storeys() must not be null.
+/// land.castle() must not be null.
 CastlePrint CutCastle(const Terrain& land, std::optional<float> level);
 
 }  // namespace nanommo::looks

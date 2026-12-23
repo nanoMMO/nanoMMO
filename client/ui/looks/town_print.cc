@@ -273,6 +273,34 @@ void CutRoads(Woodblock& block, const world::Land& entry) {
   }
 }
 
+void CutBridges(Woodblock& block, const Terrain& land) {
+  // Wider than the bridge, to be legible on the minimap.
+  constexpr float kHalf = 1.9f;
+  constexpr float kPlank = 1.5f;
+  for (const Bridge& bridge : land.bridges()) {
+    const auto at = [&](float along, float across) {
+      const auto [x, z] = bridge.At(along, across);
+      return block.At(x, z);
+    };
+    const float length = bridge.length();
+    Fill(block.list(),
+         Clockwise({at(0.0f, -kHalf), at(length, -kHalf), at(length, kHalf),
+                    at(0.0f, kHalf)}),
+         kSheet);
+    for (float along = 0.5f * kPlank; along < length; along += kPlank) {
+      Stroke(block.list(), {at(along, -kHalf), at(along, kHalf)},
+             Even(block.Wide(0.4f)), kInk);
+    }
+    for (const float side : {-1.0f, 1.0f}) {
+      Stroke(block.list(),
+             {at(-0.8f, side * (kHalf + 0.7f)), at(0.6f, side * kHalf),
+              at(length - 0.6f, side * kHalf),
+              at(length + 0.8f, side * (kHalf + 0.7f))},
+             Even(block.Wide(0.75f)), kInk);
+    }
+  }
+}
+
 void CutTown(Woodblock& block, const Terrain& land, const world::Land& entry) {
   const world::Town& town = entry.town();
   CutStreets(block, town.paving());

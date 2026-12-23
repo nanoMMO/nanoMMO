@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <vector>
 
 #include <raylib.h>
 #include <raymath.h>
@@ -169,6 +170,46 @@ TEST_F(Rounded, APartOfABallLooksOutOfItsMiddleInItsColor) {
   EXPECT_EQ(mesh.normals[0], 1.0f);
   EXPECT_EQ(mesh.colors[0], 200);
   UnloadMesh(mesh);
+}
+
+TEST_F(Rounded, OnlyBarkHasAPlaceOnItsLimb) {
+  nanommo::Triangles triangles;
+  triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f},
+                WHITE);
+  Mesh plain = triangles.Upload();
+  triangles.Add({0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f},
+                WHITE);
+  triangles.Grain(
+      {Vector2{65.0f, 0.5f}, Vector2{66.0f, 1.5f}, Vector2{67.0f, 2.5f}});
+
+  Mesh mesh = triangles.Upload();
+
+  EXPECT_EQ(plain.texcoords, nullptr);
+  ASSERT_NE(mesh.texcoords, nullptr);
+  EXPECT_EQ(mesh.texcoords[0], 0.0f);
+  EXPECT_EQ(mesh.texcoords[2 * 3], 65.0f);
+  EXPECT_EQ(mesh.texcoords[2 * 5 + 1], 2.5f);
+  UnloadMesh(plain);
+  UnloadMesh(mesh);
+}
+
+TEST(AddFacing, TurnsTheGrainWithTheCorners) {
+  const Vector3 a{0.0f, 0.0f, 0.0f};
+  const Vector3 b{0.0f, 0.0f, 1.0f};
+  const Vector3 c{1.0f, 0.0f, 0.0f};
+  const std::array<Vector2, 3> grain = {
+      Vector2{1.0f, 0.0f}, Vector2{2.0f, 0.0f}, Vector2{3.0f, 0.0f}};
+  std::vector<nanommo::Face> faces;
+
+  nanommo::AddFacing(faces, a, b, c, {0.0f, -1.0f, 0.0f}, WHITE, grain);
+  nanommo::AddFacing(faces, a, b, c, {0.0f, 1.0f, 0.0f}, WHITE, grain);
+
+  for (const nanommo::Face& face : faces) {
+    EXPECT_EQ(face.grain[0].x, 1.0f);
+    EXPECT_EQ(face.grain[1].x, face.b.z > 0.5f ? 2.0f : 3.0f);
+    EXPECT_EQ(face.grain[2].x, face.c.z > 0.5f ? 2.0f : 3.0f);
+  }
+  EXPECT_NE(faces[0].b.z, faces[1].b.z);
 }
 
 }  // namespace

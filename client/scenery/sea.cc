@@ -11,6 +11,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/shadows.h"
 #include "client/render/triangles.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/far_land.h"
@@ -217,6 +218,8 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   }
   model_ = LoadModelFromMesh(grid.Upload());
   model_.materials[0].shader = shader_;
+  constexpr int kShadows = ShadowMap::kSlot;
+  Set(shader_, "shadowMap", &kShadows, SHADER_UNIFORM_INT);
   if (terrain.sky() != nullptr) {
     rim_ = LoadModelFromMesh(RimMesh());
     rim_->materials[0].shader = shader_;

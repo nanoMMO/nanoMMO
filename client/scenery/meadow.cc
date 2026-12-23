@@ -297,6 +297,13 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
           });
     }
   }
+  for (const Bridge& bridge : terrain.bridges()) {
+    const auto [x, z] = bridge.At(bridge.length() / 2.0f, 0.0f);
+    Around(x, z, bridge.length() / 2.0f + 2.0f,
+           [&](Spot& spot, float at_x, float at_z) {
+             spot.cover *= Ramp(bridge.Away(at_x, at_z, 0.3f), 0.2f, 1.0f);
+           });
+  }
   if (own.has_castle()) {
     const Courts courts(own.castle());
     const Rectangle& ground = courts.ground();

@@ -7,10 +7,12 @@
 #include <map>
 #include <optional>
 #include <random>
+#include <vector>
 
 #include "common/content/monsters.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -51,6 +53,10 @@ inline Trip TownTrip(std::mt19937& random) {
 /// nullopt on arrival, or once it stops getting closer.
 std::optional<protocol::Input> Travel(Trip& trip, float x, float z);
 
+/// Clears a direction that leads into water too deep to stand in, or into lava.
+/// A bot that is in there already keeps it.
+void StayAshore(const Terrain& terrain, Position at, protocol::Input& keys);
+
 /// Meters. Safety margin around a monster's skill.
 inline constexpr float kClear = 1.0f;
 
@@ -58,6 +64,10 @@ inline constexpr float kClear = 1.0f;
 std::optional<protocol::Input> StepOut(
     const MonsterTable& table,
     const std::map<uint32_t, protocol::Monster>& monsters, float x, float z);
+
+/// Direction out of a patch of corrupted ground, nullopt outside of one.
+std::optional<protocol::Input> StepOut(
+    const std::vector<protocol::Blight>& blights, float x, float z);
 
 }  // namespace nanommo
 

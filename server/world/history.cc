@@ -38,7 +38,9 @@ std::optional<Position> History::At(uint32_t id,
   return Position{
       .x = from.place.x + (after->place.x - from.place.x) * share,
       .z = from.place.z + (after->place.z - from.place.z) * share,
-      .storey = share < 0.5f ? from.place.storey : after->place.storey};
+      .storey = share < 0.5f ? from.place.storey : after->place.storey,
+      .height = from.place.height +
+                (after->place.height - from.place.height) * share};
 }
 
 void History::Leave(uint32_t id) { moments_.erase(id); }

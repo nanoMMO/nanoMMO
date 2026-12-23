@@ -19,6 +19,7 @@
 #include "common/content/content.h"
 #include "common/content/figures.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -35,6 +36,9 @@ struct Loose {
 
 /// Figure.mark of an NPC left to meet for a quest.
 inline constexpr char kToMeet = '.';
+
+/// Whether a figure is too deep to stand. A wader is kNone with a depth.
+enum class Swim { kNone, kSurface, kUnder };
 
 struct Figure {
   uint32_t id = 0;
@@ -74,6 +78,7 @@ struct Figure {
   float hit = 0.0f;
   bool tower = false;
   bool spider = false;
+  bool corrupted = false;
   uint32_t weapon = 0;
   std::vector<uint32_t> wearing;
   /// What's in the main hand, and in the other.
@@ -92,6 +97,20 @@ struct Figure {
   float lean_yaw = 0.0f;
   float slope = 0.0f;
   bool riding = false;
+  /// Meters from the surface of the water or lava down to the soles. 0 if dry.
+  float depth = 0.0f;
+  /// Meters, protocol::Player::height_cm() interpolated. 0 on foot and at the
+  /// surface, negative for a diver.
+  float elevation = 0.0f;
+  /// Meters per second, vertical and smoothed.
+  float climb = 0.0f;
+  Swim swim = Swim::kNone;
+  /// The liquid that `depth` is in is lava.
+  bool lava = false;
+  /// Weight of the swimming pose, 0 to 1. Reaches 1 at the swimming depth.
+  float afloat = 0.0f;
+  /// Cycles of the swimming moves, continuous when the motion changes.
+  float strokes = 0.0f;
   /// From 0 to 1, after a blow.
   float flash = 0.0f;
   float dissolve = 0.0f;
@@ -136,6 +155,32 @@ Features FeaturesOf(const figures::Figures& figures,
 
 void Heel(Figure& pet, const Figure& owner, float seconds);
 
+/// Sets the swimming fields from the figure's x, z and storey.
+///
+/// ```
+///   surface  ---+------------------- 0
+///               |  depth
+///               |        rest, at -SwimRules::floats
+///               |  ^
+///               |  | elevation, 0 or less
+///   soles    ---+--v
+///   bed      ----------------------- Terrain::Height()
+/// ```
+void Immerse(Figure& figure, const Terrain& terrain, float elevation,
+             float seconds);
+
+/// Speed and direction of a swimmer in its vertical plane.
+struct Stroke {
+  /// 0 while treading water, 1 at full speed.
+  float share = 0.0f;
+  /// Radians that the body tips forward from upright. The head stays out at the
+  /// surface.
+  float pitch = 0.0f;
+  /// Meters that the body rides higher.
+  float lift = 0.0f;
+};
+Stroke StrokeOf(const Figure& figure);
+
 class Animator {
  public:
   explicit Animator(Content content = Content())
@@ -155,7 +200,9 @@ class Animator {
   static constexpr float kCrumble = 1.0f;
   static constexpr float kRise = 0.8f;
 
-  std::vector<Figure> Update(const protocol::World& world, float seconds);
+  /// Without a terrain, all figures are dry.
+  std::vector<Figure> Update(const protocol::World& world, float seconds,
+                             const Terrain* terrain = nullptr);
 
  private:
   Content content_;

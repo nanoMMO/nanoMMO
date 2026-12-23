@@ -134,6 +134,13 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
 }
 
+void Sounds::Hum(float level, float away) {
+  constexpr float kNear = 2.0f;
+  constexpr float kFades = 16.0f;
+  hearing_.hum =
+      level * (1.0f - std::clamp((away - kNear) / kFades, 0.0f, 1.0f));
+}
+
 void Sounds::HearLogin(LoginScene& scene) {
   constexpr float kLava = 0.6f;
   constexpr float kFire = 0.55f;

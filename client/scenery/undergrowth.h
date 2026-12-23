@@ -78,6 +78,8 @@ struct PlantLight {
 std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
                                       Vector3 eye, std::size_t most);
 
+class Blight;
+
 /// What grows and lies between the grass, instanced.
 class Undergrowth {
  public:
@@ -99,10 +101,11 @@ class Undergrowth {
     lift_ = std::move(lift);
   }
 
-  /// Inside BeginMode3D. A tread bends what's round the player.
+  /// Inside BeginMode3D. A tread bends what's round the player. Plants under
+  /// the corrupted ground aren't drawn.
   void Draw(const Camera3D& camera, const Matrix& view_projection,
             const Atmosphere& atmosphere, const Tread* tread,
-            GrassDetail detail);
+            const Blight& blight, GrassDetail detail);
 
   const std::vector<Planted>& plants() const { return planted_; }
 
@@ -150,7 +153,7 @@ class Undergrowth {
   void Set(const char* name, const void* value, int type);
   void Gather(const Camera3D& camera, const Matrix& view_projection,
               const Atmosphere& atmosphere, const Tread* tread,
-              GrassDetail detail);
+              const Blight& blight, GrassDetail detail);
 
   std::vector<Planted> planted_;
   std::function<float(float, float)> lift_;

@@ -108,6 +108,10 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
   Content content;
   absl::Status read = Read(folder, "campus.txtpb", ParseCampus, content.campus);
   if (read.ok()) {
+    read =
+        Read(folder, "corruption.txtpb", ParseCorruption, content.corruption);
+  }
+  if (read.ok()) {
     read = Read(folder, "emotes.txtpb", ParseEmotes, content.emotes);
   }
   if (read.ok()) {
@@ -168,6 +172,10 @@ absl::Status CheckContent(const Content& content) {
   }
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     standing.push_back(spawn.land());
+  }
+  for (const corruption::Ground& ground : content.corruption.grounds()) {
+    standing.insert(standing.end(), ground.lands().begin(),
+                    ground.lands().end());
   }
   for (const std::string_view land : standing) {
     if (!lands.contains(std::string(land))) {

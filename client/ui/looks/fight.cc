@@ -396,6 +396,12 @@ void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
             page);
 }
 
+void DrawGlyphDisc(ImDrawList* draw, ImVec2 centre, float radius, uint32_t code,
+                   bool held) {
+  Ring(draw, centre, radius, 0.5f, held);
+  GlyphOver(draw, code, centre, radius * 0.8f, held ? kVermilion : kChalk);
+}
+
 void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,
                       std::string_view icon, bool open, bool hovered) {
   const ImU32 color = open || hovered ? kVermilion : kChalk;

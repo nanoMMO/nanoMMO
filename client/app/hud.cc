@@ -19,11 +19,13 @@
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
 #include "client/platform/touch.h"
+#include "client/scenery/terminals.h"
 #include "client/ui/announcements.h"
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
 #include "client/ui/drop_names.h"
+#include "client/ui/key_prompt.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
@@ -212,6 +214,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
+    if (swims_) {
+      DrawSwimDiscs(TouchFingers(), layout.controls);
+    }
   }
   looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
@@ -246,6 +251,23 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     if (gate != nullptr && (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
       GoThrough(connection, terrain, *gate);
     }
+  } else if (now_.reached.empty() && !now_.dead && glass_.idle()) {
+    if (const std::optional<int> near =
+            TerminalNear(content_.world.lands(land_), now_.here)) {
+      // Translators: The F key with a hand laid on something, which "Standing
+      // glass" follows.
+      const std::string verb = Tr("Touch");
+      // Translators: The name of a frame of dark metal around a pane of black
+      // glass, which stands in the wild.
+      const std::string name = Tr("Standing glass");
+      if (DrawKeyPrompt("Glass", verb, name, over, layout.touch) ||
+          (!Typing() && IsKeyPressed(KEY_F))) {
+        Touch(*near);
+      }
+    }
+  }
+  if (now_.pointing == Pointing::kTerminal) {
+    CentredTooltip(Tr("Standing glass"), {});
   }
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
@@ -287,11 +309,15 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 layout.touch || free ? 0.0f : bar);
   }
   Learn(world);
-  if (const std::optional<uint32_t> skill =
-          layout.touch ? hotbar_.BuildArcs(renderer_.figures(), world, target_,
-                                           target_player_, layout.controls)
-                       : hotbar_.Build(renderer_.figures(), world, target_,
-                                       target_player_, layout.hotbar)) {
+  std::optional<uint32_t> skill;
+  if (!layout.touch) {
+    skill = hotbar_.Build(renderer_.figures(), world, target_, target_player_,
+                          layout.hotbar);
+  } else if (!swims_) {
+    skill = hotbar_.BuildArcs(renderer_.figures(), world, target_,
+                              target_player_, layout.controls);
+  }
+  if (skill) {
     protocol::Input use = sent_;
     if (const uint32_t emote = EmoteOf(*skill); emote != 0) {
       use.set_emote(emote);

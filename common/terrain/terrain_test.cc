@@ -91,6 +91,58 @@ TEST(Terrain, HasLandInTheMiddleAndSeaAtTheEdge) {
   EXPECT_FALSE(island.Walkable(tree.x, tree.z));
 }
 
+TEST(Terrain, SwimsWhereTheBedIsDeeperThanAPlayerFloats) {
+  const nanommo::Terrain island = Island(1, 0);
+  const float floats = island.shape().liquid.floats;
+  int swum = 0;
+  for (float x = -60.0f; x <= -34.0f; x += 0.25f) {
+    const nanommo::Position at{.x = x, .z = 20.0f};
+    const float bed = island.Height(x, 20.0f);
+    EXPECT_EQ(island.Swims(at), bed < -floats);
+    EXPECT_FLOAT_EQ(island.Rest(at), std::max(bed, -floats));
+    EXPECT_FLOAT_EQ(island.Level(at), island.Rest(at));
+    EXPECT_FLOAT_EQ(island.Depth(at), std::max(-island.Rest(at), 0.0f));
+    swum += island.Swims(at) ? 1 : 0;
+  }
+  EXPECT_GT(swum, 20);
+  EXPECT_FALSE(nanommo::Terrain().Swims({.x = 0.0f, .z = 0.0f}));
+}
+
+TEST(Terrain, ClampsAHeightBetweenTheBedAndTheSurface) {
+  const nanommo::Terrain island = Island(1, 0);
+  const auto level = [&island](float x, float height) {
+    return island.Level(island.Clamped({.x = x, .z = 20.0f, .height = height}));
+  };
+  const float bed = island.Height(-48.0f, 20.0f);
+  EXPECT_NEAR(level(-48.0f, -20.0f), bed, 0.001f);
+  EXPECT_NEAR(level(-48.0f, 5.0f), -island.shape().liquid.floats, 0.001f);
+  EXPECT_NEAR(level(-48.0f, -0.6f), -island.shape().liquid.floats - 0.6f,
+              0.001f);
+  EXPECT_FLOAT_EQ(level(0.0f, -3.0f), island.Height(0.0f, 20.0f));
+  EXPECT_FLOAT_EQ(level(0.0f, 3.0f), island.Height(0.0f, 20.0f));
+}
+
+TEST(Terrain, KeepsAPlaceInTheSeaAndPutsOneOnTheGroundOnIts) {
+  const nanommo::Terrain island = Island(1, 0);
+  const auto sea = island.Placed({.x = -220.0f, .z = 0.0f, .height = -2.0f});
+  ASSERT_TRUE(sea.has_value());
+  EXPECT_EQ(sea->x, nanommo::Coordinate(-220.0f));
+  EXPECT_EQ(sea->height, nanommo::Coordinate(-2.0f));
+  const auto land = island.Placed({.x = 0.0f, .z = 20.0f, .height = -2.0f});
+  ASSERT_TRUE(land.has_value());
+  EXPECT_EQ(land->height, nanommo::Coordinate());
+  EXPECT_FALSE(island.Walkable(-220.0f, 0.0f));
+}
+
+TEST(Terrain, KeepsSwimmersInsideTheEdge) {
+  for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
+    const nanommo::Terrain island = Island(1, land);
+    EXPECT_FALSE(island.Swimmable(island.edge() + 0.1f, 0.0f));
+    EXPECT_FALSE(island.Passable(0.0f, -island.edge() - 0.1f,
+                                 nanommo::Terrain::kAnyDepth, 0.0f));
+  }
+}
+
 TEST(Terrain, GrowsAFewTallTreesAndGiantsWithRoomAroundThem) {
   for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
     const nanommo::Terrain island = Island(1, land);
@@ -235,7 +287,8 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                   .relief = own.relief,
                                   .channels = own.channels,
                                   .crag = own.crag,
-                                  .pads = own.pads});
+                                  .pads = own.pads,
+                                  .bridges = own.bridges});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
     for (int i = -16; i <= 16; ++i) {

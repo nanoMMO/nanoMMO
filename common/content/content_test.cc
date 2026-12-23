@@ -743,6 +743,15 @@ TEST(Content, RefusesLegsThatDontAddUp) {
             "the leg from LeftUpLeg bends its knee no way at all");
 }
 
+TEST(Content, RefusesSwimsThatJumpAsTheyLoop) {
+  nanommo::rig::Rig rig = nanommo::ReadContent(NANOMMO_CONTENT)->rig;
+  ASSERT_GT(rig.swim().keys_size(), 1);
+  ASSERT_TRUE(nanommo::CheckRig(rig).ok());
+  rig.mutable_swim()->mutable_keys()->RemoveLast();
+  EXPECT_EQ(nanommo::CheckRig(rig).message(),
+            "the swim doesn't end as it begins");
+}
+
 TEST(Content, ReadsTheCatsRig) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
 
@@ -1390,6 +1399,55 @@ TEST(Content, RefusesPetsThatDontAddUp) {
               item.mutable_equip()->set_slot(nanommo::items::SLOT_HEAD);
             }).message(),
             "the Kitten has a pet in its look, but doesn't go in the pet slot");
+}
+
+TEST(Content, RefusesACorruptionThatDoesntAddUp) {
+  const auto creatures = [](std::string_view fields) {
+    return std::string(
+        nanommo::ParseCorruption(absl::StrCat("creatures { ", fields, " }"))
+            .status()
+            .message());
+  };
+  EXPECT_EQ(creatures("chance: 0.05 health: 2.5 damage: 1.6 reward: 2"), "");
+  EXPECT_EQ(creatures("chance: 1.5 health: 2 damage: 2 reward: 2"),
+            "a creature is corrupted with a chance of 1.5, which isn't from 0 "
+            "to 1");
+  EXPECT_EQ(creatures("chance: 0.05 health: 2.5 damage: 0.5 reward: 2"),
+            "the damage of a corrupted creature is times 0.5, which is less "
+            "than 1");
+
+  const auto ground = [](std::string_view fields) {
+    return std::string(
+        nanommo::ParseCorruption(
+            absl::StrCat("grounds { most: 1 rests_s { least: 1 most: 1 } "
+                         "stays_s { least: 1 most: 1 } ",
+                         fields, " }"))
+            .status()
+            .message());
+  };
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 3 most: 4 } rises_s: 9 "
+                   "hurts: 0.1 hurts_ms: 1000"),
+            "");
+  EXPECT_EQ(ground("radius { least: 3 most: 4 } rises_s: 9"),
+            "a ground is for no land");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 5 most: 4 } rises_s: 9"),
+            "the radius of the ground goes from 5 to 4");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 5 most: 9 } rises_s: 9"),
+            "a patch of ground is 9 meters in radius, over 7");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 3 most: 4 }"),
+            "the ground comes up in no time, where rises_s needs seconds");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 3 most: 4 } rises_s: 9 "
+                   "hurts: 0.5 hurts_ms: 1000"),
+            "the ground takes 0.5 of the health at a time, which isn't from 0 "
+            "to 0.2");
+  EXPECT_EQ(ground("lands: 'Crypt' lands: 'Crypt' rises_s: 9 "
+                   "radius { least: 3 most: 4 }"),
+            "two grounds are for Crypt");
+
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.corruption.mutable_grounds(0)->add_lands("Atlantis");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "there's no land called Atlantis");
 }
 
 TEST(Content, RefusesFactionsThatDontAddUp) {

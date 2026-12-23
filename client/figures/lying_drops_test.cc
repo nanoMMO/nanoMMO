@@ -10,6 +10,7 @@
 #include <raymath.h>
 #include "gtest/gtest.h"
 
+#include "common/content/world.h"
 #include "common/protocol/drops.h"
 #include "common/terrain/terrain.h"
 
@@ -111,6 +112,19 @@ TEST_F(LyingDropsTest, LieStillWhenTheyFellBefore) {
   Frame();
   ASSERT_EQ(drops_.shown().size(), 1u);
   EXPECT_TRUE(drops_.shown()[0].lies);
+}
+
+TEST_F(LyingDropsTest, FloatOnTheSea) {
+  const Terrain island(1, PlainShape(*ReadWorld(NANOMMO_CONTENT)));
+  float x = 0.0f;
+  while (island.Depth({.x = x}) < 1.0f && x < island.half_size()) {
+    x += 1.0f;
+  }
+  ASSERT_GE(island.Depth({.x = x}), 1.0f);
+  Hear(Bone(1, x, 0.0f));
+  drops_.Update(seen_, {}, Figures(), island, kYou, now_, kFrame);
+  ASSERT_EQ(drops_.shown().size(), 1u);
+  EXPECT_FLOAT_EQ(drops_.shown()[0].rest.y, Terrain::kSeaLevel);
 }
 
 TEST_F(LyingDropsTest, FlyToTheirTaker) {

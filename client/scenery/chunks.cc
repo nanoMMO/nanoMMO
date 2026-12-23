@@ -16,6 +16,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/firs.h"
+#include "client/scenery/footbridge.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
@@ -25,6 +26,7 @@
 #include "client/scenery/rocks.h"
 #include "client/scenery/roots.h"
 #include "client/scenery/stone_wall.h"
+#include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -68,14 +70,15 @@ void HangLine(Triangles& triangles, const HungLine& line) {
 // From `first` on, in runs short enough for few of them to reach where they'd
 // have to give way.
 void Stand(const Triangles& triangles, int first,
-           std::vector<Chunk::Stand>& stands, bool built) {
+           std::vector<Chunk::Stand>& stands, bool built, bool bark = false) {
   constexpr int kRun = 48;
   while (first < triangles.size()) {
     const int count = std::min(kRun, triangles.size() - first);
     stands.push_back({.first = first,
                       .count = count,
                       .box = triangles.Box(first, count),
-                      .built = built});
+                      .built = built,
+                      .bark = bark});
     first += count;
   }
 }
@@ -99,10 +102,19 @@ Chunk::Sketch SketchOf(const std::vector<Face>& tree, Vector3 foot, float girth,
 
 void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
            const std::vector<Face>& faces, const Matrix& transform, Color tint,
-           bool built = false) {
+           bool built = false, bool bark = false) {
   const int first = triangles.size();
   AddFaces(triangles, faces, transform, tint);
-  Stand(triangles, first, stands, built);
+  Stand(triangles, first, stands, built, bark);
+}
+
+// Moves what has a place on a limb out of `faces`.
+std::vector<Face> TakeBark(std::vector<Face>& faces) {
+  const auto bark = std::ranges::stable_partition(
+      faces, [](const Face& face) { return face.grain[0].x <= 0.0f; });
+  std::vector<Face> taken(bark.begin(), bark.end());
+  faces.erase(bark.begin(), bark.end());
+  return taken;
 }
 
 void AddLeaves(Triangles& triangles, std::vector<Chunk::Stand>& stands,
@@ -160,12 +172,6 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   if (own.has_castle()) {
     courts.emplace(own.castle());
   }
-  for (int j = 0; j < across; ++j) {
-    for (int i = 0; i < across; ++i) {
-      AddGround(grid[j, i], terrain, soil, paved, i * kChunkCells,
-                j * kChunkCells, kChunkCells, courts ? &*courts : nullptr);
-    }
-  }
   std::vector<std::vector<Chunk::Stand>> standing(across * across);
   const Grid<std::vector<Chunk::Stand>> stands(standing.data(), across, across);
   std::vector<std::vector<Chunk::Sketch>> sketched(across * across);
@@ -174,8 +180,16 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   const bool far = terrain.sky() != nullptr;
   std::vector<unsigned char> raised(across * across);
   const Grid<unsigned char> built(raised.data(), across, across);
+  // The bark comes first in a mesh, as its places on the limbs are in a buffer
+  // that ends with it.
+  struct Crown {
+    int j = 0;
+    int i = 0;
+    std::vector<Face> leaves;
+  };
+  std::vector<Crown> crowns;
+  crowns.reserve(terrain.trees().size());
   const world::Wild plain = Filled(world::Wild());
-  std::vector<Face> grown;
   for (const Tree& planted : terrain.trees()) {
     const auto [j, i] = square(planted.x, planted.z);
     const int own_wild = own.wild_size();
@@ -184,17 +198,42 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
         : planted.wild < own_wild
             ? own.wild(planted.wild)
             : own.old_wood().wild(planted.wild - own_wild);
-    grown.clear();
+    std::vector<Face> grown;
     const Butt butt = AddWildTree(grown, wild, planted, terrain);
     const Vector3 at{planted.x, 0.0f, planted.z};
     const Bed bed(at, butt);
     bed.AddTo(marks[j, i], soil);
-    const int first = grid[j, i].size();
-    Stand(grid[j, i], stands[j, i], grown, MatrixIdentity(), look.trees);
-    Blend(grid[j, i], first, at, butt, bed, soil);
     if (far) {
       sketches[j, i].push_back(SketchOf(grown, at, butt.girth, look.trees));
     }
+    const int first = grid[j, i].size();
+    Stand(grid[j, i], stands[j, i], TakeBark(grown), MatrixIdentity(),
+          look.trees, false, true);
+    Blend(grid[j, i], first, at, butt, bed, soil);
+    crowns.push_back({.j = j, .i = i, .leaves = std::move(grown)});
+  }
+  std::vector<std::vector<Face>> solids;
+  solids.reserve(town.size());
+  for (const Raised& piece : town) {
+    const auto [j, i] = square(piece.at.x, piece.at.z);
+    solids.push_back(piece.parts.solid);
+    Stand(grid[j, i], stands[j, i], TakeBark(solids.back()), MatrixIdentity(),
+          WHITE, piece.stands, true);
+  }
+  std::vector<int> barks;
+  barks.reserve(squares.size());
+  for (const Triangles& triangles : squares) {
+    barks.push_back(triangles.size());
+  }
+  for (int j = 0; j < across; ++j) {
+    for (int i = 0; i < across; ++i) {
+      AddGround(grid[j, i], terrain, soil, paved, i * kChunkCells,
+                j * kChunkCells, kChunkCells, courts ? &*courts : nullptr);
+    }
+  }
+  for (const Crown& crown : crowns) {
+    Stand(grid[crown.j, crown.i], stands[crown.j, crown.i], crown.leaves,
+          MatrixIdentity(), look.trees);
   }
   const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
   const std::vector<Rock> stones = CampfireStones(campfires);
@@ -275,6 +314,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     std::vector<Chunk::Stand> stands;
   };
   std::map<std::pair<int, int>, Square> patches;
+  std::size_t nth = 0;
   for (const Raised& piece : town) {
     const auto [j, i] = square(piece.at.x, piece.at.z);
     const BuiltParts& parts = piece.parts;
@@ -290,7 +330,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
         AddFaces(triangles, faces, MatrixIdentity(), WHITE);
       }
     };
-    add(grid[j, i], stands[j, i], parts.solid);
+    add(grid[j, i], stands[j, i], solids[nth++]);
     built[j, i] = 1;
     add(trim[j, i], trims_of[j, i], parts.trim);
     add(patch.triangles, patch.stands, parts.fine);
@@ -299,11 +339,30 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     }
   }
 
+  for (const Footbridge& bridge : BuildFootbridges(terrain, own)) {
+    const auto [j, i] = square(bridge.at.x, bridge.at.z);
+    AddFaces(grid[j, i], bridge.parts.solid, MatrixIdentity(), WHITE);
+    AddFaces(trim[j, i], bridge.parts.trim, MatrixIdentity(), WHITE);
+    AddFaces(patches[{static_cast<int>(std::floor(bridge.at.z / kPatch)),
+                      static_cast<int>(std::floor(bridge.at.x / kPatch))}]
+                 .triangles,
+             bridge.parts.fine, MatrixIdentity(), WHITE);
+    AddLeaves(grid[j, i], stands[j, i], bridge.leaves);
+    built[j, i] = 1;
+  }
+
   for (const world::Landmark& landmark : own.landmarks()) {
     const auto [j, i] = square(landmark.x(), landmark.z());
     AddFaces(grid[j, i], BuildLandmark(terrain, own.stones(), landmark),
              MatrixIdentity(), WHITE);
     built[j, i] = 1;
+  }
+  for (const world::Terminal& terminal : own.terminals()) {
+    const auto [j, i] = square(terminal.x(), terminal.z());
+    AddFaces(grid[j, i], BuildTerminal(terrain, terminal), MatrixIdentity(),
+             WHITE);
+    built[j, i] = 1;
+    mark({terminal.x(), terminal.z()}, {1.0f, 0.0f}, 2.6f, 2.6f, 0.6f);
   }
 
   // What's too big to stand on the ground without a trace.
@@ -355,6 +414,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       }
       const Mesh mesh = grid[j, i].Upload();
       Chunk chunk{.model = model(mesh),
+                  .bark = barks[j * across + i],
                   .box = GetMeshBoundingBox(mesh),
                   .sketches = std::move(sketches[j, i]),
                   .built = built[j, i] != 0,

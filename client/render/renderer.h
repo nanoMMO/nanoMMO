@@ -18,6 +18,7 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
+#include "client/figures/corruption.h"
 #include "client/figures/drop_models.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
@@ -38,6 +39,7 @@
 #include "client/render/tally.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/blight.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/chunks.h"
@@ -56,6 +58,7 @@
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/sky_land.h"
+#include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
 #include "client/scenery/wake.h"
@@ -203,6 +206,8 @@ class Renderer {
 
   /// Wireframe mode.
   Wires& wires() { return wires_; }
+  /// Lights the pane of a terminal of the land. The share goes from 0 to 1.
+  void set_lit_pane(int terminal, float share);
 
   /// `land` is an index into Lands().
   void set_terrain(const Terrain& terrain, int land);
@@ -295,6 +300,13 @@ class Renderer {
   /// Particle effect of players who appear or respawn.
   void set_arrivals(bool on) { arrivals_ = on; }
 
+  /// Corrupted ground of the land.
+  void set_blighted(std::vector<Blighted> patches) {
+    blighted_ = std::move(patches);
+  }
+
+  void set_hairline(Vector3 color) { hairline_ = color; }
+
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
@@ -305,6 +317,7 @@ class Renderer {
 
   void Dress(const Content& content);
   void UseShaders();
+  static std::array<Shader, 3> LoadCellShaders();
   void UnloadTerrain();
   /// Shaders with the lighting of world.frag.
   std::vector<Shader> WorldShaders() const;
@@ -320,9 +333,17 @@ class Renderer {
   void DrawStill(const Model& model) const;
   /// Collects the trees and buildings that Parting affects.
   void Part(const Camera3D& camera) const;
-  /// Skips triangles that DrawParting() draws.
-  void DrawWhole(const Model& model) const;
+  /// Triangles from `from` up to `to` that DrawParting() doesn't draw, as the
+  /// first and the count of each run.
+  std::vector<std::pair<int, int>> Kept(const Model& model, int from,
+                                        int to) const;
+  /// Skips triangles that DrawParting() draws, and those before `from`.
+  void DrawWhole(const Model& model, int from) const;
+  /// The bark at the front of the chunks' meshes.
+  void DrawBark(std::span<const std::pair<float, const Chunk*>> standing) const;
   void DrawParting(std::span<const Model* const> models) const;
+  /// Color of the ground with its turf, for cells cut from it.
+  Color GroundUnder(float x, float z) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   const Model& ModelOf(const Cube& cube) const;
@@ -332,7 +353,10 @@ class Renderer {
   /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;
   void AddCube(const Cube& cube, float dissolve, Instances& into) const;
-  void AddFigure(const Figure& figure, Instances& into) const;
+  void AddFigure(const Figure& figure, Instances& into,
+                 Instances* cells = nullptr) const;
+  void AddSpiderCells(const Figure& figure, std::span<const SpiderPart> parts,
+                      Instances& into) const;
   /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
   void Gather() const;
   /// Draws the cubes in the view. Returns their number.
@@ -363,9 +387,10 @@ class Renderer {
   /// Circles where grass is pressed down, around figures and loot.
   std::vector<Foot> Feet() const;
   void DrawPlants(Undergrowth& undergrowth, const Grass* grass,
-                  const Camera3D& camera, const Matrix& view_projection,
-                  const Atmosphere& atmosphere, float shadow_strength) const;
-  void DrawGrass(Grass& grass, const Camera3D& camera,
+                  const Blight& blight, const Camera3D& camera,
+                  const Matrix& view_projection, const Atmosphere& atmosphere,
+                  float shadow_strength) const;
+  void DrawGrass(Grass& grass, const Blight& blight, const Camera3D& camera,
                  const Matrix& view_projection, const Atmosphere& atmosphere,
                  float shadow_strength) const;
   /// Chunks to draw, the closest first, with their distance. From above, those
@@ -450,6 +475,8 @@ class Renderer {
   };
   mutable std::vector<Body> bodies_;
   mutable Instances bodies_drawn_;
+  /// Corruption cells, in the groups of bodies_drawn_.
+  mutable Instances cells_drawn_;
   mutable Instances cubes_drawn_;
   /// By the groups of cubes_drawn_.
   mutable std::vector<const Cube*> cubes_added_;
@@ -461,6 +488,15 @@ class Renderer {
   /// For Instances.
   Shader character_shader_;
   Shader depth_shader_;
+  /// For the cells of figures, for still ones and for fog.
+  std::array<Shader, 3> cell_shaders_;
+  /// By kind and variant, built when first drawn.
+  mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>
+      spider_cells_;
+  Vector3 hairline_{0.85f, 1.0f, 0.9f};
+  /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
+  /// The other surfaces go without its cost.
+  Shader bark_shader_;
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
   mutable std::optional<Parting> gives_;
@@ -479,6 +515,9 @@ class Renderer {
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   Wake wake_;
+  Blight blight_;
+  std::unique_ptr<Panes> panes_;
+  std::vector<Blighted> blighted_;
   std::unique_ptr<Falls> falls_;
   float splashed_ = 0.0f;
   uint32_t splashes_ = 0;

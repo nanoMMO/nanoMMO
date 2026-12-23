@@ -14,6 +14,8 @@ struct Face {
   Vector3 b;
   Vector3 c;
   Color color;
+  /// Of the corners, from BarkGrain(), or 0 for what isn't bark.
+  std::array<Vector2, 3> grain{};
 };
 
 /// Normal of a counterclockwise triangle, OpenGL's front face.
@@ -21,7 +23,8 @@ Vector3 FaceNormal(Vector3 a, Vector3 b, Vector3 c);
 
 /// Fixes the winding so that the triangle faces away from `inside`.
 void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
-               Vector3 inside, Color color);
+               Vector3 inside, Color color,
+               const std::array<Vector2, 3>& grain = {});
 
 /// Packs a smooth normal and a blended color into the two floats of texcoords2.
 /// `sheen` marks surfaces such as hair for a highlight in the styles.
@@ -75,6 +78,10 @@ class Triangles {
            const std::array<Vector3, 3>& normals,
            const std::array<Color, 3>& colors);
 
+  /// Puts the last triangle's place on its limb into texcoords, which end with
+  /// the last triangle that has one.
+  void Grain(const std::array<Vector2, 3>& grain);
+
   int size() const { return static_cast<int>(colors_.size() / 12); }
 
   std::array<Vector3, 3> Corners(int triangle) const;
@@ -109,6 +116,7 @@ class Triangles {
   /// First vertex of the triangle, and its ball.
   std::vector<std::pair<int, Ball>> balls_;
   std::vector<std::pair<int, std::array<Ground, 3>>> grounds_;
+  std::vector<std::pair<int, std::array<Vector2, 3>>> grains_;
 };
 
 }  // namespace nanommo

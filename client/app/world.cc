@@ -15,6 +15,7 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
+#include "client/scenery/terminals.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -73,12 +74,15 @@ void App::SendKeys(Link& connection) {
   const Vector3 direction =
       threshold_.taken() ? Vector3{} : camera_.Relative(Movement());
   const bool run = Running();
-  const bool attack = Attacking() && !threshold_.taken() &&
+  // In deep water, Space rises and the attack disc dives.
+  const bool attack = Attacking() && !swims_ && !threshold_.taken() &&
                       (target_ != 0 || target_player_ != 0);
+  const float rise = swims_ ? Rising() : 0.0f;
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
   sent_.set_attack(attack);
+  sent_.set_rise(rise);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
   // At most kMostBehind inputs in one frame, see server/world/inputs.h.
@@ -94,11 +98,12 @@ void App::SendKeys(Link& connection) {
     if (terrain_) {
       const bool steered = connection.world().steered();
       prediction_.Walk(*terrain_, sequence_, steered ? 0.0f : direction.x,
-                       steered ? 0.0f : direction.z, run, kInputTick);
+                       steered ? 0.0f : direction.z, run, kInputTick, rise);
     }
   }
   keys_ = direction;
   keys_run_ = run;
+  keys_rise_ = rise;
   round_trip_.Acked(connection.world().acked(), GetTime());
   if (direction.x != 0.0f || direction.z != 0.0f || attack) {
     destination_.reset();
@@ -130,6 +135,10 @@ void App::Arrive(Link& connection) {
     turn_due_ = true;
     LetGo();
     destination_.reset();
+    if (!glass_.idle()) {
+      glass_ = {};
+      renderer_.wires().Reset();
+    }
     lying_drops_ = LyingDrops();
     fetching_ = 0;
     loading_.Lift();
@@ -174,11 +183,11 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   // Extrapolate within the tick, or the camera would move in 20 Hz steps.
   const bool steered = world.steered();
   prediction_.Lead(terrain, steered ? 0.0f : keys_.x, steered ? 0.0f : keys_.z,
-                   keys_run_, input_clock_);
+                   keys_run_, input_clock_, keys_rise_);
   std::vector<Figure> figures =
       animator_.Update(Predicted(interpolation_.Shown(world, GetTime()),
                                  prediction_, keys_.x, keys_.z, keys_run_),
-                       GetFrameTime());
+                       GetFrameTime(), &terrain);
   for (Figure& figure : figures) {
     if (figure.you && prediction_.placed()) {
       figure.position.x = prediction_.shown_x();
@@ -189,6 +198,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     figure.position.y =
         lobby_ && lobby_->Inside(figure.position.x, figure.position.z)
             ? lobby_->floor()
+        : figure.swim != Swim::kNone
+            ? Terrain::kSeaLevel - figure.depth
             : footing_.HeightOf(Who(figure), figure.position.x,
                                 figure.position.z, figure.storey, terrain,
                                 GetFrameTime());
@@ -197,6 +208,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   windows_.land_map.Follow(terrain, figures);
   const auto you = std::ranges::find_if(figures, &Figure::you);
   now_.dead = you != figures.end() && you->to == protocol::MOTION_DEAD;
+  swims_ = you != figures.end() && !now_.dead && you->swim != Swim::kNone;
   if (you != figures.end() && Lands()[land_].battle) {
     now_.rival_of = you->faction;
   }
@@ -268,6 +280,17 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                                         : std::nullopt;
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
+  std::vector<Blighted> blighted;
+  for (const protocol::Blight& patch : world.blights()) {
+    blighted.push_back(
+        {.id = patch.id(),
+         .x = Metres(patch.x_cm()),
+         .z = Metres(patch.z_cm()),
+         .radius = Metres(static_cast<int32_t>(patch.radius_cm())),
+         .grown = 0.01f * static_cast<float>(patch.grown()),
+         .fog = patch.fog()});
+  }
+  renderer_.set_blighted(std::move(blighted));
   if (lobby_) {
     renderer_.set_cubes(lobby_->cubes());
   } else if (Lands()[land_].battle) {
@@ -291,6 +314,12 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   renderer_.Animate(GetFrameTime());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky(), settings_.graphics);
+  if (!glass_.idle()) {
+    const world::Terminal& own =
+        content_.world.lands(land_).terminals(glass_.terminal());
+    sounds_.Hum(glass_.lit(),
+                std::hypot(own.x() - now_.here.x, own.z() - now_.here.z));
+  }
 }
 
 void App::Click(Link& connection, const Terrain& terrain) {
@@ -299,6 +328,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
     return;
   }
   const protocol::World& world = connection.world();
+  const bool rod = RodReach(content_.items, connection.inventory()) > 0.0f;
   const Ray ray = GetScreenToWorldRay(*pointer, camera_.camera());
   const Figure* npc = PickNpc(renderer_.figures(), ray, now_.here);
   const Figure* monster =
@@ -320,17 +350,20 @@ void App::Click(Link& connection, const Terrain& terrain) {
     now_.pointing = Pointing::kMonster;
   } else if (now_.pointed_drop) {
     now_.pointing = Pointing::kItem;
+  } else if (const std::optional<int> glass = PickTerminal(
+                 terrain, content_.world.lands(land_), ray, now_.here)) {
+    now_.pointing = Pointing::kTerminal;
+    now_.terminal = *glass;
   }
   if (const Figure* anyone = PickAnyone(renderer_.figures(), ray)) {
     now_.pointed = Who(*anyone);
   }
   if (ClickedWorld()) {
-    const std::optional<Vector3> water =
-        npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-                knot == nullptr &&
-                RodReach(content_.items, connection.inventory()) > 0.0f
-            ? PickWater(terrain, ray)
-            : std::nullopt;
+    const std::optional<Vector3> water = npc == nullptr && monster == nullptr &&
+                                                 !now_.pointed_drop &&
+                                                 knot == nullptr && rod
+                                             ? PickWater(terrain, ray)
+                                             : std::nullopt;
     const bool fishing = std::ranges::any_of(
         world.players(), [&world](const protocol::Player& p) {
           return p.id() == world.you() && p.has_fishing();
@@ -346,6 +379,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
       if (const Gate* gate = GateBetween(land_, knot->to)) {
         GoThrough(connection, terrain, *gate);
       }
+    } else if (now_.pointing == Pointing::kTerminal) {
+      Touch(now_.terminal);
     } else if (water) {
       protocol::Input fish = sent_;
       if (fishing) {
@@ -367,14 +402,24 @@ void App::Click(Link& connection, const Terrain& terrain) {
     }
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-      knot == nullptr && WalkHere()) {
+      knot == nullptr && now_.pointing != Pointing::kTerminal && WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
+      const Vector3 wet = PickWater(terrain, ray).value_or(*ground);
       if (terrain.Walkable(to)) {
         WalkTo(connection, terrain, to);
+      } else if (!rod && !terrain.shape().liquid.lava() &&
+                 terrain.Swimmable(wet.x, wet.z)) {
+        // With a rod, the click has cast the line.
+        WalkTo(connection, terrain, {.x = wet.x, .z = wet.z});
       }
     }
   }
+}
+
+void App::Touch(int terminal) {
+  const world::Terminal& own = content_.world.lands(land_).terminals(terminal);
+  glass_.Touch(terminal, {own.x(), own.z()});
 }
 
 void App::PickUp(bool clicked) {
@@ -412,7 +457,11 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   protocol::Input walk = sent_;
   *walk.mutable_walk_to() = ToProtocol(to);
   connection.Send(walk);
-  destination_ = Vector3{to.x.metres(), terrain.Height(to), to.z.metres()};
+  const float height = terrain.Height(to);
+  destination_ =
+      Vector3{to.x.metres(),
+              to.storey == 0 ? std::max(height, Terrain::kSeaLevel) : height,
+              to.z.metres()};
   walking_for_ = 0.0f;
   threshold_.Cancel();
 }

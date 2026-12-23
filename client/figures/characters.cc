@@ -15,6 +15,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/corruption.h"
 #include "client/figures/crystals.h"
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
@@ -32,6 +33,9 @@ namespace {
 // The Linen Shirt and the Cloth Trousers of items.txtpb.
 constexpr uint32_t kPlainShirt = 8;
 constexpr uint32_t kPlainTrousers = 9;
+
+// Meters above the soles, the pivot of a swimmer's body.
+constexpr float kWaist = 1.1f;
 
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
@@ -232,6 +236,8 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
   const std::vector<figures::Part> hair_body = BodyOf(figures, thick);
   builds_by_id_ = rig.builds_by_id();
   ride_ = rig.ride();
+  tread_ = rig.tread();
+  swim_ = rig.swim();
   for (int build = 0; build < std::max(rig.builds_size(), 1); ++build) {
     const std::vector<rig::Joint> joints = Skeleton(rig, build);
     if (joints.empty()) {
@@ -382,6 +388,9 @@ Characters::~Characters() {
 void Characters::Unload(Character& character) {
   for (auto& [bone, piece] : character.pieces) {
     UnloadModel(piece.model);
+  }
+  for (auto& [variant, cells] : character.cells) {
+    UnloadMesh(cells);
   }
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
@@ -738,8 +747,9 @@ Characters::Pose Characters::PoseFor(const Character& character,
 }
 
 std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
-  if (characters_.empty() || (figure.to != protocol::MOTION_WALK &&
-                              figure.to != protocol::MOTION_RUN)) {
+  if (characters_.empty() || figure.swim != Swim::kNone ||
+      (figure.to != protocol::MOTION_WALK &&
+       figure.to != protocol::MOTION_RUN)) {
     return std::nullopt;
   }
   const Character& character = For(figure);
@@ -886,6 +896,23 @@ void Characters::PoseBody(const Character& character,
           seated);
     return;
   }
+  if (const float afloat = Afloat(figure);
+      afloat > 0.0f && figure.to != protocol::MOTION_DEAD) {
+    const Pose dry = PoseFor(character, figure.to, figure.to_time);
+    const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
+    Model floating = character.model;
+    Blend(*dry.clip, dry.frame, *rest.clip, rest.frame, afloat, floating);
+    const float cycle = figure.strokes - std::floor(figure.strokes);
+    const auto at = [cycle](const skills::Move& move) {
+      return BendAt(move,
+                    cycle * static_cast<float>(move.keys().rbegin()->at_ms()));
+    };
+    const float share = StrokeOf(figure).share;
+    Apply(Both(Partly(at(tread_), afloat * (1.0f - share)),
+               Partly(at(swim_), afloat * share)),
+          character.joints, 1.0f / character.scale, floating);
+    return;
+  }
   const Pose from = PoseFor(character, figure.from,
                             Offbeat(figure.from, figure.from_time, figure.id));
   const Pose to = PoseFor(character, figure.to,
@@ -965,15 +992,38 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
       model);
 }
 
-Matrix Characters::Placed(const Character& character, const Figure& figure) {
+float Characters::Afloat(const Figure& figure) const {
+  // A fighter keeps the pose of the skill where they can still stand.
+  const bool swims = figure.to == protocol::MOTION_IDLE ||
+                     figure.to == protocol::MOTION_WALK ||
+                     figure.to == protocol::MOTION_RUN ||
+                     figure.to == protocol::MOTION_DEAD;
+  return swims && !tread_.keys().empty() && !swim_.keys().empty()
+             ? figure.afloat
+             : 0.0f;
+}
+
+Matrix Characters::Placed(const Character& character,
+                          const Figure& figure) const {
   const float scale = character.scale;
+  const float afloat = Afloat(figure);
+  const bool dead = figure.to == protocol::MOTION_DEAD;
+  // About the waist, which stays at its depth. A dead body lies at its soles'
+  // height, and floats up by the same.
+  const Stroke stroke = StrokeOf(figure);
+  const float raised =
+      dead ? kWaist * std::min(figure.to_time, 1.0f) : stroke.lift;
+  const Matrix swimming = MatrixMultiply(
+      MatrixMultiply(MatrixTranslate(0.0f, -kWaist, 0.0f),
+                     MatrixRotateX(dead ? 0.0f : afloat * stroke.pitch)),
+      MatrixTranslate(0.0f, kWaist + afloat * raised, 0.0f));
   const Vector3 across{std::cos(figure.lean_yaw), 0.0f,
                        -std::sin(figure.lean_yaw)};
   return MatrixMultiply(
       MatrixMultiply(
           MatrixMultiply(
               MatrixMultiply(
-                  MatrixScale(scale, scale, scale),
+                  MatrixMultiply(MatrixScale(scale, scale, scale), swimming),
                   MatrixRotateX(character.leans ? -figure.slope : 0.0f)),
               MatrixRotateY(figure.yaw)),
           MatrixRotate(across, figure.lean)),
@@ -1115,8 +1165,8 @@ void Characters::Draw(const Figure& figure, Color color) const {
   alone_.Draw(shader_);
 }
 
-void Characters::Draw(const Figure& figure, Color color,
-                      Instances& into) const {
+void Characters::Draw(const Figure& figure, Color color, Instances& into,
+                      Instances* cells) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
@@ -1212,6 +1262,59 @@ void Characters::Draw(const Figure& figure, Color color,
     }
   }
   DrawLoose(character, figure, color, into);
+  if (figure.corrupted && cells != nullptr) {
+    AddCells(character, figure, placed, color, *cells);
+  }
+}
+
+const Mesh& Characters::CellsOf(const Character& character,
+                                const Figure& figure) {
+  const uint32_t variant = figure.id % kCellVariants;
+  auto found = character.cells.find(variant);
+  if (found == character.cells.end()) {
+    const Mesh& body = character.model.meshes[0];
+    const BoundingBox box = GetMeshBoundingBox(body);
+    const Vector3 size = Vector3Subtract(box.max, box.min);
+    const float pitch =
+        PitchFor(character.scale * std::max(size.y, 0.7f * size.z)) /
+        character.scale;
+    found = character.cells
+                .emplace(variant, MeshOf(Infest(body, pitch, variant + 1)))
+                .first;
+  }
+  return found->second;
+}
+
+void Characters::AddCells(const Character& character, const Figure& figure,
+                          const Matrix& placed, Color color, Instances& cells) {
+  if (!figure.body) {
+    return;
+  }
+  const Mesh& mesh = CellsOf(character, figure);
+  const Model& whole = character.model;
+  cells.Add(mesh, {whole.boneMatrices, whole.skeleton.boneCount}, placed,
+            CellLook(figure.id, figure.dissolve, color));
+  for (const Loose& loose : figure.loose) {
+    const auto piece = character.pieces.find(loose.bone);
+    const float dissolve = std::max(figure.dissolve, loose.dissolve);
+    if (piece == character.pieces.end() || dissolve >= 1.0f) {
+      continue;
+    }
+    // The other bones shrink to a point, as in Loosened().
+    const Vector3 joint = whole.skeleton.bindPose[loose.bone].translation;
+    const Matrix apart = MatrixMultiply(
+        MatrixTranslate(-joint.x, -joint.y, -joint.z),
+        MatrixScale(character.scale, character.scale, character.scale));
+    std::vector<Matrix> bones(whole.skeleton.boneCount, kShrunk);
+    for (const int bone : piece->second.bones) {
+      bones[bone] = apart;
+    }
+    const Vector3& at = loose.where.at;
+    cells.Add(mesh, bones,
+              MatrixMultiply(QuaternionToMatrix(loose.where.turn),
+                             MatrixTranslate(at.x, at.y, at.z)),
+              CellLook(figure.id, dissolve, color));
+  }
 }
 
 void Characters::DrawLoose(const Character& character, const Figure& figure,

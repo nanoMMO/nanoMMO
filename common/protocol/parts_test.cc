@@ -300,6 +300,28 @@ TEST(Parts, KeepsEachNpcByItsIdWhereItStands) {
   }
 }
 
+TEST(Parts, KeepsTheCorruptedGroundUntilAFullWorldReplacesIt) {
+  constexpr int64_t kSecond = 1'000'000;
+  nanommo::protocol::World full = MakeWorld(1, kSecond);
+  full.add_blights()->set_id(1);
+  full.add_blights()->set_id(2);
+  nanommo::Parts assembled;
+  assembled.Add(full);
+  assembled.Add(MakeWorld(1, kSecond + 50'000));
+  EXPECT_EQ(assembled.world().blights_size(), 2);
+
+  full = MakeWorld(1, 2 * kSecond);
+  full.add_blights()->set_id(2);
+  full.mutable_blights(0)->set_grown(40);
+  assembled.Add(full);
+  ASSERT_EQ(assembled.blights().size(), 1u);
+  EXPECT_EQ(assembled.blights()[0].id(), 2u);
+  EXPECT_EQ(assembled.blights()[0].grown(), 40u);
+
+  assembled.Add(MakeWorld(1, 6 * kSecond));
+  EXPECT_EQ(assembled.world().blights_size(), 0);
+}
+
 TEST(Parts, KeepsTheStillAsTheyWereAndSaysWhichWorldCameWhole) {
   nanommo::Parts assembled;
   nanommo::protocol::World first = MakeWorld(3, 1);
@@ -536,6 +558,61 @@ TEST(Parts, KeepsTheStoreyOfThoseItGetsWholeAndMoved) {
               nanommo::protocol::MOTION_WALK);
     EXPECT_NEAR(parts.world().players(0).yaw(), -1.0f, 0.03f);
   }
+}
+
+TEST(Parts, MovesADiverToTheHeightInItsGait) {
+  const auto metres = [](const nanommo::protocol::Player& player) {
+    return nanommo::PositionOf(player).height.metres();
+  };
+  for (const int32_t height : {-1, -31, -120, -970, 640}) {
+    nanommo::Parts parts;
+    nanommo::protocol::World world;
+    world.set_sent(1);
+    nanommo::protocol::Player* player = world.add_players();
+    player->set_id(1);
+    nanommo::Put(*player, {.x = 1.0f, .z = 2.0f, .height = -0.5f});
+    const std::string unplaced = nanommo::Unplaced(*player);
+    std::string bytes;
+    nanommo::AppendTo(bytes, nanommo::Placed(*player, unplaced), {});
+    nanommo::protocol::World whole;
+    ASSERT_TRUE(whole.ParseFromString(bytes));
+    whole.set_sent(1);
+    parts.Add(whole);
+    EXPECT_FLOAT_EQ(metres(parts.world().players(0)), -0.5f);
+
+    parts.Add(Moved(
+        2, {{1}}, 120, 200,
+        nanommo::PackGait(-1.0f, nanommo::protocol::MOTION_RUN, 0, height)));
+    const nanommo::protocol::Player moved = parts.world().players(0);
+    EXPECT_FLOAT_EQ(metres(moved), static_cast<float>(height) / 100.0f);
+    EXPECT_EQ(moved.storey(), 0);
+    EXPECT_EQ(moved.motion(), nanommo::protocol::MOTION_RUN);
+    EXPECT_NEAR(moved.yaw(), -1.0f, 0.03f);
+
+    parts.Add(Moved(3, {{1}}, 120, 200,
+                    nanommo::PackGait(0.0f, nanommo::protocol::MOTION_IDLE)));
+    EXPECT_EQ(metres(parts.world().players(0)), 0.0f);
+  }
+}
+
+TEST(Parts, AHeightCostsNothingOnFootAndAtMostTwoBytesInAMove) {
+  const auto moved = [](int32_t height) {
+    nanommo::Packed list(1);
+    nanommo::AddMoved(
+        list, 0, 7, {.x_cm = 120, .z_cm = 200},
+        nanommo::PackGait(1.0f, nanommo::protocol::MOTION_RUN, 0, height), {});
+    return list.Take().size();
+  };
+  EXPECT_EQ(moved(-470), moved(0) + 1);
+  EXPECT_LE(moved(-10'000), moved(0) + 2);
+
+  nanommo::protocol::Player player;
+  nanommo::Put(player, {.x = 1.0f, .z = 2.0f});
+  const std::size_t on_foot = nanommo::Unplaced(player).size();
+  nanommo::protocol::Player before;
+  before.set_x_cm(100);
+  before.set_z_cm(200);
+  EXPECT_EQ(on_foot, nanommo::Unplaced(before).size());
 }
 
 TEST(Parts, HasItsMonstersWithoutCopyingTheWorld) {

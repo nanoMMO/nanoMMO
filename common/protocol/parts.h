@@ -62,13 +62,16 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin);
 /// as whole turns of the yaw.
 ///
 /// ```
-///   bit 10 and up    9 to 2             1 to 0
-///   +---------------+------------------+-------------------------+
-///   | storey,       | yaw, 256 steps   | 0 idle, 1 walk, 2 run,  |
-///   | zigzag        | of 1.4 degrees   | 3 other                 |
-///   +---------------+------------------+-------------------------+
+///   bit 10 and up        9 to 2             1 to 0
+///   +-------------------+------------------+-------------------------+
+///   | storey, zigzag,   | yaw, 256 steps   | 0 idle, 1 walk, 2 run,  |
+///   | or 32 + a diver's | of 1.4 degrees   | 3 other                 |
+///   | height, zigzag cm |                  |                         |
+///   +-------------------+------------------+-------------------------+
+///     2 bytes, and 3 for a diver down to 5 m
 /// ```
-int32_t PackGait(float yaw, protocol::Motion motion, int storey = 0);
+int32_t PackGait(float yaw, protocol::Motion motion, int storey = 0,
+                 int32_t height_cm = 0);
 
 /// Encodes a packed repeated field without building a message, for speed.
 class Packed {
@@ -133,6 +136,8 @@ class Parts {
     return players_;
   }
 
+  const std::vector<protocol::Blight>& blights() const { return blights_; }
+
   /// World.sent of the newest snapshot received in full, or 0.
   int64_t whole() const { return wholes_.empty() ? 0 : wholes_.front(); }
 
@@ -166,6 +171,8 @@ class Parts {
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
   std::map<uint32_t, HeardNpc> npcs_;
+  std::vector<protocol::Blight> blights_;
+  int64_t blights_sent_ = 0;
   std::set<uint32_t> arrived_;
   /// World.changes of the newest snapshot.
   bool changes_ = false;

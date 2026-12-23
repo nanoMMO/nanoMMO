@@ -9,6 +9,7 @@
 #include <raymath.h>
 
 #include "client/scenery/shapes.h"
+#include "common/content/roads.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -25,33 +26,19 @@ constexpr Color kWood{96, 68, 44, 254};
 constexpr Color kIron{52, 48, 50, 255};
 constexpr uint32_t kGlass = 0xFFC46AFF;
 
+bool ByABridge(const Terrain& terrain, Vector2 at) {
+  constexpr float kRoom = 5.0f;
+  return std::ranges::any_of(terrain.bridges(), [at](const Bridge& bridge) {
+    return bridge.Away(at.x, at.y, 0.0f) < kRoom;
+  });
+}
+
 }  // namespace
 
 std::vector<RoadStep> RoadPath(const world::Road& road) {
   std::vector<RoadStep> path;
-  const int last = road.through_size() - 1;
-  const auto place = [&](int i) {
-    const world::Place& through = road.through(std::clamp(i, 0, last));
-    return Vector2{through.x(), through.z()};
-  };
-  for (int i = 0; i < last; ++i) {
-    const Vector2 a = place(i - 1);
-    const Vector2 b = place(i);
-    const Vector2 c = place(i + 1);
-    const Vector2 d = place(i + 2);
-    const int steps =
-        std::max(1, static_cast<int>(std::ceil(Vector2Distance(b, c))));
-    for (int k = i == 0 ? 0 : 1; k <= steps; ++k) {
-      // Catmull and Rom's curve.
-      const float t = static_cast<float>(k) / static_cast<float>(steps);
-      const auto curve = [t](float p, float q, float r, float s) {
-        return 0.5f * (2.0f * q + (r - p) * t +
-                       (2.0f * p - 5.0f * q + 4.0f * r - s) * t * t +
-                       (3.0f * q - p - 3.0f * r + s) * t * t * t);
-      };
-      path.push_back(
-          {.at = {curve(a.x, b.x, c.x, d.x), curve(a.y, b.y, c.y, d.y)}});
-    }
+  for (const Place& at : CurveOf(road)) {
+    path.push_back({.at = {at.x, at.z}});
   }
   for (std::size_t k = 0; k < path.size(); ++k) {
     const Vector2 from = path[k == 0 ? 0 : k - 1].at;
@@ -84,7 +71,7 @@ std::vector<Lantern> RoadLanterns(const Terrain& terrain,
           Vector2Add(step.at, Vector2Scale(out, 0.5f * road.width() + kBeside));
       // The next step will do where this one has no room.
       if (!terrain.GroundFree(at.x, at.y) ||
-          terrain.Height(at.x, at.y) < kDry) {
+          terrain.Height(at.x, at.y) < kDry || ByABridge(terrain, at)) {
         continue;
       }
       const float ground = terrain.Height(at.x, at.y);

@@ -44,6 +44,9 @@ const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
 std::string NameOf(const monsters::Kind& kind, uint32_t count);
 
+/// "Corrupted Wild Horse".
+std::string CorruptedNameOf(const monsters::Kind& kind);
+
 /// "a Bone", "3 Bones".
 std::string NameOf(const items::Item& item, uint32_t count);
 

@@ -10,6 +10,8 @@
 namespace nanommo::looks {
 
 void CutRoads(Woodblock& block, const world::Land& entry);
+/// Over the roads and the water.
+void CutBridges(Woodblock& block, const Terrain& land);
 
 void CutTown(Woodblock& block, const Terrain& land, const world::Land& entry);
 

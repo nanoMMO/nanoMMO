@@ -10,11 +10,11 @@
 
 namespace nanommo {
 
-enum class Ground { kGrass, kSand, kRock, kSnow, kAsh, kStone, kWater };
+enum class Ground { kGrass, kSand, kRock, kSnow, kAsh, kStone, kWater, kWood };
 
-constexpr std::array<Ground, 7> kGrounds = {
-    Ground::kGrass, Ground::kSand,  Ground::kRock, Ground::kSnow,
-    Ground::kAsh,   Ground::kStone, Ground::kWater};
+constexpr std::array<Ground, 8> kGrounds = {
+    Ground::kGrass, Ground::kSand,  Ground::kRock,  Ground::kSnow,
+    Ground::kAsh,   Ground::kStone, Ground::kWater, Ground::kWood};
 
 /// The chord, in hertz, greets a player who comes in.
 struct LandSound {
@@ -28,7 +28,8 @@ struct LandSound {
 /// By the land's place in Lands().
 LandSound SoundOf(int land);
 
-/// The water we wade in, the land's surface, or a castle's stone.
+/// The water we wade in, the land's surface, a castle's stone, or the wood of
+/// a bridge.
 Ground GroundAt(const Terrain& terrain, int land, Position at);
 
 /// Each seed makes a slightly different one.

@@ -30,6 +30,8 @@ struct Chunk {
     int count = 0;
     BoundingBox box;
     bool built = false;
+    /// Has places on limbs, for bark.vert.
+    bool bark = false;
   };
   /// What FarLand keeps of a tree or a boulder.
   struct Sketch {
@@ -41,6 +43,8 @@ struct Chunk {
     Color bark = BROWN;
   };
   Model model;
+  /// How many triangles at the front are bark, for bark.vert.
+  int bark = 0;
   BoundingBox box;
   /// Empty in a land without floating islands.
   std::vector<Sketch> sketches;

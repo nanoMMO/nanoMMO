@@ -172,6 +172,14 @@ bool Attacking() {
   return Touching().Held(kAttackButton) || (!Typing() && IsKeyDown(KEY_SPACE));
 }
 
+float Rising() {
+  const bool keys = !Typing();
+  const bool rises =
+      Touching().Held(kRiseButton) || (keys && IsKeyDown(KEY_SPACE));
+  const bool dives = Touching().Held(kDiveButton) || (keys && IsKeyDown(KEY_V));
+  return (rises ? 1.0f : 0.0f) - (dives ? 1.0f : 0.0f);
+}
+
 std::optional<int> HotbarKey() {
   if (Typing()) {
     return std::nullopt;

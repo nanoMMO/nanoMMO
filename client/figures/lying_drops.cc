@@ -129,12 +129,15 @@ void LyingDrops::Update(const SeenDrops& drops,
       const Position at = PositionOf(seen.item);
       drop.id = id;
       drop.storey = at.storey;
-      drop.rest = {at.x.metres(), terrain.Height(at), at.z.metres()};
-      drop.soft = SoftAt(terrain, at);
-      state.lies =
-          QuaternionMultiply(Slope(terrain, seen.item),
-                             QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f},
-                                                     2.0f * PI * Share(id, 1)));
+      const bool floats = terrain.Depth(at) > 0.0f;
+      drop.rest = {at.x.metres(),
+                   floats ? Terrain::kSeaLevel : terrain.Height(at),
+                   at.z.metres()};
+      drop.soft = !floats && SoftAt(terrain, at);
+      state.lies = QuaternionMultiply(
+          floats ? QuaternionIdentity() : Slope(terrain, seen.item),
+          QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f},
+                                  2.0f * PI * Share(id, 1)));
       state.from = {drop.rest.x, drop.rest.y + kFromHand, drop.rest.z};
       const Figure* monster = seen.item.monster() != 0
                                   ? Find(figures, seen.item.monster(), true)

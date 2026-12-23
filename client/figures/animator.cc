@@ -27,6 +27,33 @@ constexpr float kPetSetOff = 2.0f;
 constexpr float kPetRun = 5.0f;
 constexpr float kPetReach = 15.0f;
 
+// Meters above the swimming depth over which the swimming pose blends in.
+constexpr float kFloating = 0.15f;
+
+// Per second, how fast `climb` follows.
+constexpr float kClimbRate = 6.0f;
+
+// Meters per second, at which a vertical stroke is at full speed.
+constexpr float kFullClimb = 1.0f;
+
+// Cycles per second, treading water, swimming and swimming fast.
+constexpr float kTreads = 0.5f;
+constexpr float kSwims = 0.6f;
+constexpr float kSwimsFast = 0.85f;
+
+constexpr float kTreadPitch = 12.0f * DEG2RAD;
+constexpr float kSurfacePitch = 74.0f * DEG2RAD;
+constexpr float kDivePitch = 150.0f * DEG2RAD;
+
+// Meters that a swimmer at the surface rides higher, and the depth of a dive
+// that ends this and the pitch above.
+constexpr float kRides = 0.1f;
+constexpr float kSunken = 0.4f;
+
+bool Going(protocol::Motion motion) {
+  return motion == protocol::MOTION_WALK || motion == protocol::MOTION_RUN;
+}
+
 template <typename Shown>
 bool Afflicted(const Shown& shown, protocol::Affliction affliction) {
   return std::ranges::find(shown.afflictions(), affliction) !=
@@ -47,6 +74,13 @@ bool Fishing(const skills::Fishing& fishing, uint32_t skill) {
 void Handle(Figure& figure, bool hurt, const skills::Fishing& fishing,
             float seconds) {
   if (figure.to == protocol::MOTION_DEAD) {
+    return;
+  }
+  if (figure.swim != Swim::kNone) {
+    for (Stow& stow : figure.stows) {
+      stow.rest = Stow::kRest;
+      stow.Update(false, false, seconds);
+    }
     return;
   }
   const bool fishes = figure.fishing || Fishing(fishing, figure.to_skill);
@@ -240,8 +274,53 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   pet.yaw = Turn(pet.yaw, std::atan2(dx, dz), Animator::kTurnRate * seconds);
 }
 
+void Immerse(Figure& figure, const Terrain& terrain, float elevation,
+             float seconds) {
+  const Position at = terrain.Clamped({.x = figure.position.x,
+                                       .z = figure.position.z,
+                                       .storey = figure.storey,
+                                       .height = elevation});
+  const float was = figure.elevation;
+  figure.elevation = at.height.metres();
+  figure.depth = terrain.Depth(at);
+  figure.lava = figure.depth > 0.0f && terrain.shape().liquid.lava();
+  figure.swim = !terrain.Swims(at)  ? Swim::kNone
+                : terrain.Dives(at) ? Swim::kUnder
+                                    : Swim::kSurface;
+  const float floats = terrain.shape().liquid.floats;
+  figure.afloat =
+      floats > 0.0f
+          ? std::clamp((figure.depth - floats) / kFloating + 1.0f, 0.0f, 1.0f)
+          : 0.0f;
+  if (figure.swim == Swim::kNone) {
+    figure.climb = 0.0f;
+    return;
+  }
+  if (seconds > 0.0f) {
+    figure.climb = Lerp(figure.climb, (figure.elevation - was) / seconds,
+                        1.0f - std::exp(-kClimbRate * seconds));
+  }
+  const float hertz = figure.to == protocol::MOTION_RUN ? kSwimsFast : kSwims;
+  figure.strokes += Lerp(kTreads, hertz, StrokeOf(figure).share) * seconds;
+}
+
+Stroke StrokeOf(const Figure& figure) {
+  const float to = Going(figure.to) ? 1.0f : 0.0f;
+  const float from = Going(figure.from) ? 1.0f : 0.0f;
+  const float ahead = Lerp(from, to, figure.blend);
+  const float up = std::clamp(figure.climb / kFullClimb, -1.0f, 1.0f);
+  const float share = std::min(std::hypot(ahead, up), 1.0f);
+  const float sunken = std::clamp(-figure.elevation / kSunken, 0.0f, 1.0f);
+  const float most = Lerp(kSurfacePitch, kDivePitch, sunken);
+  return {.share = share,
+          .pitch =
+              Lerp(kTreadPitch,
+                   std::clamp(std::atan2(ahead, up), kTreadPitch, most), share),
+          .lift = kRides * share * (1.0f - sunken)};
+}
+
 std::vector<Figure> Animator::Update(const protocol::World& world,
-                                     float seconds) {
+                                     float seconds, const Terrain* terrain) {
   std::map<uint32_t, Figure> players;
   std::map<uint32_t, Figure> monsters;
   std::map<uint32_t, Figure> npcs;
@@ -297,6 +376,9 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.from_emote = emoted;
       figure.from_stance = held;
     }
+    if (terrain != nullptr) {
+      Immerse(figure, *terrain, player.drawn_height(), seconds);
+    }
     const auto was = players_.find(player.id());
     Handle(figure,
            was != players_.end() && figure.health < was->second.health &&
@@ -312,16 +394,21 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
   }
   for (const protocol::Monster& monster : world.monsters()) {
     Figure figure = Follow(monsters_, monster, 0, 0, seconds);
+    if (terrain != nullptr) {
+      Immerse(figure, *terrain, 0.0f, seconds);
+    }
     figure.monster = true;
     figure.kind = monster.kind();
     figure.phase = monster.phase();
     figure.burning = Afflicted(monster, protocol::AFFLICTION_BURNING);
     figure.chilled = Afflicted(monster, protocol::AFFLICTION_CHILLED);
+    figure.corrupted = monster.corrupted();
     figure.faction = monster.faction();
     figure.faction_color = ColorOf(content_.factions, monster.faction());
     const auto kind = content_.monsters.kinds.find(monster.kind());
     if (kind != content_.monsters.kinds.end()) {
-      figure.name = NameOf(kind->second);
+      figure.name = figure.corrupted ? CorruptedNameOf(kind->second)
+                                     : NameOf(kind->second);
       const monsters::Look& look = kind->second.look();
       figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
       figure.height = look.height();

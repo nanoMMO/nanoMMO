@@ -1,14 +1,18 @@
 #include "common/content/world.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
@@ -290,13 +294,58 @@ TEST(World, RefusesSizesBelowZero) {
             "giants");
 }
 
+TEST(World, SwimsByTheDefaultsAndBurnsInTheAshlandsAlone) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::SwimRules liquid = nanommo::ShapeOf(world, land).liquid;
+    EXPECT_FLOAT_EQ(liquid.floats, 1.3f);
+    EXPECT_EQ(liquid.lava(), world.lands(land).name() == "Ashlands");
+  }
+  EXPECT_LT(nanommo::ShapeOf(world, 1).liquid.pace,
+            nanommo::ShapeOf(world, 0).liquid.pace);
+}
+
+TEST(World, RefusesALiquidThatDoesntAddUp) {
+  const auto refusal = [](const auto& change) {
+    return Refusal([&change](nanommo::world::World& world) {
+      nanommo::world::Liquid& liquid = *Meadows(world).mutable_liquid();
+      liquid = world.defaults().liquid();
+      change(liquid);
+    });
+  };
+  EXPECT_EQ(refusal([](auto&) {}), "");
+  EXPECT_EQ(refusal([](auto& liquid) { liquid.set_floats(0.4f); }),
+            "Meadows has a liquid.floats of 0.4, which needs to be deeper than "
+            "its wading of 0.4");
+  EXPECT_EQ(
+      refusal([](auto& liquid) { liquid.set_pace(1.1f); }),
+      "Meadows has a liquid.pace of 1.1, which needs to be above 0 and at "
+      "most 1");
+  EXPECT_EQ(
+      refusal([](auto& liquid) { liquid.set_rise(0.0f); }),
+      "Meadows has a liquid.dive, rise or buoyancy of 0, which would hold "
+      "a swimmer");
+  EXPECT_EQ(refusal([](auto& liquid) {
+              liquid.mutable_current()->set_strongest(1.0f);
+            }),
+            "Meadows has a liquid.current of 1 from 40 m, which needs to be "
+            "above 1 and to start inside the edge");
+  EXPECT_EQ(refusal([](auto& liquid) {
+              liquid.mutable_burn()->set_afloat(0.3f);
+              liquid.mutable_burn()->set_dived(0.2f);
+              liquid.mutable_burn()->set_lasts(3.0f);
+            }),
+            "Meadows has a liquid.burn that needs lasts above 0, afloat above "
+            "0, and dived from there up to 1");
+}
+
 TEST(World, RefusesAChannelWithBanksOfZero) {
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_channels(0)->set_banks(0.0f);
             }),
             "Meadows has a channels.banks of 0, which needs to be above zero");
   EXPECT_EQ(Refusal([](auto& world) {
-              Meadows(world).mutable_channels(0)->set_banks(0.5f);
+              Meadows(world).mutable_channels(0)->set_banks(7.0f);
             }),
             "");
 }
@@ -316,6 +365,112 @@ TEST(World, RefusesAChannelRouteWithALegOfNoLength) {
               river.mutable_route(1)->set_x(-23.0f);
             }),
             "");
+}
+
+TEST(World, RefusesBridgesThatDontAddUp) {
+  const auto from = [](float x, float z) {
+    nanommo::world::World world = World();
+    for (int road = 0; road < Meadows(world).roads_size(); ++road) {
+      const nanommo::world::Place& first =
+          Meadows(world).roads(road).through(0);
+      if (first.x() == x && first.z() == z) {
+        return road;
+      }
+    }
+    return -1;
+  };
+  const int east = from(31.0f, 0.0f);
+  const int south = from(0.0f, 31.0f);
+  const int west = from(-31.0f, 0.0f);
+  ASSERT_GE(std::min({east, south, west}), 0);
+  EXPECT_EQ(Refusal([](auto&) {}), "");
+  EXPECT_EQ(Refusal([&](auto& world) {
+              *Meadows(world).mutable_roads(east)->mutable_bridge() =
+                  Meadows(world).roads(west).bridge();
+            }),
+            "Meadows has a road from 31, 0 with a bridge, which crosses no "
+            "channel with a route");
+  const auto refused = [](int road, const auto& change) {
+    return Refusal(
+        [&](auto& world) { change(*Meadows(world).mutable_roads(road)); });
+  };
+  const auto says = [](const std::string& refusal, const std::string& part) {
+    return refusal.starts_with("Meadows has a bridge from ") &&
+                   refusal.contains(part)
+               ? testing::AssertionSuccess()
+               : testing::AssertionFailure() << refusal;
+  };
+  EXPECT_TRUE(says(
+      refused(west, [](auto& road) { road.mutable_bridge()->set_width(1.0f); }),
+      "1 m wide"));
+  EXPECT_TRUE(says(
+      refused(south,
+              [](auto& road) { road.mutable_bridge()->set_length(60.0f); }),
+      "m long"));
+  EXPECT_TRUE(says(
+      refused(west,
+              [](auto& road) { road.mutable_bridge()->set_length(46.0f); }),
+      "its road ends on the way over"));
+  EXPECT_TRUE(says(refused(west,
+                           [](auto& road) {
+                             road.mutable_through(2)->set_x(-50.0f);
+                             road.mutable_through(2)->set_z(-6.0f);
+                           }),
+                   "its road leaves by"));
+  EXPECT_TRUE(says(
+      refused(west, [](auto& road) { road.mutable_bridge()->set_rise(4.0f); }),
+      "which climbs"));
+  EXPECT_TRUE(says(
+      refused(west,
+              [](auto& road) { road.mutable_bridge()->set_length(12.0f); }),
+      "with an end"));
+  EXPECT_TRUE(says(
+      refused(west, [](auto& road) { road.mutable_bridge()->set_rise(0.2f); }),
+      "over the water in the middle"));
+  EXPECT_TRUE(says(refused(west,
+                           [](auto& road) {
+                             road.mutable_bridge()->set_length(35.0f);
+                             road.mutable_through(3)->set_x(-75.0f);
+                             road.mutable_through(3)->set_z(0.0f);
+                           }),
+                   "the wall of its town"));
+  EXPECT_TRUE(says(Refusal([&](auto& world) {
+                     const nanommo::world::Road twin =
+                         Meadows(world).roads(west);
+                     *Meadows(world).add_roads() = twin;
+                   }),
+                   "runs into another"));
+}
+
+TEST(World, CarriesTheMeadowsRoadsOverTheirRiver) {
+  const nanommo::world::World world = World();
+  const int land = nanommo::LandNamed("Meadows");
+  for (const uint32_t seed : {1u, 2u, 7u}) {
+    const nanommo::Terrain terrain(seed + nanommo::Lands()[land].seed,
+                                   nanommo::ShapeOf(world, land));
+    ASSERT_EQ(terrain.bridges().size(), 3u);
+    for (const nanommo::Bridge& bridge : terrain.bridges()) {
+      const auto place = [&](float along) {
+        const auto [x, z] = bridge.At(along, 0.0f);
+        return nanommo::Position{.x = x, .z = z};
+      };
+      for (const bool back : {false, true}) {
+        nanommo::Position at = place(back ? bridge.length() + 1.5f : -1.5f);
+        ASSERT_TRUE(terrain.Walkable(at)) << seed;
+        for (float gone = -1.4f; gone < bridge.length() + 1.5f; gone += 0.1f) {
+          nanommo::Position next = place(back ? bridge.length() - gone : gone);
+          const std::optional<int> storey =
+              terrain.Step(at, next.x.metres(), next.z.metres());
+          ASSERT_TRUE(storey) << seed << " at " << gone;
+          next.storey = *storey;
+          EXPECT_LT(std::abs(terrain.Height(next) - terrain.Height(at)), 0.12f)
+              << seed << " at " << gone;
+          at = next;
+        }
+        EXPECT_EQ(at.storey, 0);
+      }
+    }
+  }
 }
 
 TEST(World, RefusesLiliesWithoutColorsOrOfTheWrongSize) {
@@ -408,6 +563,73 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
       }),
       "Meadows has a fall at 60, -20, whose hill and pool reach 16.5529 m "
       "from it, to where its lake can be");
+}
+
+TEST(World, RefusesATerminalInItsTownOrOnItsSide) {
+  const auto standing = [](float x, float lean, float sunk) {
+    return Refusal([=](auto& world) {
+      nanommo::world::Terminal& terminal = *Meadows(world).add_terminals();
+      terminal.set_x(x);
+      terminal.set_z(90.0f);
+      terminal.set_lean(lean);
+      terminal.set_sunk(sunk);
+    });
+  };
+  EXPECT_EQ(standing(20.0f, 25.0f, 0.8f), "");
+  EXPECT_EQ(standing(20.0f, -26.0f, 0.0f),
+            "Meadows's terminal at 20, 90 leans -26 degrees, over 25");
+  EXPECT_EQ(standing(20.0f, 0.0f, 0.9f),
+            "Meadows's terminal at 20, 90 is 0.9 m in the ground, which isn't "
+            "from 0 to 0.8");
+  EXPECT_EQ(
+      Refusal([](auto& world) { Meadows(world).add_terminals()->set_x(5.0f); }),
+      "Meadows's terminal at 5, 0 is in its town");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Terminal& terminal =
+                  *Meadows(world).add_terminals();
+              terminal.set_x(50.0f);
+              terminal.set_z(41.0f);
+            }),
+            "Meadows's terminal at 50, 41 is at its crossing");
+}
+
+TEST(World, StandsItsTerminalsInTheWildWithinReach) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::world::Land own = nanommo::LandOf(world, land);
+    SCOPED_TRACE(own.name());
+    if (own.battle()) {
+      EXPECT_EQ(own.terminals_size(), 0);
+      continue;
+    }
+    EXPECT_GE(own.terminals_size(), 1);
+    EXPECT_LE(own.terminals_size(), 3);
+    const nanommo::Terrain terrain(1 + own.seed(),
+                                   nanommo::ShapeOf(world, land));
+    for (const nanommo::world::Terminal& terminal : own.terminals()) {
+      SCOPED_TRACE(testing::Message() << terminal.x() << ", " << terminal.z());
+      EXPECT_FALSE(terrain.Walkable(terminal.x(), terminal.z()));
+      for (const nanommo::Tree& tree : terrain.trees()) {
+        EXPECT_GT(std::hypot(tree.x - terminal.x(), tree.z - terminal.z()),
+                  nanommo::Terrain::TrunkReach(tree) + 0.3f);
+      }
+      constexpr int kRound = 24;
+      int open = 0;
+      for (int k = 0; k < kRound; ++k) {
+        const float turn = 0.2618f * static_cast<float>(k);
+        open += terrain.Walkable(terminal.x() + 1.2f * std::cos(turn),
+                                 terminal.z() + 1.2f * std::sin(turn));
+      }
+      EXPECT_GE(open, kRound / 2);
+      for (const nanommo::world::Road& road : own.roads()) {
+        for (const nanommo::world::Place& point : road.through()) {
+          EXPECT_GT(
+              std::hypot(point.x() - terminal.x(), point.z() - terminal.z()),
+              8.0f);
+        }
+      }
+    }
+  }
 }
 
 TEST(World, IsInTheClientsHash) {

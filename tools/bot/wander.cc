@@ -1,6 +1,7 @@
 #include "tools/bot/wander.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +11,8 @@
 #include <ranges>
 #include <vector>
 
+#include "common/protocol/positions.h"
+
 namespace nanommo {
 
 namespace {
@@ -17,6 +20,9 @@ namespace {
 constexpr float kReach = 170.0f;
 constexpr int kStuck = 3;
 constexpr float kThroughTheGate = 0.2f;
+
+// Meters ahead of the last known position, for a round trip at a run.
+constexpr std::array<float, 3> kAhead = {0.6f, 1.2f, 1.8f};
 
 }  // namespace
 
@@ -98,6 +104,25 @@ std::optional<protocol::Input> Travel(Trip& trip, float x, float z) {
   return input;
 }
 
+void StayAshore(const Terrain& terrain, Position at, protocol::Input& keys) {
+  const float length = std::hypot(keys.x(), keys.z());
+  const bool lava = terrain.shape().liquid.lava();
+  const auto barred = [&terrain, lava](Position where) {
+    return lava ? terrain.Depth(where) > 0.0f : terrain.Swims(where);
+  };
+  if (length <= 0.0f || at.storey != 0 || barred(at)) {
+    return;
+  }
+  for (const float ahead : kAhead) {
+    if (barred({.x = at.x + ahead * keys.x() / length,
+                .z = at.z + ahead * keys.z() / length})) {
+      keys.set_x(0.0f);
+      keys.set_z(0.0f);
+      return;
+    }
+  }
+}
+
 std::optional<protocol::Input> StepOut(
     const MonsterTable& table,
     const std::map<uint32_t, protocol::Monster>& monsters, float x, float z) {
@@ -143,6 +168,23 @@ std::optional<protocol::Input> StepOut(
     input.set_z(out_z);
     input.set_run(true);
     return input;
+  }
+  return std::nullopt;
+}
+
+std::optional<protocol::Input> StepOut(
+    const std::vector<protocol::Blight>& blights, float x, float z) {
+  for (const protocol::Blight& patch : blights) {
+    const float dx = x - Metres(patch.x_cm());
+    const float dz = z - Metres(patch.z_cm());
+    const float away = std::hypot(dx, dz);
+    if (away < Metres(static_cast<int32_t>(patch.radius_cm()))) {
+      protocol::Input input;
+      input.set_x(away > 0.0f ? dx / away : 1.0f);
+      input.set_z(away > 0.0f ? dz / away : 0.0f);
+      input.set_run(true);
+      return input;
+    }
   }
   return std::nullopt;
 }
