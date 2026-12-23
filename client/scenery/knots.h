@@ -1,0 +1,99 @@
+#ifndef NANOMMO_CLIENT_SCENERY_KNOTS_H_
+#define NANOMMO_CLIENT_SCENERY_KNOTS_H_
+
+#include <functional>
+#include <optional>
+#include <vector>
+
+#include <raylib.h>
+
+#include "client/scenery/atmosphere.h"
+#include "common/terrain/terrain.h"
+
+namespace nanommo {
+
+/// Knot of strands above a gate, in the color of the land it leads to.
+struct Knot {
+  /// Index of the land into Lands().
+  int to = 0;
+  Vector3 at{};
+  /// Radians. Turns with the pillars, whose crystals its bolts reach.
+  float yaw = 0.0f;
+  Color color = WHITE;
+  Color shade = BLACK;
+  Color sparks = WHITE;
+  /// [0, 1], from the distance of the player.
+  float anger = 0.0f;
+  /// Seconds, faster with anger. `shown` follows it at the set rate.
+  float phase = 0.0f;
+  float shown = 0.0f;
+  /// Seconds since it took a player in, and where from.
+  std::optional<float> swallowed;
+  Vector3 from{};
+};
+
+/// The knots of a land's gates. One mesh, moved in its vertex shader, and one
+/// draw call for each knot in view.
+class Knots {
+ public:
+  /// Meters. Radius for picking and culling. Whips and bolts reach past it.
+  static constexpr float kRadius = 1.5f;
+  static constexpr float kReach = 4.6f;
+
+  /// Meters from the player at which a knot can be picked.
+  static constexpr float kPicked = 14.0f;
+
+  /// Seconds that a knot takes to swallow a figure.
+  static constexpr float kSwallow = 0.6f;
+
+  Knots();
+  ~Knots();
+
+  Knots(const Knots&) = delete;
+  Knots& operator=(const Knots&) = delete;
+
+  void Hang(const Terrain& terrain, int land);
+  void Clear() { knots_.clear(); }
+
+  void Update(float seconds, Vector3 player);
+
+  /// Starts the closest knot within `near` meters on a figure at `from`.
+  /// Returns it, or nullptr.
+  const Knot* Swallow(Vector3 from, float near);
+
+  /// How far a figure is in the knot, [0, 1], `seconds` after Swallow().
+  static float Drawn(float seconds);
+  /// Position of a swallowed figure.
+  static Vector3 Path(Vector3 knot, Vector3 from, float drawn);
+
+  /// Frames per second of the strands, 0 for each frame.
+  void set_rate(float rate) { rate_ = rate; }
+
+  /// Opaque, inside BeginMode3D. Returns the number of draw calls.
+  int Draw(const Camera3D& camera, const Atmosphere& atmosphere,
+           const std::function<bool(const BoundingBox&)>& in_view) const;
+
+  /// Flickering, brighter at night.
+  std::vector<PointLight> Lights(float lamplight) const;
+
+  const std::vector<Knot>& all() const { return knots_; }
+
+  Shader shader() const { return shader_; }
+  int triangles() const { return mesh_.triangleCount; }
+
+ private:
+  Shader shader_;
+  Mesh mesh_{};
+  Material material_{};
+  std::vector<Knot> knots_;
+  float rate_ = 0.0f;
+  float held_ = 0.0f;
+};
+
+/// The closest knot under the pointer and within kPicked of `you`, or nullptr.
+const Knot* PickKnot(const std::vector<Knot>& knots, const Ray& ray,
+                     Vector3 you);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_SCENERY_KNOTS_H_

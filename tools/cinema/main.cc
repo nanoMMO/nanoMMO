@@ -28,7 +28,6 @@
 #include "client/render/renderer.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/daylight.h"
-#include "client/scenery/gate.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
@@ -169,7 +168,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       nanommo::cinema::TerrainOf(content.world, land);
   nanommo::Renderer renderer(content);
   renderer.set_terrain(terrain, land);
-  renderer.set_cubes(nanommo::GateCubes(terrain, land));
+  renderer.set_gates();
   renderer.set_adjust([&shot](nanommo::Atmosphere& sky) {
     if (shot.sky().fog_near() > 0.0f) {
       sky.fog_near = shot.sky().fog_near();

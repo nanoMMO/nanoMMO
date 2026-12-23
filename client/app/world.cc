@@ -16,7 +16,6 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
-#include "client/scenery/gate.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -117,7 +116,7 @@ void App::Arrive(Link& connection) {
     land_ = world.land() < Lands().size() ? static_cast<int>(world.land()) : 0;
     terrain_.emplace(world.seed(), ShapeOf(content_.world, land_));
     renderer_.set_terrain(*terrain_, land_);
-    renderer_.set_cubes(GateCubes(*terrain_, land_));
+    renderer_.set_gates();
     windows_.land_map.Build(*terrain_, land_, content_.world.lands(land_));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
