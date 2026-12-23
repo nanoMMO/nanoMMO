@@ -14,7 +14,8 @@
 namespace nanommo {
 
 /// Units packed in a vector in the order of their ids. Adding or erasing one
-/// moves the others, which ends references and loops over them.
+/// moves the others, which ends references and loops over them. Finding one is
+/// a binary search, https://algs4.cs.princeton.edu/31elementary/.
 template <typename T>
 class IdMap {
  public:

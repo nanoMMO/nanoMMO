@@ -345,6 +345,8 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
 absl::StatusOr<std::vector<std::string>> Cycles(
     const smollergraph::Graph& graph) {
   // smollerGraph can't bind both ends to one variable, which would find loops.
+  // An edge and a shortest path back make a loop instead, as in
+  // https://algs4.cs.princeton.edu/42digraph/ShortestDirectedCycle.java.html.
   absl::StatusOr<smollergraph::Result> leads = smollergraph::Execute(
       graph,
       "MATCH p = shortestPath((r:Recipe)-[:MAKES|INTO*]->(i:Item)) "

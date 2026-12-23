@@ -558,7 +558,8 @@ bool Overlap(const std::vector<Place>& one, const std::vector<Place>& other) {
 }
 
 float Distance(const std::vector<Place>& outline, float x, float z) {
-  // Inside, the place is on the same side of each edge.
+  // Inside, the place is on the same side of each edge, by the ccw() test of
+  // https://algs4.cs.princeton.edu/91primitives/.
   int left = 0;
   int right = 0;
   float nearest = std::numeric_limits<float>::max();

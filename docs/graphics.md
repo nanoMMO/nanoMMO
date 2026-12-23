@@ -347,8 +347,8 @@ layers, the filters, the memory and the jobs that Jolt asks for stay in `client/
 the one file that includes the library.
 
 - `Characters::Loosen` builds a mesh for a piece from the body's parts on its joints, in meters from
-  the joint it comes off at, and `Limbs::Learn` has Jolt make a convex hull of the corners of that
-  mesh, rounded by 4 mm.
+  the joint it comes off at, and `Limbs::Learn` has Jolt make a
+  [convex hull](https://algs4.cs.princeton.edu/99hull/) of the corners of that mesh, rounded by 4 mm.
 - `Limbs::Update` runs once a frame after `Reactions::Apply`. It compares the health of the
   monsters with the shares of their pieces and drops a body at the placing that `Characters::BoneAt`
   gives the bone in the pose about to be drawn, which starts a piece where it was drawn the frame
@@ -824,10 +824,11 @@ the client, and a download has it, while the web page and the APK leave it out f
   device plays the other. The client calls it per frame, and the music skips when a frame takes a
   quarter of a second.
 - `client/sound/jukebox.h` fades in over 3 s on entering the world (`kFadeIn`), rests 45 s after a song
-  ends (`kRest`), and fades out over 1.5 s on leaving (`kFadeOut`). `Playlist`, beside it, shuffles the
-  songs, playing each once a round, and a round doesn't open on the song that closed the one before.
-  Both work from the frame time and state, apart from raylib, and their tests need no sound card. A
-  song turns off raylib's default looping.
+  ends (`kRest`), and fades out over 1.5 s on leaving (`kFadeOut`). `Playlist`, beside it,
+  [shuffles](https://algs4.cs.princeton.edu/11model/Knuth.java.html) the songs, playing each once a
+  round, and a round doesn't open on the song that closed the one before. Both work from the frame time
+  and state, apart from raylib, and their tests need no sound card. A song turns off raylib's default
+  looping.
 - The Sound page has Volume (raylib's master volume), Music, Effects (steps, skills, gates and
   ambience) and Mute. Sliders span 40 dB, a tenth of the amplitude at the middle, with silence at the bottom,
   since loudness is heard logarithmically.
