@@ -55,7 +55,8 @@ bones and four legs. The legs are a hind pair and a front pair, mirrored left to
 elbows bend `backward`. The walk lands the left hind, then the left front, the right hind and the
 right front a quarter of a cycle apart, as a cat walks, with the tail swaying in its `move`, while
 the run lands the hind feet together and then the front feet, which rocks the hips in a gallop. The
-idle sways the tail, and the death rolls the cat onto its side.
+idle sways the tail, the cat sits down, washes a paw and stretches among its [idles](characters.md#idles),
+and the death rolls it onto its side.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:cat-rig"
@@ -102,10 +103,10 @@ their sores glowing.
 | Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
 | Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
 | Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
-| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop, with its head down to graze in its idle | Antler Charge |
+| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Antler Charge |
 | Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
 | Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
-| Ash Drake | Ashlands | `drake` | 4, with wings it spreads in its idle | Flame Snap |
+| Ash Drake | Ashlands | `drake` | 4, under a pair of wings | Flame Snap |
 | Ash Raptor | Ashlands | `raptor` | 2, with their heels high | Rending Claw |
 | Grave Spider | Crypt | `grave-spider` | 8, four down at a time | Venom Fang |
 | Tomb Centipede | Crypt | `centipede` | 18, in waves from the tail to the head | Pincer Bite |
@@ -257,4 +258,5 @@ their skills without `damage`, `cooldown_ms` and `range`, the health their phase
 bodies and rigs go into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
 change with a restart of the world servers ([Content](content.md#client-hash)). A body's `pieces` and
 `falls_apart` stay out of the hash, since the client drops the pieces by its own count and the
-servers read them for their checks alone.
+servers read them for their checks alone. The `idle` of a rig and the `idles` of rigs and bodies
+stay out as well, since they change the picture alone ([Idles](characters.md#idles)).
