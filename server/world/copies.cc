@@ -97,6 +97,31 @@ absl::Status Copies::Summon(uint32_t id, uint32_t to) {
   return land.Teleport(id, at);
 }
 
+absl::Status Copies::GoThrough(uint32_t id, uint32_t to) {
+  const Copy& copy = copies_.at(where_.at(id));
+  const Player& player = copy.world.players().at(id);
+  const Gate* gate = GateBetween(copy.land, static_cast<int>(to));
+  if (gate == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("No gate here leads there."));
+  }
+  if (!copy.world.Reaches(At(player), {.x = gate->place.x, .z = gate->place.z},
+                          kPassageReach + kPassageLead)) {
+    return Refusal(absl::StatusCode::kOutOfRange,
+                   Msg("You're too far away from the gate."));
+  }
+  if (player.motion == Motion::kDead) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're dead."));
+  }
+  std::cout << player.name << " went to the " << Lands()[gate->to].name
+            << std::endl;
+  const Place arrival = Arrival(*gate, player.yaw);
+  Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z},
+        ArrivalYaw(*gate, player.yaw));
+  return absl::OkStatus();
+}
+
 std::vector<Notice> Copies::TakeNotices() {
   std::vector<Notice> notices;
   for (auto& [id, copy] : copies_) {
@@ -257,7 +282,6 @@ void Copies::Step(std::chrono::nanoseconds time) {
               << Lands()[copy.land].name << std::endl;
     it = copies_.erase(it);
   }
-  Travel();
 }
 
 uint32_t Copies::For(int land, uint32_t id) {
@@ -309,31 +333,6 @@ uint32_t Copies::Lobby(uint32_t faction) {
   copy.world.Build(RoomOf(content_->campus.lobby()));
   std::cout << "made faction " << faction << " a lobby" << std::endl;
   return made;
-}
-
-void Copies::Travel() {
-  // For() can insert here, which keeps std::map iterators valid.
-  for (auto& [from, copy] : copies_) {
-    // Collected first, since Carry() erases from the players.
-    std::vector<std::pair<uint32_t, const Gate*>> travellers;
-    for (const auto& [id, player] : copy.world.players()) {
-      for (const Gate& gate : Gates()) {
-        if (gate.land == copy.land &&
-            InGate(gate, player.x.metres(), player.z.metres())) {
-          travellers.emplace_back(id, &gate);
-          break;
-        }
-      }
-    }
-    for (const auto& [id, gate] : travellers) {
-      const Player& player = copy.world.players().at(id);
-      std::cout << player.name << " went to the " << Lands()[gate->to].name
-                << std::endl;
-      const Place arrival = Arrival(*gate, player.yaw);
-      const float yaw = ArrivalYaw(*gate, player.yaw);
-      Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z}, yaw);
-    }
-  }
 }
 
 void Copies::Carry(uint32_t id, uint32_t to, Position at,

@@ -76,7 +76,6 @@ class LocalConnection final : public Link {
   Views views_;
   std::chrono::steady_clock::time_point next_tick_;
   int ticks_ = 0;
-  bool in_gate_ = false;
   Parts parts_;
   protocol::World shown_;
   std::deque<protocol::Chat> chat_;

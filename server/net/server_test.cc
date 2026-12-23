@@ -1154,6 +1154,15 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
           .ok());
 
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  nanommo::protocol::Input input;
+  input.set_through(99);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(), "No gate here leads there.");
+  EXPECT_EQ(alice.world().land(), 0);
+  input.set_through(kCrypt);
+  alice.Send(input);
   ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
   const nanommo::Place outside = nanommo::Arrival(nanommo::Twin(gate), 0.0f);
   const absl::StatusOr<std::vector<std::vector<std::string>>> kept =

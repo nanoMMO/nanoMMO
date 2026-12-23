@@ -234,6 +234,12 @@ void LocalConnection::Send(const protocol::Input& input) {
   if (input.has_guild()) {
     Refuse(Tr("Guilds are kept by the servers, so there are none offline."));
   }
+  // Gates lead to other lands, which this process doesn't simulate.
+  if (input.has_through()) {
+    Refuse(
+        Tr("The gates lead to the servers' other lands, and there are none "
+           "offline."));
+  }
   if (input.has_trade()) {
     Refuse(
         Tr("A trade takes another player, and there's nobody else offline."));
@@ -273,17 +279,6 @@ void LocalConnection::Tick() {
       events_.push_back(*seen);
     }
   }
-  // Gates lead to other lands, which this process doesn't simulate.
-  const bool in_gate = std::ranges::any_of(Gates(), [this,
-                                                     &you](const Gate& gate) {
-    return gate.land == land_ && InGate(gate, you.x.metres(), you.z.metres());
-  });
-  if (in_gate && !in_gate_) {
-    Refuse(
-        Tr("The gates lead to the servers' other lands, and there are none "
-           "offline."));
-  }
-  in_gate_ = in_gate;
   Show();
   inventory_ = BagOf(you).inventory();
   quests_ = QuestsOf(you).quests();

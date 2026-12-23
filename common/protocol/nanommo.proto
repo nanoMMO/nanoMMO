@@ -132,6 +132,8 @@ message Input {
   // Acks for up to three older snapshots, in microseconds before `seen`. The
   // server resends what the missing snapshots carried.
   repeated uint32 seen_before = 54;
+  // Goes through a gate in reach. Index of the land that it leads to.
+  optional uint32 through = 55;
 }
 
 // Clamped to 1 to 1440 minutes.
