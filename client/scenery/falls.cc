@@ -213,13 +213,16 @@ std::vector<Sheets::Row> SkySheet(const Terrain& terrain,
   constexpr float kShare = 0.74f;
   std::vector<Sheets::Row> rows;
   const auto row = [&](Vector3 middle, Vector2 way, float wide, float sided) {
+    // Partly by the real width, for strokes of one size in the pool as well.
+    const float strokes =
+        std::lerp(stream.width, wide, sided > 0.0f ? 0.0f : 0.7f);
     Sheets::Row next;
     for (int j = 0; j <= kColumns; ++j) {
       const float side = 2.0f * static_cast<float>(j) / kColumns - 1.0f;
       const float across = side * wide / 2.0f;
       next.drops.push_back({.at = {middle.x - across * way.y, middle.y,
                                    middle.z + across * way.x},
-                            .across = side * stream.width / 2.0f,
+                            .across = side * strokes / 2.0f,
                             .side = sided * std::abs(side)});
     }
     return next;
@@ -370,7 +373,7 @@ void Falls::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                  float seconds) const {
   constexpr float kStreaks = 1.4f;
   if (land_) {
-    Draw(*land_, kStreaks, camera, atmosphere, seconds);
+    Draw(*land_, kStreaks, Part::kAll, camera, atmosphere, seconds);
   }
 }
 
@@ -378,13 +381,19 @@ void Falls::DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
                     float seconds) const {
   constexpr float kStreaks = 2.3f;
   if (sky_) {
-    Draw(*sky_, kStreaks, camera, atmosphere, seconds);
+    Draw(*sky_, kStreaks, Part::kSolid, camera, atmosphere, seconds);
+    Draw(*sky_, kStreaks, Part::kThin, camera, atmosphere, seconds);
   }
 }
 
-void Falls::Draw(const Model& sheet, float streaks, const Camera3D& camera,
-                 const Atmosphere& atmosphere, float seconds) const {
+void Falls::Draw(const Model& sheet, float streaks, Part part,
+                 const Camera3D& camera, const Atmosphere& atmosphere,
+                 float seconds) const {
   Set(shader_, "streaks", &streaks, SHADER_UNIFORM_FLOAT);
+  const float airy = part == Part::kAll ? 0.0f : 1.0f;
+  const float solid = part == Part::kSolid ? 1.0f : 0.0f;
+  Set(shader_, "airy", &airy, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "solid", &solid, SHADER_UNIFORM_FLOAT);
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -395,7 +404,9 @@ void Falls::Draw(const Model& sheet, float streaks, const Camera3D& camera,
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
-  rlDisableDepthMask();
+  if (part != Part::kSolid) {
+    rlDisableDepthMask();
+  }
   BeginBlendMode(BLEND_ALPHA);
   DrawModel(sheet, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
   EndBlendMode();

@@ -1509,6 +1509,8 @@ tile (`lifts` in `grass.vert`), and figures on it move along (`Renderer::LiftUnd
   of the fall 74% of the way down to the ground. The water falls with drag up to 15 m/s and leaves
   the edge at 2 m/s. A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands
   and those into drops, until it is gone.
+  The stream and the first 4% of the fall are drawn apart and write depth, which keeps the ink outlines
+  of what lies behind them off the water.
 - `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
   an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
   it with the clouds' shade, which costs the frame one more channel of a read it already does. A test

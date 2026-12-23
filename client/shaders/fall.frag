@@ -33,6 +33,10 @@ out vec4 pixel;
 
 // How many pass a point a second.
 uniform float streaks;
+// 1 for the stream of a floating island, which falls through the open air.
+uniform float airy;
+// With airy, 1 for the part that hides what's behind it and 0 for the rest.
+uniform float solid;
 
 // sea.frag's hash.
 uint Hash(uint x) {
@@ -64,7 +68,9 @@ void main() {
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   // When this pixel's water left the source, which the streaks move by.
   float carried = flow.x - seconds;
-  vec2 at = vec2(flow.y * 4.0, carried * streaks);
+  float level = airy * (1.0 - fallen);
+  vec2 at = vec2(flow.y * mix(4.0, 3.6, level),
+                 carried * streaks * mix(1.0, 0.45, level));
   float streak = 0.65 * Noise(at) + 0.35 * Noise(at * 2.3 + 7.0);
   float ragged =
       0.9 - 0.3 * fallen * Noise(vec2(flow.y * 1.7, carried * 2.0) + 3.0);
@@ -77,6 +83,12 @@ void main() {
     float left = mix(strands, drops, 0.25 + 0.4 * thinned);
     float bar = mix(-0.15, 0.88, thinned * sqrt(thinned));
     body *= smoothstep(bar, bar + 0.1, left);
+  }
+
+  // Of the way down. The outline at its end falls right under the lip.
+  const float kWhole = 0.04;
+  if (airy > 0.0 && (thinned < kWhole && body > 0.5) != (solid > 0.5)) {
+    discard;
   }
 
   vec3 facing = normalize(normal);
@@ -95,11 +107,18 @@ void main() {
     color = mix(molten, crust.rgb * light, crusted);
     alpha = body;
   } else {
-    float foam = smoothstep(0.55 - 0.3 * fallen, 0.8 - 0.25 * fallen, streak);
+    vec2 border = vec2(0.55 - 0.3 * fallen, 0.8 - 0.25 * fallen);
+    // Cut out as strokes near the camera.
+    float cut = 0.5 * (border.x + border.y);
+    float thin = clamp(fwidth(streak), 0.015, 0.125);
+    border = mix(border, vec2(cut - thin, cut + thin), airy);
+    float foam = smoothstep(border.x, border.y, streak);
     vec3 water = mix(shallow.rgb, deep.rgb, 0.4) * light +
                  emission * shallow.rgb;
     color = mix(water, edge.rgb * light, foam);
-    alpha = mix(mix(shallow.a, 0.75, fallen), 0.95, foam) * body;
+    float thick = mix(0.75, 0.94, airy * (1.0 - thinned));
+    alpha = mix(mix(shallow.a, thick, max(fallen, 0.8 * airy)), 0.95, foam) *
+            body;
     vec3 eyeward = normalize(eye - world);
     float toward = max(dot(reflect(-normalize(sun), facing), eyeward), 0.0);
     color += sunlight * glint * 0.4 * pow(toward, 24.0) * (1.0 - foam);

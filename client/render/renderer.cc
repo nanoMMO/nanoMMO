@@ -2090,7 +2090,7 @@ void Renderer::Draw() const {
     falls_->Draw(camera_, seen, clock_);
     if (sky_land_) {
       falls_->DrawSky(camera_, AboveLand(seen), clock_);
-      ++work_.draws;
+      work_.draws += 2;
     }
     ++work_.draws;
     work_.triangles += falls_->triangles();

@@ -43,9 +43,14 @@ class Falls {
   Shader shader() const { return shader_; }
 
  private:
+  /// Of the falls of floating islands, kSolid writes depth, which keeps the
+  /// outlines of what's behind it off the water.
+  enum class Part { kAll, kSolid, kThin };
+
   /// `streaks` is how many of them pass a point in a second.
-  void Draw(const Model& sheet, float streaks, const Camera3D& camera,
-            const Atmosphere& atmosphere, float seconds) const;
+  void Draw(const Model& sheet, float streaks, Part part,
+            const Camera3D& camera, const Atmosphere& atmosphere,
+            float seconds) const;
 
   Shader shader_;
   std::optional<Model> land_;
