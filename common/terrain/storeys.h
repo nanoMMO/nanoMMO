@@ -71,6 +71,8 @@ struct Obstacle {
   bool whole = false;
   /// Doesn't block sight, attacks or the camera, as with a rail.
   bool open = false;
+  /// Whether a body can stand on the top. It slides off others.
+  bool carries = true;
   /// Unit vector of a box's x axis.
   std::array<float, 2> along = {1.0f, 0.0f};
 
@@ -126,7 +128,7 @@ struct StoreyPlan {
 ///            o
 ///   level   /|\   anywhere in between
 ///           / \
-///   under  =====   top of a crate, else rest
+///   under  =====   top of a crate or a tree, else rest
 ///   rest   _____   floor of the storey, or the depth of a floating body
 /// ```
 struct Room {
@@ -134,8 +136,10 @@ struct Room {
   float rest = 0.0f;
   float under = 0.0f;
   float over = std::numeric_limits<float>::infinity();
-  /// Unit vector off the solid that carries the body, if its middle is past the
-  /// edge. Else 0.
+  /// Whether a body can stand at `under`.
+  bool carries = true;
+  /// Unit vector off the solid at `under`, if it doesn't carry or the middle of
+  /// the body is past its edge. Else 0.
   float off_x = 0.0f;
   float off_z = 0.0f;
 };

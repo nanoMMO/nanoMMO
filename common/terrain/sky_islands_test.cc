@@ -3,6 +3,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -44,8 +45,9 @@ bool IsOverALowStone(const nanommo::SkyIslands& sky, float x, float z) {
   const nanommo::Terrain& ground = sky.ground();
   for (int r = 0; r < std::ssize(ground.rocks()); ++r) {
     const nanommo::Rock& rock = ground.rocks()[r];
-    if (std::hypot(x - rock.x, z - rock.z) < nanommo::Terrain::RockReach(rock)) {
-      return ground.RockTopAt(r) <=
+    if (std::hypot(x - rock.x, z - rock.z) <
+        nanommo::Terrain::RockReach(rock)) {
+      return ground.RockTopAt(r).height <=
              ground.Height(x, z) + nanommo::Storeys::kKnee;
     }
   }
@@ -271,4 +273,46 @@ TEST(SkyIslands, JoinTheOtherStructuresOfTheLand) {
   const nanommo::SkyIsland& island = land.sky()->islands()[1];
   EXPECT_TRUE(land.Walkable(
       {.x = island.x, .z = island.z, .storey = nanommo::SkyIslands::kStorey}));
+}
+
+TEST(SkyIslands, CarryAFlyerOnBouldersAndNotOnTrees) {
+  const nanommo::Terrain land(5, Shape());
+  const nanommo::SkyIslands& sky = *land.sky();
+  const nanommo::Terrain& ground = sky.ground();
+  const auto room_over = [&land](float x, float z, float level) {
+    return land.RoomAt(nanommo::SkyIslands::kStorey, x, z, level);
+  };
+  int trees = 0;
+  for (const nanommo::Tree& tree : ground.trees()) {
+    if (sky.At(tree.x, tree.z) < 0) {
+      continue;
+    }
+    const float tip = ground.Height(tree.x, tree.z) + land.TreeHeight(tree);
+    EXPECT_FALSE(room_over(tree.x, tree.z, tip - 1.0f).has_value());
+    const std::optional<nanommo::Room> room =
+        room_over(tree.x, tree.z, tip + 3.0f);
+    ASSERT_TRUE(room.has_value());
+    EXPECT_EQ(room->storey, nanommo::SkyIslands::kStorey);
+    EXPECT_NEAR(room->under, tip, 0.01f);
+    EXPECT_FALSE(room->carries);
+    ++trees;
+  }
+  int boulders = 0;
+  for (int r = 0; r < std::ssize(ground.rocks()); ++r) {
+    const nanommo::Rock& rock = ground.rocks()[r];
+    const nanommo::RockTop& top = ground.RockTopAt(r);
+    if (rock.size < nanommo::Terrain::kBoulder || !top.carries ||
+        sky.At(rock.x, rock.z) < 0 ||
+        top.height < ground.Height(rock.x, rock.z) + 0.5f) {
+      continue;
+    }
+    const std::optional<nanommo::Room> room =
+        room_over(rock.x, rock.z, top.height + 3.0f);
+    ASSERT_TRUE(room.has_value());
+    EXPECT_NEAR(room->under, top.height, 0.01f);
+    EXPECT_TRUE(room->carries);
+    ++boulders;
+  }
+  EXPECT_GT(trees, 3);
+  EXPECT_GT(boulders, 0);
 }

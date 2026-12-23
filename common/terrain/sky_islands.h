@@ -94,8 +94,9 @@ class SkyIslands {
 };
 
 /// Floors of the tops with their trunks and boulders, and the rock below them,
-/// a plan for each island. No way in leads there from the ground.
-std::vector<StoreyPlan> PlansOf(const SkyIslands& sky);
+/// a plan for each island. No way in leads there from the ground. `land` has
+/// the heights of the trees.
+std::vector<StoreyPlan> PlansOf(const SkyIslands& sky, const Terrain& land);
 
 }  // namespace nanommo
 

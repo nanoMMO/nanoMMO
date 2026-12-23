@@ -341,12 +341,11 @@ float SkyIslands::Depth(int island, float x, float z) const {
   return depth;
 }
 
-std::vector<StoreyPlan> PlansOf(const SkyIslands& sky) {
+std::vector<StoreyPlan> PlansOf(const SkyIslands& sky, const Terrain& land) {
   constexpr float kCell = Terrain::kCell;
-  // Meters. How far trunks and boulders go into the ground, the height of the
-  // trunks, and the least thickness of the rock.
+  // Meters. How far trunks and boulders go into the ground, and the least
+  // thickness of the rock.
   constexpr float kFoot = 1.0f;
-  constexpr float kTall = 4.0f;
   constexpr float kThick = 0.5f;
   // From the edge to the rock. Whoever falls past the edge keeps clear of it.
   constexpr float kRim = 0.6f;
@@ -412,29 +411,32 @@ std::vector<StoreyPlan> PlansOf(const SkyIslands& sky) {
         }
       }
     }
-    const auto stand = [&](float x, float z, float reach, float high) {
+    const auto stand = [&](float x, float z, float reach, float high,
+                           bool carries) {
       if (sky.At(x, z) != k) {
         return;
       }
-      const float foot = ground.Height(x, z);
       plan.solids.push_back({.round = true,
                              .x = x,
                              .z = z,
                              .outer = std::max(reach - Storeys::kBody, 0.0f),
-                             .low = foot - kFoot,
-                             .high = std::min(high, foot + kTall),
+                             .low = ground.Height(x, z) - kFoot,
+                             .high = high,
                              .whole = true,
-                             .open = true});
+                             .open = true,
+                             .carries = carries});
     };
     for (const Tree& tree : ground.trees()) {
       stand(tree.x, tree.z, Terrain::TrunkReach(tree),
-            std::numeric_limits<float>::max());
+            ground.Height(tree.x, tree.z) + land.TreeHeight(tree), false);
     }
     for (int r = 0; r < std::ssize(ground.rocks()); ++r) {
       const Rock& rock = ground.rocks()[r];
       // Pebbles are walked over.
       if (!ground.Walkable(rock.x, rock.z)) {
-        stand(rock.x, rock.z, Terrain::RockReach(rock), ground.RockTopAt(r));
+        const RockTop& top = ground.RockTopAt(r);
+        stand(rock.x, rock.z, Terrain::RockReach(rock), top.height,
+              top.carries);
       }
     }
     plan.floors.push_back(

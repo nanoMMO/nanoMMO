@@ -519,12 +519,18 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
   if (level > room.over + kLip) {
     return std::nullopt;
   }
-  if (carrier != nullptr && carrier->Away(x, z) > kPerch) {
+  if (carrier == nullptr) {
+    return room;
+  }
+  room.carries = carrier->carries;
+  if (!room.carries || carrier->Away(x, z) > kPerch) {
     constexpr float kNearby = 0.01f;
-    const float dx =
-        carrier->Away(x + kNearby, z) - carrier->Away(x - kNearby, z);
-    const float dz =
-        carrier->Away(x, z + kNearby) - carrier->Away(x, z - kNearby);
+    float dx = carrier->Away(x + kNearby, z) - carrier->Away(x - kNearby, z);
+    float dz = carrier->Away(x, z + kNearby) - carrier->Away(x, z - kNearby);
+    if (dx == 0.0f && dz == 0.0f) {
+      dx = x - carrier->x;
+      dz = z - carrier->z;
+    }
     if (const float length = Length(dx, dz); length > 0.0f) {
       room.off_x = dx / length;
       room.off_z = dz / length;

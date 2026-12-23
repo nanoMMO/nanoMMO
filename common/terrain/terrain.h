@@ -102,6 +102,8 @@ struct OldWood {
   float giants = 0.0f;
   /// Weights of the wild species. Empty uses the land's.
   std::vector<uint32_t> wild;
+  /// Their heights at a scale of 1.
+  std::vector<float> wild_heights;
 };
 
 /// See Town in common/content/world.proto.
@@ -216,9 +218,10 @@ struct Footprint {
   bool clear = false;
   /// Town gate the position is relative to, or -1 for the land's center.
   int way = -1;
-  /// Top above the highest ground under it, which carries whoever jumps onto
-  /// it. 0 for one that's closed at all heights.
+  /// Above the highest ground under it. 0 for one that's closed at all heights.
   float top = 0.0f;
+  /// Whether a body can stand on the top. It slides off others.
+  bool carries = true;
   /// Clearance to a body's middle.
   float room = 0.3f;
 };
@@ -292,6 +295,8 @@ struct Pad {
 struct Terminal {
   /// Collision radius in meters.
   static constexpr float kReach = 0.5f;
+  /// Upper bound of the drawn height.
+  static constexpr float kTall = 2.6f;
 
   float x = 0.0f;
   float z = 0.0f;
@@ -393,6 +398,8 @@ struct IslandShape {
   std::vector<Terminal> terminals;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
+  /// Their heights at a scale of 1. kTreeHeight where missing.
+  std::vector<float> wild_heights;
 };
 
 /// Distance to a route, and position along it from its first place.
@@ -617,11 +624,16 @@ class Terrain {
 
   bool OnTheCliff(float x, float z) const;
   bool InABuilding(float x, float z) const;
-  bool AtATerminal(float x, float z) const;
+  bool AtATerminal(float x, float z) const {
+    return TerminalAt(x, z) != nullptr;
+  }
 
   const std::vector<Tree>& trees() const { return trees_; }
 
   static float TrunkReach(const Tree& tree);
+
+  /// Meters from the foot to the tip.
+  float TreeHeight(const Tree& tree) const;
 
   /// Boulders by descending size, then the stones around them.
   const std::vector<Rock>& rocks() const { return rocks_; }
@@ -629,9 +641,9 @@ class Terrain {
   /// Collision radius. Smaller than half the size, since the sides slope.
   static float RockReach(const Rock& rock);
 
-  /// Height of the top by index into rocks(). Infinite for rocks below
-  /// kBoulderSize and for those that lean.
-  float RockTopAt(int index) const { return rock_tops_[index].height; }
+  /// Top by index into rocks(). At an infinite height for those below
+  /// kBoulderSize.
+  const RockTop& RockTopAt(int index) const { return rock_tops_[index]; }
 
   /// Lowest ground round a rock's foot, which keeps it from floating.
   float RockFoot(const Rock& rock) const;
@@ -665,7 +677,9 @@ class Terrain {
   void Resolve(Bridge& bridge);
   void Plant();
   void IndexBoulders();
-  bool InATree(float x, float z) const;
+  bool InATree(float x, float z) const { return TreeAt(x, z) != nullptr; }
+  const Tree* TreeAt(float x, float z) const;
+  const Terminal* TerminalAt(float x, float z) const;
   /// Passable() without the town wall. `ground` is Height(x, z).
   bool Free(float x, float z, float ground, float deepest, float level) const;
   /// Runs after Plant(), since rocks avoid trees.
@@ -673,8 +687,8 @@ class Terrain {
   bool OnABoulder(float x, float z) const { return BoulderAt(x, z) != nullptr; }
   const Rock* BoulderAt(float x, float z) const;
   bool NearATrunk(float x, float z, float room) const;
-  /// Puts the tops of the footprints and boulders at x, z into the room. False
-  /// if one of them is in the way at that level.
+  /// Puts the tops of the solids at x, z into the room. False if one of them is
+  /// in the way at that level.
   bool Carry(float x, float z, float level, Room& room) const;
 
   uint32_t seed_ = 0;
@@ -696,13 +710,12 @@ class Terrain {
   std::vector<int> tree_in_;
   int tree_squares_ = 0;
   std::vector<Footprint> footprints_;
-  // Levels of their tops. Infinity for the closed ones.
+  // Levels of their tops. Infinity for one that's closed at all heights.
   std::vector<float> tops_;
   // Largest |x| or |z| of a footprint, for an early out.
   float footprints_reach_ = 0.0f;
   std::vector<Rock> rocks_;
   // Tops of the boulders as levels, with their slopes along the land's axes.
-  // Infinity for one that leans.
   std::vector<RockTop> rock_tops_;
   // Boulder index by square, or -1.
   std::vector<int> boulder_in_;

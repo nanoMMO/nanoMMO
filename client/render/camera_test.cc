@@ -192,6 +192,27 @@ TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   EXPECT_LE(hidden, places / 20);
 }
 
+TEST(FollowCamera, StaysOutOfRoofsThatEndUnderTheTopsOfTheirFootprints) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
+  std::vector<nanommo::Bulk> bulks =
+      nanommo::BulksOf(nanommo::PlaceBuildings(terrain, town));
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
+  constexpr float kHigh = 1000.0f;
+  int closed = 0;
+  for (const nanommo::Bulk& bulk : bulks) {
+    const auto room = terrain.RoomAt(0, bulk.at.x, bulk.at.z, kHigh);
+    ASSERT_TRUE(room);
+    if (!room->carries) {
+      EXPECT_GE(room->under, bulk.high - 0.01f)
+          << bulk.at.x << " " << bulk.at.z;
+      ++closed;
+    }
+  }
+  EXPECT_GT(closed, 40);
+}
+
 TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));

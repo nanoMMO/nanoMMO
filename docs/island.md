@@ -238,7 +238,7 @@ which the terrain adds to those of the land, with these parts.
 | Part of the plan | From |
 |---|---|
 | Floor | A `HeightField` with the corners of `ground()` around the island, their heights and their distances to the edge. It splits its cells along the same diagonal as the ground, which gives the same height at a place, and ends where the mesh is cut |
-| Trunks and boulders | Round obstacles that block a walker and leave the view open, as on the land. A boulder carries whoever jumps onto it |
+| Trunks and boulders | Round obstacles that block a walker and leave the view open, as on the land. A boulder carries whoever jumps onto it, and a body slides off the top of a tree |
 | Rock | A box per cell of 2 m from `Underside` to the bottom of the floor, which stops the camera, a shot and somebody who flies in from below |
 
 A plan has no way in, since the ground doesn't lead there. A player who walks past the edge falls to the land
