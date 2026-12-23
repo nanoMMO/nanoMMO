@@ -194,6 +194,24 @@ absl::Status CheckRig(const rig::Rig& rig) {
       return checked;
     }
   }
+  for (const auto& [move, name] :
+       {std::pair{&rig.tread(), "tread"}, std::pair{&rig.swim(), "swim"}}) {
+    if (const absl::Status checked = CheckMove(*move, name, joints);
+        !checked.ok()) {
+      return checked;
+    }
+    if (move->keys().empty()) {
+      continue;
+    }
+    skills::Key first = *move->keys().begin();
+    const skills::Key& last = *move->keys().rbegin();
+    first.set_at_ms(last.at_ms());
+    if (last.at_ms() == 0 ||
+        first.SerializeAsString() != last.SerializeAsString()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " doesn't end as it begins"));
+    }
+  }
   return absl::OkStatus();
 }
 

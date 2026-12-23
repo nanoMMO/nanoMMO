@@ -107,4 +107,7 @@ message Rig {
   // Empty for the players' rig.
   string name = 11;
   skills.Move ride = 12;
+  // Loops, upright in the figure's own frame. The last key equals the first.
+  skills.Move tread = 13;
+  skills.Move swim = 14;
 }
