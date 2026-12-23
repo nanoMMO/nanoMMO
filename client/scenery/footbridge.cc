@@ -217,8 +217,8 @@ class Builder {
     }
   }
 
-  // Moss that creeps in from the ends of a plank and along its seam, more with a
-  // higher `damp`, from -1 to 1. `top` is from Planks().
+  // Moss that creeps in from the ends of a plank and along its seam, more with
+  // a higher `damp`, from -1 to 1. `top` is from Planks().
   void Overgrow(Rolls& rolls, float damp, float along, float wide, float gap,
                 const Ring& top) {
     const float length = Vector3Distance(top[0], top[1]);
