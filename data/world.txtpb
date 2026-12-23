@@ -1870,6 +1870,7 @@ biomes {
   }
   shoals { count: 40 colors: [0x3A4E4AFF, 0x545042FF, 0x304256FF] }
   underfoot { sand: GROUND_SAND grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_SNOW }
+  magic { strands: 0x3F9BFFFF shade: 0x1B2A78FF sparks: 0xFFF3B8FF }
   catches { item: 18 weight: 60 level: 1 experience: 20 }
   catches { item: 19 weight: 30 level: 2 experience: 35 }
   catches { item: 20 weight: 8 level: 3 experience: 100 }
@@ -2131,6 +2132,7 @@ biomes {
     }
   }
   underfoot { sand: GROUND_ASH grass: GROUND_ASH rock: GROUND_ROCK snow: GROUND_ASH }
+  magic { strands: 0xFF5A1FFF shade: 0x5C1030FF sparks: 0xFFE08AFF }
   catches { item: 21 weight: 1 level: 1 experience: 40 }
   # A minor.
   chord: [220, 261.63, 329.63]
@@ -2288,6 +2290,7 @@ biomes {
     }
   }
   underfoot { sand: GROUND_STONE grass: GROUND_STONE rock: GROUND_STONE snow: GROUND_STONE }
+  magic { strands: 0x4FCF5EFF shade: 0x12403EFF sparks: 0xEBFF9CFF }
   catches { item: 22 weight: 1 level: 1 experience: 35 }
   # A diminished chord.
   chord: [196, 233.08, 277.18]
@@ -2573,6 +2576,7 @@ biomes {
   }
   shoals { count: 14 colors: [0x4C5A50FF, 0x6A6048FF] }
   underfoot { sand: GROUND_STONE grass: GROUND_GRASS rock: GROUND_ROCK snow: GROUND_ROCK }
+  magic { strands: 0x86C9FFFF shade: 0x2E3C8FFF sparks: 0xFFFFFFFF }
   catches { item: 22 weight: 1 level: 1 experience: 35 }
   # E minor.
   chord: [329.63, 392, 493.88]

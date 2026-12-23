@@ -98,6 +98,9 @@ TEST(PredictedBag, DropsAnItemAtOnceAndLeavesPickingUpToTheServer) {
   pick_up.set_pick_up(1);
   predicted.Act(server, pick_up);
   EXPECT_FALSE(predicted.ahead());
+  pick_up.set_pick_up_all(true);
+  predicted.Act(server, pick_up);
+  EXPECT_FALSE(predicted.ahead());
 
   nanommo::protocol::ItemAction drop;
   *drop.mutable_drop() = nanommo::InBag(0);

@@ -39,11 +39,13 @@ absl::Status CheckParts(const items::Item& item) {
           absl::StrCat("the ", name, " adds to no stat"));
     }
   }
-  for (const figures::Part& part : item.look().parts()) {
-    const absl::Status checked = CheckPart(part);
-    if (!checked.ok()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("the ", name, "'s look: ", checked.message()));
+  for (const auto& parts : {item.look().parts(), item.look().hood()}) {
+    for (const figures::Part& part : parts) {
+      const absl::Status checked = CheckPart(part);
+      if (!checked.ok()) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", name, "'s look: ", checked.message()));
+      }
     }
   }
   if (const absl::Status checked = CheckWeaponLook(item.look());

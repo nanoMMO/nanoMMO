@@ -326,6 +326,34 @@ Sending places apart takes a crowd of 106 that walks round the player from 50 KB
 its worlds from three or four datagrams to one
 ([Benchmarking](benchmarking.md#what-a-crowd-costs-and-how-it-looks)).
 
+### Drops
+
+What lies on the ground doesn't move, and it goes over TLS in `World.drops` when it changes, apart from
+the worlds, to a client with `Hello.drops`. A drop that lies still is left out of the comparisons that
+a server makes per client.
+
+| Message | Field | What |
+|---|---|---|
+| `Hello` | `drops`, 3 | The client takes `World.drops`. Without it, the server sends all items near the player once a second in `World.ground`, 33 |
+| `World` | `drops`, 45 | A `Drops`, on its own in the message |
+| `Drops` | `fresh`, 1 | The list starts over, as after joining or in another land |
+| `Drops` | `items`, 2 | New drops, and those of a stack that shrank, as `GroundItem` |
+| `Drops` | `taken`, 3, and `takers`, 4 | Drops that a player took, and that player at the same index, for the flight to them |
+| `Drops` | `gone`, 5 | Drops that expired, or that are out of the cells around the player |
+| `GroundItem` | `stack`, 2, or `gold`, 8 | What it is. The serial of an item stays on the server |
+| `GroundItem` | `owner`, 9 | The player who earned it, for the first minute |
+| `GroundItem` | `age`, 10 | Tenths of a second since it fell, from which the client counts on |
+| `GroundItem` | `monster`, 11 | The monster it hops out of, in its first second |
+| `ItemAction` | `pick_up`, 5, and `pick_up_all`, 6 | A drop by its id, or all in reach |
+
+- A client has the drops of the 5×5 cells around its own, as it has the units of those cells
+  (`Near`). `DropNews` (`server/net/drop_news.h`) makes the message for a client from the changes of the
+  land in this tick, and from the cells that came into view when the player crossed into another one.
+- With its frame, a drop takes 31 to 39 bytes as it falls and 14 as it's taken. One that comes into view
+  with others takes 23, and one that lies still takes none.
+- A client in the middle of a hundred who hunt there gets 0.7 KB a second when 20 drops fall and are
+  taken in a second ([Benchmarking](benchmarking.md#drops-on-the-ground)).
+
 ## A budget for each client
 
 Leaving out unchanged pieces saves little in a moving crowd. Spread bots walk constantly and the
@@ -480,6 +508,7 @@ player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#c
 | Message | Field | What |
 |---|---|---|
 | `Input` | `march`, 25 | A herald, by the NPC's id, once, over TCP. The world checks it as it does an oath (an NPC in your land, within talking reach, who is a herald, with you alive and sworn to its faction), then that Campus Martius is open, as Consul has it, with over a minute left, and with lobbies, over a minute of them left. Zero, the default, goes nowhere |
+| `Input` | `through`, 55 | The gate to go through, once, by the place in the world file of the land it leads to. The first land has the place 0, which makes the field `optional`. The world checks the gate, the distance and the storey, and that you are alive ([Lands](worlds.md#lands)) |
 | `Input` | `lobby`, 42 | Beside a game master's `battle`, the minutes of lobbies before the fight, where 0 opens it without them. Absent, the campus file's `lobby_minutes` |
 | `World` | `move`, 15 | A host, a port and a token, as a handover sends, to Campus Martius from the herald, and back to the world as it closes or as the Campus Martius instance stops |
 | `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. For an opening with lobbies, `lobby`, 6, holds the seconds to the fight, in the world and in Campus Martius, which are 0 once it has started, and `waiting`, 7, the players in each faction's lobby. Up to 150 bytes, which datagrams leave room for. Absent while closed |

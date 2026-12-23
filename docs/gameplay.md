@@ -30,7 +30,7 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 | Swimming | over 1.3 m | 0.7 of the full speed, 1.26 m/s and 2.17 m/s with Shift | Refused |
 | Diving | down to the bed | The same, with 1.2 m/s down (`dive`) and 1.4 m/s up (`rise`) | Refused |
 
-F held down dives and R rises. Without either, a diver floats up at 0.4 m/s (`buoyancy`). A touch screen
+V held down dives and R rises. Without either, a diver floats up at 0.4 m/s (`buoyancy`). A touch screen
 shows two discs for them in place of the skills while its player swims.
 
 A player has a height over the place where they would stand or float (`Position::height` in
@@ -317,7 +317,8 @@ Bone Storm first.
   again.
 - Its death goes to all who took at least 5% of its health (`World::kEnoughHelp`, 300 of 6000),
   whoever landed the last blow, those who died in the fight included. Each gets the 800 experience,
-  a personal roll of its loot and a kill for their quests. Players under 5% get none of it.
+  a personal roll of its loot and a kill for their quests. Players under 5% get none of it. Each
+  roll lies in a pile of its helper's, 2.5 m from the boss toward where they stood.
 - Its fall is a `CHANNEL_LAND` line from nobody to its whole land, bold in a title's light gold,
   naming the top damage dealer, how many others shared it and when it rises. It lies dead for its
   `respawn_ms`, two minutes, with a line to the land 30 s before it rises (`World::kRisesSoon`) and
@@ -496,9 +497,15 @@ those of another.
 | Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
 | Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 gold |
+| Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 gold |
+| Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
+| Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
 
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
   cap.
+- The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
+  up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
   [Figures](graphics.md#figures)), which widen with the build of the player.
 - The client joins all pieces a player wears into one mesh, which is drawn at once.
@@ -548,8 +555,8 @@ fight. The Merchant and the website shop sell four.
 - What is drawn is a finer grid of 37 by 23 points through those, 8 mm thick, with folds that deepen
   toward the hem. The inside has the color of the lining, and a band of 3.5 cm along the sides and the
   hem has the color of the trim.
-- The cloth is fitted to the build of the player, and stays behind the back, the arms and the legs in
-  each pose.
+- The cloth is fitted to the build of the player and to the shoulders of what is worn under it, and
+  stays behind the back, the arms and the legs in each pose.
 - The 14 cloaks nearest to the camera move in each frame, in three steps when they are within 18 m.
   The next 20 move in each second frame and the rest in each third, in one step, and go along with
   their players in between. Past 60 m, or behind the camera, a cloak keeps its shape until it's near
@@ -583,8 +590,10 @@ after a refusal.
 
 #### Loot and gold
 
-Monsters drop straight into the killer's bag, from the `loot` (item, chance, count) and `gold` of
-their kind in the monsters file.
+A dead monster leaves its items and gold on the ground around it, by the `loot` (item, chance, count)
+and `gold` of their kind in the monsters file, and the player who earned them picks them up. F takes
+all of the player's drops within 2.5 m, and a click takes one, after a walk to it when it lies farther
+off.
 
 | Kind | Loot (chance, count) |
 |---|---|
@@ -598,11 +607,35 @@ their kind in the monsters file.
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
   two Ash Blades seldom alike, and a serial unique to it.
-- A chat line names the drops, and what didn't fit in a full bag, which is left behind. The world
-  collects those lines as it steps and the server sends them after the tick.
-- Gold drops with all kills, takes no slot and reaches a full bag too. It is `Inventory.gold` in the bag
-  message, which makes a change to it a change to the bag, sent to the client and saved with it (see
-  [Saving players](saving.md)).
+- A chat line names the drops at the kill. The world collects those lines as it steps and the server
+  sends them after the tick.
+- Gold drops with all kills, takes no slot and can be picked up with a full bag. It is `Inventory.gold`
+  in the bag message, which makes a change to it a change to the bag, sent to the client and saved with
+  it (see [Saving players](saving.md)).
+
+| Rule of a drop | Value | Where |
+|---|---|---|
+| Whose it is | The player the roll was for, by their id | `Dropped::owner`, `server/world/drops.h` |
+| Others may take it | 60 s after the kill | `kOwnersTime`, `common/protocol/drops.h` |
+| It is gone | 3 minutes after the kill, or 5 minutes after a player dropped it from their bag | `kLootTime`, `kGroundTime` |
+| Drops in a land | 500, where one more removes the oldest | `Drops::kMost` |
+| Reach of a click | 4 m, on the same floor | `kTalkReach` |
+| In water | It floats at the surface, up from a diver who drops it | `World::DropItem`, `client/figures/lying_drops.cc` |
+| Reach of the key | 3 m on the server, and 2.5 m in the client, which leaves room for a player who still runs | `kGatherReach`, `kPromptReach` |
+
+- The client names a drop (`ItemAction.pick_up`) or asks for all in reach (`pick_up_all`), and
+  `World::PickUpItem` and `World::PickUpAll` check that the drop still lies there, that the player is
+  alive, near and on its floor, that they earned it or its minute is over, and that the bag has room.
+- An item without room stays where it lies, and the chat says that the bag is full and what was left
+  behind. Of a stack, what fits is taken.
+- The drops lie on a sunflower spiral around the monster, 0.55 m apart, at places that a player can
+  walk to from it (`World::PlaceNear`), which keeps them out of walls and water and on the floor of a
+  castle that the monster died on.
+- What a player drops from their bag belongs to nobody, and others can take it once the bag without it
+  is saved ([Saving players](saving.md#items-on-the-ground)).
+- The rest of a kill, its experience, its count for quests and its line for a boss, comes at the kill.
+- [Networking](networking.md#drops) describes what clients hear about drops, and
+  [Graphics](graphics.md#drops-on-the-ground) how they are drawn.
 
 #### On the server
 

@@ -33,7 +33,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
         add(
             Tr("Drag across the world to turn the camera, and pinch to zoom in "
                "and out."));
-        add(Tr("A gate takes you to another land."));
+        add(
+            Tr("The magic over a gate leads to another land. Tap it to go "
+               "through."));
         break;
       }
       add(Tr("W A S D, or the arrows, walk, and Shift runs."));
@@ -44,7 +46,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(
           Tr("Q and E, or the right button held down, turn the camera, and the "
              "mouse wheel zooms in and out."));
-      add(Tr("A gate takes you to another land."));
+      add(
+          Tr("The magic over a gate leads to another land. Press F beside it, "
+             "or click it, to go through."));
       break;
     case HelpPage::kFighting:
       if (touch) {

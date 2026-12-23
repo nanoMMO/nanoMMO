@@ -391,6 +391,29 @@ TEST(Swimming, ADiverIsOutOfReachFromTheBank) {
   EXPECT_FALSE(world.Reaches(bank, dived, 1.1f));
 }
 
+TEST(Swimming, WhatADiverDropsFloatsUpToASwimmer) {
+  World world = On("Meadows");
+  Player diver{.name = "alice", .x = kMidRiver, .z = kRiverZ};
+  items::Stack sword;
+  sword.set_item(1);
+  sword.set_count(1);
+  diver.inventory.Add(testing::Sword(), sword);
+  world.Join(1, diver);
+  world.SetInput(1, 0.0f, 0.0f, false, false, -1.0f);
+  Pass(world, 2.0f);
+  const Player& alice = world.players().at(1);
+  ASSERT_LT(alice.height.metres(), -1.5f);
+
+  ASSERT_TRUE(world.DropItem(1, InBag(0)).ok());
+  const auto& [drop, dropped] = *world.drops().all().begin();
+  const uint32_t id = drop;
+  EXPECT_EQ(dropped.at.height, Coordinate());
+  EXPECT_FALSE(world.PickUpItem(1, id).ok());
+  world.SetInput(1, 0.0f, 0.0f, false, false, 1.0f);
+  Pass(world, 3.0f);
+  EXPECT_TRUE(world.PickUpItem(1, id).ok());
+}
+
 struct Burnt {
   float died = 0.0f;
   int first = 0;

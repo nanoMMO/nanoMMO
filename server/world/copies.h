@@ -15,6 +15,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/drops.h"
 #include "server/world/world.h"
 
 namespace nanommo {
@@ -34,10 +35,8 @@ struct Copy {
 /// player who enters.
 ///
 /// ```
-///  Step(): World::Step() in each copy, then Travel()
-///
-///  player in a Gate --For(gate.to, id)--> copy id, created if missing
-///        |                                   |
+///  GoThrough(id, to) --For(to, id)--> copy id, created if missing
+///        |                               |
 ///        +--Carry(): from.Leave(id) --Player--> to.Join(id)
 /// ```
 ///
@@ -59,7 +58,11 @@ class Copies {
 
   absl::Status Summon(uint32_t id, uint32_t to);
 
-  /// Also moves players through gates and drops expired dungeons.
+  /// Takes a player through the gate to the land with index `to`. Fails for the
+  /// dead and out of the gate's reach.
+  absl::Status GoThrough(uint32_t id, uint32_t to);
+
+  /// Also drops expired dungeons.
   void Step(std::chrono::nanoseconds time);
 
   const std::map<uint32_t, Copy>& all() const { return copies_; }
@@ -69,6 +72,13 @@ class Copies {
   std::vector<Notice> TakeNotices();
 
   std::vector<Event> TakeEvents();
+
+  /// By copy id.
+  std::map<uint32_t, std::vector<DropChange>> TakeDropChanges();
+
+  /// Tells the lands that the player's bag was saved, or never will be.
+  void BagSaved(uint32_t id);
+  void BagLost(uint32_t id);
 
   std::set<uint32_t> TakeTradeNews();
 
@@ -103,7 +113,6 @@ class Copies {
   uint32_t Lobby(uint32_t faction);
   void Carry(uint32_t id, uint32_t to, Position at,
              std::optional<float> yaw = std::nullopt);
-  void Travel();
 
   std::shared_ptr<const Content> content_;
   std::vector<Terrain> terrains_;

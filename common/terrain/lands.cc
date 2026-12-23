@@ -60,15 +60,29 @@ bool IsLand(std::string_view name) {
       Lands(), [name](const Land& land) { return land.name == name; });
 }
 
-bool InGate(const Gate& gate, float x, float z) {
-  return std::hypot(x - gate.place.x, z - gate.place.z) < kGateRadius;
+const Gate* GateBetween(int land, int to) {
+  const auto gate =
+      std::ranges::find_if(Gates(), [land, to](const Gate& other) {
+        return other.land == land && other.to == to;
+      });
+  return gate != Gates().end() ? &*gate : nullptr;
+}
+
+const Gate* GateInReach(int land, float x, float z, float reach) {
+  const Gate* closest = nullptr;
+  for (const Gate& gate : Gates()) {
+    const float away = std::hypot(x - gate.place.x, z - gate.place.z);
+    if (gate.land == land && away <= reach) {
+      reach = away;
+      closest = &gate;
+    }
+  }
+  return closest;
 }
 
 const Gate& Twin(const Gate& gate) {
   // The content checks guarantee a twin.
-  return *std::ranges::find_if(Gates(), [&gate](const Gate& other) {
-    return other.land == gate.to && other.to == gate.land;
-  });
+  return *GateBetween(gate.to, gate.land);
 }
 
 const Gate& WayOut(int dungeon) {

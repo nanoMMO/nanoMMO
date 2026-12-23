@@ -336,6 +336,8 @@ void ShowMore() {
   const ImVec2 min = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
   const float reach = ImGui::GetTextLineHeight() * 1.4f;
+  // The arrow's height, which the text is fully clear of.
+  const float clear = Ui(11.0f);
   const bool above = ImGui::GetScrollY() > 1.0f;
   const bool below = ImGui::GetScrollY() < ImGui::GetScrollMaxY() - 1.0f;
   if (!above && !below) {
@@ -343,8 +345,10 @@ void ShowMore() {
   }
   const float bottom = min.y + size.y;
   for (ImDrawVert& vertex : draw->VtxBuffer) {
-    const float top_share = above ? (vertex.pos.y - min.y) / reach : 1.0f;
-    const float low_share = below ? (bottom - vertex.pos.y) / reach : 1.0f;
+    const float top_share =
+        above ? (vertex.pos.y - min.y - clear) / reach : 1.0f;
+    const float low_share =
+        below ? (bottom - vertex.pos.y - clear) / reach : 1.0f;
     if (const float share = std::min(top_share, low_share); share < 1.0f) {
       vertex.col = Faded(vertex.col, std::max(share, 0.0f));
     }

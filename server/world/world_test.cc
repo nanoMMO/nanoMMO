@@ -17,6 +17,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/protocol/drops.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
@@ -1346,7 +1347,7 @@ TEST(World, GivesEachNewPlayerTheKitOnce) {
   EXPECT_EQ(nanommo::MainHandOf(world.players().at(1)), 0u);
 }
 
-TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUp) {
+TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUpOnceItsSaved) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Gear()));
   nanommo::items::Stack blade = One(kBlade);
@@ -1372,6 +1373,9 @@ TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUp) {
   EXPECT_EQ(ground[0].x_cm(), world.players().at(1).x.centimetres());
   EXPECT_EQ(ground[0].z_cm(), world.players().at(1).z.centimetres());
 
+  EXPECT_EQ(world.PickUpItem(2, ground[0].id()).code(),
+            absl::StatusCode::kNotFound);
+  world.drops().Saved(1);
   EXPECT_EQ(world.PickUpItem(3, ground[0].id()).code(),
             absl::StatusCode::kOutOfRange);
   EXPECT_EQ(world.GroundNear(1).size(), 1u);
@@ -1407,8 +1411,10 @@ TEST(World, LeavesOnTheGroundWhatDoesntFitInTheBag) {
   world.Join(2, maria);
 
   ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
+  world.drops().Saved(1);
   const uint32_t ground = world.GroundNear(2).at(0).id();
-  ASSERT_TRUE(world.PickUpItem(2, ground).ok());
+  EXPECT_EQ(world.PickUpItem(2, ground).message(),
+            "Your bag is full, so you left 3 Potions behind.");
   EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(0))->count(),
             10u);
   ASSERT_EQ(world.GroundNear(2).size(), 1u);
@@ -1619,6 +1625,14 @@ nanommo::MonsterTable Looted() {
   return {.kinds = {{1, kind}}};
 }
 
+std::vector<const nanommo::Dropped*> OnTheGround(const nanommo::World& world) {
+  std::vector<const nanommo::Dropped*> dropped;
+  for (const auto& [id, drop] : world.drops().all()) {
+    dropped.push_back(&drop);
+  }
+  return dropped;
+}
+
 void Kill(nanommo::World& world, uint32_t id) {
   nanommo::monsters::Kind kind = Looted().kinds.at(1);
   world.Pick(id, world.Spawn(nanommo::MonsterOf(kind, 1.0f, 0.0f)));
@@ -1629,7 +1643,7 @@ void Kill(nanommo::World& world, uint32_t id) {
 
 }  // namespace
 
-TEST(World, PutsWhatAMonsterDropsInItsKillersBag) {
+TEST(World, LeavesWhatAMonsterDropsOnTheGroundForItsKiller) {
   nanommo::World world(
       1, nanommo::Terrain(),
       nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
@@ -1637,12 +1651,31 @@ TEST(World, PutsWhatAMonsterDropsInItsKillersBag) {
   Kill(world, 1);
 
   const nanommo::Inventory& bag = world.players().at(1).inventory;
+  EXPECT_EQ(bag.At(nanommo::InBag(1)), nullptr);
+  const std::vector<nanommo::protocol::GroundItem> ground = world.GroundNear(1);
+  ASSERT_EQ(ground.size(), 2u);
+  EXPECT_EQ(ground[0].stack().item(), kBone);
+  EXPECT_EQ(ground[0].stack().count(), 2u);
+  EXPECT_EQ(ground[1].stack().item(), kBlade);
+  for (const nanommo::protocol::GroundItem& item : ground) {
+    EXPECT_EQ(item.owner(), 1u);
+    EXPECT_LT(std::hypot(item.x_cm() - 100, item.z_cm()), 100);
+  }
+  EXPECT_GT(std::hypot(ground[0].x_cm() - ground[1].x_cm(),
+                       ground[0].z_cm() - ground[1].z_cm()),
+            40);
+
+  ASSERT_TRUE(world.PickUpItem(1, ground[0].id()).ok());
+  EXPECT_EQ(world.GroundNear(1).size(), 1u);
+  ASSERT_TRUE(world.PickUpItem(1, ground[1].id()).ok());
+  EXPECT_TRUE(world.GroundNear(1).empty());
   ASSERT_NE(bag.At(nanommo::InBag(1)), nullptr);
   EXPECT_EQ(bag.At(nanommo::InBag(1))->item(), kBone);
   EXPECT_EQ(bag.At(nanommo::InBag(1))->count(), 2u);
   const nanommo::items::Stack* blade = bag.At(nanommo::InBag(2));
   ASSERT_NE(blade, nullptr);
   EXPECT_EQ(blade->item(), kBlade);
+  EXPECT_NE(blade->serial(), 0u);
   ASSERT_EQ(blade->rolls_size(), 1);
   EXPECT_EQ(blade->rolls(0).stat(), nanommo::items::STAT_DAMAGE);
   EXPECT_GE(blade->rolls(0).amount(), 2);
@@ -1653,6 +1686,105 @@ TEST(World, PutsWhatAMonsterDropsInItsKillersBag) {
   EXPECT_EQ(notices[0].player, 1u);
   EXPECT_EQ(notices[0].text, "The Skeleton dropped 2 Bones and a Blade.");
   EXPECT_TRUE(world.TakeNotices().empty());
+}
+
+TEST(World, TakesAllInReachAtOnce) {
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
+  world.Join(1, {});
+  Kill(world, 1);
+  nanommo::Dropped far{.at = {.x = nanommo::kGatherReach + 0.1f},
+                       .expires = std::chrono::hours(1)};
+  far.stack = One(kCap);
+  const uint32_t beyond = world.drops().Add(far);
+
+  ASSERT_TRUE(world.PickUpAll(1).ok());
+  ASSERT_EQ(world.drops().all().size(), 1u);
+  EXPECT_NE(world.drops().Find(beyond), nullptr);
+  EXPECT_NE(world.players().at(1).inventory.At(nanommo::InBag(2)), nullptr);
+  EXPECT_EQ(world.PickUpAll(1).message(), "There's nothing there.");
+}
+
+TEST(World, KeepsADropForItsOwnerForAMinute) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  world.Join(1, {});
+  world.Join(2, {});
+  nanommo::Dropped dropped{.owner = 1, .expires = std::chrono::hours(1)};
+  dropped.stack = One(kBone);
+  const uint32_t first = world.drops().Add(dropped);
+  const uint32_t second = world.drops().Add(dropped);
+
+  EXPECT_EQ(world.PickUpItem(2, first).message(),
+            "Somebody else earned that. Others can take it in a minute.");
+  EXPECT_EQ(world.PickUpAll(2).code(), absl::StatusCode::kPermissionDenied);
+  EXPECT_TRUE(world.PickUpItem(1, first).ok());
+  for (int second = 1; second < nanommo::kOwnersTime.count(); ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(world.PickUpItem(2, second).message(),
+            "Somebody else earned that. Others can take it in 1 second.");
+  RunOneSecond(world);
+  EXPECT_TRUE(world.PickUpItem(2, second).ok());
+}
+
+TEST(World, GivesADropToOneOfTwoTakers) {
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
+  world.Join(1, {});
+  world.Join(2, {});
+  nanommo::Dropped dropped{.expires = std::chrono::hours(1)};
+  dropped.stack = One(kBlade);
+  dropped.stack.set_serial(7);
+  const uint32_t blade = world.drops().Add(dropped);
+
+  EXPECT_TRUE(world.PickUpItem(2, blade).ok());
+  EXPECT_EQ(world.PickUpItem(1, blade).code(), absl::StatusCode::kNotFound);
+  int blades = 0;
+  for (const auto& [id, player] : world.players()) {
+    for (const auto& [slot, stack] : player.inventory.items().bag()) {
+      blades += stack.serial() == 7 ? 1 : 0;
+    }
+  }
+  EXPECT_EQ(blades, 1);
+}
+
+TEST(World, TheDeadPickNothingUp) {
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
+  world.Join(1, {});
+  Kill(world, 1);
+  const uint32_t bones = world.GroundNear(1).at(0).id();
+  nanommo::Player dead = world.players().at(1);
+  dead.motion = nanommo::Motion::kDead;
+  nanommo::Player alive = world.players().at(1);
+  world.Leave(1);
+  world.Join(1, dead);
+  EXPECT_EQ(world.PickUpItem(1, bones).message(),
+            "You can't, while you're dead.");
+  EXPECT_EQ(world.PickUpAll(1).message(), "You can't, while you're dead.");
+  world.Leave(1);
+  world.Join(1, alive);
+  EXPECT_TRUE(world.PickUpItem(1, bones).ok());
+  EXPECT_TRUE(world.PickUpAll(1).ok());
+}
+
+TEST(World, WhatAMonsterDroppedIsGoneAfterThreeMinutes) {
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
+  world.Join(1, {});
+  Kill(world, 1);
+  // It died within the first second.
+  for (int second = 1; second < 3 * 60; ++second) {
+    RunOneSecond(world);
+  }
+  EXPECT_EQ(OnTheGround(world).size(), 2u);
+  RunOneSecond(world);
+  EXPECT_TRUE(OnTheGround(world).empty());
 }
 
 TEST(World, EachItemHasASerialOfItsOwn) {
@@ -1672,6 +1804,7 @@ TEST(World, EachItemHasASerialOfItsOwn) {
   EXPECT_EQ(serial(1, nanommo::InBag(0)), 0u);
 
   Kill(world, 1);
+  ASSERT_TRUE(world.PickUpAll(1).ok());
   EXPECT_EQ(serial(1, nanommo::InBag(1)), 0u);
   serials.insert(serial(1, nanommo::InBag(2)));
 
@@ -1689,7 +1822,7 @@ TEST(World, EachItemHasASerialOfItsOwn) {
   EXPECT_FALSE(serials.contains(0));
 }
 
-TEST(World, LeavesWhatDoesntFitInTheBag) {
+TEST(World, LeavesOnTheGroundWhatAMonsterDroppedForAFullBag) {
   nanommo::World world(
       1, nanommo::Terrain(),
       nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
@@ -1700,12 +1833,19 @@ TEST(World, LeavesWhatDoesntFitInTheBag) {
   world.Join(1, alice);
   Kill(world, 1);
 
-  EXPECT_EQ(world.players().at(1).inventory.items().bag_size(),
-            static_cast<int>(nanommo::kBagSlots));
-  const std::vector<nanommo::Notice> notices = world.TakeNotices();
-  ASSERT_EQ(notices.size(), 1u);
-  EXPECT_EQ(notices[0].text,
+  EXPECT_EQ(world.PickUpAll(1).message(),
             "Your bag is full, so you left 2 Bones and a Blade behind.");
+  EXPECT_EQ(OnTheGround(world).size(), 2u);
+
+  ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(0)).ok());
+  EXPECT_EQ(world.PickUpAll(1).message(),
+            "Your bag is full, so you left a Blade behind.");
+  ASSERT_EQ(OnTheGround(world).size(), 1u);
+  EXPECT_EQ(OnTheGround(world)[0]->stack.item(), kBlade);
+
+  ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(1)).ok());
+  EXPECT_TRUE(world.PickUpAll(1).ok());
+  EXPECT_TRUE(OnTheGround(world).empty());
 }
 
 TEST(World, DeliversWhatTheWebshopSoldForItsGold) {
@@ -1733,6 +1873,10 @@ TEST(World, MonstersDropGold) {
       nanommo::testing::With(nanommo::testing::Gear(), {}, monsters));
   world.Join(1, {});
   Kill(world, 1);
+  EXPECT_EQ(world.players().at(1).inventory.gold(), 0u);
+  ASSERT_EQ(OnTheGround(world).size(), 3u);
+  EXPECT_EQ(OnTheGround(world)[2]->stack.item(), 0u);
+  ASSERT_TRUE(world.PickUpAll(1).ok());
 
   const uint32_t carried = world.players().at(1).inventory.gold();
   EXPECT_GE(carried, 4u);
@@ -1756,10 +1900,20 @@ TEST(World, MonstersDropGold) {
   }
   world.Join(2, full);
   Kill(world, 2);
+  EXPECT_EQ(world.PickUpAll(2).message(),
+            "Your bag is full, so you left 2 Bones and a Blade behind.");
   EXPECT_GE(world.players().at(2).inventory.gold(), 4u);
-  notices = world.TakeNotices();
-  ASSERT_EQ(notices.size(), 2u);
-  EXPECT_TRUE(notices[0].text.ends_with(" gold."));
+
+  nanommo::Player rich = With(1, true);
+  rich.inventory.AddGold(nanommo::Inventory::kMostGold - 1);
+  world.Join(3, rich);
+  const uint32_t coins =
+      world.drops().Add({.gold = 5, .expires = std::chrono::hours(1)});
+  EXPECT_EQ(world.PickUpItem(3, coins).message(),
+            "That's more gold than can be carried.");
+  EXPECT_EQ(world.players().at(3).inventory.gold(),
+            nanommo::Inventory::kMostGold);
+  EXPECT_EQ(world.drops().Find(coins)->gold, 4u);
 }
 
 namespace {
@@ -1914,6 +2068,7 @@ TEST(World, RecordsWhatPlayersDoForTheAnalytics) {
   world.Join(1, {.name = "alice", .land = 1});
   ASSERT_TRUE(world.TakeQuest(1, guard, 1).ok());
   Kill(world, 1);
+  ASSERT_TRUE(world.PickUpAll(1).ok());
 
   std::vector<nanommo::Event> events = world.TakeEvents();
   std::erase_if(events, [](const nanommo::Event& event) {

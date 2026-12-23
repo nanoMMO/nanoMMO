@@ -16,4 +16,8 @@ return [
     40 => ['name' => 'Black Leather Coat', 'price' => 350],
     41 => ['name' => 'Black Leather Trousers', 'price' => 180],
     42 => ['name' => 'Black Leather Boots', 'price' => 150],
+    50 => ['name' => 'Black Hooded Jacket', 'price' => 350],
+    51 => ['name' => 'Black Hood', 'price' => 120],
+    52 => ['name' => 'Black Trousers', 'price' => 180],
+    53 => ['name' => 'Black Boots', 'price' => 150],
 ];

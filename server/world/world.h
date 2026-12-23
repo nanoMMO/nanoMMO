@@ -27,6 +27,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/drops.h"
 #include "server/world/duels.h"
 #include "server/world/history.h"
 #include "server/world/id_map.h"
@@ -372,6 +373,7 @@ class World {
 
   static constexpr float kTradeReach = kTalkReach;
 
+  /// Lifetime of an item thrown from a bag. A monster's drops have kLootTime.
   static constexpr std::chrono::minutes kGroundTime{5};
   /// Meters.
   static constexpr float kGroundSight = 64.0f;
@@ -466,8 +468,13 @@ class World {
   absl::Status DestroyItem(uint32_t id, const protocol::Place& place);
 
   absl::Status DropItem(uint32_t id, const protocol::Place& place);
-  absl::Status PickUpItem(uint32_t id, uint32_t ground);
+  /// Fails if a part of it doesn't fit in the bag, which stays on the ground.
+  absl::Status PickUpItem(uint32_t id, uint32_t drop);
+  /// Takes all within kGatherReach that the player may take.
+  absl::Status PickUpAll(uint32_t id);
   std::vector<protocol::GroundItem> GroundNear(uint32_t id) const;
+  /// Without the serial, which is the server's.
+  protocol::GroundItem Shown(uint32_t drop, const Dropped& dropped) const;
 
   absl::Status Craft(uint32_t id, uint32_t recipe);
 
@@ -550,6 +557,8 @@ class World {
   const IdMap<Player>& players() const { return players_; }
   const IdMap<Monster>& monsters() const { return monsters_; }
   const std::map<uint32_t, Npc>& npcs() const { return npcs_; }
+  const Drops& drops() const { return drops_; }
+  Drops& drops() { return drops_; }
   /// Within reach meters, on the same storey and without a wall between.
   bool Reaches(Position from, Position to, float reach) const;
 
@@ -562,11 +571,6 @@ class World {
   const Thinking& thinking() const { return thinking_; }
 
  private:
-  struct Dropped {
-    protocol::GroundItem item;
-    std::chrono::nanoseconds expires{0};
-  };
-
   void Dress(Player& player) const;
   bool CanRide(const Player& player) const;
   void Dismount(Player& player) const;
@@ -620,8 +624,18 @@ class World {
   void Hurt(uint32_t from, uint32_t id, Player& player, int damage);
   const War* WarBetween(const Player& player, const Player& other) const;
   void Heal(uint32_t id, Player& player, int health);
-  void Reward(uint32_t id, Player& player, const Monster& monster);
-  void Loot(uint32_t id, Player& player, const Monster& monster);
+  void Reward(uint32_t id, Player& player, uint32_t monster_id,
+              const Monster& monster);
+  /// Drops the player's rolls on the ground.
+  void Loot(uint32_t id, const Player& player, uint32_t monster_id,
+            const Monster& monster);
+  /// A free place near `around`, reached on foot.
+  Position PlaceNear(Position around);
+  absl::Status MayTake(uint32_t id, const Dropped& dropped) const;
+  /// Returns what doesn't fit in the bag.
+  std::optional<Part> Take(uint32_t id, Player& player, uint32_t drop);
+  /// Unstackable items get a serial and rolls each, so `count` is 1 for them.
+  items::Stack Fresh(const items::Item& item, uint32_t count);
   /// Returns the number that fit.
   uint32_t Give(Inventory& bag, uint32_t item, uint32_t count);
   absl::StatusOr<Inventory> Made(uint32_t id, const Player& player,
@@ -671,8 +685,7 @@ class World {
   Built built_;
   std::map<uint32_t, Npc> npcs_;
   uint32_t next_npc_ = 1;
-  std::map<uint32_t, Dropped> ground_;
-  uint32_t next_ground_ = 1;
+  Drops drops_;
   std::mt19937 random_;
   std::vector<Notice> notices_;
   std::vector<Event> events_;
