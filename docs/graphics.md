@@ -268,6 +268,26 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
   `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
   On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
 
+## Drops on the ground
+
+What a monster dropped is drawn with the models of the items, one mesh per kind of drop, with the shader
+of the land (`DropModels`, `client/figures/drop_models.h`). [Items](items.md#on-the-ground) has how each
+kind lies. `LyingDrops` (`client/figures/lying_drops.h`) moves them.
+
+| Moment | What it does |
+|---|---|
+| The kill | They hop out of the monster one by one, 0.07 s apart, in an arc of 0.5 s with a turn and a half, and bounce once by 9 cm (`kHop`, `kBounce`) |
+| At rest | They lie along the slope of the ground or of the floor of their storey. On earth a weapon sticks in the ground by its head, and on paving and floors it lies flat |
+| A glint | A star of four points runs along the item in 0.7 s, once in 3.5 to 6.5 s, at a different time for each |
+| Taken | They fly to the chest of the player who took them in 0.34 s and shrink on the way (`kFlight`) |
+
+- A drop of an older server message, or one that fell more than a second ago, lies at rest at once.
+- The places come from the server, and the hop is worked out by the client from the monster's figure,
+  without rigid bodies, since the end of the hop is known at its start.
+- Drops are drawn up to 45 m away, and those within 9 m of the camera's target cast shadows
+  (`kDropsFar`, `kDropShades`). A frame binds the shader once and sets three matrices per drop.
+- [Benchmarking](benchmarking.md#drops-on-the-ground) has what they cost.
+
 ## Cloaks
 
 A cloak is a sheet of 9 by 11 points (`Cloth`, `client/figures/cloaks.h`), worked out in closed form
@@ -594,7 +614,7 @@ The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), a
 | Land | The ground, the trees and the buildings |
 | Grass | The blades |
 | Water | The sea, the falls, the fish, the lilies and the mirror pass |
-| Props | Gates, campfires, loot and what else stands on the land |
+| Props | Gates, campfires, drops and what else stands on the land |
 | Characters | Players, monsters, pets and mounts |
 | Cloaks | The cloth of the cloaks |
 | Effects | Skills, fires and marks on the ground |
@@ -810,6 +830,12 @@ events have windows over the world as well.
 
 ### The HUD
 
+- Drops show the names of the items over them (`client/ui/drop_names.cc`), for the player's own within
+  6 m and for the one under the mouse, up to eight. Names that would overlap move up, with a thin line
+  down to their item.
+- With drops in reach, a line over the player's health shows F, "Pick up" and what it takes, up to three
+  kinds with equal ones added up. A click on the line does what the key does. On a phone it is a plate
+  over the player's health to tap.
 - Your health is over the hotbar, with its number large at the left, and your experience is a thin line
   along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
   its bar, with marks where its phases change. A party member has a cloak in the color of theirs.
@@ -969,6 +995,8 @@ is what a browser has for it, they take about 0.7 seconds.
 | Crypt stone | knock with an echo |
 | Sea | splash and bubbles |
 
+- `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
+  coins for gold. It plays once for all that is taken together.
 - `Slide` is the leather of a weapon that goes onto a [back](#weapons-on-the-back), with a little steel
   when it's drawn. It plays at a quarter of a sound's volume.
 - A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a layer per kind at the
@@ -1253,7 +1281,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
   of a frame on a busy GPU.
 
 `Renderer::Feet` gives what leans it and by how much. It leans round monsters by their size and 1.5 m round
-the player's target. Loot presses it lower within 1 m, a monster's blow blows it half down over its reach as
+the player's target. A drop presses it lower within 1 m, a monster's blow blows it half down over its reach as
 it lands, and the ring of a duel's flag lays it flat within 16 m of the player.
 
 The Grass setting has Off, Low, Medium and High.
@@ -1873,7 +1901,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which
   comes out turned left to right and so keeps the fronts of its triangles. The near side of the
   projection lies along the water (`CutBelow`), which leaves out what's more than 12 cm under it. The picture holds the sky, the hills with their
-  trees and buildings, a fall, and within 40 m the cubes, the campfires, the figures, their pets and
+  trees and buildings, a fall, and within 40 m the campfires, the figures, their pets and
   mounts, while the rain and the glow of skills stay out. `Sea::Shows` skips what would be mirrored
   where the ground is dry, and the pass is skipped where the camera has no water in its view, or the
   land has lava or ooze, whose crust hides a mirror. The fog in the picture starts and ends at 0.7 of

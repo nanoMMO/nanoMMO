@@ -321,6 +321,34 @@ Sending places apart takes a crowd of 106 that walks round the player from 50 KB
 its worlds from three or four datagrams to one
 ([Benchmarking](benchmarking.md#what-a-crowd-costs-and-how-it-looks)).
 
+### Drops
+
+What lies on the ground doesn't move, and it goes over TLS in `World.drops` when it changes, apart from
+the worlds, to a client with `Hello.drops`. A drop that lies still is left out of the
+comparisons that a server makes per client.
+
+| Message | Field | What |
+|---|---|---|
+| `Hello` | `drops`, 3 | The client takes `World.drops`. Without it, the server sends all items near the player once a second in `World.ground`, 33 |
+| `World` | `drops`, 45 | A `Drops`, on its own in the message |
+| `Drops` | `fresh`, 1 | The list starts over, as after joining or in another land |
+| `Drops` | `items`, 2 | New drops, and those of a stack that shrank, as `GroundItem` |
+| `Drops` | `taken`, 3, and `takers`, 4 | Drops that a player took, and that player at the same index, for the flight to them |
+| `Drops` | `gone`, 5 | Drops that expired, or that are out of the cells around the player |
+| `GroundItem` | `stack`, 2, or `gold`, 8 | What it is. The serial of an item stays on the server |
+| `GroundItem` | `owner`, 9 | The player who earned it, for the first minute |
+| `GroundItem` | `age`, 10 | Tenths of a second since it fell, from which the client counts on |
+| `GroundItem` | `monster`, 11 | The monster it hops out of, in its first second |
+| `ItemAction` | `pick_up`, 5, and `pick_up_all`, 6 | A drop by its id, or all in reach |
+
+- A client has the drops of the 5×5 cells around its own, as it has the units of those cells
+  (`Near`). `DropNews` (`server/net/drop_news.h`) makes the message for a client from the changes of the
+  land in this tick, and from the cells that came into view when the player crossed into another one.
+- With its frame, a drop takes 31 to 39 bytes as it falls and 14 as it's taken. One that comes into view
+  with others takes 23, and one that lies still takes none.
+- A client in the middle of a hundred who hunt there gets 0.7 KB a second when 20 drops fall and are
+  taken in a second ([Benchmarking](benchmarking.md#drops-on-the-ground)).
+
 ## A budget for each client
 
 Leaving out unchanged pieces saves little in a moving crowd. Spread bots walk constantly and the
