@@ -785,21 +785,20 @@ events have windows over the world as well.
   at its ends.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements.
-- Announcements (`client/ui/announcements.cc`) are written in pencil on a mist at the top left, which
+- Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a level, a finished quest and a new
   skill. One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
-  - `client/shaders/pencil.frag` draws both the mist and the words. The mist is noise that drifts and
+  - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
     that is bent by more noise, thickest behind the words, with slanted strokes where it thins out.
-    The strokes keep to the screen and are drawn anew seven times a second, as a pencil film is.
+    The strokes keep to the screen and are drawn anew seven times a second, as a hand-drawn film is.
   - A letter is its outline, found where the font's texture falls off beside it, filled with two
-    layers of strokes and thinned by a noise that stands for the tooth of the paper. A line runs
+    layers of strokes and thinned by a noise that stands for the tooth of a blackboard. A line runs
     across from the left at 620 points a second (`kHand`), behind which first the outlines and then
     the strokes appear.
   - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
-    and off. By day it is graphite on a pale mist, and chalk on a dark one while the horizon is dark,
-    picked as an announcement comes.
+    and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
   Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a rule with a diamond in the middle

@@ -1,5 +1,5 @@
 #version 330
-// Announcements, drawn in pencil on a drifting mist. In points from their
+// Announcements, drawn in chalk on drifting smoke. In points from their
 // corner of the screen, with y down.
 
 in vec2 fragTexCoord;
@@ -7,18 +7,18 @@ in vec4 fragColor;
 uniform sampler2D texture0;
 // The corner in pixels from the bottom left of the frame, and a point's pixels.
 uniform vec3 corner;
-// How far down and across the mist goes, in points.
+// How far down and across the smoke goes, in points.
 uniform vec2 room;
 // In seconds, since it was announced.
 uniform float seconds;
-// How much of the mist is there, from 0 to 1, and how much of it has blown off.
+// How much of the smoke is there, from 0 to 1, and how much of it has blown off.
 uniform vec2 mist;
-// How far the pencil has got, in points across.
+// How far the chalk has got, in points across.
 uniform float drawn;
-// 1 to draw the mist, 0 for what's written on it.
+// 1 to draw the smoke, 0 for what's written on it.
 uniform float wash;
-uniform vec3 paper;
-uniform vec3 lead;
+uniform vec3 smoke;
+uniform vec3 chalk;
 out vec4 pixel;
 
 // Drawn anew this many times a second, as a pencil film is.
@@ -66,7 +66,7 @@ float Strokes(vec2 p, vec2 along, float apart, float seed) {
   return down * (1.0 - smoothstep(thick - 0.1, thick + 0.12, off));
 }
 
-// The tooth of the paper, which a light hand leaves white.
+// The tooth of the board, which a light hand leaves bare.
 float Tooth(vec2 p) {
   return 0.6 * Noise(p * 1.35) + 0.4 * Noise(p * 2.9 + 11.0);
 }
@@ -95,16 +95,16 @@ void main() {
     float gone = smoothstep(mist.y * 1.25 - 0.3, mist.y * 1.25, body);
     float amount = thick * (0.5 + 0.8 * body) * there * gone;
 
-    // Shaded as with the side of the lead, most where it thins out.
+    // Shaded as with the side of the chalk, most where it thins out.
     float shade = smoothstep(0.03, 0.22, amount) *
                   (1.0 - 0.8 * smoothstep(0.2, 0.62, amount));
     float strokes = Strokes(shaken, kSlant, 5.5, 3.0);
     strokes = max(strokes, smoothstep(0.46, 0.56, warp) *
                   Strokes(shaken, normalize(vec2(0.95, -0.3)), 7.0, 17.0));
     strokes *= shade * smoothstep(0.25, 0.6, Tooth(shaken));
-    float cover = 0.84 * smoothstep(0.0, 0.8, amount) * (0.72 + 0.4 * body);
-    vec3 color = mix(paper * (0.93 + 0.12 * body), lead, 0.5 * strokes);
-    pixel = vec4(color, clamp(cover + 0.3 * strokes, 0.0, 1.0) * fragColor.a);
+    float cover = 0.95 * smoothstep(0.0, 0.6, amount) * (0.72 + 0.4 * body);
+    vec3 color = mix(smoke * (0.7 + 0.6 * body), chalk, 0.3 * strokes);
+    pixel = vec4(color, clamp(cover + 0.2 * strokes, 0.0, 1.0) * fragColor.a);
     return;
   }
 
@@ -116,7 +116,7 @@ void main() {
       min(texture(texture0, fragTexCoord + vec2(0.0, texel.y)).a,
           texture(texture0, fragTexCoord - vec2(0.0, texel.y)).a));
   float outline = inside * (1.0 - around);
-  // The hand goes over the words from the left, slanted as it holds a pencil.
+  // The hand goes over the words from the left, slanted as it holds the chalk.
   float hand = at.x + 0.35 * at.y + 14.0 * (Noise(at * 0.09) - 0.5);
   float reached = 1.0 - smoothstep(drawn - 26.0, drawn, hand);
   float filled = 1.0 - smoothstep(drawn - 170.0, drawn - 90.0, hand);

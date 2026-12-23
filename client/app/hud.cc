@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -75,9 +74,7 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
     }
   }
   announcements_.Update(now);
-  constexpr float kDark = 0.4f;
-  const std::array<float, 3>& sky = renderer_.atmosphere().sky;
-  announcements_.Draw(corner, std::ranges::max(sky) < kDark);
+  announcements_.Draw(corner);
 }
 
 bool App::Busy(const protocol::World& world) const {
