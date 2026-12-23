@@ -314,7 +314,26 @@ void World::Join(uint32_t id, Player player) {
   }
   player.skills.insert(content_->skills.starting.begin(),
                        content_->skills.starting.end());
+  GiveStarting(id, player);
   players_.insert_or_assign(id, std::move(player));
+}
+
+void World::GiveStarting(uint32_t id, Player& player) {
+  for (const auto& [quest, starting] : content_->quests) {
+    if (!starting.starts() || player.quests.contains(quest) ||
+        player.quests_done.contains(quest) ||
+        !Meets(player.flags, starting.needs(), starting.unless())) {
+      continue;
+    }
+    // Kept after the quest is given up. A flag, since older servers save flags
+    // they don't know.
+    if (!player.flags.insert(absl::StrCat("offered_", quest)).second) {
+      continue;
+    }
+    player.quests[quest] = 0;
+    ++player.quests_revision;
+    Record(Event::Kind::kTake, id, player).quest = quest;
+  }
 }
 
 void World::Leave(uint32_t id) {
@@ -1422,6 +1441,7 @@ absl::Status World::TakeQuest(uint32_t id, uint32_t npc, uint32_t quest) {
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
       given->second.giver() != giver->second.kind ||
+      !TakesPlaceIn(given->second, Lands()[player->second.land].name) ||
       !Meets(player->second.flags, given->second.needs(),
              given->second.unless())) {
     return Refusal(absl::StatusCode::kNotFound,
@@ -1522,13 +1542,68 @@ absl::Status World::GiveUp(uint32_t id, uint32_t quest) {
   return absl::OkStatus();
 }
 
+absl::Status World::Hear(uint32_t id, uint32_t npc, uint32_t quest) {
+  const auto player = players_.find(id);
+  const auto person = npcs_.find(npc);
+  const auto asked = content_->quests.find(quest);
+  const Sentence nobody = Msg("Nobody here has a word on that quest.");
+  if (player == players_.end() || person == npcs_.end() ||
+      asked == content_->quests.end() ||
+      !TakesPlaceIn(asked->second, Lands()[player->second.land].name)) {
+    return Refusal(absl::StatusCode::kNotFound, nobody);
+  }
+  const auto& people = asked->second.meet();
+  const auto met =
+      std::ranges::find(people, person->second.kind, &quests::Meet::npc);
+  if (met == people.end()) {
+    return Refusal(absl::StatusCode::kNotFound, nobody);
+  }
+  const int index = static_cast<int>(met - people.begin());
+  if (!Reaches(At(player->second), At(person->second), kTalkReach)) {
+    return Refusal(
+        absl::StatusCode::kOutOfRange,
+        Msg("You're too far away to talk to the $0.", Of(person->second)));
+  }
+  const auto on = player->second.quests.find(quest);
+  if (on == player->second.quests.end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("You're not on $0.", Of(asked->second)));
+  }
+  if ((on->second >> index & 1u) != 0) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You've met the $0 already.", Of(person->second)));
+  }
+  const std::vector<int> waiting = Waiting(asked->second, on->second);
+  if (std::ranges::find(waiting, index) == waiting.end()) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("There's somebody else to meet first."));
+  }
+  on->second |= 1u << index;
+  ++player->second.quests_revision;
+  const uint32_t reached = ReachedOf(asked->second, on->second);
+  const uint32_t goal = GoalOf(asked->second);
+  const auto giver = content_->npcs.kinds.find(asked->second.giver());
+  if (reached == goal && giver != content_->npcs.kinds.end()) {
+    // Translators: $0 is the quest, and $1 an NPC, as "Guard".
+    Tell(id, Msg("You've met them all for $0. Go back to the $1.",
+                 Of(asked->second), Of(giver->second)));
+    return absl::OkStatus();
+  }
+  // Translators: $0 is how many people have been met, $1 how many there are,
+  // and $2 the quest.
+  Tell(id,
+       Msg("You've met $0 of $1 for $2.", reached, goal, Of(asked->second)));
+  return absl::OkStatus();
+}
+
 absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   const auto player = players_.find(id);
   const auto giver = npcs_.find(npc);
   const auto given = content_->quests.find(quest);
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
-      given->second.giver() != giver->second.kind) {
+      given->second.giver() != giver->second.kind ||
+      !TakesPlaceIn(given->second, Lands()[player->second.land].name)) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("Nobody here takes that quest."));
   }
@@ -1542,6 +1617,13 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   if (on == player->second.quests.end()) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("You're not on $0.", Of(done)));
+  }
+  if (!done.meet().empty() && !Finished(done, on->second)) {
+    // Translators: $0 is the quest, $1 how many people it asks to meet, and $2
+    // how many have been met.
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("$0 has $1 people to meet, and you've met $2.", Of(done),
+                       GoalOf(done), ReachedOf(done, on->second)));
   }
   if (on->second < done.kill().count()) {
     // Translators: $0 is the quest, $1 how many kills it asks for, and $2 how
@@ -1564,6 +1646,9 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
                      Msg("Your bag is full. Make room for the prizes first."));
     }
     prizes.push_back(Of(item->second, prize.count()));
+  }
+  if (const uint32_t gold = done.gold() - bag.AddGold(done.gold()); gold > 0) {
+    prizes.push_back(Gold(gold));
   }
   player->second.inventory = std::move(bag);
   Record(Event::Kind::kTurnIn, id, player->second).quest = quest;
@@ -2584,7 +2669,8 @@ void World::Count(uint32_t id, Player& player, const Monster& monster) {
       continue;
     }
     const quests::Kill& kill = found->second.kill();
-    if (kill.monster() != monster.kind || kills >= kill.count()) {
+    if (!found->second.meet().empty() || kill.monster() != monster.kind ||
+        kills >= kill.count()) {
       continue;
     }
     ++kills;

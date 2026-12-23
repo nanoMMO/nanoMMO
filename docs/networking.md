@@ -485,6 +485,19 @@ client to name the quest.
 
 Giving up a quest you're not on, or one already turned in, gets a line from nobody.
 
+## Hearing someone out
+
+A quest can ask for people to meet ([Quests and recipes](quests.md#people-to-meet)), and the client
+says when the player has read all pages of one.
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `hear`, 56 | The NPC by its id and the quest by its id in the quests file, once, over TCP. The world counts the person as met, and your quests come again as `World`'s `quests`, 17, at their next revision |
+| `Quests` | `on`, 1 | Progress by quest id, which is a number of kills, or a mask with a bit per person met |
+
+A person out of reach, met before or in a later stage gets a line from nobody. An older server ignores
+the field.
+
 ## A faction's messages
 
 A player swears to a faction once, at its herald ([Gameplay](gameplay.md#factions)). The client names

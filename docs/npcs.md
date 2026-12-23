@@ -6,17 +6,18 @@ ground isn't walkable, which another world seed can cause.
 
 | Id | Kind | Stands in | Does |
 |---|---|---|---|
-| 1 | Guard | Meadows, beside the road to the gate | gives quests ([Quests](gameplay.md#quests)) |
+| 1 | Guard | Meadows, beside the road to the gate | gives quests ([Quests](gameplay.md#quests)), and is met in the first one |
 | 2 | Merchant | Meadows, behind the market stall, and Ashlands | sells pets, cloaks and a horse ([Pets](gameplay.md#pets), [Cloaks](gameplay.md#cloaks), [Mounts](gameplay.md#mounts)) |
 | 3 | Healer | Meadows and Ashlands | gives quests |
 | 4 | Ash Warden | Ashlands | gives quests |
-| 5 | Storyteller | Meadows (opposite the guard) and Ashlands | tells stories ([The storyteller](ai/storyteller.md)) |
+| 5 | Storyteller | Meadows, by the bookshop, and Ashlands | tells stories ([The storyteller](ai/storyteller.md)), and in the Meadows gives the quest that characters start with |
 | 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](gameplay.md#learning-skills)) |
 | 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](gameplay.md#factions)) |
 | 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
-NPCs on in the settings, and the mark of a quest for you either way.
+NPCs on in the settings, and the mark of a quest for you either way. What an NPC says when a quest asks
+players to meet it is in the quest's `meet` ([Quests and recipes](quests.md#people-to-meet)).
 
 ## The schema
 
@@ -37,7 +38,9 @@ NPCs on in the settings, and the mark of a quest for you either way.
 
 The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
 the middle of the land, facing `yaw` radians, on a `storey` of the land's
-[castle](castles.md) if it isn't on the ground.
+[castle](castles.md) if it isn't on the ground. A spawn's `where` names the landmark beside it for the
+quest tracker, such as "by the bookshop", and changes with the position when the NPC moves to
+another one.
 
 ## An example
 

@@ -11,7 +11,9 @@
 #include <raymath.h>
 
 #include "client/i18n/names.h"
+#include "common/content/quests.h"
 #include "common/protocol/positions.h"
+#include "common/terrain/lands.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -151,7 +153,8 @@ Color ColorOf(const std::map<uint32_t, factions::Faction>& factions,
 }
 
 Figure Stand(const std::map<uint32_t, Figure>& figures,
-             const protocol::Npc& npc, const Content& content, float seconds) {
+             const protocol::Npc& npc, const Content& content, int land,
+             float seconds) {
   const NpcTable& table = content.npcs;
   const auto found = figures.find(npc.id());
   Figure figure = found != figures.end() ? found->second : Figure{};
@@ -177,9 +180,16 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   figure.faction = heralded != nullptr ? heralded->id() : 0;
   figure.faction_color = ColorOf(content.factions, figure.faction);
   figure.quests.clear();
+  figure.meets.clear();
   for (const auto& [id, quest] : content.quests) {
+    if (!TakesPlaceIn(quest, Lands()[land].name)) {
+      continue;
+    }
     if (quest.giver() == npc.kind()) {
       figure.quests.push_back(id);
+    }
+    if (std::ranges::contains(quest.meet(), npc.kind(), &quests::Meet::npc)) {
+      figure.meets.push_back(id);
     }
   }
   figure.position = {npc.drawn_x(), 0.0f, npc.drawn_z()};
@@ -414,7 +424,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figures.push_back(std::move(figure));
   }
   for (const protocol::Npc& npc : world.npcs()) {
-    Figure figure = Stand(npcs_, npc, content_, seconds);
+    Figure figure =
+        Stand(npcs_, npc, content_, static_cast<int>(world.land()), seconds);
     npcs[npc.id()] = figure;
     figures.push_back(std::move(figure));
   }

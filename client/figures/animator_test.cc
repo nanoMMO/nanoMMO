@@ -239,6 +239,31 @@ TEST(Animator, KnowsWhichQuestsAnNpcGives) {
   EXPECT_EQ(figures[0].quests, (std::vector<uint32_t>{2}));
 }
 
+TEST(Animator, KnowsWhichQuestsAskForAnNpcInTheirLand) {
+  nanommo::protocol::World world;
+  nanommo::protocol::Npc* npc = world.add_npcs();
+  npc->set_id(1);
+  npc->set_kind(5);
+  nanommo::Content content;
+  content.quests = *nanommo::ParseQuests(R"pb(
+    quests {
+      id: 4
+      giver: 5
+      land: "Meadows"
+      meet { npc: 5 text: "Hello!" }
+      meet { npc: 1 text: "Mind the gate." }
+    }
+  )pb");
+  nanommo::Animator animator(content);
+
+  world.set_land(nanommo::LandNamed("Meadows"));
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].meets, (std::vector<uint32_t>{4}));
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].quests, (std::vector<uint32_t>{4}));
+  world.set_land(nanommo::LandNamed("Ashlands"));
+  EXPECT_TRUE(animator.Update(world, 0.1f)[0].meets.empty());
+  EXPECT_TRUE(animator.Update(world, 0.1f)[0].quests.empty());
+}
+
 TEST(Animator, StartsASkillAgainWhenItsCastAgain) {
   nanommo::Animator animator;
   nanommo::protocol::World world;

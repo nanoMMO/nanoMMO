@@ -32,7 +32,6 @@ constexpr uint32_t kGreatsword = 23;
 constexpr uint32_t kNightCloak = 36;
 constexpr uint32_t kPlatedCoat = 40;
 constexpr uint32_t kJacket = 50;
-constexpr uint32_t kHood = 51;
 
 void Wait(Stow& stow, float seconds) {
   for (float t = 0.0f; t < seconds; t += kFrame) {
@@ -122,7 +121,7 @@ class SlingsTest : public testing::Test {
         content_.rig, LoadShaderFromMemory(nullptr, nullptr), content_.figures);
     for (const auto& [id, item] : content_.items.by_id) {
       if (item.has_weapon()) {
-        people_->Hold(id, item.look(), LoadShaderFromMemory(nullptr, nullptr));
+        people_->Hold(id, item.look());
         weapons_[id] = item.name();
       } else if (item.look().parts_size() > 0) {
         people_->Wear(id, item.look(), item.equip().slot());

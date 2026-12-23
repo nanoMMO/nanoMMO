@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <utility>
@@ -181,7 +182,7 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
 void App::DrawHud(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
-  if (nerd_.open()) {
+  if (nerd_.open() || numbers_file_ != nullptr) {
     frame_.took = GetFrameTime();
     frame_.work = renderer_.work();
     frame_.figures = static_cast<int>(renderer_.figures().size());
@@ -197,7 +198,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
         static_cast<float>(interpolation_.Delay(GetTime()) * 1000.0);
     frame_.waiting = static_cast<int>(prediction_.pending());
     frame_.traffic = connection.traffic();
-    nerd_.Add(frame_, GetTime());
+    if (nerd_.Add(frame_, GetTime()) && numbers_file_ != nullptr) {
+      std::ofstream(numbers_file_) << Listed(nerd_.numbers(), frame_);
+    }
   }
   if (nerd_.server_places()) {
     DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
@@ -328,13 +331,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   const float under = minimap ? land_map.minimap_bottom() : 0.0f;
   const float right = layout.minimap.max.x - Ui(6.0f);
   if (!layout.touch) {
-    if (DrawQuestTracker(content_, connection.quests(), {right, under},
+    if (DrawQuestTracker(content_, connection.quests(), land_, {right, under},
                          false)) {
       windows_.game_menu.Open(MenuTab::kQuests);
     }
   } else if (!windows_.chat.open() &&
-             DrawQuestTracker(content_, connection.quests(), layout.quests,
-                              true)) {
+             DrawQuestTracker(content_, connection.quests(), land_,
+                              layout.quests, true)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
   if (windows_.chat.TakeMarkAsked()) {
