@@ -187,6 +187,11 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
+  PlayedMove SwingAt(const Figure& figure) const;
+
+  /// Adds the swing or the skill of a monster to the current pose.
+  void PoseFight(const Character& character, const Figure& figure) const;
+
   /// Adds what an idle figure does to the current pose, without the matrices.
   /// `leaving` is for the figure's `from`.
   void PoseIdle(const Character& character, const Figure& figure, bool leaving,
@@ -252,7 +257,13 @@ class Characters {
     float move_ms = 0.0f;
     float hit_ms = 0.0f;
     float swing_ms = 0.0f;
+    /// For the skills of the monster, by Figure.to_skill less one.
+    std::vector<RiggedMove> casts;
   };
+
+  /// What the weapon in the right hand is to reach.
+  std::optional<Mark> MarkOf(const Character& character,
+                             const Figure& figure) const;
 
   figures::Figures figures_;
   uint32_t builds_by_id_ = 0;

@@ -95,6 +95,7 @@ struct Figure {
   uint32_t from_skill = 0;
   float from_time = 0.0f;
   protocol::Motion to = protocol::MOTION_IDLE;
+  /// For a monster, the number of the cast in the look of its swing, from 1.
   uint32_t to_skill = 0;
   /// A new count is a new cast, even of the skill before.
   uint32_t casts = 0;
@@ -109,6 +110,9 @@ struct Figure {
   uint32_t from_emote = 0;
   /// Each is drawn where it is, and the body without it.
   std::vector<Loose> loose;
+  /// A player that a monster swings at, and where on the ground until the hit.
+  uint32_t prey = 0;
+  std::optional<Vector3> aim;
 };
 
 inline bool WalkedAway(const std::vector<Figure>& figures, uint32_t npc,
@@ -136,6 +140,9 @@ class Animator {
       : content_(std::move(content)) {}
 
   static constexpr float kBlendTime = 0.25f;
+
+  /// In seconds, out of the skill of a monster.
+  static constexpr float kRecoverTime = 0.6f;
 
   /// The share of the gap left after a second is e to the minus this.
   static constexpr float kFollowRate = 15.0f;
