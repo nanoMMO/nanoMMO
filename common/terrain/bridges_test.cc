@@ -56,6 +56,21 @@ TEST_P(Bridges, MeetTheGroundAtBothEnds) {
   }
 }
 
+TEST_P(Bridges, LeaveTheRiverBedInFrontOfTheirEnds) {
+  IslandShape shape = River(GetParam());
+  shape.bridges.clear();
+  const Terrain bare(5, shape);
+  const float length = bridge_.length();
+  for (const auto& [along, end] :
+       {std::pair{4.0f, bridge_.from_height},
+        std::pair{length - 4.0f, bridge_.to_height}}) {
+    const auto [x, z] = bridge_.At(along, 0.0f);
+    const float bed = bare.Height(x, z);
+    ASSERT_GT(end - bed, 0.2f);
+    EXPECT_LT(terrain_.Height(x, z) - bed, 0.5f * (end - bed));
+  }
+}
+
 TEST_P(Bridges, RiseInTheMiddle) {
   const float middle = bridge_.length() / 2.0f;
   EXPECT_NEAR(bridge_.Height(middle),

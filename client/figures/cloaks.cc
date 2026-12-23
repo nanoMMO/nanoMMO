@@ -534,8 +534,13 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
   const Vector3 side = behind.side();
   // Along the body once it lies down.
   const Vector3 body = Vector3Normalize(torso.hips - torso.neck);
-  const Vector3 down = Vector3Normalize(
+  const Vector3 hangs = Vector3Normalize(
       Vector3Lerp(body, {0.0f, -1.0f, 0.0f}, SmoothStep(0.3f, 0.9f, -body.y)));
+  // Level on the water, behind the swimmer.
+  const float floats = torso.floats;
+  const Vector3 astern =
+      Vector3Normalize(Vector3CrossProduct({0.0f, 1.0f, 0.0f}, side));
+  const Vector3 down = Vector3Normalize(Vector3Lerp(hangs, astern, floats));
 
   const bool slung = torso.slung[0] || torso.slung[1];
   const float back = std::max(
@@ -566,9 +571,10 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
     for (int row = kMantle; row < kDown; ++row) {
       const float share =
           static_cast<float>(row - kMantle + 1) / (kDown - kMantle);
+      const float wave = std::sin(phase_ - 4.5f * share + 1.1f * across);
       const float angle =
-          std::lerp(lift_.at, trail_.at, share) +
-          ripple * share * std::sin(phase_ - 4.5f * share + 1.1f * across);
+          (1.0f - floats) * std::lerp(lift_.at, trail_.at, share) +
+          ripple * share * wave;
       hung += Vector3Normalize(down * std::cos(angle) + rear * std::sin(angle) +
                                side * std::sin(sway_.at * share)) *
               step;
@@ -578,6 +584,8 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
           rear * (kRings.back().deep + 0.05f * share - 0.07f * across * across);
       Vector3 at =
           Vector3Lerp(edge, flat, SmoothStep(0.0f, 0.45f, share)) + hung;
+      at.y = std::lerp(at.y, torso.surface + 0.04f + 0.03f * wave,
+                       floats * SmoothStep(0.0f, 0.4f, share));
       if (torso.mount) {
         const Vector3 last = points_[(row - 1) * kAcross + column];
         const Vector3 over = OverMount(*torso.mount, last, at, rear);
@@ -697,6 +705,13 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     if (const auto mount = mounts.find(Who(*figure)); mount != mounts.end()) {
       torso.mount = mount->second;
     }
+    if (figure->swim != Swim::kNone) {
+      // Meters of a dive that pull it under.
+      constexpr float kPulled = 0.4f;
+      torso.surface = figure->position.y + figure->depth;
+      torso.floats = figure->afloat *
+                     std::clamp(1.0f + figure->elevation / kPulled, 0.0f, 1.0f);
+    }
     const items::Look& look = looks_.at(cloak.item);
     moving.push_back(
         {.cloak = &cloak,
@@ -754,7 +769,12 @@ void Cloaks::Draw(const Figure& figure, Color color, Instances& into) const {
                MatrixTranslate(from.x, from.y, from.z) *
                    MatrixRotateY(figure.yaw - cloak.yaw) *
                    MatrixTranslate(to.x, to.y, to.z),
-               {.dissolve = figure.dissolve, .rimmed = kRimmed});
+               {.dissolve = figure.dissolve,
+                .rimmed = kRimmed,
+                .wet = figure.wet,
+                .waterline = figure.position.y + figure.soaked,
+                .charred = figure.charred,
+                .water = figure.water});
     }
   }
 }

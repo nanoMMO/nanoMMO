@@ -41,6 +41,7 @@
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/automatons.h"
+#include "client/scenery/blaze.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
@@ -61,9 +62,11 @@
 #include "client/scenery/sky.h"
 #include "client/scenery/sky_land.h"
 #include "client/scenery/spills.h"
+#include "client/scenery/splashes.h"
 #include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
+#include "client/scenery/underwater.h"
 #include "client/scenery/wake.h"
 #include "client/scenery/weather.h"
 #include "common/content/content.h"
@@ -357,6 +360,12 @@ class Renderer {
   int DrawBodies(Shader shader, bool shadows,
                  const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
+  /// Draws the silhouettes of swimmers over the sea.
+  void DrawSubmerged(
+      const Camera3D& camera, const Atmosphere& atmosphere,
+      const std::function<bool(Vector3 at, float reach)>& in_view) const;
+  /// Moves swimmers up and down with the waves.
+  void Float(std::vector<Figure>& figures) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   /// False if no knot is close enough.
@@ -475,6 +484,7 @@ class Renderer {
   /// For Instances.
   Shader character_shader_;
   Shader depth_shader_;
+  Shader submerged_shader_;
   /// For the cells of figures, for still ones and for fog.
   std::array<Shader, 3> cell_shaders_;
   /// By kind and variant, built when first drawn.
@@ -505,6 +515,9 @@ class Renderer {
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   Wake wake_;
+  std::unique_ptr<Splashes> thrown_;
+  std::unique_ptr<Blaze> blaze_;
+  float poses_ = 0.0f;
   Blight blight_;
   std::unique_ptr<Panes> panes_;
   std::vector<Blighted> blighted_;

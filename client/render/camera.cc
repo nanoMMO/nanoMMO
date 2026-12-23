@@ -49,6 +49,18 @@ constexpr float kLetOut = 4.0f;
 constexpr float kRoom = 0.2f;
 constexpr float kClosest = 0.35f;
 
+// Meters of a dive at which the camera goes under and comes up again.
+constexpr float kGoesUnder = 0.9f;
+constexpr float kComesUp = 0.45f;
+// Meters, more than the waves are high.
+constexpr float kClearOfWater = 0.55f;
+constexpr float kOffTheBed = 0.35f;
+// Meters. Range of distances under water, where the sight is short.
+constexpr float kUnderNear = 1.5f;
+constexpr float kUnderFar = 6.5f;
+// Seconds, for Damped().
+constexpr float kSinks = 0.35f;
+
 }  // namespace
 
 Camera3D GameCamera() {
@@ -205,8 +217,47 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
         terrain.storeys()->Clear({target.x, target.y, target.z},
                                  {position.x, position.y, position.z}, 0.0f));
   }
-  camera_.position = position;
+  camera_.position = Submerge(position, target, terrain, seconds);
   camera_.target = target;
+}
+
+Vector3 FollowCamera::Submerge(Vector3 position, Vector3 target,
+                               const Terrain& terrain, float seconds) {
+  dives_ = dive_ > (dives_ ? kComesUp : kGoesUnder);
+  sunken_ = Damped(sunken_, dives_ ? 1.0f : 0.0f, sinking_, kSinks, seconds);
+  const auto bed = [&terrain](Vector3 at) {
+    return terrain.Height(at.x, at.z);
+  };
+  if (sunken_ > 0.001f) {
+    constexpr float kStride = 0.5f;
+    const Vector3 way = Vector3Normalize(Vector3Subtract(position, target));
+    const auto deep = [&](float meters) {
+      return bed(Vector3Add(target, Vector3Scale(way, meters))) <
+             Terrain::kSeaLevel - kClearOfWater - kOffTheBed;
+    };
+    float room = kUnderNear;
+    while (room < kUnderFar && deep(room + kStride)) {
+      room += kStride;
+    }
+    berth_ =
+        Damped(berth_ > 0.0f ? berth_ : room, room, berthing_, kSinks, seconds);
+    const float far = Vector3Distance(position, target);
+    position = Vector3Add(
+        target,
+        Vector3Scale(way, std::lerp(far, std::min(far, berth_), sunken_)));
+  } else {
+    berth_ = berthing_ = 0.0f;
+  }
+  const float bottom = bed(position);
+  if (bottom >= Terrain::kSeaLevel) {
+    return position;
+  }
+  const float over = std::max(position.y, Terrain::kSeaLevel + kClearOfWater);
+  const float under =
+      std::max(std::min(position.y, Terrain::kSeaLevel - kClearOfWater),
+               bottom + kOffTheBed);
+  position.y = std::lerp(over, under, sunken_);
+  return position;
 }
 
 Vector3 FollowCamera::Relative(Vector3 direction) const {

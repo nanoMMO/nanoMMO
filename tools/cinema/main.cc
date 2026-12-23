@@ -24,6 +24,7 @@
 #include "client/render/graphics.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
+#include "client/render/standing_glass.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/daylight.h"
 #include "client/sound/ambience.h"
@@ -179,6 +180,14 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
           const Options& options) {
   const auto started = std::chrono::steady_clock::now();
   const int land = nanommo::cinema::LandOf(shot);
+  const auto& terminals = content.world.lands(land).terminals();
+  if (shot.has_touch() &&
+      (shot.touch().terminal() < 1 ||
+       static_cast<int>(shot.touch().terminal()) > terminals.size())) {
+    std::cerr << "nanommo_cinema: " << shot.land() << " has "
+              << terminals.size() << " terminals\n";
+    return 1;
+  }
   const nanommo::Terrain terrain =
       nanommo::cinema::TerrainOf(content.world, land);
   nanommo::Renderer renderer(content);
@@ -287,6 +296,8 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       options.still < 0.0f
           ? -1
           : static_cast<int>(std::lround(options.still * options.fps));
+  nanommo::StandingGlass glass;
+  bool touched = false;
   float moved = 0.0f;
   for (int frame = 0; frame < frames && (still < 0 || frame <= still);
        ++frame) {
@@ -309,6 +320,14 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       renderer.set_sky(sky_at(now), showing);
     }
     renderer.Animate(moved);
+    if (shot.has_touch() && !touched && game >= shot.touch().at()) {
+      touched = true;
+      const int terminal = static_cast<int>(shot.touch().terminal()) - 1;
+      const auto& at = terminals[terminal];
+      glass.Touch(terminal, {at.x(), at.z()});
+    }
+    glass.Update(moved, nanommo::WireLook::kPicture, {}, renderer.wires());
+    renderer.set_lit_pane(glass.terminal(), glass.lit());
 
     // Heard where the camera looks, with its right to the right.
     const Vector3 to_the_right = Vector3Normalize(Vector3CrossProduct(
@@ -347,6 +366,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       post.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,
                      flash ? 1.0f : 0.0f);
       post.set_aloft(renderer.Aloft());
+      post.set_wires(renderer.wires());
       renderer.set_heat(post.heat());
       renderer.Draw();
       post.End();

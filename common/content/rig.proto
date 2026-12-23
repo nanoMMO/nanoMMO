@@ -156,7 +156,10 @@ message Rig {
   repeated Idle idles = 13;
   // Loops, upright in the figure's own frame. The last key equals the first.
   skills.Move tread = 14;
+  // The slow stroke, the fast one at the surface, and the fast one under it.
   skills.Move swim = 15;
   // Without them, a figure in the air has the pose of its motion.
   Leaps leaps = 16;
+  skills.Move crawl = 17;
+  skills.Move dive = 18;
 }

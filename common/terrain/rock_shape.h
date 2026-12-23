@@ -42,6 +42,8 @@ struct RockTop {
   float height = 0.0f;
   float along_x = 0.0f;
   float along_z = 0.0f;
+  /// False for a rock that leans.
+  bool carries = true;
 };
 
 /// A ball with bumps, cut by planes, with its foot under y = 0.

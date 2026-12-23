@@ -32,6 +32,8 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 
 V held down dives, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
 (`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
+The camera follows a diver under the surface from 0.9 m down
+([The view from under the water](graphics.md#the-view-from-under-the-water)).
 
 A player has a height over the place where they would stand or float (`Position::height` in
 `common/terrain/coordinate.h`). It is 0 on foot and at the surface, and below 0 for a diver.
@@ -111,13 +113,14 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
   after a walk off an edge (`late`).
 - A jump uses `Position::height`, the number a diver has below 0. `Fly` in `server/world/air.h` is the
   vertical step, and the server and the client's prediction both run it.
-- Benches, crates, barrels, sacks, planters, carts, woodpiles, wells without a roof and boulders have a
-  top (`Footprint::top`, and `RockTop` for boulders). A body whose soles are over the top passes over
-  the solid or lands on it, and walks on it as on a floor. Who stands with their middle past the edge
-  slides off.
-- The rim of a fountain has a top as well, and the water inside it is closed.
-- Walls, houses, gates, market stalls, trees and terminals have no top, which keeps them closed from
-  the ground and from the top of something else.
+- Each solid has a height (`Footprint::top`, `RockTop` for boulders, `Terrain::TreeHeight` for trees). A
+  body whose soles are over it passes over the solid, and a lower one is stopped at its side.
+- Benches, crates, barrels, sacks, planters, carts, woodpiles, the rims of fountains, wells without a
+  roof and boulders carry a player, who walks on the top as on a floor. Who stands with their middle past
+  the edge slides off.
+- Walls, houses, gates, market stalls, trees and terminals don't carry (`carries`), and are too high for a
+  jump. Who falls on one from above slides off its nearest side to the ground at 5 m/s. The height of a
+  building (`TallOf`) is the upper bound of the drawn one.
 - Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
   it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
 - A landing takes the floor that is under the soles, in a castle too. A fall doesn't hurt.

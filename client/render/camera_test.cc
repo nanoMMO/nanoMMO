@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -190,6 +191,27 @@ TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   }
   EXPECT_GT(places, 60);
   EXPECT_LE(hidden, places / 20);
+}
+
+TEST(FollowCamera, StaysOutOfRoofsThatEndUnderTheTopsOfTheirFootprints) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
+  std::vector<nanommo::Bulk> bulks =
+      nanommo::BulksOf(nanommo::PlaceBuildings(terrain, town));
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
+  constexpr float kHigh = 1000.0f;
+  int closed = 0;
+  for (const nanommo::Bulk& bulk : bulks) {
+    const auto room = terrain.RoomAt(0, bulk.at.x, bulk.at.z, kHigh);
+    ASSERT_TRUE(room);
+    if (!room->carries) {
+      EXPECT_GE(room->under, bulk.high - 0.01f)
+          << bulk.at.x << " " << bulk.at.z;
+      ++closed;
+    }
+  }
+  EXPECT_GT(closed, 40);
 }
 
 TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
@@ -400,3 +422,33 @@ TEST(FollowCamera, GoesBackOutOnceThereIsRoom) {
 
 }  // namespace
 }  // namespace nanommo
+
+TEST(FollowCamera, GoesUnderWithADiverAndComesUpAgain) {
+  const nanommo::Terrain terrain(
+      1 + nanommo::Lands()[0].seed,
+      nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  constexpr float kStep = 1.0f / 60.0f;
+  nanommo::FollowCamera camera;
+  int crossings = 0;
+  bool under = false;
+  const auto settle = [&](float dive) {
+    camera.set_dive(dive);
+    for (float at = 0.0f; at < 4.0f; at += kStep) {
+      camera.Update({-53.0f, -1.3f - dive, 20.0f}, 0.0f, 0.0f, 0.0f, terrain,
+                    {}, kStep);
+      crossings +=
+          std::exchange(under, camera.camera().position.y < 0.0f) != under;
+    }
+    return camera.camera().position;
+  };
+  EXPECT_GT(settle(0.0f).y, 0.5f);
+  EXPECT_GT(settle(0.7f).y, 0.5f);
+  EXPECT_EQ(crossings, 0);
+  const Vector3 dived = settle(1.1f);
+  EXPECT_LT(dived.y, -0.5f);
+  EXPECT_GT(dived.y, terrain.Height(dived.x, dived.z) + 0.3f);
+  EXPECT_LT(settle(0.7f).y, -0.5f);
+  EXPECT_EQ(crossings, 1);
+  EXPECT_GT(settle(0.2f).y, 0.5f);
+  EXPECT_EQ(crossings, 2);
+}

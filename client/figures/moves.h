@@ -44,6 +44,9 @@ Bend BendAt(const skills::Move& move, float ms);
 /// One bend, then the other over it.
 Bend Both(const Bend& first, const Bend& then);
 
+/// From one bend at 0 to the other at 1, the short way round.
+Bend Mix(const Bend& from, const Bend& to, float share);
+
 /// A joint takes its bones with it. `metre` is a meter in model units.
 void Turn(const Bend& bend, const Joints& joints, float metre,
           const ModelSkeleton& skeleton, Transform* pose);
