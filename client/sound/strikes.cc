@@ -228,7 +228,7 @@ class Composer {
     }
     layer_ = &cast_;
     if (main_) {
-      AddMain();
+      AddMain(*main_);
     }
     Finish();
   }
@@ -275,7 +275,7 @@ class Composer {
   bool BlowNear(float at, float seconds) const;
   void Add(const Fx& fx);
   void AddCut(const Cut& cut);
-  void AddMain();
+  void AddMain(float at);
   void AddTrail(const Fx& fx);
   void AddSparks(const Fx& fx);
   void AddRush(const Fx& fx);
@@ -529,8 +529,7 @@ void Composer::AddCut(const Cut& cut) {
 }
 
 // The blow that shakes the camera. The air rushes in, stops, and bursts.
-void Composer::AddMain() {
-  const float at = *main_;
+void Composer::AddMain(float at) {
   float before = 0.0f;
   for (const Cut& cut : cuts_) {
     if (cut.at < opens_ - kGap) {

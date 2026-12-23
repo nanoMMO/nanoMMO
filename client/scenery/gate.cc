@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -160,8 +161,8 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
                      .size = {2 * kGateRadius, kInside, 2 * kGateRadius},
                      .color = there,
                      .shape = Shape::kDisc});
-    if (gate.facing) {
-      Turn(std::span(cubes).subspan(first), place, *gate.facing);
+    if (const std::optional<float> facing = gate.facing; facing) {
+      Turn(std::span(cubes).subspan(first), place, *facing);
     }
   }
   return cubes;

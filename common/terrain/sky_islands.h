@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_TERRAIN_SKY_ISLANDS_H_
 #define NANOMMO_COMMON_TERRAIN_SKY_ISLANDS_H_
 
+#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -88,7 +89,7 @@ class SkyIslands {
   std::vector<SkyIsland> islands_;
   std::vector<SkyStream> streams_;
   std::vector<std::vector<SkySpur>> spurs_;
-  std::optional<Terrain> ground_;
+  std::unique_ptr<const Terrain> ground_;
   float lowest_ = 0.0f;
   float highest_ = 0.0f;
 };

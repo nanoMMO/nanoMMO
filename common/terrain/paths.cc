@@ -153,8 +153,10 @@ Place Paths::Middle(int square) const {
 
 Place Paths::Point(int point) const {
   constexpr float kStep = kSquare / 2.0f;
-  return {.x = static_cast<float>(point % points_) * kStep - half_,
-          .z = static_cast<float>(point / points_) * kStep - half_};
+  const int across = point % points_;
+  const int down = point / points_;
+  return {.x = static_cast<float>(across) * kStep - half_,
+          .z = static_cast<float>(down) * kStep - half_};
 }
 
 std::vector<Place> Paths::OutOf(Place from) const {

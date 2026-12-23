@@ -154,8 +154,9 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
       page.max.y - (worth.swings.empty() ? 1.0f : 2.0f) * row - Ui(6.0f);
   int shown = 0;
   const auto large = [&](const std::string& value, const std::string& name) {
+    const int line = shown / 3;
     const ImVec2 at{page.min.x + static_cast<float>(shown % 3) * column,
-                    top + static_cast<float>(shown / 3) * row};
+                    top + static_cast<float>(line) * row};
     ++shown;
     const float tall =
         looks::Say(draw, fonts.number, Ui(page.small ? 28.0f : 38.0f), at,
@@ -192,8 +193,9 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   for (std::size_t i = 0; i < kSlots; ++i) {
     const items::Slot slot =
         i < kLeft.size() ? kLeft[i] : kRight[i - kLeft.size()];
+    const std::size_t column = i / rows;
     const ImVec2 at{
-        left + static_cast<float>(i / rows) * wide / 2.0f,
+        left + static_cast<float>(column) * wide / 2.0f,
         page.min.y + Ui(6.0f) + static_cast<float>(i % rows) * step};
     ImGui::SetCursorScreenPos(at);
     if (std::optional<protocol::ItemAction> done =

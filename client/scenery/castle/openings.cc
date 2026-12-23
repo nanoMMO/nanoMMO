@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -6,6 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "client/scenery/castle/parts.h"
 
 namespace nanommo {
@@ -31,12 +33,12 @@ std::vector<Vector2> Arch(const Gap& gap) {
 }
 
 // Left of a line that goes up on the left and over, which is out of the gap.
-const std::vector<Vector2> kHood = {
-    {0.02f, 0.0f}, {0.04f, 0.13f}, {0.17f, 0.17f}, {0.24f, 0.0f}};
-const std::vector<Vector2> kBar = {
-    {-0.07f, 0.0f}, {-0.045f, 0.12f}, {0.045f, 0.12f}, {0.07f, 0.0f}};
-const std::vector<Vector2> kThinBar = {
-    {-0.04f, 0.0f}, {-0.025f, 0.07f}, {0.025f, 0.07f}, {0.04f, 0.0f}};
+constexpr std::array<Vector2, 4> kHood = {
+    {{0.02f, 0.0f}, {0.04f, 0.13f}, {0.17f, 0.17f}, {0.24f, 0.0f}}};
+constexpr std::array<Vector2, 4> kBar = {
+    {{-0.07f, 0.0f}, {-0.045f, 0.12f}, {0.045f, 0.12f}, {0.07f, 0.0f}}};
+constexpr std::array<Vector2, 4> kThinBar = {
+    {{-0.04f, 0.0f}, {-0.025f, 0.07f}, {0.025f, 0.07f}, {0.04f, 0.0f}}};
 
 std::vector<Vector2> Circle(Vector2 middle, float radius, int sides) {
   std::vector<Vector2> line;
@@ -55,7 +57,7 @@ void AddTracery(Masonry& masonry, const WallFrame& frame, const Gap& glass,
                 CastleOpening::Kind kind, float out, const Skin& skin) {
   const auto bars = [&](const std::vector<Vector2>& line, bool closed,
                         bool thin) {
-    std::vector<Vector2> profile = thin ? kThinBar : kBar;
+    std::array<Vector2, 4> profile = thin ? kThinBar : kBar;
     for (Vector2& point : profile) {
       point.y = out + point.y;
     }
@@ -143,7 +145,7 @@ void AddTracery(Masonry& masonry, const WallFrame& frame, const Gap& glass,
             {heart.x + ring * std::cos(turn), heart.y + ring * std::sin(turn)}},
            false, true);
     }
-    for (float up = glass.sill + 1.6f; up < spring - 0.5f; up += 1.6f) {
+    for (const float up : Steps(glass.sill + 1.6f, spring - 0.5f, 1.6f)) {
       bars({{glass.middle - half, up}, {glass.middle + half, up}}, false, true);
     }
     return;
@@ -355,7 +357,7 @@ void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
   }
   if (kind == castle::Door::PORTCULLIS) {
     const float foot = gap.spring - 0.2f;
-    for (float u = -gap.half + 0.2f; u < gap.half; u += 0.42f) {
+    for (const float u : Steps(-gap.half + 0.2f, gap.half, 0.42f)) {
       const float head = gap.High(u);
       if (head > foot + 0.1f) {
         AddBeam(works.main, frame.At(u, foot, 0.2f * deep),
@@ -365,9 +367,9 @@ void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
                  quarry.iron);
       }
     }
-    for (float up = foot + 0.3f; up < gap.top; up += 0.45f) {
+    for (const float up : Steps(foot + 0.3f, gap.top, 0.45f)) {
       float half = 0.0f;
-      for (float u = 0.0f; u < gap.half; u += 0.05f) {
+      for (const float u : Steps(0.0f, gap.half, 0.05f)) {
         half = gap.High(u) > up ? u : half;
       }
       AddBeam(works.main, frame.At(-half, up, 0.2f * deep),

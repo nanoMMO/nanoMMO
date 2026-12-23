@@ -736,11 +736,12 @@ class Mason {
       return places;
     }
     Rolls rolls(seed_ + kind, static_cast<int>(run.from));
-    for (float along = run.from + every * rolls.Between(0.2f, 0.8f);
-         along < run.to - 2.5f; along += every * rolls.Between(0.6f, 1.4f)) {
+    float along = run.from + every * rolls.Between(0.2f, 0.8f);
+    while (along < run.to - 2.5f) {
       if (along > run.from + 2.5f && line_.Stands(along)) {
         places.push_back(along);
       }
+      along += every * rolls.Between(0.6f, 1.4f);
     }
     return places;
   }

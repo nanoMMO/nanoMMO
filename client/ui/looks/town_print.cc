@@ -11,6 +11,7 @@
 #include <imgui.h>
 #include <raylib.h>
 
+#include "client/render/steps.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/woodblock.h"
@@ -298,7 +299,7 @@ void CutBridges(Woodblock& block, const Terrain& land) {
          Clockwise({at(0.0f, -kHalf), at(length, -kHalf), at(length, kHalf),
                     at(0.0f, kHalf)}),
          kSheet);
-    for (float along = 0.5f * kPlank; along < length; along += kPlank) {
+    for (const float along : Steps(0.5f * kPlank, length, kPlank)) {
       Stroke(block.list(), {at(along, -kHalf), at(along, kHalf)},
              Even(block.Wide(0.4f)), kInk);
     }

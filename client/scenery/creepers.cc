@@ -10,6 +10,7 @@
 
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "client/scenery/rolls.h"
 #include "client/scenery/shapes.h"
 #include "common/terrain/noise.h"
@@ -68,8 +69,10 @@ class Climber {
     int nth = 0;
     for (const WallLine::Run& run : line_.runs()) {
       const float to = run.to - kClear;
-      int row = 0;
-      for (float along = run.from + kClear; along < to; along += kPlot, ++row) {
+      float next = run.from + kClear;
+      for (int row = 0; next < to; ++row) {
+        const float along = next;
+        next += kPlot;
         Rolls rolls(seed_ + 2, nth++);
         if (!line_.Stands(along)) {
           continue;
@@ -104,7 +107,7 @@ class Climber {
   // The noise that `share` of the wall is over.
   void FindStretches() {
     std::vector<float> values;
-    for (float along = 0.0f; along < line_.length(); along += 0.5f) {
+    for (const float along : Steps(0.0f, line_.length(), 0.5f)) {
       values.push_back(NoiseAt(seed_, along));
     }
     const float share = std::clamp(
@@ -144,8 +147,8 @@ class Climber {
     if (reach <= 0.0f) {
       return;
     }
-    float up = -0.08f + 0.5f * kPlot * static_cast<float>(row % 2);
-    for (; up < reach; up += kPlot) {
+    const float foot = -0.08f + 0.5f * kPlot * static_cast<float>(row % 2);
+    for (const float up : Steps(foot, reach, kPlot)) {
       const float left = reach - up;
       const float full = Smooth(-0.1f, 0.9f, left);
       if (left > 0.75f * kPlot) {
@@ -350,7 +353,9 @@ class Climber {
       }
       before = half;
       owed += creeper_.density() * width * kStep * std::lerp(1.0f, 0.75f, t);
-      for (; owed >= 1.0f; owed -= 1.0f) {
+      const int due = static_cast<int>(owed);
+      owed -= static_cast<float>(due);
+      for (int k = 0; k < due; ++k) {
         const float off =
             rolls.Between(-0.5f, 0.5f) + rolls.Between(-0.5f, 0.5f);
         const float share = rolls.Between(0.0f, 1.0f);
@@ -435,7 +440,7 @@ class Climber {
     const float deep = rolls.Between(0.05f, 0.1f);
     Spot at{along, top};
     float wander = 0.0f;
-    for (float down = 0.0f; down < length; down += kEach) {
+    for (const float down : Steps(0.0f, length, kEach)) {
       const float t = down / length;
       wander = 0.8f * wander + rolls.Between(-0.022f, 0.022f);
       const Spot next{at.along + wander, at.up - kEach};

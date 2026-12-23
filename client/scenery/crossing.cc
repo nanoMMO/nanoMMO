@@ -303,6 +303,7 @@ class Builder {
       // The rim and every fourth ring are laid in darker stone.
       const bool band = ring % 4 == 2 || far == half_;
       std::vector<float> seams;
+      seams.reserve(count + 1);
       for (int k = 0; k < count; ++k) {
         seams.push_back(start +
                         turn * (static_cast<float>(k) +

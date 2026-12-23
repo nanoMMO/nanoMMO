@@ -20,6 +20,7 @@ namespace {
 
 constexpr float kPitch = kBlightPitch;
 constexpr float kStep = kBlightStep;
+constexpr int kHalfSide = Blight::kSide / 2;
 
 // Texture units of the maps. grass.vert has 0 to 4 for its own.
 constexpr std::array<int, Blight::kMaps> kMapSlots = {6, 7};
@@ -279,8 +280,8 @@ void Blight::Update(float seconds, const Terrain& terrain,
     }
     std::vector<uint8_t> map(4 * kSide * kSide, 255);
     const float size = 4.0f * kPitch;
-    const float left = (std::floor(given.x / size) * 4 - kSide / 2) * kPitch;
-    const float top = (std::floor(given.z / size) * 4 - kSide / 2) * kPitch;
+    const float left = (std::floor(given.x / size) * 4 - kHalfSide) * kPitch;
+    const float top = (std::floor(given.z / size) * 4 - kHalfSide) * kPitch;
     for (int j = 0; j < kSide; ++j) {
       for (int i = 0; i < kSide; ++i) {
         const float strength =
@@ -382,8 +383,8 @@ void Blight::Shade(Shader shader) const {
       break;
     }
     const float size = 4.0f * kPitch;
-    places[nth] = {(std::floor(patch.at.x / size) * 4 - kSide / 2) * kPitch,
-                   (std::floor(patch.at.z / size) * 4 - kSide / 2) * kPitch,
+    places[nth] = {(std::floor(patch.at.x / size) * 4 - kHalfSide) * kPitch,
+                   (std::floor(patch.at.z / size) * 4 - kHalfSide) * kPitch,
                    1.0f / kPitch, patch.grown};
     rlActiveTextureSlot(kMapSlots[nth]);
     rlEnableTexture(patch.map);

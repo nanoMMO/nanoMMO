@@ -166,8 +166,9 @@ std::vector<uint8_t> WrappedNoise() {
       float strength = 1.0f;
       int cells = kCells[channel];
       for (int octave = 0; octave < 3; ++octave) {
+        const int row = k / kNoise;
         const float x = static_cast<float>(k % kNoise * cells) / kNoise;
-        const float z = static_cast<float>(k / kNoise * cells) / kNoise;
+        const float z = static_cast<float>(row * cells) / kNoise;
         const int i = static_cast<int>(x);
         const int j = static_cast<int>(z);
         const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };
@@ -224,7 +225,6 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
           std::max(turf.size().smallest() + turf.size().spread(),
                    turf.tall_size().smallest() + turf.tall_size().spread())),
       shader_(LoadGlslFiles("grass.vert", "grass.frag")) {
-  const int tiles = meadow_.tiles();
   vertices_ = rlLoadVertexArray();
   rlEnableVertexArray(vertices_);
   corners_buffer_ =

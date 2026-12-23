@@ -118,7 +118,7 @@ class App {
   void MoveLogin();
   // Builds the terrain and its models, unless they're of this seed and land
   // already. Blocks for tenths of a second.
-  void Settle(uint32_t seed, int land);
+  const Terrain& Settle(uint32_t seed, int land);
   void Draw();
   void DrawLoading();
   void KeepSettings();

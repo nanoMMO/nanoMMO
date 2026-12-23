@@ -9,6 +9,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo::looks {
@@ -57,7 +58,7 @@ bool Sight::Parted(Vector3 at, Parting::Of what) const {
 
 bool Sight::BehindTheGround(Vector3 head) const {
   const float away = Vector3Distance(eye_, head);
-  for (float along = kStep; along < away - 1.0f; along += kStep) {
+  for (const float along : Steps(kStep, away - 1.0f, kStep)) {
     const Vector3 at = Vector3Lerp(eye_, head, along / away);
     const float ground = land_->Height(at.x, at.z);
     if (at.y < ground) {
@@ -92,7 +93,7 @@ bool Sight::BehindABuilding(Vector3 head) const {
     const float c = std::cos(building.yaw);
     const float s = std::sin(building.yaw);
     const float length = std::sqrt(flat);
-    for (float along = 0.0f; along < length; along += kStep * 0.5f) {
+    for (const float along : Steps(0.0f, length, kStep * 0.5f)) {
       const Vector3 at = Vector3Lerp(eye_, head, along / length);
       if (at.y > top) {
         continue;

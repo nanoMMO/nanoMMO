@@ -445,6 +445,7 @@ void Follower::Look(const Sight& sight, Place me, float yaw,
     shift_ = ShiftOf(number_, now);
     Settle(sight);
   }
+  const Place anchor = anchor_.value_or(them_);
   if (trailing_) {
     const Seconds waits(0.3f + 1.5f * Noise(number_, moment));
     if (still_since_ && now - *still_since_ >= waits) {
@@ -453,7 +454,7 @@ void Follower::Look(const Sight& sight, Place me, float yaw,
       shift_ = ShiftOf(number_, now);
       Settle(sight);
     }
-  } else if (Between(*anchor_, them_) > kSlack) {
+  } else if (Between(anchor, them_) > kSlack) {
     if (!sets_off_) {
       const float linger = Noise(number_, 5000 + moment);
       sets_off_ = now + std::chrono::duration_cast<Clock::duration>(

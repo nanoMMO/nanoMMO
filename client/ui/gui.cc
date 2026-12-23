@@ -24,6 +24,8 @@ Gui::Gui() {
   ShareIcons();
   ImGui::GetIO().IniFilename = nullptr;
   ImGui::GetIO().BackendFlags |= GuiRenderer::kBackendFlags;
+  ImGui::GetPlatformIO().DrawCallback_ResetRenderState =
+      [](const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {};
   renderer_.emplace();
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
@@ -69,7 +71,7 @@ void Gui::Touch(const Fingers& fingers) {
 
 void Gui::End(bool shown) {
   ImGui::Render();
-  if (shown) {
+  if (shown && renderer_) {
     renderer_->Draw(*ImGui::GetDrawData());
   }
 }

@@ -255,7 +255,8 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
-  PlayedMove SwingAt(const Figure& figure) const;
+  struct Swing;
+  static PlayedMove SwingAt(const Swing& swing, const Figure& figure);
 
   /// Adds the swing or the skill of a monster to the current pose.
   void PoseFight(const Character& character, const Figure& figure) const;

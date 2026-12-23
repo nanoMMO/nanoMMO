@@ -89,8 +89,10 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
   }
   if (terrain.hovering()) {
     for (std::size_t k = 0; k < squares; ++k) {
-      const float x = static_cast<float>(k % side_) + 0.5f - half_size_;
-      const float z = static_cast<float>(k / side_) + 0.5f - half_size_;
+      const std::size_t column = k % side_;
+      const std::size_t row = k / side_;
+      const float x = static_cast<float>(column) + 0.5f - half_size_;
+      const float z = static_cast<float>(row) + 0.5f - half_size_;
       const auto ground = [&](float right, float down) {
         return terrain.HasGround(x + right, z + down);
       };

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <raylib.h>
+#include "absl/base/no_destructor.h"
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
@@ -132,16 +133,16 @@ namespace {
 Mixer* playing = nullptr;
 
 void Pull(void* buffer, unsigned int frames) {
-  // thread_local buffers avoid allocations on the audio thread.
-  thread_local std::vector<float> left;
-  thread_local std::vector<float> right;
-  left.resize(frames);
-  right.resize(frames);
-  playing->Fill(left, right);
+  // Kept, since the audio thread shouldn't allocate.
+  static absl::NoDestructor<std::vector<float>> left;
+  static absl::NoDestructor<std::vector<float>> right;
+  left->resize(frames);
+  right->resize(frames);
+  playing->Fill(*left, *right);
   auto* both = static_cast<float*>(buffer);
   for (std::size_t i = 0; i < frames; ++i) {
-    both[2 * i] = left[i];
-    both[2 * i + 1] = right[i];
+    both[2 * i] = (*left)[i];
+    both[2 * i + 1] = (*right)[i];
   }
 }
 

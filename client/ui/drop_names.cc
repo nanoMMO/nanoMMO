@@ -79,6 +79,7 @@ std::vector<std::string> SumDrops(const std::vector<LyingDrop>& drops,
   std::vector<std::string> names;
   const auto listed = static_cast<std::size_t>(most);
   const std::size_t shown = sums.size() > listed ? listed - 1 : sums.size();
+  names.reserve(shown + 1);
   for (std::size_t i = 0; i < shown; ++i) {
     names.push_back(NameOfDrop(sums[i], items));
   }

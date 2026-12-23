@@ -228,11 +228,13 @@ void BuildNames(Rows& rows, NameplateSettings& plates) {
 
 void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
   std::vector<std::string> styles;
+  styles.reserve(Styles().size());
   for (const Style& style : Styles()) {
     styles.emplace_back(Tr(style.name));
   }
   graphics.style = rows.Choose(N_("Art style"), styles, graphics.style);
   std::vector<std::string> poses;
+  poses.reserve(kPoses.size());
   for (const char* name : kPoses) {
     poses.emplace_back(Tr(name));
   }
@@ -245,6 +247,7 @@ void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
   rows.Switch(N_("Reflections"), graphics.reflections);
   rows.Switch(N_("Anti-aliasing"), graphics.antialias);
   std::vector<std::string> details;
+  details.reserve(kGrass.size());
   for (const char* name : kGrass) {
     details.emplace_back(Tr(name));
   }

@@ -9,6 +9,7 @@
 
 #include <imgui.h>
 
+#include "client/render/steps.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
@@ -97,7 +98,7 @@ void CutPalisade(ImDrawList* draw, const Frame& in, float from, float to,
   const float step = 0.0145f;
   const float middle = (from + to) / 2.0f;
   const float tall = in.tall(0.2f);
-  for (float x = from; x < to; x += step) {
+  for (const float x : Steps(from, to, step)) {
     if (std::abs(x - middle) < 0.042f) {
       continue;
     }

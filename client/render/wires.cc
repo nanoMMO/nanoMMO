@@ -21,6 +21,10 @@ const float kTakes =
 // Pixels at a frame height of 1080.
 constexpr float kWidth = 1.1f;
 
+float ReachAt(float since) {
+  return kStart + kSpeed * since + kGain * since * since;
+}
+
 }  // namespace
 
 void Wires::Turn(WireLook look, Vector2 from) {
@@ -50,7 +54,7 @@ void Wires::Update(float seconds) {
     return;
   }
   *since_ += back_ ? -seconds : seconds;
-  if (back_ ? *since_ <= 0.0f : *reach() >= kReach + kSettles) {
+  if (back_ ? *since_ <= 0.0f : ReachAt(*since_) >= kReach + kSettles) {
     since_.reset();
     back_ = false;
   }
@@ -60,7 +64,7 @@ std::optional<float> Wires::reach() const {
   if (!since_) {
     return std::nullopt;
   }
-  return kStart + kSpeed * *since_ + kGain * *since_ * *since_;
+  return ReachAt(*since_);
 }
 
 void Wires::Shade(Shader shader, int pixels) const {

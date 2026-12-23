@@ -346,7 +346,7 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
   if (!cast.blade.empty()) {
     at = cast.blade.back().at + kStep;
   }
-  for (; at <= until; at += kStep) {
+  while (at <= until) {
     posed.to_time = at;
     const auto blade = characters.Blade(posed);
     if (!blade) {
@@ -356,6 +356,7 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
                           .hilt = blade->first,
                           .tip = blade->second,
                           .feet = cast.figure.position});
+    at += kStep;
   }
 }
 
@@ -582,13 +583,12 @@ void Fx::Press(std::vector<Foot>& feet) const {
       const float age = cast.clock - Seconds(fx.from_ms());
       const float span = Seconds(fx.for_ms());
       const float life = span + Seconds(fx.stay_ms());
-      if (age < 0.0f || age > life || life <= 0.0f ||
-          (fx.at() == skills::Fx::TARGET && !cast.target)) {
+      const std::optional<Vector3> middle =
+          fx.at() == skills::Fx::TARGET ? cast.target : cast.figure.position;
+      if (age < 0.0f || age > life || life <= 0.0f || !middle) {
         continue;
       }
-      const Vector3 middle =
-          fx.at() == skills::Fx::TARGET ? *cast.target : cast.figure.position;
-      const Vector2 at{middle.x, middle.z};
+      const Vector2 at{middle->x, middle->z};
       switch (fx.kind()) {
         case skills::Fx::SHOCK: {
           const float front = fx.size() * EaseOut(std::min(age / span, 1.0f));

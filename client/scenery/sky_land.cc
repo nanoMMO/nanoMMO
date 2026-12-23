@@ -93,7 +93,8 @@ void Join(std::vector<Face>& faces, const std::vector<Knot>& above,
     return ring[k % ring.size()].at;
   };
   const auto along = [](const std::vector<Knot>& ring, std::size_t k) {
-    return ring[k % ring.size()].along + static_cast<float>(k / ring.size());
+    const std::size_t turns = k / ring.size();
+    return ring[k % ring.size()].along + static_cast<float>(turns);
   };
   const auto add = [&](Vector3 a, Vector3 b, Vector3 c) {
     const Vector3 middle =

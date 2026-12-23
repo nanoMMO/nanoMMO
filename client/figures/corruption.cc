@@ -62,7 +62,9 @@ std::vector<SkinPoint> Sampled(const Mesh& mesh, float apart) {
     const Vector3 ab = Vector3Subtract(at[corner[1]], a);
     const Vector3 ac = Vector3Subtract(at[corner[2]], a);
     owed += 0.5f * Vector3Length(Vector3CrossProduct(ab, ac)) / (apart * apart);
-    for (int k = 0; owed >= 1.0f; ++k, owed -= 1.0f) {
+    const int due = static_cast<int>(owed);
+    owed -= static_cast<float>(due);
+    for (int k = 0; k < due; ++k) {
       const auto roll = [&](int die) {
         return static_cast<float>(Hash(977, t, 2 * k + die) & 0xffff) /
                65536.0f;

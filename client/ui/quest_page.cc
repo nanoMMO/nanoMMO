@@ -296,7 +296,6 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   if (!on) {
     looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kDust,
                Tr("Turned in."));
-    y += Ui(30.0f);
   } else {
     if (Finished(quest, kills->second)) {
       y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kOchre,

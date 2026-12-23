@@ -155,7 +155,8 @@ void GuiRenderer::Draw(ImDrawData& data) {
     bool batched = false;
     for (const ImDrawCmd& cmd : list->CmdBuffer) {
       if (cmd.UserCallback != nullptr) {
-        if (cmd.UserCallback == ImDrawCallback_ResetRenderState) {
+        if (cmd.UserCallback ==
+            ImGui::GetPlatformIO().DrawCallback_ResetRenderState) {
           batched = false;
         } else {
           batched = !batched;

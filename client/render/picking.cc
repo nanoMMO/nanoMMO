@@ -10,6 +10,7 @@
 
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "common/content/npcs.h"
 #include "common/terrain/storeys.h"
 
@@ -105,7 +106,7 @@ std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
   constexpr float kFine = 0.1f;
   constexpr float kFar = 60.0f;
   float before = ray.position.y;
-  for (float along = kFine; along < kFar; along += kFine) {
+  for (const float along : Steps(kFine, kFar, kFine)) {
     const Vector3 at =
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
     if (storeys->Has(at.x, at.z)) {

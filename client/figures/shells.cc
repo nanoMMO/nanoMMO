@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/figures/solids.h"
+#include "client/render/steps.h"
 
 namespace nanommo {
 
@@ -615,8 +616,8 @@ class Tailor {
       }
       const float low = std::min(from, to);
       const float high = std::max(from, to);
-      for (float at = first + std::ceil((low - first) / step) * step; at < high;
-           at += step) {
+      const float start = first + std::ceil((low - first) / step) * step;
+      for (const float at : Steps(start, high, step)) {
         shares.push_back((at - from) / (to - from));
       }
     };

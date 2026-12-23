@@ -133,8 +133,8 @@ void Announcements::Draw(ImVec2 corner) {
   if (shader_.id == 0) {
     shader_ = LoadGlslFiles(nullptr, "chalk.frag");
   }
-  Notice& notice = notices_.front();
-  const double since = now_ - *notice.since;
+  const Notice& notice = notices_.front();
+  const double since = now_ - notice.since.value_or(now_);
   const double going = notice.goes ? (now_ - *notice.goes) / kGoes : 0.0;
 
   const Fonts& fonts = GetFonts();

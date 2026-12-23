@@ -1,6 +1,8 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -16,8 +18,9 @@ constexpr int kSides = 32;
 
 // All round a tower's face at a height, but for its doorways.
 void Band(Masonry& masonry, const CastleRing& ring, float radius, float v,
-          const std::vector<Vector2>& profile, const Skin& skin) {
+          std::span<const Vector2> profile, const Skin& skin) {
   std::vector<Vector2> turned;
+  turned.reserve(profile.size());
   for (const Vector2& point : profile) {
     turned.push_back({radius + point.y, v + point.x});
   }
@@ -45,8 +48,8 @@ void Band(Masonry& masonry, const CastleRing& ring, float radius, float v,
   }
 }
 
-const std::vector<Vector2> kString = {
-    {-0.16f, 0.0f}, {-0.04f, 0.15f}, {0.12f, 0.15f}, {0.24f, 0.0f}};
+constexpr std::array<Vector2, 4> kString = {
+    {{-0.16f, 0.0f}, {-0.04f, 0.15f}, {0.12f, 0.15f}, {0.24f, 0.0f}}};
 
 struct Cone {
   Vector3 middle;
@@ -267,7 +270,8 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
   shell(ring.outer, foot, cone ? corbels : EavesOf(ring), false);
   // A battered foot.
   Band(works.main, ring, ring.outer, plan.ground,
-       {{-2.0f, 0.45f}, {0.4f, 0.4f}, {1.8f, 0.0f}}, quarry.stone);
+       std::vector<Vector2>{{-2.0f, 0.45f}, {0.4f, 0.4f}, {1.8f, 0.0f}},
+       quarry.stone);
   for (int storey = 1; storey < top; storey += 2) {
     Band(works.main, ring, ring.outer, FloorOf(castle, storey) - 0.1f, kString,
          quarry.trim);
@@ -275,16 +279,17 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
   if (cone) {
     shell(upper, corbels + 1.0f, EavesOf(ring), true);
     Band(works.main, ring, ring.outer, corbels,
-         {{-0.7f, 0.0f},
-          {-0.3f, 0.12f},
-          {0.1f, 0.3f * over + 0.1f},
-          {0.7f, over},
-          {0.86f, over + 0.14f},
-          {1.06f, over + 0.14f},
-          {1.14f, over}},
+         std::vector<Vector2>{{-0.7f, 0.0f},
+                              {-0.3f, 0.12f},
+                              {0.1f, 0.3f * over + 0.1f},
+                              {0.7f, over},
+                              {0.86f, over + 0.14f},
+                              {1.06f, over + 0.14f},
+                              {1.14f, over}},
          quarry.trim);
     Band(works.main, ring, upper, EavesOf(ring) - 0.45f,
-         {{-0.4f, 0.0f}, {-0.1f, 0.22f}, {0.4f, 0.3f}, {0.42f, 0.0f}},
+         std::vector<Vector2>{
+             {-0.4f, 0.0f}, {-0.1f, 0.22f}, {0.4f, 0.3f}, {0.42f, 0.0f}},
          quarry.trim);
   }
   const int brackets =

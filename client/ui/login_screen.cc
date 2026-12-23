@@ -1103,6 +1103,7 @@ void LoginScreen::BuildLost() {
 
 std::vector<LoginScreen::Entry> LoginScreen::Entries() const {
   std::vector<Entry> entries;
+  entries.reserve(worlds_.size());
   for (const protocol::WorldListing& world : worlds_) {
     entries.push_back({.name = world.name(),
                        .players = static_cast<int>(world.players()),
@@ -1293,6 +1294,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   if (!world_) {
     return std::nullopt;
   }
+  const std::string world = world_->name();
   const std::vector<const protocol::CharacterListing*> here = Here();
   if (here.empty()) {
     StartCreating();
@@ -1343,12 +1345,11 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     deletes = BuildDeletion(*character);
   } else {
     // Translators: $0 is a world.
-    enter =
-        MainButton("##enter",
-                   Busy() ? Tr("Connecting…")
-                          : absl::Substitute(Tr("Enter $0"), world_->name()),
-                   !connecting_) ||
-        twice || EnterPressed();
+    enter = MainButton("##enter",
+                       Busy() ? Tr("Connecting…")
+                              : absl::Substitute(Tr("Enter $0"), world),
+                       !connecting_) ||
+            twice || EnterPressed();
   }
   BuildError(About::kForm, 14.0f);
   Links links;
@@ -1392,6 +1393,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   if (!world_) {
     return std::nullopt;
   }
+  const std::string world = world_->name();
   BuildStage(Here());
   if (!Tight()) {
     Heading(Tr("New character"));
@@ -1456,7 +1458,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   }
   protocol::LoginRequest request = WithSession();
   request.set_create_character(true);
-  request.set_world(world_->name());
+  request.set_world(world);
   request.set_name(new_name_.data());
   *request.mutable_looks() = looks_;
   error_.clear();

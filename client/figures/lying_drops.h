@@ -49,7 +49,8 @@ class LyingDrops {
   static constexpr float kFlight = 0.34f;
   static constexpr float kHopWithin = 1.0f;
 
-  void Update(const SeenDrops& drops, std::vector<SeenDrops::Taken> taken,
+  void Update(const SeenDrops& drops,
+              const std::vector<SeenDrops::Taken>& taken,
               const std::vector<Figure>& figures, const Terrain& terrain,
               uint32_t you, SeenDrops::Clock::time_point now, float seconds);
 

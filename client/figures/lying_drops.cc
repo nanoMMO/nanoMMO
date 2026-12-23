@@ -93,7 +93,7 @@ const Figure* Find(const std::vector<Figure>& figures, uint32_t id,
 }  // namespace
 
 void LyingDrops::Update(const SeenDrops& drops,
-                        std::vector<SeenDrops::Taken> taken,
+                        const std::vector<SeenDrops::Taken>& taken,
                         const std::vector<Figure>& figures,
                         const Terrain& terrain, uint32_t you,
                         SeenDrops::Clock::time_point now, float seconds) {

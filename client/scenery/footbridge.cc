@@ -10,6 +10,7 @@
 
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "client/scenery/rocks.h"
 #include "client/scenery/rolls.h"
 #include "client/scenery/shapes.h"
@@ -128,6 +129,7 @@ class Builder {
            Color color, int sides, Rolls& rolls) const {
     const float phase = rolls.Between(0.0f, 1.0f);
     std::vector<float> rough;
+    rough.reserve(sides);
     for (int k = 0; k < sides; ++k) {
       rough.push_back(rolls.Between(0.88f, 1.1f));
     }
@@ -567,7 +569,7 @@ class Builder {
       const float in = plant.along < length_ / 2.0f ? 1.0f : -1.0f;
       constexpr float kEach = 0.045f;
       const float across = plant.side * half_;
-      for (float up = -0.35f; up < 1.05f; up += kEach) {
+      for (const float up : Steps(-0.35f, 1.05f, kEach)) {
         for (int k = 0; k < 2; ++k) {
           const float turn = kTurn * rolls.Between(0.0f, 1.0f);
           Grow(rolls, plant.along + 0.11f * std::cos(turn),
@@ -575,7 +577,7 @@ class Builder {
                {std::cos(turn), std::sin(turn)}, 1.0f);
         }
       }
-      for (float gone = 0.0f; gone < plant.reach; gone += 0.6f * kEach) {
+      for (const float gone : Steps(0.0f, plant.reach, 0.6f * kEach)) {
         const float t = gone / plant.reach;
         const float along = plant.along + in * gone;
         const float hang = rolls.Chance(0.4f)

@@ -11,6 +11,8 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/steps.h"
+
 namespace nanommo {
 
 namespace {
@@ -530,9 +532,9 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
              quarry.wood);
   } else if (!open_roof) {
     Skin boards = quarry.wood;
-    for (float x = in.x0; x < in.x1 - 0.1f; x += kTile) {
+    for (const float x : Steps(in.x0, in.x1 - 0.1f, kTile)) {
       const float to = std::min(x + kTile, in.x1);
-      for (float z = in.z0; z < in.z1 - 0.1f; z += kTile) {
+      for (const float z : Steps(in.z0, in.z1 - 0.1f, kTile)) {
         const float down = std::min(z + kTile, in.z1);
         main.AddFlat({x, high, z}, {to, high, z}, {to, high, down},
                      {x, high, down}, {0, -1, 0}, boards);
@@ -680,8 +682,8 @@ void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
 void AddWalks(Works& works, const Quarry& quarry,
               const castle::Castle& castle) {
   const auto pave = [&](float x0, float z0, float x1, float z1, float y) {
-    for (float x = x0; x < x1 - 0.1f; x += kTile) {
-      for (float z = z0; z < z1 - 0.1f; z += kTile) {
+    for (const float x : Steps(x0, x1 - 0.1f, kTile)) {
+      for (const float z : Steps(z0, z1 - 0.1f, kTile)) {
         const float to = std::min(x + kTile, x1);
         const float down = std::min(z + kTile, z1);
         works.main.AddFlat({x, y, z}, {to, y, z}, {to, y, down}, {x, y, down},

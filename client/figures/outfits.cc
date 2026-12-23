@@ -98,6 +98,7 @@ Skinned Numbered(const Skinned& welded) {
 // As world.vert reads them, by the 2 at the end.
 std::vector<Vector4> Tangents(const std::vector<unsigned char>& nths) {
   std::vector<Vector4> tangents;
+  tangents.reserve(nths.size());
   for (const unsigned char nth : nths) {
     tangents.push_back({nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
                         nth == 2 ? 1.0f : 0.0f, 2.0f});
@@ -171,6 +172,7 @@ Outfits::~Outfits() {
 
 const Mesh& Outfits::Of(const std::vector<Part>& parts) {
   std::vector<std::pair<unsigned int, unsigned int>> key;
+  key.reserve(parts.size());
   for (const auto& [mesh, color] : parts) {
     key.emplace_back(mesh->vaoId, ColorToInt(color));
   }

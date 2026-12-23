@@ -59,7 +59,8 @@ std::optional<protocol::Input> TalkWindow::Build(
   if (!npc_) {
     return std::nullopt;
   }
-  if (WalkedAway(figures, *npc_, kLeave)) {
+  const uint32_t npc = *npc_;
+  if (WalkedAway(figures, npc, kLeave)) {
     npc_.reset();
     return std::nullopt;
   }
@@ -83,7 +84,7 @@ std::optional<protocol::Input> TalkWindow::Build(
   BeginPanel(name_.c_str(), &open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
   std::optional<protocol::Input> ask =
-      told_ ? BuildTold(&open) : BuildStory(&open);
+      told_ ? BuildTold(npc, *told_, &open) : BuildStory(npc, &open);
   EndPanel();
   if (!open) {
     npc_.reset();
@@ -91,9 +92,10 @@ std::optional<protocol::Input> TalkWindow::Build(
   return ask;
 }
 
-std::optional<protocol::Input> TalkWindow::BuildTold(bool* open) {
-  const quests::Quest& quest = content_.quests.at(told_->quest);
-  const quests::Meet& meet = quest.meet(told_->meet);
+std::optional<protocol::Input> TalkWindow::BuildTold(uint32_t npc, Told& told,
+                                                     bool* open) {
+  const quests::Quest& quest = content_.quests.at(told.quest);
+  const quests::Meet& meet = quest.meet(told.meet);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const float width = ImGui::GetContentRegionAvail().x;
   // The tallest page sets the height, which keeps the buttons in place.
@@ -103,15 +105,15 @@ std::optional<protocol::Input> TalkWindow::BuildTold(bool* open) {
         std::max(tallest, looks::StoryHeight(width, PageOf(quest, meet, page)));
   }
   looks::DrawStory(draw, ImGui::GetCursorScreenPos(), width,
-                   PageOf(quest, meet, told_->page));
+                   PageOf(quest, meet, told.page));
   ImGui::Dummy({width, tallest});
   ImGui::Spacing();
 
-  const bool last = told_->page + 1 == meet.text_size();
+  const bool last = told.page + 1 == meet.text_size();
   const float right = ImGui::GetCursorScreenPos().x + width;
   if (!last) {
     if (GameButton("Go on", 0.0f, true)) {
-      ++told_->page;
+      ++told.page;
     }
   } else {
     if (GameButton("Thank you", 0.0f, true)) {
@@ -119,13 +121,13 @@ std::optional<protocol::Input> TalkWindow::BuildTold(bool* open) {
     }
     ImGui::SameLine();
     if (GameButton("What else?")) {
-      more_ = npc_;
+      more_ = npc;
       *open = false;
     }
   }
   if (meet.text_size() > 1) {
     const std::string count =
-        absl::StrCat(told_->page + 1, " / ", meet.text_size());
+        absl::StrCat(told.page + 1, " / ", meet.text_size());
     ImFont* font = GetFonts().text;
     const ImVec2 extent = looks::Extent(font, Ui(17.0f), count);
     const float top = ImGui::GetItemRectMin().y;
@@ -133,17 +135,18 @@ std::optional<protocol::Input> TalkWindow::BuildTold(bool* open) {
                {right - extent.x, top + (Ui(kButtonHeight) - extent.y) / 2.0f},
                looks::kDust, count);
   }
-  if (!last || told_->reported) {
+  if (!last || told.reported) {
     return std::nullopt;
   }
-  told_->reported = true;
+  told.reported = true;
   std::optional<protocol::Input> met(std::in_place);
-  met->mutable_hear()->set_npc(*npc_);
-  met->mutable_hear()->set_quest(told_->quest);
+  met->mutable_hear()->set_npc(npc);
+  met->mutable_hear()->set_quest(told.quest);
   return met;
 }
 
-std::optional<protocol::Input> TalkWindow::BuildStory(bool* open) {
+std::optional<protocol::Input> TalkWindow::BuildStory(uint32_t npc,
+                                                      bool* open) {
   ImGui::TextWrapped("%s",
                      Tr("Give me a few words, and I'll tell you a story."));
   if (focus_) {
@@ -157,7 +160,7 @@ std::optional<protocol::Input> TalkWindow::BuildStory(bool* open) {
   std::optional<protocol::Input> talk;
   if ((entered || asked) && words_[0] != '\0') {
     talk.emplace();
-    talk->mutable_talk()->set_npc(*npc_);
+    talk->mutable_talk()->set_npc(npc);
     talk->mutable_talk()->set_words(words_.data());
     words_.fill('\0');
     *open = false;

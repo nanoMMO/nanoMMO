@@ -1197,6 +1197,7 @@ void AddBay(Carpenter& carpenter, const Side& side, const Bay& bay) {
            Shade(bay.tiles, 0.95f), bay.tiles);
   if (carpenter.snow() > 0.3f) {
     std::vector<Vector3> crest;
+    crest.reserve(up.size());
     std::vector<Vector3> foot = ring(bay.high + 0.05f, 0.1f);
     for (std::size_t k = 0; k < up.size(); ++k) {
       crest.push_back(
@@ -1562,6 +1563,7 @@ void AddSign(Carpenter& carpenter, const Side& side, float u, float y,
                         Color color) {
     const auto ring = [&](float aside) {
       std::vector<Vector3> corners;
+      corners.reserve(outline.size());
       for (const Vector2& corner : outline) {
         corners.push_back(Vector3Add(at(middle + 0.86f * kSize * corner.x,
                                         -kDown - kSize * (0.54f - corner.y)),

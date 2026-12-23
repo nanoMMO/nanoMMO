@@ -448,7 +448,10 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   ImGui::Dummy({wide, tall});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   looks::Block(draw, min, max, 570);
-  const items::Stack* stack = front_ ? StackAt(bag, *front_) : nullptr;
+  if (!front_) {
+    return;
+  }
+  const items::Stack* stack = StackAt(bag, *front_);
   if (stack == nullptr) {
     return;
   }
@@ -482,10 +485,11 @@ std::optional<protocol::ItemAction> BagWindow::BuildWorn(
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   for (std::size_t i = 0; i < kWornSlots.size(); ++i) {
-    const auto column = static_cast<float>(i / kWornRows);
-    const auto row = static_cast<float>(i % kWornRows);
+    const std::size_t column = i / kWornRows;
+    const std::size_t row = i % kWornRows;
     ImGui::SetCursorScreenPos(
-        {origin.x + column * (slot + gap), origin.y + row * (slot + gap)});
+        {origin.x + static_cast<float>(column) * (slot + gap),
+         origin.y + static_cast<float>(row) * (slot + gap)});
     if (std::optional<protocol::ItemAction> done = ItemSlot(
             items_, bag, Worn(kWornSlots[i]), slot, false, &link_, &front_)) {
       action = std::move(done);
