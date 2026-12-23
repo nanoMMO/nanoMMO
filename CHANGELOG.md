@@ -56,8 +56,8 @@ Look and sound
 
 Guilds and bots
 
-- A leader answers an ask for a guild war in a window, and the score of the war shows at the top of the
-  screen ([Guild wars](docs/gameplay.md#guild-wars)).
+- A leader answers an ask for a guild war in a window, and the score of the war and its time left show at
+  the top of the screen ([Guild wars](docs/gameplay.md#guild-wars)).
 - The bots of a town stand in uneven groups, go about the Meadows in turns, fight guild wars on a field
   west of the town and join faction battles ([Monitoring and load](docs/monitoring.md)).
 
@@ -67,7 +67,7 @@ Network and builds
   ([Networking](docs/networking.md)). With 106 bots round a player, a client gets 18 KB a second where
   it got 45 to 55.
 - The client draws everyone else 60 to 150 ms in the past, by what the link needs.
-- Releases have clients for Windows and for Macs with Apple silicon, beside Linux and the server.
+- Releases have clients for Windows and for Macs, beside Linux and the server.
 
 ## 0.118.62 (2026-12-21)
 
