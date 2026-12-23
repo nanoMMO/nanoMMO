@@ -73,6 +73,8 @@ class Soundboard {
   /// Index into Lands().
   void Arrival(int land);
 
+  void PickUp(bool gold);
+
   void Mention();
 
   static Takes::Key StepKey(Ground ground);

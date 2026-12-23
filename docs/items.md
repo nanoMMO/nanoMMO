@@ -57,8 +57,7 @@ The model of an item comes from the first of these that its look has.
 - A sword, a polearm, an axe or a mace with a `glow` above 0 draws the faces in its `edge` colour
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
   and the Morning Star its ember points.
-- `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword. It also
-  colours the item lying on the ground as loot.
+- `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword.
 - `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
   Shirt takes.
 
@@ -76,6 +75,26 @@ without needing a drawing, and keeps it as a texture of 512 pixels until the con
 | Print | `client/shaders/print.frag` gives it a bold outer line, a thinner one where its parts meet, a flat color lifted for paper, and hatching on the side away from the light |
 
 A fishing rod's print has a line and a hook, which the rod in a hand leaves out.
+
+### On the ground
+
+An item that lies on the ground as a drop is the same model, turned by `LayDown`
+(`client/figures/drop_models.cc`). A new item works without a change here.
+
+| Kind | How it lies |
+|---|---|
+| Weapon | Stuck in the earth by its head, at 62°, and a mace resting on its head. On paving and floors it lies flat, tipped until it rests on its points of contact |
+| Bone, rod, fish, flask | Flat, tipped until it rests on its points of contact |
+| Shield | On its back |
+| Tunic, shirt, trousers | On their back, flattened to 40 % |
+| Cloak | Rolled up, with the lining in the turns of the roll and two straps in its trim |
+| Cap, boots, shoes, pet | Upright |
+| Horse | Upright, 0.6 m long |
+
+- An item shorter than 0.8 m is drawn larger than it is, 0.32 m plus 0.6 of its length, which makes a
+  potion of 0.2 m one of 0.44 m. A weapon keeps its length and is half as thick again.
+- A stack shows up to three copies side by side.
+- Gold is a heap of 5, 13 or 26 coins, for less than 10, less than 60 or more gold (`CoinHeap`).
 
 ## Examples
 

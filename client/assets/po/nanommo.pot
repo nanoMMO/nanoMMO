@@ -209,7 +209,7 @@ msgstr ""
 msgid "Woodblock print"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
+#: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world.cc
 msgid "$0 gold"
 msgid_plural "$0 gold"
 msgstr[0] ""
@@ -680,6 +680,16 @@ msgstr ""
 
 #: client/ui/design_window.cc
 msgid "Design"
+msgstr ""
+
+#: client/ui/drop_names.cc
+msgid "$0 more"
+msgid_plural "$0 more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: client/ui/drop_names.cc
+msgid "Pick up"
 msgstr ""
 
 #: client/ui/duel_window.cc
@@ -1260,6 +1270,18 @@ msgid "Talk, learn or take a quest"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Pick up what lies near you"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Click something on the ground"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Pick it up"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Q and E, or hold the right button"
 msgstr ""
 
@@ -1365,6 +1387,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Tap someone"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Tap something on the ground"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2026,6 +2052,14 @@ msgstr ""
 
 #: client/ui/tips.cc
 msgid "A monster stands still and glows before it uses its skill. Step away before it lands."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "What a monster drops lies on the ground around it. Press F beside it to pick it all up."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Your loot is yours for a minute. After that, others can take it from the ground."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2720,6 +2754,11 @@ msgstr ""
 msgid "$0 and $1"
 msgstr ""
 
+#. $0 is what didn't fit, as "2 Bones and a Sword".
+#: server/world/world.cc
+msgid "Your bag is full, so you left $0 behind."
+msgstr ""
+
 #. How long until a boss rises again.
 #: server/world/world.cc
 msgid "$0 second"
@@ -2754,8 +2793,9 @@ msgstr ""
 msgid "You're too far away to pick that up."
 msgstr ""
 
+#. $0 is how long, as "30 seconds".
 #: server/world/world.cc
-msgid "Your bag is full. Make room for $0 first."
+msgid "Somebody else earned that. Others can take it in $0."
 msgstr ""
 
 #: server/world/world.cc
@@ -2948,6 +2988,10 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "There's no such item."
+msgstr ""
+
+#: server/world/world.cc
+msgid "Your bag is full. Make room for $0 first."
 msgstr ""
 
 #: server/world/world.cc
@@ -3156,11 +3200,6 @@ msgstr ""
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
 #: server/world/world.cc
 msgid "The $0 dropped $1."
-msgstr ""
-
-#. $0 is what didn't fit, as "2 Bones and a Sword".
-#: server/world/world.cc
-msgid "Your bag is full, so you left $0 behind."
 msgstr ""
 
 #. $0 is the quest, $1 how many have been killed, $2 how many of which monster it asks for, as "10 Skeletons", and $3 who gave it.

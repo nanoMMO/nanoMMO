@@ -10,7 +10,7 @@
 namespace nanommo {
 
 struct Errand {
-  enum class Kind { kHunt, kTake, kHear, kTurnIn, kSwear, kMarch };
+  enum class Kind { kHunt, kTake, kHear, kTurnIn, kSwear, kMarch, kGather };
   Kind kind = Kind::kHunt;
   float x = 0.0f;
   float z = 0.0f;

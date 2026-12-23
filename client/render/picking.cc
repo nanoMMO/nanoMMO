@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -26,9 +25,6 @@ constexpr float kStep = 0.5f;
 constexpr float kFarthest = 150.0f;
 // An integer count, since a float accumulator drifts.
 constexpr int kSteps = static_cast<int>(kFarthest / kStep);
-
-constexpr float kGroundBox = 0.35f;
-constexpr Color kBrass{181, 148, 66, 255};
 
 template <typename Test>
 const Figure* Pick(const std::vector<Figure>& figures, const Ray& ray,
@@ -158,46 +154,6 @@ std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray) {
   }
   const float along = (Terrain::kSeaLevel - ray.position.y) / ray.direction.y;
   return Vector3Add(ray.position, Vector3Scale(ray.direction, along));
-}
-
-std::vector<Cube> GroundCubes(const protocol::World& world,
-                              const ItemTable& items, const Terrain& terrain) {
-  std::vector<Cube> cubes;
-  for (const protocol::GroundItem& item : world.ground()) {
-    const auto kind = items.by_id.find(item.stack().item());
-    const bool tinted =
-        kind != items.by_id.end() && kind->second.look().has_tint();
-    cubes.push_back(
-        {.position = {item.drawn_x(),
-                      terrain.Height({.x = item.drawn_x(),
-                                      .z = item.drawn_z(),
-                                      .storey = item.storey()}) +
-                          kGroundBox / 2.0f,
-                      item.drawn_z()},
-         .size = {kGroundBox, kGroundBox, kGroundBox},
-         .color = tinted ? GetColor(kind->second.look().tint()) : kBrass});
-  }
-  return cubes;
-}
-
-std::optional<std::size_t> PickCube(const std::vector<Cube>& cubes,
-                                    const Ray& ray, Vector3 you) {
-  std::optional<std::size_t> picked;
-  float nearest = std::numeric_limits<float>::infinity();
-  for (std::size_t i = 0; i < cubes.size(); ++i) {
-    const Vector3& at = cubes[i].position;
-    if (std::hypot(at.x - you.x, at.z - you.z) > kTalkReach) {
-      continue;
-    }
-    const RayCollision hit =
-        GetRayCollisionBox(ray, {.min = Vector3Subtract(at, cubes[i].size),
-                                 .max = Vector3Add(at, cubes[i].size)});
-    if (hit.hit && hit.distance < nearest) {
-      nearest = hit.distance;
-      picked = i;
-    }
-  }
-  return picked;
 }
 
 }  // namespace nanommo

@@ -119,8 +119,9 @@ void Windows::Render(const Renderer& renderer) {
 Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             const std::vector<Figure>& figures,
                             const Content& content, const Layout& layout,
-                            uint32_t pick_up, Settings& settings,
-                            bool* reset_hotbar, Hotbar& hotbar) {
+                            const std::optional<protocol::ItemAction>& pick_up,
+                            Settings& settings, bool* reset_hotbar,
+                            Hotbar& hotbar) {
   const protocol::World& world = connection.world();
   const bool under = game_menu.open();
   const bool events_apart = settings.ui.events && !layout.touch;
@@ -200,8 +201,8 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   if (std::optional<items::Stack> linked = bag.TakeLink()) {
     chat.Link(*std::move(linked), content.items);
   }
-  if (pick_up != 0 && !item) {
-    item.emplace().set_pick_up(pick_up);
+  if (pick_up && !item) {
+    item = pick_up;
   }
   if (item) {
     protocol::Input ask = sent;
