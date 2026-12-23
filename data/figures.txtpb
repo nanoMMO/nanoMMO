@@ -107,15 +107,6 @@ body {
   size { x: 0.175 y: 0.175 z: 0.175 }
   color: 0xFFFFFFFF
 }
-body {
-  shape: SHAPE_BALL
-  bone: "Head"
-  from_offset { x: 0.058 y: 0.115 z: 0.172 }
-  size { x: 0.026 y: 0.038 z: 0.02 }
-  color: 0x1C1A24FF
-  mirrored: true
-  flush: true
-}
 
 # Light to dark.
 skins: 0xFAD6B4FF
@@ -137,7 +128,7 @@ hair_colors: 0x964224FF
 hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
-# Heights in head radii, with 1 at the crown and 0 at the eyes.
+# Heights in head radii, with 1 at the crown and 0 at its middle.
 
 # --8<-- [start:short]
 hairs {

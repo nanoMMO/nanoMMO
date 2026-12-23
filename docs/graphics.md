@@ -100,7 +100,7 @@ a joint the rig lacks.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
-- Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
+- Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
 - A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
