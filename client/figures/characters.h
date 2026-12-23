@@ -246,7 +246,8 @@ class Characters {
   const Weapon* HeldIn(std::size_t hand, const Figure& figure) const;
 
   struct Swing {
-    RiggedMove move;
+    /// Variants, each followed by its mirror image where the hands are empty.
+    std::vector<RiggedMove> moves;
     float move_hit_ms = 0.0f;
     float move_ms = 0.0f;
     float hit_ms = 0.0f;

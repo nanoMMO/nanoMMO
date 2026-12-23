@@ -219,8 +219,8 @@ RiggedMove Rigging::Of(const skills::Move& move, bool mirrored) const {
   return rigged;
 }
 
-RiggedMove Rigging::Stepping(const skills::Move& move) const {
-  RiggedMove rigged = Of(move);
+RiggedMove Rigging::Stepping(const skills::Move& move, bool mirrored) const {
+  RiggedMove rigged = Of(move, mirrored);
   float ahead = 0.0f;
   for (const RiggedMove::Key& key : rigged.keys) {
     ahead = std::max(ahead, key.shift.z);

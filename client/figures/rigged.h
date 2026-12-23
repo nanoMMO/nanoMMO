@@ -90,7 +90,7 @@ class Rigging {
   ///   feet a     +---- step ---->|           +-- step -->|
   ///   feet b        +---- step ---->|           +-- step -->|
   /// ```
-  RiggedMove Stepping(const skills::Move& move) const;
+  RiggedMove Stepping(const skills::Move& move, bool mirrored = false) const;
 
   /// Adds the moves in order to the current pose of the model, which has the
   /// bones of the one given before. Lengths are in meters of the rig, which

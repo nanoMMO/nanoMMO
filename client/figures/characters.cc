@@ -33,6 +33,9 @@ namespace {
 constexpr uint32_t kPlainShirt = 8;
 constexpr uint32_t kPlainTrousers = 9;
 
+// Die of Chance() that picks a monster's swing. Those of the idles are lower.
+constexpr uint32_t kSwingDie = 300;
+
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
   const float t = seconds + phase;
@@ -491,7 +494,20 @@ void Characters::SwingWith(const skills::Skill& skill,
     move_hit_ms = std::min(
         skill.effect().pace() * static_cast<float>(weapon.hit_ms()), move_ms);
   }
-  swing_ = Swing{.move = characters_.front().rigging.Stepping(move),
+  const Character& character = characters_.front();
+  const bool handed = character.arms[0].hand >= 0;
+  std::vector<RiggedMove> moves;
+  const auto learn = [&](const skills::Move& variant) {
+    moves.push_back(character.rigging.Stepping(variant));
+    if (!handed) {
+      moves.push_back(character.rigging.Stepping(variant, true));
+    }
+  };
+  learn(move);
+  for (const skills::Move& variant : skill.look().variants()) {
+    learn(variant);
+  }
+  swing_ = Swing{.moves = std::move(moves),
                  .move_hit_ms = move_hit_ms,
                  .move_ms = move_ms,
                  .hit_ms = hit_ms,
@@ -843,14 +859,19 @@ void Characters::PoseBody(const Character& character,
          metre, model.skeleton, model.currentPose);
   } else if (figure.to == protocol::MOTION_ATTACK && swing_) {
     const Swing& swing = *swing_;
-    const float into = std::fmod(figure.to_time * 1000.0f, swing.swing_ms);
+    const float ms = figure.to_time * 1000.0f;
+    const float into = std::fmod(ms, swing.swing_ms);
+    const float die = Chance(
+        figure.id, static_cast<uint32_t>(ms / swing.swing_ms), kSwingDie);
+    const RiggedMove& move = swing.moves[static_cast<std::size_t>(
+        die * static_cast<float>(swing.moves.size()))];
     const float at =
         into < swing.hit_ms
             ? into * swing.move_hit_ms / swing.hit_ms
             : swing.move_hit_ms + (into - swing.hit_ms) *
                                       (swing.move_ms - swing.move_hit_ms) /
                                       (swing.swing_ms - swing.hit_ms);
-    character.rigging.Pose({{{.move = &swing.move, .ms = at}}}, Bend(), model);
+    character.rigging.Pose({{{.move = &move, .ms = at}}}, Bend(), model);
   } else if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);
   }
