@@ -4272,15 +4272,15 @@ rigs {
       }
       tracks {
         joint: "LeftFrontFoot" mirrored: true
-        places { at { y: 0.16 z: 0.06 } pitch: 60 loose: true }
-        places { at_ms: 120 at { y: 0.4 z: 0.12 } pitch: 80 loose: true }
-        places { at_ms: 340 at { y: 0.46 z: 0.16 } pitch: 84 loose: true }
+        places { at { y: 0.16 z: 0.06 } pitch: 60 }
+        places { at_ms: 120 at { y: 0.4 z: 0.12 } pitch: 80 }
+        places { at_ms: 340 at { y: 0.46 z: 0.16 } pitch: 84 }
       }
       tracks {
         joint: "LeftHindFoot" mirrored: true
         places { at { z: -0.1 } pitch: 10 }
-        places { at_ms: 120 at { y: 0.04 z: -0.4 } pitch: 50 loose: true }
-        places { at_ms: 340 at { y: 0.3 z: -0.24 } pitch: 60 loose: true }
+        places { at_ms: 120 at { y: 0.04 z: -0.4 } pitch: 50 }
+        places { at_ms: 340 at { y: 0.3 z: -0.24 } pitch: 60 }
       }
     }
     stand {
@@ -4296,15 +4296,15 @@ rigs {
       }
       tracks {
         joint: "LeftFrontFoot" mirrored: true
-        places { at { y: 0.12 z: 0.04 } pitch: 50 loose: true }
-        places { at_ms: 120 at { y: 0.36 z: 0.08 } pitch: 76 loose: true }
-        places { at_ms: 340 at { y: 0.42 z: 0.1 } pitch: 80 loose: true }
+        places { at { y: 0.12 z: 0.04 } pitch: 50 }
+        places { at_ms: 120 at { y: 0.36 z: 0.08 } pitch: 76 }
+        places { at_ms: 340 at { y: 0.42 z: 0.1 } pitch: 80 }
       }
       tracks {
         joint: "LeftHindFoot" mirrored: true
         places {}
-        places { at_ms: 120 at { y: 0.03 z: -0.2 } pitch: 44 loose: true }
-        places { at_ms: 340 at { y: 0.26 z: -0.1 } pitch: 56 loose: true }
+        places { at_ms: 120 at { y: 0.03 z: -0.2 } pitch: 44 }
+        places { at_ms: 340 at { y: 0.26 z: -0.1 } pitch: 56 }
       }
     }
     fall {
@@ -4314,11 +4314,11 @@ rigs {
       }
       tracks {
         joint: "LeftFrontFoot" mirrored: true
-        places { at { y: 0.1 z: 0.26 } pitch: 12 loose: true }
+        places { at { y: 0.1 z: 0.26 } pitch: 12 }
       }
       tracks {
         joint: "LeftHindFoot" mirrored: true
-        places { at { y: 0.3 z: 0.1 } pitch: 50 loose: true }
+        places { at { y: 0.3 z: 0.1 } pitch: 50 }
       }
     }
     land {
