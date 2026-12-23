@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <utility>
@@ -35,6 +36,10 @@ constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
 // Degrees around the attack button, counterclockwise from up.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
+
+// Font Awesome.
+constexpr uint32_t kArrowUp = 0xf062;
+constexpr uint32_t kArrowDown = 0xf063;
 
 float OnScreen(float points) { return points * PixelsPerPoint(); }
 
@@ -229,6 +234,17 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
     face.running = StickRunning(thumb->landed, thumb->at);
   }
   looks::DrawStick(draw, face);
+}
+
+void DrawSwimDiscs(const Fingers& fingers, const TouchControls& controls) {
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const std::vector<Circle> buttons = controls.Buttons();
+  for (const auto& [button, icon] :
+       {std::pair{kDiveButton, kArrowDown}, std::pair{kRiseButton, kArrowUp}}) {
+    const Circle& disc = buttons[button];
+    looks::DrawGlyphDisc(draw, Im(disc.centre), disc.radius, icon,
+                         fingers.Held(button));
+  }
 }
 
 }  // namespace nanommo

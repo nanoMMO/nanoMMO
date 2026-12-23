@@ -136,7 +136,13 @@ void NerdWindow::Toggle(const GraphicsSettings& graphics) {
   }
 }
 
-void NerdWindow::Add(const NerdFrame& frame, double now) {
+std::string Listed(const NerdNumbers& numbers, const NerdFrame& frame) {
+  return absl::StrFormat(
+      "round_trip %.1f\nreceived %.0f\nsent %.0f\nupdates %.1f\n",
+      frame.round_trip, numbers.received, numbers.sent, numbers.updates);
+}
+
+bool NerdWindow::Add(const NerdFrame& frame, double now) {
   last_ = frame;
   const float took = 1000.0f * frame.took;
   graph_[next_] = took;
@@ -145,7 +151,7 @@ void NerdWindow::Add(const NerdFrame& frame, double now) {
     since_ = now;
     before_ = frame.traffic;
     update_seen_ = frame.sent;
-    return;
+    return false;
   }
   ++frames_;
   took_ += took;
@@ -159,7 +165,7 @@ void NerdWindow::Add(const NerdFrame& frame, double now) {
   }
   const double over = now - *since_;
   if (over < kEvery) {
-    return;
+    return false;
   }
   const auto count = static_cast<float>(frames_);
   const auto seconds = static_cast<float>(over);
@@ -187,6 +193,7 @@ void NerdWindow::Add(const NerdFrame& frame, double now) {
   world_ = 0.0f;
   interface_ = 0.0f;
   updates_ = 0;
+  return true;
 }
 
 GraphicsSettings NerdWindow::Applied(const GraphicsSettings& graphics) const {

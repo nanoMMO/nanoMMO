@@ -310,7 +310,7 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
 Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
                          const world::Biome& biome, const world::Town& town)
     : planted_(PlacePlants(terrain, survey, biome.plants())),
-      shader_(LoadGlslFiles("plants.vert", "grass.frag")) {
+      shader_(LoadGlslFiles("plants.vert", "plants.frag")) {
   const std::vector<Planted> verges =
       PlaceVerges(terrain, town, biome.plants());
   planted_.insert(planted_.end(), verges.begin(), verges.end());
@@ -398,6 +398,8 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
             offsetof(PlantCorner, at));
   attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL, 3, RL_FLOAT, false,
             offsetof(PlantCorner, normal));
+  attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD, 2, RL_FLOAT, false,
+            offsetof(PlantCorner, grain));
   attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR, 4, RL_UNSIGNED_BYTE, true,
             offsetof(PlantCorner, color));
   attributes_ = {GetShaderLocationAttrib(shader_, "place"),

@@ -36,7 +36,7 @@ struct Fighter {
               kind.look().height(), shader) {
     const nanommo::items::Item& held =
         content.items.by_id.at(kind.look().holds());
-    looks.Arm(held.id(), held.look(), shader);
+    looks.Arm(held.id(), held.look());
     looks.SwingWith(swing, kind.fight(), held.weapon());
   }
 

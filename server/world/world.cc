@@ -91,6 +91,11 @@ absl::Status Dead() {
                  Msg("You can't, while you're dead."));
 }
 
+absl::Status Swimming() {
+  return Refusal(absl::StatusCode::kFailedPrecondition,
+                 Msg("You can't, while you're swimming."));
+}
+
 template <typename Entry>
 const Entry* Named(const std::map<uint32_t, Entry>& table,
                    std::string_view name) {
@@ -289,8 +294,9 @@ void World::Join(uint32_t id, Player player) {
   player.way.clear();
   player.crafting = 0;
   player.fishing.reset();
-  // The saved position can be water if the terrain seed has changed.
-  MoveTo(player, terrain_.Standing(At(player)).value_or(Position{}));
+  // Afloat in the water. The saved position can be blocked if the terrain seed
+  // has changed.
+  MoveTo(player, terrain_.Placed(At(player)).value_or(Position{}));
   // Revision 0 is a new character, which gets the starting items.
   const ItemTable& items = content_->items;
   if (player.inventory.revision() == 0) {
@@ -308,7 +314,26 @@ void World::Join(uint32_t id, Player player) {
   }
   player.skills.insert(content_->skills.starting.begin(),
                        content_->skills.starting.end());
+  GiveStarting(id, player);
   players_.insert_or_assign(id, std::move(player));
+}
+
+void World::GiveStarting(uint32_t id, Player& player) {
+  for (const auto& [quest, starting] : content_->quests) {
+    if (!starting.starts() || player.quests.contains(quest) ||
+        player.quests_done.contains(quest) ||
+        !Meets(player.flags, starting.needs(), starting.unless())) {
+      continue;
+    }
+    // Kept after the quest is given up. A flag, since older servers save flags
+    // they don't know.
+    if (!player.flags.insert(absl::StrCat("offered_", quest)).second) {
+      continue;
+    }
+    player.quests[quest] = 0;
+    ++player.quests_revision;
+    Record(Event::Kind::kTake, id, player).quest = quest;
+  }
 }
 
 void World::Leave(uint32_t id) {
@@ -369,10 +394,11 @@ absl::Status World::DropItem(uint32_t id, const protocol::Place& place) {
     return Offered();
   }
   Player& player = found->second;
-  Dropped dropped{.at = At(player),
-                  .fell = clock_,
-                  .expires = clock_ + kGroundTime,
-                  .unsaved = id};
+  // Floats up from a diver.
+  Position at = At(player);
+  at.height = {};
+  Dropped dropped{
+      .at = at, .fell = clock_, .expires = clock_ + kGroundTime, .unsaved = id};
   if (const items::Stack* stack = player.inventory.At(place)) {
     dropped.stack = *stack;
   }
@@ -592,6 +618,9 @@ absl::Status World::Craft(uint32_t id, uint32_t recipe) {
   if (player->second.motion == Motion::kDead) {
     return Dead();
   }
+  if (terrain_.Swims(At(player->second))) {
+    return Swimming();
+  }
   if (player->second.crafting != 0) {
     return Refusal(absl::StatusCode::kAlreadyExists,
                    Msg("You're making something already."));
@@ -633,6 +662,9 @@ absl::Status World::Cast(uint32_t id, Position at) {
   if (player.motion == Motion::kSkill) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't cast while you're using a skill."));
+  }
+  if (terrain_.Swims(At(player))) {
+    return Swimming();
   }
   if (player.fishing) {
     return Refusal(absl::StatusCode::kAlreadyExists,
@@ -1095,9 +1127,11 @@ uint32_t World::Spawn(Npc npc) {
   return id;
 }
 
-void World::SetInput(uint32_t id, float x, float z, bool run, bool attack) {
+void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
+                     float rise) {
   const auto found = players_.find(id);
-  if (found == players_.end() || !std::isfinite(x) || !std::isfinite(z)) {
+  if (found == players_.end() || !std::isfinite(x) || !std::isfinite(z) ||
+      !std::isfinite(rise)) {
     return;
   }
   // Also stops a modified client from exceeding the speed.
@@ -1106,10 +1140,16 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack) {
     x /= length;
     z /= length;
   }
-  found->second.input_x = x;
-  found->second.input_z = z;
-  found->second.input_run = run;
-  found->second.input_attack = attack;
+  Player& player = found->second;
+  if (attack && !player.input_attack && player.motion != Motion::kDead &&
+      terrain_.Swims(At(player))) {
+    Refuse(id, SentenceOf(Swimming()));
+  }
+  player.input_x = x;
+  player.input_z = z;
+  player.input_run = run;
+  player.input_attack = attack;
+  player.input_rise = std::clamp(rise, -1.0f, 1.0f);
 }
 
 void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
@@ -1155,7 +1195,8 @@ void World::WalkTo(uint32_t id, Position to) {
     return;
   }
   Player& player = found->second;
-  const std::vector<Position> way = paths_->Route(terrain_, At(player), to);
+  const std::vector<Position> way =
+      paths_->Route(terrain_, At(player), to, Paths::Swims::kYes);
   player.way.assign(way.begin(), way.end());
 }
 
@@ -1165,12 +1206,14 @@ absl::Status World::Teleport(uint32_t id, Position to) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't go anywhere now."));
   }
-  if (!paths_->Stands(terrain_, to)) {
+  const bool afloat = to.storey == 0 && !terrain_.shape().liquid.lava() &&
+                      terrain_.Swimmable(to.x.metres(), to.z.metres());
+  if (!afloat && !paths_->Stands(terrain_, to)) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("Nobody can stand there."));
   }
   Player& player = found->second;
-  MoveTo(player, to);
+  MoveTo(player, terrain_.Clamped(to));
   player.way.clear();
   return absl::OkStatus();
 }
@@ -1273,9 +1316,14 @@ absl::Status World::Teach(uint32_t id, std::string_view skill) {
 
 void World::UseSkill(uint32_t id, uint32_t skill) {
   const auto found = players_.find(id);
-  if (found != players_.end()) {
-    found->second.input_skill = skill;
+  if (found == players_.end()) {
+    return;
   }
+  if (skill != 0 && terrain_.Swims(At(found->second))) {
+    Refuse(id, SentenceOf(Swimming()));
+    return;
+  }
+  found->second.input_skill = skill;
 }
 
 absl::Status World::Design(uint32_t id, const protocol::Design& design) {
@@ -1393,6 +1441,7 @@ absl::Status World::TakeQuest(uint32_t id, uint32_t npc, uint32_t quest) {
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
       given->second.giver() != giver->second.kind ||
+      !TakesPlaceIn(given->second, Lands()[player->second.land].name) ||
       !Meets(player->second.flags, given->second.needs(),
              given->second.unless())) {
     return Refusal(absl::StatusCode::kNotFound,
@@ -1493,13 +1542,68 @@ absl::Status World::GiveUp(uint32_t id, uint32_t quest) {
   return absl::OkStatus();
 }
 
+absl::Status World::Hear(uint32_t id, uint32_t npc, uint32_t quest) {
+  const auto player = players_.find(id);
+  const auto person = npcs_.find(npc);
+  const auto asked = content_->quests.find(quest);
+  const Sentence nobody = Msg("Nobody here has a word on that quest.");
+  if (player == players_.end() || person == npcs_.end() ||
+      asked == content_->quests.end() ||
+      !TakesPlaceIn(asked->second, Lands()[player->second.land].name)) {
+    return Refusal(absl::StatusCode::kNotFound, nobody);
+  }
+  const auto& people = asked->second.meet();
+  const auto met =
+      std::ranges::find(people, person->second.kind, &quests::Meet::npc);
+  if (met == people.end()) {
+    return Refusal(absl::StatusCode::kNotFound, nobody);
+  }
+  const int index = static_cast<int>(met - people.begin());
+  if (!Reaches(At(player->second), At(person->second), kTalkReach)) {
+    return Refusal(
+        absl::StatusCode::kOutOfRange,
+        Msg("You're too far away to talk to the $0.", Of(person->second)));
+  }
+  const auto on = player->second.quests.find(quest);
+  if (on == player->second.quests.end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("You're not on $0.", Of(asked->second)));
+  }
+  if ((on->second >> index & 1u) != 0) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You've met the $0 already.", Of(person->second)));
+  }
+  const std::vector<int> waiting = Waiting(asked->second, on->second);
+  if (std::ranges::find(waiting, index) == waiting.end()) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("There's somebody else to meet first."));
+  }
+  on->second |= 1u << index;
+  ++player->second.quests_revision;
+  const uint32_t reached = ReachedOf(asked->second, on->second);
+  const uint32_t goal = GoalOf(asked->second);
+  const auto giver = content_->npcs.kinds.find(asked->second.giver());
+  if (reached == goal && giver != content_->npcs.kinds.end()) {
+    // Translators: $0 is the quest, and $1 an NPC, as "Guard".
+    Tell(id, Msg("You've met them all for $0. Go back to the $1.",
+                 Of(asked->second), Of(giver->second)));
+    return absl::OkStatus();
+  }
+  // Translators: $0 is how many people have been met, $1 how many there are,
+  // and $2 the quest.
+  Tell(id,
+       Msg("You've met $0 of $1 for $2.", reached, goal, Of(asked->second)));
+  return absl::OkStatus();
+}
+
 absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   const auto player = players_.find(id);
   const auto giver = npcs_.find(npc);
   const auto given = content_->quests.find(quest);
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
-      given->second.giver() != giver->second.kind) {
+      given->second.giver() != giver->second.kind ||
+      !TakesPlaceIn(given->second, Lands()[player->second.land].name)) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("Nobody here takes that quest."));
   }
@@ -1513,6 +1617,13 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   if (on == player->second.quests.end()) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("You're not on $0.", Of(done)));
+  }
+  if (!done.meet().empty() && !Finished(done, on->second)) {
+    // Translators: $0 is the quest, $1 how many people it asks to meet, and $2
+    // how many have been met.
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("$0 has $1 people to meet, and you've met $2.", Of(done),
+                       GoalOf(done), ReachedOf(done, on->second)));
   }
   if (on->second < done.kill().count()) {
     // Translators: $0 is the quest, $1 how many kills it asks for, and $2 how
@@ -1535,6 +1646,9 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
                      Msg("Your bag is full. Make room for the prizes first."));
     }
     prizes.push_back(Of(item->second, prize.count()));
+  }
+  if (const uint32_t gold = done.gold() - bag.AddGold(done.gold()); gold > 0) {
+    prizes.push_back(Gold(gold));
   }
   player->second.inventory = std::move(bag);
   Record(Event::Kind::kTurnIn, id, player->second).quest = quest;
@@ -1651,7 +1765,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
+  const bool swims = terrain_.Swims(At(player));
   if (player.motion == Motion::kDead) {
+    if (swims) {
+      Drift(player, time);
+    }
     player.input_skill = 0;
     player.respawn =
         std::max(player.respawn - time, std::chrono::nanoseconds::zero());
@@ -1687,8 +1805,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.chain_left =
       std::max(player.chain_left - time, std::chrono::nanoseconds::zero());
+  if (swims) {
+    Interrupt(id, player);
+    player.input_skill = 0;
+  }
   // The attack key continues the combo while chain_left lasts.
-  if (player.input_attack && player.input_skill == 0) {
+  if (player.input_attack && player.input_skill == 0 && !swims) {
     player.input_skill =
         player.chain != 0 &&
                 player.chain_left > std::chrono::nanoseconds::zero()
@@ -1754,19 +1876,30 @@ void World::Move(Player& player, std::chrono::nanoseconds time) {
 void World::Go(Player& player, float to_x, float to_z, bool run,
                std::chrono::nanoseconds time) {
   Position at = At(player);
+  const bool swims = terrain_.Swims(at);
   WalkAlong(terrain_, at, to_x, to_z, run,
             std::chrono::duration<float>(time).count(), &built_,
-            player.stats.pace);
+            player.stats.pace, player.input_rise);
   RoundOff(terrain_, at, &built_);
   // From the actual displacement, since a blocked move leaves the player idle.
-  const float dx = at.x - player.x;
-  const float dz = at.z - player.z;
+  // A swimmer's comes from the input, since the current moves an idle one.
+  const float dx = swims ? to_x : at.x - player.x;
+  const float dz = swims ? to_z : at.z - player.z;
   if (dx == 0.0f && dz == 0.0f) {
     player.motion = Motion::kIdle;
   } else {
     player.motion = run ? Motion::kRun : Motion::kWalk;
     player.yaw = std::atan2(dx, dz);
   }
+  MoveTo(player, at);
+}
+
+void World::Drift(Player& player, std::chrono::nanoseconds time) {
+  Position at = At(player);
+  WalkAlong(terrain_, at, 0.0f, 0.0f, false,
+            std::chrono::duration<float>(time).count(), &built_,
+            player.stats.pace);
+  RoundOff(terrain_, at, &built_);
   MoveTo(player, at);
 }
 
@@ -1820,8 +1953,16 @@ void World::Approach(Player& player, float reach,
       player.stats.pace.run * std::chrono::duration<float>(time).count();
   const float share =
       std::clamp((distance - reach * kCloseIn) / step, 0.0f, 1.0f);
+  const Position from = At(player);
   Go(player, (to->x - player.x) / distance * share,
      (to->z - player.z) / distance * share, true, time);
+  // Stops at the shore, since a swimmer can't use the skill.
+  const Position at = At(player);
+  if (terrain_.shape().liquid.lava() ? terrain_.Depth(at) > 0.0f
+                                     : terrain_.Swims(at)) {
+    MoveTo(player, from);
+    player.motion = Motion::kIdle;
+  }
 }
 
 std::optional<Position> World::Target(const Player& player, float reach) const {
@@ -1864,7 +2005,7 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
 }
 
 bool World::Reaches(Position from, Position to, float reach) const {
-  return std::hypot(to.x - from.x, to.z - from.z) <= reach &&
+  return DistanceBetween(from, to) <= reach &&
          (reach == kAnyDistance || terrain_.Meets(from, to));
 }
 
@@ -2071,7 +2212,8 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   Position at = At(monster);
   Prowl(terrain_, at,
         InsideEdge(terrain_, monster.pushed_from_x + monster.push_x * eased),
-        InsideEdge(terrain_, monster.pushed_from_z + monster.push_z * eased));
+        InsideEdge(terrain_, monster.pushed_from_z + monster.push_z * eased),
+        DeepestFor(monster, terrain_));
   MoveTo(monster, at);
   return true;
 }
@@ -2527,7 +2669,8 @@ void World::Count(uint32_t id, Player& player, const Monster& monster) {
       continue;
     }
     const quests::Kill& kill = found->second.kill();
-    if (kill.monster() != monster.kind || kills >= kill.count()) {
+    if (!found->second.meet().empty() || kill.monster() != monster.kind ||
+        kills >= kill.count()) {
       continue;
     }
     ++kills;
@@ -2680,6 +2823,9 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're using a skill."));
   }
+  if (terrain_.Swims(At(player))) {
+    return Swimming();
+  }
   Interrupt(id, player);
   player.way.clear();
   player.emote = emote;
@@ -2695,7 +2841,8 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
 
 bool World::CanRide(const Player& player) const {
   return !Lands()[player.land].battle &&
-         !terrain_.InTown(player.x.metres(), player.z.metres());
+         !terrain_.InTown(player.x.metres(), player.z.metres()) &&
+         !terrain_.Swims(At(player));
 }
 
 void World::Dismount(Player& player) const {
@@ -2980,7 +3127,8 @@ void World::Shift(Monster& monster, float dx, float dz) {
     z *= most / away;
   }
   Position at = At(monster);
-  Prowl(terrain_, at, player.x + x, player.z + z);
+  Prowl(terrain_, at, player.x + x, player.z + z,
+        DeepestFor(monster, terrain_));
   MoveTo(monster, at);
   monster.yaw = std::atan2(player.x - monster.x, player.z - monster.z);
 }
@@ -3038,6 +3186,19 @@ void World::Ignite(uint32_t id, Player& player, int burn,
 
 void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const Position at = At(player);
+  if (const SwimRules& liquid = terrain_.shape().liquid;
+      liquid.lava() && terrain_.Depth(at) > 0.0f) {
+    const float share = terrain_.Dives(at) ? liquid.burn_dived : liquid.burn;
+    const int burn = std::max(
+        static_cast<int>(
+            std::lround(share * static_cast<float>(MaxHealthOf(player)))),
+        1);
+    Ignite(id, player, burn,
+           std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::duration<float>(liquid.burn_lasts)));
+    // Less again on the way up.
+    player.burn = burn;
+  }
   for (const Position& fire : fires_) {
     if (at.storey == fire.storey &&
         std::hypot(at.x.metres() - fire.x.metres(),

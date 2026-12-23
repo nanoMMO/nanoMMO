@@ -65,6 +65,9 @@ float StyleNoise(vec3 p) {
       f.z);
 }
 
+#ifdef BARK
+#include "bark.glsl"
+#endif
 #include "print.glsl"
 #include "flat.glsl"
 #include "paint.glsl"
@@ -115,6 +118,18 @@ vec3 StyledGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   }
   return shown;
 }
+
+#ifdef BARK
+// A log's bark over what StyledGrass gave.
+vec3 StyledLog(vec3 shown, Bark bark) {
+  vec3 cut = shown * 0.5;
+  if (style == kFlat && Printed()) {
+    cut = mix(cut, styleInks[kKey], 0.35);
+  }
+  return mix(shown * (1.0 + 0.1 * bark.tone + 0.14 * bark.edge), cut,
+             0.85 * bark.cut);
+}
+#endif
 
 // What a blade writes for its alpha, which finish.glsl reads.
 float StyledGrassMark() {

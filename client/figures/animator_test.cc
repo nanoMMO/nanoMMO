@@ -6,6 +6,10 @@
 
 #include "gtest/gtest.h"
 
+#include "common/content/world.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
+
 namespace {
 nanommo::protocol::World WorldWith(float x, float z, float yaw,
                                    nanommo::protocol::Motion motion) {
@@ -235,6 +239,31 @@ TEST(Animator, KnowsWhichQuestsAnNpcGives) {
   EXPECT_EQ(figures[0].quests, (std::vector<uint32_t>{2}));
 }
 
+TEST(Animator, KnowsWhichQuestsAskForAnNpcInTheirLand) {
+  nanommo::protocol::World world;
+  nanommo::protocol::Npc* npc = world.add_npcs();
+  npc->set_id(1);
+  npc->set_kind(5);
+  nanommo::Content content;
+  content.quests = *nanommo::ParseQuests(R"pb(
+    quests {
+      id: 4
+      giver: 5
+      land: "Meadows"
+      meet { npc: 5 text: "Hello!" }
+      meet { npc: 1 text: "Mind the gate." }
+    }
+  )pb");
+  nanommo::Animator animator(content);
+
+  world.set_land(nanommo::LandNamed("Meadows"));
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].meets, (std::vector<uint32_t>{4}));
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].quests, (std::vector<uint32_t>{4}));
+  world.set_land(nanommo::LandNamed("Ashlands"));
+  EXPECT_TRUE(animator.Update(world, 0.1f)[0].meets.empty());
+  EXPECT_TRUE(animator.Update(world, 0.1f)[0].quests.empty());
+}
+
 TEST(Animator, StartsASkillAgainWhenItsCastAgain) {
   nanommo::Animator animator;
   nanommo::protocol::World world;
@@ -440,4 +469,119 @@ TEST(Animator, PlaysTheMoveOfAMonstersSkillAndLeavesItSlowly) {
   const nanommo::Figure leaves = animator.Update(world, 0.3f).at(0);
   EXPECT_EQ(leaves.from_skill, 2u);
   EXPECT_FLOAT_EQ(leaves.blend, 0.5f);
+}
+
+namespace {
+
+const nanommo::Terrain& Meadows() {
+  static const auto* const terrain = new nanommo::Terrain(
+      1 + nanommo::Lands()[0].seed,
+      nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  return *terrain;
+}
+
+nanommo::Figure Swum(nanommo::Animator& animator, float x, float height,
+                     nanommo::protocol::Motion motion, float seconds) {
+  nanommo::protocol::World world = WorldWith(x, 20.0f, 0.0f, motion);
+  world.mutable_players(0)->set_drawn_height(height);
+  nanommo::Figure figure;
+  for (float at = 0.0f; at < seconds; at += 0.05f) {
+    figure = animator.Update(world, 0.05f, &Meadows()).at(0);
+  }
+  return figure;
+}
+
+}  // namespace
+
+TEST(Animator, AimsAMonsterUpAndDownASlope) {
+  const nanommo::Terrain& terrain = Meadows();
+  const auto rises = [&](float x) {
+    return terrain.Height(x, 61.5f) - terrain.Height(x, 60.0f);
+  };
+  float up = -90.0f;
+  while (up < 90.0f && rises(up) < 0.2f) {
+    up += 1.0f;
+  }
+  float down = -90.0f;
+  while (down < 90.0f && rises(down) > -0.2f) {
+    down += 1.0f;
+  }
+  for (const float x : {up, down}) {
+    ASSERT_LT(x, 90.0f);
+    nanommo::Content content;
+    content.monsters = *nanommo::ParseMonsters(R"pb(
+      kinds {
+        id: 1
+        name: "Skeleton"
+        fight { swing_ms: 1000 hit_ms: 500 reach: 2 }
+      }
+    )pb");
+    nanommo::Animator animator(content);
+    nanommo::protocol::World world =
+        WorldWith(x, 61.5f, 0, nanommo::protocol::MOTION_IDLE);
+    nanommo::protocol::Monster* monster = world.add_monsters();
+    monster->set_id(1);
+    monster->set_kind(1);
+    monster->set_drawn_x(x);
+    monster->set_drawn_z(60.0f);
+    monster->set_motion(nanommo::protocol::MOTION_ATTACK);
+    const nanommo::Figure figure =
+        animator.Update(world, 0.05f, &terrain).back();
+    ASSERT_TRUE(figure.aim.has_value());
+    EXPECT_FLOAT_EQ(figure.aim->y, rises(x));
+  }
+}
+
+TEST(Animator, TellsWadingSwimmingAndDivingApart) {
+  using nanommo::Swim;
+  nanommo::Animator animator;
+  const auto idle = nanommo::protocol::MOTION_IDLE;
+  nanommo::Figure figure = Swum(animator, 0.0f, 0.0f, idle, 0.05f);
+  EXPECT_EQ(figure.depth, 0.0f);
+  EXPECT_EQ(figure.swim, Swim::kNone);
+  EXPECT_EQ(figure.afloat, 0.0f);
+  figure = Swum(animator, -38.5f, 0.0f, idle, 0.05f);
+  EXPECT_GT(figure.depth, 0.0f);
+  EXPECT_EQ(figure.swim, Swim::kNone);
+  figure = Swum(animator, -48.0f, 0.0f, idle, 0.05f);
+  EXPECT_FLOAT_EQ(figure.depth, 1.3f);
+  EXPECT_EQ(figure.swim, Swim::kSurface);
+  EXPECT_EQ(figure.afloat, 1.0f);
+  EXPECT_FALSE(figure.lava);
+  figure = Swum(animator, -48.0f, -0.9f, idle, 0.05f);
+  EXPECT_FLOAT_EQ(figure.depth, 2.2f);
+  EXPECT_FLOAT_EQ(figure.elevation, -0.9f);
+  EXPECT_EQ(figure.swim, Swim::kUnder);
+}
+
+TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
+  nanommo::Animator animator;
+  const auto pitch = [](const nanommo::Figure& figure) {
+    return nanommo::StrokeOf(figure).pitch * 180.0f / std::numbers::pi_v<float>;
+  };
+  const nanommo::Figure still =
+      Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_IDLE, 1.0f);
+  EXPECT_LT(pitch(still), 20.0f);
+  const nanommo::Figure ahead =
+      Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_RUN, 1.0f);
+  EXPECT_NEAR(pitch(ahead), 74.0f, 1.0f);
+  EXPECT_GT(ahead.strokes, still.strokes);
+  const nanommo::Figure under =
+      Swum(animator, -48.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
+  EXPECT_NEAR(pitch(under), 90.0f, 5.0f);
+  nanommo::Figure down;
+  for (float height = 0.0f; height > -1.1f; height -= 0.06f) {
+    down =
+        Swum(animator, -48.0f, height, nanommo::protocol::MOTION_IDLE, 0.04f);
+  }
+  EXPECT_LT(down.climb, -0.9f);
+  EXPECT_GT(pitch(down), 130.0f);
+}
+
+TEST(Animator, PutsTheWeaponsOnTheBackInDeepWater) {
+  nanommo::Animator animator;
+  const auto idle = nanommo::protocol::MOTION_IDLE;
+  Swum(animator, 0.0f, 0.0f, nanommo::protocol::MOTION_ATTACK, 1.0f);
+  EXPECT_FALSE(Swum(animator, 0.0f, 0.0f, idle, 1.0f).stows[0].hung());
+  EXPECT_TRUE(Swum(animator, -48.0f, 0.0f, idle, 1.0f).stows[0].hung());
 }

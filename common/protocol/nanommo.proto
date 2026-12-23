@@ -92,7 +92,7 @@ message Input {
   // attacks on players. The server clamps it to the last 200 ms.
   int64 drawn = 21;
   CraftAction craft = 22;
-  // Quest id. Resets its kill count.
+  // Quest id. Resets its progress.
   uint32 give_up = 23;
   // NPC id of a faction's herald. Permanent.
   uint32 enlist = 24;
@@ -137,6 +137,10 @@ message Input {
   repeated uint32 seen_before = 54;
   // Goes through a gate in reach. Index of the land that it leads to.
   optional uint32 through = 55;
+  // Counts the NPC as met for a quest with people to meet.
+  Quest hear = 56;
+  // Vertical input of a swimmer, from -1 to dive to 1 to rise.
+  float rise = 57;
 }
 
 // Clamped to 1 to 1440 minutes.
@@ -254,6 +258,11 @@ message Player {
   repeated Affliction afflictions = 23;
   // See Position.storey.
   sint32 storey = 24;
+  // Centimeters above the resting height, which Terrain::Rest() gives. 0 on
+  // foot and afloat, negative for a diver.
+  sint32 height_cm = 25;
+  // Meters. See drawn_x.
+  float drawn_height = 26;
 }
 
 // Indexes into the lists of data/figures.txtpb and data/rig.txtpb.
@@ -320,7 +329,8 @@ message Inventory {
   uint32 gold = 4;
 }
 
-// `on` maps quest ids to kill counts. revision increases with each change.
+// `on` maps quest ids to progress, a kill count or a mask of the people met, by
+// index in quests.Quest.meet. revision increases with each change.
 message Quests {
   map<uint32, uint32> on = 1;
   uint32 revision = 2;

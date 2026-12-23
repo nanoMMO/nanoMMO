@@ -11,6 +11,7 @@
 #include <raymath.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/bark.h"
 #include "client/scenery/shapes.h"
 
 namespace nanommo {
@@ -51,6 +52,14 @@ class Grower {
            float marks = 0.0f) {
     Add(a, b, c, color, marks);
     Add(a, c, d, color, marks);
+  }
+
+  /// The places of the last quad's corners on a limb, in the order of Add().
+  void Grain(Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
+    const std::array<Vector2, 6> placed = {a, b, c, a, c, d};
+    for (std::size_t k = 0; k < placed.size(); ++k) {
+      corners_[corners_.size() - placed.size() + k].grain = placed[k];
+    }
   }
 
   /// A blade from a foot to a tip, wide at `middle` of its way.
@@ -523,6 +532,8 @@ void GrowLog(Grower& grower, const world::Log& log) {
   const bool standing = log.standing();
   const float thick = standing ? std::clamp(0.62f * size, 0.16f, 0.34f)
                                : std::clamp(0.075f * size, 0.13f, 0.24f);
+  // Finer than on a trunk.
+  const int grooves = GroovesOf(1.6f * thick);
   // From its foot up, or from end to end.
   const auto place = [&](float along, float around, float out) {
     if (standing) {
@@ -560,6 +571,13 @@ void GrowLog(Grower& grower, const world::Log& log) {
       grower.Add(place(low, at, wide(low)), place(low, next, wide(low)),
                  place(top_b, next, wide(high)), place(top_a, at, wide(high)),
                  color);
+      const auto grain = [&](int nth, float along) {
+        return BarkGrain(Rind::kGrooved,
+                         static_cast<float>(grooves * nth) / kSides,
+                         size * along);
+      };
+      grower.Grain(grain(side, low), grain(side + 1, low),
+                   grain(side + 1, top_b), grain(side, top_a));
     }
     const auto cut = [&](Vector3 edge, Vector3 next_edge, Vector3 heart) {
       if (grower.far()) {

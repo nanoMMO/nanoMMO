@@ -73,8 +73,17 @@ class Dice {
   uint32_t state_;
 };
 
+struct Wood {
+  Color color = kBark;
+  Rind rind = Rind::kGrooved;
+  int grooves = 4;
+  // What the bark's lines are placed by at the start of the limb.
+  float from = 0.0f;
+};
+
 void AddLimb(std::vector<Face>& faces, const std::vector<Vector3>& path,
-             const std::vector<float>& radii, float turn, int sides) {
+             const std::vector<float>& radii, float turn, int sides,
+             const Wood& wood) {
   const auto along = [&](std::size_t k) {
     const std::size_t from = k == 0 ? 0 : k - 1;
     const std::size_t to = std::min(k + 1, path.size() - 1);
@@ -102,21 +111,32 @@ void AddLimb(std::vector<Face>& faces, const std::vector<Vector3>& path,
     }
     rings.push_back(std::move(ring));
   }
+  const auto grain = [&](int s, float at) {
+    return BarkGrain(
+        wood.rind,
+        static_cast<float>(wood.grooves * s) / static_cast<float>(sides), at);
+  };
+  float low = wood.from;
   for (std::size_t k = 0; k + 1 < rings.size(); ++k) {
     const Vector3 inside = Vector3Lerp(path[k], path[k + 1], 0.5f);
+    const float high = low + Vector3Distance(path[k], path[k + 1]);
     for (int s = 0; s < sides; ++s) {
       const int next = (s + 1) % sides;
       AddFacing(faces, rings[k][s], rings[k][next], rings[k + 1][next], inside,
-                kBark);
+                wood.color,
+                {grain(s, low), grain(s + 1, low), grain(s + 1, high)});
       AddFacing(faces, rings[k][s], rings[k + 1][next], rings[k + 1][s], inside,
-                kBark);
+                wood.color,
+                {grain(s, low), grain(s + 1, high), grain(s, high)});
     }
+    low = high;
   }
   const Vector3 tip = Vector3Add(
       path.back(), Vector3Scale(along(path.size() - 1), radii.back()));
   for (int s = 0; s < sides; ++s) {
     AddFacing(faces, rings.back()[s], rings.back()[(s + 1) % sides], tip,
-              path.back(), kBark);
+              path.back(), wood.color,
+              {grain(s, low), grain(s + 1, low), grain(s, low + radii.back())});
   }
 }
 
@@ -215,7 +235,7 @@ float Taper(float up) {
 
 }  // namespace
 
-GrownTree GrowTree(uint32_t seed, float metres) {
+GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind) {
   Dice dice(seed);
   std::vector<Face> faces;
   const Vector3 up{0.0f, 1.0f, 0.0f};
@@ -250,12 +270,12 @@ GrownTree GrowTree(uint32_t seed, float metres) {
                                         dice.Between(-0.015f, 0.015f)};
   Dice bends(seed * 2654435761u + 17u);
   const float bend = 1.0f - 0.5f * big;
-  const float kind = bends.Between(0.0f, 1.0f);
+  const float shape = bends.Between(0.0f, 1.0f);
   const float kink_way = lean_way + kTurn / 2.0f + bends.Between(-0.8f, 0.8f);
   const Vector3 kink_out{std::cos(kink_way), 0.0f, std::sin(kink_way)};
   const float sweep = bends.Between(0.6f, 1.6f);
-  const float kink = kind < 0.55f ? 0.0f : bends.Between(0.03f, 0.06f);
-  const float foot = kind < 0.85f ? 0.0f : bends.Between(0.05f, 0.1f);
+  const float kink = shape < 0.55f ? 0.0f : bends.Between(0.03f, 0.06f);
+  const float foot = shape < 0.85f ? 0.0f : bends.Between(0.05f, 0.1f);
   const Vector3 lean_out = Vector3Normalize({lean.x + 1e-6f, 0.0f, lean.z});
   constexpr std::array<float, 9> kUp = {0.0f,  0.04f, 0.12f, 0.25f, 0.4f,
                                         0.55f, 0.7f,  0.85f, 1.0f};
@@ -279,6 +299,16 @@ GrownTree GrowTree(uint32_t seed, float metres) {
   const float trunk_turn = dice.Between(0.0f, kTurn);
   const Vector3 top = trunk.back();
 
+  // In the units of the model until it's stood up. Boughs start far enough
+  // along for the moss of the trunk's foot to stay off them.
+  constexpr float kOff = 12.0f;
+  Wood bark{.color = kind.has_trunk() ? ColorOf(kind.trunk(), kBark.a) : kBark,
+            .rind = RindOf(kind.bark(), Rind::kGrooved)};
+  const auto wood_of = [&](float thick) {
+    bark.grooves = GroovesOf(thick * metres);
+    bark.from += kOff / metres;
+    return bark;
+  };
   std::vector<Tip> tips;
   float way = dice.Between(0.0f, kTurn);
   // t is the share of the way up, and tilt is in radians from straight up.
@@ -292,7 +322,8 @@ GrownTree GrowTree(uint32_t seed, float metres) {
     const float thick = base * Taper(t) * dice.Between(0.5f, 0.62f);
     const std::vector<float> radii = {thick, thick * 0.78f, thick * 0.6f,
                                       thick * 0.45f, thick * 0.32f};
-    AddLimb(faces, path, radii, dice.Between(0.0f, kTurn), kBoughSides);
+    AddLimb(faces, path, radii, dice.Between(0.0f, kTurn), kBoughSides,
+            wood_of(thick));
     tips.push_back({path.back(), tip});
     if (dice.Between(0.0f, 1.0f) < twig_chance) {
       const float fork = dice.Between(0.4f, 0.62f);
@@ -308,7 +339,7 @@ GrownTree GrowTree(uint32_t seed, float metres) {
           Grow(from, twig_way, up, 0.3f, length * dice.Between(0.38f, 0.5f), 2);
       const float twig_thick = thick * (1.0f - 0.55f * fork) * 0.62f;
       AddLimb(faces, twig, {twig_thick, twig_thick * 0.65f, twig_thick * 0.35f},
-              dice.Between(0.0f, kTurn), kTwigSides);
+              dice.Between(0.0f, kTurn), kTwigSides, wood_of(twig_thick));
       tips.push_back({twig.back(), tip * dice.Between(0.62f, 0.78f)});
     }
     way += dice.Between(1.7f, 2.6f);
@@ -320,7 +351,7 @@ GrownTree GrowTree(uint32_t seed, float metres) {
     const std::vector<Vector3> path = Grow(top, setting, up, 0.35f, length, 3);
     const float thick = base * Taper(1.0f) * dice.Between(0.78f, 0.9f);
     AddLimb(faces, path, {thick, thick * 0.72f, thick * 0.48f, thick * 0.28f},
-            dice.Between(0.0f, kTurn), kBoughSides);
+            dice.Between(0.0f, kTurn), kBoughSides, wood_of(thick));
     tips.push_back({path.back(), tip});
   };
 
@@ -391,7 +422,8 @@ GrownTree GrowTree(uint32_t seed, float metres) {
     face = {.a = stand(face.a),
             .b = stand(face.b),
             .c = stand(face.c),
-            .color = face.color};
+            .color = face.color,
+            .grain = face.grain};
     if (face.color.a != kBark.a) {
       lowest_leaves = std::min({lowest_leaves, face.a.y, face.b.y, face.c.y});
     }
@@ -404,6 +436,9 @@ GrownTree GrowTree(uint32_t seed, float metres) {
     for (Vector3* at : {&face.a, &face.b, &face.c}) {
       *at = Vector3Scale(*at, grow);
       at->y += lift;
+    }
+    for (Vector2& at : face.grain) {
+      at.y *= scale * grow * metres;
     }
   }
 
@@ -438,9 +473,16 @@ GrownTree GrowTree(uint32_t seed, float metres) {
                     metres);
   }
   std::vector<Face> wood;
-  AddLimb(wood, stem, radii, trunk_turn, kTrunkSides);
+  bark.grooves = GroovesOf(butt.girth);
+  bark.from = -kSunk / tall;
+  AddLimb(wood, stem, radii, trunk_turn, kTrunkSides, bark);
+  for (Face& face : wood) {
+    for (Vector2& at : face.grain) {
+      at.y *= tall;
+    }
+  }
   const std::size_t roots = wood.size();
-  AddRoots(wood, butt, kBark);
+  AddRoots(wood, butt, bark.color, bark.rind);
   for (std::size_t k = roots; k < wood.size(); ++k) {
     for (Vector3* at : {&wood[k].a, &wood[k].b, &wood[k].c}) {
       *at = {at->x / metres, at->y / tall, at->z / metres};
@@ -478,7 +520,7 @@ Butt AddWildTree(std::vector<Face>& faces, const world::Wild& wild,
                .butt;
   } else {
     const float metres = wild.broadleaf().height() * tree.scale;
-    GrownTree broadleaf = GrowTree(TreeSeed(tree), metres);
+    GrownTree broadleaf = GrowTree(TreeSeed(tree), metres, wild.broadleaf());
     butt = broadleaf.butt;
     butt.yaw = tree.yaw;
     grown = std::move(broadleaf.faces);
@@ -539,6 +581,9 @@ void AddFaces(Triangles& triangles, const std::vector<Face>& faces,
       triangles.Add(a, b, c, color, crown);
     } else {
       triangles.Add(a, b, c, color);
+      if (face.grain[0].x > 0.0f) {
+        triangles.Grain(face.grain);
+      }
     }
   }
 }

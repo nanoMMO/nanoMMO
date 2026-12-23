@@ -32,6 +32,15 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);
 
 std::chrono::nanoseconds RandomRest(std::mt19937& random);
 
+/// Depth of the water it hunts in. Without swims, as deep as players can stand,
+/// who can fight there. Lava keeps it out.
+float DeepestFor(const Monster& monster, const Terrain& terrain);
+
+/// Whether the player is in water that the monster can't enter, and out of its
+/// reach.
+bool OutOfDepth(const Monster& monster, const Player& player,
+                const Terrain& terrain);
+
 void Wander(Monster& monster, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random);
 

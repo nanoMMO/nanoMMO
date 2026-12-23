@@ -508,6 +508,7 @@ class Builder {
     const float x = X(bridge.x());
     Close({}, 0);
     Floor& under = plan_.walk.floors.back();
+    under.spans = true;
     under.x0 = x - half;
     under.x1 = x + half;
     under.z0 = Z(bridge.z0());
@@ -539,6 +540,25 @@ class Builder {
            .high =
                plan_.ground + std::max(bridge.height(), 0.0f) + kParapetTall,
            .open = true});
+    }
+    // Under the deck, in the way of swimmers.
+    constexpr float kCutwater = 1.2f;
+    constexpr float kDeck = 1.5f;
+    const int arches = std::max(bridge.arches(), 1);
+    const float length = bridge.z1() - bridge.z0();
+    const float bay = BayOf(bridge);
+    for (int k = 0; k <= arches; ++k) {
+      const float along = kAbutment + bay * static_cast<float>(k);
+      const float slope = std::max(along - bridge.level(), 0.0f) /
+                          std::max(length - bridge.level(), 0.1f);
+      plan_.walk.solids.push_back(
+          {.x = x,
+           .z = Z(bridge.z0()) + along,
+           .half_x = half + kCutwater,
+           .half_z = kPier,
+           .low = castle_.crag().bed() - kFooting,
+           .high = plan_.ground + bridge.height() * slope - kDeck,
+           .whole = true});
     }
     plan_.walk.ways_in.push_back({x, Z(bridge.z1()) + 1.5f});
   }
@@ -1087,6 +1107,11 @@ Crag CragOf(const Castle& castle) {
           .lake = crag.lake(),
           .bed = crag.bed(),
           .shore = crag.shore()};
+}
+
+float BayOf(const castle::Bridge& bridge) {
+  return (bridge.z1() - bridge.z0() - 2.0f * kAbutment) /
+         static_cast<float>(std::max(bridge.arches(), 1));
 }
 
 std::vector<Pad> PadsOf(const Castle& castle) {

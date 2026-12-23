@@ -1,5 +1,6 @@
 #include "client/i18n/names.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -8,6 +9,7 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
+#include "common/content/quests.h"
 #include "common/protocol/messages.h"
 
 namespace nanommo {
@@ -63,6 +65,35 @@ const char* NameOf(uint32_t kind, const monsters::Skill& skill) {
 
 const char* TextOf(const quests::Quest& quest) {
   return Tr(absl::StrCat("quest ", quest.id()), quest.text().c_str());
+}
+
+const char* ThanksOf(const quests::Quest& quest) {
+  return quest.thanks().empty()
+             ? TextOf(quest)
+             : Tr(absl::StrCat("quest ", quest.id()), quest.thanks().c_str());
+}
+
+const char* PageOf(const quests::Quest& quest, const quests::Meet& meet,
+                   int page) {
+  return Tr(absl::StrCat("quest ", quest.id()), meet.text(page).c_str());
+}
+
+std::string PersonOf(const Content& content, const quests::Quest& quest,
+                     const quests::Meet& meet) {
+  const auto kind = content.npcs.kinds.find(meet.npc());
+  const char* name =
+      kind != content.npcs.kinds.end() ? NameOf(kind->second) : Tr("someone");
+  const auto spawn =
+      std::ranges::find_if(content.npcs.spawns, [&](const npcs::Spawn& stands) {
+        return stands.kind() == meet.npc() && !stands.where().empty() &&
+               TakesPlaceIn(quest, stands.land());
+      });
+  if (spawn == content.npcs.spawns.end()) {
+    return name;
+  }
+  return absl::Substitute(
+      Tr("$0, $1"), name,
+      Tr(absl::StrCat("npc ", meet.npc()), spawn->where().c_str()));
 }
 
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line) {

@@ -62,6 +62,9 @@ message Spawn {
   Way way = 6;
   // Castle storey. 0 for the ground.
   sint32 storey = 7;
+  // Landmark beside the NPC, shown after its name by the quest tracker, such as
+  // "by the bookshop".
+  string where = 8;
 }
 
 message Npcs {

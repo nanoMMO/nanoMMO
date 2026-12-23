@@ -735,15 +735,13 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
            bridge.height() * std::max(u - level, 0.0f) / (length - level);
   };
   const int arches = std::max(bridge.arches(), 1);
-  // The ends stand on the crag and the shore.
-  constexpr float kAbutment = 3.5f;
-  const float bay = (length - 2.0f * kAbutment) / static_cast<float>(arches);
+  const float bay = BayOf(bridge);
   std::vector<Gap> gaps;
   for (int k = 0; k < arches; ++k) {
     const float middle = kAbutment + bay * (static_cast<float>(k) + 0.5f);
     const float top = deck(middle) - 1.5f;
     gaps.push_back({.middle = middle,
-                    .half = bay / 2.0f - 1.1f,
+                    .half = bay / 2.0f - kPier,
                     .sill = bed - 1.0f,
                     .spring = top - 0.62f * bay,
                     .top = top});

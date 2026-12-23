@@ -55,6 +55,13 @@ TEST(NerdWindow, ItsNumbersStayUntilTheNextHalfSecond) {
   EXPECT_FLOAT_EQ(window.numbers().frames, before);
 }
 
+TEST(NerdWindow, ListsTheNetworksNumbers) {
+  const nanommo::NerdNumbers numbers{
+      .updates = 20.0f, .received = 96250.0f, .sent = 3100.0f};
+  EXPECT_EQ(nanommo::Listed(numbers, {.round_trip = 38.24f}),
+            "round_trip 38.2\nreceived 96250\nsent 3100\nupdates 20.0\n");
+}
+
 TEST(NerdWindow, OpeningItTurnsTheWorldToItsPictureWithTheWires) {
   nanommo::NerdWindow window;
   EXPECT_EQ(window.look(), nanommo::WireLook::kPicture);

@@ -48,6 +48,9 @@ TEST(Picking, PicksTheNearestNpcThatTalksOrTeaches) {
   figures.push_back(Npc(7, -4.5f, false));
   figures.back().sells.emplace_back().set_item(31);
   EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 7u);
+  figures.push_back(Npc(8, -4.0f, false));
+  figures.back().meets = {4};
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 8u);
 }
 
 TEST(Picking, PicksTheNearestLivingMonster) {

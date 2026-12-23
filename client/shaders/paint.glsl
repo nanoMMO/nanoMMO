@@ -93,6 +93,11 @@ vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     facing = normalize(vec3(facing.x, 0.3 * facing.y, facing.z));
     past = 0.15;
     sunny = 1.0;
+#ifdef BARK
+    paint *= (1.0 + 0.16 * barkHere.tone) *
+             mix(vec3(1.0), vec3(0.52, 0.44, 0.46), barkHere.cut) *
+             (1.0 + 0.22 * barkHere.edge);
+#endif
   }
   // A wall is in the light or out of it as a whole, by the way it's built,
   // while the ground turns from the light as smoothly as it rolls.
