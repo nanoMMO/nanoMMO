@@ -514,7 +514,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     }
   }
   pieces_.Send();
-  billows_.Send();
+  billows_.Send(camera.position);
 }
 
 void Fx::set_light(const Style& style, const Atmosphere& atmosphere) {

@@ -50,8 +50,9 @@ class Billows {
   int lobes() const { return static_cast<int>(lobes_.size()); }
   int triangles() const;
 
-  /// Once per frame, before the first Draw.
-  void Send();
+  /// Once per frame, before the first Draw. The nearest to `eye` are drawn
+  /// first, which hides most of the others from the fragment shader.
+  void Send(Vector3 eye);
   /// Once per pass. `coarse` is for the shadow map and the reflections.
   void Draw(bool coarse) const;
 

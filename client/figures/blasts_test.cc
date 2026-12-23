@@ -18,6 +18,13 @@ TEST(Blasts, StandStillAtTheirPeak) {
   EXPECT_FLOAT_EQ(after, 0.02f);
 }
 
+TEST(Blasts, DrawFewerPiecesFromAfar) {
+  EXPECT_EQ(nanommo::Seen(40, 15.0f), 40);
+  EXPECT_EQ(nanommo::Seen(40, 60.0f), 20);
+  EXPECT_EQ(nanommo::Seen(40, 500.0f), 14);
+  EXPECT_EQ(nanommo::Seen(0, 15.0f), 0);
+}
+
 TEST(Blasts, ThrowPiecesThatBounceAndComeToRestOnTheGround) {
   const nanommo::Terrain terrain;
   const Vector3 from = {0.0f, terrain.Height(0.0f, 0.0f) + 0.3f, 0.0f};

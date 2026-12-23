@@ -10,7 +10,6 @@
 #include <raylib.h>
 #include <raymath.h>
 
-#include "client/figures/billows.h"
 #include "client/figures/blasts.h"
 #include "client/figures/growth.h"
 
@@ -397,34 +396,6 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
                {.glow = 0.75f * flares,
                 .gloss = 0.5f,
                 .left = 1.0f - Smooth(drops / (0.65f * m.stay))});
-  }
-  // Pale dust rolls out along the ground. The top of a lobe shows, low and
-  // flat.
-  constexpr int kDust = 24;
-  for (int k = 0; k < kDust; ++k) {
-    const auto i = static_cast<uint32_t>(k);
-    const float turn =
-        2.0f * PI * (static_cast<float>(k) + m.Random(i, 20)) / kDust;
-    const float out = 1.0f - std::exp(-t / 0.12f);
-    const float far =
-        reach * (0.4f + (0.45f + 0.35f * m.Random(i, 24)) * out + 0.2f * t);
-    const float size = reach * (0.12f + 0.12f * m.Random(i, 21)) *
-                       (1.0f - std::exp(-t / 0.05f)) * (1.0f + 0.3f * t);
-    Vector3 at = {base.x + far * std::sin(turn), 0.0f,
-                  base.z + far * std::cos(turn)};
-    at.y = canvas.terrain.HeightUnder(at.x, base.y, at.z) - 0.55f * size;
-    const float posed = Posed(t, canvas.poses);
-    canvas.billows.Add({.at = at,
-                        .radius = size,
-                        .turn = QuaternionFromAxisAngle(
-                            {std::cos(turn), 0.0f, -std::sin(turn)},
-                            6.3f * m.Random(i, 22) + 1.6f * posed),
-                        .heat = 0.0f,
-                        .left = 1.0f - Smooth((posed - 0.15f) / 0.55f),
-                        .lumps = 0.4f + 0.6f * Smooth(posed / 0.3f),
-                        .seed = m.Random(i, 23),
-                        .core = middle,
-                        .smoke = ColorLerp(m.Shade(1), m.Shade(3), 0.6f)});
   }
 }
 

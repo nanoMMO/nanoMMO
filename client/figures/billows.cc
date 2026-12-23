@@ -188,10 +188,14 @@ void Billows::Bind(int buffer) {
   rlDisableVertexArray();
 }
 
-void Billows::Send() {
+void Billows::Send(Vector3 eye) {
   if (lobes_.empty()) {
     return;
   }
+  std::ranges::sort(lobes_, {}, [&](const Instance& lobe) {
+    const Vector4& at = lobe.place;
+    return Vector3Distance({at.x, at.y, at.z}, eye) - at.w;
+  });
   sent_ = (sent_ + 1) % kBuffers;
   if (lobes() > rooms_[sent_]) {
     if (arrays_[sent_] != 0) {

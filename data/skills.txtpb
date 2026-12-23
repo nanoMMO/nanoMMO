@@ -3405,8 +3405,8 @@ skills {
     }
     art {
       kind: FIREBALL from_ms: 860 for_ms: 700 stay_ms: 1500
-      color: 0xA89288FF
-      size: 3.7 count: 76 ahead: 1.6
+      color: 0xBC9A80FF
+      size: 3.7 count: 70 ahead: 1.6
     }
     art {
       kind: SCORCH from_ms: 880 for_ms: 1300 stay_ms: 4200
@@ -3572,6 +3572,11 @@ skills {
       color: 0x8A4FD0FF
       shades: [0x4A2088FF, 0xDCC8FFFF, 0xA6A8B2FF, 0xF2E6CFFF, 0x4E9A9CFF]
       size: 4.2 count: 38
+    }
+    art {
+      kind: PUFFS at: TARGET from_ms: 1240 for_ms: 120 stay_ms: 900
+      shades: [0xD8CCD6FF, 0xB4A6BEFF]
+      size: 5.4 count: 24
     }
     art {
       kind: HURL at: TARGET from_ms: 1240 for_ms: 60 stay_ms: 1900

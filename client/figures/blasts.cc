@@ -146,7 +146,8 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
     float radius;
   };
   std::vector<Body> bodies;
-  const int small = std::max(m.Count() - kLarge - kMiddling - kLow, 0);
+  const int small = Seen(std::max(m.Count() - kLarge - kMiddling - kLow, 0),
+                         Vector3Distance(canvas.eye, middle));
   const int count = kLarge + kMiddling + kLow + small;
   for (int k = 0; k < count; ++k) {
     const auto i = static_cast<uint32_t>(k);
@@ -174,8 +175,8 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
       radius = reach * (top ? 0.5f : 0.42f + 0.12f * m.Random(i, 4));
       at = Vector3Add(at, Vector3Scale(out, reach * far * grown));
       at.y += reach * high * grown + lifts;
-      starts = 0.36f + 0.1f * m.Random(i, 5);
-      ends = 0.84f + 0.1f * m.Random(i, 6);
+      starts = 0.27f + 0.09f * m.Random(i, 5);
+      ends = 0.76f + 0.16f * m.Random(i, 6);
     } else if (low) {
       // They lie at the foot of the ball at first, and roll outward.
       const float far = 0.45f + 0.2f * m.Random(i, 2) + 0.95f * mine;
@@ -192,7 +193,7 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
       at = Vector3Add(at, Vector3Scale(out, reach * 0.8f * flat * grown));
       at.y += reach * (0.08f + 1.02f * high) * grown +
               lifts * std::lerp(0.8f, 1.1f, high);
-      starts = std::lerp(0.2f, 0.42f, high);
+      starts = std::lerp(0.16f, 0.32f, high);
       ends = starts + 0.42f;
     } else {
       const Body& parent = bodies[static_cast<std::size_t>(k) % bodies.size()];
@@ -202,13 +203,15 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
       const Vector3 away = Vector3Subtract(parent.at, middle);
       turn = std::atan2(away.x, away.z) + 2.6f * (m.Random(i, 1) - 0.5f);
       out = {std::sin(turn), 0.0f, std::cos(turn)};
-      radius = reach * (0.06f + 0.11f * m.Random(i, 4) * m.Random(i, 7) +
-                        0.03f * m.Random(i, 4));
+      // Sunk into it, the more so as it turns to smoke.
+      radius = reach * (0.08f + 0.17f * m.Random(i, 4) * m.Random(i, 7));
       const Vector3 way = {flat * out.x, std::min(high, 1.0f), flat * out.z};
       at = Vector3Add(
-          parent.at, Vector3Scale(way, parent.radius * (0.7f + 0.32f * grown)));
-      starts = 0.3f + 0.3f * m.Random(i, 5);
-      ends = starts + 0.25f;
+          parent.at,
+          Vector3Scale(way, parent.radius * (0.66f + 0.26f * grown -
+                                             0.14f * Smooth(t / 0.9f))));
+      starts = 0.2f + 0.22f * m.Random(i, 5);
+      ends = starts + 0.22f;
     }
     radius *= grown;
     if (large || (!low && !rim)) {
@@ -258,6 +261,13 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
          .lit = Through({{0.5f, 1.0f}, {1.0f, 0.3f}, {1.3f, 0.0f}}, posed),
          .smoke = m.Main()});
   }
+}
+
+int Seen(int count, float away) {
+  constexpr float kNear = 30.0f;
+  constexpr float kLeast = 0.35f;
+  return static_cast<int>(std::ceil(static_cast<float>(count) *
+                                    std::clamp(kNear / away, kLeast, 1.0f)));
 }
 
 Flight FlightOf(const Terrain& terrain, Vector3 from, Vector3 velocity,
@@ -337,7 +347,7 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
   const bool earth = piece == skills::Fx::CLOD && canvas.look.has_value();
   const float life = m.span + m.stay;
   const float tilt = m.fx.angle() * DEG2RAD;
-  const int count = m.Count();
+  const int count = Seen(m.Count(), Vector3Distance(canvas.eye, m.at));
   for (int k = 0; k < count; ++k) {
     const auto i = static_cast<uint32_t>(k);
     const float t = m.age - 0.6f * m.span * m.Random(i, 0);
