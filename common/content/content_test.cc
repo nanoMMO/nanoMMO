@@ -241,8 +241,8 @@ TEST(Content, RefusesAPieceThatIsntAPartOfTheBodyOnItsRig) {
       [](const nanommo::figures::Part& part) { return part.bone() == "Head"; });
   headless.mutable_parts()->erase(on_the_head.begin(), on_the_head.end());
   EXPECT_EQ(nanommo::CheckPieces(headless, content.rig).message(),
-            "the body \"skeleton\"'s piece \"Head\" has no part of the body of "
-            "its own");
+            "the body \"skeleton\"'s piece \"Head\" takes no part of the body "
+            "with it");
 }
 
 TEST(Content, RefusesAPieceWhosePartsAllComeOffWithAnother) {
