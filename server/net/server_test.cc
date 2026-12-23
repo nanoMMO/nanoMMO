@@ -1377,6 +1377,44 @@ TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
   EXPECT_EQ(alice.notices().back(), "You've met 1 of 3 for Faces.");
 }
 
+TEST_F(ServerTest, StopsAnNpcForThePlayerWhoTalksToIt) {
+  nanommo::Content content;
+  content.npcs = *nanommo::ParseNpcs(R"pb(
+    kinds {
+      id: 1
+      name: "Guard"
+      look { skin: 0xF1C49CFF }
+    }
+    spawns {
+      kind: 1
+      land: "Meadows"
+      x: 1
+      z: 0
+      route { stops { x: 1 } }
+    }
+  )pb");
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> guarded =
+      nanommo::Server::Create(io_, 0, *server_tls_,
+                              std::chrono::milliseconds(50), world_, 1, content,
+                              metrics_, *tokens_, *players_, *guilds_, *events_,
+                              *storyteller_);
+  ASSERT_TRUE(guarded.ok()) << guarded.status();
+  TestPlayer alice(io_, *client_tls_, (*guarded)->port(), Token(alice_),
+                   content);
+  const auto guard = [&] {
+    return alice.world().npcs().empty() ? nanommo::protocol::Npc()
+                                        : alice.world().npcs(0);
+  };
+  ASSERT_TRUE(RunUntil([&] { return guard().arrives_in() > 0; }));
+  EXPECT_EQ(guard().heeds(), 0u);
+
+  nanommo::protocol::Input talk;
+  talk.set_talks_to(1);
+  alice.Send(talk);
+  ASSERT_TRUE(RunUntil([&] { return guard().heeds() == alice_; }));
+  EXPECT_EQ(guard().arrives_in(), 0u);
+}
+
 TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
   nanommo::Content content;
   content.npcs = *nanommo::ParseNpcs(R"pb(
