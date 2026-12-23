@@ -14,6 +14,7 @@
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
 #include "server/world/inputs.h"
@@ -285,4 +286,33 @@ TEST(Jump, HangsForAFewTicksWithoutInput) {
     tick(false, 0);
   }
   EXPECT_FALSE(world.InTheAir(1));
+}
+
+TEST(Jump, SurvivesAFallFromAFloatingIsland) {
+  nanommo::IslandShape shape = Jumpable().shape();
+  shape.sky_islands = {{.x = 30.0f,
+                        .z = 20.0f,
+                        .height = 110.0f,
+                        .across = 24.0f,
+                        .deep = 15.0f,
+                        .seed = 4}};
+  nanommo::World world(1, nanommo::Terrain(1, shape),
+                       nanommo::testing::With(nanommo::testing::Sword()));
+  world.Join(1, {.name = "alice",
+                 .x = 30.0f,
+                 .z = 20.0f,
+                 .storey = nanommo::SkyIslands::kStorey});
+  const nanommo::Player& player = world.players().at(1);
+  const int full = player.health;
+  int fell = 0;
+  for (int tick = 0; tick < 400 && (fell == 0 || world.InTheAir(1)); ++tick) {
+    world.SetInput(1, -1.0f, 0.0f, true);
+    world.Step(kTick);
+    fell += world.InTheAir(1) ? 1 : 0;
+  }
+  EXPECT_GT(fell, 80);
+  EXPECT_FALSE(world.InTheAir(1));
+  EXPECT_EQ(player.storey, 0);
+  EXPECT_EQ(player.health, full);
+  EXPECT_NE(player.motion, nanommo::Motion::kDead);
 }

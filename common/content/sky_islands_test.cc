@@ -1,5 +1,6 @@
 #include "common/content/sky_islands.h"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -90,6 +91,29 @@ TEST(SkyIslandContent, RefusesAFallOffAnIslandThatMoves) {
             }),
             "Meadows has a sky island at 40, -20 with a bob, which its falls "
             "can't follow");
+}
+
+TEST(SkyIslandContent, RefusesAnIslandOverACastle) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const auto land = std::ranges::find_if(
+      world.lands(), [](const auto& each) { return each.has_castle(); });
+  ASSERT_NE(land, world.lands().end());
+  const auto refusal = [&land](float x) {
+    nanommo::world::Land own = *land;
+    own.set_name("Meadows");
+    own.clear_sky_islands();
+    nanommo::world::SkyIsland& island = *own.add_sky_islands();
+    island.set_x(x);
+    island.set_z(land->castle().z());
+    island.set_height(90.0f);
+    island.set_across(30.0f);
+    island.set_deep(20.0f);
+    return std::string(nanommo::CheckSkyIslands(own).message());
+  };
+  EXPECT_EQ(refusal(0.0f),
+            "Meadows has a sky island at 0, -138, which hangs over the castle, "
+            "whose storeys it shares");
+  EXPECT_EQ(refusal(200.0f), "");
 }
 
 TEST(SkyIslandContent, RefusesIslandsOverEachOther) {

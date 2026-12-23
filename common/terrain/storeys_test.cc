@@ -2,12 +2,14 @@
 
 #include <array>
 #include <cmath>
+#include <memory>
 #include <numbers>
 #include <optional>
 #include <vector>
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/height_field.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -127,9 +129,9 @@ TEST(Storeys, ARoofIsOverheadUpToItsSlope) {
                          .eaves = 6.0f,
                          .ridge = 12.0f});
   const Storeys storeys({plan});
-  EXPECT_FLOAT_EQ(storeys.Top(0.5f, 0.0f).value_or(0.0f), 12.0f);
-  EXPECT_FLOAT_EQ(storeys.Top(0.5f, 2.0f).value_or(0.0f), 9.0f);
-  EXPECT_FALSE(storeys.Top(0.5f, 4.5f));
+  EXPECT_FLOAT_EQ(storeys.Top(0.5f, 0.0f, 0.0f).value_or(0.0f), 12.0f);
+  EXPECT_FLOAT_EQ(storeys.Top(0.5f, 2.0f, 0.0f).value_or(0.0f), 9.0f);
+  EXPECT_FALSE(storeys.Top(0.5f, 4.5f, 0.0f));
   EXPECT_LT(storeys.Clear({0.0f, 7.0f, 0.0f}, {0.0f, 20.0f, 0.0f}, 0.0f), 0.5f);
 }
 
@@ -215,6 +217,41 @@ TEST(Storeys, SitesStackAndTheGroundBetweenThemIsOutside) {
   EXPECT_FALSE(storeys.Near(40.0f, 0.0f, 60.0f, 5.0f, 10.0f));
   EXPECT_TRUE(storeys.Near(40.0f, 0.0f, 60.0f, 5.0f, 40.0f));
   EXPECT_TRUE(storeys.Near(-90.0f, 3.0f, 200.0f, 3.0f, 0.0f));
+}
+
+TEST(Storeys, AHeightFieldIsAFloorWithinItsEdge) {
+  StoreyPlan plan;
+  plan.floors.push_back(
+      {.storey = 2,
+       .field = std::make_shared<const HeightField>(
+           HeightField{.x0 = -2.0f,
+                       .z0 = -2.0f,
+                       .cell = 2.0f,
+                       .across = 3,
+                       .down = 3,
+                       .heights = {9, 9, 9, 9, 10, 9, 9, 9, 9},
+                       .outs = {1, 1, 1, 1, -1, 1, 1, 1, 1}})});
+  const Storeys storeys({plan});
+  ASSERT_TRUE(storeys.Height(2, 0.0f, 0.0f));
+  EXPECT_FLOAT_EQ(*storeys.Height(2, 0.0f, 0.0f), 10.0f);
+  ASSERT_TRUE(storeys.Height(2, 0.5f, 0.0f));
+  EXPECT_FLOAT_EQ(*storeys.Height(2, 0.5f, 0.0f), 9.75f);
+  EXPECT_FALSE(storeys.Height(2, 1.2f, 0.0f));
+  EXPECT_FALSE(storeys.Height(1, 0.0f, 0.0f));
+}
+
+TEST(Storeys, ARoofFarAboveIsNoShelter) {
+  StoreyPlan plan;
+  plan.covers.push_back({.half_x = 5.0f, .half_z = 5.0f, .eaves = 50.0f});
+  plan.floors.push_back({.storey = 1,
+                         .x0 = -5.0f,
+                         .z0 = -5.0f,
+                         .x1 = 5.0f,
+                         .z1 = 5.0f,
+                         .low = 8.0f});
+  const Storeys storeys({plan});
+  EXPECT_FLOAT_EQ(storeys.Top(0.0f, 0.0f, 0.0f).value_or(0.0f), 8.0f);
+  EXPECT_FLOAT_EQ(storeys.Top(0.0f, 0.0f, 30.0f).value_or(0.0f), 50.0f);
 }
 
 TEST(Storeys, TheGroundKeepsItsOwnWaysWithoutAPlan) {

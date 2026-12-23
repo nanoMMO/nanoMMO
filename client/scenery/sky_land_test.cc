@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <iterator>
 #include <set>
 #include <vector>
@@ -11,6 +12,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/figures/lying_drops.h"
 #include "client/platform/window.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/daylight.h"
@@ -20,7 +22,10 @@
 #include "client/scenery/paving.h"
 #include "client/scenery/rocks.h"
 #include "client/scenery/survey.h"
+#include "client/scenery/weather.h"
+#include "client/sound/foley.h"
 #include "common/content/world.h"
+#include "common/protocol/drops.h"
 #include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 
@@ -128,6 +133,84 @@ TEST(SkyLand, KeepsItsShadeOffTheTownsSquares) {
         }
       }
     }
+  }
+}
+
+struct Overhead {
+  Overhead()
+      : land(5, nanommo::ShapeOf(World(), 0)),
+        island(land.sky()->islands()[0]),
+        ground(std::max(land.Height(island.x, island.z),
+                        nanommo::Terrain::kSeaLevel)),
+        top(*land.sky()->Top(island.x, island.z)) {}
+
+  nanommo::Terrain land;
+  nanommo::SkyIsland island;
+  float ground;
+  float top;
+};
+
+TEST(SkyLand, LetsTheRainFallOnTheGroundBelow) {
+  const Overhead at;
+  const nanommo::Landing below = nanommo::LandingAt(
+      at.land, at.island.x, at.island.z, at.ground + 1.0f, 1000.0f);
+  EXPECT_FLOAT_EQ(below.at.y, at.ground);
+  EXPECT_TRUE(below.hits);
+  EXPECT_FALSE(below.snows);
+}
+
+TEST(SkyLand, IsRainedOnAboveTheSnowLine) {
+  const Overhead at;
+  const nanommo::Landing on = nanommo::LandingAt(
+      at.land, at.island.x, at.island.z, at.top + 1.0f, at.top - 20.0f);
+  EXPECT_NEAR(on.at.y, at.top, 1e-2f);
+  EXPECT_TRUE(on.hits);
+  EXPECT_FALSE(on.snows);
+
+  const float past = at.island.x + at.island.reach() + 2.0f;
+  const nanommo::Landing gap = nanommo::LandingAt(
+      at.land, past, at.island.z, at.top + 1.0f, at.top - 20.0f);
+  EXPECT_FALSE(gap.hits);
+  EXPECT_FALSE(gap.snows);
+  EXPECT_GT(gap.at.y, at.top - 20.0f);
+}
+
+TEST(SkyLand, SoundsAsGrassAndLeavesTheGroundBelowAsItIs) {
+  const Overhead at;
+  nanommo::IslandShape shape = nanommo::ShapeOf(World(), 0);
+  shape.sky_islands.clear();
+  const nanommo::Terrain bare(5, shape);
+  EXPECT_EQ(nanommo::GroundAt(at.land, 0,
+                              {.x = at.island.x,
+                               .z = at.island.z,
+                               .storey = nanommo::SkyIslands::kStorey}),
+            nanommo::SoundOf(0).grass);
+  for (float x = -20.0f; x <= 20.0f; x += 4.0f) {
+    const nanommo::Position under{.x = at.island.x + x, .z = at.island.z};
+    EXPECT_EQ(nanommo::GroundAt(at.land, 0, under),
+              nanommo::GroundAt(bare, 0, under));
+  }
+}
+
+TEST(SkyLand, IsSoftUnderLootAsIsTheGroundBelow) {
+  const Overhead at;
+  nanommo::protocol::Drops news;
+  for (const int storey : {0, nanommo::SkyIslands::kStorey}) {
+    nanommo::protocol::GroundItem& item = *news.add_items();
+    item.set_id(static_cast<uint32_t>(storey) + 1);
+    item.set_x_cm(static_cast<int32_t>(at.island.x * 100.0f));
+    item.set_z_cm(static_cast<int32_t>(at.island.z * 100.0f));
+    item.set_storey(storey);
+    item.mutable_stack()->set_item(3);
+  }
+  nanommo::SeenDrops seen;
+  const auto now = nanommo::SeenDrops::Clock::now();
+  seen.Take(news, now);
+  nanommo::LyingDrops drops;
+  drops.Update(seen, seen.TakeTaken(), {}, at.land, 7, now, 0.1f);
+  ASSERT_EQ(drops.shown().size(), 2u);
+  for (const nanommo::LyingDrop& drop : drops.shown()) {
+    EXPECT_TRUE(drop.soft) << drop.storey;
   }
 }
 

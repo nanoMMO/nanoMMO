@@ -55,7 +55,8 @@ storey, a small integer that is 0 on the ground, for the reasons in
   height to the walker's feet, up to 0.6 m up or down. The storey changes where that floor belongs to
   another one, which happens at the ends of a stair. A stair is a floor like the others whose height goes
   by its place, sloping for a flight and winding for a spiral. A floor is a rectangle, part of a ring or a
-  polygon, and `Rise::kAlong` slopes it in a direction through evenly spaced heights.
+  polygon, and `Rise::kAlong` slopes it in a direction through evenly spaced heights. A `HeightField`
+  gives it a surface on a grid, as a floating island has.
 - A step in a castle goes in parts of at most 25 cm (`Walk` in `server/world/walking.cc`), which keeps a
   runner from stepping over a wall or past a floor's edge.
 - Within 4 m of a site (`kRounded`) a player's place is rounded to a whole centimeter after each tick on

@@ -12,6 +12,7 @@
 
 #include <raymath.h>
 
+#include "client/scenery/bark.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/rocks.h"
@@ -438,26 +439,29 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
   const GroundPaint paint(ground, look, biome, survey);
   const Soil soil(ground, paint, Paved(none), EarthOf(look));
   const Stones stones = StonesOf(own.stones());
-  std::vector<Face> grown;
   for (int k = 0; k < std::ssize(sky.islands()); ++k) {
     Triangles triangles;
-    std::vector<Vector3> rim;
-    AddSkyTop(triangles, sky, k, soil, rim);
-    AddFaces(triangles, SkyUnderside(sky, k, rim, look, stones),
-             MatrixIdentity(), WHITE);
+    std::vector<Face> leaves;
     for (const Tree& tree : ground.trees()) {
       if (sky.At(tree.x, tree.z) != k) {
         continue;
       }
-      grown.clear();
+      std::vector<Face> grown;
       const Butt butt = AddWildTree(
           grown, tree.wild < 0 ? Filled(world::Wild()) : own.wild(tree.wild),
           tree, ground);
       const Vector3 at{tree.x, 0.0f, tree.z};
       const int first = triangles.size();
-      AddFaces(triangles, grown, MatrixIdentity(), look.trees);
+      AddFaces(triangles, TakeBark(grown), MatrixIdentity(), look.trees);
       Blend(triangles, first, at, butt, Bed(at, butt), soil);
+      leaves.insert(leaves.end(), grown.begin(), grown.end());
     }
+    const int bark = triangles.size();
+    AddFaces(triangles, leaves, MatrixIdentity(), look.trees);
+    std::vector<Vector3> rim;
+    AddSkyTop(triangles, sky, k, soil, rim);
+    AddFaces(triangles, SkyUnderside(sky, k, rim, look, stones),
+             MatrixIdentity(), WHITE);
     for (const Rock& rock : ground.rocks()) {
       if (sky.At(rock.x, rock.z) != k) {
         continue;
@@ -470,7 +474,8 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
     const Mesh mesh = triangles.Upload();
     Island island{.model = LoadModelFromMesh(mesh),
                   .box = GetMeshBoundingBox(mesh),
-                  .triangles = triangles.size()};
+                  .triangles = triangles.size(),
+                  .bark = bark};
     island.model.materials[0].shader = shader;
     islands_.push_back(island);
   }

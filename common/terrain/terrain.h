@@ -583,8 +583,12 @@ class Terrain {
   float HeightUnder(float x, float y, float z) const;
   Position Under(float x, float y, float z) const;
 
-  /// Height of the ground or the highest roof, for rain.
-  float Top(float x, float z) const;
+  /// Height of the ground or of the highest roof or floor, for rain and what
+  /// lies in the open. See Storeys::Top() for `from`.
+  float Top(float x, float z, float from) const;
+
+  /// Whether the position is on the top of a floating island.
+  bool OnSkyIsland(Position at) const;
 
   /// Walkable() without the town wall.
   bool GroundFree(float x, float z) const;
@@ -636,6 +640,10 @@ class Terrain {
 
   /// Collision radius. Smaller than half the size, since the sides slope.
   static float RockReach(const Rock& rock);
+
+  /// Top by index into rocks(). At an infinite height for those below
+  /// kBoulderSize.
+  const RockTop& RockTopAt(int index) const { return rock_tops_[index]; }
 
   /// Lowest ground round a rock's foot, which keeps it from floating.
   float RockFoot(const Rock& rock) const;

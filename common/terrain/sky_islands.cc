@@ -4,12 +4,15 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <numbers>
 #include <optional>
 #include <utility>
 #include <vector>
 
+#include "common/terrain/height_field.h"
 #include "common/terrain/noise.h"
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -336,6 +339,112 @@ float SkyIslands::Depth(int island, float x, float z) const {
     depth = std::max(depth, std::lerp(belly, spur.length, taper));
   }
   return depth;
+}
+
+std::vector<StoreyPlan> PlansOf(const SkyIslands& sky, const Terrain& land) {
+  constexpr float kCell = Terrain::kCell;
+  // Meters. How far trunks and boulders go into the ground, and the least
+  // thickness of the rock.
+  constexpr float kFoot = 1.0f;
+  constexpr float kThick = 0.5f;
+  // From the edge to the rock. Whoever falls past the edge keeps clear of it.
+  constexpr float kRim = 0.6f;
+  const Terrain& ground = sky.ground();
+  const float half = ground.half_size();
+  std::vector<StoreyPlan> plans;
+  for (int k = 0; k < std::ssize(sky.islands()); ++k) {
+    const SkyIsland& island = sky.islands()[k];
+    // Corners of the grid around the island, with room for the cells that the
+    // edge crosses.
+    const auto first = [&](float middle) {
+      return std::max(
+          static_cast<int>((middle - island.reach() + half) / kCell) - 1, 0);
+    };
+    const auto last = [&](float middle) {
+      return std::min(
+          static_cast<int>((middle + island.reach() + half) / kCell) + 2,
+          ground.cells());
+    };
+    const int left = first(island.x);
+    const int top = first(island.z);
+    HeightField field{.x0 = static_cast<float>(left) * kCell - half,
+                      .z0 = static_cast<float>(top) * kCell - half,
+                      .cell = kCell,
+                      .across = last(island.x) - left + 1,
+                      .down = last(island.z) - top + 1};
+    std::vector<std::optional<float>> bottoms;
+    for (int j = 0; j < field.down; ++j) {
+      for (int i = 0; i < field.across; ++i) {
+        const float x = field.x0 + static_cast<float>(i) * kCell;
+        const float z = field.z0 + static_cast<float>(j) * kCell;
+        const float out = ground.OutAt(left + i, top + j);
+        field.heights.push_back(ground.Corner(left + i, top + j));
+        // The grid can reach over a neighbor, which has a plan for itself.
+        const bool own = sky.At(x, z) == k;
+        field.outs.push_back(own ? out : std::abs(out));
+        bottoms.push_back(own && out <= -kRim ? sky.Underside(x, z)
+                                              : std::nullopt);
+      }
+    }
+    StoreyPlan plan;
+    for (int j = 0; j + 1 < field.down; ++j) {
+      for (int i = 0; i + 1 < field.across; ++i) {
+        const int corner = j * field.across + i;
+        float low = std::numeric_limits<float>::lowest();
+        float high = std::numeric_limits<float>::max();
+        for (const int at : {corner, corner + 1, corner + field.across,
+                             corner + field.across + 1}) {
+          low = std::max(
+              low, bottoms[at].value_or(std::numeric_limits<float>::max()));
+          high = std::min(high, field.heights[at]);
+        }
+        high -= Storeys::kSlab;
+        if (high - low > kThick) {
+          plan.solids.push_back(
+              {.x = field.x0 + (static_cast<float>(i) + 0.5f) * kCell,
+               .z = field.z0 + (static_cast<float>(j) + 0.5f) * kCell,
+               .half_x = kCell / 2.0f,
+               .half_z = kCell / 2.0f,
+               .low = low,
+               .high = high,
+               .whole = true});
+        }
+      }
+    }
+    const auto stand = [&](float x, float z, float reach, float high,
+                           bool carries) {
+      if (sky.At(x, z) != k) {
+        return;
+      }
+      plan.solids.push_back({.round = true,
+                             .x = x,
+                             .z = z,
+                             .outer = std::max(reach - Storeys::kBody, 0.0f),
+                             .low = ground.Height(x, z) - kFoot,
+                             .high = high,
+                             .whole = true,
+                             .open = true,
+                             .carries = carries});
+    };
+    for (const Tree& tree : ground.trees()) {
+      stand(tree.x, tree.z, Terrain::TrunkReach(tree),
+            ground.Height(tree.x, tree.z) + land.TreeHeight(tree), false);
+    }
+    for (int r = 0; r < std::ssize(ground.rocks()); ++r) {
+      const Rock& rock = ground.rocks()[r];
+      // Pebbles are walked over.
+      if (!ground.Walkable(rock.x, rock.z)) {
+        const RockTop& top = ground.RockTopAt(r);
+        stand(rock.x, rock.z, Terrain::RockReach(rock), top.height,
+              top.carries);
+      }
+    }
+    plan.floors.push_back(
+        {.storey = SkyIslands::kStorey,
+         .field = std::make_shared<const HeightField>(std::move(field))});
+    plans.push_back(std::move(plan));
+  }
+  return plans;
 }
 
 }  // namespace nanommo

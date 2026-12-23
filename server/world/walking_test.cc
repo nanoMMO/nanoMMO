@@ -1,9 +1,11 @@
 #include "server/world/walking.h"
 
 #include <cmath>
+#include <utility>
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
@@ -133,4 +135,32 @@ TEST(Walking, KeepsToMillimetersAwayFromAStorey) {
     between_centimeters += at.x.millimetres() % 10 != 0 ? 1 : 0;
   }
   EXPECT_GT(between_centimeters, 30);
+}
+
+TEST(Walking, GoesOverAFloatingIslandUpToItsEdge) {
+  nanommo::IslandShape shape;
+  shape.sky_islands = {{.x = 30.0f,
+                        .z = 20.0f,
+                        .height = 80.0f,
+                        .across = 40.0f,
+                        .deep = 20.0f,
+                        .ragged = 0.2f,
+                        .hills = 3.0f,
+                        .seed = 4}};
+  const nanommo::Terrain land(1, shape);
+  for (const auto& [way_x, way_z] :
+       {std::pair{1.0f, 0.0f}, {0.6f, 0.8f}, {-0.6f, 0.8f}, {0.0f, -1.0f}}) {
+    nanommo::Position at{
+        .x = 30.0f, .z = 20.0f, .storey = nanommo::SkyIslands::kStorey};
+    const float before = land.sky()->Out(0, 30.0f, 20.0f);
+    EXPECT_LT(before, -10.0f);
+    for (int tick = 0; tick < 200; ++tick) {
+      nanommo::WalkAlong(land, at, way_x, way_z, true, 0.05f);
+      nanommo::RoundOff(land, at);
+      ASSERT_TRUE(land.Walkable(at)) << tick;
+      ASSERT_NEAR(land.Height(at), 80.0f, 5.0f) << tick;
+    }
+    EXPECT_EQ(at.storey, nanommo::SkyIslands::kStorey);
+    EXPECT_NEAR(land.sky()->Out(0, at.x.metres(), at.z.metres()), 0.0f, 0.1f);
+  }
 }
