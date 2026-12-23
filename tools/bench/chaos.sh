@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Causes one fault in this machine's stack, as docs/benchmarking.md lists.
+# Injects one fault into the local stack and measures the recovery, see docs/benchmarking.md.
 set -euo pipefail
 
 experiment=${1:?"usage: tools/bench/chaos.sh <experiment> [seconds], or restore"}

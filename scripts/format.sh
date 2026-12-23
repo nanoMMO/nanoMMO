@@ -1,6 +1,6 @@
 #!/bin/sh
-# Formats the C++ files changed since the last commit, or with --all the ones CI checks.
-# CI pins clang-format 18, from CLANG_FORMAT or the PATH.
+# Formats the C++ files changed since HEAD, or with --all the ones that CI checks.
+# Needs clang-format 18 like CI, from CLANG_FORMAT or the PATH.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -14,7 +14,7 @@ case "$("$format" --version)" in
   *) echo "format.sh: CI uses clang-format 18, and $format is another, which can lay out differently" >&2 ;;
 esac
 
-# The folders CI's lint stage checks, in the Dockerfile.
+# Same folders as the lint stage in the Dockerfile.
 folders="server gateway tools/bot client tools/cheat common tools/fuzz tools/cinema
   tools/reinforcement-learning tools/sounds tools/bench/client tools/bench/spiders"
 

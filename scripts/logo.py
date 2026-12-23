@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The game's logo, drawn from Cinzel: white letters with a black edge, whose corners are pointed.
+"""Draws the game's logo in Cinzel, with white letters and a black edge with mitered corners.
 
     python3 -m venv /tmp/logo && /tmp/logo/bin/pip install skia-python
     /tmp/logo/bin/python scripts/logo.py                # client/assets/images/logo.png and docs/assets/logo-letters.svg
     /tmp/logo/bin/python scripts/logo.py --hd <png>     # 3200 pixels wide, for videos
     /tmp/logo/bin/python scripts/logo.py --plain <svg>  # white letters alone, for a dark page at a small size
 
-The edge lies outside the letters, which keep the font's shapes. Lengths are in ems.
+The edge is outside the letters, which keep the shapes of the font. Lengths are in ems.
 """
 
 import argparse
@@ -20,11 +20,11 @@ WORD = "nanoMMO"
 EM = 1000
 APART = 0.035
 EDGE = 0.0425
-# At 125 pixels across, the font's thin strokes need this much more.
+# Extra stroke width for the plain logo, since the thin strokes vanish at 125 px.
 PLAIN = 0.006
 WHITE = "#f7f2e6"
 BLACK = "#0b0909"
-# How wide the letters are in the client's picture, and the room round them, in its pixels.
+# Width of the letters and the margin around them in the client's image, in pixels.
 CLIENT_LETTERS = 2000
 CLIENT_ROOM = 24
 HD_WIDTH, HD_LETTERS = 3200, 2923
@@ -38,7 +38,7 @@ COMMANDS = {
 
 
 def letters():
-    """The word's outline, with the top left of its box at 0, 0."""
+    """Outline of the word, with its bounding box at the origin."""
     font = skia.Font(skia.Typeface.MakeFromFile(FONT), EM)
     word, x = skia.Path(), 0
     for letter in WORD:
@@ -54,7 +54,7 @@ def letters():
 
 
 def grown(word, by):
-    """The word with so many ems added all round."""
+    """Outline grown by a number of ems on all sides."""
     pen = skia.Paint(Style=skia.Paint.kStroke_Style, StrokeWidth=2 * by * EM, StrokeJoin=skia.Paint.kMiter_Join, StrokeMiter=6)
     line = skia.Path()
     pen.getFillPath(word, line)

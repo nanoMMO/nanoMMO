@@ -1,11 +1,9 @@
-"""nanoMMO's own types in gdb, which .gdbinit loads.
+"""gdb pretty printers for nanoMMO, loaded by .gdbinit.
 
-A player, a monster and a world print as a line each, where the structs would
-fill the screen, and so do the client's interpolation, its snapshots and the
-figures it draws. print/r prints the struct. A protobuf message prints as its
-name, and pb prints it as text. $monster and $player find one in a world by its
-id. The printers read memory and don't call into the program, so they work on
-a core too.
+Player, Monster, World, Interpolation, its snapshots and Figure print as one line
+each, and print/r prints the struct. Protobuf messages print as their type name,
+and pb prints them as text. $monster and $player look up a unit by id. The
+printers don't call into the process, so they also work on core dumps.
 """
 
 import gdb
@@ -14,29 +12,29 @@ import gdb.types
 
 
 def name_of(value):
-    """kWalk, for nanommo::Motion::kWalk."""
+    """Enumerator without its scope, such as kWalk."""
     return str(value).rsplit("::", 1)[-1]
 
 
 def text(string):
-    """A std::string, read as libstdc++ keeps it."""
+    """Content of a libstdc++ std::string."""
     length = int(string["_M_string_length"])
     return string["_M_dataplus"]["_M_p"].string(length=length)
 
 
 def size(tree):
-    """How many a std::map or a std::set holds."""
+    """Size of a libstdc++ std::map or std::set."""
     return int(tree["_M_t"]["_M_impl"]["_M_node_count"])
 
 
 def length(vector):
-    """How many a std::vector holds, read as libstdc++ keeps it."""
+    """Size of a libstdc++ std::vector."""
     impl = vector["_M_impl"]
     return int(impl["_M_finish"] - impl["_M_start"])
 
 
 def units(id_map):
-    """The ids and units of an IdMap, in id order, where they are in memory."""
+    """(id, unit) pairs of an IdMap by id, as lvalues."""
     start = id_map["units_"]["_M_impl"]["_M_start"]
     for index in range(length(id_map["units_"])):
         pair = (start + index).dereference()
@@ -48,7 +46,7 @@ def count(number, what, many=None):
 
 
 def metres(coordinate):
-    """A Coordinate, which keeps whole millimetres, in metres."""
+    """Coordinate in meters. It stores integer millimeters."""
     return int(coordinate["millimetres_"]) / 1000
 
 
@@ -104,7 +102,7 @@ class WorldPrinter:
 
 
 def items(container):
-    """What a standard container holds, through libstdc++'s printer for it."""
+    """Elements of a standard container, from libstdc++'s printer."""
     shown = gdb.default_visualizer(container)
     if shown is None:
         raise gdb.GdbError("libstdc++'s printers aren't loaded yet.")
@@ -179,7 +177,7 @@ messages = {}
 
 
 def is_message(struct):
-    """Whether a class derives from protobuf's Message, by its bases."""
+    """True if a class derives from protobuf's Message. Cached by name."""
     if struct.tag not in messages:
         messages[struct.tag] = struct.tag in MESSAGES or any(
             field.is_base_class and is_message(field.type.strip_typedefs())
@@ -206,10 +204,9 @@ gdb.printing.register_pretty_printer(None, Printers(), replace=True)
 
 
 class Pb(gdb.Command):
-    """Print a protobuf message as text, with its own DebugString: pb MESSAGE.
+    """Print a protobuf message as text. Usage: pb MESSAGE
 
-It runs DebugString in the program, so the program has to be running, and
-stops it for as long as that takes. A core is only memory."""
+Calls DebugString() in the process, so it doesn't work on a core dump."""
 
     def __init__(self):
         super().__init__("pb", gdb.COMMAND_DATA, gdb.COMPLETE_EXPRESSION)
@@ -228,7 +225,7 @@ stops it for as long as that takes. A core is only memory."""
         message = message.cast(message.dynamic_type)
         said = text(gdb.parse_and_eval(
             f"(({message.type} *) {int(message.address)})->DebugString()"))
-        # protobuf's first line, goo.gle/debugproto, keeps people from parsing this as text format.
+        # Skip the goo.gle/debugproto line that newer protobuf versions print first.
         if said.startswith("goo.gle/"):
             said = said.partition("\n")[2]
         gdb.write(said or "(nothing set)\n")
@@ -238,8 +235,7 @@ Pb()
 
 
 def find(world, field, wanted):
-    """The unit at an id in one of the world's IdMaps, where it is in
-    memory."""
+    """Unit with an id in one of the world's IdMaps, as an lvalue."""
     for id, unit in units(world[field]):
         if id == wanted:
             return unit
@@ -247,8 +243,9 @@ def find(world, field, wanted):
 
 
 class MonsterIn(gdb.Function):
-    """$monster(WORLD, ID), the world's monster with that id, as it is in
-memory, so that watch -l $monster(*this, 7).health watches its health."""
+    """$monster(WORLD, ID) is the monster with that id.
+
+It is an lvalue, as in watch -l $monster(*this, 7).health."""
 
     def __init__(self):
         super().__init__("monster")
@@ -258,8 +255,7 @@ memory, so that watch -l $monster(*this, 7).health watches its health."""
 
 
 class PlayerIn(gdb.Function):
-    """$player(WORLD, ID), the world's player with that id, as it is in
-memory."""
+    """$player(WORLD, ID) is the player with that id, as an lvalue."""
 
     def __init__(self):
         super().__init__("player")

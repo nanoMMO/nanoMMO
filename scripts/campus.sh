@@ -1,6 +1,6 @@
 #!/bin/sh
-# Opens a world's Campus Martius for some minutes, or closes it with 0, as in
-# scripts/campus.sh Ember 10. This machine's clock has to match the servers'.
+# Opens a world's Campus Martius for a number of minutes, as in scripts/campus.sh Ember 10.
+# 0 returns to the schedule. The end is an absolute time, so the clock has to match the servers'.
 set -eu
 
 world=$1

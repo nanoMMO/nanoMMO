@@ -1,5 +1,5 @@
 #!/bin/sh
-# Registers the runner the first time its container starts, and waits for jobs.
+# Registers the runner on the container's first start, then waits for jobs.
 set -eu
 
 cd /home/runner

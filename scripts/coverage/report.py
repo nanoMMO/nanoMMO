@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""The coverage report's own pages, from what llvm-cov wrote.
+"""Builds the coverage report from the output of llvm-cov, see scripts/coverage.sh.
 
-scripts/coverage.sh runs it once llvm-cov has written its pages to <out>/files
-and its summary to <out>/summary.json:
+    python3 scripts/coverage/report.py <out> [<llvm-cov version>]
 
-    python3 scripts/coverage/report.py <out> [<llvm-cov's version>]
+Input
+    <out>/files         llvm-cov's HTML pages
+    <out>/summary.json  llvm-cov export -summary-only
+    <out>/history.json  points of the published report, fetched by CI
+    history.json        points committed next to this script, which take precedence
 
-It writes the summary page, <out>/index.html: the totals, a trend across
-versions, and each top folder with a bar, which opens to its files, each
-linking to its page from llvm-cov. And <out>/badge.svg, for the README, and
-<out>/history.json, the trend's points. It puts llvm-cov's pages in the same
-look, with this folder's coverage.css and a bar on top that leads back.
-
-The trend has a point for each version measured: the seed's, in this folder's
-history.json, which is committed, the points of <out>/history.json that the
-seed doesn't have, which CI fetches from the published report first, and this
-run's, for the version in CMakeLists.txt, in place of any other of its version.
+Output
+    <out>/index.html    totals, trend per version, and the files by top folder
+    <out>/history.json  all points, with this run's for the version in CMakeLists.txt
+    <out>/badge.svg     badge for the README
+    <out>/badge.json    the same for shields.io
+    <out>/files         restyled with coverage.css and a link back to the index
 """
 
 import datetime
@@ -54,8 +53,7 @@ def percent(part):
 
 
 def key(point):
-    """A point's place on the trend: its version's numbers, or before there
-    were versions (episode 59), its episode's, where 0.N would be."""
+    """Sort key. The version as a tuple, or (0, episode) for points without one."""
     if "version" in point:
         return tuple(int(n) for n in point["version"].split("."))
     return (0, int(re.match(r"ep(\d+)/", point["ref"]).group(1)), -1)
@@ -79,7 +77,7 @@ def read_points(path):
 
 
 def history_json(points):
-    """The history as JSON, a point a line."""
+    """One point per line, for readable diffs."""
     lines = ",\n".join("  " + json.dumps(point) for point in points)
     return f'{{"points": [\n{lines}\n]}}\n'
 
@@ -108,7 +106,7 @@ def tile(kind, part):
 
 
 def nice_step(value):
-    """A round step, 1, 2, 2.5 or 5 times a power of ten, at or over the value."""
+    """Smallest axis step >= value of the form {1, 2, 2.5, 5} * 10^n."""
     magnitude = 10 ** math.floor(math.log10(value)) if value > 0 else 1
     for step in (1, 2, 2.5, 5, 10):
         if step * magnitude >= value:
@@ -121,8 +119,7 @@ def compact(n):
 
 
 def chart(points, values, ticks, as_line, show):
-    """The trend of one number as SVG: a line, or columns. A point's hover
-    gives its version and its lines run."""
+    """Line or column chart of one metric as SVG, with a tooltip per version."""
     width, height = 480, 220
     left, right, upper, lower = 46, 18, 24, 28
     plot_w, plot_h = width - left - right, height - upper - lower
@@ -141,7 +138,7 @@ def chart(points, values, ticks, as_line, show):
                    f'y1="{ty:.1f}" y2="{ty:.1f}"/>'
                    f'<text class="axis" x="{left - 8}" y="{ty + 4:.1f}" '
                    f'text-anchor="end">{show(tick)}</text>')
-    # As many versions as fit, and always the last.
+    # As many labels as fit. The last version always has one.
     every = max(1, math.ceil(46 / step))
     for i, point in enumerate(points):
         if (n - 1 - i) % every == 0:
@@ -162,7 +159,7 @@ def chart(points, values, ticks, as_line, show):
         if as_line:
             svg.append(f'<circle class="dot" cx="{x:.1f}" cy="{y(v):.1f}" r="4"/>')
         else:
-            # A column with its top corners rounded, square on the baseline.
+            # Column with rounded top corners.
             top_y, base = y(v), y(0)
             r = min(4, (base - top_y) / 2)
             x0, x1 = x - bar / 2, x + bar / 2
@@ -223,8 +220,7 @@ def cells(summary):
 
 
 def source_root(files):
-    """Where the paths llvm-cov names start: the repo's top, as in Docker, or
-    for a report made elsewhere, the folder all of them are in."""
+    """Prefix of the paths in the report. ROOT in Docker, else their common folder."""
     names = [entry["filename"] for entry in files]
     if all(name.startswith(f"{ROOT}/") for name in names):
         return str(ROOT)
@@ -232,7 +228,7 @@ def source_root(files):
 
 
 def folders(out, files):
-    """Each top folder with its sums, which opens to its files."""
+    """Collapsible rows per top folder, with its totals and files."""
     root = source_root(files)
     groups = {}
     for entry in files:
@@ -321,7 +317,7 @@ ran.</p>
 """
 
 
-# As shields.io draws one, with Verdana's widths at 11 pixels.
+# Same layout as shields.io, with the widths of Verdana at 11 px.
 
 WIDTHS = {**dict.fromkeys("0123456789", 7.0), ".": 4.0, "%": 11.8, "–": 7.0,
           "c": 5.7, "o": 6.7, "v": 6.5, "e": 6.6, "r": 4.7, "a": 6.6, "g": 6.9}
@@ -396,7 +392,7 @@ def main():
     restyle(out, number, source_root(summary["data"][0]["files"]))
     (out / "index.html").write_text(page(out, summary, points, number, now, llvm))
     (out / "badge.svg").write_text(badge(totals["lines"]))
-    # shields.io draws the README's badge from this.
+    # Input of shields.io for the badge in the README.
     (out / "badge.json").write_text(json.dumps({
         "schemaVersion": 1, "label": "coverage", "message": percent(totals["lines"]),
         "color": "1779c4"}) + "\n")

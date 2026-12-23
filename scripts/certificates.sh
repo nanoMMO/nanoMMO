@@ -1,19 +1,18 @@
 #!/bin/sh
-# Makes the authority and the servers' certificate in a folder, for the names after it.
-# An existing authority signs again for new names, or once the certificate has expired.
+# certificates.sh [folder] [names...] creates a CA and the servers' certificate.
+# With an existing CA, renews an expired certificate or adds the missing names.
 set -eu
-# Git for Windows' sh would turn /CN=... into a path.
+# Stops Git for Windows' sh from converting /CN=... to a path.
 export MSYS_NO_PATHCONV=1
 
 if [ $# -gt 0 ]; then
   dir=$1
   shift
 else
-  # The servers look for them in tls, at the top of the repo.
   cd "$(dirname "$0")/.."
   dir=tls
 fi
-# A name in the folder's place would make a folder of that name.
+# Probably a host name without the folder first, which mkdir would create.
 case $dir in
   */*) ;;
   *.*)
@@ -31,7 +30,7 @@ sha256() {
   openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//'
 }
 
-# Of the authority at the end of server.crt, in four lines as the client shows it.
+# SHA-256 fingerprint of the CA, which ends server.crt, in four lines like in the client.
 fingerprint() {
   [ "$(grep -c 'BEGIN CERTIFICATE' server.crt)" -ge 2 ] || return 0
   sent=$(awk '/BEGIN CERTIFICATE/ { last = "" } { last = last $0 "\n" }
@@ -51,7 +50,7 @@ fingerprint() {
 
 names="DNS:localhost, IP:127.0.0.1, DNS:login, DNS:server"
 for name in "$@"; do
-  # Clients check an IP address apart from domain names.
+  # IP addresses need their own type of subject alternative name.
   case $name in
     *:*) names="$names, IP:$name" ;;
     *[!0-9.]*) names="$names, DNS:$name" ;;
@@ -60,7 +59,6 @@ for name in "$@"; do
 done
 
 if [ -f server.crt ]; then
-  # openssl prints "IP Address:".
   have=$(openssl x509 -in server.crt -noout -text |
     sed -n '/Subject Alternative Name/{n;s/^ *//;s/IP Address:/IP:/g;p;}')
   lacking=$(echo "$names" | tr ',' '\n' | sed 's/^ *//' | while read -r name; do
@@ -73,7 +71,7 @@ if [ -f server.crt ]; then
   openssl x509 -in server.crt -noout -checkend 0 > /dev/null || expired=yes
   if [ -z "$lacking" ] && [ -z "$expired" ]; then
     echo "certificates: $dir has them already, for $have"
-    # A certificate from before 0.116.0 came without its authority after it.
+    # server.crt lacked the CA before 0.116.0.
     if [ "$(grep -c 'BEGIN CERTIFICATE' server.crt)" = 1 ] && [ -f ca.crt ]; then
       if ! openssl verify -CAfile ca.crt server.crt > /dev/null; then
         echo "certificates: ca.crt didn't sign server.crt, which stays as" \
@@ -91,7 +89,7 @@ if [ -f server.crt ]; then
     echo "certificates: $dir has no ca.key to sign a new certificate with" >&2
     exit 1
   fi
-  # Unquoted, for the shell to split the names for printf.
+  # Unquoted, so that printf gets one argument per name.
   [ -n "$lacking" ] && names="$have$(printf ', %s' $lacking)" || names=$have
 fi
 
@@ -110,7 +108,7 @@ subjectAltName = $names
 END
 
 if [ ! -f ca.key ]; then
-  # The authority's key signs certificates, and is for this user alone.
+  # Private key of the CA.
   (umask 077 && openssl ecparam -name prime256v1 -genkey -noout -out ca.key)
   openssl req -new -x509 -key ca.key -days 3650 -subj "/CN=nanoMMO authority" \
     -config openssl.cnf -extensions authority -out ca.crt
@@ -121,14 +119,14 @@ else
 fi
 
 openssl ecparam -name prime256v1 -genkey -noout -out server.key
-# The servers read it as another user, in their containers.
+# Readable for the containers' user.
 chmod 644 server.key
 openssl req -new -key server.key -subj "/CN=nanoMMO servers" \
   -config openssl.cnf -out server.csr
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
   -set_serial "0x$(openssl rand -hex 16)" -days 825 \
   -extfile openssl.cnf -extensions servers -out server.crt
-# The chain ends with the authority, for a client that hasn't met the servers to learn it.
+# The chain includes the CA, so a client can show its fingerprint on first use.
 cat ca.crt >> server.crt
 
 rm openssl.cnf server.csr
