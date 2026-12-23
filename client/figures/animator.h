@@ -55,7 +55,9 @@ struct Leap {
   bool aloft = false;
   /// Took off on the move.
   bool ran = false;
-  /// Seconds since the take-off. Starts at kFell for a fall.
+  /// Off an edge, without a jump.
+  bool fell = false;
+  /// Seconds since the take-off. Starts at kFell for one that `fell`.
   float up = 0.0f;
   /// Seconds since the landing.
   float down = 60.0f;
