@@ -309,8 +309,8 @@ Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
 }  // namespace
 
 Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
-              const figures::Locks& style, float metre,
-              const HeadShape& shape) {
+              const figures::Locks& style, float metre, const HeadShape& shape,
+              float most) {
   const int head = BoneNamed(model, "Head");
   const auto [middle, radius] = HeadBallOf(model, body, metre);
   if (radius <= 0.0f) {
@@ -345,7 +345,14 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
   for (size_t i = 0; i < grown.triangles.size(); ++i) {
     const auto& [a, b, c] = grown.triangles[i];
     auto place = [&](int corner) {
-      return Vector3Add(middle, Vector3Scale(grown.points[corner], radius));
+      Vector3 at = grown.points[corner];
+      const float off = Vector3Length(at) - 1.0f;
+      if (most > 0.0f && off > 0.0f) {
+        // Keeps the order of the layers.
+        const float pressed = most * (1.0f - std::exp(-off / most));
+        at = Vector3Scale(at, (1.0f + pressed) / (1.0f + off));
+      }
+      return Vector3Add(middle, Vector3Scale(at, radius));
     };
     const auto shade =
         static_cast<unsigned char>(std::lround(grown.shades[i] * 255.0f));

@@ -156,7 +156,11 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     if (land_map.indoors() && you != renderer_.figures().end()) {
       at.storey = you->storey;
     }
-    if (const std::optional<Position> to = terrain.Standing(at)) {
+    const Gate* gate =
+        at.storey == 0 ? GateInReach(land_, place->x, place->z) : nullptr;
+    if (gate != nullptr) {
+      GoThrough(connection, terrain, *gate);
+    } else if (const std::optional<Position> to = terrain.Standing(at)) {
       WalkTo(connection, terrain, *to);
     }
   }
@@ -233,6 +237,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                     layout.player_frame.min.y - Ui(12.0f)}
           : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
   PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
+  if (const std::optional<int> to = threshold_.Offered(!now_.reached.empty())) {
+    const bool clicked = DrawPrompt(Lands()[*to], over, layout.touch);
+    const Gate* gate = GateBetween(land_, *to);
+    if (gate != nullptr && (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+      GoThrough(connection, terrain, *gate);
+    }
+  }
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);

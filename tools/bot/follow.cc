@@ -55,6 +55,11 @@ Place FollowPlace(uint32_t number, float x, float z) {
   return {.x = x + std::cos(angle) * ring, .z = z + std::sin(angle) * ring};
 }
 
+const Gate* GateTaken(int land, float x, float z) {
+  const Gate* gate = GateInReach(land, x, z, kPassageReach + kPassageLead);
+  return gate != nullptr && !Lands()[gate->to].dungeon ? gate : nullptr;
+}
+
 KeepingUp AtARun(Place place, float x, float z) {
   const float distance = std::max(std::hypot(place.x - x, place.z - z), 0.01f);
   return {.moving = true,

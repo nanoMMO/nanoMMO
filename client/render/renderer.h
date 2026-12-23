@@ -47,6 +47,7 @@
 #include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground_map.h"
+#include "client/scenery/knots.h"
 #include "client/scenery/lilies.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
@@ -205,6 +206,13 @@ class Renderer {
   void set_terrain(const Terrain& terrain, int land, const Look& look);
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
+  /// Sets the cubes and the knots of the land's gates, until set_terrain().
+  void set_gates();
+  /// Empty without set_gates().
+  const std::vector<Knot>& knots() const { return knots_->all(); }
+  /// Pulls the own figure into the closest knot, and lets it form again on
+  /// false.
+  void set_swallowed(bool swallowed);
 
   const std::vector<LyingDrop>& drops() const { return drops_; }
   void set_drops(std::vector<LyingDrop> drops) { drops_ = std::move(drops); }
@@ -326,6 +334,10 @@ class Renderer {
   void DrawPets(const std::function<bool(Vector3)>& shown) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
+  /// False if no knot is close enough.
+  bool Swallow(const Figure& figure);
+  /// Moves a swallowed figure into its knot.
+  void Pull(Figure& figure) const;
   /// Starts the arrival effect for new figures.
   void Arrive(std::vector<Figure>& figures);
   std::unique_ptr<Characters> LooksOf(const Content& content,
@@ -343,7 +355,7 @@ class Renderer {
                   const Atmosphere& atmosphere, float shadow_strength) const;
   void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
                  const Atmosphere& atmosphere, float shadow_strength) const;
-  /// Fires, windows, crystals, skills and lamps.
+  /// Fires, windows, knots, skills and lamps.
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
@@ -356,6 +368,7 @@ class Renderer {
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
   std::vector<Cube> cubes_;
+  std::unique_ptr<Knots> knots_;
   std::vector<LyingDrop> drops_;
   std::vector<Vector3> campfires_;
   float fire_shine_ = 1.0f;
@@ -379,6 +392,13 @@ class Renderer {
   protocol::Sky shown_;
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;
+  struct Swallowed {
+    Vector3 knot{};
+    Vector3 from{};
+    float seconds = 0.0f;
+  };
+  /// Keyed by Who().
+  std::map<uint64_t, Swallowed> swallowed_;
   bool arrivals_ = false;
   /// Keyed by Who(). Seconds since the arrival started.
   std::map<uint64_t, float> arriving_;

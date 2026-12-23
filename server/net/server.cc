@@ -434,6 +434,12 @@ void Server::Accept() {
               Refuse(*id, SentenceOf(done));
             }
           }
+          if (input.has_through()) {
+            const absl::Status gone = copies_.GoThrough(*id, input.through());
+            if (!gone.ok()) {
+              Refuse(*id, SentenceOf(gone));
+            }
+          }
           if (input.has_mute()) {
             Mute(*id, input.mute());
           }

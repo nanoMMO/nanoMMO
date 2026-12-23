@@ -15,7 +15,6 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
-#include "client/scenery/gate.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -71,9 +70,11 @@ void App::LetGo() {
 }
 
 void App::SendKeys(Link& connection) {
-  const Vector3 direction = camera_.Relative(Movement());
+  const Vector3 direction =
+      threshold_.taken() ? Vector3{} : camera_.Relative(Movement());
   const bool run = Running();
-  const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
+  const bool attack = Attacking() && !threshold_.taken() &&
+                      (target_ != 0 || target_player_ != 0);
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
@@ -122,7 +123,7 @@ void App::Arrive(Link& connection) {
     land_ = world.land() < Lands().size() ? static_cast<int>(world.land()) : 0;
     terrain_.emplace(world.seed(), ShapeOf(content_.world, land_));
     renderer_.set_terrain(*terrain_, land_);
-    renderer_.set_cubes(GateCubes(*terrain_, land_));
+    renderer_.set_gates();
     windows_.land_map.Build(*terrain_, land_, content_.world.lands(land_));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
@@ -215,6 +216,17 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       destination_.reset();
     }
   }
+  if (const std::optional<uint32_t> to =
+          threshold_.Update(GetFrameTime(), land_,
+                            {.x = now_.here.x, .z = now_.here.z}, now_.dead)) {
+    protocol::Input through = sent_;
+    through.set_through(*to);
+    connection.Send(through);
+  }
+  if (!destination_) {
+    threshold_.Cancel();
+  }
+  renderer_.set_swallowed(threshold_.taken());
   for (const protocol::Event& event : connection.TakeEvents()) {
     combat_text_.Add(event, world.you());
     if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
@@ -297,8 +309,13 @@ void App::Click(Link& connection, const Terrain& terrain) {
   if (npc == nullptr && monster == nullptr) {
     now_.pointed_drop = lying_drops_.Pick(ray, now_.here, kPointed);
   }
+  const Knot* knot = npc == nullptr && monster == nullptr && !now_.pointed_drop
+                         ? PickKnot(renderer_.knots(), ray, now_.here)
+                         : nullptr;
   if (npc != nullptr) {
     now_.pointing = Pointing::kNpc;
+  } else if (knot != nullptr) {
+    now_.pointing = Pointing::kGate;
   } else if (monster != nullptr) {
     now_.pointing = Pointing::kMonster;
   } else if (now_.pointed_drop) {
@@ -310,6 +327,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
   if (ClickedWorld()) {
     const std::optional<Vector3> water =
         npc == nullptr && monster == nullptr && !now_.pointed_drop &&
+                knot == nullptr &&
                 RodReach(content_.items, connection.inventory()) > 0.0f
             ? PickWater(terrain, ray)
             : std::nullopt;
@@ -323,6 +341,10 @@ void App::Click(Link& connection, const Terrain& terrain) {
       if (std::hypot(rest.x - now_.here.x, rest.z - now_.here.z) >
           kPromptReach) {
         WalkTo(connection, terrain, terrain.Under(rest.x, rest.y, rest.z));
+      }
+    } else if (knot != nullptr) {
+      if (const Gate* gate = GateBetween(land_, knot->to)) {
+        GoThrough(connection, terrain, *gate);
       }
     } else if (water) {
       protocol::Input fish = sent_;
@@ -345,7 +367,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
     }
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-      WalkHere()) {
+      knot == nullptr && WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       if (terrain.Walkable(to)) {
@@ -392,6 +414,18 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   connection.Send(walk);
   destination_ = Vector3{to.x.metres(), terrain.Height(to), to.z.metres()};
   walking_for_ = 0.0f;
+  threshold_.Cancel();
+}
+
+void App::GoThrough(Link& connection, const Terrain& terrain,
+                    const Gate& gate) {
+  const bool walking = destination_.has_value();
+  threshold_.Ask(gate);
+  // A walk to another place would leave the gate's reach.
+  if (walking || !threshold_.taken()) {
+    WalkTo(connection, terrain, PositionOf(gate.place));
+    threshold_.Ask(gate);
+  }
 }
 
 void App::Show(Link& connection, const Terrain& terrain) {

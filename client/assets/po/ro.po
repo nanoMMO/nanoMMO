@@ -137,6 +137,10 @@ msgid "Guilds are kept by the servers, so there are none offline."
 msgstr "Breslele sunt ținute de servere, așa că offline nu există."
 
 #: client/net/local_connection.cc
+msgid "The gates lead to the servers' other lands, and there are none offline."
+msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
+
+#: client/net/local_connection.cc
 msgid "A trade takes another player, and there's nobody else offline."
 msgstr "Un schimb are nevoie de alt jucător, iar offline nu mai e nimeni."
 
@@ -151,10 +155,6 @@ msgstr "Un grup are nevoie de alt jucător, iar offline nu mai e nimeni."
 #: client/net/local_connection.cc
 msgid "A whisper takes another player, and there's nobody else offline."
 msgstr "O șoaptă are nevoie de alt jucător, iar offline nu mai e nimeni."
-
-#: client/net/local_connection.cc
-msgid "The gates lead to the servers' other lands, and there are none offline."
-msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
 
 #: client/net/round_trip.cc client/ui/nerd_window.cc
 msgid "$0 ms"
@@ -811,8 +811,8 @@ msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr "Un deget tras peste lume rotește camera, iar două degete strânse sau desfăcute apropie și depărtează."
 
 #: client/ui/help.cc
-msgid "A gate takes you to another land."
-msgstr "O poartă duce într-un alt ținut."
+msgid "The magic over a gate leads to another land. Tap it to go through."
+msgstr "Magia de deasupra unei porți duce într-un alt ținut. O atingere pe ea trece prin poartă."
 
 #: client/ui/help.cc
 msgid "W A S D, or the arrows, walk, and Shift runs."
@@ -825,6 +825,10 @@ msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce pe
 #: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
 msgstr "Q și E, sau butonul din dreapta ținut apăsat, rotesc camera, iar rotița mouse-ului apropie și depărtează."
+
+#: client/ui/help.cc
+msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
+msgstr "Magia de deasupra unei porți duce într-un alt ținut. Tasta F lângă ea sau un clic pe ea trece prin poartă."
 
 #: client/ui/help.cc
 msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
@@ -1301,6 +1305,14 @@ msgid "Pick it up"
 msgstr "Ridicarea lui"
 
 #: client/ui/menu.cc
+msgid "F at a gate, or a click on its magic"
+msgstr "F lângă o poartă sau clic pe magia ei"
+
+#: client/ui/menu.cc
+msgid "Go through it"
+msgstr "Trecere prin poartă"
+
+#: client/ui/menu.cc
 msgid "Q and E, or hold the right button"
 msgstr "Q și E, sau butonul din dreapta ținut apăsat"
 
@@ -1407,6 +1419,10 @@ msgstr "Atingere pe un monstru"
 #: client/ui/menu.cc
 msgid "Tap someone"
 msgstr "Atingere pe cineva"
+
+#: client/ui/menu.cc
+msgid "Tap the magic over a gate"
+msgstr "Atingere pe magia de deasupra unei porți"
 
 #: client/ui/menu.cc
 msgid "Tap something on the ground"
@@ -2074,6 +2090,10 @@ msgstr "dragon, castle, gold"
 msgid "Tell me a story"
 msgstr "Vreau o poveste"
 
+#: client/ui/threshold.cc
+msgid "Travel to"
+msgstr "Spre"
+
 #: client/ui/tips.cc
 msgid "Hold Space to chain three cuts. The third knocks a monster back."
 msgstr "Cu Space ținut apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
@@ -2611,6 +2631,18 @@ msgstr "Nu e nimeni cu acest nume în $0."
 msgid "$0 can't go anywhere while they're dead."
 msgstr "Personajul $0 nu poate pleca nicăieri cât timp e mort."
 
+#: server/world/copies.cc
+msgid "No gate here leads there."
+msgstr "Nicio poartă de aici nu duce acolo."
+
+#: server/world/copies.cc
+msgid "You're too far away from the gate."
+msgstr "Poarta e prea departe."
+
+#: server/world/copies.cc server/world/world.cc
+msgid "You can't, while you're dead."
+msgstr "Nu se poate cât timp personajul e mort."
+
 #: server/world/guilds.cc
 msgid "Your guild is at war already."
 msgstr "Breasla e deja în război."
@@ -2794,10 +2826,6 @@ msgstr "Sunt mai mulți galbeni decât se pot căra."
 #: server/world/world.cc
 msgid "You can't, while it's offered in your trade."
 msgstr "Nu se poate cât timp e oferit la schimb."
-
-#: server/world/world.cc
-msgid "You can't, while you're dead."
-msgstr "Nu se poate cât timp personajul e mort."
 
 #. The last two of a list, such as what a monster dropped.
 #: server/world/world.cc
@@ -4091,6 +4119,68 @@ msgstr[0] "o pereche de Cizme negre de piele"
 msgstr[1] "$0 perechi de Cizme negre de piele"
 msgstr[2] "$0 de perechi de Cizme negre de piele"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 50"
+msgid "Black Hooded Jacket"
+msgstr "Jachetă neagră cu glugă"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 50"
+msgid "a Black Hooded Jacket"
+msgid_plural "$0 Black Hooded Jackets"
+msgstr[0] "o Jachetă neagră cu glugă"
+msgstr[1] "$0 Jachete negre cu glugă"
+msgstr[2] "$0 de Jachete negre cu glugă"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 51"
+msgid "Black Hood"
+msgstr "Glugă neagră"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 51"
+msgid "a Black Hood"
+msgid_plural "$0 Black Hoods"
+msgstr[0] "o Glugă neagră"
+msgstr[1] "$0 Glugi negre"
+msgstr[2] "$0 de Glugi negre"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 52"
+msgid "Black Trousers"
+msgstr "Pantaloni negri"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 52"
+msgid "a pair of Black Trousers"
+msgid_plural "$0 pairs of Black Trousers"
+msgstr[0] "o pereche de Pantaloni negri"
+msgstr[1] "$0 perechi de Pantaloni negri"
+msgstr[2] "$0 de perechi de Pantaloni negri"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 53"
+msgid "Black Boots"
+msgstr "Cizme negre"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 53"
+msgid "a pair of Black Boots"
+msgid_plural "$0 pairs of Black Boots"
+msgstr[0] "o pereche de Cizme negre"
+msgstr[1] "$0 perechi de Cizme negre"
+msgstr[2] "$0 de perechi de Cizme negre"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -5100,21 +5190,14 @@ msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
 
-#~ msgctxt "quest 4"
-#~ msgid "by the bookshop"
-#~ msgstr "lângă librărie"
+#~ msgid "Go through the gate beside you"
+#~ msgstr "Trecere prin poarta din apropiere"
 
-#~ msgctxt "quest 4"
-#~ msgid "by the road to the gate"
-#~ msgstr "lângă drumul spre poartă"
+#~ msgid "A gate takes you to another land."
+#~ msgstr "O poartă duce într-un alt ținut."
 
-#~ msgctxt "quest 4"
-#~ msgid "by the apothecary"
-#~ msgstr "lângă farmacie"
-
-#~ msgctxt "quest 4"
-#~ msgid "at the market stall"
-#~ msgstr "la taraba din piață"
+#~ msgid "$0 of $1 here"
+#~ msgstr "$0 din $1 aici"
 
 # To check: or "Armurărie"?
 #, fuzzy

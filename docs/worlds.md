@@ -124,10 +124,20 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
   four metres inside it.
 - A gate is a round platform, a rim of the land's stone set with a disc in the sky colour of the land
   it leads to, in a ring of six pointed standing stones on flat bases. The client draws them from the
-  box, disc and spire shapes in `client/render/cube.h`, of flat-shaded triangles. A player within a metre of
-  the middle goes to that land and comes out three metres past the middle of the twin gate there,
-  facing the same way, which walks them on out of it. The content checks that each gate has a
-  twin and each dungeon a gate.
+  box, disc and spire shapes in `client/render/cube.h`, of flat-shaded triangles. The content checks that
+  each gate has a twin and each dungeon a gate.
+- A player goes through a gate on request, which is `Input`'s `through` with the place of the land behind it
+  in the world file. `Copies::GoThrough` checks that a gate of the player's land leads there, that the
+  player stands on its storey within 3.5 m of its middle (`kPassageReach` and `kPassageLead` in
+  `common/terrain/lands.h`), and that the player is alive. Then it moves the player, who comes out three
+  metres past the middle of the twin gate, facing the same way or the center of a crossing. A request that
+  fails is refused with its reason in the chat, and walking over a gate leaves a player where they are.
+- The client offers a gate within 2.5 m with a line over the hotbar (`Threshold` in `client/ui/threshold.h`), which
+  the F key, a click on the line or a click on the magic above the gate accepts. Loot in reach takes the key and
+  the place of the line first, and both are drawn by `DrawKeyPrompt` (`client/ui/key_prompt.h`). A click on the magic from up to
+  14 m away, or on a gate on the map, walks there and goes through on arrival, unless the walk is broken off.
+  The magic takes the figure in for 0.6 s before the request goes out, and a refusal within a second gives it
+  back.
 - The server sends each client its land and the land's seed, and the client rebuilds the land in its
   look from its biome when the seed changes. Making the island and its chunks again takes
   a moment, which the client spends behind a loading screen (see
@@ -137,7 +147,8 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
   also lets older servers keep saving during a deploy's migration.
 - The players-online metric has a `land` label, and the dashboard shows each world's lands apart.
 - The bots go through one of their land's gates on one trip in five, which spreads them over the lands,
-  and each that enters the Crypt gets its own copy.
+  and each that enters the Crypt gets its own copy. A bot that follows a player who is gone at a gate to an
+  open land goes through it as well (`GateTaken` in `tools/bot/follow.h`).
 
 With the copies in one process, a trip through a gate is a move from one `World` to another within a
 tick. A server per land would let each land have its own machine, and a trip would hand the player

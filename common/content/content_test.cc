@@ -594,6 +594,11 @@ TEST(Content, RefusesRigsThatDontAddUp) {
             "the Black Leather Coat has a part on a joint Collar that isn't in "
             "the rig");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.items.by_id.at(50).mutable_look()->mutable_hood(0)->set_bone("Cowl");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the hood of the Black Hooded Jacket has a part on a joint Cowl "
+            "that isn't in the rig");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.figures.mutable_body(0)->set_bone("Tail");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the body has a part on a joint Tail that isn't in the rig");
@@ -961,6 +966,11 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .status()
                 .message(),
             "the Cap's look: a ball on the Head needs a size each way");
+  EXPECT_EQ(nanommo::ParseItems("items { id: 1 name: \"Coat\" look { hood { "
+                                "shape: SHAPE_BALL bone: \"Neck\" } } }")
+                .status()
+                .message(),
+            "the Coat's look: a ball on the Neck needs a size each way");
 
   EXPECT_TRUE(
       nanommo::ParseItems("items { id: 1 name: \"Bone\" stack: 50 }").ok());

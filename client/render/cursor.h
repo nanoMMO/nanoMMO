@@ -3,7 +3,7 @@
 
 namespace nanommo {
 
-enum class Pointing { kNothing, kNpc, kMonster, kItem };
+enum class Pointing { kNothing, kNpc, kMonster, kItem, kGate };
 
 /// Call after the GUI is built, since ImGui's cursor has priority.
 void UpdateCursor(Pointing pointing);

@@ -478,6 +478,7 @@ void Bot::Wander() {
   std::optional<protocol::Input> input;
   std::string say;
   std::optional<protocol::Talk> talk;
+  std::optional<uint32_t> through;
   if (trip_) {
     input = Travel(*trip_, x_, z_);
     if (!input && errand_) {
@@ -524,6 +525,7 @@ void Bot::Wander() {
       trip_.reset();
       errand_.reset();
     } else if (!input) {
+      through = trip_->through;
       trip_.reset();
       stay_ = std::uniform_int_distribution<int>(5, 15)(random_);
       if (asking_ && storyteller_) {
@@ -552,6 +554,9 @@ void Bot::Wander() {
     }
   }
   input->set_say(say);
+  if (through) {
+    input->set_through(*through);
+  }
   if (talk) {
     *input->mutable_talk() = *talk;
   }
@@ -683,6 +688,7 @@ void Bot::Stroll() {
         [this](const protocol::Player& p) { return p.name() == following_; });
     if (them != seen.players().end()) {
       followed_ = them->id();
+      last_seen_ = {.x = them->drawn_x(), .z = them->drawn_z()};
       lost_since_.reset();
       if (const uint32_t foe = assist_.Foe(*them, parts_.monsters(), now);
           foe != 0 && number_ <= kFighters) {
@@ -722,6 +728,11 @@ void Bot::Stroll() {
     }
     if (!lost_since_) {
       lost_since_ = now;
+      if (const Gate* gate =
+              GateTaken(static_cast<int>(land_), last_seen_.x, last_seen_.z);
+          gate != nullptr && followed_ != 0) {
+        trip_ = GateTrip(*gate);
+      }
     }
   } else {
     following_.clear();
@@ -733,6 +744,9 @@ void Bot::Stroll() {
   if (trip_) {
     input = Travel(*trip_, x_, z_);
     if (!input) {
+      if (trip_->through) {
+        input.emplace().set_through(*trip_->through);
+      }
       trip_.reset();
       stay_ = std::uniform_int_distribution<int>(3, 8)(random_);
     }
