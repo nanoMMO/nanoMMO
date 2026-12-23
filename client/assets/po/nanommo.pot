@@ -548,10 +548,6 @@ msgstr ""
 msgid "For game masters"
 msgstr ""
 
-#: client/ui/chat_window.cc client/ui/menu.cc
-msgid "Enter"
-msgstr ""
-
 #: client/ui/chat_window.cc
 msgid "Say something"
 msgstr ""
@@ -990,10 +986,6 @@ msgstr ""
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr ""
 
-#: client/ui/hotbar.cc client/ui/menu.cc
-msgid "Space"
-msgstr ""
-
 #: client/ui/layout.cc
 msgid "Turn the phone"
 msgstr ""
@@ -1215,6 +1207,10 @@ msgid "Run"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Space"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Swing what you hold"
 msgstr ""
 
@@ -1308,6 +1304,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Stats for nerds, and the world as its wires"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Enter"
 msgstr ""
 
 #: client/ui/menu.cc

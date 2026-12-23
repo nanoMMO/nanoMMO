@@ -560,10 +560,6 @@ msgstr "Mai devreme"
 msgid "For game masters"
 msgstr "Pentru maeștrii de joc"
 
-#: client/ui/chat_window.cc client/ui/menu.cc
-msgid "Enter"
-msgstr "Enter"
-
 #: client/ui/chat_window.cc
 msgid "Say something"
 msgstr "Un mesaj"
@@ -1007,10 +1003,6 @@ msgstr "Abilitate proprie. Gata din nou după $0 s."
 msgid "From a trainer, at level $0. Ready again after $1 s."
 msgstr "De la un antrenor, la nivelul $0. Gata din nou după $1 s."
 
-#: client/ui/hotbar.cc client/ui/menu.cc
-msgid "Space"
-msgstr "Space"
-
 #: client/ui/layout.cc
 msgid "Turn the phone"
 msgstr "Rotirea telefonului"
@@ -1233,6 +1225,10 @@ msgid "Run"
 msgstr "Alergare"
 
 #: client/ui/menu.cc
+msgid "Space"
+msgstr "Space"
+
+#: client/ui/menu.cc
 msgid "Swing what you hold"
 msgstr "Lovitură cu ce e în mână"
 
@@ -1327,6 +1323,10 @@ msgstr "Modul foto, lumea fără interfață"
 #: client/ui/menu.cc
 msgid "Stats for nerds, and the world as its wires"
 msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
+
+#: client/ui/menu.cc
+msgid "Enter"
+msgstr "Enter"
 
 #: client/ui/menu.cc
 msgid "Enter, then /g and a space"
