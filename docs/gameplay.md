@@ -281,7 +281,7 @@ file (see [Content](content.md)).
 
 ## The world boss
 
-The Bone Colossus stands in the Meadows at 8, -44, 45 m from the middle on open ground past the gate
+The Bone Colossus stands in the Meadows at 11, -53, 54 m from the middle on open ground past the gate
 to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tall, and its numbers are in the table under [Monsters, health and levels](#monsters-health-and-levels).
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).

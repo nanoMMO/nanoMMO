@@ -17,6 +17,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
+| `automatons.txtpb` | `automatons.proto` | 5 clockwork figures of the town, their pieces, moves and programs | [Automatons](world.md#automatons) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
@@ -172,7 +173,7 @@ which shows a saved file's changes without a restart.
 | Made again | What it holds |
 |---|---|
 | The animator, the telegraphs and the hotbar | Figures from the world, monsters' skills as they wind up and land, the skills on the bar |
-| `Renderer::Reload` | The players' figures, the monsters' bodies, the skills' fx, the world file the land's meshes come from, and the towers' look |
+| `Renderer::Reload` | The players' figures, the monsters' bodies, the skills' fx, the world file the land's meshes come from, the clockwork figures, and the towers' look |
 | `ItemPreviews::Reload` | The items' models in the bag |
 | `Soundboard`, `Casts::Swings` | The skills' sounds, and the sounds of the monsters' swings |
 
@@ -186,6 +187,7 @@ which shows a saved file's changes without a restart.
 | `emotes.txtpb` | The commands, the sentences and the poses | |
 | `factions.txtpb`, `campus.txtpb` | All they hold | |
 | `world.txtpb` | The sky and the weather | The land's shape and colours, town walls, campfires and shoals |
+| `automatons.txtpb` | | The town's clockwork figures |
 | `figures.txtpb`, `rig.txtpb` | The figures | |
 
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the

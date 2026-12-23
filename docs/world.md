@@ -82,7 +82,7 @@ look at a land.
 | `town.paving` | | none | client | the cobbled lanes and squares, about `cobble` long a stone, in the colors `stone` and `joint` ([Streets](#streets)) |
 | `town.garlands` | | none | client | strings of lights over the streets ([Streets](#streets)) |
 | `town.snow` | share | 0 | client | how much of the roofs, the sills and the tops of the walls lies under snow |
-| `town.buildings` | | none | terrain, client | houses, clock towers, watchtowers, wells, gatehouses, windmills, market stalls, flags, trees, street lamps and what stands about in the streets, inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
+| `town.buildings` | | none | terrain, client | houses, clock towers, watchtowers, wells, fountains, gatehouses, windmills, market stalls, flags, trees, automatons, street lamps and what stands about in the streets, inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
@@ -167,7 +167,7 @@ buildings {
 ```
 
 `ShapeOf` gives the terrain each building's footprint (`IslandShape::buildings`), a circle for a
-watchtower, a well, a windmill, a flag's pole, a lamp's post, a heap of barrels, crates or sacks, and a tree,
+watchtower, a well, a fountain, a windmill, a flag's pole, a lamp's post, a heap of barrels, crates or sacks, and a tree,
 under the tips of a fir's lowest boughs or round a broad-leaved tree's trunk. A stall, a cart, a bench and the
 like block a rectangle, and a gatehouse its two towers with its passage open. A house blocks its walls, the
 steps up to its door and the bay of its shop window (`FrontOf`), while a house or a clock tower with a `passage`
@@ -218,6 +218,14 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `count`, `wood`, `color` | 3, brown, by its kind | how many barrels, crates or sacks, from 1 to 6, its wood, and the color of its goods, its flowers or its roof |
 | `well` | `radius`, `height`, `roof` | 0.9, 0.8, 2.3 | the ring of stones, its height, and how high the ridge of the roof on two posts is over it, 0 for no roof, posts or winch |
 | | `stone`, `roof_color`, `wood`, `water`, `bucket` | | its colours |
+| `fountain` | `radius`, `rim` | 3.6, 0.5 | the basin to the outside of its rim, and the rim's height, low enough to sit on |
+| | `bowls` | 1.7 at 1.75, 0.9 at 2.9 | the bowls over the basin, from the lowest up, up to 4, by `radius` and `height` of the lip, each less than 0.8 times as wide as what the water falls into and over 0.4 m higher |
+| | `ornament` | `HERON` | a bronze heron with a lantern in its beak on top, lit at night, or `NONE` |
+| | `coins`, `moss_share` | 60, 0.5 | the coins on the bottom, up to 200, and how much moss grows on the stones, from 0 to 1 |
+| | `stone`, `moss`, `tiles`, `metal` | | its colors, the tiles' being the bottom of the basin seen through the water |
+| `automaton` | `name` | | a clockwork figure of `automatons.txtpb` ([Automatons](#automatons)) |
+| | `lift` | 0 | the height of its feet above the ground, where one above 0 hangs on a wall and has no footprint |
+| | `across`, `deep` | 1.6, 0 | its footprint, a circle without `deep` |
 | `gatehouse` | `way` | `NONE` | `NORTH`, `EAST`, `SOUTH` or `WEST` for one of the town's ways in, or `NONE` to stand at its building's place, as an arch over a street |
 | | `span`, `height`, `arch` | 3.5, 5.2, 3.4 | the passage's width away from a way in, the towers' height, and the arch's height at its top, lower than the towers |
 | | `tower`, `depth`, `roof` | 2.4, 3.2, 2.2 | each tower's width, the depth from front to back, and the pyramid roofs on the towers, 0 for merlons |
@@ -234,14 +242,16 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 A building of any kind can wear `decorations`, a star on its top, presents round its foot, and on a
 fir its lights and baubles ([Trees and decorations](#trees-and-decorations)).
 
-The Meadows town is a village of twenty houses inside an old wall with ivy and moss on it. Its high street comes in from
-the south, bends between two rows of shops and opens on a cobbled square, where players start beside a
-fir with fairy lights, baubles, a gold star and presents. The arch under the clock tower ends the view
-across the square and leads out to the north, and the tower's star shows the way back from the woods.
+The Meadows town is a village of 32 houses inside an old wall with ivy and moss on it, which is 39 m from the
+middle and bulges out to 41.7 m. Its high street comes in from the south, bends between two rows of shops and
+opens on a cobbled square 34 m across, where players start by a fountain with two bowls and a bronze heron. The
+arch under the clock tower ends the view across the square and leads out to the north, and the tower's star shows
+the way back from the woods. A fir with fairy lights, baubles, a gold star and presents fills the northwest corner.
 The merchant stands behind the market stall, the healer by the apothecary, the trainer by the armory,
-the storyteller by the bookshop and the heralds by their hall, all facing the square. Narrow lanes run
-behind the houses, one of them under a house with a passage. The square stays open for a hundred
-players and more, which a test counts, as it checks the way on foot to each NPC, gate, campfire and door
+the storyteller by the bookshop and the heralds by their hall, all facing the square. A ring of narrow lanes runs
+behind the houses, past a small court with a well and a second row of houses by the wall, and one of the lanes goes
+under a house with a passage. Five clockwork figures stand about the square ([Automatons](#automatons)). The square
+stays open for a hundred players and more, which a test counts, as it checks the way on foot to each NPC, gate, campfire and door
 from the middle and from each way in.
 
 ```protobuf
@@ -260,6 +270,54 @@ buildings {
   prop { kind: NOTICE_BOARD }
 }
 ```
+
+### Automatons
+
+An automaton is a clockwork figure that repeats a program, such as a violinist or a street sweeper.
+[data/automatons.txtpb](../data/automatons.txtpb) (`common/content/automatons.proto`) has the figures, and a town places
+them as buildings of the kind `automaton`. The client alone draws and plays them
+([Clockwork figures](graphics.md#clockwork-figures)), while their footprints are in the terrain as those of other
+buildings are. Players don't fight or talk to them.
+
+```protobuf
+--8<-- "data/automatons.txtpb:sweeper"
+```
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `scale` | | the figure's size as a multiple of the rig's, 0 for 1 |
+| `joints` | m | joints added to the players' rig, such as a key in the back or a violin, each on a `parent` listed earlier, or on the ground without one |
+| `sets`, `pieces` | | the shared sets of pieces it has, and the pieces that are its alone |
+| `spins` | turns | joints that turn at a steady rate `per_minute` while the clockwork runs, or `per_day` of the game, as the hands of a clock do |
+| `moves` | | moves in the schema of a skill's `move`, with `turns` of joints and `tracks` that hold a hand or a foot on a joint |
+| `acts` | ms | the program, each act playing `moves` at once for `ms`, or for the length of the longest move |
+| `acts.starts`, `acts.ends` | rate | the speed of the clockwork at the start and at the end of an act, 1 when left out, which winds a figure down and lets it stand still at 0 |
+| `acts.blend_ms` | ms | the cross-fade from the act before |
+| `acts.sound` | | a loop that starts and stops with the act ([Loops at a place](graphics.md#loops-at-a-place)) |
+| `ticks`, `snap` | per second, share | the steps the clockwork moves in, and the part of a step in which it moves, 0 `ticks` for smooth motion |
+| `stand` | | height of the plinth or box it stands on, as a multiple of the scale, up to 3 |
+| `hourly` | | plays the acts once at each full hour of the game, and rests at the end of the last one between |
+
+A piece is rigid and moves with one `joint`. It is a `TURNED` shape with rings of `radii`, a `BALL`, a `BOX`, a `GEAR` with
+`teeth` or a `PLATE` cut to an `outline`, in the frame of the rig's T-pose, with `worn` for how much the
+brightness differs from face to face. A `mirrored` piece or joint gets a copy on the right.
+
+| Figure | Where | Program |
+|---|---|---|
+| `violinist` | on a plinth by the fountain | the waltz twice, a wind-down, 13 s of rest |
+| `dancer` | on a musical box across from the violinist | turns in step with the violinist's program |
+| `sweeper` | at the end of the high street | sweeps, leans on the broom, sweeps slower and stops |
+| `chess player` | at a table with an empty chair by the clockmaker's house | plays a pawn, waits, takes the move back, ponders, dozes off |
+| `hour keeper` | in a clock on the clockmaker's house | comes out at each full hour, bows and waves |
+
+The violinist's moves follow the notes of the tune, which has 32 bars of 3/4 at 66 beats a minute and holds a note
+longer in bars 15 and 31. The bow changes its direction with the slurs and its angle with the string, the left hand
+moves up the neck for the high notes, and the body stands still while a note is held.
+
+`CheckAutomatons` refuses a figure without a name or acts, one with the name of another, a piece, a spin or a joint on a
+joint that isn't there or comes later in the file, a piece without a size, an act with a move the figure doesn't have, of
+no length or faster than 4 times the clockwork's speed, a `stand` outside 0 to 3, and a town that places a figure the
+file doesn't have.
 
 ### Streets
 
@@ -564,6 +622,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   an overhang, a chimney or a taper can be 0), a count outside its kind's range, a house's `pitch`
   outside 10 to 70 degrees, a house `crooked` over 1.5 or with a `sweep` over 1, a taper of 1 or more,
   or a gatehouse's arch as tall as its towers.
+- A fountain with a bowl of 0.8 times the radius of the one below or more, or within 0.4 m of its height, and one
+  without a bowl or with more than 4 bowls or 200 coins.
 - A passage that leaves less than 0.6 m of wall at either side, or one through a house of one storey
   or with a shopfront.
 - A town's `snow` over 1, cobbles under 0.2 m, a lane without a width or with one place, or a string of
