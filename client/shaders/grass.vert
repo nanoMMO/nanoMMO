@@ -125,7 +125,10 @@ vec3 Nearby(vec3 at, vec3 facing) {
   float turned = dot(facing, apart / max(length(apart), 0.001)) * 0.6 + 0.4;
   float off = max(abs(apart.y) - 1.5, 0.0);
   vec2 edge = abs(where - 0.5);
-  vec3 glow = textureLod(glowColor, where, 0.0).rgb;
+  vec4 lamps = textureLod(glowColor, where, 0.0);
+  float most = max(lamps.r, max(lamps.g, lamps.b));
+  // Without what is for the figures alone.
+  vec3 glow = lamps.rgb * (1.0 - clamp(lamps.a / max(most, 1e-4) - 1.0, 0.0, 1.0));
   return glow / (1.0 + 0.4 * max(glow.r, max(glow.g, glow.b))) *
          max(turned, 0.0) *
          exp(-off * off / 14.0) *
