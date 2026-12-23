@@ -1,6 +1,7 @@
 #include "common/terrain/terrain.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -610,28 +611,61 @@ Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
 }
 
 void Terrain::Resolve(Bridge& bridge) {
-  // Covers the corners of all cells that the end of the deck crosses.
-  constexpr float kLevelReach = 1.5f * kCell;
-  constexpr float kFade = 3.0f;
+  // Meters from the end over which the ground returns to its height, with the
+  // share of the height difference that is added. Short toward the river, which
+  // keeps its bed.
+  constexpr float kFadeUp = 6.0f;
+  constexpr float kFadeDown = 4.0f;
+  constexpr float kPerMeterDown = 0.5f;
   constexpr float kDryEnd = 0.4f;
   bridge.from_height = std::max(Height(bridge.from_x, bridge.from_z), kDryEnd);
   bridge.to_height = std::max(Height(bridge.to_x, bridge.to_z), kDryEnd);
   const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
   const float length = bridge.length();
+  const float half = bridge.width / 2.0f;
+  const float way_x = (bridge.to_x - bridge.from_x) / length;
+  const float way_z = (bridge.to_z - bridge.from_z) / length;
+  // Half sizes of the four cells around a corner along the bridge, and of the
+  // ground in front of an end along x and z.
+  const float cells = kCell * (std::abs(way_x) + std::abs(way_z));
+  constexpr float kFront = Bridge::kApproach / 2.0f;
+  const float front_x = kFront * std::abs(way_x) + half * std::abs(way_z);
+  const float front_z = kFront * std::abs(way_z) + half * std::abs(way_x);
+  struct End {
+    float x;
+    float z;
+    float height;
+  };
+  const std::array<End, 2> ends = {
+      End{bridge.from_x - kFront * way_x, bridge.from_z - kFront * way_z,
+          bridge.from_height},
+      End{bridge.to_x + kFront * way_x, bridge.to_z + kFront * way_z,
+          bridge.to_height}};
   for (int j = 0; j <= cells_; ++j) {
     for (int i = 0; i <= cells_; ++i) {
-      const auto [along, across] =
-          bridge.Along(i * kCell - half_size(), j * kCell - half_size());
-      const float aside =
-          std::max(std::abs(across) - bridge.width / 2.0f, 0.0f);
-      for (const auto& [before, height] :
-           {std::pair{along, bridge.from_height},
-            std::pair{length - along, bridge.to_height}}) {
-        const float out = std::max({before, -before - Bridge::kApproach, 0.0f});
-        const float away = std::sqrt(out * out + aside * aside);
-        float& land = corners[j, i];
-        land = height + (land - height) * Smooth((away - kLevelReach) / kFade);
+      const float x = i * kCell - half_size();
+      const float z = j * kCell - half_size();
+      float& land = corners[j, i];
+      std::optional<float> level;
+      for (const End& end : ends) {
+        const float dx = x - end.x;
+        const float dz = z - end.z;
+        const float out =
+            std::max(std::abs(dx * way_x + dz * way_z) - kFront, 0.0f);
+        const float aside =
+            std::max(std::abs(dz * way_x - dx * way_z) - half, 0.0f);
+        // Two rectangles overlap if they do along the axes of both.
+        if (out < cells && aside < cells && std::abs(dx) < kCell + front_x &&
+            std::abs(dz) < kCell + front_z) {
+          level = end.height;
+        }
+        const float over = land - end.height;
+        const float fade =
+            over > 0.0f ? kFadeUp + over : kFadeDown - kPerMeterDown * over;
+        land = end.height +
+               over * Smooth(std::sqrt(out * out + aside * aside) / fade);
       }
+      land = level.value_or(land);
     }
   }
 }
