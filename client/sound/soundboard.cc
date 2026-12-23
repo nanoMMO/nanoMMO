@@ -13,6 +13,7 @@ constexpr float kStepPitch = 0.08f;
 constexpr float kStepVolume = 0.3f;
 
 constexpr float kStepLevel = 0.6f;
+constexpr float kSlideLevel = 0.25f;
 
 // How many can use one skill at once before the first of them is cut short.
 constexpr int kSkillVoices = 3;
@@ -21,7 +22,7 @@ constexpr int kSkillVoices = 3;
 
 Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
                        std::optional<Samples> departure)
-    : skills_(skills) {
+    : slide_variety_(1, kStepPitch, kStepVolume), skills_(skills) {
   for (const Ground ground : kGrounds) {
     Takes& takes = steps_[ground];
     for (int take = 0; take < kStepTakes; ++take) {
@@ -31,6 +32,12 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
     }
     step_varieties_.emplace(ground, Variety(static_cast<uint32_t>(ground),
                                             kStepPitch, kStepVolume));
+  }
+  for (const bool drawn : {false, true}) {
+    for (uint32_t take = 1; take <= kSlideTakes; ++take) {
+      slides_[drawn].push_back(
+          Clip::Load(device, nanommo::Slide(drawn, take), 2));
+    }
   }
   for (const Stereo& clip : skills_.TakeClips()) {
     skill_clips_.push_back(Clip::Load(device, clip, kSkillVoices));
@@ -61,6 +68,11 @@ void Soundboard::Play(const Takes& takes, Variety& variety, Heard heard) {
 void Soundboard::Step(Ground ground, Heard heard) {
   heard.volume *= kStepLevel;
   Play(steps_.at(ground), step_varieties_.at(ground), heard);
+}
+
+void Soundboard::Slide(bool drawn, Heard heard) {
+  heard.volume *= kSlideLevel;
+  Play(slides_[drawn], slide_variety_, heard);
 }
 
 void Soundboard::Play(const Cue& cue) {

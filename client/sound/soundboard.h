@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SOUND_SOUNDBOARD_H_
 #define NANOMMO_CLIENT_SOUND_SOUNDBOARD_H_
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -19,6 +20,7 @@ namespace nanommo {
 class Soundboard {
  public:
   static constexpr int kStepTakes = 8;
+  static constexpr int kSlideTakes = 4;
 
   /// departure is a recording to play in place of the sound made from numbers.
   Soundboard(const AudioDevice& device, const SkillTable& skills,
@@ -30,6 +32,9 @@ class Soundboard {
   void Step(Ground ground, Heard heard);
 
   void Skill(const SkillUse& use, Heard heard);
+
+  /// A weapon goes onto a back, or comes off it.
+  void Slide(bool drawn, Heard heard);
 
   /// Call it each frame, for the sounds that are due.
   void Update(float seconds);
@@ -50,6 +55,8 @@ class Soundboard {
   float volume_ = 1.0f;
   std::map<Ground, Takes> steps_;
   std::map<Ground, Variety> step_varieties_;
+  std::array<Takes, 2> slides_;
+  Variety slide_variety_;
   SkillSounds skills_;
   Takes skill_clips_;
   std::vector<Cue> due_;

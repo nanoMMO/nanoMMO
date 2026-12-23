@@ -34,6 +34,9 @@ Ground GroundAt(const Terrain& terrain, int land, Position at);
 /// Each seed makes a slightly different one.
 Samples Step(Ground ground, uint32_t seed);
 
+/// Leather as a weapon goes onto a back, and some steel as it's drawn.
+Samples Slide(bool drawn, uint32_t seed);
+
 /// Going into a gate.
 Samples Departure(uint32_t seed);
 

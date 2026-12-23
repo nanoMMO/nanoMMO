@@ -139,6 +139,13 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
     soundboard_->Skill(UseOf(figure, renderer.figures()),
                        nanommo::Hear(figure.position, here, right));
   }
+  for (const Figure& figure : renderer.figures()) {
+    const Stow& stow = figure.stows[0];
+    if (stow.changed && figure.weapon != 0) {
+      soundboard_->Slide(!stow.hung(),
+                         nanommo::Hear(figure.position, here, right));
+    }
+  }
   bool by_water = false;
   for (const auto& [dx, dz] : {std::pair{0.0f, 0.0f},
                                {8.0f, 0.0f},

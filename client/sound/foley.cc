@@ -193,6 +193,31 @@ Samples Step(Ground ground, uint32_t seed) {
   return step;
 }
 
+Samples Slide(bool drawn, uint32_t seed) {
+  Noise noise(seed);
+  const float leather = noise.Between(500.0f, 750.0f);
+  Samples slide;
+  if (drawn) {
+    Mix(slide, Whoosh(noise, 0.2f, leather, 3.0f * leather, 0.6f), 0.0f, 0.8f);
+    Mix(slide,
+        Hiss(noise, 0.25f, noise.Between(3800.0f, 5000.0f), 5.0f, Pass::kBand,
+             0.05f, 0.06f),
+        0.02f, 0.3f);
+  } else {
+    Mix(slide, Whoosh(noise, 0.24f, 2.0f * leather, leather, 0.4f), 0.0f, 0.7f);
+    Mix(slide,
+        Hiss(noise, 0.12f, noise.Between(180.0f, 260.0f), 0.7f, Pass::kLow,
+             0.003f, 0.03f),
+        0.13f, 0.8f);
+    Mix(slide, Click(noise, 2400.0f), 0.13f, 0.2f);
+  }
+  Mix(slide, Crackle(noise, 0.2f, 180.0f, leather, 3.0f, 0.03f, 0.06f), 0.0f,
+      0.4f);
+  FadeOut(slide);
+  Normalize(slide, kStepPeak);
+  return slide;
+}
+
 Samples Departure(uint32_t seed) {
   Noise noise(seed);
   constexpr float kLength = 1.0f;
