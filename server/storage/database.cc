@@ -24,7 +24,7 @@ namespace nanommo {
 
 namespace {
 
-// Buffer per column value. Longer values fail with OutOfRange.
+// Buffer per column value. Longer values take a second fetch.
 constexpr int kValueSize = 256;
 
 using Length = std::remove_pointer_t<decltype(MYSQL_BIND::length)>;
@@ -266,15 +266,23 @@ absl::StatusOr<Result> Database::Execute(
     return StatementError(statement);
   }
   int status = 0;
-  while ((status = mysql_stmt_fetch(statement)) == 0) {
+  while ((status = mysql_stmt_fetch(statement)) == 0 ||
+         status == MYSQL_DATA_TRUNCATED) {
     std::vector<std::string>& copy = result.rows.emplace_back();
-    for (const Value& value : row) {
-      copy.emplace_back(value.bytes.data(), value.null ? 0 : value.length);
+    for (unsigned int i = 0; i < columns; ++i) {
+      const Value& value = row[i];
+      if (value.null || value.length <= kValueSize) {
+        copy.emplace_back(value.bytes.data(), value.null ? 0 : value.length);
+        continue;
+      }
+      std::string& whole = copy.emplace_back(value.length, '\0');
+      MYSQL_BIND rest = bound[i];
+      rest.buffer = whole.data();
+      rest.buffer_length = value.length;
+      if (mysql_stmt_fetch_column(statement, &rest, i, 0) != 0) {
+        return StatementError(statement);
+      }
     }
-  }
-  if (status == MYSQL_DATA_TRUNCATED) {
-    return absl::OutOfRangeError(
-        absl::StrCat("a value didn't fit in ", kValueSize, " bytes"));
   }
   if (status != MYSQL_NO_DATA) {
     return StatementError(statement);

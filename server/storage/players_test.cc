@@ -425,6 +425,21 @@ TEST_F(PlayersTest, KeepsTheQuestsTheyreOnAndHaveDone) {
   EXPECT_EQ(player->quests_done, (std::set<uint32_t>{1}));
 }
 
+TEST_F(PlayersTest, LoadsAPlayerWithManyQuestsFromMySQL) {
+  nanommo::Players players(*database_, *redis_);
+  nanommo::Progress progress;
+  for (uint32_t quest = 1; quest <= 200; ++quest) {
+    progress.quests_done.insert(quest);
+  }
+  ASSERT_TRUE(players.Save("Ember", {{id_, progress}}).ok());
+  ASSERT_TRUE(players.Flush().ok());
+  const std::string key = "player:Ember:" + std::to_string(id_);
+  ASSERT_TRUE(redis_->Command({"DEL", key}).ok());
+  const absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
+  ASSERT_TRUE(player.ok()) << player.status();
+  EXPECT_EQ(player->quests_done, progress.quests_done);
+}
+
 TEST_F(PlayersTest, KeepsTheFactionForGood) {
   nanommo::Players players(*database_, *redis_);
   const std::string id = std::to_string(id_);

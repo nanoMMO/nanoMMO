@@ -53,6 +53,23 @@ TEST(Database, RunsATransactionWholeOrNotAtAll) {
       database->Run("DELETE FROM accounts WHERE username = ?", {name}).ok());
 }
 
+TEST(Database, ReadsValuesOfAllLengths) {
+  const std::unique_ptr<nanommo::Database> database =
+      nanommo::testing::TestDatabase();
+  if (!database) {
+    GTEST_SKIP() << "set NANOMMO_MYSQL_HOST to test against MySQL";
+  }
+  const std::string longer(5000, 'a');
+  const absl::StatusOr<nanommo::Result> read = database->Run(
+      "SELECT ?, ?, NULL, ? UNION ALL SELECT ?, ?, 'x', ?",
+      {std::string(256, 'b'), std::string(257, 'c'), longer, "", longer, "d"});
+  ASSERT_TRUE(read.ok()) << read.status();
+  EXPECT_EQ(read->rows,
+            (std::vector<std::vector<std::string>>{
+                {std::string(256, 'b'), std::string(257, 'c'), "", longer},
+                {"", longer, "x", "d"}}));
+}
+
 TEST(Database, PreparesAReadOnceAndRunsItAgain) {
   const std::unique_ptr<nanommo::Database> database =
       nanommo::testing::TestDatabase();
