@@ -1,5 +1,8 @@
 #include "client/render/login_scene.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <raylib.h>
 #include <raymath.h>
 #include "gtest/gtest.h"
@@ -61,4 +64,27 @@ TEST(LoginStage, LeavesTheSideOfTheColumnToTheColumn) {
   const Vector2 tall = Seen(stage.CameraAt(1.0f, kTall), kTall, chest);
   EXPECT_NEAR(tall.x, 0.0f, 0.1f);
   EXPECT_GT(tall.y, 0.0f);
+}
+
+TEST(LoginStage, SeesTheGateBetweenTheTrees) {
+  const nanommo::Terrain& terrain = Meadows();
+  const nanommo::LoginStage stage = nanommo::LoginStageOf(terrain);
+  const nanommo::Place gate = terrain.WayIn(0);
+  for (const float aspect : {kWide, kTall}) {
+    for (const float close : {0.0f, 1.0f}) {
+      const Camera3D camera = stage.CameraAt(close, aspect);
+      const Vector2 from{camera.position.x, camera.position.z};
+      const Vector2 way = Vector2Subtract({gate.x, gate.z}, from);
+      for (const nanommo::Tree& tree : terrain.trees()) {
+        const Vector2 at = Vector2Subtract({tree.x, tree.z}, from);
+        const float share = std::clamp(
+            Vector2DotProduct(at, way) / Vector2LengthSqr(way), 0.0f, 1.0f);
+        EXPECT_GT(Vector2Distance(at, Vector2Scale(way, share)), 1.5f)
+            << tree.x << " " << tree.z << " at " << close;
+      }
+      const Vector2 seen = Seen(camera, aspect, {gate.x, stage.at.y, gate.z});
+      EXPECT_LT(std::abs(seen.x), 0.9f);
+      EXPECT_LT(std::abs(seen.y), 0.9f);
+    }
+  }
 }
