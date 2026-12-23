@@ -57,6 +57,27 @@ Samples Part(const Samples& samples, float from, float to) {
   return {at(from), at(to)};
 }
 
+std::vector<float> HitTimes(const nanommo::skills::Skill& skill) {
+  std::vector<float> times;
+  for (const nanommo::skills::Blow& blow : skill.effect().blows()) {
+    times.push_back(static_cast<float>(blow.at_ms()) / 1000.0f);
+  }
+  return times.empty() ? std::vector<float>{nanommo::FirstCut(skill)} : times;
+}
+
+Samples Whole(const nanommo::skills::Skill& skill, const Manner& manner,
+              uint32_t seed) {
+  Samples whole = nanommo::CastSound(skill, manner, seed).left;
+  const std::vector<float> times = HitTimes(skill);
+  for (std::size_t beat = 0; beat < times.size(); ++beat) {
+    nanommo::Mix(
+        whole,
+        nanommo::HitSound(skill, manner, static_cast<int>(beat), seed).left,
+        times[beat]);
+  }
+  return whole;
+}
+
 float ShakeOf(const nanommo::skills::Skill& skill) {
   for (const nanommo::skills::Fx& fx : skill.look().fx()) {
     if (fx.kind() == nanommo::skills::Fx::SHAKE) {
@@ -75,14 +96,26 @@ TEST(Strikes, StayUnderTheTopAndStartAndEndAtRest) {
         continue;
       }
       for (const bool target : {false, true}) {
-        const Stereo sound = nanommo::SkillSound(
-            *skill, {.arm = arm, .target = target, .run = 1.0f}, 3);
-        ASSERT_EQ(sound.left.size(), sound.right.size());
-        for (const Samples* side : {&sound.left, &sound.right}) {
-          ASSERT_FALSE(side->empty()) << skill->name();
-          EXPECT_LT(nanommo::Peak(*side), 1.0f) << skill->name();
-          EXPECT_NEAR(side->front(), 0.0f, 0.001f) << skill->name();
-          EXPECT_NEAR(side->back(), 0.0f, 0.001f) << skill->name();
+        const Manner manner = {.arm = arm, .target = target, .run = 1.0f};
+        std::vector<Stereo> sounds = {nanommo::CastSound(*skill, manner, 3)};
+        for (std::size_t beat = 0; beat < HitTimes(*skill).size(); ++beat) {
+          sounds.push_back(
+              nanommo::HitSound(*skill, manner, static_cast<int>(beat), 3));
+        }
+        if (target) {
+          EXPECT_EQ(sounds.back().left.empty(), !nanommo::Bladed(*skill))
+              << skill->name();
+        }
+        for (const Stereo& sound : sounds) {
+          ASSERT_EQ(sound.left.size(), sound.right.size());
+          for (const Samples* side : {&sound.left, &sound.right}) {
+            if (side->empty()) {
+              continue;
+            }
+            EXPECT_LT(nanommo::Peak(*side), 1.0f) << skill->name();
+            EXPECT_NEAR(side->front(), 0.0f, 0.001f) << skill->name();
+            EXPECT_NEAR(side->back(), 0.0f, 0.001f) << skill->name();
+          }
         }
       }
     }
@@ -91,22 +124,29 @@ TEST(Strikes, StayUnderTheTopAndStartAndEndAtRest) {
 
 TEST(Strikes, SoundTheSameFromTheSameSeed) {
   const nanommo::skills::Skill& skill = Named("Skyrend");
-  EXPECT_EQ(nanommo::SkillSound(skill, {}, 5).left,
-            nanommo::SkillSound(skill, {}, 5).left);
-  EXPECT_NE(nanommo::SkillSound(skill, {}, 5).left,
-            nanommo::SkillSound(skill, {}, 6).left);
+  EXPECT_EQ(nanommo::CastSound(skill, {}, 5).left,
+            nanommo::CastSound(skill, {}, 5).left);
+  EXPECT_NE(nanommo::CastSound(skill, {}, 5).left,
+            nanommo::CastSound(skill, {}, 6).left);
+}
+
+TEST(Strikes, KeepTheClangOutOfASwing) {
+  const nanommo::skills::Skill& strike = Named("Strike");
+  const float cut = nanommo::FirstCut(strike);
+  const Samples swing = nanommo::CastSound(strike, {}, 1).left;
+  const Samples hit = nanommo::HitSound(strike, {}, 0, 1).left;
+
+  EXPECT_LT(nanommo::Peak(Part(swing, cut, cut + 0.1f)),
+            0.25f * nanommo::Peak(Part(hit, 0.0f, 0.1f)));
 }
 
 TEST(Strikes, EndARunOfSwingsOnTheLoudestAndTheLongest) {
   for (const Arm arm : nanommo::kArms) {
-    const Samples first =
-        nanommo::SkillSound(Named("Strike"), {.arm = arm, .run = 0.0f}, 1).left;
+    const Samples first = Whole(Named("Strike"), {.arm = arm, .run = 0.0f}, 1);
     const Samples second =
-        nanommo::SkillSound(Named("Return Cut"), {.arm = arm, .run = 0.5f}, 1)
-            .left;
+        Whole(Named("Return Cut"), {.arm = arm, .run = 0.5f}, 1);
     const Samples last =
-        nanommo::SkillSound(Named("Overhead Cut"), {.arm = arm, .run = 1.0f}, 1)
-            .left;
+        Whole(Named("Overhead Cut"), {.arm = arm, .run = 1.0f}, 1);
     EXPECT_GT(nanommo::Loudness(second), nanommo::Loudness(first));
     EXPECT_GT(nanommo::Loudness(last), nanommo::Loudness(second) + 0.5f);
     EXPECT_GT(last.size() - nanommo::SamplesIn(0.81f),
@@ -116,14 +156,14 @@ TEST(Strikes, EndARunOfSwingsOnTheLoudestAndTheLongest) {
 
 TEST(Strikes, EndAFlurryOnTheLoudestCut) {
   const nanommo::skills::Skill& flurry = Named("Tempest Flurry");
-  const Samples sound = nanommo::SkillSound(flurry, {}, 1).left;
-  const std::vector<float> blows = nanommo::BlowsOf(flurry);
-  ASSERT_EQ(blows.size(), 9u);
-  const float last =
-      nanommo::Loudness(Part(sound, blows.back(), blows.back() + 0.13f));
-  for (std::size_t i = 0; i + 1 < blows.size(); ++i) {
-    EXPECT_GT(last, nanommo::Loudness(Part(sound, blows[i], blows[i] + 0.13f)) +
-                        2.0f);
+  const int hits = static_cast<int>(HitTimes(flurry).size());
+  ASSERT_EQ(hits, 9);
+  const auto loudness = [&](int beat) {
+    return nanommo::Loudness(
+        Part(nanommo::HitSound(flurry, {}, beat, 1).left, 0.0f, 0.13f));
+  };
+  for (int beat = 0; beat + 1 < hits; ++beat) {
+    EXPECT_GT(loudness(hits - 1), loudness(beat) + 2.0f);
   }
 }
 
@@ -132,7 +172,7 @@ TEST(Strikes, GoQuietRightBeforeTheBlowThatShakesTheCamera) {
                            "Phantom Rush", "Skyrend", "Severing Moon"}) {
     const nanommo::skills::Skill& skill = Named(name);
     const float shake = ShakeOf(skill);
-    const Samples sound = nanommo::SkillSound(skill, {}, 1).left;
+    const Samples sound = Whole(skill, {}, 1);
     const float before =
         nanommo::Peak(Part(sound, shake - 0.022f, shake - 0.002f));
     const float swell = nanommo::Peak(Part(sound, shake - 0.1f, shake - 0.03f));
@@ -150,37 +190,11 @@ TEST(Strikes, AreAboutAsLoudAsEachOther) {
     if (skill->effect().weapon() || skill->effect().damage() == 0) {
       continue;
     }
-    const float loudness =
-        nanommo::Loudness(nanommo::SkillSound(*skill, {}, 2).left);
+    const float loudness = nanommo::Loudness(Whole(*skill, {}, 2));
     softest = std::min(softest, loudness);
     loudest = std::max(loudest, loudness);
   }
   EXPECT_LT(loudest - softest, 2.5f);
-}
-
-TEST(Strikes, KnowWhatAPlayerHoldsAndWhatAMonsterIsMadeOf) {
-  const auto arm = [](uint32_t item) {
-    return nanommo::ArmOf(Data().items.by_id.at(item).look());
-  };
-  EXPECT_EQ(arm(1), Arm::kSword);
-  EXPECT_EQ(arm(23), Arm::kGreatsword);
-  EXPECT_EQ(arm(24), Arm::kSpear);
-  EXPECT_EQ(arm(25), Arm::kAxe);
-  EXPECT_EQ(arm(26), Arm::kHammer);
-  EXPECT_EQ(arm(27), Arm::kStaff);
-  EXPECT_EQ(arm(38), Arm::kSword);
-  int bone = 0;
-  int shell = 0;
-  int stone = 0;
-  for (const auto& [id, kind] : Data().monsters.kinds) {
-    const nanommo::Substance substance = nanommo::SubstanceOf(kind.look());
-    bone += substance == nanommo::Substance::kBone ? 1 : 0;
-    shell += substance == nanommo::Substance::kShell ? 1 : 0;
-    stone += substance == nanommo::Substance::kStone ? 1 : 0;
-  }
-  EXPECT_GE(bone, 7);
-  EXPECT_GE(shell, 5);
-  EXPECT_EQ(stone, 1);
 }
 
 TEST(Loudness, FollowsTheStandardWithinHalfADecibel) {

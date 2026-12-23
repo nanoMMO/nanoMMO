@@ -63,8 +63,9 @@ hands the client's animator the world as the server would send it.
 
 ## Sound
 
-A shot's sound is mixed during filming from the cast sounds and footsteps the client would play,
-heard from the camera's look point. In slow motion a sound plays slower and lower, by less than the
+A shot's sound runs through the client's `Soundboard` and `Mixer` during filming
+([Sound effects](graphics.md#sound-effects)), with the hits, swings, skills and steps that the client would
+play, heard from the camera's look point. In slow motion a sound plays slower and lower, by less than the
 picture slows.
 
 A shot with a time of day or weather has the [weather's sounds](graphics.md#the-weathers-sounds)

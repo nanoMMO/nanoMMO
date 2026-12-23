@@ -26,7 +26,7 @@ std::string MusicFolder() { return AppFolder() + "music"; }
 
 std::vector<std::string> Songs() {
   std::vector<std::string> songs;
-  // A browser and a phone have no such folder, and play no songs.
+  // Browser and phone builds have no music folder.
   std::error_code error;
   for (const auto& entry :
        std::filesystem::directory_iterator(MusicFolder(), error)) {
@@ -126,45 +126,47 @@ std::vector<float> Interleaved(const Samples& left, const Samples& right) {
   return both;
 }
 
-std::unique_ptr<Clip> Clip::Load(const AudioDevice& /*device*/,
-                                 const Samples& samples, int voices) {
-  return Voiced({.frameCount = static_cast<unsigned int>(samples.size()),
-                 .sampleRate = kRate,
-                 .sampleSize = 32,
-                 .channels = 1,
-                 .data = const_cast<float*>(samples.data())},
-                voices);
-}
+namespace {
 
-std::unique_ptr<Clip> Clip::Load(const AudioDevice& /*device*/,
-                                 const Stereo& sound, int voices) {
-  std::vector<float> both = Interleaved(sound.left, sound.right);
-  return Voiced({.frameCount = static_cast<unsigned int>(sound.left.size()),
-                 .sampleRate = kRate,
-                 .sampleSize = 32,
-                 .channels = 2,
-                 .data = both.data()},
-                voices);
-}
+// AudioCallback has no user pointer.
+Mixer* playing = nullptr;
 
-std::unique_ptr<Clip> Clip::Voiced(const Wave& wave, int voices) {
-  auto clip = absl::WrapUnique(new Clip(LoadSoundFromWave(wave)));
-  for (int i = 0; i < voices; ++i) {
-    clip->voices_.push_back(LoadSoundAlias(clip->sound_));
+void Pull(void* buffer, unsigned int frames) {
+  // thread_local buffers avoid allocations on the audio thread.
+  thread_local std::vector<float> left;
+  thread_local std::vector<float> right;
+  left.resize(frames);
+  right.resize(frames);
+  playing->Fill(left, right);
+  auto* both = static_cast<float*>(buffer);
+  for (std::size_t i = 0; i < frames; ++i) {
+    both[2 * i] = left[i];
+    both[2 * i + 1] = right[i];
   }
-  return clip;
 }
 
-Clip::~Clip() {
-  for (const Sound& voice : voices_) {
-    UnloadSoundAlias(voice);
-  }
-  UnloadSound(sound_);
+}  // namespace
+
+std::unique_ptr<Output> Output::Open(const AudioDevice& /*device*/,
+                                     Mixer& mixer) {
+  playing = &mixer;
+  auto output = absl::WrapUnique(new Output(LoadAudioStream(kRate, 32, 2)));
+  SetAudioStreamCallback(output->stream_, Pull);
+  PlayAudioStream(output->stream_);
+  return output;
 }
+
+// UnloadAudioStream() waits for a running callback.
+Output::~Output() {
+  UnloadAudioStream(stream_);
+  playing = nullptr;
+}
+
+void Output::SetVolume(float volume) { SetAudioStreamVolume(stream_, volume); }
 
 namespace {
 
-// In samples a channel, about a twentieth of a second.
+// Samples per channel, about 46 ms.
 constexpr int kStreamBuffer = 2048;
 
 }  // namespace
@@ -187,7 +189,7 @@ void Stream::Feed(
     std::fill(left_.begin(), left_.end(), 0.0f);
     std::fill(right_.begin(), right_.end(), 0.0f);
     fill(left_, right_);
-    // raylib takes a sample of each channel in turn.
+    // Interleaved for raylib.
     for (std::size_t i = 0; i < left_.size(); ++i) {
       both_[2 * i] = left_[i];
       both_[2 * i + 1] = right_[i];
@@ -197,17 +199,5 @@ void Stream::Feed(
 }
 
 void Stream::SetVolume(float volume) { SetAudioStreamVolume(stream_, volume); }
-
-void Clip::Play(float volume, float pan, float pitch) {
-  if (voices_.empty()) {
-    return;
-  }
-  const Sound& voice = voices_[next_];
-  next_ = (next_ + 1) % voices_.size();
-  SetSoundVolume(voice, volume);
-  SetSoundPan(voice, pan);
-  SetSoundPitch(voice, pitch);
-  PlaySound(voice);
-}
 
 }  // namespace nanommo

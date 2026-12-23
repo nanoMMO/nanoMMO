@@ -13,9 +13,9 @@
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
+#include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/platform/window.h"
-#include "client/sound/strikes.h"
 #include "common/content/content.h"
 
 namespace {
@@ -92,8 +92,16 @@ TEST(Stow, ChangesOnceEachWay) {
 TEST(Stow, HasTheWeaponInHandBeforeEachSkillsFirstBlow) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   for (const auto& [id, skill] : content.skills.by_id) {
-    for (const float blow : nanommo::BlowsOf(skill)) {
-      EXPECT_GT(blow, Stow::kDraw) << skill.name();
+    if (skill.effect().weapon()) {
+      for (const auto& [item_id, item] : content.items.by_id) {
+        if (item.has_weapon()) {
+          EXPECT_GT(nanommo::BeatsOf(skill, &item.weapon())[0].at, Stow::kDraw)
+              << skill.name() << " with " << item.name();
+        }
+      }
+    } else if (skill.effect().damage() > 0) {
+      EXPECT_GT(nanommo::BeatsOf(skill, nullptr)[0].at, Stow::kDraw)
+          << skill.name();
     }
   }
 }

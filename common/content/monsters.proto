@@ -22,6 +22,15 @@ message Fight {
   float run_speed = 9;
 }
 
+// Surface that a hit sounds on.
+enum Material {
+  FLESH = 0;
+  SHELL = 1;
+  BONE = 2;
+  PLATE = 3;
+  STONE = 4;
+}
+
 message Look {
   reserved 1;
   reserved "model";
@@ -39,6 +48,8 @@ message Look {
   uint32 swing = 7;
   // Simulated on the client with MuJoCo, instead of `body`.
   bool spider = 8;
+  // Overrides the material of the body. Read by the client only.
+  optional Material material = 9;
 }
 
 // Body part that comes off at low health. Visual, handled by the client.
@@ -58,6 +69,8 @@ message Body {
   repeated Piece pieces = 5;
   // The remaining pieces come off on death.
   bool falls_apart = 6;
+  // Read by the client only.
+  Material material = 7;
 }
 
 // `item` is an Items.items id, `chance` is in [0, 1].

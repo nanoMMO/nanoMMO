@@ -896,6 +896,7 @@ void Renderer::Scatter(const Figure& figure) {
 void Renderer::Animate(float seconds) {
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
+  contacts_ = fx_->TakeContacts();
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
