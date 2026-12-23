@@ -14,6 +14,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/drops.h"
 #include "server/world/world.h"
 
 namespace nanommo {
@@ -68,6 +69,13 @@ class Copies {
   std::vector<Notice> TakeNotices();
 
   std::vector<Event> TakeEvents();
+
+  /// By copy id.
+  std::map<uint32_t, std::vector<DropChange>> TakeDropChanges();
+
+  /// Tells the lands that the player's bag was saved, or never will be.
+  void BagSaved(uint32_t id);
+  void BagLost(uint32_t id);
 
   std::set<uint32_t> TakeTradeNews();
 
