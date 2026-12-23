@@ -8,6 +8,7 @@
 namespace nanommo {
 
 /// Fills in the defaults of a plain weapon.
+items::Sword Filled(const items::Sword& sword);
 items::Polearm Filled(const items::Polearm& polearm);
 items::Axe Filled(const items::Axe& axe);
 items::Mace Filled(const items::Mace& mace);

@@ -838,6 +838,21 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: a sword has 5000 turns of wrapping, past the "
             "most, 64");
 
+  EXPECT_EQ(LookProblem("sword { crystal {} } length: 1"), "");
+  EXPECT_EQ(LookProblem("sword { crystal { depth: 0.6 uneven: 1 shards: 24 "
+                        "roots: 12 } } length: 1"),
+            "");
+  EXPECT_EQ(LookProblem("sword { crystal { depth: 0 } } length: 1"),
+            "the Pike's look: a crystal's depth is 0, where it needs more than "
+            "0");
+  EXPECT_EQ(LookProblem("sword { crystal { uneven: 1.5 } } length: 1"),
+            "the Pike's look: a crystal is uneven by 1.5, where it is uneven "
+            "by 0 to 1");
+  EXPECT_EQ(LookProblem("sword { crystal { shards: 25 } } length: 1"),
+            "the Pike's look: a crystal has 25 shards, past the most, 24");
+  EXPECT_EQ(LookProblem("sword { crystal { roots: 13 } } length: 1"),
+            "the Pike's look: a crystal has 13 roots, past the most, 12");
+
   EXPECT_EQ(LookProblem("polearm { head: HEAD_HALBERD head_length: 0.9 "
                         "butt: 0.3 tassel: 0.2 bands: 32 } length: 1.5"),
             "");

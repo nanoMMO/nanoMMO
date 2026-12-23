@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "client/sound/matter.h"
+#include "common/content/weapons.h"
 
 namespace nanommo {
 
@@ -279,8 +280,9 @@ Samples Blow::Take(monsters::Material material) {
 }  // namespace
 
 Arm ArmOf(const items::Look& look) {
-  // Blade length of a two-handed sword, in meters.
+  // Meters. Minimum length and blade width of a two-handed sword.
   constexpr float kGreat = 1.5f;
+  constexpr float kBroad = 0.1f;
   if (look.has_polearm()) {
     return Arm::kSpear;
   }
@@ -293,8 +295,9 @@ Arm ArmOf(const items::Look& look) {
   if (look.has_staff()) {
     return Arm::kStaff;
   }
-  return look.has_sword() && look.length() > kGreat ? Arm::kGreatsword
-                                                    : Arm::kSword;
+  const bool great = look.has_sword() && look.length() > kGreat &&
+                     Filled(look.sword()).width() * look.length() > kBroad;
+  return great ? Arm::kGreatsword : Arm::kSword;
 }
 
 bool Hard(monsters::Material material) {

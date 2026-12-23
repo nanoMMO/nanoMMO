@@ -10,7 +10,10 @@ namespace nanommo {
 
 namespace {
 
-// Inner and outer radius of the soft edge, as fractions of the hole's size.
+// Opacity that leaves lose at most in front of the player.
+constexpr float kThins = 0.55f;
+
+// Inner and outer radius of the soft edge, as fractions of the thinned part.
 constexpr float kInside = 0.7f;
 constexpr float kOutside = 1.6f;
 
@@ -42,22 +45,16 @@ Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
   way_ = Vector3Scale(toward, 1.0f / far_);
   up_ = Vector3CrossProduct(
       Vector3Normalize(Vector3CrossProduct(way_, camera.up)), way_);
-  // A larger hole at a distance, where a crown covers more of a smaller player.
-  const float leaves = std::clamp(1.5f + 0.3f * far_, 3.0f, 10.0f);
-  const float wood = std::clamp(1.2f + 0.12f * far_, 2.0f, 5.0f);
+  // Larger at a distance, where a crown covers more of a smaller player.
+  const float leaves = std::clamp(1.0f + 0.2f * far_, 2.0f, 6.0f);
   leaves_ = {.gone = 0.35f * leaves,
              .whole = leaves,
              .wide = 1.0f + 0.13f * far_,
              .tall = 1.4f + 0.13f * far_};
-  wood_ = {.gone = 0.3f * wood,
-           .whole = wood,
-           .wide = 0.75f + 0.025f * far_,
-           .tall = 1.4f + 0.06f * far_};
-  // Small, since the camera avoids houses and streets are narrow.
-  built_ = {
-      .gone = 0.35f, .whole = 1.2f, .wide = wood_.wide, .tall = wood_.tall};
-  const float ends =
-      kOutside * std::max({leaves_.wide, leaves_.tall, wood_.tall});
+  // Trunks and walls stay solid between the camera and the player.
+  wood_ = {.gone = 0.3f, .whole = 1.0f};
+  built_ = {.gone = 0.25f, .whole = 0.6f};
+  const float ends = kOutside * std::max(leaves_.wide, leaves_.tall);
   zone_ = {Vector3Min(Vector3SubtractValue(lens_, leaves_.whole),
                       Vector3SubtractValue(camera.target, ends)),
            Vector3Max(Vector3AddValue(lens_, leaves_.whole),
@@ -74,7 +71,7 @@ float Parting::Left(Vector3 at, Of what) const {
           : Mixed(wood_, leaves_, Ramp(over, kBoughs, kAmongLeaves));
   const float near = Ramp(Vector3Length(apart), give.gone, give.whole);
   const float along = Vector3DotProduct(apart, way_);
-  if (along <= 0.0f) {
+  if (along <= 0.0f || give.wide <= 0.0f) {
     return near;
   }
   const Vector3 seen = Vector3Scale(
@@ -84,7 +81,7 @@ float Parting::Left(Vector3 at, Of what) const {
   const float aside =
       std::sqrt(std::max(Vector3DotProduct(seen, seen) - up * up, 0.0f));
   const float off = std::hypot(aside / give.wide, up / give.tall);
-  const float covers = (1.0f - Ramp(off, kInside, kOutside)) *
+  const float covers = kThins * (1.0f - Ramp(off, kInside, kOutside)) *
                        Ramp(far_ - along, kBeside, kBefore);
   return std::min(near, 1.0f - covers);
 }

@@ -42,13 +42,15 @@ Vector3 Toward(const Camera3D& camera, float share) {
 
 }  // namespace
 
-TEST(Parting, OpensAHoleBeforeThePlayer) {
-  for (const float distance : {8.0f, 15.0f, 30.0f}) {
+TEST(Parting, ThinsLeavesBeforeThePlayerAndKeepsTrunksAndWallsSolid) {
+  for (const float distance : {8.0f, 15.0f, 24.0f}) {
     const Camera3D camera = Following(distance);
     const Parting parting(camera);
+    const Vector3 middle = Toward(camera, 0.7f);
+    EXPECT_FLOAT_EQ(parting.Left(middle, Of::kLeaves), 0.45f);
+    EXPECT_FLOAT_EQ(parting.Left(middle, Of::kWood), 1.0f);
+    EXPECT_FLOAT_EQ(parting.Left(middle, Of::kBuilt), 1.0f);
     for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt}) {
-      const Vector3 middle = Toward(camera, 0.7f);
-      EXPECT_FLOAT_EQ(parting.Left(middle, what), 0.0f);
       EXPECT_FLOAT_EQ(
           parting.Left(Vector3Add(middle, {9.0f, 0.0f, 0.0f}), what), 1.0f);
       EXPECT_FLOAT_EQ(parting.Left(Toward(camera, 1.0f), what), 1.0f);
@@ -63,13 +65,13 @@ TEST(Parting, HasASoftEdgeThatWidensTowardThePlayer) {
   const auto wide = [&](float share, float left) {
     float aside = 0.0f;
     while (parting.Left(Vector3Add(Toward(camera, share), {aside, 0.0f, 0.0f}),
-                        Of::kBuilt) < left) {
+                        Of::kLeaves) < left) {
       aside += 0.01f;
     }
     return aside;
   };
-  EXPECT_GT(wide(0.8f, 0.99f), wide(0.8f, 0.01f) + 0.5f);
-  EXPECT_NEAR(wide(0.4f, 0.5f), 0.5f * wide(0.8f, 0.5f), 0.03f);
+  EXPECT_GT(wide(0.8f, 0.99f), wide(0.8f, 0.46f) + 0.5f);
+  EXPECT_NEAR(wide(0.4f, 0.7f), 0.5f * wide(0.8f, 0.7f), 0.03f);
 }
 
 TEST(Parting, ClearsTheLensOfLeavesFurtherOffThanOfTrunksAndWalls) {
@@ -80,12 +82,12 @@ TEST(Parting, ClearsTheLensOfLeavesFurtherOffThanOfTrunksAndWalls) {
                         what);
   };
   for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt}) {
-    EXPECT_FLOAT_EQ(beside(0.3f, what), 0.0f);
+    EXPECT_FLOAT_EQ(beside(0.25f, what), 0.0f);
     EXPECT_FLOAT_EQ(beside(8.0f, what), 1.0f);
   }
-  EXPECT_FLOAT_EQ(beside(1.3f, Of::kLeaves), 0.0f);
-  EXPECT_GT(beside(1.3f, Of::kWood), 0.2f);
-  EXPECT_FLOAT_EQ(beside(1.3f, Of::kBuilt), 1.0f);
+  EXPECT_FLOAT_EQ(beside(0.7f, Of::kLeaves), 0.0f);
+  EXPECT_GT(beside(0.7f, Of::kWood), 0.2f);
+  EXPECT_FLOAT_EQ(beside(0.7f, Of::kBuilt), 1.0f);
 }
 
 TEST(Parting, ReachesAllThatGivesWay) {
@@ -180,7 +182,7 @@ void main() {
   UnloadShader(shader);
 }
 
-TEST(Parting, ShowsThePlayerBehindATreeToACameraThatFollows) {
+TEST(Parting, KeepsATrunkWholeBeforeThePlayer) {
   constexpr int kSide = 96;
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", kSide, kSide,
@@ -212,5 +214,5 @@ TEST(Parting, ShowsThePlayerBehindATreeToACameraThatFollows) {
     return pixel.r - pixel.g;
   };
   EXPECT_LT(red(false), 60);
-  EXPECT_GT(red(true), 100);
+  EXPECT_LT(red(true), 60);
 }

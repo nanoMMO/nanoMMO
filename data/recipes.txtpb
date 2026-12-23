@@ -250,3 +250,15 @@ recipes {
   profession: WEAPONSMITHING
   experience: 200
 }
+
+recipes {
+  id: 22
+  name: "Forge a Crystal Sword"
+  inputs { item: 28 count: 1 }
+  inputs { item: 22 count: 2 }
+  output { item: 38 count: 1 }
+  seconds: 16
+  level: 3
+  profession: WEAPONSMITHING
+  experience: 200
+}

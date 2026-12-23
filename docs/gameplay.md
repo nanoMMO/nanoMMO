@@ -497,7 +497,7 @@ their kind in the monsters file.
 | Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05 |
 | Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05 |
 | Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Morning Star 0.1 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
@@ -953,6 +953,7 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Carve a Crystal Staff | Weaponsmithing | A Spear and a Pale Eel | A Crystal Staff, with 17 damage and 2 m of reach, which rolls up to 3 more damage | 2 | 100 | 10 s |
 | Forge a War Hammer | Weaponsmithing | A Bone Sword and 30 bones | A War Hammer, with 25 damage, 1.6 m of reach and a 2.4 s swing, which rolls up to 5 more damage | 3 | 150 | 14 s |
 | Forge a Morning Star | Weaponsmithing | A War Hammer and 20 bones | A Morning Star, with 26 damage, 1.6 m of reach and a 2.2 s swing, which rolls up to 5 more damage | 3 | 200 | 16 s |
+| Forge a Crystal Sword | Weaponsmithing | A Sabre and 2 Pale Eels | A Crystal Sword, with 21 damage and 2.2 m of reach, which rolls up to 5 more damage | 3 | 200 | 16 s |
 | Forge a Halberd | Weaponsmithing | A Spear, an Ash Blade and 20 bones | A Halberd, with 28 damage, 2.8 m of reach and a 2.6 s swing, which rolls up to 6 more damage | 3 | 200 | 20 s |
 | Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
 | Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
@@ -964,8 +965,8 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 
 The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
 the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt. The Spear, the Sabre, the
-Battle Axe, the War Hammer, the Halberd, the Crystal Staff and the Morning Star each drop now and
-then too, from the monsters the loot table gives them.
+Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the Crystal Sword and the Morning Star
+each drop now and then too, from the monsters the loot table gives them.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by

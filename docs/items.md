@@ -36,6 +36,7 @@ The model of an item comes from the first of these that its look has.
 | Look | Drawn as | Code |
 |---|---|---|
 | `sword` | A sword forged in code, with the blade, guard, grip, `curve` and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/figures/swords.cc` |
+| `sword` with a `crystal` | A slender sword with a faceted crystal blade, smaller crystals round its foot and a hilt of roots, where `crystal {}` alone takes the Crystal Sword's shape and colors ([Crystal swords](graphics.md#crystal-swords)) | `GrowSword`, `client/figures/crystals.cc` |
 | `polearm` | A shaft with a head of one of five shapes, a socket, bands, a butt and a tassel, sized in metres | `ForgePolearm`, `client/figures/weapons.cc` |
 | `axe` | A haft with one blade or two, bearded and curved as the message says, and a spike or a poll behind one | `ForgeAxe` |
 | `mace` | A haft with a block, a flanged head or a spiked ball, its faces, rims or points in the `edge` colour | `ForgeMace` |
@@ -50,8 +51,8 @@ The model of an item comes from the first of these that its look has.
 
 - `length` and `grip` size a held model and say where the hand holds it, as a share of the length
   from the bottom.
-- The weapons besides the sword fill in what they leave out from `Filled` in
-  `common/content/weapons.cc`, so that `polearm {}` is a plain spear, and their sizes are in
+- The weapons fill in what they leave out from `Filled` in
+  `common/content/weapons.cc`, so that `polearm {}` is a plain spear, and the sizes of all but the sword are in
   metres, which keeps a head its size on a longer shaft ([Weapons](graphics.md#weapons)).
 - A sword, a polearm, an axe or a mace with a `glow` above 0 draws the faces in its `edge` colour
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
@@ -90,6 +91,13 @@ The Bone Sword is a weapon in the main hand, with its own blade and bone-white c
 --8<-- "data/items.txtpb:bone-sword"
 ```
 
+The Crystal Sword sets the glow of its core line and takes the rest of its look from the defaults of a
+`crystal`.
+
+```protobuf
+--8<-- "data/items.txtpb:crystal-sword"
+```
+
 The Spear is a plain polearm with a tassel, longer than a sword and held a third of the way up,
 which gives it 2.6 m of reach.
 
@@ -122,9 +130,9 @@ the error (`common/content/items.cc`).
 | The `starting` kit names items that exist, a slot's worth each | a new player starts with `<count>` of the `<name>`, which don't fit in a slot |
 | A forged weapon is longer than 0 and held from 0 to 1 of the way up | the `<name>`'s look: a weapon `<length>` m long, held `<grip>` of the way up, ... |
 | A weapon's sizes are above 0, or at least 0 for a part it can go without | the `<name>`'s look: a polearm's shaft is -0.03, where it needs more than 0 |
-| Counts stay under a ceiling (64 turns of wrapping, 32 bands, 48 flanges or spikes, 6 strands, 16 knots, 12 prongs) | the `<name>`'s look: a mace has 4000 flanges or spikes, past the most, 48 |
+| Counts stay under a ceiling (64 turns of wrapping, 32 bands, 48 flanges or spikes, 6 strands, 16 knots, 12 prongs, 24 shards, 12 roots) | the `<name>`'s look: a mace has 4000 flanges or spikes, past the most, 48 |
 | A head leaves 10 cm of shaft under it | the `<name>`'s look: a polearm's head takes 1.47 m of its 1.5 m, which leaves less than 0.1 m of shaft |
-| A sword's blade and point are shares of it, and its curve is from -0.5 to 0.5, an axe has 1 or 2 blades with its edge past the haft, and a staff's twist and a glow stay in range, a glow from 0 to 10 | the `<name>`'s look: an axe has 3 blades, where it has 1 or 2 |
+| A sword's blade and point are shares of it, its curve is from -0.5 to 0.5 and a crystal's `uneven` from 0 to 1, an axe has 1 or 2 blades with its edge past the haft, and a staff's twist and a glow stay in range, a glow from 0 to 10 | the `<name>`'s look: an axe has 3 blades, where it has 1 or 2 |
 
 Across files, an item goes in `SLOT_PET` when its look has a `pet` and in another slot when it has
 none, and the pet has a height and a body from the monsters file (`common/content/content.cc`).

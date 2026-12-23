@@ -8,9 +8,11 @@
 
 #include "client/sound/swings.h"
 #include "client/sound/synth.h"
+#include "common/content/content.h"
 
 namespace {
 
+using nanommo::Arm;
 using nanommo::Samples;
 
 bool Finite(const Samples& samples) {
@@ -68,13 +70,15 @@ TEST(Swings, PeakWhereTheySay) {
 }
 
 TEST(Impacts, KnowTheClassOfAWeapon) {
-  nanommo::items::Look sword;
-  sword.mutable_sword();
-  sword.set_length(1.0f);
-  EXPECT_EQ(nanommo::ArmOf(sword), nanommo::Arm::kSword);
-  sword.set_length(1.8f);
-  EXPECT_EQ(nanommo::ArmOf(sword), nanommo::Arm::kGreatsword);
-  nanommo::items::Look maul;
-  maul.mutable_mace();
-  EXPECT_EQ(nanommo::ArmOf(maul), nanommo::Arm::kHammer);
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const auto arm = [&](uint32_t item) {
+    return nanommo::ArmOf(content.items.by_id.at(item).look());
+  };
+  EXPECT_EQ(arm(1), Arm::kSword);
+  EXPECT_EQ(arm(23), Arm::kGreatsword);
+  EXPECT_EQ(arm(24), Arm::kSpear);
+  EXPECT_EQ(arm(25), Arm::kAxe);
+  EXPECT_EQ(arm(26), Arm::kHammer);
+  EXPECT_EQ(arm(27), Arm::kStaff);
+  EXPECT_EQ(arm(38), Arm::kSword);
 }

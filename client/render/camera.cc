@@ -125,16 +125,14 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     pitch = clear(pitch) < kCornered ? std::min(at, steepest) : pitch;
     roomiest = std::max(roomiest, clear(at));
   }
-  // Enclosed, as in an archway. Keep the pitch, Parting removes the obstacle.
-  const bool under = roomiest < kRoomy;
-  if (under) {
+  // Enclosed, as in an archway. Keep the pitch and come in close.
+  if (roomiest < kRoomy) {
     pitch = pitch_;
   }
   raised_ += (pitch - pitch_ - raised_) * (1.0f - std::exp(-kRise * seconds));
   const Vector3 way = back(std::min(pitch_ + raised_, kHighest));
   const float open =
-      under ? kFarthest
-            : std::max(clear(std::min(pitch_ + raised_, kHighest)), kPressed);
+      std::max(clear(std::min(pitch_ + raised_, kHighest)), kPressed);
   // In fast and out slowly, which avoids oscillation along a row of houses.
   open_ += (open - open_) *
            (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));

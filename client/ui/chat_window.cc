@@ -1205,13 +1205,7 @@ std::optional<std::string> ChatWindow::Build(
   const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  if (bare && !TouchScreen() && typing_[0] == '\0') {
-    looks::DrawKeyCap(
-        draw,
-        {place.min.x + ImGui::GetStyle().WindowPadding.x - Ui(2.0f),
-         field.y + Ui(4.0f)},
-        Tr("Enter"), 520);
-  } else {
+  if (!bare || typing_[0] != '\0') {
     looks::Rule(draw, place.min.x + Ui(8.0f), place.max.x - Ui(8.0f), field.y,
                 521, looks::kWaiting);
   }

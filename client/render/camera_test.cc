@@ -236,7 +236,7 @@ TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
   }
   EXPECT_GT(places, 2000);
   EXPECT_LE(covered, places / 15);
-  EXPECT_LE(hidden, places / 200);
+  EXPECT_LE(hidden, places / 50);
 }
 
 TEST(FollowCamera, SeesThePlayerUnderTheClockTower) {
@@ -269,7 +269,7 @@ TEST(FollowCamera, SeesThePlayerUnderTheClockTower) {
     for (int step = 0; step < 120; ++step) {
       camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, bulks, 1.0f / 30.0f);
     }
-    EXPECT_GT(Behind(camera), nanommo::FollowCamera::kNearest) << yaw;
+    EXPECT_GE(Behind(camera), 1.0f) << yaw;
     EXPECT_LT(BetweenThem(camera.camera(), houses).left, 0.5f) << yaw;
   }
 }

@@ -399,8 +399,8 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       edge = held ? colors::kEmber : colors::kGold;
     }
 
-    looks::SkillFace face = FaceOf(
-        here, swing ? Tr("Space") : KeyLabel(static_cast<std::size_t>(slot)));
+    looks::SkillFace face =
+        FaceOf(here, swing ? "" : KeyLabel(static_cast<std::size_t>(slot)));
     face.waits = face.waits || source;
     looks::DrawSkillBlock(
         draw, min, max, face,
