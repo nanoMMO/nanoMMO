@@ -64,8 +64,9 @@ std::optional<protocol::Input> TalkWindow::Build(
     return std::nullopt;
   }
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.46f},
-                          ImGuiCond_Appearing, {0.5f, 0.5f});
+  // Below the NPC, who is near the middle of the screen.
+  ImGui::SetNextWindowPos({display.x / 2, display.y * 0.85f},
+                          ImGuiCond_Appearing, {0.5f, 1.0f});
   ImGui::SetNextWindowSize({Ui(told_ ? 460.0f : 380.0f), 0.0f});
   bool open = true;
   BeginPanel(name_.c_str(), &open,
