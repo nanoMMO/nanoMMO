@@ -51,7 +51,10 @@ message ItemAction {
     uint32 use = 2;
     Place destroy = 3;
     Place drop = 4;
+    // Id of a drop.
     uint32 pick_up = 5;
+    // All in reach that the player may take.
+    bool pick_up_all = 6;
   }
 }
 
@@ -418,17 +421,40 @@ message Event {
 
 message GroundItem {
   uint32 id = 1;
+  // Unset for gold. Drops leaves the serial out.
   items.Stack stack = 2;
   sint32 x_cm = 3;
   sint32 z_cm = 4;
-  // See Player.drawn_x.
+  // See Player.drawn_x. Unset in Drops.
   float drawn_x = 5;
   float drawn_z = 6;
   sint32 storey = 7;
+  uint32 gold = 8;
+  // Player id of who earned it. Others can take it once `age` is past
+  // kOwnersTime. 0 if it belongs to nobody.
+  uint32 owner = 9;
+  // Tenths of a second on the ground, as of this message.
+  uint32 age = 10;
+  // Id of the monster that dropped it, while it falls.
+  uint32 monster = 11;
+}
+
+// Changes to the drops in the 5x5 cells around the player. They lie still, so
+// they cost bytes once.
+message Drops {
+  // The list starts over, after joining or in another land.
+  bool fresh = 1;
+  // New, or with a smaller count than before.
+  repeated GroundItem items = 2;
+  // The player id at the same index of `takers` took it.
+  repeated uint32 taken = 3;
+  repeated uint32 takers = 4;
+  // Expired, or out of the area.
+  repeated uint32 gone = 5;
 }
 
 // Server to client. A snapshot has the player's own fields, unit deltas and,
-// once a second, NPCs and ground items. Fields marked TLS arrive apart from it.
+// once a second, NPCs. Fields marked TLS arrive apart from it.
 message World {
   // Superseded by moved_players and moved_monsters.
   reserved 38, 39;
@@ -476,6 +502,7 @@ message World {
   // Changed, but deferred by the bandwidth budget. The client keeps its state.
   repeated uint32 held_players = 31;
   repeated uint32 held_monsters = 32;
+  // For clients without Hello.drops.
   repeated GroundItem ground = 33;
   GameMaster game_master = 34;
   // Names of the player's designed skills by skill id.
@@ -493,6 +520,8 @@ message World {
   bool changes = 42;
   repeated uint32 gone_players = 43;
   repeated uint32 gone_monsters = 44;
+  // TLS, on change.
+  Drops drops = 45;
 }
 
 enum Weather {
@@ -577,6 +606,8 @@ message Hello {
   string token = 1;
   // The client supports World.changes, moved_players and moved_monsters.
   bool changes = 2;
+  // The client supports World.drops.
+  bool drops = 3;
 }
 
 // Stored in MySQL as guild_members.grade.

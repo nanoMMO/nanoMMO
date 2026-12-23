@@ -17,6 +17,9 @@ namespace nanommo {
 bool DrawPlayerOnTouch(const std::vector<Figure>& figures,
                        const protocol::World& world, const Box& place);
 
+/// Upper edge of the health bar that DrawPlayerOverHotbar() draws.
+float HealthTop(const Box& hotbar);
+
 /// With the experience bar at the bottom of the screen.
 bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
                           const protocol::World& world, const Box& hotbar);

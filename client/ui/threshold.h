@@ -34,8 +34,9 @@ class Threshold {
   /// Gives up a gate that isn't in reach.
   void Cancel() { wanted_.reset(); }
 
-  /// Index of the land behind the gate in reach.
-  std::optional<int> offer() const { return taken_ ? std::nullopt : offer_; }
+  /// Index of the land behind the gate in reach. Loot in reach comes first,
+  /// since both take the same key.
+  std::optional<int> Offered(bool loot) const;
 
   /// From the start of kTaking until the player is in another land or refused.
   bool taken() const { return taken_.has_value(); }
@@ -49,10 +50,8 @@ class Threshold {
   int to_ = 0;
 };
 
-/// Prompt with the key and the name of a land, over a point in the world.
-/// Returns true if clicked.
-bool DrawPrompt(const Land& to, Vector3 over, const Camera3D& camera,
-                bool touch);
+/// With its lower edge at `under`. True when it is clicked or tapped.
+bool DrawPrompt(const Land& to, Vector2 under, bool touch);
 
 }  // namespace nanommo
 

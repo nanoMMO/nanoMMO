@@ -13,8 +13,10 @@
 
 #include "client/net/link.h"
 #include "common/content/content.h"
+#include "common/protocol/drops.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
+#include "server/net/drop_news.h"
 #include "server/net/interest.h"
 #include "server/world/inputs.h"
 #include "server/world/weather.h"
@@ -43,6 +45,10 @@ class LocalConnection final : public Link {
   const protocol::Trade& trade() const override { return trade_; }
   const protocol::Duel& duel() const override { return duel_; }
   const protocol::Party& party() const override { return party_; }
+  const SeenDrops& drops() const override { return drops_; }
+  std::vector<SeenDrops::Taken> TakeTaken() override {
+    return drops_.TakeTaken();
+  }
   std::vector<protocol::Event> TakeEvents() override;
   std::optional<protocol::GuildInvite> TakeInvite() override;
 
@@ -77,6 +83,8 @@ class LocalConnection final : public Link {
   std::chrono::steady_clock::time_point next_tick_;
   int ticks_ = 0;
   Parts parts_;
+  SeenDrops drops_;
+  std::optional<DropsTold> told_drops_;
   protocol::World shown_;
   std::deque<protocol::Chat> chat_;
   std::optional<protocol::Move> move_;

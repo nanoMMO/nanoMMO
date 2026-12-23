@@ -245,6 +245,38 @@ Samples Departure(uint32_t seed) {
   return sound;
 }
 
+Samples PickUp(bool gold, uint32_t seed) {
+  Noise noise(seed);
+  const float cloth = noise.Between(700.0f, 950.0f);
+  Samples taken;
+  Mix(taken, Whoosh(noise, 0.12f, cloth, 2.2f * cloth, 0.5f), 0.0f, 0.45f);
+  constexpr float kInTheBag = 0.09f;
+  Mix(taken,
+      Hiss(noise, 0.12f, noise.Between(240.0f, 320.0f), 0.8f, Pass::kLow,
+           0.002f, 0.025f),
+      kInTheBag, 0.9f);
+  Mix(taken, Crackle(noise, 0.1f, 220.0f, 1.6f * cloth, 2.0f, 0.004f, 0.03f),
+      kInTheBag, 0.3f);
+  if (gold) {
+    // Partials of a free disc.
+    constexpr std::array<float, 3> kDisc = {1.0f, 1.73f, 2.33f};
+    for (int coin = 0; coin < 4; ++coin) {
+      const float hertz = noise.Between(3000.0f, 3900.0f);
+      const float at = kInTheBag + 0.045f * static_cast<float>(coin) +
+                       noise.Between(0.0f, 0.02f);
+      for (const float partial : kDisc) {
+        Mix(taken,
+            Tone(0.22f, partial * hertz, partial * hertz, 0.001f,
+                 0.05f / partial),
+            at, 0.22f / partial);
+      }
+    }
+  }
+  FadeOut(taken);
+  Normalize(taken, 0.4f);
+  return taken;
+}
+
 Samples Mention() {
   Samples mention;
   // A, then the E above it.

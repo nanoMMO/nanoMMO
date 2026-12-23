@@ -551,13 +551,16 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   }
   guild_news_.insert(*id);
   JoinLiveParty(*id, player->name);
-  // Force a full snapshot, which carries the NPCs, ground items and designs.
+  // Force a full snapshot, which carries the NPCs and designs.
   broadcasts_ = 0;
   saved_[*id] = ProgressOf(*player, ReturnOf(*id));
   leases_[*id] = *lease;
   sessions_[*id] = session.shared_from_this();
   if (hello.changes()) {
     take_changes_.insert(*id);
+  }
+  if (hello.drops()) {
+    take_drops_.insert(*id);
   }
   limits_.emplace(*id,
                   Limits{.chat = TokenBucket(kChatBurst, kChatRefill),
@@ -590,7 +593,10 @@ void Server::Leave(uint32_t id) {
     GuildOnline(id, false);
   }
   if (!handing_over_) {
-    Save({id}).IgnoreError();
+    const absl::StatusOr<std::set<uint32_t>> lost = Save({id});
+    if (!lost.ok() || !lost->empty()) {
+      copies_.BagLost(id);
+    }
   }
   // Release it, or the next login would have to wait for the TTL.
   if (const auto lease = leases_.find(id); lease != leases_.end()) {
@@ -614,6 +620,8 @@ void Server::Leave(uint32_t id) {
   inputs_.Leave(id);
   remembered_.erase(id);
   take_changes_.erase(id);
+  take_drops_.erase(id);
+  told_drops_.erase(id);
   if (const auto member = members_.find(id); member != members_.end()) {
     const uint32_t guild = member->second.guild;
     members_.erase(member);
@@ -2233,6 +2241,7 @@ void Server::Tick() {
   RenewLeases();
   Broadcast();
   ShowEvents(happened);
+  SendDrops();
   SendChat();
   SendBags();
   SendQuests();
@@ -2345,6 +2354,9 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
     for (const auto& [id, progress] : changed) {
       saved_[id] = progress;
     }
+    for (const auto& [id, bag] : bags) {
+      copies_.BagSaved(id);
+    }
   }
   return *lost;
 }
@@ -2353,6 +2365,7 @@ void Server::Drop(uint32_t id, const char* kind, std::string_view why) {
   std::cout << "dropped " << WorldOf(id)->players().at(id).name
             << " without saving them, as " << why << TraceField() << std::endl;
   metrics_.AddDropped(kind);
+  copies_.BagLost(id);
   // Erase the lease first, so that Leave skips the save.
   if (const auto lease = leases_.find(id); lease != leases_.end()) {
     players_.Release(name_, id, lease->second).IgnoreError();
@@ -2408,10 +2421,35 @@ void Server::ShowEvents(const std::vector<Event>& happened) {
   }
 }
 
+void Server::SendDrops() {
+  ZoneScoped;
+  const std::map<uint32_t, std::vector<DropChange>> changes =
+      copies_.TakeDropChanges();
+  for (const auto& [copy_id, copy] : copies_.all()) {
+    for (const auto& [id, player] : copy.world.players()) {
+      const auto session = sessions_.find(id);
+      if (session == sessions_.end() || !take_drops_.contains(id)) {
+        continue;
+      }
+      std::optional<protocol::Drops> news =
+          DropNews(copy.world, copy_id, CellOf(player.x, player.z),
+                   changes.at(copy_id), told_drops_[id]);
+      if (!news) {
+        continue;
+      }
+      protocol::World message;
+      *message.mutable_drops() = *std::move(news);
+      std::string frame = Frame(message);
+      metrics_.AddBytesSent(frame.size());
+      session->second->Send(std::move(frame));
+    }
+  }
+}
+
 void Server::Broadcast() {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
-  // NPCs and ground items go out once per second. Clients keep them in between.
+  // NPCs go out once per second. Clients keep them in between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   protocol::Battle battle;
@@ -2544,7 +2582,9 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
         // Piece holds views into ground, so fill it first. windows.h defines
         // near.
-        const std::vector<protocol::GroundItem> lying = land.GroundNear(id);
+        const std::vector<protocol::GroundItem> lying =
+            take_drops_.contains(id) ? std::vector<protocol::GroundItem>()
+                                     : land.GroundNear(id);
         ground.reserve(lying.size() + 1);
         for (const protocol::GroundItem& item : lying) {
           ground.push_back(Unplaced(item));

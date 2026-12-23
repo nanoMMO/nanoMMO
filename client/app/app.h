@@ -97,8 +97,9 @@ class App {
     Pointing pointing = Pointing::kNothing;
     // Who() of the figure under the pointer, for its nameplate.
     std::optional<uint64_t> pointed;
-    std::optional<protocol::GroundItem> pointed_item;
-    uint32_t pick_up = 0;
+    std::optional<LyingDrop> pointed_drop;
+    std::vector<LyingDrop> reached;
+    std::optional<protocol::ItemAction> pick_up;
     // Faction in a battle land, 0 elsewhere.
     uint32_t rival_of = 0;
     std::vector<Banner> standards;
@@ -121,6 +122,7 @@ class App {
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
+  void PickUp(bool clicked);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   // Goes through a gate, after a walk to it from out of reach.
   void GoThrough(Link& connection, const Terrain& terrain, const Gate& gate);
@@ -157,6 +159,7 @@ class App {
   LoginScreen login_screen_;
   Renderer renderer_;
   PostProcess post_;
+  LyingDrops lying_drops_;
   Footing footing_;
   Animator animator_;
   Telegraphs telegraphs_;
@@ -199,6 +202,8 @@ class App {
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
   std::optional<Vector3> destination_;
+  // A drop that the player walks to, to pick it up. 0 if none.
+  uint32_t fetching_ = 0;
   float walking_for_ = 0.0f;
   Threshold threshold_;
   // Position linked in the chat, shown until reached or clicked again.

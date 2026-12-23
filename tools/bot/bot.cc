@@ -68,6 +68,7 @@ constexpr std::chrono::seconds kDrinkEvery{10};
 // Meters. NPCs hear players within 4 m.
 constexpr float kSwing = 6.0f;
 constexpr float kTalk = 3.0f;
+constexpr float kBeside = 1.5f;
 // Maximum wait at the camp for the rest of the side.
 constexpr auto kMuster = std::chrono::seconds(90);
 
@@ -137,6 +138,7 @@ void Bot::Greet(const std::string& token, const std::string& host,
   protocol::Hello hello;
   hello.set_token(token);
   hello.set_changes(true);
+  hello.set_drops(true);
   asio::write(stream_, asio::buffer(Frame(hello)), error);
   if (error) {
     return;
@@ -260,7 +262,12 @@ void Bot::Receive(std::string_view bytes) {
   if (world.has_duel() || world.has_party()) {
     return;
   }
+  if (world.has_drops()) {
+    gathering_.Take(world.drops(), std::chrono::steady_clock::now());
+    return;
+  }
   parts_.Add(world);
+  you_ = world.you();
   // Pick a new target, or it would keep attacking the corpse.
   if (hunting_ != 0 && Dead(world, hunting_)) {
     hunting_ = 0;
@@ -291,6 +298,7 @@ void Bot::Receive(std::string_view bytes) {
       const Position at = PositionIn(world, player);
       x_ = at.x.metres();
       z_ = at.z.metres();
+      storey_ = at.storey;
       dead_ = player.motion() == protocol::MOTION_DEAD;
       if (!player.name().empty()) {
         name_ = player.name();
@@ -440,13 +448,21 @@ void Bot::Wander() {
       errand_ = March(content_, seen, static_cast<int>(land_));
     }
     if (!errand_) {
+      if (const std::optional<Place> loot =
+              gathering_.Next(you_, {.x = x_, .z = z_, .storey = storey_})) {
+        errand_ =
+            Errand{.kind = Errand::Kind::kGather, .x = loot->x, .z = loot->z};
+      }
+    }
+    if (!errand_) {
       errand_ = NextErrand(content_, quests_, seen, x_, z_, random_());
     }
     if (errand_) {
-      trip_ =
-          Trip{.to_x = errand_->x,
-               .to_z = errand_->z,
-               .there = errand_->kind == Errand::Kind::kHunt ? kSwing : kTalk};
+      trip_ = Trip{.to_x = errand_->x,
+                   .to_z = errand_->z,
+                   .there = errand_->kind == Errand::Kind::kHunt     ? kSwing
+                            : errand_->kind == Errand::Kind::kGather ? kBeside
+                                                                     : kTalk};
     }
   }
   if (!trip_ && stay_ == 0) {
@@ -487,6 +503,9 @@ void Bot::Wander() {
             input->set_enlist(oath->herald);
           }
           swore_ = true;
+        } else if (errand_->kind == Errand::Kind::kGather) {
+          // Tick() asks for it.
+          input->Clear();
         } else if (errand_->kind == Errand::Kind::kMarch) {
           const std::optional<Errand> march =
               errand_->herald != 0
@@ -764,6 +783,10 @@ void Bot::Tick() {
   }
   // Movement and target alone. Actions must not repeat.
   protocol::Input keys = keys_;
+  if (!dead_ && gathering_.Reaches(you_, {.x = x_, .z = z_, .storey = storey_},
+                                   std::chrono::steady_clock::now())) {
+    keys.mutable_item()->set_pick_up_all(true);
+  }
   parts_.TellSeen(keys);
   Write(Frame(keys));
   tick_timer_.expires_after(std::chrono::milliseconds(50));

@@ -84,6 +84,7 @@ void LocalConnection::Reload(const absl::StatusOr<Content>& content,
       kSeed,
       Terrain(kSeed + Lands()[land_].seed, ShapeOf(content_->world, land_)),
       content_);
+  told_drops_.reset();
   Spawn();
   world_.Join(kYou, std::move(you));
   Notify(absl::Substitute(Tr("Reloaded $0."), absl::StrJoin(saved, ", ")));
@@ -279,6 +280,11 @@ void LocalConnection::Tick() {
       events_.push_back(*seen);
     }
   }
+  if (const std::optional<protocol::Drops> news =
+          DropNews(world_, 0, CellOf(you.x, you.z),
+                   world_.drops().TakeChanges(), told_drops_)) {
+    drops_.Take(*news, SeenDrops::Clock::now());
+  }
   Show();
   inventory_ = BagOf(you).inventory();
   quests_ = QuestsOf(you).quests();
@@ -320,11 +326,6 @@ void LocalConnection::Show() {
           shown = ToProtocol(unit.id, tower, units.all_of<Razed>(entity));
           shown.set_faction(side.faction);
         });
-  }
-  if (full) {
-    for (const protocol::GroundItem& item : world_.GroundNear(kYou)) {
-      *world.add_ground() = item;
-    }
   }
   world.set_sent(NowMicros());
   const Player& you = world_.players().at(kYou);

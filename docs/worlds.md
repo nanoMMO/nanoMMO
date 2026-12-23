@@ -132,8 +132,9 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
   `common/terrain/lands.h`), and that the player is alive. Then it moves the player, who comes out three
   metres past the middle of the twin gate, facing the same way or the center of a crossing. A request that
   fails is refused with its reason in the chat, and walking over a gate leaves a player where they are.
-- The client offers a gate within 2.5 m with a prompt over it (`Threshold` in `client/ui/threshold.h`), which the F
-  key, a click on the prompt or a click on the magic above the gate accepts. A click on the magic from up to
+- The client offers a gate within 2.5 m with a line over the hotbar (`Threshold` in `client/ui/threshold.h`), which
+  the F key, a click on the line or a click on the magic above the gate accepts. Loot in reach takes the key and
+  the place of the line first, and both are drawn by `DrawKeyPrompt` (`client/ui/key_prompt.h`). A click on the magic from up to
   14 m away, or on a gate on the map, walks there and goes through on arrival, unless the walk is broken off.
   The magic takes the figure in for 0.6 s before the request goes out, and a refusal within a second gives it
   back.

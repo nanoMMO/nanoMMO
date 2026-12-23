@@ -36,11 +36,22 @@ TEST(Threshold, OffersTheGateInReachAndWaitsToBeAsked) {
   nanommo::Threshold threshold;
   const nanommo::Gate& gate = FirstGate();
   EXPECT_FALSE(Stay(threshold, Beside(gate, 4.0f), 1.0f).has_value());
-  EXPECT_FALSE(threshold.offer().has_value());
+  EXPECT_FALSE(threshold.Offered(false).has_value());
 
   EXPECT_FALSE(Stay(threshold, gate.place, 5.0f).has_value());
-  EXPECT_EQ(threshold.offer(), gate.to);
+  EXPECT_EQ(threshold.Offered(false), gate.to);
   EXPECT_FALSE(threshold.taken());
+}
+
+TEST(Threshold, LeavesTheKeyToLootInReach) {
+  nanommo::Threshold threshold;
+  const nanommo::Gate& gate = FirstGate();
+  Stay(threshold, gate.place, kFrame);
+  EXPECT_FALSE(threshold.Offered(true).has_value());
+  EXPECT_EQ(threshold.Offered(false), gate.to);
+
+  threshold.Ask(gate);
+  EXPECT_TRUE(threshold.taken());
 }
 
 TEST(Threshold, AsksTheServerOnceAfterTheMagicTookThePlayer) {
@@ -50,7 +61,7 @@ TEST(Threshold, AsksTheServerOnceAfterTheMagicTookThePlayer) {
   threshold.Ask(gate);
   threshold.Ask(gate);
   EXPECT_TRUE(threshold.taken());
-  EXPECT_FALSE(threshold.offer().has_value());
+  EXPECT_FALSE(threshold.Offered(false).has_value());
 
   EXPECT_FALSE(Stay(threshold, gate.place, nanommo::Threshold::kTaking - 0.1f)
                    .has_value());
@@ -68,7 +79,7 @@ TEST(Threshold, GivesThePlayerBackAfterARefusal) {
            nanommo::Threshold::kTaking + nanommo::Threshold::kPatience + 0.1f),
       gate.to);
   EXPECT_FALSE(threshold.taken());
-  EXPECT_EQ(threshold.offer(), gate.to);
+  EXPECT_EQ(threshold.Offered(false), gate.to);
 }
 
 TEST(Threshold, WalksUpToAGateThatWasAskedForFromAfar) {
@@ -98,12 +109,12 @@ TEST(Threshold, StartsOverForTheDeadAndInAnotherLand) {
   threshold.Ask(gate);
   threshold.Update(kFrame, kMeadows, gate.place, true);
   EXPECT_FALSE(threshold.taken());
-  EXPECT_FALSE(threshold.offer().has_value());
+  EXPECT_FALSE(threshold.Offered(false).has_value());
 
   Stay(threshold, gate.place, kFrame);
   threshold.Ask(gate);
   const nanommo::Place there = nanommo::Arrival(gate, 0.0f);
   threshold.Update(kFrame, gate.to, there, false);
   EXPECT_FALSE(threshold.taken());
-  EXPECT_FALSE(threshold.offer().has_value());
+  EXPECT_FALSE(threshold.Offered(false).has_value());
 }
