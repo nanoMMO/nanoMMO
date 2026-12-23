@@ -2,7 +2,8 @@
 // A square round each light, from above.
 
 // The places and the reaches, in meters, and the colors, each with its row in
-// sights, below 0 for a light that the land is painted with.
+// sights, below 0 for a light that the land is painted with and 1 less than
+// that for one on the figures alone.
 uniform vec4 lights[64];
 uniform vec4 colors[64];
 // The middle's x and z, and a meter as a share of the picture.

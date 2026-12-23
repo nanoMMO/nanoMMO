@@ -91,6 +91,8 @@ struct PointLight {
   float reach;
   /// Whether the land's meshes have it in them, which leaves it to the figures.
   bool painted = false;
+  /// Whether plants and grass stay as they are too.
+  bool figures_alone = false;
   /// Which of GlowMap's sights it has, or 0 for all round.
   int sight = 0;
 };

@@ -216,6 +216,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     DrawStick(TouchFingers(), layout.controls);
     if (swims_) {
       DrawSwimDiscs(TouchFingers(), layout.controls);
+    } else {
+      DrawJumpDisc(TouchFingers(), layout.controls);
     }
   }
   looks::DrawPlates(
@@ -317,7 +319,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     skill = hotbar_.BuildArcs(renderer_.figures(), world, target_,
                               target_player_, layout.controls);
   }
-  if (skill) {
+  if (skill == content_.skills.attack) {
+    attack_due_ = true;
+  } else if (skill) {
     protocol::Input use = sent_;
     if (const uint32_t emote = EmoteOf(*skill); emote != 0) {
       use.set_emote(emote);

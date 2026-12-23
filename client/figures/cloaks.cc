@@ -60,6 +60,8 @@ constexpr float kLifted = 1.15f;
 constexpr float kHanging = 0.05f;
 // m/s of air for 63% of kLifted.
 constexpr float kLifts = 4.5f;
+// Share of the air along the cloth in a fall that lifts it too.
+constexpr float kBillows = 0.6f;
 // Radians per m/s of air from the side and per rad/s of turning.
 constexpr float kSideways = 0.05f;
 constexpr float kLags = 0.07f;
@@ -536,7 +538,9 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
       Vector3Lerp(body, {0.0f, -1.0f, 0.0f}, SmoothStep(0.3f, 0.9f, -body.y)));
 
   const bool slung = torso.slung[0] || torso.slung[1];
-  const float back = std::max(Vector3DotProduct(air, rear), 0.0f);
+  const float back = std::max(
+      Vector3DotProduct(air, rear) - kBillows * Vector3DotProduct(air, down),
+      0.0f);
   const float gale = 1.0f - std::exp(-back / kLifts);
   const float give = (1.0f - 0.3f * stiffness_) * (slung ? 0.6f : 1.0f);
   lift_.Follow(kHanging + kLifted * give * gale, 7.0f, 0.8f, seconds);

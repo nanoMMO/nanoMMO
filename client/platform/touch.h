@@ -71,7 +71,8 @@ inline constexpr float kLongPress = 0.5f;
 ///  Fingers::Update(points, zones)
 ///    |
 ///    +-- kWindow --> ImGui, long_press() -> right click
-///    +-- kButton --> Attacking(), Hotbar::BuildArcs(), Rising()
+///    +-- kButton --> AttackDiscHeld(), Jumping(), Rising(),
+///    |               Hotbar::BuildArcs()
 ///    +-- kStick  --> Movement(), Running()
 ///    +-- kWorld  --> one finger   tap()   -> ClickedWorld(), WalkHere()
 ///                                 drag()  -> CameraTurn(), CameraTilt()
@@ -133,27 +134,32 @@ bool StickRunning(Vector2 base, Vector2 thumb);
 struct TouchControls {
   Circle attack;
   Circle page;
+  Circle jump;
   std::vector<Circle> skills;
   Box stick;
   Circle stick_rest;
 
-  /// Ordered as attack, page, skills. See SkillButton().
+  /// Ordered as attack, page, jump, skills. See SkillButton().
   std::vector<Circle> Buttons() const;
 };
 
 inline constexpr int kAttackButton = 0;
 inline constexpr int kPageButton = 1;
-inline constexpr int SkillButton(int skill) { return 2 + skill; }
+/// Above the attack disc.
+inline constexpr int kJumpButton = 2;
+inline constexpr int SkillButton(int skill) { return 3 + skill; }
 
-/// While swimming, when skills are refused. The attack disc and the one above.
+/// While swimming, when attacks are refused.
 inline constexpr int kDiveButton = kAttackButton;
-inline constexpr int kRiseButton = SkillButton(2);
+inline constexpr int kRiseButton = kJumpButton;
 
 TouchControls TouchControlsIn(Box screen);
 
 void DrawStick(const Fingers& fingers, const TouchControls& controls);
 
-/// In place of Hotbar::BuildArcs() while swimming.
+void DrawJumpDisc(const Fingers& fingers, const TouchControls& controls);
+
+/// In place of the jump disc and Hotbar::BuildArcs() while swimming.
 void DrawSwimDiscs(const Fingers& fingers, const TouchControls& controls);
 
 }  // namespace nanommo

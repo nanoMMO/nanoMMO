@@ -1,9 +1,7 @@
 #include "client/scenery/arch.h"
 
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <numbers>
 #include <vector>
 
 #include <raylib.h>
@@ -17,10 +15,8 @@ namespace {
 // In meters.
 constexpr float kGap = 0.035f;
 constexpr float kCourse = 0.62f;
-constexpr float kInside = 0.09f;
 
 constexpr int kVoussoirs = 6;
-static_assert(kArchRuneSteps == kVoussoirs + 2);
 
 struct Side {
   float middle;
@@ -67,7 +63,7 @@ std::vector<Face> ArchStones(const Arch& arch, Color color, uint32_t seed) {
   const float wide = arch.half + arch.thick;
   int stone = 0;
   const auto shade = [&] { return Stone(color, seed, stone++); };
-  // Two steps, down into the lava.
+  // Two steps, down into the ground.
   AddBox(faces, frame, {-wide - 1.1f, -3.0f, -2.1f}, {wide + 1.1f, 0.2f, 2.1f},
          shade());
   AddBox(faces, frame, {-wide - 0.55f, 0.2f, -1.5f},
@@ -124,100 +120,6 @@ std::vector<Face> ArchStones(const Arch& arch, Color color, uint32_t seed) {
   AddSolid(faces, wedge(top - 0.14f, 0.2f, half_deep + 0.12f),
            wedge(top + arch.thick + 0.32f, 0.44f, half_deep + 0.12f), shade(),
            shade());
-  return faces;
-}
-
-std::vector<Face> ArchCore(const Arch& arch) {
-  std::vector<Face> faces;
-  const Frame frame{.ahead = {0.0f, 0.0f, 1.0f}};
-  const float deep = arch.deep / 2.0f - kInside;
-  const float inner = arch.half + kInside;
-  const float outer = arch.half + arch.thick - kInside - 0.05f;
-  for (const float mirror : {-1.0f, 1.0f}) {
-    AddBox(faces, frame, {mirror < 0.0f ? -outer : inner, kArchSteps, -deep},
-           {mirror < 0.0f ? -inner : outer, kArchSteps + arch.straight, deep},
-           WHITE);
-    const Side side = SideOf(arch);
-    const float step = side.last / kVoussoirs;
-    for (int k = 0; k < kVoussoirs; ++k) {
-      AddVoussoir(faces, arch, mirror, static_cast<float>(k) * step,
-                  static_cast<float>(k + 1) * step, kInside,
-                  arch.thick - kInside - 0.05f, deep, WHITE);
-    }
-  }
-  return faces;
-}
-
-std::vector<Vector2> ArchRim(const Arch& arch, int sides) {
-  std::vector<Vector2> rim = {{-arch.half, kArchSteps}};
-  const float last = SideOf(arch).last;
-  for (int k = 0; k < sides; ++k) {
-    const Vector2 at = On(
-        arch, last * static_cast<float>(k) / static_cast<float>(sides), 0.0f);
-    rim.push_back({-at.x, at.y});
-  }
-  rim.push_back({0.0f, arch.top()});
-  for (int k = sides - 1; k >= 0; --k) {
-    rim.push_back(On(
-        arch, last * static_cast<float>(k) / static_cast<float>(sides), 0.0f));
-  }
-  rim.push_back({arch.half, kArchSteps});
-  return rim;
-}
-
-std::vector<ArchRune> ArchRunes(const Arch& arch) {
-  // In meters, just off the face of the stones that stand out the most.
-  constexpr float kOff = 0.012f;
-  const float half_deep = arch.deep / 2.0f;
-  const int courses =
-      static_cast<int>(std::round((arch.straight - 0.5f) / kCourse));
-  const float tall = (arch.straight - 0.5f) / static_cast<float>(courses);
-  const Side side = SideOf(arch);
-  std::vector<ArchRune> runes;
-  for (const float mirror : {-1.0f, 1.0f}) {
-    runes.push_back({.at = {mirror * (arch.half + 0.5f * arch.thick),
-                            kArchSteps + arch.straight - 0.5f * tall,
-                            half_deep + 0.12f + kOff},
-                     .step = 0});
-    for (int k = 0; k < kVoussoirs; ++k) {
-      const float into = k + 1 == kVoussoirs ? 0.36f : 0.5f;
-      const float turn =
-          (static_cast<float>(k) + into) * side.last / kVoussoirs;
-      const Vector2 at = On(arch, turn, 0.48f * arch.thick);
-      runes.push_back(
-          {.at = {mirror * at.x, at.y, half_deep + kOff},
-           .lean = mirror * (std::numbers::pi_v<float> / 2.0f - turn),
-           .step = k + 1});
-    }
-  }
-  runes.push_back({.at = {0.0f, arch.top() + 0.5f * arch.thick + 0.08f,
-                          half_deep + 0.12f + kOff},
-                   .step = kArchRuneSteps - 1});
-  return runes;
-}
-
-std::vector<Face> BrazierStones(Color color, uint32_t seed) {
-  constexpr int kSides = 8;
-  std::vector<Face> faces;
-  const Frame frame;
-  const auto ring = [&](float y, float radius) {
-    return Around(frame, {0.0f, y, 0.0f}, radius, kSides, 0.2f);
-  };
-  struct Step {
-    float y;
-    float radius;
-  };
-  const std::vector<Step> steps = {
-      {-0.4f, 0.46f}, {0.14f, 0.42f}, {0.14f, 0.24f}, {0.62f, 0.17f},
-      {0.7f, 0.27f},  {1.0f, 0.56f},  {1.08f, 0.56f}};
-  for (std::size_t k = 0; k + 1 < steps.size(); ++k) {
-    if (steps[k].y == steps[k + 1].y) {
-      continue;
-    }
-    const Color own = Stone(color, seed, static_cast<int>(k));
-    AddSolid(faces, ring(steps[k].y, steps[k].radius),
-             ring(steps[k + 1].y, steps[k + 1].radius), own, own);
-  }
   return faces;
 }
 

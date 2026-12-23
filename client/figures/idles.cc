@@ -4,8 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <map>
-#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -145,9 +144,8 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
 
 Idles::Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
              const Rigging& rigging) {
-  std::map<std::string, int> places;
   for (int i = 0; i < idles.size(); ++i) {
-    places[idles[i].name()] = i;
+    places_[idles[i].name()] = i;
   }
   for (const rig::Idle& from : idles) {
     Idle& idle = idles_.emplace_back(
@@ -156,7 +154,7 @@ Idles::Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
              .free_hands = from.free_hands(),
              .free_back = from.free_back(),
              .either_side = from.either_side(),
-             .over = from.over().empty() ? -1 : places[from.over()]});
+             .over = from.over().empty() ? -1 : places_[from.over()]});
     for (RiggedMove& move : idle.moves) {
       move.plants = true;
     }
@@ -221,6 +219,14 @@ int Idles::StanceOf(uint32_t id, int slot, const Hands& hands) const {
 bool Idles::Mirrored(int idle, uint32_t id, int slot, uint32_t die) const {
   return idles_[idle].either_side &&
          Chance(id, static_cast<uint32_t>(slot), die) < 0.5f;
+}
+
+std::vector<Idles::Playing> Idles::Held(std::string_view name) const {
+  const auto found = places_.find(name);
+  if (found == places_.end()) {
+    return {};
+  }
+  return {{.idle = found->second, .ms = idles_[found->second].moves[0].ms}};
 }
 
 std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,

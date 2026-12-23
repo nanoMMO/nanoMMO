@@ -56,6 +56,13 @@ inline bool NeedsTarget(const skills::Effect& effect) {
   return (effect.weapon() || effect.damage() > 0) && !effect.all();
 }
 
+/// Stays on the last key, such as sitting. A jump ends it first.
+inline bool Sits(const std::map<uint32_t, skills::Emote>& emotes,
+                 uint32_t emote) {
+  const auto found = emotes.find(emote);
+  return found != emotes.end() && found->second.ending() == skills::Emote::HOLD;
+}
+
 /// Looks in by_id and designs. nullptr if unknown.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 

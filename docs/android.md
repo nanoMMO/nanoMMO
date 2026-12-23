@@ -107,7 +107,7 @@ The desktop command-line arguments become launch intent extras (`client/platform
 
 | Extra | On a computer | Sets |
 |---|---|---|
-| `--es host <address>` | The first argument | The Server row until a login succeeds, after which the row starts with the last successful address. Without either, 10.0.2.2, the emulator's name for its host |
+| `--es host <address>` | The first argument | The Server field until a login succeeds, after which the field starts with the last successful address. Without either, 10.0.2.2, the emulator's name for its host |
 | `--es transport tcp` | The second argument, `tcp` | Worlds over TCP, for networks that block UDP |
 | `--ez offline true` | `--offline` | A local world in the Meadows ([Offline](web.md#offline)) |
 

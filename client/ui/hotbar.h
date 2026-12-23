@@ -13,6 +13,7 @@
 #include <imgui.h>
 
 #include "client/figures/animator.h"
+#include "client/platform/input.h"
 #include "client/platform/touch.h"
 #include "common/content/skills.h"
 #include "common/protocol/nanommo.pb.h"
@@ -32,19 +33,22 @@ std::string SkillLine(const skills::Skill& skill);
 /// skill is nullptr for an empty slot or a skill the character doesn't have.
 struct HotbarSlot {
   const skills::Skill* skill = nullptr;
+  /// The basic attack.
   bool swing = false;
   bool no_target = false;
   /// Remaining cooldown in milliseconds, 0 if ready.
   uint32_t cooling = 0;
 };
 
-/// Basic attack on Space, skills on 1 to 9 and on Shift+1 to Shift+9.
+/// Two rows of slots, on 1 to 9 and 0, and on the same keys with Shift. The
+/// basic attack is a skill like the others, and starts in the first slot.
 class Hotbar {
  public:
-  static constexpr int kRow = 9;
+  static constexpr int kRow = kHotbarKeys;
   static constexpr int kMostSlots = 2 * kRow;
 
-  /// skills must outlive the hotbar. Emotes use their EmoteSkill ids.
+  /// skills must outlive the hotbar. Emotes use their EmoteSkill ids. Starts
+  /// as Arrange({}).
   explicit Hotbar(const SkillTable& skills,
                   const std::map<uint32_t, skills::Emote>& emotes = {});
 
@@ -53,8 +57,13 @@ class Hotbar {
   /// Includes designed skills. nullptr if unknown.
   const skills::Skill* Find(uint32_t id) const;
 
-  /// By level, designed skills last.
+  /// The attack first, then by level, designed skills last.
   std::vector<const skills::Skill*> Learnt(const protocol::World& world) const;
+
+  /// Whether the key that swung is still down.
+  bool HoldsAttack() const {
+    return attack_key_ && HotbarKeyHeld(*attack_key_);
+  }
 
   /// "3", or "Shift 3" on the second row. nullopt if not on the bar.
   std::optional<std::string> KeyOf(uint32_t skill) const;
@@ -66,7 +75,7 @@ class Hotbar {
 
   void Remove(int slot);
 
-  /// Basic attack first. A hostile player counts as a target.
+  /// All kMostSlots. A hostile player counts as a target.
   std::vector<HotbarSlot> Slots(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player = 0) const;
@@ -77,6 +86,7 @@ class Hotbar {
                                 uint32_t target_player, Vector2 bottom_middle,
                                 bool arranged = false);
 
+  /// The attack has a disc wherever it is on the bar.
   std::optional<uint32_t> BuildArcs(const std::vector<Figure>& figures,
                                     const protocol::World& world,
                                     uint32_t target, uint32_t target_player,
@@ -84,8 +94,16 @@ class Hotbar {
 
   std::vector<uint32_t> Know(const protocol::World& world);
 
-  /// Skill ids by slot after the basic attack, 0 for empty, trimmed at the end.
+  /// Skill ids by slot, 0 for empty, trimmed at the end.
   std::vector<uint32_t> Order() const;
+
+  /// An order of the rows of nine that followed a fixed attack.
+  ///
+  /// ```
+  ///   attack  1 2 3 ... 9        -->  1 2 3 4 ... 0
+  ///           Shift 1 ... 9      -->  Shift 1 ... 9
+  /// ```
+  std::vector<uint32_t> FromNine(const std::vector<uint32_t>& order) const;
 
   /// Restores Order(). Ignores ids missing from the content.
   void Arrange(const std::vector<uint32_t>& order);
@@ -95,10 +113,15 @@ class Hotbar {
   const Box& box() const { return box_; }
 
  private:
+  HotbarSlot SlotOf(uint32_t id, const protocol::World& world,
+                    bool picked) const;
+
   Box box_;
   const SkillTable* skills_;
   std::set<uint32_t> barred_;
-  uint32_t swing_ = 0;
+  uint32_t attack_ = 0;
+  // The slot.
+  std::optional<int> attack_key_;
   std::array<uint32_t, kMostSlots> slots_{};
   std::map<uint32_t, skills::Skill> designed_;
   std::map<uint32_t, skills::Skill> emotes_;

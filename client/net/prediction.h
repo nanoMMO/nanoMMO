@@ -8,6 +8,7 @@
 
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
+#include "server/world/air.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -32,32 +33,35 @@ namespace nanommo {
 /// two ticks.
 class Prediction {
  public:
-  /// Applies one tick of input and queues it for replay. `rise` is a swimmer's
-  /// vertical input, from -1 to 1.
-  void Walk(const Terrain& terrain, uint32_t sequence, float direction_x,
-            float direction_z, bool run, float seconds, float rise = 0.0f);
+  /// Applies one tick of input and queues it for replay.
+  void Walk(const Terrain& terrain, uint32_t sequence, const Keys& keys,
+            float seconds);
 
   /// Reconciles with a snapshot. Errors under 2 m blend out, larger ones snap.
   void Correct(const Terrain& terrain, Position at, uint32_t acked,
-               float seconds);
+               float seconds, const Air& air = {});
 
   void Settle(float seconds);
 
-  /// Sets lead_, the walk since the last tick with the keys held now. Swimmers
+  /// Sets lead_, the move since the last tick with the keys held now. Swimmers
   /// drift without keys.
-  void Lead(const Terrain& terrain, float direction_x, float direction_z,
-            bool run, float seconds, float rise = 0.0f);
+  void Lead(const Terrain& terrain, const Keys& keys, float seconds);
 
   /// Prediction, and the drawn position in meters.
   Coordinate x() const { return at_.x; }
   Coordinate z() const { return at_.z; }
   int storey() const { return at_.storey; }
+  int shown_storey() const { return at_.storey + lead_storey_; }
   Coordinate height() const { return at_.height; }
   float shown_x() const { return at_.x.metres() + error_x_ + lead_x_; }
   float shown_z() const { return at_.z.metres() + error_z_ + lead_z_; }
+  /// Above Rest() at the shown place, which the slope of the ground moves under
+  /// a jump.
   float shown_height() const {
     return at_.height.metres() + error_height_ + lead_height_;
   }
+  /// In the air or on top of a solid, as drawn.
+  bool aloft() const { return aloft_; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -68,15 +72,13 @@ class Prediction {
   void set_pace(const Pace& pace) { pace_ = pace; }
 
  private:
-  struct Keys {
+  struct Sent {
     uint32_t sequence = 0;
-    float x = 0.0f;
-    float z = 0.0f;
-    bool run = false;
-    float rise = 0.0f;
+    Keys keys;
   };
-  std::deque<Keys> pending_;
+  std::deque<Sent> pending_;
   Position at_;
+  Air air_;
   float error_x_ = 0.0f;
   float error_z_ = 0.0f;
   float error_height_ = 0.0f;
@@ -85,10 +87,19 @@ class Prediction {
   float lead_x_ = 0.0f;
   float lead_z_ = 0.0f;
   float lead_height_ = 0.0f;
+  int lead_storey_ = 0;
   bool placed_ = false;
+  bool aloft_ = false;
+  // Keys::jumps of the last Lead().
+  uint32_t led_ = 0;
   Built built_;
   Pace pace_;
 };
+
+/// The own player's position and state in the air. Exact to the millimeter in
+/// the air, where the snapshot has them.
+std::pair<Position, Air> OwnIn(const protocol::World& world,
+                               const protocol::Player& you);
 
 /// The snapshot with the player's predicted position, motion and yaw.
 protocol::World Predicted(const protocol::World& world,

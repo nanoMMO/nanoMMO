@@ -396,7 +396,7 @@ msgstr "Breaslă"
 msgid "Whispers"
 msgstr "Șoapte"
 
-#: client/ui/chat_window.cc
+#: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
 msgstr "Server"
 
@@ -822,6 +822,10 @@ msgid "Tap the ground, or a place on the map, and you walk there, round what's i
 msgstr "O atingere pe pământ sau pe un loc de pe hartă duce personajul până acolo, ocolind ce-i stă în cale."
 
 #: client/ui/help.cc
+msgid "The button over the big one jumps, higher while you hold it, over low things in your way or onto them."
+msgstr "Butonul de deasupra celui mare face personajul să sară, mai sus cât timp e ținut apăsat, peste lucrurile joase din cale sau pe ele."
+
+#: client/ui/help.cc
 msgid "In deep water you swim, and two buttons on the right dive and rise."
 msgstr "În apă adâncă se înoată, iar două butoane din dreapta scufundă personajul și îl ridică."
 
@@ -842,8 +846,12 @@ msgid "Double-click the ground, or click a place on the map (M), and you walk th
 msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce personajul până acolo, ocolind ce-i stă în cale."
 
 #: client/ui/help.cc
-msgid "In deep water you swim. F held down dives, and R rises."
-msgstr "În apă adâncă se înoată. F, ținut apăsat, scufundă personajul, iar R îl ridică."
+msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
+msgstr "Space face personajul să sară, mai sus cât timp e ținut apăsat, peste lucrurile joase din cale sau pe ele."
+
+#: client/ui/help.cc
+msgid "In deep water you swim. V held down dives, and Space rises."
+msgstr "În apă adâncă se înoată. V, ținut apăsat, scufundă personajul, iar Space îl ridică."
 
 #: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
@@ -866,8 +874,8 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr "Butoanele din jurul lui folosesc abilitățile, câte o pagină, pe care o schimbă ultimul buton. De la antrenori se învață mai multe."
 
 #: client/ui/help.cc
-msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
-msgstr "Înainte să lovească abilitatea lui, un monstru stă pe loc și strălucește. E de ieșit la timp din raza ei."
+msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
+msgstr "Înainte să lovească abilitatea lui, un monstru stă pe loc și strălucește. E de ieșit la timp din raza ei sau, dacă mătură pământul, de sărit peste ea."
 
 #: client/ui/help.cc
 msgid "When you die, wait for the count, then tap Respawn."
@@ -878,12 +886,12 @@ msgid "Click a monster to pick it. Its name and health show over it, and in the 
 msgstr "Un monstru se alege cu un clic. Numele și viața lui apar deasupra lui și în chenarul de sus."
 
 #: client/ui/help.cc
-msgid "Space swings what you hold at the monster you picked. Too far away, you run up to it first."
-msgstr "Space lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el."
+msgid "Strike, on 1 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
+msgstr "Lovitură, pe tasta 1 până la o mutare pe altă tastă, lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el. Un clic pe un monstru aflat în rază lovește și el."
 
 #: client/ui/help.cc
-msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
-msgstr "Tastele de la 1 la 9 folosesc abilitățile din bara de abilități, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
+msgid "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
+msgstr "Tastele de la 1 la 9 și 0 folosesc abilitățile din bara de abilități, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
 
 #: client/ui/help.cc
 msgid "When you die, wait for the count, then click Respawn."
@@ -1063,10 +1071,6 @@ msgid "nanoMMO is played with the phone on its side."
 msgstr "nanoMMO se joacă cu telefonul ținut pe o parte."
 
 #: client/ui/login_screen.cc
-msgid "Connecting…"
-msgstr "Se conectează…"
-
-#: client/ui/login_screen.cc
 msgid "Username"
 msgstr "Utilizator"
 
@@ -1074,21 +1078,38 @@ msgstr "Utilizator"
 msgid "Password"
 msgstr "Parolă"
 
+#. $0 is a world.
+#: client/ui/login_screen.cc
+msgid "Connecting…"
+msgstr "Se conectează…"
+
+#: client/ui/login_screen.cc
+msgid "Create account"
+msgstr "Creare cont"
+
 #: client/ui/login_screen.cc
 msgid "Log in"
 msgstr "Conectare"
 
 #: client/ui/login_screen.cc
-msgid "Register"
-msgstr "Înregistrare"
+msgid "Existing account"
+msgstr "Cont existent"
 
 #: client/ui/login_screen.cc
-msgid "Server host"
-msgstr "Gazda serverului"
+msgid "New account"
+msgstr "Cont nou"
 
 #: client/ui/login_screen.cc
 msgid "Play offline"
 msgstr "Joc offline"
+
+#: client/ui/login_screen.cc
+msgid "Another authority"
+msgstr "Altă autoritate"
+
+#: client/ui/login_screen.cc
+msgid "A new server"
+msgstr "Server nou"
 
 #: client/ui/login_screen.cc
 msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
@@ -1126,6 +1147,30 @@ msgstr "Amprentă SHA-256"
 msgid "Trust it if the fingerprint is the one the server's owner gave you."
 msgstr "Încrederea se acordă doar dacă amprenta este cea primită de la proprietarul serverului."
 
+#: client/ui/login_screen.cc
+msgid "Cancel"
+msgstr "Anulare"
+
+#: client/ui/login_screen.cc
+msgid "Trust"
+msgstr "Încredere"
+
+#: client/ui/login_screen.cc
+msgid "Continue"
+msgstr "Continuare"
+
+#: client/ui/login_screen.cc
+msgid "No worlds are up."
+msgstr "Nu e pornită nicio lume."
+
+#: client/ui/login_screen.cc
+msgid "Start nanommo_server, and it shows here."
+msgstr "Odată pornit, nanommo_server apare aici."
+
+#: client/ui/login_screen.cc
+msgid "Choose a world"
+msgstr "Alegerea lumii"
+
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1143,24 +1188,12 @@ msgid "$0 of your characters"
 msgstr "$0 dintre personajele contului"
 
 #: client/ui/login_screen.cc
-msgid "Choose a world"
-msgstr "Alegerea lumii"
-
-#: client/ui/login_screen.cc
-msgid "No worlds are up."
-msgstr "Nu e pornită nicio lume."
-
-#: client/ui/login_screen.cc
-msgid "Start nanommo_server, and it shows here."
-msgstr "Odată pornit, nanommo_server apare aici."
+msgid "Back"
+msgstr "Înapoi"
 
 #: client/ui/login_screen.cc client/ui/settings_page.cc
 msgid "Log out"
 msgstr "Deconectare"
-
-#: client/ui/login_screen.cc
-msgid "Continue"
-msgstr "Continuare"
 
 #: client/ui/login_screen.cc
 msgid "$0 is offline."
@@ -1171,12 +1204,16 @@ msgid "$0 has other content than this client, so they can't play together."
 msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreună."
 
 #: client/ui/login_screen.cc
+msgid "Delete $0 for good?"
+msgstr "Se șterge personajul $0 pentru totdeauna?"
+
+#: client/ui/login_screen.cc
 msgid "Delete"
 msgstr "Ștergere"
 
 #: client/ui/login_screen.cc
-msgid "«  Worlds"
-msgstr "«  Lumi"
+msgid "Keep"
+msgstr "Păstrare"
 
 #. $0 is their level, and $1 the land they're in.
 #: client/ui/login_screen.cc
@@ -1184,32 +1221,20 @@ msgid "Level $0, $1"
 msgstr "Nivelul $0, $1"
 
 #: client/ui/login_screen.cc
-msgid "Nobody yet."
-msgstr "Nimeni încă."
+msgid "Enter $0"
+msgstr "Intrare în $0"
 
 #: client/ui/login_screen.cc
-msgid "Create adventurer"
-msgstr "Creare aventurier"
+msgid "New character"
+msgstr "Personaj nou"
 
 #: client/ui/login_screen.cc
-msgid "Delete $0 for good?"
-msgstr "Se șterge personajul $0 pentru totdeauna?"
-
-#: client/ui/login_screen.cc
-msgid "Keep"
-msgstr "Păstrare"
-
-#: client/ui/login_screen.cc
-msgid "Enter the world"
-msgstr "Intrare în lume"
+msgid "Change world"
+msgstr "Altă lume"
 
 #: client/ui/login_screen.cc
 msgid "$0 is the most a world has room for."
 msgstr "Într-o lume încap cel mult $0."
-
-#: client/ui/login_screen.cc
-msgid "«  Characters"
-msgstr "«  Personaje"
 
 #: client/ui/login_screen.cc
 msgid "Their name"
@@ -1236,12 +1261,12 @@ msgid "Shirt"
 msgstr "Cămașă"
 
 #: client/ui/login_screen.cc
-msgid "Random"
-msgstr "La întâmplare"
-
-#: client/ui/login_screen.cc
 msgid "Create"
 msgstr "Creare"
+
+#: client/ui/login_screen.cc
+msgid "Random"
+msgstr "La întâmplare"
 
 #: client/ui/looks/fight.cc
 msgid "of $0"
@@ -1276,36 +1301,32 @@ msgid "Run"
 msgstr "Alergare"
 
 #: client/ui/menu.cc
-msgid "Dive, in deep water"
-msgstr "Scufundare, în apă adâncă"
-
-#: client/ui/menu.cc
 msgid "Space"
 msgstr "Space"
 
 #: client/ui/menu.cc
-msgid "Rise, in deep water"
-msgstr "Ridicare la suprafață, în apă adâncă"
+msgid "Jump, and rise in deep water"
+msgstr "Săritură, iar în apă adâncă, ridicare"
 
 #: client/ui/menu.cc
-msgid "Swing what you hold"
-msgstr "Lovitură cu ce e în mână"
+msgid "Dive, in deep water"
+msgstr "Scufundare, în apă adâncă"
 
 #: client/ui/menu.cc
-msgid "1 to 9, and with Shift"
-msgstr "De la 1 la 9, și cu Shift"
+msgid "1 to 9 and 0, and with Shift"
+msgstr "De la 1 la 9 și 0, și cu Shift"
 
 #: client/ui/menu.cc
-msgid "The hotbar's two rows of skills"
-msgstr "Cele două rânduri ale barei de abilități"
+msgid "The hotbar's two rows of skills, with Strike on 1"
+msgstr "Cele două rânduri ale barei de abilități, cu Lovitură pe 1"
 
 #: client/ui/menu.cc
 msgid "Click a monster"
 msgstr "Clic pe un monstru"
 
 #: client/ui/menu.cc
-msgid "Pick it, to fight"
-msgstr "Alegerea lui, pentru luptă"
+msgid "Pick it, and swing at it in reach"
+msgstr "Alegerea lui și o lovitură, dacă e în rază"
 
 #: client/ui/menu.cc
 msgid "Double-click the ground"
@@ -1448,6 +1469,10 @@ msgid "Tap a monster"
 msgstr "Atingere pe un monstru"
 
 #: client/ui/menu.cc
+msgid "Pick it, to fight"
+msgstr "Alegerea lui, pentru luptă"
+
+#: client/ui/menu.cc
 msgid "Tap someone"
 msgstr "Atingere pe cineva"
 
@@ -1472,8 +1497,20 @@ msgid "The big button, bottom right"
 msgstr "Butonul mare, dreapta jos"
 
 #: client/ui/menu.cc
-msgid "The buttons round it"
-msgstr "Butoanele din jurul lui"
+msgid "Swing what you hold"
+msgstr "Lovitură cu ce e în mână"
+
+#: client/ui/menu.cc
+msgid "The button over it"
+msgstr "Butonul de deasupra lui"
+
+#: client/ui/menu.cc
+msgid "Jump"
+msgstr "Săritură"
+
+#: client/ui/menu.cc
+msgid "The other buttons round it"
+msgstr "Celelalte butoane din jurul lui"
 
 #: client/ui/menu.cc
 msgid "Skills, and the next page of them"
@@ -2134,8 +2171,16 @@ msgid "Travel to"
 msgstr "Spre"
 
 #: client/ui/tips.cc
-msgid "Hold Space to chain three cuts. The third knocks a monster back."
-msgstr "Cu Space ținut apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
+msgid "Hold the key of Strike (1) to chain three cuts. The third knocks a monster back."
+msgstr "Cu tasta abilității Lovitură (1) ținută apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
+
+#: client/ui/tips.cc
+msgid "Hold Space to jump higher, and let go early for a low jump."
+msgstr "Cu Space ținut apăsat săritura e mai înaltă, iar cu Space lăsat devreme e joasă."
+
+#: client/ui/tips.cc
+msgid "A sweep or a stomp along the ground misses whoever is in the air as it lands."
+msgstr "O lovitură care mătură pământul nu atinge pe nimeni aflat în aer în acel moment."
 
 #: client/ui/tips.cc
 msgid "A monster stands still and glows before it uses its skill. Step away before it lands."
@@ -2202,8 +2247,8 @@ msgid "Hold Shift and click an item in your bag to show it in the chat."
 msgstr "Un clic cu Shift pe un obiect din rucsac îl arată în chat."
 
 #: client/ui/tips.cc
-msgid "A swing holds you in place until it ends. Let go of Space as a monster starts to glow."
-msgstr "O lovitură ține pe loc până se termină. Când un monstru începe să strălucească, e momentul de lăsat tasta Space."
+msgid "A swing holds you in place until it ends. Let go of Strike as a monster starts to glow."
+msgstr "O lovitură ține pe loc până se termină. Când un monstru începe să strălucească, e momentul de oprit atacul."
 
 #: client/ui/tips.cc
 msgid "Monsters give up when you run far enough from their home."
@@ -4503,6 +4548,18 @@ msgstr "Șarjă cu coarnele"
 
 #. A skill's name.
 #: data/skills.txtpb
+msgctxt "skill 41"
+msgid "Hoof Strike"
+msgstr "Lovitură de copită"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 42"
+msgid "Bone Cleave"
+msgstr "Despicătură de oase"
+
+#. A skill's name.
+#: data/skills.txtpb
 msgctxt "skill 29"
 msgid "Gore"
 msgstr "Împunsătură cu colții"
@@ -5371,6 +5428,27 @@ msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
 
+#~ msgid "Register"
+#~ msgstr "Înregistrare"
+
+#~ msgid "Server host"
+#~ msgstr "Gazda serverului"
+
+#~ msgid "«  Worlds"
+#~ msgstr "«  Lumi"
+
+#~ msgid "Nobody yet."
+#~ msgstr "Nimeni încă."
+
+#~ msgid "Create adventurer"
+#~ msgstr "Creare aventurier"
+
+#~ msgid "Enter the world"
+#~ msgstr "Intrare în lume"
+
+#~ msgid "«  Characters"
+#~ msgstr "«  Personaje"
+
 #~ msgid "Go through the gate beside you"
 #~ msgstr "Trecere prin poarta din apropiere"
 
@@ -5399,18 +5477,6 @@ msgstr "Masiv"
 
 #~ msgid "Level"
 #~ msgstr "Nivel"
-
-#~ msgid "Another authority"
-#~ msgstr "Altă autoritate"
-
-#~ msgid "A new server"
-#~ msgstr "Server nou"
-
-#~ msgid "Cancel"
-#~ msgstr "Anulare"
-
-#~ msgid "Trust"
-#~ msgstr "Încredere"
 
 #~ msgid "Wine and gold"
 #~ msgstr "Vin și auriu"
@@ -5506,17 +5572,11 @@ msgstr "Masiv"
 #~ msgid "Level $0, in the $1"
 #~ msgstr "Nivelul $0, $1"
 
-#~ msgid "New character"
-#~ msgstr "Personaj nou"
-
 #~ msgid "A new character"
 #~ msgstr "Un personaj nou"
 
 #~ msgid "Level 1, new to $0"
 #~ msgstr "Nivelul 1, nou în $0"
-
-#~ msgid "Your account"
-#~ msgstr "Cont"
 
 # Where it's worn: the slot's name, as main hand.
 #~ msgid "Worn: $0"

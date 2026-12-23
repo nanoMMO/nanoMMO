@@ -44,7 +44,9 @@ class Fx {
   static constexpr float kRibbon = 0.14f;
 
   /// A swing lands when the weapon in the hand says, from the items.
-  explicit Fx(const SkillTable& skills, const ItemTable& items = {});
+  /// `dust` is for a landing, see rig::Leaps.
+  explicit Fx(const SkillTable& skills, const ItemTable& items = {},
+              skills::Fx dust = {});
   ~Fx();
 
   Fx(const Fx&) = delete;
@@ -145,6 +147,13 @@ class Fx {
     std::vector<BladeAt> blade;
   };
 
+  struct Landing {
+    Vector3 at;
+    /// Seconds.
+    float age = 0.0f;
+    uint32_t seed = 0;
+  };
+
   /// nullptr for bare hands.
   const items::Weapon* WeaponOf(const Figure& figure) const;
   /// In seconds.
@@ -168,6 +177,8 @@ class Fx {
   uint32_t casting_ = 0;
   uint32_t biting_ = 0;
   std::vector<Figure> anglers_;
+  skills::Fx dust_;
+  std::vector<Landing> landings_;
   Strokes strokes_;
   Pieces pieces_;
   Billows billows_;

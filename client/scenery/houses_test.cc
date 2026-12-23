@@ -243,3 +243,23 @@ TEST(Houses, AClockShowsItsHandsOnEachSide) {
     EXPECT_GT(Vector3DotProduct(out, clock.out), 1.5f);
   }
 }
+
+TEST(Houses, ABentSpireHasItsTipOverItsHighestTiles) {
+  std::vector<nanommo::ClockFace> clocks;
+  const nanommo::Placed placed = Placed("clock_tower { crooked: 1.5 }");
+  const nanommo::BuiltParts parts =
+      nanommo::BuildClockTower(placed, 0.0f, clocks);
+  Vector3 highest = placed.frame.origin;
+  for (const nanommo::Face& face : parts.solid) {
+    for (const Vector3& corner : {face.a, face.b, face.c}) {
+      highest = corner.y > highest.y ? corner : highest;
+    }
+  }
+  ASSERT_TRUE(parts.tip.has_value());
+  EXPECT_GT(parts.tip->y, highest.y);
+  EXPECT_NEAR(parts.tip->x, highest.x, 0.3f);
+  EXPECT_NEAR(parts.tip->z, highest.z, 0.3f);
+  EXPECT_GT(std::hypot(parts.tip->x - placed.frame.origin.x,
+                       parts.tip->z - placed.frame.origin.z),
+            0.3f);
+}

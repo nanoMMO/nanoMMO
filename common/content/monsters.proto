@@ -22,6 +22,8 @@ message Fight {
   float run_speed = 9;
   // Follows its target into deep water. Others give up on one that swims.
   bool swims = 10;
+  // As in Skill, for the basic attack.
+  float low = 11;
 }
 
 // Surface that a hit sounds on.
@@ -116,6 +118,9 @@ message Skill {
   float range = 9;
   // 0xRRGGBBAA.
   uint32 color = 10;
+  // Meters above the ground that the blow reaches. It misses players in the air
+  // above it. 0 for one that hits at all heights.
+  float low = 11;
 }
 
 message Add {

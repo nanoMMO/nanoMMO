@@ -137,6 +137,7 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
           .swing_time = std::chrono::milliseconds(fight.swing_ms()),
           .hit_time = std::chrono::milliseconds(fight.hit_ms()),
           .reach = fight.reach(),
+          .low = fight.low(),
           .sight = fight.sight(),
           .leash = fight.leash(),
           .wander = fight.wander(),
@@ -238,7 +239,7 @@ bool OutOfDepth(const Monster& monster, const Player& player,
   for (const monsters::Skill& skill : monster.skills) {
     reach = std::max(reach, Uses(monster, skill.id()) ? skill.range() : 0.0f);
   }
-  return DistanceBetween(At(monster), At(player)) > reach ||
+  return DistanceBetween(At(monster), Terrain::Within(At(player))) > reach ||
          !terrain.Meets(At(monster), At(player));
 }
 
@@ -366,9 +367,12 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const Player& player = players.at(monster.prey);
   const float dx = player.x - monster.x;
   const float dz = player.z - monster.z;
-  const float distance = DistanceBetween(At(monster), At(player));
+  const Position prey = Terrain::Within(At(player));
+  // Up to the boulder that the player stands on.
+  const float distance =
+      DistanceBetween(At(monster), prey) - terrain.Inset(At(player));
   monster.yaw = std::atan2(dx, dz);
-  const bool meets = terrain.Meets(At(monster), At(player));
+  const bool meets = terrain.Meets(At(monster), prey);
   // The monster stands still during the telegraph.
   for (const monsters::Skill& skill : monster.skills) {
     if (Uses(monster, skill.id()) && meets && distance <= skill.range() &&
@@ -389,15 +393,14 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     monster.swing = std::chrono::nanoseconds::zero();
     return;
   }
-  const Position next = Ahead(monster, At(player), terrain, paths, time);
+  const Position next = Ahead(monster, prey, terrain, paths, time);
   const float ahead_x = next.x - monster.x;
   const float ahead_z = next.z - monster.z;
   const float ahead = std::hypot(ahead_x, ahead_z);
   // Stop inside the reach, or rounding could leave it running in place.
   const float step = std::min(
       monster.run_speed * std::chrono::duration<float>(time).count(),
-      next == At(player) && meets ? ahead - monster.reach * World::kCloseIn
-                                  : ahead);
+      next == prey && meets ? ahead - monster.reach * World::kCloseIn : ahead);
   if (ahead > 0.0f) {
     Position at = At(monster);
     Prowl(terrain, at, monster.x + ahead_x / ahead * step,

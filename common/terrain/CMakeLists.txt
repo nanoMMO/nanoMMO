@@ -1,5 +1,5 @@
 add_library(nanommo_terrain noise.cc blight.cc terrain.cc lands.cc paths.cc
-  height_field.cc storeys.cc storey_paths.cc bridges.cc
+  rock_shape.cc height_field.cc storeys.cc storey_paths.cc bridges.cc
   sky_islands.cc)
 target_include_directories(nanommo_terrain PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_terrain PUBLIC absl::check absl::no_destructor)

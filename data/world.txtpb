@@ -51,6 +51,18 @@ defaults {
     buoyancy: 0.4
     current { strongest: 1.25 from: 40 }
   }
+  # 0.7 s in the air, which is 2.2 m at a run.
+  jump {
+    height: 1.15
+    rising: 16
+    falling: 21.6
+    let_go: 3
+    fastest_fall: 18
+    steering: 12
+    coasting: 3
+    early: 0.12
+    late: 0.1
+  }
   # Meters around the spawn point without trees.
   clearing: 16
   clearing_fade: 24

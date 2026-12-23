@@ -384,6 +384,93 @@ TEST(Animator, MeetsPlayersWithTheirWeaponsAwayAndMonstersWithThemDrawn) {
   EXPECT_EQ(figures.at(1).stows[0].share, 0.0f);
 }
 
+TEST(Animator, AimsAMonsterAtThePlayerItFacesUntilTheHit) {
+  nanommo::Content content;
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Skeleton"
+      fight { swing_ms: 1000 hit_ms: 500 reach: 2 }
+    }
+  )pb");
+  nanommo::Animator animator(content);
+  nanommo::protocol::World world =
+      WorldWith(0, 1.5f, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Player* other = world.add_players();
+  other->set_id(2);
+  other->set_drawn_x(1.0f);
+  other->set_drawn_z(0.5f);
+  nanommo::protocol::Monster* monster = world.add_monsters();
+  monster->set_id(1);
+  monster->set_kind(1);
+  monster->set_motion(nanommo::protocol::MOTION_ATTACK);
+  const auto aim = [&](float seconds) {
+    return animator.Update(world, seconds).back().aim;
+  };
+
+  ASSERT_TRUE(aim(0.0f).has_value());
+  EXPECT_FLOAT_EQ(aim(0.1f)->z, 1.5f);
+  world.mutable_players(0)->set_drawn_z(1.8f);
+  EXPECT_FLOAT_EQ(aim(0.2f)->z, 1.8f);
+  world.mutable_players(0)->set_drawn_z(2.5f);
+  EXPECT_FLOAT_EQ(aim(0.3f)->z, 1.8f);
+  EXPECT_FLOAT_EQ(aim(0.5f)->z, 2.5f);
+
+  world.mutable_players(0)->set_drawn_z(9.0f);
+  EXPECT_FLOAT_EQ(aim(0.2f)->z, 9.0f);
+  EXPECT_FLOAT_EQ(aim(0.8f)->x, 1.0f);
+  world.mutable_players(1)->set_motion(nanommo::protocol::MOTION_DEAD);
+  EXPECT_FALSE(aim(1.0f).has_value());
+}
+
+TEST(Animator, PlaysTheMoveOfAMonstersSkillAndLeavesItSlowly) {
+  nanommo::Content content;
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Skeleton"
+      look { swing: 1 }
+      skills {
+        id: 4
+        name: "Sweep"
+        shape: CIRCLE
+        size: 3
+        telegraph_ms: 1000
+        range: 2
+        cooldown_ms: 9000
+      }
+      skills {
+        id: 9
+        name: "Slam"
+        shape: CIRCLE
+        size: 3
+        telegraph_ms: 1000
+        range: 2
+        cooldown_ms: 9000
+      }
+    }
+  )pb");
+  content.skills.by_id[1].mutable_look()->add_casts()->set_name("Roar");
+  content.skills.by_id[1].mutable_look()->add_casts()->set_name("Slam");
+  nanommo::Animator animator(content);
+  nanommo::protocol::World world;
+  nanommo::protocol::Monster* monster = world.add_monsters();
+  monster->set_id(1);
+  monster->set_kind(1);
+  monster->set_motion(nanommo::protocol::MOTION_SKILL);
+  monster->set_skill(9);
+  EXPECT_EQ(animator.Update(world, 0.1f).at(0).to_skill, 2u);
+  monster->set_skill(4);
+  EXPECT_EQ(animator.Update(world, 0.1f).at(0).to_skill, 0u);
+  monster->set_skill(9);
+  animator.Update(world, 0.1f);
+
+  monster->set_motion(nanommo::protocol::MOTION_IDLE);
+  const nanommo::Figure leaves = animator.Update(world, 0.3f).at(0);
+  EXPECT_EQ(leaves.from_skill, 2u);
+  EXPECT_FLOAT_EQ(leaves.blend, 0.5f);
+}
+
 namespace {
 
 const nanommo::Terrain& Meadows() {
@@ -405,6 +492,45 @@ nanommo::Figure Swum(nanommo::Animator& animator, float x, float height,
 }
 
 }  // namespace
+
+TEST(Animator, AimsAMonsterUpAndDownASlope) {
+  const nanommo::Terrain& terrain = Meadows();
+  const auto rises = [&](float x) {
+    return terrain.Height(x, 61.5f) - terrain.Height(x, 60.0f);
+  };
+  float up = -90.0f;
+  while (up < 90.0f && rises(up) < 0.2f) {
+    up += 1.0f;
+  }
+  float down = -90.0f;
+  while (down < 90.0f && rises(down) > -0.2f) {
+    down += 1.0f;
+  }
+  for (const float x : {up, down}) {
+    ASSERT_LT(x, 90.0f);
+    nanommo::Content content;
+    content.monsters = *nanommo::ParseMonsters(R"pb(
+      kinds {
+        id: 1
+        name: "Skeleton"
+        fight { swing_ms: 1000 hit_ms: 500 reach: 2 }
+      }
+    )pb");
+    nanommo::Animator animator(content);
+    nanommo::protocol::World world =
+        WorldWith(x, 61.5f, 0, nanommo::protocol::MOTION_IDLE);
+    nanommo::protocol::Monster* monster = world.add_monsters();
+    monster->set_id(1);
+    monster->set_kind(1);
+    monster->set_drawn_x(x);
+    monster->set_drawn_z(60.0f);
+    monster->set_motion(nanommo::protocol::MOTION_ATTACK);
+    const nanommo::Figure figure =
+        animator.Update(world, 0.05f, &terrain).back();
+    ASSERT_TRUE(figure.aim.has_value());
+    EXPECT_FLOAT_EQ(figure.aim->y, rises(x));
+  }
+}
 
 TEST(Animator, TellsWadingSwimmingAndDivingApart) {
   using nanommo::Swim;

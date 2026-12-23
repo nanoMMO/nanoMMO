@@ -833,7 +833,7 @@ items {
   id: 37
   name: "Chestnut Horse"
   equip { slot: SLOT_MOUNT }
-  mount { body: "horse" height: 2.1 walk: 1.8 run: 6.2 }
+  mount { body: "horse" height: 2.1 walk: 1.8 run: 6.2 jump: 0.85 }
   look { tint: 0xB5713FFF }
 }
 

@@ -9,12 +9,10 @@
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
 #include "common/content/world.pb.h"
+#include "common/terrain/rock_shape.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
-
-/// The share of a rock's height that's under the ground.
-constexpr float kRockSunk = 0.15f;
 
 Stones StonesOf(const world::Stones& stones);
 

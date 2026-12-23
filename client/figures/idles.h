@@ -3,6 +3,10 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
+#include <map>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #include "google/protobuf/repeated_ptr_field.h"
@@ -86,6 +90,9 @@ class Idles {
   /// In order of application. A function of its arguments alone.
   std::vector<Playing> At(uint32_t id, float seconds, const Hands& hands) const;
 
+  /// The stance of that name on its last key. Empty for an unknown name.
+  std::vector<Playing> Held(std::string_view name) const;
+
   PlayedMove MoveOf(const Playing& playing) const;
 
   /// Share of the sway to keep, which is less during a fidget.
@@ -109,6 +116,8 @@ class Idles {
   bool Mirrored(int idle, uint32_t id, int slot, uint32_t die) const;
 
   std::vector<Idle> idles_;
+  /// Indices into idles_.
+  std::map<std::string, int, std::less<>> places_;
   std::vector<int> stances_;
   std::vector<int> fidgets_;
   std::vector<int> ready_;

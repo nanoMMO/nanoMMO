@@ -339,7 +339,14 @@ void Bed::AddTo(Triangles& marks, const Soil& soil) const {
     return color;
   };
   const Vector3 up{0.0f, 1.0f, 0.0f};
+  // The ground inside of the trunk shows while the trunk fades.
+  const Vector3 middle{at_.x, soil.HeightAt(at_.x, at_.z) + kOver, at_.z};
+  const Color core = tint(middle, 0.0f);
   for (int k = 0; k < kSides; ++k) {
+    const Vector3 from = point(k, 0.0f);
+    const Vector3 to = point(k + 1, 0.0f);
+    marks.Add({middle, to, from}, {up, up, up},
+              {core, tint(to, 0.0f), tint(from, 0.0f)});
     for (std::size_t j = 0; j + 1 < kRings.size(); ++j) {
       const Vector3 a = point(k, kRings[j]);
       const Vector3 b = point(k + 1, kRings[j]);

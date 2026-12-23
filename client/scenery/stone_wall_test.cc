@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 #include <raylib.h>
+#include <raymath.h>
 
 #include "client/scenery/creepers.h"
 #include "client/scenery/wall_line.h"
@@ -105,6 +106,42 @@ TEST(StoneWall, HasEqualBlocksWithoutUnevennessAndWear) {
     EXPECT_NEAR(shape.Top(along), wall.height(), 1e-3f);
     EXPECT_NEAR(shape.Edge(4, along) - shape.Edge(3, along),
                 shape.Edge(8, along) - shape.Edge(7, along), 1e-3f);
+  }
+}
+
+TEST(StoneWall, HidesAFaceFromBehind) {
+  const Vector3 at = {0.0f, 2.0f, 27.0f};
+  const Vector3 out = {0.0f, 0.0f, 1.0f};
+  EXPECT_TRUE(nanommo::BehindWall(at, out, {0.0f, 4.0f, 20.0f, 1.0f}));
+  EXPECT_TRUE(nanommo::BehindWall(at, out, {9.0f, 12.0f, 10.0f, 1.0f}));
+  EXPECT_FALSE(nanommo::BehindWall(at, out, {0.0f, 4.0f, 35.0f, 1.0f}));
+  EXPECT_FALSE(nanommo::BehindWall(at, out, {0.0f, 4.0f, 26.8f, 1.0f}));
+  EXPECT_FALSE(nanommo::BehindWall(at, out, {0.0f, 22.0f, 20.0f, 1.0f}));
+  EXPECT_TRUE(nanommo::BehindWall(at, out, {0.0f, 0.6f, -0.8f, 0.0f}));
+  EXPECT_FALSE(nanommo::BehindWall(at, out, {0.0f, 0.6f, 0.8f, 0.0f}));
+  EXPECT_FALSE(nanommo::BehindWall(at, out, {0.0f, 0.95f, -0.3f, 0.0f}));
+}
+
+TEST(StoneWall, HasItsFacesApart) {
+  Walled town;
+  std::vector<WallPiece> pieces = town.Build();
+  const auto count = [](const std::vector<WallPiece>& of) {
+    std::size_t faces = 0;
+    for (const WallPiece& piece : of) {
+      faces += piece.stones.size() + piece.leaves.size();
+    }
+    return faces;
+  };
+  const std::size_t all = count(pieces);
+  const std::vector<WallPiece> faces = nanommo::TakeFaces(pieces, town.wall());
+  EXPECT_EQ(count(pieces) + count(faces), all);
+  EXPECT_GT(count(faces), 2 * all / 3);
+  for (const WallPiece& face : faces) {
+    for (const nanommo::Face& stone : face.stones) {
+      const Vector3 from = Vector3Subtract(stone.a, face.at);
+      EXPECT_GT(Vector3DotProduct(from, face.out), 0.0f);
+      EXPECT_LT(from.y, town.wall().height());
+    }
   }
 }
 

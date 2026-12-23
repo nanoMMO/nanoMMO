@@ -822,6 +822,27 @@ Place PropReach(const world::Prop& filled) {
   }
 }
 
+float PropTop(const world::Prop& filled) {
+  switch (filled.kind()) {
+    case world::Prop::BARRELS:
+      return 0.8f;
+    case world::Prop::CRATES:
+      return 0.4f;
+    case world::Prop::SACKS:
+      return 0.45f;
+    case world::Prop::CART:
+      return 1.05f;
+    case world::Prop::BENCH:
+      return 0.47f;
+    case world::Prop::WOODPILE:
+      return 1.35f;
+    case world::Prop::PLANTER:
+      return 0.5f;
+    default:
+      return 0.0f;
+  }
+}
+
 std::vector<Footprint> FootprintsOf(const world::Building& filled,
                                     const world::Town& town) {
   const Footprint at = {
@@ -883,14 +904,44 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
     case world::Building::kLamp:
       return round(0.16f);
     case world::Building::kProp: {
-      const Place reach = PropReach(filled.prop());
-      return reach.z > 0.0f ? square(2.0f * reach.x, 2.0f * reach.z)
-                            : round(reach.x);
+      const world::Prop& prop = filled.prop();
+      const Place reach = PropReach(prop);
+      std::vector<Footprint> footprints =
+          reach.z > 0.0f ? square(2.0f * reach.x, 2.0f * reach.z)
+                         : round(reach.x);
+      footprints.front().top = PropTop(prop);
+      if (prop.kind() == world::Prop::BENCH) {
+        Footprint back = part(0.0f, -0.2f, 0.88f, 0.04f);
+        back.top = 0.95f;
+        back.room = 0.1f;
+        footprints.push_back(back);
+      }
+      if (prop.kind() == world::Prop::CRATES && prop.count() > 2) {
+        Footprint stacked = round(0.3f).front();
+        stacked.top = 0.7f;
+        stacked.room = 0.1f;
+        footprints.push_back(stacked);
+      }
+      return footprints;
     }
-    case world::Building::kWell:
-      return round(filled.well().radius());
-    case world::Building::kFountain:
-      return round(filled.fountain().radius());
+    case world::Building::kWell: {
+      const world::Well& well = filled.well();
+      std::vector<Footprint> footprints = round(well.radius());
+      // A roof leaves too little headroom over the rim.
+      footprints.front().top = well.roof() > 0.0f ? 0.0f : well.height() + 0.1f;
+      return footprints;
+    }
+    case world::Building::kFountain: {
+      // The rim carries, around the water.
+      constexpr float kWall = 0.42f;
+      const world::Fountain& fountain = filled.fountain();
+      std::vector<Footprint> footprints = round(fountain.radius());
+      footprints.front().top = fountain.rim();
+      Footprint water = round(fountain.radius() - kWall).front();
+      water.room = 0.0f;
+      footprints.push_back(water);
+      return footprints;
+    }
     case world::Building::kAutomaton: {
       const world::Automaton& automaton = filled.automaton();
       if (automaton.lift() > 0.0f) {
