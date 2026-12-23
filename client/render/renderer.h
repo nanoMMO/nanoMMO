@@ -392,6 +392,7 @@ class Renderer {
   Shader cube_shader_;
   int stone_at_ = -1;
   int ragged_at_ = -1;
+  int rimmed_at_ = -1;
   Shader character_shader_;
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;

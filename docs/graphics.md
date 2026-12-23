@@ -270,6 +270,8 @@ that three damped springs bend.
   shrinks slowly, which keeps the cloth still while an arm swings under it.
 - On a mount the cloth follows the animal's back and hangs over its sides.
 - The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
+- A cloak is shaded as a figure (`rimmed` in `world.frag`), which has the woodblock print keep the color
+  of its cloth as it keeps the colors of clothes.
 
 ## Moves and fx
 

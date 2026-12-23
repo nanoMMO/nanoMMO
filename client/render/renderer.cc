@@ -36,6 +36,8 @@ namespace nanommo {
 namespace {
 
 constexpr float kRimmed = 1.0f;
+// A cloak, which is shaded as a figure above 0.5, with less gleam.
+constexpr float kClothRimmed = 0.6f;
 // Seconds.
 constexpr float kSplashing = 0.3f;
 
@@ -433,6 +435,7 @@ void Renderer::UseShaders() {
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
   ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
+  rimmed_at_ = GetShaderLocation(cube_shader_, "rimmed");
   for (const Shader& shader :
        {cube_shader_, character_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
@@ -2228,7 +2231,11 @@ void Renderer::DrawPosed(const Figure& figure) const {
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
     if (parts_.cloaks) {
+      constexpr float kNone = 0.0f;
+      SetShaderValue(cube_shader_, rimmed_at_, &kClothRimmed,
+                     SHADER_UNIFORM_FLOAT);
       cloaks_->Draw(figure, color);
+      SetShaderValue(cube_shader_, rimmed_at_, &kNone, SHADER_UNIFORM_FLOAT);
     }
     return;
   }
