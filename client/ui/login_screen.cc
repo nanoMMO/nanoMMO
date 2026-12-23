@@ -602,12 +602,12 @@ void DrawBust(ImDrawList* draw, ImVec2 min, float size,
                       0.2f * radius);
   draw->AddCircleFilled(head, radius, skin);
   if (locks.beard() > 0.0f) {
-    draw->PathArcTo(head, 1.06f * radius, 0.08f * PI, 0.92f * PI);
+    draw->PathArcTo(head, 1.06f * radius, 0.16f * PI, 0.84f * PI);
     draw->PathFillConvex(hair);
   }
   if (!bald) {
     draw->PathArcTo({head.x, head.y - 0.06f * radius}, 1.14f * radius,
-                    1.06f * PI, 1.94f * PI);
+                    1.12f * PI, 1.88f * PI);
     draw->PathFillConvex(hair);
   }
   draw->PopClipRect();
