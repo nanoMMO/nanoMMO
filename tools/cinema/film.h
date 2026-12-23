@@ -96,6 +96,7 @@ class Stage {
 
   const Shot& shot_;
   const Content& content_;
+  DashRules dash_;
   std::vector<Foe> foes_;
   float now_ = 0.0f;
 };

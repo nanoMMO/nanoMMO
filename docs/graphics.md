@@ -406,6 +406,9 @@ that three damped springs bend.
 
 - A ripple runs down the cloth, 2 degrees high in still air and up to 7 in a gale.
 - A stiffer cloak lifts and ripples less, and so does one under a weapon.
+- From 11 to 17 m/s of air, which a gallop stays under and a [dash](#a-dash) goes over, the lift goes to 77
+  degrees and the lift and the trail follow four to five times as fast. They take several steps per frame
+  there, which keeps them stable at low frame rates.
 - Points that would enter a limb move back to its surface, with their neighbors. The room they gain
   shrinks slowly, which keeps the cloth still while an arm swings under it.
 - On a mount the cloth follows the animal's back and hangs over its sides.
@@ -571,6 +574,30 @@ smoothing of positions still has it where it fell.
 - `LEAF` flakes spin and flutter, `ASH` flakes face the camera and pulse in size, while `DUST`
   swells into a soft glow as it drifts. `Weather` draws the bursts with the Weather setting on or
   off, dropping a burst once its last flake has gone, 3.4 s after it starts.
+
+#### A dash
+
+The pose of a [dash](gameplay.md#dashing) is the `dash` of the rig, a long lunge with the arms and the weapon
+behind. `Rush` in the figure has the time since its start, which is the press for the own player and the first
+fast frame for the others.
+
+```
+  s   0        0.12          0.24       0.33   0.38
+  pose    lunge held to 0.19   | back to the run |
+  strokes grow with the figure -|
+                 | dry out from the start on ---|
+  dust    spreads to 0.16, then thins out ----------| 0.42
+```
+
+- `Streaks` (`client/figures/streaks.h`) draws four strokes of ink along the path, from 7 to 30 cm wide, at
+  the heights of the shoulders, the chest, the hips and the shins. They have the color of the cloak, or of the
+  shirt without one.
+- `Style::kInk` in `strokes.frag` is one flat tone by the light of the land, with gaps of dry bristles toward
+  the ends.
+- A dash that starts on the ground leaves a cloud of dust, seven puffs of 13 to 38 cm that overlap into one
+  outline of 1.5 m behind the start. Its color is that of the ground made lighter, with earth for grass.
+- The strokes and the dust blend over what is behind them and lower the outline mark of it by the same share
+  (`How::hides` in `client/figures/strokes.h`), which keeps the lines of what they cover from showing through.
 
 #### Pieces that fall off monsters
 
@@ -978,6 +1005,8 @@ events have windows over the world as well.
 - Your health is over the hotbar, with its number large at the left, and your experience is a thin line
   along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
   its bar, with marks where its phases change. A party member has a cloak in the color of theirs.
+- A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
+  second once it is full (`DrawDash` in `client/ui/looks/fight.cc`).
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
   and come up again at once.
 - The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone.
@@ -1148,6 +1177,10 @@ contacts ------------> impact or hit sound -+
 
 - `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
   coins for gold. It plays once for all that is taken together.
+- `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](gameplay.md#dashing), 0.23 s of noise that
+  peaks after 60 ms and is 12 dB lower 130 ms later. Its octaves from 2.5 to 10 kHz are level, and what is
+  under 1 kHz is 12 dB lower in all. It has four takes, and those of other players get quieter with their
+  number, as skills do.
 - `Slide` is the leather of a weapon that goes onto a [back](#weapons-on-the-back), with a little steel
   when it's drawn. It plays at a quarter of a sound's volume.
 - A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a layer per kind at the

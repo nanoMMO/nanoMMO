@@ -812,6 +812,10 @@ msgid "The button over the big one jumps, higher while you hold it, over low thi
 msgstr ""
 
 #: client/ui/help.cc
+msgid "The button left of the big one dashes a few meters the way you walk. It fills up until the next one."
+msgstr ""
+
+#: client/ui/help.cc
 msgid "In deep water you swim, and two buttons on the right dive and rise."
 msgstr ""
 
@@ -833,6 +837,10 @@ msgstr ""
 
 #: client/ui/help.cc
 msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "V, or a key that walks tapped twice, dashes a few meters that way. The thin line under your health fills up until the next one."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1274,7 +1282,7 @@ msgid "W A S D, or the arrows"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Walk"
+msgid "Walk, and dash on a double tap"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1290,7 +1298,7 @@ msgid "Jump, and rise in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Dive, in deep water"
+msgid "Dash, and dive in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1487,6 +1495,14 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Jump"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The button left of it"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Dash"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2148,6 +2164,10 @@ msgstr ""
 
 #: client/ui/tips.cc
 msgid "Hold Space to jump higher, and let go early for a low jump."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "V, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
 msgstr ""
 
 #: client/ui/tips.cc

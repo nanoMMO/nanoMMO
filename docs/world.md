@@ -188,6 +188,19 @@ that leaves it out jumps by the defaults, and one that writes it sets all of its
 | `steering`, `coasting` | m/s2 | 12, 3 | how fast the keys change the speed over the ground in the air, and how fast it drops without them |
 | `early`, `late` | s | 0.12, 0.1 | how long before a landing a press counts, and how long after a step off an edge |
 
+### Dashes
+
+A land's `dash` says how far its players dash ([Dashing](gameplay.md#dashing)). It takes the defaults as a
+whole, as `jump` does.
+
+| Field | Unit | Default | Meaning |
+|---|---|---|---|
+| `distance` | m | 5.1 | the way over open ground, on top of the walk of the same time |
+| `lasts` | s | 0.22 | how long it takes, with a start at twice the mean speed, up to 50 m/s |
+| `cooldown` | s | 3 | the time from the start of a dash to the next one, at least `lasts` |
+
+The clients draw moves over 60 m/s as a leap from place to place, which is where the limit of 50 m/s comes from.
+
 ## An example
 
 The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with paths and camps kept

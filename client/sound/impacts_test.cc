@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 
 #include "gtest/gtest.h"
@@ -67,6 +68,25 @@ TEST(Swings, PeakWhereTheySay) {
     EXPECT_NEAR(static_cast<float>(top - swing.begin()) / nanommo::kRate,
                 nanommo::kSwingPeak, 0.045f);
   }
+}
+
+TEST(RushOfAir, IsHighNoiseThatRisesInSixtyMilliseconds) {
+  const Samples rush = nanommo::RushOfAir(2);
+  ASSERT_TRUE(Finite(rush));
+  EXPECT_NEAR(static_cast<float>(rush.size()) / nanommo::kRate, 0.23f, 0.001f);
+  const auto power = [&rush](float hertz, float from, float to) {
+    nanommo::Filter filter;
+    float sum = 0.0f;
+    for (std::size_t i = 0; i < rush.size(); ++i) {
+      const float band = filter.Run(rush[i], hertz, 1.4f).band;
+      const float at = static_cast<float>(i) / nanommo::kRate;
+      sum += at >= from && at < to ? band * band : 0.0f;
+    }
+    return sum;
+  };
+  EXPECT_GT(power(5000.0f, 0.0f, 1.0f), 10.0f * power(500.0f, 0.0f, 1.0f));
+  EXPECT_GT(power(5000.0f, 0.05f, 0.08f), 4.0f * power(5000.0f, 0.0f, 0.03f));
+  EXPECT_GT(power(5000.0f, 0.05f, 0.08f), 8.0f * power(5000.0f, 0.18f, 0.21f));
 }
 
 TEST(Impacts, KnowTheClassOfAWeapon) {

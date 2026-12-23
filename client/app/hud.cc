@@ -212,15 +212,15 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     DrawUnderMenu(connection, terrain);
     return;
   }
+  const float cooldown = terrain.shape().dash.cooldown;
+  const float dash_cooling =
+      cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
     if (swims_) {
       DrawSwimDiscs(TouchFingers(), layout.controls);
     } else {
-      const float cooldown = terrain.shape().dash.cooldown;
-      DrawMoveDiscs(
-          TouchFingers(), layout.controls,
-          cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f);
+      DrawMoveDiscs(TouchFingers(), layout.controls, dash_cooling);
     }
   }
   looks::DrawPlates(
@@ -338,7 +338,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     settings_.ui.hotbar = hotbar_.Order();
   }
   if (!layout.touch &&
-      DrawPlayerOverHotbar(renderer_.figures(), world, hotbar_.box())) {
+      DrawPlayerOverHotbar(renderer_.figures(), world, hotbar_.box(),
+                           1.0f - dash_cooling)) {
     windows_.game_menu.Open(MenuTab::kCharacter);
   }
   LandMap& land_map = windows_.land_map;

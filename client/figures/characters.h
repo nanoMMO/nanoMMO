@@ -246,9 +246,10 @@ class Characters {
   void PoseFight(const Character& character, const Figure& figure) const;
 
   /// Adds what an idle figure does to the current pose, without the matrices.
-  /// `leaving` is for the figure's `from`.
+  /// `leaving` is for the figure's `from`. One that comes has its moves by
+  /// `moved` from the start.
   void PoseIdle(const Character& character, const Figure& figure, bool leaving,
-                float share) const;
+                float share, float moved = 1.0f) const;
 
   /// Puts what the hands hold in them, on the back or on its way there, along
   /// with the arms.

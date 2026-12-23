@@ -28,7 +28,8 @@ Strokes::Strokes()
     : shader_(LoadGlslFiles("strokes.vert", "strokes.frag")),
       mvp_(GetShaderLocation(shader_, "mvp")),
       light_(sizeof(Vertex), Attributes()),
-      bent_(sizeof(Vertex), Attributes()) {
+      bent_(sizeof(Vertex), Attributes()),
+      inked_(sizeof(Vertex), Attributes()) {
   Use({});
 }
 
@@ -37,16 +38,20 @@ Strokes::~Strokes() { UnloadShader(shader_); }
 void Strokes::Clear() {
   corners_.clear();
   bends_.clear();
+  inks_.clear();
 }
 
 void Strokes::Use(const How& how) {
   how_ = {static_cast<uint8_t>(how.style), Byte(how.bright / kBrightest),
           Byte(how.cover), Byte(how.seed)};
+  hides_ = how.hides || how.style == Style::kInk;
 }
 
 void Strokes::Add(const Corner& a, const Corner& b, const Corner& c) {
-  std::vector<Vertex>& into =
-      how_[0] == static_cast<uint8_t>(Style::kBend) ? bends_ : corners_;
+  const auto style = static_cast<Style>(how_[0]);
+  std::vector<Vertex>& into = style == Style::kBend ? bends_
+                              : hides_              ? inks_
+                                                    : corners_;
   for (const Corner& corner : {a, b, c}) {
     into.push_back({.at = corner.at,
                     .along = {corner.u, corner.v},
@@ -103,8 +108,8 @@ void Strokes::DrawAll(const VertexStream& stream) const {
   rlDisableShader();
 }
 
-void Strokes::Draw(const Atmosphere& atmosphere, float tall) {
-  if (corners_.empty()) {
+void Strokes::Draw(const Atmosphere& atmosphere, float tall, bool lined) {
+  if (corners_.empty() && inks_.empty()) {
     return;
   }
   const auto set = [this](const char* name, const void* value, int type) {
@@ -122,8 +127,25 @@ void Strokes::Draw(const Atmosphere& atmosphere, float tall) {
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   rlSetBlendMode(RL_BLEND_ALPHA_PREMULTIPLY);
-  light_.Send(corners_.data(), static_cast<int>(corners_.size()));
-  DrawAll(light_);
+  if (!inks_.empty()) {
+    if (lined) {
+      rlColorMask(true, true, true, true);
+      rlSetBlendFactorsSeparate(RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
+                                RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD,
+                                RL_FUNC_ADD);
+      rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    }
+    inked_.Send(inks_.data(), static_cast<int>(inks_.size()));
+    DrawAll(inked_);
+    if (lined) {
+      rlColorMask(true, true, true, false);
+      rlSetBlendMode(RL_BLEND_ALPHA_PREMULTIPLY);
+    }
+  }
+  if (!corners_.empty()) {
+    light_.Send(corners_.data(), static_cast<int>(corners_.size()));
+    DrawAll(light_);
+  }
   rlSetBlendMode(RL_BLEND_ALPHA);
   rlEnableDepthMask();
   rlEnableBackfaceCulling();

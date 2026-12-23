@@ -220,8 +220,15 @@ describes networked games that way. Where the chapter gives a command an `execut
   part of a world has the exact state (`Air`, in millimetres) in the air, and on foot when the place isn't
   at whole centimetres. The client replays its inputs from there, and the jump runs in the code that both
   share (`Move` in `server/world/air.h`).
-- A player in the air whose input is late waits there for up to four ticks (`Inputs::kMostDry`), since the
-  tick would otherwise run without their keys and end elsewhere than on their screen.
+- A dash is a counter of presses as well, with its direction in radians (`Input.dashes` and
+  `Input.dash_yaw`). The own part of a world has the seconds left of the dash and of its cooldown (`Dash`), and
+  the client replays its inputs from them. On the client a dash starts from the place drawn in the frame
+  before, with the correction spread over two ticks, which keeps the longest step of a frame under 1.2 m at 60
+  frames a second. A correction during a dash closes in the same way up to 8 m (`kDashed`), since the server
+  can start or refuse one that the client didn't expect.
+- A player in the air or in a dash whose input is late waits there for up to four ticks
+  (`Inputs::kMostDry`), since the tick would otherwise run without their keys and end elsewhere than on their
+  screen.
 - On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
@@ -273,8 +280,13 @@ worlds the client already has.
 - One that turned or stopped while it was carried on is somewhere else than it was drawn. The client
   keeps that difference and closes it over about a quarter of a second (`Interpolation::Eased`),
   where it used to jump there in one frame. A difference of 1.5 m or more (`kMostWrong`) is a leap,
-  such as through a gate, and is drawn at once. So is a move faster than 40 m/s (`kLeap`) between two
+  such as through a gate, and is drawn at once. So is a move faster than 60 m/s (`kLeap`) between two
   worlds, such as a monster coming back at its home.
+- A unit faster than 12 m/s (`kSteady`), as in a [dash](gameplay.md#dashing), is carried on by 1.5 m at most,
+  since it slows down within a few worlds.
+- `Player.dashes` counts the dashes of a player. A client that sees it grow poses the dash as soon as the
+  player it draws, who is a moment in the past, moves at more than 12 m/s (`SetOff` in
+  `client/figures/animator.cc`).
 
 ## Only what's changed
 

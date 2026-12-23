@@ -218,6 +218,28 @@ void DrawSkillDisc(ImDrawList* draw, ImVec2 centre, float radius,
   }
 }
 
+namespace {
+
+// Fills up under the health bar, and goes over kFades seconds once it's full.
+void DrawDash(ImDrawList* draw, ImVec2 left, float wide, float share) {
+  constexpr float kFades = 0.25f;
+  float* const seen =
+      ImGui::GetStateStorage()->GetFloatRef(ImGui::GetID("dash"), 0.0f);
+  *seen = share < 1.0f
+              ? 1.0f
+              : std::max(*seen - ImGui::GetIO().DeltaTime / kFades, 0.0f);
+  if (*seen <= 0.0f) {
+    return;
+  }
+  const float thick = std::max(2.0f, std::round(Ui(2.5f)));
+  draw->AddRectFilled(left, {left.x + wide, left.y + thick},
+                      Faded(kSoot, 0.5f * *seen));
+  draw->AddRectFilled(left, {left.x + wide * share, left.y + thick},
+                      Faded(kChalk, 0.85f * *seen));
+}
+
+}  // namespace
+
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
                 ImVec2 number_at, const HealthFace& face) {
   const Fonts& fonts = GetFonts();
@@ -230,6 +252,8 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
   const int first = draw->VtxBuffer.Size;
   Meter(draw, min, max, share, 77, kRed, behind);
   FadeSince(draw, first, 0.55f + 0.45f * calm);
+  DrawDash(draw, {min.x, std::round(max.y + Ui(3.5f))}, max.x - min.x,
+           std::clamp(face.dash, 0.0f, 1.0f));
   if (calm > 0.0f) {
     const std::string number = absl::StrCat(face.health);
     const float big = Ui(38.0f);

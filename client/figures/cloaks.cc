@@ -53,13 +53,18 @@ constexpr float kRimmed = 0.6f;
 
 constexpr float kSeen = 60.0f;
 constexpr float kClose = 18.0f;
+// Meters in a frame, and m/s, past which the wearer was put elsewhere.
 constexpr float kJump = 1.0f;
+constexpr float kLeap = 60.0f;
 
 // Radians. Lift in a gale, and in still air.
 constexpr float kLifted = 1.15f;
 constexpr float kHanging = 0.05f;
 // m/s of air for 63% of kLifted.
 constexpr float kLifts = 4.5f;
+// m/s of air, past a gallop, over which the lift goes to kStraight.
+constexpr Vector2 kStorm{11.0f, 17.0f};
+constexpr float kStraight = 1.35f;
 // Share of the air along the cloth in a fall that lifts it too.
 constexpr float kBillows = 0.6f;
 // Radians per m/s of air from the side and per rad/s of turning.
@@ -467,8 +472,13 @@ Cloth::Cloth(const items::Cloak& cloak)
       stiffness_(cloak.stiffness()) {}
 
 void Cloth::Spring::Follow(float to, float rate, float damping, float seconds) {
-  speed += (rate * rate * (to - at) - 2.0f * damping * rate * speed) * seconds;
-  at += speed * seconds;
+  // The steps are stable up to a rate of 1 / seconds.
+  const float steps = std::ceil(std::max(2.0f * rate * seconds, 1.0f));
+  const float step = seconds / steps;
+  for (int i = 0; i < static_cast<int>(steps); ++i) {
+    speed += (rate * rate * (to - at) - 2.0f * damping * rate * speed) * step;
+    at += speed * step;
+  }
 }
 
 void Cloth::Drop() {
@@ -548,8 +558,13 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
       0.0f);
   const float gale = 1.0f - std::exp(-back / kLifts);
   const float give = (1.0f - 0.3f * stiffness_) * (slung ? 0.6f : 1.0f);
-  lift_.Follow(kHanging + kLifted * give * gale, 7.0f, 0.8f, seconds);
-  trail_.Follow(lift_.at, 6.0f, 0.5f, seconds);
+  // A dash is over before the springs of a run would lift the cloth.
+  const float storm = SmoothStep(kStorm.x, kStorm.y, back);
+  lift_.Follow(std::lerp(kHanging + kLifted * give * gale, kStraight, storm),
+               std::lerp(7.0f, 26.0f, storm), std::lerp(0.8f, 1.0f, storm),
+               seconds);
+  trail_.Follow(lift_.at, std::lerp(6.0f, 30.0f, storm),
+                std::lerp(0.5f, 1.0f, storm), seconds);
   sway_.Follow(
       std::clamp(kSideways * Vector3DotProduct(air, side) - kLags * turn,
                  -kMostSway, kMostSway),
@@ -694,7 +709,7 @@ void Cloaks::Update(const std::vector<Figure>& figures,
     const float passed = std::max(cloak.waited, 0.001f);
     Vector3 moved = figure->position - cloak.position;
     float turned = std::remainder(figure->yaw - cloak.yaw, 2.0f * PI);
-    if (Vector3Length(moved) > kJump) {
+    if (Vector3Length(moved) > std::max(kJump, kLeap * passed)) {
       cloak.cloth.Drop();
       moved = {};
       turned = 0.0f;

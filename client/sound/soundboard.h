@@ -46,6 +46,7 @@ class Crowd {
 ///   figures --Casts------> swing or cast sound -+
 ///   figures --Footsteps--> step ----------------+--Takes--> Shot --> Mixer
 ///   figures --Leap-------> step on landing -----+
+///   figures --Rush-------> rush of air ---------+
 ///   figures --Stow-------> slide ---------------+
 ///   contacts ------------> impact or hit sound -+
 class Soundboard {
@@ -122,6 +123,7 @@ class Soundboard {
            monsters::Material material, const Heard& heard);
   void PlayStep(const Scene& scene, const Figure& figure, float loud = 1.0f);
   void Slide(const Scene& scene, const Figure& figure);
+  void Rush(const Scene& scene, const Figure& figure);
 
   const Held& HeldBy(const Figure& figure) const;
   const skills::Skill* SkillOf(uint32_t id) const;
@@ -151,6 +153,8 @@ class Soundboard {
   std::map<uint32_t, Wounds> wounds_;
   std::set<uint64_t> expected_;
   std::set<uint64_t> aloft_;
+  /// Rush::count of the players in range, by player id.
+  std::map<uint32_t, uint32_t> rushes_;
   /// Weapon classes and hard materials in range, for prefetching their pairs.
   std::set<Arm> arms_;
   std::set<monsters::Material> hard_;

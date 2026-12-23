@@ -20,9 +20,11 @@ bool DrawPlayerOnTouch(const std::vector<Figure>& figures,
 /// Upper edge of the health bar that DrawPlayerOverHotbar() draws.
 float HealthTop(const Box& hotbar);
 
-/// With the experience bar at the bottom of the screen.
+/// With the experience bar at the bottom of the screen. `dash` is the share of
+/// the dash's cooldown that has passed.
 bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
-                          const protocol::World& world, const Box& hotbar);
+                          const protocol::World& world, const Box& hotbar,
+                          float dash);
 
 /// For a monster or a duel opponent.
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,

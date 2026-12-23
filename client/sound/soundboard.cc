@@ -29,7 +29,8 @@ enum What {
   kStep,
   kSlide,
   kGate,
-  kPickUp
+  kPickUp,
+  kRush
 };
 
 constexpr int kImpactTakes = 4;
@@ -39,6 +40,7 @@ constexpr int kStruckTakes = 3;
 constexpr int kStepTakes = 8;
 constexpr int kSlideTakes = 4;
 constexpr int kPickUpTakes = 4;
+constexpr int kRushTakes = 4;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -57,6 +59,7 @@ constexpr float kStepLevel = 0.6f;
 // Against a step, for a landing at the full impact.
 constexpr float kLandingLevel = 1.5f;
 constexpr float kSlideLevel = 0.25f;
+constexpr float kRushLevel = 0.6f;
 
 // Quieter shots are culled.
 constexpr float kFaintest = 0.01f;
@@ -133,6 +136,8 @@ Soundboard::Soundboard(const Content& content, Takes::On on,
   }
   takes_.Want({kGate, 1, 0, 0}, 1,
               [](uint32_t) { return Stereo{.left = nanommo::Mention()}; });
+  takes_.Want({kRush, 0, 0, 0}, kRushTakes,
+              [](uint32_t seed) { return Stereo{.left = RushOfAir(seed)}; });
   for (const bool gold : {false, true}) {
     takes_.Want({kPickUp, gold ? 1u : 0u, 0, 0}, kPickUpTakes,
                 [gold](uint32_t seed) {
@@ -498,6 +503,21 @@ void Soundboard::Slide(const Scene& scene, const Figure& figure) {
                .dry = true});
 }
 
+void Soundboard::Rush(const Scene& scene, const Figure& figure) {
+  const Heard heard = nanommo::Hear(figure.position, scene.ears, scene.right);
+  const float volume =
+      heard.volume * kRushLevel * (figure.you ? 1.0f : kOthers * crowd_.Join());
+  if (volume < kFaintest) {
+    return;
+  }
+  mixer_.Play({.take = takes_.Now({kRush, 0, 0, 0}),
+               .role = figure.you ? Role::kYourSkill : Role::kSkill,
+               .volume = volume * dice_.Between(0.9f, 1.0f),
+               .pan = heard.pan,
+               .pitch = dice_.Between(0.94f, 1.06f),
+               .away = heard.away});
+}
+
 void Soundboard::Hear(const Scene& scene, float seconds) {
   mixer_.set_space(scene.space);
   crowd_.Update(seconds);
@@ -506,6 +526,7 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
   std::set<uint64_t> around;
   std::map<uint32_t, Wounds> wounds;
   std::set<uint64_t> aloft;
+  std::map<uint32_t, uint32_t> rushes;
   for (const Figure& figure : scene.figures) {
     if (nanommo::Hear(figure.position, scene.ears, scene.right).away > kFar) {
       continue;
@@ -517,6 +538,13 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
     } else if (aloft_.contains(Who(figure))) {
       PlayStep(scene, figure,
                std::lerp(1.0f, kLandingLevel, figure.leap.impact));
+    }
+    if (!figure.monster && !figure.npc) {
+      const auto before = rushes_.find(figure.id);
+      if (before != rushes_.end() && before->second != figure.rush.count) {
+        Rush(scene, figure);
+      }
+      rushes[figure.id] = figure.rush.count;
     }
     if (const std::optional<Gait> gait = scene.gait(figure)) {
       gaits[Who(figure)] = *gait;
@@ -537,6 +565,7 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
   }
   wounds_ = std::move(wounds);
   aloft_ = std::move(aloft);
+  rushes_ = std::move(rushes);
   std::erase_if(expected_, [&](uint64_t who) { return !around.contains(who); });
   for (const uint64_t who : footsteps_.Update(gaits)) {
     PlayStep(scene, *walking.at(who));

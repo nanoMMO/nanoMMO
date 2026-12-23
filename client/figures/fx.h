@@ -18,6 +18,7 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/pieces.h"
+#include "client/figures/streaks.h"
 #include "client/figures/strokes.h"
 #include "client/render/instances.h"
 #include "client/render/style.h"
@@ -91,7 +92,8 @@ class Fx {
   void DrawGhosts(const Characters& characters, Shader shader) const;
 
   /// Draw it last, as it goes over what's behind it.
-  void DrawLight(const Atmosphere& atmosphere);
+  /// `lined` as in Strokes::Draw().
+  void DrawLight(const Atmosphere& atmosphere, bool lined);
 
   /// The few that matter most to who's looking.
   void Lights(const Camera3D& camera, const Terrain& terrain,
@@ -179,6 +181,7 @@ class Fx {
   std::vector<Figure> anglers_;
   skills::Fx dust_;
   std::vector<Landing> landings_;
+  Streaks streaks_;
   Strokes strokes_;
   Pieces pieces_;
   Billows billows_;

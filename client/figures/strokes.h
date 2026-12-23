@@ -37,6 +37,8 @@ class Strokes {
     kBend,
     /// Burnt ground, by u and v from -1 to 1 across the star.
     kSoot,
+    /// One flat tone by the land's light, whose ends the bristles part.
+    kInk,
   };
 
   struct How {
@@ -47,6 +49,8 @@ class Strokes {
     float cover = 1.0f;
     /// From 0 to 1.
     float seed = 0.0f;
+    /// Hides the outlines of what's behind it, as kInk does.
+    bool hides = false;
   };
 
   /// Across a strip, whose v goes from -1 at one side to 1 at the other.
@@ -86,11 +90,14 @@ class Strokes {
   void Sheet(Vector3 at, Vector3 across, Vector3 up, Color color);
 
   bool bends() const { return !bends_.empty(); }
-  int triangles() const { return static_cast<int>(corners_.size()) / 3; }
+  int triangles() const {
+    return static_cast<int>(corners_.size() + inks_.size()) / 3;
+  }
 
   /// Inside BeginMode3D, after what's solid. `tall` is the frame's height in
-  /// pixels.
-  void Draw(const Atmosphere& atmosphere, float tall);
+  /// pixels. With `lined`, the ink clears the frame's alpha, the mask of the
+  /// outlines, which are for what is behind it.
+  void Draw(const Atmosphere& atmosphere, float tall, bool lined = false);
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
 
@@ -109,9 +116,12 @@ class Strokes {
   int mvp_ = -1;
   std::vector<Vertex> corners_;
   std::vector<Vertex> bends_;
+  std::vector<Vertex> inks_;
   std::array<uint8_t, 4> how_{};
+  bool hides_ = false;
   VertexStream light_;
   VertexStream bent_;
+  VertexStream inked_;
 };
 
 }  // namespace nanommo

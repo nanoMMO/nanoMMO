@@ -87,6 +87,21 @@ TEST(Cloth, StreamsBehindAWearerWhoRunsAndComesToRest) {
   EXPECT_LT(idle, 1.0f);
 }
 
+TEST(Cloth, StreamsLevelInADashAtAnyFrameRate) {
+  const nanommo::Torso torso = Standing({{{0, 1, 0}, {0, 1.48f, 0}, 0.155f}});
+  for (const float frame : {1.0f / 120.0f, 1.0f / 60.0f, 1.0f / 25.0f}) {
+    nanommo::Cloth cloth = Banner();
+    cloth.Update(torso, {}, 0.0f, frame);
+    float highest = 0.0f;
+    for (float left = 0.22f; left > 0.0f; left -= frame) {
+      cloth.Update(torso, {0, 0, -210.0f * left}, 0.0f, frame);
+      highest = std::max(highest, cloth.points().back().y);
+    }
+    EXPECT_GT(highest, 1.0f) << frame;
+    EXPECT_LT(highest, 1.5f) << frame;
+  }
+}
+
 TEST(Cloth, SwingsAgainstATurn) {
   const nanommo::Torso torso = Standing({});
   const float still = Hung(torso, {}).back().x;

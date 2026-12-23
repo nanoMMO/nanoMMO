@@ -27,6 +27,7 @@ const int kVoid = 8;
 const int kDust = 9;
 const int kBend = 10;
 const int kSoot = 11;
+const int kInk = 12;
 
 float Hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -206,6 +207,19 @@ vec4 Soot(float left) {
   return vec4(lit, 1.0) * there * mix(0.86, 1.0, glow);
 }
 
+vec4 Ink(float left) {
+  float seed = how.z * 57.0;
+  float bristle = 0.55 * Noise(vec2(along.x * 0.9, along.y * 5.0 + seed)) +
+                  0.45 * Noise(vec2(along.x * 2.2, along.y * 15.0 + seed));
+  float inside = 1.0 - abs(along.y);
+  inside += (Noise(vec2(along.x * 5.0 + seed, along.y * 2.0)) - 0.5) * 0.3;
+  float soft = max(fwidth(inside), 0.03);
+  float there = smoothstep(0.02, 0.02 + soft, inside);
+  float dry = left * 1.12 - bristle;
+  there *= smoothstep(-0.03, 0.03, dry);
+  return vec4(color.rgb * light * how.x, 1.0) * there * how.y;
+}
+
 void main() {
   if (style == kBend) {
     float ridge = 1.0 - along.y * along.y;
@@ -232,6 +246,8 @@ void main() {
     pixel = Dust(left);
   } else if (style == kSoot) {
     pixel = Soot(left);
+  } else if (style == kInk) {
+    pixel = Ink(left);
   } else if (style == kSoft) {
     float far = clamp(1.0 - dot(along, along), 0.0, 1.0);
     float core = smoothstep(0.75, 1.0, far);

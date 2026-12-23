@@ -30,7 +30,7 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 | Swimming | over 1.3 m | 0.7 of the full speed, 1.26 m/s and 2.17 m/s with Shift | Refused |
 | Diving | down to the bed | The same, with 1.2 m/s down (`dive`) and 1.4 m/s up (`rise`) | Refused |
 
-V held down dives, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
+V, which dashes on land, dives while it is held, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
 (`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
 The camera follows a diver under the surface from 0.9 m down
 ([The view from under the water](graphics.md#the-view-from-under-the-water)).
@@ -155,6 +155,43 @@ whether they were in the air (`World::Judge`).
 ```
 
 Without such an input within 200 ms (`kMostRewind`) the blow lands, and a later one doesn't take it back.
+
+## Dashing
+
+V dashes 5.1 m further than a walk of the same 0.22 s would go, which is 5.8 m on the run and 5.1 m from a
+stand. A double tap of a movement key within 0.22 s does the same. The way is that of the movement keys, or
+straight ahead without them. The numbers come from the land's `dash` in `data/world.txtpb`
+([World](world.md#dashes)).
+
+```
+  m/s
+   46 |.
+      |   ' .            2 * distance / lasts at the start
+      |        ' .
+    3 |-----------------'.------------ run
+      +-------------------+----------> s
+      press              0.22
+```
+
+- The speed of the dash falls linearly to 0 while the keys walk the player as usual, which leaves the speed
+  of the run, or none, at its end.
+- `DashAlong` in `server/world/dash.h` moves by the dash in steps of 0.2 m through `Walk`, with the walls,
+  solids, slopes, castle floors and edges of a walk. A dash along a wall slides along it, and one in shallow
+  water is as much shorter as the walk there is slower. `Move` calls it on the server and in the client's
+  prediction.
+- A dash leads off a [floating island](island.md#floating-islands) as a walk does, and into deep water, where
+  it ends.
+- In the air a dash keeps the height it has and the fall goes on after it. The 3 s of `cooldown`, which start
+  with the dash, are longer than a jump and leave one dash per jump. A fall of more than 3 s from a floating
+  island has time for a second one.
+- The dead, swimmers, riders (`Pace::dash` is 0 on a mount) and those in the cast of a skill don't dash. For
+  someone who sits, the press stands them up.
+- A dash asked for in a normal swing starts after its last blow and cuts the rest of the swing. One asked for
+  in a cast is dropped, and a skill asked for in a dash starts at its end.
+- A blow that lands during a dash hits as it does at other times. A dash helps against a wind-up by leaving
+  its area before the blow.
+- The thin line under the health bar shows the share of the cooldown that has passed, and fades once it is
+  full. On a touch screen the disc of the dash fills up in the same way.
 
 ## Monsters, health and levels
 

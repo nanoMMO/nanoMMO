@@ -131,4 +131,28 @@ Samples Swing(Arm arm, uint32_t seed) {
   return air;
 }
 
+// Octaves at one level from 2.5 to 10 kHz, over a floor that is 13 dB lower.
+Samples RushOfAir(uint32_t seed) {
+  constexpr float kLasts = 0.23f;
+  constexpr std::array<Band, 6> kBands = {{
+      {.hertz = 250.0f, .level = -12.0f, .decay = 0.1f, .attack = kRushPeak},
+      {.hertz = 700.0f, .level = -10.5f, .decay = 0.1f, .attack = kRushPeak},
+      {.hertz = 2700.0f, .level = -3.0f, .decay = 0.11f, .attack = kRushPeak},
+      {.hertz = 4200.0f, .level = 0.0f, .decay = 0.1f, .attack = kRushPeak},
+      {.hertz = 6500.0f, .level = 0.0f, .decay = 0.095f, .attack = kRushPeak},
+      {.hertz = 9500.0f, .level = 0.0f, .decay = 0.085f, .attack = kRushPeak},
+  }};
+  Noise noise(seed);
+  Samples air;
+  AddBurst(air, noise, 0.0f, kBands);
+  air.resize(SamplesIn(kLasts));
+  const float tail = static_cast<float>(SamplesIn(0.035f));
+  for (std::size_t i = 0; i < air.size(); ++i) {
+    const float left = static_cast<float>(air.size() - i) / tail;
+    air[i] *= std::min(left, 1.0f);
+  }
+  Normalize(air, 0.5f);
+  return air;
+}
+
 }  // namespace nanommo

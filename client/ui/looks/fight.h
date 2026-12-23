@@ -42,6 +42,8 @@ struct HealthFace {
   int level = 1;
   /// [0, 1].
   float experience = 0.0f;
+  /// Share of the dash's cooldown that has passed. 1 draws no line.
+  float dash = 1.0f;
 };
 
 void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,

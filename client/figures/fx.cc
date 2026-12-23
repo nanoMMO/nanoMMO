@@ -36,7 +36,7 @@ const google::protobuf::RepeatedPtrField<skills::Fx>& Drawn(
 }  // namespace
 
 Fx::Fx(const SkillTable& skills, const ItemTable& items, skills::Fx dust)
-    : skills_(skills.by_id), dust_(std::move(dust)) {
+    : skills_(skills.by_id), dust_(std::move(dust)), streaks_(items) {
   for (const auto& [id, item] : items.by_id) {
     if (item.has_weapon()) {
       weapons_[id] = item.weapon();
@@ -88,6 +88,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       landings_.push_back({.at = figure.position, .seed = ++seeds_});
     }
   }
+  streaks_.Update(figures, seconds);
   for (auto& [id, cast] : casts_) {
     cast.clock += seconds;
   }
@@ -475,6 +476,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
              .seed = landing.seed},
             canvas);
   }
+  streaks_.Draw(canvas);
   // In a crowd our own stands out, while everyone else's is told more briefly.
   constexpr float kFew = 4.0f;
   constexpr float kMany = 24.0f;
@@ -563,8 +565,9 @@ void Fx::DrawSolid(Billows::Pass pass) const {
   billows_.Draw(pass);
 }
 
-void Fx::DrawLight(const Atmosphere& atmosphere) {
-  strokes_.Draw(atmosphere, static_cast<float>(rlGetFramebufferHeight()));
+void Fx::DrawLight(const Atmosphere& atmosphere, bool lined) {
+  strokes_.Draw(atmosphere, static_cast<float>(rlGetFramebufferHeight()),
+                lined);
 }
 
 void Fx::DrawBends(unsigned int framebuffer) {
