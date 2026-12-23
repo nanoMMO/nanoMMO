@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/bark.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
@@ -106,15 +107,6 @@ void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
   const int first = triangles.size();
   AddFaces(triangles, faces, transform, tint);
   Stand(triangles, first, stands, built, bark);
-}
-
-// Moves what has a place on a limb out of `faces`.
-std::vector<Face> TakeBark(std::vector<Face>& faces) {
-  const auto bark = std::ranges::stable_partition(
-      faces, [](const Face& face) { return face.grain[0].x <= 0.0f; });
-  std::vector<Face> taken(bark.begin(), bark.end());
-  faces.erase(bark.begin(), bark.end());
-  return taken;
 }
 
 void AddLeaves(Triangles& triangles, std::vector<Chunk::Stand>& stands,

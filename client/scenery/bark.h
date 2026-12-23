@@ -1,8 +1,11 @@
 #ifndef NANOMMO_CLIENT_SCENERY_BARK_H_
 #define NANOMMO_CLIENT_SCENERY_BARK_H_
 
+#include <vector>
+
 #include <raylib.h>
 
+#include "client/render/triangles.h"
 #include "common/content/world.pb.h"
 
 namespace nanommo {
@@ -24,6 +27,9 @@ int GroovesOf(float radius);
 ///   y   meters along the limb
 /// ```
 Vector2 BarkGrain(Rind rind, float grooves, float along);
+
+/// Moves the faces that have a place on a limb out of `faces`.
+std::vector<Face> TakeBark(std::vector<Face>& faces);
 
 }  // namespace nanommo
 

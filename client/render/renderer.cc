@@ -1846,7 +1846,10 @@ float Renderer::LiftUnder(Vector3 at) const {
 void Renderer::DrawIslands(const Matrix& view_projection,
                            const Atmosphere& atmosphere) const {
   const Atmosphere above = AboveLand(atmosphere);
-  SetFog(cube_shader_, above);
+  const std::array<Shader, 2> shaders = {bark_shader_, cube_shader_};
+  for (const Shader& shader : shaders) {
+    SetFog(shader, above);
+  }
   std::vector<std::pair<float, int>> nearest;
   for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
     const BoundingBox& box = sky_land_->islands()[k].box;
@@ -1859,12 +1862,28 @@ void Renderer::DrawIslands(const Matrix& view_projection,
   }
   std::ranges::sort(nearest);
   for (const auto& [away, k] : nearest) {
-    const Model& model = sky_land_->islands()[k].model;
-    DrawCounted(model.meshes[0], model.materials[0],
-                MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
+    const SkyLand::Island& island = sky_land_->islands()[k];
+    const Mesh& mesh = island.model.meshes[0];
+    const std::array<std::pair<int, int>, 2> parts = {
+        {{0, island.bark}, {island.bark, island.triangles - island.bark}}};
+    for (std::size_t part = 0; part < parts.size(); ++part) {
+      if (parts[part].second == 0) {
+        continue;
+      }
+      Material material = island.model.materials[0];
+      material.shader = shaders[part];
+      Mesh none = mesh;
+      none.vertexCount = 0;
+      DrawMesh(none, material, MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
+      DrawRanges(mesh, material.shader, {&parts[part], 1});
+      ++work_.draws;
+      work_.triangles += parts[part].second;
+    }
   }
   ResetExtras();
-  SetFog(cube_shader_, atmosphere);
+  for (const Shader& shader : shaders) {
+    SetFog(shader, atmosphere);
+  }
 }
 
 std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {

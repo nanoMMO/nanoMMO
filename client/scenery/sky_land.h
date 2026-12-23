@@ -39,6 +39,8 @@ class SkyLand {
     Model model{};
     BoundingBox box{};
     int triangles = 0;
+    /// How many triangles at the front are bark, for bark.vert.
+    int bark = 0;
   };
 
   SkyLand(const SkyIslands& sky, const Look& look, const world::Land& own,

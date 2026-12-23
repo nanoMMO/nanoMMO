@@ -1732,7 +1732,7 @@ mesh in the world shader, with these parts.
 | Rock below | `SkyUnderside` | Eleven rings from the edge in to the lowest tip, with ribs from noise and ledges that dip to one side. Rings have different numbers of corners and are joined as a zipper, which keeps the faces uneven. The rock is half as bright below an uneven border, from about a third of the way down |
 | Crags | `AddCrag` | A leaning, tapered rock with seven sides under each spur |
 | Roots and loose rocks | `AddRoot`, `GrowRock` | Roots out of the earth about every 4.5 m along the edge, one in four of them thick and up to 40% as long as the island is deep, and a few boulders that hang beside the island |
-| Trees and rocks | `AddWildTree`, `GrowRock` | The species that grow wild on the land |
+| Trees and rocks | `AddWildTree`, `GrowRock` | The species that grow wild on the land. Their bark is at the front of the mesh and drawn with the shader for bark, as in a chunk ([Bark](#bark)) |
 
 `Terrain::hovering()` marks the ground of the islands, which `Grass` and `Undergrowth` take in place
 of a land for a second set of tiles. They keep off the edge and the streams, and follow the grass
