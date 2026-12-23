@@ -121,7 +121,7 @@ class App {
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
-  void PickUp(Link& connection, const Terrain& terrain, bool clicked);
+  void PickUp(bool clicked);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   void LetGo();
   void Show(Link& connection, const Terrain& terrain);

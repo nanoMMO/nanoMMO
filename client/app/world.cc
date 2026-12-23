@@ -311,7 +311,12 @@ void App::Click(Link& connection, const Terrain& terrain) {
           return p.id() == world.you() && p.has_fishing();
         });
     if (now_.pointed_drop) {
+      const Vector3& rest = now_.pointed_drop->rest;
       fetching_ = now_.pointed_drop->id;
+      if (std::hypot(rest.x - now_.here.x, rest.z - now_.here.z) >
+          kPromptReach) {
+        WalkTo(connection, terrain, terrain.Under(rest.x, rest.y, rest.z));
+      }
     } else if (water) {
       protocol::Input fish = sent_;
       if (fishing) {
@@ -343,7 +348,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
 }
 
-void App::PickUp(Link& connection, const Terrain& terrain, bool clicked) {
+void App::PickUp(bool clicked) {
   if (now_.dead) {
     fetching_ = 0;
     return;
@@ -366,12 +371,10 @@ void App::PickUp(Link& connection, const Terrain& terrain, bool clicked) {
       kPromptReach) {
     now_.pick_up.emplace().set_pick_up(fetching_);
     fetching_ = 0;
-  } else if (!destination_) {
-    const Position to = terrain.Under(drop->rest.x, drop->rest.y, drop->rest.z);
-    WalkTo(connection, terrain, to);
-  } else if (std::hypot(destination_->x - drop->rest.x,
+  } else if (!destination_ ||
+             std::hypot(destination_->x - drop->rest.x,
                         destination_->z - drop->rest.z) > kThere) {
-    // Sent elsewhere since.
+    // Stopped, or sent elsewhere.
     fetching_ = 0;
   }
 }

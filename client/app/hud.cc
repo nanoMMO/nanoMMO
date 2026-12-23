@@ -221,8 +221,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                         2.0f,
                     layout.player_frame.min.y - Ui(12.0f)}
           : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
-  PickUp(connection, terrain,
-         DrawPickUp(now_.reached, content_.items, over, layout.touch));
+  PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);
