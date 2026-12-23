@@ -170,7 +170,7 @@ void Splashes::Bubble(Vector3 at) {
          .at = Vector3Add(
              at, {0.24f * (Roll() - 0.5f), 0.1f * i, 0.24f * (Roll() - 0.5f)}),
          .speed = {0.0f, kBubbleRise * (0.8f + 0.5f * Roll()), 0.0f},
-         .size = 0.022f + 0.035f * Roll(),
+         .size = 0.03f + 0.05f * Roll(),
          .phase = 6.28f * Roll()});
   }
 }

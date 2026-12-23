@@ -1,5 +1,6 @@
 #include "client/scenery/splashes.h"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -56,6 +57,23 @@ TEST_F(SplashesTest, ComeFromADiveAndAreGoneSoonAfter) {
     splashes_->Update(0.1f, kFlat);
   }
   EXPECT_EQ(splashes_->triangles(), 0);
+}
+
+TEST_F(SplashesTest, DropsFallFromTheWetUntilTheyDry) {
+  nanommo::Figure figure{.id = 7, .height = 1.8f, .wet = 1.0f, .soaked = 1.8f};
+  const auto dripping = [&] {
+    int most = 0;
+    for (int frame = 0; frame < 30; ++frame) {
+      splashes_->Follow({figure});
+      splashes_->Update(0.05f, kFlat);
+      most = std::max(most, splashes_->triangles());
+    }
+    return most;
+  };
+  EXPECT_GT(dripping(), 0);
+  figure.wet = 0.3f;
+  dripping();
+  EXPECT_EQ(dripping(), 0);
 }
 
 TEST(Wake, KeepsTheCourseOfASwimmerAndNoneOfAWader) {

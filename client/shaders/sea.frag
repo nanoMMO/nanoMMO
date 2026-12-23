@@ -484,6 +484,9 @@ void main() {
     }
     float band = 0.03 + 0.07 * t;
     if (course > 0.0) {
+      if (abs(away - radius) > 0.06 + ringSoft) {
+        continue;
+      }
       band = 0.055 * ArcOf(course, world.xz - ripple.xy) * (1.0 - t * t);
       float arc = 1.0 - smoothstep(band - ringSoft, band + ringSoft,
                                    abs(away - radius));

@@ -26,6 +26,24 @@ float Luma(const std::array<float, 3>& color) {
   return 0.299f * color[0] + 0.587f * color[1] + 0.114f * color[2];
 }
 
+// What the hour does to the inks of an art style, without how dark it is.
+std::array<float, 3> HueOfHour(const Atmosphere& air) {
+  std::array<float, 3> now = {};
+  std::array<float, 3> noon = {};
+  for (std::size_t ink = 0; ink < air.inks.size(); ++ink) {
+    for (std::size_t i = 0; i < now.size(); ++i) {
+      now[i] += air.inks[ink][i];
+      noon[i] += air.inks_by_day[ink][i];
+    }
+  }
+  if (Luma(now) <= 0.0f || Luma(noon) <= 0.0f) {
+    return {1.0f, 1.0f, 1.0f};
+  }
+  const float dimmed = Luma(now) / Luma(noon);
+  return {now[0] / noon[0] / dimmed, now[1] / noon[1] / dimmed,
+          now[2] / noon[2] / dimmed};
+}
+
 float Dice(int i, int j, int die) {
   return static_cast<float>(Hash(static_cast<uint32_t>(die), i, j) >> 8) /
          16777216.0f;
@@ -50,8 +68,11 @@ Atmosphere Underwater(Atmosphere air, const Liquid& liquid, float down) {
   const Vector4 tone = Vector4Lerp(deep, shallow, 0.5f);
   const float light =
       std::clamp(1.1f * Luma(air.sky), 0.3f, 1.0f) / (1.0f + kDims * down);
-  const std::array<float, 3> water = {light * tone.x, light * tone.y,
-                                      light * tone.z};
+  std::array<float, 3> water = {light * tone.x, light * tone.y, light * tone.z};
+  const std::array<float, 3> hue = HueOfHour(air);
+  for (std::size_t i = 0; i < water.size(); ++i) {
+    water[i] *= hue[i];
+  }
   const float value = std::max(Luma(water), 1e-3f);
   const auto tint = [&](std::array<float, 3>& color, float share,
                         float bright) {
@@ -107,7 +128,7 @@ void DrawShafts(const Camera3D& camera, const Atmosphere& water, float clock) {
   const Vector3 down = Vector3Normalize(
       {-0.6f * from[0], -std::max(from[1], 0.6f), -0.6f * from[2]});
   const Vector3 eye = camera.position;
-  const float strength = 34.0f * LightUnder(water);
+  const float strength = 60.0f * LightUnder(water);
   const auto channel = [](float value) {
     return static_cast<unsigned char>(255.0f * std::clamp(value, 0.0f, 1.0f));
   };
