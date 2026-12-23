@@ -18,7 +18,7 @@ in [The world boss](gameplay.md#the-world-boss).
 |---|---|---|
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
-| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset |
+| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, and whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)) |
 | `skills` | both | Telegraphed blows, below |
