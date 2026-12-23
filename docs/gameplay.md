@@ -32,6 +32,8 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 
 V held down dives, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
 (`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
+The camera follows a diver under the surface from 0.9 m down
+([The view from under the water](graphics.md#the-view-from-under-the-water)).
 
 A player has a height over the place where they would stand or float (`Position::height` in
 `common/terrain/coordinate.h`). It is 0 on foot and at the surface, and below 0 for a diver.
@@ -122,6 +124,10 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
 - Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
   it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
 - A landing takes the floor that is under the soles, in a castle too. A fall doesn't hurt.
+- Whoever walks past the edge of a [floating island](island.md#floating-islands) falls, at up to 18 m/s
+  (`fastest_fall`). Other floors stop a walker at their edge.
+- Deep water takes 12 m/s off a fall. What is left of a faster one goes on as a dive, up to 2.6 m deep, and
+  the diver floats up from there.
 - The dead, those who sit, those in the middle of a skill or a swing and swimmers don't take off. Wading
   players do. A skill or a swing asked for in the air starts with the landing.
 - Space held on the way out of deep water doesn't jump on the bank, which takes a fresh press.

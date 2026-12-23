@@ -291,7 +291,8 @@ absl::Status CheckRig(const rig::Rig& rig) {
     }
   }
   for (const auto& [move, name] :
-       {std::pair{&rig.tread(), "tread"}, std::pair{&rig.swim(), "swim"}}) {
+       {std::pair{&rig.tread(), "tread"}, std::pair{&rig.swim(), "swim"},
+        std::pair{&rig.crawl(), "crawl"}, std::pair{&rig.dive(), "dive"}}) {
     if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
       return checked;

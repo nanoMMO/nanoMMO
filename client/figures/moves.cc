@@ -154,6 +154,29 @@ Bend Both(const Bend& first, const Bend& then) {
   return both;
 }
 
+Bend Mix(const Bend& from, const Bend& to, float share) {
+  Bend mix = from;
+  for (std::size_t joint = 0; joint < mix.turns.size(); ++joint) {
+    mix.turns[joint] =
+        QuaternionSlerp(from.turns[joint], to.turns[joint], share);
+  }
+  for (const auto& [bone, turn] : to.bones) {
+    if (!std::ranges::contains(mix.bones, bone,
+                               &std::pair<std::string, Quaternion>::first)) {
+      mix.bones.emplace_back(bone, QuaternionIdentity());
+    }
+  }
+  for (auto& [bone, turn] : mix.bones) {
+    const auto goal = std::ranges::find(
+        to.bones, bone, &std::pair<std::string, Quaternion>::first);
+    turn = QuaternionSlerp(
+        turn, goal != to.bones.end() ? goal->second : QuaternionIdentity(),
+        share);
+  }
+  mix.shift = Vector3Lerp(from.shift, to.shift, share);
+  return mix;
+}
+
 void Turn(const Bend& bend, const Joints& joints, float metre,
           const ModelSkeleton& skeleton, Transform* pose) {
   const int count = static_cast<int>(skeleton.boneCount);

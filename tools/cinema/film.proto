@@ -156,6 +156,13 @@ message Shoulder {
   float tall_fov = 8;
 }
 
+// Sets off the wireframe wave of a terminal.
+message Touch {
+  float at = 1;
+  // Position in the land's list of terminals, from 1.
+  uint32 terminal = 2;
+}
+
 message Shot {
   string id = 1;
   // Meadows, Ashlands or Crypt.
@@ -182,6 +189,7 @@ message Shot {
   float music_from = 17;
   // File name in the music folder. The first by name if unset.
   string song = 18;
+  Touch touch = 19;
 }
 
 message Film {

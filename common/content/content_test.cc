@@ -757,6 +757,19 @@ TEST(Content, RefusesSwimsThatJumpAsTheyLoop) {
             "the swim doesn't end as it begins");
 }
 
+TEST(Content, RefusesCrawlsAndDivesThatJumpAsTheyLoop) {
+  const nanommo::rig::Rig rig = nanommo::ReadContent(NANOMMO_CONTENT)->rig;
+  ASSERT_TRUE(nanommo::CheckRig(rig).ok());
+  nanommo::rig::Rig crawl = rig;
+  crawl.mutable_crawl()->mutable_keys()->RemoveLast();
+  EXPECT_EQ(nanommo::CheckRig(crawl).message(),
+            "the crawl doesn't end as it begins");
+  nanommo::rig::Rig dive = rig;
+  dive.mutable_dive()->mutable_keys()->RemoveLast();
+  EXPECT_EQ(nanommo::CheckRig(dive).message(),
+            "the dive doesn't end as it begins");
+}
+
 TEST(Content, ReadsTheCatsRig) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
 

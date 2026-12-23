@@ -68,6 +68,15 @@ class FollowCamera {
               const Terrain& terrain, std::span<const Bulk> bulks,
               float seconds);
 
+  /// Meters that the player is under the place where they would float. The
+  /// camera follows a diver under the surface, and keeps clear of it otherwise.
+  ///
+  /// ```
+  ///      *  over(dive < kComesUp)
+  ///   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~  kClearOfWater to both sides
+  ///      *  under(dive > kGoesUnder)     o  diver
+  /// ```
+  void set_dive(float meters) { dive_ = meters; }
   /// Meters over the ground for a player in the air, whose height the view then
   /// leaves alone. nullopt on foot.
   void set_aloft(std::optional<float> aloft) { aloft_ = aloft; }
@@ -98,6 +107,10 @@ class FollowCamera {
     void Update(float wanted, bool urgent, float in, float out, float seconds);
   };
 
+  /// Keeps the camera on its side of the water.
+  Vector3 Submerge(Vector3 position, Vector3 target, const Terrain& terrain,
+                   float seconds);
+
   float yaw_ = 0.0f;
   /// Radians.
   float pitch_ = 22.0f * DEG2RAD;
@@ -115,6 +128,14 @@ class FollowCamera {
   float climb_ = 0.0f;
   /// Clear distance inside a castle, in meters.
   float room_ = std::numeric_limits<float>::max();
+  float dive_ = 0.0f;
+  bool dives_ = false;
+  /// Share of the way from over the surface to under it.
+  float sunken_ = 0.0f;
+  float sinking_ = 0.0f;
+  /// Meters behind the player that are deep enough for the camera.
+  float berth_ = 0.0f;
+  float berthing_ = 0.0f;
   Camera3D camera_ = GameCamera();
 };
 

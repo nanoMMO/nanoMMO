@@ -20,6 +20,8 @@ in vec2 still;
 // From instanced.vert, for each mesh.
 flat in vec4 colDiffuse;
 flat in vec4 traits;
+flat in vec4 washed;
+in vec3 rest;
 #define emission traits.x
 #define dissolve traits.y
 #define rimmed traits.z
@@ -88,9 +90,12 @@ uniform float clock;
 uniform float wetness;
 // From 0 to 1, how hard it rains.
 uniform float raining;
+// 1 for a camera under water.
+uniform float underwater;
 uniform vec3 eye;
 out vec4 pixel;
 
+#include "light_net.glsl"
 #include "wires.glsl"
 #define STYLE_CASTS
 #include "style.glsl"
@@ -103,6 +108,10 @@ const int kReads = 8;
 const int kReads = 16;
 #endif
 const vec3 kLantern = vec3(1.9, 1.1, 0.5);
+// What water leaves of the color of hair and cloth, and what lava leaves.
+const vec3 kDamp = vec3(0.6, 0.64, 0.74);
+const vec3 kCoal = vec3(0.1, 0.07, 0.09);
+const vec3 kCoals = vec3(1.2, 0.42, 0.08);
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
@@ -271,8 +280,24 @@ float Drops(vec2 at) {
   return min(rings, 1.0);
 }
 
+// What the waves leave of the sun under them, by where its light comes through.
+vec3 OnBed(float level) {
+  float down = max(-world.y, 0.0);
+  float line = LightNet(1.3 * (world.xz - slant * world.y), clock);
+  // It breaks off along its way, more so in deep water.
+  float share = 0.6 - 0.16 * down +
+                0.5 * sin(1.1 * world.x + 1.9 * sin(0.8 * world.z));
+  float wide = 0.1 * clamp(share, 0.0, 1.0);
+  float net = 1.0 - smoothstep(0.3 * wide, 1.7 * wide + fwidth(line), line);
+  return underwater * net * smoothstep(0.0, 0.25, share) *
+         smoothstep(0.2, 0.7, level) * exp(-0.15 * down) *
+         (1.0 - smoothstep(3.5, 13.0, distance(eye, world))) *
+         vec3(0.4, 0.46, 0.4);
+}
+
 float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
-  return Clouded() * Blocked(face, lift, towards, across, along);
+  return (underwater > 0.0 ? 0.4 : 1.0) * Clouded() *
+         Blocked(face, lift, towards, across, along);
 }
 
 #ifdef MASONRY
@@ -379,6 +404,25 @@ void main() {
     mass = base;
   }
 #endif
+  float coals = 0.0;
+#ifdef INSTANCED
+  if (washed.x > 0.0) {
+    float line = washed.y + 0.02 * sin(11.0 * world.x + 7.0 * world.z);
+    float soaked = washed.x * (1.0 - smoothstep(-0.02, 0.02, world.y - line));
+    vec3 damp = mix(vec3(1.0), kDamp, soaked);
+    base *= damp;
+    mass *= damp;
+  }
+  if (washed.z > 0.0) {
+    // Patches that shrink as it wears off, with edges that glow at first.
+    float burnt = 0.9 * washed.z - StyleNoise(vec3(7.0, 4.0, 7.0) * rest);
+    float coal = 0.9 * smoothstep(0.0, 0.03, burnt);
+    base = mix(base, kCoal, coal);
+    mass = mix(mass, kCoal, coal);
+    coals = (1.0 - smoothstep(0.015, 0.035, abs(burnt))) *
+            smoothstep(0.55, 0.9, washed.z);
+  }
+#endif
   if (stone > 0.0 && extent.x > 0.0) {
     base *= mix(1.0, Stone(facing), stone);
   }
@@ -453,7 +497,7 @@ void main() {
     lit = color.rgb * (1.1 + 2.4 * lamplight) * twinkle +
           lit * 0.25 * (1.0 - lamplight);
   }
-  lit += ember * 4.0 * burning;
+  lit += ember * 4.0 * burning + kCoals * coals;
   // What a window, a bulb, a star or an ember shines with.
   vec3 aglow = max(lit - unlit, 0.0);
   vec3 view = normalize(eye - world);
@@ -498,6 +542,9 @@ void main() {
     lit = Styled(lit, mass, lamped, aglow, world, local, facing,
                  min(shade, dimmed), rooted ? 0.0 : massed.a, shut, kind);
 #endif
+  }
+  if (underwater > 0.0) {
+    lit *= 1.0 + OnBed(facing.y);
   }
 #ifdef MASONRY
   lit += sunlight * shade * work.gloss *
@@ -570,6 +617,11 @@ void main() {
                    (wood || bark_or_leaves || lamp || bulb || star || creeper
                         ? 1.0
                         : color.a));
+  if (underwater > 0.0) {
+    // No lines past where the water hides what they're round.
+    pixel.a = mix(pixel.a, min(pixel.a, StyledGrassMark()),
+                  smoothstep(0.35, 0.75, fog));
+  }
 #ifdef PARTING
   if (trunkLeft < 1.0) {
     if (style == kFlat && styleLined > 0.5) {

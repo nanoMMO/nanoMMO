@@ -29,6 +29,7 @@ a land, a length and a camera.
 | `up`, `sea` | a point's height above the ground under it, or above the still sea, which keeps a camera over hills level |
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
+| `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
 
 - A `sky` can set a time of day and weather as the server sends them (see
   [Day and night](graphics.md#day-and-night)). `day` is the start time and `days` the rate in days per

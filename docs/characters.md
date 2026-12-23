@@ -33,7 +33,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `idles` | What a standing figure does over its `idle`, as stances, fidgets and a ready stance ([Idles](#idles)) |
 | rig | `walk`, `run` | The parameters of a step, such as speed, cycle and the share of it a foot is down, with `lands`, when the legs land as shares of the cycle, and a `move` that loops over the cycle, such as a tail that sways, and `fold`, the degrees a hoof folds back while it is in the air |
 | rig | `ride` | The pose of a player on a mount, whose keys turn the legs and the arms over the standing pose |
-| rig | `tread`, `swim` | Loops over the standing pose for treading water and for a stroke, whose keys stand upright, since the client tips the body forward by the way it swims |
+| rig | `tread`, `swim`, `crawl`, `dive` | Loops over the standing pose for treading water, the slow stroke, the fast one at the surface and the fast one under it. Their keys stand upright, since the client tips the body forward by the way it swims |
 | rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 

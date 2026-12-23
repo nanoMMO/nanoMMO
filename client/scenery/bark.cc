@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace nanommo {
 
@@ -28,6 +29,14 @@ int GroovesOf(float radius) {
 
 Vector2 BarkGrain(Rind rind, float grooves, float along) {
   return {64.0f * static_cast<float>(rind) + 1.0f + grooves, along};
+}
+
+std::vector<Face> TakeBark(std::vector<Face>& faces) {
+  const auto bark = std::ranges::stable_partition(
+      faces, [](const Face& face) { return face.grain[0].x <= 0.0f; });
+  std::vector<Face> taken(bark.begin(), bark.end());
+  faces.erase(bark.begin(), bark.end());
+  return taken;
 }
 
 }  // namespace nanommo
