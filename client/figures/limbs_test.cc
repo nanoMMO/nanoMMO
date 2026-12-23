@@ -343,7 +343,7 @@ TEST(Limbs, ThePiecesOfTheGamesSkeletonStartWhereItsBonesAreDrawn) {
   const nanommo::monsters::Body& body = content.monsters.bodies.at("skeleton");
   ASSERT_GE(body.pieces_size(), 3);
   nanommo::Characters skeleton(content.rig, body, 1.6f, shader);
-  skeleton.Loosen(body, shader);
+  skeleton.Loosen(body);
 
   const std::vector<nanommo::Limbs::Part> parts =
       nanommo::LimbsOf(body, skeleton);

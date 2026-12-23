@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <raylib.h>
@@ -61,6 +62,9 @@ struct NerdNumbers {
   float update = 0.0f;
 };
 
+/// The network's part as lines of a name and a value, for other programs.
+std::string Listed(const NerdNumbers& numbers, const NerdFrame& frame);
+
 class NerdWindow {
  public:
   static constexpr double kEvery = 0.5;
@@ -71,7 +75,8 @@ class NerdWindow {
   void Close() { open_ = false; }
   bool open() const { return open_; }
 
-  void Add(const NerdFrame& frame, double now);
+  /// Returns whether numbers() are new, once per kEvery.
+  bool Add(const NerdFrame& frame, double now);
   const NerdNumbers& numbers() const { return numbers_; }
 
   void Build();

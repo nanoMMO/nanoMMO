@@ -86,6 +86,7 @@ constexpr std::string_view kLeftHand = "LeftHand";
 constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 
 constexpr float kFlash = 2.5f;
+constexpr float kRimmed = 1.0f;
 constexpr float kGhostGlow = 1.5f;
 
 // How far hair stands off the head under a hood, in radii of the head.
@@ -219,9 +220,7 @@ std::string ContentFolder() { return AppFolder() + "content"; }
 
 Characters::Characters(const rig::Rig& rig, Shader shader,
                        const figures::Figures& figures)
-    : figures_(figures),
-      shader_(shader),
-      emission_(GetShaderLocation(shader, "emission")) {
+    : figures_(figures), shader_(shader) {
   float thickest = 1.0f;
   const rig::Build* thick = nullptr;
   for (const rig::Build& build : rig.builds()) {
@@ -254,14 +253,14 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
       return;
     }
     character.clip_for = {0, 1, 2, 0, 3};
-    Ready(character, rig, shader);
+    Ready(character, rig);
     characters_.push_back(character);
   }
 }
 
 Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
                        float height, Shader shader)
-    : shader_(shader), emission_(GetShaderLocation(shader, "emission")) {
+    : shader_(shader) {
   const std::vector<rig::Joint> joints = Skeleton(rig, 0);
   if (joints.empty() || body.parts().empty()) {
     return;
@@ -277,7 +276,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
     return;
   }
   character.clip_for = {0, 1, 2, 0, 3};
-  Ready(character, rig, shader);
+  Ready(character, rig);
   if (!body.idles().empty()) {
     character.idles = Idles(body.idles(), character.rigging);
   }
@@ -285,11 +284,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   characters_.push_back(character);
 }
 
-void Characters::Ready(Character& character, const rig::Rig& rig,
-                       Shader shader) {
-  for (int i = 0; i < character.model.materialCount; ++i) {
-    character.model.materials[i].shader = shader;
-  }
+void Characters::Ready(Character& character, const rig::Rig& rig) {
   const std::vector<rig::Leg> legs = Legs(rig);
   character.leans = legs.size() >= 4;
   int left_foot = -1;
@@ -408,7 +403,7 @@ void Characters::Unload(Character& character) {
   UnloadModel(character.model);
 }
 
-void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
+void Characters::Hold(uint32_t id, const items::Look& look) {
   if (!Forged(look)) {
     return;
   }
@@ -421,7 +416,6 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       triangles.Add(face.a, face.b, face.c, face.color);
     }
     Model model = LoadModelFromMesh(triangles.Upload());
-    model.materials[0].shader = shader;
     if (tinted) {
       model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color =
           GetColor(look.tint());
@@ -470,7 +464,6 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       .glow = glow,
       .picture = picture,
       .light = GlowOf(look),
-      .emission = GetShaderLocation(shader, "emission"),
       .sized = sized,
       .grips = {gripped(-1.0f), gripped(1.0f)},
       .sling =
@@ -486,8 +479,8 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
                    : 1.0f};
 }
 
-void Characters::Arm(uint32_t id, const items::Look& look, Shader shader) {
-  Hold(id, look, shader);
+void Characters::Arm(uint32_t id, const items::Look& look) {
+  Hold(id, look);
   armed_ = id;
 }
 
@@ -599,9 +592,7 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
   }
 }
 
-void Characters::Loosen(const monsters::Body& body, Shader solid) {
-  solid_ = solid;
-  solid_dissolve_ = GetShaderLocation(solid, "dissolve");
+void Characters::Loosen(const monsters::Body& body) {
   const std::vector<figures::Part> parts = Unfold(body.parts());
   for (Character& character : characters_) {
     for (auto& [bone, piece] : character.pieces) {
@@ -639,7 +630,6 @@ void Characters::Loosen(const monsters::Body& body, Shader solid) {
       }
       Piece piece{.model = LoadModelFromMesh(
                       Loosened(model, own, 1.0f, at, character.scale))};
-      piece.model.materials[0].shader = solid;
       for (int bone = 0; bone < count; ++bone) {
         if (off_at[bone] == at) {
           piece.bones.push_back(bone);
@@ -1119,6 +1109,14 @@ Torso Characters::TorsoOf(const Figure& figure) const {
 }
 
 void Characters::Draw(const Figure& figure, Color color) const {
+  alone_.Clear();
+  Draw(figure, color, alone_);
+  alone_.Send();
+  alone_.Draw(shader_);
+}
+
+void Characters::Draw(const Figure& figure, Color color,
+                      Instances& into) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
@@ -1136,8 +1134,11 @@ void Characters::Draw(const Figure& figure, Color color) const {
       left_hand = left_hand && bone != character.arms[1].hand;
     }
   }
-  const float flash = figure.flash * kFlash;
-  SetShaderValue(shader_, emission_, &flash, SHADER_UNIFORM_FLOAT);
+  Instances::Look look{.emission = figure.flash * kFlash,
+                       .dissolve = figure.dissolve,
+                       .rimmed = kRimmed};
+  const std::span bones(character.model.boneMatrices,
+                        character.model.skeleton.boneCount);
   std::vector<Outfits::Part> parts;
   auto draw = [&](const Model& model, Color tint) {
     parts.emplace_back(&model.meshes[0], tint);
@@ -1188,22 +1189,17 @@ void Characters::Draw(const Figure& figure, Color color) const {
 
   if (!parts.empty()) {
     // One on its own takes its tint as it's drawn.
-    const Color tint = parts.size() == 1 ? parts[0].second : WHITE;
+    look.color = parts.size() == 1 ? parts[0].second : WHITE;
     if (parts.size() == 1) {
       parts[0].second = WHITE;
     }
-    Mesh mesh = outfits_.Of(parts);
-    Model model = character.model;
-    model.meshes = &mesh;
-    model.transform = MatrixMultiply(model.transform, placed);
-    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
+    into.Add(outfits_.Of(parts), bones, placed, look);
   }
 
   if (shield != nullptr) {
-    Model model = shield->model;
-    model.transform = MatrixMultiply(model.transform, placed);
-    model.boneMatrices[character.arms[1].lower] = carried_[1];
-    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, shield->dyed ? color : WHITE);
+    look.color = shield->dyed ? color : WHITE;
+    bones[character.arms[1].lower] = carried_[1];
+    into.Add(shield->model.meshes[0], bones, placed, look);
   }
   for (const auto& [hand, there] :
        {std::pair{0uz, right_hand}, std::pair{1uz, left_hand}}) {
@@ -1212,55 +1208,45 @@ void Characters::Draw(const Figure& figure, Color color) const {
       DrawWeapon(
           *held,
           MatrixMultiply(MatrixMultiply(held->sized, carried_[hand]), placed),
-          WHITE, true);
+          WHITE, figure.dissolve, true, into);
     }
   }
-  constexpr float kNone = 0.0f;
-  SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
-  DrawLoose(character, figure, color);
+  DrawLoose(character, figure, color, into);
 }
 
 void Characters::DrawLoose(const Character& character, const Figure& figure,
-                           Color color) const {
-  if (figure.loose.empty()) {
-    return;
-  }
+                           Color color, Instances& into) {
   for (const Loose& loose : figure.loose) {
     const auto piece = character.pieces.find(loose.bone);
     const float dissolve = std::max(figure.dissolve, loose.dissolve);
     if (piece == character.pieces.end() || dissolve >= 1.0f) {
       continue;
     }
-    SetShaderValue(solid_, solid_dissolve_, &dissolve, SHADER_UNIFORM_FLOAT);
     const Vector3& at = loose.where.at;
-    Model model = piece->second.model;
-    model.transform = MatrixMultiply(QuaternionToMatrix(loose.where.turn),
-                                     MatrixTranslate(at.x, at.y, at.z));
-    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+    into.Add(piece->second.model.meshes[0],
+             MatrixMultiply(QuaternionToMatrix(loose.where.turn),
+                            MatrixTranslate(at.x, at.y, at.z)),
+             {.color = color, .dissolve = dissolve});
   }
-  SetShaderValue(solid_, solid_dissolve_, &figure.dissolve,
-                 SHADER_UNIFORM_FLOAT);
 }
 
-void Characters::DrawGhost(const Figure& figure, Color color) const {
+void Characters::DrawGhost(const Figure& figure, Color color,
+                           Instances& into) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
-  SetShaderValue(shader_, emission_, &kGhostGlow, SHADER_UNIFORM_FLOAT);
-  Model body = character.model;
-  body.transform = MatrixMultiply(body.transform, placed);
-  DrawModel(body, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+  into.Add(character.model.meshes[0],
+           {character.model.boneMatrices, character.model.skeleton.boneCount},
+           placed, {.color = color, .emission = kGhostGlow, .rimmed = kRimmed});
   for (std::size_t hand = 0; hand < carried_.size(); ++hand) {
     const Weapon* held = HeldIn(hand, figure);
     if (held != nullptr && character.arms[hand].hand >= 0) {
       DrawWeapon(
           *held,
           MatrixMultiply(MatrixMultiply(held->sized, carried_[hand]), placed),
-          color, false);
+          color, 0.0f, false, into);
     }
   }
-  constexpr float kNone = 0.0f;
-  SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
 }
 
 namespace {
@@ -1316,13 +1302,16 @@ void Characters::DrawItem(uint32_t item) const {
     pictured.model = *pictured.picture;
     pictured.glow.reset();
   }
+  alone_.Clear();
   DrawWeapon(
       pictured,
       MatrixMultiply(
           MatrixMultiply(MatrixTranslate(-middle.x, -middle.y, -middle.z),
                          MatrixScale(scale * thick, scale, scale * thick)),
           MatrixRotateZ(held->second.lean * DEG2RAD)),
-      WHITE, false);
+      WHITE, 0.0f, false, alone_);
+  alone_.Send();
+  alone_.Draw(shader_);
 }
 
 Characters::ItemFaces Characters::FacesOf(uint32_t item) const {
@@ -1356,24 +1345,17 @@ std::vector<Face> Characters::BodyFaces() const {
 }
 
 void Characters::DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
-                            bool glows) {
-  Model model = weapon.model;
-  model.transform = at;
-  DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
-  if (!weapon.glow) {
-    return;
-  }
-  Model gem = *weapon.glow;
-  gem.transform = at;
-  const Shader shader = gem.materials[0].shader;
-  if (glows) {
-    SetShaderValue(shader, weapon.emission, &weapon.light,
-                   SHADER_UNIFORM_FLOAT);
-  }
-  DrawModel(gem, {0.0f, 0.0f, 0.0f}, 1.0f, color);
-  if (glows) {
-    constexpr float kNone = 0.0f;
-    SetShaderValue(shader, weapon.emission, &kNone, SHADER_UNIFORM_FLOAT);
+                            float dissolve, bool glows, Instances& into) {
+  const auto add = [&](const Model& model, float emission) {
+    into.Add(model.meshes[0], at,
+             {.color = ColorTint(
+                  model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color, color),
+              .emission = emission,
+              .dissolve = dissolve});
+  };
+  add(weapon.model, 0.0f);
+  if (weapon.glow) {
+    add(*weapon.glow, glows ? weapon.light : 0.0f);
   }
 }
 

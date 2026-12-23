@@ -456,7 +456,8 @@ smoothing of positions still has it where it fell.
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
   where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
-  `client/render/renderer.h`). A dead player whose body has crumbled away leaves without a trace,
+  `client/render/renderer.h`), or goes into the magic if they stood at a gate
+  ([The magic of a gate](#the-magic-of-a-gate)). A dead player whose body has crumbled away leaves without a trace,
   as when they respawn in town out of range, and one caught partway goes on crumbling without a
   second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
   still crumbling.
@@ -563,8 +564,17 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   then one draw call for the body and one each for the weapon and the cloak, where the body, the hair
   and each piece of clothing took one each. `Weld` keeps a corner that several faces share once, which
   takes the 75,000 corners of a dressed player to about a fifth. The 256 outfits drawn last are kept.
-- Figures, pets and mounts out of the camera's sight are left out of the frame, and those outside the
-  shadow map's square out of the map (`Renderer::DrawFigures`).
+- `Instances` (`client/render/instances.h`) draws the figures, pets and mounts with what they hold and
+  their cloaks, and the cubes of a land that have a plain color. `Renderer::Gather` poses a figure once
+  per frame and writes the matrices of its bones, its color and its glow into a texture of 32-bit
+  floats, which the shadow map, the reflections and the view all draw from. A vertex fetches its bones
+  from there by `gl_InstanceID` (`client/shaders/instances.glsl`), and the figures and weapons that
+  share a mesh are one instanced call. The passes used to pose the figures again and to send up to 128
+  matrices as uniforms per figure, with a raylib call that bound the shader, the texture and the
+  vertices and unbound them again. With 60 players, 40 pets and 50 monsters in the town, the main
+  thread's part of the drawing went from 7.9 to 3.1 ms and the calls from 1,864 to 614.
+- Figures, pets and mounts out of the camera's sight are left out of the view, and those outside the
+  shadow map's square out of the map (`Renderer::DrawBodies`).
 - What is solid is drawn with blending turned off (`Solid` in `client/render/renderer.cc`), and the
   world's shader has no `discard` in it. A GPU that sorts a frame in tiles, as Apple's and those of
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
@@ -1313,6 +1323,39 @@ chunks of the land.
 - A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
   `client/scenery/gate.cc`).
 
+### The magic of a gate
+
+A knot of strands hangs 2 m over the platform of a gate, in the `magic` of the biome it leads to
+([Biomes](world.md#biomes)). `Knots` (`client/scenery/knots.cc`) builds one mesh of about 7,000 triangles for all
+gates and draws it once per gate in view. The vertices hold which part they belong to and where on it they lie,
+and `knot.vert` works out their places on each frame from three numbers.
+
+| Uniform | Range | Meaning |
+|---|---|---|
+| `phase` | s | how long the knot has moved, which runs at 0.8 of the clock at rest and at 1.7 near a player |
+| `anger` | 0 to 1 | how close the player is, from 11 m down to 2.5 m, eased over about a third of a second |
+| `gulp` | 0 to 1 | how far the knot is into swallowing a figure |
+
+| Part | How it moves |
+|---|---|
+| 10 tongues | Two follow each other round each of five closed loops, tilted at different angles. A stretch of a loop leaves the knot at irregular times and returns |
+| 5 whips | Shoot out of the core, come loose at the foot and return. All five reach for a figure that goes in |
+| Core | A ball whose spikes change places nine times a second |
+| 14 shards | Fly off and shrink |
+| 3 bolts | Reach one of the crystals over the pillars for a tenth of a beat, two times out of three |
+
+`knot.frag` gives them three flat tones, with an edge of ink where a surface turns away from the camera and cracks
+of light in the dark core. The tones don't depend on the time of day. Between two poses of a figure the knot keeps
+its shape too when the game holds poses (`Knots::set_rate`).
+
+A player who arrives stands with the gate behind them, where the camera looks through its knot. The strands keep
+1.4 m off the line from the camera to the chest of the player there, the core shrinks to nothing and what still
+crosses the line is discarded, which leaves the player in the middle of a wreath. A strand also thins from 2.6 m
+off the camera and is gone at 0.7 m. A click goes through a knot that stands between the camera and the player.
+
+A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
+(`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
+
 ### Lamplight
 
 A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
@@ -1389,7 +1432,8 @@ the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a pa
 the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. A name shows through leaves that have thinned in front of it (`Sight` in
+cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
+name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.
 
@@ -1787,7 +1831,7 @@ which Original leaves unread.
   triangle and keeps a striped awning striped.
 - `PackRounded` packs the two as whole numbers under 2^24, which a float holds exactly. The normal
   takes 12 bits each way of an octahedron's unfolding, the color 8 bits a channel, and a negative
-  number marks hair. `round.glsl` unpacks them in `world.vert` and `world_skinned.vert` as `rounded`
+  number marks hair. `round.glsl` unpacks them in `world.vert` and `instanced.vert` as `rounded`
   and `massed`, and a mesh without them gets its own normal and color.
 - A figure's parts take the normals of the shapes they were cut from, a limb's capsule, a ball or the
   skin's own slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the
@@ -1956,7 +2000,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
   towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
   in the bottom of a hollow, and it glows near fires and windows.
-- Campfires, lit windows, a town's lanterns, a gate's crystals, fireflies, the glows of skills and a sea of
+- Campfires, lit windows, a town's lanterns, a gate's magic, fireflies, the glows of skills and a sea of
   lava light the ground, the grass, the water and the figures near them. `GlowMap`
   (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera looks at
   into two half-float pictures of 256 pixels square seen from above, one square per light, adding them
@@ -2012,10 +2056,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
   12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
   water, or as louder lava with crackling.
-- The glowing crystals on a gate's pillars light its platform and the ground round it in their own
-  colour, the sky's where the gate goes, from one point light per gate 1.8 m under the middle of its
-  crystals, which reaches 9 m and shines 1.1 by day and up to 3.1 by night, with a slow pulse
-  (`CrystalLights`).
+- The magic of a gate lights its platform and the ground round it in the color of its strands, from
+  one point light per gate in the middle of the knot, which reaches 9 m, flickers and shines from
+  0.7 by day to 2.6 beside an angry one by night (`Knots::Lights`).
 - Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
   reflects the way to the camera off four small waves that it adds, which lean different ways, and
   raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
@@ -2085,7 +2128,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Anti-aliasing | on |
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |
-| Soft light (the haze and the lights of fires, windows, crystals and fireflies) | on, and off on phones and in the browser |
+| Soft light (the haze and the lights of fires, windows, gates and fireflies) | on, and off on phones and in the browser |
 | Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
 | [Grass](#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
 | Heavy blows (the dark edges and split colours of a heavy blow) | 100% |

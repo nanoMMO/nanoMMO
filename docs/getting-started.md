@@ -156,6 +156,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | F | Picks up what your kills left on the ground near you |
 | A click on something on the ground | Picks it up, after a walk to it when it's far |
 | A click on someone | Talks, teaches or gives a quest |
+| F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | Q and E, or the right button held | Turn the camera |
 | The mouse wheel | Zooms |
@@ -194,6 +195,7 @@ The client takes these options and environment variables.
 | `--pack <file>`, before the rest | Reads the content from that sealed pack in place of the content folder ([Content](content.md#the-content-pack)) |
 | `NANOMMO_TLS_CA` | The certificate authority to trust for servers without a saved one ([Accounts](accounts.md)) |
 | `NANOMMO_FPS_FILE` | A file the client writes its frames a second to, once a second, which a recording or a test reads |
+| `NANOMMO_NUMBERS_FILE` | A file the client writes its network numbers to while in a world, twice a second, one name and value per line. They are `round_trip` in milliseconds, `received` and `sent` in bytes a second, and `updates`, the snapshots a second |
 
 ### 6. Play from another computer
 

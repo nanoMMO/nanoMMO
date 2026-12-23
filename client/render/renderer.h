@@ -30,6 +30,7 @@
 #include "client/render/cube.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
+#include "client/render/instances.h"
 #include "client/render/parting.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
@@ -47,6 +48,7 @@
 #include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground_map.h"
+#include "client/scenery/knots.h"
 #include "client/scenery/lilies.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
@@ -205,6 +207,13 @@ class Renderer {
   void set_terrain(const Terrain& terrain, int land, const Look& look);
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
+  /// Sets the cubes and the knots of the land's gates, until set_terrain().
+  void set_gates();
+  /// Empty without set_gates().
+  const std::vector<Knot>& knots() const { return knots_->all(); }
+  /// Pulls the own figure into the closest knot, and lets it form again on
+  /// false.
+  void set_swallowed(bool swallowed);
 
   const std::vector<LyingDrop>& drops() const { return drops_; }
   void set_drops(std::vector<LyingDrop> drops) { drops_ = std::move(drops); }
@@ -310,22 +319,30 @@ class Renderer {
   void DrawParting(std::span<const Model* const> models) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
-  void DrawDrifting(const Model& model, const Cube& cube) const;
-  void DrawCube(const Cube& cube) const;
+  const Model& ModelOf(const Cube& cube) const;
+  Matrix PlaceOf(const Cube& cube) const;
+  void DrawTextured(const Cube& cube) const;
   void DrawProp(const Prop& prop) const;
+  /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;
-  /// Draws the figures that pass the filter. Returns their number.
-  int DrawFigures(const std::function<bool(const Figure&)>& shown) const;
-  /// Dissolve amount of the following draws, [0, 1].
-  void Crumble(float dissolve) const;
-  /// Lowers the following draws by `meters`, in the light's clip space.
-  void Sink(const Matrix& light, float meters) const;
-  void DrawPosed(const Figure& figure) const;
-  /// Includes mounts. The filter takes the position.
+  void AddCube(const Cube& cube, float dissolve, Instances& into) const;
+  void AddFigure(const Figure& figure, Instances& into) const;
+  /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
+  void Gather() const;
+  /// Draws the cubes in the view. Returns their number.
+  int DrawCubes(
+      Shader shader,
+      const std::function<bool(Vector3 at, float reach)>& shown) const;
+  /// Draws figures, pets and mounts. Returns the number of figures.
+  int DrawBodies(Shader shader, bool shadows,
+                 const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
-  void DrawPets(const std::function<bool(Vector3)>& shown) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
+  /// False if no knot is close enough.
+  bool Swallow(const Figure& figure);
+  /// Moves a swallowed figure into its knot.
+  void Pull(Figure& figure) const;
   /// Starts the arrival effect for new figures.
   void Arrive(std::vector<Figure>& figures);
   std::unique_ptr<Characters> LooksOf(const Content& content,
@@ -343,7 +360,7 @@ class Renderer {
                   const Atmosphere& atmosphere, float shadow_strength) const;
   void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
                  const Atmosphere& atmosphere, float shadow_strength) const;
-  /// Fires, windows, crystals, skills and lamps.
+  /// Fires, windows, knots, skills and lamps.
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
@@ -356,6 +373,7 @@ class Renderer {
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
   std::vector<Cube> cubes_;
+  std::unique_ptr<Knots> knots_;
   std::vector<LyingDrop> drops_;
   std::vector<Vector3> campfires_;
   float fire_shine_ = 1.0f;
@@ -379,6 +397,13 @@ class Renderer {
   protocol::Sky shown_;
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;
+  struct Swallowed {
+    Vector3 knot{};
+    Vector3 from{};
+    float seconds = 0.0f;
+  };
+  /// Keyed by Who().
+  std::map<uint64_t, Swallowed> swallowed_;
   bool arrivals_ = false;
   /// Keyed by Who(). Seconds since the arrival started.
   std::map<uint64_t, float> arriving_;
@@ -397,14 +422,28 @@ class Renderer {
   mutable Work work_;
   Parts parts_;
   Wires wires_;
-  /// World to clip space of the shadow map. Set during the shadow pass.
-  mutable std::optional<Matrix> casting_;
+  /// A group of bodies_drawn_.
+  struct Body {
+    const Figure* figure = nullptr;
+    bool pet = false;
+    /// The depth pass can't dissolve a figure. One that crumbles has a second
+    /// body for its shadow, whole and lowered into the ground.
+    bool seen = true;
+    bool casts = true;
+  };
+  mutable std::vector<Body> bodies_;
+  mutable Instances bodies_drawn_;
+  mutable Instances cubes_drawn_;
+  /// By the groups of cubes_drawn_.
+  mutable std::vector<const Cube*> cubes_added_;
+  mutable std::vector<const Cube*> textured_;
+  mutable Instances alone_;
 
   Shader cube_shader_;
-  int stone_at_ = -1;
   int ragged_at_ = -1;
-  int rimmed_at_ = -1;
+  /// For Instances.
   Shader character_shader_;
+  Shader depth_shader_;
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
   mutable std::optional<Parting> gives_;

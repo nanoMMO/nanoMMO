@@ -15,7 +15,7 @@ namespace nanommo {
 
 namespace {
 
-constexpr std::array<KeyLine, 28> kKeys = {{
+constexpr std::array<KeyLine, 29> kKeys = {{
     {N_("W A S D, or the arrows"), N_("Walk")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Swing what you hold")},
@@ -25,6 +25,7 @@ constexpr std::array<KeyLine, 28> kKeys = {{
     {N_("Click someone"), N_("Talk, learn or take a quest")},
     {"F", N_("Pick up what lies near you")},
     {N_("Click something on the ground"), N_("Pick it up")},
+    {N_("F at a gate, or a click on its magic"), N_("Go through it")},
     {N_("Q and E, or hold the right button"), N_("Turn the camera")},
     {N_("Mouse wheel"), N_("Zoom in and out")},
     {"M", N_("The map")},
@@ -46,11 +47,12 @@ constexpr std::array<KeyLine, 28> kKeys = {{
     {N_("Drag an item out of the bag"), N_("Throw it away")},
 }};
 
-constexpr std::array<KeyLine, 14> kTouch = {{
+constexpr std::array<KeyLine, 15> kTouch = {{
     {N_("The stick, bottom left"), N_("Walk, and pushed far, run")},
     {N_("Tap the ground"), N_("Walk there")},
     {N_("Tap a monster"), N_("Pick it, to fight")},
     {N_("Tap someone"), N_("Talk, learn or take a quest")},
+    {N_("Tap the magic over a gate"), N_("Go through it")},
     {N_("Tap something on the ground"), N_("Pick it up")},
     {N_("Tap the target's frame"), N_("Let go of it")},
     {N_("The big button, bottom right"), N_("Swing what you hold")},
