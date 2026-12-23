@@ -478,8 +478,7 @@ message World {
   GameMaster game_master = 34;
   // Names of the player's designed skills by skill id.
   map<uint32, string> designs = 35;
-  // Base of x_cm and z_cm, the center of the player's 32 m cell. (0, 0) if
-  // unset.
+  // Base of x_cm and z_cm, the center of the player's 32 m cell or (0, 0).
   Position origin = 36;
   // TLS, on change.
   Party party = 37;

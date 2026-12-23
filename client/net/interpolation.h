@@ -28,7 +28,7 @@ namespace nanommo {
 /// ```
 ///
 /// Wanted() adapts the delay to the jitter of the last 80 arrivals. The drawn
-/// time slews towards it by 5% at most.
+/// time slews toward it by 5% at most.
 class Interpolation {
  public:
   /// Seconds. kDelay is for the first 20 snapshots, then Wanted() sets it.

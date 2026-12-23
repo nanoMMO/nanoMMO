@@ -100,7 +100,7 @@ std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
                                         const std::string& last) {
 #ifdef __ANDROID__
   const std::string computer(kEmulatorsComputer);
-  // Another app can pass a host. The saved address goes first.
+  // Another app can pass a host. The saved address has priority.
   const bool started_with = host && last.empty();
 #else
   const std::string computer(kThisComputer);
