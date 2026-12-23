@@ -59,6 +59,11 @@ std::vector<Planted> PlacePlants(
     const Terrain& terrain, const Survey& survey,
     const google::protobuf::RepeatedPtrField<world::Plant>& plants);
 
+/// Along the foot of a town's stone wall, as the wall's verges say.
+std::vector<Planted> PlaceVerges(
+    const Terrain& terrain, const world::Town& town,
+    const google::protobuf::RepeatedPtrField<world::Plant>& plants);
+
 /// Of a plant that lights what's round it.
 struct PlantLight {
   Vector3 at{};
@@ -75,7 +80,7 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
 class Undergrowth {
  public:
   Undergrowth(const Terrain& terrain, const Survey& survey,
-              const world::Biome& biome);
+              const world::Biome& biome, const world::Town& town);
   ~Undergrowth();
 
   Undergrowth(const Undergrowth&) = delete;
