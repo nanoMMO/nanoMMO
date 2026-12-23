@@ -578,6 +578,16 @@ void Fx::Press(std::vector<Foot>& feet) const {
                .radius = fx.size() * EaseOut(std::min(age / 0.12f, 1.0f)),
                .weight = std::min(3.0f * (1.0f - age / life), 1.0f)});
           break;
+        case skills::Fx::FIREBALL:
+        case skills::Fx::GEODE: {
+          // The gust leans the grass outward and lets it stand up again.
+          const Vector3 ahead = AheadOf(cast.figure.yaw);
+          feet.push_back(
+              {.at = {at.x + fx.ahead() * ahead.x, at.y + fx.ahead() * ahead.z},
+               .radius = 1.4f * fx.size() * EaseOut(std::min(age / 0.1f, 1.0f)),
+               .weight = 0.4f * std::exp(-2.5f * age)});
+          break;
+        }
         case skills::Fx::WHIRL:
           feet.push_back(
               {.at = at,
