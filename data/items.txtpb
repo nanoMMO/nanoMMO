@@ -1174,6 +1174,16 @@ items {
       color: 0x161510FF
     }
     parts {
+      shape: SHAPE_LIMB
+      bone: "LeftUpLeg"
+      to: "LeftLeg"
+      to_offset { y: 0.2 }
+      start_radius: 0.087
+      end_radius: 0.083
+      color: 0x161510FF
+      mirrored: true
+    }
+    parts {
       shape: SHAPE_BALL
       bone: "LeftUpLeg"
       size { x: 0.093 y: 0.093 z: 0.093 }
@@ -1530,6 +1540,16 @@ items {
       color: 0x4A3A2EFF
     }
     parts {
+      shape: SHAPE_LIMB
+      bone: "LeftUpLeg"
+      to: "LeftLeg"
+      to_offset { y: 0.2 }
+      start_radius: 0.087
+      end_radius: 0.083
+      color: 0x5E6057FF
+      mirrored: true
+    }
+    parts {
       shape: SHAPE_BALL
       bone: "LeftUpLeg"
       size { x: 0.096 y: 0.096 z: 0.096 }
@@ -1717,7 +1737,7 @@ items {
       shell {
         facing { z: -1 }
         sweep: 176
-        sides: 8
+        sides: 12
         thickness: 0.01
         rim: 0.012
         rim_color: 0xB0B1A2FF
@@ -1725,8 +1745,8 @@ items {
         rings { at { y: 0.12 } width: 0.158 depth: 0.112 }
         rings { at { y: 0.07 } width: 0.184 depth: 0.126 }
         rings { at { y: -0.03 } width: 0.184 depth: 0.134 }
-        rings { bone: "Spine1" width: 0.17 depth: 0.124 }
-        rings { bone: "Spine" at { y: 0.02 } width: 0.16 depth: 0.118 }
+        rings { bone: "Spine1" width: 0.172 depth: 0.131 }
+        rings { bone: "Spine" at { y: 0.02 } width: 0.162 depth: 0.124 }
         straps { from_turn: -60 from_ring: 2.4 to_turn: 60 to_ring: 2.4 width: 0.026 height: 0.005 color: 0x4A2F1EFF buckles: 0.5 }
       }
     }
@@ -1864,6 +1884,16 @@ items {
       from_offset { y: 0.005 }
       size { x: 0.132 y: 0.092 z: 0.092 }
       color: 0x4A3F3AFF
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftUpLeg"
+      to: "LeftLeg"
+      to_offset { y: 0.2 }
+      start_radius: 0.087
+      end_radius: 0.083
+      color: 0x4A3F3AFF
+      mirrored: true
     }
     parts {
       shape: SHAPE_BALL
@@ -2103,8 +2133,8 @@ items {
         ridge: 0.022
         point: 0.015
         mottle: 0.08
-        rings { at { y: 0.18 z: 0.012 } width: 0.202 depth: 0.212 }
-        rings { at { y: 0.12 z: 0.014 } width: 0.203 depth: 0.214 }
+        rings { at { y: 0.172 z: 0.012 } width: 0.213 depth: 0.223 }
+        rings { at { y: 0.115 z: 0.014 } width: 0.21 depth: 0.221 }
         rings { at { y: 0.04 z: 0.012 } width: 0.194 depth: 0.21 }
         rings { at { y: -0.04 z: 0.008 } width: 0.168 depth: 0.19 }
         straps { from_turn: -56 from_ring: 0.85 to_turn: -4 to_ring: 0.95 width: 0.022 height: 0.003 color: 0x0E0D0AFF }
@@ -2607,6 +2637,16 @@ items {
       bone: "LeftUpLeg"
       size { x: 0.089 y: 0.089 z: 0.09 }
       color: 0x201E18FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftUpLeg"
+      to: "LeftLeg"
+      to_offset { y: 0.2 }
+      start_radius: 0.0865
+      end_radius: 0.083
+      color: 0x181712FF
       mirrored: true
     }
     parts {
