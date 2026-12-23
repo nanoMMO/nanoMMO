@@ -35,13 +35,13 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
 
   const nanommo::IslandShape meadows = nanommo::ShapeOf(world, 0);
   EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
-  EXPECT_FLOAT_EQ(meadows.clearing, 33.0f);
+  EXPECT_FLOAT_EQ(meadows.clearing, 42.0f);
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).clearing, 16.0f);
   EXPECT_FLOAT_EQ(meadows.islet, 80.0f);
   EXPECT_FLOAT_EQ(meadows.lake.across, 26.0f);
   EXPECT_FLOAT_EQ(meadows.lake.bed, -2.8f);
   EXPECT_FLOAT_EQ(meadows.old_wood.across, 120.0f);
-  EXPECT_FLOAT_EQ(meadows.town.radius, 30.0f);
+  EXPECT_FLOAT_EQ(meadows.town.radius, 39.0f);
   EXPECT_FLOAT_EQ(meadows.town.way_in, 6.0f);
   EXPECT_FLOAT_EQ(meadows.trees.giant_size.smallest, 3.5f);
   EXPECT_FLOAT_EQ(meadows.rocks.spacing, 4.0f);
@@ -385,9 +385,11 @@ TEST(World, RefusesLiliesWithoutColorsOrOfTheWrongSize) {
 
 TEST(World, RefusesATownOverItsLakeOrAGate) {
   EXPECT_EQ(
-      Refusal(
-          [](auto& world) { Meadows(world).mutable_lake()->set_out(40.0f); }),
-      "Meadows's town, out to 33 m, runs into its lake, from 24.75 m out");
+      Refusal([](auto& world) {
+        Meadows(world).mutable_town()->clear_campfires();
+        Meadows(world).mutable_lake()->set_out(40.0f);
+      }),
+      "Meadows's town, out to 41.73 m, runs into its lake, from 24.75 m out");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Meadows(world).mutable_town()->set_radius(14.0f);
@@ -402,7 +404,7 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
           each.clear_inlay();
         }
       }),
-      "Meadows's town wall, from 12.6 to 15.4 m out, runs across its gate "
+      "Meadows's town wall, from 13.02 to 14.98 m out, runs across its gate "
       "at 0, -10");
 }
 
@@ -410,9 +412,9 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Place& fire =
                   *Meadows(world).mutable_town()->add_campfires();
-              fire.set_x(27.5f);
+              fire.set_x(36.5f);
             }),
-            "Meadows has a campfire at 27.5, 0, outside its town");
+            "Meadows has a campfire at 36.5, 0, outside its town");
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(36.0f);
               Meadows(world).mutable_town()->clear_campfires();
@@ -445,7 +447,7 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
               Meadows(world).mutable_falls(0)->set_z(0.0f);
             }),
             "Meadows has a fall at -30, 0, whose hill and pool reach 16.5529 m "
-            "from it, into the middle out to 33 m");
+            "from it, into the middle out to 42 m");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Meadows(world).mutable_falls(0)->set_x(60.0f);

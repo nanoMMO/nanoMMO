@@ -949,7 +949,7 @@ spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
 # Open ground with room for a crowd.
-spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
+spawns { kind: 4 land: "Meadows" x: 11 z: -53 }
 # Open ground, clear of the town, the lake and the Bone Colossus.
 spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
 # Armory of the castle's east range, and the corridors above.
