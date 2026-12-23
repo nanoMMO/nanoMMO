@@ -50,6 +50,9 @@ class Sounds {
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
+  /// Hum of a terminal in use, from 0 to 1, at a distance in meters. Call after
+  /// Hear().
+  void Hum(float level, float away);
   void HearLogin(LoginScene& scene);
 
   void Play(float seconds, bool in_world, bool covering, int land,

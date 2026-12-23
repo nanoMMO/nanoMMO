@@ -142,7 +142,9 @@ void App::Frame() {
     if (!Writing() && IsKeyPressed(KEY_N)) {
       nerd_.Toggle(settings_.graphics);
     }
-    renderer_.wires().Turn(nerd_.look(), {now_.here.x, now_.here.z});
+    glass_.Update(GetFrameTime(), nerd_.look(), {now_.here.x, now_.here.z},
+                  renderer_.wires());
+    renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
     renderer_.set_parts(nerd_.parts());
     if (!Typing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
@@ -152,6 +154,7 @@ void App::Frame() {
     windows_.Render(renderer_);
   } else {
     nerd_.Close();
+    glass_ = {};
     renderer_.wires().Reset();
     renderer_.set_parts({});
     if (LoggingIn()) {

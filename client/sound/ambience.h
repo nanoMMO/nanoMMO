@@ -26,6 +26,8 @@ struct Hearing {
   float owls = 0.0f;
   /// Off the Crypt's stone.
   float drips = 0.0f;
+  /// Of a terminal in use.
+  float hum = 0.0f;
 };
 
 /// With the weather off, the sound follows the time of day alone.
@@ -53,7 +55,17 @@ class Ambience {
   void Thunder(float metres, float pan);
 
  private:
-  enum Bed { kRain, kDownpour, kWater, kWind, kFire, kLava, kCrickets, kBeds };
+  enum Bed {
+    kRain,
+    kDownpour,
+    kWater,
+    kWind,
+    kFire,
+    kLava,
+    kCrickets,
+    kHum,
+    kBeds
+  };
 
   struct Loop {
     Samples left;

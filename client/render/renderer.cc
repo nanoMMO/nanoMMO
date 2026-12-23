@@ -623,6 +623,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const Lamplight lamplight(town.pieces, still);
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
                        placed, town.pieces, lamplight, cube_shader_);
+  panes_ = std::make_unique<Panes>(terrain, own);
   if (own.has_castle()) {
     castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
     std::vector<Ray> spouts;
@@ -1117,6 +1118,12 @@ void Renderer::Strike() {
   }
 }
 
+void Renderer::set_lit_pane(int terminal, float share) {
+  if (panes_) {
+    panes_->Light(terminal, share);
+  }
+}
+
 std::vector<Shader> Renderer::WorldShaders() const {
   std::vector<Shader> shaders = {cube_shader_, character_shader_};
   if (castle_) {
@@ -1130,6 +1137,7 @@ std::vector<Shader> Renderer::WorldShaders() const {
 
 void Renderer::UnloadTerrain() {
   blight_.Forget();
+  panes_.reset();
   parting_.clear();
   UnloadChunks(chunks_);
   castle_.reset();
@@ -1841,6 +1849,13 @@ void Renderer::Draw() const {
         });
     work_.draws += triangles > 0 ? 1 : 0;
     work_.triangles += triangles;
+  }
+  if (parts_.land && panes_) {
+    work_.draws +=
+        panes_->Draw(cell_shaders_[1], clock_, [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
   }
   // Last, since `discard` turns off early depth tests.
   DrawParting(giving);

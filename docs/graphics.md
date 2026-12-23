@@ -599,6 +599,23 @@ which a triangle is dark with its edges in the color it would have had.
   seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
   wave ends.
 
+### The standing glass
+
+The terminals of a land ([Fields of an island](world.md#fields-of-an-island)) set off the same view
+without its window (`StandingGlass`, `client/render/standing_glass.h`).
+
+- A click or a tap on one within 4 m starts a wave at the terminal, which leaves the picture with the
+  wires over it behind. The pointer turns into a hand over it and its name shows, and a touch screen
+  shows the name close by.
+- Ten seconds after the click the wave runs back from 320 m to the terminal (`Wires::Recall`), in the
+  three seconds or so that it took on the way out, and leaves the picture. The terminal can be used
+  again from then on.
+- With the view on by N, the terminal leaves the look as the player has it.
+- The cells of its pane light up faintly behind the cracks meanwhile (`Panes`,
+  `client/scenery/terminals.h`), and a low hum from `Ambience` fades over 18 m. At rest a pane is
+  dark, apart from one cell that lights for 0.7 s once in about three minutes.
+- The view belongs to the client that clicked. The server and the other players get no message.
+
 ### Parts of a frame
 
 The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), and those under

@@ -19,6 +19,10 @@ class Wires {
   /// Starts a wave at `from`, in world x and z.
   void Turn(WireLook look, Vector2 from);
 
+  /// Starts a wave from kReach back to `to`, which leaves kPicture behind it.
+  /// The way back takes as long as the way out.
+  void Recall(Vector2 to);
+
   void Update(float seconds);
 
   /// Back to kPicture, without a wave.
@@ -39,6 +43,8 @@ class Wires {
   Vector2 from_{0.0f, 0.0f};
   /// Seconds since Turn(), or nullopt.
   std::optional<float> since_;
+  /// On the way back, where since_ counts down.
+  bool back_ = false;
 };
 
 }  // namespace nanommo

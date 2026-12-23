@@ -50,6 +50,7 @@
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
+#include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
 #include "client/scenery/wake.h"
@@ -197,6 +198,8 @@ class Renderer {
 
   /// Wireframe mode.
   Wires& wires() { return wires_; }
+  /// Lights the pane of a terminal of the land. The share goes from 0 to 1.
+  void set_lit_pane(int terminal, float share);
 
   /// `land` is an index into Lands().
   void set_terrain(const Terrain& terrain, int land);
@@ -437,6 +440,7 @@ class Renderer {
   std::unique_ptr<Sea> sea_;
   Wake wake_;
   Blight blight_;
+  std::unique_ptr<Panes> panes_;
   std::vector<Blighted> blighted_;
   std::unique_ptr<Falls> falls_;
   float splashed_ = 0.0f;

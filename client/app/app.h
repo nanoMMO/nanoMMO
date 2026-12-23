@@ -30,6 +30,7 @@
 #include "client/render/login_scene.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
+#include "client/render/standing_glass.h"
 #include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/ui/announcements.h"
@@ -97,6 +98,8 @@ class App {
     // Who() of the figure under the pointer, for its nameplate.
     std::optional<uint64_t> pointed;
     std::optional<protocol::GroundItem> pointed_item;
+    // Index of the terminal under the pointer.
+    int terminal = 0;
     uint32_t pick_up = 0;
     // Faction in a battle land, 0 elsewhere.
     uint32_t rival_of = 0;
@@ -188,6 +191,7 @@ class App {
   bool keys_run_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
+  StandingGlass glass_;
   NerdFrame frame_;
   // Monster id, or player id of the opponent. 0 if none.
   uint32_t target_ = 0;

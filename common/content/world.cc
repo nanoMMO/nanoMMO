@@ -243,6 +243,23 @@ absl::Status CheckLand(const world::Land& land) {
   if (const absl::Status streets = CheckStreets(land); !streets.ok()) {
     return streets;
   }
+  for (const world::Terminal& terminal : land.terminals()) {
+    const std::string where =
+        absl::StrCat(name, "'s terminal at ", terminal.x(), ", ", terminal.z());
+    if (std::abs(terminal.lean()) > 25.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " leans ", terminal.lean(), " degrees, over 25"));
+    }
+    if (terminal.sunk() < 0.0f || terminal.sunk() > 0.8f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is ", terminal.sunk(),
+                       " m in the ground, which isn't from 0 to 0.8"));
+    }
+    if (town.radius() > 0.0f &&
+        std::hypot(terminal.x(), terminal.z()) < outside) {
+      return absl::InvalidArgumentError(absl::StrCat(where, " is in its town"));
+    }
+  }
   if (const absl::Status falls = CheckFalls(land); !falls.ok()) {
     return falls;
   }
@@ -627,6 +644,10 @@ IslandShape ShapeFrom(const world::Land& land) {
       }
     }
   }
+  std::vector<Terminal> terminals;
+  for (const world::Terminal& terminal : land.terminals()) {
+    terminals.push_back({.x = terminal.x(), .z = terminal.z()});
+  }
   float wall_in = 0.0f;
   float wall_out = 0.0f;
   float wall_height = 0.0f;
@@ -743,6 +764,7 @@ IslandShape ShapeFrom(const world::Land& land) {
                                          PlanOf(land.castle()).walk)
                                    : nullptr,
       .buildings = std::move(buildings),
+      .terminals = std::move(terminals),
       .wild = weights(land.wild()),
   };
 }

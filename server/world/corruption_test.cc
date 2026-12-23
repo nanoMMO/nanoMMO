@@ -268,6 +268,9 @@ TEST(Corruption, PatchesKeepTheirDistances) {
       for (const nanommo::Footprint& building : terrain.footprints()) {
         EXPECT_GE(from(building.x, building.z), clear.buildings());
       }
+      for (const nanommo::Terminal& terminal : terrain.shape().terminals) {
+        EXPECT_GE(from(terminal.x, terminal.z), clear.buildings());
+      }
       for (const nanommo::world::Road& road :
            nanommo::LandOf(content.world, land).roads()) {
         for (const nanommo::world::Place& point : road.through()) {

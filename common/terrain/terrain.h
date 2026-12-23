@@ -241,6 +241,15 @@ struct Pad {
   float open = 0.0f;
 };
 
+/// See Terminal in common/content/world.proto.
+struct Terminal {
+  /// Collision radius in meters.
+  static constexpr float kReach = 0.5f;
+
+  float x = 0.0f;
+  float z = 0.0f;
+};
+
 /// Generator parameters of a land. Filled by ShapeOf(). Meters unless noted.
 struct IslandShape {
   float wading = 0.0f;
@@ -280,6 +289,7 @@ struct IslandShape {
   /// Floors and walls of the castle, or nullptr.
   std::shared_ptr<const Storeys> storeys;
   std::vector<Footprint> buildings;
+  std::vector<Terminal> terminals;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
 };
@@ -369,6 +379,7 @@ class Terrain {
 
   bool OnTheCliff(float x, float z) const;
   bool InABuilding(float x, float z) const;
+  bool AtATerminal(float x, float z) const;
 
   const std::vector<Tree>& trees() const { return trees_; }
 

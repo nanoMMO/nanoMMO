@@ -22,6 +22,11 @@ msgstr "Nivelul $0"
 msgid "New skill"
 msgstr "Abilitate nouă"
 
+#. The name of a frame of dark metal around a pane of black glass, which stands in the wild.
+#: client/app/hud.cc
+msgid "Standing glass"
+msgstr "Sticlă stătătoare"
+
 #: client/app/session.cc
 msgid "Traveller"
 msgstr "Călător"

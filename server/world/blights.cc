@@ -120,6 +120,12 @@ bool Blights::Fits(const Terrain& terrain, Place at, float radius) const {
       return false;
     }
   }
+  for (const Terminal& terminal : terrain.shape().terminals) {
+    if (Distance(at, {.x = terminal.x, .z = terminal.z}) <
+        Terminal::kReach + clear.buildings() + radius) {
+      return false;
+    }
+  }
   const float road = FromRoads(at) - radius;
   if (road < clear.roads() ||
       (ground_.near_roads() > 0.0f && road > ground_.near_roads())) {

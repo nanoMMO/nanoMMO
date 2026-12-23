@@ -19,6 +19,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
 #include "client/platform/touch.h"
+#include "client/scenery/terminals.h"
 #include "client/ui/announcements.h"
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
@@ -220,6 +221,14 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                      {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
                      Ui(72.0f));
     }
+  }
+  // A touch screen has no pointer over it, so the name shows close by.
+  if (now_.pointing == Pointing::kTerminal ||
+      (layout.touch && !now_.pointed_item && glass_.idle() &&
+       TerminalNear(content_.world.lands(land_), now_.here))) {
+    // Translators: The name of a frame of dark metal around a pane of black
+    // glass, which stands in the wild.
+    CentredTooltip(Tr("Standing glass"), {});
   }
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;

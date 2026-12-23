@@ -17,6 +17,7 @@
 #include "client/platform/input.h"
 #include "client/render/picking.h"
 #include "client/scenery/gate.h"
+#include "client/scenery/terminals.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -123,6 +124,10 @@ void App::Arrive(Link& connection) {
     arrival_due_ = true;
     LetGo();
     destination_.reset();
+    if (!glass_.idle()) {
+      glass_ = {};
+      renderer_.wires().Reset();
+    }
     loading_.Lift();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
@@ -263,6 +268,12 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   renderer_.Animate(GetFrameTime());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky(), settings_.graphics);
+  if (!glass_.idle()) {
+    const world::Terminal& own =
+        content_.world.lands(land_).terminals(glass_.terminal());
+    sounds_.Hum(glass_.lit(),
+                std::hypot(own.x() - now_.here.x, own.z() - now_.here.z));
+  }
 }
 
 void App::Click(Link& connection, const Terrain& terrain) {
@@ -289,6 +300,10 @@ void App::Click(Link& connection, const Terrain& terrain) {
   } else if (item) {
     now_.pointing = Pointing::kItem;
     now_.pointed_item = world.ground(static_cast<int>(*item));
+  } else if (const std::optional<int> glass = PickTerminal(
+                 terrain, content_.world.lands(land_), ray, now_.here)) {
+    now_.pointing = Pointing::kTerminal;
+    now_.terminal = *glass;
   }
   if (const Figure* anyone = PickAnyone(renderer_.figures(), ray)) {
     now_.pointed = Who(*anyone);
@@ -305,6 +320,10 @@ void App::Click(Link& connection, const Terrain& terrain) {
         });
     if (now_.pointed_item) {
       now_.pick_up = now_.pointed_item->id();
+    } else if (now_.pointing == Pointing::kTerminal) {
+      const world::Terminal& own =
+          content_.world.lands(land_).terminals(now_.terminal);
+      glass_.Touch(now_.terminal, {own.x(), own.z()});
     } else if (water) {
       protocol::Input fish = sent_;
       if (fishing) {
@@ -325,8 +344,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
       windows_.Open(*npc);
     }
   }
-  if (npc == nullptr && monster == nullptr && !now_.pointed_item &&
-      WalkHere()) {
+  if (now_.pointing == Pointing::kNothing && WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       if (terrain.Walkable(to)) {

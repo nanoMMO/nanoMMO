@@ -95,6 +95,7 @@ look at a land.
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
 | `roads` | | none | client | trodden ground between places, below |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
+| `terminals` | | none | terrain, client | broken apparatus that stands in the wild, below |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 
@@ -109,6 +110,20 @@ the same for each seed.
 | `bed` | m | the height of the bed, below the sea |
 | `route` | places | the line the channel follows from its head, its first place, or none for a fjord that the seed winds in from the coast to its head 70 m from the middle, about evenly round the island with the land's other fjords |
 | `ford` | m | the depth under the sea that the bed rises to where the town's four ways in, continued out across the island, cross the channel, or 0 for none, in a land with a town |
+
+A land's `terminals` are frames of dark metal about 1.8 m high around a pane of black glass, cracked
+across, with thick cords that go into the ground. They are solid and stay off the minimap. The
+client calls one a "Standing glass", and a click or a tap on it from up to 4 m away shows the world as its
+wires for ten seconds ([The standing glass](graphics.md#the-standing-glass)).
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | where it stands, outside the town |
+| `facing` | degrees | the way its pane faces, clockwise from north |
+| `seed` | | picks one of three shapes by its remainder by 3 (a slab, a desk or two posts), the cracks, the missing panels and the cords |
+| `lean` | degrees | how far it leans to its right, from −25 to 25 |
+| `sunk` | m | how much of it is in the ground, from 0 to 0.8 |
+| `cover` | | what has settled or grown on it, `COVER_MOSS`, `COVER_IVY`, `COVER_ASH`, `COVER_SNOW` or `COVER_DUST` |
 
 A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has it
 ([Falls](island.md#falls)). A fall sets all of its numbers.
@@ -483,6 +498,7 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
   `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
 - A road without a width or with fewer than two places, or with lanterns closer than its width.
+- A terminal in its land's town, leaning over 25 degrees or more than 0.8 m in the ground.
 - A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
   ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a

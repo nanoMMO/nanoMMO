@@ -787,6 +787,7 @@ bool Terrain::GroundFree(float x, float z) const {
   return std::abs(x) <= edge() && std::abs(z) <= edge() &&
          Height(x, z) >= kSeaLevel - shape_.wading && !InATree(x, z) &&
          !OnABoulder(x, z) && !InABuilding(x, z) && !OnTheCliff(x, z) &&
+         !AtATerminal(x, z) &&
          (storeys() == nullptr || (storeys()->GroundOpen(x, z) &&
                                    !storeys()->Blocked(x, z, Height(x, z))));
 }
@@ -957,6 +958,12 @@ bool Terrain::InABuilding(float x, float z) const {
     }
   }
   return false;
+}
+
+bool Terrain::AtATerminal(float x, float z) const {
+  return std::ranges::any_of(shape_.terminals, [&](const Terminal& terminal) {
+    return std::hypot(x - terminal.x, z - terminal.z) < Terminal::kReach;
+  });
 }
 
 bool Terrain::InATree(float x, float z) const {
