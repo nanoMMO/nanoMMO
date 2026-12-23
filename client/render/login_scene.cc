@@ -26,7 +26,7 @@ constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 constexpr float kEvening = 0.752f;
 
 // Meters from the center line of the town wall to the character in front.
-constexpr float kOutside = 28.0f;
+constexpr float kOutside = 24.0f;
 // Radians to the left of the gate that the camera looks.
 constexpr float kPast = 0.21f;
 
@@ -34,7 +34,7 @@ constexpr uint32_t kDraft = 0xFFFFFFFFu;
 
 // Meters from the character in front, to the right and toward the town.
 constexpr std::array<Vector2, 5> kPlaces = {
-    {{0.0f, 0.0f}, {-1.9f, 2.0f}, {2.5f, 2.2f}, {4.2f, 3.6f}, {-3.5f, 3.4f}}};
+    {{0.0f, 0.0f}, {-1.9f, 2.0f}, {2.8f, 2.2f}, {4.2f, 3.6f}, {-3.5f, 3.4f}}};
 
 // m/s, slower than in the game.
 constexpr float kStroll = 1.3f;
@@ -103,7 +103,7 @@ Camera3D LoginStage::CameraAt(float close, float aspect) const {
   // one.
   constexpr std::array<Shot, 2> kWide = {
       {{20.0f, 4.0f, 6.0f, 40.0f, 0.26f, 0.0f},
-       {7.4f, 1.35f, 2.0f, 36.0f, 0.26f, 0.0f}}};
+       {7.4f, 1.35f, 2.0f, 36.0f, 0.12f, -0.08f}}};
   constexpr std::array<Shot, 2> kTall = {
       {{20.0f, 4.0f, 1.0f, 60.0f, 0.0f, 0.17f},
        {7.2f, 1.5f, -0.2f, 46.0f, 0.0f, 0.0f}}};
