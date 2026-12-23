@@ -163,6 +163,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
+  loaded.servers.username = file.servers().username();
+  loaded.servers.world = file.servers().world();
+  loaded.servers.character = file.servers().character();
   return loaded;
 }
 
@@ -209,6 +212,13 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   plates.set_guilds(shown.guilds);
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
+  }
+  if (!player.servers.username.empty()) {
+    file.mutable_servers()->set_username(player.servers.username);
+  }
+  if (!player.servers.world.empty()) {
+    file.mutable_servers()->set_world(player.servers.world);
+    file.mutable_servers()->set_character(player.servers.character);
   }
   std::string text;
   if (!google::protobuf::TextFormat::PrintToString(file, &text)) {

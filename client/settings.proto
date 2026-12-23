@@ -76,6 +76,10 @@ message Interface {
 message Servers {
   // Address of the last successful login.
   optional string last = 1;
+  optional string username = 2;
+  // World and character id last played, which the login picks again.
+  optional string world = 3;
+  optional uint32 character = 4;
 }
 
 message Settings {

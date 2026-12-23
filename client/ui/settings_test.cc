@@ -139,3 +139,15 @@ TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {
   ASSERT_TRUE(loaded.ok()) << loaded.status();
   EXPECT_EQ(loaded->servers.last, "play.example.com:7800");
 }
+
+TEST(Settings, KeepsWhoPlayedLastAndWhere) {
+  const std::string path = TestPath("played.txtpb");
+  nanommo::Settings settings;
+  settings.servers.username = "adrian";
+  settings.servers.world = "Ember";
+  settings.servers.character = 11;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  EXPECT_EQ(loaded->servers, settings.servers);
+}

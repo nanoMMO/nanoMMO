@@ -47,7 +47,12 @@ struct InterfaceSettings {
 };
 
 struct ServerSettings {
+  /// Address and username of the last successful login.
   std::string last;
+  std::string username;
+  /// Name and id last played, or empty and 0.
+  std::string world;
+  uint32_t character = 0;
 
   bool operator==(const ServerSettings&) const = default;
 };
