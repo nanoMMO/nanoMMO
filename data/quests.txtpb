@@ -1,7 +1,7 @@
 # proto-file: common/content/quests.proto
 # proto-message: nanommo.quests.Quests
 
-# Ids from npcs.txtpb, monsters.txtpb and items.txtpb.
+# Ids from npcs.txtpb, monsters.txtpb and items.txtpb. A text of `meet` is a page.
 
 quests {
   id: 1
@@ -33,3 +33,41 @@ quests {
   experience: 600
   prizes { item: 2 count: 3 }
 }
+
+# --8<-- [start:first]
+quests {
+  id: 4
+  name: "New in Kindlewick"
+  giver: 5
+  land: "Meadows"
+  starts: true
+  text: "Kindlewick is easier to like once you know a few faces in it. The Storyteller by the bookshop has lived here longer than most people can remember, which makes them the one to start with."
+  meet {
+    npc: 5
+    text: "Hello, and welcome to Kindlewick! I came here with a cart full of books when half of these houses hadn't been built yet, and I liked the place enough to stay."
+    text: "It's a small town, and we're all glad of the wall round it. There's a fire going outside most of the time, and you're welcome to sit down beside it for as long as you like."
+    text: "Go and meet the Guard, the Healer and the Merchant while you're here, since they'll all be of use to you sooner or later. Then come back, because I'd like to hear how you got on."
+  }
+  meet {
+    npc: 1
+    stage: 1
+    text: "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the skeletons out, and you can walk about in here all day without drawing your sword."
+    text: "Outside it's another story. They climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+  }
+  meet {
+    npc: 3
+    stage: 1
+    text: "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one does its work. If you do fall out there, you'll wake up back here in town."
+    text: "I used to pick my herbs out past the gate. Last week there was a black plate lying in the grass there, with corners too square for a hand to have made it. It isn't magic, and the elders have no answer either. I've been picking closer to the wall since."
+  }
+  meet {
+    npc: 2
+    stage: 1
+    text: "Come and have a look, looking is free! The monsters out there carry gold, don't ask me why, and I'll happily take it off your hands."
+    text: "Most people start with a cloak, since it's cold on the road and they look good in one. I've got pets as well, and a horse once you've saved up for it."
+  }
+  thanks: "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+  experience: 100
+  gold: 50
+}
+# --8<-- [end:first]

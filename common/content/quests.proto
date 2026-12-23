@@ -13,10 +13,8 @@ message Meet {
   uint32 npc = 1;
   // What they say, a page per entry of up to 300 bytes.
   repeated string text = 2;
-  // Where they stand, as shown by the quest tracker, such as "by the bookshop".
-  string where = 3;
   // People of a stage can be met once all those of lower stages have been.
-  uint32 stage = 4;
+  uint32 stage = 3;
 }
 
 message Prize {
