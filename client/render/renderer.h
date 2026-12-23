@@ -258,6 +258,8 @@ class Renderer {
   void Jolt(float strength);
   float jolt() const;
 
+  std::optional<Fx::Impact> flash() const { return fx_->Flash(); }
+
   /// Monster id, or the player id of a duel opponent.
   void set_target(uint32_t target, uint32_t player = 0) {
     target_ = target;

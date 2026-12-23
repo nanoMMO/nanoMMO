@@ -26,6 +26,7 @@ const int kWind = 7;
 const int kVoid = 8;
 const int kDust = 9;
 const int kBend = 10;
+const int kSoot = 11;
 
 float Hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -181,6 +182,29 @@ vec4 Dust(float left) {
   return vec4(lit * there, there);
 }
 
+// A star of soot, with embers along its edge while it's hot.
+vec4 Soot(float left) {
+  float seed = how.z * 61.0;
+  float far = length(along);
+  float turn = atan(along.y, along.x) * 3.8197186;
+  float ray = floor(turn + seed);
+  float across = abs(fract(turn + seed) - 0.5) * 2.0;
+  float dice = Hash(vec2(mod(ray, 24.0), floor(seed)));
+  float reach = 0.42 + 0.56 * dice * (1.0 - across) +
+                0.14 * (Noise(along * 9.0 + seed) - 0.5);
+  float grain = 0.6 * Noise(along * 14.0 + seed) + 0.4 * Noise(along * 37.0);
+  float inside = reach - far;
+  float soft = max(fwidth(inside), 0.01);
+  float there = smoothstep(-soft, soft, inside);
+  there *= smoothstep(grain - 0.12, grain + 0.12,
+                      left * 1.2 * (0.75 + 1.2 * inside));
+  float hot = clamp((how.x - 1.0) * 0.5, 0.0, 1.0);
+  float glow = hot * smoothstep(0.2 * (1.0 - hot) + 0.45, 0.75, grain) *
+               (1.0 - smoothstep(0.0, 0.4, inside));
+  vec3 lit = mix(color.rgb * light, vec3(1.5, 0.5, 0.1), glow);
+  return vec4(lit, 1.0) * there * mix(0.86, 1.0, glow);
+}
+
 void main() {
   if (style == kBend) {
     float ridge = 1.0 - along.y * along.y;
@@ -205,6 +229,8 @@ void main() {
     pixel = Void(left);
   } else if (style == kDust) {
     pixel = Dust(left);
+  } else if (style == kSoot) {
+    pixel = Soot(left);
   } else if (style == kSoft) {
     float far = clamp(1.0 - dot(along, along), 0.0, 1.0);
     float core = smoothstep(0.75, 1.0, far);

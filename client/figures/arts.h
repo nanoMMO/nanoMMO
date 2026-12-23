@@ -8,6 +8,7 @@
 
 #include <raylib.h>
 
+#include "client/figures/billows.h"
 #include "client/figures/pieces.h"
 #include "client/figures/strokes.h"
 #include "client/scenery/atmosphere.h"
@@ -29,6 +30,7 @@ struct BladeAt {
 struct Canvas {
   Strokes& strokes;
   Pieces& pieces;
+  Billows& billows;
   const Terrain& terrain;
   /// The camera's, all of one meter but the eye.
   Vector3 eye;
@@ -41,6 +43,8 @@ struct Canvas {
   float daylight = 1.0f;
   /// The land's colors, for ground that breaks.
   std::optional<Look> look;
+  /// Held poses per second, 0 for a new one on each frame.
+  float poses = 0.0f;
 };
 
 /// One art of a cast at one moment.
