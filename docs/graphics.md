@@ -1526,11 +1526,12 @@ round them. Some of the cells that stand out have a hairline of one cold color a
   distance, and faces under 7 pixels across are drawn without them.
 - `Infest` (`client/figures/corruption.h`) covers a skinned body. It lays a grid over the bind pose with
   a pitch of about a fiftieth of the size of the body, and puts cells of one, two and four pitches where
-  the surface passes through. They start from one place on one side, which is the head, a shoulder or a
-  leg, and thin out from there over a fifth to a third of the surface. A bone thinner than five pitches
-  gets bands two pitches wide that are as wide as the limb. A cell
-  follows the bone that most of the surface under it follows. A kind has three variants, which the id
-  of the monster picks. Spiders have no skin, and `PartCells` covers the parts of their bodies and legs.
+  the surface passes through, with the larger ones on the flat parts, where they don't stick out. They
+  start from one place on one side, which is the head, a shoulder or a leg, and thin out from there over
+  an eighth to a third of the surface. A bone thinner than five pitches gets bands two pitches wide that
+  are as wide as the limb, and the cells on an antler are as wide as its branch. A cell follows the bone
+  that most of the surface under it follows. A kind has three variants, which the id of the monster
+  picks. Spiders have no skin, and `PartCells` covers the parts of their bodies and legs.
 - `Overrun` (`client/scenery/blight.h`) covers a patch of ground, in cells of 100, 50 and 25 cm that
   follow the terrain. Their heights come in steps of 5 cm, and groups a meter wide stand higher where
   the patch is oldest, up to the knee or the hip. The outline is the one that hurts
