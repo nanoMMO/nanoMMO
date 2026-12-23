@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// In meters a second. Walking is the speed of the walk clip.
+/// m/s. The walking speed matches the walk animation.
 inline constexpr float kWalkSpeed = 1.8f;
 inline constexpr float kRunSpeed = 3.1f;
 
@@ -17,20 +17,20 @@ struct Pace {
   float run = kRunSpeed;
 };
 
-/// A straight wall from one place to another, this many meters thick.
+/// thickness is in meters.
 struct Wall {
   Place from;
   Place to;
   float thickness = 0.0f;
 };
 
-/// A round column, with its radius in meters.
+/// radius is in meters.
 struct Column {
   Place at;
   float radius = 0.0f;
 };
 
-/// Such as a lobby's walls and columns.
+/// Obstacles placed by the game, such as the walls and columns of a lobby.
 struct Built {
   std::vector<Wall> walls;
   std::vector<Column> columns;
@@ -41,24 +41,22 @@ bool Blocks(const Built& built, float x, float z);
 
 Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
 
-/// Slides along what's in the way, and stops within a few millimeters of it. In
-/// a castle, `at` ends on the storey whose floor the steps lead to.
+/// Moves with collision, sliding along obstacles. In a castle it updates the
+/// storey.
 void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built = nullptr);
 
-/// As Walk, but a monster doesn't step into a town. One inside may walk out.
+/// Walk for monsters, which can leave a town but not enter one.
 void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
            Coordinate to_z);
 
-/// To the nearest millimeter, as the server and the client's prediction have to
-/// agree. Diagonals aren't faster.
+/// Shared with the client's prediction, which has to agree to the millimeter.
 void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
                float direction_z, bool run, float seconds,
                const Built* built = nullptr, const Pace& pace = {});
 
-/// In a land with storeys, to a whole centimeter, as places are sent. The
-/// client then predicts from the very place the server has, where one a few
-/// millimeters off could pass a doorpost that stops the other.
+/// Rounds to centimeters in lands with storeys, as in snapshots. Prediction
+/// then starts from the server's exact position.
 void RoundOff(const Terrain& terrain, Position& at,
               const Built* built = nullptr);
 

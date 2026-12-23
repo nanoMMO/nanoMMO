@@ -14,39 +14,38 @@
 
 namespace nanommo {
 
-/// The trades in one copy of a land. What's offered stays in its place, and is
-/// checked again as the trade completes, as clients aren't trusted.
+/// Trades in one copy of a land. Offered items stay in the bag, and are checked
+/// again on completion.
 class Trades {
  public:
-  /// Returns whether the trade opened, as it does if the other asked first.
+  /// Returns true if the trade opened, which takes a request from each side.
   bool Ask(uint32_t id, uint32_t other);
 
   uint32_t With(uint32_t id) const;
 
   const protocol::TradeSide& SideOf(uint32_t id) const;
 
-  /// Goes up with each change to either offer.
+  /// Incremented by each change to either offer.
   uint32_t RevisionOf(uint32_t id) const;
 
-  /// Whether the player offers what's there, which has to stay.
+  /// True if the player offers the item in this slot, which locks the slot.
   bool Holds(uint32_t id, const protocol::Place& place) const;
 
-  /// Offers whole stacks and gold, in place of the last offer. Both sides stop
-  /// being ready.
+  /// Replaces the previous offer and clears ready on both sides.
   absl::Status Offer(uint32_t id, const Inventory& bag, const ItemTable& items,
                      const protocol::TradeOffer& offer);
 
-  /// The revision is the one they saw. Returns whether both are ready now.
+  /// Fails for an outdated revision. Returns true once both are ready.
   absl::StatusOr<bool> Ready(uint32_t id, bool ready, uint32_t revision);
 
-  /// Swaps all or none. After an error neither side is ready.
+  /// All or nothing. Clears ready on both sides if it fails.
   absl::Status Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
                         const ItemTable& items);
 
-  /// Ends their asking too. Returns who they were trading with, or 0.
+  /// Also cancels pending requests. Returns the partner's id, or 0.
   uint32_t End(uint32_t id);
 
-  /// Hands over the players whose trade has changed since the last call.
+  /// Returns and clears the players whose trade changed.
   std::set<uint32_t> TakeNews();
 
  private:

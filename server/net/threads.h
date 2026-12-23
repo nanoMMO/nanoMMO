@@ -12,15 +12,15 @@
 
 namespace nanommo {
 
-/// The name shows in gdb, top -H and perf. Linux keeps 15 characters.
+/// Shown by gdb, top -H and perf. Linux allows up to 15 characters.
 inline void NameThisThread(const char* name) {
 #if defined(_WIN32)
-  // Windows takes the name in UTF-16, which ASCII widens to.
+  // Windows takes UTF-16. The names are ASCII, so widening is enough.
   const std::string_view ascii(name);
   const std::wstring wide(ascii.begin(), ascii.end());
   SetThreadDescription(GetCurrentThread(), wide.c_str());
 #elif defined(__APPLE__)
-  // macOS names only the thread that asks.
+  // macOS can name the calling thread alone.
   pthread_setname_np(name);
 #else
   pthread_setname_np(pthread_self(), name);

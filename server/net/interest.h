@@ -15,12 +15,12 @@
 
 namespace nanommo {
 
-/// In meters, like the client's chunks.
+/// Meters. Same as the client's terrain chunks.
 constexpr float kCellSize = 32.0f;
 constexpr int32_t kCellMillimetres = 32'000;
 static_assert(Coordinate(kCellSize).millimetres() == kCellMillimetres);
 
-/// Cells each way, for 64 meters.
+/// Interest radius in cells, 64 m.
 constexpr int kInterestCells = 2;
 
 struct Cell {
@@ -34,13 +34,13 @@ Cell CellOf(float x, float z);
 
 Cell CellOf(Coordinate x, Coordinate z);
 
-/// Which a world sent to a player in the cell counts its units' places from.
+/// Origin of the relative positions in snapshots to players in the cell.
 Position MiddleOf(Cell cell);
 
 bool Near(Cell from, Cell to);
 
-/// One flat vector over a rectangle of cells, which grows. It goes by x and
-/// then z, and clear() keeps the memory for the next tick.
+/// Dense grid in a flat vector that grows on demand. Iterates by x, then z.
+/// clear() keeps the capacity.
 template <typename T>
 class CellGrid {
  public:
@@ -180,13 +180,13 @@ Cells CellsOf(const Units& units) {
   return cells;
 }
 
-/// The cells within kInterestCells of a player. What's outside isn't sent.
+/// Interest area of all players, the cells within kInterestCells of one.
 class Watched : public CellGrid<std::monostate> {
  public:
   void Fill(const Cells& players);
 };
 
-/// Takes in everyone within a cell's width of the cell.
+/// Ids in the 3x3 cells around the cell.
 std::vector<uint32_t> Around(const Cells& cells, Cell cell);
 
 struct View {
@@ -196,7 +196,7 @@ struct View {
   std::vector<uint32_t> npcs;
 };
 
-/// NPCs stand still, and go in once as they spawn.
+/// NPCs don't move, so their cells are filled once at spawn.
 class Views : public CellGrid<View> {
  public:
   template <typename PlayerUnits, typename MonsterUnits>

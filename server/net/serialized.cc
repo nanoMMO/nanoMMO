@@ -14,7 +14,7 @@ namespace nanommo {
 
 namespace {
 
-// The name's fields come out of the unit, and the place's after them.
+// name has the rarely changing fields, already removed from unit.
 template <typename Unit>
 Serialized Serialize(Unit& unit, const Unit& name, Position at) {
   Serialized serialized;
@@ -40,7 +40,7 @@ Serialized Serialize(Unit& unit, const Unit& name, Position at) {
       .name = absl::HashOf(serialized.named),
       .place = absl::HashOf(at.x.centimetres(), at.z.centimetres(),
                             serialized.gait)};
-  // Protobuf takes fields in whatever order they come.
+  // Concatenated protobuf messages parse as one merged message.
   stance.AppendToString(&serialized.piece);
   serialized.named += serialized.piece;
   return serialized;

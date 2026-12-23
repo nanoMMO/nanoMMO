@@ -51,7 +51,7 @@ void Remembered::Start(int64_t sent, uint32_t copy) {
 }
 
 bool Remembered::Lingers(const Unit& unit) const {
-  // The client's worlds from then on, or all we remember, are without it.
+  // A later ack, or the end of the history, proves that the client dropped it.
   return unit.went && newest_heard_ < unit.gone &&
          worlds_.front().sent <= unit.gone;
 }

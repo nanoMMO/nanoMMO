@@ -16,7 +16,7 @@ namespace nanommo {
 
 namespace {
 
-// With the same rolls, however many there are.
+// Same item, serial and rolls, whatever the count.
 bool SameItem(const items::Stack* there, const items::Stack& offered) {
   if (there == nullptr) {
     return false;
@@ -93,7 +93,7 @@ absl::Status Trades::Offer(uint32_t id, const Inventory& bag,
   }
   offered.set_gold(offer.gold());
   side->second.offer = std::move(offered);
-  // A ready on its way is for the offers from before, and won't count.
+  // The new revision makes Ready() reject a ready sent for the old offers.
   const uint32_t other = side->second.with;
   sides_.at(other).offer.set_ready(false);
   sides_.at(other).revision = ++side->second.revision;
@@ -106,7 +106,6 @@ absl::StatusOr<bool> Trades::Ready(uint32_t id, bool ready, uint32_t revision) {
   if (side == sides_.end()) {
     return NotTrading();
   }
-  // The ready is for offers that have changed since.
   if (ready && revision != side->second.revision) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("The trade has changed, so look at it again."));
@@ -121,7 +120,7 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
                               const ItemTable& items) {
   const uint32_t other = With(id);
   const std::array offers = {&SideOf(id), &SideOf(other)};
-  // Into copies, for all of it or none.
+  // On copies, all or nothing.
   std::array<Inventory, 2> after = {bag, other_bag};
   const auto refuse = [&](const absl::Status& why) {
     sides_.at(id).offer.set_ready(false);
@@ -129,7 +128,7 @@ absl::Status Trades::Complete(uint32_t id, Inventory& bag, Inventory& other_bag,
     news_.insert({id, other});
     return why;
   };
-  // Both give first, which makes room. Take fails if there's less than offered.
+  // Remove both offers first, to make room.
   for (std::size_t side = 0; side < 2; ++side) {
     for (const auto& [slot, stack] : offers[side]->bag()) {
       if (!SameItem(after[side].At(InBag(slot)), stack) ||

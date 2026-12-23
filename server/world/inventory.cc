@@ -27,7 +27,7 @@ bool IsPlace(const protocol::Place& place) {
   return false;
 }
 
-// The bag and the worn slots are separate maps, each by number.
+// Slot number within its map. The bag and the worn slots are separate maps.
 uint32_t Key(const protocol::Place& place) {
   return place.has_bag() ? place.bag() : static_cast<uint32_t>(place.worn());
 }
@@ -55,7 +55,7 @@ uint32_t StackSizeOf(const ItemTable& table, uint32_t id) {
   return item != nullptr ? StackSize(*item) : 1;
 }
 
-// A slot that's worn takes what's worn in it, and the bag takes all.
+// A worn slot takes items made for it, the bag takes all.
 absl::Status CheckFits(const ItemTable& table, const items::Stack& stack,
                        const protocol::Place& place) {
   if (!place.has_worn()) {
@@ -95,7 +95,7 @@ float RodReach(const ItemTable& table, const protocol::Inventory& carried) {
 }
 
 uint64_t NewSerial() {
-  // Not from a world's own numbers, as two copies' seeds can be the same.
+  // Not from the world's generator, since two copies can have the same seed.
   std::random_device device;
   return uint64_t{device()} << 32 | device();
 }

@@ -51,20 +51,20 @@ namespace nanommo {
 
 namespace {
 
-// A second's worth of ticks.
+// Ticks between full snapshots. 1 s.
 constexpr int kFullEvery = 20;
 
 constexpr int kChatBurst = 5;
 constexpr std::chrono::seconds kChatRefill{2};
 
-// A story takes the model a hundred tokens of work.
+// A story takes up to 100 tokens of inference.
 constexpr int kStoryBurst = 1;
 constexpr std::chrono::seconds kStoryRefill{10};
 
 constexpr int kItemBurst = 10;
 constexpr std::chrono::milliseconds kItemRefill{100};
 
-// Each guild action is a MySQL transaction that the tick waits for.
+// The tick blocks on a MySQL transaction per guild action.
 constexpr int kGuildBurst = 3;
 constexpr std::chrono::seconds kGuildRefill{1};
 
@@ -74,24 +74,24 @@ constexpr std::chrono::seconds kDuelRefill{1};
 constexpr int kCraftBurst = 3;
 constexpr std::chrono::seconds kCraftRefill{1};
 
-// Each report is a MySQL row that the tick waits for.
+// The tick blocks on a MySQL INSERT per report.
 constexpr int kReportBurst = 3;
 constexpr std::chrono::minutes kReportRefill{1};
 
-// A lease lasts ten seconds, which leaves room for renewals that fail.
+// The lease TTL is 10 s, which leaves room for failed renewals.
 constexpr std::chrono::seconds kRenewEvery{1};
 
-// As often as the saver flushes the scores of the wars.
+// Same as the saver's flush interval.
 constexpr std::chrono::seconds kReadWarsEvery{5};
 
 constexpr std::chrono::seconds kReadWindowEvery{1};
 
 constexpr std::chrono::seconds kClaimEvery{10};
 
-// In ticks, for five times a second.
+// Ticks. 5 Hz.
 constexpr int kPartyEvery = 4;
 
-// In seconds. A later march would arrive as Campus Martius closes.
+// Seconds. A later arrival would find Campus Martius closing.
 constexpr int64_t kLastMinute = 60;
 
 Progress ProgressOf(const Player& player, const Return* back) {
@@ -110,13 +110,13 @@ Progress ProgressOf(const Player& player, const Return* back) {
                     .professions = player.professions,
                     .quests_revision = player.quests_revision,
                     .faction = player.faction};
-  // The dead come back in the middle at full health.
+  // Save dead players as respawned, at the center of the land with full health.
   if (player.motion == Motion::kDead) {
     progress.x = 0.0f;
     progress.z = 0.0f;
     progress.health = MaxHealthOf(player);
   }
-  // The dungeon's copy may be gone by the time they're back.
+  // Save outside the entrance, since dungeon copies are temporary.
   if (Lands()[player.land].dungeon) {
     const Gate& out = WayOut(player.land);
     const Place outside = Arrival(out, 0.0f);
@@ -124,7 +124,7 @@ Progress ProgressOf(const Player& player, const Return* back) {
     progress.z = outside.z;
     progress.land = out.to;
   }
-  // Campus Martius may have closed by then as well.
+  // Save Campus Martius players at the position they came from.
   if (Lands()[player.land].battle && back != nullptr) {
     progress.land = back->land;
     progress.x = back->x;
@@ -177,7 +177,7 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls,
       events_(events),
       storyteller_(storyteller),
       battles_(battles) {
-  // Counted from zero, or a rate would miss the first one.
+  // Export the counters from 0, or rate() would miss the first increment.
   if (battles_ != nullptr) {
     std::vector<std::string> factions;
     for (const auto& [id, faction] : copies_.content().factions) {
@@ -264,14 +264,14 @@ uint16_t Server::port() const {
 }
 
 absl::Status Server::Start(uint16_t port) {
-  // On port zero, UDP needs the port TCP got, which may be taken.
+  // With port 0 the system picks the TCP port, which may be taken on UDP.
   const std::vector<uint16_t> ports = PortsToTry(port);
   const absl::Status listening = ListenAndBind(acceptor_, udp_, ports);
   if (!listening.ok()) {
     return listening;
   }
   instance_ = InstanceId({.name = name_, .port = this->port()});
-  // One socket sends all the datagrams. Linux gives it 200 KB by default.
+  // All datagrams share this socket, and Linux's default is about 200 KB.
   std::error_code ignored;
   udp_.set_option(asio::socket_base::send_buffer_size(4 * 1024 * 1024),
                   ignored);
@@ -301,7 +301,7 @@ void Server::Accept() {
           *id = HandleHello(session, bytes);
           return;
         }
-        // One who's moved to another instance plays there.
+        // Ignore input from players already moved to another instance.
         if (!leases_.contains(*id)) {
           return;
         }
@@ -437,7 +437,7 @@ void Server::Accept() {
           if (input.has_report()) {
             Report(*id, input.report());
           }
-          // Last, as a game master can kick or ban themself.
+          // Last, since a game master can kick or ban their own character.
           if (!input.kick().empty()) {
             KickOut(*id, input.kick());
           }
@@ -468,7 +468,7 @@ void Server::Accept() {
 }
 
 uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
-  // Its parent, the token's span, is known once Redis gives the token back.
+  // The parent span is stored with the token, so it's known after Redeem.
   const absl::Time arrived = absl::Now();
   protocol::Hello hello;
   SpanContext issuer;
@@ -477,7 +477,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
                                    : absl::InvalidArgumentError("not a hello");
   Span span = StartSpan("hello", SpanKind::kServer, issuer, arrived);
   if (!id.ok() || WorldOf(*id) != nullptr) {
-    // Redis not answering is the server's failure, and not the player's.
+    // Redis being unreachable is a server error, unlike a bad token.
     if (!id.ok() && !absl::IsNotFound(id.status()) &&
         !absl::IsInvalidArgument(id.status())) {
       std::cerr << "couldn't redeem a token: " << id.status() << TraceField()
@@ -492,7 +492,6 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     return 0;
   }
   span.SetAttribute("nanommo.player", *id);
-  // The lease keeps a character on one instance at a time.
   const absl::StatusOr<std::string> lease =
       players_.Lease(name_, *id, instance_);
   if (!lease.ok()) {
@@ -532,10 +531,9 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     player->land = BattleLand();
     MoveTo(*player, PositionOf(*base));
   }
-  // A game master can't be hurt from the moment they join.
   player->invincible = game_masters_.contains(player->name);
   copies_.Join(*id, *player);
-  // MySQL has the guild, as other instances change it too.
+  // Always from MySQL, since other instances change guilds too.
   const absl::StatusOr<Membership> membership = guilds_.Of(*id);
   if (membership.ok()) {
     members_[*id] = *membership;
@@ -547,7 +545,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   }
   guild_news_.insert(*id);
   JoinLiveParty(*id, player->name);
-  // Makes the next broadcast a full one, with the names a new player needs.
+  // Force a full snapshot, which carries the NPCs, ground items and designs.
   broadcasts_ = 0;
   saved_[*id] = ProgressOf(*player, ReturnOf(*id));
   leases_[*id] = *lease;
@@ -588,7 +586,7 @@ void Server::Leave(uint32_t id) {
   if (!handing_over_) {
     Save({id}).IgnoreError();
   }
-  // Another instance can take them without waiting for it to run out.
+  // Release it, or the next login would have to wait for the TTL.
   if (const auto lease = leases_.find(id); lease != leases_.end()) {
     const absl::Status released = players_.Release(name_, id, lease->second);
     if (!released.ok()) {
@@ -733,7 +731,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
   sessions_.at(heard)->Send(Frame(said));
   line->set_to(to);
   sessions_.at(id)->Send(Frame(said));
-  // A whisper is private, which leaves the log with the names.
+  // Log the names but not the text, since whispers are private.
   std::cout << from << " whispered to " << to << std::endl;
 }
 
@@ -854,7 +852,7 @@ std::optional<items::Stack> Server::Linked(uint32_t id,
 void Server::Talk(uint32_t id, const protocol::Talk& talk) {
   const World& land = *WorldOf(id);
   const Player& player = land.players().at(id);
-  // NPCs are numbered per land.
+  // NPC ids are per land.
   const auto found = land.npcs().find(talk.npc());
   if (found == land.npcs().end() || !found->second.talks) {
     metrics_.AddStory("refused");
@@ -884,7 +882,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
             << " for a story: " << *words << std::endl;
   storyteller_.Tell(*prompt, [this, id, asked, kind = npc.kind](
                                  const absl::StatusOr<std::string>& story) {
-    // Clients name the NPC in their language. The story is in English.
+    // Clients translate the NPC's name. The story stays in English.
     protocol::World told;
     if (story.ok()) {
       metrics_.AddStory("told");
@@ -905,7 +903,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
       *said->mutable_message() =
           Msg("I can't think of a story right now.").message;
     }
-    // The player may have left while the model wrote.
+    // The player may have disconnected during inference.
     const auto session = sessions_.find(id);
     if (session == sessions_.end()) {
       return;
@@ -1278,7 +1276,7 @@ void Server::March(uint32_t id, uint32_t npc) {
     Refuse(id, Msg("Campus Martius closes in under a minute."));
     return;
   }
-  // The other side of a trade or a duel hears they've gone.
+  // Cancels the trade and the duel, which notifies the other player.
   land.CancelTrade(id);
   const Player& player = land.players().at(id);
   if (const uint32_t other = land.CallOffDuel(id); other != 0) {
@@ -1291,11 +1289,10 @@ void Server::March(uint32_t id, uint32_t npc) {
 
 int Server::Move(const std::vector<uint32_t>& ids, const std::string& host,
                  uint16_t port) {
-  // The next instance loads them from Redis.
   if (!Save(ids).ok()) {
     return 0;
   }
-  // Issued before the leases go, as a failure keeps the players here.
+  // Tokens before leases, so a failure leaves the players here.
   std::map<uint32_t, std::string> tokens;
   std::map<uint32_t, std::string> leases;
   for (const uint32_t id : ids) {
@@ -1312,7 +1309,7 @@ int Server::Move(const std::vector<uint32_t>& ids, const std::string& host,
     tokens[id] = *std::move(token);
     leases[id] = lease->second;
   }
-  // The other instance turns away players whose lease this one has.
+  // The next instance rejects a Hello while the lease names this one.
   const absl::StatusOr<std::set<uint32_t>> passed =
       players_.Pass(name_, leases, InstanceId({.name = name_, .port = port}));
   if (!passed.ok()) {
@@ -1326,7 +1323,7 @@ int Server::Move(const std::vector<uint32_t>& ids, const std::string& host,
                 << ": their lease isn't this instance's\n";
       continue;
     }
-    // Theirs now, which leaving here mustn't release.
+    // Held by the next instance now, so Leave must not release it.
     leases_.erase(id);
     protocol::World move;
     move.mutable_move()->set_host(host);
@@ -1344,7 +1341,7 @@ const Return* Server::ReturnOf(uint32_t id) const {
 }
 
 void Server::Item(uint32_t id, const protocol::ItemAction& action) {
-  // The next instance has loaded the bag as it was saved.
+  // The next instance has already loaded the bag.
   if (handing_over_) {
     return;
   }
@@ -1381,11 +1378,11 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
       const absl::StatusOr<uint32_t> traded =
           land.ReadyToTrade(id, action.ready(), action.revision());
       done = traded.status();
-      // Saved together before either hears, or a crash could keep one bag.
+      // Save both bags in one transaction before confirming.
       if (traded.value_or(0) == 0) {
         break;
       }
-      // The trace goes on in the saver, up to MySQL.
+      // The saver continues this trace up to MySQL.
       Span span = StartSpan("trade", SpanKind::kServer, SpanContext(), asked);
       const Traded record{.id = RandomHex(),
                           .player = id,
@@ -1395,14 +1392,14 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
       span.SetAttribute("nanommo.trade", record.id);
       span.SetAttribute("nanommo.player", id);
       span.SetAttribute("nanommo.partner", *traded);
-      // A trade that isn't saved is called off, or its items would double.
+      // Disconnect both on a failed save, or the items would be duplicated.
       const absl::StatusOr<std::set<uint32_t>> lost =
           Save({id, *traded}, record);
       if (!lost.ok() || !lost->empty()) {
         span.SetError(lost.ok()
                           ? "a side's lease isn't this instance's any more"
                           : lost.status().ToString());
-        // Neither is saved here, and both come back as Redis has them.
+        // Dropped without saving. Both reload their last state from Redis.
         const std::string name = land.players().at(id).name;
         const std::string partner = land.players().at(*traded).name;
         Drop(id, "trade",
@@ -1488,7 +1485,7 @@ void Server::Guild(uint32_t id, const protocol::GuildAction& action,
   if (handing_over_) {
     return;
   }
-  // Chat has its own limit, and doesn't touch MySQL.
+  // Guild chat has a separate limit and doesn't touch MySQL.
   if (action.has_say()) {
     GuildSay(id, action.say(), link, mark);
     return;
@@ -1712,7 +1709,7 @@ void Server::ReadWars() {
     std::cerr << "couldn't read the wars: " << read.status() << "\n";
     return;
   }
-  // These are over, and both guilds hear about it.
+  // Wars no longer in MySQL have ended.
   for (const War& war : wars_) {
     if (std::ranges::find(*read, war.id, &War::id) != read->end()) {
       continue;
@@ -1799,7 +1796,7 @@ void Server::ReadWindow() {
     return;
   }
   window_read_ = now;
-  // Without Redis, it keeps to its hours.
+  // The schedule still applies if Redis is unreachable.
   int64_t called_fights = 0;
   const absl::StatusOr<int64_t> called =
       battles_->Called(name_, &called_fights);
@@ -2123,11 +2120,10 @@ void Server::Receive() {
 }
 
 int Server::HandOver(const std::string& host, uint16_t port) {
-  // The players' hellos on the next instance carry this trace on.
+  // The Hello spans on the next instance join this trace.
   Span span = StartSpan("hand over", SpanKind::kInternal);
   span.SetAttribute("nanommo.next", absl::StrCat(host, ":", port));
-  // The next instance loads the players from Redis, and changes here after
-  // this are lost.
+  // Stops ticks and item changes. The next instance loads what is saved below.
   handing_over_ = true;
   std::error_code ignored;
   acceptor_.close(ignored);
@@ -2200,15 +2196,15 @@ void Server::Tick() {
     std::cout << "faction " << razing.to << " took a tower of faction "
               << razing.from << (razing.last ? ", its last" : "") << std::endl;
   }
-  // A victim scores once per five minutes at most.
+  // A victim scores at most once per five minutes.
   std::erase_if(kills, [this, start](const WarKill& kill) {
     return !scoring_.Scores(kill, start);
   });
-  // The saver may read a kill twice, and records each id once.
+  // Deduplication id, since the saver may process a kill twice.
   for (WarKill& kill : kills) {
     kill.id = RandomHex();
   }
-  // For checking the scores in MySQL against what the worlds saw.
+  // Compared with the scores in MySQL by tools/bench/chaos.sh.
   metrics_.AddWarKills(kills.size());
   const std::vector<Event> happened = copies_.TakeEvents();
   RecordEvents(happened);
@@ -2236,7 +2232,7 @@ void Server::Tick() {
   metrics_.ObserveTick(std::chrono::steady_clock::now() - start);
   TracyPlot("players", static_cast<int64_t>(players()));
   FrameMark;
-  // From the last expiry, or the ticks would drift. A world far behind skips.
+  // From the last expiry, to avoid drift.
   const auto now = std::chrono::steady_clock::now();
   const auto next = NextTick(timer_.expiry(), now, interval_);
   if (next != timer_.expiry() + interval_) {
@@ -2263,7 +2259,7 @@ void Server::SaveChanged(const std::vector<WarKill>& kills) {
       everyone.push_back(id);
     }
   }
-  // The ones without a lease are dropped, and the rest saved again.
+  // Save writes nothing if a lease is lost. Drop those players and retry.
   for (absl::StatusOr<std::set<uint32_t>> lost =
            Save(everyone, std::nullopt, kills);
        lost.ok() && !lost->empty();
@@ -2284,7 +2280,7 @@ void Server::RenewLeases() {
     return;
   }
   renewed_ = now;
-  // One round trip, as the tick waits for it.
+  // One round trip for all leases, since it blocks the tick.
   const absl::StatusOr<std::set<uint32_t>> lost =
       players_.Renew(name_, leases_);
   if (!lost.ok()) {
@@ -2292,7 +2288,7 @@ void Server::RenewLeases() {
               << " leases: " << lost.status() << "\n";
     return;
   }
-  // Their new instance saves them from here on.
+  // Another instance holds these leases and saves the players from here on.
   for (const uint32_t id : *lost) {
     std::cout << WorldOf(id)->players().at(id).name << "'s lease isn't "
               << leases_.at(id) << " any more" << std::endl;
@@ -2314,7 +2310,7 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
     const Player& player = WorldOf(id)->players().at(id);
     const Progress progress = ProgressOf(player, ReturnOf(id));
     if (progress != saved_[id]) {
-      // The bag goes too only when its revision has moved.
+      // Skip the bag unless its revision changed.
       if (progress.items_revision != saved_[id].items_revision) {
         bags[id] = player.inventory.items();
       }
@@ -2346,7 +2342,7 @@ void Server::Drop(uint32_t id, const char* kind, std::string_view why) {
   std::cout << "dropped " << WorldOf(id)->players().at(id).name
             << " without saving them, as " << why << TraceField() << std::endl;
   metrics_.AddDropped(kind);
-  // Leaving doesn't save a player without a lease.
+  // Erase the lease first, so that Leave skips the save.
   if (const auto lease = leases_.find(id); lease != leases_.end()) {
     players_.Release(name_, id, lease->second).IgnoreError();
     leases_.erase(lease);
@@ -2404,7 +2400,7 @@ void Server::ShowEvents(const std::vector<Event>& happened) {
 void Server::Broadcast() {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
-  // NPCs and what lies on the ground go once a second, and clients keep them.
+  // NPCs and ground items go out once per second. Clients keep them in between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   protocol::Battle battle;
@@ -2445,10 +2441,10 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     return {};
   }
   ZoneScoped;
-  // Serialized and hashed once a tick, for all clients to share the pieces.
+  // Serialized and hashed once per tick, shared by all clients.
   Units units;
   std::map<uint32_t, std::pair<protocol::Npc, std::string>> npcs;
-  // Hidden game masters, whom other players don't get.
+  // Invisible game masters, filtered out for other players.
   absl::flat_hash_set<uint64_t> unseen;
   field_cells_.clear();
   units.reserve(land.players().size() + land.monsters().size());
@@ -2466,7 +2462,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     for (const auto& [id, monster] : land.monsters()) {
       units.emplace(kMonsterKeys + id, Serialize(id, monster));
     }
-    // Units of the field go as monsters, and share their ids.
+    // Field units are sent as monsters and share their id space.
     if (const Field* field = land.field(); field != nullptr) {
       const entt::registry& fighting = field->units();
       fighting.view<const Unit, const Monster, const Side>().each(
@@ -2511,12 +2507,12 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       }
       std::vector<std::string> ground;
       const Player& player = land.players().at(id);
-      // Close to all they see, which keeps offsets to two bytes each way.
+      // Position offsets within the view fit in 2-byte varints.
       const Position middle = MiddleOf(cell);
       const Origin origin{.x_cm = middle.x.centimetres(),
                           .z_cm = middle.z.centimetres()};
       const bool game_master = game_masters_.contains(player.name);
-      // A cell's players share its view, which is copied to hide someone.
+      // The view is shared by the cell, so copy it to remove hidden units.
       std::span<const Serialized* const> seen = in_view;
       std::vector<const Serialized*> hiding;
       if (!unseen.empty() && !game_master) {
@@ -2535,8 +2531,8 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
           const auto& [entry, bytes] = npcs.at(npc);
           pieces.push_back(Placed(entry, bytes));
         }
-        // All in before the pieces see them, as a string that moves takes its
-        // bytes. Windows' headers take the name near for a macro.
+        // Piece holds views into ground, so fill it first. windows.h defines
+        // near.
         const std::vector<protocol::GroundItem> lying = land.GroundNear(id);
         ground.reserve(lying.size() + 1);
         for (const protocol::GroundItem& item : lying) {
@@ -2567,7 +2563,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         *you.mutable_battle() = battle;
       }
       std::string own = you.SerializeAsString();
-      // The own part goes in each datagram, and counts each time.
+      // The own part is repeated in each datagram and counted each time.
       std::size_t world = 0;
       const auto udp = udp_clients_.find(id);
       if (udp != udp_clients_.end()) {
@@ -2577,7 +2573,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
           parts = Split(pieces, origin, sent, own.size());
         }
         ZoneScopedN("send");
-        // A datagram arrives whole or not at all, so it needs no size in front.
+        // Datagrams keep message boundaries, so there is no length prefix.
         for (std::string& part : parts) {
           const auto bytes =
               std::make_shared<const std::string>(std::move(part));
@@ -2635,7 +2631,7 @@ void Server::SendBags() {
     for (const auto& [id, player] : copy.world.players()) {
       const uint32_t revision = player.inventory.revision();
       const auto session = sessions_.find(id);
-      // Over TCP, as it has to arrive.
+      // Over TCP, since a bag is sent once per change.
       if (session == sessions_.end() || sent_bags_[id] == revision) {
         continue;
       }
@@ -2653,7 +2649,7 @@ void Server::SendQuests() {
     for (const auto& [id, player] : copy.world.players()) {
       const auto session = sessions_.find(id);
       const auto sent = sent_quests_.find(id);
-      // The revision starts from zero with each login, when none is news too.
+      // Revisions restart at 0 on login, so an empty quest list is sent too.
       if (session == sessions_.end() ||
           (sent != sent_quests_.end() &&
            sent->second == player.quests_revision)) {
@@ -2669,14 +2665,14 @@ void Server::SendQuests() {
 
 void Server::SendGuilds() {
   ZoneScoped;
-  // Each guild's roster is read once, for all its players who get news.
+  // Reads each guild's roster at most once per call.
   std::map<uint32_t, std::vector<protocol::GuildMember>> rosters;
   for (const uint32_t id : guild_news_) {
     const auto session = sessions_.find(id);
     if (session == sessions_.end()) {
       continue;
     }
-    // An empty guild, for none, still says so.
+    // An empty Guild tells the client that the player has none.
     protocol::World news;
     protocol::Guild* guild = news.mutable_guild();
     if (const auto member = members_.find(id); member != members_.end()) {
@@ -2711,7 +2707,7 @@ void Server::SendGuilds() {
 
 void Server::SendTrades() {
   ZoneScoped;
-  // It goes with nobody in it once the trade's over.
+  // An empty Trade ends the trade on the client.
   for (const uint32_t id : copies_.TakeTradeNews()) {
     const auto session = sessions_.find(id);
     const World* land = WorldOf(id);
@@ -2728,7 +2724,7 @@ void Server::SendTrades() {
 
 void Server::SendDuels() {
   ZoneScoped;
-  // It goes with nobody in it once the duel's over.
+  // An empty Duel ends the duel on the client.
   for (const uint32_t id : copies_.TakeDuelNews()) {
     const auto session = sessions_.find(id);
     const World* land = WorldOf(id);
@@ -2827,7 +2823,6 @@ void Server::LeaveParty(uint32_t id) {
   if (party == 0) {
     return;
   }
-  // A copy, as a party that ends has no members to send to.
   const std::vector<uint32_t> members = parties_.all().at(party).members;
   parties_.Leave(id);
   const Sentence left =
@@ -2876,7 +2871,7 @@ void Server::SendParties() {
   std::erase_if(sent_parties_, [this](const auto& sent) {
     return !parties_.all().contains(sent.first);
   });
-  // These are in no party, but may have been asked to join one.
+  // Players without a party, who may have a pending invitation.
   for (const uint32_t id : party_news_) {
     const auto session = sessions_.find(id);
     if (session == sessions_.end()) {
@@ -2916,7 +2911,7 @@ void Server::SendTo(const asio::ip::udp::endpoint& client,
                     std::shared_ptr<const std::string> part, std::string own) {
   auto tail = std::make_shared<const std::string>(std::move(own));
   const std::array buffers{asio::buffer(*part), asio::buffer(*tail)};
-  // The handler keeps the bytes alive until the datagram has gone.
+  // The handler owns the buffers until the send completes.
   udp_.async_send_to(buffers, client,
                      [part = std::move(part), tail = std::move(tail)](
                          std::error_code, std::size_t) {});

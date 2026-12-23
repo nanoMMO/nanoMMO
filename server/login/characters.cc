@@ -78,8 +78,8 @@ absl::StatusOr<std::vector<protocol::CharacterListing>> Characters::List(
   if (characters.empty()) {
     return characters;
   }
-  // A place without a bag slot is worn. A character from before bags has its
-  // weapon in the column above.
+  // Places without "bag" are worn. Characters from before bags have the weapon
+  // in the players row above.
   const absl::StatusOr<Result> worn = database_.Run(
       "SELECT player_items.player, player_items.place, player_items.item "
       "FROM player_items JOIN players ON players.id = player_items.player "
@@ -114,8 +114,7 @@ absl::StatusOr<uint32_t> Characters::Create(
   if (const absl::Status checked = CheckUsername(name); !checked.ok()) {
     return checked;
   }
-  // The login server doesn't know how many looks there are. Clients wrap a
-  // number past the last one round.
+  // Not checked against the content. Clients wrap numbers past the last look.
   std::vector<std::string> values = {absl::StrCat(account), world, name};
   const char* chosen = "NULL, NULL, NULL, NULL, NULL";
   if (looks) {
@@ -128,7 +127,7 @@ absl::StatusOr<uint32_t> Characters::Create(
       values.push_back(absl::StrCat(look));
     }
     chosen = "?, ?, ?, ?, NULL";
-    // A 0.94.0 client sends no color, and the character's id picks it.
+    // 0.94.0 clients send no shirt color, and the id picks it.
     if (looks->has_shirt()) {
       if (looks->shirt() > kMostLook) {
         return Refusal(absl::StatusCode::kInvalidArgument,
@@ -140,8 +139,8 @@ absl::StatusOr<uint32_t> Characters::Create(
   }
   values.insert(values.end(), {absl::StrCat(account), world,
                                absl::StrCat(kCharactersPerWorld)});
-  // One statement counts and inserts, or two at once could both take the last
-  // place. The unique key says whether the name's taken.
+  // One statement, or two requests could both take the last slot. The unique
+  // key reports a taken name.
   const absl::StatusOr<Result> inserted = database_.Run(
       absl::StrCat("INSERT INTO players (account_id, world, name, x_mm, z_mm, "
                    "build, skin, hair_color, hair, shirt) "
@@ -167,7 +166,7 @@ absl::StatusOr<uint32_t> Characters::Create(
 }
 
 absl::Status Characters::Delete(uint32_t account, uint32_t id) {
-  // One transaction, or the guild could change without the character going.
+  // One transaction, or the guild could change without the deletion.
   return database_.Transaction([&]() -> absl::Status {
     if (const absl::StatusOr<std::string> world = WorldOf(account, id);
         !world.ok()) {

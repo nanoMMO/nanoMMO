@@ -24,7 +24,7 @@ struct War {
   }
 };
 
-/// The id lets the saver record it once.
+/// id deduplicates the kill in the saver.
 struct WarKill {
   std::string id;
   uint32_t war = 0;
@@ -33,7 +33,7 @@ struct WarKill {
   uint32_t guild = 0;
 };
 
-/// A victim scores once per five minutes, which stops a guild farming a friend.
+/// A victim scores at most once per five minutes, against kill farming.
 class Scoring {
  public:
   static constexpr std::chrono::minutes kOnceEvery{5};

@@ -59,8 +59,7 @@ int main() {
   clickhouse.set_basic_auth(
       "nanommo", nanommo::Setting("NANOMMO_CLICKHOUSE_PASSWORD", "nanommo"));
   clickhouse.set_default_headers({{"X-ClickHouse-Database", "nanommo"}});
-  // Redis keeps what a consumer took under its name, which has to stay the
-  // same from one container to the next.
+  // Pending entries belong to this name, so it stays the same across restarts.
   nanommo::Recorder recorder(*redis,
                              nanommo::Setting("NANOMMO_RECORDER", "recorder"),
                              [&clickhouse](std::string_view rows) {

@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// An InvalidArgument error says what's wrong, in words for the player.
+/// InvalidArgument carries a message for the player.
 absl::Status CheckUsername(std::string_view username);
 
 absl::Status CheckPassword(std::string_view password);

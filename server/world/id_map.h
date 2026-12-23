@@ -13,21 +13,20 @@
 
 namespace nanommo {
 
-/// Units packed in a vector in the order of their ids. Adding or erasing one
-/// moves the others, which ends references and loops over them. Finding one is
-/// a binary search, https://algs4.cs.princeton.edu/31elementary/.
+/// Flat map sorted by id. Changes invalidate references and iterators. Lookup
+/// is a binary search, https://algs4.cs.princeton.edu/31elementary/.
 template <typename T>
 class IdMap {
  public:
   using key_type = uint32_t;
   using mapped_type = T;
-  /// Changing the id would put the units out of order.
+  /// Don't change the id through an iterator, the units are sorted by it.
   using value_type = std::pair<uint32_t, T>;
   using iterator = typename std::vector<value_type>::iterator;
   using const_iterator = typename std::vector<value_type>::const_iterator;
 
   IdMap() = default;
-  /// The first of an id stays, as with std::map.
+  /// The first entry of a duplicate id wins, as in std::map.
   IdMap(std::initializer_list<value_type> units) {
     for (const value_type& unit : units) {
       try_emplace(unit.first, unit.second);
@@ -111,7 +110,7 @@ class IdMap {
     return units_.erase(unit);
   }
 
-  /// The test sees all the units as they were, before they go.
+  /// Calls test on all the units before erasing the first.
   template <typename Test>
   std::size_t EraseIf(Test test) {
     std::vector<bool> going(units_.size());
@@ -145,7 +144,7 @@ class IdMap {
     return static_cast<std::ptrdiff_t>(index);
   }
 
-  /// Where the id is, or would go.
+  /// Index of the id, or its insertion point.
   std::size_t Lower(uint32_t id) const {
     return static_cast<std::size_t>(std::ranges::lower_bound(ids_, id) -
                                     ids_.begin());
@@ -169,7 +168,7 @@ class IdMap {
     return {unit, true};
   }
 
-  /// Apart from the units, to keep the binary search in the cache.
+  /// Separate from the units, to keep the binary search in cache.
   std::vector<uint32_t> ids_;
   std::vector<value_type> units_;
 };

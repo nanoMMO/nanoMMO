@@ -11,7 +11,20 @@
 
 namespace nanommo {
 
-/// Asks mvGPT for stories on its own threads, as a tick mustn't wait on it.
+/// Client of the storyteller service. Requests block, so they run on a pool of
+/// threads.
+///
+/// ```
+///  io_context thread              pool, 16 threads         storyteller
+///   Input.talk
+///     |--Tell(prompt, told)-------->|                          |
+///     |                             |--POST /v1/completions--->|
+///     |                             |  {prompt, max_tokens}    | batches the
+///     |                             |                          | waiting ones
+///     |                             |<--/choices/0/text--------|
+///     |<--asio::post, told(story)---|
+///   chat lines to the client
+/// ```
 class Storyteller {
  public:
   static constexpr uint16_t kPort = 8000;
@@ -20,7 +33,7 @@ class Storyteller {
 
   Storyteller(asio::io_context& io, std::string host);
 
-  /// Calls told on the io_context's thread.
+  /// Calls told on the io_context thread.
   void Tell(std::string prompt, Told told);
 
  private:

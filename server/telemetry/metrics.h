@@ -28,7 +28,7 @@ class Metrics {
 
   void ObserveMonsters(std::size_t thinking, std::chrono::nanoseconds time);
 
-  /// Delta is the part spent finding what clients have already.
+  /// delta is the part spent on delta compression.
   void ObserveBroadcast(std::chrono::nanoseconds time,
                         std::chrono::nanoseconds delta);
 
@@ -36,19 +36,19 @@ class Metrics {
 
   void AddBytesSent(std::size_t bytes);
 
-  /// A client's world in a tick, its datagrams or its message over TCP.
+  /// Bytes of one client's snapshot in one tick.
   void ObserveWorld(std::size_t bytes);
 
-  /// Sent whole, by id as the client has them, or by id over the budget.
+  /// Units sent whole, moved, unchanged, or held back by the budget.
   void AddPieces(std::size_t whole, std::size_t moved, std::size_t still,
                  std::size_t held);
 
   void AddMessageReceived();
 
-  /// Said, whispered, nearby or refused.
+  /// "said", "whispered", "nearby" or "refused".
   void AddChatLine(const char* result);
 
-  /// Told, refused or failed.
+  /// "told", "refused" or "failed".
   void AddStory(const char* result);
 
   void ObserveStory(std::chrono::nanoseconds time);
@@ -58,7 +58,7 @@ class Metrics {
 
   void AddWarKills(std::size_t count);
 
-  /// Counts these factions from zero, for a rate to see the first kill.
+  /// Starts the counters at 0, or rate() would miss the first kill.
   void CountFactions(const std::vector<std::string>& factions);
 
   void AddBattleKill(const std::string& faction);
@@ -105,7 +105,7 @@ class LoginMetrics {
  public:
   LoginMetrics();
 
-  /// Ok, refused for the player's mistakes, or failed for the servers'.
+  /// "ok", "refused" for client errors or "failed" for server errors.
   void ObserveRequest(const char* result, std::chrono::nanoseconds time);
 
   void AddLimited(const char* per);

@@ -1,16 +1,16 @@
-# The bag's rules, which the client runs too, to show a move at once.
+# Bag rules. Shared with the client, which predicts moves in the bag.
 add_library(nanommo_inventory world/inventory.cc)
 target_include_directories(nanommo_inventory PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_inventory PUBLIC
   nanommo_protocol nanommo_content absl::status absl::strings
 )
 
-# How a player walks, which the client runs too, to predict its own walking.
+# Player movement. Shared with the client's prediction.
 add_library(nanommo_walking world/walking.cc)
 target_include_directories(nanommo_walking PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 
-# The world's rules, without a database or a network, for the client to run too.
+# World simulation, without database or network code. The offline client runs it too.
 add_library(nanommo_world
   world/world.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc
   world/weather.cc world/field.cc
@@ -21,7 +21,7 @@ target_link_libraries(nanommo_world PUBLIC
   absl::status absl::strings absl::flat_hash_map EnTT::EnTT
 )
 
-# A browser and a phone don't run the servers. The world needs Tracy's header alone there.
+# No servers in the browser and phone builds. The world needs Tracy's header there.
 if(NANOMMO_CLIENT_ONLY)
   target_include_directories(nanommo_world SYSTEM PUBLIC ${tracy_SOURCE_DIR}/public)
   return()
@@ -74,7 +74,7 @@ add_executable(nanommo_server_tests
   net/listen_test.cc net/server_test.cc
 )
 target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gtest_main)
-# The server's test talks TLS with the certificates the protocol tests made.
+# The TLS test uses the certificates generated for the protocol tests.
 add_dependencies(nanommo_server_tests nanommo_test_certificates)
 target_compile_definitions(nanommo_server_tests PRIVATE
   NANOMMO_TEST_TLS="${PROJECT_BINARY_DIR}/common/protocol/tls"
@@ -84,7 +84,7 @@ target_compile_definitions(nanommo_server_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_server_tests)
 
-# Runs a test of the world in gdb, to check scripts/gdb's printers.
+# Runs a world test in gdb to check the printers in scripts/gdb.
 find_program(GDB gdb)
 if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   add_test(NAME GdbPrinters.Server

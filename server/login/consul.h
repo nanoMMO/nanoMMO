@@ -21,18 +21,18 @@ struct WorldRegistration {
   uint16_t port = 0;
   uint16_t metrics_port = 0;
   int players = 0;
-  /// The ClientHash of the world's content.
+  /// ClientHash of the content.
   uint64_t content = 0;
-  /// In seconds since the epoch.
+  /// Unix seconds.
   int64_t started = 0;
-  /// In seconds since the epoch, or 0 while Campus Martius is closed.
   bool campus = false;
+  /// Unix seconds, 0 while Campus Martius is closed.
   int64_t closes = 0;
-  /// In seconds since the epoch, or 0 without lobbies.
+  /// Unix seconds, 0 without a lobby phase.
   int64_t fights = 0;
 };
 
-/// Times are in seconds since the epoch. Closes is 0 while it's closed.
+/// Times in Unix seconds. closes is 0 while Campus Martius is closed.
 struct CampusListing {
   std::string host;
   uint16_t port = 0;
@@ -43,11 +43,11 @@ struct CampusListing {
 struct WorldInstance {
   std::string public_host;
   uint16_t port = 0;
-  /// Its own address, on Consul's network.
+  /// Address on Consul's network.
   std::string address;
 };
 
-/// By its world and port, as a world has two instances during a handover.
+/// With the port, since a world has two instances during a handover.
 std::string InstanceId(const WorldRegistration& world);
 
 class Consul {
@@ -56,23 +56,23 @@ class Consul {
 
   explicit Consul(std::string host) : host_(std::move(host)) {}
 
-  /// A new check starts as passing, and keeps its status after that.
+  /// A new check starts as passing. Registering again keeps the status.
   absl::Status Register(const WorldRegistration& world) const;
 
-  /// Turns critical ten seconds after the last pass. NotFound for an instance
-  /// Consul doesn't know.
+  /// Heartbeat. The check turns critical 10 s after the last one. NotFound if
+  /// Consul doesn't know the instance.
   absl::Status Pass(const std::string& instance) const;
 
   absl::Status Deregister(const std::string& instance) const;
 
-  /// The newest healthy instance of each world, without Campus Martius.
+  /// Newest healthy instance of each world, without Campus Martius.
   absl::StatusOr<std::vector<protocol::WorldListing>> Worlds() const;
 
-  /// The world's newest healthy one, or none.
+  /// Newest healthy Campus Martius of the world, or nullopt.
   absl::StatusOr<std::optional<CampusListing>> Campus(
       std::string_view world) const;
 
-  /// All healthy ones with both addresses, Campus Martius too, for the gateway.
+  /// All healthy instances, Campus Martius included. For the gateway.
   absl::StatusOr<std::vector<WorldInstance>> Instances() const;
 
  private:

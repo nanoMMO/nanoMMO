@@ -14,24 +14,24 @@ prometheus::Histogram::BucketBoundaries TimeBuckets() {
           0.03,   0.04,    0.05,   0.075, 0.1,    0.25,  0.5,  1};
 }
 
-// In seconds, a share of a tick.
+// Seconds, up to a full tick.
 prometheus::Histogram::BucketBoundaries MonsterBuckets() {
   return {0.00001, 0.000025, 0.00005, 0.0001, 0.00025, 0.0005,
           0.001,   0.0025,   0.005,   0.01,   0.025,   0.05};
 }
 
-// In seconds.
+// Seconds.
 prometheus::Histogram::BucketBoundaries StoryBuckets() {
   return {0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10};
 }
 
-// In bytes, a few datagrams of up to 1,200 each.
+// Bytes. A datagram has up to 1,200.
 prometheus::Histogram::BucketBoundaries WorldBuckets() {
   return {250,  500,  1000, 1500,  2000,  2500,  3000,  4000,
           5000, 6000, 8000, 10000, 12000, 16000, 24000, 32000};
 }
 
-// In seconds, most of it hashing the password.
+// Seconds, dominated by the password hash.
 prometheus::Histogram::BucketBoundaries LoginBuckets() {
   return {0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10};
 }
@@ -149,14 +149,14 @@ Metrics::Metrics()
                          "be sent to them")
                    .Register(*registry_)
                    .Add({})) {
-  // A label tells the worlds a deploy has reached from the others.
+  // Shows which worlds a deploy has reached.
   prometheus::BuildGauge()
       .Name("nanommo_build_info")
       .Help("The server's version, in its label; always 1")
       .Register(*registry_)
       .Add({{"version", std::string(kVersion)}})
       .Set(1);
-  // From zero, for a rate to see the first one.
+  // Export from 0, or rate() would miss the first increment.
   for (const char* why : {"lease", "trade"}) {
     dropped_.Add({{"why", why}});
   }
@@ -268,7 +268,7 @@ LoginMetrics::LoginMetrics()
                    .Help("Logins and new accounts turned away for too many "
                          "tries, by the limit, per address or per account")
                    .Register(*registry_)) {
-  // From zero, for a rate to see the first one.
+  // Export from 0, or rate() would miss the first increment.
   for (const char* result : {"ok", "refused", "failed"}) {
     seconds_.Add({{"result", result}}, LoginBuckets());
   }

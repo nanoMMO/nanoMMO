@@ -18,12 +18,12 @@ std::string ChatKey(const std::string& world, uint32_t guild) {
                     : absl::StrCat("chat:", world, ":guild:", guild);
 }
 
-// Names are unique whatever their case.
+// Character names are unique regardless of case.
 std::string WaitingKey(const std::string& world, const std::string& name) {
   return absl::StrCat("whispers:", world, ":", absl::AsciiStrToLower(name));
 }
 
-// Turned oldest first, without the ones that don't parse.
+// Reverses to oldest first and skips entries that don't parse.
 std::vector<protocol::Chat> Lines(const std::vector<std::string>& kept) {
   std::vector<protocol::Chat> lines;
   for (const std::string& bytes : std::views::reverse(kept)) {

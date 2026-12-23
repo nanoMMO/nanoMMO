@@ -13,12 +13,12 @@
 
 namespace nanommo {
 
-/// Takes the events from the worlds' Redis stream to the sink, in batches.
+/// Consumer side of the pipeline in events.h. Moves batches to the sink.
 class Recorder {
  public:
   using Sink = std::function<absl::Status(std::string_view rows)>;
 
-  /// Redis gives each entry to one consumer of this group, until acknowledged.
+  /// Consumer group. Entries stay pending until acknowledged.
   static constexpr char kGroup[] = "recorder";
 
   static constexpr int kBatch = 10'000;
@@ -26,7 +26,7 @@ class Recorder {
   Recorder(Redis& redis, std::string consumer, Sink sink,
            std::chrono::milliseconds wait = std::chrono::seconds(1));
 
-  /// Takes what it couldn't store before first. Returns how many it stored.
+  /// Retries pending entries first. Returns the number stored.
   absl::StatusOr<int> Record();
 
  private:

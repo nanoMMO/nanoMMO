@@ -11,10 +11,10 @@ namespace nanommo {
 
 constexpr std::size_t kStoryWords = 3;
 
-/// In mvGPT's format, "Words: dragon, castle, gold\nStory:".
+/// mvGPT's prompt format, "Words: dragon, castle, gold\nStory:".
 std::optional<std::string> StoryPrompt(std::string_view words);
 
-/// Broken after sentences where they fit in kMaxChatLength bytes.
+/// Lines of up to kMaxChatLength bytes, split after sentences where possible.
 std::vector<std::string> StoryLines(std::string_view story);
 
 }  // namespace nanommo

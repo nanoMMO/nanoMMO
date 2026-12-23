@@ -33,7 +33,7 @@ Tokens::Tokens(Redis& redis) : redis_(redis) {
 }
 
 absl::StatusOr<std::string> Tokens::Issue(uint32_t player_id) {
-  // The world's span for the player's hello goes under this one.
+  // Parent of the world's span for the Hello.
   Span span = StartChildSpan("issue token", SpanKind::kProducer);
   std::string token = RandomHex();
   std::string record = absl::StrCat(player_id);
@@ -51,7 +51,7 @@ absl::StatusOr<std::string> Tokens::Issue(uint32_t player_id) {
 
 absl::StatusOr<uint32_t> Tokens::Redeem(const std::string& token,
                                         SpanContext* issuer) {
-  // GETDEL reads and deletes at once, so two clients can't use one token.
+  // GETDEL is atomic, so a token works once.
   const absl::StatusOr<std::string> record =
       redis_.Command({"GETDEL", absl::StrCat(kPrefix, token)});
   if (!record.ok()) {
@@ -63,7 +63,7 @@ absl::StatusOr<uint32_t> Tokens::Redeem(const std::string& token,
   if (!absl::SimpleAtoi(parts.first, &id)) {
     return absl::InternalError("a token for an id that isn't a number");
   }
-  // A trace we can't follow is no reason to turn the player away.
+  // A bad trace context doesn't reject the player.
   if (issuer != nullptr) {
     *issuer = ParseTraceparent(parts.second).value_or(SpanContext());
   }

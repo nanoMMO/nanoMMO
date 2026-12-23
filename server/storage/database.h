@@ -29,12 +29,12 @@ struct Result {
   uint64_t affected_rows = 0;
 };
 
-/// A world's tick waits for some reads, and a MySQL that hangs would hang it.
+/// Bounds how long a query can block the tick.
 struct MysqlTimeouts {
   std::chrono::seconds connect{1};
-  /// Longer than the two seconds a statement waits for a lock.
+  /// Longer than the 2 s lock wait timeout.
   std::chrono::seconds answer{3};
-  /// After a timeout, calls fail at once for this long.
+  /// After a timeout, calls fail immediately for this long.
   std::chrono::milliseconds fail_fast{5000};
 };
 
@@ -51,12 +51,12 @@ class Database {
 
   static constexpr std::size_t kMostReads = 64;
 
-  /// Values bind to each ?. AlreadyExists for a duplicate key, Aborted for lock
-  /// waits and deadlocks, and Unavailable for lost connections and timeouts.
+  /// AlreadyExists for a duplicate key, Aborted for lock waits and deadlocks,
+  /// Unavailable for lost connections and timeouts.
   absl::StatusOr<Result> Run(std::string_view sql,
                              const std::vector<std::string>& values = {});
 
-  /// Rolls back whole on a failure, and doesn't retry a lost connection.
+  /// Rolls back on error. Doesn't retry after a lost connection.
   absl::Status Transaction(const std::function<absl::Status()>& statements);
 
  private:
@@ -73,7 +73,7 @@ class Database {
                                  const std::vector<std::string>& values,
                                  std::chrono::steady_clock::time_point start);
   absl::Status Ready() const;
-  /// Whether the call failed by its timeout, and not on a lost connection.
+  /// True if the call failed by timeout and not by a lost connection.
   bool TimedOut(std::chrono::steady_clock::time_point start) const;
   void Notice(const absl::Status& status,
               std::chrono::steady_clock::time_point start);

@@ -14,19 +14,19 @@
 
 namespace nanommo {
 
-/// In bytes a tick, two datagrams' worth, which makes 48 KB a second.
+/// Bytes per client per tick, two datagrams. 48 KB/s at 20 Hz.
 constexpr std::size_t kBudget = 2400;
 
-/// At five bytes each at most, this fits in a datagram with the own part.
+/// At up to 5 bytes per id, a full list and the own part fit in a datagram.
 constexpr int kMostIds = 128;
 
-/// Moved units are in lists this long, which fill up a datagram's end.
+/// Units per list of moves, small enough to fill the end of a datagram.
 constexpr int kMostMoved = 32;
 
-/// About what one that has only moved takes, in bytes.
+/// Approximate bytes of a position update.
 constexpr std::size_t kMovedSize = 7;
 
-/// 10,000 over the distance in millimeters, from 0.1 m up, as in Ryzom's
+/// Priority gain per tick, 10,000 / millimeters, from 0.1 m up. From Ryzom's
 /// frontend (Olivier Cado, 2002).
 float Growth(float distance);
 
@@ -38,16 +38,30 @@ struct Tally {
 };
 
 struct Chosen {
-  /// Pieces that are lists of units have their bytes here.
+  /// Storage for the pieces that are unit lists.
   std::vector<std::string> lists;
   std::vector<Piece> pieces;
-  /// The client keeps those the pieces leave out.
+  /// Delta snapshot. The client keeps the units that aren't listed.
   bool changes = false;
 };
 
-/// What the client lacks of the units, which are in order of their keys. The
-/// player's fight goes first, and then what's owed the most, up to the budget.
-/// An older client doesn't take `changes`, and gets the ids of the rest.
+/// Delta compression under a bandwidth budget. Selects what one client gets in
+/// this tick, combat units first and then by priority. units must be sorted by
+/// key. Clients without `changes` also get the ids of the unchanged units.
+///
+/// ```
+///  World ----Serialize(), once per tick----> Units (bytes and Hashes by key)
+///    |                                         |
+///    +--Views::Fill(), 32 m cells--> UnitsIn(view), 5x5 cells
+///                                              |
+///                                              v         per client
+///  Remembered --Hashes not acked--> Choose(), kBudget
+///    ^                                         |
+///    |                       pieces + own part v
+///    |                         Split(), 1200 bytes each --UDP--> client
+///    |                                                             |
+///    +--Heard(sent)-- Input.seen, Input.seen_before <-----TCP------+
+/// ```
 Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
               uint32_t you, const Player& player, Origin origin,
               std::size_t budget, bool changes, Tally& tally);

@@ -12,10 +12,10 @@
 
 namespace nanommo {
 
-/// A world's tick waits for Redis, and one that hangs would hang the worlds.
+/// Bounds how long a call can block the tick.
 struct RedisTimeouts {
   std::chrono::milliseconds answer{250};
-  /// After a timeout, calls fail at once for this long.
+  /// After a timeout, calls fail immediately for this long.
   std::chrono::milliseconds fail_fast{1000};
 };
 
@@ -28,31 +28,31 @@ class Redis {
   Redis(const Redis&) = delete;
   Redis& operator=(const Redis&) = delete;
 
-  /// NotFound for nil. A timeout is Unavailable and drops the connection,
-  /// and fails the calls after it. A lost one connects again next time.
+  /// NotFound for nil. A timeout is Unavailable, and calls fail for the next
+  /// fail_fast. A lost connection is reopened by the next call.
   absl::StatusOr<std::string> Command(const std::vector<std::string>& words);
 
-  /// One round trip. Nil comes back as an empty value.
+  /// One round trip. Nil is returned as an empty value.
   absl::StatusOr<std::vector<std::vector<std::string>>> Pipeline(
       const std::vector<std::vector<std::string>>& commands);
 
-  /// Between MULTI and EXEC. Fails if one of the commands failed.
+  /// MULTI/EXEC. Returns an error if a command failed.
   absl::Status Transaction(
       const std::vector<std::vector<std::string>>& commands);
 
-  /// Runs the commands if each key holds its value. Returns those that don't,
-  /// having run none.
+  /// Runs the commands if each key has its value, else returns those that
+  /// don't.
   absl::StatusOr<std::vector<std::string>> TransactionIf(
       const std::map<std::string, std::string>& holding,
       const std::vector<std::vector<std::string>>& commands);
 
-  /// The fields and values are one after the other.
+  /// fields alternates names and values.
   struct Entry {
     std::string id;
     std::vector<std::string> fields;
   };
 
-  /// XREAD or XREADGROUP. None when the wait ended. BLOCK 0 waits forever.
+  /// XREAD or XREADGROUP. Empty if BLOCK expired. BLOCK 0 waits forever.
   absl::StatusOr<std::vector<Entry>> Read(
       const std::vector<std::string>& words);
 
@@ -60,7 +60,7 @@ class Redis {
   Redis(redisContext* context, RedisTimeouts timeouts)
       : context_(context), timeouts_(timeouts) {}
 
-  /// Fails while failing fast, and connects again after a lost connection.
+  /// Fails during fail_fast, and reconnects if the connection was lost.
   absl::Status Ready();
   absl::StatusOr<std::unique_ptr<redisReply, decltype(&freeReplyObject)>>
   NextReply();

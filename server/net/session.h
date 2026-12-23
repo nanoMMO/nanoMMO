@@ -27,7 +27,7 @@ class Session : public std::enable_shared_from_this<Session> {
   Session(asio::ip::tcp::socket socket, asio::ssl::context& tls,
           OnMessage on_message, OnClose on_close, OnFull on_full = {});
 
-  /// Shakes hands over TLS, then reads the client's messages.
+  /// TLS handshake, then the read loop.
   void Start();
 
   void Send(std::string bytes);

@@ -17,7 +17,7 @@ Session::Session(asio::ip::tcp::socket socket, asio::ssl::context& tls,
       on_message_(std::move(on_message)),
       on_close_(std::move(on_close)),
       on_full_(std::move(on_full)) {
-  // Turn off Nagle's algorithm, so small messages go out straight away.
+  // Disable Nagle's algorithm, so that small messages go out at once.
   std::error_code ignored;
   stream_.lowest_layer().set_option(asio::ip::tcp::no_delay(true), ignored);
 }
@@ -34,7 +34,7 @@ void Session::Start() {
 }
 
 void Session::Read() {
-  // Capturing self, not this, keeps the session alive until the read finishes.
+  // The captured self keeps the session alive until the read completes.
   stream_.async_read_some(
       asio::buffer(buffer_),
       [self = shared_from_this()](std::error_code error, std::size_t size) {
@@ -81,7 +81,7 @@ void Session::Send(Outgoing outgoing) {
     return;
   }
   outbox_.push_back(std::move(outgoing));
-  // Writes mustn't overlap, so if one is under way, it picks these up next.
+  // One write at a time. The completion handler sends what queued up.
   if (outbox_.size() == 1) {
     Write();
   }

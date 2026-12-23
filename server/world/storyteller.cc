@@ -16,20 +16,20 @@ namespace nanommo {
 
 namespace {
 
-// The storyteller writes up to sixteen stories together, one per thread.
+// The storyteller batches up to 16 requests, one per thread.
 constexpr int kThreads = 16;
 
-// A story of a hundred tokens is a few lines of chat.
+// A few lines of chat.
 constexpr int kMaxTokens = 100;
 
-// After ten seconds, the player has stopped waiting.
+// HTTP read timeout.
 constexpr int kTimeoutSeconds = 10;
 
 }  // namespace
 
 Storyteller::Storyteller(asio::io_context& io, std::string host)
     : io_(io), host_(std::move(host)), threads_(kThreads) {
-  // Each task waits for the others, for each thread to take one.
+  // The latch makes each thread take exactly one of these tasks.
   const auto named = std::make_shared<std::latch>(kThreads);
   for (int thread = 0; thread < kThreads; ++thread) {
     asio::post(threads_, [named] {

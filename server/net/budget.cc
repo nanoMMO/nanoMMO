@@ -24,16 +24,17 @@ enum class Goes { kHeld, kMoved, kWhole };
 struct Owed {
   Remembered::Unit* known = nullptr;
   const Serialized* unit = nullptr;
-  /// Whole, unless it lacks its place alone.
+  /// Serialized size of the parts to send, or kMovedSize for a position update.
   std::size_t size = 0;
   bool name = false;
-  /// Whether the rest or the name goes, and whether its place can go alone.
+  /// rest if the unit needs a whole piece, place if a position update would do.
   bool rest = false;
   bool place = false;
   Goes goes = Goes::kHeld;
 };
 
-// These go whatever the budget, a monster whose skill could hit them included.
+// Sent regardless of the budget: the player, targets, attackers and monsters
+// whose skill can reach the player.
 bool InTheFight(uint32_t you, const Player& player, const Serialized& unit,
                 float distance) {
   if (unit.kind == Piece::Kind::kMonster) {
@@ -43,8 +44,8 @@ bool InTheFight(uint32_t you, const Player& player, const Serialized& unit,
   return unit.id == you || unit.id == player.target_player || unit.after == you;
 }
 
-// For the places all but a quarter of what's left, and for the rest what they
-// leave. The last one goes over, or a big one would wait forever.
+// Positions get at least 3/4 of the room, whole pieces what remains. The last
+// piece may exceed the budget, or a large one would starve.
 void Fit(std::vector<Owed>& owed, std::size_t budget, std::size_t spent) {
   std::vector<std::pair<float, Owed*>> places;
   std::vector<Owed*> wholes;
@@ -86,7 +87,7 @@ void Fit(std::vector<Owed>& owed, std::size_t budget, std::size_t spent) {
   }
 }
 
-// Units by their ids, in fields of a part's size that all come first.
+// The lists of still, held, gone and moved units, split to fit in datagrams.
 class Lists {
  public:
   explicit Lists(Origin origin) : origin_(origin) {}
@@ -175,8 +176,8 @@ Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
     const float dz = unit->at.z - player.z;
     const float distance = std::sqrt(dx * dx + dz * dz);
     const bool fight = InTheFight(you, player, *unit, distance);
-    // The rest goes once, and again if that world is lost. A place is small
-    // and goes until the client has it, as the rest does in the fight.
+    // Wait for the ack of a part in flight, except in combat. Positions are
+    // small and repeat until acked.
     const auto lacks = [&](const Remembered::Part& part) {
       return !part.has && (fight || !changes || !remembered.OnItsWay(part));
     };
@@ -184,7 +185,7 @@ Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
     const bool rest = name || lacks(known.rest);
     const bool moved = !known.place.has;
     const bool own = unit->kind == Piece::Kind::kPlayer && unit->id == you;
-    // The rest of the player's own unit is in the own part of each world.
+    // The own part of the snapshot carries the player's combat state.
     if (own ? !name : !rest && !moved) {
       ++tally.still;
       if (!chosen.changes && !own) {
@@ -244,7 +245,7 @@ Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
         if (as_it_is && !chosen.changes) {
           lists.AddStill(each.unit->key());
         } else if (known.went && (!chosen.changes || !known.place.has)) {
-          // Before it goes, one with its id would be from another copy.
+          // A unit never sent would be matched to one of another copy.
           lists.AddHeld(each.unit->key());
         }
         break;

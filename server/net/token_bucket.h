@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// Lets up to `size` through at once, and then one each `refill`.
+/// Rate limiter with a burst of `size` and one token back per `refill`.
 class TokenBucket {
  public:
   TokenBucket(int size, std::chrono::steady_clock::duration refill);

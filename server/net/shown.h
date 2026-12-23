@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-// What players are shown, for a world server and a client that plays alone.
+// World state to protocol messages, for the server and the offline client.
 
 protocol::Motion ToProtocol(Motion motion);
 protocol::Player ToProtocol(uint32_t id, const Player& player);
@@ -23,7 +23,7 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
 protocol::World BagOf(const Player& player);
 protocol::World QuestsOf(const Player& player);
 
-/// None for a kind they don't see, such as a quest taken.
+/// nullopt for events that clients don't show, such as a quest taken.
 std::optional<protocol::Event> ForPlayers(const Event& event);
 
 }  // namespace nanommo

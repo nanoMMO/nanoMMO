@@ -15,9 +15,9 @@
 
 namespace nanommo {
 
-// The units are EnTT entities, and these are their components.
+// EnTT components of the units.
 
-/// One of the world's monster ids, as clients get units as monsters.
+/// From the monster id space, since clients see these units as monsters.
 struct Unit {
   uint32_t id = 0;
 };
@@ -26,7 +26,7 @@ struct Holds {
   uint32_t point = 0;
 };
 
-/// By its id, or 0 for the field's own, which fights everyone.
+/// Faction id. 0 is neutral and hostile to all.
 struct Side {
   uint32_t faction = 0;
 };
@@ -35,19 +35,19 @@ inline bool Fights(uint32_t side, uint32_t faction) {
   return side == 0 || faction != side;
 }
 
-/// What a faction has taken from a unit, and its last blow's step and player.
+/// Damage dealt by one faction, with the step and the player of its last hit.
 struct Taken {
   int health = 0;
   uint64_t last = 0;
   uint32_t player = 0;
 };
 
-/// Kept by faction, for a player who's gone to count still.
+/// By faction, so damage still counts after a player leaves.
 struct Contest {
   std::map<uint32_t, Taken> by_faction;
 };
 
-/// The faction that took the most, or on a tie struck last, or 0 for none.
+/// Faction with the most damage, or 0 if none. The latest hit breaks a tie.
 uint32_t Taker(const Contest& contest);
 
 struct Fallen {
@@ -65,23 +65,23 @@ struct Tower {
   std::chrono::nanoseconds quiet{0};
 };
 
-/// A tower that's fallen, which stays down until Campus Martius opens again.
+/// Tag for a destroyed tower. It stays down until Campus Martius reopens.
 struct Razed {};
 
-/// As the clients get it, as a monster.
+/// In the format of a monster.
 protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed);
 
-/// A wall per side, with its corners `size` meters out. None under 3 sides.
+/// One wall per side, corners at `size` meters. Empty for fewer than 3 sides.
 Built RoomOf(const campus::Room& room);
 
 enum class Phase { kLobby, kFight };
 
 class Field {
  public:
-  /// Long enough for its fall to play out on the screens.
+  /// Time a dead boss stays, for its death animation.
   static constexpr std::chrono::seconds kLies{5};
 
-  /// Since its last blow, or blows struck far apart would add up.
+  /// A tower without a hit for this long is restored to full health.
   static constexpr std::chrono::seconds kMends{60};
 
   static constexpr uint32_t kKillScore = 1;
@@ -98,7 +98,7 @@ class Field {
 
   void Destroy(entt::entity unit);
 
-  /// By its id, or 0 for the standard's warden.
+  /// Faction id, or 0 while the neutral warden holds it.
   uint32_t Holder(uint32_t point) const;
   void Hold(uint32_t point, uint32_t faction) { holders_[point] = faction; }
   const std::map<uint32_t, uint32_t>& holders() const { return holders_; }

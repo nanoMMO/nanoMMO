@@ -12,19 +12,19 @@
 
 namespace nanommo {
 
-/// 64 random bits, for an item that doesn't stack.
+/// 64 random bits that identify an unstackable item.
 uint64_t NewSerial();
 
-/// In meters, for the longest rod in the bag or worn, or 0 for none.
+/// Meters. Reach of the longest rod carried, or 0.
 float RodReach(const ItemTable& table, const protocol::Inventory& carried);
 
-/// The bag and what's worn, as the message that's saved and sent.
-/// Items the table lacks stay put, but can't be worn, used or stacked.
+/// Bag and worn items, as the message that is saved and sent. Items missing
+/// from the table are kept, but can't be worn, used or stacked.
 class Inventory {
  public:
   static constexpr uint32_t kBagSlots = nanommo::kBagSlots;
 
-  /// A billion, as two of these still fit in a uint32_t.
+  /// The sum of two still fits in a uint32_t.
   static constexpr uint32_t kMostGold = 1'000'000'000;
 
   Inventory() = default;
@@ -36,18 +36,18 @@ class Inventory {
 
   const items::Stack* At(const protocol::Place& place) const;
 
-  /// Fills stacks and then empty slots. Returns how many didn't fit.
+  /// Fills stacks, then empty slots. Returns the count that didn't fit.
   uint32_t Add(const ItemTable& table, const items::Stack& stack);
 
   uint32_t AddGold(uint32_t amount);
 
-  /// Returns whether it did, for a new player's kit.
+  /// Returns false if it can't be worn. Used for the starting items.
   bool Wear(const ItemTable& table, const items::Stack& stack);
 
-  /// Gives serials to items without one, such as the kit's.
+  /// Assigns serials to unstackable items without one.
   void Number(const ItemTable& table);
 
-  /// A count of 0 moves all. Moves, stacks or swaps, or says why it can't.
+  /// Moves, stacks or swaps. A count of 0 moves the whole stack.
   absl::Status Move(const ItemTable& table, const protocol::Place& from,
                     const protocol::Place& to, uint32_t count = 0);
 

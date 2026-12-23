@@ -49,14 +49,14 @@ namespace {
 
 constexpr std::size_t kBatch = 512;
 constexpr std::chrono::seconds kSendEvery{1};
-// A collector that's slow or gone can't hold up a server that's stopping.
+// Bounds the shutdown if the collector is slow or down.
 constexpr std::chrono::seconds kStopWithin{2};
 
 std::string Hex(uint64_t id) {
   return absl::StrCat(absl::Hex(id, absl::kZeroPad16));
 }
 
-// Random, and not zero, which is no id.
+// Nonzero, since 0 is an invalid id.
 uint64_t RandomId() {
   thread_local absl::BitGen random;
   uint64_t id = 0;
@@ -83,7 +83,7 @@ nlohmann::json Attribute(std::string_view key,
   return {{"key", key}, {"value", written}};
 }
 
-// As OTLP's JSON, with ids in hex and times as strings of nanoseconds.
+// OTLP JSON, with hex ids and timestamps as strings of nanoseconds.
 std::string Json(const std::string& service,
                  std::span<const Span::Data> spans) {
   nlohmann::json written = nlohmann::json::array();
@@ -104,7 +104,7 @@ std::string Json(const std::string& service,
     if (span.parent != 0) {
       json["parentSpanId"] = Hex(span.parent);
     }
-    // Code 2 is an error.
+    // 2 is STATUS_CODE_ERROR.
     if (span.failed) {
       json["status"] = {{"code", 2}, {"message", span.error}};
     }
@@ -125,11 +125,11 @@ std::string Json(const std::string& service,
   batch["scopeSpans"] = nlohmann::json::array({std::move(scope)});
   nlohmann::json request;
   request["resourceSpans"] = nlohmann::json::array({std::move(batch)});
-  // dump would throw at bytes that aren't UTF-8, and replaces them instead.
+  // dump() throws on invalid UTF-8 by default. This replaces the bytes.
   return request.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
-// Sends from its own thread, as a span that ends mustn't wait on the network.
+// Sends on a background thread, so ending a span doesn't block on the network.
 class Exporter {
  public:
   Exporter(std::string service, SendSpans send, prometheus::Counter* dropped)
@@ -179,7 +179,7 @@ class Exporter {
       spans.swap(waiting_);
       lock.unlock();
       for (std::size_t first = 0; first < spans.size(); first += kBatch) {
-        // Read again for each batch, as tracing may start to stop meanwhile.
+        // Checked per batch, since StopTracing may set the deadline meanwhile.
         if (GaveUp()) {
           Drop(spans.size() - first);
           break;
@@ -202,7 +202,7 @@ class Exporter {
     if (!sent.ok()) {
       Drop(spans);
     }
-    // Once when it changes, not with each batch.
+    // Log changes of state, not each batch.
     const std::string news = sent.ok() ? "" : sent.ToString();
     if (news != said_) {
       said_ = news;
@@ -227,7 +227,7 @@ class Exporter {
   bool stopping_ = false;
   std::chrono::steady_clock::time_point give_up_at_ =
       std::chrono::steady_clock::time_point::max();
-  // Last, so the rest is ready before it runs.
+  // Declared last, so the other members exist before the thread starts.
   std::thread thread_;
 };
 
@@ -262,12 +262,12 @@ std::string SpanContext::trace_id() const {
 }
 
 std::string Traceparent(const SpanContext& context) {
-  // The flags at the end, 01, say the trace is being kept.
+  // Flags 01, sampled.
   return absl::StrCat("00-", context.trace_id(), "-", Hex(context.span), "-01");
 }
 
 absl::StatusOr<SpanContext> ParseTraceparent(std::string_view traceparent) {
-  // Version 00 has four parts in lowercase hex.
+  // Version 00, four lowercase hex fields.
   const std::vector<std::string_view> parts = absl::StrSplit(traceparent, '-');
   if (parts.size() != 4 || parts[0] != "00" || parts[1].size() != 32 ||
       parts[2].size() != 16 || parts[3].size() != 2 ||

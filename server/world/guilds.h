@@ -29,7 +29,7 @@ struct Membership {
 struct Left {
   uint32_t guild = 0;
   std::string name;
-  /// The new leader, when the one who left led it and it goes on.
+  /// The new leader if the old one left and the guild continues, else 0.
   uint32_t successor = 0;
   std::string successor_name;
   bool ended = false;
@@ -41,12 +41,12 @@ struct Changed {
   std::string player_name;
 };
 
-/// The leader's place goes to the member there longest, officers first.
-/// Joins the caller's transaction. An error if the guild's at war.
+/// Runs in the caller's transaction. Leadership goes to the highest rank, then
+/// the longest membership. Fails during a war.
 absl::StatusOr<Left> LeaveGuild(Database& database, uint32_t player);
 
-/// MySQL has the guilds, as they change for others than the one who acts.
-/// Invitations and asks to war are in Redis, where they expire.
+/// MySQL is read each time, since other instances change guilds too.
+/// Invitations and war requests are Redis keys with a TTL.
 class Guilds {
  public:
   static constexpr int kMostMembers = 100;
@@ -68,7 +68,7 @@ class Guilds {
 
   absl::Status Decline(uint32_t player);
 
-  /// As LeaveGuild, in a transaction.
+  /// LeaveGuild in a transaction.
   absl::StatusOr<Left> Leave(uint32_t player);
 
   absl::StatusOr<Changed> SetRank(uint32_t from, uint32_t player,
@@ -78,10 +78,10 @@ class Guilds {
 
   absl::StatusOr<Membership> Disband(uint32_t from);
 
-  /// The highest rank first. Levels are a few seconds behind the world's.
+  /// Sorted by rank, highest first. Levels lag the world by a few seconds.
   absl::StatusOr<std::vector<protocol::GuildMember>> Roster(uint32_t guild);
 
-  /// A yes to the other guild's ask, if there's one, starts the war.
+  /// Starts the war if the other guild has already asked.
   absl::StatusOr<War> AskToWar(const std::string& world, uint32_t from,
                                const std::string& name);
 

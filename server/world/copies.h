@@ -22,23 +22,34 @@ struct Copy {
   int land = 0;
   World world;
   Cells npc_cells;
-  /// The player whose copy of a dungeon it is, or 0 for an open land.
+  /// Player id for a dungeon copy, 0 for an open land.
   uint32_t owner = 0;
   std::chrono::nanoseconds empty{0};
-  /// In Campus Martius, the faction whose lobby it is, or 0 for the field.
+  /// Faction id for a lobby of Campus Martius, 0 for the battlefield.
   uint32_t lobby = 0;
 };
 
-/// An open land has one copy, and a dungeon one for each player who goes in.
+/// The lands of one server. An open land has one shared copy, a dungeon one per
+/// player who enters.
+///
+/// ```
+///  Step(): World::Step() in each copy, then Travel()
+///
+///  player in a Gate --For(gate.to, id)--> copy id, created if missing
+///        |                                   |
+///        +--Carry(): from.Leave(id) --Player--> to.Join(id)
+/// ```
+///
+/// Server::Move() moves players to another server.
 class Copies {
  public:
-  /// How long an empty dungeon waits for its player to come back.
+  /// Lifetime of an empty dungeon copy.
   static constexpr std::chrono::minutes kEmptyLife{5};
 
-  /// With battle they're the battle lands, and without it the rest.
+  /// With battle, runs the battle lands. Without it, all the others.
   Copies(uint32_t seed, Content content, bool battle = false);
 
-  /// One saved in a land that isn't run here starts in the first one that is.
+  /// Falls back to the first land here if the saved one isn't run here.
   void Join(uint32_t id, Player player);
 
   void Leave(uint32_t id);
@@ -47,7 +58,7 @@ class Copies {
 
   absl::Status Summon(uint32_t id, uint32_t to);
 
-  /// Goes through the gates too, and drops copies empty for kEmptyLife.
+  /// Also moves players through gates and drops expired dungeons.
   void Step(std::chrono::nanoseconds time);
 
   const std::map<uint32_t, Copy>& all() const { return copies_; }
@@ -72,14 +83,14 @@ class Copies {
 
   std::vector<Razing> TakeRazings();
 
-  /// As Campus Martius opens, with its lobbies first if there are to be some.
+  /// Resets the battlefield. With lobby, the lobby phase comes first.
   void ResetField(bool lobby = false);
 
-  /// From the lobbies to their bases. Returns whom it took.
+  /// Moves the players in the lobbies to their bases. Returns their ids.
   std::vector<uint32_t> Muster();
   std::map<uint32_t, uint32_t> Waiting() const;
 
-  /// Campus Martius's, or nullptr where it isn't run.
+  /// nullptr unless this server runs Campus Martius.
   const Field* field() const;
 
   int players() const;

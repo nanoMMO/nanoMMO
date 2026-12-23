@@ -311,9 +311,9 @@ uint32_t Copies::Lobby(uint32_t faction) {
 }
 
 void Copies::Travel() {
-  // A new copy can join the map as we go, and players land outside its gate.
+  // For() can insert here, which keeps std::map iterators valid.
   for (auto& [from, copy] : copies_) {
-    // Leaving changes the map we go through.
+    // Collected first, since Carry() erases from the players.
     std::vector<std::pair<uint32_t, const Gate*>> travellers;
     for (const auto& [id, player] : copy.world.players()) {
       for (const Gate& gate : Gates()) {

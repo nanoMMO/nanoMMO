@@ -39,7 +39,7 @@ void Flush(nanommo::Players& players, const Gauges& gauges) {
   if (!saved.ok()) {
     std::cerr << "nanommo saver: " << saved.status() << "\n";
   } else {
-    // An alert watches its age, for a saver that fails or is stuck.
+    // Alerts fire on the age of this timestamp.
     gauges.flushed.Set(absl::ToDoubleSeconds(absl::Now() - absl::UnixEpoch()));
     if (*saved > 0) {
       std::cout << "nanommo saver: saved " << *saved << " players in "
@@ -104,7 +104,7 @@ int main() {
   };
   prometheus::Exposer exposer("0.0.0.0:" + std::to_string(kMetricsPort));
   exposer.RegisterCollectable(registry);
-  // The first good flush gets as long as each one after it.
+  // Start the age at 0, or the alert would fire before the first flush.
   gauges.flushed.Set(absl::ToDoubleSeconds(absl::Now() - absl::UnixEpoch()));
 
   const std::string collector = nanommo::Setting("NANOMMO_OTLP_ENDPOINT", "");
@@ -115,8 +115,6 @@ int main() {
 
   asio::io_context io;
   asio::steady_timer timer(io, kInterval);
-  // self is the lambda, which waits on the timer again. async_wait checks the
-  // return type.
   auto tick = [&](this auto self, std::error_code error) -> void {
     if (error) {
       return;

@@ -61,7 +61,7 @@ absl::StatusOr<std::string> Answer(const httplib::Result& result) {
   return result->body;
 }
 
-// Returns nullptr for a value of another type, where nlohmann's json throws.
+// nullptr if missing or of another type, where nlohmann::json throws.
 template <typename T>
 const T* Find(const nlohmann::json& json, const char* path) {
   const nlohmann::json::json_pointer pointer(path);
@@ -98,7 +98,7 @@ absl::Status Consul::Register(const WorldRegistration& world) const {
         {"Status", "passing"},
         {"DeregisterCriticalServiceAfter", "1m"}}},
   };
-  // The world's servers read these, and Prometheus uses them as labels.
+  // Read by the world's servers. Prometheus uses them as labels.
   if (world.campus) {
     service["Meta"]["campus"] = "1";
     service["Meta"]["closes"] = absl::StrCat(world.closes);
@@ -138,7 +138,7 @@ absl::StatusOr<std::vector<protocol::WorldListing>> Consul::Worlds() const {
     uint32_t count = 0;
     uint64_t hash = 0;
     int64_t since = 0;
-    // One bad entry stays out of the list and leaves the others in.
+    // Skip invalid entries and keep the others.
     if (Find<std::string>(entry, "/Service/Meta/campus") != nullptr || !name ||
         !host || !port || *port == 0 || *port > 65535 || !players ||
         !absl::SimpleAtoi(*players, &count) || !started ||
@@ -153,7 +153,7 @@ absl::StatusOr<std::vector<protocol::WorldListing>> Consul::Worlds() const {
     world.set_host(*host);
     world.set_port(static_cast<uint32_t>(*port));
     world.set_players(count);
-    // A world from before content hashes lists none.
+    // Worlds from before content hashes don't list one.
     if (content != nullptr && absl::SimpleHexAtoi(*content, &hash)) {
       world.set_content(hash);
     }
@@ -235,8 +235,7 @@ absl::StatusOr<std::vector<WorldInstance>> Consul::Instances() const {
   return instances;
 }
 
-// The address the kernel picks to reach Consul from. Connecting a UDP socket
-// sends no packets.
+// Local address of the route to Consul. connect() on UDP sends no packets.
 absl::StatusOr<std::string> Consul::OwnAddress() const {
   asio::io_context io;
   asio::ip::udp::resolver resolver(io);

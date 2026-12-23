@@ -14,12 +14,11 @@ namespace nanommo {
 
 namespace {
 
-// As times of day. Mist comes in slots that start between the two, unless the
-// biome's day doesn't turn.
+// Slots that start outside these times of day get clouds instead of mist.
 constexpr float kMistFrom = 0.1f;
 constexpr float kMistTo = 0.35f;
 
-// SplitMix64, for the same numbers from a seed on all servers.
+// SplitMix64. All servers get the same numbers from a seed.
 uint64_t Mixed(uint64_t z) {
   z += 0x9E3779B97F4A7C15ull;
   z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
@@ -32,7 +31,7 @@ float Fraction(uint64_t seed, int n) {
          static_cast<float>(1ull << 24);
 }
 
-// The weathers of the biome have the server's numbers.
+// world::Weather and protocol::Weather share their values.
 static_assert(static_cast<int>(world::WEATHER_FIRE) ==
               static_cast<int>(protocol::WEATHER_FIRE));
 static_assert(static_cast<int>(world::WEATHER_ASH) ==
@@ -105,7 +104,7 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
     sky.set_weather(weather);
     sky.set_strength(peak * ramp);
   }
-  // A different wind each slot, which a storm whips up.
+  // Random wind per slot, stronger in a storm.
   const float turn = 6.2831853f * Fraction(seed, 3);
   const float storm = sky.weather() == protocol::WEATHER_STORM ||
                               sky.weather() == protocol::WEATHER_FIRE
