@@ -71,16 +71,16 @@ bool Session::Poll() {
                       << move.port() << '\n';
           } else {
             std::cerr << "nanommo client: " << next.status() << "\n";
-            // The instance we're on has stopped ticking.
+            // The current instance has already stopped ticking.
             Lost();
           }
         });
   }
-  // Once it has sent our world, which keeps the loading screen up until then.
+  // Switch once the new instance has sent the own player.
   if (next_) {
     next_->Poll();
     if (next_->world().you() != 0) {
-      // What it said as it sent us, such as why, stays in the chat.
+      // Keep the chat, with the reason for the move.
       next_->KeepChat(connection_->chat());
       connection_ = std::exchange(next_, nullptr);
       moved = true;
@@ -108,7 +108,7 @@ void Session::LogIn(ServerSettings& settings) {
     return;
   }
   offline_ = login_screen_.TakeOffline();
-  // With servers made again, to check with the authority trusted now.
+  // Recreate Servers, to verify against the CA trusted now.
   absl::Status answered;
   switch (login_screen_.TakeAnswer()) {
     case LoginScreen::Answer::kTrust:
@@ -146,13 +146,13 @@ void Session::LogIn(ServerSettings& settings) {
        udp = args_.udp, request = *request] {
         Asked asked;
         asked.servers = servers;
-        // An address that isn't one is the player's to put right.
         if (!asked.servers) {
           absl::StatusOr<std::unique_ptr<Servers>> created =
               Servers::Create(address, udp);
           if (absl::IsNotFound(created.status()) ||
               absl::IsDataLoss(created.status())) {
-            // Not met yet, or saved without a certificate.
+            // No CA saved for this address, or a saved file without a
+            // certificate.
             asked.met = LearnServerAuthority(address);
             asked.trusted = TrustedFor(address);
             return asked;
@@ -167,7 +167,7 @@ void Session::LogIn(ServerSettings& settings) {
         if (absl::IsUnauthenticated(asked.reply.status())) {
           asked.trusted = TrustedFor(address);
         }
-        // Another authority than the trusted one is the player's to decide on.
+        // The certificate no longer matches the trusted CA.
         if (asked.trusted) {
           asked.met = LearnServerAuthority(address);
         }
@@ -177,7 +177,7 @@ void Session::LogIn(ServerSettings& settings) {
         connecting_ = false;
         servers_ = std::move(asked.servers);
         servers_at_ = address;
-        // For the player to compare with what the server's owner hands out.
+        // The player compares the fingerprint with the server owner's.
         if (asked.met) {
           if (!asked.met->ok()) {
             login_screen_.ShowError(
@@ -206,7 +206,6 @@ void Session::LogIn(ServerSettings& settings) {
               absl::Substitute(Tr("Couldn't reach the server: $0"),
                                asked.reply.status().message()));
         } else {
-          // The Server row starts with it next time.
           if (!request.username().empty() && asked.reply->ok()) {
             settings->last = servers_at_;
           }

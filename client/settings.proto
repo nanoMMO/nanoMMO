@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package nanommo.settings;
 
-// Optional, as a plain field that the file lacks would read as zero.
+// Optional, to tell an unset field from zero.
 message Sound {
   optional float master = 1;
   optional float music = 2;
@@ -19,7 +19,7 @@ enum Grass {
 
 message Graphics {
   optional bool bloom = 1;
-  // Cel shading's, which the game no longer has, though an older file can.
+  // Was cel_shading. Older files still have it.
   reserved 2;
   reserved "cel_shading";
   optional bool antialias = 3;
@@ -30,13 +30,13 @@ message Graphics {
   optional bool soft_light = 8;
   optional float heavy_blows = 9;
   optional bool reflections = 10;
-  // How thick it stands and how far it goes.
+  // Density and draw distance.
   optional Grass grass = 11;
-  // The world's look, by its key in the client's Styles().
+  // Key into the client's Styles().
   optional string style = 12;
 }
 
-// Whose names show all the time, as well as when they're pointed at or picked.
+// Which nameplates are always visible. Hovered and targeted ones always are.
 message Nameplates {
   optional bool monsters = 1;
   optional bool players = 2;
@@ -50,25 +50,25 @@ message Nameplates {
 message Interface {
   optional float scale = 1;
   optional bool minimap_turns = 2;
-  // By skill id, after the swing, in the player's order.
+  // Skill ids in slot order, after the basic attack.
   repeated uint32 hotbar = 3;
   Nameplates nameplates = 4;
   optional bool minimap = 5;
-  // By its code, or empty for English.
+  // Language code. Empty for English.
   optional string language = 6;
   optional bool events = 7;
   optional bool bubbles = 8;
-  // In points at a scale of one, and whether the lines show their times.
+  // Points at scale 1.
   optional float chat_width = 9;
   optional float chat_height = 10;
   optional bool chat_times = 11;
-  // A look for the interface, which has one now. An old file's is skipped.
+  // Was the look of the interface. Older files still have it.
   reserved 12;
   reserved "look";
 }
 
 message Servers {
-  // The address of the last login that succeeded.
+  // Address of the last successful login.
   optional string last = 1;
 }
 

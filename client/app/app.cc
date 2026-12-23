@@ -106,7 +106,7 @@ void App::Frame() {
     login_shown_ = 0.0f;
     login_drawn_ = false;
   }
-  // Connecting holds up the frame, which the loading screen covers.
+  // Enter() blocks on the network, so it waits for an opaque loading screen.
   if (session_.entering() && loading_.covered()) {
     session_.Enter(content_);
     Restart();
@@ -124,7 +124,8 @@ void App::Frame() {
     const Terrain& terrain = *terrain_;
     UpdateWorld(connection, terrain);
     Click(connection, terrain);
-    // Escape closes what's on top, then the target, and then opens the menu.
+    // Escape closes the top window, else nerd_, else drops the target, else
+    // opens the menu.
     if (now_.escape && !Writing() && !windows_.CloseTop()) {
       if (nerd_.open()) {
         nerd_.Close();
@@ -159,7 +160,7 @@ void App::Frame() {
     }
   }
 
-  // Before Draw, which hides our jump in the dark frame.
+  // Before Draw(), since a respawn is hidden by a dark frame.
   death_screen_.Update(GetFrameTime(), now_.dead);
   frame_.logic = static_cast<float>(GetTime() - began);
   Draw();
@@ -178,10 +179,10 @@ void App::MoveLogin() {
   if (now_.escape) {
     login_screen_.GoBack();
   }
-  // In seconds. The backdrop's embers fade out over the first.
+  // Seconds. Fade-in time of the scene, and the longest step per frame.
   constexpr float kShown = 1.4f;
   constexpr float kLongest = 0.05f;
-  // Building it holds up the frame, which the first one doesn't wait for.
+  // Building the scene blocks, so the login UI is drawn once first.
   if (!login_scene_ && login_drawn_ && !session_.entering()) {
     login_scene_ = std::make_unique<LoginScene>(renderer_, content_);
   }
@@ -211,7 +212,7 @@ void App::Draw() {
     post_.set_sun(renderer_.camera(), login_scene_->ShaftLight());
     post_.set_wires(renderer_.wires());
     post_.set_jolt(0.0f);
-    // The heat over the lava would ripple the gates in front of it.
+    // Heat distortion would also bend the gates in front of the lava.
     renderer_.set_heat(0);
     renderer_.Draw();
     login_scene_->Draw();
@@ -236,7 +237,7 @@ void App::Draw() {
   const double drawn = GetTime();
   frame_.world = static_cast<float>(drawn - began);
   BeginDrawing();
-  // The last picture of a land we leave stays under the cover as it fades in.
+  // The last frame of the old land stays up while the cover fades in.
   if (now_.in_world || login_scene_ || (terrain_ && loading_.covering())) {
     post_.set_veil(now_.in_world ? windows_.game_menu.veil() : 0.0f,
                    windows_.game_menu.veiled());
@@ -337,7 +338,7 @@ void App::WriteFrameRate() {
   if (frames_file_ == nullptr) {
     return;
   }
-  // GetFPS averages its last 30 calls, half a minute of them at one a second.
+  // GetFPS() averages its last 30 calls, which would span 30 s here.
   frames_clock_ += GetFrameTime();
   ++frames_;
   if (frames_clock_ >= 1.0f) {
@@ -349,7 +350,7 @@ void App::WriteFrameRate() {
 }
 
 void App::KeepSettings() {
-  // Waits for a slider to be let go, which writes a drag across it once.
+  // Skip while a widget is active, to write once per slider drag.
   if (settings_ == saved_ || ImGui::IsAnyItemActive()) {
     return;
   }

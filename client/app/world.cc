@@ -1,4 +1,4 @@
-// The world's part of a frame, from the keys sent to the player's clicks.
+// The world part of App::Frame().
 
 #include "common/content/world.h"
 
@@ -29,7 +29,7 @@
 namespace nanommo {
 namespace {
 
-// The server's tick, 20 a second.
+// Seconds. Matches the server tick of 20 Hz.
 constexpr float kInputTick = 0.05f;
 
 Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
@@ -43,13 +43,13 @@ Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
   return {};
 }
 
-// In meters, near enough to where we walk to.
+// Meters. Arrival distance of click-to-move.
 constexpr float kThere = 0.6f;
 
-// In seconds. Standing still after this, we got there or something stopped us.
+// Seconds. The player counts as stopped if idle after this.
 constexpr float kSetOff = 0.5f;
 
-// The player we're dueling, or 0.
+// Player id of the duel opponent, 0 if none.
 uint32_t Opponent(const protocol::Duel& duel) {
   return duel.state() == protocol::DUEL_FIGHTING ? duel.opponent_id() : 0;
 }
@@ -72,7 +72,6 @@ void App::LetGo() {
 void App::SendKeys(Link& connection) {
   const Vector3 direction = camera_.Relative(Movement());
   const bool run = Running();
-  // Unused without a target, as a skill on the bar is.
   const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
@@ -80,7 +79,7 @@ void App::SendKeys(Link& connection) {
   sent_.set_attack(attack);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
-  // A slow frame sends three at most, as many as the server lets wait.
+  // At most kMostBehind inputs in one frame, see server/world/inputs.h.
   input_clock_ = std::min(input_clock_ + GetFrameTime(), kInputTick * 3);
   while (input_clock_ >= kInputTick) {
     input_clock_ -= kInputTick;
@@ -90,7 +89,7 @@ void App::SendKeys(Link& connection) {
     numbered.set_drawn(interpolation_.Drawn(GetTime()));
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
-    // The keys walk us now, as the server will, unless it's steering us.
+    // Client-side prediction, unless the server moves the player.
     if (terrain_) {
       const bool steered = connection.world().steered();
       prediction_.Walk(*terrain_, sequence_, steered ? 0.0f : direction.x,
@@ -112,13 +111,13 @@ void App::Arrive(Link& connection) {
     std::cout << "nanommo client: we're player " << world.you() << ", "
               << nearby_ << " nearby" << '\n';
   }
-  // Until our world comes, we don't know which land we're in.
+  // The land isn't known until the own player arrives.
   const bool arrived = world.you() != 0;
   const bool new_land =
       arrived && (!terrain_ || terrain_->seed() != world.seed());
-  // Building a land holds up the frame.
+  // Building the terrain blocks, so the loading screen has to be opaque.
   if (new_land && loading_.covered()) {
-    // A land from a newer server looks like the Meadows.
+    // Unknown lands from a newer server fall back to the first one.
     land_ = world.land() < Lands().size() ? static_cast<int>(world.land()) : 0;
     terrain_.emplace(world.seed(), ShapeOf(content_.world, land_));
     renderer_.set_terrain(*terrain_, land_);
@@ -148,9 +147,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
     prediction_.set_built(lobby_ ? lobby_->built() : Built{});
   }
-  // A world's parts can come in different frames.
   interpolation_.Add(world, GetTime());
-  // From where the server has us, on through the keys it hasn't applied.
+  // Reconcile: server position plus the inputs after acked().
   if (world.sent() != corrected_at_) {
     corrected_at_ = world.sent();
     for (const protocol::Player& player : world.players()) {
@@ -162,7 +160,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   prediction_.Settle(GetFrameTime());
-  // Drawn where the last tick left us, the world would jump with each one.
+  // Extrapolate within the tick, or the camera would move in 20 Hz steps.
   const bool steered = world.steered();
   prediction_.Lead(terrain, steered ? 0.0f : keys_.x, steered ? 0.0f : keys_.z,
                    keys_run_, input_clock_);
@@ -209,7 +207,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   for (const protocol::Event& event : connection.TakeEvents()) {
     combat_text_.Add(event, world.you());
-    // For a blow that takes a tenth of our health or more.
+    // Shake the camera for hits of at least 10 % of max health.
     if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
         you != figures.end() && you->max_health > 0) {
       const float share = static_cast<float>(event.amount()) /
@@ -231,13 +229,13 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   });
   bubbles_.Update(GetFrameTime());
   MarkQuestGivers(figures, content_, connection.quests());
-  // While it's alive and near enough to be sent.
+  // Drop a target that died or left the area of interest.
   if (std::ranges::none_of(figures, [this](const Figure& f) {
         return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD;
       })) {
     target_ = 0;
   }
-  // While they're a foe, in a duel, a war or Campus Martius.
+  // Drop a player who is no longer hostile.
   const std::string& enemy = connection.guild().war().enemy();
   if (target_player_ != Opponent(connection.duel()) &&
       std::ranges::none_of(figures, [&](const Figure& f) {
@@ -248,7 +246,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
-  // The standards of Campus Martius change color as they're taken.
+  // The standards take the color of the faction that holds them.
   if (lobby_) {
     renderer_.set_cubes(lobby_->cubes());
   } else if (Lands()[land_].battle) {
@@ -265,7 +263,6 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
 }
 
 void App::Click(Link& connection, const Terrain& terrain) {
-  // Off an NPC or a foe, a click drops the pick.
   const std::optional<Vector2> pointer = PointerPosition();
   if (!pointer || now_.dead) {
     return;
@@ -315,7 +312,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
       }
       connection.Send(fish);
     } else if (npc == nullptr) {
-      // A tap on the ground keeps what's picked on a touch screen.
+      // A tap on the ground keeps the target on a touch screen.
       if (monster != nullptr || !TouchScreen()) {
         const bool player = monster != nullptr && !monster->monster;
         target_ = monster != nullptr && !player ? monster->id : 0;

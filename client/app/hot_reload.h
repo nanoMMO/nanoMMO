@@ -12,18 +12,31 @@
 
 namespace nanommo {
 
-/// saved has the files' names, such as world.txtpb.
+/// saved holds file names, such as "world.txtpb".
 struct Reloaded {
   absl::StatusOr<Content> content;
   std::vector<std::string> saved;
 };
 
-/// The folder that --watch names, which lets the game change while it runs.
+// With --watch <folder>, polled once per frame:
+//
+//   <folder>/*.txtpb ---mtime---> watch_ --> Poll() --> ReadContent
+//                                                          |
+//                     App::Reload <-- Reloaded{content, saved}
+//                       |-> LocalConnection   rebuilds the offline world
+//                       |-> Renderer, Animator, Hotbar, Sounds, ...
+//
+//   <folder>/../client/shaders/*.{vert,frag,glsl}
+//          ---mtime---> shader_watch_ --> ShadersSaved()
+//                                             |
+//                     Renderer::Reshade, PostProcess::Reshade
+
+/// Watches the content and the shaders for changes on disk.
 class HotReload {
  public:
   explicit HotReload(std::string folder);
 
-  /// Once a file has been saved and the saving has settled.
+  /// nullopt unless a file changed since the last poll.
   std::optional<Reloaded> Poll(float seconds);
 
   bool ShadersSaved(float seconds);

@@ -27,39 +27,50 @@
 
 namespace nanommo {
 
-/// What the game plays. Without a sound card, as in a container, it's silent.
+// Signal path. Everything ends in the raylib mixer.
+//
+//   steps, skills --Hear()--> Heard{volume, pan} --> Soundboard --Clip-----+
+//   land, sky, fires, falls --> Hearing --> Ambience::Fill ------Stream--->+
+//   music/*.ogg --> Playlist, Jukebox ---------------------------Track---->+
+//                                                                          |
+//                                    device <-- SetMasterVolume <-- mixer -+
+//
+// Hear() attenuates by distance to the player, 1/d past kNear and 0 from kFar
+// on, and pans by the angle to the camera's right. Clips are synthesized at
+// startup, except for sounds/teleport.ogg. The ambience is mixed per frame.
+
+/// Music, ambience and sound effects. Silent without an audio device.
 class Sounds {
  public:
   explicit Sounds(const Content& content);
 
-  /// For content read again.
   void Reload(const Content& content);
 
-  /// From where the player stands, under the sky as it's shown.
+  /// Updates the ambience and plays steps, skills and thunder for this frame.
   void Hear(Renderer& renderer, const Terrain& terrain, int land, Vector3 here,
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
-  /// From where the login screens' camera is, by the volcano or the campfire.
+  /// The same for the login scene.
   void HearLogin(LoginScene& scene);
 
-  /// Call it once the frame is drawn.
+  /// Once per frame. Streams the music and the ambience.
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);
 
-  /// For a chat line with the player's name in it.
+  /// Plays when a chat line mentions the player.
   void Mention();
 
  private:
   std::unique_ptr<AudioDevice> audio_;
-  /// Logs an error for one it can't load, and leaves the music quiet.
+  /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
-  /// What the content says of the monsters and the weapons.
+  /// Rebuilds arms_, foes_ and blows_.
   void Learn(const Content& content);
   SkillUse UseOf(const Figure& figure,
                  const std::vector<Figure>& figures) const;
 
-  /// What a monster is made of and swings with, by its kind.
+  /// Material and weapon of a monster kind.
   struct Foe {
     Substance substance = Substance::kFlesh;
     Arm arm = Arm::kSword;
@@ -73,9 +84,9 @@ class Sounds {
   Footsteps footsteps_;
   Casts casts_;
   std::map<uint32_t, Foe> foes_;
-  /// By the item.
+  /// By item id.
   std::map<uint32_t, Arm> arms_;
-  /// When each skill's first blow is heard, in seconds from its start.
+  /// Seconds from the start of a skill to its first hit, by skill id.
   std::map<uint32_t, float> blows_;
   Passage passage_;
   std::unique_ptr<Ambience> ambience_;

@@ -35,37 +35,39 @@
 
 namespace nanommo {
 
-/// The windows over the world. The content has to live as long as they do.
+/// All windows in the world. Keeps references into content, which must outlive
+/// it.
 struct Windows {
   explicit Windows(const Content& content);
 
   Windows(const Windows&) = delete;
   Windows& operator=(const Windows&) = delete;
 
-  /// The menu first, the bag last. False when none was open.
+  /// Closes the topmost open window. Returns false if none was open.
   bool CloseTop();
 
-  /// The keys that open and close windows, while the player isn't typing.
+  /// Handles the window keys, unless a text field has focus.
   void Keys();
 
   void Open(const Figure& npc);
 
-  /// Into textures, before the frame.
+  /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer);
 
-  /// Sends what the player asks for on top of sent, which keeps us moving.
+  /// Draws the windows and sends their actions, each merged into a copy of
+  /// sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
                      const Layout& layout, uint32_t pick_up, Settings& settings,
                      bool* reset_hotbar, Hotbar& hotbar);
 
-  /// The tab that's in front, with what it sends.
+  /// Draws the open tab of the full-screen menu.
   Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
                          const std::vector<Figure>& figures,
                          const protocol::Inventory& shown, Settings& settings,
                          bool* reset_hotbar, Hotbar& hotbar);
 
-  /// The windows for who's met in the world.
+  /// Windows of nearby NPCs.
   void BuildMeetings(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures);
 
@@ -90,9 +92,9 @@ struct Windows {
   SkillsWindow skills;
   PredictedBag predicted_bag;
   LandMap land_map;
-  // As of last frame, for the bag to open as a trade does.
+  // A trade was open last frame.
   bool trading = false;
-  // The chat has the size the settings kept.
+  // The chat has its saved size.
   bool chat_restored = false;
 };
 

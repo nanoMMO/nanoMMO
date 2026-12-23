@@ -47,7 +47,33 @@
 
 namespace nanommo {
 
-/// The client as it runs, a frame at a time.
+// One frame, App::Frame():
+//
+//   window, keys, mouse, touch
+//     |  LayOut, ReadTouch, ReadWheel, ReadTextFields
+//     v
+//   MainLoopQueue::Run    results of the login and travel threads
+//     v
+//   HotReload::Poll       content -> Reload, shaders -> Reshade, with --watch
+//     v
+//   Session::Poll         <--- World, Chat, Inventory, ... --- Link <-- server
+//     v
+//   SendKeys              --- Input, one per tick, 20 Hz ----> Link --> server
+//     |                   --- the same input --> Prediction::Walk
+//     v
+//   Arrive                new land -> Terrain, Renderer, LandMap
+//     v
+//   UpdateWorld           Prediction (self) + Interpolation (others)
+//     |                   -> Animator -> Footing -> Figures -> Renderer
+//     v
+//   Click, Show           ray picking -> target, WalkTo, talk, pick up
+//     v
+//   Draw                  Renderer -> PostProcess -> HUD, windows (ImGui)
+//     |                   windows and hotbar -- Input with an action --> Link
+//     v
+//   Sounds::Play          music, ambience, effects
+
+/// Owns the subsystems of the client and runs them once per frame.
 class App {
  public:
   App(const Args& args, Content content, uint64_t content_hash, Window& window);
@@ -58,22 +84,21 @@ class App {
   void Frame();
 
  private:
-  // What this frame has found out, for its later parts.
+  // State of the current frame, set by its early steps for the later ones.
   struct Now {
-    // In Campus Martius, with its board.
     Layout layout;
     bool board = false;
     bool escape = false;
-    // Our world has come, and its land is built.
+    // The own player has arrived and the terrain matches its world.
     bool in_world = false;
     bool dead = false;
     Vector3 here{0.0f, 0.0f, 0.0f};
     Pointing pointing = Pointing::kNothing;
-    // By Who, for the name to show while the pointer's on them.
+    // Who() of the figure under the pointer, for its nameplate.
     std::optional<uint64_t> pointed;
     std::optional<protocol::GroundItem> pointed_item;
     uint32_t pick_up = 0;
-    // Our faction in Campus Martius, or 0, and its standards.
+    // Faction in a battle land, 0 elsewhere.
     uint32_t rival_of = 0;
     std::vector<Banner> standards;
   };
@@ -82,7 +107,7 @@ class App {
   void Reload(Reloaded reloaded);
   void FollowLanguage();
   void WriteFrameRate();
-  // The login's screens are up, with no more over them than a cover fading in.
+  // True while the login UI is visible, also as the loading screen fades in.
   bool LoggingIn() const;
   void MoveLogin();
   void Draw();
@@ -101,16 +126,15 @@ class App {
 
   // hud.cc
   void DrawHud(Link& connection, const Terrain& terrain);
-  // Where we've come to and what we've reached, at the top left.
+  // Banners for places, levels, quests and skills.
   void Announce(const protocol::Quests& quests, ImVec2 corner);
-  // While the menu's over the whole screen.
+  // Replaces DrawHud while the full-screen menu is open.
   void DrawUnderMenu(Link& connection, const Terrain& terrain);
-  // Puts where you stand in the line you type.
+  // Links the player's position in the chat input.
   void ShareMark();
-  // Announces what the character has newly learned.
   void Learn(const protocol::World& world);
   void FollowParty(const protocol::Party& party);
-  // A fight, a wound, or a skill that isn't back yet.
+  // True in combat, while hurt or with a skill on cooldown. Brightens the HUD.
   bool Busy(const protocol::World& world) const;
   std::optional<Vector3> Pin();
 
@@ -118,7 +142,7 @@ class App {
   Window& window_;
   Content content_;
   std::optional<HotReload> hot_reload_;
-  // From NANOMMO_FPS_FILE, written once a second.
+  // NANOMMO_FPS_FILE, a file that gets the frame rate once per second.
   const char* frames_file_;
   float frames_clock_ = 0.0f;
   int frames_ = 0;
@@ -147,7 +171,7 @@ class App {
   bool arrival_due_ = false;
   Session session_;
 
-  // On renderer_'s land, which one for the world takes the place of.
+  // Draws on renderer_, hence reset before a world uses it.
   std::unique_ptr<LoginScene> login_scene_;
   float login_shown_ = 0.0f;
   bool login_drawn_ = false;
@@ -157,30 +181,30 @@ class App {
   std::optional<Lobby> lobby_;
   FollowCamera camera_;
   protocol::Input sent_;
-  // One each of the server's ticks.
+  // Input sequence number, one per server tick.
   uint32_t sequence_ = 0;
   float input_clock_ = 0.0f;
   RoundTrip round_trip_;
-  // Where we are before the server says so.
+  // Own player.
   Prediction prediction_;
-  // The others, a moment in the past.
+  // Other players and monsters.
   Interpolation interpolation_;
   int64_t corrected_at_ = 0;
   Vector3 keys_{0.0f, 0.0f, 0.0f};
   bool keys_run_ = false;
-  // Z turns it on and off.
+  // Hides the UI. Toggled by Z.
   bool photo_ = false;
-  // N opens and closes it.
+  // Toggled by N.
   NerdWindow nerd_;
-  // The frame before, for the window to show.
+  // Timings of the last frame, for nerd_.
   NerdFrame frame_;
-  // By id, the monster picked, or the player in a duel.
+  // Monster id, or player id of the opponent. 0 if none.
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
-  // Where we asked to walk to by ourselves, and for how long we have.
+  // Target of click-to-move and the seconds since it was set.
   std::optional<Vector3> destination_;
   float walking_for_ = 0.0f;
-  // A mark clicked in the chat, until the player reaches it or clicks it again.
+  // Position linked in the chat, shown until reached or clicked again.
   std::optional<protocol::Mark> pin_;
   int nearby_ = 0;
 
