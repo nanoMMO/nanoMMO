@@ -16,9 +16,12 @@ namespace {
 constexpr int kBuffers = 32;
 constexpr int kQuads = 2048;
 
+// Frames per second.
+constexpr int kRate = 60;
+
 }  // namespace
 
-Window::Window() : batch_(rlLoadRenderBatch(kBuffers, kQuads)) {
+Window::Window() : batch_(rlLoadRenderBatch(kBuffers, kQuads)), clock_(kRate) {
   rlSetRenderBatchActive(&batch_);
 }
 
@@ -50,7 +53,7 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
 #endif
   // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
-  SetTargetFPS(60);
+  SetTargetFPS(kRate);
   return absl::WrapUnique(new Window());
 }
 
@@ -63,5 +66,14 @@ Window::~Window() {
 bool Window::ShouldClose() const { return closing_ || WindowShouldClose(); }
 
 void Window::Close() { closing_ = true; }
+
+void Window::EndFrame() {
+  // A browser and Android wait for the display.
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+  SetTargetFPS(clock_.TargetFor(ended_));
+#endif
+  EndDrawing();
+  ended_ = GetTime();
+}
 
 }  // namespace nanommo

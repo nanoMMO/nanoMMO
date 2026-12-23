@@ -584,6 +584,11 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   them over up to eight threads, and it sends the vertices to the GPU from the main thread afterwards.
 - `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
   waited for the GPU at each flush, which took over half of the main thread's time.
+- `FrameClock` (`client/platform/frame_clock.h`) keeps the average at 60 frames a second on computers.
+  A frame that is done early sleeps, and a sleep ended about 3.5 ms late in the middle case on a Mac
+  that was compiling at the same time. raylib gives each frame a fixed length, which adds that delay to
+  all of them, while the clock ends each frame at a multiple of 1/60 s and takes a delay off the next
+  one. On the busy Mac the middle frame of the whole client went from 21.7 to 19.5 ms.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
 
 ## Stats for nerds

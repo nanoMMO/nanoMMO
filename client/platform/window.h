@@ -8,6 +8,8 @@
 #include <rlgl.h>
 #include "absl/status/statusor.h"
 
+#include "client/platform/frame_clock.h"
+
 namespace nanommo {
 
 class Window {
@@ -27,12 +29,19 @@ class Window {
 
   void Close();
 
+  /// Shows what was drawn since BeginDrawing() and waits for the next frame.
+  void EndFrame();
+
  private:
   Window();
 
   /// Ring of 32 vertex buffers. With a single one, each flush waited for the
   /// GPU, which took half of the frame time.
   rlRenderBatch batch_;
+
+  FrameClock clock_;
+  /// Seconds, when the last frame ended.
+  double ended_ = 0.0;
 
   bool closing_ = false;
 };

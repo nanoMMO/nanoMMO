@@ -296,7 +296,7 @@ void App::Draw() {
   frame_.drawn = DrawnSoFar();
   gui_.End(!photo_);
   frame_.interface = static_cast<float>(GetTime() - drawn);
-  EndDrawing();
+  window_.EndFrame();
 }
 
 void App::DrawLoading() {
