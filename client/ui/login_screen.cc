@@ -120,12 +120,15 @@ void DrawShade(ImDrawList* draw, const Column& column) {
   const ImVec2 middle{
       column.at.x + 0.42f * column.wide,
       column.at.y + Ui(0.42f * (Tight() ? kTallestTight : kTallest))};
-  const ImVec2 reach{(column.upright ? 1.3f : 1.25f) * column.wide, Ui(460.0f)};
+  const ImVec2 reach{column.upright
+                         ? 1.3f * column.wide
+                         : std::min(1.25f * column.wide, 0.36f * screen.x),
+                     Ui(460.0f)};
   const auto dark = [&](ImVec2 at) {
-    const float past =
-        column.upright
-            ? (column.at.y - at.y) / Ui(260.0f)
-            : (at.x - column.at.x - 0.5f * column.wide) / (1.9f * column.wide);
+    const float past = column.upright
+                           ? (column.at.y - at.y) / Ui(260.0f)
+                           : (at.x - column.at.x - 0.5f * column.wide) /
+                                 std::min(1.9f * column.wide, 0.5f * screen.x);
     const float x = (at.x - middle.x) / reach.x;
     const float y = (at.y - middle.y) / reach.y;
     const float wash = kWash * Eased(1.0f - past);

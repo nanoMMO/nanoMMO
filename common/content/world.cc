@@ -25,6 +25,7 @@
 #include "common/content/crossing.h"
 #include "common/content/plants.h"
 #include "common/content/roads.h"
+#include "common/content/sky_islands.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -113,8 +114,9 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   reflection->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
     if (field->name() == "x" || field->name() == "z" ||
-        field->name() == "facing" || field->name() == "bed" ||
-        field->name() == "sea_floor" || field->name() == "castle") {
+        field->name() == "facing" || field->name() == "lean" ||
+        field->name() == "bed" || field->name() == "sea_floor" ||
+        field->name() == "castle") {
       continue;
     }
     const std::string name = path.empty()
@@ -285,11 +287,37 @@ absl::Status CheckLand(const world::Land& land) {
   if (const absl::Status streets = CheckStreets(land); !streets.ok()) {
     return streets;
   }
+  for (const world::Terminal& terminal : land.terminals()) {
+    const std::string where =
+        absl::StrCat(name, "'s terminal at ", terminal.x(), ", ", terminal.z());
+    if (std::abs(terminal.lean()) > 25.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " leans ", terminal.lean(), " degrees, over 25"));
+    }
+    if (terminal.sunk() < 0.0f || terminal.sunk() > 0.8f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is ", terminal.sunk(),
+                       " m in the ground, which isn't from 0 to 0.8"));
+    }
+    if (town.radius() > 0.0f &&
+        std::hypot(terminal.x(), terminal.z()) < outside) {
+      return absl::InvalidArgumentError(absl::StrCat(where, " is in its town"));
+    }
+    if (land.has_crossing() && std::hypot(terminal.x() - land.crossing().x(),
+                                          terminal.z() - land.crossing().z()) <
+                                   GuardedBy(land.crossing()).radius) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is at its crossing"));
+    }
+  }
   if (const absl::Status falls = CheckFalls(land); !falls.ok()) {
     return falls;
   }
   if (const absl::Status crossing = CheckCrossing(land); !crossing.ok()) {
     return crossing;
+  }
+  if (const absl::Status sky = CheckSkyIslands(land); !sky.ok()) {
+    return sky;
   }
   if (town.radius() <= 0.0f) {
     return absl::OkStatus();
@@ -687,6 +715,10 @@ IslandShape ShapeFrom(const world::Land& land) {
       }
     }
   }
+  std::vector<Terminal> terminals;
+  for (const world::Terminal& terminal : land.terminals()) {
+    terminals.push_back({.x = terminal.x(), .z = terminal.z()});
+  }
   std::vector<Pad> pads =
       land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
   if (land.has_crossing()) {
@@ -821,12 +853,14 @@ IslandShape ShapeFrom(const world::Land& land) {
                                   : plain.relief,
       .channels = std::move(channels),
       .falls = std::move(falls),
+      .sky_islands = SkyIslandsOf(land),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
       .pads = std::move(pads),
       .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
       .storeys = std::move(storeys),
       .bridges = std::move(bridges),
       .buildings = std::move(buildings),
+      .terminals = std::move(terminals),
       .wild = weights(land.wild()),
   };
 }

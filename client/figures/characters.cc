@@ -15,6 +15,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/corruption.h"
 #include "client/figures/crystals.h"
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
@@ -387,6 +388,9 @@ Characters::~Characters() {
 void Characters::Unload(Character& character) {
   for (auto& [bone, piece] : character.pieces) {
     UnloadModel(piece.model);
+  }
+  for (auto& [variant, cells] : character.cells) {
+    UnloadMesh(cells);
   }
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
@@ -1163,8 +1167,8 @@ void Characters::Draw(const Figure& figure, Color color) const {
   alone_.Draw(shader_);
 }
 
-void Characters::Draw(const Figure& figure, Color color,
-                      Instances& into) const {
+void Characters::Draw(const Figure& figure, Color color, Instances& into,
+                      Instances* cells) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
@@ -1260,6 +1264,59 @@ void Characters::Draw(const Figure& figure, Color color,
     }
   }
   DrawLoose(character, figure, color, into);
+  if (figure.corrupted && cells != nullptr) {
+    AddCells(character, figure, placed, color, *cells);
+  }
+}
+
+const Mesh& Characters::CellsOf(const Character& character,
+                                const Figure& figure) {
+  const uint32_t variant = figure.id % kCellVariants;
+  auto found = character.cells.find(variant);
+  if (found == character.cells.end()) {
+    const Mesh& body = character.model.meshes[0];
+    const BoundingBox box = GetMeshBoundingBox(body);
+    const Vector3 size = Vector3Subtract(box.max, box.min);
+    const float pitch =
+        PitchFor(character.scale * std::max(size.y, 0.7f * size.z)) /
+        character.scale;
+    found = character.cells
+                .emplace(variant, MeshOf(Infest(body, pitch, variant + 1)))
+                .first;
+  }
+  return found->second;
+}
+
+void Characters::AddCells(const Character& character, const Figure& figure,
+                          const Matrix& placed, Color color, Instances& cells) {
+  if (!figure.body) {
+    return;
+  }
+  const Mesh& mesh = CellsOf(character, figure);
+  const Model& whole = character.model;
+  cells.Add(mesh, {whole.boneMatrices, whole.skeleton.boneCount}, placed,
+            CellLook(figure.id, figure.dissolve, color));
+  for (const Loose& loose : figure.loose) {
+    const auto piece = character.pieces.find(loose.bone);
+    const float dissolve = std::max(figure.dissolve, loose.dissolve);
+    if (piece == character.pieces.end() || dissolve >= 1.0f) {
+      continue;
+    }
+    // The other bones shrink to a point, as in Loosened().
+    const Vector3 joint = whole.skeleton.bindPose[loose.bone].translation;
+    const Matrix apart = MatrixMultiply(
+        MatrixTranslate(-joint.x, -joint.y, -joint.z),
+        MatrixScale(character.scale, character.scale, character.scale));
+    std::vector<Matrix> bones(whole.skeleton.boneCount, kShrunk);
+    for (const int bone : piece->second.bones) {
+      bones[bone] = apart;
+    }
+    const Vector3& at = loose.where.at;
+    cells.Add(mesh, bones,
+              MatrixMultiply(QuaternionToMatrix(loose.where.turn),
+                             MatrixTranslate(at.x, at.y, at.z)),
+              CellLook(figure.id, dissolve, color));
+  }
 }
 
 void Characters::DrawLoose(const Character& character, const Figure& figure,

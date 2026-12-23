@@ -19,6 +19,10 @@ class GroundPaint;
 enum class Surface { kSand, kGrass, kRock, kSnow };
 Surface SurfaceAt(float height, float up, const Belts& belts = {});
 
+/// For the belts of colors, grass and plants. Floating islands are in the grass
+/// belt at all heights.
+float BeltHeight(const Terrain& terrain, float height);
+
 /// The surface's color, mixed with the next one's where the two meet.
 Color GroundColor(const Look& look, float height, float up);
 

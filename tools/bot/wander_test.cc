@@ -9,6 +9,7 @@
 #include <random>
 #include <set>
 #include <utility>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -65,9 +66,9 @@ TEST(Wander, StopsBeforeDeepWaterAndLavaAndLeavesThem) {
     nanommo::StayAshore(terrain, {.x = x, .z = z}, keys);
     return keys.x() != 0.0f || keys.z() != 0.0f;
   };
-  EXPECT_FALSE(kept("Meadows", -39.0f, 20.0f, -1.0f, 0.0f));
-  EXPECT_TRUE(kept("Meadows", -39.0f, 20.0f, 1.0f, 0.0f));
-  EXPECT_TRUE(kept("Meadows", -48.0f, 20.0f, -1.0f, 0.0f));
+  EXPECT_FALSE(kept("Meadows", -44.0f, 20.0f, -1.0f, 0.0f));
+  EXPECT_TRUE(kept("Meadows", -44.0f, 20.0f, 1.0f, 0.0f));
+  EXPECT_TRUE(kept("Meadows", -53.0f, 20.0f, -1.0f, 0.0f));
   EXPECT_FALSE(kept("Ashlands", 6.0f, 149.8f, 0.0f, 1.0f));
   EXPECT_TRUE(kept("Ashlands", 6.0f, 149.8f, 0.0f, -1.0f));
   EXPECT_TRUE(kept("Ashlands", 6.0f, 160.0f, 0.0f, -1.0f));
@@ -198,4 +199,16 @@ TEST(Wander, StepsOutOfTheNearerSideOfANarrowCone) {
   out = nanommo::StepOut(table, monsters, 0.2f, 6.5f);
   ASSERT_TRUE(out.has_value());
   EXPECT_GT(out->z(), 0.99f);
+}
+
+TEST(Wander, StepsOutOfCorruptedGround) {
+  std::vector<nanommo::protocol::Blight> blights(1);
+  blights[0].set_x_cm(1000);
+  blights[0].set_radius_cm(400);
+  const std::optional<nanommo::protocol::Input> out =
+      nanommo::StepOut(blights, 7.0f, 0.0f);
+  ASSERT_TRUE(out.has_value());
+  EXPECT_FLOAT_EQ(out->x(), -1.0f);
+  EXPECT_FLOAT_EQ(out->z(), 0.0f);
+  EXPECT_FALSE(nanommo::StepOut(blights, 5.5f, 0.0f).has_value());
 }

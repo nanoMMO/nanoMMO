@@ -304,11 +304,27 @@ vec3 FlatWater(vec3 water, vec3 at) {
   return mix(stepped, min(styleLight * 1.25 + 0.15, vec3(1.6)), glint);
 }
 
+// How far a point is from the edge of a stack of discs, under 0 inside. `from`
+// is from the middle of the top one. Those further down are wider, and lean out
+// to one side and the other.
+float FlatStack(vec2 from, float radius) {
+  float apart = 1.15 * radius;
+  float nth = max(floor(-from.y / apart), 0.0);
+  float edge = 1.0;
+  for (int i = 0; i < 2; ++i) {
+    float lean = (mod(nth, 2.0) - 0.5) * 0.5 * min(nth, 1.0);
+    vec2 out_of = from + vec2(lean * radius, nth * apart);
+    edge = min(edge, length(out_of) - radius * min(1.0 + 0.1 * nth, 1.5));
+    nth += 1.0;
+  }
+  return edge;
+}
+
 // In radians, how far a point of the sky is from the edge of the nearest
 // cumulus of a bank along the horizon, under 0 inside one, and the same for the
 // point moved by `moved`. `at` is in radians round the horizon and the tangent
 // of the height. A cloud is a mound with a flat foot in one of `around`
-// places, of discs that scallop its top.
+// places, of discs that scallop its top and its sides.
 vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
               float sun_turn) {
   vec2 nearest = vec2(1.0);
@@ -355,13 +371,13 @@ vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
                      (0.8 + 0.2 * FlatDice(id + 53.0 + float(j)));
       vec2 disc = vec2(middle + (nth - 0.5) * 2.0 * wide * 0.92,
                        foot + max(height, 0.7 * radius));
-      // A disc, and all that's under it down to the foot.
+      // The stack, and a core down to the foot that leaves no gaps in it.
       vec2 from = at - disc;
-      cloud.x = min(cloud.x, min(length(from) - radius,
-                                 max(abs(from.x) - radius, from.y)));
+      cloud.x = min(cloud.x, min(FlatStack(from, radius),
+                                 max(abs(from.x) - 0.7 * radius, from.y)));
       from += moved;
-      cloud.y = min(cloud.y, min(length(from) - radius,
-                                 max(abs(from.x) - radius, from.y)));
+      cloud.y = min(cloud.y, min(FlatStack(from, radius),
+                                 max(abs(from.x) - 0.7 * radius, from.y)));
     }
     nearest = min(nearest, max(cloud, foot - vec2(at.y, at.y + moved.y)));
   }

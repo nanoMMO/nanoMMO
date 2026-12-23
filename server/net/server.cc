@@ -2508,6 +2508,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
   // Serialized and hashed once per tick, shared by all clients.
   Units units;
   std::map<uint32_t, std::pair<protocol::Npc, std::string>> npcs;
+  std::string blights;
   // Invisible game masters, filtered out for other players.
   absl::flat_hash_set<uint64_t> unseen;
   field_cells_.clear();
@@ -2552,6 +2553,11 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         const protocol::Npc entry = ToProtocol(id, npc);
         npcs.emplace(id, std::pair(entry, Unplaced(entry)));
       }
+      protocol::World grounds;
+      for (const Blighted& patch : land.blights().patches()) {
+        *grounds.add_blights() = ToProtocol(patch);
+      }
+      blights = grounds.SerializeAsString();
     }
   }
   const int64_t sent = NowMicros();
@@ -2594,6 +2600,9 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         for (const uint32_t npc : view.npcs) {
           const auto& [entry, bytes] = npcs.at(npc);
           pieces.push_back(Placed(entry, bytes));
+        }
+        if (!blights.empty()) {
+          pieces.push_back({.bytes = blights});
         }
         // Piece holds views into ground, so fill it first. windows.h defines
         // near.

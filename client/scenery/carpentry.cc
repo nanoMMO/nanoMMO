@@ -828,13 +828,10 @@ void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
           if (*std::ranges::max_element(depths) <= 0.0f) {
             continue;
           }
-          const Color own =
-              Shade(kSnowWhite,
-                    0.9f + 0.14f * Roll(seed, 4096 * slope + 64 * j + i, 56));
           const Vector3 a = crest(i, j, depths[0]);
           const Vector3 b = crest(i + 1, j, depths[1]);
           quad(parts.trim, a, b, crest(i + 1, j + 1, depths[2]),
-               crest(i, j + 1, depths[3]), inside_low, own);
+               crest(i, j + 1, depths[3]), inside_low, kSnowWhite);
           if (j == 0) {
             const auto foot = [&](int k) {
               return over(
@@ -843,7 +840,7 @@ void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
                   kUpThick - 0.03f);
             };
             quad(parts.trim, a, b, foot(i + 1), foot(i),
-                 over(slope, 0.5f, 1.0f, 0.0f), Shade(own, 0.93f));
+                 over(slope, 0.5f, 1.0f, 0.0f), Shade(kSnowWhite, 0.93f));
           }
         }
       }
@@ -1243,12 +1240,27 @@ void AddBay(Carpenter& carpenter, const Side& side, const Bay& bay) {
                                        static_cast<int>(100.0f * bay.sill)));
       }
     }
-    for (int column = 1; column < columns; ++column) {
-      flat(x_at(column) - 0.017f, bay.sill, x_at(column) + 0.017f, bay.head,
-           0.026f, paint);
+    // In lengths of a meter at most, which follow the bend of the glass.
+    const int tall =
+        std::max(1, static_cast<int>(std::ceil(bay.head - bay.sill)));
+    const int wide = std::max(1, static_cast<int>(std::ceil(length)));
+    for (int k = 0; k < tall; ++k) {
+      const auto y = [&](int at) {
+        return std::lerp(bay.sill, bay.head,
+                         static_cast<float>(at) / static_cast<float>(tall));
+      };
+      for (int column = 1; column < columns; ++column) {
+        flat(x_at(column) - 0.017f, y(k), x_at(column) + 0.017f, y(k + 1),
+             0.026f, paint);
+      }
     }
-    for (int row = 1; row < rows; ++row) {
-      flat(0.0f, y_at(row) - 0.017f, length, y_at(row) + 0.017f, 0.025f, paint);
+    for (int k = 0; k < wide; ++k) {
+      const float each = length / static_cast<float>(wide);
+      for (int row = 1; row < rows; ++row) {
+        flat(each * static_cast<float>(k), y_at(row) - 0.017f,
+             each * static_cast<float>(k + 1), y_at(row) + 0.017f, 0.025f,
+             paint);
+      }
     }
     AddBar(parts.trim, at(0.0f, bay.low, 0.0f), at(0.0f, bay.high, 0.0f), 0.05f,
            Shade(paint, 0.9f));

@@ -312,15 +312,15 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
   renderer_.set_camera(camera_);
   // On the character in front, from over the left shoulder of the camera. The
   // others are out of its reach.
-  constexpr float kKey = 1.7f;
+  constexpr float kKey = 2.0f;
   const float key = kKey * close_;
   const Vector3 lamp = Vector3Add(
       stage_.at, Vector3Add(Vector3Scale(stage_.right, -0.9f),
-                            Vector3Add(Vector3Scale(stage_.ahead, -1.5f),
-                                       {0.0f, 3.4f, 0.0f})));
+                            Vector3Add(Vector3Scale(stage_.ahead, -2.0f),
+                                       {0.0f, 2.3f, 0.0f})));
   renderer_.set_lamps({{.at = lamp,
                         .color = {key, 0.72f * key, 0.42f * key},
-                        .reach = 4.6f,
+                        .reach = 4.2f,
                         .figures_alone = true}});
 }
 

@@ -72,6 +72,9 @@ class Sea {
   bool mirrors_ = false;
   std::vector<BoundingBox> waters_;
   Model model_;
+  /// Around model_, for the view from above. Without a mesh on a land that has
+  /// no floating islands.
+  std::optional<Model> rim_;
   Texture2D ground_{};
 };
 

@@ -14,6 +14,8 @@ namespace nanommo {
 protocol::Motion ToProtocol(Motion motion);
 protocol::Player ToProtocol(uint32_t id, const Player& player);
 protocol::Monster ToProtocol(uint32_t id, const Monster& monster);
+
+protocol::Blight ToProtocol(const Blighted& patch);
 protocol::Npc ToProtocol(uint32_t id, const Npc& npc);
 
 protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,

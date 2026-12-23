@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_TERRAIN_PATHS_H_
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include "common/terrain/coordinate.h"
@@ -10,6 +11,13 @@
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
+
+/// Ground that a path goes round where it can, at kShunned times the cost.
+struct Shunned {
+  Place middle;
+  /// Meters.
+  float reach = 0.0f;
+};
 
 /// A* over a grid of 1 m squares, https://algs4.cs.princeton.edu/44sp/.
 ///
@@ -39,6 +47,8 @@ class Paths {
   /// Limit of expanded squares per search, under a sixth of an island.
   static constexpr int kMostSearched = 40000;
 
+  static constexpr float kShunned = 8.0f;
+
   /// Cost of a meter of water. A path swims where the way on land is longer by
   /// more than that.
   static constexpr float kSwimCost = 3.0f;
@@ -51,10 +61,11 @@ class Paths {
 
   /// Corners of the path without `from`, up to the closest square if `to` is
   /// out of reach. Empty if `to` is blocked.
-  std::vector<Place> Find(Place from, Place to, Swims swims = Swims::kNo);
+  std::vector<Place> Find(Place from, Place to, Swims swims = Swims::kNo,
+                          std::span<const Shunned> shunned = {});
 
-  /// Line of sight over open squares.
-  bool Clear(Place from, Place to) const;
+  /// Line of sight over open squares, outside of the shunned ground.
+  bool Clear(Place from, Place to, std::span<const Shunned> shunned = {}) const;
 
   bool Open(Place place) const;
 
@@ -63,7 +74,8 @@ class Paths {
 
   /// Find(), Clear() and Open() for positions with a storey.
   std::vector<Position> Route(const Terrain& terrain, Position from,
-                              Position to, Swims swims = Swims::kNo);
+                              Position to, Swims swims = Swims::kNo,
+                              std::span<const Shunned> shunned = {});
   bool Straight(const Terrain& terrain, Position from, Position to) const;
   bool Stands(const Terrain& terrain, Position at) const;
 
@@ -96,7 +108,8 @@ class Paths {
   /// Find() from the closest of several starts to the closest of several goals.
   /// Sets arrived_.
   std::vector<Position> Search(std::vector<End> starts, std::vector<End> goals,
-                               const std::vector<Link>& links, Swims swims);
+                               const std::vector<Link>& links, Swims swims,
+                               std::span<const Shunned> shunned);
   /// `at` on the ground and the ways in of the sites that lead to it.
   std::vector<End> EndsOf(const Terrain& terrain, Position at, bool leaving,
                           Swims swims);
@@ -104,8 +117,8 @@ class Paths {
   bool ClearAfloat(Place from, Place to) const;
   /// String pulling. Drops the squares between two that see each other, within
   /// a stretch of land or water.
-  std::vector<Place> Straighten(Place from,
-                                const std::vector<Place>& squares) const;
+  std::vector<Place> Straighten(Place from, const std::vector<Place>& squares,
+                                std::span<const Shunned> shunned) const;
   /// Steps from a gap too narrow for a square to the middle of an open square.
   /// Empty if none is near.
   std::vector<Place> OutOf(Place from) const;

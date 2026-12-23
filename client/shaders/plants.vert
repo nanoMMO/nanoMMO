@@ -40,6 +40,7 @@ uniform sampler2D cloudMap;
 uniform vec3 cloudPlace;
 uniform vec2 slant;
 uniform float cloudShade;
+uniform float islandsFrom;
 uniform highp sampler2D glowColor;
 uniform highp sampler2D glowFrom;
 uniform vec3 glowPlace;
@@ -155,8 +156,9 @@ void main() {
   float shade = Shadow(still);
   if (cloudShade > 0.0) {
     vec2 below = place.xz - slant * place.y;
-    shade *= textureLod(cloudMap,
-                        (below - cloudPlace.xy) * cloudPlace.z + 0.5, 0.0).r;
+    vec2 left = textureLod(
+        cloudMap, (below - cloudPlace.xy) * cloudPlace.z + 0.5, 0.0).rg;
+    shade *= place.y < islandsFrom ? left.r * left.g : left.r;
   }
   float wrapped = clamp((dot(facing, lightFrom) + 0.15) / 1.15, 0.0, 1.0);
   float skyward = facing.y * 0.5 + 0.5;

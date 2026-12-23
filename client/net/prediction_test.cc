@@ -247,7 +247,7 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
   constexpr std::size_t kLate = 5;
   int dived = 0;
   int waded = 0;
-  for (const auto& [name, x, z] : {std::tuple{"Meadows", -48.0f, 20.0f},
+  for (const auto& [name, x, z] : {std::tuple{"Meadows", -53.0f, 20.0f},
                                    {"Meadows", -219.0f, 3.0f},
                                    {"Ashlands", 6.0f, 158.0f},
                                    {"Candlemere", 7.0f, -56.0f}}) {
@@ -316,7 +316,7 @@ TEST(Prediction, FloatsUpBetweenTheTicksWithoutKeys) {
   const nanommo::Terrain terrain(1 + nanommo::Lands()[0].seed,
                                  nanommo::ShapeOf(world, 0));
   nanommo::Prediction prediction;
-  prediction.Correct(terrain, {.x = -48.0f, .z = 20.0f, .height = -1.0f}, 0,
+  prediction.Correct(terrain, {.x = -53.0f, .z = 20.0f, .height = -1.0f}, 0,
                      kTick);
   EXPECT_FLOAT_EQ(prediction.shown_height(), -1.0f);
   prediction.Lead(terrain, 0.0f, 0.0f, false, kTick / 2.0f);

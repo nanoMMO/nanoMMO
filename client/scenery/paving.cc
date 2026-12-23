@@ -78,6 +78,9 @@ class Mason {
   bool Covered(Vector2 at) const {
     return std::ranges::any_of(
         terrain_.footprints(), [&](const Footprint& footprint) {
+          if (footprint.clear) {
+            return false;
+          }
           const float dx = at.x - footprint.x;
           const float dz = at.y - footprint.z;
           if (footprint.round) {

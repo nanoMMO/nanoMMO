@@ -106,7 +106,15 @@ absl::Status CheckPeople(const Content& content, const quests::Quest& quest) {
 
 absl::StatusOr<Content> ReadContent(const std::string& folder) {
   Content content;
-  absl::Status read = Read(folder, "campus.txtpb", ParseCampus, content.campus);
+  absl::Status read =
+      Read(folder, "automatons.txtpb", ParseAutomatons, content.automatons);
+  if (read.ok()) {
+    read = Read(folder, "campus.txtpb", ParseCampus, content.campus);
+  }
+  if (read.ok()) {
+    read =
+        Read(folder, "corruption.txtpb", ParseCorruption, content.corruption);
+  }
   if (read.ok()) {
     read = Read(folder, "emotes.txtpb", ParseEmotes, content.emotes);
   }
@@ -169,6 +177,10 @@ absl::Status CheckContent(const Content& content) {
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     standing.push_back(spawn.land());
   }
+  for (const corruption::Ground& ground : content.corruption.grounds()) {
+    standing.insert(standing.end(), ground.lands().begin(),
+                    ground.lands().end());
+  }
   for (const std::string_view land : standing) {
     if (!lands.contains(std::string(land))) {
       return absl::InvalidArgumentError(
@@ -187,6 +199,11 @@ absl::Status CheckContent(const Content& content) {
       return absl::InvalidArgumentError(
           absl::StrCat("in the body \"", name, "\", ", checked.message()));
     }
+  }
+  if (const absl::Status checked =
+          CheckAutomatons(content.automatons, content.rig, content.world);
+      !checked.ok()) {
+    return checked;
   }
   // The position at a gate depends on the seed. The server checks it on spawn.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
