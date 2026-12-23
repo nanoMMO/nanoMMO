@@ -9,6 +9,7 @@
 #include <imgui.h>
 #include <raylib.h>
 
+#include "client/render/steps.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/woodblock.h"
@@ -188,7 +189,7 @@ void CutMass(Woodblock& block, const Mass& mass) {
   if (mass.top == Mass::Top::kBridge) {
     Outline(block, Rect(block.At(mass.x0, mass.z0), block.At(mass.x1, mass.z1)),
             kSheet);
-    for (float z = mass.z0 + 1.6f; z < mass.z1; z += 2.4f) {
+    for (const float z : Steps(mass.z0 + 1.6f, mass.z1, 2.4f)) {
       Stroke(
           block.list(),
           Between(block.At(mass.x0 + 1.2f, z), block.At(mass.x1 - 1.2f, z), 3),
@@ -203,7 +204,8 @@ void CutMass(Woodblock& block, const Mass& mass) {
     Outline(block,
             Rect(block.At(middle_x - r, head), block.At(middle_x + r, foot)),
             kSheet);
-    for (float x = middle_x + r * 0.35f; x < middle_x + r * 0.9f; x += 1.1f) {
+    for (const float x :
+         Steps(middle_x + r * 0.35f, middle_x + r * 0.9f, 1.1f)) {
       Stroke(block.list(),
              Between(block.At(x, head + 0.6f), block.At(x, foot - 0.6f), 4),
              Swelling(block.Wide(0.45f)), kInk);
@@ -352,7 +354,9 @@ void CutStair(Woodblock& block, const Floor& stair) {
   const bool east = stair.rise == Floor::Rise::kEast;
   const float from = east ? stair.x0 : stair.z0;
   const float to = east ? stair.x1 : stair.z1;
-  for (float at = from; at <= to; at += 0.9f) {
+  constexpr float kApart = 0.9f;
+  for (int i = 0; from + static_cast<float>(i) * kApart <= to; ++i) {
+    const float at = from + static_cast<float>(i) * kApart;
     Stroke(block.list(),
            east ? Between(block.At(at, stair.z0), block.At(at, stair.z1), 2)
                 : Between(block.At(stair.x0, at), block.At(stair.x1, at), 2),

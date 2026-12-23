@@ -137,6 +137,7 @@ void AddIvy(Works& works, const Quarry& quarry, const castle::Castle& castle,
       continue;
     }
     std::vector<Gap> gaps;
+    gaps.reserve(wall.openings.size());
     for (const CastleOpening& opening : wall.openings) {
       gaps.push_back(GapOf(opening));
     }
@@ -150,6 +151,7 @@ void AddIvy(Works& works, const Quarry& quarry, const castle::Castle& castle,
   for (const CastleRing& ring : plan.rings) {
     seed += 211;
     std::vector<Gap> gaps;
+    gaps.reserve(ring.openings.size());
     for (const CastleOpening& opening : ring.openings) {
       gaps.push_back(GapOf(opening, ring.outer));
     }

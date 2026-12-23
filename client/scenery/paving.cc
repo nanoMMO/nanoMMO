@@ -56,6 +56,7 @@ class Mason {
       Rows(k);
     }
     std::vector<Raised> laid;
+    laid.reserve(patches_.size());
     for (auto& [cell, raised] : patches_) {
       laid.push_back(std::move(raised));
     }

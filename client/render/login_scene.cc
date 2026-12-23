@@ -14,6 +14,7 @@
 #include <raymath.h>
 
 #include "client/figures/slings.h"
+#include "client/render/steps.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -50,8 +51,9 @@ float Smooth(float t) {
 // independent of the frame rate.
 void Follow(float& value, float& leading, float to, float rate, float seconds) {
   constexpr float kStep = 1.0f / 240.0f;
-  for (float left = seconds; left > 0.0f; left -= kStep) {
-    const float share = 1.0f - std::exp(-rate * std::min(left, kStep));
+  for (const float gone : Steps(0.0f, seconds, kStep)) {
+    const float share =
+        1.0f - std::exp(-rate * std::min(seconds - gone, kStep));
     leading += (to - leading) * share;
     value += (leading - value) * share;
   }

@@ -702,6 +702,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   if (own.has_castle()) {
     castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
     std::vector<Ray> spouts;
+    spouts.reserve(castle_->spouts().size());
     for (const Spout& spout : castle_->spouts()) {
       spouts.push_back({spout.at, spout.way});
     }
@@ -709,6 +710,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     shadow_map_->Shade(castle_->shader(), 0.0f);
   }
   std::vector<Mesh> meshes;
+  meshes.reserve(chunks_.size());
   for (const Chunk& chunk : chunks_) {
     meshes.push_back(chunk.model.meshes[0]);
   }
@@ -890,7 +892,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     thrown_->Follow(figures);
   }
   if (terrain_) {
-    Float(figures);
+    Float(*terrain_, figures);
   }
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
   if (terrain_) {
@@ -907,13 +909,14 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   figures_ = std::move(figures);
 }
 
-void Renderer::Float(std::vector<Figure>& figures) const {
+void Renderer::Float(const Terrain& terrain,
+                     std::vector<Figure>& figures) const {
   const Liquid sea = LookOf(land_).sea;
   for (Figure& figure : figures) {
     if (figure.afloat > 0.0f) {
       const float share = figure.afloat * std::exp(1.5f * figure.elevation);
       const Vector3& at = figure.position;
-      const Vector3 wave = WaterAt(*terrain_, sea, at.x, at.z, clock_);
+      const Vector3 wave = WaterAt(terrain, sea, at.x, at.z, clock_);
       figure.water = {wave.x, wave.y - wave.x * at.x - wave.z * at.z, wave.z};
       figure.position.y += share * wave.y;
     }
@@ -1183,7 +1186,7 @@ void Renderer::Animate(float seconds) {
           pet.figure.position.x, figure.position.y, pet.figure.position.z);
     }
     pet.figure.slope = 0.0f;
-    if (swims(pet.figure)) {
+    if (terrain_ && swims(pet.figure)) {
       const Vector3& at = pet.figure.position;
       pet.figure.position.y =
           Terrain::kSeaLevel - kPetAfloat +
@@ -1270,7 +1273,9 @@ void Renderer::Animate(float seconds) {
   }
   if (terrain_) {
     blight_.Update(seconds, *terrain_, blighted_,
-                   [this](float x, float z) { return GroundUnder(x, z); });
+                   [this, &terrain = *terrain_](float x, float z) {
+                     return GroundUnder(terrain, x, z);
+                   });
   }
   if (undergrowth_) {
     undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
@@ -1320,14 +1325,14 @@ void Renderer::Animate(float seconds) {
   Strike();
 }
 
-Color Renderer::GroundUnder(float x, float z) const {
+Color Renderer::GroundUnder(const Terrain& terrain, float x, float z) const {
   constexpr float kApart = 0.5f;
   const Vector3 up = Vector3Normalize(
-      {terrain_->Height(x - kApart, z) - terrain_->Height(x + kApart, z),
+      {terrain.Height(x - kApart, z) - terrain.Height(x + kApart, z),
        2.0f * kApart,
-       terrain_->Height(x, z - kApart) - terrain_->Height(x, z + kApart)});
-  const Color bare = PatchyGroundColor(*terrain_, LookOf(land_),
-                                       {x, terrain_->Height(x, z), z}, up.y);
+       terrain.Height(x, z - kApart) - terrain.Height(x, z + kApart)});
+  const Color bare = PatchyGroundColor(terrain, LookOf(land_),
+                                       {x, terrain.Height(x, z), z}, up.y);
   const world::Turf& turf = BiomeOf(land_).turf();
   if (!grass_ || turf.tips().empty()) {
     return bare;
@@ -1543,7 +1548,7 @@ void Renderer::DrawParting(std::span<const Model* const> models) const {
       work_.draws += static_cast<int>(ranges.size());
     }
   };
-  if (models.empty()) {
+  if (models.empty() || !gives_) {
     return;
   }
   for (const bool built : {false, true}) {
@@ -1954,7 +1959,7 @@ void Renderer::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
 }
 
 float Renderer::Aloft() const {
-  if (!far_land_) {
+  if (!far_land_ || !terrain_) {
     return 0.0f;
   }
   // Meters. The part of a hill above this counts as height, which keeps the fog
@@ -2008,7 +2013,7 @@ float Renderer::LiftUnder(Vector3 at) const {
   // Meters over the top at which it fades and ends.
   constexpr float kFades = 1.0f;
   constexpr float kEnds = 3.0f;
-  if (!sky_land_) {
+  if (!sky_land_ || !terrain_) {
     return 0.0f;
   }
   const std::optional<float> top = terrain_->sky()->Top(at.x, at.z);

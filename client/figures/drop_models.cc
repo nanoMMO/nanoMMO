@@ -12,6 +12,7 @@
 
 #include <raymath.h>
 #include <rlgl.h>
+#include "absl/base/no_destructor.h"
 
 #include "client/figures/swords.h"
 
@@ -495,8 +496,10 @@ void DropModels::End() const {
 DropModels::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
                                   const Filter& shown) const {
   // Kept, since it is filled several times a frame.
-  static thread_local std::vector<std::pair<const Shape*, const LyingDrop*>>
-      seen;
+  static thread_local absl::NoDestructor<
+      std::vector<std::pair<const Shape*, const LyingDrop*>>>
+      kept;
+  auto& seen = *kept;
   seen.clear();
   for (const LyingDrop& drop : drops) {
     if (shown(drop.at)) {

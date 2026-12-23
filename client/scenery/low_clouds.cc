@@ -124,7 +124,7 @@ LowClouds::LowClouds(const Terrain& terrain)
     }
     cloud.model = LoadModelFromMesh(mesh.Upload());
     cloud.model.materials[0].shader = shader_;
-    clouds_.push_back(std::move(cloud));
+    clouds_.push_back(cloud);
   }
 }
 

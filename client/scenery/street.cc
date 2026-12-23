@@ -74,8 +74,10 @@ void AddCrate(Carpenter& carpenter, Vector3 at, float half, float tall,
   const float dice = carpenter.Dice(index, 103);
   if (dice < 0.6f) {
     for (int k = 0; k < 9; ++k) {
-      const float x = 0.62f * half * static_cast<float>(k % 3 - 1);
-      const float z = 0.62f * half * static_cast<float>(k / 3 - 1);
+      const int column = k % 3;
+      const int row = k / 3;
+      const float x = 0.62f * half * static_cast<float>(column - 1);
+      const float z = 0.62f * half * static_cast<float>(row - 1);
       AddKnob(parts.fine,
               carpenter.At(x,
                            at.y + tall + 0.03f +

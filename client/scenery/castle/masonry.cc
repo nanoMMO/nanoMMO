@@ -346,8 +346,10 @@ void AddFace(Masonry& masonry, const WallFrame& frame, const FaceShape& shape,
                             : std::ranges::max(shape.crest, {}, &Vector2::y).y;
   const bool shaded = skin.foot < 1.0f || skin.head < 1.0f;
   for (std::size_t k = 0; k < us.size(); ++k) {
-    for (float v = shape.v0 + shape.step_v; v < tallest; v += shape.step_v) {
+    float v = shape.v0 + shape.step_v;
+    while (v < tallest) {
       breaks[k].push_back(v);
+      v += shape.step_v;
     }
     if (shaded) {
       breaks[k].push_back(shape.v0 + 0.7f);

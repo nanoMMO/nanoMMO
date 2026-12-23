@@ -637,8 +637,9 @@ namespace {
 std::vector<Vector3> Spread(std::vector<Vector3> points) {
   const float half = std::abs(points.back().x);
   for (std::size_t i = 0; i < points.size(); ++i) {
-    const float down = static_cast<float>(i / Cloth::kAcross) /
-                       static_cast<float>(Cloth::kDown - 1);
+    const std::size_t row = i / Cloth::kAcross;
+    const float down =
+        static_cast<float>(row) / static_cast<float>(Cloth::kDown - 1);
     const float out = points[i].x / half;
     points[i].x *= std::lerp(0.66f, 1.6f, std::pow(down, 0.8f));
     points[i].y += 0.3f * half * down * out * out;

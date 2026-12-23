@@ -109,12 +109,13 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
            land.Height(x, z - reach) > 0.0f || land.Height(x, z + reach) > 0.0f;
   };
   uint32_t seed = 70;
-  int j = 0;
-  for (float z = -half; z < half; z += kRow, ++j) {
+  float z = -half;
+  for (int j = 0; z < half; ++j) {
     float from = half;
     bool wet = false;
     float reach = 0.0f;
-    for (float x = -half; x <= half; x += kStep) {
+    for (int i = 0; -half + static_cast<float>(i) * kStep <= half; ++i) {
+      const float x = -half + static_cast<float>(i) * kStep;
       const float height = land.Height(x, z);
       if (reach <= 0.0f) {
         reach =
@@ -134,6 +135,7 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
       }
       wet = here;
     }
+    z += kRow;
   }
 }
 
@@ -141,9 +143,15 @@ void CutSlopes(Woodblock& block, const Terrain& land) {
   constexpr float kApart = 2.6f;
   constexpr float kSteep = 0.42f;
   const float half = land.half_size() - 3.0f;
+  std::vector<float> places;
+  float place = -half;
+  while (place < half) {
+    places.push_back(place);
+    place += kApart;
+  }
   uint32_t seed = 4000;
-  for (float z = -half; z < half; z += kApart) {
-    for (float x = -half; x < half; x += kApart) {
+  for (const float z : places) {
+    for (const float x : places) {
       const float at_x = x + kApart * 0.6f * Chance(++seed);
       const float at_z = z + kApart * 0.6f * Chance(++seed);
       if (land.Height(at_x, at_z) < 0.4f || land.InTown(at_x, at_z)) {

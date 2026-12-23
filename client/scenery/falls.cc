@@ -11,6 +11,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/steps.h"
 #include "common/terrain/sky_islands.h"
 
 namespace nanommo {
@@ -236,7 +237,7 @@ std::vector<Sheets::Row> SkySheet(const Terrain& terrain,
   const float pool = stream.pool + kPastBanks;
   const float brook = stream.width + 2.0f * kPastBanks;
   // The pool, as wide as a circle.
-  for (float along = -pool; along < 0.5f * pool; along += kAlong) {
+  for (const float along : Steps(-pool, 0.5f * pool, kAlong)) {
     const float round = 2.0f * std::sqrt(pool * pool - along * along);
     rows.push_back(
         row({spring.x + along * first.x, level, spring.z + along * first.y},
@@ -262,7 +263,7 @@ std::vector<Sheets::Row> SkySheet(const Terrain& terrain,
     }
     return Vector2{spring.x, spring.z};
   };
-  for (float along = gone + kAlong; along < all; along += kAlong) {
+  for (const float along : Steps(gone + kAlong, all, kAlong)) {
     const Vector2 here = at(along);
     const Vector2 way = Vector2Normalize(
         Vector2Subtract(at(along + 0.8f), at(std::max(along - 0.8f, 0.0f))));

@@ -397,8 +397,10 @@ std::vector<Face> BuildTerminal(const Terrain& terrain,
     // One is always missing.
     const int gone = static_cast<int>(Hash(seed, 9, 9) % (across * up));
     for (int k = 0; k < across * up; ++k) {
-      const float x = left + wide * static_cast<float>(k % across);
-      const float y = low + tall * static_cast<float>(k / across);
+      const int column = k % across;
+      const int row = k / across;
+      const float x = left + wide * static_cast<float>(column);
+      const float y = low + tall * static_cast<float>(row);
       if (k != gone && Roll(seed, k, 11) > 0.3f) {
         // A loose plate hangs lower and further out.
         const float loose = Roll(seed, k, 12) < 0.25f ? 0.035f : 0.0f;

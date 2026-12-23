@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "client/scenery/castle/parts.h"
 #include "common/terrain/noise.h"
 
@@ -440,11 +441,12 @@ void AddFitting(Works& works, const Quarry& quarry,
                    own.At(-open, 1.7f, -d + 0.05f), own.ahead, quarry.dark);
       for (int k = 0; k < 4; ++k) {
         const float x = open * (0.6f * Dice(seed, k, 11) - 0.3f);
+        const int layer = k / 2;
         AddBeam(
             main,
-            own.At(x - 0.5f, 0.1f + 0.09f * static_cast<float>(k / 2),
+            own.At(x - 0.5f, 0.1f + 0.09f * static_cast<float>(layer),
                    -0.1f + 0.14f * static_cast<float>(k % 2)),
-            own.At(x + 0.5f, 0.12f + 0.09f * static_cast<float>(k / 2), -0.05f),
+            own.At(x + 0.5f, 0.12f + 0.09f * static_cast<float>(layer), -0.05f),
             0.07f, 0.07f, quarry.wood);
       }
       for (int k = 0; k < 5; ++k) {
@@ -637,7 +639,7 @@ void AddFitting(Works& works, const Quarry& quarry,
       break;
     }
     case castle::Fitting::CELL:
-      for (float x = -w + 0.08f; x < w; x += 0.16f) {
+      for (const float x : Steps(-w + 0.08f, w, 0.16f)) {
         AddBeam(main, own.At(x, 0, 0), own.At(x, h, 0), 0.022f, 0.022f,
                 quarry.iron);
       }

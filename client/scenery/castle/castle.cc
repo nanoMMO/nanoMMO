@@ -35,8 +35,9 @@ Texture2D Noise() {
       float strength = 1.0f;
       int cells = kCells[channel];
       for (int octave = 0; octave < 3 && cells <= kSide; ++octave) {
+        const int row = k / kSide;
         const float x = static_cast<float>(k % kSide * cells) / kSide;
-        const float y = static_cast<float>(k / kSide * cells) / kSide;
+        const float y = static_cast<float>(row * cells) / kSide;
         const int i = static_cast<int>(x);
         const int j = static_cast<int>(y);
         const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };

@@ -180,6 +180,7 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     }
   }
   const CompassMark* nearest = nullptr;
+  float nearest_x = middle;
   float nearest_at = kNear;
   for (const CompassMark& mark : marks) {
     const std::optional<float> at = CompassAt(heading, mark.bearing, kSpan);
@@ -196,6 +197,7 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     DrawMark(draw, mark, {x, line});
     if (at && std::abs(*at) < nearest_at) {
       nearest = &mark;
+      nearest_x = x;
       nearest_at = std::abs(*at);
     }
   }
@@ -203,12 +205,9 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     const std::string distance = absl::Substitute(
         Tr("$0 m"), static_cast<int>(std::lround(nearest->distance)));
     const ImVec2 extent = looks::Extent(bold, Ui(15.0f), distance);
-    looks::WriteCut(
-        draw, bold, Ui(15.0f),
-        {middle + Drum(*CompassAt(heading, nearest->bearing, kSpan)) * half -
-             extent.x / 2.0f,
-         max.y + Ui(1.0f)},
-        looks::kBone, looks::kInk, Ui(3.0f), distance);
+    looks::WriteCut(draw, bold, Ui(15.0f),
+                    {nearest_x - extent.x / 2.0f, max.y + Ui(1.0f)},
+                    looks::kBone, looks::kInk, Ui(3.0f), distance);
   }
   looks::Wedge(draw, {middle, min.y - Ui(7.0f)}, {middle, min.y + Ui(6.0f)},
                Ui(6.0f), looks::kRed);

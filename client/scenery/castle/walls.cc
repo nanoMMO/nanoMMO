@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <span>
@@ -7,6 +8,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/steps.h"
 #include "client/scenery/castle/parts.h"
 
 namespace nanommo {
@@ -16,15 +18,15 @@ namespace {
 constexpr float kUnderground = 1.5f;
 constexpr float kPlinth = 0.28f;
 
-const std::vector<Vector2> kPlinthProfile = {
-    {-1.6f, kPlinth}, {0.95f, kPlinth}, {1.3f, 0.0f}};
-const std::vector<Vector2> kString = {
-    {-0.12f, 0.0f}, {-0.02f, 0.14f}, {0.12f, 0.14f}, {0.22f, 0.0f}};
-const std::vector<Vector2> kCornice = {{-0.62f, 0.0f},
-                                       {-0.42f, 0.14f},
-                                       {-0.1f, 0.3f},
-                                       {0.14f, 0.34f},
-                                       {0.16f, 0.0f}};
+constexpr std::array<Vector2, 3> kPlinthProfile = {
+    {{-1.6f, kPlinth}, {0.95f, kPlinth}, {1.3f, 0.0f}}};
+constexpr std::array<Vector2, 4> kString = {
+    {{-0.12f, 0.0f}, {-0.02f, 0.14f}, {0.12f, 0.14f}, {0.22f, 0.0f}}};
+constexpr std::array<Vector2, 5> kCornice = {{{-0.62f, 0.0f},
+                                              {-0.42f, 0.14f},
+                                              {-0.1f, 0.3f},
+                                              {0.14f, 0.34f},
+                                              {0.16f, 0.0f}}};
 
 void Course(Masonry& masonry, const WallFrame& frame, float u0, float u1,
             float v, std::span<const Gap> gaps,
@@ -214,7 +216,7 @@ void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
   }
   AddBeam(works.main, at(kEnd, 0.0f, ridge + 0.02f),
           at(length - kEnd, 0.0f, ridge - 0.02f), 0.16f, 0.14f, quarry.slate);
-  for (float u = 3.0f; u < length - 2.0f; u += 2.2f) {
+  for (const float u : Steps(3.0f, length - 2.0f, 2.2f)) {
     AddLathe(works.fine, at(u, 0.0f, ridge + 0.08f),
              std::vector<Vector2>{{0.07f, 0.0f}, {0.1f, 0.2f}, {0.0f, 0.42f}},
              5, false, quarry.slate);
@@ -583,6 +585,7 @@ void AddRampart(Works& works, const Quarry& quarry, const CastleWall& wall) {
   for (const bool left : {true, false}) {
     const WallFrame frame = FaceOf(wall, left);
     std::vector<Gap> gaps;
+    gaps.reserve(wall.openings.size());
     for (const CastleOpening& opening : wall.openings) {
       gaps.push_back(GapOf(opening));
     }
@@ -656,6 +659,7 @@ void AddCloister(Works& works, const Quarry& quarry,
   const float bay = length / static_cast<float>(bays);
   const float top = ground + cloister.height();
   std::vector<Gap> gaps;
+  gaps.reserve(bays);
   for (int k = 0; k < bays; ++k) {
     gaps.push_back({.middle = bay * (static_cast<float>(k) + 0.5f),
                     .half = bay / 2.0f - 0.36f,
@@ -794,7 +798,7 @@ void AddBridge(Works& works, const Quarry& quarry, const castle::Castle& castle,
                                     {1.35f, top - bed - 0.5f},
                                     {1.35f, top - bed + 0.9f},
                                     {0.0f, top - bed + 0.95f}},
-               side > 0.0f ? 4 : 4, false, quarry.stone, from, 0.5f);
+               4, false, quarry.stone, from, 0.5f);
       const Vector3 post = frame.At(u, deck(u) + 0.98f, 0.2f);
       AddLathe(works.main, post,
                std::vector<Vector2>{{0.3f, 0.0f},

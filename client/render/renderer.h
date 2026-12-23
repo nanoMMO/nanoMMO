@@ -337,7 +337,7 @@ class Renderer {
   /// a trace in the depth buffer.
   void DrawFaded() const;
   /// Color of the ground with its turf, for cells cut from it.
-  Color GroundUnder(float x, float z) const;
+  Color GroundUnder(const Terrain& terrain, float x, float z) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   const Model& ModelOf(const Cube& cube) const;
@@ -365,7 +365,7 @@ class Renderer {
       const Camera3D& camera, const Atmosphere& atmosphere,
       const std::function<bool(Vector3 at, float reach)>& in_view) const;
   /// Moves swimmers up and down with the waves.
-  void Float(std::vector<Figure>& figures) const;
+  void Float(const Terrain& terrain, std::vector<Figure>& figures) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   /// False if no knot is close enough.

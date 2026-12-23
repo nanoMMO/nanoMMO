@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include "absl/base/no_destructor.h"
 
+#include "client/render/steps.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -99,13 +100,14 @@ void DrawName(ImDrawList* draw, ImVec2 corner, const std::string& title) {
   Block(draw, min, max, 804, kInk, -0.012f);
   const float row = Ui(6.3f);
   uint32_t k = 805;
-  for (float y = min.y + row; y < max.y - row * 0.5f; y += row, ++k) {
+  for (const float y : Steps(min.y + row, max.y - row * 0.5f, row)) {
     const float reach = Ui(8.0f + 26.0f * Chance(k));
     Stamped(draw, {max.x, y}, StampKey("name's cut", k, kInk, reach),
             [&](ImVec2 at) {
               Wedge(draw, {at.x - Ui(3.0f), at.y},
                     {at.x + reach, at.y - Ui(1.0f)}, 0.9f * row, kInk);
             });
+    ++k;
   }
   Write(draw, font, size,
         {min.x + Ui(17.0f), (min.y + max.y - extent.y) / 2.0f}, kBone, title);

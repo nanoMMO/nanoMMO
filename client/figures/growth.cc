@@ -127,6 +127,7 @@ std::vector<Twig> GrowSnowflake(uint32_t seed, float reach) {
   float from = 0.0f;
   const auto wide = [](float along) { return 1.0f - 0.75f * along; };
   std::vector<float> joints;
+  joints.reserve(branches + 1);
   for (int i = 0; i < branches; ++i) {
     joints.push_back((static_cast<float>(i) + dice.Between(0.75f, 1.2f)) /
                      (static_cast<float>(branches) + 0.6f));

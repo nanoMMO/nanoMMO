@@ -118,7 +118,7 @@ void App::SendKeys(Link& connection) {
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
     attack_due_ = false;
-    if (arrived_) {
+    if (arrived_ && terrain_) {
       prediction_.Walk(*terrain_, sequence_, keys_, kInputTick);
     }
   }
@@ -165,15 +165,16 @@ void App::Arrive(Link& connection) {
   // The land isn't known until the own player arrives.
   const bool arrived = world.you() != 0;
   const bool new_land =
-      arrived && (!arrived_ || terrain_->seed() != world.seed());
+      arrived && (!arrived_ || !terrain_ || terrain_->seed() != world.seed());
   // Building the terrain blocks, so the loading screen has to be opaque.
   if (new_land && loading_.covered()) {
     // Unknown lands from a newer server fall back to the first one.
-    Settle(world.seed(),
-           world.land() < Lands().size() ? static_cast<int>(world.land()) : 0);
+    const Terrain& terrain = Settle(
+        world.seed(),
+        world.land() < Lands().size() ? static_cast<int>(world.land()) : 0);
     arrived_ = true;
     renderer_.set_gates();
-    windows_.land_map.Build(*terrain_, land_, content_.world.lands(land_));
+    windows_.land_map.Build(terrain, land_, content_.world.lands(land_));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     turn_due_ = true;
@@ -191,17 +192,20 @@ void App::Arrive(Link& connection) {
   } else if (loading_.covering()) {
     loading_.Lift();
   }
-  now_.in_world = arrived && arrived_ && terrain_->seed() == world.seed();
+  now_.in_world =
+      arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();
 }
 
-void App::Settle(uint32_t seed, int land) {
+const Terrain& App::Settle(uint32_t seed, int land) {
   if (terrain_ && terrain_->seed() == seed && land_ == land) {
     renderer_.Empty();
-    return;
+    return *terrain_;
   }
   land_ = land;
-  terrain_.emplace(seed, ShapeOf(content_.world, land_));
-  renderer_.set_terrain(*terrain_, land_);
+  const Terrain& terrain =
+      terrain_.emplace(seed, ShapeOf(content_.world, land_));
+  renderer_.set_terrain(terrain, land_);
+  return terrain;
 }
 
 void App::UpdateWorld(Link& connection, const Terrain& terrain) {

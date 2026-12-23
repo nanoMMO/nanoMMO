@@ -67,8 +67,9 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     int index = 0;
     for (const skills::Skill* skill : each) {
+      const int row = index / across;
       const ImVec2 at{origin.x + static_cast<float>(index % across) * cell,
-                      origin.y + static_cast<float>(index / across) * tall};
+                      origin.y + static_cast<float>(row) * tall};
       ++index;
       ImGui::PushID(static_cast<int>(skill->id()));
       ImGui::SetCursorScreenPos(at);

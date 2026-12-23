@@ -65,7 +65,8 @@ Place CampOf(const Side& side, uint32_t number) {
   constexpr float kSpacing = 1.6f;
   const float way = side.guild < side.enemy ? -1.0f : 1.0f;
   const uint32_t place = number * 5 % (3 * kRow);
-  const float back = static_cast<float>(place / kRow) * kSpacing;
+  const uint32_t row = place / kRow;
+  const float back = static_cast<float>(row) * kSpacing;
   const float along = (static_cast<float>(place % kRow) - 3.0f) * kSpacing;
   return {.x = Battlefield::kMiddle.x + way * (Battlefield::kCamp + back),
           .z = Battlefield::kMiddle.z + along};

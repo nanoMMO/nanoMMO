@@ -719,11 +719,12 @@ class HouseBuilder {
       for (int k = 0; k < stacks; ++k) {
         const float end = k % 2 == 0 ? 1.0f : -1.0f;
         const float flip = carpenter_.Dice(7, 43) < 0.5f ? 1.0f : -1.0f;
+        const int pair = k / 2 + 1;
         const float r = roof.hipped ? 0.45f * end * flip * roof.along
                                     : end * flip *
                                           (roof.along - 0.5f -
                                            0.7f * carpenter_.Dice(k, 44) *
-                                               static_cast<float>(k / 2 + 1));
+                                               static_cast<float>(pair));
         const float t =
             roof.across *
             (k == 0 ? -0.35f : 0.5f * (carpenter_.Dice(k, 45) - 0.7f));

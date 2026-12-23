@@ -1054,8 +1054,9 @@ absl::Status CheckBridges(const world::Land& land) {
                        "least ",
                        kClearance));
     }
-    for (float along = 0.0f; along < length; along += 0.5f) {
-      const auto [x, z] = deck.At(along, 0.0f);
+    constexpr float kStep = 0.5f;
+    for (int i = 0; static_cast<float>(i) * kStep < length; ++i) {
+      const auto [x, z] = deck.At(static_cast<float>(i) * kStep, 0.0f);
       if (land.town().radius() > 0.0f && std::hypot(x, z) < town + kFromTown) {
         return absl::InvalidArgumentError(
             absl::StrCat(where, ", which reaches the wall of its town"));

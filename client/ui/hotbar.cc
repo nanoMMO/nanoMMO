@@ -61,7 +61,7 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
 
 std::string KeyLabel(std::size_t slot) {
   const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
-  const std::string number = std::to_string((slot + 1) % Hotbar::kRow);
+  std::string number = std::to_string((slot + 1) % Hotbar::kRow);
   if (!above) {
     return number;
   }
@@ -285,6 +285,7 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
     return Picked(f, target, target_player) && f.to != protocol::MOTION_DEAD;
   });
   std::vector<HotbarSlot> slots;
+  slots.reserve(slots_.size());
   for (const uint32_t id : slots_) {
     slots.push_back(SlotOf(id, world, picked));
   }

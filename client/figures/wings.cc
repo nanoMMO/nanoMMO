@@ -106,6 +106,9 @@ FeatheredWings::FeatheredWings(const rig::Wings& wings, const Model& model)
 // A cubic through the keys, with the slope at each from those beside it.
 WingPose FeatheredWings::Beat(float at) const {
   const auto count = static_cast<int>(beat_.size());
+  if (count == 0) {
+    return glide_;
+  }
   const auto key = [&](int i) {
     Key wrapped = beat_[(i + count) % count];
     wrapped.at += i < 0 ? -1.0f : i >= count ? 1.0f : 0.0f;

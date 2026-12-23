@@ -1014,7 +1014,7 @@ void Characters::PoseBody(const Character& character,
     Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne + dashes,
           moving);
     PoseLeap(character, figure, airborne);
-    if (dashes > 0.0f) {
+    if (character.dash && dashes > 0.0f) {
       if (figure.to == protocol::MOTION_IDLE && airborne <= 0.0f) {
         PoseIdle(character, figure, false, 1.0f - dashes, 1.0f - dashes);
       }
@@ -1124,7 +1124,7 @@ void Characters::PoseLeap(const Character& character, const Figure& figure,
          .share = jumps * (1.0f - falls)});
     moves.push_back({.move = &character.leaps->fall, .share = jumps * falls});
   }
-  if (wings > 0.0f) {
+  if (character.flight && wings > 0.0f) {
     const Flight& flight = *character.flight;
     const float sinks = std::clamp(-leap.climb / kSinks, 0.0f, 1.0f);
     moves.push_back({.move = &flight.glide, .share = wings * (1.0f - sinks)});
@@ -1146,8 +1146,7 @@ void Characters::PoseLeap(const Character& character, const Figure& figure,
   }
 }
 
-PlayedMove Characters::SwingAt(const Figure& figure) const {
-  const Swing& swing = *swing_;
+PlayedMove Characters::SwingAt(const Swing& swing, const Figure& figure) {
   const float ms = figure.to_time * 1000.0f;
   const float into = std::fmod(ms, swing.swing_ms);
   const float die =
@@ -1184,8 +1183,8 @@ void Characters::PoseFight(const Character& character,
   if (const RiggedMove* casts = cast(figure.to, figure.to_skill);
       casts != nullptr) {
     moves.push_back({.move = casts, .ms = figure.to_time * 1000.0f});
-  } else if (figure.to == protocol::MOTION_ATTACK) {
-    PlayedMove& swing = moves.emplace_back(SwingAt(figure));
+  } else if (swing_ && figure.to == protocol::MOTION_ATTACK) {
+    PlayedMove& swing = moves.emplace_back(SwingAt(*swing_, figure));
     swing.share = moves.size() > 1 ? 1.0f - left : 1.0f;
   }
   if (!moves.empty()) {

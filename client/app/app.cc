@@ -190,14 +190,15 @@ void App::MoveLogin() {
   // Building the terrain blocks, so the login UI is drawn once first.
   if (!login_scene_ && login_drawn_ && !session_.entering()) {
     // The land that the player left will do with another seed too.
-    const bool left = terrain_ && land_ == LoginScene::kLand;
-    Settle(left ? terrain_->seed()
-                : LoginScene::kSeed + Lands()[LoginScene::kLand].seed,
-           LoginScene::kLand);
-    login_scene_ = std::make_unique<LoginScene>(renderer_, content_, *terrain_);
+    const Terrain& terrain =
+        Settle(terrain_ && land_ == LoginScene::kLand
+                   ? terrain_->seed()
+                   : LoginScene::kSeed + Lands()[LoginScene::kLand].seed,
+               LoginScene::kLand);
+    login_scene_ = std::make_unique<LoginScene>(renderer_, content_, terrain);
   }
   login_drawn_ = true;
-  if (!login_scene_) {
+  if (!login_scene_ || !terrain_) {
     login_screen_.set_scene({}, 0.0f);
     return;
   }

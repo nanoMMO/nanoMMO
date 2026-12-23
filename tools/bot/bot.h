@@ -155,8 +155,6 @@ class Bot {
   int stay_ = 0;
   uint32_t hunting_ = 0;
   std::optional<protocol::Npc> storyteller_;
-  /// The current trip leads to the storyteller.
-  bool asking_ = false;
   std::vector<uint32_t> skills_;
   int health_ = 0;
   int max_health_ = 0;
@@ -189,13 +187,15 @@ class Bot {
   /// Tick() takes the keys from crowd_, or from looking_.
   bool beside_ = false;
   bool looks_ = false;
+  bool walking_up_ = false;
+  /// The current trip leads to the storyteller.
+  bool asking_ = false;
+  float share_ = 1.0f;
   Turning looking_;
   Gestures gestures_;
   std::chrono::steady_clock::time_point sat_;
-  bool walking_up_ = false;
   std::chrono::steady_clock::time_point walked_;
   std::chrono::steady_clock::time_point by_path_until_;
-  float share_ = 1.0f;
   std::chrono::steady_clock::time_point roams_from_;
   /// While the bot goes about.
   std::optional<Outing> outing_;

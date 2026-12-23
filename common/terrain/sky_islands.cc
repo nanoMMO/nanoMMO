@@ -65,8 +65,10 @@ SkyIslands::SkyIslands(const IslandShape& shape)
   std::vector<float> corners(across * across, 0.0f);
   // Level around each island, up to halfway to the next.
   for (int c = 0; c < across * across && !islands_.empty(); ++c) {
-    const float x = (c % across) * Terrain::kCell - kHalf;
-    const float z = (c / across) * Terrain::kCell - kHalf;
+    const int i = c % across;
+    const int j = c / across;
+    const float x = i * Terrain::kCell - kHalf;
+    const float z = j * Terrain::kCell - kHalf;
     corners[c] = std::ranges::min(islands_, {}, [&](const SkyIsland& island) {
                    return Length(x - island.x, z - island.z);
                  }).height;
@@ -185,9 +187,10 @@ SkyIslands::SkyIslands(const IslandShape& shape)
                         .bed = stream.level - kBed,
                         .route = stream.route});
   }
-  ground_.emplace(shape.sky_islands.empty() ? 0u : islands_.front().seed,
-                  std::move(channels), std::move(corners), std::move(outs),
-                  std::move(trees), std::move(rocks));
+  ground_ = std::make_unique<const Terrain>(
+      shape.sky_islands.empty() ? 0u : islands_.front().seed,
+      std::move(channels), std::move(corners), std::move(outs),
+      std::move(trees), std::move(rocks));
 }
 
 int SkyIslands::At(float x, float z) const {

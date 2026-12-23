@@ -246,6 +246,7 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
             color, bone);
   };
   std::vector<std::array<Vector3, 3>> faces;
+  faces.reserve(kFaces.size());
   for (const auto& [i, j, k] : kFaces) {
     faces.push_back({corners[i], corners[j], corners[k]});
   }
