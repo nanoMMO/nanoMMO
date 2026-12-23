@@ -243,6 +243,15 @@ struct Pad {
   float open = 0.0f;
 };
 
+/// See Terminal in common/content/world.proto.
+struct Terminal {
+  /// Collision radius in meters.
+  static constexpr float kReach = 0.5f;
+
+  float x = 0.0f;
+  float z = 0.0f;
+};
+
 /// Rules of the plane at Terrain::kSeaLevel. Speeds in m/s.
 struct SwimRules {
   /// Depth of the soles of a floating body. Players swim where the ground is
@@ -320,6 +329,7 @@ struct IslandShape {
   /// Without the end heights and the piles.
   std::vector<Bridge> bridges;
   std::vector<Footprint> buildings;
+  std::vector<Terminal> terminals;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
 };
@@ -485,6 +495,7 @@ class Terrain {
 
   bool OnTheCliff(float x, float z) const;
   bool InABuilding(float x, float z) const;
+  bool AtATerminal(float x, float z) const;
 
   const std::vector<Tree>& trees() const { return trees_; }
 

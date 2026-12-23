@@ -221,6 +221,30 @@ Samples Crickets(uint32_t seed) {
   return Looped(std::move(s));
 }
 
+// Mains hum an octave down. The partials beat slowly against each other.
+Samples Hum(uint32_t seed) {
+  Noise noise(seed);
+  Samples s = Silence();
+  constexpr float kHertz = 49.0f;
+  for (const auto& [partial, gain] :
+       {std::pair{1.0f, 0.05f}, std::pair{2.0f, 0.045f},
+        std::pair{3.0f, 0.018f}, std::pair{4.0f, 0.012f},
+        std::pair{6.0f, 0.004f}}) {
+    for (const float apart : {-1.0f, 1.0f}) {
+      // Whole periods per loop.
+      const float hertz =
+          std::round((partial * kHertz + apart * 0.125f * partial) * kLoop) /
+          kLoop;
+      const float start = noise.Between(0.0f, kTau);
+      for (std::size_t i = 0; i < s.size(); ++i) {
+        const float t = static_cast<float>(i) / kRate;
+        s[i] += gain * std::sin(kTau * hertz * t + start);
+      }
+    }
+  }
+  return Looped(std::move(s));
+}
+
 Samples Bird(Noise& noise) {
   Samples s;
   float at = 0.0f;
@@ -360,6 +384,7 @@ Ambience::Ambience(uint32_t seed) : noise_(seed) {
   beds_[kFire] = {Fire(s + 9), Fire(s + 10)};
   beds_[kLava] = {Lava(s + 11), Lava(s + 12)};
   beds_[kCrickets] = {Crickets(s + 13), Crickets(s + 14)};
+  beds_[kHum] = {Hum(s + 15), Hum(s + 16)};
 }
 
 bool Ambience::Recorded(Bed bed, Samples& left, Samples& right) const {
@@ -429,9 +454,9 @@ void Ambience::Thunder(float metres, float pan) {
 void Ambience::Fill(std::span<float> left, std::span<float> right,
                     const Hearing& hearing) {
   const std::array<float, kBeds> wanted = {
-      0.55f * hearing.rain,   0.6f * hearing.downpour, 0.45f * hearing.water,
-      0.4f * hearing.wind,    0.5f * hearing.fire,     0.45f * hearing.lava,
-      0.3f * hearing.crickets};
+      0.55f * hearing.rain,    0.6f * hearing.downpour, 0.45f * hearing.water,
+      0.4f * hearing.wind,     0.5f * hearing.fire,     0.45f * hearing.lava,
+      0.3f * hearing.crickets, 0.5f * hearing.hum};
   const float glide = 1.0f / (kGlide * kRate);
   const std::size_t frames = std::min(left.size(), right.size());
   for (std::size_t i = 0; i < frames; ++i) {

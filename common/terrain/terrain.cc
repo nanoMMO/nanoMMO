@@ -847,7 +847,7 @@ bool Terrain::Free(float x, float z, float ground, float deepest,
                    float level) const {
   if (std::abs(x) > edge() || std::abs(z) > edge() ||
       ground < kSeaLevel - deepest || InATree(x, z) || OnABoulder(x, z) ||
-      InABuilding(x, z)) {
+      InABuilding(x, z) || AtATerminal(x, z)) {
     return false;
   }
   // The foot of the cliff is under water, which a swimmer reaches.
@@ -1081,6 +1081,12 @@ bool Terrain::InABuilding(float x, float z) const {
     }
   }
   return false;
+}
+
+bool Terrain::AtATerminal(float x, float z) const {
+  return std::ranges::any_of(shape_.terminals, [&](const Terminal& terminal) {
+    return std::hypot(x - terminal.x, z - terminal.z) < Terminal::kReach;
+  });
 }
 
 bool Terrain::InATree(float x, float z) const {

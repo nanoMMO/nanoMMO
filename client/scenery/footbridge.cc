@@ -624,7 +624,9 @@ class Builder {
 std::vector<Footbridge> BuildFootbridges(const Terrain& terrain,
                                          const world::Land& own) {
   const std::vector<RoadBridge> given = BridgesOf(own);
-  std::vector<Footbridge> built(given.size());
+  // A terrain made without bridges has fewer than the land's roads.
+  std::vector<Footbridge> built(
+      std::min(given.size(), terrain.bridges().size()));
   const Stones stones = StonesOf(own.stones());
   for (std::size_t k = 0; k < built.size(); ++k) {
     Builder(terrain, terrain.bridges()[k], own.roads(given[k].road).bridge(),
@@ -638,7 +640,8 @@ std::vector<Lantern> BridgeLanterns(const Terrain& terrain,
                                     const world::Land& own) {
   std::vector<Lantern> lanterns;
   const std::vector<RoadBridge> given = BridgesOf(own);
-  for (std::size_t k = 0; k < given.size(); ++k) {
+  const std::size_t built = std::min(given.size(), terrain.bridges().size());
+  for (std::size_t k = 0; k < built; ++k) {
     if (!own.roads(given[k].road).bridge().lanterns()) {
       continue;
     }

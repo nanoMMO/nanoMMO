@@ -565,6 +565,73 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
       "from it, to where its lake can be");
 }
 
+TEST(World, RefusesATerminalInItsTownOrOnItsSide) {
+  const auto standing = [](float x, float lean, float sunk) {
+    return Refusal([=](auto& world) {
+      nanommo::world::Terminal& terminal = *Meadows(world).add_terminals();
+      terminal.set_x(x);
+      terminal.set_z(90.0f);
+      terminal.set_lean(lean);
+      terminal.set_sunk(sunk);
+    });
+  };
+  EXPECT_EQ(standing(20.0f, 25.0f, 0.8f), "");
+  EXPECT_EQ(standing(20.0f, -26.0f, 0.0f),
+            "Meadows's terminal at 20, 90 leans -26 degrees, over 25");
+  EXPECT_EQ(standing(20.0f, 0.0f, 0.9f),
+            "Meadows's terminal at 20, 90 is 0.9 m in the ground, which isn't "
+            "from 0 to 0.8");
+  EXPECT_EQ(
+      Refusal([](auto& world) { Meadows(world).add_terminals()->set_x(5.0f); }),
+      "Meadows's terminal at 5, 0 is in its town");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Terminal& terminal =
+                  *Meadows(world).add_terminals();
+              terminal.set_x(50.0f);
+              terminal.set_z(41.0f);
+            }),
+            "Meadows's terminal at 50, 41 is at its crossing");
+}
+
+TEST(World, StandsItsTerminalsInTheWildWithinReach) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::world::Land own = nanommo::LandOf(world, land);
+    SCOPED_TRACE(own.name());
+    if (own.battle()) {
+      EXPECT_EQ(own.terminals_size(), 0);
+      continue;
+    }
+    EXPECT_GE(own.terminals_size(), 1);
+    EXPECT_LE(own.terminals_size(), 3);
+    const nanommo::Terrain terrain(1 + own.seed(),
+                                   nanommo::ShapeOf(world, land));
+    for (const nanommo::world::Terminal& terminal : own.terminals()) {
+      SCOPED_TRACE(testing::Message() << terminal.x() << ", " << terminal.z());
+      EXPECT_FALSE(terrain.Walkable(terminal.x(), terminal.z()));
+      for (const nanommo::Tree& tree : terrain.trees()) {
+        EXPECT_GT(std::hypot(tree.x - terminal.x(), tree.z - terminal.z()),
+                  nanommo::Terrain::TrunkReach(tree) + 0.3f);
+      }
+      constexpr int kRound = 24;
+      int open = 0;
+      for (int k = 0; k < kRound; ++k) {
+        const float turn = 0.2618f * static_cast<float>(k);
+        open += terrain.Walkable(terminal.x() + 1.2f * std::cos(turn),
+                                 terminal.z() + 1.2f * std::sin(turn));
+      }
+      EXPECT_GE(open, kRound / 2);
+      for (const nanommo::world::Road& road : own.roads()) {
+        for (const nanommo::world::Place& point : road.through()) {
+          EXPECT_GT(
+              std::hypot(point.x() - terminal.x(), point.z() - terminal.z()),
+              8.0f);
+        }
+      }
+    }
+  }
+}
+
 TEST(World, IsInTheClientsHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

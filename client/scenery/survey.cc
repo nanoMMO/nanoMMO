@@ -98,6 +98,9 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
   for (const Lantern& lantern : RoadLanterns(terrain, own)) {
     Take(lantern.foot.x, lantern.foot.z, kPostRoom);
   }
+  for (const Terminal& terminal : terrain.shape().terminals) {
+    Take(terminal.x, terminal.z, Terminal::kReach);
+  }
   for (const Footprint& footprint : terrain.footprints()) {
     Take(footprint.x, footprint.z,
          kBuildingRoom + (footprint.round ? footprint.half_x

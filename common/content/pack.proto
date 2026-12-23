@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.pack;
 
 import "common/content/campus.proto";
+import "common/content/corruption.proto";
 import "common/content/factions.proto";
 import "common/content/figures.proto";
 import "common/content/items.proto";
@@ -29,4 +30,5 @@ message Pack {
   repeated skills.Skill designs = 11;
   world.World world = 12;
   skills.Emotes emotes = 13;
+  corruption.Corruption corruption = 14;
 }

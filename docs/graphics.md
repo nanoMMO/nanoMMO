@@ -635,6 +635,23 @@ which a triangle is dark with its edges in the color it would have had.
   seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
   wave ends.
 
+### The standing glass
+
+The terminals of a land ([Fields of an island](world.md#fields-of-an-island)) set off the same view
+without its window (`StandingGlass`, `client/render/standing_glass.h`).
+
+- Within 4 m the F key, a click or a tap starts a wave at the terminal, which leaves the picture with
+  the wires over it behind. A line over the hotbar offers it (`DrawKeyPrompt`), after loot and gates in
+  reach, and the pointer turns into a hand over the terminal.
+- Ten seconds after the click the wave runs back from 320 m to the terminal (`Wires::Recall`), in the
+  three seconds or so that it took on the way out, and leaves the picture. The terminal can be used
+  again from then on.
+- With the view on by N, the terminal leaves the look as the player has it.
+- The cells of its pane light up faintly behind the cracks meanwhile (`Panes`,
+  `client/scenery/terminals.h`), and a low hum from `Ambience` fades over 18 m. At rest a pane is
+  dark, apart from one cell that lights for 0.7 s once in about three minutes.
+- The view belongs to the client that clicked. The server and the other players get no message.
+
 ### Parts of a frame
 
 The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), and those under
@@ -1507,6 +1524,47 @@ The Grass setting has Off, Low, Medium and High.
 | Low, the default on phones and in the browser | 40% | 9 m | 40 m |
 | Medium | 70% | 11 m | 58 m |
 | High, the default on computers | 100% | 12 m | 78 m |
+
+## Corruption
+
+Corrupted monsters and corrupted ground are covered in cells, which are square, near black and set on a
+strict grid. The cells are drawn alike in all of the art styles. A face has one of three dark values, for
+the top, the side toward the sun and the side away from it, and the larger faces have an ink line
+round them. Some of the cells that stand out have a hairline of one cold color along an edge.
+
+- `Cuboid` (`client/render/cells.h`) is a cell, and `MeshOf` packs a list of them into a mesh with the
+  state of a cell in the attributes that the mesh leaves free. `cells.glsl` places the cells in the
+  vertex shader. A patch is one draw call with its life in the uniforms `grown`, `clock` and `phase`,
+  while the cells of figures go through a second `Instances`, where the monsters of a kind that share
+  a variant are one instanced call.
+- Four kinds of cell share the grid. A black one is the usual, a cut one keeps the color of the surface
+  that it lifts, a bare one is the paper of the print, and a frame is the outline alone.
+- The cells hold still for 5.5 s and change within a sixth of a second, in two steps. In a change about
+  one row in fourteen sinks by a pitch, while the rows of the change before come back up, and one cell
+  in 170 slides out.
+- The hairlines are measured in pixels with `fwidth`, which keeps them 1.6 pixels wide at each
+  distance, and faces under 7 pixels across are drawn without them.
+- `Infest` (`client/figures/corruption.h`) covers a skinned body. It lays a grid over the bind pose with
+  a pitch of about a fiftieth of the size of the body, and puts cells of one, two and four pitches where
+  the surface passes through, with the larger ones on the flat parts, where they don't stick out. They
+  start from one place on one side, which is the head, a shoulder or a leg, and thin out from there over
+  an eighth to a third of the surface. A bone thinner than five pitches gets bands two pitches wide that
+  are as wide as the limb, and the cells on an antler are as wide as its branch. A cell follows the bone
+  that most of the surface under it follows. A kind has three variants, which the id of the monster
+  picks. Spiders have no skin, and `PartCells` covers the parts of their bodies and legs.
+- `Overrun` (`client/scenery/blight.h`) covers a patch of ground, in cells of 100, 50 and 25 cm that
+  follow the terrain. Their heights come in steps of 5 cm, and groups a meter wide stand higher where
+  the patch is oldest, up to the knee or the hip. The outline is the one that hurts
+  ([Corrupted ground](gameplay.md#corrupted-ground)), apart from a few single cells that lie loose in
+  the grass round it.
+- The grass under a patch is cut to the height of the ground, by two maps of 64 × 64 texels that say
+  where a patch has grown over it (`cutPlaces` in `grass.vert`), and the plants of the undergrowth are
+  left out. Both are back once the patch has gone.
+- The fog over a patch is 15 upright slats that turn to the camera (`FogOver`, `slats.vert`), blended
+  without depth writes. Their ends break up into squares of 12.5 cm and they shift along the grid by a
+  quarter of a meter at a time.
+- When a corrupted monster dies, its cells go with the pieces that come off it and crumble in the order
+  of their random numbers.
 
 ## Undergrowth
 

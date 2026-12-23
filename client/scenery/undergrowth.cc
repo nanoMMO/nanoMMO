@@ -17,6 +17,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/shadows.h"
+#include "client/scenery/blight.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/plants.h"
@@ -452,7 +453,7 @@ void Undergrowth::Update(float seconds, Vector2 wind) {
 
 void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
                          const Atmosphere& atmosphere, const Tread* tread,
-                         GrassDetail detail) {
+                         const Blight& blight, GrassDetail detail) {
   const Detail own = DetailOf(detail);
   for (Kind& kind : kinds_) {
     for (std::vector<Instance>& instances : kind.shown) {
@@ -472,7 +473,8 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
       const float reach =
           std::min(own.reach * kind.seen * (0.75f + 0.25f * plant.dice),
                    atmosphere.fog_far);
-      if (away >= reach || plant.dice >= own.share || left == 0) {
+      if (away >= reach || plant.dice >= own.share || left == 0 ||
+          blight.Covers(plant.at.x, plant.at.z)) {
         continue;
       }
       // It grows out of the ground as it comes near, and gives way to a camera
@@ -501,13 +503,13 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
 
 void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
                        const Atmosphere& atmosphere, const Tread* tread,
-                       GrassDetail detail) {
+                       const Blight& blight, GrassDetail detail) {
   draws_ = 0;
   triangles_ = 0;
   if (detail == GrassDetail::kOff) {
     return;
   }
-  Gather(camera, view_projection, atmosphere, tread, detail);
+  Gather(camera, view_projection, atmosphere, tread, blight, detail);
   upload_.clear();
   for (const Kind& kind : kinds_) {
     for (const std::vector<Instance>& instances : kind.shown) {

@@ -26,6 +26,7 @@
 #include "client/scenery/rocks.h"
 #include "client/scenery/roots.h"
 #include "client/scenery/stone_wall.h"
+#include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -314,6 +315,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const auto [j, i] = square(landmark.x(), landmark.z());
     AddFaces(grid[j, i], BuildLandmark(terrain, own.stones(), landmark),
              MatrixIdentity(), WHITE);
+  }
+  for (const world::Terminal& terminal : own.terminals()) {
+    const auto [j, i] = square(terminal.x(), terminal.z());
+    AddFaces(grid[j, i], BuildTerminal(terrain, terminal), MatrixIdentity(),
+             WHITE);
+    mark({terminal.x(), terminal.z()}, {1.0f, 0.0f}, 2.6f, 2.6f, 0.6f);
   }
 
   // What's too big to stand on the ground without a trace.

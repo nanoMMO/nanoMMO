@@ -15,6 +15,7 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
+#include "client/scenery/terminals.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -134,6 +135,10 @@ void App::Arrive(Link& connection) {
     turn_due_ = true;
     LetGo();
     destination_.reset();
+    if (!glass_.idle()) {
+      glass_ = {};
+      renderer_.wires().Reset();
+    }
     lying_drops_ = LyingDrops();
     fetching_ = 0;
     loading_.Lift();
@@ -275,6 +280,17 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                                         : std::nullopt;
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
+  std::vector<Blighted> blighted;
+  for (const protocol::Blight& patch : world.blights()) {
+    blighted.push_back(
+        {.id = patch.id(),
+         .x = Metres(patch.x_cm()),
+         .z = Metres(patch.z_cm()),
+         .radius = Metres(static_cast<int32_t>(patch.radius_cm())),
+         .grown = 0.01f * static_cast<float>(patch.grown()),
+         .fog = patch.fog()});
+  }
+  renderer_.set_blighted(std::move(blighted));
   if (lobby_) {
     renderer_.set_cubes(lobby_->cubes());
   } else if (Lands()[land_].battle) {
@@ -298,6 +314,12 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   renderer_.Animate(GetFrameTime());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky(), settings_.graphics);
+  if (!glass_.idle()) {
+    const world::Terminal& own =
+        content_.world.lands(land_).terminals(glass_.terminal());
+    sounds_.Hum(glass_.lit(),
+                std::hypot(own.x() - now_.here.x, own.z() - now_.here.z));
+  }
 }
 
 void App::Click(Link& connection, const Terrain& terrain) {
@@ -328,6 +350,10 @@ void App::Click(Link& connection, const Terrain& terrain) {
     now_.pointing = Pointing::kMonster;
   } else if (now_.pointed_drop) {
     now_.pointing = Pointing::kItem;
+  } else if (const std::optional<int> glass = PickTerminal(
+                 terrain, content_.world.lands(land_), ray, now_.here)) {
+    now_.pointing = Pointing::kTerminal;
+    now_.terminal = *glass;
   }
   if (const Figure* anyone = PickAnyone(renderer_.figures(), ray)) {
     now_.pointed = Who(*anyone);
@@ -353,6 +379,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
       if (const Gate* gate = GateBetween(land_, knot->to)) {
         GoThrough(connection, terrain, *gate);
       }
+    } else if (now_.pointing == Pointing::kTerminal) {
+      Touch(now_.terminal);
     } else if (water) {
       protocol::Input fish = sent_;
       if (fishing) {
@@ -374,7 +402,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
     }
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-      knot == nullptr && WalkHere()) {
+      knot == nullptr && now_.pointing != Pointing::kTerminal && WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       const Vector3 wet = PickWater(terrain, ray).value_or(*ground);
@@ -387,6 +415,11 @@ void App::Click(Link& connection, const Terrain& terrain) {
       }
     }
   }
+}
+
+void App::Touch(int terminal) {
+  const world::Terminal& own = content_.world.lands(land_).terminals(terminal);
+  glass_.Touch(terminal, {own.x(), own.z()});
 }
 
 void App::PickUp(bool clicked) {

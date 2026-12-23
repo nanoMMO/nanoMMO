@@ -25,6 +25,7 @@
 #include "client/scenery/buildings.h"
 #include "client/scenery/footbridge.h"
 #include "client/scenery/gate.h"
+#include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
@@ -389,6 +390,7 @@ Renderer::Renderer(const Content& content)
       cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("instanced.vert", "instanced.frag")),
       depth_shader_(LoadGlslFiles("instanced_depth.vert", "depth.frag")),
+      cell_shaders_(LoadCellShaders()),
       bark_shader_(LoadGlslFiles("bark.vert", "bark.frag")),
       parting_shader_(LoadGlslFiles("bark.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
@@ -411,6 +413,12 @@ Renderer::Renderer(const Content& content)
       tower_look_(content.campus.tower_look()) {
   UseShaders();
   Dress(content);
+}
+
+std::array<Shader, 3> Renderer::LoadCellShaders() {
+  return {LoadGlslFiles("cells_instanced.vert", "cells.frag"),
+          LoadGlslFiles("cells.vert", "cells.frag"),
+          LoadGlslFiles("slats.vert", "slats.frag")};
 }
 
 void Renderer::UseShaders() {
@@ -445,6 +453,10 @@ void Renderer::Reshade(const Content& content) {
   UnloadShader(depth_shader_);
   UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
+  for (const Shader& shader : cell_shaders_) {
+    UnloadShader(shader);
+  }
+  cell_shaders_ = LoadCellShaders();
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
   character_shader_ = LoadGlslFiles("instanced.vert", "instanced.frag");
   depth_shader_ = LoadGlslFiles("instanced_depth.vert", "depth.frag");
@@ -559,6 +571,9 @@ Renderer::~Renderer() {
   UnloadShader(cube_shader_);
   UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
+  for (const Shader& shader : cell_shaders_) {
+    UnloadShader(shader);
+  }
 }
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
@@ -608,6 +623,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   flame_lights_ = FlameLights(flames_);
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
                        placed, town.pieces, lamplight, cube_shader_);
+  panes_ = std::make_unique<Panes>(terrain, own);
   if (own.has_castle()) {
     castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
     std::vector<Ray> spouts;
@@ -1071,6 +1087,10 @@ void Renderer::Animate(float seconds) {
     grass_->Update(seconds, {shown.wind_x(), shown.wind_z()},
                    {camera_.target.x, camera_.target.z}, Feet());
   }
+  if (terrain_) {
+    blight_.Update(seconds, *terrain_, blighted_,
+                   [this](float x, float z) { return GroundUnder(x, z); });
+  }
   if (undergrowth_) {
     undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
@@ -1126,6 +1146,23 @@ void Renderer::Animate(float seconds) {
   }
 }
 
+Color Renderer::GroundUnder(float x, float z) const {
+  constexpr float kApart = 0.5f;
+  const Vector3 up = Vector3Normalize(
+      {terrain_->Height(x - kApart, z) - terrain_->Height(x + kApart, z),
+       2.0f * kApart,
+       terrain_->Height(x, z - kApart) - terrain_->Height(x, z + kApart)});
+  const Color bare = PatchyGroundColor(*terrain_, LookOf(land_),
+                                       {x, terrain_->Height(x, z), z}, up.y);
+  const world::Turf& turf = BiomeOf(land_).turf();
+  if (!grass_ || turf.tips().empty()) {
+    return bare;
+  }
+  constexpr float kTurf = 0.7f;
+  return ColorLerp(bare, GetColor(turf.tips(0)),
+                   kTurf * grass_->meadow().At(x, z).cover);
+}
+
 bool Renderer::BoltCasts() const {
   return StyleAt(style_).surface == Style::Surface::kOwn;
 }
@@ -1153,6 +1190,12 @@ void Renderer::Strike() {
   }
 }
 
+void Renderer::set_lit_pane(int terminal, float share) {
+  if (panes_) {
+    panes_->Light(terminal, share);
+  }
+}
+
 std::vector<Shader> Renderer::WorldShaders() const {
   std::vector<Shader> shaders = {cube_shader_, character_shader_};
   if (castle_) {
@@ -1168,6 +1211,8 @@ std::vector<Shader> Renderer::WorldShaders() const {
 }
 
 void Renderer::UnloadTerrain() {
+  blight_.Forget();
+  panes_.reset();
   parting_.clear();
   UnloadChunks(chunks_);
   castle_.reset();
@@ -1371,6 +1416,12 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
           ++work_.shadow_draws;
         });
     SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
+  }
+  if (parts_.land && !blight_.empty()) {
+    work_.shadow_draws += blight_.Draw(cell_shaders_[1], [&](const auto& box) {
+      return InSight(box, camera_.position, map.light(),
+                     std::numeric_limits<float>::max());
+    }) > 0;
   }
   if (parts_.props) {
     work_.shadow_draws += DrawCubes(
@@ -1606,6 +1657,7 @@ void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
   ground_map_->Shade(shader);
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
+  blight_.Shade(shader);
   grass_->Draw(camera, view_projection, atmosphere, grass_detail_);
   work_.draws += grass_->draws();
   work_.triangles += grass_->triangles();
@@ -1621,7 +1673,8 @@ void Renderer::DrawPlants(const Camera3D& camera, const Matrix& view_projection,
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
   undergrowth_->Draw(camera, view_projection, atmosphere,
-                     grass_ ? &grass_->tread() : nullptr, grass_detail_);
+                     grass_ ? &grass_->tread() : nullptr, blight_,
+                     grass_detail_);
   work_.draws += undergrowth_->draws();
   work_.triangles += undergrowth_->triangles();
 }
@@ -1764,6 +1817,16 @@ void Renderer::Draw() const {
   if (falls_) {
     wired.push_back(falls_->shader());
   }
+  for (const Shader& shader : cell_shaders_) {
+    SetAtmosphere(shader, seen);
+    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
+                   SHADER_UNIFORM_VEC3);
+    SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
+                   SHADER_UNIFORM_FLOAT);
+    SetShaderValue(shader, GetShaderLocation(shader, "hairline"), &hairline_,
+                   SHADER_UNIFORM_VEC3);
+    wired.push_back(shader);
+  }
   if (!knots_->all().empty()) {
     wired.push_back(knots_->shader());
   }
@@ -1891,6 +1954,22 @@ void Renderer::Draw() const {
           DrawCounted(mesh, material, MatrixIdentity());
         });
   }
+  if (parts_.land && !blight_.empty()) {
+    const int triangles =
+        blight_.Draw(cell_shaders_[1], [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
+    work_.draws += triangles > 0 ? 1 : 0;
+    work_.triangles += triangles;
+  }
+  if (parts_.land && panes_) {
+    work_.draws +=
+        panes_->Draw(cell_shaders_[1], clock_, [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
+  }
   // Last, since `discard` turns off early depth tests.
   DrawParting(giving);
   solid.reset();
@@ -1997,7 +2076,8 @@ void Renderer::Draw() const {
   }
   solid.reset();
   // Transparent draws keep the alpha channel, a mask that marks grass for the
-  // outlines of a style. The sea writes it, which removes outlines below water.
+  // outlines of a style. The sea writes it, which removes outlines below
+  // water.
   const bool lined = StyleAt(style_).lines > 0.0f;
   const auto mark = [lined](bool written) {
     if (lined) {
@@ -2034,6 +2114,13 @@ void Renderer::Draw() const {
     }
     // Flush the batch before the depth mask changes.
     rlDrawRenderBatchActive();
+    if (parts_.land) {
+      work_.draws +=
+          blight_.DrawFog(cell_shaders_[2], [&](const BoundingBox& box) {
+            return InSight(box, camera_.position, view_projection,
+                           atmosphere.fog_far);
+          });
+    }
     EndBlendMode();
     rlEnableDepthMask();
   }
@@ -2290,7 +2377,8 @@ void Renderer::AddCube(const Cube& cube, float dissolve,
             .stone = cube.stone});
 }
 
-void Renderer::AddFigure(const Figure& figure, Instances& into) const {
+void Renderer::AddFigure(const Figure& figure, Instances& into,
+                         Instances* cells) const {
   if (figure.tower) {
     const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
                                                  : LookOf(land_).rock;
@@ -2300,9 +2388,13 @@ void Renderer::AddFigure(const Figure& figure, Instances& into) const {
     return;
   }
   if (figure.spider) {
-    for (const SpiderPart& part : spiders_.Parts(figure)) {
+    const std::vector<SpiderPart> parts = spiders_.Parts(figure);
+    for (const SpiderPart& part : parts) {
       into.Add((part.ball ? ball_ : limb_).meshes[0], part.transform,
                {.color = part.color, .dissolve = figure.dissolve});
+    }
+    if (figure.corrupted && cells != nullptr) {
+      AddSpiderCells(figure, parts, *cells);
     }
     return;
   }
@@ -2313,7 +2405,7 @@ void Renderer::AddFigure(const Figure& figure, Instances& into) const {
   }
   const Color color = ColorOf(figure);
   if (looks != nullptr && looks->size() > 0) {
-    looks->Draw(figure, color, into);
+    looks->Draw(figure, color, into, cells);
     if (parts_.cloaks) {
       cloaks_->Draw(figure, color, into);
     }
@@ -2324,6 +2416,27 @@ void Renderer::AddFigure(const Figure& figure, Instances& into) const {
            .size = {1.0f, 1.0f, 1.0f},
            .color = color},
           figure.dissolve, into);
+}
+
+void Renderer::AddSpiderCells(const Figure& figure,
+                              std::span<const SpiderPart> parts,
+                              Instances& into) const {
+  std::vector<RigidPart> rigid;
+  rigid.reserve(parts.size());
+  for (const SpiderPart& part : parts) {
+    rigid.push_back({.mesh = &(part.ball ? ball_ : limb_).meshes[0],
+                     .transform = part.transform,
+                     .color = part.color});
+  }
+  constexpr uint32_t kVariants = 3;
+  constexpr float kAcross = 2.0f;
+  const uint32_t variant = figure.id % kVariants;
+  std::unique_ptr<PartCells>& cells = spider_cells_[{figure.kind, variant}];
+  if (cells == nullptr) {
+    cells = std::make_unique<PartCells>(rigid, figure.position,
+                                        kAcross * figure.height, variant + 1);
+  }
+  cells->Add(rigid, CellLook(figure.id, figure.dissolve, WHITE), into);
 }
 
 void Renderer::Gather() const {
@@ -2344,6 +2457,7 @@ void Renderer::Gather() const {
   cubes_drawn_.Send();
 
   bodies_drawn_.Clear();
+  cells_drawn_.Clear();
   bodies_.clear();
   const auto gather = [this](const Figure& figure, bool pet, const auto& add) {
     if (figure.dissolve >= 1.0f) {
@@ -2351,6 +2465,7 @@ void Renderer::Gather() const {
     }
     const bool crumbles = Crumbles(figure);
     bodies_drawn_.Group();
+    cells_drawn_.Group();
     bodies_.push_back({.figure = &figure, .pet = pet, .casts = !crumbles});
     add(figure);
     if (!crumbles) {
@@ -2366,18 +2481,23 @@ void Renderer::Gather() const {
       }
     }
     bodies_drawn_.Group();
+    cells_drawn_.Group();
     bodies_.push_back({.figure = &figure, .pet = pet, .seen = false});
-    bodies_drawn_.set_lowered(1.2f * tall * figure.dissolve);
+    const float lowered = 1.2f * tall * figure.dissolve;
+    bodies_drawn_.set_lowered(lowered);
+    cells_drawn_.set_lowered(lowered);
     add(whole);
     bodies_drawn_.set_lowered(0.0f);
+    cells_drawn_.set_lowered(0.0f);
   };
   if (!parts_.figures) {
     return;
   }
   for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
     for (const Figure& figure : *figures) {
-      gather(figure, false,
-             [this](const Figure& posed) { AddFigure(posed, bodies_drawn_); });
+      gather(figure, false, [this](const Figure& posed) {
+        AddFigure(posed, bodies_drawn_, &cells_drawn_);
+      });
     }
   }
   const auto add_pet = [&](const Characters& looks, const Figure& figure) {
@@ -2395,6 +2515,7 @@ void Renderer::Gather() const {
     add_pet(*mount_looks_.at(item), horse);
   }
   bodies_drawn_.Send();
+  cells_drawn_.Send();
 }
 
 int Renderer::DrawCubes(
@@ -2419,14 +2540,16 @@ int Renderer::DrawCubes(
 int Renderer::DrawBodies(
     Shader shader, bool shadows,
     const std::function<bool(const Figure&)>& shown) const {
-  int drawn = 0;
-  bodies_drawn_.Draw(shader, [&](int group) {
+  const auto in_pass = [&](int group) {
     const Body& body = bodies_[group];
-    if (!(shadows ? body.casts : body.seen) || !shown(*body.figure)) {
-      return false;
-    }
-    drawn += body.pet ? 0 : 1;
-    return true;
+    return (shadows ? body.casts : body.seen) && shown(*body.figure);
+  };
+  int drawn = 0;
+  cells_drawn_.Draw(cell_shaders_[0], in_pass);
+  bodies_drawn_.Draw(shader, [&](int group) {
+    const bool counted = in_pass(group);
+    drawn += counted && !bodies_[group].pet ? 1 : 0;
+    return counted;
   });
   return drawn;
 }

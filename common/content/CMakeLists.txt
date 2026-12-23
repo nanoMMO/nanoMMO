@@ -1,9 +1,9 @@
 add_library(nanommo_content
   castle.proto figures.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
-  skills.proto recipes.proto factions.proto campus.proto world.proto
+  skills.proto recipes.proto factions.proto campus.proto corruption.proto world.proto
   text.cc figures.cc glyphs.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
   skills.cc
-  recipes.cc factions.cc campus.cc world.cc buildings.cc castle.cc crossing.cc roads.cc trees.cc plants.cc content.cc weapons.cc
+  recipes.cc factions.cc campus.cc corruption.cc world.cc buildings.cc castle.cc crossing.cc roads.cc trees.cc plants.cc content.cc weapons.cc
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -11,6 +11,7 @@ protobuf_generate(TARGET nanommo_content
 set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/campus.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/castle.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/corruption.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/factions.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/figures.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/items.pb.cc

@@ -818,6 +818,32 @@ message Landmark {
   }
 }
 
+// Growth or deposit on a terminal.
+enum Cover {
+  COVER_NONE = 0;
+  COVER_MOSS = 1;
+  COVER_IVY = 2;
+  COVER_ASH = 3;
+  COVER_SNOW = 4;
+  COVER_DUST = 5;
+}
+
+// Broken apparatus with a dark pane, about 1.8 m high. Solid. A click sets off
+// the client's wireframe view for a while. The seed picks its shape, its cracks
+// and its missing panels.
+message Terminal {
+  float x = 1;
+  float z = 2;
+  // Degrees clockwise from north, of the pane.
+  float facing = 3;
+  uint32 seed = 4;
+  // Degrees to its right, [-25, 25].
+  float lean = 5;
+  // Meters of it in the ground, up to 0.8.
+  float sunk = 6;
+  Cover cover = 7;
+}
+
 // Fraction of the full health lost per second.
 message Burn {
   float afloat = 1;
@@ -900,6 +926,7 @@ message Land {
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
   Crossing crossing = 42;
+  repeated Terminal terminals = 43;
   // On a crag. Adds storeys to the land.
   castle.Castle castle = 30;
   // The name is used without "the".

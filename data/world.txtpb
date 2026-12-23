@@ -1089,6 +1089,9 @@ lands {
     x: 155.5 z: 42 facing: 270 size: 15
     lighthouse { walls: 0xF2EADAFF bands: 0xC23A30FF roof: 0x8E2C28FF light: 0xFFD98AFF }
   }
+  terminals { x: -96.4 z: 126.8 facing: 200 seed: 0 lean: 7 sunk: 0.25 cover: COVER_IVY }
+  terminals { x: 145.7 z: -8.5 facing: 150 seed: 1 lean: -9 sunk: 0.2 cover: COVER_MOSS }
+  terminals { x: -65.3 z: -130.3 facing: 160 seed: 2 lean: 5 sunk: 0.15 cover: COVER_NONE }
 }
 
 # --8<-- [start:ashlands]
@@ -1195,6 +1198,8 @@ lands {
   landmarks { x: 128 z: -160 size: 10 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
   landmarks { x: -226 z: 60 size: 11 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
   landmarks { x: 76 z: 166 size: 6 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 9 } }
+  terminals { x: -58.9 z: -110.2 facing: 180 seed: 3 lean: -12 sunk: 0.55 cover: COVER_ASH }
+  terminals { x: 50.4 z: 62.2 facing: 180 seed: 5 lean: 8 sunk: 0.3 cover: COVER_ASH }
 }
 # --8<-- [end:ashlands]
 
@@ -1269,6 +1274,8 @@ lands {
     through { x: 92 z: 12 }
     through { x: 100 z: 14 }
   }
+  terminals { x: -70.7 z: -0.7 facing: 120 seed: 4 lean: -7 sunk: 0.2 cover: COVER_DUST }
+  terminals { x: -25.7 z: -119 facing: 200 seed: 6 lean: 10 sunk: 0.3 cover: COVER_DUST }
 }
 
 lands {
@@ -1783,6 +1790,8 @@ lands {
       ivied: 0.3
     }
   }
+  terminals { x: 24 z: 41.1 facing: 180 seed: 4 lean: 9 sunk: 0.2 cover: COVER_MOSS }
+  terminals { x: 28.2 z: -87.3 facing: 180 seed: 8 lean: -6 sunk: 0.1 cover: COVER_IVY }
 }
 # --8<-- [end:candlemere]
 
