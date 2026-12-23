@@ -101,11 +101,33 @@ absl::Status CheckPhases(const monsters::Kind& kind,
 
 }  // namespace
 
+monsters::Material MaterialOf(const MonsterTable& monsters,
+                              const monsters::Kind& kind) {
+  if (kind.look().has_material()) {
+    return kind.look().material();
+  }
+  const auto body = monsters.bodies.find(kind.look().body());
+  return body != monsters.bodies.end() ? body->second.material()
+                                       : monsters::FLESH;
+}
+
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
   monsters::Monsters file;
   const absl::Status parsed = ParseText(text, file);
   if (!parsed.ok()) {
     return parsed;
+  }
+  for (rig::Rig& rig : *file.mutable_rigs()) {
+    if (const absl::Status unrolled = Unroll(*rig.mutable_idles());
+        !unrolled.ok()) {
+      return unrolled;
+    }
+  }
+  for (monsters::Body& body : *file.mutable_bodies()) {
+    if (const absl::Status unrolled = Unroll(*body.mutable_idles());
+        !unrolled.ok()) {
+      return unrolled;
+    }
   }
   absl::StatusOr<std::map<uint32_t, monsters::Kind>> kinds = ById(file.kinds());
   if (!kinds.ok()) {

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 #include <vector>
 
@@ -71,6 +72,41 @@ TEST(Spiders, StandsOnTheGroundAtItsFigureFacingItsWay) {
     EXPECT_NEAR(lowest, figure.position.y + 0.04f, 0.01f);
     EXPECT_NEAR(widest, 1.3f, 0.05f);
   }
+}
+
+TEST(Spiders, FidgetsWithItsForelegsWhileItStands) {
+  const Spiders spiders;
+  int still = 0;
+  int lifted = 0;
+  for (uint32_t id = 1; id <= 20; ++id) {
+    Figure figure = SpiderFigure(id);
+    const std::vector<SpiderPart> stands = spiders.Parts(figure);
+    for (float seconds = 0.0f; seconds < 40.0f; seconds += 0.5f) {
+      figure.to_time = seconds;
+      const std::vector<SpiderPart> parts = spiders.Parts(figure);
+      const std::vector<SpiderPart> again = spiders.Parts(figure);
+      int moved = 0;
+      for (int leg = 0; leg < 8; ++leg) {
+        const Vector3 foot = CentreOf(parts[Foot(leg)]);
+        EXPECT_EQ(Vector3Distance(foot, CentreOf(again[Foot(leg)])), 0.0f);
+        const Vector3 stood = CentreOf(stands[Foot(leg)]);
+        moved += Vector3Distance(foot, stood) > 0.02f ? 1 : 0;
+      }
+      EXPECT_LE(moved, 2) << id << " at " << seconds;
+      (moved > 0 ? lifted : still) += 1;
+
+      Figure runs = figure;
+      runs.to = protocol::MOTION_RUN;
+      const std::vector<SpiderPart> running = spiders.Parts(runs);
+      for (int leg = 0; leg < 8; ++leg) {
+        EXPECT_LT(Vector3Distance(CentreOf(running[Foot(leg)]),
+                                  CentreOf(stands[Foot(leg)])),
+                  1e-3f);
+      }
+    }
+  }
+  EXPECT_GT(lifted, 150);
+  EXPECT_GT(still, 600);
 }
 
 TEST(Spiders, DrawsEachLimbBetweenItsEnds) {

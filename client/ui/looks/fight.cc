@@ -284,8 +284,7 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
   const Fonts& fonts = GetFonts();
   const bool small = max.y - min.y < Ui(90.0f);
   const bool boss = !face.phases.empty();
-  Dusk({min.x - Ui(120.0f), 0.0f}, {max.x + Ui(120.0f), max.y + Ui(90.0f)},
-       {0.5f, 0.0f}, 0.6f);
+  Dusk(min, max, 0.7f);
   const float skull = boss ? Ui(small ? 62.0f : 92.0f) : 0.0f;
   const float left = min.x + (boss ? skull + Ui(6.0f) : 0.0f);
   const float little = Ui(small ? 14.0f : 16.0f);

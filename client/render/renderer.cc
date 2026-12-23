@@ -595,8 +595,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const Survey survey(terrain, own, land);
   const GroundPaint paint(terrain, look, BiomeOf(land), survey);
   if (!BiomeOf(land).plants().empty()) {
-    undergrowth_ =
-        std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land));
+    undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
+                                                 own.town());
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
@@ -902,6 +902,7 @@ void Renderer::Scatter(const Figure& figure) {
 void Renderer::Animate(float seconds) {
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
+  contacts_ = fx_->TakeContacts();
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);

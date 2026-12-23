@@ -60,6 +60,26 @@ float FromBarkOrBoulder(const nanommo::Terrain& terrain, float x, float z) {
   return nearest;
 }
 
+TEST(Verges, GrowAlongTheWallAndOffTheWaysIn) {
+  const Seen seen(0);
+  const std::vector<nanommo::Planted> verges =
+      nanommo::PlaceVerges(seen.terrain, seen.own.town(), seen.plants);
+  EXPECT_GT(verges.size(), 100u);
+  const nanommo::Town& town = seen.terrain.shape().town;
+  for (const nanommo::Planted& plant : verges) {
+    const float x = plant.at.x;
+    const float z = plant.at.z;
+    const float past = std::abs(std::hypot(x, z) - seen.terrain.TownEdge(x, z));
+    EXPECT_GT(past, town.wall_out);
+    EXPECT_LT(past, town.wall_out + 1.2f);
+    EXPECT_GT(std::min(std::abs(x), std::abs(z)), town.way_in / 2.0f);
+    EXPECT_TRUE(seen.terrain.Walkable(x, z));
+  }
+  EXPECT_TRUE(
+      nanommo::PlaceVerges(seen.terrain, nanommo::world::Town(), seen.plants)
+          .empty());
+}
+
 class EachLand : public testing::TestWithParam<int> {};
 
 TEST_P(EachLand, GrowsTheSameEachTime) {

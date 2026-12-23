@@ -24,12 +24,21 @@ constexpr float kSteepest = 58.0f * DEG2RAD;
 
 // Exponential rates per second.
 constexpr float kGlide = 15.0f;
-constexpr float kRise = 7.0f;
-constexpr float kDuck = 14.0f;
-constexpr float kRecover = 2.5f;
+
+// Seconds, for Damped().
+constexpr float kRise = 0.3f;
+constexpr float kDuck = 0.14f;
+constexpr float kRecover = 0.9f;
+constexpr float kStep = 0.12f;
+
+// Meters. A larger change of height is a jump to another place.
+constexpr float kLeap = 2.5f;
+
+// Radians to either side, to come in before a corner gets in the way.
+constexpr float kWhisker = 8.0f * DEG2RAD;
 
 // Meters. Distance kept from a wall, clear distance that counts as free, and
-// the rate per second to move back out.
+// the rate per second to move back out of a castle's walls.
 constexpr float kShortOf = 0.45f;
 constexpr float kRoomy = 3.0f;
 // Meters. Minimum distance with a wall right behind the player.
@@ -100,6 +109,24 @@ bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target) {
   return ClearFor(eye, way, far, {&bulk, 1}) < far;
 }
 
+float Damped(float value, float goal, float& speed, float time, float seconds) {
+  const float rate = 2.0f / time;
+  const float decay = std::exp(-rate * seconds);
+  const float off = value - goal;
+  const float pull = (speed + rate * off) * seconds;
+  speed = (speed - rate * pull) * decay;
+  return goal + (off + pull) * decay;
+}
+
+void FollowCamera::Yielding::Update(float wanted, bool urgent, float in,
+                                    float out, float seconds) {
+  wait = urgent ? kHolds : wait - seconds;
+  if (urgent || wait <= 0.0f) {
+    goal = wanted;
+  }
+  at = Damped(at, goal, speed, wait > 0.0f ? in : out, seconds);
+}
+
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                           const Terrain& terrain, std::span<const Bulk> bulks,
                           float seconds) {
@@ -108,13 +135,19 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);
   distance_ += (wanted_ - distance_) * (1.0f - std::exp(-kGlide * seconds));
 
-  const Vector3 target{player.x, player.y + kChest, player.z};
-  const auto back = [this](float pitch) {
-    return Vector3{std::cos(pitch) * std::sin(yaw_), std::sin(pitch),
-                   std::cos(pitch) * std::cos(yaw_)};
+  if (!(std::abs(player.y - height_) < kLeap)) {
+    height_ = player.y;
+    climb_ = 0.0f;
+  }
+  height_ = Damped(height_, player.y, climb_, kStep, seconds);
+  const Vector3 target{player.x, height_ + kChest, player.z};
+  const auto back = [this](float pitch, float aside = 0.0f) {
+    const float yaw = yaw_ + aside;
+    return Vector3{std::cos(pitch) * std::sin(yaw), std::sin(pitch),
+                   std::cos(pitch) * std::cos(yaw)};
   };
-  const auto clear = [&](float pitch) {
-    return ClearFor(target, back(pitch), kFarthest + kShortOf, bulks) -
+  const auto clear = [&](float pitch, float aside = 0.0f) {
+    return ClearFor(target, back(pitch, aside), kFarthest + kShortOf, bulks) -
            kShortOf;
   };
   float pitch = pitch_;
@@ -129,13 +162,17 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   if (roomiest < kRoomy) {
     pitch = pitch_;
   }
-  raised_ += (pitch - pitch_ - raised_) * (1.0f - std::exp(-kRise * seconds));
-  const Vector3 way = back(std::min(pitch_ + raised_, kHighest));
+  raised_.Update(pitch - pitch_, pitch - pitch_ > raised_.goal, kRise, kRecover,
+                 seconds);
+  pitch = std::min(pitch_ + raised_.at, kHighest);
+  const Vector3 way = back(pitch);
+  const float ahead = clear(pitch);
+  const float beside =
+      std::min(clear(pitch, -kWhisker), clear(pitch, kWhisker));
   const float open =
-      std::max(clear(std::min(pitch_ + raised_, kHighest)), kPressed);
-  // In fast and out slowly, which avoids oscillation along a row of houses.
-  open_ += (open - open_) *
-           (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));
+      std::clamp(std::min(ahead, 0.5f * (ahead + beside)) / distance_,
+                 std::min(kPressed / distance_, 1.0f), 1.0f);
+  open_.Update(open, open < open_.goal, kDuck, kRecover, seconds);
   const auto behind = [&](float distance) {
     return Vector3Add(target, Vector3Scale(way, distance));
   };

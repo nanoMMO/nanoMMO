@@ -342,6 +342,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.wearing = {player.wearing().begin(), player.wearing().end()};
     figure.target = player.target();
     figure.target_player = player.target_player();
+    const uint32_t emoted = figure.emote;
+    const uint32_t held = figure.stance;
     figure.emote = player.emote();
     figure.burning = Afflicted(player, protocol::AFFLICTION_BURNING);
     figure.fishing.reset();
@@ -350,6 +352,19 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.fishing = Vector3{Metres(player.fishing().x_cm()), 0.0f,
                                Metres(player.fishing().z_cm())};
       figure.stance = content_.skills.fishing.wait();
+    }
+    if (figure.emote != emoted || figure.stance != held) {
+      // The server ends an emote without a new motion.
+      if (figure.to == protocol::MOTION_IDLE && figure.to_time > 0.0f) {
+        figure.from = figure.to;
+        figure.from_time = figure.to_time;
+        figure.to_time = 0.0f;
+        figure.blend = 0.0f;
+      }
+    }
+    if (figure.to_time <= 0.0f) {
+      figure.from_emote = emoted;
+      figure.from_stance = held;
     }
     if (terrain != nullptr) {
       Immerse(figure, *terrain, player.drawn_height(), seconds);

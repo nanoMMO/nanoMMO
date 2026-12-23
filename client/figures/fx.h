@@ -13,6 +13,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/pieces.h"
 #include "client/figures/strokes.h"
@@ -99,6 +100,9 @@ class Fx {
   /// Those since the last call.
   std::vector<Shock> TakeShocks() { return std::exchange(shocks_, {}); }
 
+  /// Hit frames reached since the last call.
+  std::vector<Contact> TakeContacts() { return std::exchange(contacts_, {}); }
+
   std::size_t casts() const { return casts_.size(); }
   /// As of the last Gather.
   int triangles() const { return pieces_.triangles() + strokes_.triangles(); }
@@ -119,18 +123,10 @@ class Fx {
     std::vector<BladeAt> blade;
   };
 
-  /// In seconds, with weight for how much longer than the skill's stop it is.
-  struct Beat {
-    float at = 0.0f;
-    float weight = 1.0f;
-  };
-  std::vector<Beat> BlowsOf(const skills::Skill& skill,
-                            const Figure& figure) const;
+  /// nullptr for bare hands.
+  const items::Weapon* WeaponOf(const Figure& figure) const;
   /// In seconds.
   float Lag(const Cast& cast) const;
-  /// As we see it, with the target alive and in reach.
-  bool Lands(Cast& cast, const skills::Skill& skill,
-             const std::vector<Figure>& figures) const;
   std::optional<Color> ElementOf(uint32_t id, const skills::Skill& skill) const;
   /// Keeps up with where the cast's blade has been, and is about to go.
   static void Follow(Cast& cast, const skills::Look& look,
@@ -153,6 +149,7 @@ class Fx {
   Strokes strokes_;
   Pieces pieces_;
   std::vector<Shock> shocks_;
+  std::vector<Contact> contacts_;
   /// How strong the lights are, weaker by day.
   float shine_ = 1.0f;
 };

@@ -61,6 +61,33 @@ TEST(Paths, GoesNowhereFarOffTheLand) {
   EXPECT_FALSE(paths.Open({std::nanf(""), 0}));
 }
 
+TEST(Paths, LeavesAGapTooNarrowForASquare) {
+  const nanommo::Terrain town(
+      1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  nanommo::Paths paths(town);
+  constexpr nanommo::Place kGate{0.0f, 32.0f};
+  int gaps = 0;
+  int left = 0;
+  for (float x = -27.0f; x <= 27.0f; x += 0.3f) {
+    for (float z = -27.0f; z <= 27.0f; z += 0.3f) {
+      if (!town.Walkable(x, z) || paths.Open({x, z}) ||
+          paths.Clear({x, z}, kGate)) {
+        continue;
+      }
+      ++gaps;
+      const std::vector<nanommo::Place> way = paths.Find({x, z}, kGate);
+      left +=
+          !way.empty() && way.back().x == kGate.x && way.back().z == kGate.z;
+      for (const nanommo::Place& next : way) {
+        ASSERT_TRUE(town.Walkable(next.x, next.z)) << next.x << " " << next.z;
+      }
+    }
+  }
+  EXPECT_GT(gaps, 500);
+  EXPECT_GT(left, 9 * gaps / 10);
+  EXPECT_FALSE(paths.Find({-19.693f, -8.308f}, kGate).empty());
+}
+
 TEST(Paths, GoesAroundATree) {
   const nanommo::Terrain island = Island();
   nanommo::Paths paths(island);

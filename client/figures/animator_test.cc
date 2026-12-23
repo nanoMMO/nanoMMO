@@ -254,6 +254,34 @@ TEST(Animator, StartsASkillAgainWhenItsCastAgain) {
   EXPECT_FLOAT_EQ(animator.Update(world, 0.1f)[0].to_time, 0.0f);
 }
 
+TEST(Animator, StandsAfreshOnceAnEmoteEnds) {
+  nanommo::Animator animator;
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Player* player = world.mutable_players(0);
+  animator.Update(world, 1.0f);
+  player->set_emote(2);
+  player->set_casts(1);
+  nanommo::Figure figure = animator.Update(world, 0.1f)[0];
+  EXPECT_EQ(figure.emote, 2u);
+  EXPECT_EQ(figure.from_emote, 0u);
+  figure = animator.Update(world, 1.5f)[0];
+  EXPECT_FLOAT_EQ(figure.to_time, 1.5f);
+
+  player->set_emote(0);
+  figure = animator.Update(world, 0.1f)[0];
+  EXPECT_EQ(figure.emote, 0u);
+  EXPECT_EQ(figure.from_emote, 2u);
+  EXPECT_EQ(figure.from, nanommo::protocol::MOTION_IDLE);
+  EXPECT_FLOAT_EQ(figure.from_time, 1.6f);
+  EXPECT_FLOAT_EQ(figure.to_time, 0.0f);
+  EXPECT_FLOAT_EQ(figure.blend, 0.0f);
+
+  figure = animator.Update(world, 0.5f)[0];
+  EXPECT_FLOAT_EQ(figure.to_time, 0.5f);
+  EXPECT_EQ(figure.blend, 1.0f);
+}
+
 namespace {
 
 nanommo::Content WithFishing() {

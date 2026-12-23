@@ -14,8 +14,10 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/idles.h"
 #include "client/figures/moves.h"
 #include "client/figures/outfits.h"
+#include "client/figures/rigged.h"
 #include "client/figures/slings.h"
 #include "client/physics/physics.h"
 #include "client/sound/soundscape.h"
@@ -157,6 +159,8 @@ class Characters {
     int chest = -1;
     Rear rear;
     Joints joints{};
+    Rigging rigging;
+    Idles idles;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
   };
@@ -182,6 +186,11 @@ class Characters {
   void PoseAs(const Character& character, const Figure& figure) const;
 
   void PoseBody(const Character& character, const Figure& figure) const;
+
+  /// Adds what an idle figure does to the current pose, without the matrices.
+  /// `leaving` is for the figure's `from`.
+  void PoseIdle(const Character& character, const Figure& figure, bool leaving,
+                float share) const;
 
   /// Puts what the hands hold in them, on the back or on its way there, along
   /// with the arms.
@@ -240,7 +249,7 @@ class Characters {
   const Weapon* HeldIn(std::size_t hand, const Figure& figure) const;
 
   struct Swing {
-    skills::Move move;
+    RiggedMove move;
     float move_hit_ms = 0.0f;
     float move_ms = 0.0f;
     float hit_ms = 0.0f;

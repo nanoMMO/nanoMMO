@@ -12,6 +12,7 @@
 
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_replace.h"
 #include "gtest/gtest.h"
 
 #include "common/content/items.h"
@@ -141,6 +142,14 @@ TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content rig = *nanommo::ReadContent(NANOMMO_CONTENT);
   rig.rig.mutable_walk()->set_cycle_ms(900);
   EXPECT_NE(nanommo::ClientHash(rig), hash);
+  nanommo::Content idles = *nanommo::ReadContent(NANOMMO_CONTENT);
+  idles.rig.clear_idles();
+  idles.rig.clear_idle();
+  idles.monsters.bodies.at("skeleton").clear_idles();
+  idles.monsters.rigs.at("horse").clear_idles();
+  EXPECT_EQ(nanommo::ClientHash(idles), hash);
+  idles.monsters.rigs.at("horse").mutable_walk()->set_cycle_ms(2000);
+  EXPECT_NE(nanommo::ClientHash(idles), hash);
   nanommo::Content cat = *nanommo::ReadContent(NANOMMO_CONTENT);
   cat.monsters.kinds.at(10).mutable_fight()->set_run_speed(5.0f);
   EXPECT_EQ(nanommo::ClientHash(cat), hash);
@@ -170,6 +179,33 @@ TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.skills.by_id.at(5).mutable_look()->clear_fx();
   EXPECT_NE(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, LeavesTheMaterialsOfMonstersOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+
+  content.monsters.bodies.at("horse").set_material(nanommo::monsters::STONE);
+  content.monsters.kinds.at(10).mutable_look()->set_material(
+      nanommo::monsters::PLATE);
+
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, TakesTheMaterialOfALookOverThatOfItsBody) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::monsters::Kind& skeleton = content.monsters.kinds.at(1);
+  EXPECT_EQ(nanommo::MaterialOf(content.monsters, skeleton),
+            nanommo::monsters::BONE);
+
+  skeleton.mutable_look()->set_material(nanommo::monsters::FLESH);
+  EXPECT_EQ(nanommo::MaterialOf(content.monsters, skeleton),
+            nanommo::monsters::FLESH);
+
+  skeleton.mutable_look()->clear_material();
+  skeleton.mutable_look()->clear_body();
+  EXPECT_EQ(nanommo::MaterialOf(content.monsters, skeleton),
+            nanommo::monsters::FLESH);
 }
 
 TEST(Content, DrawsAnArtForAllThatASkillIsHeardBy) {
@@ -729,6 +765,112 @@ TEST(Content, ReadsTheCatsRig) {
         << land;
   }
   EXPECT_GT(wildcat.fight().run_speed(), content.rig.run().speed());
+}
+
+TEST(Content, RefusesIdlesThatDontAddUp) {
+  constexpr char kRig[] =
+      "joints { name: \"Hips\" at { y: 1 } } "
+      "joints { name: \"LeftHand\" parent: \"Hips\" "
+      "at { x: 0.7 y: 1.4 } mirrored: true } "
+      "joints { name: \"LeftUpLeg\" parent: \"Hips\" "
+      "at { x: 0.1 y: 0.95 } mirrored: true } "
+      "joints { name: \"LeftLeg\" parent: \"LeftUpLeg\" "
+      "at { x: 0.1 y: 0.5 } mirrored: true } "
+      "joints { name: \"LeftFoot\" parent: \"LeftLeg\" "
+      "at { x: 0.1 y: 0.08 } mirrored: true } "
+      "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" ankle: \"LeftFoot\" "
+      "mirrored: true } "
+      "walk { speed: 1.8 cycle_ms: 1000 stance: 0.6 } "
+      "run { speed: 3.1 cycle_ms: 750 stance: 0.4 } "
+      "idles { name: \"lean\" kind: STANCE weight: 1 "
+      "move { keys { at_ms: 400 aside: 0.1 } } } ";
+  const auto refused = [&](const std::string& idle) {
+    return std::string(
+        nanommo::ParseRig(absl::StrCat(kRig, idle)).status().message());
+  };
+  const auto nod = [](const std::string& fields, const std::string& move) {
+    return absl::StrCat("idles { name: \"nod\" ", fields, " move { ", move,
+                        " } } ");
+  };
+  const std::string nods =
+      "keys { at_ms: 300 turns { joint: HIPS pitch: 9 } } keys { at_ms: 600 }";
+  EXPECT_EQ(refused(nod("weight: 1", nods)), "");
+  EXPECT_EQ(refused(nod("", nods)), "the idle \"nod\" has no weight");
+  EXPECT_EQ(
+      refused(absl::StrReplaceAll(nod("weight: 1", nods), {{"nod", "lean"}})),
+      "an idle has the name \"lean\", which is empty or another's");
+  EXPECT_EQ(refused(nod("weight: 1", "")),
+            "the idle \"nod\" has nothing to play");
+  EXPECT_EQ(refused(nod("weight: 1 kind: STANCE", "")), "");
+  EXPECT_EQ(refused(nod("weight: 1",
+                        "keys { at_ms: 300 turns { joint: HIPS pitch: 9 } }")),
+            "the idle \"nod\" doesn't end as it began");
+  EXPECT_EQ(
+      refused(nod("weight: 1", "keys { at_ms: 600 } keys { at_ms: 300 }")),
+      "the idle \"nod\" goes back in time");
+  EXPECT_NE(refused(nod("weight: 1",
+                        "keys { turns { bone: \"Tail\" pitch: 9 } } "
+                        "keys { at_ms: 300 }")),
+            "");
+  EXPECT_EQ(refused(nod("weight: 1 over: \"lean\"", nods)), "");
+  EXPECT_EQ(refused(nod("weight: 1 over: \"slouch\"", nods)),
+            "the idle \"nod\" plays over \"slouch\", which takes a fidget and "
+            "a stance");
+
+  const std::string shakes =
+      "keys { at_ms: 100 aside: 0.1 } keys { at_ms: 200 aside: -0.1 "
+      "repeat { last: 2 times: 3 every_ms: 200 } } keys { at_ms: 1000 }";
+  const absl::StatusOr<nanommo::rig::Rig> shaken =
+      nanommo::ParseRig(absl::StrCat(kRig, nod("weight: 1", shakes)));
+  ASSERT_TRUE(shaken.ok()) << shaken.status();
+  const nanommo::skills::Move& shake = shaken->idles(1).move();
+  ASSERT_EQ(shake.keys_size(), 9);
+  EXPECT_EQ(shake.keys(6).at_ms(), 700u);
+  EXPECT_FLOAT_EQ(shake.keys(6).aside(), 0.1f);
+  EXPECT_FLOAT_EQ(shake.keys(7).aside(), -0.1f);
+  EXPECT_EQ(refused(nod("weight: 1",
+                        absl::StrReplaceAll(shakes, {{"last: 2", "last: 3"}}))),
+            "the idle \"nod\" repeats more than it has");
+
+  const auto step = [&](const std::string& joint, const std::string& places) {
+    return refused(nod("weight: 1", absl::StrCat("tracks { joint: \"", joint,
+                                                 "\" ", places, " }")));
+  };
+  const std::string up = "places { at_ms: 200 at { y: 0.1 } } ";
+  EXPECT_EQ(step("LeftFoot", up + "places { at_ms: 400 }"), "");
+  EXPECT_EQ(step("LeftHand", "mirrored: true " + up + "places { at_ms: 400 }"),
+            "");
+  EXPECT_EQ(step("LeftFoot", up), "the idle \"nod\" doesn't end as it began");
+  EXPECT_EQ(step("LeftFoot", up + "places { at_ms: 100 }"),
+            "the idle \"nod\"'s LeftFoot goes back in time");
+  EXPECT_EQ(step("LeftLeg", up + "places { at_ms: 400 }"),
+            "the idle \"nod\" has a track of the joint \"LeftLeg\", which is "
+            "no hand and no ankle of the rig");
+  EXPECT_EQ(step("LeftFoot",
+                 "places { at_ms: 200 at { y: -0.1 } } places { at_ms: 400 }"),
+            "the idle \"nod\"'s LeftFoot goes under the ground");
+  EXPECT_EQ(step("LeftHand",
+                 "places { at_ms: 200 on: \"Hips\" } places { at_ms: 400 }"),
+            "");
+  EXPECT_EQ(step("LeftHand",
+                 "places { at_ms: 200 on: \"Horn\" } places { at_ms: 400 }"),
+            "the idle \"nod\"'s LeftHand goes to a joint Horn the rig doesn't "
+            "have");
+}
+
+TEST(Content, RefusesAnIdleOfABodyThatItsRigCantPlay) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::rig::Idle& idle = *content.monsters.bodies.at("horse").add_idles();
+  idle.set_name("wag");
+  idle.set_weight(1);
+  nanommo::skills::Turn& turn = *idle.mutable_move()->add_keys()->add_turns();
+  turn.set_bone("Tail1");
+  turn.set_yaw(9.0f);
+  idle.mutable_move()->add_keys()->set_at_ms(300);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  turn.set_bone("LeftWing");
+  EXPECT_NE(nanommo::CheckContent(content).message().find("LeftWing"),
+            std::string::npos);
 }
 
 TEST(Content, RefusesMonsterRigsThatDontAddUp) {

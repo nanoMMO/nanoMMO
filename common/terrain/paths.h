@@ -74,6 +74,10 @@ class Paths {
   /// a stretch of land or water.
   std::vector<Place> Straighten(Place from,
                                 const std::vector<Place>& squares) const;
+  /// Steps from a gap too narrow for a square to the middle of an open square.
+  /// Empty if none is near.
+  std::vector<Place> OutOf(Place from) const;
+  Place Point(int point) const;
 
   int size_ = 0;
   float half_ = 0.0f;
@@ -81,6 +85,9 @@ class Paths {
   /// Squares that aren't open_ and can be swum.
   std::vector<bool> water_;
   bool lava_ = false;
+  /// Walkable points half a square apart, points_ to a row.
+  int points_ = 0;
+  std::vector<bool> walkable_;
   // Entries are valid if stamp_ equals search_, which saves clearing them.
   std::vector<float> cost_;
   std::vector<int> came_from_;

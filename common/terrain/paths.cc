@@ -1,14 +1,15 @@
 #include "common/terrain/paths.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <numbers>
 #include <queue>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -16,8 +17,8 @@ namespace nanommo {
 
 namespace {
 
-// A square is open if these nine sample points are walkable.
-constexpr std::array<float, 3> kOver = {-0.5f, 0.0f, 0.5f};
+// Steps of half a square searched for a way out of a narrow gap.
+constexpr int kMostSqueezed = 16;
 
 // Sampling distance along a straight line. Meters.
 constexpr float kLook = 0.25f;
@@ -59,26 +60,37 @@ Paths::Paths(const Terrain& terrain)
       half_(terrain.half_size()),
       lava_(terrain.shape().liquid.lava()) {
   const int squares = size_ * size_;
+  points_ = 2 * size_ + 1;
+  walkable_.resize(points_ * points_);
+  for (int point = 0; point < points_ * points_; ++point) {
+    const Place at = Point(point);
+    walkable_[point] = terrain.Walkable(at.x, at.z);
+  }
+  // A square is open if the nine points on it are walkable.
   open_.resize(squares);
   water_.resize(squares);
-  const auto all = [](Place middle, const auto& passes) {
-    return std::ranges::all_of(kOver, [&](float down) {
-      return std::ranges::all_of(kOver, [&](float across) {
-        return passes(middle.x + across * kSquare, middle.z + down * kSquare);
-      });
-    });
-  };
   const SwimRules& liquid = terrain.shape().liquid;
   const float calm = terrain.edge() - liquid.current_from;
   for (int square = 0; square < squares; ++square) {
+    const int corner = 2 * (square / size_) * points_ + 2 * (square % size_);
+    const auto all = [&](const auto& passes) {
+      for (int down = 0; down < 3; ++down) {
+        for (int across = 0; across < 3; ++across) {
+          if (!passes(corner + down * points_ + across)) {
+            return false;
+          }
+        }
+      }
+      return true;
+    };
+    open_[square] = all([&](int point) { return walkable_[point]; });
     const Place middle = Middle(square);
-    open_[square] =
-        all(middle, [&](float x, float z) { return terrain.Walkable(x, z); });
     if (!open_[square] && liquid.floats > 0.0f && std::abs(middle.x) < calm &&
         std::abs(middle.z) < calm) {
-      water_[square] = all(middle, [&](float x, float z) {
-        return terrain.Passable(x, z, Terrain::kAnyDepth,
-                                terrain.Rest({.x = x, .z = z}));
+      water_[square] = all([&](int point) {
+        const Place at = Point(point);
+        return terrain.Passable(at.x, at.z, Terrain::kAnyDepth,
+                                terrain.Rest({.x = at.x, .z = at.z}));
       });
     }
   }
@@ -106,6 +118,60 @@ Place Paths::Middle(int square) const {
   const int down = square / size_;
   return {.x = (static_cast<float>(across) + 0.5f) * kSquare - half_,
           .z = (static_cast<float>(down) + 0.5f) * kSquare - half_};
+}
+
+Place Paths::Point(int point) const {
+  constexpr float kStep = kSquare / 2.0f;
+  return {.x = static_cast<float>(point % points_) * kStep - half_,
+          .z = static_cast<float>(point / points_) * kStep - half_};
+}
+
+std::vector<Place> Paths::OutOf(Place from) const {
+  constexpr float kStep = kSquare / 2.0f;
+  const int i = static_cast<int>(std::floor((from.x + half_) / kStep));
+  const int j = static_cast<int>(std::floor((from.z + half_) / kStep));
+  int start = -1;
+  float nearest = std::numeric_limits<float>::max();
+  for (const auto& [di, dj] : {std::pair{0, 0}, {1, 0}, {0, 1}, {1, 1}}) {
+    const int point = (j + dj) * points_ + i + di;
+    const Place at = Point(point);
+    const float away = std::hypot(at.x - from.x, at.z - from.z);
+    if (walkable_[point] && away < nearest) {
+      start = point;
+      nearest = away;
+    }
+  }
+  if (start < 0) {
+    return {};
+  }
+  std::unordered_map<int, int> came_from = {{start, -1}};
+  std::vector<int> edge = {start};
+  for (int step = 0; step < kMostSqueezed && !edge.empty(); ++step) {
+    std::vector<int> next_edge;
+    for (const int point : edge) {
+      const int across = point % points_;
+      const int down = point / points_;
+      if (across % 2 == 1 && down % 2 == 1 &&
+          open_[down / 2 * size_ + across / 2]) {
+        std::vector<Place> way;
+        for (int at = point; at != -1; at = came_from.at(at)) {
+          way.push_back(Point(at));
+        }
+        std::ranges::reverse(way);
+        return way;
+      }
+      for (const auto& [di, dj] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+        const int next = (down + dj) * points_ + across + di;
+        if (across + di >= 0 && across + di < points_ && down + dj >= 0 &&
+            down + dj < points_ && walkable_[next] &&
+            came_from.try_emplace(next, point).second) {
+          next_edge.push_back(next);
+        }
+      }
+    }
+    edge = std::move(next_edge);
+  }
+  return {};
 }
 
 bool Paths::Open(Place place) const {
@@ -139,7 +205,7 @@ float Paths::Estimate(int square, int goal) const {
 }
 
 std::vector<Place> Paths::Find(Place from, Place to, Swims swims) {
-  const int start = SquareOf(from);
+  int start = SquareOf(from);
   const int goal = SquareOf(to);
   searched_ = 0;
   const bool swum = swims == Swims::kYes;
@@ -154,6 +220,14 @@ std::vector<Place> Paths::Find(Place from, Place to, Swims swims) {
   const auto passes = [&](int square, int next) {
     return open_[next] || (swum && water_[next] && (!lava_ || water_[square]));
   };
+  std::vector<Place> way;
+  if (!open_[start] && !(swum && water_[start])) {
+    way = OutOf(from);
+    if (!way.empty()) {
+      from = way.back();
+      start = SquareOf(from);
+    }
+  }
   ++search_;
   // No decrease-key. Outdated entries are skipped when popped.
   using Entry = std::pair<float, int>;
@@ -217,7 +291,8 @@ std::vector<Place> Paths::Find(Place from, Place to, Swims swims) {
   if (nearest == goal) {
     squares.push_back(to);
   }
-  return Straighten(from, squares);
+  std::ranges::move(Straighten(from, squares), std::back_inserter(way));
+  return way;
 }
 
 std::vector<Position> Paths::Route(const Terrain& terrain, Position from,

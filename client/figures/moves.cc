@@ -1,14 +1,17 @@
 #include "client/figures/moves.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <cstring>
+#include <cstddef>
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
 #include <raymath.h>
 
+#include "client/figures/solids.h"
 #include "common/content/skills.h"
 
 namespace nanommo {
@@ -37,18 +40,45 @@ std::map<std::string, Vector3> BoneAngles(const skills::Key& key) {
   return angles;
 }
 
-Matrix ToMatrix(const Transform& t) {
-  return MatrixMultiply(
-      MatrixMultiply(MatrixScale(t.scale.x, t.scale.y, t.scale.z),
-                     QuaternionToMatrix(t.rotation)),
-      MatrixTranslate(t.translation.x, t.translation.y, t.translation.z));
+// From the bind pose to the current one. Bones have a scale of 1.
+void Skin(Model& model, int bone) {
+  const Transform& bind = model.skeleton.bindPose[bone];
+  const Transform& now = model.currentPose[bone];
+  const Quaternion turned =
+      QuaternionMultiply(now.rotation, QuaternionInvert(bind.rotation));
+  const Vector3 shift = Vector3Subtract(
+      now.translation, Vector3RotateByQuaternion(bind.translation, turned));
+  Matrix& matrix = model.boneMatrices[bone];
+  matrix = QuaternionToMatrix(turned);
+  matrix.m12 = shift.x;
+  matrix.m13 = shift.y;
+  matrix.m14 = shift.z;
 }
 
-void Skin(Model& model, int bone) {
-  model.boneMatrices[bone] =
-      MatrixMultiply(MatrixInvert(ToMatrix(model.skeleton.bindPose[bone])),
-                     ToMatrix(model.currentPose[bone]));
-}
+// Between two frames of a clip that loops.
+class Sampler {
+ public:
+  Sampler(const ModelAnimation& clip, float frame)
+      : share_(frame - std::floor(frame)) {
+    const int first = static_cast<int>(frame) % clip.keyframeCount;
+    from_ = clip.keyframePoses[first];
+    to_ = clip.keyframePoses[(first + 1) % clip.keyframeCount];
+  }
+
+  Transform At(int bone) const {
+    const Transform& from = from_[bone];
+    const Transform& to = to_[bone];
+    return {
+        .translation = Vector3Lerp(from.translation, to.translation, share_),
+        .rotation = QuaternionNlerp(from.rotation, to.rotation, share_),
+        .scale = {1.0f, 1.0f, 1.0f}};
+  }
+
+ private:
+  const Transform* from_ = nullptr;
+  const Transform* to_ = nullptr;
+  float share_ = 0.0f;
+};
 
 Vector3 Beside(Vector3 way, Vector3 axis) {
   return Vector3Normalize(
@@ -59,32 +89,29 @@ Vector3 Beside(Vector3 way, Vector3 axis) {
 
 Joints FindJoints(const Model& model) {
   Joints joints;
-  joints.fill(-1);
   for (std::size_t joint = 0; joint < kJointBones.size(); ++joint) {
-    for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
-         ++bone) {
-      if (std::strcmp(model.skeleton.bones[bone].name, kJointBones[joint]) ==
-          0) {
-        joints[joint] = bone;
-      }
-    }
+    joints[joint] = BoneNamed(model, kJointBones[joint]);
   }
   return joints;
 }
 
+Bend::Bend() { turns.fill(QuaternionIdentity()); }
+
 Bend BendAt(const skills::Move& move, float ms) {
-  skills::Key from;
-  skills::Key to;
+  const skills::Key* first = &skills::Key::default_instance();
+  const skills::Key* second = first;
   float t = 1.0f;
   for (const skills::Key& key : move.keys()) {
-    to = key;
+    second = &key;
     if (ms < key.at_ms()) {
-      const float span = static_cast<float>(key.at_ms() - from.at_ms());
-      t = span > 0.0f ? Eased(key.ease(), (ms - from.at_ms()) / span) : 1.0f;
+      const float span = static_cast<float>(key.at_ms() - first->at_ms());
+      t = span > 0.0f ? Eased(key.ease(), (ms - first->at_ms()) / span) : 1.0f;
       break;
     }
-    from = key;
+    first = &key;
   }
+  const skills::Key& from = *first;
+  const skills::Key& to = *second;
   const auto before = Angles(from);
   const auto after = Angles(to);
   Bend bend;
@@ -110,7 +137,8 @@ Bend BendAt(const skills::Move& move, float ms) {
     bend.bones.emplace_back(bone,
                             QuaternionFromEuler(angle.x, angle.y, angle.z));
   }
-  bend.shift = {0.0f, Lerp(from.lift(), to.lift(), t),
+  bend.shift = {Lerp(from.aside(), to.aside(), t),
+                Lerp(from.lift(), to.lift(), t),
                 Lerp(from.ahead(), to.ahead(), t)};
   return bend;
 }
@@ -129,7 +157,8 @@ Bend Both(const Bend& first, const Bend& then) {
 void Turn(const Bend& bend, const Joints& joints, float metre,
           const ModelSkeleton& skeleton, Transform* pose) {
   const int count = static_cast<int>(skeleton.boneCount);
-  std::vector<Quaternion> turn(count, QuaternionIdentity());
+  std::array<Quaternion, kMostBones> turn;
+  std::fill_n(turn.begin(), count, QuaternionIdentity());
   for (std::size_t joint = 0; joint < joints.size(); ++joint) {
     if (joints[joint] >= 0) {
       turn[joints[joint]] = bend.turns[joint];
@@ -143,29 +172,63 @@ void Turn(const Bend& bend, const Joints& joints, float metre,
       }
     }
   }
-  const std::vector<Transform> clip(pose, pose + count);
+  std::array<Vector3, kMostBones> slides{};
+  slides[0] = Vector3Scale(bend.shift, metre);
+  Turn(turn, slides, skeleton, pose);
+}
+
+void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
+          const ModelSkeleton& skeleton, Transform* pose) {
+  const int count = static_cast<int>(skeleton.boneCount);
+  std::array<Transform, kMostBones> clip;
+  std::copy_n(pose, count, clip.begin());
   // A parent comes before its bones, and is in place by then.
-  std::vector<Quaternion> turned(count, QuaternionIdentity());
+  std::array<Quaternion, kMostBones> turned;
   for (int bone = 0; bone < count; ++bone) {
     const int parent = skeleton.bones[bone].parent;
     if (parent < 0) {
-      pose[bone].translation =
-          Vector3Add(clip[bone].translation, Vector3Scale(bend.shift, metre));
-      turned[bone] = turn[bone];
+      pose[bone].translation = Vector3Add(clip[bone].translation, slides[bone]);
+      turned[bone] = turns[bone];
     } else {
-      const Vector3 reach =
-          Vector3Subtract(clip[bone].translation, clip[parent].translation);
+      const Vector3 reach = Vector3Add(
+          Vector3Subtract(clip[bone].translation, clip[parent].translation),
+          slides[bone]);
       pose[bone].translation =
           Vector3Add(pose[parent].translation,
                      Vector3RotateByQuaternion(reach, turned[parent]));
-      turned[bone] = QuaternionMultiply(turned[parent], turn[bone]);
+      turned[bone] = QuaternionMultiply(turned[parent], turns[bone]);
     }
     pose[bone].rotation = QuaternionMultiply(turned[bone], clip[bone].rotation);
   }
 }
 
+void Blend(const ModelAnimation& from, float from_frame,
+           const ModelAnimation& to, float to_frame, float blend,
+           Model& model) {
+  const Sampler before(from, from_frame);
+  const Sampler after(to, to_frame);
+  for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
+       ++bone) {
+    Transform& pose = model.currentPose[bone];
+    if (blend >= 1.0f) {
+      pose = after.At(bone);
+      continue;
+    }
+    const Transform start = before.At(bone);
+    const Transform end = after.At(bone);
+    pose = {
+        .translation = Vector3Lerp(start.translation, end.translation, blend),
+        .rotation = QuaternionSlerp(start.rotation, end.rotation, blend),
+        .scale = {1.0f, 1.0f, 1.0f}};
+  }
+}
+
 void Apply(const Bend& bend, const Joints& joints, float metre, Model& model) {
   Turn(bend, joints, metre, model.skeleton, model.currentPose);
+  SkinBones(model);
+}
+
+void SkinBones(Model& model) {
   for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
        ++bone) {
     Skin(model, bone);

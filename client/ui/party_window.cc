@@ -113,14 +113,12 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   const float width =
       Ui(looks::kMemberWide) +
       (others.size() > kShown ? style.ScrollbarSize + Ui(kGap) : 0.0f);
-  const ImVec2 at = ImGui::GetWindowPos();
-  const float tall_all = rows_shown * Ui(tall) + Ui(40.0f);
-  looks::Dusk({0.0f, at.y - Ui(90.0f)},
-              {at.x + width + Ui(130.0f), at.y + tall_all + Ui(90.0f)},
-              {0.0f, 0.5f}, 0.62f);
-  ImGui::BeginChild(
-      "Rows",
-      {width, rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y});
+  const float rows_tall =
+      rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y;
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  looks::Dusk({at.x, ImGui::GetWindowPos().y + Ui(14.0f)},
+              {at.x + width, at.y + rows_tall}, 0.8f);
+  ImGui::BeginChild("Rows", {width, rows_tall});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const uint32_t leader = party.members(0).id();
   for (const protocol::PartyMember* member : others) {

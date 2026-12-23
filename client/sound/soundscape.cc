@@ -22,7 +22,7 @@ Heard Hear(Vector3 source, Vector3 ears, Vector3 right) {
   const Vector3 away = {source.x - ears.x, 0.0f, source.z - ears.z};
   const float distance = Vector3Length(away);
   if (distance >= kFar) {
-    return {.volume = 0.0f, .pan = 0.0f};
+    return {.volume = 0.0f, .away = distance};
   }
   // Falls as one over the distance past kNear, and fades out toward kFar.
   const float volume = std::min(1.0f, kNear / distance) *
@@ -31,25 +31,8 @@ Heard Hear(Vector3 source, Vector3 ears, Vector3 right) {
   const float side =
       distance > 0.0f ? Vector3DotProduct(away, right) / distance : 0.0f;
   return {.volume = volume,
-          .pan = kWidestPan * side * std::min(distance, 1.0f)};
-}
-
-Variety::Variety(uint32_t seed, float pitch_spread, float volume_spread)
-    : noise_(seed),
-      pitch_spread_(pitch_spread),
-      volume_spread_(volume_spread) {}
-
-Variety::Take Variety::Next(int takes) {
-  int take = 0;
-  if (takes > 1) {
-    const int skip =
-        1 + static_cast<int>(noise_.Uniform() * static_cast<float>(takes - 1));
-    take = last_ < 0 ? skip % takes : (last_ + skip) % takes;
-  }
-  last_ = take;
-  return {.take = take,
-          .pitch = 1.0f + noise_.Between(-pitch_spread_, pitch_spread_),
-          .volume = 1.0f - noise_.Between(0.0f, volume_spread_)};
+          .pan = kWidestPan * side * std::min(distance, 1.0f),
+          .away = distance};
 }
 
 std::array<float, 2> Footfalls(const ModelAnimation& clip, int left,

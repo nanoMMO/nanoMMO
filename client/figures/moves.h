@@ -2,6 +2,8 @@
 #define NANOMMO_CLIENT_FIGURES_MOVES_H_
 
 #include <array>
+#include <cstddef>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,10 +25,16 @@ using Joints = std::array<int, kJointBones.size()>;
 
 /// A move at one moment, with the shift in meters.
 struct Bend {
+  /// Leaves a pose as it is.
+  Bend();
+
   std::array<Quaternion, kJointBones.size()> turns;
   std::vector<std::pair<std::string, Quaternion>> bones;
   Vector3 shift{0.0f, 0.0f, 0.0f};
 };
+
+/// raylib has the bones of a vertex in bytes.
+inline constexpr std::size_t kMostBones = 256;
 
 Joints FindJoints(const Model& model);
 
@@ -39,6 +47,18 @@ Bend Both(const Bend& first, const Bend& then);
 /// A joint takes its bones with it. `metre` is a meter in model units.
 void Turn(const Bend& bend, const Joints& joints, float metre,
           const ModelSkeleton& skeleton, Transform* pose);
+
+/// By bone. Slides move a joint in its parent's frame, in model units.
+void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
+          const ModelSkeleton& skeleton, Transform* pose);
+
+/// Poses the bones between two clips, at frames of theirs. SkinBones() works
+/// out the matrices.
+void Blend(const ModelAnimation& from, float from_frame,
+           const ModelAnimation& to, float to_frame, float blend, Model& model);
+
+/// Works out the matrices the GPU skins with from the current pose.
+void SkinBones(Model& model);
 
 /// Also works out the matrices the GPU skins with.
 void Apply(const Bend& bend, const Joints& joints, float metre, Model& model);

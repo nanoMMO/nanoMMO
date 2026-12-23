@@ -10,6 +10,7 @@
 
 #include "absl/strings/str_cat.h"
 
+#include "common/content/skills.h"
 #include "common/content/text.h"
 
 namespace nanommo {
@@ -35,8 +36,58 @@ absl::Status CheckGait(const rig::Gait& gait, std::string_view name) {
   return absl::OkStatus();
 }
 
+bool AsItBegan(const skills::Key& key) {
+  return key.lift() == 0.0f && key.ahead() == 0.0f && key.aside() == 0.0f &&
+         std::ranges::all_of(key.turns(), [](const skills::Turn& turn) {
+           return turn.pitch() == 0.0f && turn.yaw() == 0.0f &&
+                  turn.roll() == 0.0f && turn.slide().x() == 0.0f &&
+                  turn.slide().y() == 0.0f && turn.slide().z() == 0.0f;
+         });
+}
+
+bool AsItBegan(const skills::Place& place) {
+  return place.on().empty() && place.at().x() == 0.0f &&
+         place.at().y() == 0.0f && place.at().z() == 0.0f &&
+         place.pitch() == 0.0f && place.yaw() == 0.0f;
+}
+
+absl::Status CheckTrack(const skills::Track& track, std::string_view name,
+                        const std::set<std::string>& joints,
+                        const std::set<std::string>& feet) {
+  const std::string& joint = track.joint();
+  const bool hand = joint == "LeftHand" || joint == "RightHand";
+  if (!feet.contains(joint) && !(hand && joints.contains(joint))) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", name, " has a track of the joint \"", joint,
+                     "\", which is no hand and no ankle of the rig"));
+  }
+  if (track.places().empty()) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", name, " has a track of the ", joint, " without places"));
+  }
+  uint32_t last = 0;
+  for (const skills::Place& place : track.places()) {
+    if (place.at_ms() < last) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, "'s ", joint, " goes back in time"));
+    }
+    last = place.at_ms();
+    if (!place.on().empty() && !joints.contains(place.on())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, "'s ", joint, " goes to a joint ",
+                       place.on(), " the rig doesn't have"));
+    }
+    if (!hand && place.on().empty() && place.at().y() < 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, "'s ", joint, " goes under the ground"));
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckMove(const skills::Move& move, std::string_view name,
-                       const std::set<std::string>& joints) {
+                       const std::set<std::string>& joints,
+                       const std::set<std::string>& feet) {
   uint32_t last = 0;
   for (const skills::Key& key : move.keys()) {
     if (key.at_ms() < last) {
@@ -51,7 +102,26 @@ absl::Status CheckMove(const skills::Move& move, std::string_view name,
           "the ", name, " turns a bone ", bone, " the rig doesn't have"));
     }
   }
+  std::set<std::string> tracked;
+  for (const skills::Track& track : Tracks(move)) {
+    if (const absl::Status checked = CheckTrack(track, name, joints, feet);
+        !checked.ok()) {
+      return checked;
+    }
+    if (!tracked.insert(track.joint()).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " has two tracks of the ", track.joint()));
+    }
+  }
   return absl::OkStatus();
+}
+
+std::set<std::string> FeetOf(const rig::Rig& rig) {
+  std::set<std::string> feet;
+  for (const rig::Leg& leg : Legs(rig)) {
+    feet.insert(leg.ankle());
+  }
+  return feet;
 }
 
 absl::Status CheckLeg(const rig::Leg& leg,
@@ -109,10 +179,24 @@ absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
   if (!parsed.ok()) {
     return parsed;
   }
+  const absl::Status unrolled = Unroll(*file.mutable_idles());
+  if (!unrolled.ok()) {
+    return unrolled;
+  }
   if (const absl::Status checked = CheckRig(file); !checked.ok()) {
     return checked;
   }
   return file;
+}
+
+absl::Status Unroll(google::protobuf::RepeatedPtrField<rig::Idle>& idles) {
+  for (rig::Idle& idle : idles) {
+    if (!Unroll(*idle.mutable_move())) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the idle \"", idle.name(), "\" repeats more than it has"));
+    }
+  }
+  return absl::OkStatus();
 }
 
 absl::Status CheckRig(const rig::Rig& rig) {
@@ -150,6 +234,7 @@ absl::Status CheckRig(const rig::Rig& rig) {
     return absl::InvalidArgumentError("the rig has no legs to walk on");
   }
   const std::vector<rig::Joint> skeleton = Skeleton(rig, -1);
+  const std::set<std::string> feet = FeetOf(rig);
   for (const rig::Leg& leg : legs) {
     if (const absl::Status checked = CheckLeg(leg, skeleton); !checked.ok()) {
       return checked;
@@ -178,7 +263,8 @@ absl::Status CheckRig(const rig::Rig& rig) {
       }
     }
     const std::string move = absl::StrCat(name, "'s move");
-    if (const absl::Status checked = CheckMove(gait->move(), move, joints);
+    if (const absl::Status checked =
+            CheckMove(gait->move(), move, joints, feet);
         !checked.ok()) {
       return checked;
     }
@@ -189,14 +275,14 @@ absl::Status CheckRig(const rig::Rig& rig) {
   for (const auto& [move, name] :
        {std::pair{&stance, "stance"}, std::pair{&rig.idle(), "idle"},
         std::pair{&rig.death(), "death"}}) {
-    if (const absl::Status checked = CheckMove(*move, name, joints);
+    if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
       return checked;
     }
   }
   for (const auto& [move, name] :
        {std::pair{&rig.tread(), "tread"}, std::pair{&rig.swim(), "swim"}}) {
-    if (const absl::Status checked = CheckMove(*move, name, joints);
+    if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
       return checked;
     }
@@ -212,7 +298,96 @@ absl::Status CheckRig(const rig::Rig& rig) {
           absl::StrCat("the ", name, " doesn't end as it begins"));
     }
   }
+  return CheckIdles(rig.idles(), rig);
+}
+
+absl::Status CheckMove(const skills::Move& move, std::string_view name,
+                       const rig::Rig& rig) {
+  return CheckMove(move, name, JointNames(rig), FeetOf(rig));
+}
+
+absl::Status CheckIdles(
+    const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
+    const rig::Rig& rig) {
+  const std::set<std::string> joints = JointNames(rig);
+  const std::set<std::string> feet = FeetOf(rig);
+  std::set<std::string> names;
+  std::set<std::string> stances;
+  for (const rig::Idle& idle : idles) {
+    if (idle.name().empty() || !names.insert(idle.name()).second) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("an idle has the name \"", idle.name(),
+                       "\", which is empty or another's"));
+    }
+    if (idle.kind() == rig::Idle::STANCE) {
+      stances.insert(idle.name());
+    }
+  }
+  for (const rig::Idle& idle : idles) {
+    const std::string name = absl::StrCat("idle \"", idle.name(), "\"");
+    if (idle.weight() == 0) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " has no weight"));
+    }
+    if (const absl::Status checked = CheckMove(idle.move(), name, joints, feet);
+        !checked.ok()) {
+      return checked;
+    }
+    if (idle.kind() != rig::Idle::STANCE && LengthOf(idle.move()) == 0) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " has nothing to play"));
+    }
+    if (!idle.over().empty() &&
+        (idle.kind() != rig::Idle::FIDGET || !stances.contains(idle.over()))) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " plays over \"", idle.over(),
+                       "\", which takes a fidget and a stance"));
+    }
+    if (idle.kind() == rig::Idle::FIDGET &&
+        ((!idle.move().keys().empty() &&
+          !AsItBegan(*idle.move().keys().rbegin())) ||
+         std::ranges::any_of(idle.move().tracks(),
+                             [](const skills::Track& track) {
+                               return !AsItBegan(*track.places().rbegin());
+                             }))) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, " doesn't end as it began"));
+    }
+  }
   return absl::OkStatus();
+}
+
+std::vector<skills::Track> Tracks(const skills::Move& move) {
+  std::vector<skills::Track> tracks;
+  for (const skills::Track& track : move.tracks()) {
+    tracks.push_back(track);
+    if (!track.mirrored()) {
+      continue;
+    }
+    skills::Track& right = tracks.emplace_back(track);
+    right.set_joint(ToTheRight(track.joint()));
+    for (skills::Place& place : *right.mutable_places()) {
+      place.set_on(ToTheRight(place.on()));
+      place.set_yaw(-place.yaw());
+      if (place.has_at()) {
+        place.mutable_at()->set_x(-place.at().x());
+      }
+      if (place.has_bend()) {
+        place.mutable_bend()->set_x(-place.bend().x());
+      }
+    }
+  }
+  return tracks;
+}
+
+uint32_t LengthOf(const skills::Move& move) {
+  uint32_t length = move.keys().empty() ? 0 : move.keys().rbegin()->at_ms();
+  for (const skills::Track& track : move.tracks()) {
+    if (!track.places().empty()) {
+      length = std::max(length, track.places().rbegin()->at_ms());
+    }
+  }
+  return length;
 }
 
 std::vector<rig::Joint> Skeleton(const rig::Rig& rig, int build) {

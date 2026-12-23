@@ -98,6 +98,14 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
   wall.set_height(4.0f);
   EXPECT_FLOAT_EQ(nanommo::Filled(wall).height(), 4.0f);
   EXPECT_FLOAT_EQ(nanommo::Filled(wall).merlon(), 0.6f);
+  EXPECT_FALSE(nanommo::Filled(wall).has_creeper());
+  wall.mutable_creeper()->set_height(2.0f);
+  EXPECT_FLOAT_EQ(nanommo::Filled(wall).creeper().height(), 2.0f);
+  EXPECT_FLOAT_EQ(nanommo::Filled(wall).creeper().share(), 0.5f);
+  EXPECT_EQ(nanommo::Filled(wall).creeper().leaves_size(), 3);
+  wall.mutable_creeper()->add_leaves(0x8A2B22FF);
+  ASSERT_EQ(nanommo::Filled(wall).creeper().leaves_size(), 1);
+  EXPECT_EQ(nanommo::Filled(wall).creeper().leaves(0), 0x8A2B22FFu);
 }
 
 TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
@@ -435,6 +443,36 @@ TEST(Buildings, RefusesAStoneWallThatCantStand) {
             }),
             "Meadows's stone wall has a moss_share of 1.5, where a share is "
             "from 0 to 1");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_stone_wall()->set_worn(1.5f);
+            }),
+            "Meadows's stone wall has a worn of 1.5, where a share is from 0 "
+            "to 1");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_stone_wall()->set_batter(2.0f);
+            }),
+            "Meadows's stone wall has a batter of 2 m, which needs to be from "
+            "0 to its thickness of 1.4 m");
+  EXPECT_EQ(
+      Refusal([](auto& world) {
+        Town(world).mutable_stone_wall()->mutable_creeper()->set_leaf(0.0f);
+      }),
+      "Meadows's stone wall's creeper has a leaf of 0, which needs to "
+      "be above zero");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::StoneWall& wall =
+                  *Town(world).mutable_stone_wall();
+              for (const auto set : {&nanommo::world::StoneWall::set_uneven,
+                                     &nanommo::world::StoneWall::set_worn,
+                                     &nanommo::world::StoneWall::set_footing,
+                                     &nanommo::world::StoneWall::set_repairs,
+                                     &nanommo::world::StoneWall::set_buttresses,
+                                     &nanommo::world::StoneWall::set_drains,
+                                     &nanommo::world::StoneWall::set_tufts}) {
+                (wall.*set)(0.0f);
+              }
+            }),
+            "");
 }
 
 TEST(Buildings, RefusesAnNpcInABuilding) {
