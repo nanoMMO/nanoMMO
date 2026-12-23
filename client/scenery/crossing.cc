@@ -863,15 +863,15 @@ class Builder {
     // The arm runs along x.
     const Frame frame = FrameAt(foot, yaw - 0.5f * kPi);
     const Color wood = ColorOf(post.wood(), 254);
-    AddBox(parts.solid, frame, {-0.09f, -0.4f, -0.09f}, {0.09f, 2.75f, 0.09f},
+    AddBox(parts.solid, frame, {-0.09f, -0.4f, -0.09f}, {0.09f, 2.95f, 0.09f},
            wood);
-    AddCone(parts.solid, frame, {0.0f, 2.75f, 0.0f}, 0.2f, 0.22f, 4,
+    AddCone(parts.solid, frame, {0.0f, 2.95f, 0.0f}, 0.2f, 0.22f, 4,
             0.25f * kPi, Shade(wood, 0.8f), Shade(wood, 0.7f));
     const auto board = [&](float z) {
       return std::vector<Vector3>{
-          frame.At(-0.35f, 2.12f, z), frame.At(1.35f, 2.12f, z),
-          frame.At(1.68f, 2.33f, z), frame.At(1.35f, 2.54f, z),
-          frame.At(-0.35f, 2.54f, z)};
+          frame.At(-0.35f, 2.32f, z), frame.At(1.35f, 2.32f, z),
+          frame.At(1.68f, 2.53f, z), frame.At(1.35f, 2.74f, z),
+          frame.At(-0.35f, 2.74f, z)};
     };
     AddSolid(parts.solid, board(0.1f), board(0.16f), Shade(wood, 1.15f),
              Shade(wood, 1.35f));
@@ -879,10 +879,10 @@ class Builder {
     for (const float z : {0.095f, 0.165f}) {
       const float thick = z > 0.13f ? 0.012f : -0.012f;
       for (const float x : {0.35f, 0.7f, 1.05f}) {
-        AddBox(parts.trim, frame, {x - 0.04f, 2.18f, std::min(z, z + thick)},
-               {x + 0.04f, 2.36f, std::max(z, z + thick)},
+        AddBox(parts.trim, frame, {x - 0.04f, 2.38f, std::min(z, z + thick)},
+               {x + 0.04f, 2.56f, std::max(z, z + thick)},
                {236, 226, 200, 255});
-        AddKnob(parts.trim, frame.At(x, 2.44f, z), 0.065f,
+        AddKnob(parts.trim, frame.At(x, 2.64f, z), 0.065f,
                 {255, 168, 56, kLamplit});
       }
     }
