@@ -46,7 +46,6 @@ class PartyWindow {
                            bool leader) const;
 
   std::map<uint32_t, ImU32> cloths_;
-  bool hovered_ = false;
   std::array<char, 17> asked_{};
   std::string asked_by_;
   double answered_ = -kAnswering;

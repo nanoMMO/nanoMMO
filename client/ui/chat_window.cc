@@ -1141,8 +1141,7 @@ std::optional<std::string> ChatWindow::Build(
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
-  looks::Strips strips(lines_draw, bare ? looks::Strips::Behind::kAll
-                                        : looks::Strips::Behind::kNamed);
+  looks::Strips strips(lines_draw);
   bool earlier = false;
   for (const protocol::Chat& line : lines) {
     if (!InTab(line, tab_, events_)) {
@@ -1158,7 +1157,7 @@ std::optional<std::string> ChatWindow::Build(
     }
     strips.Next(!IsEvent(line) && Mentions(line, you_));
     if (IsEvent(line)) {
-      DrawEvent(line, content, strips);
+      DrawEvent(line, content);
       continue;
     }
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
@@ -1166,24 +1165,21 @@ std::optional<std::string> ChatWindow::Build(
     DrawLine(line, content);
     ImGui::PopStyleVar();
   }
+  strips.End();
   if (help_) {
     ImGui::PushStyleColor(ImGuiCol_Text, kServer);
     for (const char* line : kHelp) {
-      strips.Next();
       ImGui::TextWrapped("%s", Tr(line));
     }
     if (game_master_) {
       ImGui::Spacing();
-      strips.Next();
       ImGui::TextUnformatted(Tr("For game masters"));
       for (const char* line : kGameMasterHelp) {
-        strips.Next();
         ImGui::TextWrapped("%s", Tr(line));
       }
     }
     ImGui::PopStyleColor();
   }
-  strips.End();
   if (bare && ImGui::GetCursorPosY() > Ui(20.0f)) {
     const float top = ImGui::GetWindowPos().y;
     looks::Dusk({place.min.x, top},

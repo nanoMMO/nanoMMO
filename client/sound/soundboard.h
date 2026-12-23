@@ -124,6 +124,7 @@ class Soundboard {
   void Slide(const Scene& scene, const Figure& figure);
 
   const Held& HeldBy(const Figure& figure) const;
+  float LevelOf(uint32_t skill) const;
   const skills::Skill* SkillOf(uint32_t id) const;
   monsters::Material MaterialOf(const Figure& monster) const;
   /// Gain of the skills of a figure.

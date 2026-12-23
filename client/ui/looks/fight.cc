@@ -367,11 +367,11 @@ void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
   const float size = Ui(small ? 15.0f : 17.0f);
   const std::string name =
       face.leader ? absl::StrCat(face.name, "  " ICON_FA_CROWN) : face.name;
-  WriteOver(draw, font, size, {x, at.y + Ui(3.0f)},
-            dead                 ? kDust
-            : face.share < kHurt ? kVermilion
-                                 : kChalk,
-            name);
+  Write(draw, font, size, {x, at.y + Ui(3.0f)},
+        dead                 ? kDust
+        : face.share < kHurt ? kVermilion
+                             : kChalk,
+        name);
   if (face.share < 1.0f && !dead) {
     const float y = at.y + Ui(3.0f) + Extent(font, size, name).y + Ui(2.0f);
     Meter(draw, {x, y}, {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)},

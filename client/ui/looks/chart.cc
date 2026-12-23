@@ -428,18 +428,26 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
 }
 
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing) {
-  const OnSheet sheet(draw);
   const ImVec2 middle{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
   const ImVec2 way{std::sin(bearing), -std::cos(bearing)};
-  const float half = (max.x - min.x) / 2.0f - Ui(3.0f);
+  const float half = (max.x - min.x) / 2.0f - Ui(21.0f);
   const float out = half / std::max({std::abs(way.x), std::abs(way.y), 0.01f});
-  ImFont* font = GetFonts().title;
+  const ImVec2 at{middle.x + way.x * out, middle.y + way.y * out};
+  const float disc = Ui(17.0f);
+  const auto tip = [&](float along, float aside) {
+    return ImVec2{at.x + way.x * along - way.y * aside,
+                  at.y + way.y * along + way.x * aside};
+  };
+  draw->AddTriangleFilled(tip(disc + Ui(12.0f), 0.0f),
+                          tip(disc - Ui(3.0f), Ui(10.0f)),
+                          tip(disc - Ui(3.0f), Ui(-10.0f)), kRed);
+  draw->AddCircleFilled(at, disc, kRed);
+  ImFont* font = GetFonts().bold;
+  const float size = Ui(27.0f);
   const std::string north = Tr("compass", "N");
-  const ImVec2 extent = Extent(font, Ui(27.0f), north);
-  WriteCut(draw, font, Ui(27.0f),
-           {middle.x + way.x * out - extent.x / 2.0f,
-            middle.y + way.y * out - extent.y / 2.0f},
-           kInk, kSheet, Ui(4.0f), north);
+  const ImVec2 extent = Extent(font, size, north);
+  Write(draw, font, size, {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f},
+        kChalk, north);
 }
 
 }  // namespace nanommo::looks
