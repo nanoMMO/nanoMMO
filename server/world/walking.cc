@@ -5,14 +5,13 @@
 #include <cstdint>
 #include <optional>
 
+#include "server/world/slide.h"
+
 namespace nanommo {
 
 namespace {
 
 constexpr float kBody = 0.4f;
-
-// Bisection steps, for a precision of 1.4 mm on a 0.35 m step.
-constexpr int kHalvings = 8;
 
 // Meters.
 constexpr float kShortStep = 0.25f;
@@ -32,38 +31,7 @@ void Step(const Terrain& terrain, Position& at, Coordinate to_x,
     at = terrain.Clamped(
         {.x = x, .z = z, .storey = storey, .height = at.height});
   };
-  // Bisects to the point of contact. Stopping short would let the client's
-  // shorter prediction steps diverge.
-  const auto reach = [&lands, &put, &at](Coordinate want_x, Coordinate want_z) {
-    const Position from = at;
-    const float dx = want_x - from.x;
-    const float dz = want_z - from.z;
-    float open_part = 0.0f;
-    float shut_part = 1.0f;
-    for (int halving = 0; halving < kHalvings; ++halving) {
-      const float middle = (open_part + shut_part) / 2.0f;
-      const Coordinate x = from.x + dx * middle;
-      const Coordinate z = from.z + dz * middle;
-      if (const std::optional<int> storey = lands(from, x, z)) {
-        open_part = middle;
-        put(x, z, *storey);
-      } else {
-        shut_part = middle;
-      }
-    }
-  };
-  if (const std::optional<int> both = lands(at, to_x, to_z)) {
-    put(to_x, to_z, *both);
-  } else if (const std::optional<int> along_x = lands(at, to_x, at.z)) {
-    // Slide along x, then advance along z up to the obstacle.
-    put(to_x, at.z, *along_x);
-    reach(to_x, to_z);
-  } else if (const std::optional<int> along_z = lands(at, at.x, to_z)) {
-    put(at.x, to_z, *along_z);
-    reach(to_x, to_z);
-  } else {
-    reach(to_x, to_z);
-  }
+  Slide(at, to_x, to_z, lands, put);
 }
 
 // Share of the fastest swim along one axis, toward the middle of the land.
@@ -133,6 +101,17 @@ void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
   }
 }
 
+float SpeedAt(const Terrain& terrain, Position at, bool run, const Pace& pace) {
+  const SwimRules& liquid = terrain.shape().liquid;
+  const float speed = run ? pace.run : pace.walk;
+  const float depth = terrain.Depth(at);
+  if (depth <= 0.0f || liquid.floats <= 0.0f) {
+    return speed;
+  }
+  return speed *
+         (1.0f - (1.0f - liquid.pace) * std::min(depth / liquid.floats, 1.0f));
+}
+
 void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
                float direction_z, bool run, float seconds, const Built* built,
                const Pace& pace, float rise) {
@@ -143,18 +122,13 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
     direction_z /= length;
   }
   const SwimRules& liquid = terrain.shape().liquid;
-  float speed = run ? pace.run : pace.walk;
+  const float speed = SpeedAt(terrain, at, run, pace);
   float current_x = 0.0f;
   float current_z = 0.0f;
-  if (const float depth = terrain.Depth(at);
-      depth > 0.0f && liquid.floats > 0.0f) {
-    speed *=
-        1.0f - (1.0f - liquid.pace) * std::min(depth / liquid.floats, 1.0f);
-    if (terrain.Swims(at)) {
-      const float fastest = pace.run * liquid.pace;
-      current_x = fastest * CurrentAt(terrain, at.x);
-      current_z = fastest * CurrentAt(terrain, at.z);
-    }
+  if (terrain.Swims(at)) {
+    const float fastest = pace.run * liquid.pace;
+    current_x = fastest * CurrentAt(terrain, at.x);
+    current_z = fastest * CurrentAt(terrain, at.z);
   }
   Walk(terrain, at,
        InsideEdge(terrain, at.x + (direction_x * speed + current_x) * seconds),
@@ -165,6 +139,7 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
     at.height += (liquid.buoyancy * (1.0f - std::abs(wish)) +
                   wish * (wish > 0.0f ? liquid.rise : liquid.dive)) *
                  seconds;
+    at.height = std::min(at.height, Coordinate());
     at = terrain.Clamped(at);
   }
 }

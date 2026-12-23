@@ -15,6 +15,8 @@ inline constexpr float kRunSpeed = 3.1f;
 struct Pace {
   float walk = kWalkSpeed;
   float run = kRunSpeed;
+  /// Multiplies the height of a jump.
+  float leap = 1.0f;
 };
 
 /// thickness is in meters.
@@ -51,9 +53,12 @@ void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
 void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
            Coordinate to_z, float deepest);
 
-/// One tick of a player's input. Shared with the client's prediction, which has
-/// to agree to the millimeter. Swimmers drift with the current and rise or sink
-/// by `rise`, from -1 to 1.
+/// m/s. Slower in water, by its depth.
+float SpeedAt(const Terrain& terrain, Position at, bool run, const Pace& pace);
+
+/// One tick of a player's input on foot or afloat, see Move() in air.h. Shared
+/// with the client's prediction, which has to agree to the millimeter. Swimmers
+/// drift with the current and rise or sink by `rise`, from -1 to 1.
 ///
 /// ```
 ///   depth     0       wading           floats               bed
