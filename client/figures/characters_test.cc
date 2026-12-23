@@ -326,6 +326,146 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   EXPECT_GT(blue.g, blue.r);
 }
 
+TEST(Characters, DrawsAHelmInPlaceOfTheHairAndACapUnderIt) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Offscreen target(256, 256);
+  nanommo::Content content;
+  content.rig = GamesContent().rig;
+  content.figures = *nanommo::ParseFigures(R"pb(
+    body {
+      shape: SHAPE_BALL
+      bone: "Head"
+      size { x: 0.05 y: 0.05 z: 0.05 }
+      color: 0xFFFFFFFF
+    }
+    skins: 0xFFFFFFFF
+    hairs {
+      name: "Round"
+      parts {
+        shape: SHAPE_BALL
+        bone: "Head"
+        size { x: 0.25 y: 0.25 z: 0.25 }
+        color: 0xFFFFFFFF
+      }
+    }
+    hair_colors: 0x40C040FF
+  )pb");
+  content.items = *nanommo::ParseItems(R"pb(
+    items {
+      id: 4
+      name: "Cap"
+      equip { slot: SLOT_HEAD }
+      look {
+        parts {
+          shape: SHAPE_BALL
+          bone: "Head"
+          size { x: 0.2 y: 0.2 z: 0.2 }
+          color: 0x2040E0FF
+        }
+      }
+    }
+    items {
+      id: 5
+      name: "Helm"
+      equip { slot: SLOT_HEAD }
+      look {
+        covers_hair: true
+        parts {
+          shape: SHAPE_BALL
+          bone: "Head"
+          size { x: 0.2 y: 0.2 z: 0.2 }
+          color: 0x2040E0FF
+        }
+      }
+    }
+  )pb");
+  nanommo::Renderer renderer(content);
+  renderer.set_background({0.0f, 0.0f, 0.0f});
+  const Vector2 head =
+      GetWorldToScreenEx({0.0f, 1.58f, 0.0f}, nanommo::GameCamera(), 256, 256);
+
+  renderer.set_figures({{.id = 1, .wearing = {4}}});
+  target.Render(renderer);
+  const nanommo::Pixel cap = target.ReadPixel(head.x, head.y);
+  renderer.set_figures({{.id = 1, .wearing = {5}}});
+  target.Render(renderer);
+  const nanommo::Pixel helm = target.ReadPixel(head.x, head.y);
+
+  EXPECT_GT(cap.g, cap.b);
+  EXPECT_GT(helm.b, helm.g);
+}
+
+TEST(Characters, LeavesOutTheHoodOfAJacketUnderARaisedOne) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Offscreen target(256, 256);
+  nanommo::Content content;
+  content.rig = GamesContent().rig;
+  content.figures = *nanommo::ParseFigures(R"pb(
+    body {
+      shape: SHAPE_BALL
+      bone: "Hips"
+      size { x: 0.05 y: 0.05 z: 0.05 }
+      color: 0xFFFFFFFF
+    }
+    skins: 0xFFFFFFFF
+  )pb");
+  content.items = *nanommo::ParseItems(R"pb(
+    items {
+      id: 5
+      name: "Jacket"
+      equip { slot: SLOT_BODY }
+      look {
+        parts {
+          shape: SHAPE_BALL
+          bone: "Spine2"
+          size { x: 0.2 y: 0.2 z: 0.2 }
+          color: 0x40C040FF
+        }
+        hood {
+          shape: SHAPE_BALL
+          bone: "Spine2"
+          size { x: 0.25 y: 0.25 z: 0.25 }
+          color: 0x2040E0FF
+        }
+      }
+    }
+    items {
+      id: 6
+      name: "Hood"
+      equip { slot: SLOT_HEAD }
+      look {
+        covers_hood: true
+        parts {
+          shape: SHAPE_BALL
+          bone: "Head"
+          size { x: 0.05 y: 0.05 z: 0.05 }
+          color: 0x2040E0FF
+        }
+      }
+    }
+  )pb");
+  nanommo::Renderer renderer(content);
+  renderer.set_background({0.0f, 0.0f, 0.0f});
+  const Vector2 chest =
+      GetWorldToScreenEx({0.0f, 1.3f, 0.0f}, nanommo::GameCamera(), 256, 256);
+
+  renderer.set_figures({{.id = 1, .wearing = {5}}});
+  target.Render(renderer);
+  const nanommo::Pixel down = target.ReadPixel(chest.x, chest.y);
+  renderer.set_figures({{.id = 1, .wearing = {5, 6}}});
+  target.Render(renderer);
+  const nanommo::Pixel up = target.ReadPixel(chest.x, chest.y);
+
+  EXPECT_GT(down.b, down.g);
+  EXPECT_GT(up.g, up.b);
+}
+
 TEST(Characters, DrawsADeadPlayerLyingOnTheGroundLongAfterTheFall) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

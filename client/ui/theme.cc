@@ -270,17 +270,18 @@ void KeepInside() {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float now = screen.x * 7.0f + screen.y * 3.0f + scale * 1000.0f;
-  float* seen = window->StateStorage.GetFloatRef(ImGui::GetID("##seen"));
-  int* left = window->StateStorage.GetIntRef(ImGui::GetID("##settling"));
-  if (window->Appearing || *seen != now) {
-    *seen = now;
+  const ImGuiID seen = ImGui::GetID("##seen");
+  const ImGuiID settling = ImGui::GetID("##settling");
+  int left = window->StateStorage.GetInt(settling);
+  if (window->Appearing || window->StateStorage.GetFloat(seen) != now) {
+    window->StateStorage.SetFloat(seen, now);
     // Auto-resize takes a few frames to settle.
-    *left = 4;
+    left = 4;
   }
-  if (*left == 0) {
+  if (left == 0) {
     return;
   }
-  --*left;
+  window->StateStorage.SetInt(settling, left - 1);
   const float edge = ScreenEdge();
   const auto kept = [edge](float at, float size, float screen) {
     return std::max(std::min(at, screen - size - edge), edge);

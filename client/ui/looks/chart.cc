@@ -17,6 +17,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/render/glsl.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -220,7 +221,8 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
 
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const ChartMarks& marks) {
-  // Points per meter. Below this scale the gates in a town have no names.
+  // Points per meter. Below this scale the gates in a town or at a crossing
+  // have no names.
   constexpr float kClose = 5.0f;
   const ImVec2 middle = view.on(0.0f, 0.0f);
   const ImVec2 aside = view.on(1.0f, 0.0f);
@@ -242,10 +244,14 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
   if (!marks.town.empty()) {
     name(marks.town, view.on(0.0f, marks.town_radius + 2.0f), Ui(30.0f));
   }
+  if (!marks.crossing.empty()) {
+    const Crossing& at = marks.crossing_at;
+    name(marks.crossing, view.on(at.x, at.z + at.radius), Ui(26.0f));
+  }
   for (const Gate& gate : Gates()) {
-    const bool in_town =
-        std::hypot(gate.place.x, gate.place.z) < marks.town_radius;
-    if (gate.land == marks.land && (!in_town || scale > Ui(kClose))) {
+    const bool grouped = gate.facing || std::hypot(gate.place.x, gate.place.z) <
+                                            marks.town_radius;
+    if (gate.land == marks.land && (!grouped || scale > Ui(kClose))) {
       const ImVec2 at = view.on(gate.place.x, gate.place.z);
       name(std::string(LandName(Lands()[gate.to].name)),
            {at.x, at.y + Ui(11.0f)}, Ui(24.0f));
@@ -269,28 +275,29 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
   CutRoads(block, entry);
   CutTrees(block, land);
   CutTown(block, land, entry);
+  CutCrossing(block, entry);
   const float all = 2.0f * half * scale;
   block.list()->AddRect({0.0f, 0.0f}, {all, all}, kSheet, 0.0f, 0, 8.0f);
   return block.Finish();
 }
 
-void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  const AsDrawn drawn(draw);
-  Stamped(draw, min,
-          StampKey("sheet", 301, kSheet, max.x - min.x, max.y - min.y),
-          [&](ImVec2 at) {
-            const ImVec2 far{at.x + max.x - min.x, at.y + max.y - min.y};
-            const ImVec2 middle{(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f};
-            const auto sheet = [&](uint32_t seed, float lean) {
-              return Turned(Knifed(Rect({at.x - Ui(9.0f), at.y - Ui(9.0f)},
-                                        {far.x + Ui(9.0f), far.y + Ui(9.0f)}),
-                                   seed, Ui(11.0f), Ui(2.2f)),
-                            middle, lean);
-            };
-            Fill(draw, Moved(sheet(301, 0.03f), Ui(ImVec2{4.0f, 5.0f})),
-                 Faded(kInk, 0.75f));
-            Fill(draw, sheet(302, -0.012f), kSheet);
-          });
+Chalked::Chalked(ImDrawList* draw, bool bare) : draw_(draw) {
+  draw_->AddCallback(
+      [](const ImDrawList* /*list*/, const ImDrawCmd* command) {
+        // Kept until the process ends.
+        static const Shader shader = LoadGlslFiles(nullptr, "chalked.frag");
+        static const int place = GetShaderLocation(shader, "bare");
+        const float share =
+            *static_cast<const bool*>(command->UserCallbackData) ? 1.0f : 0.0f;
+        BeginShaderMode(shader);
+        SetShaderValue(shader, place, &share, SHADER_UNIFORM_FLOAT);
+      },
+      &bare, sizeof(bare));
+}
+
+Chalked::~Chalked() {
+  draw_->AddCallback([](const ImDrawList* /*list*/,
+                        const ImDrawCmd* /*command*/) { EndShaderMode(); });
 }
 
 void DrawChartMarks(ImDrawList* draw, const ChartView& view,

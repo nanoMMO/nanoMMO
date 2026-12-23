@@ -36,6 +36,21 @@ A completed trade also writes a record to the Redis stream `trades`, in the same
 with a unique id (`RandomHex`), the two characters, and what each gave as protobuf JSON for a
 `TradeSide`, serials included.
 
+### Items on the ground
+
+Drops are kept in the memory of a world (`Drops`, `server/world/drops.h`) and aren't saved. A restart, a
+crash or a handover to another instance loses those that nobody took, which is a loss of up to three
+minutes of loot and leaves one copy of an item at most.
+
+| Moment | Where the item is |
+|---|---|
+| The kill | A new serial, on the ground |
+| Picked up | In the bag, and off the ground in the same call of `World::PickUpItem`, which gives it to the first of two takers in a tick |
+| The end of that tick | Saved with the bag |
+| A crash before that | In no bag, and gone with the world |
+| Dropped from a bag | On the ground, where others can't take it until the bag without it is saved (`Dropped::unsaved`) |
+| That save fails, or the player lost their lease | Back in the bag of the last save, and removed from the ground (`Copies::BagLost`) |
+
 `nanommo_saver` takes the unsaved players once per five seconds and writes them to `players`, 500 per
 `UPDATE` of the character rows, which the login server created (see
 [Characters](accounts.md#characters)), joined to a table of the batch's rows. Since a learned skill

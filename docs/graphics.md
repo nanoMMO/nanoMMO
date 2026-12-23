@@ -24,7 +24,7 @@ Quaternius's skeleton in 0.116.8.
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
-| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
@@ -100,9 +100,15 @@ a joint the rig lacks.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
-- Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
+- Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
+- `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
+  distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
+  bone, and exponents that flatten the top and the face. `HeadShape` in `client/figures/head.cc` is a
+  map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
+  and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
+  hats are therefore made for a ball and fit all outlines.
 - A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
   radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
   tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
@@ -281,6 +287,26 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
   `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
   On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
 
+## Drops on the ground
+
+What a monster dropped is drawn with the models of the items, one mesh per kind of drop, with the shader
+of the land (`DropModels`, `client/figures/drop_models.h`). [Items](items.md#on-the-ground) has how each
+kind lies. `LyingDrops` (`client/figures/lying_drops.h`) moves them.
+
+| Moment | What it does |
+|---|---|
+| The kill | They hop out of the monster one by one, 0.07 s apart, in an arc of 0.5 s with a turn and a half, and bounce once by 9 cm (`kHop`, `kBounce`) |
+| At rest | They lie along the slope of the ground or of the floor of their storey. On earth a weapon sticks in the ground by its head, and on paving and floors it lies flat |
+| A glint | A star of four points runs along the item in 0.7 s, once in 3.5 to 6.5 s, at a different time for each |
+| Taken | They fly to the chest of the player who took them in 0.34 s and shrink on the way (`kFlight`) |
+
+- A drop of an older server message, or one that fell more than a second ago, lies at rest at once.
+- The places come from the server, and the hop is worked out by the client from the monster's figure,
+  without rigid bodies, since the end of the hop is known at its start.
+- Drops are drawn up to 45 m away, and those within 9 m of the camera's target cast shadows
+  (`kDropsFar`, `kDropShades`). A frame binds the shader once and sets three matrices per drop.
+- [Benchmarking](benchmarking.md#drops-on-the-ground) has what they cost.
+
 ## Cloaks
 
 A cloak is a sheet of 9 by 11 points (`Cloth`, `client/figures/cloaks.h`), worked out in closed form
@@ -430,7 +456,8 @@ smoothing of positions still has it where it fell.
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
   where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
-  `client/render/renderer.h`). A dead player whose body has crumbled away leaves without a trace,
+  `client/render/renderer.h`), or goes into the magic if they stood at a gate
+  ([The magic of a gate](#the-magic-of-a-gate)). A dead player whose body has crumbled away leaves without a trace,
   as when they respawn in town out of range, and one caught partway goes on crumbling without a
   second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
   still crumbling.
@@ -610,7 +637,7 @@ The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), a
 | Land | The ground, the trees and the buildings |
 | Grass | The blades |
 | Water | The sea, the falls, the fish, the lilies and the mirror pass |
-| Props | Gates, campfires, loot and what else stands on the land |
+| Props | Gates, campfires, drops and what else stands on the land |
 | Characters | Players, monsters, pets and mounts |
 | Cloaks | The cloth of the cloaks |
 | Effects | Skills, fires and marks on the ground |
@@ -826,6 +853,12 @@ events have windows over the world as well.
 
 ### The HUD
 
+- Drops show the names of the items over them (`client/ui/drop_names.cc`), for the player's own within
+  6 m and for the one under the mouse, up to eight. Names that would overlap move up, with a thin line
+  down to their item.
+- With drops in reach, a line over the player's health shows F, "Pick up" and what it takes, up to three
+  kinds with equal ones added up. A click on the line does what the key does. On a phone it is a plate
+  over the player's health to tap.
 - Your health is over the hotbar, with its number large at the left, and your experience is a thin line
   along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
   its bar, with marks where its phases change. A party member has a cloak in the color of theirs.
@@ -837,7 +870,8 @@ events have windows over the world as well.
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
   lose theirs, which `Sight` tests against the land's shapes.
 - Words over the world have a dark edge, and `looks::Dusk` lays still smoke behind the party, the chat, the
-  quests, the events and the target, which keeps them readable over snow and grass at noon.
+  quests, the events and the target, which keeps them readable over snow and grass at noon. It
+  fills their box and fades out within 24 points of it.
   `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
   worked out once into a texture of 256 pixels a side.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
@@ -848,7 +882,7 @@ events have windows over the world as well.
   the interface scale. The top left stays free for announcements.
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
-  walking in after at least 20 s outside (`TownGate::kAway`), a level, a finished quest and a new
+  walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new
   skill. One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
   - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
@@ -918,7 +952,7 @@ a click on the Map walks to the storey it shows.
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land, which a drag moves and the wheel zooms |
 | Gates, NPCs, quest marks, walk target, party, you | yes | yes |
 | Monsters and other players | the picked monster | all |
-| Names of the town and of the lands its gates lead to | | where they have room |
+| Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |
 | Past the edge | the picked monster and quests wait on the rim | |
 | Up | north, or the camera heading (Interface page) | north |
 
@@ -994,6 +1028,8 @@ contacts ------------> impact or hit sound -+
 | Crypt stone | knock with an echo |
 | Sea | splash and bubbles |
 
+- `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
+  coins for gold. It plays once for all that is taken together.
 - `Slide` is the leather of a weapon that goes onto a [back](#weapons-on-the-back), with a little steel
   when it's drawn. It plays at a quarter of a sound's volume.
 - A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a layer per kind at the
@@ -1182,9 +1218,38 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
   is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
   fade (`DrawChimneys`).
-- The stone wall's courses follow the ground along the wall's line, evened out over a few metres,
-  so that they rise and fall with the bank in long slopes, over a core of mortar that shows between
-  the blocks. Its lowest course reaches under where the bank falls away.
+
+### The town's wall
+
+`StoneWall` (`client/scenery/stone_wall.cc`) builds a town's wall from the numbers in its entry as the land
+loads, in pieces of 2 m that go into the chunks they stand in. Its collision, the camera's boxes along it
+and the maps come from the terrain's outline of the wall alone, which the relief stays within half a meter of.
+
+| Part | Where | What it does |
+|---|---|---|
+| The line | `WallLine`, `client/scenery/wall_line.h` | Holds the wall's center line, its normal and the ground under it at steps of 0.1 m, by the distance along the wall, and the runs between the gates |
+| The faces | `WallShape`, `client/scenery/wall_line.h` | Gives the edges of the courses, how the wall narrows toward its top, where courses have fallen, and the buttresses |
+| The stones | `Mason`, `client/scenery/stone_wall.cc` | Lays the blocks, the boulders at the foot, the slabs and merlons on top, buttresses, spouts and the piers at the gates over a core of mortar |
+| The ivy | `GrowCreepers`, `client/scenery/creepers.h` | Covers stretches of the wall with leaves, from the foot up |
+| The plants in the joints | `GrowTuft`, `client/scenery/creepers.h` | Grows grass, ferns and flowers in joints and in the holes of fallen blocks |
+| The moss | `BlendWall`, `client/scenery/stone_wall.h` | Has the ground climb the foot, as it climbs a trunk, and turn into moss above it |
+| The plants along the foot | `PlaceVerges`, `client/scenery/undergrowth.h` | Adds the wall's `verges` to the undergrowth |
+
+- The courses follow the ground along the wall's line, evened out over a few meters, and low courses
+  are the tallest. Noise moves an edge of a course up and down along the wall, a thick course is laid as two
+  thin ones in places, and joints keep 11 cm from the ones under them.
+- A block is an outline of four corners moved at random, with a chipped corner in some, and a front that
+  stands up to 6 cm proud of the face or 1 cm behind it, with a bevel round it. The bevels on top are lighter
+  than those below, which draws the relief without a texture.
+- The leaves of the ivy lie over one another in clumps of about 0.6 m. A clump bulges by up to 15 cm, and
+  its leaves take the normals of the bulge, which gives the styles one shape to shade in place of each leaf.
+  Behind them lies a layer in a darker green.
+- A leaf has the alpha 248 (`kCreeping`), which the world shader reads as the surface `kCreeper`. It is lit
+  by the sun and shaded by what stands in front of the wall, while its reads of the shadow map start 0.2 m
+  off the wall, which leaves out the shadows of the leaves on one another. The print draws it in the
+  ink of the foliage, and the styles with lines draw none inside a clump.
+- The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
+- The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
 
 ### Houses
 
@@ -1231,6 +1296,56 @@ of the camera. In the Meadows a road goes on from the end of the lane at each of
 A lane that ends in the open goes on for 8 m (`Paved::kFrays`), where it narrows to 40% of its width
 (`Paved::Frayed`). The bed stops, the ground comes back up over the first third, more and more cobbles are
 missing, and the ones left are smaller, mossier and further apart.
+
+### A crossing
+
+`RaiseCrossing` (`client/scenery/crossing.cc`) builds the platform a land gathers its gates on
+([Crossings](world.md#crossings)) once, as the land loads, in the pieces that carry the town's buildings to the
+chunks of the land.
+
+- Stones lie in rings round a medallion, a row at a time. `Outside` cuts them where a path or the yard of a gate
+  crosses them, into convex pieces, which `Slab` insets for the joints.
+- `Growth` puts moss and tufts in the joints, more of them toward the edge.
+- A taper is a six-sided stone in six courses, which leans a little and thins to half its width at the top, where an
+  iron bowl holds the fire.
+- `DrawFlames` draws the fires of the tapers and the ruin as two layers of a flame shape that turns to the
+  camera, in one batch. By night each one is a point light, whose reach comes from the height of its flame.
+- `CrossingScene::bulks` has the boxes of the basalt, which the follow camera stays in front of.
+- A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
+  `client/scenery/gate.cc`).
+
+### The magic of a gate
+
+A knot of strands hangs 2 m over the platform of a gate, in the `magic` of the biome it leads to
+([Biomes](world.md#biomes)). `Knots` (`client/scenery/knots.cc`) builds one mesh of about 7,000 triangles for all
+gates and draws it once per gate in view. The vertices hold which part they belong to and where on it they lie,
+and `knot.vert` works out their places on each frame from three numbers.
+
+| Uniform | Range | Meaning |
+|---|---|---|
+| `phase` | s | how long the knot has moved, which runs at 0.8 of the clock at rest and at 1.7 near a player |
+| `anger` | 0 to 1 | how close the player is, from 11 m down to 2.5 m, eased over about a third of a second |
+| `gulp` | 0 to 1 | how far the knot is into swallowing a figure |
+
+| Part | How it moves |
+|---|---|
+| 10 tongues | Two follow each other round each of five closed loops, tilted at different angles. A stretch of a loop leaves the knot at irregular times and returns |
+| 5 whips | Shoot out of the core, come loose at the foot and return. All five reach for a figure that goes in |
+| Core | A ball whose spikes change places nine times a second |
+| 14 shards | Fly off and shrink |
+| 3 bolts | Reach one of the crystals over the pillars for a tenth of a beat, two times out of three |
+
+`knot.frag` gives them three flat tones, with an edge of ink where a surface turns away from the camera and cracks
+of light in the dark core. The tones don't depend on the time of day. Between two poses of a figure the knot keeps
+its shape too when the game holds poses (`Knots::set_rate`).
+
+A player who arrives stands with the gate behind them, where the camera looks through its knot. The strands keep
+1.4 m off the line from the camera to the chest of the player there, the core shrinks to nothing and what still
+crosses the line is discarded, which leaves the player in the middle of a wreath. A strand also thins from 2.6 m
+off the camera and is gone at 0.7 m. A click goes through a knot that stands between the camera and the player.
+
+A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
+(`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
 
 ### Lamplight
 
@@ -1308,7 +1423,8 @@ the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a pa
 the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. A name shows through leaves that have thinned in front of it (`Sight` in
+cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
+name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.
 
@@ -1327,7 +1443,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
   boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
   The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
-  nearest trunk is, up to 2 m, by which blades keep out of the wood and stand up to 70% taller beside it.
+  nearest trunk or stone wall is, up to 2 m, by which blades keep out of it and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
   come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
@@ -1352,7 +1468,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
   of a frame on a busy GPU.
 
 `Renderer::Feet` gives what leans it and by how much. It leans round monsters by their size and 1.5 m round
-the player's target. Loot presses it lower within 1 m, a monster's blow blows it half down over its reach as
+the player's target. A drop presses it lower within 1 m, a monster's blow blows it half down over its reach as
 it lands, and the ring of a duel's flag lays it flat within 16 m of the player.
 
 The Grass setting has Off, Low, Medium and High.
@@ -1875,7 +1991,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
   towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
   in the bottom of a hollow, and it glows near fires and windows.
-- Campfires, lit windows, a town's lanterns, a gate's crystals, fireflies, the glows of skills and a sea of
+- Campfires, lit windows, a town's lanterns, a gate's magic, fireflies, the glows of skills and a sea of
   lava light the ground, the grass, the water and the figures near them. `GlowMap`
   (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera looks at
   into two half-float pictures of 256 pixels square seen from above, one square per light, adding them
@@ -1931,11 +2047,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
   12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
   water, or as louder lava with crackling.
-- The glowing crystals on a gate's pillars light its platform and the ground round it in their own
-  colour, the sky's where the gate goes, from one point light per gate 1.8 m under the middle of its
-  crystals, which reaches 9 m and shines 1.1 by day and up to 3.1 by night, with a slow pulse
-  (`CrystalLights`). Crystals within 8 m of each other count as one gate's, which gives a gate one
-  light.
+- The magic of a gate lights its platform and the ground round it in the color of its strands, from
+  one point light per gate in the middle of the knot, which reaches 9 m, flickers and shines from
+  0.7 by day to 2.6 beside an angry one by night (`Knots::Lights`).
 - Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
   reflects the way to the camera off four small waves that it adds, which lean different ways, and
   raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
@@ -1948,8 +2062,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
   Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
-  browser or on a phone). It covers 44 m across the sun's view, centred 14 m ahead of what the camera
-  looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
+  browser or on a phone). It covers 48 m across the sun's view, or up to 96 m with the camera far out,
+  and `SpanOf` centers it ahead of what the camera looks at by as much as keeps the ground at the lower edge
+  of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves. The world's
   own shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
   shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
   through a shadow sampler, whose linear filter compares a depth with the four texels round a point and
@@ -1972,7 +2087,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which
   comes out turned left to right and so keeps the fronts of its triangles. The near side of the
   projection lies along the water (`CutBelow`), which leaves out what's more than 12 cm under it. The picture holds the sky, the hills with their
-  trees and buildings, a fall, and within 40 m the cubes, the campfires, the figures, their pets and
+  trees and buildings, a fall, and within 40 m the campfires, the figures, their pets and
   mounts, while the rain and the glow of skills stay out. `Sea::Shows` skips what would be mirrored
   where the ground is dry, and the pass is skipped where the camera has no water in its view, or the
   land has lava or ooze, whose crust hides a mirror. The fog in the picture starts and ends at 0.7 of
@@ -2004,7 +2119,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Anti-aliasing | on |
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |
-| Soft light (the haze and the lights of fires, windows, crystals and fireflies) | on, and off on phones and in the browser |
+| Soft light (the haze and the lights of fires, windows, gates and fireflies) | on, and off on phones and in the browser |
 | Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
 | [Grass](#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
 | Heavy blows (the dark edges and split colours of a heavy blow) | 100% |

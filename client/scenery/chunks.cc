@@ -65,13 +65,11 @@ void HangLine(Triangles& triangles, const HungLine& line) {
   });
 }
 
-// In runs short enough for few of them to reach where they'd have to give way.
-void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
-           const std::vector<Face>& faces, const Matrix& transform, Color tint,
-           bool built = false) {
+// From `first` on, in runs short enough for few of them to reach where they'd
+// have to give way.
+void Stand(const Triangles& triangles, int first,
+           std::vector<Chunk::Stand>& stands, bool built) {
   constexpr int kRun = 48;
-  int first = triangles.size();
-  AddFaces(triangles, faces, transform, tint);
   while (first < triangles.size()) {
     const int count = std::min(kRun, triangles.size() - first);
     stands.push_back({.first = first,
@@ -80,6 +78,35 @@ void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
                       .built = built});
     first += count;
   }
+}
+
+void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
+           const std::vector<Face>& faces, const Matrix& transform, Color tint,
+           bool built = false) {
+  const int first = triangles.size();
+  AddFaces(triangles, faces, transform, tint);
+  Stand(triangles, first, stands, built);
+}
+
+void AddLeaves(Triangles& triangles, std::vector<Chunk::Stand>& stands,
+               const std::vector<Leaf>& leaves) {
+  // Far enough for the corners of a leaf to share a normal.
+  constexpr float kFar = 20.0f;
+  const int first = triangles.size();
+  for (const auto& [face, normal, sway] : leaves) {
+    triangles.Add(face.a, face.b, face.c, face.color,
+                  {.middle = Vector3Subtract(face.a, normal * kFar),
+                   .color = face.color});
+  }
+  triangles.Prepare();
+  int corner = 3 * first;
+  for (const Leaf& leaf : leaves) {
+    const Vector2 along = Vector2Normalize({-leaf.normal.z, leaf.normal.x});
+    for (const float most : leaf.sway) {
+      triangles.Sway(corner++, Vector2Scale(along, most));
+    }
+  }
+  Stand(triangles, first, stands, true);
 }
 
 }  // namespace
@@ -104,7 +131,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                        across - 1)};
   };
   const Color earth = EarthOf(look);
-  const Paved paved(own.town().paving());
+  const Paved paved(own);
   const Soil soil(terrain, paint, paved, earth);
   const auto mark = [&](Vector2 at, Vector2 way, float along, float wide,
                         float share) {
@@ -171,23 +198,25 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       BlendRock(grid[j, i], first, rock.size, worn, soil);
     }
   }
-  std::vector<Piece> walls = Palisade(terrain, own.town());
-  for (Piece& piece : StoneWall(terrain, own.town())) {
-    walls.push_back(std::move(piece));
-  }
-  for (const Piece& piece : walls) {
-    const float out = std::hypot(piece.at.x, piece.at.z);
-    if (out > 0.0f && paved.Inside(piece.at.x, piece.at.z) < -1.5f) {
-      mark({piece.at.x, piece.at.z}, {-piece.at.z / out, piece.at.x / out},
-           3.4f, 2.2f, 0.65f);
+  const auto tread = [&](Vector3 at) {
+    const float out = std::hypot(at.x, at.z);
+    if (out > 0.0f && paved.Inside(at.x, at.z) < -1.5f) {
+      mark({at.x, at.z}, {-at.z / out, at.x / out}, 3.4f, 2.2f, 0.65f);
     }
-    const int i =
-        std::clamp(static_cast<int>((piece.at.x + terrain.half_size()) / size),
-                   0, across - 1);
-    const int j =
-        std::clamp(static_cast<int>((piece.at.z + terrain.half_size()) / size),
-                   0, across - 1);
+  };
+  for (const Piece& piece : Palisade(terrain, own.town())) {
+    tread(piece.at);
+    const auto [j, i] = square(piece.at.x, piece.at.z);
     Stand(grid[j, i], stands[j, i], piece.faces, MatrixIdentity(), WHITE, true);
+  }
+  for (const WallPiece& piece : StoneWall(terrain, own.town())) {
+    tread(piece.at);
+    const auto [j, i] = square(piece.at.x, piece.at.z);
+    const int first = grid[j, i].size();
+    Stand(grid[j, i], stands[j, i], piece.stones, MatrixIdentity(), WHITE,
+          true);
+    BlendWall(grid[j, i], first, own.town().stone_wall(), soil);
+    AddLeaves(grid[j, i], stands[j, i], piece.leaves);
   }
   for (const Placed& building : placed) {
     const Vector3& at = building.frame.origin;

@@ -234,6 +234,10 @@ absl::Status CheckContent(const Content& content) {
       rigged =
           on_the_rig(item.look().parts(), absl::StrCat("the ", item.name()));
     }
+    if (rigged.ok()) {
+      rigged = on_the_rig(item.look().hood(),
+                          absl::StrCat("the hood of the ", item.name()));
+    }
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     if (rigged.ok()) {
@@ -502,7 +506,10 @@ absl::Status CheckContent(const Content& content) {
 
 uint64_t ClientHash(const Content& content) {
   uint64_t hash = kOffsetBasis;
-  Add(hash, content.figures);
+  // Clear the presets, which don't affect the simulation.
+  figures::Figures figures = content.figures;
+  figures.clear_presets();
+  Add(hash, figures);
   // Clear the idles, which don't affect the simulation.
   const auto add_rig = [&hash](rig::Rig rig) {
     rig.clear_idle();
@@ -602,6 +609,7 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_grade();
     biome.clear_night_grade();
     biome.clear_motes();
+    biome.clear_magic();
     biome.clear_discs();
     biome.clear_turf();
     biome.clear_plants();

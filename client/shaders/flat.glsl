@@ -120,7 +120,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   if (Printed()) {
     // Strokes cut across the edge of the shade, which stay where they are on
     // what stands still, and at their height on what walks.
-    if (kind == kLand || kind == kClimbed) {
+    if (kind == kLand || kind == kClimbed || kind == kCreeper) {
       // The edge of a shadow that's cast, cut along the way the sun shines.
       float along = dot(at.xz, normalize(vec2(-sun.z, sun.x) + 1e-4)) * 1.5 +
                     at.y * 0.9;
@@ -140,6 +140,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       PrintInk(own, kAccent, stylePrint.x, red, red_shade);
       light = mix(light, red, turned_red);
       shade = mix(shade, red_shade, turned_red);
+    } else if (kind == kCreeper) {
+      PrintInk(own, kFoliage, stylePrint.x, light, shade);
     } else {
       PrintInks(own, kind == kFigure ? stylePrint.y : stylePrint.x, light,
                 shade);

@@ -8,6 +8,7 @@
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/lands.h"
 #include "server/world/walking.h"
 
 namespace {
@@ -88,6 +89,16 @@ TEST(Follow, EasesIntoASpeedAndOutOfIt) {
   EXPECT_NEAR(fastest, nanommo::kRunSpeed, 0.05f);
   EXPECT_LT(most, 0.7f);
   EXPECT_EQ(before, 0.0f);
+}
+
+TEST(Follow, GoesThroughTheGateThatTookThem) {
+  for (const nanommo::Gate& gate : nanommo::Gates()) {
+    const auto [x, z] = gate.place;
+    const bool dungeon = nanommo::Lands()[gate.to].dungeon;
+    EXPECT_EQ(nanommo::GateTaken(gate.land, x + 1.0f, z),
+              dungeon ? nullptr : &gate);
+    EXPECT_EQ(nanommo::GateTaken(gate.land, x + 5.0f, z), nullptr);
+  }
 }
 
 TEST(Follow, KeepsItsSpeedFromAWalkOverToTheKeys) {

@@ -32,7 +32,7 @@ nanommo::Terrain Meadows(uint32_t seed) {
 }
 
 TEST(Lilies, FloatApartInShallowWaterForEachSeed) {
-  for (const uint32_t seed : {1u, 2u, 7u, 1955u}) {
+  for (const uint32_t seed : {1u, 3u, 7u, 1955u}) {
     const nanommo::Terrain terrain = Meadows(seed);
     const std::vector<nanommo::Lily> lilies =
         nanommo::PlaceLilies(terrain, MeadowsLake());

@@ -21,7 +21,14 @@ TEST(Inbox, FilesEachKindOfMessageWhereTheGameReadsIt) {
   move.mutable_move()->set_port(7778);
   protocol::World duel;
   duel.mutable_duel()->set_opponent("bob");
-  for (const protocol::World& message : {chat, bag, events, move, duel}) {
+  protocol::World drops;
+  drops.mutable_drops()->add_items()->set_id(4);
+  protocol::World taken;
+  taken.mutable_drops()->add_items()->set_id(5);
+  taken.mutable_drops()->add_taken(4);
+  taken.mutable_drops()->add_takers(9);
+  for (const protocol::World& message :
+       {chat, bag, events, move, duel, drops, taken}) {
     ASSERT_TRUE(inbox.Take(message.SerializeAsString()).ok());
   }
   ASSERT_EQ(inbox.chat().size(), 1u);
@@ -32,6 +39,9 @@ TEST(Inbox, FilesEachKindOfMessageWhereTheGameReadsIt) {
   ASSERT_TRUE(inbox.move().has_value());
   EXPECT_EQ(inbox.move()->port(), 7778u);
   EXPECT_EQ(inbox.duel().opponent(), "bob");
+  EXPECT_EQ(inbox.drops().all().size(), 1u);
+  EXPECT_TRUE(inbox.drops().all().contains(5));
+  EXPECT_EQ(inbox.TakeTaken().size(), 1u);
 }
 
 TEST(Inbox, KeepsTheChatFromBeforeAMove) {

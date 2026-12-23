@@ -23,10 +23,12 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/gate.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
 #include "common/content/text.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 #include "server/world/duels.h"
 #include "server/world/walking.h"
@@ -64,6 +66,10 @@ constexpr float kShadowsFrom = 0.02f;
 constexpr float kShadowsFull = 0.1f;
 // Culling radius in meters, including held items.
 constexpr float kFigureReach = 3.0f;
+constexpr float kDropReach = 0.7f;
+// Meters. The nearest drops alone cast shadows.
+constexpr float kDropsFar = 45.0f;
+constexpr float kDropShades = 9.0f;
 constexpr float kFallReach = 12.0f;
 // Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
@@ -97,12 +103,6 @@ constexpr float kSaddle = 0.24f;
 constexpr float kBarrel = 0.335f;
 constexpr float kBarrelBelow = 0.07f;
 
-// Lights of the dungeon gates' crystals. Distances in meters.
-constexpr float kCrystalShine = 1.1f;
-constexpr float kCrystalNight = 1.1f;
-constexpr float kCrystalReach = 9.0f;
-constexpr float kCrystalsDown = 1.8f;
-constexpr float kCrystalsApart = 8.0f;
 // Draw distance of fine town details in meters.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 constexpr float kFineFar = 24.0f;
@@ -281,41 +281,6 @@ Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   return atmosphere;
 }
 
-std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
-    const std::vector<Cube>& cubes) {
-  struct Gathered {
-    Vector3 first;
-    Vector3 sum;
-    std::array<float, 3> color;
-    int count;
-  };
-  std::vector<Gathered> gates;
-  for (const Cube& cube : cubes) {
-    if (cube.shape != Shape::kCrystal || cube.glow <= 0.0f) {
-      continue;
-    }
-    const auto gate = std::ranges::find_if(gates, [&](const Gathered& g) {
-      return Vector3Distance(g.first, cube.position) < kCrystalsApart;
-    });
-    const std::array<float, 3> color = {
-        cube.color.r / 255.0f, cube.color.g / 255.0f, cube.color.b / 255.0f};
-    if (gate == gates.end()) {
-      gates.push_back({cube.position, cube.position, color, 1});
-    } else {
-      gate->sum = Vector3Add(gate->sum, cube.position);
-      ++gate->count;
-    }
-  }
-  std::vector<std::pair<Vector3, std::array<float, 3>>> lights;
-  for (const Gathered& gate : gates) {
-    const Vector3 middle =
-        Vector3Scale(gate.sum, 1.0f / static_cast<float>(gate.count));
-    lights.emplace_back(Vector3{middle.x, middle.y - kCrystalsDown, middle.z},
-                        gate.color);
-  }
-  return lights;
-}
-
 // Whether the figure or a detached limb is partly dissolved.
 bool Crumbles(const Figure& figure) {
   return figure.dissolve > 0.0f ||
@@ -403,7 +368,8 @@ Color ThemeOf(const Figure& figure) {
 }  // namespace
 
 Renderer::Renderer(const Content& content)
-    : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
+    : knots_(std::make_unique<Knots>()),
+      cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
       parting_shader_(LoadGlslFiles("world.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
@@ -469,8 +435,13 @@ void Renderer::Reshade(const Content& content) {
   weather_->Reshade();
   glow_map_->Reshade();
   Reload(content);
+  const bool gated = !knots_->all().empty();
+  knots_ = std::make_unique<Knots>();
   if (terrain_) {
     set_terrain(*terrain_, land_);
+  }
+  if (gated) {
+    set_gates();
   }
 }
 
@@ -535,6 +506,9 @@ void Renderer::Dress(const Content& content) {
       mount_looks_[id] = std::move(looks);
     }
   }
+  drop_models_ = std::make_unique<DropModels>(
+      content.items, [this](uint32_t item) { return FacesOf(item); },
+      cube_shader_);
 }
 
 std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
@@ -575,6 +549,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   figures_.clear();
   leaving_.clear();
   arriving_.clear();
+  swallowed_.clear();
+  knots_->Clear();
   new_land_ = true;
   terrain_ = terrain;
   land_ = land;
@@ -592,8 +568,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const Survey survey(terrain, own, land);
   const GroundPaint paint(terrain, look, BiomeOf(land), survey);
   if (!BiomeOf(land).plants().empty()) {
-    undergrowth_ =
-        std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land));
+    undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
+                                                 own.town());
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
@@ -605,6 +581,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     std::ranges::copy(piece.parts.lights, std::back_inserter(still));
   }
   const Lamplight lamplight(town.pieces, still);
+  CrossingScene crossing = RaiseCrossing(terrain, own);
+  std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
+  flames_ = std::move(crossing.flames);
+  flame_lights_ = FlameLights(flames_);
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
                        placed, town.pieces, lamplight, cube_shader_);
   if (own.has_castle()) {
@@ -658,6 +638,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   stones_ = CampfireCubes(campfires_);
   bulks_ = BulksOf(placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
+  std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
   std::vector<Sight> sights;
   town_lights_.clear();
   for (const StillLight& light : still) {
@@ -712,13 +693,16 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     if (found == now.end() && !figure.monster && !figure.npc &&
         figure.dissolve < 1.0f) {
       leaving_.push_back(figure);
-      if (figure.dissolve <= 0.0f) {
+      if (figure.dissolve <= 0.0f && !Swallow(figure)) {
         Scatter(figure);
       }
     } else if (found != now.end() && figure.dissolve <= 0.0f &&
                found->second->dissolve > 0.0f) {
       Scatter(*found->second);
     }
+  }
+  for (Figure& figure : figures) {
+    Pull(figure);
   }
   Arrive(figures);
   for (const Figure& figure : figures) {
@@ -822,7 +806,9 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
 
 void Renderer::set_poses(Poses poses) {
   constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
-  held_poses_.set_rate(kRates[static_cast<std::size_t>(poses)]);
+  const float rate = kRates[static_cast<std::size_t>(poses)];
+  held_poses_.set_rate(rate);
+  knots_->set_rate(rate);
 }
 
 void Renderer::Jolt(float strength) {
@@ -893,6 +879,49 @@ void Renderer::Scatter(const Figure& figure) {
       0.3f * height, 0.7f * height, theme);
 }
 
+void Renderer::set_gates() {
+  if (terrain_) {
+    cubes_ = GateCubes(*terrain_, land_);
+    knots_->Hang(*terrain_, land_);
+  }
+}
+
+void Renderer::set_swallowed(bool swallowed) {
+  const auto you = std::ranges::find_if(figures_, &Figure::you);
+  if (you == figures_.end() || swallowed_.contains(Who(*you)) == swallowed) {
+    return;
+  }
+  if (swallowed) {
+    Swallow(*you);
+  } else {
+    swallowed_.erase(Who(*you));
+  }
+}
+
+bool Renderer::Swallow(const Figure& figure) {
+  const Knot* knot =
+      knots_->Swallow(figure.position, kPassageReach + kPassageLead);
+  if (knot == nullptr) {
+    return false;
+  }
+  swallowed_[Who(figure)] = {.knot = knot->at, .from = figure.position};
+  const float height = HeightOf(figure);
+  weather_->Gather(Vector3Subtract(knot->at, {0.0f, 0.5f * height, 0.0f}),
+                   0.17f * height, height, ThemeOf(figure));
+  return true;
+}
+
+void Renderer::Pull(Figure& figure) const {
+  const auto into = swallowed_.find(Who(figure));
+  if (into == swallowed_.end()) {
+    return;
+  }
+  const auto& [knot, from, seconds] = into->second;
+  const float drawn = Knots::Drawn(seconds);
+  figure.position = Knots::Path(knot, from, drawn);
+  figure.dissolve = std::max(figure.dissolve, drawn * drawn);
+}
+
 void Renderer::Animate(float seconds) {
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
@@ -947,8 +976,19 @@ void Renderer::Animate(float seconds) {
     pets.emplace(Who(figure), std::move(pet));
   }
   pets_ = std::move(pets);
+  knots_->Update(seconds, camera_.target);
+  for (auto& [who, swallowed] : swallowed_) {
+    swallowed.seconds += seconds;
+  }
+  std::erase_if(swallowed_, [](const auto& entry) {
+    return entry.second.seconds > 10.0f * Knots::kSwallow;
+  });
   for (Figure& figure : leaving_) {
-    figure.dissolve += seconds / Animator::kCrumble;
+    if (swallowed_.contains(Who(figure))) {
+      Pull(figure);
+    } else {
+      figure.dissolve += seconds / Animator::kCrumble;
+    }
   }
   for (auto& [who, age] : arriving_) {
     age += age > 0.0f ? seconds : 0.0f;
@@ -1261,7 +1301,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         });
     SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
   }
-  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+  for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
     for (const Cube& cube : *cubes) {
       if (parts_.props && map.Covers(cube.position, Vector3Length(cube.size))) {
         DrawCube(cube);
@@ -1286,6 +1326,16 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
     ++work_.shadow_draws;
+  }
+  if (parts_.props) {
+    work_.shadow_draws +=
+        drop_models_
+            ->Draw(drops_,
+                   [&](Vector3 at) {
+                     return map.Covers(at, kDropReach) &&
+                            Vector3Distance(at, camera_.target) < kDropShades;
+                   })
+            .draws;
   }
   if (parts_.effects) {
     fx_->DrawSolid();
@@ -1365,7 +1415,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
         });
   }
   solid.reset();
-  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+  for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
     for (const Cube& cube : *cubes) {
       if (parts_.props && close(cube.position, Vector3Length(cube.size))) {
         DrawCube(cube);
@@ -1444,10 +1494,12 @@ std::vector<Foot> Renderer::Feet() const {
                     .radius = 0.3f,
                     .weight = 0.5f * kLean});
   }
-  for (const Cube& loot : ground_) {
-    feet.push_back({.at = {loot.position.x, loot.position.z},
-                    .radius = kLoot,
-                    .weight = kUnderLoot});
+  for (const LyingDrop& drop : drops_) {
+    if (drop.lies) {
+      feet.push_back({.at = {drop.at.x, drop.at.z},
+                      .radius = kLoot,
+                      .weight = kUnderLoot});
+    }
   }
   // Detached limbs, once landed. Fractions of the monster's height.
   constexpr float kLimbNest = 0.3f;
@@ -1534,6 +1586,15 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       }
       lights.push_back(light);
     }
+    for (std::size_t i = 0; i < flame_lights_.size(); ++i) {
+      const float flicker =
+          atmosphere.lamplight *
+          (1.0f +
+           0.08f * std::sin(clock_ * 7.0f + 2.4f * static_cast<float>(i)));
+      for (float& channel : lights.emplace_back(flame_lights_[i]).color) {
+        channel *= flicker;
+      }
+    }
     const float flame = 1.7f * atmosphere.lamplight;
     for (const Lantern& lantern : lanterns_) {
       lights.push_back({.at = lantern.flame,
@@ -1563,14 +1624,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       lights.push_back(light);
     }
   }
-  for (const auto& [at, color] : CrystalLights(cubes_)) {
-    const float shine = (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
-                        (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
-    lights.push_back(
-        {.at = at,
-         .color = {shine * color[0], shine * color[1], shine * color[2]},
-         .reach = kCrystalReach});
-  }
+  std::ranges::copy(knots_->Lights(atmosphere.lamplight),
+                    std::back_inserter(lights));
   for (const Ablaze& body : Ablazes(figures_)) {
     const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
                                      std::sin(clock_ * 3.7f + body.at.z);
@@ -1646,6 +1701,9 @@ void Renderer::Draw() const {
   }
   if (falls_) {
     wired.push_back(falls_->shader());
+  }
+  if (!knots_->all().empty()) {
+    wired.push_back(knots_->shader());
   }
   for (const Shader& shader : wired) {
     wires_.Shade(shader, GetRenderHeight());
@@ -1794,7 +1852,7 @@ void Renderer::Draw() const {
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
   if (parts_.props) {
-    for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+    for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
       for (const Cube& cube : *cubes) {
         DrawCube(cube);
       }
@@ -1804,6 +1862,13 @@ void Renderer::Draw() const {
       ++work_.draws;
       work_.triangles += prop.model->meshes[0].triangleCount;
     }
+    const int knots =
+        knots_->Draw(camera_, seen, follows_, [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
+    work_.draws += knots;
+    work_.triangles += knots * knots_->triangles();
     if (flag_) {
       DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                   {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
@@ -1832,6 +1897,21 @@ void Renderer::Draw() const {
                      std::max(kFigureReach, 1.5f * figure.height));
     });
     DrawPets([&](Vector3 at) { return in_view(at, kFigureReach); });
+  }
+  if (parts_.props) {
+    const auto lies_in_view = [&](Vector3 at) {
+      return Vector3Distance(at, camera_.position) < kDropsFar &&
+             InSight({Vector3SubtractValue(at, kDropReach),
+                      Vector3AddValue(at, kDropReach)},
+                     camera.position, view_projection,
+                     std::numeric_limits<float>::max());
+    };
+    for (const DropModels::Work& work :
+         {drop_models_->Draw(drops_, lies_in_view),
+          drop_models_->DrawGlints(drops_, camera, lies_in_view)}) {
+      work_.draws += work.draws;
+      work_.triangles += work.triangles;
+    }
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawSolid();
@@ -1936,6 +2016,7 @@ void Renderer::Draw() const {
   if (terrain_ && parts_.effects) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
                   weather_->wetness(), clock_);
+    DrawFlames(flames_, camera, atmosphere, clock_);
     DrawChimneys(chimneys_, camera, atmosphere, shown_, clock_);
     DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }
@@ -2043,6 +2124,15 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
                                    : std::nullopt;
   }
   return characters_->GaitOf(figure);
+}
+
+Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
+  for (const auto* looks : {&pet_looks_, &mount_looks_}) {
+    if (const auto body = looks->find(item); body != looks->end()) {
+      return {.faces = body->second->BodyFaces()};
+    }
+  }
+  return characters_->FacesOf(item);
 }
 
 void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {

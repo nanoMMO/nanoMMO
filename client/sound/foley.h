@@ -43,6 +43,9 @@ Samples Departure(uint32_t seed);
 /// Coming out of a gate, or entering the world.
 Samples Arrival(int land);
 
+/// Something put in the bag, with the ring of coins for gold.
+Samples PickUp(bool gold, uint32_t seed);
+
 /// For a chat line with the player's name in it.
 Samples Mention();
 

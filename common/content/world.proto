@@ -93,6 +93,29 @@ message Palisade {
   Size stake = 5;
 }
 
+// Climbing plant rooted at the foot of a wall.
+message Creeper {
+  // Fraction of the wall's length it covers, [0, 1].
+  optional float share = 1;
+  // Height of most stems. Those that reach the top hang over it.
+  optional float height = 2;
+  // Length of a leaf.
+  optional float leaf = 3;
+  // Leaves per square meter at the foot.
+  optional float density = 4;
+  // Colors of the leaves, from the shaded to the sunlit ones.
+  repeated uint32 leaves = 5;
+  optional uint32 stem = 6;
+}
+
+// Row of a biome's plants along the foot of a wall.
+message Verge {
+  // Plant.name in the land's biome.
+  string plant = 1;
+  // Mean distance between two plants.
+  float spacing = 2;
+}
+
 message StoneWall {
   // Height of the walkway, without the merlons.
   optional float height = 1;
@@ -109,8 +132,29 @@ message StoneWall {
   optional uint32 stone = 9;
   optional uint32 mortar = 10;
   optional uint32 moss = 11;
-  // Fraction of the blocks with moss, [0, 1].
+  // Fraction of the wall's foot under moss, [0, 1].
   optional float moss_share = 12;
+  // Irregularity of the courses and blocks, [0, 1]. 0 for equal blocks.
+  optional float uneven = 13;
+  // Fraction of damage, [0, 1], such as fallen blocks and broken merlons.
+  optional float worn = 14;
+  // Difference in thickness between the foot and the top.
+  optional float batter = 15;
+  // Height of the boulders along the foot. 0 for none.
+  optional float footing = 16;
+  // Mean distances between repaired areas, buttresses and drain spouts. 0 for
+  // none.
+  optional float repairs = 17;
+  optional float buttresses = 18;
+  optional float drains = 19;
+  // Color of the areas repaired with brick.
+  optional uint32 brick = 20;
+  // Small plants in the joints, per meter of the wall.
+  optional float tufts = 21;
+  // Unset for none.
+  optional Creeper creeper = 22;
+  repeated Verge verges = 23;
+  optional uint32 seed = 24;
 }
 
 message Tower {
@@ -547,6 +591,81 @@ message Gate {
   string to = 1;
   float x = 2;
   float z = 3;
+  // Color of the path to the gate across a crossing. Client-side.
+  uint32 inlay = 4;
+  // Scenery behind a gate of a crossing. Client-side, except its collision.
+  oneof mark {
+    Basalt basalt = 5;
+    Ruin ruin = 6;
+    Banners banners = 7;
+  }
+}
+
+// Columns, some with molten tops.
+message Basalt {
+  uint32 sides = 1;
+  uint32 tops = 2;
+  uint32 embers = 3;
+  // Height of the tallest column.
+  float height = 4;
+}
+
+// Broken wall around a pointed arch, with a lantern in it.
+message Ruin {
+  uint32 stone = 1;
+  uint32 moss = 2;
+  uint32 light = 3;
+  // Height of the wall beside the arch.
+  float height = 4;
+}
+
+// Outcrop between banners on poles.
+message Banners {
+  uint32 stone = 1;
+  uint32 wood = 2;
+  uint32 cloth = 3;
+  uint32 band = 4;
+  // Height of the tallest pole.
+  float height = 5;
+}
+
+// Round platform with gates of the land, outside the town. Monsters stay off
+// it. The gates on it face its center, which is where players arrive looking.
+message Crossing {
+  // User-visible, translated in client/assets/po.
+  string name = 1;
+  float x = 2;
+  float z = 3;
+  // Degrees clockwise from north. Side of the way in, without a gate.
+  float facing = 4;
+  // Diameter of the platform without its steps.
+  float across = 5;
+  // Height of the platform above the sea.
+  float height = 6;
+  // Width of the slope from the steps to the land around.
+  float slope = 7;
+  uint32 seed = 8;
+  uint32 stone = 9;
+  uint32 joint = 10;
+  uint32 moss = 11;
+  Tapers tapers = 12;
+  repeated Signpost signposts = 13;
+}
+
+// Standing stones along the edge, each with a fire on top.
+message Tapers {
+  uint32 count = 1;
+  Size height = 2;
+  uint32 stone = 3;
+  uint32 flame = 4;
+}
+
+// The arm points to `facing`, in degrees clockwise from north.
+message Signpost {
+  float x = 1;
+  float z = 2;
+  float facing = 3;
+  uint32 wood = 4;
 }
 
 // See docs/world.md.
@@ -705,6 +824,7 @@ message Land {
   repeated Pasture pastures = 29;
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
+  Crossing crossing = 42;
   // On a crag. Adds storeys to the land.
   castle.Castle castle = 30;
   // The name is used without "the".
@@ -1162,6 +1282,13 @@ message Flyers {
   float highest = 15;
 }
 
+message Magic {
+  uint32 strands = 1;
+  // The far side of the strands, and the core.
+  uint32 shade = 2;
+  uint32 sparks = 3;
+}
+
 message Biome {
   string name = 1;
   Climate climate = 2;
@@ -1194,6 +1321,8 @@ message Biome {
   Floor floor = 41;
   repeated Flyers flyers = 42;
   Underfoot underfoot = 13;
+  // Knots above the gates that lead here.
+  Magic magic = 19;
   // Hz.
   repeated float chord = 14;
   repeated Odds weather = 15;

@@ -11,11 +11,13 @@
 #include <vector>
 
 #include "absl/status/statusor.h"
+#include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_replace.h"
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
+#include "common/content/figures.h"
 #include "common/content/items.h"
 #include "common/content/rig.h"
 #include "common/terrain/lands.h"
@@ -106,6 +108,17 @@ TEST(Content, ReadsTheGamesContent) {
   }
 }
 
+TEST(Content, RefusesAPresetPastTheEndOfItsLists) {
+  const std::string lists =
+      "skins: 1 skins: 2 hair_colors: 1 hairs { name: \"Bald\" }\n";
+  EXPECT_TRUE(nanommo::ParseFigures(lists + "presets { skin: 1 }").ok());
+  for (const char* wrong : {"skin: 2", "hair_color: 1", "hair: 1"}) {
+    const absl::Status refused =
+        nanommo::ParseFigures(lists + "presets { " + wrong + " }").status();
+    EXPECT_TRUE(absl::StrContains(refused.message(), "a preset")) << wrong;
+  }
+}
+
 TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
@@ -151,6 +164,9 @@ TEST(Content, HashesWhatTheClientsRead) {
   EXPECT_EQ(nanommo::ClientHash(idles), hash);
   idles.monsters.rigs.at("horse").mutable_walk()->set_cycle_ms(2000);
   EXPECT_NE(nanommo::ClientHash(idles), hash);
+  nanommo::Content presets = *nanommo::ReadContent(NANOMMO_CONTENT);
+  presets.figures.mutable_presets(0)->set_hair(1);
+  EXPECT_EQ(nanommo::ClientHash(presets), hash);
   nanommo::Content cat = *nanommo::ReadContent(NANOMMO_CONTENT);
   cat.monsters.kinds.at(10).mutable_fight()->set_run_speed(5.0f);
   EXPECT_EQ(nanommo::ClientHash(cat), hash);
@@ -583,6 +599,11 @@ TEST(Content, RefusesRigsThatDontAddUp) {
             "the Black Leather Coat has a part on a joint Collar that isn't in "
             "the rig");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.items.by_id.at(50).mutable_look()->mutable_hood(0)->set_bone("Cowl");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the hood of the Black Hooded Jacket has a part on a joint Cowl "
+            "that isn't in the rig");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.figures.mutable_body(0)->set_bone("Tail");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the body has a part on a joint Tail that isn't in the rig");
@@ -1012,6 +1033,11 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .status()
                 .message(),
             "the Cap's look: a ball on the Head needs a size each way");
+  EXPECT_EQ(nanommo::ParseItems("items { id: 1 name: \"Coat\" look { hood { "
+                                "shape: SHAPE_BALL bone: \"Neck\" } } }")
+                .status()
+                .message(),
+            "the Coat's look: a ball on the Neck needs a size each way");
 
   EXPECT_TRUE(
       nanommo::ParseItems("items { id: 1 name: \"Bone\" stack: 50 }").ok());

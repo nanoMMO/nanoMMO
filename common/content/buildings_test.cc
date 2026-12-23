@@ -14,6 +14,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/crossing.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
@@ -45,6 +46,19 @@ nanommo::world::Building& Only(nanommo::world::World& world,
 void Add(nanommo::world::World& world, const std::string& text) {
   EXPECT_TRUE(google::protobuf::TextFormat::ParseFromString(
       text, Town(world).add_buildings()));
+}
+
+void PutTheGatesInTown(nanommo::world::World& world) {
+  nanommo::world::Land& meadows = *world.mutable_lands(0);
+  meadows.clear_crossing();
+  for (nanommo::world::Gate& gate : *meadows.mutable_gates()) {
+    gate.clear_inlay();
+    gate.clear_mark();
+  }
+  meadows.mutable_gates(0)->set_x(0.0f);
+  meadows.mutable_gates(0)->set_z(-10.0f);
+  meadows.mutable_gates(1)->set_x(12.0f);
+  meadows.mutable_gates(1)->set_z(0.0f);
 }
 
 bool Reaches(nanommo::Paths& paths, nanommo::Place from, nanommo::Place to,
@@ -98,6 +112,14 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
   wall.set_height(4.0f);
   EXPECT_FLOAT_EQ(nanommo::Filled(wall).height(), 4.0f);
   EXPECT_FLOAT_EQ(nanommo::Filled(wall).merlon(), 0.6f);
+  EXPECT_FALSE(nanommo::Filled(wall).has_creeper());
+  wall.mutable_creeper()->set_height(2.0f);
+  EXPECT_FLOAT_EQ(nanommo::Filled(wall).creeper().height(), 2.0f);
+  EXPECT_FLOAT_EQ(nanommo::Filled(wall).creeper().share(), 0.5f);
+  EXPECT_EQ(nanommo::Filled(wall).creeper().leaves_size(), 3);
+  wall.mutable_creeper()->add_leaves(0x8A2B22FF);
+  ASSERT_EQ(nanommo::Filled(wall).creeper().leaves_size(), 1);
+  EXPECT_EQ(nanommo::Filled(wall).creeper().leaves(0), 0x8A2B22FFu);
 }
 
 TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
@@ -108,7 +130,8 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   Add(world, "gatehouse { way: SOUTH }");
   const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
   ASSERT_EQ(shape.buildings.size(),
-            4u + 4u * static_cast<size_t>(world.lands(0).gates_size()));
+            4u + 4u * static_cast<size_t>(world.lands(0).gates_size()) +
+                nanommo::FootprintsOf(world.lands(0)).size());
   const nanommo::Terrain terrain(7, shape);
   EXPECT_FALSE(terrain.Walkable(8.0f, 10.5f));
   EXPECT_FALSE(terrain.Walkable(8.9f, 8.0f));
@@ -137,10 +160,15 @@ TEST(Buildings, PlayersWalkRoundTheWallAndTheGatesPillars) {
   EXPECT_FALSE(terrain.InTheWall(5.0f, north.z + 1.0f));
   EXPECT_FALSE(terrain.InTheWall(5.0f, north.z - 1.2f));
   const nanommo::world::Gate& gate = world.lands(0).gates(0);
-  EXPECT_TRUE(terrain.Walkable(gate.x(), gate.z()));
-  EXPECT_FALSE(terrain.Walkable(gate.x() + nanommo::kGatePillars,
-                                gate.z() - nanommo::kGatePillars));
-  EXPECT_TRUE(terrain.Walkable(gate.x() + nanommo::kGatePillars, gate.z()));
+  const nanommo::GateAxes axes =
+      nanommo::AxesOf(world.lands(0).crossing(), gate);
+  const auto walkable = [&](float across, float out) {
+    const nanommo::Place at = axes.At(across, out);
+    return terrain.Walkable(at.x, at.z);
+  };
+  EXPECT_TRUE(walkable(0.0f, 0.0f));
+  EXPECT_FALSE(walkable(nanommo::kGatePillars, nanommo::kGatePillars));
+  EXPECT_TRUE(walkable(nanommo::kGatePillars, 0.0f));
 }
 
 TEST(Buildings, TheWallStopsInsideAGatehouse) {
@@ -328,7 +356,10 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 1 z: 1 well {}"); }),
             "Meadows's well at 1, 1 stands over the middle, where players "
             "start");
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 3 z: -11 well {}"); }),
+  EXPECT_EQ(Refusal([](auto& world) {
+              PutTheGatesInTown(world);
+              Only(world, "x: 3 z: -11 well {}");
+            }),
             "Meadows's well at 3, -11 stands on the gate at 0, -10 or where "
             "players arrive from it");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 6 z: 10 flag {}"); }),
@@ -352,6 +383,7 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
   EXPECT_EQ(Refusal([](auto& world) {
               Town(world).set_radius(17.0f);
               Town(world).clear_campfires();
+              PutTheGatesInTown(world);
               Only(world, "gatehouse { way: EAST }");
             }),
             "Meadows's gatehouse at its east way in stands on the gate at 12, "
@@ -435,6 +467,36 @@ TEST(Buildings, RefusesAStoneWallThatCantStand) {
             }),
             "Meadows's stone wall has a moss_share of 1.5, where a share is "
             "from 0 to 1");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_stone_wall()->set_worn(1.5f);
+            }),
+            "Meadows's stone wall has a worn of 1.5, where a share is from 0 "
+            "to 1");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_stone_wall()->set_batter(2.0f);
+            }),
+            "Meadows's stone wall has a batter of 2 m, which needs to be from "
+            "0 to its thickness of 1.4 m");
+  EXPECT_EQ(
+      Refusal([](auto& world) {
+        Town(world).mutable_stone_wall()->mutable_creeper()->set_leaf(0.0f);
+      }),
+      "Meadows's stone wall's creeper has a leaf of 0, which needs to "
+      "be above zero");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::StoneWall& wall =
+                  *Town(world).mutable_stone_wall();
+              for (const auto set : {&nanommo::world::StoneWall::set_uneven,
+                                     &nanommo::world::StoneWall::set_worn,
+                                     &nanommo::world::StoneWall::set_footing,
+                                     &nanommo::world::StoneWall::set_repairs,
+                                     &nanommo::world::StoneWall::set_buttresses,
+                                     &nanommo::world::StoneWall::set_drains,
+                                     &nanommo::world::StoneWall::set_tufts}) {
+                (wall.*set)(0.0f);
+              }
+            }),
+            "");
 }
 
 TEST(Buildings, RefusesAnNpcInABuilding) {

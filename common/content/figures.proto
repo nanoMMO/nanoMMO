@@ -85,7 +85,8 @@ message Shell {
   // Width and color of the band along the open edges.
   float rim = 13;
   uint32 rim_color = 14;
-  // Inner color. 0 for a darker shade of the outer one.
+  // Inner color. 0 for a darker shade of the outer one, which a closed shell
+  // has near its ends alone.
   uint32 lining = 15;
   repeated Strap straps = 16;
 }
@@ -163,6 +164,33 @@ message Hair {
   Locks locks = 3;
 }
 
+// A look to start a new character from.
+message Preset {
+  // Index into the rig's builds.
+  uint32 build = 1;
+  // Indexes into Figures.
+  uint32 skin = 2;
+  uint32 hair_color = 3;
+  uint32 hair = 4;
+  uint32 shirt = 5;
+}
+
+// Outline of the head, in radii of its ball from the ball's middle. The
+// exponents flatten it, from 2 for round to 4 for nearly a box.
+message Head {
+  // Half the width at the temples and at the jaw.
+  float width = 1;
+  float jaw = 2;
+  float top = 3;
+  float chin = 4;
+  float face = 5;
+  float back = 6;
+  float flat_top = 7;
+  float flat_face = 8;
+  // `back` at the height of the chin.
+  float nape = 9;
+}
+
 message Figures {
   repeated Part body = 1;
   // 0xRRGGBBAA.
@@ -171,4 +199,7 @@ message Figures {
   repeated Hair hairs = 4;
   // The id picks from this many of the first skins. 0 for all.
   uint32 skins_by_id = 5;
+  repeated Preset presets = 6;
+  // Unset for a ball.
+  Head head = 7;
 }

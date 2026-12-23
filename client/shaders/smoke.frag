@@ -11,10 +11,9 @@ uniform sampler2D noise;
 uniform vec2 screen;
 // Top left and size.
 uniform vec4 box;
-// Center of the smoke as a share of the box.
-uniform vec2 anchor;
 out vec4 pixel;
 
+const float kRound = 26.0;
 const vec3 kSmoke = vec3(0.086, 0.067, 0.059);
 const vec3 kChalk = vec3(0.95, 0.91, 0.83);
 
@@ -37,15 +36,16 @@ float Strokes(vec2 p, vec2 along, float apart, float seed) {
 
 void main() {
   vec2 at = vec2(gl_FragCoord.x, screen.x - gl_FragCoord.y) / screen.y;
-  vec2 share = (at - box.xy) / box.zw;
-  float out_by = length((share - anchor) / max(anchor, 1.0 - anchor));
+  // How far inside the box, with its corners rounded.
+  vec2 off = abs(at - box.xy - 0.5 * box.zw) - 0.5 * box.zw + kRound;
+  float inside = kRound - length(max(off, 0.0)) - min(max(off.x, off.y), 0.0);
 
   vec2 p = at * vec2(0.0052, 0.0092);
   float warp = Cloud(p * 0.7 + 3.0);
   float body = Cloud(p * 1.6 + 2.2 * vec2(warp, 1.0 - warp));
-  float away = 1.05 * out_by + 1.3 * (warp - 0.5) + 0.7 * (body - 0.5);
-  float thick = (1.0 - smoothstep(0.25, 1.0, away)) *
-                (1.0 - smoothstep(0.8, 1.0, out_by));
+  // Ragged at the edge and whole behind the text.
+  float edge = inside + 34.0 * (warp - 0.5) + 22.0 * (body - 0.5);
+  float thick = smoothstep(0.0, 30.0, edge) * smoothstep(0.0, 14.0, inside);
   float amount = thick * (0.5 + 0.8 * body);
 
   float shade = smoothstep(0.03, 0.22, amount) *

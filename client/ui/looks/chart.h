@@ -23,7 +23,18 @@ namespace nanommo::looks {
 RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
                         bool lava);
 
-void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max);
+/// Turns what is drawn while it lives from ink on paper into chalk on a dark
+/// ground. `bare` leaves the paper out, for CutLand().
+class Chalked {
+ public:
+  Chalked(ImDrawList* draw, bool bare);
+  ~Chalked();
+  Chalked(const Chalked&) = delete;
+  Chalked& operator=(const Chalked&) = delete;
+
+ private:
+  ImDrawList* draw_;
+};
 
 struct ChartMarks {
   int land = 0;
@@ -37,6 +48,9 @@ struct ChartMarks {
   /// Translated town name, empty for none, and the town radius in meters.
   std::string town;
   float town_radius = 0.0f;
+  /// Translated name of the crossing, empty for none, and its place.
+  std::string crossing;
+  Crossing crossing_at;
   /// Adds monsters, other players and names, for the full map.
   bool all = false;
 };
