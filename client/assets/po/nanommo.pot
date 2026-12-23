@@ -4051,6 +4051,104 @@ msgstr[1] ""
 
 #. An item's name.
 #: data/items.txtpb
+msgctxt "item 43"
+msgid "Riveted Jerkin"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 43"
+msgid "a Riveted Jerkin"
+msgid_plural "$0 Riveted Jerkins"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 44"
+msgid "Mail Leggings"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 44"
+msgid "a pair of Mail Leggings"
+msgid_plural "$0 pairs of Mail Leggings"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 45"
+msgid "Steel Breastplate"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 45"
+msgid "a Steel Breastplate"
+msgid_plural "$0 Steel Breastplates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 46"
+msgid "Steel Leg Plates"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 46"
+msgid "a pair of Steel Leg Plates"
+msgid_plural "$0 pairs of Steel Leg Plates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 47"
+msgid "Steel Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 47"
+msgid "a pair of Steel Boots"
+msgid_plural "$0 pairs of Steel Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 48"
+msgid "Steel Helm"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 48"
+msgid "a Steel Helm"
+msgid_plural "$0 Steel Helms"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 49"
+msgid "Quilted Gambeson"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 49"
+msgid "a Quilted Gambeson"
+msgid_plural "$0 Quilted Gambesons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
 msgctxt "item 50"
 msgid "Black Hooded Jacket"
 msgstr ""
@@ -5009,6 +5107,24 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 22"
 msgid "Forge a Crystal Sword"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 23"
+msgid "Quilt a Gambeson"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 24"
+msgid "Rivet a Jerkin"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 25"
+msgid "Link Mail Leggings"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

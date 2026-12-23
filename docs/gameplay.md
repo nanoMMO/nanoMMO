@@ -542,13 +542,21 @@ those of another.
 | Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
 | Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Quilted Gambeson, in the color of its player | Body | 1 | 15 | [Crafting](#crafting) |
+| Riveted Jerkin | Body | 2 | 10 | Crypt Skeletons, or [crafting](#crafting) |
+| Mail Leggings | Legs | 1 | 5 | Crypt Skeletons, or [crafting](#crafting) |
+| Steel Breastplate | Body | 3 | 10 | The Living Armor of Candlemere and the Bone Colossus |
+| Steel Leg Plates | Legs | 1 | 5 | The Living Armor |
+| Steel Boots | Feet | 1 | 5 | The Living Armor |
+| Steel Helm | Head | 1 | 5 | The Living Armor and the Bone Colossus |
 | Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 gold |
 | Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 gold |
 | Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
 
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
-  cap.
+  cap. The jerkin includes the mail of the sleeves and the skirt.
+- A helm is worn in place of the hair (`covers_hair` in the items file), while a cap is worn over it.
 - The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
   up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
@@ -644,9 +652,10 @@ off.
 |---|---|
 | Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
 | Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1, Battle Axe 0.05, Sabre 0.05 |
-| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05, Riveted Jerkin 0.05, Mail Leggings 0.05 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05, Steel Breastplate 0.05, Steel Helm 0.05 |
 | Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
+| Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Buckler 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
 | Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
@@ -1126,6 +1135,9 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 |---|---|---|---|---|---|---|
 | Carve a Bone Buckler | Armorsmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
 | Stud Leather Boots | Armorsmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
+| Quilt a Gambeson | Armorsmithing | The Linen Shirt and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
+| Rivet a Jerkin | Armorsmithing | A Leather Tunic and 20 bones | A Riveted Jerkin, with an armour of 2 and 10 health | 2 | 100 | 10 s |
+| Link Mail Leggings | Armorsmithing | The Cloth Trousers and 20 bones | Mail Leggings, with an armour of 1 and 5 health | 2 | 100 | 10 s |
 | Temper an Ash Buckler | Armorsmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
 | Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
 | Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
@@ -1147,10 +1159,11 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Render a Golden Eel | Alchemy | A Golden Eel and a Health Potion | A Greater Health Potion | 3 | 150 | 8 s |
 | Bind a Fishing Rod | Fishing | 8 bones | A Fishing Rod, for the main hand, which casts 12 m | 1 | 25 | 5 s |
 
-The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
-the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt. The Spear, the Sabre, the
-Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the Crystal Sword and the Morning Star
-each drop now and then too, from the monsters the loot table gives them.
+The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from all
+skeletons, fifty to a slot, and the Ash Blade and Ash Buckler also drop in the Ashlands and the
+Crypt. The Spear, the Sabre, the Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the
+Crystal Sword, the Morning Star, the Riveted Jerkin and the Mail Leggings each drop now and then too,
+from the monsters the loot table gives them.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by
