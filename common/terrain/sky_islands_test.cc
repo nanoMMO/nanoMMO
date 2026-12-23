@@ -18,6 +18,7 @@ namespace {
 nanommo::IslandShape Shape() {
   nanommo::IslandShape shape;
   shape.wild = {3, 1};
+  shape.trees.size = {.smallest = 0.8f, .spread = 0.6f};
   shape.sky_islands = {{.x = -40.0f,
                         .z = 30.0f,
                         .height = 70.0f,
