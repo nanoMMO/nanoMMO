@@ -122,7 +122,7 @@ PointLight FireLight(Vector3 fire, bool in_town) {
           .reach = in_town ? kTownFireReach : kFireReach};
 }
 
-void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
+void DrawShadow(const Terrain& terrain, Vector3 at, float lift, float radius,
                 unsigned char darkness) {
   constexpr int kSides = 16;
   auto corner = [&](float distance, int i, unsigned char alpha) {
@@ -131,7 +131,7 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(0, 0, 0, alpha);
     // Offset against z-fighting.
-    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + 0.03f, z);
+    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + lift + 0.03f, z);
   };
   const float inner = 0.6f * radius;
   rlBegin(RL_TRIANGLES);
@@ -213,6 +213,14 @@ Atmosphere Unfogged(Atmosphere atmosphere) {
   atmosphere.fog_near = 1e6f;
   atmosphere.fog_far = 2e6f;
   atmosphere.haze = 0.0f;
+  return atmosphere;
+}
+
+// For floating islands, which have their outlines against the sky.
+Atmosphere AboveLand(Atmosphere atmosphere) {
+  constexpr float kClearer = 3.2f;
+  atmosphere.fog_near *= kClearer;
+  atmosphere.fog_far *= kClearer;
   return atmosphere;
 }
 
@@ -367,9 +375,13 @@ float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   if (at.y > terrain.HeightUnder(at.x, at.y, at.z) + kOnTheGround) {
     return 0.0f;
   }
-  return std::atan2(terrain.HeightUnder(at.x + x, at.y, at.z + z) -
-                        terrain.HeightUnder(at.x - x, at.y, at.z - z),
-                    2.0f * kHalfBody);
+  // Steeper than a walk, at the edge of a bridge or a floating island.
+  constexpr float kSteepest = 1.1f;
+  const float slope =
+      std::atan2(terrain.HeightUnder(at.x + x, at.y, at.z + z) -
+                     terrain.HeightUnder(at.x - x, at.y, at.z - z),
+                 2.0f * kHalfBody);
+  return std::abs(slope) < kSteepest ? slope : 0.0f;
 }
 
 float HeightOf(const Figure& figure) {
@@ -669,7 +681,18 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
   lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
-  sky_dome_->Gather(terrain.seed());
+  if (terrain_->sky() != nullptr) {
+    sky_land_ = std::make_unique<SkyLand>(*terrain_->sky(), look, own,
+                                          BiomeOf(land), cube_shader_);
+    far_land_ = std::make_unique<FarLand>(
+        terrain, Soil(terrain, paint, Paved(own), EarthOf(look)), chunks_,
+        cube_shader_);
+    for (Chunk& chunk : chunks_) {
+      chunk.sketches = {};
+    }
+    low_clouds_ = std::make_unique<LowClouds>(terrain);
+  }
+  sky_dome_->Gather(terrain.seed(), terrain.shape().sky_islands);
   if (const world::Turf& turf = BiomeOf(land).turf(); turf.cover() > 0.0f) {
     grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land);
   }
@@ -797,6 +820,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   if (terrain_) {
     for (Figure& figure : figures) {
       figure.slope = SlopeUnder(figure, *terrain_);
+      figure.position.y += LiftUnder(figure.position);
     }
   }
   mounts_.clear();
@@ -1126,6 +1150,10 @@ void Renderer::Animate(float seconds) {
   if (undergrowth_) {
     undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
+  if (sky_land_) {
+    sky_land_->Update(seconds, {shown.wind_x(), shown.wind_z()},
+                      {camera_.target.x, camera_.target.z}, Feet());
+  }
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
@@ -1257,6 +1285,9 @@ void Renderer::UnloadTerrain() {
   lilies_.reset();
   grass_.reset();
   undergrowth_.reset();
+  sky_land_.reset();
+  far_land_.reset();
+  low_clouds_.reset();
   movers_.reset();
   automatons_.reset();
   fountains_.clear();
@@ -1434,6 +1465,20 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
       ++work_.shadow_draws;
     }
   }
+  if (sky_land_ && parts_.land) {
+    // Those above the player shade the land by Sky::CastShade().
+    for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
+      const SkyLand::Island& island = sky_land_->islands()[k];
+      if (camera_.target.y > island.box.min.y &&
+          InSight(island.box, camera_.position, map.light(),
+                  std::numeric_limits<float>::max())) {
+        DrawMesh(island.model.meshes[0], island.model.materials[0],
+                 MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
+        ++work_.shadow_draws;
+      }
+    }
+    ResetExtras();
+  }
   if (castle_ && parts_.land) {
     // Skips glass and flames.
     const int casting = GetShaderLocation(castle_->shader(), "casting");
@@ -1513,8 +1558,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
 
 bool Renderer::DrawReflections(const Camera3D& camera,
                                const Atmosphere& atmosphere) const {
+  // The water is too far down for them from above.
   if (!reflections_on_ || !parts_.water || !terrain_ || !sea_ ||
-      !sea_->mirrors() || camera.position.y <= Terrain::kSeaLevel) {
+      Aloft() > 0.5f || !sea_->mirrors() ||
+      camera.position.y <= Terrain::kSeaLevel) {
     return false;
   }
   Atmosphere mistier = atmosphere;
@@ -1695,35 +1742,129 @@ std::vector<Foot> Renderer::Feet() const {
   return feet;
 }
 
-void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
+void Renderer::DrawGrass(Grass& grass, const Blight& blight,
+                         const Camera3D& camera, const Matrix& view_projection,
                          const Atmosphere& atmosphere,
                          float shadow_strength) const {
-  const Shader shader = grass_->shader();
+  const Shader shader = grass.shader();
   SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
   glow_map_->Shade(shader);
   ground_map_->Shade(shader);
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
-  blight_.Shade(shader);
-  grass_->Draw(camera, view_projection, atmosphere, grass_detail_);
-  work_.draws += grass_->draws();
-  work_.triangles += grass_->triangles();
+  blight.Shade(shader);
+  grass.Draw(camera, view_projection, atmosphere, grass_detail_);
+  work_.draws += grass.draws();
+  work_.triangles += grass.triangles();
 }
 
-void Renderer::DrawPlants(const Camera3D& camera, const Matrix& view_projection,
+void Renderer::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
+                          const Blight& blight, const Camera3D& camera,
+                          const Matrix& view_projection,
                           const Atmosphere& atmosphere,
                           float shadow_strength) const {
-  const Shader shader = undergrowth_->shader();
+  const Shader shader = undergrowth.shader();
   SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
   glow_map_->Shade(shader);
   ground_map_->Shade(shader);
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
-  undergrowth_->Draw(camera, view_projection, atmosphere,
-                     grass_ ? &grass_->tread() : nullptr, blight_,
-                     grass_detail_);
-  work_.draws += undergrowth_->draws();
-  work_.triangles += undergrowth_->triangles();
+  undergrowth.Draw(camera, view_projection, atmosphere,
+                   grass != nullptr ? &grass->tread() : nullptr, blight,
+                   grass_detail_);
+  work_.draws += undergrowth.draws();
+  work_.triangles += undergrowth.triangles();
+}
+
+float Renderer::Aloft() const {
+  if (!far_land_) {
+    return 0.0f;
+  }
+  // Meters. The part of a hill above this counts as height, which keeps the fog
+  // steady for a camera that flies over the land.
+  constexpr float kHighGround = 10.0f;
+  const Vector3& eye = camera_.position;
+  return AloftAt(eye.y - std::clamp(terrain_->Height(eye.x, eye.z),
+                                    Terrain::kSeaLevel, kHighGround));
+}
+
+std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
+    const Matrix& view_projection, const Atmosphere& atmosphere) const {
+  // Meters.
+  constexpr float kDetailFar = 125.0f;
+  const auto away = [&](const BoundingBox& box) {
+    return Vector3Distance(camera_.position,
+                           Vector3Clamp(camera_.position, box.min, box.max));
+  };
+  std::vector<bool> coarse(chunks_.size());
+  if (Aloft() > 0.0f) {
+    for (const FarLand::Sector& sector : far_land_->sectors()) {
+      if (away(sector.box) < kDetailFar) {
+        continue;
+      }
+      for (const int nth : sector.chunks) {
+        coarse[nth] = true;
+      }
+      if (InSight(sector.box, camera_.position, view_projection,
+                  atmosphere.fog_far)) {
+        for (const Model& model : sector.models) {
+          DrawCounted(model.meshes[0], model.materials[0], MatrixIdentity());
+        }
+      }
+    }
+    ResetExtras();
+  }
+  std::vector<std::pair<float, const Chunk*>> standing;
+  for (std::size_t i = 0; i < chunks_.size(); ++i) {
+    const Chunk& chunk = chunks_[i];
+    if (!coarse[i] && InSight(chunk.box, camera_.position, view_projection,
+                              atmosphere.fog_far)) {
+      standing.emplace_back(away(chunk.box), &chunk);
+    }
+  }
+  std::ranges::stable_sort(standing, {},
+                           &std::pair<float, const Chunk*>::first);
+  return standing;
+}
+
+float Renderer::LiftUnder(Vector3 at) const {
+  // Meters over the top at which it fades and ends.
+  constexpr float kFades = 1.0f;
+  constexpr float kEnds = 3.0f;
+  if (!sky_land_) {
+    return 0.0f;
+  }
+  const std::optional<float> top = terrain_->sky()->Top(at.x, at.z);
+  if (!top || at.y < *top - 1.0f) {
+    return 0.0f;
+  }
+  const float share =
+      std::clamp((kEnds - (at.y - *top)) / (kEnds - kFades), 0.0f, 1.0f);
+  return share * sky_land_->LiftAt(at.x, at.z);
+}
+
+void Renderer::DrawIslands(const Matrix& view_projection,
+                           const Atmosphere& atmosphere) const {
+  const Atmosphere above = AboveLand(atmosphere);
+  SetFog(cube_shader_, above);
+  std::vector<std::pair<float, int>> nearest;
+  for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
+    const BoundingBox& box = sky_land_->islands()[k].box;
+    if (InSight(box, camera_.position, view_projection, above.fog_far)) {
+      nearest.emplace_back(
+          Vector3Distance(camera_.position,
+                          Vector3Clamp(camera_.position, box.min, box.max)),
+          k);
+    }
+  }
+  std::ranges::sort(nearest);
+  for (const auto& [away, k] : nearest) {
+    const Model& model = sky_land_->islands()[k].model;
+    DrawCounted(model.meshes[0], model.materials[0],
+                MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
+  }
+  ResetExtras();
+  SetFog(cube_shader_, atmosphere);
 }
 
 std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
@@ -1813,8 +1954,15 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
 void Renderer::Draw() const {
   work_ = {};
   const Tally before = DrawnSoFar();
+  const float aloft = Aloft();
+  // Meters. Steps of the depth buffer at 200 m are 5 cm with the first and 1 cm
+  // with the second.
+  constexpr double kNearAloft = 0.25;
+  rlSetClipPlanes(
+      std::lerp(RL_CULL_DISTANCE_NEAR, kNearAloft, static_cast<double>(aloft)),
+      RL_CULL_DISTANCE_FAR);
   const Atmosphere atmosphere =
-      StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_));
+      AirAloft(StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_)), aloft);
   const float strength = ShadowStrength(atmosphere);
   if (terrain_) {
     fx_->Gather({.terrain = *terrain_,
@@ -1860,6 +2008,15 @@ void Renderer::Draw() const {
   }
   if (undergrowth_) {
     wired.push_back(undergrowth_->shader());
+  }
+  if (sky_land_ && sky_land_->grass() != nullptr) {
+    wired.push_back(sky_land_->grass()->shader());
+  }
+  if (sky_land_ && sky_land_->undergrowth() != nullptr) {
+    wired.push_back(sky_land_->undergrowth()->shader());
+  }
+  if (low_clouds_) {
+    wired.push_back(low_clouds_->shader());
   }
   if (sea_) {
     wired.push_back(sea_->shader());
@@ -1949,25 +2106,30 @@ void Renderer::Draw() const {
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
   // Before the terrain, which it occludes. Grass casts no shadows.
   if (grass_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
-    DrawGrass(camera, view_projection, atmosphere, strength);
+    DrawGrass(*grass_, blight_, camera, view_projection, atmosphere, strength);
   }
   if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
-    DrawPlants(camera, view_projection, atmosphere, strength);
+    DrawPlants(*undergrowth_, grass_.get(), blight_, camera, view_projection,
+               atmosphere, strength);
   }
-  // Front to back for early depth rejection, details before their surfaces.
-  std::vector<std::pair<float, const Chunk*>> standing;
-  for (const Chunk& chunk : chunks_) {
-    if (parts_.land && InSight(chunk.box, camera_.position, view_projection,
-                               atmosphere.fog_far)) {
-      standing.push_back(
-          {Vector3Distance(
-               camera_.position,
-               Vector3Clamp(camera_.position, chunk.box.min, chunk.box.max)),
-           &chunk});
+  if (sky_land_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
+    // The patches of the land don't reach the islands over them.
+    const Blight none;
+    if (Grass* grass = sky_land_->grass()) {
+      DrawGrass(*grass, none, camera, view_projection, atmosphere, strength);
+    }
+    if (Undergrowth* undergrowth = sky_land_->undergrowth()) {
+      DrawPlants(*undergrowth, sky_land_->grass(), none, camera,
+                 view_projection, atmosphere, strength);
     }
   }
-  std::ranges::stable_sort(standing, {},
-                           &std::pair<float, const Chunk*>::first);
+  if (sky_land_ && parts_.land) {
+    DrawIslands(view_projection, seen);
+  }
+  // Front to back for early depth rejection, details before their surfaces.
+  const std::vector<std::pair<float, const Chunk*>> standing =
+      parts_.land ? DrawFarLand(view_projection, atmosphere)
+                  : std::vector<std::pair<float, const Chunk*>>();
   std::vector<const Model*> giving;
   DrawBark(standing);
   const auto still = [&](const Model& model, int from = 0) {
@@ -2022,6 +2184,9 @@ void Renderer::Draw() const {
           return InSight(box, camera_.position, view_projection,
                          atmosphere.fog_far);
         });
+  }
+  if (low_clouds_ && parts_.sky) {
+    low_clouds_->Draw(camera, seen, clock_, aloft);
   }
   // Last, since `discard` turns off early depth tests.
   DrawParting(giving);
@@ -2157,7 +2322,8 @@ void Renderer::Draw() const {
           break;
         }
         DrawShadow(
-            *terrain_, figure.position, kShadowRadius,
+            *terrain_, figure.position, LiftUnder(figure.position),
+            kShadowRadius,
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
@@ -2208,6 +2374,10 @@ void Renderer::Draw() const {
   // After the sea, which covers their lower ends.
   if (falls_ && parts_.water) {
     falls_->Draw(camera_, seen, clock_);
+    if (sky_land_) {
+      falls_->DrawSky(camera_, AboveLand(seen), clock_);
+      work_.draws += 2;
+    }
     ++work_.draws;
     work_.triangles += falls_->triangles();
   }

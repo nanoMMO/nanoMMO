@@ -22,6 +22,7 @@ Quaternius's skeleton in 0.116.8.
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](#fx)) |
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Floating islands, their falls and the land seen from them | `client/scenery/sky_land.cc`, `falls.cc`, `far_land.cc`, `low_clouds.cc` | A land's `sky_islands` in `data/world.txtpb` ([Floating islands](#floating-islands)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
 | A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `fountain.cc`, `spills.cc`, `automatons.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
@@ -1059,6 +1060,7 @@ contacts ------------> impact or hit sound -+
 | Ashlands ash | dry crack |
 | Rock | knock and grit |
 | Crypt stone | knock with an echo |
+| Wood | low knock of the board with the hollow under it, and now and then a creak |
 | Sea | splash and bubbles |
 
 - `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
@@ -1717,6 +1719,63 @@ In the common shader it cost 0.5 ms a frame at 1920 by 1028 on an M4 Pro, half o
 numbers from the corners of 1.1 million triangles, few of which are wood. `LoadChunks` puts the bark at the
 front of the mesh of a chunk, `DrawBark` draws it for the chunks in view, and `DrawWhole` draws the rest.
 
+## Floating islands
+
+`SkyLand` (`client/scenery/sky_land.h`) draws the islands that hang over a land from the shape that
+the server and the client share ([Floating islands](island.md#floating-islands)). An island is one
+mesh in the world shader, with these parts.
+
+| Part | Built by | How |
+|---|---|---|
+| Top | `AddSkyTop` | The cells of the ground, with the triangles that cross the edge cut along it, in the colors `Soil` gives the ground of a land |
+| Rim | `SkyUnderside` | A lip of turf that hangs over the edge, a layer of earth and a first ledge of rock, in rings of uneven steps |
+| Rock below | `SkyUnderside` | Eleven rings from the edge in to the lowest tip, with ribs from noise and ledges that dip to one side. Rings have different numbers of corners and are joined as a zipper, which keeps the faces uneven. The rock is half as bright below an uneven border, from about a third of the way down |
+| Crags | `AddCrag` | A leaning, tapered rock with seven sides under each spur |
+| Roots and loose rocks | `AddRoot`, `GrowRock` | Roots out of the earth about every 4.5 m along the edge, one in four of them thick and up to 40% as long as the island is deep, and a few boulders that hang beside the island |
+| Trees and rocks | `AddWildTree`, `GrowRock` | The species that grow wild on the land |
+
+`Terrain::hovering()` marks the ground of the islands, which `Grass` and `Undergrowth` take in place
+of a land for a second set of tiles. They keep off the edge and the streams, and follow the grass
+setting. An island with a `bob` moves its mesh by a matrix and its grass and plants by an offset per
+tile (`lifts` in `grass.vert`), and figures on it move along (`Renderer::LiftUnder`).
+
+- The islands are drawn in fog that starts and ends 3.2 times as far away as the land's, which keeps
+  their outlines clear from the ground.
+- `Falls` draws a stream with its fall as one sheet of water, from the pool at the spring to the end
+  of the fall 74% of the way down to the ground. The water falls with drag up to 15 m/s and leaves
+  the edge at 2 m/s. A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands
+  and those into drops, until it is gone. The stream and the first 4% of the fall are opaque. They are
+  drawn apart and write depth, which keeps the ink outlines of what lies behind them off the water, and
+  the fall clears from there to a fifth of the way down.
+- `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
+  an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
+  it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
+  walks the sun over the Meadows and checks that the shade stays off the squares of the town.
+- An island throws a sharp shadow from the shadow map once the camera looks at a place over its
+  lowest point, for its trees on its own top. On the ground it stays out of the map.
+
+### The view from above
+
+The fog hides a land from 90 to 170 m on, since the ground has too much detail to draw it whole.
+`AloftAt` (`client/scenery/far_land.h`) turns the height of the camera over the ground into a share
+from 0 at 14 m to 1 at 55 m, and the frame changes with it. A hill counts as ground up to 10 m, which
+keeps the fog steady for a camera that flies over the land.
+
+| What | From above |
+|---|---|
+| Fog | Starts up to 2.7 times and ends up to 5 times as far away, and the haze thins to a quarter (`AirAloft`) |
+| Land further than 125 m | `FarLand`, one mesh for a square of 64 m, with the ground, the leaves on plain trunks and the boulders. Faces share their corners, those that look down are left out, and the ground is darker under the trees, which the shadow map is too short for |
+| Chunks with buildings, a wall or a landmark | Drawn as they are, at all distances |
+| Sea | A ring of flat water around the grid of waves, out to 1,120 m. `sea.frag` paints the shoals paler and the deep darker, in uneven bands by the depth, and lays long strokes of light along the waves that come and go, with more of them on the way to the sun |
+| Low clouds | `LowClouds`, nine rows of domes with flat feet between 26 and 40 m up. They drift 14 m back and forth more than 150 m from the middle of the land, which keeps the view of the town clear, and shrink around the camera as it passes their height |
+| Outlines | Reach up to 3 times as far |
+| Reflections | Off above a share of 0.5, since the waves hide them from there |
+| Near plane | Moves from 5 to 25 cm, which gives the depth buffer five times finer steps far away |
+
+A land without floating islands keeps the frame it had, as `FarLand`, `LowClouds` and the ring of
+water are built for one that has them. Figures, grass and plants end where their settings end them,
+which is far above the land for a camera on an island.
+
 ## Flocks
 
 `Flocks` (`client/scenery/flocks.h`) moves the biome's `flyers` on the client, without the servers, and
@@ -1775,7 +1834,8 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   disc is the moon at all hours (`discs.moon`).
 - The light shafts start from where the sun or the moon is on screen ([Post-processing](#post-processing)).
 
-- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed. The
+- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed, at 80
+  to 130 m or 22 m over the highest floating island. The
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
   into the horizon and wraps to the other side. `cloudiness` sets how many of a land's 40 are out,
   changed by the time of day and weather (see [The weather](#the-weather)).
@@ -2024,8 +2084,7 @@ which Original leaves unread.
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
-| Wood | a low knock of the board that the hollow under it answers, and now and then a creak |
-| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
+| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve stacks of discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
 | Clouds over the land | A ball in two tones |
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |

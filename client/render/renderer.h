@@ -47,15 +47,18 @@
 #include "client/scenery/crossing.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
+#include "client/scenery/far_land.h"
 #include "client/scenery/fish.h"
 #include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/ground_map.h"
 #include "client/scenery/knots.h"
 #include "client/scenery/lilies.h"
+#include "client/scenery/low_clouds.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
+#include "client/scenery/sky_land.h"
 #include "client/scenery/spills.h"
 #include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
@@ -262,6 +265,9 @@ class Renderer {
   const Work& work() const { return work_; }
 
   const std::vector<Figure>& figures() const { return figures_; }
+  /// Share of the view from above, [0, 1], by the height of the camera over the
+  /// ground. 0 in a land without floating islands.
+  float Aloft() const;
   void set_figures(std::vector<Figure> figures);
 
   /// nullopt if the figure isn't walking or running.
@@ -389,10 +395,22 @@ class Renderer {
                        const Atmosphere& atmosphere) const;
   /// Circles where grass is pressed down, around figures and loot.
   std::vector<Foot> Feet() const;
-  void DrawPlants(const Camera3D& camera, const Matrix& view_projection,
-                  const Atmosphere& atmosphere, float shadow_strength) const;
-  void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
-                 const Atmosphere& atmosphere, float shadow_strength) const;
+  void DrawPlants(Undergrowth& undergrowth, const Grass* grass,
+                  const Blight& blight, const Camera3D& camera,
+                  const Matrix& view_projection, const Atmosphere& atmosphere,
+                  float shadow_strength) const;
+  void DrawGrass(Grass& grass, const Blight& blight, const Camera3D& camera,
+                 const Matrix& view_projection, const Atmosphere& atmosphere,
+                 float shadow_strength) const;
+  /// Chunks to draw, the closest first, with their distance. From above, those
+  /// further than kDetailFar are drawn from far_land_ and left out.
+  std::vector<std::pair<float, const Chunk*>> DrawFarLand(
+      const Matrix& view_projection, const Atmosphere& atmosphere) const;
+  /// Offset of a floating island that moves, for what stands on it at `at`.
+  float LiftUnder(Vector3 at) const;
+  /// `atmosphere` is that of the land, which the shader keeps afterwards.
+  void DrawIslands(const Matrix& view_projection,
+                   const Atmosphere& atmosphere) const;
   /// Fires, windows, knots, skills and lamps.
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
@@ -521,6 +539,11 @@ class Renderer {
   /// nullptr if the biome has no turf.
   std::unique_ptr<Grass> grass_;
   std::unique_ptr<Undergrowth> undergrowth_;
+  /// nullptr if the land has no floating islands.
+  std::unique_ptr<SkyLand> sky_land_;
+  /// Of a land with floating islands.
+  std::unique_ptr<FarLand> far_land_;
+  std::unique_ptr<LowClouds> low_clouds_;
   GrassDetail grass_detail_ = GraphicsSettings().grass;
   int style_ = 0;
   std::unique_ptr<Movers> movers_;

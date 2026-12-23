@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 
 namespace nanommo {
 
@@ -56,6 +57,23 @@ float Fractal(uint32_t seed, float x, float z, int octaves) {
     scale *= 2.0f;
   }
   return sum / total;
+}
+
+float SineOfTurn(float turn) {
+  constexpr float kPi = std::numbers::pi_v<float>;
+  float angle = 2.0f * kPi * (turn - std::floor(turn + 0.5f));
+  // Reduce to [-pi/2, pi/2], where the series converges fastest.
+  if (angle > kPi / 2.0f) {
+    angle = kPi - angle;
+  } else if (angle < -kPi / 2.0f) {
+    angle = -kPi - angle;
+  }
+  const float squared = angle * angle;
+  return angle *
+         (1.0f -
+          squared / 6.0f *
+              (1.0f - squared / 20.0f *
+                          (1.0f - squared / 42.0f * (1.0f - squared / 72.0f))));
 }
 
 }  // namespace nanommo

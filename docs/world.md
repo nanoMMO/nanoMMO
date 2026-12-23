@@ -100,6 +100,7 @@ look at a land.
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
+| `sky_islands` | | none | terrain, client | islands that hang in the sky over the land, below |
 
 A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A
 channel sets all of its numbers, as protobuf reads one left out as 0, and a channel's numbers are
@@ -137,6 +138,25 @@ A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has
 | `height` | m | how high its lip is over the sea, which its hill is lifted to where the ground is lower |
 | `width` | m | how wide the falling stream is |
 | `pool` | m | how far across the pool at its foot is, from the cliff out, wider than the stream |
+
+A land's `sky_islands` hang over it ([Floating islands](island.md#floating-islands)). Their shape
+comes from the numbers and the `seed` of their own entry, which keeps it the same in worlds of
+different seeds. A field that is left out is 0, apart from `wide`.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | the middle of the island over the land |
+| `height` | m | the mean height of the top over the sea |
+| `across`, `wide` | m, share | the length of the island along `facing`, and its width as a share of that, which is 1 when left out |
+| `facing` | degrees | the direction of its length, clockwise from north |
+| `deep` | m | from the top down to the lowest tip of the rock |
+| `ragged` | share | how far the outline swings in and out, as a share of the radius |
+| `hills` | m | how high the hills on top are |
+| `open` | m | the diameter of a level circle in the middle that is kept free of trees and rocks, for a building |
+| `trees`, `rocks` | share | the chance of a tree or a rock on a square of 4 m |
+| `bob` | m | how far the island moves up and down, which the client draws and the server leaves out |
+| `seed` | | picks the outline, the hills, the trees and the rock below |
+| `falls` (`facing`, `width`) | degrees, m | waterfalls over the edge on that side, from a spring on top |
 
 ### Water and lava
 
@@ -685,6 +705,13 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A fall whose hill and pool reach into the clearing or the town's wall at its furthest, over a gate
   with the 3 m where players arrive, or to where the lake can be, counting as far out from the lip
   as the corners of its hill's flat top or the width of its pool, whichever is further.
+- A floating island without an `across` or a `deep`, with a `wide` outside 0 to 1, a `ragged` of 1 or
+  more, `trees` or `rocks` over 1, a tip lower than 24 m over the sea, or an `open` circle that comes
+  within 3 m of the edge at its nearest.
+- A floating island that can reach within 4 m of another one, as the crow flies over the land, or
+  further than 240 m from the middle of the land.
+- A fall off a floating island that is narrower than 2.5 m or wider than a fifth of the island, or one
+  off an island with a `bob`, whose water would stay behind as the island moves.
 
 The checks hold for each seed, since the lake's angle is the one part that a seed moves. A campfire
 that a seed's island puts in the sea or in a tree isn't drawn (`CampfireSpots`).

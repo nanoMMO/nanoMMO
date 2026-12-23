@@ -454,7 +454,7 @@ TEST(World, ABlastStaysWhereItsFirstBlowWas) {
   world.Join(1, {.skills = {1}});
   nanommo::Monster weak =
       nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 8.0f);
-  weak.health = 5;
+  weak.health = weak.max_health = 5;
   const uint32_t target = world.Spawn(weak);
   const uint32_t beside =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 2.0f, 8.0f));

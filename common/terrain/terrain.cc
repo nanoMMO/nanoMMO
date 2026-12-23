@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "common/terrain/noise.h"
+#include "common/terrain/sky_islands.h"
 
 namespace nanommo {
 
@@ -73,24 +74,6 @@ float IsletHeight(uint32_t seed, float x, float z, float half_size,
   return std::max(sea_floor + mound * (16.5f + 3.0f * hills), causeway);
 }
 
-// Taylor series, since std::sin can differ between machines.
-float SineOfTurn(float turn) {
-  constexpr float kPi = std::numbers::pi_v<float>;
-  float angle = 2.0f * kPi * (turn - std::floor(turn + 0.5f));
-  // Reduce to [-pi/2, pi/2], where the series converges fastest.
-  if (angle > kPi / 2.0f) {
-    angle = kPi - angle;
-  } else if (angle < -kPi / 2.0f) {
-    angle = -kPi - angle;
-  }
-  const float squared = angle * angle;
-  return angle *
-         (1.0f -
-          squared / 6.0f *
-              (1.0f - squared / 20.0f *
-                          (1.0f - squared / 42.0f * (1.0f - squared / 72.0f))));
-}
-
 // Noise sampled on a circle, which makes the edge continuous.
 float TownEdgeOf(uint32_t seed, const Town& town, float x, float z) {
   const float from_middle = std::sqrt(x * x + z * z);
@@ -118,31 +101,6 @@ std::pair<float, float> FromFjord(uint32_t seed, int fjord, int fjords, float x,
   const float wind = 22.0f * Fractal(seed + 502 + fjord, along / 70.0f,
                                      static_cast<float>(fjord) * 7.3f, 2);
   return {std::abs(across - wind), along - 70.0f};
-}
-
-std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
-                                  float z) {
-  float off = std::numeric_limits<float>::max();
-  float along = 0.0f;
-  float start = 0.0f;
-  for (std::size_t k = 1; k < route.size(); ++k) {
-    const Place& from = route[k - 1];
-    const float dx = route[k].x - from.x;
-    const float dz = route[k].z - from.z;
-    const float length = std::sqrt(dx * dx + dz * dz);
-    const float share =
-        std::clamp(((x - from.x) * dx + (z - from.z) * dz) / (length * length),
-                   0.0f, 1.0f);
-    const float across_x = x - from.x - share * dx;
-    const float across_z = z - from.z - share * dz;
-    const float distance = std::sqrt(across_x * across_x + across_z * across_z);
-    if (distance < off) {
-      off = distance;
-      along = start + share * length;
-    }
-    start += length;
-  }
-  return {off, along};
 }
 
 // Meters. Drop of the cliff face, pool bed, pool beach, and stream depth.
@@ -460,6 +418,43 @@ float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z) {
 Terrain::Terrain()
     : cells_(kBoardCells), corners_((kBoardCells + 1) * (kBoardCells + 1)) {}
 
+std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
+                                  float z) {
+  float off = std::numeric_limits<float>::max();
+  float along = 0.0f;
+  float start = 0.0f;
+  for (std::size_t k = 1; k < route.size(); ++k) {
+    const Place& from = route[k - 1];
+    const float dx = route[k].x - from.x;
+    const float dz = route[k].z - from.z;
+    const float length = std::sqrt(dx * dx + dz * dz);
+    const float share =
+        std::clamp(((x - from.x) * dx + (z - from.z) * dz) / (length * length),
+                   0.0f, 1.0f);
+    const float across_x = x - from.x - share * dx;
+    const float across_z = z - from.z - share * dz;
+    const float distance = std::sqrt(across_x * across_x + across_z * across_z);
+    if (distance < off) {
+      off = distance;
+      along = start + share * length;
+    }
+    start += length;
+  }
+  return {off, along};
+}
+
+int PickWild(const std::vector<uint32_t>& weights, float roll) {
+  const uint32_t sum = std::accumulate(weights.begin(), weights.end(), 0u);
+  float left = roll * static_cast<float>(sum);
+  for (std::size_t k = 0; k < weights.size(); ++k) {
+    left -= static_cast<float>(weights[k]);
+    if (left < 0.0f) {
+      return static_cast<int>(k);
+    }
+  }
+  return static_cast<int>(weights.size()) - 1;
+}
+
 Terrain::Terrain(uint32_t seed, const IslandShape& shape)
     : seed_(seed),
       shape_(shape),
@@ -511,6 +506,34 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
   }
   Plant();
   Scatter();
+  if (!shape.sky_islands.empty()) {
+    sky_ = std::make_shared<const SkyIslands>(shape_);
+  }
+}
+
+Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
+                 std::vector<float> corners, std::vector<float> out,
+                 std::vector<Tree> trees, std::vector<Rock> rocks)
+    : seed_(seed),
+      cells_(kIslandCells),
+      corners_(std::move(corners)),
+      out_(std::move(out)),
+      trees_(std::move(trees)),
+      rocks_(std::move(rocks)) {
+  shape_.rocks.spacing = kTreeSpacing;
+  shape_.channels = std::move(streams);
+  tree_squares_ = static_cast<int>(2.0f * half_size() / kTreeSpacing);
+  tree_in_.assign(tree_squares_ * tree_squares_, -1);
+  for (std::size_t t = 0; t < trees_.size(); ++t) {
+    const auto square = [this](float at) {
+      return static_cast<int>(std::floor((at + half_size()) / kTreeSpacing));
+    };
+    tree_in_[square(trees_[t].z) * tree_squares_ + square(trees_[t].x)] =
+        static_cast<int>(t);
+  }
+  rock_squares_ = tree_squares_;
+  boulder_in_.assign(rock_squares_ * rock_squares_, -1);
+  IndexBoulders();
 }
 
 void Terrain::Resolve(Bridge& bridge) {
@@ -584,21 +607,9 @@ void Terrain::Plant() {
                            !shape_.old_wood.wild.empty();
       const std::vector<uint32_t>& wild =
           in_wood ? shape_.old_wood.wild : shape_.wild;
-      int species = -1;
-      if (!wild.empty()) {
-        const uint32_t sum = std::accumulate(wild.begin(), wild.end(), 0u);
-        float left = roll(7) * static_cast<float>(sum);
-        species = static_cast<int>(wild.size()) - 1;
-        for (std::size_t k = 0; k < wild.size(); ++k) {
-          left -= static_cast<float>(wild[k]);
-          if (left < 0.0f) {
-            species = static_cast<int>(k);
-            break;
-          }
-        }
-        if (in_wood) {
-          species += static_cast<int>(shape_.wild.size());
-        }
+      int species = PickWild(wild, roll(7));
+      if (species >= 0 && in_wood) {
+        species += static_cast<int>(shape_.wild.size());
       }
       grown.push_back({{.x = x,
                         .z = z,
@@ -773,12 +784,20 @@ void Terrain::Scatter() {
       rocks_.push_back(stone);
     }
   }
-  for (std::size_t r = 0; r < boulders; ++r) {
+  IndexBoulders();
+}
+
+void Terrain::IndexBoulders() {
+  const float spacing = shape_.rocks.spacing;
+  for (std::size_t r = 0; r < rocks_.size(); ++r) {
     const Rock& rock = rocks_[r];
+    if (rock.size < kBoulder) {
+      continue;
+    }
     const int i =
-        static_cast<int>(std::floor((rock.x + half_size()) / scatter.spacing));
+        static_cast<int>(std::floor((rock.x + half_size()) / spacing));
     const int j =
-        static_cast<int>(std::floor((rock.z + half_size()) / scatter.spacing));
+        static_cast<int>(std::floor((rock.z + half_size()) / spacing));
     boulder_in_[j * rock_squares_ + i] = static_cast<int>(r);
   }
 }
@@ -809,16 +828,22 @@ std::pair<float, float> Fall::At(float out, float across) const {
 }
 
 float Terrain::Height(float x, float z) const {
+  return Between(corners_, x, z);
+}
+
+float Terrain::Between(const std::vector<float>& corners, float x,
+                       float z) const {
+  const Grid<const float> at(corners.data(), cells_ + 1, cells_ + 1);
   const float across = (x + half_size()) / kCell;
   const float down = (z + half_size()) / kCell;
   const int i = std::clamp(static_cast<int>(std::floor(across)), 0, cells_ - 1);
   const int j = std::clamp(static_cast<int>(std::floor(down)), 0, cells_ - 1);
   const float u = std::clamp(across - i, 0.0f, 1.0f);
   const float v = std::clamp(down - j, 0.0f, 1.0f);
-  const float top_left = Corner(i, j);
-  const float top_right = Corner(i + 1, j);
-  const float bottom_left = Corner(i, j + 1);
-  const float bottom_right = Corner(i + 1, j + 1);
+  const float top_left = at[j, i];
+  const float top_right = at[j, i + 1];
+  const float bottom_left = at[j + 1, i];
+  const float bottom_right = at[j + 1, i + 1];
   // The cell is split along the diagonal from top left to bottom right.
   if (u >= v) {
     return top_left + (top_right - top_left) * u +
@@ -845,7 +870,7 @@ bool Terrain::Passable(float x, float z, float deepest, float level) const {
 
 bool Terrain::Free(float x, float z, float ground, float deepest,
                    float level) const {
-  if (std::abs(x) > edge() || std::abs(z) > edge() ||
+  if (std::abs(x) > edge() || std::abs(z) > edge() || !HasGround(x, z) ||
       ground < kSeaLevel - deepest || InATree(x, z) || OnABoulder(x, z) ||
       InABuilding(x, z) || AtATerminal(x, z)) {
     return false;
@@ -1011,6 +1036,12 @@ bool Terrain::Meets(Position a, Position b) const {
 
 float Terrain::HeightUnder(float x, float y, float z) const {
   const float ground = Height(x, z);
+  if (sky_ != nullptr && y > sky_->lowest()) {
+    const std::optional<float> top = sky_->Top(x, z);
+    if (top && *top <= y + Storeys::kStep) {
+      return *top;
+    }
+  }
   if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return ground;
   }

@@ -777,6 +777,42 @@ message Fall {
   float pool = 6;
 }
 
+// Island of terrain in the sky. The same for each seed of the world.
+message SkyIsland {
+  float x = 1;
+  float z = 2;
+  // Mean height of the top above the sea.
+  float height = 3;
+  // Length along `facing`, and the width as a fraction of it. 1 if absent.
+  float across = 4;
+  optional float wide = 5;
+  // Degrees clockwise from north.
+  float facing = 6;
+  // From the top to the lowest tip.
+  float deep = 7;
+  // Amplitude of the bays and points of the outline, as a fraction of its
+  // radius.
+  float ragged = 8;
+  // Amplitude of the hills on top.
+  float hills = 9;
+  // Diameter of a level circle without trees and rocks at the center.
+  float open = 10;
+  // Probability per square of 4 m.
+  float trees = 11;
+  float rocks = 12;
+  // Amplitude of the slow vertical motion. Client-side.
+  float bob = 13;
+  uint32 seed = 14;
+  repeated SkyFall falls = 15;
+}
+
+// Waterfall over the edge of a sky island, from a stream on its top.
+message SkyFall {
+  // Side of the island. Degrees clockwise from north.
+  float facing = 1;
+  float width = 2;
+}
+
 // Circle with a fixed kind of grass, which overrides the biome's noise.
 message Pasture {
   enum Grass {
@@ -977,6 +1013,7 @@ message Land {
   repeated Landmark landmarks = 41;
   Crossing crossing = 42;
   repeated Terminal terminals = 43;
+  repeated SkyIsland sky_islands = 44;
   // On a crag. Adds storeys to the land.
   castle.Castle castle = 30;
   // The name is used without "the".
