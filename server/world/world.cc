@@ -171,9 +171,10 @@ absl::Status NoPurse() {
 }
 
 absl::Status NoRoom(std::vector<Part> left) {
+  // Translators: $0 is what didn't fit, as "2 Bones and a Sword".
   return Refusal(
       absl::StatusCode::kResourceExhausted,
-      Msg("Your bag is full. Make room for $0 first.", List(std::move(left))));
+      Msg("Your bag is full, so you left $0 behind.", List(std::move(left))));
 }
 
 }  // namespace

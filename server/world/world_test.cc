@@ -1414,7 +1414,7 @@ TEST(World, LeavesOnTheGroundWhatDoesntFitInTheBag) {
   world.drops().Saved(1);
   const uint32_t ground = world.GroundNear(2).at(0).id();
   EXPECT_EQ(world.PickUpItem(2, ground).message(),
-            "Your bag is full. Make room for 3 Potions first.");
+            "Your bag is full, so you left 3 Potions behind.");
   EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(0))->count(),
             10u);
   ASSERT_EQ(world.GroundNear(2).size(), 1u);
@@ -1834,12 +1834,12 @@ TEST(World, LeavesOnTheGroundWhatAMonsterDroppedForAFullBag) {
   Kill(world, 1);
 
   EXPECT_EQ(world.PickUpAll(1).message(),
-            "Your bag is full. Make room for 2 Bones and a Blade first.");
+            "Your bag is full, so you left 2 Bones and a Blade behind.");
   EXPECT_EQ(OnTheGround(world).size(), 2u);
 
   ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(0)).ok());
   EXPECT_EQ(world.PickUpAll(1).message(),
-            "Your bag is full. Make room for a Blade first.");
+            "Your bag is full, so you left a Blade behind.");
   ASSERT_EQ(OnTheGround(world).size(), 1u);
   EXPECT_EQ(OnTheGround(world)[0]->stack.item(), kBlade);
 
@@ -1901,7 +1901,7 @@ TEST(World, MonstersDropGold) {
   world.Join(2, full);
   Kill(world, 2);
   EXPECT_EQ(world.PickUpAll(2).message(),
-            "Your bag is full. Make room for 2 Bones and a Blade first.");
+            "Your bag is full, so you left 2 Bones and a Blade behind.");
   EXPECT_GE(world.players().at(2).inventory.gold(), 4u);
 
   nanommo::Player rich = With(1, true);
