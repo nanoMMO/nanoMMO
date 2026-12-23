@@ -75,6 +75,8 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
           .level = level_,
           .town = town_.empty() ? "" : TownName(town_),
           .town_radius = town_radius_,
+          .crossing = crossing_.empty() ? "" : CrossingName(crossing_),
+          .crossing_at = crossing_at_,
           .all = all};
 }
 
@@ -82,6 +84,8 @@ void LandMap::Build(const Terrain& terrain, int land,
                     const world::Land& entry) {
   town_ = entry.town().name();
   town_radius_ = terrain.town();
+  crossing_ = entry.crossing().name();
+  crossing_at_ = terrain.shape().crossing;
   land_ = land;
   half_ = terrain.half_size();
   wide_ = 1.0f;

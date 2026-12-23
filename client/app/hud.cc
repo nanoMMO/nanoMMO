@@ -46,17 +46,28 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
   const bool in_town = !town.empty() && terrain_ &&
                        you != renderer_.figures().end() &&
                        terrain_->InTown(you->position.x, you->position.z);
+  const bool at_crossing =
+      terrain_ && you != renderer_.figures().end() &&
+      terrain_->AtCrossing(you->position.x, you->position.z);
+  const std::string place = in_town       ? town
+                            : at_crossing ? CrossingName(land.crossing().name())
+                                          : "";
   if (arrival_due_ && !loading_.covering() &&
       you != renderer_.figures().end()) {
     arrival_due_ = false;
     town_gate_.Arrive(in_town);
+    crossing_gate_.Arrive(at_crossing);
     announcements_.Announce(
-        in_town ? town : land_name,
-        in_town ? absl::Substitute("$0, $1", land_name, session_.world_name())
-                : session_.world_name(),
+        place.empty() ? land_name : place,
+        place.empty()
+            ? session_.world_name()
+            : absl::Substitute("$0, $1", land_name, session_.world_name()),
         Tone::kPlace);
-  } else if (!arrival_due_ && town_gate_.Entered(in_town, now)) {
-    announcements_.Announce(town, land_name, Tone::kPlace);
+  } else if (!arrival_due_) {
+    const bool entered = town_gate_.Entered(in_town, now);
+    if (crossing_gate_.Entered(at_crossing, now) || entered) {
+      announcements_.Announce(place, land_name, Tone::kPlace);
+    }
   }
   if (you != renderer_.figures().end() && you->level > 0) {
     const Milestones::News news =

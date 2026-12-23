@@ -13,6 +13,8 @@ void CutRoads(Woodblock& block, const world::Land& entry);
 
 void CutTown(Woodblock& block, const Terrain& land, const world::Land& entry);
 
+void CutCrossing(Woodblock& block, const world::Land& entry);
+
 /// at is the foot of the trunk and half the half width, in pixels of the block.
 void CutTree(Woodblock& block, ImVec2 at, float half);
 
