@@ -97,6 +97,17 @@ TEST(Skills, LaysAnElementsArtOverAllThatAShapeReaches) {
   EXPECT_FLOAT_EQ(cone.art(0).ahead(), 3.3f);
 }
 
+TEST(Skills, RefusesABlastThatHitsAllAroundThePlayer) {
+  auto with = [](std::string_view effect) {
+    return nanommo::ParseSkills(absl::StrCat(
+        "skills { id: 1 name: \"Bomb\" level: 1 effect { damage: 9 blast: 3 ",
+        effect, " } }"));
+  };
+  EXPECT_TRUE(with("reach: 9").ok());
+  EXPECT_EQ(with("all: true").status().message(),
+            "the Bomb has a blast, which goes with a target alone");
+}
+
 TEST(Skills, RefusesArtThatIsOverAtOnce) {
   auto with = [](std::string_view art) {
     return nanommo::ParseSkills(absl::StrCat(
