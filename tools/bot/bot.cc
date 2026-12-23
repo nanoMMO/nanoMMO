@@ -75,7 +75,7 @@ constexpr auto kByPath = std::chrono::seconds(3);
 // ones within kBesides meters.
 constexpr uint32_t kFighters = 12;
 constexpr float kBesides = 10.0f;
-constexpr auto kSitAgain = std::chrono::seconds(10);
+constexpr auto kSitAgain = std::chrono::seconds(90);
 
 // Of a bot that goes about. Meters.
 constexpr float kPrey = 16.0f;
