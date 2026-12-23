@@ -38,7 +38,7 @@ class CastleScenery : public testing::Test {
       }
     }
     ASSERT_NE(castle_, nullptr);
-    storeys_ = new nanommo::Storeys(nanommo::PlanOf(*castle_).walk);
+    storeys_ = new nanommo::Storeys({nanommo::PlanOf(*castle_).walk});
     model_ = new nanommo::CastleModel(
         nanommo::ModelOf(*castle_, *storeys_, nanommo::Look{}));
   }
@@ -125,7 +125,7 @@ TEST_F(CastleScenery, LeavesTheMiddleOfItsDoorwaysOpen) {
 }
 
 TEST_F(CastleScenery, HasAFloorUnderWalkersFeetWhereTheyWalk) {
-  const nanommo::Storeys::Bounds& bounds = storeys_->bounds();
+  const nanommo::Storeys::Bounds& bounds = storeys_->sites().front().bounds();
   int walked = 0;
   int off = 0;
   for (const int storey : storeys_->storeys()) {

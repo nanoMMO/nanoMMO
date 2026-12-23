@@ -30,7 +30,7 @@ namespace {
 
 constexpr float kLow = 0.3f;
 
-constexpr std::array<std::pair<uint32_t, std::string_view>, 18> kDrawn = {{
+constexpr std::array<std::pair<uint32_t, std::string_view>, 20> kDrawn = {{
     {0xE4DC, "strike"},
     {0xF140, "thrust"},
     {0xF54B, "kick"},
@@ -45,6 +45,8 @@ constexpr std::array<std::pair<uint32_t, std::string_view>, 18> kDrawn = {{
     {0xF66D, "tempest flurry"},
     {0xF751, "cyclone"},
     {0xF186, "severing moon"},
+    {0xE4E9, "scorched earth"},
+    {0xF3A5, "heart of stone"},
     {0xF578, "rod"},
     {0xF5B7, "sigma cut"},
     {0xF55B, "omega cut"},

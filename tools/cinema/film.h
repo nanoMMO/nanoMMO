@@ -68,22 +68,31 @@ class Stage {
     Vector2 pushed_from{};
     Vector2 pushed_to{};
     float pushed_at = -1.0f;
+    /// Meters over the ground, and m/s.
+    float height = 0.0f;
+    float rise = 0.0f;
+  };
+
+  struct Hit {
+    float lands = 0.0f;
+    float push = 0.0f;
+    float lift = 0.0f;
   };
 
   struct Blow {
     float lasts = 0.0f;
-    float lands = 0.0f;
+    std::vector<Hit> hits;
     float reach = 0.0f;
     bool all = false;
-    float push = 0.0f;
     float arc = 0.0f;
+    float blast = 0.0f;
   };
   Blow BlowOf(const Player& player, const Cast& cast) const;
 
   Vector2 PlayerAt(int player, float game) const;
 
   void Step(float from, float to);
-  void Land(int player, const Cast& cast, float game);
+  void Land(int player, const Cast& cast, const Hit& hit, float game);
 
   const Shot& shot_;
   const Content& content_;

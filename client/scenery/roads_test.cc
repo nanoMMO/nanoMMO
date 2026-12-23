@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -54,9 +55,14 @@ TEST(Roads, OfEachLandCanBeWalkedFromEndToEnd) {
     const nanommo::world::Land own = nanommo::LandOf(World(), land);
     for (const nanommo::world::Road& road : own.roads()) {
       ++roads;
-      for (const nanommo::RoadStep& step : nanommo::RoadPath(road)) {
-        EXPECT_TRUE(terrain.Walkable(step.at.x, step.at.y))
+      const std::vector<nanommo::RoadStep> path = nanommo::RoadPath(road);
+      nanommo::Position at{.x = path.front().at.x, .z = path.front().at.y};
+      for (const nanommo::RoadStep& step : path) {
+        const std::optional<int> storey =
+            terrain.Step(at, step.at.x, step.at.y);
+        ASSERT_TRUE(storey)
             << own.name() << " at " << step.at.x << " " << step.at.y;
+        at = {.x = step.at.x, .z = step.at.y, .storey = *storey};
       }
     }
   }

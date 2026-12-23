@@ -21,7 +21,7 @@ class Survey {
   Survey(const Terrain& terrain, const world::Land& own, int land);
 
   /// Off trunks, boulders, buildings, the town, its paving, a castle on its
-  /// crag, gates, fires, falls, roads and their lanterns.
+  /// crag, gates, fires, falls, bridges, roads and their lanterns.
   bool Free(float x, float z) const { return !At(taken_, x, z); }
 
   /// In meters from the bark of the nearest tree, or kFar.

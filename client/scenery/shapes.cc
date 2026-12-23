@@ -177,6 +177,99 @@ void AddKnob(std::vector<Face>& faces, Vector3 at, float radius, Color color) {
   }
 }
 
+void AddSector(std::vector<Face>& faces, const Frame& frame, float from,
+               float to, float inner, float outer, float low, float high,
+               Color sides, Color top) {
+  const auto ring = [&](float y) {
+    return std::vector<Vector3>{
+        frame.At(inner * std::cos(from), y, inner * std::sin(from)),
+        frame.At(outer * std::cos(from), y, outer * std::sin(from)),
+        frame.At(outer * std::cos(to), y, outer * std::sin(to)),
+        frame.At(inner * std::cos(to), y, inner * std::sin(to))};
+  };
+  AddSolid(faces, ring(low), ring(high), sides, top);
+}
+
+void AddTurned(std::vector<Face>& faces, Vector3 from, Vector3 to,
+               std::span<const float> radii, int sides, Vector3 up, float flat,
+               Color color) {
+  const Vector3 way = Vector3Subtract(to, from);
+  const Vector3 along = Vector3Normalize(way);
+  Vector3 across = Vector3CrossProduct(up, along);
+  if (Vector3Length(across) < 1e-3f) {
+    across = Vector3CrossProduct({1.0f, 0.0f, 0.0f}, along);
+  }
+  if (Vector3Length(across) < 1e-3f) {
+    across = Vector3CrossProduct({0.0f, 0.0f, 1.0f}, along);
+  }
+  across = Vector3Normalize(across);
+  const Vector3 deep = Vector3CrossProduct(along, across);
+  const std::size_t last = radii.size() > 1 ? radii.size() - 1 : 1;
+  const auto middle = [&](std::size_t ring) {
+    return Vector3Add(from, Vector3Scale(way, static_cast<float>(ring) /
+                                                  static_cast<float>(last)));
+  };
+  const auto corner = [&](std::size_t ring, int k) {
+    const float turn = kTurn * (static_cast<float>(k % sides) + 0.5f) /
+                       static_cast<float>(sides);
+    const float radius = radii[std::min(ring, radii.size() - 1)];
+    return Vector3Add(
+        middle(ring),
+        Vector3Add(Vector3Scale(across, radius * std::cos(turn)),
+                   Vector3Scale(deep, flat * radius * std::sin(turn))));
+  };
+  for (std::size_t ring = 0; ring < last; ++ring) {
+    const Vector3 inside = Vector3Lerp(middle(ring), middle(ring + 1), 0.5f);
+    for (int k = 0; k < sides; ++k) {
+      const Vector3 a = corner(ring, k);
+      const Vector3 b = corner(ring, k + 1);
+      const Vector3 c = corner(ring + 1, k + 1);
+      const Vector3 d = corner(ring + 1, k);
+      if (Vector3Distance(a, b) > 1e-4f) {
+        AddFacing(faces, a, b, c, inside, color);
+      }
+      if (Vector3Distance(c, d) > 1e-4f) {
+        AddFacing(faces, a, c, d, inside, color);
+      }
+    }
+  }
+  for (const std::size_t end : {std::size_t{0}, last}) {
+    if (radii[std::min(end, radii.size() - 1)] < 1e-3f) {
+      continue;
+    }
+    const Vector3 inside = middle(end == 0 ? 1 : last - 1);
+    for (int k = 1; k + 1 < sides; ++k) {
+      AddFacing(faces, corner(end, 0), corner(end, k), corner(end, k + 1),
+                inside, color);
+    }
+  }
+}
+
+void AddOval(std::vector<Face>& faces, Vector3 at, Vector3 size, int sides,
+             Color color) {
+  const int rings = std::max(2, sides / 2);
+  const auto corner = [&](int ring, int k) {
+    const float down = kTurn / 2.0f * static_cast<float>(ring) / rings;
+    const float turn = kTurn * (static_cast<float>(k % sides) + 0.5f) /
+                       static_cast<float>(sides);
+    return Vector3{at.x + size.x * std::sin(down) * std::cos(turn),
+                   at.y + size.y * std::cos(down),
+                   at.z + size.z * std::sin(down) * std::sin(turn)};
+  };
+  for (int ring = 0; ring < rings; ++ring) {
+    for (int k = 0; k < sides; ++k) {
+      if (ring > 0) {
+        AddFacing(faces, corner(ring, k), corner(ring, k + 1),
+                  corner(ring + 1, k), at, color);
+      }
+      if (ring + 1 < rings) {
+        AddFacing(faces, corner(ring, k + 1), corner(ring + 1, k + 1),
+                  corner(ring + 1, k), at, color);
+      }
+    }
+  }
+}
+
 float HighestOver(const std::vector<Face>& faces, float x, float z,
                   float none) {
   float highest = none;

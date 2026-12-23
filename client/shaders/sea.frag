@@ -26,6 +26,8 @@ uniform float pace;
 uniform float seconds;
 uniform vec3 eye;
 uniform float reach;
+// From 0 to 1, the share of the view from above.
+uniform float above;
 uniform float wavelength;
 uniform vec4 crust;
 uniform float plate;
@@ -47,6 +49,12 @@ uniform float reflecting;
 uniform float height;
 uniform mat4 matView;
 uniform mat4 matProjection;
+// As in world.frag.
+uniform highp sampler2DShadow shadowMap;
+uniform mat4 lightSpace;
+uniform float shadowTexel;
+uniform float shadowDepth;
+uniform float shadowStrength;
 out vec4 pixel;
 
 #include "wires.glsl"
@@ -70,6 +78,9 @@ const float kBurst = 0.6;
 // In seconds, as Wake::kLife, and in meters a second.
 const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
+
+// Light left in a shadow on the water.
+const float kShaded = 0.55;
 
 // From 0 to 1, the vertex shader's waves, but smooth across each face.
 float Swell(vec2 at) {
@@ -95,6 +106,29 @@ vec2 Slope(vec2 at) {
   slope += 0.05 * vec2(sin(at.x * 2.3 + at.y * 1.1 + t * 1.9),
                        cos(at.y * 3.1 - at.x * 0.8 + t * 2.3));
   return slope;
+}
+
+// Sunlight past the shadow map, with an edge that the waves bend.
+float Sunned() {
+  if (shadowStrength <= 0.0) {
+    return 1.0;
+  }
+  vec2 bend = 0.6 * Slope(world.xz);
+  vec4 seen = lightSpace * vec4(world.x + bend.x, 0.0, world.z + bend.y, 1.0);
+  vec3 at = seen.xyz / seen.w * 0.5 + 0.5;
+  vec2 edge = abs(at.xy - 0.5) * 2.0;
+  float fade = 1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y));
+  if (fade <= 0.0 || at.z >= 1.0) {
+    return 1.0;
+  }
+  float texel = 1.0 / float(textureSize(shadowMap, 0).x);
+  float bias = 2.0 * shadowTexel / shadowDepth;
+  float lit = 0.0;
+  for (int i = 0; i < 4; ++i) {
+    vec2 shift = texel * (vec2(float(i & 1), float(i >> 1)) * 1.5 - 0.75);
+    lit += texture(shadowMap, vec3(at.xy + shift, at.z - bias));
+  }
+  return mix(1.0, 0.25 * lit, shadowStrength * fade);
 }
 
 vec3 Glowing(vec2 ground) {
@@ -158,6 +192,27 @@ uint Square(vec2 square) {
               uint(int(square.y)) * 19349663u);
 }
 
+// From 0 to 1, long strokes of light along the waves, for the view from above.
+// More of them on the way to the sun, `path` of 1.
+float Strokes(vec2 at, float path) {
+  vec2 cells = at * vec2(0.055, 0.2);
+  cells.y += 0.35 * sin(cells.x * 1.7);
+  vec2 cell = floor(cells);
+  float dice = Unit(Square(cell + 512.0));
+  vec2 inside = fract(cells) - 0.5;
+  float reach = 0.12 + 0.3 * fract(dice * 37.0);
+  float taper = max(1.0 - abs(inside.x) / reach, 0.0);
+  float pixel = fwidth(cells.y);
+  float wide = clamp(0.055 * taper, 0.6 * pixel, 1.8 * pixel);
+  float glows = 0.5 + 0.5 * sin(0.45 * seconds + 40.0 * dice);
+  // They gather in patches of about 60 m.
+  float patches = sin(at.x * 0.052 + 1.7 * sin(at.y * 0.031)) *
+                  sin(at.y * 0.047 + 1.3 * sin(at.x * 0.023));
+  float most = 0.9 - 0.25 * max(patches, 0.0) - 0.3 * path;
+  return step(most, dice) * step(0.001, taper) * glows *
+         (1.0 - smoothstep(0.6 * wide, wide, abs(inside.y)));
+}
+
 vec2 Point(vec2 cell) {
   uint h = Square(cell);
   return cell + 0.15 + 0.7 * vec2(Unit(Hash(h, 1u)), Unit(Hash(h, 2u)));
@@ -206,7 +261,8 @@ void main() {
   if (surface.y < 0.0) {
     surface = -surface;
   }
-  float sunlit = max(dot(surface, normalize(sun)), 0.0);
+  float sunned = Sunned();
+  float sunlit = max(dot(surface, normalize(sun)), 0.0) * sunned;
   float moment = seconds * pace;
 
   float thick = 1.0 - exp(-max(under, 0.0) / kClearness);
@@ -215,6 +271,14 @@ void main() {
                0.6 * Glowing(world.xz);
   vec3 added = color.rgb * light * color.a;
   float hidden = color.a;
+  if (above > 0.0) {
+    // Pale over the shoals and darker over the deep, in uneven bands.
+    float level = under + 0.6 * sin(world.x * 0.11 + 1.3 * sin(world.z * 0.07)) +
+                  0.4 * sin(world.z * 0.23 - world.x * 0.05);
+    float band = mix(mix(2.0, 1.0, smoothstep(2.2, 3.0, level)), 0.62,
+                     smoothstep(7.5, 9.5, level));
+    added *= mix(1.0, band, above * step(plate, 0.0));
+  }
 
   // In the shallows, waves gather the sun into wandering lines on the ground.
   vec2 spot = world.xz * 0.8;
@@ -252,7 +316,7 @@ void main() {
     vec3 way = reflect(-eyeward, rippled);
     float path = max(dot(way, normalize(sun)), 0.0);
     float fine = 1.0 - smoothstep(20.0, 80.0, depth);
-    spark += sunlight * glint *
+    spark += sunlight * glint * sunned *
              (0.16 * pow(path, 40.0) + 1.8 * fine * pow(path, 500.0));
     vec2 out_there = normalize(way.xz + vec2(1e-4));
     vec3 lamps = Glowing(world.xz + 2.5 * out_there) +
@@ -415,7 +479,17 @@ void main() {
   }
 
   hidden = max(hidden, 0.001);
+  added *= mix(kShaded, 1.0, sunned);
   added = StyledWater(added, hidden, world);
+  if (above > 0.0 && glint > 0.0) {
+    float path = max(dot(reflect(-eyeward, vec3(0.0, 1.0, 0.0)),
+                         normalize(sun)), 0.0);
+    float strokes = Strokes(world.xz, path * path * path * path) *
+                    smoothstep(1.0, 3.0, under) *
+                    (1.0 - smoothstep(300.0, 700.0, depth));
+    added = mix(added, edge.rgb * min(light, 1.0) * hidden,
+                0.55 * above * strokes);
+  }
   vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
   // Alone, the wires of the bed show through the water's.

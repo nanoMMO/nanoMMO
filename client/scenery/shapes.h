@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_SHAPES_H_
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -61,6 +62,21 @@ void AddCone(std::vector<Face>& faces, const Frame& frame, Vector3 base,
              Color under);
 
 void AddKnob(std::vector<Face>& faces, Vector3 at, float radius, Color color);
+
+/// A wedge of a ring round the frame's origin, between two angles in radians.
+void AddSector(std::vector<Face>& faces, const Frame& frame, float from,
+               float to, float inner, float outer, float low, float high,
+               Color sides, Color top);
+
+/// A solid of revolution whose rings are spread evenly from one end to the
+/// other. It's `flat` times as deep along `up` as it's wide.
+void AddTurned(std::vector<Face>& faces, Vector3 from, Vector3 to,
+               std::span<const float> radii, int sides, Vector3 up, float flat,
+               Color color);
+
+/// An ellipsoid of the half extents in `size`.
+void AddOval(std::vector<Face>& faces, Vector3 at, Vector3 size, int sides,
+             Color color);
 
 /// In meters, or none for a place under no face.
 float HighestOver(const std::vector<Face>& faces, float x, float z, float none);

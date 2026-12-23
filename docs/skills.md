@@ -37,6 +37,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | `cast_ms`, `hit_ms` | How long the skill holds the player, and when within that it lands |
 | `reach`, `damage`, `heal` | How far it reaches in metres, its damage, and what it heals the player |
 | `all`, `arc` | Whether it lands on each monster in reach or the nearest, and the width of the slice in front of the player, in degrees, which is a full circle when unset |
+| `blast` | Lands on each monster within this many metres of the target, in place of the target alone. The middle is where the target stands at the first blow, and the later blows land there too, also once the target has died. It pushes them away from the middle, and the target away from the player |
 | `weapon`, `pace` | A swing of the weapon held, with its reach, damage and timing in place of the skill's, and `pace`, the share of the weapon's swing it takes in time and damage, which makes a chain of quick swings hurt as much a second as one slow one |
 | `push` | How far each target is knocked away from the player, in metres |
 | `blows` | Several landings, each with its `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
@@ -82,6 +83,7 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
 | A variant is as long as the `move`, and a `repeat` plays entries there are | The blow of a variant lands with that of the move |
+| A `blast` goes with neither `all` nor `weapon` | It has a target to be around, and a reach apart from the weapon's |
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
 | An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |

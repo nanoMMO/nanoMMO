@@ -17,8 +17,10 @@
 
 #include "client/render/glsl.h"
 #include "client/render/shadows.h"
+#include "client/scenery/blight.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/grass.h"
+#include "client/scenery/ground.h"
 #include "client/scenery/plants.h"
 #include "client/scenery/rolls.h"
 #include "client/scenery/shapes.h"
@@ -140,7 +142,7 @@ Habitat::Habitat(const Terrain& terrain, const Survey& survey,
 }
 
 float Habitat::At(float x, float z) const {
-  const float height = terrain_.Height(x, z);
+  const float height = BeltHeight(terrain_, terrain_.Height(x, z));
   if (height < plant_.lowest() || height > plant_.highest()) {
     return 0.0f;
   }
@@ -452,7 +454,7 @@ void Undergrowth::Update(float seconds, Vector2 wind) {
 
 void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
                          const Atmosphere& atmosphere, const Tread* tread,
-                         GrassDetail detail) {
+                         const Blight& blight, GrassDetail detail) {
   const Detail own = DetailOf(detail);
   for (Kind& kind : kinds_) {
     for (std::vector<Instance>& instances : kind.shown) {
@@ -472,7 +474,8 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
       const float reach =
           std::min(own.reach * kind.seen * (0.75f + 0.25f * plant.dice),
                    atmosphere.fog_far);
-      if (away >= reach || plant.dice >= own.share || left == 0) {
+      if (away >= reach || plant.dice >= own.share || left == 0 ||
+          blight.Covers(plant.at.x, plant.at.z)) {
         continue;
       }
       // It grows out of the ground as it comes near, and gives way to a camera
@@ -491,7 +494,10 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
                             ? kShapes
                             : static_cast<int>(plant.dice * 97.0f) % kShapes;
       kind.shown[shape].push_back(
-          {.place = {plant.at.x, plant.at.y, plant.at.z, plant.scale * grown},
+          {.place = {plant.at.x,
+                     plant.at.y +
+                         (lift_ ? lift_(plant.at.x, plant.at.z) : 0.0f),
+                     plant.at.z, plant.scale * grown},
            .own = {plant.yaw, plant.dice, kind.colors[plant.color]},
            .lay = {plant.slope.x, plant.slope.y, push.x, push.y}});
       --left;
@@ -501,13 +507,13 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
 
 void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
                        const Atmosphere& atmosphere, const Tread* tread,
-                       GrassDetail detail) {
+                       const Blight& blight, GrassDetail detail) {
   draws_ = 0;
   triangles_ = 0;
   if (detail == GrassDetail::kOff) {
     return;
   }
-  Gather(camera, view_projection, atmosphere, tread, detail);
+  Gather(camera, view_projection, atmosphere, tread, blight, detail);
   upload_.clear();
   for (const Kind& kind : kinds_) {
     for (const std::vector<Instance>& instances : kind.shown) {

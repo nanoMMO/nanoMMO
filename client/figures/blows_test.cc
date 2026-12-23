@@ -58,6 +58,25 @@ TEST(Blows, StrikeTheTargetInReach) {
                   .empty());
 }
 
+TEST(Blows, StrikeAroundTheTargetWithABlast) {
+  nanommo::skills::Skill blast;
+  blast.mutable_effect()->set_damage(20);
+  blast.mutable_effect()->set_reach(12.0f);
+  blast.mutable_effect()->set_blast(3.0f);
+  const Figure you = {.id = 1, .target = kWolf};
+  Figure beside = Wolf(8.0f);
+  beside.id = 8;
+  beside.position.x = 2.0f;
+  Figure nearer = Wolf(2.0f);
+  nearer.id = 9;
+
+  EXPECT_EQ(
+      nanommo::StruckBy(blast, nullptr, you, {you, Wolf(8.0f), beside, nearer}),
+      (std::vector<uint32_t>{kWolf, 8}));
+  EXPECT_TRUE(
+      nanommo::StruckBy(blast, nullptr, you, {you, beside, nearer}).empty());
+}
+
 TEST(Blows, StrikeOneThatHasJustDied) {
   const nanommo::items::Weapon hammer = Hammer();
   const Figure you = {.id = 1, .target = kWolf};

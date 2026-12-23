@@ -540,15 +540,15 @@ TEST(Animator, TellsWadingSwimmingAndDivingApart) {
   EXPECT_EQ(figure.depth, 0.0f);
   EXPECT_EQ(figure.swim, Swim::kNone);
   EXPECT_EQ(figure.afloat, 0.0f);
-  figure = Swum(animator, -38.5f, 0.0f, idle, 0.05f);
+  figure = Swum(animator, -43.5f, 0.0f, idle, 0.05f);
   EXPECT_GT(figure.depth, 0.0f);
   EXPECT_EQ(figure.swim, Swim::kNone);
-  figure = Swum(animator, -48.0f, 0.0f, idle, 0.05f);
+  figure = Swum(animator, -53.0f, 0.0f, idle, 0.05f);
   EXPECT_FLOAT_EQ(figure.depth, 1.3f);
   EXPECT_EQ(figure.swim, Swim::kSurface);
   EXPECT_EQ(figure.afloat, 1.0f);
   EXPECT_FALSE(figure.lava);
-  figure = Swum(animator, -48.0f, -0.9f, idle, 0.05f);
+  figure = Swum(animator, -53.0f, -0.9f, idle, 0.05f);
   EXPECT_FLOAT_EQ(figure.depth, 2.2f);
   EXPECT_FLOAT_EQ(figure.elevation, -0.9f);
   EXPECT_EQ(figure.swim, Swim::kUnder);
@@ -560,19 +560,19 @@ TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
     return nanommo::StrokeOf(figure).pitch * 180.0f / std::numbers::pi_v<float>;
   };
   const nanommo::Figure still =
-      Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_IDLE, 1.0f);
+      Swum(animator, -53.0f, 0.0f, nanommo::protocol::MOTION_IDLE, 1.0f);
   EXPECT_LT(pitch(still), 20.0f);
   const nanommo::Figure ahead =
-      Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_RUN, 1.0f);
+      Swum(animator, -53.0f, 0.0f, nanommo::protocol::MOTION_RUN, 1.0f);
   EXPECT_NEAR(pitch(ahead), 74.0f, 1.0f);
   EXPECT_GT(ahead.strokes, still.strokes);
   const nanommo::Figure under =
-      Swum(animator, -48.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
+      Swum(animator, -53.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
   EXPECT_NEAR(pitch(under), 90.0f, 5.0f);
   nanommo::Figure down;
   for (float height = 0.0f; height > -1.1f; height -= 0.06f) {
     down =
-        Swum(animator, -48.0f, height, nanommo::protocol::MOTION_IDLE, 0.04f);
+        Swum(animator, -53.0f, height, nanommo::protocol::MOTION_IDLE, 0.04f);
   }
   EXPECT_LT(down.climb, -0.9f);
   EXPECT_GT(pitch(down), 130.0f);
@@ -583,5 +583,5 @@ TEST(Animator, PutsTheWeaponsOnTheBackInDeepWater) {
   const auto idle = nanommo::protocol::MOTION_IDLE;
   Swum(animator, 0.0f, 0.0f, nanommo::protocol::MOTION_ATTACK, 1.0f);
   EXPECT_FALSE(Swum(animator, 0.0f, 0.0f, idle, 1.0f).stows[0].hung());
-  EXPECT_TRUE(Swum(animator, -48.0f, 0.0f, idle, 1.0f).stows[0].hung());
+  EXPECT_TRUE(Swum(animator, -53.0f, 0.0f, idle, 1.0f).stows[0].hung());
 }

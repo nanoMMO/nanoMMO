@@ -53,9 +53,18 @@ class PostProcess {
 
   /// Projects the sun for the shafts. Also takes bloom and grade parameters.
   void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
+  /// Renderer::Aloft(). Outlines reach further from above.
+  void set_aloft(float aloft) { aloft_ = aloft; }
 
   /// Strength of a heavy hit, [0, 1].
   void set_jolt(float jolt) { jolt_ = jolt; }
+
+  /// Impact frame in two tones. `strength` is in [0, 1].
+  void set_flash(Color light, Color dark, float strength) {
+    flash_light_ = light;
+    flash_dark_ = dark;
+    flash_ = strength;
+  }
 
   /// Wireframe mode. The style is skipped where wires stand alone.
   void set_wires(const Wires& wires) { wires_ = wires; }
@@ -98,6 +107,7 @@ class PostProcess {
   RenderTexture2D shafts_{};
   /// Screen position in [0, 1], y up. A black shaft_light_ disables the shafts.
   Vector2 sun_{0.5f, 0.5f};
+  float aloft_ = 0.0f;
   std::array<float, 3> shaft_light_{};
   float bloom_ = 0.25f;
   float soft_bloom_ = 0.0f;
@@ -110,6 +120,9 @@ class PostProcess {
   float vibrance_ = 0.0f;
   float contrast_ = 0.0f;
   float jolt_ = 0.0f;
+  float flash_ = 0.0f;
+  Color flash_light_ = WHITE;
+  Color flash_dark_ = BLACK;
   Wires wires_;
   Camera3D camera_{};
   /// Whether frame_ has a depth texture, needed by Style::finishes().

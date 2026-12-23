@@ -65,6 +65,10 @@ float Distance(const Player& a, const Player& b) {
   return std::hypot(b.x - a.x, b.z - a.z);
 }
 
+float Distance(Position a, Position b) {
+  return std::hypot(b.x - a.x, b.z - a.z);
+}
+
 float Distance(const Player& player, Position place) {
   return std::hypot(place.x - player.x, place.z - player.z);
 }
@@ -166,6 +170,11 @@ Part List(std::vector<Part> things) {
     things.pop_back();
   }
   return list;
+}
+
+template <typename Number>
+Number Times(Number number, float factor) {
+  return static_cast<Number>(std::lround(static_cast<double>(number) * factor));
 }
 
 Part Gold(uint32_t gold) { return Of(MsgN("$0 gold", "$0 gold", gold, gold)); }
@@ -1060,12 +1069,27 @@ uint32_t World::Spawn(Monster monster) {
   monster.home_x = monster.x;
   monster.home_z = monster.z;
   monster.home_storey = monster.storey;
-  monster.health = monster.max_health;
+  Corrupt(monster);
   // Random rest, to desynchronize the monsters of a camp.
   monster.rest = RandomRest(random_);
   const uint32_t id = NextId();
   monsters_.insert_or_assign(id, std::move(monster));
   return id;
+}
+
+void World::Corrupt(Monster& monster) {
+  if (monster.corrupted) {
+    monster.corrupted = false;
+    monster.max_health = monster.sound_health;
+  }
+  const corruption::Creatures& creatures = content_->corruption.creatures();
+  if (creatures.chance() > 0.0f && !monster.boss() && monster.called_by == 0 &&
+      std::bernoulli_distribution(creatures.chance())(random_)) {
+    monster.corrupted = true;
+    monster.sound_health = monster.max_health;
+    monster.max_health = Times(monster.max_health, creatures.health());
+  }
+  monster.health = monster.max_health;
 }
 
 uint32_t World::NextId() { return next_monster_++; }
@@ -1195,8 +1219,8 @@ void World::WalkTo(uint32_t id, Position to) {
     return;
   }
   Player& player = found->second;
-  const std::vector<Position> way =
-      paths_->Route(terrain_, At(player), to, Paths::Swims::kYes);
+  const std::vector<Position> way = paths_->Route(
+      terrain_, At(player), to, Paths::Swims::kYes, blights_.Around());
   player.way.assign(way.begin(), way.end());
 }
 
@@ -1676,6 +1700,7 @@ void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   clock_ += time;
   drops_.Step(clock_);
+  blights_.Step(time, terrain_, random_);
   for (auto& [id, player] : players_) {
     Act(id, player, time);
   }
@@ -1762,6 +1787,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (player.motion != Motion::kDead) {
     Scorch(id, player, time);
+    Sicken(id, player, time);
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
@@ -1937,8 +1963,8 @@ void World::Approach(Player& player, float reach,
   if (!paths_->Straight(terrain_, At(player), *to)) {
     player.chase_left -= time;
     if (player.chase_left <= std::chrono::nanoseconds::zero()) {
-      const std::vector<Position> way =
-          paths_->Route(terrain_, At(player), *to);
+      const std::vector<Position> way = paths_->Route(
+          terrain_, At(player), *to, Paths::Swims::kNo, blights_.Around());
       player.chase.assign(way.begin(), way.end());
       player.chase_left = kChaseAgain;
     }
@@ -2074,6 +2100,7 @@ void World::Start(Player& player, const skills::Skill& skill) {
   Aim(player, player.effect.reach());
   player.cast_x = player.x;
   player.cast_z = player.z;
+  player.blast.reset();
 }
 
 void World::Stride(Player& player, const skills::Effect& effect) {
@@ -2099,6 +2126,21 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   if (effect.damage() == 0) {
     return;
   }
+  const float blast = effect.blast();
+  if (blast > 0.0f) {
+    if (index == 0) {
+      player.blast = Target(player, effect.reach());
+    }
+    if (!player.blast) {
+      return;
+    }
+  }
+  const Position middle = player.blast.value_or(At(player));
+  const float reach = blast > 0.0f ? blast : effect.reach();
+  const auto strikes = [&](uint32_t aimed, uint32_t other, Position at) {
+    return blast > 0.0f || ((effect.all() || other == aimed) &&
+                            InArc(player, at, effect.arc()));
+  };
   // The last blow takes the remainder.
   const float pace =
       effect.weapon() && effect.pace() > 0.0f ? effect.pace() : 1.0f;
@@ -2109,13 +2151,14 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
   // Skip evading monsters, or they could be killed from outside their leash.
   for (auto& [monster_id, monster] : monsters_) {
-    if ((effect.all() || monster_id == player.target) &&
+    if (strikes(player.target, monster_id, At(monster)) &&
         monster.motion != Motion::kDead && !monster.evading &&
-        Reaches(At(player), At(monster), effect.reach()) &&
-        InArc(player, monster, effect.arc())) {
+        Reaches(middle, At(monster), reach)) {
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
-        Push(player, monster, blow.push());
+        // The target stands in the middle of its blast, and goes back.
+        const bool aimed = monster_id == player.target;
+        Push(aimed ? At(player) : middle, monster, blow.push());
         Throw(monster, blow.lift());
         monster.chilled = std::max<std::chrono::nanoseconds>(
             monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
@@ -2132,11 +2175,10 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     field_->units().view<const Unit, Monster, const Side, Contest>().each(
         [&](const Unit& unit, Monster& boss, const Side& side,
             Contest& contest) {
-          if ((effect.all() || unit.id == player.target) &&
+          if (strikes(player.target, unit.id, At(boss)) &&
               Fights(side.faction, player.faction) &&
               boss.motion != Motion::kDead && !boss.evading &&
-              Distance(player, boss) <= effect.reach() &&
-              InArc(player, boss, effect.arc())) {
+              Distance(middle, At(boss)) <= reach) {
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
@@ -2145,10 +2187,9 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
           const Position at{.x = tower.x, .z = tower.z};
-          if ((effect.all() || unit.id == player.target) &&
+          if (strikes(player.target, unit.id, at) &&
               Fights(side.faction, player.faction) && tower.health > 0 &&
-              Distance(player, at) <= effect.reach() &&
-              InArc(player, at, effect.arc())) {
+              Distance(middle, at) <= reach) {
             Wound(id, player, unit.id, tower, contest, damage);
           }
         });
@@ -2159,13 +2200,12 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     return;
   }
   for (auto& [other, them] : players_) {
-    if ((!effect.all() && other != player.target_player) ||
-        them.motion == Motion::kDead || !Hostile(id, other)) {
+    if (them.motion == Motion::kDead || !Hostile(id, other)) {
       continue;
     }
     const Position seen = Seen(player, other);
-    if (Reaches(At(player), seen, effect.reach()) &&
-        InArc(player, seen, effect.arc())) {
+    if (strikes(player.target_player, other, seen) &&
+        Reaches(middle, seen, reach)) {
       Hurt(id, other, them, damage);
     }
   }
@@ -2187,15 +2227,15 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
   }
 }
 
-void World::Push(const Player& player, Monster& monster, float metres) {
-  const float distance = Distance(player, monster);
+void World::Push(Position from, Monster& monster, float metres) {
+  const float distance = Distance(from, At(monster));
   if (metres == 0.0f || distance == 0.0f) {
     return;
   }
   monster.pushed_from_x = monster.x;
   monster.pushed_from_z = monster.z;
-  monster.push_x = (monster.x - player.x) / distance * metres;
-  monster.push_z = (monster.z - player.z) / distance * metres;
+  monster.push_x = (monster.x - from.x) / distance * metres;
+  monster.push_z = (monster.z - from.z) / distance * metres;
   monster.pushed = std::chrono::nanoseconds::zero();
 }
 
@@ -2512,7 +2552,11 @@ void World::Mend(std::chrono::nanoseconds time) {
 void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
                    const Monster& monster) {
   Record(Event::Kind::kKill, id, player).monster = monster.kind;
-  if (Gain(player, monster.experience)) {
+  const uint32_t experience =
+      monster.corrupted
+          ? Times(monster.experience, content_->corruption.creatures().reward())
+          : monster.experience;
+  if (Gain(player, experience)) {
     Record(Event::Kind::kLevel, id, player).level =
         static_cast<uint32_t>(LevelFor(player.experience).number);
   }
@@ -2622,8 +2666,11 @@ void World::Loot(uint32_t id, const Player& player, uint32_t monster_id,
     fell.push_back(Of(item->second, count));
   }
   if (const monsters::Gold& gold = kind->second.gold(); gold.max() > 0) {
-    const uint32_t coins =
+    uint32_t coins =
         std::uniform_int_distribution(gold.min(), gold.max())(random_);
+    if (monster.corrupted) {
+      coins = Times(coins, content_->corruption.creatures().reward());
+    }
     if (coins > 0) {
       leave({.gold = coins});
       fell.push_back(Gold(coins));
@@ -2992,6 +3039,9 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
     }
     const std::chrono::nanoseconds before = monster.respawn;
     Revive(monster, time, random_);
+    if (monster.motion != Motion::kDead) {
+      Corrupt(monster);
+    }
     if (monster.boss() && monster.motion != Motion::kDead) {
       Announce(monster, [](Part boss) {
         return Msg("The $0 has risen.", std::move(boss));
@@ -3150,6 +3200,9 @@ void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
   if (player.invincible) {
     return;
   }
+  if (monster.corrupted) {
+    blow = Times(blow, content_->corruption.creatures().damage());
+  }
   Interrupt(id, player);
   Dismount(player);
   Suffer(id, player, std::max(blow - player.stats.armour, 1), monster.kind);
@@ -3218,6 +3271,26 @@ void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (player.burning <= std::chrono::nanoseconds::zero()) {
     player.burning = std::chrono::nanoseconds::zero();
+  }
+}
+
+void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  const corruption::Ground& ground = blights_.ground();
+  const Position at = At(player);
+  if (player.invincible || player.motion == Motion::kDead ||
+      ground.hurts() <= 0.0f || at.storey != 0 ||
+      std::ranges::none_of(blights_.patches(), [&at](const Blighted& patch) {
+        return Covers(patch, at.x.metres(), at.z.metres());
+      })) {
+    player.sickened = std::chrono::nanoseconds::zero();
+    return;
+  }
+  player.sickened += time;
+  const std::chrono::milliseconds each(ground.hurts_ms());
+  if (player.sickened >= each) {
+    player.sickened -= each;
+    Suffer(id, player, std::max(Times(MaxHealthOf(player), ground.hurts()), 1),
+           0);
   }
 }
 

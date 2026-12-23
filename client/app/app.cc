@@ -143,7 +143,9 @@ void App::Frame() {
     if (!Writing() && IsKeyPressed(KEY_N)) {
       nerd_.Toggle(settings_.graphics);
     }
-    renderer_.wires().Turn(nerd_.look(), {now_.here.x, now_.here.z});
+    glass_.Update(GetFrameTime(), nerd_.look(), {now_.here.x, now_.here.z},
+                  renderer_.wires());
+    renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
     renderer_.set_parts(nerd_.parts());
     if (!Typing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
@@ -153,6 +155,7 @@ void App::Frame() {
     windows_.Render(renderer_);
   } else {
     nerd_.Close();
+    glass_ = {};
     renderer_.wires().Reset();
     renderer_.set_parts({});
     if (LoggingIn()) {
@@ -212,6 +215,7 @@ void App::Draw() {
     post_.set_sun(renderer_.camera(), login_scene_->ShaftLight());
     post_.set_wires(renderer_.wires());
     post_.set_jolt(0.0f);
+    post_.set_flash(WHITE, BLACK, 0.0f);
     // Heat distortion would also bend the gates in front of the lava.
     renderer_.set_heat(0);
     renderer_.Draw();
@@ -229,8 +233,12 @@ void App::Draw() {
     renderer_.set_clear(loading_.clear());
     post_.Begin(graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
+    post_.set_aloft(renderer_.Aloft());
     post_.set_wires(renderer_.wires());
     post_.set_jolt(renderer_.jolt() * settings_.graphics.heavy_blows);
+    const std::optional<Fx::Impact> flash = renderer_.flash();
+    post_.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,
+                    flash ? settings_.graphics.heavy_blows : 0.0f);
     renderer_.set_heat(post_.heat());
     renderer_.Draw();
     post_.End();

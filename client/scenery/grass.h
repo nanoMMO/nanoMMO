@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <span>
 #include <string>
@@ -45,6 +46,11 @@ class Grass {
   void Update(float seconds, Vector2 wind, Vector2 middle,
               std::span<const Foot> feet);
 
+  /// Vertical offset of the ground at x, z, for floating islands that move.
+  void set_lift(std::function<float(float, float)> lift) {
+    lift_ = std::move(lift);
+  }
+
   /// Inside BeginMode3D.
   void Draw(const Camera3D& camera, const Matrix& view_projection,
             const Atmosphere& atmosphere, GrassDetail detail);
@@ -60,6 +66,7 @@ class Grass {
   /// The tiles that one draw call takes, as many blades in each.
   struct Batch {
     std::vector<Vector4> places;
+    std::vector<float> lifts;
   };
 
   void Gather(const Camera3D& camera, const Matrix& view_projection,
@@ -68,6 +75,7 @@ class Grass {
   void Set(const char* name, const void* value, int type, int count = 1);
 
   Meadow meadow_;
+  std::function<float(float, float)> lift_;
   uint32_t seed_ = 0;
   float half_size_ = 0.0f;
   float tallest_ = 0.0f;

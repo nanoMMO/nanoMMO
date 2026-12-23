@@ -17,6 +17,7 @@
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
 #include "client/sound/jukebox.h"
+#include "client/sound/loops.h"
 #include "client/sound/sound.h"
 #include "client/sound/soundboard.h"
 #include "client/sound/soundscape.h"
@@ -30,16 +31,17 @@ namespace nanommo {
 ///
 /// ```
 ///  figures, contacts --> Soundboard --> Mixer ------------------Output--->+
-///  land, sky, fires, falls --> Hearing --> Ambience::Fill ------Stream--->+
+///  land, sky, fires, falls --> Hearing --> Ambience::Fill --+---Stream--->+
+///  automatons, fountains --> HeardLoop --> Loops::Fill -----+             |
 ///  music/*.ogg --> Playlist, Jukebox ---------------------------Track---->+
 ///                                                                         |
 ///                        device <-- SetMasterVolume <-- raylib's mixer <--+
 /// ```
 ///
 /// Hear() attenuates by distance to the player, 1/d past kNear and 0 from kFar
-/// on, and pans by the angle to the camera's right. The soundboard synthesizes
-/// its takes on a worker thread when they are first needed, except for
-/// sounds/teleport.ogg. The ambience is mixed per frame.
+/// on, or by Carries() for a loop, and pans by the angle to the camera's right.
+/// The soundboard synthesizes its takes on a worker thread when they are first
+/// needed, except for sounds/teleport.ogg. The ambience is mixed per frame.
 class Sounds {
  public:
   explicit Sounds(const Content& content);
@@ -50,6 +52,9 @@ class Sounds {
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
+  /// Hum of a terminal in use, from 0 to 1, at a distance in meters. Call after
+  /// Hear().
+  void Hum(float level, float away);
   void HearLogin(LoginScene& scene);
 
   void Play(float seconds, bool in_world, bool covering, int land,
@@ -77,6 +82,7 @@ class Sounds {
   std::unique_ptr<Output> output_;
   Passage passage_;
   std::unique_ptr<Ambience> ambience_;
+  std::unique_ptr<Loops> loops_;
   std::unique_ptr<Stream> ambience_stream_;
   Hearing hearing_;
   bool at_login_ = false;

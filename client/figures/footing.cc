@@ -20,7 +20,7 @@ float Footing::HeightOf(uint64_t who, float x, float z, int storey,
                         const Terrain& terrain, float seconds) {
   const Position at{.x = x, .z = z, .storey = storey};
   const Storeys* storeys = terrain.storeys();
-  if (storeys == nullptr || !storeys->bounds().Has(x, z)) {
+  if (storeys == nullptr || !storeys->Has(x, z)) {
     last_.erase(who);
     return terrain.Height(x, z);
   }

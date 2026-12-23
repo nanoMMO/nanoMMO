@@ -1,5 +1,6 @@
 #include "common/content/trees.h"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -34,8 +35,13 @@ nanommo::world::Building First(const nanommo::world::World& world) {
 }  // namespace
 
 TEST(Trees, TheSquaresFirWearsTheFilesDecorations) {
-  const nanommo::world::Building fir = First(World());
-  ASSERT_TRUE(fir.has_tree());
+  const nanommo::world::World world = World();
+  const auto buildings = nanommo::LandOf(world, 0).town().buildings();
+  const auto planted = std::ranges::find_if(buildings, [](const auto& each) {
+    return each.has_tree() && each.decorations_size() > 0;
+  });
+  ASSERT_NE(planted, buildings.end());
+  const nanommo::world::Building fir = nanommo::Filled(*planted);
   ASSERT_TRUE(fir.tree().has_fir());
   EXPECT_FLOAT_EQ(fir.tree().fir().height(), 6.5f);
   EXPECT_EQ(fir.tree().fir().tiers(), 5u);
@@ -69,7 +75,7 @@ TEST(Trees, ABroadleafStandsOnItsTrunkAndAFirUnderItsBoughs) {
   Only(world, "x: 6 z: 6 tree { species: \"broadleaf\" }");
   const nanommo::world::Building broadleaf = First(world);
   ASSERT_TRUE(broadleaf.tree().has_broadleaf());
-  const nanommo::world::Town& town = nanommo::LandOf(world, 0).town();
+  const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
   const float trunk = nanommo::FootprintsOf(broadleaf, town)[0].half_x;
   Only(world, "x: 6 z: 6 tree { species: \"fir\" }");
   const float boughs = nanommo::FootprintsOf(First(world), town)[0].half_x;

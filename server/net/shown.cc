@@ -76,6 +76,7 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
   sent.set_health(monster.health);
   sent.set_max_health(monster.max_health);
   sent.set_height(monster.height);
+  sent.set_corrupted(monster.corrupted);
   if (monster.boss()) {
     sent.set_phase(static_cast<uint32_t>(monster.phase) + 1);
   }
@@ -93,6 +94,17 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
             monster.cast)
             .count()));
   }
+  return sent;
+}
+
+protocol::Blight ToProtocol(const Blighted& patch) {
+  protocol::Blight sent;
+  sent.set_id(patch.id);
+  sent.set_x_cm(Coordinate(patch.x).centimetres());
+  sent.set_z_cm(Coordinate(patch.z).centimetres());
+  sent.set_radius_cm(static_cast<uint32_t>(std::lround(100.0f * patch.radius)));
+  sent.set_grown(static_cast<uint32_t>(std::lround(100.0f * patch.grown)));
+  sent.set_fog(patch.fog);
   return sent;
 }
 

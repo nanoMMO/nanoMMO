@@ -24,6 +24,8 @@
 #include "common/content/castle.h"
 #include "common/content/crossing.h"
 #include "common/content/plants.h"
+#include "common/content/roads.h"
+#include "common/content/sky_islands.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -112,8 +114,9 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   reflection->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
     if (field->name() == "x" || field->name() == "z" ||
-        field->name() == "facing" || field->name() == "bed" ||
-        field->name() == "sea_floor" || field->name() == "castle") {
+        field->name() == "facing" || field->name() == "lean" ||
+        field->name() == "bed" || field->name() == "sea_floor" ||
+        field->name() == "castle") {
       continue;
     }
     const std::string name = path.empty()
@@ -284,11 +287,37 @@ absl::Status CheckLand(const world::Land& land) {
   if (const absl::Status streets = CheckStreets(land); !streets.ok()) {
     return streets;
   }
+  for (const world::Terminal& terminal : land.terminals()) {
+    const std::string where =
+        absl::StrCat(name, "'s terminal at ", terminal.x(), ", ", terminal.z());
+    if (std::abs(terminal.lean()) > 25.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " leans ", terminal.lean(), " degrees, over 25"));
+    }
+    if (terminal.sunk() < 0.0f || terminal.sunk() > 0.8f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is ", terminal.sunk(),
+                       " m in the ground, which isn't from 0 to 0.8"));
+    }
+    if (town.radius() > 0.0f &&
+        std::hypot(terminal.x(), terminal.z()) < outside) {
+      return absl::InvalidArgumentError(absl::StrCat(where, " is in its town"));
+    }
+    if (land.has_crossing() && std::hypot(terminal.x() - land.crossing().x(),
+                                          terminal.z() - land.crossing().z()) <
+                                   GuardedBy(land.crossing()).radius) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is at its crossing"));
+    }
+  }
   if (const absl::Status falls = CheckFalls(land); !falls.ok()) {
     return falls;
   }
   if (const absl::Status crossing = CheckCrossing(land); !crossing.ok()) {
     return crossing;
+  }
+  if (const absl::Status sky = CheckSkyIslands(land); !sky.ok()) {
+    return sky;
   }
   if (town.radius() <= 0.0f) {
     return absl::OkStatus();
@@ -686,6 +715,10 @@ IslandShape ShapeFrom(const world::Land& land) {
       }
     }
   }
+  std::vector<Terminal> terminals;
+  for (const world::Terminal& terminal : land.terminals()) {
+    terminals.push_back({.x = terminal.x(), .z = terminal.z()});
+  }
   std::vector<Pad> pads =
       land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
   if (land.has_crossing()) {
@@ -721,6 +754,14 @@ IslandShape ShapeFrom(const world::Land& land) {
   std::vector<Fall> falls;
   for (const world::Fall& fall : land.falls()) {
     falls.push_back(FallOf(fall));
+  }
+  std::vector<StoreyPlan> storeys;
+  if (land.has_castle()) {
+    storeys.push_back(PlanOf(land.castle()).walk);
+  }
+  std::vector<Bridge> bridges;
+  for (const RoadBridge& bridge : BridgesOf(land)) {
+    bridges.push_back(bridge.deck);
   }
   const auto weights =
       [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
@@ -812,15 +853,110 @@ IslandShape ShapeFrom(const world::Land& land) {
                                   : plain.relief,
       .channels = std::move(channels),
       .falls = std::move(falls),
+      .sky_islands = SkyIslandsOf(land),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
       .pads = std::move(pads),
       .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
-      .storeys = land.has_castle() ? std::make_shared<const Storeys>(
-                                         PlanOf(land.castle()).walk)
-                                   : nullptr,
+      .storeys = std::move(storeys),
+      .bridges = std::move(bridges),
       .buildings = std::move(buildings),
+      .terminals = std::move(terminals),
       .wild = weights(land.wild()),
   };
+}
+
+// The heights are those of the default world seed.
+absl::Status CheckBridges(const world::Land& land) {
+  constexpr uint32_t kWorldSeed = 1;
+  constexpr float kNarrowest = 1.6f;
+  constexpr float kShortest = 6.0f;
+  constexpr float kLongest = 48.0f;
+  constexpr float kSteepest = 0.6f;
+  constexpr float kStraight = 1.0f;
+  constexpr float kDry = 0.4f;
+  constexpr float kClearance = 1.5f;
+  constexpr float kApart = 4.0f;
+  constexpr float kFromTown = 3.0f;
+  const std::vector<RoadBridge> bridges = BridgesOf(land);
+  for (int road = 0; road < land.roads_size(); ++road) {
+    if (land.roads(road).has_bridge() &&
+        std::ranges::none_of(bridges, [road](const RoadBridge& bridge) {
+          return bridge.road == road;
+        })) {
+      const world::Place& first = land.roads(road).through(0);
+      return absl::InvalidArgumentError(absl::StrCat(
+          land.name(), " has a road from ", first.x(), ", ", first.z(),
+          " with a bridge, which crosses no channel with a route"));
+    }
+  }
+  if (bridges.empty()) {
+    return absl::OkStatus();
+  }
+  const IslandShape shape = ShapeFrom(land);
+  const auto ground = [&](float x, float z) {
+    return NaturalHeight(kWorldSeed + land.seed(), shape, x, z);
+  };
+  const float town = land.town().radius() * (1.0f + land.town().bulge());
+  for (std::size_t k = 0; k < bridges.size(); ++k) {
+    Bridge deck = bridges[k].deck;
+    const std::string where =
+        absl::StrCat(land.name(), " has a bridge from ", deck.from_x, ", ",
+                     deck.from_z, " to ", deck.to_x, ", ", deck.to_z);
+    if (deck.width < kNarrowest) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", ", deck.width,
+                       " m wide, which needs to be at least ", kNarrowest));
+    }
+    const float length = deck.length();
+    if (length < kShortest || length > kLongest) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", ", length, " m long, which needs to be from ",
+                       kShortest, " to ", kLongest));
+    }
+    if (!bridges[k].whole) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", where its road ends on the way over"));
+    }
+    if (bridges[k].bend > kStraight) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          where, ", which its road leaves by ", bridges[k].bend,
+          " m on the way over, where ", kStraight, " is the most"));
+    }
+    if (deck.Steepest() > kSteepest) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", which climbs ", deck.Steepest(),
+                       " m a meter, where a walker manages ", kSteepest));
+    }
+    deck.from_height = ground(deck.from_x, deck.from_z);
+    deck.to_height = ground(deck.to_x, deck.to_z);
+    if (const float low = std::min(deck.from_height, deck.to_height);
+        low < kDry) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", with an end ", low,
+                       " m over the sea, which needs to be at least ", kDry));
+    }
+    if (const float over = deck.Height(length / 2.0f); over < kClearance) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, ", ", over,
+                       " m over the water in the middle, which needs to be at "
+                       "least ",
+                       kClearance));
+    }
+    for (float along = 0.0f; along < length; along += 0.5f) {
+      const auto [x, z] = deck.At(along, 0.0f);
+      if (land.town().radius() > 0.0f && std::hypot(x, z) < town + kFromTown) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(where, ", which reaches the wall of its town"));
+      }
+      for (std::size_t other = 0; other < k; ++other) {
+        if (bridges[other].deck.Away(x, z, 0.0f) < deck.width + kApart) {
+          return absl::InvalidArgumentError(
+              absl::StrCat(where, ", which runs into another"));
+        }
+      }
+    }
+  }
+  return absl::OkStatus();
 }
 
 }  // namespace
@@ -840,6 +976,10 @@ absl::StatusOr<world::World> ParseWorld(std::string_view text) {
     if (const absl::Status checked = CheckLand(LandOf(world, land));
         !checked.ok()) {
       return checked;
+    }
+    if (const absl::Status bridges = CheckBridges(LandOf(world, land));
+        !bridges.ok()) {
+      return bridges;
     }
   }
   if (const absl::Status plants = CheckPlants(world); !plants.ok()) {

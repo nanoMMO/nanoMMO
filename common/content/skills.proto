@@ -45,6 +45,9 @@ message Effect {
   uint32 burn = 13;
   uint32 burn_ms = 14;
   uint32 chill_ms = 15;
+  // Meters. Hits all monsters this near to where the target was at the first
+  // hit, instead of the target alone.
+  float blast = 16;
 }
 
 enum Joint {
@@ -172,7 +175,7 @@ message Fx {
     SLASH = 11;
     // Translucent afterimages of the player.
     GHOSTS = 12;
-    // Tints the caster's view.
+    // Impact frame. As `art`, the caster's view in two tones for for_ms.
     FLASH = 13;
     // Moves the caster's camera in by `size` meters.
     ZOOM = 14;
@@ -225,12 +228,26 @@ message Fx {
     POLYGON = 38;
     // Rose curve with `count` petals around the player.
     ROSE = 39;
-    // Point light without geometry.
+    // Point light without geometry, `count` times as bright as its color.
     LIGHT = 40;
     // `count` small fires in the skill's arc.
     FLAMES = 41;
     // Projectile from the blade to the target in for_ms.
     DART = 42;
+    // Fire that turns to smoke, in `count` lobes, `size` from its middle to its
+    // sides and 1.5 times as tall.
+    FIREBALL = 43;
+    // `count` pieces thrown up to `size`, which bounce.
+    HURL = 44;
+    // Star of soot on the ground, `size` in radius.
+    SCORCH = 45;
+    // Shell of stone, `size` in radius, that closes over for_ms.
+    SHELL = 46;
+    // `count` crystals up to `size` long, in the shell's open halves.
+    GEODE = 47;
+    // `count` lines of light drawn in from `size` away over for_ms, to a glint
+    // that grows.
+    INRUSH = 48;
   }
   enum Piece {
     PETAL = 0;
@@ -242,6 +259,11 @@ message Fx {
     STONE = 6;
     EMBER = 7;
     TWINKLE = 8;
+    // Earth in the colors of the land.
+    CLOD = 9;
+    // Burning, with a tail of fire.
+    SCRAP = 10;
+    SHARD = 11;
   }
   enum Place {
     // The player's feet.
