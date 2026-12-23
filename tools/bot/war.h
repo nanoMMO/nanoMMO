@@ -47,12 +47,12 @@ uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
 ///    o o o                                           o o o
 /// ```
 struct Battlefield {
-  static constexpr Place kMiddle{.x = -60.0f, .z = 80.0f};
+  static constexpr Place kMiddle{.x = -85.0f, .z = -70.0f};
   /// Meters from the middle.
-  static constexpr float kCamp = 17.0f;
-  static constexpr float kReach = 32.0f;
-  static constexpr std::chrono::seconds kWave{36};
-  static constexpr std::chrono::seconds kGather{16};
+  static constexpr float kCamp = 15.0f;
+  static constexpr float kReach = 24.0f;
+  static constexpr std::chrono::seconds kWave{48};
+  static constexpr std::chrono::seconds kGather{26};
 };
 
 /// Whether the guilds charge now, or gather.

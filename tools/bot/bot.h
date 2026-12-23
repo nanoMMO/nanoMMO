@@ -24,8 +24,10 @@
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 #include "common/protocol/tls.h"
+#include "tools/bot/crowd.h"
 #include "tools/bot/follow.h"
 #include "tools/bot/gather.h"
+#include "tools/bot/outing.h"
 #include "tools/bot/quests.h"
 #include "tools/bot/wander.h"
 #include "tools/bot/war.h"
@@ -65,6 +67,10 @@ class Bot {
   /// Follow, Hunt and Challenge apply to bots with set_stroll.
   void Follow(std::string name, std::chrono::steady_clock::time_point until);
 
+  /// From then on the bot goes about the land in turns, see Follows(). With a
+  /// share of 1 it always follows.
+  void Roam(float share, std::chrono::steady_clock::time_point from);
+
   void Hunt(std::chrono::steady_clock::time_point until);
 
   void Challenge(std::string name, std::chrono::steady_clock::time_point until);
@@ -95,6 +101,15 @@ class Bot {
   void Wander();
   void Stroll();
   void GoToWar(const protocol::World& seen);
+  void Beside(const protocol::Player& them);
+  /// False during a guild war or a faction battle, which need all followers.
+  bool GoesAbout(std::chrono::steady_clock::time_point now) const;
+  void GoAbout();
+  /// Asks for a path once the last one ended. False after a few in vain.
+  bool WalkUp(Place place);
+  void Attack(uint32_t monster);
+  /// The own player, or nullptr before the first snapshot.
+  const protocol::Player* me() const;
   /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
   void Send(const protocol::Input& input);
@@ -159,6 +174,7 @@ class Bot {
   std::chrono::steady_clock::time_point drank_;
   Parts parts_;
   protocol::Quests quests_;
+  protocol::Duel duel_;
   std::optional<Errand> errand_;
   std::optional<protocol::Move> move_;
   std::optional<Side> side_;
@@ -168,12 +184,29 @@ class Bot {
   std::chrono::steady_clock::time_point follow_until_;
   uint32_t followed_ = 0;
   Place last_seen_;
-  KeepingUp keeping_up_;
-  /// Position in the formation around the followed player.
-  std::optional<Place> place_;
-  bool they_run_ = false;
+  uint32_t last_land_ = 0;
+  Follower crowd_;
+  /// Tick() takes the keys from crowd_, or from looking_.
+  bool beside_ = false;
+  bool looks_ = false;
+  Turning looking_;
+  Gestures gestures_;
+  std::chrono::steady_clock::time_point sat_;
   bool walking_up_ = false;
   std::chrono::steady_clock::time_point walked_;
+  std::chrono::steady_clock::time_point by_path_until_;
+  float share_ = 1.0f;
+  std::chrono::steady_clock::time_point roams_from_;
+  /// While the bot goes about.
+  std::optional<Outing> outing_;
+  std::size_t stop_ = 0;
+  uint32_t outings_ = 0;
+  std::optional<std::chrono::steady_clock::time_point> arrived_;
+  int tries_ = 0;
+  uint32_t prey_ = 0;
+  std::chrono::steady_clock::time_point prey_until_;
+  /// The end of the way back to the followed player.
+  std::optional<std::chrono::steady_clock::time_point> back_until_;
   Assist assist_;
   std::optional<std::chrono::steady_clock::time_point> lost_since_;
   std::chrono::steady_clock::time_point hunt_until_;

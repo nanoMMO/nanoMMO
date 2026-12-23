@@ -126,7 +126,7 @@ TEST(War, TheCampsOfTwoGuildsFaceEachOther) {
     EXPECT_GT(red.x - kMiddle.x, 10.0f);
     EXPECT_LT(other.x - kMiddle.x, -10.0f);
     EXPECT_LT(std::hypot(red.x - kMiddle.x, red.z - kMiddle.z),
-              nanommo::Battlefield::kReach - 5.0f);
+              nanommo::Battlefield::kReach - 1.0f);
   }
 }
 
@@ -138,17 +138,17 @@ TEST(War, TheGuildsGatherAndThenCharge) {
   EXPECT_EQ(gathering.enemy, 0u);
   EXPECT_FLOAT_EQ(gathering.to.x, camp.x);
   const auto charging = nanommo::NextSortie(kLeader, alone, camp, 3,
-                                            Into(std::chrono::seconds(20)));
+                                            Into(std::chrono::seconds(30)));
   EXPECT_FLOAT_EQ(charging.to.x, kMiddle.x);
   const auto fight = nanommo::NextSortie(kLeader, WithBlueAt(kMiddle), camp, 3,
-                                         Into(std::chrono::seconds(20)));
+                                         Into(std::chrono::seconds(30)));
   EXPECT_EQ(fight.enemy, 9u);
 }
 
 TEST(War, EnemiesPassEachOtherInTheTown) {
   const auto sortie = nanommo::NextSortie(
       kLeader, WithBlueAt({.x = 1.0f, .z = 0.0f}), {.x = 0.0f, .z = 0.0f}, 3,
-      Into(std::chrono::seconds(20)));
+      Into(std::chrono::seconds(30)));
   EXPECT_EQ(sortie.enemy, 0u);
   EXPECT_FLOAT_EQ(sortie.to.x, nanommo::CampOf(kLeader, 3).x);
 }

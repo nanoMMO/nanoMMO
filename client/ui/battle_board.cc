@@ -18,6 +18,7 @@
 #include "client/i18n/translations.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
@@ -154,8 +155,8 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
 }
 
 float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
-  constexpr float kScore = 34.0f;
-  constexpr float kName = 17.0f;
+  constexpr float kScore = 46.0f;
+  constexpr float kName = 22.0f;
   const protocol::GuildWar& war = yours.war();
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
@@ -170,11 +171,15 @@ float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
   const float half = name + score + Ui(44.0f);
   const float middle = (place.min.x + place.max.x) / 2.0f;
   const ImVec2 min{middle - half, place.min.y};
-  const ImVec2 max{middle + half, place.min.y + Ui(74.0f)};
-  DrawPanel(draw, min, max, 1.0f);
-  DrawTitle(draw, {middle, min.y + Ui(2.0f)}, Ui(22.0f),
-            absl::StrCat(Tr("Guild war"), "  ", TimeLeft(war.left())).c_str());
-  const float line = min.y + Ui(50.0f);
+  const ImVec2 max{middle + half, place.min.y + Ui(88.0f)};
+  looks::Dusk(min, max, 0.7f);
+  const std::string title =
+      absl::StrCat(Tr("Guild war"), "  ", TimeLeft(war.left()));
+  const ImVec2 titled = looks::Extent(fonts.title, Ui(24.0f), title);
+  looks::Write(draw, fonts.title, Ui(24.0f),
+               {middle - titled.x / 2.0f, min.y + Ui(2.0f)}, looks::kOchre,
+               title);
+  const float line = min.y + Ui(58.0f);
   const auto write = [&](ImFont* font, float size, float x, float way,
                          ImU32 color, const std::string& text) {
     const ImVec2 extent = looks::Extent(font, Ui(size), text);
@@ -182,8 +187,8 @@ float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
                  {way < 0.0f ? x - extent.x : x, line - extent.y / 2.0f}, color,
                  text);
   };
-  looks::Block(draw, {middle - Ui(2.0f), line - Ui(13.0f)},
-               {middle + Ui(2.0f), line + Ui(13.0f)}, 571, looks::kWaiting);
+  looks::Block(draw, {middle - Ui(2.0f), line - Ui(17.0f)},
+               {middle + Ui(2.0f), line + Ui(17.0f)}, 571, looks::kWaiting);
   write(fonts.title, kScore, middle - Ui(12.0f), -1.0f, looks::kBone, ours);
   write(fonts.title, kScore, middle + Ui(12.0f), 1.0f, looks::kBone, theirs);
   write(fonts.bold, kName, middle - Ui(24.0f) - score, -1.0f, looks::kGreen,
