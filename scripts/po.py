@@ -5,9 +5,12 @@
   update   merges the template into each PO file, like msgmerge
   check    fails on outdated files, syntax errors and broken translations, for CI
 
-  client/**  Tr, TrN, TrLabel, N_, ... --+
-  server/**  Msg, MsgN ------------------+--extract--> nanommo.pot --update--> ro.po ...
-  data/**    names, emotes --------------+
+  client/**                   Tr, TrN, TrLabel, N_, ... --+
+  server/**, common/protocol  Msg, MsgN ------------------+--extract--> nanommo.pot
+  data/*.txtpb                names, emotes --------------+                  |
+                                                                          update
+                                                                             v
+                                                                       <language>.po
 
 A changed string keeps its closest old translation, marked fuzzy. Removed ones
 stay at the end of the file as obsolete."""

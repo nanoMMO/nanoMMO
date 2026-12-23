@@ -25,10 +25,17 @@ the same order. An editor that formats on save with clang-format or clangd reads
 | 4 | Other libraries and platforms, those in angle brackets first (`<imgui.h>`, `<raylib.h>`, `<openssl/ssl.h>`, `<jni.h>`), then those in quotes (`"absl/..."`, `"asio/..."`, `"gtest/..."`) |
 | 5 | The project's own, under `client/`, `server/`, `common/`, `gateway/` and `tools/` |
 
-A comment takes a line, or two where the reason needs it, and says what the code can't, such as why
-it does what it does or a unit. Tests have none, and their names say what they check. In headers the
-comments of public classes and functions start with `///`, which the [API reference](api/index.md)
-is made from.
+A comment takes a line, or two where the reason needs it, and says what the code can't, such as a
+unit, the thread a function runs on, what happens on an error, or why the code does something odd. It
+is technical, in the present tense, and uses the common name of a technique, such as delta
+compression. A comment that repeats a name is left out, and tests have none, since their names say
+what they check.
+
+In headers the comments of public classes and functions start with `///`, which the
+[API reference](api/index.md) is made from. Where three or more parts exchange data, the class that
+owns the flow has an ASCII diagram in its comment, as `Server` has for the tick in
+`server/net/server.h`, with the real names of the messages, keys and functions. The diagram goes in a
+fenced code block, which keeps its spaces on the API pages.
 
 [Patterns in the code](patterns.md) lists the design patterns that the code follows, with where to read
 about them, and [Algorithms in the code](algorithms.md) does the same for the algorithms of Sedgewick and
