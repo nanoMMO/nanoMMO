@@ -101,6 +101,10 @@ void DrawStick(ImDrawList* draw, const StickFace& face);
 void DrawPageDisc(ImDrawList* draw, ImVec2 centre, float radius,
                   const std::string& page, bool held);
 
+/// code is a glyph of Font Awesome.
+void DrawGlyphDisc(ImDrawList* draw, ImVec2 centre, float radius, uint32_t code,
+                   bool held);
+
 void DrawBadge(ImDrawList* draw, ImVec2 corner, const std::string& count);
 
 void DrawCornerButton(ImDrawList* draw, ImVec2 min, float side,
