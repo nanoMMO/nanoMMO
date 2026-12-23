@@ -47,6 +47,9 @@ constexpr float kStepsOff = 0.12f;
 constexpr float kHangs = 1.0f;
 constexpr float kFalls = 4.5f;
 
+// m/s, down, at which wings are in the pose of the sink.
+constexpr float kSinks = 4.0f;
+
 // Of the give of a landing, for one who runs on.
 constexpr float kRunsOn = 0.6f;
 
@@ -345,6 +348,14 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
     character.leaps = Leaps{.up = {both(leaps.stand()), both(leaps.run())},
                             .fall = character.rigging.Of(leaps.fall()),
                             .land = character.rigging.Stepping(leaps.land())};
+  }
+  if (rig.has_flight()) {
+    const rig::Flight& flight = rig.flight();
+    character.flight = Flight{
+        .glide = character.rigging.Of(flight.glide()),
+        .sink = character.rigging.Of(flight.sink()),
+        .beat = character.rigging.Of(flight.beat()),
+        .beat_ms = static_cast<float>(flight.beat().keys().rbegin()->at_ms())};
   }
   character.joints = FindJoints(character.model);
   character.chest = character.joints[skills::CHEST];
@@ -1051,15 +1062,27 @@ void Characters::PoseLeap(const Character& character, const Figure& figure,
   const Leap& leap = figure.leap;
   Model model = character.model;
   std::vector<PlayedMove> moves;
-  if (airborne > 0.0f) {
+  const float wings = character.flight ? airborne * leap.wings : 0.0f;
+  const float jumps = airborne - wings;
+  if (jumps > 0.0f) {
     const float falls =
         std::clamp((kHangs - leap.climb) / (kHangs + kFalls), 0.0f, 1.0f);
     moves.push_back(
         {.move = &character.leaps->up[leap.ran ? 1 : 0][leap.count % 2],
          .ms = 1000.0f * leap.up,
-         .share = airborne * (1.0f - falls)});
+         .share = jumps * (1.0f - falls)});
+    moves.push_back({.move = &character.leaps->fall, .share = jumps * falls});
+  }
+  if (wings > 0.0f) {
+    const Flight& flight = *character.flight;
+    const float held = wings * (1.0f - leap.beating);
+    const float sinks = std::clamp(-leap.climb / kSinks, 0.0f, 1.0f);
+    moves.push_back({.move = &flight.glide, .share = held * (1.0f - sinks)});
+    moves.push_back({.move = &flight.sink, .share = held * sinks});
     moves.push_back(
-        {.move = &character.leaps->fall, .share = airborne * falls});
+        {.move = &flight.beat,
+         .ms = flight.beat_ms * (leap.beats - std::floor(leap.beats)),
+         .share = wings * leap.beating});
   }
   if (!leap.aloft && leap.impact > 0.0f) {
     const bool goes = figure.to != protocol::MOTION_IDLE;

@@ -498,7 +498,37 @@ Vector3 OnBody(const Figure& figure, float along) {
           figure.position.z + ahead * std::cos(figure.yaw)};
 }
 
-void Soar(Figure& figure, const Terrain& terrain, float seconds) {
+// Wings open at the top of a jump. They beat on the way up, and twice every few
+// seconds of a glide.
+void Beat(Leap& leap, float seconds) {
+  // Seconds.
+  constexpr float kJump = 0.3f;
+  constexpr float kBeat = 0.84f;
+  constexpr float kGlide = 5.0f;
+  // m/s, and 1/s.
+  constexpr float kClimbs = 1.0f;
+  constexpr float kOpens = 6.0f;
+  const float share = 1.0f - std::exp(-kOpens * seconds);
+  leap.wings =
+      Lerp(leap.wings, leap.aloft && leap.up > kJump ? 1.0f : 0.0f, share);
+  if (leap.wings < 0.01f) {
+    leap.beats = leap.beating = leap.glided = 0.0f;
+    return;
+  }
+  const bool climbs = leap.climb > kClimbs;
+  const float ends = 2.0f * std::ceil(leap.beats / 2.0f);
+  const bool beats = climbs || leap.beats < ends || leap.glided > kGlide;
+  if (beats) {
+    const float next = leap.beats + seconds / kBeat;
+    leap.beats = climbs || leap.beats == ends ? next : std::min(next, ends);
+    leap.glided = 0.0f;
+  } else {
+    leap.glided += seconds;
+  }
+  leap.beating = Lerp(leap.beating, beats ? 1.0f : 0.0f, share);
+}
+
+void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   const Position at{.x = figure.position.x,
                     .z = figure.position.z,
                     .storey = figure.storey,
@@ -531,6 +561,9 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds) {
                       1.0f - std::exp(-kLeapRate * seconds));
   }
   leap.aloft = aloft;
+  if (winged) {
+    Beat(leap, seconds);
+  }
   leap.tilt = Lerp(leap.tilt, aloft ? kTilts * leap.climb : 0.0f,
                    1.0f - std::exp(-kTiltRate * seconds));
 }
@@ -616,7 +649,12 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     }
     if (terrain != nullptr) {
       Immerse(figure, *terrain, player.drawn_height(), seconds);
-      Soar(figure, *terrain, seconds);
+      Soar(figure, *terrain, seconds,
+           std::ranges::any_of(figure.wearing, [this](uint32_t id) {
+             const auto item = content_.items.by_id.find(id);
+             return item != content_.items.by_id.end() &&
+                    item->second.mount().has_wings();
+           }));
     }
     const auto was = players_.find(player.id());
     Handle(figure,

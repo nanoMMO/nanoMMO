@@ -35,6 +35,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `ride` | The pose of a player on a mount, whose keys turn the legs and the arms over the standing pose |
 | rig | `tread`, `swim`, `crawl`, `dive` | Loops over the standing pose for treading water, the slow stroke, the fast one at the surface and the fast one under it. Their keys stand upright, since the client tips the body forward by the way it swims |
 | rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
+| rig | `flight` | The poses of a mount on its wings ([Flight](#flight)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 
 ## The choices
@@ -74,6 +75,18 @@ the skills file. The client works out from the height it draws whether a figure 
 A figure in the air takes no steps, which stops the sound of its footsteps, and a landing plays one step.
 The own player leaves the ground in the frame of the key, which puts the crouch into the first moments
 in the air.
+
+## Flight
+
+The `flight` of a rig is for a mount with wings, which play over its leaps once the wings carry.
+
+| Field | Played |
+|---|---|
+| `glide` | Held, for most of a flight |
+| `sink` | Held, blended in by the speed down |
+| `beat` | Over and over on the way up, and twice every 5 s of a glide |
+
+The client works out from the height it draws when the wings beat (`Beat` in `client/figures/animator.cc`).
 
 ## Idles
 

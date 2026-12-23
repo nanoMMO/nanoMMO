@@ -175,6 +175,14 @@ class Characters {
     RiggedMove land;
   };
 
+  /// The moves of rig::Flight.
+  struct Flight {
+    RiggedMove glide;
+    RiggedMove sink;
+    RiggedMove beat;
+    float beat_ms = 0.0f;
+  };
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -204,6 +212,7 @@ class Characters {
     Rigging rigging;
     Idles idles;
     std::optional<Leaps> leaps;
+    std::optional<Flight> flight;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
     /// Corruption cells by variant, built when first drawn.

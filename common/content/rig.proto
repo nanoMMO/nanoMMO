@@ -140,6 +140,19 @@ message Leaps {
   skills.Fx dust = 5;
 }
 
+// Poses of wings that carry, relative to the standing pose.
+//
+//   climbs   beat, looping
+//   level    glide, with a few beats now and then
+//   sinks    sink
+message Flight {
+  // Single keys.
+  skills.Move glide = 1;
+  skills.Move sink = 2;
+  // The last key equals the first.
+  skills.Move beat = 3;
+}
+
 // Skeleton and animations of the players, or of a kind of monster body.
 message Rig {
   // Parents before their children.
@@ -172,4 +185,6 @@ message Rig {
   Leaps leaps = 16;
   skills.Move crawl = 17;
   skills.Move dive = 18;
+  // For the body of a mount that flies.
+  Flight flight = 19;
 }
