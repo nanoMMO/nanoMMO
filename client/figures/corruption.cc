@@ -157,7 +157,7 @@ Region RegionOn(std::span<const SkinPoint> points, uint32_t seed, Dice& dice) {
        {0.6f, 0.8f, 0.0f, 0.4f, 0.3f},
        {0.3f, 0.45f, 0.0f, 0.35f, 0.3f}}};
   constexpr std::array<Place, 3> kOnFours = {
-      {{0.6f, 0.9f, 0.82f, 0.05f, 0.2f},
+      {{0.6f, 0.9f, 0.82f, 0.05f, 0.13f},
        {0.5f, 0.75f, 0.55f, 0.4f, 0.3f},
        {0.25f, 0.5f, 0.0f, 0.35f, 0.28f}}};
   const std::array<Place, 3>& places = lengthways ? kOnFours : kUpright;
@@ -379,11 +379,14 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
           often = level.pitches == 1 && banded ? 0.9f : 0.0f;
         } else if (depths.Thin(axis, side, points[group.points.front()].at)) {
           thinly = true;
-          often = level.pitches == 1 ? 0.15f : 0.0f;
+          often = level.pitches == 1 ? 0.35f : 0.0f;
         }
-        if (filled < 0.5f || strength < level.least || roll >= often ||
-            group.high - group.low > 1.1f * size ||
-            (level.pitches > 1 && share < 0.7f)) {
+        // The larger ones on flat parts alone, where they don't stick out.
+        const bool large = level.pitches > 1;
+        if (filled < (large ? 0.75f : 0.5f) || strength < level.least ||
+            roll >= often ||
+            group.high - group.low > (large ? 0.35f : 1.1f) * size ||
+            (large && share < 0.7f)) {
           continue;
         }
         for (const std::size_t p : group.points) {
@@ -396,15 +399,19 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
             way * group.mean, side > 0 ? group.high : -group.low, 0.6f);
         const float under = side > 0 ? group.low : -group.high;
         const float height = dice.Next();
-        const float raised = thinly           ? 0.0f
-                             : height > 0.97f ? 4.0f
-                             : height > 0.9f  ? 2.0f
-                             : height > 0.75f ? 1.0f
-                                              : 0.0f;
+        const float raised = thinly                    ? 0.0f
+                             : height > 0.97f && large ? 4.0f
+                             : height > 0.9f           ? 2.0f
+                             : height > 0.75f          ? 1.0f
+                                                       : 0.0f;
         const float notch = 0.5f * step;
         float top =
             std::ceil((surface + 0.5f * notch) / notch) * notch + raised * step;
         float foot = under - step;
+        if (thinly && limb == thin.end()) {
+          top = surface + 0.15f * pitch;
+          foot = under - 0.3f * pitch;
+        }
         Cuboid cell{.axis = axis,
                     .side = way,
                     .color = ColorOf(group, points),
@@ -415,10 +422,10 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
         for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
           Axis(cell.half, across) = 0.5f * size;
         }
-        if (limb != thin.end()) {
-          // A band is as wide as the limb.
+        if (thinly) {
+          // As wide as the limb or the branch.
           for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
-            if (across == limb->second) {
+            if (limb != thin.end() && across == limb->second) {
               continue;
             }
             const auto [least, most] = std::ranges::minmax(

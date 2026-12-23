@@ -66,7 +66,7 @@ TEST(Infest, CoversAPartOfABodyAroundOnePlace) {
       middle = Vector3Add(middle, Vector3Divide(cell.middle, kHalf));
       cells += 1.0f;
     }
-    EXPECT_GT(covered, 0.06f * surface) << seed;
+    EXPECT_GT(covered, 0.04f * surface) << seed;
     EXPECT_LT(covered, 0.36f * surface) << seed;
     EXPECT_GT(Vector3Length(middle) / cells, 0.45f) << seed;
   }

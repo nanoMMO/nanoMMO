@@ -51,9 +51,9 @@ void main() {
     discard;
   }
   // Near black, in three values with a cold tint in the lit ones.
-  float shift = 0.8 + 0.2 * floor(dice * 3.0);
+  float shift = 0.7 + 0.35 * floor(dice * 3.0);
   vec3 tone = dot(facing.xz, sun.xz) > 0.0 ? vec3(0.058, 0.066, 0.096)
-                                           : vec3(0.012, 0.012, 0.018);
+                                           : vec3(0.024, 0.026, 0.042);
   tone = facing.y > 0.7 ? vec3(0.112, 0.124, 0.164) : tone;
   // As dark as the night round it.
   vec3 shown = tone * shift *
