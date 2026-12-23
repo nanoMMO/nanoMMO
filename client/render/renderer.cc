@@ -309,6 +309,22 @@ void DrawRanges(const Mesh& mesh, const Shader& shader,
   rlDisableShader();
 }
 
+// Whether bark.vert reads the mesh's places on limbs or (0, 0). Their buffer
+// ends with the bark, and WebGL draws nothing if a shader reads past an end.
+void ReadPlaces(const Mesh& mesh, bool reads) {
+  constexpr int kPlace = RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD;
+  if (mesh.vboId[kPlace] == 0) {
+    return;
+  }
+  rlEnableVertexArray(mesh.vaoId);
+  if (reads) {
+    rlEnableVertexAttribute(kPlace);
+  } else {
+    rlDisableVertexAttribute(kPlace);
+  }
+  rlDisableVertexArray();
+}
+
 // Disables blending in its scope, which allows early depth rejection.
 class Solid {
  public:
@@ -369,7 +385,8 @@ Renderer::Renderer(const Content& content)
       cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("instanced.vert", "instanced.frag")),
       depth_shader_(LoadGlslFiles("instanced_depth.vert", "depth.frag")),
-      parting_shader_(LoadGlslFiles("world.vert", "parting.frag")),
+      bark_shader_(LoadGlslFiles("bark.vert", "bark.frag")),
+      parting_shader_(LoadGlslFiles("bark.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
@@ -398,7 +415,7 @@ void Renderer::UseShaders() {
   }
   ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
   for (const Shader& shader :
-       {cube_shader_, character_shader_, parting_shader_}) {
+       {cube_shader_, character_shader_, bark_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
     glow_map_->Shade(shader);
   }
@@ -422,11 +439,13 @@ void Renderer::Reshade(const Content& content) {
   UnloadShader(cube_shader_);
   UnloadShader(character_shader_);
   UnloadShader(depth_shader_);
+  UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
   character_shader_ = LoadGlslFiles("instanced.vert", "instanced.frag");
   depth_shader_ = LoadGlslFiles("instanced_depth.vert", "depth.frag");
-  parting_shader_ = LoadGlslFiles("world.vert", "parting.frag");
+  bark_shader_ = LoadGlslFiles("bark.vert", "bark.frag");
+  parting_shader_ = LoadGlslFiles("bark.vert", "parting.frag");
   UseShaders();
   sky_dome_->Reshade();
   weather_->Reshade();
@@ -534,6 +553,7 @@ Renderer::~Renderer() {
   UnloadShader(character_shader_);
   UnloadShader(depth_shader_);
   UnloadShader(cube_shader_);
+  UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
 }
 
@@ -1122,6 +1142,9 @@ std::vector<Shader> Renderer::WorldShaders() const {
   if (castle_) {
     shaders.push_back(castle_->shader());
   }
+  if (terrain_) {
+    shaders.push_back(bark_shader_);
+  }
   if (!parting_.empty()) {
     shaders.push_back(parting_shader_);
   }
@@ -1180,40 +1203,71 @@ void Renderer::Part(const Camera3D& camera) const {
   }
 }
 
-void Renderer::DrawWhole(const Model& model) const {
+std::vector<std::pair<int, int>> Renderer::Kept(const Model& model, int from,
+                                                int to) const {
+  std::vector<std::pair<int, int>> kept;
   const auto parting = parting_.find(&model);
-  if (parting == parting_.end()) {
+  if (parting != parting_.end()) {
+    for (const Chunk::Stand& stand : parting->second) {
+      if (stand.first >= to) {
+        break;
+      }
+      if (stand.first > from) {
+        kept.push_back({from, stand.first - from});
+      }
+      from = std::max(from, stand.first + stand.count);
+    }
+  }
+  if (from < to) {
+    kept.push_back({from, to - from});
+  }
+  return kept;
+}
+
+void Renderer::DrawWhole(const Model& model, int from) const {
+  const int count = model.meshes[0].triangleCount;
+  const std::vector<std::pair<int, int>> kept = Kept(model, from, count);
+  if (kept == std::vector<std::pair<int, int>>{{0, count}}) {
     DrawStill(model);
     return;
   }
-  const std::vector<Chunk::Stand>& stands = parting->second;
-  std::vector<std::pair<int, int>> ranges;
-  int from = stands.front().first + stands.front().count;
-  for (const Chunk::Stand& stand : std::span(stands).subspan(1)) {
-    if (stand.first > from) {
-      ranges.push_back({from, stand.first - from});
+  Mesh none = model.meshes[0];
+  none.vertexCount = 0;
+  DrawMesh(none, model.materials[0], MatrixIdentity());
+  DrawRanges(none, cube_shader_, kept);
+  ResetExtras();
+}
+
+void Renderer::DrawBark(
+    std::span<const std::pair<float, const Chunk*>> standing) const {
+  bool ready = false;
+  for (const auto& [away, chunk] : standing) {
+    const std::vector<std::pair<int, int>> kept =
+        Kept(chunk->model, 0, chunk->bark);
+    if (kept.empty()) {
+      continue;
     }
-    from = stand.first + stand.count;
+    if (!ready) {
+      // Sets the uniforms, which the chunks share.
+      Material material = chunk->model.materials[0];
+      material.shader = bark_shader_;
+      Mesh none = chunk->model.meshes[0];
+      none.vertexCount = 0;
+      DrawMesh(none, material, MatrixIdentity());
+      ready = true;
+    }
+    DrawRanges(chunk->model.meshes[0], bark_shader_, kept);
+    work_.draws += static_cast<int>(kept.size());
   }
-  if (from < model.meshes[0].triangleCount) {
-    ranges.push_back({from, model.meshes[0].triangleCount - from});
-  }
-  Model before = model;
-  Mesh mesh = model.meshes[0];
-  mesh.vertexCount = 3 * stands.front().first;
-  before.meshes = &mesh;
-  DrawStill(before);
-  DrawRanges(mesh, cube_shader_, ranges);
   ResetExtras();
 }
 
 void Renderer::DrawParting(std::span<const Model* const> models) const {
-  const auto draw = [&](const Shader& shader, bool built) {
-    gives_->Shade(shader, built);
+  const auto draw = [&](bool built, bool bark) {
     for (const Model* model : models) {
       std::vector<std::pair<int, int>> ranges;
       for (const Chunk::Stand& stand : parting_.at(model)) {
-        if (stand.built != built) {
+        if (stand.built != built || stand.bark != bark) {
           continue;
         }
         if (!ranges.empty() &&
@@ -1227,19 +1281,24 @@ void Renderer::DrawParting(std::span<const Model* const> models) const {
         continue;
       }
       Material material = model->materials[0];
-      material.shader = shader;
+      material.shader = parting_shader_;
       Mesh none = model->meshes[0];
       none.vertexCount = 0;
       DrawMesh(none, material, MatrixIdentity());
-      DrawRanges(none, shader, ranges);
+      ReadPlaces(none, bark);
+      DrawRanges(none, parting_shader_, ranges);
+      ReadPlaces(none, true);
       work_.draws += static_cast<int>(ranges.size());
     }
   };
   if (models.empty()) {
     return;
   }
-  draw(parting_shader_, false);
-  draw(parting_shader_, true);
+  for (const bool built : {false, true}) {
+    gives_->Shade(parting_shader_, built);
+    draw(built, false);
+    draw(built, true);
+  }
   ResetExtras();
 }
 
@@ -1778,8 +1837,9 @@ void Renderer::Draw() const {
   std::ranges::stable_sort(standing, {},
                            &std::pair<float, const Chunk*>::first);
   std::vector<const Model*> giving;
-  const auto still = [&](const Model& model) {
-    DrawWhole(model);
+  DrawBark(standing);
+  const auto still = [&](const Model& model, int from = 0) {
+    DrawWhole(model, from);
     if (parting_.contains(&model)) {
       giving.push_back(&model);
     }
@@ -1802,7 +1862,7 @@ void Renderer::Draw() const {
     if (chunk->trim) {
       still(*chunk->trim);
     }
-    still(chunk->model);
+    still(chunk->model, chunk->bark);
   }
   if (castle_ && parts_.land) {
     castle_->Draw(
