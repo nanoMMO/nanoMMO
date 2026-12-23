@@ -3884,6 +3884,21 @@ msgstr[0] "un Cal roib"
 msgstr[1] "$0 Cai roibi"
 msgstr[2] "$0 de Cai roibi"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 38"
+msgid "Crystal Sword"
+msgstr "Sabie de cristal"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 38"
+msgid "a Crystal Sword"
+msgid_plural "$0 Crystal Swords"
+msgstr[0] "o Sabie de cristal"
+msgstr[1] "$0 Săbii de cristal"
+msgstr[2] "$0 de Săbii de cristal"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -4710,6 +4725,12 @@ msgstr "Făurirea unui buzdugan"
 msgctxt "recipe 21"
 msgid "Forge a Halberd"
 msgstr "Făurirea unei halebarde"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 22"
+msgid "Forge a Crystal Sword"
+msgstr "Făurirea unei săbii de cristal"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

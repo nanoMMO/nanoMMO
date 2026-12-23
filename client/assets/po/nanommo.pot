@@ -3779,6 +3779,20 @@ msgid_plural "$0 Chestnut Horses"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 38"
+msgid "Crystal Sword"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 38"
+msgid "a Crystal Sword"
+msgid_plural "$0 Crystal Swords"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
@@ -4593,6 +4607,12 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 21"
 msgid "Forge a Halberd"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 22"
+msgid "Forge a Crystal Sword"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.
