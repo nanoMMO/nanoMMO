@@ -388,7 +388,7 @@ TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
   EXPECT_NEAR(pitch(ahead), 74.0f, 1.0f);
   EXPECT_GT(ahead.strokes, still.strokes);
   const nanommo::Figure under =
-      Swum(animator, -48.0f, -0.6f, nanommo::protocol::MOTION_RUN, 0.0f);
+      Swum(animator, -48.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
   EXPECT_NEAR(pitch(under), 90.0f, 5.0f);
   nanommo::Figure down;
   for (float height = 0.0f; height > -1.1f; height -= 0.06f) {
