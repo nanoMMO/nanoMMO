@@ -65,6 +65,23 @@ message Use {
   uint32 lasts_ms = 4;
 }
 
+// Blade of a sword as a cluster of faceted crystals. Its colors run from
+// Sword.steel at the guard to `tip`, with a core line in Sword.edge.
+message Crystal {
+  // Thickness of the blade as a fraction of its width.
+  optional float depth = 1;
+  // Irregularity of the outline and the facets, [0, 1].
+  optional float uneven = 2;
+  // Number of smaller crystals around the foot of the blade.
+  optional uint32 shards = 3;
+  // Number of roots of the hilt that climb the foot of the blade.
+  optional uint32 roots = 4;
+  // 0xRRGGBBAA.
+  optional uint32 tip = 5;
+  // Random seed of the shape.
+  uint32 seed = 6;
+}
+
 // Sizes are fractions of Look.length, colors 0xRRGGBBAA.
 message Sword {
   // Length from the guard to the tip.
@@ -87,6 +104,8 @@ message Sword {
   optional float curve = 12;
   // Emission of the edge. Blooms from about 1. 0 for none.
   optional float glow = 13;
+  // Replaces the forged blade and hilt. Without swell and curve.
+  Crystal crystal = 14;
 }
 
 // Meters, colors 0xRRGGBBAA. Look.length is the total length.
