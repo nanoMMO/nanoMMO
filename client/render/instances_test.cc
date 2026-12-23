@@ -52,6 +52,14 @@ class InstancesTest : public testing::Test {
     instances_ = std::make_unique<nanommo::Instances>();
   }
 
+  void TearDown() override {
+    UnloadImage(picture_);
+    instances_.reset();
+    UnloadMesh(ball_);
+    UnloadMesh(cube_);
+    UnloadShader(shader_);
+  }
+
   // The view is 8 m across, from the front.
   template <typename... Shown>
   nanommo::Instances::Drawn Draw(const Shown&... shown) {
@@ -145,6 +153,11 @@ TEST_F(InstancesTest, MovesTheCornersOfASkinWithTheirBones) {
   EXPECT_EQ(At(2.0f, 1.0f), ColorToInt(WHITE));
   EXPECT_EQ(At(0.0f, -1.0f), ColorToInt(BLACK));
   EXPECT_EQ(At(2.0f, -1.0f), ColorToInt(BLACK));
+  boned.vertices = nullptr;
+  boned.texcoords = nullptr;
+  boned.normals = nullptr;
+  boned.indices = nullptr;
+  UnloadMesh(boned);
 }
 
 TEST_F(InstancesTest, HoldsMoreThanARowOfTheTexture) {
