@@ -22,6 +22,7 @@
 
 #include "common/content/buildings.h"
 #include "common/content/castle.h"
+#include "common/content/crossing.h"
 #include "common/content/plants.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
@@ -286,6 +287,9 @@ absl::Status CheckLand(const world::Land& land) {
   if (const absl::Status falls = CheckFalls(land); !falls.ok()) {
     return falls;
   }
+  if (const absl::Status crossing = CheckCrossing(land); !crossing.ok()) {
+    return crossing;
+  }
   if (town.radius() <= 0.0f) {
     return absl::OkStatus();
   }
@@ -465,10 +469,11 @@ absl::Status CheckLands(const world::World& world) {
   const world::Land& defaults = world.defaults();
   if (!defaults.name().empty() || defaults.seed() != 0 || defaults.dungeon() ||
       defaults.battle() || !defaults.biome().empty() ||
-      !defaults.gates().empty() || defaults.has_minimap()) {
+      !defaults.gates().empty() || defaults.has_crossing() ||
+      defaults.has_minimap()) {
     return absl::InvalidArgumentError(
         "the defaults are for all lands' islands, without a name, seed, "
-        "kind, biome, gates or minimap");
+        "kind, biome, gates, crossing or minimap");
   }
   std::set<std::string> biomes;
   for (const world::Biome& biome : world.biomes()) {
@@ -659,14 +664,25 @@ IslandShape ShapeFrom(const world::Land& land) {
     }
   }
   for (const world::Gate& gate : land.gates()) {
+    const GateAxes axes =
+        land.has_crossing() && AtCrossing(land.crossing(), gate)
+            ? AxesOf(land.crossing(), gate)
+            : GateAxes{.x = gate.x(), .z = gate.z()};
     for (const float sx : {-1.0f, 1.0f}) {
       for (const float sz : {-1.0f, 1.0f}) {
-        buildings.push_back({.x = gate.x() + sx * kGatePillars,
-                             .z = gate.z() + sz * kGatePillars,
+        const Place pillar = axes.At(sx * kGatePillars, sz * kGatePillars);
+        buildings.push_back({.x = pillar.x,
+                             .z = pillar.z,
                              .half_x = kGatePillarRadius,
                              .round = true});
       }
     }
+  }
+  std::vector<Pad> pads =
+      land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
+  if (land.has_crossing()) {
+    std::ranges::move(FootprintsOf(land), std::back_inserter(buildings));
+    std::ranges::move(PadsOf(land.crossing()), std::back_inserter(pads));
   }
   float wall_in = 0.0f;
   float wall_out = 0.0f;
@@ -789,7 +805,8 @@ IslandShape ShapeFrom(const world::Land& land) {
       .channels = std::move(channels),
       .falls = std::move(falls),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
-      .pads = land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>(),
+      .pads = std::move(pads),
+      .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
       .storeys = land.has_castle() ? std::make_shared<const Storeys>(
                                          PlanOf(land.castle()).walk)
                                    : nullptr,
@@ -865,7 +882,8 @@ void UseWorld(const world::World& world) {
     for (const world::Gate& gate : entry.gates()) {
       gates.push_back({.land = land,
                        .place = {.x = gate.x(), .z = gate.z()},
-                       .to = places.at(gate.to())});
+                       .to = places.at(gate.to()),
+                       .facing = FacingOf(entry, gate)});
     }
     const auto biome = biomes.find(entry.biome());
     looks.push_back(biome == biomes.end() ? world::Biome() : *biome->second);

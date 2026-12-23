@@ -25,7 +25,7 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
 void SpawnMonsters(World& land, int index, const MonsterTable& table);
 
 /// Meters between the centers of two camps, at least.
-constexpr float kCampSpacing = 30.0f;
+constexpr float kCampSpacing = 19.0f;
 
 /// Deterministic from the terrain's seed. May return fewer than count.
 std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);

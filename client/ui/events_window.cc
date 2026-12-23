@@ -102,7 +102,8 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
              hovered ? 0.94f : 0.25f);
-  ImGui::BeginChild("Lines");
+  ImGui::BeginChild("Lines", {0.0f, 0.0f}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   looks::Strips strips(
       ImGui::GetWindowDrawList(),
       !hovered ? looks::Strips::Behind::kAll : looks::Strips::Behind::kNone);
@@ -123,7 +124,7 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
-  looks::FadeTopEdge();
+  looks::ShowMore();
   ImGui::EndChild();
   EndPanel();
 }

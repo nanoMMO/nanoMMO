@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include <imgui.h>
 #include "absl/strings/str_cat.h"
@@ -60,7 +61,8 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
   const float tall =
       std::clamp(static_cast<float>(party.members_size()) * row + Ui(14.0f),
                  1.0f, std::max(foot - y, row));
-  ImGui::BeginChild("##party", {wide, tall});
+  ImGui::BeginChild("##party", {wide, tall}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   bool first = true;
@@ -87,6 +89,7 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
   }
   ImGui::SetCursorScreenPos(at);
   ImGui::Dummy({1.0f, 1.0f});
+  looks::ShowMore();
   ImGui::EndChild();
   y += tall + Ui(12.0f);
   if (Asks("##asked", Tr("Someone playing here"), asked_,
@@ -158,7 +161,8 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
   const float foot = page.max.y - Ui(asks ? 100.0f : 54.0f);
   const float row = Ui(page.small ? 32.0f : 38.0f);
   ImGui::SetCursorScreenPos({left, y});
-  ImGui::BeginChild("##roster", {page.wide(), std::max(foot - y, row)});
+  ImGui::BeginChild("##roster", {page.wide(), std::max(foot - y, row)},
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* inner = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   const float wide = page.wide() - Ui(16.0f);
@@ -206,6 +210,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
   }
   ImGui::SetCursorScreenPos(at);
   ImGui::Dummy({1.0f, 1.0f});
+  looks::ShowMore();
   ImGui::EndChild();
   y = foot + Ui(12.0f);
   if (asks && Asks("##player", Tr("Someone playing here"), player_,

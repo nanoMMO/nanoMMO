@@ -19,7 +19,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
   them about a metre from a tree's middle, more for a tall tree's thicker trunk, up to about two
   metres for a giant (`Terrain::TrunkReach`), and a town's buildings hold them 0.3 m from their
   walls, while passages through houses and the clock tower stay open ([Town buildings](world.md#town-buildings)), as a gate's four pillars do, 3 m from its middle
-  along x and along z (`kGatePillars`), round each of which players are kept 0.78 m away. A town's
+  along x and along z (`kGatePillars`), or along the gate's axes on a crossing, round each of which players are kept 0.78 m away. A town's
   wall stands in their way from 0.45 m inside its line to 0.7 m outside it for a palisade, whose logs
   lean out, and half its thickness either side for a stone wall, leaving its four ways in open
   (`Terrain::InTheWall`). The wall itself stands where the ground is free of the rest
@@ -32,7 +32,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 
 Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and
-gates that stand there. The shapes are made from these.
+gates that stand there. A crossing outside the middle brings its own level ground ([Crossings](world.md#crossings)). The shapes are made from these.
 
 | Field | What it does | Lands |
 |---|---|---|

@@ -165,7 +165,10 @@ class App {
   Announcements announcements_;
   Milestones milestones_;
   TownGate town_gate_;
+  TownGate crossing_gate_;
   bool arrival_due_ = false;
+  /// Turns the camera behind the player in the next frame in the land.
+  bool turn_due_ = false;
   Session session_;
 
   // Draws on renderer_, hence reset before a world uses it.

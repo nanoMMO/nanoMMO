@@ -47,7 +47,7 @@ void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built = nullptr,
           float deepest = Terrain::kAnyDepth);
 
-/// Walk for monsters, which can leave a town but not enter one.
+/// Walk for monsters, which can leave a town or a crossing but not enter one.
 void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
            Coordinate to_z, float deepest);
 

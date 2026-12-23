@@ -266,6 +266,14 @@ struct SwimRules {
   bool lava() const { return burn > 0.0f; }
 };
 
+/// See Crossing in common/content/world.proto. Radius 0 for none. Meters.
+struct Crossing {
+  float x = 0.0f;
+  float z = 0.0f;
+  /// Radius of the area without monsters.
+  float radius = 0.0f;
+};
+
 /// Generator parameters of a land. Filled by ShapeOf(). Meters unless noted.
 struct IslandShape {
   /// Water depth that monsters, NPCs and paths on land go into.
@@ -304,6 +312,7 @@ struct IslandShape {
   std::vector<Fall> falls;
   Crag crag;
   std::vector<Pad> pads;
+  Crossing crossing;
   /// Floors and walls of the castle, or nullptr.
   std::shared_ptr<const Storeys> storeys;
   std::vector<Footprint> buildings;
@@ -434,6 +443,14 @@ class Terrain {
 
   bool InTown(float x, float z) const {
     return town() > 0.0f && std::hypot(x, z) < TownEdge(x, z);
+  }
+  bool AtCrossing(float x, float z) const {
+    const Crossing& crossing = shape_.crossing;
+    return std::hypot(x - crossing.x, z - crossing.z) < crossing.radius;
+  }
+  /// In the town or at the crossing, which monsters stay out of.
+  bool Guarded(float x, float z) const {
+    return InTown(x, z) || AtCrossing(x, z);
   }
   /// Mean radius of the town wall. 0 for no town.
   float town() const { return shape_.town.radius; }

@@ -75,10 +75,15 @@ const Gate& WayOut(int dungeon) {
   return *std::ranges::find(Gates(), dungeon, &Gate::land);
 }
 
+float ArrivalYaw(const Gate& gate, float yaw) {
+  return Twin(gate).facing.value_or(yaw);
+}
+
 Place Arrival(const Gate& gate, float yaw) {
   const Place& twin = Twin(gate).place;
-  return {.x = twin.x + kArrival * std::sin(yaw),
-          .z = twin.z + kArrival * std::cos(yaw)};
+  const float way = ArrivalYaw(gate, yaw);
+  return {.x = twin.x + kArrival * std::sin(way),
+          .z = twin.z + kArrival * std::cos(way)};
 }
 
 }  // namespace nanommo

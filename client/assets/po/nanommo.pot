@@ -3235,6 +3235,12 @@ msgctxt "town"
 msgid "Kindlewick"
 msgstr ""
 
+#. A stone circle with the gates to other lands. Its tall stones have fires on top, like candles.
+#: data/world.txtpb
+msgctxt "crossing"
+msgid "The Tapers"
+msgstr ""
+
 #. A land's name, which "The $0" makes a title.
 #: data/world.txtpb
 msgctxt "land"

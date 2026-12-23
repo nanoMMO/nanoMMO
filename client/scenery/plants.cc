@@ -79,6 +79,21 @@ class Grower {
     Add(Vector3Subtract(foot, side), Vector3Add(foot, side), tip, color);
   }
 
+  /// A stalk as wide at the top, with a quarter turn on the way up, which shows
+  /// a face to all sides.
+  void Stem(Vector3 foot, Vector3 tip, float half, Color color) {
+    const Vector3 along = Vector3Subtract(tip, foot);
+    const Vector3 low = Vector3Normalize(
+        Vector3CrossProduct(along, Out(Between(0.0f, kTurn), 1.0f, 0.0f)));
+    const Vector3 high = Vector3Normalize(Vector3CrossProduct(along, low));
+    const Vector3 left = Vector3Subtract(foot, Vector3Scale(low, half));
+    const Vector3 right = Vector3Add(foot, Vector3Scale(low, half));
+    const Vector3 back = Vector3Subtract(tip, Vector3Scale(high, 0.8f * half));
+    const Vector3 front = Vector3Add(tip, Vector3Scale(high, 0.8f * half));
+    Add(left, right, front, color);
+    Add(left, front, back, Shade(color, 0.85f));
+  }
+
   /// Two cones base to base, of so many sides.
   void Bud(Vector3 at, float radius, float up, float down, int sides,
            Color color, float marks) {
@@ -163,7 +178,13 @@ void GrowFlower(Grower& grower, const world::Flower& flower) {
     const float tall = grower.size() * grower.Between(0.72f, 1.1f);
     const Vector3 foot = Out(turn, 0.45f * out, 0.0f);
     const Vector3 head = Out(turn, 1.2f * out, tall);
-    grower.Stalk(foot, head, grower.far() ? 0.012f : 0.009f, stem);
+    grower.Stem(foot, head, grower.far() ? 0.02f : 0.015f, Shade(stem, 0.62f));
+    if (!grower.far() && k % 2 == 0) {
+      const Vector3 from = Vector3Lerp(foot, head, grower.Between(0.3f, 0.5f));
+      grower.Blade(
+          from, Vector3Add(from, Out(turn + 1.9f, 0.3f * tall, 0.16f * tall)),
+          0.03f * tall, 0.45f, Shade(stem, 0.72f));
+    }
     const float shade = grower.Between(0.84f, 1.0f);
     switch (flower.head()) {
       case world::Flower::SPIKE: {
@@ -207,12 +228,16 @@ void GrowFlower(Grower& grower, const world::Flower& flower) {
           return Vector3Add(Vector3Add(head, flat), Vector3Scale(up, high));
         };
         const float reach = 0.5f * across;
+        if (!grower.far()) {
+          grower.Bud(head, 0.4f * reach, 0.12f * reach, 0.6f * reach, 3,
+                     Shade(stem, 0.7f), 0.0f);
+        }
         // A few petals make a cup, and many lie open.
         const float cup = flower.petals() <= 5 ? 0.72f : 0.28f;
         for (int p = 0; p < petals; ++p) {
           const float around = kTurn * static_cast<float>(p) / petals;
           const float half = 0.62f * kTurn / petals;
-          const Color color = Grey(shade * (p % 2 == 0 ? 1.0f : 0.88f));
+          const Color color = Grey(shade * (p % 2 == 0 ? 1.0f : 0.76f));
           if (grower.far()) {
             grower.Add(
                 rim(around, 1.15f * reach, 0.8f * cup * reach),

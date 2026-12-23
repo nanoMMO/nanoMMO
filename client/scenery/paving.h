@@ -16,6 +16,8 @@ namespace nanommo {
 class Paved {
  public:
   explicit Paved(const world::Paving& paving);
+  /// The town's paving, and the platform of the crossing with its steps.
+  explicit Paved(const world::Land& own);
 
   bool empty() const { return lanes_.empty() && squares_.empty(); }
 
@@ -43,6 +45,7 @@ class Paved {
   float Frayed(float x, float z) const;
 
  private:
+  void Add(const Round& round);
   void Fray(Way& way) const;
   bool OnAnother(const Way& way, Vector2 at) const;
 

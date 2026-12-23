@@ -110,15 +110,14 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   const ImGuiStyle& style = ImGui::GetStyle();
   const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
   const float tall = small ? looks::kMemberSmall : looks::kMember;
-  const float width =
-      Ui(looks::kMemberWide) +
-      (others.size() > kShown ? style.ScrollbarSize + Ui(kGap) : 0.0f);
+  const float width = Ui(looks::kMemberWide);
   const float rows_tall =
       rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y;
   const ImVec2 at = ImGui::GetCursorScreenPos();
   looks::Dusk({at.x, ImGui::GetWindowPos().y + Ui(14.0f)},
               {at.x + width, at.y + rows_tall}, 0.8f);
-  ImGui::BeginChild("Rows", {width, rows_tall});
+  ImGui::BeginChild("Rows", {width, rows_tall}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const uint32_t leader = party.members(0).id();
   for (const protocol::PartyMember* member : others) {
@@ -127,6 +126,7 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
     looks::DrawMember(draw, at, small, FaceOf(*member, member->id() == leader));
     MemberTip(*member);
   }
+  looks::ShowMore();
   ImGui::EndChild();
   EndPanel();
   return action;

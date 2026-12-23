@@ -1137,8 +1137,7 @@ std::optional<std::string> ChatWindow::Build(
   Tabs(lines);
   ImGui::PopStyleVar();
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()},
-                    ImGuiChildFlags_None,
-                    bare ? ImGuiWindowFlags_NoScrollbar : 0);
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
@@ -1197,7 +1196,7 @@ std::optional<std::string> ChatWindow::Build(
     ImGui::SetScrollHereY(1.0f);
   }
   lines_draw->ChannelsMerge();
-  looks::FadeTopEdge();
+  looks::ShowMore();
   ImGui::EndChild();
 
   if (enter || focus_) {

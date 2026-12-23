@@ -81,7 +81,8 @@ class Milestones {
   std::optional<std::set<uint32_t>> done_;
 };
 
-/// Reports entering a town, debounced against crossing the border repeatedly.
+/// Reports entering a town or a crossing, debounced against crossing the border
+/// repeatedly.
 class TownGate {
  public:
   /// Seconds outside before the next entry counts.

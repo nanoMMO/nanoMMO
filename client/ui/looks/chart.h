@@ -48,6 +48,9 @@ struct ChartMarks {
   /// Translated town name, empty for none, and the town radius in meters.
   std::string town;
   float town_radius = 0.0f;
+  /// Translated name of the crossing, empty for none, and its place.
+  std::string crossing;
+  Crossing crossing_at;
   /// Adds monsters, other players and names, for the full map.
   bool all = false;
 };

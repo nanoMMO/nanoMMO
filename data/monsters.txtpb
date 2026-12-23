@@ -969,26 +969,26 @@ spawns { kind: 27 land: "Candlemere" x: -48 z: -128 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -57.5 z: -113 storey: 2 }
 spawns { kind: 27 land: "Candlemere" x: 28.4 z: -171 storey: 8 }
 
-camps { kind: 1 land: "Meadows" count: 40 }
-camps { kind: 2 land: "Ashlands" count: 40 }
-camps { kind: 3 land: "Crypt" count: 24 }
-camps { kind: 8 land: "Meadows" count: 16 }
-camps { kind: 10 land: "Meadows" count: 12 }
-camps { kind: 11 land: "Ashlands" count: 10 }
-camps { kind: 12 land: "Ashlands" count: 10 }
-camps { kind: 13 land: "Crypt" count: 10 }
-camps { kind: 14 land: "Meadows" count: 8 }
-camps { kind: 15 land: "Meadows" count: 8 }
-camps { kind: 16 land: "Meadows" count: 8 }
-camps { kind: 17 land: "Meadows" count: 8 }
-camps { kind: 18 land: "Meadows" count: 3 }
-camps { kind: 19 land: "Ashlands" count: 8 }
-camps { kind: 20 land: "Ashlands" count: 8 }
-camps { kind: 21 land: "Ashlands" count: 8 }
-camps { kind: 22 land: "Crypt" count: 8 }
-camps { kind: 23 land: "Crypt" count: 8 }
-camps { kind: 24 land: "Crypt" count: 8 }
-camps { kind: 25 land: "Meadows" count: 6 }
+camps { kind: 1 land: "Meadows" count: 56 }
+camps { kind: 2 land: "Ashlands" count: 56 }
+camps { kind: 3 land: "Crypt" count: 36 }
+camps { kind: 8 land: "Meadows" count: 22 }
+camps { kind: 10 land: "Meadows" count: 20 }
+camps { kind: 11 land: "Ashlands" count: 16 }
+camps { kind: 12 land: "Ashlands" count: 16 }
+camps { kind: 13 land: "Crypt" count: 16 }
+camps { kind: 14 land: "Meadows" count: 18 }
+camps { kind: 15 land: "Meadows" count: 14 }
+camps { kind: 16 land: "Meadows" count: 12 }
+camps { kind: 17 land: "Meadows" count: 14 }
+camps { kind: 18 land: "Meadows" count: 6 }
+camps { kind: 19 land: "Ashlands" count: 14 }
+camps { kind: 20 land: "Ashlands" count: 12 }
+camps { kind: 21 land: "Ashlands" count: 14 }
+camps { kind: 22 land: "Crypt" count: 14 }
+camps { kind: 23 land: "Crypt" count: 12 }
+camps { kind: 24 land: "Crypt" count: 16 }
+camps { kind: 25 land: "Meadows" count: 14 }
 # --8<-- [end:homes]
 
 # Off-white parts, colored by the tint of a kind.

@@ -563,6 +563,100 @@ void Swatches(const char* label,
   ImGui::PopID();
 }
 
+/// A bust with the colors and the hair of a preset.
+void DrawBust(ImDrawList* draw, ImVec2 min, float size,
+              const figures::Figures& figures, const figures::Preset& preset) {
+  const auto paint = [](uint32_t rgba) {
+    const Color c = GetColor(rgba);
+    return IM_COL32(c.r, c.g, c.b, 255);
+  };
+  const Color cloth = ShirtColor(preset.shirt());
+  const ImU32 shirt = IM_COL32(cloth.r, cloth.g, cloth.b, 255);
+  const ImU32 skin = paint(figures.skins(static_cast<int>(preset.skin())));
+  const ImU32 hair =
+      paint(figures.hair_colors(static_cast<int>(preset.hair_color())));
+  const figures::Hair& style = figures.hairs(static_cast<int>(preset.hair()));
+  const figures::Locks& locks = style.locks();
+  const bool bald = !style.has_locks() || locks.bald();
+  const ImVec2 head{min.x + 0.5f * size, min.y + 0.43f * size};
+  const float radius = 0.22f * size;
+  const float broad = 0.25f + 0.035f * static_cast<float>(preset.build());
+  // How far down the hair falls at the back, in head radii.
+  const float fall = bald ? 0.0f : -locks.end_back();
+  draw->PushClipRect(min, {min.x + size, min.y + size}, true);
+  if (locks.tail() > 0.0f) {
+    draw->AddCircleFilled({head.x + 1.05f * radius, head.y - 0.5f * radius},
+                          0.42f * radius, hair);
+  }
+  if (fall > 1.0f) {
+    draw->AddRectFilled(
+        {head.x - 1.15f * radius, head.y - 0.3f * radius},
+        {head.x + 1.15f * radius, head.y + std::min(fall, 2.2f) * radius}, hair,
+        0.5f * radius);
+  }
+  draw->AddRectFilled({head.x - broad * size, head.y + 1.25f * radius},
+                      {head.x + broad * size, min.y + 1.3f * size}, shirt,
+                      0.16f * size);
+  draw->AddRectFilled({head.x - 0.36f * radius, head.y + 0.6f * radius},
+                      {head.x + 0.36f * radius, head.y + 1.5f * radius}, skin,
+                      0.2f * radius);
+  draw->AddCircleFilled(head, radius, skin);
+  if (locks.beard() > 0.0f) {
+    draw->PathArcTo(head, 1.06f * radius, 0.16f * PI, 0.84f * PI);
+    draw->PathFillConvex(hair);
+  }
+  if (!bald) {
+    draw->PathArcTo({head.x, head.y - 0.06f * radius}, 1.14f * radius,
+                    1.12f * PI, 1.88f * PI);
+    draw->PathFillConvex(hair);
+  }
+  draw->PopClipRect();
+}
+
+/// Returns the preset that was clicked, or null.
+const figures::Preset* Presets(const figures::Figures& figures,
+                               const protocol::Looks& looks) {
+  const int count = figures.presets_size();
+  if (count == 0) {
+    return nullptr;
+  }
+  const figures::Preset* clicked = nullptr;
+  const float gap = ImGui::GetStyle().ItemSpacing.x;
+  const float size = std::min(
+      Ui(52.0f), (ImGui::GetContentRegionAvail().x + gap) / count - gap);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  ImGui::PushID("presets");
+  for (int i = 0; i < count; ++i) {
+    const figures::Preset& preset = figures.presets(i);
+    if (i > 0) {
+      ImGui::SameLine();
+    }
+    ImGui::PushID(i);
+    if (ImGui::InvisibleButton("##preset", {size, size},
+                               ImGuiButtonFlags_EnableNav)) {
+      clicked = &preset;
+    }
+    const bool picked = looks.build() == preset.build() &&
+                        looks.skin() == preset.skin() &&
+                        looks.hair() == preset.hair() &&
+                        looks.hair_color() == preset.hair_color() &&
+                        looks.shirt() == preset.shirt();
+    const float grown =
+        Grown(ImGui::GetItemID(), picked ? 1.0f : (Pointed() ? 0.6f : 0.0f));
+    const ImVec2 min = ImGui::GetItemRectMin();
+    const ImVec2 max = ImGui::GetItemRectMax();
+    draw->AddRectFilled(min, max, Faded(colors::kShadow, 0.5f + 0.3f * grown),
+                        Ui(4.0f));
+    DrawBust(draw, min, size, figures, preset);
+    draw->AddRect(min, max,
+                  Faded(picked ? colors::kGold : colors::kPaper, grown),
+                  Ui(4.0f), 0, Ui(picked ? 2.0f : 1.5f));
+    ImGui::PopID();
+  }
+  ImGui::PopID();
+  return clicked;
+}
+
 template <typename Named>
 std::vector<std::string> NamesOf(
     const google::protobuf::RepeatedPtrField<Named>& each) {
@@ -1575,6 +1669,10 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   rows.End();
   ImGui::PopStyleVar();
   ImGui::Spacing();
+  if (const figures::Preset* preset = Presets(figures_, looks_)) {
+    Take(*preset);
+  }
+  rows.End();
   uint32_t build = looks_.build();
   uint32_t skin = looks_.skin();
   uint32_t hair = looks_.hair();
@@ -1632,7 +1730,19 @@ void LoginScreen::StartCreating() {
   error_.clear();
   deleting_ = false;
   turn_ = 0.0f;
-  PickAnyLooks();
+  if (figures_.presets().empty()) {
+    PickAnyLooks();
+    return;
+  }
+  Take(figures_.presets(GetRandomValue(0, figures_.presets_size() - 1)));
+}
+
+void LoginScreen::Take(const figures::Preset& preset) {
+  looks_.set_build(preset.build());
+  looks_.set_skin(preset.skin());
+  looks_.set_hair_color(preset.hair_color());
+  looks_.set_hair(preset.hair());
+  looks_.set_shirt(preset.shirt());
 }
 
 void LoginScreen::PickAnyLooks() {

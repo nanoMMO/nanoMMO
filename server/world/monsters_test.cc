@@ -15,6 +15,7 @@
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
 #include "server/world/id_map.h"
+#include "server/world/walking.h"
 #include "server/world/world.h"
 
 namespace {
@@ -185,6 +186,29 @@ TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {
     EXPECT_GE(island.Height(x, z), 1.0f);
   }
   EXPECT_EQ(nanommo::Camps(island, 8), camps);
+}
+
+TEST(Monsters, KeepOffTheCrossing) {
+  nanommo::IslandShape shape =
+      nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT));
+  const auto camp = nanommo::Camps(nanommo::Terrain(1, shape), 8).front();
+  shape.crossing = {.x = camp.first, .z = camp.second, .radius = 12.0f};
+  const nanommo::Terrain island(1, shape);
+  const auto camps = nanommo::Camps(island, 8);
+  EXPECT_EQ(camps.size(), 8u);
+  for (const auto& [x, z] : camps) {
+    EXPECT_FALSE(island.AtCrossing(x, z));
+  }
+
+  const auto [x, z] = camp;
+  nanommo::Position at{.x = x + 20.0f, .z = z};
+  for (float out = 20.0f; out > 0.0f; out -= 0.1f) {
+    nanommo::Prowl(island, at, x + out, z, 0.0f);
+  }
+  EXPECT_GT(std::hypot(at.x - x, at.z - z), 11.9f);
+  nanommo::Position leaving{.x = x, .z = z};
+  nanommo::Prowl(island, leaving, x + 0.1f, z, 0.0f);
+  EXPECT_NE(leaving.x, x);
 }
 
 TEST(Monsters, CampsSpreadOverTheLand) {
