@@ -1,5 +1,5 @@
 // The matrices and looks that Instances in instances.cc sent. An instance is
-// 2 texels of its look, then the 3 rows of each of its bones' matrices, from
+// 3 texels of its look, then the 3 rows of each of its bones' matrices, from
 // the mesh to the world.
 
 in vec4 vertexBoneIndices;
@@ -20,7 +20,7 @@ vec4 InstanceTexel(int nth) {
 }
 
 Placed BonePlace(float bone) {
-  int row = 2 + 3 * int(bone);
+  int row = 3 + 3 * int(bone);
   return Placed(InstanceTexel(row), InstanceTexel(row + 1),
                 InstanceTexel(row + 2));
 }

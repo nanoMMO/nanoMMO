@@ -4,18 +4,16 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
-#include <rlgl.h>
-
-#include "client/render/triangles.h"
 
 namespace nanommo {
 
 namespace {
 
-constexpr int kMostCorners = 9000;
+constexpr int kMostTriangles = 3000;
 constexpr std::size_t kMostCrowns = 24;
 constexpr std::size_t kMostDrops = 220;
 
@@ -31,6 +29,8 @@ constexpr float kFeet = -1.0f;
 
 // Seconds.
 constexpr float kBubbles = 0.4f;
+// Between two crowns of one who stays at the edge of deep water.
+constexpr float kApart = 0.5f;
 
 constexpr float kGravity = 9.8f;
 // m/s and seconds.
@@ -38,20 +38,14 @@ constexpr float kBubbleRise = 0.7f;
 constexpr float kEmberRise = 1.1f;
 constexpr float kEmberLasts = 1.1f;
 
-constexpr float kLavaGlow = 1.1f;
+// Figure::wet above which a figure drips, and drops or embers per second.
+constexpr float kDripping = 0.75f;
+constexpr float kDrips = 14.0f;
+constexpr float kEmbers = 9.0f;
 
-// `along` is in meters from the waist to the head of a man of 1.8 m.
-Vector3 OnBody(const Figure& figure, float along) {
-  constexpr float kWaist = 1.1f;
-  constexpr float kMan = 1.8f;
-  const Stroke stroke = StrokeOf(figure);
-  const float out = along * figure.height / kMan * std::sin(stroke.pitch);
-  return Vector3Add(figure.position,
-                    {out * std::sin(figure.yaw),
-                     kWaist + stroke.lift +
-                         along * figure.height / kMan * std::cos(stroke.pitch),
-                     out * std::cos(figure.yaw)});
-}
+// An alpha of 249 has world.frag draw a color in its own light.
+constexpr Color kEmber = {240, 130, 44, 249};
+constexpr Color kCrust = {48, 24, 32, 255};
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 
@@ -65,27 +59,14 @@ float RiseAt(float t) {
 }  // namespace
 
 Splashes::Splashes(const Liquid& liquid, bool lava, Shader shader)
-    : shader_(shader),
-      lava_(lava),
-      pale_(lava_ ? liquid.seam : liquid.edge),
-      tint_(lava_ ? ColorLerp(liquid.seam, liquid.crust, 0.5f)
-                  : ColorLerp(liquid.edge, liquid.shallow, 0.35f)) {
-  pale_.a = tint_.a = 255;
-  Mesh mesh{};
-  mesh.vertexCount = kMostCorners;
-  mesh.triangleCount = kMostCorners / 3;
-  mesh.vertices =
-      static_cast<float*>(MemAlloc(kMostCorners * 3 * sizeof(float)));
-  mesh.normals =
-      static_cast<float*>(MemAlloc(kMostCorners * 3 * sizeof(float)));
-  mesh.colors = static_cast<unsigned char*>(MemAlloc(kMostCorners * 4));
-  UploadMesh(&mesh, true);
-  model_ = LoadModelFromMesh(mesh);
-  model_.materials[0].shader = shader_;
+    : lava_(lava),
+      pale_(lava ? kEmber : ColorLerp(liquid.edge, liquid.shallow, 0.15f)),
+      tint_(lava ? kCrust : ColorLerp(liquid.edge, liquid.shallow, 0.7f)),
+      mesh_(kMostTriangles, shader) {
+  if (!lava) {
+    pale_.a = tint_.a = 255;
+  }
 }
-
-// UnloadModel leaves the shader alone.
-Splashes::~Splashes() { UnloadModel(model_); }
 
 float Splashes::Roll() {
   uint32_t x = ++rolls_ * 0x9E3779B9u;
@@ -96,11 +77,14 @@ float Splashes::Roll() {
 }
 
 void Splashes::Follow(const std::vector<Figure>& figures) {
+  const float step = clock_ - std::exchange(followed_, clock_);
   for (auto& [who, swimmer] : swimmers_) {
     swimmer.seen = false;
   }
   for (const Figure& figure : figures) {
-    if (figure.tower || figure.dissolve > 0.0f || figure.depth <= 0.0f) {
+    if (figure.tower || figure.dissolve > 0.0f ||
+        (figure.depth <= 0.0f && figure.wet <= 0.0f &&
+         figure.charred <= 0.0f)) {
       continue;
     }
     Swimmer& was =
@@ -109,12 +93,16 @@ void Splashes::Follow(const std::vector<Figure>& figures) {
                                               .strokes = figure.strokes})
             .first->second;
     was.seen = true;
-    if (figure.swim == Swim::kUnder && was.swim != Swim::kUnder) {
-      Throw(OnBody(figure, kFeet), kDives);
-    } else if (figure.swim == Swim::kSurface && was.swim == Swim::kUnder) {
-      Throw(OnBody(figure, kHead), kComesUp);
-    } else if (figure.swim == Swim::kSurface && was.swim == Swim::kNone) {
-      Throw(figure.position, kEnters);
+    if (figure.swim != was.swim && figure.swim != Swim::kNone &&
+        clock_ - was.threw > kApart) {
+      was.threw = clock_;
+      if (figure.swim == Swim::kUnder) {
+        Throw(OnBody(figure, kFeet), kDives);
+      } else if (was.swim == Swim::kUnder) {
+        Throw(OnBody(figure, kHead), kComesUp);
+      } else {
+        Throw(figure.position, kEnters);
+      }
     }
     const Stroke stroke = StrokeOf(figure);
     // The crawl has a strong kick with each arm.
@@ -129,6 +117,16 @@ void Splashes::Follow(const std::vector<Figure>& figures) {
         (kicked || clock_ - was.bubbled > kBubbles)) {
       was.bubbled = clock_;
       Bubble(OnBody(figure, kHead));
+    }
+    if (figure.charred > 0.0f && figure.burning) {
+      was.dripped += kEmbers * step;
+    } else if (figure.wet > kDripping && figure.depth < figure.soaked) {
+      was.dripped +=
+          kDrips * step * (figure.wet - kDripping) / (1.0f - kDripping);
+    }
+    if (was.dripped >= 1.0f) {
+      was.dripped = 0.0f;
+      Drip(figure);
     }
     was.swim = figure.swim;
     was.strokes = figure.strokes;
@@ -175,12 +173,38 @@ void Splashes::Bubble(Vector3 at) {
   }
 }
 
+void Splashes::Drip(const Figure& figure) {
+  if (drops_.size() >= kMostDrops) {
+    return;
+  }
+  const bool ember = figure.charred > 0.0f;
+  const float turn = 2.0f * PI * Roll();
+  const float along = std::min(0.65f, figure.soaked - kWaist) - 0.9f * Roll();
+  const Vector3 at =
+      Vector3Add(OnBody(figure, ember ? 0.7f - 1.4f * Roll() : along),
+                 {0.22f * std::sin(turn), 0.0f, 0.22f * std::cos(turn)});
+  if (ember) {
+    drops_.push_back(
+        {.kind = Drop::Kind::kEmber,
+         .at = at,
+         .speed = {0.4f * std::sin(turn), 0.9f, 0.4f * std::cos(turn)},
+         .size = 0.02f + 0.025f * Roll(),
+         .phase = turn});
+    return;
+  }
+  drops_.push_back({.at = at,
+                    .speed = {0.0f, -0.3f, 0.0f},
+                    .size = 0.016f + 0.01f * Roll(),
+                    .end = figure.position.y});
+}
+
 void Splashes::Update(float seconds, const Surface& surface) {
   clock_ += seconds;
   held_ += seconds;
   if (crowns_.empty() && drops_.empty()) {
     held_ = 0.0f;
-    shown_ = 0;
+    mesh_.Clear();
+    mesh_.Upload();
     return;
   }
   if (!fresh_ && rate_ > 0.0f && held_ < 1.0f / rate_) {
@@ -212,21 +236,20 @@ void Splashes::Update(float seconds, const Surface& surface) {
     if (drop.kind == Drop::Kind::kEmber) {
       return drop.age >= kEmberLasts;
     }
-    const float over = drop.at.y - surface(drop.at.x, drop.at.z);
+    const float over =
+        drop.at.y - std::max(surface(drop.at.x, drop.at.z), drop.end);
     return drop.kind == Drop::Kind::kBubble
                ? over >= 0.0f
                : drop.speed.y < 0.0f && over <= 0.0f;
   });
-  positions_.clear();
-  normals_.clear();
-  colors_.clear();
+  mesh_.Clear();
   for (const Crown& crown : crowns_) {
     Add(crown);
   }
   for (const Drop& drop : drops_) {
     Add(drop);
   }
-  Upload();
+  mesh_.Upload();
 }
 
 void Splashes::Add(const Crown& crown) {
@@ -243,31 +266,45 @@ void Splashes::Add(const Crown& crown) {
   const int petals =
       std::max(3, static_cast<int>(std::lround(crown.arc * 1.6f)));
   const float wide = crown.arc / static_cast<float>(petals);
-  const float foot = crown.size * (0.5f + 0.4f * t);
+  const float foot = crown.size * (0.45f + 0.4f * t);
+  const auto at = [&crown](float out, float way, float up) {
+    return Vector3{crown.at.x + out * std::sin(way), crown.at.y + up,
+                   crown.at.z + out * std::cos(way)};
+  };
+  // Where two petals part. The foot is under the waves.
+  struct Parting {
+    float way;
+    Vector3 foot;
+    Vector3 rim;
+  };
+  const auto parting = [&](int i) {
+    const int die = crown.arc > 6.0f ? i % petals : i;
+    const float way = crown.yaw - 0.5f * crown.arc +
+                      wide * (static_cast<float>(i) + 0.5f * dice(die, 1));
+    const float rim =
+        crown.size * (0.12f + 0.2f * dice(die, 2)) * RiseAt(t) - 0.12f * t;
+    return Parting{way, at(foot, way, -0.15f), at(1.2f * foot, way, rim)};
+  };
+  Parting left = parting(0);
   for (int i = 0; i < petals; ++i) {
-    const float way = crown.yaw +
-                      wide * (static_cast<float>(i) + 0.5f -
-                              0.5f * static_cast<float>(petals)) +
-                      0.25f * wide * (dice(i, 1) - 0.5f);
-    const float tall = crown.size * (0.75f + 0.75f * dice(i, 2)) * RiseAt(t);
-    const float half = 0.5f * wide * (0.75f + 0.35f * dice(i, 3));
-    const auto at = [&](float out, float aside, float up) {
-      return Vector3{crown.at.x + out * std::sin(way + aside), crown.at.y + up,
-                     crown.at.z + out * std::cos(way + aside)};
-    };
-    // Under the waves at the foot.
-    const Vector3 left = at(foot, -half, -0.15f);
-    const Vector3 right = at(foot, half, -0.15f);
-    const Vector3 high_left = at(1.12f * foot, -0.62f * half, 0.55f * tall);
-    const Vector3 high_right = at(1.12f * foot, 0.62f * half, 0.55f * tall);
+    const Parting right = parting(i + 1);
+    const float way = 0.5f * (left.way + right.way);
+    const float half = 0.5f * (right.way - left.way);
+    const float tall = crown.size * (0.35f + 0.6f * dice(i, 3)) * RiseAt(t);
+    const float leans = foot * (1.45f + 0.5f * dice(i, 4));
+    const Vector3 bend_left = at(0.8f * leans, way - 0.4f * half, 0.75f * tall);
+    const Vector3 bend_right =
+        at(0.8f * leans, way + 0.4f * half, 0.75f * tall);
     const Vector3 tip =
-        at(1.5f * foot, 0.3f * half * (dice(i, 4) - 0.5f), tall);
+        at(1.25f * leans, way + half * (dice(i, 5) - 0.5f), tall);
     const Vector3 normal =
         Vector3Normalize({std::sin(way), 0.9f, std::cos(way)});
-    const Color color = i % 3 == 1 ? tint_ : pale_;
-    Add(left, right, high_right, normal, color);
-    Add(left, high_right, high_left, normal, color);
-    Add(high_left, high_right, tip, normal, color);
+    Add(left.foot, right.foot, right.rim, normal, tint_);
+    Add(left.foot, right.rim, left.rim, normal, tint_);
+    Add(left.rim, right.rim, bend_right, normal, pale_);
+    Add(left.rim, bend_right, bend_left, normal, pale_);
+    Add(bend_left, bend_right, tip, normal, pale_);
+    left = right;
   }
 }
 
@@ -303,7 +340,7 @@ void Splashes::Add(const Drop& drop) {
     for (const Vector3& end : {front, back}) {
       const Vector3 out = Vector3Normalize(Vector3Subtract(
           Vector3Scale(Vector3Add(Vector3Add(a, b), end), 1.0f / 3.0f), at));
-      Add(a, b, end, out, pale_);
+      Add(a, b, end, out, drop.kind == Drop::Kind::kEmber ? kEmber : pale_);
     }
   }
 }
@@ -311,47 +348,8 @@ void Splashes::Add(const Drop& drop) {
 // Both sides show.
 void Splashes::Add(Vector3 a, Vector3 b, Vector3 c, Vector3 normal,
                    Color color) {
-  if (positions_.size() + 18 > 3 * static_cast<std::size_t>(kMostCorners)) {
-    return;
-  }
-  for (const Vector3& corner : {a, b, c, a, c, b}) {
-    positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-    normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
-    colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
-  }
-}
-
-void Splashes::Upload() {
-  shown_ = static_cast<int>(positions_.size() / 3);
-  if (shown_ == 0) {
-    return;
-  }
-  const Mesh& mesh = model_.meshes[0];
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION,
-                   positions_.data(),
-                   static_cast<int>(positions_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL,
-                   normals_.data(),
-                   static_cast<int>(normals_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
-                   colors_.data(), static_cast<int>(colors_.size()), 0);
-}
-
-void Splashes::Draw() const {
-  const int emission = GetShaderLocation(shader_, "emission");
-  const auto glow = [&](float value) {
-    SetShaderValue(shader_, emission, &value, SHADER_UNIFORM_FLOAT);
-  };
-  if (lava_) {
-    glow(kLavaGlow);
-  }
-  Mesh shown = model_.meshes[0];
-  shown.vertexCount = shown_;
-  shown.triangleCount = shown_ / 3;
-  DrawMesh(shown, model_.materials[0], MatrixIdentity());
-  if (lava_) {
-    glow(0.0f);
-  }
+  mesh_.Add(a, b, c, normal, color);
+  mesh_.Add(a, c, b, normal, color);
 }
 
 }  // namespace nanommo

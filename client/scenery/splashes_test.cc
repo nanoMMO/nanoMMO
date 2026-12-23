@@ -1,6 +1,7 @@
 #include "client/scenery/splashes.h"
 
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>

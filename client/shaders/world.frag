@@ -20,6 +20,8 @@ in vec2 still;
 // From instanced.vert, for each mesh.
 flat in vec4 colDiffuse;
 flat in vec4 traits;
+flat in vec4 washed;
+in vec3 rest;
 #define emission traits.x
 #define dissolve traits.y
 #define rimmed traits.z
@@ -104,6 +106,10 @@ const int kReads = 8;
 const int kReads = 16;
 #endif
 const vec3 kLantern = vec3(1.9, 1.1, 0.5);
+// What water leaves of the color of hair and cloth, and what lava leaves.
+const vec3 kDamp = vec3(0.6, 0.64, 0.74);
+const vec3 kCoal = vec3(0.1, 0.07, 0.09);
+const vec3 kCoals = vec3(1.2, 0.42, 0.08);
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
@@ -387,6 +393,25 @@ void main() {
     mass = base;
   }
 #endif
+  float coals = 0.0;
+#ifdef INSTANCED
+  if (washed.x > 0.0) {
+    float line = washed.y + 0.02 * sin(11.0 * world.x + 7.0 * world.z);
+    float soaked = washed.x * (1.0 - smoothstep(-0.02, 0.02, world.y - line));
+    vec3 damp = mix(vec3(1.0), kDamp, soaked);
+    base *= damp;
+    mass *= damp;
+  }
+  if (washed.z > 0.0) {
+    // Patches that shrink as it wears off, with edges that glow at first.
+    float burnt = 0.74 * washed.z - StyleNoise(9.0 * rest);
+    float coal = 0.9 * smoothstep(0.0, 0.03, burnt);
+    base = mix(base, kCoal, coal);
+    mass = mix(mass, kCoal, coal);
+    coals = (1.0 - smoothstep(0.02, 0.05, abs(burnt))) *
+            smoothstep(0.55, 0.9, washed.z);
+  }
+#endif
   if (stone > 0.0 && extent.x > 0.0) {
     base *= mix(1.0, Stone(facing), stone);
   }
@@ -461,7 +486,7 @@ void main() {
     lit = color.rgb * (1.1 + 2.4 * lamplight) * twinkle +
           lit * 0.25 * (1.0 - lamplight);
   }
-  lit += ember * 4.0 * burning;
+  lit += ember * 4.0 * burning + kCoals * coals;
   // What a window, a bulb, a star or an ember shines with.
   vec3 aglow = max(lit - unlit, 0.0);
   vec3 view = normalize(eye - world);
@@ -578,6 +603,11 @@ void main() {
                    (wood || bark_or_leaves || lamp || bulb || star || creeper
                         ? 1.0
                         : color.a));
+  if (underwater > 0.0) {
+    // No lines past where the water hides what they're round.
+    pixel.a = mix(pixel.a, min(pixel.a, StyledGrassMark()),
+                  smoothstep(0.35, 0.75, fog));
+  }
 #ifdef PARTING
   // No lines round the dots, as none are drawn round blades.
   pixel.a = whole < 1.0 ? StyledGrassMark() : pixel.a;

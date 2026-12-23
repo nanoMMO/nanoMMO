@@ -230,7 +230,7 @@ Features FeaturesOf(const figures::Figures& figures,
   return features;
 }
 
-void Heel(Figure& pet, const Figure& owner, float seconds) {
+void Heel(Figure& pet, const Figure& owner, float seconds, bool paddles) {
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
@@ -249,8 +249,10 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   };
   const float away = going(pet) ? (going(owner) ? kPetNear : kPetStand)
                                 : (going(owner) ? kPetStand : kPetSetOff);
-  protocol::Motion motion = protocol::MOTION_IDLE;
-  if (distance > away) {
+  const bool waits = distance <= away;
+  protocol::Motion motion =
+      paddles ? protocol::MOTION_WALK : protocol::MOTION_IDLE;
+  if (!waits) {
     motion = going(owner)         ? owner.to
              : distance > kPetRun ? protocol::MOTION_RUN
                                   : protocol::MOTION_WALK;
@@ -265,7 +267,7 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
     pet.blend = 0.0f;
   }
   pet.blend = std::min(pet.blend + seconds / Animator::kBlendTime, 1.0f);
-  if (motion == protocol::MOTION_IDLE) {
+  if (waits) {
     return;
   }
   const float speed =
@@ -276,6 +278,34 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   pet.position.z += dz / distance * step;
   pet.yaw = Turn(pet.yaw, std::atan2(dx, dz), Animator::kTurnRate * seconds);
 }
+
+namespace {
+
+// Wets and burns the figure by its `depth`, and dries it.
+void Soak(Figure& figure, float seconds) {
+  // Seconds.
+  constexpr float kDries = 20.0f;
+  constexpr float kChars = 0.7f;
+  constexpr float kCools = 12.0f;
+  // Over the head of a swimmer with an arm up.
+  constexpr float kWhole = 2.5f;
+  const float reach = figure.swim != Swim::kNone ? kWhole : figure.depth;
+  if (figure.lava) {
+    figure.charred = std::min(figure.charred + seconds / kChars, 1.0f);
+    figure.wet = figure.soaked = 0.0f;
+    return;
+  }
+  figure.charred = std::max(figure.charred - seconds / kCools, 0.0f);
+  if (reach > 0.0f && reach >= figure.soaked) {
+    figure.soaked = reach;
+    figure.wet = 1.0f;
+    return;
+  }
+  figure.wet = std::max(figure.wet - seconds / kDries, 0.0f);
+  figure.soaked = figure.wet > 0.0f ? figure.soaked : 0.0f;
+}
+
+}  // namespace
 
 void Immerse(Figure& figure, const Terrain& terrain, float elevation,
              float seconds) {
@@ -290,6 +320,7 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
   figure.swim = !terrain.Swims(at)  ? Swim::kNone
                 : terrain.Dives(at) ? Swim::kUnder
                                     : Swim::kSurface;
+  Soak(figure, seconds);
   const float floats = terrain.shape().liquid.floats;
   figure.afloat =
       floats > 0.0f
@@ -307,6 +338,18 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
   const float hertz =
       Lerp(Lerp(kSwims, kCrawls, stroke.crawl), kDives, stroke.dive);
   figure.strokes += Lerp(kTreads, hertz, stroke.share) * seconds;
+}
+
+Vector3 OnBody(const Figure& figure, float along) {
+  constexpr float kMan = 1.8f;
+  const Stroke stroke = StrokeOf(figure);
+  const float share = figure.height > 0.0f ? figure.height / kMan : 1.0f;
+  const float tipped = figure.afloat * stroke.pitch;
+  const float ahead = along * share * std::sin(tipped);
+  return {figure.position.x + ahead * std::sin(figure.yaw),
+          figure.position.y + kWaist * share + figure.afloat * stroke.lift +
+              along * share * std::cos(tipped),
+          figure.position.z + ahead * std::cos(figure.yaw)};
 }
 
 Stroke StrokeOf(const Figure& figure) {

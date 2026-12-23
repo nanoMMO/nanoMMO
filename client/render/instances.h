@@ -20,7 +20,7 @@ namespace nanommo {
 ///     |
 ///   Send()          sorts them by mesh
 ///     |
-///     |  RGBA32F, a record is 2 texels of Look and 3 per bone
+///     |  RGBA32F, a record is 3 texels of Look and 3 per bone
 ///     v
 ///   Draw() -------> instances.glsl, texelFetch by gl_InstanceID and bone
 ///   per pass        a run of one mesh is a call
@@ -36,6 +36,10 @@ class Instances {
     float rimmed = 0.0f;
     /// Strength of the cut stone pattern, [0, 1].
     float stone = 0.0f;
+    /// Wet up to a height in the world, and burnt to coal in patches. [0, 1].
+    float wet = 0.0f;
+    float waterline = 0.0f;
+    float charred = 0.0f;
   };
 
   enum class Order {
@@ -91,7 +95,7 @@ class Instances {
   static constexpr int kSlot = 10;
   /// Texels to a row, as in instances.glsl.
   static constexpr int kWide = 1024;
-  static constexpr int kLookTexels = 2;
+  static constexpr int kLookTexels = 3;
   /// An upload into a texture that the GPU still reads would wait for it.
   static constexpr std::size_t kTextures = 6;
 

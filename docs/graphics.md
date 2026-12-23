@@ -268,6 +268,63 @@ of the simulation. The rig (`data/rig.txtpb`) has a loop for each way to swim.
 - The loops go from key to key at an even speed (`LINEAR`) where a limb passes through, and pose at the
   end of the kick, the catch and the breath, which is what 12 held poses a second show.
 
+Swimmers ride up and down with the waves (`Renderer::Float`), and a diver less so the deeper they are. The
+height that the server knows stays the same.
+
+| What the water does | Where |
+|---|---|
+| A crown of pointed petals with a few drops, gone after half a second, as a swimmer starts to swim, dives, comes up or kicks hard | `Splashes`, `client/scenery/splashes.h` |
+| Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
+| Bubbles that rise from a diver's head to the surface | `Splashes` |
+| A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
+
+- The petals, drops and bubbles are solid triangles in one mesh, drawn with the shader of the land before
+  the sea. They take the inks and the lines of an art style as the land does, and new shapes come at the
+  rate of the held poses.
+- An arc of the V is the part of a ring where it touches the V. A ring grows at 0.7 m/s, and behind a
+  swimmer of speed v it touches at an angle of acos(0.7 / v) off their course.
+- The silhouettes are drawn after the sea from the matrices that the figures were drawn with. Their
+  vertices keep their places on the screen and take the depth of the surface, which has a bridge or a bank
+  before the water hide them. They blend by the lesser of two colors (`RL_MIN`), and overlapping limbs keep
+  one tone.
+- A pet paddles after its owner with its nose up. A mount swims from a depth of 0.8 m, which keeps its head
+  and back out of the water until its rider gets off at 1.3 m.
+- A cloak lies on the surface behind a swimmer, and streams along the body of a diver.
+
+#### The view from under the water
+
+The camera goes under with a diver who is more than 0.9 m down, and comes up again at less than 0.45 m
+(`FollowCamera::set_dive`). It keeps 0.55 m from the surface on both sides, which is more than the waves
+move it, and passes through once each way. Under water it is at most 6.5 m from the player, and nearer
+where the bed rises behind it. It stays over lava, where nothing would show.
+
+`Underwater` in `client/scenery/underwater.cc` works out the atmosphere for a camera under the surface.
+
+| Part | Under water |
+|---|---|
+| Fog | From 1 m to 26 m, in the color of the land's `sea`, darker with the depth |
+| Light and inks | Halfway to the color of the water |
+| Light on the bed | A slow net of lines (`light_net.glsl`), by which the surfaces are in the sun or in the shade |
+| The surface | Two tones, with the sky in a round window over the eye and pale edges on the waves past it |
+| Shafts | Slanted beams in three flat tones, which stay where they are in the world |
+| Sky, rain and reflections | Left out |
+
+The short fog culls most of the land, which makes a frame under water cheaper than one over it.
+
+#### Wet and burnt
+
+A figure keeps how wet it is, up to which height, and how charred (`wet`, `soaked` and `charred` in
+`Figure`). `Instances` hands them to the shader with the look of each mesh.
+
+| | From | To | Shows as |
+|---|---|---|---|
+| Wet | 1 in the water | 0 after 20 s on land | Skin, hair and clothes a third darker under the waterline, with drops falling in the first 5 s |
+| Charred | 1 after 0.7 s in lava | 0 after 12 s out of it | Patches of coal that shrink, with edges that glow at first |
+
+A player in lava is drawn with flames in three layers of dark ink, orange and a pale middle (`Blaze`,
+`client/scenery/blaze.h`), which stand on the body or on the lava over it, and throws embers in place of drops.
+The mesh turns to the camera and changes at the rate of the held poses.
+
 #### Weapons on the back
 
 A player who hasn't attacked, used a skill or been hit for 6 seconds puts the weapon on their back, and
@@ -345,6 +402,7 @@ that three damped springs bend.
 - Points that would enter a limb move back to its surface, with their neighbors. The room they gain
   shrinks slowly, which keeps the cloth still while an arm swings under it.
 - On a mount the cloth follows the animal's back and hangs over its sides.
+- Behind a swimmer the cloth lies level on the water, by the weight of the swimming pose.
 - The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
 - A cloak is shaded as a figure (`rimmed` in `world.frag`), which has the woodblock print keep the color
   of its cloth as it keeps the colors of clothes.

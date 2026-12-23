@@ -76,6 +76,16 @@ TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   EXPECT_EQ(pet.to, nanommo::protocol::MOTION_RUN);
 }
 
+TEST(Animator, PaddlesAPetThatWaitsInTheWater) {
+  const nanommo::Figure owner{.id = 1};
+  nanommo::Figure pet;
+  nanommo::Heel(pet, owner, 0.1f, true);
+  const Vector3 at = pet.position;
+  nanommo::Heel(pet, owner, 0.1f, true);
+  EXPECT_EQ(pet.to, nanommo::protocol::MOTION_WALK);
+  EXPECT_FLOAT_EQ(pet.position.z, at.z);
+}
+
 TEST(Animator, KeepsPlayersAndMonstersApart) {
   nanommo::protocol::World world =
       WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
@@ -468,6 +478,23 @@ TEST(Animator, CrawlsFastAtTheSurfaceAndKicksUnderIt) {
   const nanommo::Stroke under = stroke(-0.9f, nanommo::protocol::MOTION_RUN);
   EXPECT_NEAR(under.crawl, 0.0f, 0.01f);
   EXPECT_NEAR(under.dive, 1.0f, 0.01f);
+}
+
+TEST(Animator, DriesFromTheWaterlineOfTheWade) {
+  nanommo::Animator animator;
+  const auto idle = nanommo::protocol::MOTION_IDLE;
+  EXPECT_EQ(Swum(animator, 0.0f, 0.0f, idle, 0.05f).wet, 0.0f);
+  const nanommo::Figure wading = Swum(animator, -38.5f, 0.0f, idle, 0.05f);
+  EXPECT_EQ(wading.wet, 1.0f);
+  EXPECT_FLOAT_EQ(wading.soaked, wading.depth);
+  EXPECT_GT(Swum(animator, -48.0f, 0.0f, idle, 0.05f).soaked, 1.8f);
+  const nanommo::Figure ashore = Swum(animator, 0.0f, 0.0f, idle, 5.0f);
+  EXPECT_NEAR(ashore.wet, 0.75f, 0.02f);
+  EXPECT_GT(ashore.soaked, 1.8f);
+  const nanommo::Figure dry = Swum(animator, 0.0f, 0.0f, idle, 20.0f);
+  EXPECT_EQ(dry.wet, 0.0f);
+  EXPECT_EQ(dry.soaked, 0.0f);
+  EXPECT_EQ(dry.charred, 0.0f);
 }
 
 TEST(Animator, PutsTheWeaponsOnTheBackInDeepWater) {

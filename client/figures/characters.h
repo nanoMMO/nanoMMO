@@ -50,6 +50,10 @@ struct Torso {
   float shoulder = 0.095f;
   std::vector<Limb> limbs;
   std::optional<Limb> mount;
+  /// Height of the water around a swimmer, which carries a cloak with a weight
+  /// of `floats`.
+  float surface = 0.0f;
+  float floats = 0.0f;
   /// Over the cloak, by the hand that takes it.
   std::array<std::optional<Slung>, 2> slung;
 };

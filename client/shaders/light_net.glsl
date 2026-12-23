@@ -7,5 +7,5 @@ float LightNet(vec2 at, float moment) {
   float two = abs(sin(p.y * 1.7 + 1.1 * sin(p.x * 1.0 - moment * 0.35)));
   float line = min(one, two);
   float soft = max(fwidth(line), 0.02);
-  return 1.0 - smoothstep(0.17 - soft, 0.17 + soft, line);
+  return 1.0 - smoothstep(0.13 - soft, 0.13 + soft, line);
 }

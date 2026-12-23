@@ -226,7 +226,7 @@ void main() {
     return;
   }
   if (underwater > 0.0) {
-    pixel = vec4(mix(FromBelow(), fogColor, fog), 1.0);
+    pixel = vec4(mix(FromBelow(), fogColor, fog), StyledGrassMark());
     return;
   }
   // Both ways lie in the triangle's face, which makes this its normal.

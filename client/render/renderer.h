@@ -38,6 +38,7 @@
 #include "client/render/tally.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/blaze.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/chunks.h"
@@ -481,6 +482,7 @@ class Renderer {
   std::unique_ptr<Sea> sea_;
   Wake wake_;
   std::unique_ptr<Splashes> thrown_;
+  std::unique_ptr<Blaze> blaze_;
   float poses_ = 0.0f;
   std::unique_ptr<Falls> falls_;
   float splashed_ = 0.0f;

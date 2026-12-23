@@ -82,6 +82,11 @@ constexpr float kMistier = 0.7f;
 
 // Meters of a swimming pet under the surface.
 constexpr float kPetAfloat = 0.18f;
+// Radians, of an animal that swims.
+constexpr float kNoseUp = 0.2f;
+// Depth in meters from which a mount swims, which keeps its head and its back
+// out of the water.
+constexpr float kMountSwims = 0.8f;
 
 // Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
@@ -351,7 +356,8 @@ std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
     if (figure.burning && figure.dissolve < 1.0f) {
       ablaze.push_back(
           {.at = figure.position,
-           .tall = figure.height > 0.0f ? figure.height : kPlayerTall});
+           .tall = figure.height > 0.0f ? figure.height : kPlayerTall,
+           .by_lava = figure.charred > 0.0f});
     }
   }
   return ablaze;
@@ -634,6 +640,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   thrown_ = std::make_unique<Splashes>(look.sea, own.liquid().has_burn(),
                                        cube_shader_);
   thrown_->set_rate(poses_);
+  blaze_ = std::make_unique<Blaze>(cube_shader_);
+  blaze_->set_rate(poses_);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
   fall_light_.reset();
@@ -791,6 +799,12 @@ void Renderer::Ride(Figure& rider) {
     if (mount == mount_looks_.end() || rider.to == protocol::MOTION_DEAD) {
       continue;
     }
+    if (rider.depth > kMountSwims) {
+      const float rise = rider.depth - kMountSwims;
+      rider.position.y += rise;
+      rider.slope =
+          std::lerp(rider.slope, kNoseUp, std::min(4.0f * rise, 1.0f));
+    }
     mounts_.emplace_back(item, rider);
     const Torso back = mount->second->TorsoOf(rider);
     const Vector3 lower{0.0f, -kBarrelBelow, 0.0f};
@@ -860,6 +874,7 @@ void Renderer::set_poses(Poses poses) {
   poses_ = rate;
   if (thrown_) {
     thrown_->set_rate(rate);
+    blaze_->set_rate(rate);
   }
 }
 
@@ -1013,7 +1028,13 @@ void Renderer::Animate(float seconds) {
     Pet pet = was != pets_.end() && was->second.item == *worn
                   ? was->second
                   : Pet{.item = *worn};
-    Heel(pet.figure, figure, seconds);
+    const auto swims = [this, &figure](const Figure& swimmer) {
+      return terrain_ &&
+             terrain_->Depth({.x = swimmer.position.x,
+                              .z = swimmer.position.z,
+                              .storey = figure.storey}) > kPetAfloat;
+    };
+    Heel(pet.figure, figure, seconds, swims(pet.figure));
     pet.figure.position.y = figure.position.y;
     pet.figure.dissolve = figure.dissolve;
     if (terrain_ &&
@@ -1025,11 +1046,13 @@ void Renderer::Animate(float seconds) {
       pet.figure.position.y = terrain_->HeightUnder(
           pet.figure.position.x, figure.position.y, pet.figure.position.z);
     }
-    if (terrain_ && terrain_->Depth({.x = pet.figure.position.x,
-                                     .z = pet.figure.position.z,
-                                     .storey = figure.storey}) > 0.0f) {
+    pet.figure.slope = 0.0f;
+    if (swims(pet.figure)) {
+      const Vector3& at = pet.figure.position;
       pet.figure.position.y =
-          std::max(pet.figure.position.y, Terrain::kSeaLevel - kPetAfloat);
+          Terrain::kSeaLevel - kPetAfloat +
+          WaterAt(*terrain_, LookOf(land_).sea, at.x, at.z, clock_).y;
+      pet.figure.slope = kNoseUp;
     }
     pets.emplace(Who(figure), std::move(pet));
   }
@@ -1070,9 +1093,11 @@ void Renderer::Animate(float seconds) {
     torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
   }
   if (thrown_ && terrain_) {
-    thrown_->Update(seconds, [this, sea = LookOf(land_).sea](float x, float z) {
+    const auto surface = [this, sea = LookOf(land_).sea](float x, float z) {
       return Terrain::kSeaLevel + WaterAt(*terrain_, sea, x, z, clock_).y;
-    });
+    };
+    thrown_->Update(seconds, surface);
+    blaze_->Update(figures_, camera_, surface, seconds);
   }
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
@@ -1204,6 +1229,7 @@ void Renderer::UnloadTerrain() {
   weather_->set_spouts({});
   sea_.reset();
   thrown_.reset();
+  blaze_.reset();
   falls_.reset();
   fish_.reset();
   flocks_.reset();
@@ -1723,7 +1749,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
                                      std::sin(clock_ * 3.7f + body.at.z);
     lights.push_back(
         {.at = {body.at.x,
-                terrain_->HeightUnder(body.at.x, body.at.y, body.at.z) +
+                std::max(terrain_->HeightUnder(body.at.x, body.at.y, body.at.z),
+                         body.at.y) +
                     0.6f * body.tall,
                 body.at.z},
          .color = {flicker, 0.48f * flicker, 0.16f * flicker},
@@ -2030,6 +2057,11 @@ void Renderer::Draw() const {
     thrown_->Draw();
     ++work_.draws;
     work_.triangles += thrown_->triangles();
+  }
+  if (parts_.effects && blaze_ && blaze_->triangles() > 0) {
+    blaze_->Draw();
+    ++work_.draws;
+    work_.triangles += blaze_->triangles();
   }
   if (parts_.props && flocks_ && flocks_->triangles() > 0) {
     flocks_->Draw();

@@ -33,9 +33,6 @@ namespace {
 constexpr uint32_t kPlainShirt = 8;
 constexpr uint32_t kPlainTrousers = 9;
 
-// Meters above the soles, the pivot of a swimmer's body.
-constexpr float kWaist = 1.1f;
-
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
   const float t = seconds + phase;
@@ -1197,7 +1194,10 @@ void Characters::Draw(const Figure& figure, Color color,
   }
   Instances::Look look{.emission = figure.flash * kFlash,
                        .dissolve = figure.dissolve,
-                       .rimmed = kRimmed};
+                       .rimmed = kRimmed,
+                       .wet = figure.wet,
+                       .waterline = figure.position.y + figure.soaked,
+                       .charred = figure.charred};
   const std::span bones(character.model.boneMatrices,
                         character.model.skeleton.boneCount);
   std::vector<Outfits::Part> parts;
