@@ -87,6 +87,8 @@ enum Ease {
   GATHER = 2;
   // Ease out, a tenth past the key and back.
   SETTLE = 3;
+  // At an even speed, for a loop that goes on past its keys.
+  LINEAR = 4;
 }
 
 // Unrolled on load, in idles and skills. The entries played again are the last

@@ -375,6 +375,8 @@ float Eased(skills::Ease ease, float t) {
       const float left = t - 1.0f;
       return 1.0f + left * left * ((kPast + 1.0f) * left + kPast);
     }
+    case skills::LINEAR:
+      return t;
     default:
       return t * t * (3.0f - 2.0f * t);
   }

@@ -50,6 +50,10 @@ struct Torso {
   float shoulder = 0.095f;
   std::vector<Limb> limbs;
   std::optional<Limb> mount;
+  /// Height of the water around a swimmer, which carries a cloak with a weight
+  /// of `floats`.
+  float surface = 0.0f;
+  float floats = 0.0f;
   /// Over the cloak, by the hand that takes it.
   std::array<std::optional<Slung>, 2> slung;
 };
@@ -260,6 +264,7 @@ class Characters {
   /// Weight of the swimming pose. 0 for a rig without the moves.
   float Afloat(const Figure& figure) const;
 
+  Bend SwimmingBend(const Figure& figure) const;
   /// Weight of the pose in the air. 0 for a rig without leaps.
   static float Airborne(const Character& character, const Figure& figure);
   /// Adds the pose in the air, or the give of a landing.
@@ -340,6 +345,8 @@ class Characters {
   skills::Move ride_;
   skills::Move tread_;
   skills::Move swim_;
+  skills::Move crawl_;
+  skills::Move dive_;
   Shader shader_;
   static constexpr uint32_t kCellVariants = 3;
   /// For what is drawn at once.

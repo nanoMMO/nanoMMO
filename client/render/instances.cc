@@ -43,6 +43,8 @@ void Instances::Append(const Mesh& mesh, bool skinned, const Look& look) {
   // Below 0 for a figure, whose places on the mesh the art styles don't use.
   texels_.push_back({look.emission, look.dissolve, look.rimmed,
                      skinned ? -1.0f : look.stone});
+  texels_.push_back({look.wet, look.waterline, look.charred, 0.0f});
+  texels_.push_back({look.water.x, look.water.y, look.water.z, 0.0f});
 }
 
 void Instances::Append(const Matrix& matrix) {
@@ -121,8 +123,9 @@ void Instances::SetDefaults(const Shape& shape) {
   }
 }
 
-Instances::Drawn Instances::Draw(
-    Shader shader, const std::function<bool(int group)>& shown) const {
+Instances::Drawn Instances::Draw(Shader shader,
+                                 const std::function<bool(int group)>& shown,
+                                 Blending mode) const {
   Drawn drawn;
   if (records_.empty()) {
     return drawn;
@@ -162,7 +165,8 @@ Instances::Drawn Instances::Draw(
            records_[to].blended == first.blended) {
       ++to;
     }
-    if (blending && !first.blended && order_ == Order::kByMesh) {
+    if (blending && !first.blended && order_ == Order::kByMesh &&
+        mode == Blending::kOwn) {
       rlDisableColorBlend();
       blending = false;
     } else if (!blending && first.blended) {

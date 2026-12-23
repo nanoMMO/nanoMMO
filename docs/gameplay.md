@@ -32,6 +32,8 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 
 V held down dives, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
 (`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
+The camera follows a diver under the surface from 0.9 m down
+([The view from under the water](graphics.md#the-view-from-under-the-water)).
 
 A player has a height over the place where they would stand or float (`Position::height` in
 `common/terrain/coordinate.h`). It is 0 on foot and at the surface, and below 0 for a diver.

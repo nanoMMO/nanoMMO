@@ -38,7 +38,8 @@ uniform float drift;
 uniform float bubbles;
 uniform float bubbleSpacing;
 uniform float haze;
-// Where each started, when, and how strong, as Wake in wake.h keeps them.
+// Where each started, when, and how strong, as Wake in wake.h keeps them, with
+// twice the course of a swimmer added to the last.
 uniform vec4 ripples[96];
 uniform int rippleCount;
 // Above 0, it draws the heat's bend into the heat frame in place of the color.
@@ -49,6 +50,8 @@ uniform float reflecting;
 uniform float height;
 uniform mat4 matView;
 uniform mat4 matProjection;
+// 1 for a camera under water.
+uniform float underwater;
 // As in world.frag.
 uniform highp sampler2DShadow shadowMap;
 uniform mat4 lightSpace;
@@ -57,6 +60,7 @@ uniform float shadowDepth;
 uniform float shadowStrength;
 out vec4 pixel;
 
+#include "light_net.glsl"
 #include "wires.glsl"
 #include "style.glsl"
 
@@ -78,6 +82,8 @@ const float kBurst = 0.6;
 // In seconds, as Wake::kLife, and in meters a second.
 const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
+// Wake::kCourses.
+const float kCourses = 64.0;
 
 // Light left in a shadow on the water.
 const float kShaded = 0.55;
@@ -173,6 +179,14 @@ vec3 Mirrored(vec3 eyeward) {
   return texture(reflection, vec2(1.0 - at.x, at.y)).rgb;
 }
 
+// From 0 to 1, how wide the line of a swimmer's ring is, which thins out to the
+// ends of its two arcs. `off` goes from the ring's middle to here.
+float ArcOf(float course, vec2 off) {
+  float turn = 6.2831853 * (course - 1.0) / kCourses;
+  float ahead = dot(normalize(off + 1e-5), vec2(sin(turn), cos(turn)));
+  return 1.0 - smoothstep(0.08, 0.42, abs(ahead - 0.36));
+}
+
 // The weather's hash, as BubbleIn in sea.cc has it.
 uint Hash(uint x) {
   x ^= x >> 16u;
@@ -240,6 +254,19 @@ vec2 Plates(vec2 at, out vec2 nearest) {
   return vec2(first, second);
 }
 
+// The surface from under it, in two tones. The sky shows through a round window
+// over the eye, by Snell's law, and past it the waves' edges are pale.
+vec3 FromBelow() {
+  vec3 way = normalize(world - eye);
+  vec2 slope = Slope(world.xz);
+  float up = way.y - 0.6 * dot(slope, way.xz);
+  float soft = max(fwidth(up), 0.01);
+  float window = smoothstep(0.66 - soft, 0.66 + soft, up);
+  float line = LightNet(world.xz, seconds * pace);
+  float net = 1.0 - smoothstep(0.17, 0.17 + max(2.0 * fwidth(line), 0.04), line);
+  return mix(1.12 * fogColor, zenith, max(window, 0.6 * net));
+}
+
 void main() {
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   // Into the sky at the edge of the sea, wherever the fog ends.
@@ -252,6 +279,10 @@ void main() {
              sin(world.z * 1.9 - t * 5.5 + sin(world.x * 2.1 + t * 4.0)));
     float strength = haze * (1.0 - fog) * (1.0 - smoothstep(25.0, 60.0, depth));
     pixel = vec4(0.5 + 0.5 * bend, clamp(strength, 0.0, 1.0), 1.0);
+    return;
+  }
+  if (underwater > 0.0) {
+    pixel = vec4(mix(FromBelow(), fogColor, fog), StyledGrassMark());
     return;
   }
   // Both ways lie in the triangle's face, which makes this its normal.
@@ -442,6 +473,8 @@ void main() {
   vec3 inner = outer;
   for (int i = 0; i < rippleCount; ++i) {
     vec4 ripple = ripples[i];
+    float course = floor(0.5 * ripple.w);
+    ripple.w -= 2.0 * course;
     float age = seconds - ripple.z;
     float t = age / (kRippleLife * ripple.w);
     float away = distance(world.xz, ripple.xy);
@@ -450,6 +483,16 @@ void main() {
       continue;
     }
     float band = 0.03 + 0.07 * t;
+    if (course > 0.0) {
+      if (abs(away - radius) > 0.06 + ringSoft) {
+        continue;
+      }
+      band = 0.055 * ArcOf(course, world.xz - ripple.xy) * (1.0 - t * t);
+      float arc = 1.0 - smoothstep(band - ringSoft, band + ringSoft,
+                                   abs(away - radius));
+      stirred = max(stirred, 0.85 * arc * step(0.004, band));
+      continue;
+    }
     float fade = ripple.w * pow(1.0 - t, 1.5);
     if (away - radius < outer.x) {
       outer = vec3(away - radius, band, fade);

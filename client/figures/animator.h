@@ -145,6 +145,14 @@ struct Figure {
   float afloat = 0.0f;
   /// Cycles of the swimming moves, continuous when the motion changes.
   float strokes = 0.0f;
+  /// The surface around a swimmer as a plane, by its slope along x, its height
+  /// at the origin and its slope along z.
+  Vector3 water{};
+  /// From 1 in the water to 0 once dry, up to `soaked` meters over the soles.
+  float wet = 0.0f;
+  float soaked = 0.0f;
+  /// From 0 to 1 in lava, and back once out of it.
+  float charred = 0.0f;
   /// From 0 to 1, after a blow.
   float flash = 0.0f;
   float dissolve = 0.0f;
@@ -194,7 +202,9 @@ uint64_t Who(const Figure& figure);
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
 
-void Heel(Figure& pet, const Figure& owner, float seconds);
+/// A pet that paddles moves its legs while it waits, too.
+void Heel(Figure& pet, const Figure& owner, float seconds,
+          bool paddles = false);
 
 /// Sets the swimming fields from the figure's x, z and storey.
 ///
@@ -213,10 +223,26 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
 /// Updates the figure's leap from its x, z, storey and elevation.
 void Soar(Figure& figure, const Terrain& terrain, float seconds);
 
-/// Speed and direction of a swimmer in its vertical plane.
+/// Meters from the soles to where a swimmer's body tips forward.
+inline constexpr float kWaist = 1.1f;
+
+/// Place on the axis of the body, `along` meters from the waist to the head of
+/// a figure of 1.8 m.
+Vector3 OnBody(const Figure& figure, float along);
+
+/// Speed and direction of a swimmer in its vertical plane, with the weights of
+/// the rig's moves.
+///
+/// ```
+///   tread --share--> swim --crawl--> crawl      fast, at the surface
+///                      |
+///                      +---dive----> dive       fast or steep, under it
+/// ```
 struct Stroke {
   /// 0 while treading water, 1 at full speed.
   float share = 0.0f;
+  float crawl = 0.0f;
+  float dive = 0.0f;
   /// Radians that the body tips forward from upright. The head stays out at the
   /// surface.
   float pitch = 0.0f;

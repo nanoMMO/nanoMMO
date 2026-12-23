@@ -8,6 +8,10 @@ uniform mat4 mvp;
 flat out vec4 colDiffuse;
 // Emission, dissolve, rimmed and stone.
 flat out vec4 traits;
+// Wet, up to which height in the world, and charred.
+flat out vec4 washed;
+// The place on the mesh, before the bones.
+out vec3 rest;
 out vec3 normal;
 out vec4 color;
 out float depth;
@@ -25,6 +29,8 @@ out vec4 massed;
 void main() {
   colDiffuse = InstanceTexel(0);
   traits = InstanceTexel(1);
+  washed = InstanceTexel(2);
+  rest = vertexPosition;
   bool figure = traits.w < 0.0;
   Placed place = InstancePlace();
   // A figure is about as wide as it is modeled.
