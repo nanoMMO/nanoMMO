@@ -94,7 +94,7 @@ bool InsideClosed(const Terrain& terrain, Position at) {
                                              dz * std::sin(footprint.yaw));
                const float ahead = std::abs(dx * std::sin(footprint.yaw) -
                                             dz * std::cos(footprint.yaw));
-               return footprint.top <= 0.0f &&
+               return !footprint.carries &&
                       (footprint.round ? std::hypot(dx, dz) < footprint.half_x
                                        : across < footprint.half_x &&
                                              ahead < footprint.half_z);
@@ -385,6 +385,70 @@ TEST(Air, LandsOnTheDeckOfABridgeAndFallsOverItsRail) {
                 meadows.Depth(over.at()) > 0.0f);
   }
 }
+
+class ClosedTops : public testing::TestWithParam<std::string> {};
+
+TEST_P(ClosedTops, LetAFallingBodySlideToTheGround) {
+  const Terrain& terrain = Named(GetParam());
+  std::vector<Position> over;
+  const auto add = [&over](float x, float z) {
+    over.push_back({.x = x, .z = z});
+  };
+  for (const Footprint& footprint : terrain.footprints()) {
+    if (!footprint.carries) {
+      add(footprint.x, footprint.z);
+      add(footprint.x + footprint.half_x / 2.0f, footprint.z);
+    }
+  }
+  for (std::size_t k = 0; k < terrain.trees().size(); k += 7) {
+    add(terrain.trees()[k].x, terrain.trees()[k].z);
+  }
+  for (const Terminal& terminal : terrain.shape().terminals) {
+    add(terminal.x, terminal.z);
+  }
+  for (int k = 0; terrain.town() > 0.0f && k < 200; ++k) {
+    const float turn =
+        std::numbers::pi_v<float> * static_cast<float>(k) / 100.0f;
+    const float x = std::cos(turn);
+    const float z = std::sin(turn);
+    if (const float edge = terrain.TownEdge(x, z);
+        terrain.InTheWall(edge * x, edge * z)) {
+      add(edge * x, edge * z);
+    }
+  }
+  ASSERT_GT(over.size(), 100u);
+  std::mt19937 random(3);
+  std::uniform_real_distribution<float> way(-6.0f, 6.0f);
+  int slid = 0;
+  int put = 0;
+  for (Position at : over) {
+    at.height = 80.0f;
+    Air air{.drift_x = way(random), .drift_z = way(random)};
+    const Position start = at;
+    int tick = 0;
+    bool sliding = false;
+    while (InTheAir(terrain, at, air) && tick < 400) {
+      const float level = terrain.Level(at);
+      Move(terrain, at, air, {}, kTick);
+      const auto room =
+          terrain.RoomAt(at.storey, at.x, at.z, terrain.Level(at));
+      ASSERT_TRUE(room) << start.x << " " << start.z;
+      sliding = sliding || !room->carries;
+      put += level - terrain.Level(at) > 1.1f ? 1 : 0;
+      ++tick;
+    }
+    EXPECT_LT(tick, 400) << start.x << " " << start.z;
+    slid += sliding ? 1 : 0;
+    EXPECT_TRUE(Terrain::Aloft(at) || terrain.Walkable(at) ||
+                terrain.Swims(at) || terrain.Depth(at) > 0.0f)
+        << start.x << " " << start.z;
+  }
+  EXPECT_GT(slid, 50);
+  EXPECT_LE(put, static_cast<int>(over.size()) / 50);
+}
+
+INSTANTIATE_TEST_SUITE_P(Lands, ClosedTops,
+                         testing::Values("Meadows", "Ashlands"));
 
 struct Case {
   std::string land;

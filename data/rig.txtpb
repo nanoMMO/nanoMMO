@@ -326,10 +326,10 @@ leaps {
     keys {
       at_ms: 270
       turns { joint: SPINE pitch: 6 }
-      turns { joint: RIGHT_ARM pitch: -46 roll: -30 }
-      turns { joint: LEFT_ARM pitch: -40 roll: 30 }
-      turns { joint: RIGHT_FOREARM pitch: -44 }
-      turns { joint: LEFT_FOREARM pitch: -44 }
+      turns { joint: RIGHT_ARM pitch: -22 roll: -40 }
+      turns { joint: LEFT_ARM pitch: -16 roll: 40 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -30 }
     }
     tracks {
       joint: "RightFoot"
@@ -391,10 +391,10 @@ leaps {
     keys {
       turns { joint: SPINE pitch: 4 }
       turns { joint: HEAD pitch: 8 }
-      turns { joint: RIGHT_ARM pitch: -26 roll: -58 }
-      turns { joint: LEFT_ARM pitch: -26 roll: 58 }
-      turns { joint: RIGHT_FOREARM pitch: -34 }
-      turns { joint: LEFT_FOREARM pitch: -34 }
+      turns { joint: RIGHT_ARM pitch: 8 roll: -46 }
+      turns { joint: LEFT_ARM pitch: 8 roll: 46 }
+      turns { joint: RIGHT_FOREARM pitch: -14 }
+      turns { joint: LEFT_FOREARM pitch: -14 }
     }
     tracks {
       joint: "RightFoot"
@@ -409,15 +409,15 @@ leaps {
     keys {
       lift: -0.1
       turns { joint: SPINE pitch: 6 }
-      turns { joint: RIGHT_ARM pitch: -16 roll: -40 }
-      turns { joint: LEFT_ARM pitch: -16 roll: 40 }
-      turns { joint: RIGHT_FOREARM pitch: -30 }
-      turns { joint: LEFT_FOREARM pitch: -30 }
+      turns { joint: RIGHT_ARM pitch: 8 roll: -40 }
+      turns { joint: LEFT_ARM pitch: 8 roll: 40 }
+      turns { joint: RIGHT_FOREARM pitch: -20 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
     }
     keys {
-      at_ms: 90
-      lift: -0.24
-      ahead: -0.03
+      at_ms: 80
+      lift: -0.42
+      ahead: -0.05
       turns { joint: SPINE pitch: 18 }
       turns { joint: CHEST pitch: 8 }
       turns { joint: HEAD pitch: -16 }
@@ -426,7 +426,7 @@ leaps {
       turns { joint: RIGHT_FOREARM pitch: -40 }
       turns { joint: LEFT_FOREARM pitch: -40 }
     }
-    keys { at_ms: 380 }
+    keys { at_ms: 340 }
   }
   dust {
     kind: PUFFS for_ms: 60 stay_ms: 420
