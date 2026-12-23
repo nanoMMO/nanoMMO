@@ -95,7 +95,7 @@ kinds {
     height: 2.1
     tint: 0x8C7AE6FF
     holds: 13
-    swing: 5
+    swing: 40
   }
   loot { item: 3 chance: 0.8 min: 2 max: 4 }
   loot { item: 2 chance: 0.5 min: 1 max: 2 }
@@ -138,7 +138,7 @@ kinds {
     height: 4.5
     tint: 0xE6CF9AFF
     holds: 13
-    swing: 5
+    swing: 40
   }
   loot { item: 3 chance: 1 min: 3 max: 6 }
   loot { item: 2 chance: 0.8 min: 1 max: 3 }
@@ -234,7 +234,7 @@ kinds {
     height: 3.6
     tint: 0xC8924EFF
     holds: 1
-    swing: 5
+    swing: 40
   }
   # No storm, since its area would cover all players at a standard.
   skills {
@@ -282,7 +282,7 @@ kinds {
     body: "skeleton"
     height: 3.6
     holds: 1
-    swing: 5
+    swing: 40
   }
   skills {
     id: 1

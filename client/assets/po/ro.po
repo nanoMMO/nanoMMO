@@ -4131,6 +4131,12 @@ msgstr "Lovitură de copită"
 
 #. A skill's name.
 #: data/skills.txtpb
+msgctxt "skill 40"
+msgid "Bone Cleave"
+msgstr "Despicătură de oase"
+
+#. A skill's name.
+#: data/skills.txtpb
 msgctxt "skill 29"
 msgid "Gore"
 msgstr "Împunsătură cu colții"
