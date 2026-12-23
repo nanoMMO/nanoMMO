@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <vector>
 
 #include <raylib.h>
@@ -51,6 +52,8 @@ struct BuiltParts {
   std::vector<HungLine> lines;
   /// Radius of the trunk, of a tree.
   float girth = 0.0f;
+  /// The top of the rod on a spire, which leans away from the middle.
+  std::optional<Vector3> tip;
   /// Lets the lamplight by, as a lamp's own post and a lit tree's boughs do.
   bool open = false;
 };

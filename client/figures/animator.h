@@ -9,6 +9,7 @@
 #include <numbers>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -126,6 +127,8 @@ struct Figure {
   uint32_t casts = 0;
   float to_time = 0.0f;
   float blend = 1.0f;
+  /// Name of the idle it holds in place of those that its id picks, or empty.
+  std::string_view pose;
   std::optional<Vector3> fishing;
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
   uint32_t stance = 0;

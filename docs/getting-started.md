@@ -26,7 +26,7 @@ The Windows and macOS downloads aren't signed by a known developer, which makes 
 them the first time. On Windows, More info in the SmartScreen message has Run anyway. On macOS, open
 the app once, then choose Open Anyway under System Settings, Privacy & Security.
 
-- Server host, under the login, takes the server address, such as `192.168.1.20` or
+- Server, under the login, takes the server address, such as `192.168.1.20` or
   `play.example.com:7800`, and Play offline beside it plays the Meadows locally.
 - The first login at an address shows the SHA-256 fingerprint of the authority the server sent.
   The owner reads theirs in `docker compose logs certificates` or at the end of
@@ -144,13 +144,14 @@ Start a world in another terminal.
 ./build/bin/nanommo_client
 ```
 
-The client logs in at `localhost` over three screens.
+The client logs in at `localhost`.
 
-| Screen | Do |
+| Step | Do |
 |---|---|
-| Login | A name and a password, then Register the first time, and Log in after |
-| Choose a world | The gate of Ember, with the arrow keys and Enter, or a click and Continue |
-| Characters | Create adventurer, which an account without characters goes straight to. A name, a build, a skin and hair, then Create, and Enter the world. The arrow keys or a click pick another character, a drag turns the one picked, and the bin beside their name deletes them, after a question |
+| Login | New account the first time, a name and a password, then Create account. Log in after that |
+| New character | A name, a build, a skin and hair, then Create. An account without characters comes here at once |
+| Characters | Enter Ember with the one played last, or pick another with the arrow keys or a click. A drag turns the one in front |
+| Choose a world | Change world lists the worlds that are up, with who plays there |
 
 On a computer these keys play it, and Help (H) lists them in the game too.
 
@@ -220,7 +221,7 @@ NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
 
 `scripts/certificates.sh` ends with the SHA-256 fingerprint of the authority it made.
 
-- A downloaded client at the same version takes `192.168.1.20` in the Server row and, at the first
+- A downloaded client at the same version takes `192.168.1.20` in the Server field and, at the first
   login, shows the server authority fingerprint with Trust for when the two match.
 - A client built from another clone checks an untrusted server against its own `tls/ca.crt`, which
   doesn't match. A copy of the server's authority in the authorities folder for that address takes

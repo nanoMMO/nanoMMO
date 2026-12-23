@@ -77,8 +77,11 @@ void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
       places_.push_back({light.at.x, light.at.y, light.at.z, light.reach});
       const float row = (static_cast<float>(light.sight) + 0.5f) /
                         static_cast<float>(sight_rows_);
-      colors_.push_back({light.color[0], light.color[1], light.color[2],
-                         light.painted ? -row : row});
+      const float encoded = light.figures_alone ? -1.0f - row
+                            : light.painted     ? -row
+                                                : row;
+      colors_.push_back(
+          {light.color[0], light.color[1], light.color[2], encoded});
     }
   }
   if (places_.empty()) {

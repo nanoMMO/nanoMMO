@@ -5,7 +5,7 @@
 
 #include <imgui.h>
 
-/// Theme of the login and loading screens. The in-game theme is in theme.h.
+/// Lettering of the loading screen and the logo. The interface is in theme.h.
 namespace nanommo::gilded {
 
 struct Fonts {
@@ -16,22 +16,6 @@ const Fonts& GetFonts();
 
 void LoadFonts(const std::string& folder);
 
-/// RAII scope that applies this theme's style and font to ImGui.
-class Dressed {
- public:
-  Dressed();
-  Dressed(const Dressed&) = delete;
-  Dressed& operator=(const Dressed&) = delete;
-  ~Dressed();
-
- private:
-  ImGuiStyle before_;
-};
-
-void PathPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float cut);
-
-void DrawDivider(ImDrawList* draw, ImVec2 left, float width);
-
 void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 color, const char* text);
 
@@ -40,19 +24,6 @@ void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
 
 void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
                const char* text);
-
-/// EndPanel() must always follow, like ImGui::End().
-void BeginPanel(const char* name, ImGuiWindowFlags flags);
-void EndPanel();
-
-float ButtonShadow(float height);
-
-/// width 0 fits the label, below 0 fills the rest of the line.
-bool GameButton(const char* label, float width = 0.0f, bool primary = false,
-                bool enabled = true,
-                ImGuiButtonFlags flags = ImGuiButtonFlags_None);
-
-void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time,
                   float alpha = 1.0f);

@@ -632,19 +632,12 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
 
 void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   UnloadTerrain();
-  figures_.clear();
-  leaving_.clear();
-  arriving_.clear();
-  swallowed_.clear();
-  knots_->Clear();
-  new_land_ = true;
+  Empty();
   terrain_ = terrain;
   land_ = land;
-  wake_ = Wake{};
   atmosphere_ = look.atmosphere;
   weather_->set_land(terrain, land);
   limbs_.set_land(terrain);
-  blend_.Reset();
   const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
@@ -748,7 +741,6 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     }
   }
   campfires_ = CampfireSpots(terrain, own.town());
-  fire_shine_ = 1.0f;
   stones_ = CampfireCubes(campfires_);
   bulks_ = BulksOf(placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
@@ -783,14 +775,15 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   automatons_ = std::make_unique<Automatons>(clockwork_, rig_, placed);
 }
 
-void Renderer::set_campfires(std::vector<Vector3> campfires, float shine) {
-  campfires_ = std::move(campfires);
-  fires_.clear();
-  for (const Vector3& fire : campfires_) {
-    fires_.push_back(FireLight(fire, false));
-  }
-  fire_shine_ = shine;
-  stones_ = CampfireCubes(campfires_);
+void Renderer::Empty() {
+  figures_.clear();
+  leaving_.clear();
+  arriving_.clear();
+  swallowed_.clear();
+  knots_->Clear();
+  new_land_ = true;
+  wake_ = Wake{};
+  blend_.Reset();
 }
 
 std::vector<Playing> Renderer::playing() const {
@@ -1234,17 +1227,6 @@ void Renderer::Animate(float seconds) {
         Rainbow(atmosphere_.wetness, atmosphere_.raining, atmosphere_.sun[1]);
   }
   Strike();
-  if (finish_) {
-    const std::array<float, 3> sun = atmosphere_.sun;
-    finish_(atmosphere_);
-    // A custom sun position disables the sky's light direction and grade.
-    if (atmosphere_.sun != sun) {
-      atmosphere_.light_from.reset();
-      atmosphere_.under = {};
-      atmosphere_.vibrance = 0.0f;
-      atmosphere_.contrast = 0.0f;
-    }
-  }
 }
 
 Color Renderer::GroundUnder(float x, float z) const {
@@ -1613,12 +1595,6 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         depth_shader_,
         [&map](Vector3 at, float reach) { return map.Covers(at, reach); });
   }
-  for (const Prop& prop : props_) {
-    if (parts_.props && map.Covers(prop.at, prop.reach)) {
-      DrawProp(prop);
-      ++work_.shadow_draws;
-    }
-  }
   if (parts_.water && fish_ && fish_->triangles() > 0) {
     fish_->Draw();
     ++work_.shadow_draws;
@@ -1979,7 +1955,6 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   }
   for (std::size_t i = 0; i < fires_.size(); ++i) {
     const float flicker =
-        fire_shine_ *
         (1.0f + 0.11f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
          0.07f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
     for (float& channel : lights.emplace_back(fires_[i]).color) {
@@ -2330,11 +2305,6 @@ void Renderer::Draw() const {
       SetAtmosphere(character_shader_, seen);
     }
     DrawCubes(character_shader_, in_view);
-    for (const Prop& prop : props_) {
-      DrawProp(prop);
-      ++work_.draws;
-      work_.triangles += prop.model->meshes[0].triangleCount;
-    }
     const int knots =
         knots_->Draw(camera_, seen, follows_, [&](const BoundingBox& box) {
           return InSight(box, camera_.position, view_projection,
@@ -2695,18 +2665,6 @@ void Renderer::DrawTextured(const Cube& cube) const {
     set(name, 0.0f);
   }
   diffuse = plain;
-}
-
-void Renderer::DrawProp(const Prop& prop) const {
-  Material& material = prop.model->materials[0];
-  material.maps[MATERIAL_MAP_DIFFUSE].color = prop.color;
-  const int emission = GetShaderLocation(cube_shader_, "emission");
-  SetShaderValue(cube_shader_, emission, &prop.glow, SHADER_UNIFORM_FLOAT);
-  DrawMesh(prop.model->meshes[0], material,
-           MatrixMultiply(MatrixRotateY(prop.yaw),
-                          MatrixTranslate(prop.at.x, prop.at.y, prop.at.z)));
-  constexpr float kNone = 0.0f;
-  SetShaderValue(cube_shader_, emission, &kNone, SHADER_UNIFORM_FLOAT);
 }
 
 void Renderer::DrawFigure(const Figure& figure) const {

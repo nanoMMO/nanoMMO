@@ -786,7 +786,8 @@ BuiltParts Build(const Placed& placed, float span, float snow,
   }
   if (!placed.building.has_tree()) {
     const Vector3& at = placed.frame.origin;
-    dressing.top = {at.x, HighestOver(faces, at.x, at.z, at.y), at.z};
+    dressing.top = parts.tip.value_or(
+        Vector3{at.x, HighestOver(faces, at.x, at.z, at.y), at.z});
     dressing.presents = std::hypot(placed.half_x, placed.half_z) + 0.35f;
     dressing.spread = 0.5f;
   }

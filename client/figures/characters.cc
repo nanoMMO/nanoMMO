@@ -1069,7 +1069,9 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
   }
   const Idles& idles = character.idles;
   std::vector<Idles::Playing> playing;
-  if (!idles.empty()) {
+  if (!figure.pose.empty()) {
+    playing = idles.Held(figure.pose);
+  } else if (!idles.empty()) {
     const bool weapon = HeldIn(0, figure) != nullptr;
     const bool off_hand =
         HeldIn(1, figure) != nullptr || ShieldOf(character, figure) != nullptr;
