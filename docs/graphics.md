@@ -24,7 +24,7 @@ Quaternius's skeleton in 0.116.8.
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
-| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
@@ -1045,9 +1045,38 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
   is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
   fade (`DrawChimneys`).
-- The stone wall's courses follow the ground along the wall's line, evened out over a few metres,
-  so that they rise and fall with the bank in long slopes, over a core of mortar that shows between
-  the blocks. Its lowest course reaches under where the bank falls away.
+
+### The town's wall
+
+`StoneWall` (`client/scenery/stone_wall.cc`) builds a town's wall from the numbers in its entry as the land
+loads, in pieces of 2 m that go into the chunks they stand in. Its collision, the camera's boxes along it
+and the maps come from the terrain's outline of the wall alone, which the relief stays within half a meter of.
+
+| Part | Where | What it does |
+|---|---|---|
+| The line | `WallLine`, `client/scenery/wall_line.h` | Holds the wall's center line, its normal and the ground under it at steps of 0.1 m, by the distance along the wall, and the runs between the gates |
+| The faces | `WallShape`, `client/scenery/wall_line.h` | Gives the edges of the courses, how the wall narrows toward its top, where courses have fallen, and the buttresses |
+| The stones | `Mason`, `client/scenery/stone_wall.cc` | Lays the blocks, the boulders at the foot, the slabs and merlons on top, buttresses, spouts and the piers at the gates over a core of mortar |
+| The ivy | `GrowCreepers`, `client/scenery/creepers.h` | Covers stretches of the wall with leaves, from the foot up |
+| The plants in the joints | `GrowTuft`, `client/scenery/creepers.h` | Grows grass, ferns and flowers in joints and in the holes of fallen blocks |
+| The moss | `BlendWall`, `client/scenery/stone_wall.h` | Has the ground climb the foot, as it climbs a trunk, and turn into moss above it |
+| The plants along the foot | `PlaceVerges`, `client/scenery/undergrowth.h` | Adds the wall's `verges` to the undergrowth |
+
+- The courses follow the ground along the wall's line, evened out over a few meters, and low courses
+  are the tallest. Noise moves an edge of a course up and down along the wall, a thick course is laid as two
+  thin ones in places, and joints keep 11 cm from the ones under them.
+- A block is an outline of four corners moved at random, with a chipped corner in some, and a front that
+  stands up to 6 cm proud of the face or 1 cm behind it, with a bevel round it. The bevels on top are lighter
+  than those below, which draws the relief without a texture.
+- The leaves of the ivy lie over one another in clumps of about 0.6 m. A clump bulges by up to 15 cm, and
+  its leaves take the normals of the bulge, which gives the styles one shape to shade in place of each leaf.
+  Behind them lies a layer in a darker green.
+- A leaf has the alpha 248 (`kCreeping`), which the world shader reads as the surface `kCreeper`. It is lit
+  by the sun and shaded by what stands in front of the wall, while its reads of the shadow map start 0.2 m
+  off the wall, which leaves out the shadows of the leaves on one another. The print draws it in the
+  ink of the foliage, and the styles with lines draw none inside a clump.
+- The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
+- The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
 
 ### Houses
 
@@ -1182,7 +1211,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
   boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
   The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
-  nearest trunk is, up to 2 m, by which blades keep out of the wood and stand up to 70% taller beside it.
+  nearest trunk or stone wall is, up to 2 m, by which blades keep out of it and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
   come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
