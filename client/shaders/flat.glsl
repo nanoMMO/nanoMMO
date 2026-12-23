@@ -431,9 +431,11 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   vec3 shade = bright * mix(vec3(0.81, 0.84, 0.99),
                             styleShade / max(styleLight, vec3(1e-3)), 0.3);
   if (Printed()) {
-    // Bare paper, and the shadow's ink thinned.
-    bright = styleInks[kPaper] *
-             mix(0.5, 1.04, smoothstep(0.2, 0.8, StyleLuma(styleLight)));
+    // Bare paper by day, the sky's own light turned to rose at dusk and at
+    // night, and the shadow's ink thinned.
+    bright = mix(horizon * vec3(1.2, 1.02, 1.0) + 0.02,
+                 styleInks[kPaper] * 1.04,
+                 smoothstep(0.2, 0.8, StyleLuma(styleLight)));
     shade = mix(bright, styleInks[kShadow], 0.36);
   }
   vec2 moved = at + vec2(0.37, 0.0);
