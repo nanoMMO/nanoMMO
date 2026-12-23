@@ -8,16 +8,16 @@ import "common/content/rig.proto";
 message Fight {
   uint32 damage = 1;
   uint32 swing_ms = 2;
-  // How far into its swing the blow lands.
+  // Time from the start of the swing to the hit.
   uint32 hit_ms = 3;
-  // In meters, as the rest are.
+  // Meters, like the distances below.
   float reach = 4;
-  // How close a player comes before it gives chase.
+  // Aggro radius.
   float sight = 5;
-  // It gives up on a player this far from its home.
+  // Distance from its spawn at which it gives up.
   float leash = 6;
   float wander = 7;
-  // In m/s, or 1.8 and 3.1 without them.
+  // m/s. Default 1.8 and 3.1.
   float walk_speed = 8;
   float run_speed = 9;
 }
@@ -25,47 +25,46 @@ message Fight {
 message Look {
   reserved 1;
   reserved "model";
-  // In meters.
+  // Meters.
   float height = 2;
-  // As 0xRRGGBBAA, over the body's own colors.
+  // 0xRRGGBBAA. Replaces the body's colors.
   optional uint32 tint = 3;
-  // A tower of stones in its faction's colors, without a body.
+  // A stone tower in the faction's color, instead of `body`.
   bool tower = 4;
-  // A name among the file's bodies.
+  // Name in Monsters.bodies.
   string body = 5;
-  // An item's id, for its right hand.
+  // Items.items id, held in the right hand.
   uint32 holds = 6;
-  // The skill whose move it swings with, played at the monster's pace.
+  // Skills.skills id of the attack animation, scaled to swing_ms.
   uint32 swing = 7;
-  // A spider that the client simulates in MuJoCo, without a body from the file.
+  // Simulated on the client with MuJoCo, instead of `body`.
   bool spider = 8;
 }
 
-// A part of a body that comes off as the monster is hurt. The client drops it,
-// and the server goes on as before.
+// Body part that comes off at low health. Visual, handled by the client.
 message Piece {
-  // A joint of the body's rig, which takes the joints that hang from it along.
+  // Joint in the body's rig. Its child joints come off with it.
   string bone = 1;
-  // In percent, from 1 to 99. It comes off at that share of the health or less.
+  // Percent of the health at or below which it comes off, [1, 99].
   uint32 health = 2;
 }
 
 message Body {
   string name = 1;
   repeated figures.Part parts = 2;
-  // A name among the file's rigs, or the players' rig without one.
+  // Name in Monsters.rigs. Empty for the players' rig.
   string rig = 3;
   float blend = 4;
   repeated Piece pieces = 5;
-  // The pieces it still has come off with the blow that kills it.
+  // The remaining pieces come off on death.
   bool falls_apart = 6;
 }
 
-// An id in the items file, with a chance from 0 to 1.
+// `item` is an Items.items id, `chance` is in [0, 1].
 message Drop {
   uint32 item = 1;
   float chance = 2;
-  // One without them.
+  // Default 1.
   uint32 min = 3;
   uint32 max = 4;
 }
@@ -76,29 +75,29 @@ message Gold {
 }
 
 enum Shape {
-  // All the way round the monster.
+  // Around the monster.
   CIRCLE = 0;
-  // A slice in front of it, as wide as the arc.
+  // In front of the monster, `arc` wide.
   CONE = 1;
 }
 
-// The shape shows on the ground first, for players to step out of.
+// Area attack, shown on the ground for telegraph_ms before it hits.
 message Skill {
-  // From one, among its kind's skills.
+  // From 1. Unique within the kind.
   uint32 id = 1;
   string name = 2;
   Shape shape = 3;
-  // In meters.
+  // Radius in meters.
   float size = 4;
-  // In degrees.
+  // Degrees. Used by CONE.
   float arc = 5;
   uint32 telegraph_ms = 6;
   uint32 damage = 7;
-  // Counted from when it starts.
+  // From the start of the skill.
   uint32 cooldown_ms = 8;
-  // How near its foe has to be for it to start, in meters.
+  // Maximum distance to the target to start it. Meters.
   float range = 9;
-  // As 0xRRGGBBAA.
+  // 0xRRGGBBAA.
   uint32 color = 10;
 }
 
@@ -107,18 +106,18 @@ message Add {
   uint32 count = 2;
 }
 
-// A stretch of a boss's fight, from a share of its health down.
+// Phase of a boss fight, active from a health threshold down.
 message Phase {
-  // In percent. The first is from 100.
+  // Percent, descending. The first is 100.
   uint32 health = 1;
-  // Ids among its kind's skills.
+  // Ids in Kind.skills.
   repeated uint32 skills = 2;
-  // They fall when it dies and leave when it goes home.
+  // Spawned with the phase. They die with the boss and despawn on its reset.
   repeated Add adds = 3;
 }
 
 message Kind {
-  // From one, and kept for good.
+  // From 1. Stable across versions.
   uint32 id = 1;
   string name = 2;
   uint32 level = 3;
@@ -128,25 +127,25 @@ message Kind {
   Look look = 7;
   repeated Drop loot = 8;
   Gold gold = 9;
-  // It uses the first one that's ready in place of a swing.
+  // By priority. The first one off cooldown replaces a swing.
   repeated Skill skills = 10;
   // A kind with phases is a boss.
   repeated Phase phases = 11;
-  // Ten seconds without it.
+  // 0 means 10000.
   uint32 respawn_ms = 12;
 }
 
-// In meters from the middle of its land.
+// Meters from the land's center.
 message Spawn {
   uint32 kind = 1;
   string land = 2;
   float x = 3;
   float z = 4;
-  // Of a castle, 0 for the ground.
+  // Castle storey. 0 for the ground.
   sint32 storey = 5;
 }
 
-// The land's seed picks the places.
+// `count` spawns at positions generated from the land's seed.
 message Camps {
   uint32 kind = 1;
   string land = 2;

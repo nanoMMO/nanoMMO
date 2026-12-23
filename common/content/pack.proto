@@ -14,7 +14,7 @@ import "common/content/rig.proto";
 import "common/content/skills.proto";
 import "common/content/world.proto";
 
-// The whole content, which a release client reads sealed in content.pack.
+// Plaintext of content.pack. See common/content/pack.h.
 message Pack {
   campus.Campus campus = 1;
   factions.Factions factions = 2;

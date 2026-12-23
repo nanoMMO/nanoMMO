@@ -39,7 +39,7 @@ absl::Status Read(const std::string& folder, const char* file,
   return absl::OkStatus();
 }
 
-// 64-bit FNV-1a, since std::hash and absl::Hash can differ between machines.
+// 64-bit FNV-1a. std::hash and absl::Hash can differ between machines.
 constexpr uint64_t kOffsetBasis = 14695981039346656037u;
 constexpr uint64_t kPrime = 1099511628211u;
 
@@ -48,7 +48,7 @@ void Add(uint64_t& hash, const google::protobuf::Message& message) {
   {
     google::protobuf::io::StringOutputStream stream(&bytes);
     google::protobuf::io::CodedOutputStream coded(&stream);
-    // Equal messages then give equal bytes, whatever order they were built in.
+    // Fixes the order of map entries. Equal messages then give equal bytes.
     coded.SetSerializationDeterministic(true);
     static_cast<void>(message.SerializeToCodedStream(&coded));
   }
@@ -139,7 +139,7 @@ absl::Status CheckContent(const Content& content) {
       return checked;
     }
   }
-  // The seed places one at a way in, which the server checks as it spawns it.
+  // The position at a gate depends on the seed. The server checks it on spawn.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     if (spawn.way() != npcs::Spawn::NONE) {
       continue;
@@ -309,7 +309,7 @@ absl::Status CheckContent(const Content& content) {
       }
     }
   }
-  // What a recipe makes has to fit in an empty slot of the bag.
+  // The output of a recipe has to fit in one empty bag slot.
   const auto in_a_slot = [&content](const recipes::Recipe& recipe,
                                     std::string_view verb,
                                     const recipes::ItemCount& some) {
@@ -358,7 +358,7 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat(faction.name(), " has no base in Campus Martius"));
     }
   }
-  // No tree grows on the field.
+  // The clearing, which has no trees.
   const float field =
       ShapeOf(content.world, BattleLandOf(content.world)).clearing;
   for (const campus::Base& base : content.campus.bases()) {
@@ -373,7 +373,7 @@ absl::Status CheckContent(const Content& content) {
                        "'s base in Campus Martius is past its field"));
     }
   }
-  // Adds belong to the world's monsters, which a standard's boss isn't one of.
+  // Adds would spawn as open-world monsters, which a battlefield can't have.
   for (const campus::Point& point : content.campus.points()) {
     if (std::hypot(point.x(), point.z()) >= field) {
       return absl::InvalidArgumentError(absl::StrCat(
@@ -432,13 +432,13 @@ uint64_t ClientHash(const Content& content) {
   uint64_t hash = kOffsetBasis;
   Add(hash, content.figures);
   Add(hash, content.rig);
-  // A copy of each entry, without the fields that the server alone reads.
+  // Clear the fields the client doesn't read.
   for (const auto& [id, item] : content.items.by_id) {
     items::Item seen = item;
     seen.clear_weapon();
     Add(hash, seen);
   }
-  // The client alone drops a body's pieces, which change no rule.
+  // Clear the pieces, which don't affect the simulation.
   for (const auto& [name, body] : content.monsters.bodies) {
     monsters::Body seen = body;
     seen.clear_pieces();
@@ -504,7 +504,7 @@ uint64_t ClientHash(const Content& content) {
   for (const auto& [id, emote] : content.emotes) {
     Add(hash, emote);
   }
-  // The client alone reads these looks, which don't change the island's shape.
+  // Clear visual fields that don't affect the terrain.
   world::World seen = content.world;
   for (world::Biome& biome : *seen.mutable_biomes()) {
     biome.clear_catches();

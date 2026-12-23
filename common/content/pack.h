@@ -10,11 +10,11 @@
 
 namespace nanommo {
 
-/// The content as a sealed `pack::Pack`, which a release client reads.
+/// Serializes the content as a pack::Pack and encrypts it.
 absl::StatusOr<std::string> PackContent(const Content& content,
                                         const ContentKey& key);
 
-/// Reads a sealed pack, and calls UseWorld as ReadContent does.
+/// Reads a content.pack file. Calls UseWorld() as ReadContent() does.
 absl::StatusOr<Content> ReadPack(const std::string& path,
                                  const ContentKey& key);
 

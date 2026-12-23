@@ -12,12 +12,12 @@
 
 namespace nanommo {
 
-/// A window or a doorway in a wall, in meters, heights over the sea.
+/// Window or doorway in a wall. Meters, heights above the sea.
 struct CastleOpening {
   enum class Kind { kArch, kDoor, kPortcullis, kLancet, kSlit, kCross, kRose };
 
   Kind kind = Kind::kArch;
-  /// Along the wall from its start, or the turn round a tower.
+  /// Meters from the start of a wall, or turns around a tower.
   float at = 0.0f;
   float width = 0.0f;
   float sill = 0.0f;
@@ -29,7 +29,7 @@ struct CastleOpening {
   }
 };
 
-/// A straight wall, by the line along its middle.
+/// Straight wall, given by its center line.
 struct CastleWall {
   enum class Kind { kWing, kPartition, kRampart, kParapet, kRail };
 
@@ -39,17 +39,17 @@ struct CastleWall {
   float thickness = 0.0f;
   float low = 0.0f;
   float high = 0.0f;
-  /// Whether the open air is to the left and to the right, going along it.
+  /// Whether each side is outdoors, facing from `from` to `to`.
   bool left_out = false;
   bool right_out = false;
-  /// Its place in the castle's list, or -1.
+  /// Index into Castle.wings, or -1.
   int wing = -1;
   std::vector<CastleOpening> openings;
 
   float length() const;
 };
 
-/// A tower's wall.
+/// Wall of a tower.
 struct CastleRing {
   int tower = 0;
   float x = 0.0f;
@@ -64,13 +64,13 @@ struct CastleRing {
 struct CastleButtress {
   float x = 0.0f;
   float z = 0.0f;
-  /// Away from the wall.
+  /// Points away from the wall.
   castle::Side side = castle::NORTH;
   float width = 0.0f;
   float depth = 0.0f;
   float low = 0.0f;
   float high = 0.0f;
-  /// How far out the pier of a flying one is, or 0.
+  /// Distance of a flying buttress's pier from the wall, or 0.
   float flying = 0.0f;
 };
 
@@ -92,28 +92,28 @@ struct CastlePlan {
   std::vector<CastleRing> rings;
   std::vector<CastleButtress> buttresses;
   std::vector<CastleFitting> fittings;
-  /// Of the courts over the sea.
+  /// Height of the courts above the sea.
   float ground = 0.0f;
 };
 
-/// The same on all machines, from the land's middle.
+/// Land coordinates. Deterministic across machines.
 CastlePlan PlanOf(const castle::Castle& castle);
 
-/// Over the sea, of a storey's floor.
+/// Height of a storey's floor above the sea.
 float FloorOf(const castle::Castle& castle, int storey);
 
-/// Over the sea, of a wing's walls under its roof.
+/// Top of a wing's walls above the sea.
 float EavesOf(const castle::Castle& castle, const castle::Wing& wing);
 
-/// The turn of a compass's degrees, as TurnOf has it.
+/// Converts degrees clockwise from north to turns, as in TurnOf().
 float TurnAt(float degrees);
 
-/// The unit way a side faces.
+/// Unit vector of a side.
 Place WayOf(castle::Side side);
 
 Crag CragOf(const castle::Castle& castle);
 
-/// Ground to level at the end of the bridge.
+/// Terrain to level at the far end of the bridge.
 std::vector<Pad> PadsOf(const castle::Castle& castle);
 
 absl::Status CheckCastle(const castle::Castle& castle, std::string_view land);

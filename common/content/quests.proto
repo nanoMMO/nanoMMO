@@ -3,30 +3,30 @@ syntax = "proto3";
 package nanommo.quests;
 
 message Kill {
-  // An id in the monsters file.
+  // Monsters.kinds id.
   uint32 monster = 1;
   uint32 count = 2;
 }
 
 message Prize {
-  // An id in the items file.
+  // Items.items id.
   uint32 item = 1;
   uint32 count = 2;
 }
 
 message Quest {
-  // From one, and kept for good, since players' progress is saved by it.
+  // From 1. Stored in saves, not to be reused.
   uint32 id = 1;
   string name = 2;
-  // A kind in the NPCs file.
+  // Npcs.kinds id.
   uint32 giver = 3;
   string text = 4;
   Kill kill = 5;
   uint32 experience = 6;
   repeated Prize prizes = 7;
-  // Flags it sets on the player once it's turned in.
+  // Flags set on the player when the quest is turned in.
   repeated string sets = 8;
-  // The flags a player must have to be given it, and those they mustn't.
+  // Requirements. The player needs all flags in `needs` and none in `unless`.
   repeated string needs = 9;
   repeated string unless = 10;
 }

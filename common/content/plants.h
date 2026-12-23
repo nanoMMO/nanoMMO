@@ -7,7 +7,7 @@
 
 namespace nanommo {
 
-/// The biomes' plants, floors and flyers, and the lands' roads.
+/// Checks the biomes' plants, ground cover and flyers, and the lands' roads.
 absl::Status CheckPlants(const world::World& world);
 
 }  // namespace nanommo

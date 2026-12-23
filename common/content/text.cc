@@ -17,7 +17,7 @@ class Errors : public google::protobuf::io::ErrorCollector {
  public:
   void RecordError(int line, google::protobuf::io::ColumnNumber /*column*/,
                    absl::string_view message) override {
-    // Later errors tend to follow from the first. Lines count from zero.
+    // Keep the first error, since it often causes the later ones. 0-based line.
     if (text_.empty()) {
       absl::StrAppend(&text_, "line ", line + 1, ": ", message);
     }

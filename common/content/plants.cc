@@ -13,7 +13,7 @@ namespace nanommo {
 
 namespace {
 
-// In meters. A larger one would have to stop players, which the server does.
+// Meters. Plants have no collision, which limits their size.
 constexpr float kLargest = 5.0f;
 constexpr float kTightest = 0.3f;
 

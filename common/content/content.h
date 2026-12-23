@@ -21,7 +21,25 @@
 
 namespace nanommo {
 
-/// What the servers and the clients read from the content folder.
+/// The game's content, as read by the servers and the clients.
+///
+/// ```
+///   data/*.txtpb
+///     |
+///     | ReadContent() parses each file, CheckContent() checks references
+///     v
+///   Content -------- PackContent(), in nanommo_pack -----> content.pack
+///     |           |                                             |
+///     | world     | development                                 | ReadPack()
+///     | server    | client                                      v
+///     |           |                                       release client
+///     v           v                                             v
+///   ClientHash()  ClientHash()                            ClientHash()
+///     |           |                                             |
+///     |           +----------------------+----------------------+
+///     | Consul, login server             v
+///     +----- WorldListing.content ---> LoginScreen, which locks a mismatch
+/// ```
 struct Content {
   campus::Campus campus;
   std::map<uint32_t, skills::Emote> emotes;
@@ -39,10 +57,10 @@ struct Content {
 
 absl::StatusOr<Content> ReadContent(const std::string& folder);
 
-/// Checks references from one file to another, such as a recipe's items.
+/// Checks references between files, such as the items of a recipe.
 absl::Status CheckContent(const Content& content);
 
-/// A hash of what the clients read, without what the server alone uses.
+/// FNV-1a hash of the fields that the client and the server have to agree on.
 uint64_t ClientHash(const Content& content);
 
 }  // namespace nanommo

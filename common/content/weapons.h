@@ -7,17 +7,17 @@
 
 namespace nanommo {
 
-/// The look with a plain weapon's values in the parts it leaves out.
+/// Fills in the defaults of a plain weapon.
 items::Polearm Filled(const items::Polearm& polearm);
 items::Axe Filled(const items::Axe& axe);
 items::Mace Filled(const items::Mace& mace);
 items::Staff Filled(const items::Staff& staff);
 
-/// The height of the mace's head or the staff's gem, with its collar.
+/// Meters. Head of a mace or gem of a staff, including the collar.
 float HeadHeight(const items::Mace& mace);
 float HeadHeight(const items::Staff& staff);
 
-/// What would break the weapon's mesh, such as a size below zero.
+/// Rejects values that break the mesh, such as a size of 0.
 absl::Status CheckWeaponLook(const items::Look& look);
 
 }  // namespace nanommo

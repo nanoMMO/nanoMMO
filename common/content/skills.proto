@@ -4,13 +4,13 @@ package nanommo.skills;
 
 message Blow {
   uint32 at_ms = 1;
-  // How far it knocks a monster back, in meters.
+  // Knockback in meters.
   float push = 2;
-  // How high it throws the monster, in meters, or dashes it down below zero.
+  // Height the target is thrown to, in meters. Negative slams it down.
   float lift = 3;
 }
 
-// In meters from the start, the way the player faced as the skill started.
+// Movement in meters from the start, along the player's initial direction.
 message Stride {
   uint32 at_ms = 1;
   float ahead = 2;
@@ -18,28 +18,28 @@ message Stride {
 }
 
 message Effect {
-  // How long it holds the player.
+  // Duration, in which the player can't act.
   uint32 cast_ms = 1;
-  // How far into it the skill lands.
+  // Time from the start to the hit.
   uint32 hit_ms = 2;
-  // In meters.
+  // Meters.
   float reach = 3;
   uint32 damage = 4;
-  // Hits all monsters in reach, or the nearest without it.
+  // Area effect. Hits all monsters in reach instead of the target.
   bool all = 5;
-  // In meters.
+  // Knockback in meters.
   float push = 6;
   uint32 heal = 7;
-  // Takes the weapon's reach, damage and timing in place of the ones above.
+  // Uses the weapon's reach, damage and timing.
   bool weapon = 8;
-  // In degrees, or all the way round without one.
+  // Degrees. 0 for a full circle.
   float arc = 9;
-  // In place of hit_ms and push. They share the damage out between them.
+  // Multiple hits, which split the damage. Replaces hit_ms and push.
   repeated Blow blows = 10;
-  // The share of the weapon's time and damage it takes, or all without one.
+  // Multiplier of the weapon's timing and damage. 0 means 1.
   float pace = 11;
   repeated Stride strides = 12;
-  // Fire's damage a second, and the time that frost slows monsters for.
+  // Damage over time per second, its duration, and the duration of a slow.
   uint32 burn = 13;
   uint32 burn_ms = 14;
   uint32 chill_ms = 15;
@@ -61,122 +61,121 @@ enum Joint {
   LEFT_KNEE = 12;
 }
 
-// In degrees, by the right-hand rule along left, up and forward.
+// Degrees, right-handed. Axes are left (pitch), up (yaw) and forward (roll).
 message Turn {
   Joint joint = 1;
   float pitch = 2;
   float yaw = 3;
   float roll = 4;
-  // A bone of the rig by its name, which takes the place of the joint.
+  // Name of a joint in the rig. Overrides `joint`.
   string bone = 5;
 }
 
 enum Ease {
-  // Slowly away, and slowly in.
+  // Ease in and out.
   SMOOTH = 0;
-  // Fast away, and slowly in.
+  // Ease out.
   SNAP = 1;
-  // Slowly away, then fast.
+  // Ease in.
   GATHER = 2;
 }
 
-// Turns from the pose of the clip under it.
+// Rotations are relative to the pose of the underlying animation.
 message Key {
   uint32 at_ms = 1;
   Ease ease = 2;
   repeated Turn turns = 3;
-  // The whole body, up and forward, in meters.
+  // Offset of the whole body in meters, up and forward.
   float lift = 4;
   float ahead = 5;
 }
 
-// A move ends at its last key, which is usually without turns.
+// Lasts until the last key, which is usually the neutral pose.
 message Move {
   repeated Key keys = 1;
 }
 
 message Fx {
   enum Kind {
-    // Up to GLYPH they're for `fx`. SHAKE and ZOOM move the camera, SPLASH is
-    // drawn, and the others are heard, as what each of them describes.
-    // A ribbon of light where the blade has been.
+    // Kinds up to GLYPH are for `fx`. SHAKE and ZOOM move the camera, SPLASH is
+    // drawn, and the others select a sound. Ribbon along the path of the blade.
     TRAIL = 0;
     GLOW = 1;
-    // A wave along the ground, out to the size.
+    // Shock wave on the ground, `size` in radius.
     RING = 2;
     SPARKS = 3;
     MOTES = 4;
-    // Shakes the camera by the size in meters.
+    // Camera shake with an amplitude of `size` meters.
     SHAKE = 5;
     SHARDS = 6;
-    // Spikes out of the ground, out to the size.
+    // Spikes from the ground, up to `size` from the center.
     SPIKES = 7;
     BOLT = 8;
-    // A crescent of light, flying forward to the size.
+    // Crescent that flies `size` meters forward.
     WAVE = 9;
     EDGE = 10;
-    // Cuts that hang in the air, `count` of them about the angle.
+    // `count` cuts in the air around `angle`.
     SLASH = 11;
-    // See-through copies of the player where they were a moment ago.
+    // Translucent afterimages of the player.
     GHOSTS = 12;
-    // Turns the view of the player using it toward the color.
+    // Tints the caster's view.
     FLASH = 13;
-    // Moves the camera of the player using it in by the size in meters.
+    // Moves the caster's camera in by `size` meters.
     ZOOM = 14;
-    // A ring over the water, with `count` drops thrown up.
+    // Ring on water with `count` drops.
     SPLASH = 15;
-    // A Greek letter cut in the air, stroke by stroke, as tall as the size.
+    // Greek letter drawn stroke by stroke, `size` tall.
     GLYPH = 16;
 
-    // From here on they're for `art`, and stay for stay_ms after for_ms.
-    // The blade's way through the air as one stroke of a brush.
+    // Kinds from here on are for `art`. They fade over stay_ms after for_ms.
+    // Path of the blade as a brush stroke.
     BRUSH = 17;
-    // A stroke across the place, at the angle.
+    // Stroke through the position at `angle`.
     CUT = 18;
-    // `count` splinters of light out of a blow, longest along the angle.
+    // `count` splinters from the hit, longest along `angle`.
     BURST = 19;
-    // `count` pieces thrown out to the size, which then float or fall.
+    // `count` pieces thrown up to `size`, which then float or fall.
     SCATTER = 20;
-    // `count` pieces drawn in from the size away.
+    // `count` pieces that converge from `size` away.
     PULL = 21;
-    // `count` pieces caught up in a wind round the player.
+    // `count` pieces that circle the player.
     WHIRL = 22;
-    // `count` ribbons of wind round the player.
+    // `count` ribbons of wind around the player.
     WIND = 23;
-    // A wave through the air, the grass and the water, out to the size.
+    // Shock wave through the air, the grass and the water, `size` in radius.
     SHOCK = 24;
-    // The ground broken along `count` spokes, its slabs `up` meters high.
+    // Broken ground along `count` spokes, with slabs `up` meters high.
     FRACTURE = 25;
-    // One flake of snow that grows over the ground and stands up in ice.
+    // Snowflake that grows over the ground and rises as ice.
     SNOWFLAKE = 26;
     FIREBIRD = 27;
-    // A forked bolt from the sky.
+    // Forked bolt from the sky.
     LIGHTNING = 28;
-    // What lightning burns into the ground.
+    // Burn marks of lightning on the ground.
     ROOTS = 29;
-    // A tear in the air, as tall as the size, with the night behind it.
+    // Tear in the air, `size` tall, that shows a night sky.
     RIFT = 30;
-    // A moon that waxes for for_ms, and is then in two along the angle.
+    // Moon that waxes over for_ms, then splits along `angle`.
     MOON = 31;
-    // A Greek letter in ink, a part of it per blow.
+    // Greek letter in ink, one part per hit.
     LETTER = 32;
     VOID = 33;
-    // A packet of waves through the place, gone to one spike after for_ms.
+    // Wave packet that collapses to a spike after for_ms.
     PACKET = 34;
-    // A straight thrust, `size` meters long, through `count` rings of air.
+    // Straight thrust of `size` meters through `count` rings.
     LANCE = 35;
     PUFFS = 36;
-    // Flowers round the player's feet, a golden angle apart.
+    // Flowers around the player, spaced by the golden angle.
     BLOOM = 37;
-    // The star {count/3} round the place, an edge per blow.
+    // Star polygon {count/3}, one edge per hit.
     POLYGON = 38;
-    // `count` petals of a rose that opens round the player.
+    // Rose curve with `count` petals around the player.
     ROSE = 39;
-    // Light on what's near, without a shape.
+    // Point light without geometry.
     LIGHT = 40;
-    // `count` small fires over the ground, in the skill's arc.
+    // `count` small fires in the skill's arc.
     FLAMES = 41;
-    // Flies from the blade to the place in for_ms.
+    // Projectile from the blade to the target in for_ms.
     DART = 42;
   }
   enum Piece {
@@ -191,68 +190,68 @@ message Fx {
     TWINKLE = 8;
   }
   enum Place {
-    // At the player's feet.
+    // The player's feet.
     PLAYER = 0;
-    // At the tip of the player's blade.
+    // Tip of the player's blade.
     BLADE = 1;
-    // At the picked monster's feet, or left out without one.
+    // Feet of the target. Skipped without one.
     TARGET = 2;
-    // At the fishing line's end in the water.
+    // The bobber of the fishing line.
     FLOAT = 3;
   }
   Kind kind = 1;
   Place at = 2;
   uint32 from_ms = 3;
   uint32 for_ms = 4;
-  // As 0xRRGGBBAA.
+  // 0xRRGGBBAA.
   uint32 color = 5;
-  // In meters.
+  // Meters.
   float size = 6;
   uint32 count = 7;
-  // In meters.
+  // Meters.
   float up = 8;
-  // In degrees, from 0 for level to 90 for straight down.
+  // Degrees from horizontal. 90 is straight down.
   float angle = 9;
-  // One of those in common/content/glyphs.cc, in UTF-8.
+  // UTF-8, one of the letters in common/content/glyphs.cc.
   string letter = 10;
-  // More colors, as 0xRRGGBBAA, which the pieces share out between them.
+  // 0xRRGGBBAA. Additional colors for the pieces.
   repeated uint32 shades = 11;
   uint32 stay_ms = 12;
   Piece piece = 13;
-  // In meters in front of the player, or past the target.
+  // Meters in front of the player, or behind the target.
   float ahead = 14;
 }
 
 message Look {
   reserved 2, 3;
   reserved "clip", "glow";
-  // A Font Awesome code point.
+  // Font Awesome code point.
   uint32 icon = 1;
   Move move = 4;
   repeated Fx fx = 5;
-  // How long a landing blow freezes the player and its target.
+  // Hit stop, which freezes the player and the target.
   uint32 stop_ms = 6;
-  // The part whose color the weapon's trail takes, or faint white for none.
+  // Parts id of the element that colors the weapon trail. 0 for faint white.
   uint32 element = 7;
-  // Drawn in place of `fx`, which is still what's heard and what moves the
-  // camera. A color left out is the player's own. The client alone reads it.
+  // Client-side visuals, which replace the drawing of `fx`. The sounds and
+  // camera effects of `fx` stay. Color 0 is the player's color.
   repeated Fx art = 8;
 }
 
 message Skill {
-  // From one, and kept for good.
+  // From 1. Stored in saves, not to be reused.
   uint32 id = 1;
   string name = 2;
   uint32 level = 3;
   uint32 cooldown_ms = 4;
   Effect effect = 5;
   Look look = 6;
-  // The swing that Space goes on into within window_ms of this one's end.
+  // Next skill of a combo, if attacking within window_ms after this one ends.
   uint32 next = 7;
   uint32 window_ms = 8;
 }
 
-// What a part multiplies a designed skill's numbers by, or 1 when left out.
+// Multipliers of a designed skill. 0 means 1.
 message Times {
   float damage = 1;
   float reach = 2;
@@ -265,22 +264,22 @@ message Part {
     ELEMENT = 1;
     MODIFIER = 2;
   }
-  // From 1 to 255, since a designed skill's id holds a byte per part.
+  // [1, 255], since DesignedId() has 8 bits per part.
   uint32 id = 1;
   string name = 2;
   Kind kind = 3;
   uint32 level = 4;
-  // Added to the designed skill's own, and then multiplied by the times.
+  // Added to the designed skill's cooldown before Times.cooldown applies.
   uint32 cooldown_ms = 5;
   Effect effect = 6;
   Times times = 7;
-  // A shape's look, or an element's fx, which start from the shape's hit.
+  // Animation of a shape, or effects of an element, timed from the shape's hit.
   Look look = 8;
-  // An element's color, as 0xRRGGBBAA.
+  // 0xRRGGBBAA. Set for elements.
   uint32 color = 9;
 }
 
-// The skills whose moves and fx a player takes while fishing.
+// Skills.skills ids, whose animations and effects play while fishing.
 message Fishing {
   uint32 cast = 1;
   uint32 wait = 2;
@@ -297,22 +296,22 @@ message Skills {
 }
 
 message Emote {
-  // From one, and kept for good.
+  // From 1. Stable across versions.
   uint32 id = 1;
-  // The command without its slash, such as "wave".
+  // Chat command without the slash, such as "wave".
   string name = 2;
-  // In English for the client to translate, with $0 for the player's name.
+  // English source text for translation. $0 is the player's name.
   string says = 3;
   Move move = 4;
   enum Ending {
     ONCE = 0;
-    // Holds its last key.
+    // Stays on the last key.
     HOLD = 1;
-    // Its first and last keys are the same pose.
+    // The last key equals the first.
     LOOP = 2;
   }
   Ending ending = 5;
-  // A Font Awesome code point.
+  // Font Awesome code point.
   uint32 icon = 6;
 }
 

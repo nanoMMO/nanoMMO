@@ -5,19 +5,19 @@ package nanommo.npcs;
 message Look {
   reserved 2;
   reserved "radius";
-  // The color of dyed clothes, as 0xRRGGBBAA.
+  // 0xRRGGBBAA. Applied to dyed clothes.
   uint32 color = 1;
-  // As 0xRRGGBBAA.
+  // 0xRRGGBBAA.
   uint32 skin = 3;
   uint32 hair_color = 4;
-  // An index into the figures file's hairs, from zero.
+  // 0-based index into Figures.hairs.
   uint32 hair = 5;
-  // Ids in the items file.
+  // Items.items ids.
   uint32 weapon = 6;
   repeated uint32 wearing = 7;
 }
 
-// Said to a player with all of the flags in needs and none of those in unless.
+// Shown to players who have all flags in `needs` and none in `unless`.
 message Line {
   string text = 1;
   repeated string needs = 2;
@@ -25,25 +25,25 @@ message Line {
 }
 
 message Ware {
-  // An id in the items file.
+  // Items.items id.
   uint32 item = 1;
-  // In gold, for one.
+  // Gold per item.
   uint32 price = 2;
 }
 
 message Kind {
-  // From one, and kept for good.
+  // From 1. Stable across versions.
   uint32 id = 1;
   string name = 2;
   bool talks = 3;
   Look look = 4;
-  // Ids in the skills file.
+  // Skills.skills ids.
   repeated uint32 teaches = 5;
   repeated Line lines = 6;
   repeated Ware sells = 7;
 }
 
-// In meters from the middle of its land, with yaw in radians.
+// Meters from the land's center, yaw in radians.
 message Spawn {
   enum Way {
     NONE = 0;
@@ -57,9 +57,10 @@ message Spawn {
   float x = 3;
   float z = 4;
   float yaw = 5;
-  // At a way in, x is right and z out from the wall, where a yaw of 0 faces.
+  // Makes the position relative to a town gate, x to the right and z out of the
+  // wall. yaw 0 then faces out.
   Way way = 6;
-  // Of a castle, 0 for the ground.
+  // Castle storey. 0 for the ground.
   sint32 storey = 7;
 }
 

@@ -82,8 +82,7 @@ skills::Skill Designed(const skills::Part& shape, const skills::Part& element,
   }
   for (skills::Fx art : element.look().art()) {
     art.set_from_ms(art.from_ms() + effect.hit_ms());
-    // Told for one target, it's laid over all the ground that a wider shape
-    // reaches.
+    // Effects on the target become effects over the area of an area skill.
     if (effect.all() && art.at() == skills::Fx::TARGET) {
       const bool ahead = effect.arc() > 0.0f;
       const float wide = (ahead ? 0.5f : 1.0f) * effect.reach();
@@ -152,14 +151,14 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
         return absl::InvalidArgumentError(
             absl::StrCat("the ", skill.name(), "'s strides go back in time"));
       }
-      // A swing lasts as long as its weapon's, which this can't check.
+      // The duration of a weapon swing depends on the weapon, unknown here.
       if (!skill.effect().weapon() && each.at_ms() > skill.effect().cast_ms()) {
         return absl::InvalidArgumentError(absl::StrCat(
             "the ", skill.name(), " takes a stride after it's over"));
       }
       stride = each.at_ms();
     }
-    // A swing lasts as long as its weapon's, which this can't check.
+    // As above for weapon swings.
     uint32_t last = 0;
     for (const skills::Key& key : skill.look().move().keys()) {
       if (key.at_ms() < last) {
@@ -219,7 +218,7 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   if (!parts.ok()) {
     return parts.status();
   }
-  // A skill can go without a modifier.
+  // The modifier is optional.
   std::map<skills::Part::Kind, std::vector<const skills::Part*>> kinds = {
       {skills::Part::MODIFIER, {nullptr}}};
   for (const auto& [id, part] : *parts) {

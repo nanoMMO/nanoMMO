@@ -12,10 +12,10 @@
 
 namespace nanommo {
 
-/// An AES-256 key.
+/// AES-256.
 using ContentKey = std::array<uint8_t, 32>;
 
-/// From 64 lower-case hex digits, at compile time to catch a bad build key.
+/// Takes 64 lower-case hex digits. constexpr rejects a bad key at build time.
 constexpr std::optional<ContentKey> KeyFromHex(std::string_view hex) {
   constexpr std::string_view kDigits = "0123456789abcdef";
   ContentKey key{};
@@ -32,10 +32,16 @@ constexpr std::optional<ContentKey> KeyFromHex(std::string_view hex) {
   return key;
 }
 
-/// AES-256-GCM, as a random 12-byte nonce, the ciphertext and the 16-byte tag.
+/// AES-256-GCM.
+///
+/// ```
+///   +----------------+-----------------------+--------------+
+///   | nonce 12 bytes | ciphertext            | tag 16 bytes |
+///   +----------------+-----------------------+--------------+
+/// ```
 absl::StatusOr<std::string> Seal(std::string_view plain, const ContentKey& key);
 
-/// Fails for another key or a changed byte.
+/// Fails for a wrong key or modified data.
 absl::StatusOr<std::string> Unseal(std::string_view sealed,
                                    const ContentKey& key);
 

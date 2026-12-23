@@ -47,7 +47,6 @@ void Add(nanommo::world::World& world, const std::string& text) {
       text, Town(world).add_buildings()));
 }
 
-// On foot, to the nearest open place within `near` meters of it.
 bool Reaches(nanommo::Paths& paths, nanommo::Place from, nanommo::Place to,
              float near) {
   constexpr int kTurns = 16;

@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// By id, or an error for an id that's zero or shared.
+/// Indexes entries by id. Fails if an id is 0 or used twice.
 template <typename Entry>
 absl::StatusOr<std::map<uint32_t, Entry>> ById(
     const google::protobuf::RepeatedPtrField<Entry>& entries) {
@@ -29,7 +29,7 @@ absl::StatusOr<std::map<uint32_t, Entry>> ById(
   return by_id;
 }
 
-/// CheckContent checks the spawn's land, which the world file has.
+/// The land is checked by CheckContent(), which has the world file.
 template <typename Kind, typename Spawn>
 absl::Status CheckSpawn(const std::map<uint32_t, Kind>& kinds,
                         const Spawn& spawn) {

@@ -19,7 +19,7 @@ namespace {
 
 using castle::Castle;
 
-// In meters.
+// Meters.
 constexpr float kFooting = 1.5f;
 constexpr float kRail = 0.2f;
 constexpr float kRailTall = 1.05f;
@@ -39,7 +39,7 @@ float Chord(float radius, float off) {
 
 int LowestOf(const castle::Wing& wing) { return wing.lowest(); }
 
-/// Of a tower's wall, up to its roof or its battlements' walk.
+/// Top of a tower's wall, at the roof or the walkway of the battlements.
 float TopOf(const Castle& castle, const castle::Tower& tower) {
   const int top = tower.lowest() + tower.floors() - 1;
   return tower.top() == castle::Tower::CONE ? FloorOf(castle, top + 1)
@@ -135,7 +135,7 @@ class Builder {
                              .left_out = true,
                              .wing = index});
     };
-    // Round the wing with the open air on the left.
+    // Clockwise seen from above, which keeps the outside on the left.
     wall({x0, z0 + half}, {x1, z0 + half});
     wall({x1 - half, z0 + wing.wall()}, {x1 - half, z1 - wing.wall()});
     wall({x1, z1 - half}, {x0, z1 - half});
@@ -184,7 +184,7 @@ class Builder {
     plan_.walk.covers.push_back(cover);
   }
 
-  /// Parapets stop at a tower's wall instead of running on through it.
+  /// Cuts parapets where they run into a tower.
   void EndAtTowers() {
     std::vector<CastleWall> walls;
     for (const CastleWall& wall : plan_.walls) {
@@ -275,7 +275,7 @@ class Builder {
          .low = walk,
          .high = walk});
     for (const float side : {-1.0f, 1.0f}) {
-      // North or west of its middle, and then south or east.
+      // The side at -1 is north or west, the one at 1 south or east.
       const castle::Side facing =
           along_x ? (side < 0.0f ? castle::NORTH : castle::SOUTH)
                   : (side < 0.0f ? castle::WEST : castle::EAST);
@@ -323,7 +323,7 @@ class Builder {
     floor.hole = slab.hole();
     plan_.walk.floors.push_back(floor);
     if (slab.hole()) {
-      // Round the hole, on the floor that's left.
+      // Rails around the hole, on the remaining floor.
       castle::Rect around = slab.in();
       around.set_x0(around.x0() - kRail);
       around.set_z0(around.z0() - kRail);
@@ -348,7 +348,7 @@ class Builder {
         steps.up() == castle::EAST || steps.up() == castle::WEST;
     floor.rise = along_x ? Floor::Rise::kEast : Floor::Rise::kSouth;
     plan_.walk.floors.push_back(floor);
-    // A side as tall as the flight, for walkers on both floors.
+    // Rails as high as the flight, which block on both storeys.
     for (const float side : {-1.0f, 1.0f}) {
       Obstacle rail{.x = Middle(X(in.x0()), X(in.x1())),
                     .z = Middle(Z(in.z0()), Z(in.z1())),
@@ -408,7 +408,7 @@ class Builder {
     for (int storey = lowest; storey <= top; ++storey) {
       const float height = FloorOf(castle_, storey);
       if (storey != 0) {
-        // The floors of a wing the tower stands in stop at its wall.
+        // Cut the tower out of the floors of a surrounding wing.
         Floor hole = Round(tower, storey, 0.0f, inner, 0.0f, 1.0f, 0.0f, 0.0f);
         hole.hole = true;
         floors.push_back(hole);
@@ -431,7 +431,7 @@ class Builder {
         }
       }
       if (storey > tower.from()) {
-        // The turn up to it. The one up to the courts leads down from them.
+        // The flight up to this storey. The one to the courts is on storey -1.
         const int own = storey == 0 ? -1 : storey;
         const int under = storey - 1;
         if (under == 0 || storey == 0) {
@@ -445,7 +445,7 @@ class Builder {
       }
     }
     if (stair > 0.0f) {
-      // A drum between the stair and the rooms, or a rail round the well.
+      // Wall between the stair and the rooms, or a rail around the open well.
       const float base = FloorOf(castle_, tower.from());
       const float head = FloorOf(castle_, tower.to());
       Obstacle drum{.round = true,
@@ -461,7 +461,7 @@ class Builder {
       } else {
         drum.inner = std::max(stair - kRail, 0.0f);
         drum.open = stair > 1.0f;
-        // The courts' floor goes on under it.
+        // The floor of the courts continues below the rail.
         const bool courts = tower.from() <= 0 && tower.to() > 0;
         drum.low = courts ? plan_.ground + castle_.storey() * 0.4f : base;
         if (courts) {
@@ -474,7 +474,7 @@ class Builder {
         }
       }
       plan_.walk.solids.push_back(drum);
-      // Round the last turn's hole in the top floor.
+      // Rail around the stair's opening in the top floor.
       Obstacle rail = drum;
       rail.inner = stair - kRail;
       rail.low = head;
@@ -653,7 +653,7 @@ class Builder {
          .top = floor + door.height()});
   }
 
-  // Whether another part of the castle stands against the place outside.
+  // Whether another part of the castle covers this position outside the wall.
   bool Covered(int own, float x, float z, float low, float high) const {
     for (int k = 0; k < castle_.wings_size(); ++k) {
       const castle::Wing& wing = castle_.wings(k);
@@ -703,7 +703,7 @@ class Builder {
       const float ux = (wall.to.x - wall.from.x) / length;
       const float uz = (wall.to.z - wall.from.z) / length;
       const auto add = [&](CastleOpening opening) {
-        // To the left of the wall, going along it.
+        // Outside is on the left of the wall.
         const float out = wall.thickness / 2.0f + 0.5f;
         for (const float side : {-0.45f, 0.45f}) {
           const float at = opening.at + side * opening.width;
@@ -767,7 +767,7 @@ class Builder {
     }
   }
 
-  /// Slits that climb round a tower with its stair, and windows at its top.
+  /// Slits that follow the stair around a tower, and windows on the top floor.
   void Light(CastleRing& ring) {
     const castle::Tower& tower = castle_.towers(ring.tower);
     const float around = 2.0f * std::numbers::pi_v<float> * ring.outer;
@@ -956,7 +956,7 @@ class Builder {
     }
   }
 
-  /// What the walls and the fittings block.
+  /// Adds the collision of walls and fittings.
   void Block() {
     for (const CastleWall& wall : plan_.walls) {
       const bool along_x = wall.from.z == wall.to.z;

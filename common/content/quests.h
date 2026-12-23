@@ -14,11 +14,11 @@
 
 namespace nanommo {
 
-/// The quests by id.
+/// Keyed by id.
 absl::StatusOr<std::map<uint32_t, quests::Quest>> ParseQuests(
     std::string_view text);
 
-/// Whether the flags have all of `needs` and none of `unless`.
+/// Whether the flags include all of `needs` and none of `unless`.
 bool Meets(const std::set<std::string>& flags,
            const google::protobuf::RepeatedPtrField<std::string>& needs,
            const google::protobuf::RepeatedPtrField<std::string>& unless);

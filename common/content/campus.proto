@@ -2,39 +2,39 @@ syntax = "proto3";
 
 package nanommo.campus;
 
-// In UTC.
+// UTC.
 message Time {
   uint32 hour = 1;
   uint32 minute = 2;
 }
 
-// Where a faction's players arrive and come back to life.
+// Spawn and respawn point of a faction.
 message Base {
   uint32 faction = 1;
-  // In meters from the field's middle.
+  // Meters from the center of the field.
   float x = 2;
   float z = 3;
 }
 
-// A standard that a boss holds, and factions take by beating it.
+// Capture point. A faction captures it by killing its boss.
 message Point {
   uint32 id = 1;
   string name = 2;
-  // In meters from the field's middle.
+  // Meters from the center of the field.
   float x = 3;
   float z = 4;
-  // Kinds in the monsters file, the first at the opening and then a faction's.
+  // Monsters.kinds ids of the boss, first while neutral, then while captured.
   uint32 warden = 5;
   uint32 guardian = 6;
 }
 
-// It stays down once it falls, until Campus Martius opens again.
+// Doesn't respawn until the next opening.
 message Tower {
   uint32 faction = 1;
-  // In meters from the field's middle.
+  // Meters from the center of the field.
   float x = 2;
   float z = 3;
-  // A kind in the monsters file whose look is a tower.
+  // Monsters.kinds id. Its look needs `tower`.
   uint32 kind = 4;
 }
 
@@ -43,7 +43,7 @@ message TowerLook {
   float cut = 2;
 }
 
-// In meters, with a wall per side and columns on a ring of radius `ring`.
+// Regular polygon with a wall per side and a ring of columns. Meters.
 message Room {
   uint32 sides = 1;
   float size = 2;
@@ -55,7 +55,7 @@ message Room {
   float column_height = 8;
 }
 
-// As 0xRRGGBBAA.
+// 0xRRGGBBAA.
 message RoomLook {
   uint32 wall = 1;
   uint32 floor = 2;
@@ -69,7 +69,7 @@ message Campus {
   repeated Point points = 4;
   repeated Tower towers = 5;
   TowerLook tower_look = 6;
-  // The lobbies' time before `minutes` counts, or 0 for none.
+  // Length of the lobby phase before `minutes` starts. 0 for none.
   uint32 lobby_minutes = 7;
   Room lobby = 8;
   RoomLook lobby_look = 9;

@@ -12,29 +12,29 @@
 
 namespace nanommo {
 
-/// A game day in milliseconds of the wall clock.
+/// Length of a game day in real time. Milliseconds.
 inline constexpr int64_t kDayMs = 40 * 60 * 1000;
 
 absl::StatusOr<world::World> ParseWorld(std::string_view text);
 
-/// For tests and tools that read no other content. Calls UseWorld.
+/// For tests and tools that need the world alone. Calls UseWorld().
 absl::StatusOr<world::World> ReadWorld(const std::string& folder);
 
-/// Fills Lands(), Gates() and BiomeOf from a world that ParseWorld passed.
+/// Sets Lands(), Gates() and BiomeOf(). Takes a world from ParseWorld().
 void UseWorld(const world::World& world);
 
-/// By its place in Lands(), or an empty one for a place that isn't a land.
+/// `land` is an index into Lands(). Out of range gives an empty biome.
 const world::Biome& BiomeOf(int land);
 
-/// The land's place, or -1.
+/// Index into World.lands, or -1.
 int BattleLandOf(const world::World& world);
 
-/// The land's entry over the defaults.
+/// The land merged over World.defaults.
 world::Land LandOf(const world::World& world, int land);
 
 IslandShape ShapeOf(const world::World& world, int land);
 
-/// A round island without a lake, wood or town, for tests.
+/// Round island without a lake, old wood or town, for tests.
 IslandShape PlainShape(const world::World& world);
 
 }  // namespace nanommo

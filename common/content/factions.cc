@@ -24,7 +24,7 @@ absl::StatusOr<std::map<uint32_t, factions::Faction>> ParseFactions(
   if (!by_id.ok()) {
     return by_id.status();
   }
-  // A herald swears players to one faction.
+  // A herald belongs to one faction.
   std::set<uint32_t> heralds;
   for (const auto& [id, faction] : *by_id) {
     if (faction.color() == 0) {

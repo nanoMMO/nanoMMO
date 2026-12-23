@@ -9,22 +9,22 @@
 
 namespace nanommo {
 
-/// With the defaults filled in, where the colors given replace all of them.
+/// Fills in the defaults. Given colors replace the default list.
 world::Fir Filled(const world::Fir& fir);
 world::Broadleaf Filled(const world::Broadleaf& broadleaf);
 world::Decoration Filled(const world::Decoration& decoration);
 
-/// A broad-leaved tree when it has no shape.
+/// A tree without a shape becomes a broadleaf.
 world::Tree Filled(const world::Tree& tree);
 world::Wild Filled(const world::Wild& wild);
 
 absl::Status CheckTrees(const world::World& world);
 
-/// `what` names the building in errors.
+/// `what` names the building in error messages.
 absl::Status CheckDecorations(const world::Building& filled,
                               std::string_view what);
 
-/// Fills in the named species and decorations, once CheckTrees has passed them.
+/// Resolves the names of species and decorations. Requires CheckTrees().
 void Named(const world::World& world, world::Land& land);
 
 }  // namespace nanommo

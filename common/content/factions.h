@@ -11,11 +11,11 @@
 
 namespace nanommo {
 
-/// The factions by id.
+/// Keyed by id.
 absl::StatusOr<std::map<uint32_t, factions::Faction>> ParseFactions(
     std::string_view text);
 
-/// The faction whose herald this kind of NPC is, or nullptr.
+/// The faction whose herald is of this NPC kind, or nullptr.
 const factions::Faction* HeraldOf(
     const std::map<uint32_t, factions::Faction>& factions, uint32_t kind);
 

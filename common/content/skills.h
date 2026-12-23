@@ -12,15 +12,20 @@
 
 namespace nanommo {
 
-/// A designed skill's id is this with its parts' ids under it, a byte each.
+/// Bit layout of a designed skill's id, by DesignedId().
+///
+/// ```
+///   bit 24   23..16   15..8     7..0
+///   1        shape    element   modifier     ids of Parts, 0 for no modifier
+/// ```
 inline constexpr uint32_t kDesigned = 1u << 24;
 
-/// Set in an emote's id where skills go, such as on the hotbar.
+/// Marks an emote where skill ids are expected, such as in the hotbar.
 inline constexpr uint32_t kEmoteSkill = 1u << 30;
 
 constexpr uint32_t EmoteSkill(uint32_t emote) { return kEmoteSkill | emote; }
 
-/// The emote's id, or 0 for a skill's.
+/// The emote's id, or 0 for a skill.
 constexpr uint32_t EmoteOf(uint32_t skill) {
   return (skill & kEmoteSkill) != 0 ? skill & ~kEmoteSkill : 0;
 }
@@ -30,14 +35,14 @@ constexpr uint32_t DesignedId(uint32_t shape, uint32_t element,
   return kDesigned | shape << 16 | element << 8 | modifier;
 }
 
-/// The skills by id, and the ones designed from parts by their designed ids.
+/// Skills by id. `designs` has a skill for each combination of parts.
 struct SkillTable {
   std::map<uint32_t, skills::Skill> by_id;
   std::set<uint32_t> starting;
   uint32_t attack = 0;
   std::map<uint32_t, skills::Part> parts;
   std::map<uint32_t, skills::Skill> designs;
-  /// The poses of fishing, which the hotbar leaves out.
+  /// Animations of fishing. They don't go in the hotbar.
   skills::Fishing fishing;
 };
 
@@ -46,18 +51,18 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text);
 absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
     std::string_view text);
 
-/// Whether it hurts the one foe picked, where others hit all round or heal.
+/// Single-target damage. Area skills and heals need no target.
 inline bool NeedsTarget(const skills::Effect& effect) {
   return (effect.weapon() || effect.damage() > 0) && !effect.all();
 }
 
-/// A skill from the file or a designed one, or nullptr.
+/// Looks in by_id and designs. nullptr if unknown.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 
-/// With `t` and the result from 0 to 1.
+/// t and the result are in [0, 1].
 float Eased(skills::Ease ease, float t);
 
-/// How far the strides have taken the player, in meters, `ms` into the skill.
+/// Meters the skill's strides have moved the player forward after `ms`.
 float AheadAt(const skills::Effect& effect, float ms);
 
 }  // namespace nanommo

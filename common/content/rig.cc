@@ -214,7 +214,7 @@ std::vector<rig::Joint> Skeleton(const rig::Rig& rig, int build) {
     return joints;
   }
   for (const rig::Shift& shift : rig.builds(build).shifts()) {
-    // Joints come after their parents, which moves all that hang from this one.
+    // Parents come before their children, which moves the subtree in one pass.
     const std::string twin = ToTheRight(shift.joint());
     for (const bool right : {false, true}) {
       if (right && twin == shift.joint()) {

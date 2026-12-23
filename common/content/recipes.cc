@@ -24,7 +24,7 @@ absl::StatusOr<std::map<uint32_t, recipes::Recipe>> ParseRecipes(
   if (!by_id.ok()) {
     return by_id.status();
   }
-  // protobuf reads a field that was left out as zero.
+  // proto3 reads a missing field as 0.
   for (const auto& [id, recipe] : *by_id) {
     const std::string& name = recipe.name();
     if (recipe.level() == 0) {

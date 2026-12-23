@@ -16,7 +16,7 @@ constexpr uint32_t kBagSlots = 36;
 
 struct ItemTable {
   std::map<uint32_t, items::Item> by_id;
-  /// What each new player starts with.
+  /// Inventory of a new character.
   std::vector<items::Stack> starting;
 };
 
@@ -24,17 +24,17 @@ absl::StatusOr<ItemTable> ParseItems(std::string_view text);
 
 uint32_t StackSize(const items::Item& item);
 
-/// One when the stack doesn't say.
+/// stack.count, where an unset 0 means 1.
 uint32_t CountOf(const items::Stack& stack);
 
-/// How much of what the item can roll this one rolled.
+/// By the sum of the stat rolls. kCommon is the minimum and kEpic the maximum.
 enum class Rarity { kCommon, kUncommon, kRare, kEpic };
 
 Rarity RarityOf(const items::Item& item, const items::Stack& stack);
 
 std::string_view SlotName(items::Slot slot);
 
-/// True for the off hand too, for a weapon held as a second one.
+/// Weapons also go in the off hand.
 bool GoesIn(const items::Item& item, items::Slot slot);
 
 }  // namespace nanommo
