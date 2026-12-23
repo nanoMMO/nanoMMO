@@ -333,6 +333,9 @@ absl::Status CheckContent(const Content& content) {
             used.push_back(ring.bone());
             used.push_back(ring.with());
           }
+          for (const figures::Plumes::Root& root : part.plumes().roots()) {
+            used.push_back(root.bone());
+          }
           for (const std::string& joint : used) {
             if (!joint.empty() && !joints.contains(joint)) {
               return absl::InvalidArgumentError(

@@ -619,7 +619,7 @@ void main() {
     return;
   }
   pixel = vec4(shown,
-               colDiffuse.a * StyledMark(kind) *
+               colDiffuse.a * StyledMark(sheer && !Painted() ? kLeaves : kind) *
                    (wood || bark_or_leaves || lamp || bulb || star || creeper || sheer
                         ? 1.0
                         : color.a));

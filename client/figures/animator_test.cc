@@ -1,5 +1,7 @@
 #include "client/figures/animator.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <numbers>
 #include <vector>
@@ -690,4 +692,84 @@ TEST(Animator, PutsTheWeaponsOnTheBackInDeepWater) {
   Swum(animator, 0.0f, 0.0f, nanommo::protocol::MOTION_ATTACK, 1.0f);
   EXPECT_FALSE(Swum(animator, 0.0f, 0.0f, idle, 1.0f).stows[0].hung());
   EXPECT_TRUE(Swum(animator, -53.0f, 0.0f, idle, 1.0f).stows[0].hung());
+}
+
+namespace {
+
+class WingedTest : public testing::Test {
+ protected:
+  WingedTest()
+      : terrain_(1 + nanommo::Lands()[0].seed,
+                 nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0)) {}
+
+  static nanommo::Figure Rider(uint32_t id) {
+    nanommo::Figure rider;
+    rider.id = id;
+    rider.to = nanommo::protocol::MOTION_IDLE;
+    return rider;
+  }
+
+  void Fly(nanommo::Figure& rider, float seconds, float climb) const {
+    constexpr float kFrame = 1.0f / 60.0f;
+    for (float t = 0.0f; t < seconds; t += kFrame) {
+      rider.elevation = std::max(rider.elevation + climb * kFrame, 0.0f);
+      nanommo::Soar(rider, terrain_, kFrame, true);
+    }
+  }
+
+  nanommo::Terrain terrain_;
+};
+
+}  // namespace
+
+TEST_F(WingedTest, BeatsItsWingsToHoldItsHeightAndFasterToClimb) {
+  nanommo::Figure rider = Rider(1);
+  Fly(rider, 2.0f, 4.0f);
+  const float climbs = rider.leap.pace;
+  EXPECT_GT(rider.leap.beating, 0.9f);
+
+  Fly(rider, 2.0f, 0.0f);
+  const float was = rider.leap.beats;
+  Fly(rider, 4.0f, 0.0f);
+  EXPECT_GT(rider.leap.beats, was + 2.0f);
+  EXPECT_GT(rider.leap.beating, 0.5f);
+  EXPECT_LT(rider.leap.pace, climbs);
+}
+
+TEST_F(WingedTest, HoldsItsWingsStillToSinkAndNowAndThenOnTheLevel) {
+  nanommo::Figure rider = Rider(1);
+  Fly(rider, 4.0f, 4.0f);
+  Fly(rider, 1.5f, -4.0f);
+  EXPECT_LT(rider.leap.beating, 0.05f);
+
+  rider.to = nanommo::protocol::MOTION_RUN;
+  float least = 1.0f;
+  float most = 0.0f;
+  for (int i = 0; i < 60; ++i) {
+    Fly(rider, 0.1f, 0.0f);
+    least = std::min(least, rider.leap.beating);
+    most = std::max(most, rider.leap.beating);
+  }
+  EXPECT_LT(least, 0.05f);
+  EXPECT_GT(most, 0.7f);
+}
+
+TEST_F(WingedTest, BeatsOutOfStepWithOtherRiders) {
+  nanommo::Figure first = Rider(1);
+  nanommo::Figure second = Rider(2);
+  Fly(first, 3.0f, 3.0f);
+  Fly(second, 3.0f, 3.0f);
+  const float apart = std::abs(first.leap.beats - second.leap.beats);
+  EXPECT_GT(std::min(apart, 1.0f - apart), 0.2f);
+}
+
+TEST_F(WingedTest, FoldsItsWingsOverASecondAfterALanding) {
+  nanommo::Figure rider = Rider(1);
+  Fly(rider, 1.0f, 4.0f);
+  EXPECT_EQ(rider.leap.open, 1.0f);
+  rider.elevation = 0.0f;
+  Fly(rider, 0.5f, 0.0f);
+  EXPECT_NEAR(rider.leap.open, 0.5f, 0.05f);
+  Fly(rider, 0.6f, 0.0f);
+  EXPECT_EQ(rider.leap.open, 0.0f);
 }

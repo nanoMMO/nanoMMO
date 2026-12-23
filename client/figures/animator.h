@@ -74,8 +74,12 @@ struct Leap {
   float wings = 0.0f;
   float beats = 0.0f;
   float beating = 0.0f;
-  /// Seconds since the last beat.
-  float glided = 0.0f;
+  /// Beats per second, smoothed.
+  float pace = 0.0f;
+  /// From 0 for folded wings to 1 for open ones.
+  float open = 0.0f;
+  /// Seconds of level flight.
+  float level = 0.0f;
 
   static constexpr float kFell = 1.0f;
 };

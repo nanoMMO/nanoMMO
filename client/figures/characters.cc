@@ -339,6 +339,7 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
   }
   character.rigging = Rigging(rig, character.build, character.model);
   character.idles = Idles(rig.idles(), character.rigging);
+  character.wings = FeatheredWings(rig.wings(), character.model);
   if (rig.has_leaps()) {
     const rig::Leaps& leaps = rig.leaps();
     const auto both = [&character](const skills::Move& move) {
@@ -1021,6 +1022,7 @@ void Characters::PoseBody(const Character& character,
                             .ms = 1000.0f * figure.rush.since};
       character.rigging.Pose(std::span(&dash, 1), Bend(), moving);
     }
+    Spread(character, figure);
     SkinBones(moving);
     return;
   }
@@ -1052,7 +1054,27 @@ void Characters::PoseBody(const Character& character,
     Turn(glance, character.joints, metre, model.skeleton, model.currentPose);
   }
   PoseLeap(character, figure, 0.0f);
+  Spread(character, figure);
   SkinBones(model);
+}
+
+void Characters::Spread(const Character& character, const Figure& figure) {
+  const Leap& leap = figure.leap;
+  if (character.wings.empty() || leap.open <= 0.0f) {
+    return;
+  }
+  const float sinks = std::clamp(-leap.climb / kSinks, 0.0f, 1.0f);
+  const WingPose flying =
+      character.wings.Flying(leap.beats, leap.beating, sinks);
+  // They stay up until they are nearly folded.
+  constexpr float kStaysUp = 1.7f;
+  const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };
+  const WingPose& folded = character.wings.folded();
+  WingPose pose = Mix(folded, flying, smooth(leap.open));
+  pose.raise = Lerp(folded.raise, flying.raise,
+                    smooth(std::min(kStaysUp * leap.open, 1.0f)));
+  Model model = character.model;
+  character.wings.Pose(pose, model.skeleton, model.currentPose);
 }
 
 float Characters::Dashes(const Character& character, const Figure& figure) {
@@ -1104,10 +1126,9 @@ void Characters::PoseLeap(const Character& character, const Figure& figure,
   }
   if (wings > 0.0f) {
     const Flight& flight = *character.flight;
-    const float held = wings * (1.0f - leap.beating);
     const float sinks = std::clamp(-leap.climb / kSinks, 0.0f, 1.0f);
-    moves.push_back({.move = &flight.glide, .share = held * (1.0f - sinks)});
-    moves.push_back({.move = &flight.sink, .share = held * sinks});
+    moves.push_back({.move = &flight.glide, .share = wings * (1.0f - sinks)});
+    moves.push_back({.move = &flight.sink, .share = wings * sinks});
     moves.push_back(
         {.move = &flight.beat,
          .ms = flight.beat_ms * (leap.beats - std::floor(leap.beats)),

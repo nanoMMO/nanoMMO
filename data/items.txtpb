@@ -2757,10 +2757,10 @@ items {
     }
   }
 }
-# --8<-- [start:paper-crane]
+# --8<-- [start:white-crane]
 items {
   id: 54
-  name: "Paper Crane"
+  name: "White Crane"
   equip { slot: SLOT_MOUNT }
   mount {
     body: "crane"
@@ -2770,6 +2770,6 @@ items {
     jump: 0.85
     wings { ahead: 9 climb: 4 sink: 6 }
   }
-  look { tint: 0xE8D3AAFF }
+  look { tint: 0xDDE2ECFF }
 }
-# --8<-- [end:paper-crane]
+# --8<-- [end:white-crane]

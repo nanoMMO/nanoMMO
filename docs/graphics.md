@@ -88,7 +88,7 @@ in the repo.
 #### Figures
 
 A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
-are round-ended limbs between rig joints, low-poly balls at a joint, shells through rings and sheets,
+are round-ended limbs between rig joints, low-poly balls at a joint, shells through rings, sheets and rows of feathers,
 mirrorable left to right. The client builds them at the rest pose with all corners of a limb or a ball
 bound to its bone, which poses them rigidly, like a jointed doll. The content checks refuse a part on
 a joint the rig lacks.
@@ -105,6 +105,12 @@ a joint the rig lacks.
   for each side and thin lines on the front, along `along` or the first edge of each facet. Two sheets that share an
   edge with a joint on it have a crease there, which opens and closes as the joint turns. A side in the shade keeps
   the share `sheer` of its lit color, as paper lets light through. The alpha of the mesh holds it, from 192 to 247.
+- Plumes are a row of feathers (`client/figures/plumes.cc`) along a curve through two or more roots, which each have a
+  joint, the tip of a feather there and its width. A feather takes its place, its length and its turn from the two
+  roots beside it, and follows both of their joints, which slides the feathers over one another as a wing closes.
+  Its color fades to a `shade` at the root, and a `line` in the color `edge` is on the edge that shows. A row with
+  `cover` has shorter feathers with an upper side alone, and lies on the row below it. The outline of a sheet or a
+  feather takes the ink of the look, and the inside of it keeps to its own lines.
 - Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).

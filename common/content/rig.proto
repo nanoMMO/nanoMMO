@@ -140,16 +140,63 @@ message Leaps {
   skills.Fx dust = 5;
 }
 
+// A pair of feathered wings. Angles are in degrees, for the left wing.
+//
+//   open, from above            folded
+//                 wrist
+//   shoulder    .-o--.          shoulder o--.   wrist
+//        o--.  /  |\\ `o tip            /|  `o
+//        |   `o   | \\ \          elbow o ||||
+//        |  elbow |  \\ \                |||||   feathers
+//        | | | |  |   \\ \               `|||'
+//
+message Wings {
+  // `open` is the angle in the bind pose in the plane of the wing, from 0 for
+  // outward to 90 for ahead, and `folded` the one with the wing at the body.
+  message Bone {
+    string joint = 1;
+    float open = 2;
+    float folded = 3;
+  }
+  message Pose {
+    // Share of a beat, [0, 1).
+    float at = 1;
+    // 0 for folded, 1 for spread as in the bind pose.
+    float open = 2;
+    // Of the upper arm over the horizon, and of the hand over the arm.
+    float raise = 3;
+    float curl = 4;
+    // Leading edge down.
+    float twist = 5;
+    // Of the feathers up from the arm, more toward the tip.
+    float flex = 6;
+    // Multiple of the angle between the feathers of the hand.
+    float spread = 7;
+  }
+  // Shoulder, elbow and wrist, with their angles to the next, and the tip of
+  // the hand.
+  repeated Bone arm = 1;
+  // From the body to the tip. Each hangs from a joint of the arm.
+  repeated Bone feathers = 2;
+  // Meters that each folded feather lies below the one before it.
+  float stack = 3;
+  Pose folded = 4;
+  Pose glide = 5;
+  Pose sink = 6;
+  // Loops. At least three.
+  repeated Pose beat = 7;
+}
+
 // Poses of wings that carry, relative to the standing pose.
 //
-//   climbs   beat, looping
-//   level    glide, with a few beats now and then
-//   sinks    sink
+//   holds, climbs   beat, looping, over the glide
+//   level           a few beats, then the glide
+//   sinks           sink
 message Flight {
   // Single keys.
   skills.Move glide = 1;
   skills.Move sink = 2;
-  // The last key equals the first.
+  // Added to the glide. The last key equals the first.
   skills.Move beat = 3;
 }
 
@@ -187,6 +234,7 @@ message Rig {
   skills.Move dive = 18;
   // For the body of a mount that flies.
   Flight flight = 19;
+  Wings wings = 20;
   // From the start of a dash, relative to the standing pose. The figure goes
   // back to its motion over the time between the last two keys.
   skills.Move dash = 60;

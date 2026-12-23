@@ -2476,9 +2476,9 @@ biomes {
     spacing: 9 share: 0.3 lowest: 0.1 highest: 0.8 nearest: 3 seen: 60
   }
   # Ambient animals. Each client simulates its own, unsynchronized.
-  flyers { name: "finches" colors: [0xB08050FF, 0x8C6A4AFF, 0xD08A5AFF] span: 0.42 body: 0.62 groups: 26 count: 7 startle: 7 circle: 9 high: 6.5 pace: 7 beat: 6 hours: DAY lowest: 1 highest: 8 }
-  flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.85 body: 0.55 groups: 9 count: 4 startle: 9 circle: 13 high: 9 pace: 7.5 beat: 3 hours: DAY lowest: 1 highest: 9 }
-  flyers { name: "gulls" colors: [0xF4F6F8FF, 0xDCE2E8FF] span: 1.3 body: 0.45 groups: 11 count: 4 circle: 15 high: 11 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
+  flyers { name: "finches" colors: [0xB08050FF, 0x8C6A4AFF, 0xD08A5AFF] span: 0.42 body: 0.62 groups: 8 count: 4 startle: 7 circle: 9 high: 6.5 pace: 7 beat: 6 hours: DAY lowest: 1 highest: 8 }
+  flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.85 body: 0.55 groups: 3 count: 3 startle: 9 circle: 13 high: 9 pace: 7.5 beat: 3 hours: DAY lowest: 1 highest: 9 }
+  flyers { name: "gulls" colors: [0xF4F6F8FF, 0xDCE2E8FF] span: 1.3 body: 0.45 groups: 4 count: 3 circle: 15 high: 11 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
   flyers { name: "butterflies" colors: [0xF6A21EFF, 0xFFF2D8FF, 0x5AA0F0FF, 0xF6DC4AFF, 0xE87AA8FF] span: 0.19 groups: 90 count: 4 circle: 2 high: 0.85 pace: 1.7 beat: 5 hours: DAY among: ["poppy", "cornflower", "daisy", "lupin", "buttercup", "heather"] }
 }
 
@@ -2673,7 +2673,7 @@ biomes {
     size { smallest: 0.45 spread: 0.6 }
     spacing: 13 share: 0.35 lowest: 0.7 highest: 10 nearest: 1.5
   }
-  flyers { name: "crows" colors: [0x1E1A1EFF, 0x2A2226FF] span: 0.95 body: 0.55 groups: 24 count: 6 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 lowest: 0.9 highest: 11 }
+  flyers { name: "crows" colors: [0x1E1A1EFF, 0x2A2226FF] span: 0.95 body: 0.55 groups: 11 count: 4 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 lowest: 0.9 highest: 11 }
   flyers { name: "ember moths" colors: [0xFFB04AFF, 0xFF7A3AFF, 0xF0E0C8FF] span: 0.2 groups: 60 count: 4 circle: 2 high: 0.9 pace: 1.5 beat: 5 among: ["fire lily"] }
 }
 # --8<-- [end:ashlands-biome]
@@ -2930,7 +2930,7 @@ biomes {
     size { smallest: 0.34 spread: 0.24 }
     spacing: 9 share: 0.3 lowest: 1 highest: 11 nearest: 2.4 furthest: 9
   }
-  flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.9 body: 0.55 groups: 10 count: 6 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 hours: DAY lowest: 0.9 highest: 11 }
+  flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.9 body: 0.55 groups: 5 count: 4 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 hours: DAY lowest: 0.9 highest: 11 }
   flyers { name: "butterflies" colors: [0xFFF2D8FF, 0xF6DC4AFF] span: 0.18 groups: 24 count: 3 circle: 2 high: 0.85 pace: 1.7 beat: 5 hours: DAY among: ["poppy", "thistle"] }
 }
 
@@ -3117,8 +3117,8 @@ biomes {
     size { smallest: 0.36 spread: 0.26 }
     spacing: 0.9 share: 0.55 drift: 12 drifts: 0.45 lowest: 0.5 highest: 2.6 inland: true
   }
-  flyers { name: "rooks" colors: [0x22222CFF, 0x2C2C38FF] span: 0.9 body: 0.55 groups: 20 count: 6 startle: 9 circle: 14 high: 11 pace: 8 beat: 3 hours: DAY lowest: 1 highest: 14 }
-  flyers { name: "gulls" colors: [0xF0F2F6FF, 0xD8DEE6FF] span: 1.3 body: 0.45 groups: 12 count: 4 circle: 16 high: 12 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
+  flyers { name: "rooks" colors: [0x22222CFF, 0x2C2C38FF] span: 0.9 body: 0.55 groups: 9 count: 4 startle: 9 circle: 14 high: 11 pace: 8 beat: 3 hours: DAY lowest: 1 highest: 14 }
+  flyers { name: "gulls" colors: [0xF0F2F6FF, 0xD8DEE6FF] span: 1.3 body: 0.45 groups: 5 count: 3 circle: 16 high: 12 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
   flyers { name: "bats" colors: [0x3A3648FF, 0x2C2A3CFF] span: 0.6 body: 0.32 groups: 26 count: 5 circle: 8 high: 5 pace: 7.5 beat: 5.5 hours: NIGHT lowest: 0.8 highest: 16 }
   flyers { name: "moths" colors: [0xE8E4D8FF, 0xD8C8E8FF] span: 0.17 groups: 50 count: 3 circle: 1.4 high: 0.8 pace: 1.5 beat: 6 among: ["heather", "thistle", "foxglove"] }
 }

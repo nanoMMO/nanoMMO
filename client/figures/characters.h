@@ -20,6 +20,7 @@
 #include "client/figures/outfits.h"
 #include "client/figures/rigged.h"
 #include "client/figures/slings.h"
+#include "client/figures/wings.h"
 #include "client/physics/physics.h"
 #include "client/render/instances.h"
 #include "client/render/triangles.h"
@@ -73,6 +74,10 @@ class Characters {
   Characters& operator=(const Characters&) = delete;
 
   std::size_t size() const { return characters_.size(); }
+
+  bool winged() const {
+    return !characters_.empty() && !characters_.front().wings.empty();
+  }
 
   void Hold(uint32_t id, const items::Look& look);
 
@@ -220,6 +225,7 @@ class Characters {
     Idles idles;
     std::optional<Leaps> leaps;
     std::optional<Flight> flight;
+    FeatheredWings wings;
     std::optional<Darting> dash;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
@@ -287,6 +293,8 @@ class Characters {
   /// Weight of the pose of a dash. 0 for a rig without one.
   static float Dashes(const Character& character, const Figure& figure);
   /// Adds the pose in the air, or the give of a landing.
+  /// Opens the wings, which the clips have folded.
+  static void Spread(const Character& character, const Figure& figure);
   static void PoseLeap(const Character& character, const Figure& figure,
                        float airborne);
 
