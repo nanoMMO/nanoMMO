@@ -110,6 +110,13 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     }
   }
   float form = dot(turned, key) + past;
+#ifdef BARK
+  if (kind == kBark) {
+    own *= 1.0 + 0.08 * barkHere.tone;
+    // The edge of the shade runs along the ridges.
+    form -= 0.14 * barkHere.tone * stylePrint.x;
+  }
+#endif
   float away = distance(at, styleEye);
   // A figure on a painted land keeps more of its own colors than the land
   // does, with half of the sun's tint.
@@ -127,7 +134,11 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
       sunny -= 0.5 * PrintCut(along, smoothstep(30.0, 80.0, away));
     } else if (kind == kFigure) {
       form -= PrintCut(anchor.y * 13.0, smoothstep(9.0, 26.0, away));
+#ifdef BARK
+    } else if (kind != kBark || barkGrain.x < 0.5) {
+#else
     } else {
+#endif
       form -= PrintCut(kind == kLeaves ? (at.x + at.z) * 1.9 : at.y * 2.6,
                        smoothstep(30.0, 80.0, away));
     }
@@ -152,6 +163,15 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   // Far off, a hill is one color.
   tone = mix(tone, 0.8, 0.85 * smoothstep(90.0, 260.0, away));
   vec3 shown = mix(shade, light, tone);
+#ifdef BARK
+  if (kind == kBark) {
+    vec3 cut = Printed() ? mix(mix(shade, styleInks[kKey], 0.35),
+                               mix(shade, styleInks[kKey], 0.7), 1.0 - tone)
+                         : mix(shade * 0.8, shade * 0.72, 1.0 - tone);
+    shown = mix(shown, cut, (Printed() ? 0.9 : 0.75) * barkHere.cut);
+    shown *= 1.0 + 0.14 * barkHere.edge;
+  }
+#endif
   if (kind == kFigure) {
     // A thin edge of light, wider against the sun.
     float edge = 1.0 - max(dot(facing, view), 0.0);

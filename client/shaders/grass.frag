@@ -10,6 +10,9 @@ in vec4 mass;
 in float lightly;
 in vec3 lamped;
 in vec2 placed;
+#ifdef BARK
+in highp vec2 grain;
+#endif
 out vec4 color;
 
 #include "wires.glsl"
@@ -18,6 +21,14 @@ out vec4 color;
 void main() {
   vec3 blade = StyledGrass(shown, ink, mass, lightly, lamped, where, fogged,
                            placed);
+#ifdef BARK
+  barkGrain = grain;
+  barkPixel = vec3(fwidth(grain), 0.0);
+  if (grain.x > 0.5) {
+    barkPixel.z = barkPixel.x * 0.6 * kGroove;
+    blade = StyledLog(blade, BarkAt(1.0 - lightly, 0.0));
+  }
+#endif
   color = vec4(Wired(blade, ink, which, Behind(where), fogged),
                StyledGrassMark());
 }

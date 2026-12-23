@@ -11,6 +11,9 @@ in vec3 corner;
 in vec3 rounded;
 in vec4 massed;
 #endif
+#ifdef BARK
+in highp vec2 grain;
+#endif
 // The lamplight and the shade that a town's own walls leave.
 in vec2 still;
 #ifdef INSTANCED
@@ -314,6 +317,11 @@ void main() {
     discard;
   }
 #endif
+#ifdef BARK
+  barkGrain = grain;
+  barkPixel = vec3(fwidth(grain), sqrt(min(dot(across, across),
+                                           dot(along, along))));
+#endif
   // The triangle's own normal, as the shadow map holds it.
   vec3 crossed = cross(across, along);
   vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
@@ -347,6 +355,21 @@ void main() {
   vec3 base = colDiffuse.rgb * color.rgb;
 #ifndef MASONRY
   vec3 mass = colDiffuse.rgb * massed.rgb;
+#ifdef BARK
+  if (bark && barkGrain.x > 0.5) {
+    vec2 grown_on = BarkGrowth(world, facing);
+    base = mix(base, kBarkMoss, grown_on.x);
+    mass = mix(mass, kBarkMoss, rooted ? 0.0 : grown_on.x);
+    base = mix(base, kLichen, grown_on.y);
+    mass = mix(mass, kLichen, rooted ? 0.0 : grown_on.y);
+    barkHere = BarkAt(1.0 - smoothstep(-0.3, 0.6, towards),
+                      style == kFlat && Printed() ? 1.0 : 0.0);
+    if (style == kOwn) {
+      base *= (1.0 + 0.13 * barkHere.tone) * (1.0 - 0.5 * barkHere.cut) *
+              (1.0 + 0.16 * barkHere.edge);
+    }
+  }
+#endif
   if (rooted) {
     base = mix(base, mass, grown);
     mass = base;

@@ -7,6 +7,7 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/bark.h"
 #include "client/scenery/roots.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -20,7 +21,8 @@ struct GrownTree {
 };
 
 /// The same for the same seed.
-GrownTree GrowTree(uint32_t seed, float metres = kTreeHeight);
+GrownTree GrowTree(uint32_t seed, float metres = kTreeHeight,
+                   const world::Broadleaf& kind = {});
 
 uint32_t TreeSeed(const Tree& tree);
 
