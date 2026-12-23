@@ -202,6 +202,9 @@ std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
     part.set_start_radius(part.start_radius() * by);
     part.set_end_radius(part.end_radius() * by);
     figures::Offset& size = *part.mutable_size();
+    if (round && size.z() < size.x()) {
+      size.set_z(std::min(size.x(), size.z() * std::pow(by, 0.3f)));
+    }
     size.set_x(size.x() * by);
     size.set_y(size.y() * by);
     size.set_z(size.z() * by);
