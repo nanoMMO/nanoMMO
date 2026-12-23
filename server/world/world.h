@@ -529,6 +529,9 @@ class World {
   const IdMap<Player>& players() const { return players_; }
   const IdMap<Monster>& monsters() const { return monsters_; }
   const std::map<uint32_t, Npc>& npcs() const { return npcs_; }
+  /// Within reach meters, on the same storey and without a wall between.
+  bool Reaches(Position from, Position to, float reach) const;
+
   const Terrain& terrain() const { return terrain_; }
   const Field* field() const { return field_.get(); }
   Field* field() { return field_.get(); }
@@ -555,8 +558,6 @@ class World {
   void Follow(Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
   std::optional<Position> Target(const Player& player, float reach) const;
-  /// Within reach meters, on the same storey and without a wall between.
-  bool Reaches(Position from, Position to, float reach) const;
   /// Lag-compensated position of the other player.
   Position Seen(const Player& player, uint32_t other) const;
   void Aim(Player& player, float reach);

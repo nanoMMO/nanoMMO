@@ -859,7 +859,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
     return;
   }
   const Npc& npc = found->second;
-  if (std::hypot(npc.x - player.x, npc.z - player.z) > World::kTalkReach) {
+  if (!land.Reaches(At(player), At(npc), World::kTalkReach)) {
     metrics_.AddStory("refused");
     Refuse(id, Msg("You're too far away to talk to the $0.", Of(npc)));
     return;
