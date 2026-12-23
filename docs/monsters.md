@@ -226,7 +226,8 @@ skeleton's body.
 Three Ash Skeletons keep fixed homes round the middle of the Ashlands, the two bosses have theirs in
 the Meadows, and camps spread the rest over their land. The camps of all kinds in a land share one
 spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt out to the kinds in
-turn by how many camps each asks for, which keeps one kind to a camp. Campus Martius has its wardens, guardians and
+turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), and a land
+with a larger `count` than fits holds as many as it has room for. Campus Martius has its wardens, guardians and
 towers from the [campus file](factions.md#campus-martius).
 
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
