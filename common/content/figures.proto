@@ -85,7 +85,8 @@ message Shell {
   // Width and color of the band along the open edges.
   float rim = 13;
   uint32 rim_color = 14;
-  // Inner color. 0 for a darker shade of the outer one.
+  // Inner color. 0 for a darker shade of the outer one, which a closed shell
+  // has near its ends alone.
   uint32 lining = 15;
   repeated Strap straps = 16;
 }
