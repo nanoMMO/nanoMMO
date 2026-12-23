@@ -671,9 +671,9 @@ message Land {
   string name = 1;
   // Added to the world's seed.
   uint32 seed = 16;
-  // Each player who goes in gets a copy of their own.
+  // Each player who goes in gets their own copy.
   bool dungeon = 17;
-  // Campus Martius, on a server of its own.
+  // Campus Martius, on a separate server.
   bool battle = 18;
   string biome = 19;
   repeated Gate gates = 20;
@@ -711,7 +711,7 @@ message Land {
   repeated Pasture pastures = 29;
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
-  // On a crag of its own, with floors over each other.
+  // On a crag, with floors over each other.
   castle.Castle castle = 30;
   // Called by its name alone, as a town is, where the Meadows have a "the".
   bool proper = 31;
@@ -819,7 +819,7 @@ message Sea {
   // A multiple of water's speed, 1 when unset.
   optional float pace = 6;
   float glint = 7;
-  // Light of its own, where 1 is a face turned to a white sun.
+  // The light it gives off, where 1 is a face turned to a white sun.
   float emission = 8;
   Crust crust = 9;
 }
@@ -918,7 +918,7 @@ message Motes {
   // In meters a second, sinking below 0, and in meters from side to side.
   float rise = 4;
   float wander = 5;
-  // Light of their own, which blooms past 1, and their share of the sun's.
+  // The light they give off, which blooms past 1, and their share of the sun's.
   float glow = 6;
   float shine = 7;
   // Fireflies in their place at night, which light the ground under them. The
@@ -951,7 +951,7 @@ message Heads {
   // In turn, from 1 to 3.
   repeated uint32 colors = 2;
   float size = 3;
-  // Light of its own, which blooms past 1.
+  // The light it gives off, which blooms past 1.
   float glow = 4;
 }
 
@@ -1113,7 +1113,7 @@ message Plant {
   float furthest = 28;
   // By a lake or a river alone.
   bool inland = 29;
-  // Light of its own, which blooms past 1.
+  // The light it gives off, which blooms past 1.
   float glow = 30;
   // How much of its color the ground of its drifts takes, from 0 to 1.
   float blush = 31;

@@ -15,7 +15,7 @@ namespace nanommo {
 
 /// How a piece takes the light.
 struct Finish {
-  /// From 0 to 1, how much of its color is light of its own.
+  /// From 0 to 1, how much of its color is light it gives off.
   float glow = 0.0f;
   /// From 0 to 1, how much its edges and faces shine, as ice does.
   float gloss = 0.0f;

@@ -453,7 +453,8 @@ void Characters::Loosen(const monsters::Body& body, Shader solid) {
         off_at[bone] = bone;
       }
     }
-    // A parent comes before its bones, and a piece of its own goes first.
+    // A parent comes before its bones, and a bone's own piece goes before its
+    // parent's.
     for (int bone = 0; bone < count; ++bone) {
       const int parent = model.skeleton.bones[bone].parent;
       if (off_at[bone] < 0 && parent >= 0) {

@@ -47,7 +47,7 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
     }
     const npcs::Kind& kind = table.kinds.at(spawn.kind());
     const NpcPlace place = PlaceOf(land.terrain(), spawn);
-    // A seed of its own can put the sea or a tree where the table says.
+    // A different seed can put the sea or a tree where the table says.
     if (!land.terrain().Walkable(
             {.x = place.x, .z = place.z, .storey = place.storey})) {
       std::cerr << "no " << kind.name() << " at " << place.x << ", " << place.z

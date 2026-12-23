@@ -69,7 +69,7 @@ constexpr std::string_view kLinkMark = "[]";
 constexpr std::string_view kPlaceMark = "{}";
 
 constexpr std::array<const char*, 16> kHelp = {
-    N_("/design opens a window to design a skill of your own."),
+    N_("/design opens a window to design your own skill."),
     N_("/s and a line says it to the players nearby."),
     N_("/wave and the other emotes in the skills window show the players "
        "nearby what you do."),

@@ -40,7 +40,7 @@ struct HungLine {
 struct BuiltParts {
   /// Closed solids, which show from afar and cast shadows.
   std::vector<Face> solid;
-  /// What shows from afar without a shadow of its own.
+  /// What shows from afar without casting a shadow.
   std::vector<Face> trim;
   /// What shows up close.
   std::vector<Face> fine;
@@ -221,7 +221,7 @@ void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
 /// The wall under a roof's gables, closed under its tiles.
 void AddGables(Carpenter& carpenter, const RoofShape& roof, Color walls);
 
-/// A window in a little roof of its own, on the side of the ridge that `side`,
+/// A window under a little roof, on the side of the ridge that `side`,
 /// 1 or -1, says.
 void AddDormer(Carpenter& carpenter, const RoofShape& roof, float r, float side,
                float wide, Color walls, Color beams, Color tiles, Color glass);

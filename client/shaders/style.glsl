@@ -1,5 +1,5 @@
 // The world's looks, which the player picks in the settings. A look draws the
-// surfaces with functions of its own, in a file of its own, and a shader hands
+// surfaces with its functions, in a separate file, and a shader hands
 // what it has lit to one of the functions below just before the fog. Style in
 // style.h has what goes in these, and finish.glsl has what a look does to the
 // whole frame.

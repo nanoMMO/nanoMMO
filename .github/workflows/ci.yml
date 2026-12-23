@@ -204,7 +204,7 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # The debug build has a cache mount of its own.
+      # The debug build has a separate cache mount.
       - id: ccache
         uses: actions/cache@v6
         with:

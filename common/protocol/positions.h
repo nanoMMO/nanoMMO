@@ -45,7 +45,7 @@ constexpr int32_t AddCentimetres(int32_t a, int32_t b) {
                           std::numeric_limits<int32_t>::max()));
 }
 
-/// For a world as it came, with an origin of its own.
+/// For a world as it came, with its own origin.
 template <typename Unit>
 Position PositionIn(const protocol::World& world, const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(

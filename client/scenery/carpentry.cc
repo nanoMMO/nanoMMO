@@ -1016,7 +1016,7 @@ void AddDormer(Carpenter& carpenter, const RoofShape& roof, float r, float side,
   }
   AddBar(parts.trim, at(0.0f, peak + 0.14f, back),
          at(0.0f, peak + 0.14f, front + 0.2f), 0.06f, Shade(tiles, 0.7f));
-  // Its front, as a side of its own.
+  // Its front, as another side.
   const int quarter =
       roof.turned ? (side > 0.0f ? 1 : 3) : (side > 0.0f ? 0 : 2);
   // How a side's u runs against r.
@@ -1299,7 +1299,7 @@ void AddBracket(Carpenter& carpenter, const Side& side, float u, float top,
 namespace {
 
 // Silhouettes in a square a meter across, y up from its middle. A sign can
-// have more than one, each a convex outline with a color of its own.
+// have more than one, each a convex outline in one color.
 struct Carved {
   std::vector<Vector2> outline;
   Color color;

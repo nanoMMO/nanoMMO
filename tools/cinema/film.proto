@@ -164,7 +164,7 @@ message Shot {
   float from = 4;
   repeated Key camera = 5;
   Orbit orbit = 6;
-  // For a tall picture, when it needs a camera of its own.
+  // For a tall picture, when it needs a different camera.
   repeated Key tall = 7;
   Orbit tall_orbit = 8;
   // From 0 to 1, how much the camera eases in and out.

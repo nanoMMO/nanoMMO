@@ -347,7 +347,7 @@ void main() {
   vec3 near = Nearby(facing);
   lit += near * mix(base, vec3(dot(base, vec3(0.3, 0.59, 0.11))),
                     mix(0.6, 0.1, rimmed));
-  // What the fires, the lamps and a glow of its own add, for a look's pools.
+  // What the fires, the lamps and the surface's glow add, for a look's pools.
   vec3 lamped = emission + kLantern * lamps + near;
   vec3 unlit = lit;
   if (lamp) {

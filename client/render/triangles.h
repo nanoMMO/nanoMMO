@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-/// A triangle, in a color of its own.
+/// A triangle in one color.
 struct Face {
   Vector3 a;
   Vector3 b;

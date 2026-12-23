@@ -53,7 +53,7 @@ void PrintInks(vec3 own, float to, out vec3 light, out vec3 shade) {
     total += near;
   }
   ink /= max(total, 1e-5);
-  // What has little color of its own, such as stone, plaster and snow, is
+  // What has little color, such as stone, plaster and snow, is
   // printed from the shadow's block, thinned to bare paper for white.
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
@@ -62,7 +62,7 @@ void PrintInks(vec3 own, float to, out vec3 light, out vec3 shade) {
                      smoothstep(0.22, 0.8, value)),
             plain);
   light = mix(own * styleLight, ink, to);
-  // The dark side of a form is one ink, with a little of its own in it.
+  // The dark side of a form is one ink, with a little of its color in it.
   shade = mix(own * styleShade, mix(ink, styleInks[kShadow], 0.62) * 0.92, to);
 }
 

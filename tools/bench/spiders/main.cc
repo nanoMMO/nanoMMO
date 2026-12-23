@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
   }
   nanommo::Spiders spiders;
 
-  // Each walks at the monsters' 1.8 m/s on a circle of its own.
+  // Each walks at the monsters' 1.8 m/s on a separate circle.
   std::vector<nanommo::Figure> figures(count);
   for (int i = 0; i < count; ++i) {
     figures[i].id = static_cast<uint32_t>(i + 1);

@@ -96,7 +96,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   const protocol::World& world = connection.world();
   // What's in the world waits under the full-screen menu.
   const bool under = game_menu.open();
-  // On a computer the events have a window of their own while it's open.
+  // On a computer the events have a separate window while it's open.
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart && !under) {
     BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);

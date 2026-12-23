@@ -53,7 +53,7 @@ class Sea {
             unsigned int heat = 0, std::span<const Ripple> ripples = {},
             unsigned int reflection = 0) const;
 
-  /// The share of its own that lava glows with.
+  /// The share of its usual glow that lava gives off.
   void set_glow(float share) { glow_ = share; }
 
   /// Lava and ooze have a crust in place of a mirror.

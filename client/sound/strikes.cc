@@ -894,7 +894,7 @@ std::vector<float> BlowsOf(const skills::Skill& skill) {
   if (!blows.empty() || !Hurts(skill)) {
     return blows;
   }
-  // A swing's hit_ms is its weapon's, while its fx have times of their own.
+  // A swing's hit_ms is its weapon's, while its fx have their own times.
   for (const Fx& fx : skill.look().fx()) {
     if (fx.kind() == Fx::SLASH && fx.at() == Fx::TARGET) {
       return {Time(fx.from_ms())};

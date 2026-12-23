@@ -908,7 +908,7 @@ uint32_t World::Spawn(Monster monster) {
   monster.home_z = monster.z;
   monster.home_storey = monster.storey;
   monster.health = monster.max_health;
-  // A rest of its own, so that the monsters don't all set off together.
+  // A random rest, so that the monsters don't all set off together.
   monster.rest = RandomRest(random_);
   const uint32_t id = NextId();
   monsters_.insert_or_assign(id, std::move(monster));
@@ -1544,7 +1544,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     const auto before = player.cast;
     player.cast += time;
     Stride(player, effect);
-    // A skill without blows of its own lands once, at its hit.
+    // A skill without blows lands once, at its hit.
     skills::Blow once;
     once.set_at_ms(effect.hit_ms());
     once.set_push(effect.push());
@@ -1713,7 +1713,7 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
         Within(monsters_, player.target, player, reach);
     return at && Reaches(At(player), *at, reach) ? at : std::nullopt;
   }
-  // A guardian of their own faction can't be picked.
+  // A guardian of the player's faction can't be picked.
   if (player.target_player == 0) {
     const entt::registry& units = field_->units();
     const entt::entity unit = field_->Find(player.target);
@@ -2038,7 +2038,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
     Reward(id, player, monster);
     return;
   }
-  // Each helper gets a roll of their own, and the land hears who took most.
+  // Each helper gets a separate roll, and the land hears who took most.
   const Player* most = nullptr;
   int taken_most = 0;
   int helped = 0;
@@ -2484,7 +2484,7 @@ void World::Make(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   // Their bag may have changed since they started, so it's checked again.
   absl::StatusOr<Inventory> bag = Made(id, player, recipe);
   if (!bag.ok()) {
-    // Translators: $1 is why, a sentence of its own.
+    // Translators: $1 is why, a whole sentence.
     Refuse(id, Msg("You couldn't make $0. $1", made, SentenceOf(bag.status())));
     return;
   }
@@ -2813,7 +2813,7 @@ void World::Spread() {
       if (apart >= room || a.storey != b.storey) {
         continue;
       }
-      // Two on the same spot part along a way of their own.
+      // Two on the same spot part at an angle set by their order.
       const float way =
           apart > 0.001f ? std::atan2(dx, dz) : static_cast<float>(i * 7 + j);
       const float push = std::min((room - apart) * 0.5f, kMostSpread);

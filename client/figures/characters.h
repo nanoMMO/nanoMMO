@@ -64,7 +64,7 @@ class Characters {
 
   void Hold(uint32_t id, const items::Look& look, Shader shader);
 
-  /// For figures without a weapon of their own, such as a monster.
+  /// For figures without a weapon, such as a monster.
   void Arm(uint32_t id, const items::Look& look, Shader shader);
 
   /// In m/s, for the strides to keep up with.

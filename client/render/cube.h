@@ -21,7 +21,7 @@ struct Cube {
   float yaw = 0.0f;
   /// Bobs, turns and flips over now and then.
   bool drifts = false;
-  /// Light of its own, or 0 for none.
+  /// The light it gives off, or 0 for none.
   float glow = 0.0f;
   /// Repeated each tile meters.
   Texture2D texture{};

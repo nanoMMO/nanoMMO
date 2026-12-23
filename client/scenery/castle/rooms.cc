@@ -496,7 +496,7 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
            storey == 0 ? std::optional<float>(low + 0.015f) : std::nullopt,
            true, floor, quarry.trim);
   if (hall) {
-    // Galleries and daises are storeys of their own in it.
+    // Galleries and daises are separate storeys in it.
     for (const int other : storeys.storeys()) {
       if (other <= storey) {
         continue;

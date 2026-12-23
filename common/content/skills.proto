@@ -172,7 +172,7 @@ message Fx {
     POLYGON = 38;
     // `count` petals of a rose that opens round the player.
     ROSE = 39;
-    // Light on what's near, without a shape of its own.
+    // Light on what's near, without a shape.
     LIGHT = 40;
     // `count` small fires over the ground, in the skill's arc.
     FLAMES = 41;

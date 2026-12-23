@@ -105,7 +105,7 @@ protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed) {
     sky.set_weather(weather);
     sky.set_strength(peak * ramp);
   }
-  // A wind of its own each slot, which a storm whips up.
+  // A different wind each slot, which a storm whips up.
   const float turn = 6.2831853f * Fraction(seed, 3);
   const float storm = sky.weather() == protocol::WEATHER_STORM ||
                               sky.weather() == protocol::WEATHER_FIRE

@@ -32,7 +32,7 @@ std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
 /// The middle of its size, in meters.
 float UsualSize(const world::Plant& plant);
 
-/// What a plant draws one of, or none for a kind in colors of its own.
+/// What a plant draws one of, or none for a kind colored another way.
 std::vector<Color> PlantColors(const world::Plant& plant);
 
 /// The mean of its colors, for the ground it grows on.

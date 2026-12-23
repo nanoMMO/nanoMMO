@@ -79,7 +79,7 @@ struct Player {
   std::map<uint32_t, uint32_t> professions;
   uint32_t quests_revision = 0;
   uint32_t target = 0;
-  /// Beside target, as players and monsters have ids of their own.
+  /// Beside target, as players and monsters have separate ids.
   uint32_t target_player = 0;
   /// How far in the past their client draws everyone else.
   std::chrono::nanoseconds behind{0};

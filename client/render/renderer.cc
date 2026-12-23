@@ -1033,7 +1033,7 @@ void Renderer::Animate(float seconds) {
   if (finish_) {
     const std::array<float, 3> sun = atmosphere_.sun;
     finish_(atmosphere_);
-    // A scene that moves the sun is lit from there, in colors of its own.
+    // A scene that moves the sun is lit from there, in the scene's colors.
     if (atmosphere_.sun != sun) {
       atmosphere_.light_from.reset();
       atmosphere_.under = {};
@@ -1389,7 +1389,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
 }
 
 std::vector<Foot> Renderer::Feet() const {
-  // In meters. A monster lies in a nest of its own, which shows it from afar.
+  // In meters. A monster lies in a nest, which shows it from afar.
   constexpr float kPlayer = 0.55f;
   constexpr float kNest = 0.7f;
   constexpr float kPicked = 1.5f;

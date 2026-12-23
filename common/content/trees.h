@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-/// With the defaults filled in, where colors of their own replace all of them.
+/// With the defaults filled in, where the colors given replace all of them.
 world::Fir Filled(const world::Fir& fir);
 world::Broadleaf Filled(const world::Broadleaf& broadleaf);
 world::Decoration Filled(const world::Decoration& decoration);

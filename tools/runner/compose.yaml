@@ -1,4 +1,4 @@
-# A project of its own, as a deploy starts the game's containers again.
+# A separate project, as a deploy starts the game's containers again.
 name: nanommo-runner
 
 services:

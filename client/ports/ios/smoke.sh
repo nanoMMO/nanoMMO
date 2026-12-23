@@ -51,7 +51,7 @@ mkdir -p "$out"
 xcrun simctl install "$device" "$app"
 echo "ios-smoke: installed $app"
 
-# Without a gateway the page plays offline, in a world of its own.
+# Without a gateway the page plays offline, in a local world.
 if ! start "in the Meadows" 60; then
   fail "offline, the client didn't get to the Meadows within a minute"
 fi

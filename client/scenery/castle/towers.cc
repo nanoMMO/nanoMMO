@@ -148,7 +148,7 @@ void AddCone(Works& works, const Quarry& quarry, const Cone& cone,
     works.main.AddFlat(at(0.05f, 2.4f), at(0.8f, 2.86f), at(1.1f, 2.55f), out,
                        quarry.gold);
   }
-  // Little windows of its own on a great one.
+  // A great one has little windows.
   if (cone.radius < 6.5f) {
     return;
   }

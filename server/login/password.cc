@@ -21,7 +21,7 @@ void InitSodium() {
 
 absl::StatusOr<std::string> HashPassword(std::string_view password) {
   InitSodium();
-  // Slow on purpose, so it's a span of its own.
+  // Slow on purpose, so it gets a separate span.
   Span span = StartChildSpan("argon2id hash", SpanKind::kInternal);
   std::array<char, crypto_pwhash_STRBYTES> hash{};
   // What libsodium suggests for logins: two passes over 64 MiB of memory.

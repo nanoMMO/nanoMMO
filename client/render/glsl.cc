@@ -84,7 +84,7 @@ std::string WithIncludes(std::string glsl) {
     const std::size_t end = glsl.find('\n', quote);
     std::string part =
         Saved(glsl.substr(name, quote - name).c_str()).value_or("");
-    // A shader that includes a whole other one has a version of its own.
+    // A shader that includes a whole other one already has a version.
     if (part.starts_with("#version")) {
       part.erase(0, part.find('\n'));
     }

@@ -5,7 +5,7 @@
 
 namespace nanommo {
 
-/// The larger ones, each a picture of its own.
+/// The larger ones, each a separate picture.
 void DrawFracture(const Moment& m, Canvas& canvas);
 void DrawSnowflake(const Moment& m, Canvas& canvas);
 void DrawFirebird(const Moment& m, Canvas& canvas);

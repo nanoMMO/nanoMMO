@@ -204,7 +204,7 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
   rows.Switch(N_("Turn the minimap with the camera"), ui.minimap_turns,
               ui.minimap);
   if (!TouchScreen()) {
-    rows.Switch(N_("Show events in a window of their own"), ui.events);
+    rows.Switch(N_("Show events in a separate window"), ui.events);
   }
   rows.Switch(N_("Show speech bubbles over heads"), ui.bubbles);
   rows.Switch(N_("Show when chat lines were said"), ui.chat_times);

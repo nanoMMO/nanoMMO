@@ -6,7 +6,7 @@ in vec4 vertexTangent;
 uniform mat4 mvp;
 out vec3 normal;
 out vec3 color;
-// How much light of its own, how glossy, and how much of it is left.
+// How much light it gives off, how glossy it is, and how much of it is left.
 out vec3 how;
 out vec3 world;
 out float depth;

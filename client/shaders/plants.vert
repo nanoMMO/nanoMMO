@@ -114,7 +114,7 @@ void main() {
   float up = clamp(stood.y / nature.x, 0.0, 1.2);
 
   if (nature.y > 0.0) {
-    // Gusts roll along the wind, with a flutter of its own on top.
+    // Gusts roll along the wind, with the flutter of each plant on top.
     float along = dot(place.xz, wind.xy);
     float over = dot(place.xz, vec2(-wind.y, wind.x));
     float gust = 0.5 + 0.5 * sin(0.21 * (along - wind.w) +
@@ -192,7 +192,7 @@ void main() {
   where = at.xz;
   fogged = fog;
   placed = vec2(at.y, depth);
-  // What glows keeps the color it has, and the rest is a mass of its own.
+  // What glows keeps the color it has, and the rest is one mass.
   mass = vec4(albedo * (1.0 - 0.22 * wetness), glows ? -1.0 : 2.0);
   lightly = shade * smoothstep(-0.35, 0.05, dot(facing, toward));
 }

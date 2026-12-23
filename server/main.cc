@@ -128,7 +128,7 @@ int main(int argc, char* argv[]) {
     std::cerr << "nanommo server: couldn't serve metrics on port "
               << *metrics_port << " (" << error.what()
               << "). Is another server running here? Another world needs a "
-                 "port of its own, and NANOMMO_METRICS_PORT too\n";
+                 "different port, and a different NANOMMO_METRICS_PORT too\n";
     return 1;
   }
   exposer->RegisterCollectable(metrics.registry());
