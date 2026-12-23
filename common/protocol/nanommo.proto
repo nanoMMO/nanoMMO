@@ -146,6 +146,10 @@ message Input {
   uint32 jumps = 60;
   // The jump key is held.
   bool jump = 61;
+  // Presses of the dash key so far, as with `jumps`, and where the last one
+  // leads. Radians, 0 until the server has acked the press.
+  uint32 dashes = 70;
+  float dash_yaw = 71;
 }
 
 // Exact state of a player for their own prediction, see Air in
@@ -163,6 +167,17 @@ message Air {
   float early = 7;
   float late = 8;
   bool held = 9;
+}
+
+// The same for the dash, see Dash in server/world/dash.h.
+message Dash {
+  // Seconds.
+  float left = 1;
+  float cooldown = 2;
+  // Radians.
+  float yaw = 3;
+  // Input.dashes of the acked input.
+  uint32 presses = 4;
 }
 
 // Clamped to 1 to 1440 minutes.
@@ -285,6 +300,8 @@ message Player {
   sint32 height_cm = 25;
   // Meters. See drawn_x.
   float drawn_height = 26;
+  // Dashes so far.
+  uint32 dashes = 60;
 }
 
 // Indexes into the lists of data/figures.txtpb and data/rig.txtpb.
@@ -538,6 +555,8 @@ message World {
   Air air = 50;
   // Input.jumps of the acked input.
   uint32 jumps = 51;
+  // Unset before the first press.
+  Dash dash = 60;
   // Nearby and unchanged since the acked snapshot. Unused if `changes` is set.
   repeated uint32 still_players = 24;
   repeated uint32 still_monsters = 25;

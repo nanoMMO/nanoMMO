@@ -162,4 +162,7 @@ message Rig {
   Leaps leaps = 16;
   skills.Move crawl = 17;
   skills.Move dive = 18;
+  // From the start of a dash, relative to the standing pose. The figure goes
+  // back to its motion over the time between the last two keys.
+  skills.Move dash = 60;
 }

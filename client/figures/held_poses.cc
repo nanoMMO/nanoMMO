@@ -14,7 +14,7 @@ auto PoseOf(auto& figure) {
   return std::tie(figure.from, figure.from_skill, figure.from_time, figure.to,
                   figure.to_skill, figure.to_time, figure.blend, figure.stows,
                   figure.lean, figure.lean_yaw, figure.climb, figure.afloat,
-                  figure.strokes, figure.aim, figure.leap);
+                  figure.strokes, figure.aim, figure.leap, figure.rush);
 }
 
 // Spreads the figures over the frames of a step.
@@ -55,7 +55,8 @@ void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
         std::get<4>(held.pose) != figure.to_skill ||
         held.casts != figure.casts || held.emote != figure.emote ||
         held.stance != figure.stance || held.riding != figure.riding ||
-        std::get<Leap>(held.pose).aloft != figure.leap.aloft;
+        std::get<Leap>(held.pose).aloft != figure.leap.aloft ||
+        std::get<Rush>(held.pose).count != figure.rush.count;
     if (!fresh && !hit && !moved && held.left > 0.0f) {
       PoseOf(figure) = held.pose;
       continue;

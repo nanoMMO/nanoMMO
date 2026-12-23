@@ -63,6 +63,27 @@ TEST(Animator, TurnsTheShortWayRound) {
   EXPECT_NEAR(figures[0].yaw, pi + 0.1f, 0.001f);
 }
 
+TEST(Animator, SetsOffInADashOnceTheFigureIsDrawnMoving) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  const auto world = [](float x, uint32_t dashes, uint32_t you) {
+    auto moved = WorldWith(x, 0, 0, nanommo::protocol::MOTION_IDLE);
+    moved.set_you(you);
+    moved.mutable_players(0)->set_dashes(dashes);
+    return moved;
+  };
+  nanommo::Animator others;
+  EXPECT_GT(others.Update(world(0, 4, 2), kFrame)[0].rush.since, 1.0f);
+  for (int frame = 0; frame < 6; ++frame) {
+    EXPECT_EQ(others.Update(world(0, 5, 2), kFrame)[0].rush.count, 0u);
+  }
+  EXPECT_EQ(others.Update(world(0.6f, 5, 2), kFrame)[0].rush.since, 0.0f);
+  EXPECT_EQ(others.Update(world(1.1f, 5, 2), kFrame)[0].rush.count, 1u);
+
+  nanommo::Animator own;
+  own.Update(world(0, 0, 1), kFrame);
+  EXPECT_EQ(own.Update(world(0, 1, 1), kFrame)[0].rush.since, 0.0f);
+}
+
 TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   nanommo::Figure owner{.id = 1};
   nanommo::Figure pet;

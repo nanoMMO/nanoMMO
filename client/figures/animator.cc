@@ -45,6 +45,14 @@ constexpr float kFastest = 8.0f;
 constexpr float kTilts = 0.055f;
 constexpr float kTiltRate = 10.0f;
 
+// Of a dash. m/s of the drawn figure at the start, which mounts stay below, and
+// Rush::due and the time with a fast turn in seconds.
+constexpr float kSetsOff = 12.0f;
+constexpr float kDue = 0.35f;
+constexpr float kTurnsFor = 0.25f;
+// Radians per second.
+constexpr float kDashTurn = 14.0f * std::numbers::pi_v<float>;
+
 // Meters per second, at which a vertical stroke is at full speed.
 constexpr float kFullClimb = 1.0f;
 
@@ -476,6 +484,26 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds) {
                    1.0f - std::exp(-kTiltRate * seconds));
 }
 
+void SetOff(Figure& figure, uint32_t dashes, float yaw, Vector3 was,
+            float seconds) {
+  Rush& rush = figure.rush;
+  rush.since += seconds;
+  rush.due = std::max(rush.due - seconds, 0.0f);
+  if (std::exchange(rush.told, dashes) < dashes) {
+    rush.due = kDue;
+  }
+  const float way =
+      std::hypot(figure.position.x - was.x, figure.position.z - was.z);
+  if (rush.due > 0.0f && (figure.you || way > kSetsOff * seconds)) {
+    rush.due = 0.0f;
+    rush.since = 0.0f;
+    ++rush.count;
+  }
+  if (rush.since < kTurnsFor) {
+    figure.yaw = Turn(figure.yaw, yaw, kDashTurn * seconds);
+  }
+}
+
 Stroke StrokeOf(const Figure& figure) {
   const float to = Going(figure.to) ? 1.0f : 0.0f;
   const float from = Going(figure.from) ? 1.0f : 0.0f;
@@ -527,6 +555,13 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.faction = player.faction();
     figure.faction_color = ColorOf(content_.factions, player.faction());
     figure.you = player.id() == world.you();
+    const auto was = players_.find(player.id());
+    if (was != players_.end()) {
+      SetOff(figure, player.dashes(), player.yaw(), was->second.position,
+             seconds);
+    } else {
+      figure.rush.told = player.dashes();
+    }
     figure.weapon = player.weapon();
     figure.wearing = {player.wearing().begin(), player.wearing().end()};
     figure.target = player.target();
@@ -559,7 +594,6 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       Immerse(figure, *terrain, player.drawn_height(), seconds);
       Soar(figure, *terrain, seconds);
     }
-    const auto was = players_.find(player.id());
     Handle(figure,
            was != players_.end() && figure.health < was->second.health &&
                figure.max_health == was->second.max_health,

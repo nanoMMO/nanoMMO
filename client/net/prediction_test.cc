@@ -11,6 +11,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include <raymath.h>
 #include "gtest/gtest.h"
@@ -34,6 +35,7 @@ struct Corrections {
   float total = 0.0f;
   int count = 0;
   int jumps = 0;
+  int dashes = 0;
   int on_top = 0;
 };
 
@@ -77,6 +79,10 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
       ++corrections.jumps;
     }
     keys.jump = held >= 0;
+    if (unit(random) < 0.05f) {
+      ++keys.dashes;
+      keys.dash_yaw = 6.0f * unit(random);
+    }
     nanommo::protocol::Input input;
     input.set_sequence(static_cast<uint32_t>(tick));
     input.set_x(keys.x);
@@ -84,6 +90,8 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
     input.set_run(keys.run);
     input.set_jumps(keys.jumps);
     input.set_jump(keys.jump);
+    input.set_dashes(keys.dashes);
+    input.set_dash_yaw(keys.dash_yaw);
     due = std::max(due, tick + 1 +
                             static_cast<int>(static_cast<float>(jitter + 1) *
                                              0.999f * unit(random)));
@@ -123,7 +131,38 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
       ++corrections.count;
     }
   }
+  corrections.dashes = static_cast<int>(world.players().at(1).air.dash.count);
   return corrections;
+}
+
+// Ways per frame of 1/60 s for a run along x, with a dash from the frame that
+// is `late` frames into a tick.
+std::vector<float> DrawnDash(const nanommo::Terrain& terrain, int late,
+                             bool runs) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  nanommo::Prediction prediction;
+  prediction.Correct(terrain, {.x = 0.0f, .z = 0.0f}, 0, kTick);
+  nanommo::Keys keys{.x = runs ? 1.0f : 0.0f, .run = true};
+  std::vector<float> ways;
+  uint32_t sequence = 0;
+  int into = 0;
+  float last = 0.0f;
+  for (int frame = 0; frame < 60; ++frame) {
+    if (frame == 30 + late) {
+      ++keys.dashes;
+      keys.dash_yaw = 1.5707963f;
+    }
+    if (++into == 3) {
+      into = 0;
+      prediction.Walk(terrain, ++sequence, keys, kTick);
+    }
+    prediction.Settle(kFrame);
+    prediction.Lead(terrain, keys, static_cast<float>(into) * kFrame);
+    ways.push_back(prediction.shown_x() - last);
+    last = prediction.shown_x();
+  }
+  ways.erase(ways.begin(), ways.begin() + 30 + late);
+  return ways;
 }
 
 }  // namespace
@@ -442,11 +481,68 @@ TEST(Prediction, JumpsWithTheServerOverLatencyAndLoss) {
     for (const unsigned seed : {1u, 2u, 3u}) {
       const Corrections steady = Hop(name, {.x = x, .z = z}, 0, 0.1f, seed);
       EXPECT_GT(steady.jumps, 100);
+      EXPECT_GT(steady.dashes, 10);
       EXPECT_LT(steady.most, 0.002f) << name << " " << seed;
       on_top += steady.on_top;
     }
   }
   EXPECT_GT(on_top, 10);
+}
+
+TEST(Prediction, DrawsADashWithoutALeapWhereverItStartsInATick) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1 + nanommo::Lands()[0].seed,
+                                 nanommo::ShapeOf(world, 0));
+  const nanommo::DashRules& rules = terrain.shape().dash;
+  for (const bool runs : {false, true}) {
+    const float stride = runs ? nanommo::kRunSpeed / 60.0f : 0.0f;
+    for (const int late : {0, 1, 2}) {
+      const std::vector<float> ways = DrawnDash(terrain, late, runs);
+      float way = 0.0f;
+      std::size_t frames = 0;
+      for (; frames < 20; ++frames) {
+        way += ways[frames] - stride;
+      }
+      EXPECT_NEAR(way, rules.distance, 0.05f) << late;
+      EXPECT_LT(ways[0], stride + 0.01f) << late;
+      EXPECT_LT(*std::ranges::max_element(ways), 1.2f) << late;
+      EXPECT_TRUE(
+          std::is_sorted(ways.begin() + 1, ways.begin() + 15,
+                         [](float a, float b) { return a > b + 0.05f; }))
+          << late;
+      EXPECT_NEAR(ways[16], stride, 0.02f) << late;
+    }
+  }
+}
+
+TEST(Prediction, CatchesUpWithADashThatTheServerStarted) {
+  const nanommo::Terrain terrain(
+      1, {.dash = {.distance = 5.1f, .lasts = 0.22f, .cooldown = 3.0f}});
+  nanommo::Prediction prediction;
+  prediction.Correct(terrain, {.x = 0.0f, .z = 0.0f}, 0, kTick);
+  const nanommo::Keys held{.dashes = 1, .may_jump = false};
+  for (const uint32_t sequence : {1u, 2u, 3u, 4u}) {
+    prediction.Walk(terrain, sequence, held, kTick);
+  }
+  prediction.Lead(terrain, held, 0.0f);
+  EXPECT_EQ(prediction.shown_x(), 0.0f);
+  prediction.Correct(terrain, {.x = 2.0f, .z = 0.0f}, 1, kTick,
+                     {.dash = {.left = 0.17f,
+                               .cooldown = 3.0f,
+                               .yaw = 1.5707963f,
+                               .presses = 1,
+                               .count = 1}});
+  prediction.Lead(terrain, held, 0.0f);
+  EXPECT_GT(prediction.x().metres(), 4.0f);
+  EXPECT_NEAR(prediction.shown_x(), 0.0f, 0.001f);
+  float last = 0.0f;
+  for (int frame = 0; frame < 12; ++frame) {
+    prediction.Settle(1.0f / 60.0f);
+    prediction.Lead(terrain, held, 0.0f);
+    EXPECT_LT(prediction.shown_x() - last, 1.2f);
+    last = prediction.shown_x();
+  }
+  EXPECT_NEAR(last, prediction.x().metres(), 0.001f);
 }
 
 TEST(Prediction, StaysNearTheServerWhenInputsComeInBursts) {

@@ -120,11 +120,13 @@ struct Player {
   /// Dives at -1 and rises at 1. Used while swimming.
   float input_rise = 0.0f;
   bool input_attack = false;
-  /// See Keys in air.h. The first count of a connection is a start, not a
+  /// See Keys in air.h. The first counts of a connection are a start, not a
   /// press.
   uint32_t input_jumps = 0;
   bool input_jump = false;
-  bool counts_jumps = false;
+  uint32_t input_dashes = 0;
+  float input_dash_yaw = 0.0f;
+  bool counts_presses = false;
   Air air;
   /// No input came for this tick.
   bool waits = false;
@@ -439,13 +441,15 @@ class World {
 
   /// The attack is refused while swimming, once per press.
   void SetInput(uint32_t id, float x, float z, bool run, bool attack = false,
-                float rise = 0.0f, uint32_t jumps = 0, bool jump = false);
+                float rise = 0.0f, uint32_t jumps = 0, bool jump = false,
+                uint32_t dashes = 0, float dash_yaw = 0.0f);
 
-  /// Holds a player in the air for a tick without an input, which keeps the
-  /// curve that their client predicted.
+  /// Holds a player in the air or in a dash for a tick without an input, which
+  /// keeps the curve that their client predicted.
   void Wait(uint32_t id);
 
   bool InTheAir(uint32_t id) const;
+  bool Dashing(uint32_t id) const;
 
   /// Sets the target of attacks and skills, 0 for none.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
@@ -620,6 +624,8 @@ class World {
   bool CanRide(const Player& player) const;
   void Dismount(Player& player) const;
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Whether the dash of a new press starts in the next Move().
+  bool WantsDash(const Player& player) const;
   void Move(Player& player, std::chrono::nanoseconds time);
   /// x and z are the direction, clamped to length 1.
   void Go(Player& player, float x, float z, bool run,
