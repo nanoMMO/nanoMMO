@@ -115,7 +115,8 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
   top (`Footprint::top`, and `RockTop` for boulders). A body whose soles are over the top passes over
   the solid or lands on it, and walks on it as on a floor. Who stands with their middle past the edge
   slides off.
-- Walls, houses, gates, market stalls and trees have no top, which keeps them closed from
+- The rim of a fountain has a top as well, and the water inside it is closed.
+- Walls, houses, gates, market stalls, trees and terminals have no top, which keeps them closed from
   the ground and from the top of something else.
 - Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
   it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
