@@ -16,6 +16,7 @@
 #include "common/content/npcs.h"
 #include "common/content/skills.h"
 #include "common/content/world.h"
+#include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/storeys.h"
@@ -266,6 +267,39 @@ TEST(CastleWorld, TakesAHuntUpItsStairs) {
   }
   EXPECT_LT(ticks, 1200);
   EXPECT_EQ(land.monsters().at(id).storey, up.storey);
+}
+
+TEST(BridgeWorld, TakesAHuntOverTheRiver) {
+  const world::World world = *ReadWorld(NANOMMO_CONTENT);
+  const int meadows = LandNamed("Meadows");
+  const Terrain terrain(1 + Lands()[meadows].seed, ShapeOf(world, meadows));
+  const Bridge& bridge = terrain.bridges().back();
+  const auto beside = [&](float along) {
+    const auto [x, z] = bridge.At(along, 6.0f);
+    return Position{.x = x, .z = z};
+  };
+  const Position home = beside(-4.0f);
+  const Position over = beside(bridge.length() + 4.0f);
+  ASSERT_TRUE(terrain.Walkable(home));
+  ASSERT_TRUE(terrain.Walkable(over));
+  World land(1, terrain, testing::With(testing::Sword()),
+             std::make_shared<Paths>(terrain));
+  land.Join(1, {.x = over.x, .z = over.z, .health = 100000});
+  Monster skeleton = MonsterOf(testing::Skeleton(), home.x, home.z);
+  skeleton.leash = 60.0f;
+  skeleton.threat[1] = 10;
+  const uint32_t id = land.Spawn(std::move(skeleton));
+  bool on_the_deck = false;
+  int ticks = 0;
+  while (land.monsters().at(id).motion != Motion::kAttack && ticks < 1200) {
+    land.Step(kTick);
+    ++ticks;
+    const Position at = At(land.monsters().at(id));
+    ASSERT_TRUE(terrain.Walkable(at));
+    on_the_deck |= at.storey == Bridge::kStorey;
+  }
+  EXPECT_LT(ticks, 1200);
+  EXPECT_TRUE(on_the_deck);
 }
 
 TEST(CastleWorld, TalksToAnNpcOnTheirFloorAlone) {

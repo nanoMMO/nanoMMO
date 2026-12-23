@@ -10,6 +10,7 @@
 
 #include "absl/log/check.h"
 
+#include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/storeys.h"
 
@@ -289,10 +290,15 @@ struct IslandShape {
   /// Floors and walls above the ground, a plan for each structure. The castle's
   /// is the first if there's a crag.
   std::vector<StoreyPlan> storeys;
+  /// Without the end heights and the piles.
+  std::vector<Bridge> bridges;
   std::vector<Footprint> buildings;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
 };
+
+/// Height of the land before the bridges level it.
+float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z);
 
 /// Height field and static collision of a land. Deterministic, which lets the
 /// server and the clients generate it from the seed instead of sending it.
@@ -338,6 +344,9 @@ class Terrain {
                ? &storeys_->sites().front()
                : nullptr;
   }
+
+  /// Resolved bridges. Their plans follow those of the shape in storeys().
+  const std::vector<Bridge>& bridges() const { return bridges_; }
 
   /// Height of the storey's floor, or of the ground if it has none there.
   float Height(Position at) const;
@@ -423,6 +432,8 @@ class Terrain {
   float edge() const { return half_size() - 0.5f; }
 
  private:
+  /// Levels the ground at both ends of a bridge and sets its heights.
+  void Resolve(Bridge& bridge);
   void Plant();
   bool InATree(float x, float z) const;
   /// Runs after Plant(), since rocks avoid trees.
@@ -432,6 +443,7 @@ class Terrain {
 
   uint32_t seed_ = 0;
   IslandShape shape_;
+  std::vector<Bridge> bridges_;
   // Shared by copies of the terrain.
   std::shared_ptr<const Storeys> storeys_;
   /// Center and radius of the old wood. Radius 0 for none.

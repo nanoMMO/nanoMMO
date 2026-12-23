@@ -724,6 +724,27 @@ message Pasture {
 }
 
 // Path of bare earth without grass and plants.
+// Arched footbridge at each place where its road crosses a channel with a
+// route. The deck is a straight line between two points of the road, and the
+// ground at both ends is leveled to it.
+message Bridge {
+  enum Style {
+    ARCH = 0;
+    // A slope up, a level middle and a slope down.
+    RAMPS = 1;
+  }
+  // Between the rails.
+  float width = 1;
+  // Height of the middle above the line between the ends.
+  float rise = 2;
+  Style style = 3;
+  // 0 for one that reaches over the channel and most of its banks.
+  float length = 4;
+  uint32 wood = 5;
+  // Lanterns on posts at both ends.
+  bool lanterns = 6;
+}
+
 message Road {
   float width = 1;
   uint32 earth = 2;
@@ -731,6 +752,7 @@ message Road {
   repeated Place through = 3;
   // Spacing of the lanterns along the road, lit at night. 0 for none.
   float lanterns = 4;
+  Bridge bridge = 5;
 }
 
 // The light rotates at night.
@@ -872,6 +894,7 @@ enum Ground {
   GROUND_ASH = 4;
   GROUND_STONE = 5;
   GROUND_WATER = 6;
+  GROUND_WOOD = 7;
 }
 
 // Palette of the client's print style for a time of day. RGB in [0, 1], as

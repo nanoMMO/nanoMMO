@@ -93,7 +93,7 @@ look at a land.
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
 | `channels` | | none | terrain | channels of sea cut through the island, below |
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
-| `roads` | | none | client | trodden ground between places, below |
+| `roads` | | none | terrain, client | trodden ground between places, below, and bridges where it crosses a river |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
@@ -355,9 +355,9 @@ back where an earlier one is bare. The client hash leaves them out, since the cl
 | `grass` | | `BARE` for none, `LOW` for short grass or `TALL` for tall |
 
 A land's `roads` are trodden ground that the grass and the plants keep off
-([Undergrowth](graphics.md#undergrowth)). They change how the ground looks and leave its height and
-its walking alone. Their places fit the island of the usual seed, 1, whose trunks and boulders they
-go round, which a test checks.
+([Undergrowth](graphics.md#undergrowth)). Apart from their bridges they change how the ground looks and
+leave its height and its walking alone. Their places fit the island of the usual seed, 1, whose trunks
+and boulders they go round, which a test checks.
 
 | Field | Unit | Meaning |
 |---|---|---|
@@ -365,6 +365,22 @@ go round, which a test checks.
 | `earth` | color | the color of the ground on it |
 | `through` | places | where it bends, two or more, joined by a smooth curve |
 | `lanterns` | m | how far apart lanterns on posts stand beside it, on alternate sides, or 0 for none. They light up at night |
+| `bridge` | | a footbridge at each place where the road crosses a channel with a `route`, below |
+
+A road's `bridge` lies where the road's curve crosses the line of the channel (`BridgesOf` in
+`common/content/roads.h`), which moves the bridge along when the road or the river moves. Its deck is the
+straight line between two points of the road, one half a length before the crossing and the other half a
+length after it. The road has to run straight there to within a meter. [Bridges](island.md#bridges)
+describes what the terrain makes of it.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `width` | m | between the rails, 1.6 at least |
+| `rise` | m | how far the middle is over the line between the ends |
+| `style` | | `ARCH`, or `RAMPS` for a slope up, a level middle and a slope down |
+| `length` | m | from 6 to 48, or 0 for twice the channel's `widest` and seven tenths of its `banks` |
+| `wood` | color | the color of its wood, or 0 for a plain brown |
+| `lanterns` | | whether a lantern hangs from a post at each end |
 
 A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
 servers leave them out of their walking. A test walks each island from its middle and checks that
@@ -523,6 +539,10 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
   `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
 - A road without a width or with fewer than two places, or with lanterns closer than its width.
+- A road with a `bridge` that crosses no channel with a route, ends on the way over or bends by more
+  than a meter there. The same goes for a bridge that is too narrow, too short, too long or steeper than
+  0.6 m a meter, that ends less than 0.4 m over the sea or has its middle less than 1.5 m over it, that
+  reaches the wall of the town or that runs into another. The heights are those of the usual seed, 1.
 - A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
   ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a

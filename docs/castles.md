@@ -46,7 +46,8 @@ storey, a small integer that is 0 on the ground, for the reasons in
 [decision 67](decisions/0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md).
 
 - `Storeys` (`common/terrain/storeys.h`) holds the floors and walls of a land's structures. Each comes
-  from a `StoreyPlan` and gets a site with bounds and a grid of 4 m cells. A castle is one of them, and
+  from a `StoreyPlan` and gets a site with bounds and a grid of 4 m cells. A castle is one of them, a
+  [bridge](island.md#bridges) another, and
   [decision 70](decisions/0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) has the
   reasons. The rules below hold within a site's bounds or close to them, and the rest of the land walks
   as one with the ground alone.

@@ -401,8 +401,15 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
              : land;
 }
 
-// Areas without trees and rocks, on the crag and the pads.
+// Areas without trees and rocks, on the crag, the pads and at the bridges.
 bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
+  constexpr float kBeforeBridge = 4.0f;
+  constexpr float kBesideBridge = 2.0f;
+  if (std::ranges::any_of(shape.bridges, [x, z](const Bridge& bridge) {
+        return bridge.Away(x, z, kBeforeBridge) < kBesideBridge;
+      })) {
+    return true;
+  }
   if (shape.crag.top > 0.0f &&
       OutOfCrag(seed, shape.crag, x, z) < shape.crag.cliff) {
     return true;
@@ -443,6 +450,11 @@ bool InAnOpening(const IslandShape& shape, float x, float z) {
 std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake) {
   const float angle = LakeAngle(seed);
   return {lake.out * std::cos(angle), lake.out * std::sin(angle)};
+}
+
+float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z) {
+  constexpr float kHalf = kIslandCells * Terrain::kCell / 2.0f;
+  return IslandHeight(seed, x, z, kHalf, shape);
 }
 
 Terrain::Terrain()
@@ -486,11 +498,46 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
             kBuildingRoom);
     footprints_.push_back(placed);
   }
-  if (!shape.storeys.empty()) {
-    storeys_ = std::make_shared<const Storeys>(shape.storeys);
+  std::vector<StoreyPlan> plans = shape.storeys;
+  const GroundHeight ground = [this](float x, float z) { return Height(x, z); };
+  for (Bridge bridge : shape.bridges) {
+    Resolve(bridge);
+    bridge.piles = PilesOf(bridge, ground);
+    plans.push_back(PlanOf(bridge, ground));
+    bridges_.push_back(std::move(bridge));
+  }
+  if (!plans.empty()) {
+    storeys_ = std::make_shared<const Storeys>(std::move(plans));
   }
   Plant();
   Scatter();
+}
+
+void Terrain::Resolve(Bridge& bridge) {
+  // Covers the corners of all cells that the end of the deck crosses.
+  constexpr float kLevelReach = 1.5f * kCell;
+  constexpr float kFade = 3.0f;
+  constexpr float kDryEnd = 0.4f;
+  bridge.from_height = std::max(Height(bridge.from_x, bridge.from_z), kDryEnd);
+  bridge.to_height = std::max(Height(bridge.to_x, bridge.to_z), kDryEnd);
+  const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
+  const float length = bridge.length();
+  for (int j = 0; j <= cells_; ++j) {
+    for (int i = 0; i <= cells_; ++i) {
+      const auto [along, across] =
+          bridge.Along(i * kCell - half_size(), j * kCell - half_size());
+      const float aside =
+          std::max(std::abs(across) - bridge.width / 2.0f, 0.0f);
+      for (const auto& [before, height] :
+           {std::pair{along, bridge.from_height},
+            std::pair{length - along, bridge.to_height}}) {
+        const float out = std::max({before, -before - Bridge::kApproach, 0.0f});
+        const float away = std::sqrt(out * out + aside * aside);
+        float& land = corners[j, i];
+        land = height + (land - height) * Smooth((away - kLevelReach) / kFade);
+      }
+    }
+  }
 }
 
 void Terrain::Plant() {
