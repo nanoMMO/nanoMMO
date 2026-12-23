@@ -19,7 +19,7 @@ storage:
     local:
       path: /var/tempo/blocks
 
-# Metrics made from the spans go into Prometheus.
+# Span metrics, written to Prometheus.
 metrics_generator:
   registry:
     external_labels:

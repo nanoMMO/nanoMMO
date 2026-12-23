@@ -4,14 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The slow checks, once a night, for main as it stands (see the gate).
+  # Nightly run of the slow checks. The gate skips it in a public repository, where pushes run them
+  # all.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
 jobs:
-  # A private repository pays for its minutes, and leaves the slow checks to nights or by hand.
-  # A tree that has passed isn't run again.
+  # Selects the checks to run. A private repository is billed by the minute, so its pushes skip the
+  # slow ones. Trees that passed before are skipped.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -23,7 +24,7 @@ jobs:
       sanitize: ${{ steps.scope.outputs.checks == 'all' && (steps.asan.outputs.cache-hit != 'true' || steps.tsan.outputs.cache-hit != 'true') }}
       fuzz: ${{ steps.scope.outputs.checks == 'all' && steps.fuzz.outputs.cache-hit != 'true' }}
       debug: ${{ steps.scope.outputs.checks == 'all' && steps.debug.outputs.cache-hit != 'true' }}
-      # Windows' minutes cost twice as much in a private repository.
+      # Billed at twice the rate in a private repository.
       windows: ${{ steps.scope.outputs.checks == 'all' && steps.windows.outputs.cache-hit != 'true' }}
     steps:
       - id: scope
@@ -42,7 +43,7 @@ jobs:
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
           echo "checks=$checks" >> "$GITHUB_OUTPUT"
 
-      # A marker in the cache, by the tree, says it passed. A run by hand checks it all.
+      # A cache entry named after the tree marks a pass. Manual runs ignore it.
       - id: build
         if: github.event_name != 'workflow_dispatch'
         uses: actions/cache/restore@v6
@@ -77,12 +78,12 @@ jobs:
     if: needs.gate.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    # A newer push to the same branch takes over from this one.
+    # A newer push cancels this run.
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-build
       cancel-in-progress: true
     steps:
-      # Our images outgrow the runner's disk.
+      # The images don't fit on the runner's disk otherwise.
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -90,7 +91,7 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # ccache's files go between GitHub's cache and BuildKit's cache mount.
+      # Copies ccache's folder between GitHub's cache and BuildKit's cache mount.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -139,7 +140,7 @@ jobs:
       - name: Build the runner's image
         run: docker build tools/runner
 
-      # A public repository alone publishes these.
+      # GitHub Pages is published from the public repository.
       - name: Build the docs
         if: needs.gate.outputs.private == 'false'
         run: docker build --target docs --output site .
@@ -187,7 +188,7 @@ jobs:
       - uses: actions/cache/save@v6
         with: { path: .passed, key: "passed-tidy-${{ needs.gate.outputs.tree }}" }
 
-  # A second build of the game, at -O0.
+  # The debug preset, at -O0.
   debug:
     needs: gate
     if: needs.gate.outputs.debug == 'true'
@@ -204,7 +205,7 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      # The debug build has a separate cache mount.
+      # Separate cache mount, as in the Dockerfile.
       - id: ccache
         uses: actions/cache@v6
         with:
@@ -243,7 +244,7 @@ jobs:
       PRESET: ${{ matrix.preset }}
       COMPOSE_FILE: compose.yaml:compose.sanitize.yaml
     steps:
-      # The images and ccache's files outgrow the runner's disk.
+      # The images and ccache don't fit on the runner's disk otherwise.
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -272,7 +273,7 @@ jobs:
       - name: Run the tests against MySQL and Redis with the sanitizers
         run: docker compose run --rm tests
 
-      # 30 more fight in Ember's Campus Martius, called open.
+      # 50 bots in the worlds and 30 in Ember's Campus Martius, opened through Redis.
       - name: Play with bots against the servers with the sanitizers
         run: |
           docker compose up -d --build --wait login server saver campus
@@ -334,19 +335,19 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-windows
       cancel-in-progress: true
     env:
-      # The runner has no GPU, and Mesa's llvmpipe draws in its place.
+      # Software rendering with Mesa, since the runner has no GPU.
       GALLIUM_DRIVER: llvmpipe
     steps:
       - uses: actions/checkout@v7
 
-      # The MySQL client takes vcpkg a while.
+      # vcpkg takes a while to build the MySQL client.
       - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/vcpkg
           key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}-${{ github.sha }}
           restore-keys: vcpkg-windows-${{ hashFiles('vcpkg.json') }}-
 
-      # Windows' own OpenGL is 1.1, and the client's tests need 3.3.
+      # Windows' OpenGL is 1.1, and the client's tests need 3.3.
       - uses: ssciwr/setup-mesa-dist-win@v3
         with: { version: "26.3.1", build-type: release-msvc, deployment-choice: "1" }
 
@@ -360,7 +361,7 @@ jobs:
           set "VCPKG_BINARY_SOURCES=clear;files,%RUNNER_TEMP%\vcpkg,readwrite"
           cmake --workflow --preset windows || exit /b 1
 
-      # Kept even when the build or a test fails.
+      # Also saved after a failed build or test.
       - if: always()
         uses: actions/cache/save@v6
         with:
@@ -373,8 +374,8 @@ jobs:
         with: { path: .passed, key: "passed-windows-${{ needs.gate.outputs.tree }}" }
 
   deploy:
-    # NANOMMO_DEPLOY marks a repository with a runner on its server.
-    # It deploys once the checks that ran have passed.
+    # NANOMMO_DEPLOY is set in the repository that has a runner on the server. Skipped checks don't
+    # block the deploy, failed ones do.
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -383,7 +384,7 @@ jobs:
       vars.NANOMMO_DEPLOY == 'true'
     needs: [build, tidy, sanitize, fuzz, windows]
     runs-on: [self-hosted, nanommo]
-    # One deploy at a time, with the newest push waiting.
+    # One deploy at a time. A newer push replaces the one that waits.
     concurrency: deploy
     steps:
       - uses: actions/checkout@v7

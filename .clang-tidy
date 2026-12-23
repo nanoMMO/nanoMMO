@@ -1,5 +1,5 @@
-# VirtualCall is off, as it finds asio's resolver calling its own shutdown() in its destructor.
-# PureVirtualCall still finds the real bug.
+# VirtualCall is off because asio's resolver calls a virtual shutdown() in its destructor.
+# PureVirtualCall still catches calls to pure virtual functions.
 Checks: >
   -*,
   bugprone-*,
@@ -19,7 +19,7 @@ Checks: >
 CheckOptions:
   performance-no-automatic-move.AllowedTypes: '::absl::Status'
   bugprone-unused-return-value.CheckedReturnTypes: '::std::expected'
-# The style guide wants statics that aren't destroyed, such as an absl::NoDestructor.
+# The style guide forbids statics with nontrivial destructors, hence absl::NoDestructor.
 ExtraArgs: ['-Wexit-time-destructors']
 WarningsAsErrors: '*'
 HeaderFilterRegex: '/(server|gateway|client|common/protocol|common/content|common/terrain|tools/bot|tools/fuzz)/[a-z_]+\.h$'

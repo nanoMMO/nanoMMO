@@ -23,7 +23,7 @@ scrape_configs:
         target_label: __address__
       - source_labels: [__meta_consul_service_metadata_world]
         target_label: world
-      # A world's Campus Martius is one of its instances, with campus="1".
+      # campus="1" marks the instance that runs Campus Martius.
       - source_labels: [__meta_consul_service_metadata_campus]
         target_label: campus
 

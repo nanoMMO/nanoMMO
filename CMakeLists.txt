@@ -4,17 +4,17 @@ project(nanommo VERSION 0.118.62 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-# With Clang, CMake looks for C++20 modules, which we don't use.
+# C++20 modules aren't used, so skip Clang's scan for them.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-# MSVC reads UTF-8 when told, and protobuf's code outgrows an object file's sections.
+# MSVC needs /utf-8 for UTF-8 sources and /bigobj for protobuf's generated code.
 if(MSVC)
   add_compile_options(/utf-8 /bigobj)
 else()
-  # A fused multiply and add rounds once, which would put the client's prediction a millimeter off
-  # the server. MSVC keeps them apart unless asked.
+  # No fused multiply-add. It rounds once and made client prediction differ from the server by up to
+  # a millimeter. MSVC doesn't fuse by default.
   add_compile_options(-fno-omit-frame-pointer -ffp-contract=off)
 endif()
 
@@ -22,7 +22,7 @@ if(EMSCRIPTEN OR ANDROID)
   set(NANOMMO_CLIENT_ONLY ON)
 endif()
 
-# A package is handed out, which leaves this machine's paths out of its traces.
+# Strips local paths from the binaries of a release.
 option(NANOMMO_PACKAGE "Build the client for a release's download" OFF)
 if(ANDROID OR NANOMMO_PACKAGE)
   add_compile_options(
@@ -34,7 +34,7 @@ if(ANDROID)
   add_compile_options(-ffile-prefix-map=${ANDROID_NDK}/=ndk/)
 endif()
 
-# address,undefined, or thread, which can't go with address.
+# address,undefined or thread. The two can't be combined.
 set(NANOMMO_SANITIZE "" CACHE STRING "Sanitizers to build with")
 if(NANOMMO_SANITIZE)
   add_compile_options(-fsanitize=${NANOMMO_SANITIZE} -fno-sanitize-recover=all)
@@ -42,11 +42,11 @@ if(NANOMMO_SANITIZE)
 endif()
 
 include(FetchContent)
-# tools/patches/README.md says what each patch fixes. Windows takes patch and sh from Git, as the
-# runners' own patch 2.5.9 fails on ours.
+# tools/patches/README.md describes the patches. On Windows patch comes from Git, since the runners'
+# patch 2.5.9 rejects them.
 if(WIN32)
   find_package(Git REQUIRED)
-  # git is in Git's cmd or bin, or in its mingw64/bin.
+  # git is in cmd, bin or mingw64/bin of Git's folder.
   get_filename_component(git_dir "${GIT_EXECUTABLE}" DIRECTORY)
   find_program(NANOMMO_PATCH patch
     HINTS "${git_dir}/../usr/bin" "${git_dir}/../../usr/bin"
@@ -68,14 +68,14 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(abseil)
 
 set(protobuf_INSTALL OFF)
-# Built for a browser or a phone, protoc couldn't run on this machine.
+# Cross-compiled for the web or Android, protoc couldn't run on the host.
 if(NANOMMO_CLIENT_ONLY)
   set(protobuf_BUILD_PROTOC_BINARIES OFF)
   set(protobuf_BUILD_LIBUPB OFF)
   set(protobuf_BUILD_TESTS OFF)
 endif()
 set(protobuf_WITH_ZLIB OFF)
-# With MSVC, protobuf links the C runtime statically unless told.
+# protobuf defaults to the static C runtime with MSVC.
 set(protobuf_MSVC_STATIC_RUNTIME OFF)
 FetchContent_Declare(
   protobuf
@@ -85,7 +85,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(protobuf)
 include(${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
-# The web and Android builds need a protoc that runs on this machine.
+# The web and Android builds need a protoc for the host.
 option(NANOMMO_PROTOC_ONLY "Build protoc alone, for this machine" OFF)
 if(NANOMMO_PROTOC_ONLY)
   return()
@@ -113,7 +113,7 @@ FetchContent_Declare(
   raylib
   URL https://github.com/raysan5/raylib/archive/refs/tags/6.2.tar.gz
   URL_HASH SHA256=df7a13129b1bec9e73a6962efff170beba310ee6eab8f94cd000b7316b4db5ee
-  # raylib 6.2 leaves the bone matrices untransposed for WebGL, and people grow spindles.
+  # raylib 6.2 doesn't transpose bone matrices for WebGL, which distorts skinned models.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-webgl-bone-matrices.patch
   SYSTEM
 )
@@ -126,10 +126,10 @@ FetchContent_Declare(
   rlimgui
   URL https://github.com/raylib-extras/rlImGui/archive/5c17e70e98ae9f50ca94bdcad0e3b3536b46a203.tar.gz
   URL_HASH SHA256=008e1f8012549c561ae00fce52a5b2c81e3d52604f270cd8ade9ee6d299a166d
-  # raylib reports a monitor of 0 by 0 on Android, which rlImGui sizes its display by.
+  # raylib reports a 0x0 monitor on Android, which rlImGui uses for the display size.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/rlimgui-android-display.patch
 )
-# WebGL 2 is OpenGL ES 3.0. On a phone raylib would pick ES 2.0.
+# WebGL 2 corresponds to OpenGL ES 3.0. raylib defaults to ES 2.0 on Android.
 if(EMSCRIPTEN)
   set(PLATFORM Web CACHE STRING "raylib's platform" FORCE)
   set(OPENGL_VERSION "ES 3.0" CACHE STRING "raylib's OpenGL" FORCE)
@@ -138,9 +138,9 @@ elseif(ANDROID)
   set(OPENGL_VERSION "ES 3.0" CACHE STRING "raylib's OpenGL" FORCE)
 endif()
 FetchContent_MakeAvailable(raylib imgui rlimgui)
-# By default, raylib skins on the CPU. This leaves it to our vertex shader.
+# GPU skinning in our vertex shader. raylib defaults to the CPU.
 target_compile_definitions(raylib PRIVATE SUPPORT_GPU_SKINNING=1)
-# RGBA bytes are the one format OpenGL ES promises to read a texture back in.
+# OpenGL ES guarantees readback in RGBA8 alone.
 if(EMSCRIPTEN OR ANDROID)
   target_compile_definitions(raylib PRIVATE FBO_READ_TEXTURE_AS_RGBA)
 endif()
@@ -152,15 +152,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(asio)
 add_library(asio INTERFACE)
-# asio/include is a symbolic link, which Windows makes in developer mode alone.
+# asio/include is a symlink, which Windows creates in developer mode alone.
 target_include_directories(asio SYSTEM INTERFACE ${asio_SOURCE_DIR}/include)
-# windows.h would define min, max and names raylib has, such as Rectangle.
+# Stops windows.h from defining min, max and names that raylib uses, such as Rectangle.
 if(WIN32)
   target_compile_definitions(asio INTERFACE
     NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER _WIN32_WINNT=0x0A00)
 endif()
 
-# On demand, Tracy records once a profiler connects.
+# Records once a profiler connects.
 set(TRACY_ON_DEMAND ON)
 FetchContent_Declare(
   tracy
@@ -178,14 +178,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(entt)
 
-# Its threads in a browser need headers that GitHub Pages can't send.
+# Threads on the web need headers that GitHub Pages can't send.
 set(MUJOCO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_SIMULATE OFF CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_TESTS_WASM OFF CACHE BOOL "" FORCE)
 set(MUJOCO_TEST_PYTHON_UTIL OFF CACHE BOOL "" FORCE)
 set(MUJOCO_WASM_THREADS OFF CACHE BOOL "" FORCE)
-# With LTO the static library is LLVM bitcode, which the sanitizers' builds can't link.
+# With LTO the static library is LLVM bitcode, which the sanitizer builds can't link.
 set(MUJOCO_ENABLE_LTO OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
   mujoco
@@ -195,7 +195,7 @@ FetchContent_Declare(
   SYSTEM
 )
 FetchContent_MakeAvailable(mujoco)
-# The header takes MuJoCo for a shared library unless told.
+# The header assumes a shared library otherwise.
 target_compile_definitions(mujoco PUBLIC MJ_STATIC)
 
 FetchContent_Declare(
@@ -206,7 +206,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(json)
 
-# Training needs LibTorch, and is built when asked for.
 option(NANOMMO_RL_TRAINING "Build the reinforcement learning trainer, with LibTorch" OFF)
 set(HNE_BUILD_TRAINING ${NANOMMO_RL_TRAINING} CACHE BOOL "" FORCE)
 FetchContent_Declare(
@@ -217,8 +216,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(hne)
 
-# Rigid bodies on the client, for the pieces that fall off monsters. Our own code derives from its
-# classes with RTTI on, and AVX2 would leave out computers from before 2013.
+# Rigid bodies for monster debris in the client. RTTI is on because our classes derive from Jolt's.
+# AVX2 is off for CPUs from before 2013.
 set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
 set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
 foreach(option
@@ -259,7 +258,7 @@ FetchContent_Declare(
   SYSTEM
 )
 FetchContent_MakeAvailable(prometheus-cpp)
-# civetweb stops its threads with a plain int unless we ask for atomics.
+# civetweb's stop flag is a plain int unless this is set.
 target_compile_definitions(civetweb PRIVATE STOP_FLAG_NEEDS_LOCK)
 
 set(BUILD_SHARED_LIBS OFF)
@@ -272,14 +271,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(hiredis)
 
-# Consul speaks plain HTTP inside Docker's network.
+# Consul is reached over plain HTTP inside Docker's network.
 set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF)
 set(HTTPLIB_USE_ZLIB_IF_AVAILABLE OFF)
 set(HTTPLIB_USE_BROTLI_IF_AVAILABLE OFF)
 set(HTTPLIB_USE_ZSTD_IF_AVAILABLE OFF)
 set(HTTPLIB_NO_EXCEPTIONS ON)
 set(HTTPLIB_INSTALL OFF)
-# glibc looks names up for httplib on a thread ThreadSanitizer can't see.
+# glibc resolves names for httplib on a thread that ThreadSanitizer can't see.
 if(NANOMMO_SANITIZE MATCHES "thread")
   set(HTTPLIB_USE_NON_BLOCKING_GETADDRINFO OFF)
 endif()
@@ -291,7 +290,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(httplib)
 
-# For checking content as a graph (common/content/graph.h). It builds with our Abseil and httplib.
+# Content checks as a graph (common/content/graph.h). Builds with our Abseil and httplib.
 FetchContent_Declare(
   smollergraph
   URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.20.2.tar.gz
@@ -300,20 +299,20 @@ FetchContent_Declare(
   EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(smollergraph)
-# smollerGraph asks for GCC's and Clang's warnings, which cl takes for others.
+# cl misreads the GCC and Clang warning flags of smollerGraph.
 if(MSVC)
   get_target_property(options smollergraph COMPILE_OPTIONS)
   list(REMOVE_ITEM options -Wall -Wextra -Wpedantic)
   set_target_properties(smollergraph PROPERTIES COMPILE_OPTIONS "${options}")
 endif()
 
-# On Windows they're vcpkg's, without pkg-config.
+# From vcpkg on Windows, without pkg-config.
 add_library(nanommo_mysqlclient INTERFACE)
 add_library(nanommo_sodium INTERFACE)
 if(WIN32)
   find_package(unofficial-libmysql CONFIG REQUIRED)
   find_package(unofficial-sodium CONFIG REQUIRED)
-  # The headers are in include/mysql, which the target leaves out.
+  # The target lacks include/mysql, which has the headers.
   get_target_property(include unofficial::libmysql::libmysql
     INTERFACE_INCLUDE_DIRECTORIES)
   find_path(mysql_include mysql.h HINTS ${include} PATH_SUFFIXES mysql
@@ -325,7 +324,7 @@ if(WIN32)
   target_link_libraries(nanommo_sodium INTERFACE unofficial-sodium::sodium)
 else()
   find_package(PkgConfig REQUIRED)
-  # Homebrew keeps these out of the places pkg-config and CMake look in.
+  # Homebrew keeps these out of the search paths of pkg-config and CMake.
   if(APPLE)
     foreach(package mysql-client openssl@3)
       execute_process(
@@ -344,7 +343,7 @@ else()
 endif()
 find_package(OpenSSL 3 REQUIRED)
 endif()
-# Android has no OpenSSL for apps.
+# The NDK has no OpenSSL.
 if(ANDROID)
   include(cmake/openssl-android.cmake)
 endif()
@@ -366,7 +365,7 @@ if(MSVC)
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 else()
   add_compile_options(-Wall -Wextra -Wpedantic)
-  # Designated initializers leave fields out on purpose.
+  # Designated initializers omit fields on purpose.
   add_compile_options(-Wno-missing-field-initializers)
 endif()
 

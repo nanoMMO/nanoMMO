@@ -1,2 +1,2 @@
-# ThreadSanitizer can't follow how Mesa orders its threads.
+# ThreadSanitizer doesn't see the synchronization inside Mesa.
 called_from_lib:libgallium

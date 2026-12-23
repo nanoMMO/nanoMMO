@@ -1,4 +1,4 @@
-# Major updates get a pull request each. CMake's libraries are scripts/dependencies.py's.
+# One pull request per major update. scripts/dependencies.py updates the libraries of CMake.
 version: 2
 updates:
   - package-ecosystem: github-actions

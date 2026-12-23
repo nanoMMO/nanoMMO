@@ -1,9 +1,9 @@
-# For lldb to read this, add the line to ~/.lldbinit.
+# lldb loads this once ~/.lldbinit has this line.
 # settings set target.load-cwd-lldbinit true
 
 type summary add nanommo::Player --summary-string "${var.name}, ${var.health} health, ${var.motion} at (${var.x}, ${var.z}), target ${var.target}"
 type summary add nanommo::Monster --summary-string "kind ${var.kind}, ${var.health} of ${var.max_health} health, ${var.motion} at (${var.x}, ${var.z}), prey ${var.prey}"
 type summary add nanommo::Interpolation::Snapshot --summary-string "at ${var.sent} s, ${var.players%#} players, ${var.monsters%#} monsters"
 
-# A Linux build has its sources at /src.
+# Docker builds have their sources at /src.
 settings set target.source-map /src .

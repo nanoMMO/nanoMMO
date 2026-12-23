@@ -1,9 +1,9 @@
-# Android has no OpenSSL for apps, and asio needs it for TLS. The build needs Perl and make.
+# Builds OpenSSL for asio's TLS, since the NDK has none. Needs Perl and make.
 include(ExternalProject)
 include(ProcessorCount)
 ProcessorCount(cores)
 
-# OpenSSL's Configure has different names for Android's ABIs.
+# OpenSSL's Configure names for the Android ABIs.
 if(ANDROID_ABI STREQUAL "arm64-v8a")
   set(openssl_target android-arm64)
 elseif(ANDROID_ABI STREQUAL "x86_64")
@@ -12,8 +12,7 @@ else()
   message(FATAL_ERROR "OpenSSL has no target here for ${ANDROID_ABI}")
 endif()
 
-# OpenSSL writes its folders into the library, which is why it's configured for /usr/local and
-# DESTDIR moves it.
+# The prefix is compiled into the library, so configure for /usr/local and relocate with DESTDIR.
 set(openssl_install ${CMAKE_BINARY_DIR}/openssl)
 set(openssl_prefix ${openssl_install}/usr/local)
 set(openssl_env ${CMAKE_COMMAND} -E env
@@ -29,14 +28,14 @@ ExternalProject_Add(openssl
   BUILD_COMMAND ${openssl_env} make -j${cores} build_libs
   INSTALL_COMMAND ${openssl_env} make install_dev DESTDIR=${openssl_install}
   BUILD_BYPRODUCTS ${openssl_prefix}/lib/libssl.a ${openssl_prefix}/lib/libcrypto.a
-  # Thousands of lines, which show if a step fails.
+  # Log to files, and print them if a step fails.
   LOG_CONFIGURE ON
   LOG_BUILD ON
   LOG_INSTALL ON
   LOG_OUTPUT_ON_FAILURE ON
 )
 
-# CMake checks that the folder is there before OpenSSL is built.
+# An imported target's include folder has to exist at configure time.
 file(MAKE_DIRECTORY ${openssl_prefix}/include)
 add_library(OpenSSL::Crypto STATIC IMPORTED)
 set_target_properties(OpenSSL::Crypto PROPERTIES

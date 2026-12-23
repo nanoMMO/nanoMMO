@@ -1,7 +1,7 @@
 .DS_Store
 build/
 build-*/
-# The reinforcement learning's runs.
+# Output of the reinforcement learning tools.
 runs/
 runs-*.log
 dist/

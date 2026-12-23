@@ -1,4 +1,4 @@
-# ClickHouse's tables about itself took 560 MB a day beside 105 KB of the game's events. query_log stays.
+# These system tables took 560 MB a day, against 105 KB of events. query_log stays.
 asynchronous_metric_log: { "@remove": "1" }
 background_schedule_pool_log: { "@remove": "1" }
 error_log: { "@remove": "1" }
