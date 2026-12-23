@@ -1,8 +1,6 @@
 # proto-file: common/content/factions.proto
 # proto-message: nanommo.factions.Factions
 
-# Named after the Roman gods of harmony, luck and victory.
-
 factions {
   id: 1
   name: "Concordia"
