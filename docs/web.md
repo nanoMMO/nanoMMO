@@ -73,7 +73,7 @@ with a certificate the browser trusts, which our authority's isn't (decision 14)
 a reverse proxy with a public certificate (Caddy, Let's Encrypt) on 443 for `wss://`, passing to the
 gateway.
 
-The login screen's Server row starts with the page gateway and accepts another starting `ws://` or
+The login screen's Server field starts with the page gateway and accepts another starting `ws://` or
 `wss://`, used from the next login. The browser checks a `wss://` gateway certificate against its
 own authorities, and the gateway checks the servers' against ours, which keeps the desktop trust
 panel ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md))
@@ -128,7 +128,7 @@ build.
 | A black page, and `Please compile your program with async support` | A build without `-sASYNCIFY` | Build with the preset, whose link options have it |
 | `invalid version directive` for a shader | A shader loaded without `LoadGlsl` | Load it through `LoadGlsl` |
 | The page doesn't load the client's files | It was opened as a file | Serve the folder, as above |
-| `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server row |
-| `A gateway's address starts with ws:// or wss://` | The Server row holds a desktop server address | Type the gateway's, such as `ws://192.168.1.20:8090` |
+| `couldn't reach the gateway` on the login screen | The gateway is down, or the address is wrong | `docker compose up -d gateway`, and check the Server field |
+| `A gateway's address starts with ws:// or wss://` | The Server field holds a desktop server address | Type the gateway's, such as `ws://192.168.1.20:8090` |
 | The gateway log says it refused a page | An unknown path, or a world host and port Consul doesn't list | Check the world list's address |
 | Tall spindles stand by each person | raylib without `tools/patches/raylib-webgl-bone-matrices.patch` | Delete `build-web/_deps/raylib-*` and configure again, which fetches and patches raylib |

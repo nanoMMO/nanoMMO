@@ -728,59 +728,48 @@ writes the picture that the client shows over the login and on the loading scree
   mipmaps with trilinear filtering. `--hd` writes one 3200 pixels wide for videos, and `--plain` an
   SVG of the white letters alone, which the bar of the website has, since a black edge doesn't show
   on a dark page.
-- Over the login the logo is as wide as the room above the form lets it be, up to 780 points. On the
-  loading screen its letters take 46% of the width of the screen.
+- Over the login the logo is as wide as the column under it, 400 points at most, and is left out where
+  the window is too low for it. On the loading screen its letters take 46% of the width of the screen.
 
 ## The login scene
 
-The screens before the world stand in one place, a lava sea at dusk under a volcano, which a single
-camera travels through (`LoginScene` in `client/render/login_scene.h`). The login looks over the lava
-from the shore, the worlds are gates that rise out of it, the characters stand by a fire on the other
-side of the gates, and a new one is made beside a brazier a few steps from them.
+Behind the login screens is the Meadows in the evening, seen from the road outside its town
+(`LoginScene` in `client/render/login_scene.h`). The land is the one that the player enters, drawn by
+the world's own `Renderer` with the graphics settings of the game.
 
-- The scene is drawn by the world's own `Renderer`, with the sea, the ash, the figures, the campfires,
-  the shadows and the post-processing of the game. The land is another island, in the colors of
-  the Ashlands, and `Renderer::set_finish` sets the light of the dusk after the biome's.
-- `BasaltColumns` and `VolcanoSlopes` (`client/scenery/basalt.h`) work out the cliffs and the volcano
-  from a seed, and `ArchStones` (`client/scenery/arch.h`) the stones of a gate. The renderer draws
-  them as a `Prop`, a model of the caller's in the light and the shadows of the world.
-- `login.frag` draws the mist, the lava on the slopes, the runes and the light, `plume.frag` the ash
-  over the crater and `gate.frag` the land behind a gate. On a phone and in a browser all three work
-  out half the detail or less, and there are fewer sparks and embers (`kFewer`).
-- `Eruption` (`client/scenery/eruption.h`) works out what the volcano throws, which is a fountain of
-  lava, bombs that land in the sea on an arc, and lightning in the ash. A surge makes all of it
-  stronger for a few seconds, as when a login is accepted or a character enters the world. The bombs,
-  their splashes and the lightning are lamps for the scene as well.
-- The lava glows with what the player does. It stirs a little with each key, swells while the login
-  server is asked something, and dims for 1.3 s when the server says no (`Renderer::set_lava_glow`).
-- The land behind a gate goes by a hash of its world's name (`VistaOf` in `client/scenery/vista.h`),
-  one of eight that differ in their sky, sun, hills and what's on the air, and it keeps a world's
-  color from one login to the next. The hills are planes at three distances behind the arch, which
-  the shader meets with a ray from the camera, and that moves them against the stones as the camera
-  moves.
-- A gate that isn't picked is half covered by a swirl. The one picked lights its runes from the ground
-  up over 1.5 s (`ArchRunes`), and then the swirl clears. It's brighter with more players in the world,
-  and dark for a world that can't be entered.
-- The camera follows a curve through the four places (`PoseAt`), through the gate that was picked and
-  back out of it, starting and stopping softly. It leans toward the pointer, by up to 1.5 m on the
-  shore and 20 cm at the fire, except on a touch screen, and drifts by up to 24 cm from side to side.
-- A character forms out of embers in the way of [Crumbling away](#crumbling-away), and crumbles as
-  they're deleted. They sit by the fire in the pose of the emote `sit` until they're picked, then stand
-  up and step toward the camera while the fire flares and the others turn to look. A drag turns the one
-  picked, and an owner of a mount sits in its saddle.
-- `GraphicsSettings::heavy_blows` scales the shaking, the widening view and the streaks of light on the
-  way through a gate, and the flash of the lightning. At 0 the camera keeps still in an eruption.
-- The form's rows come up one after the other, and its fields, buttons and links can all be reached
-  with Tab and the arrow keys. Their bottom edges take the light of the lava (`LoginSpots::glow`).
-- `Sounds::HearLogin` plays the lava, the wind, the campfire and the thunder at the volume of the
-  effects, by how near the camera is to each.
-- `LoginScreen` (`client/ui/login_screen.h`) knows the steps, the lists and the text, and gives the
-  scene a `LoginView` of them once a frame. The scene answers with the places of the gates and the
-  characters in the window (`LoginSpots`), where the screen writes their names and takes the clicks.
-  Without a scene it lays them out side by side, as its tests do.
-- The first frame shows the form over a dark screen with embers, before the scene is built, which
-  takes about 100 ms on an M4 Pro. The scene then fades in over 1.4 s. The `App` drops it, and
-  frees its models and its shaders, once the loading screen covers the way into the world.
+```
+ window
+ +----------------+------------------------------+
+ |  logo          |                              |
+ |                |         the town             |
+ |  one column    |                              |
+ |  for all the   |            characters,       |
+ |  steps         |            one in front      |
+ |                |                              |
+ +----------------+------------------------------+
+   LoginScreen       LoginScene
+   (client/ui)       (client/render)
+```
+
+- `LoginStageOf` works out where the characters stand from the terrain, a few meters beside the road
+  that leads to the south gate, which `Terrain::WayIn` gives. The place moves with the wall of the
+  town when its size changes in `world.txtpb`.
+- `LoginStage::CameraAt` has the camera between two places, one with the town in the picture and one
+  close to the characters. It eases from the first to the second once the player picks or makes a
+  character, and back after logging out, and drifts by up to 35 cm to the side. In a window that is
+  taller than wide the characters are in the upper half.
+- The characters appear by dissolving in the way of [Crumbling away](#crumbling-away). The picked one
+  walks to the front and trades places with the one there. A drag turns it, and an owner of a mount
+  sits in its saddle.
+- `LoginScreen` (`client/ui/login_screen.h`) has the steps, the lists and the text, and gives the
+  scene a `LoginView` of them once a frame. The scene answers with where the characters are in the
+  window (`LoginSpots`), where the screen takes the clicks on them.
+- `Sounds::HearLogin` plays what the place sounds like in the game, such as the wind and the birds.
+- The first frame has the form on a dark ground. The terrain and its models are built in the frame
+  after it, and the scene then fades in over 1.2 s.
+- `App::Settle` builds a terrain, unless the renderer has it already. A player who enters the Meadows
+  arrives in the terrain of the login, and one who logs out from there sees the login over the terrain
+  they left, which saves building it again.
 
 ## The interface
 
@@ -801,8 +790,7 @@ their licenses, and the build copies them next to the client.
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
   it, with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
-- The login and the loading screen keep the wine red and gold of the logo with Cinzel, from
-  `client/ui/gilded.h`. `gilded::Dressed` gives ImGui that style for as long as it's in scope.
+- The loading screen has its tip in Cinzel, the font of the logo, from `client/ui/gilded.h`.
 
 ### The menu
 
@@ -1569,8 +1557,8 @@ A flock moves within 90 m of the camera, and a flyer draws within 150 times its 
 `BuildLandmark` (`client/scenery/landmarks.h`) builds the `landmarks` of a land into its chunks, where the
 sun, the shadow map and the water's reflection treat them as the rest of the land. A lighthouse's
 windows and lamp light up at night as the town's windows do, and `DrawBeams` draws its two shafts of
-light, which add to what's behind them and turn once in 18 seconds. The basalt columns are those of the
-login scene.
+light, which add to what's behind them and turn once in 18 seconds. The basalt columns are the
+`BasaltColumns` of `client/scenery/basalt.h`, which the crossings stand on too.
 
 ## The sky
 
@@ -1776,7 +1764,7 @@ draw the world for it.
 - The view for nerds ([The world as its wires](#the-world-as-its-wires)) works under each style. The
   wires alone look the same in all of them, since `Finished` leaves a pixel as it is where the wires
   stand alone, and follows the wave between the two.
-- The character preview of the login and the bag is lit by the style too, without the finish.
+- The character preview of the bag is lit by the style too, without the finish.
 - The skills' strokes and pieces ([Moves and fx](#moves-and-fx)) keep their own shaders under each
   style.
 

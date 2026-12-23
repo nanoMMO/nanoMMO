@@ -116,8 +116,9 @@ cd build-web/bin && python3 -m http.server 8000 --bind 0.0.0.0
 The phone opens `http://<the computer's address>:8000/nanommo_client.html?gateway=ws://<the
 computer's address>:8090`, with a LAN address such as `192.168.1.20`. Over HTTP the page may use
 `ws://`, which sends the password in plain text, as the login screen warns. Without `?gateway=` it
-plays offline. The Server row starts with the gateway and is editable, and in landscape the login
-panel packs its rows under the title to keep the Server row and Play offline on screen.
+plays offline. The Server field, under its link, starts with the gateway and is editable. In
+landscape the login sets its rows closer to fit a low screen, and in portrait it has the lower half
+of the screen, under the town.
 
 The [release zip](web.md#the-release-zip) has an `index.html` that fills in the gateway, which lets
 `http://<the computer's address>:8000` open the game against the gateway on the same computer.
