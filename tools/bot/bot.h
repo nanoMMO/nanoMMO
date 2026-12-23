@@ -25,6 +25,7 @@
 #include "common/protocol/parts.h"
 #include "common/protocol/tls.h"
 #include "tools/bot/follow.h"
+#include "tools/bot/gather.h"
 #include "tools/bot/quests.h"
 #include "tools/bot/wander.h"
 #include "tools/bot/war.h"
@@ -121,8 +122,10 @@ class Bot {
   std::deque<std::string> outbox_;
   protocol::Input keys_;
   std::string name_;
+  uint32_t you_ = 0;
   float x_ = 0.0f;
   float z_ = 0.0f;
+  int storey_ = 0;
   uint32_t land_ = 0;
   std::optional<Trip> trip_;
   int stay_ = 0;
@@ -143,6 +146,7 @@ class Bot {
   /// Guild that proposed a war to the bot's guild.
   std::string asked_to_war_;
   protocol::Inventory bag_;
+  Gathering gathering_;
   std::chrono::steady_clock::time_point drank_;
   Parts parts_;
   protocol::Quests quests_;

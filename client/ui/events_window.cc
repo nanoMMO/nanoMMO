@@ -114,11 +114,14 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
     }
   }
   strips.End();
+  // Room for the last line's descenders, which the child clips.
+  ImGui::Dummy({0.0f, Ui(4.0f)});
   if (!hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
     const float top = ImGui::GetWindowPos().y;
     looks::Dusk({place.min.x, top},
-                {place.max.x, top + std::min(ImGui::GetCursorPosY(),
-                                             ImGui::GetWindowHeight())},
+                {place.max.x, top + Ui(12.0f) +
+                                  std::min(ImGui::GetCursorPosY(),
+                                           ImGui::GetWindowHeight())},
                 0.8f);
   }
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {

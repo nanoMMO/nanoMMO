@@ -20,7 +20,17 @@ namespace nanommo {
 namespace {
 
 /// First element of Takes::Key.
-enum What { kImpact, kSwing, kCast, kHit, kStruck, kStep, kSlide, kGate };
+enum What {
+  kImpact,
+  kSwing,
+  kCast,
+  kHit,
+  kStruck,
+  kStep,
+  kSlide,
+  kGate,
+  kPickUp
+};
 
 constexpr int kImpactTakes = 4;
 constexpr int kSwingTakes = 4;
@@ -28,6 +38,7 @@ constexpr int kSkillTakes = 2;
 constexpr int kStruckTakes = 3;
 constexpr int kStepTakes = 8;
 constexpr int kSlideTakes = 4;
+constexpr int kPickUpTakes = 4;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -120,6 +131,12 @@ Soundboard::Soundboard(const Content& content, Takes::On on,
   }
   takes_.Want({kGate, 1, 0, 0}, 1,
               [](uint32_t) { return Stereo{.left = nanommo::Mention()}; });
+  for (const bool gold : {false, true}) {
+    takes_.Want({kPickUp, gold ? 1u : 0u, 0, 0}, kPickUpTakes,
+                [gold](uint32_t seed) {
+                  return Stereo{.left = nanommo::PickUp(gold, seed)};
+                });
+  }
 }
 
 void Soundboard::Learn(const Content& content) {
@@ -523,6 +540,13 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
 void Soundboard::Departure() {
   mixer_.Play(
       {.take = takes_.Now({kGate, 0, 0, 0}), .role = Role::kCall, .dry = true});
+}
+
+void Soundboard::PickUp(bool gold) {
+  mixer_.Play({.take = takes_.Now({kPickUp, gold ? 1u : 0u, 0, 0}),
+               .role = Role::kCall,
+               .pitch = dice_.Between(0.94f, 1.06f),
+               .dry = true});
 }
 
 void Soundboard::Mention() {

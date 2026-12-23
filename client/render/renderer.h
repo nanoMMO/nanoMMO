@@ -18,9 +18,11 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
+#include "client/figures/drop_models.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
 #include "client/figures/limbs.h"
+#include "client/figures/lying_drops.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
 #include "client/figures/telegraphs.h"
@@ -204,8 +206,9 @@ class Renderer {
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
 
-  const std::vector<Cube>& ground() const { return ground_; }
-  void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
+  const std::vector<LyingDrop>& drops() const { return drops_; }
+  void set_drops(std::vector<LyingDrop> drops) { drops_ = std::move(drops); }
+  const DropModels& drop_models() const { return *drop_models_; }
 
   /// Scales the emission of the lava until the next set_terrain().
   void set_lava_glow(float share) {
@@ -319,6 +322,7 @@ class Renderer {
   void Sink(const Matrix& light, float meters) const;
   void DrawPosed(const Figure& figure) const;
   /// Includes mounts. The filter takes the position.
+  Characters::ItemFaces FacesOf(uint32_t item) const;
   void DrawPets(const std::function<bool(Vector3)>& shown) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
@@ -352,7 +356,7 @@ class Renderer {
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
   std::vector<Cube> cubes_;
-  std::vector<Cube> ground_;
+  std::vector<LyingDrop> drops_;
   std::vector<Vector3> campfires_;
   float fire_shine_ = 1.0f;
   std::vector<Lantern> lanterns_;
@@ -443,6 +447,7 @@ class Renderer {
   std::map<uint32_t, std::unique_ptr<Characters>> pet_looks_;
   std::map<uint64_t, Pet> pets_;
   std::unique_ptr<Cloaks> cloaks_;
+  std::unique_ptr<DropModels> drop_models_;
   std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
   std::vector<std::pair<uint32_t, Figure>> mounts_;
   std::vector<Contact> contacts_;
