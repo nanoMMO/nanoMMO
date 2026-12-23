@@ -4,9 +4,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -92,6 +94,11 @@ class Undergrowth {
   /// The wind is in m/s, east and south.
   void Update(float seconds, Vector2 wind);
 
+  /// As Grass::set_lift().
+  void set_lift(std::function<float(float, float)> lift) {
+    lift_ = std::move(lift);
+  }
+
   /// Inside BeginMode3D. A tread bends what's round the player.
   void Draw(const Camera3D& camera, const Matrix& view_projection,
             const Atmosphere& atmosphere, const Tread* tread,
@@ -146,6 +153,7 @@ class Undergrowth {
               GrassDetail detail);
 
   std::vector<Planted> planted_;
+  std::function<float(float, float)> lift_;
   std::vector<Tile> tiles_;
   std::vector<PlantLight> lights_;
   std::vector<Kind> kinds_;

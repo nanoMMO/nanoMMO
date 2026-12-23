@@ -12,6 +12,8 @@ uniform float clock;
 
 // A tile's low corner, its quarter turns and its dice.
 uniform vec4 tiles[48];
+// In meters, how far a tile is over its place, on an island that moves.
+uniform float lifts[48];
 uniform int perTile;
 uniform bool stalkless;
 // The most blades in a tile, the meters to where they thin out and to where
@@ -58,6 +60,7 @@ uniform sampler2D cloudMap;
 uniform vec3 cloudPlace;
 uniform vec2 slant;
 uniform float cloudShade;
+uniform float islandsFrom;
 uniform highp sampler2D glowColor;
 uniform highp sampler2D glowFrom;
 uniform vec3 glowPlace;
@@ -165,6 +168,7 @@ void main() {
   ivec2 cell = ivec2(floor(cells));
   vec2 part = cells - vec2(cell);
   highp vec4 low = texelFetch(ground, cell, 0);
+  low.r += lifts[tile];
   float away = distance(vec3(at.x, low.r, at.y), eye);
 
   float room = thins.x * pow(min(1.0, thins.y / away), 1.7);
@@ -184,9 +188,11 @@ void main() {
 
   // The ground's own triangle under the blade.
   highp vec4 high = texelFetch(ground, cell + ivec2(1), 0);
+  high.r += lifts[tile];
   bool upper = part.x >= part.y;
   highp vec4 side = texelFetch(
       ground, cell + (upper ? ivec2(1, 0) : ivec2(0, 1)), 0);
+  side.r += lifts[tile];
   vec3 share = upper ? vec3(1.0 - part.x, part.x - part.y, part.y)
                      : vec3(1.0 - part.y, part.y - part.x, part.x);
   vec3 root = vec3(at.x, dot(share, vec3(low.r, side.r, high.r)), at.y);
@@ -283,8 +289,9 @@ void main() {
   float shade = Shadow(root + vec3(0.0, 0.7 * t * height, 0.0));
   if (cloudShade > 0.0) {
     vec2 below = at - slant * root.y;
-    shade *= textureLod(cloudMap,
-                        (below - cloudPlace.xy) * cloudPlace.z + 0.5, 0.0).r;
+    vec2 left = textureLod(
+        cloudMap, (below - cloudPlace.xy) * cloudPlace.z + 0.5, 0.0).rg;
+    shade *= root.y < islandsFrom ? left.r * left.g : left.r;
   }
   float wrapped = clamp((dot(face, lightFrom) + 0.15) / 1.15, 0.0, 1.0);
   float up = face.y * 0.5 + 0.5;

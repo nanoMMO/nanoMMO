@@ -19,6 +19,7 @@
 #include "client/render/shadows.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/grass.h"
+#include "client/scenery/ground.h"
 #include "client/scenery/plants.h"
 #include "client/scenery/rolls.h"
 #include "client/scenery/shapes.h"
@@ -140,7 +141,7 @@ Habitat::Habitat(const Terrain& terrain, const Survey& survey,
 }
 
 float Habitat::At(float x, float z) const {
-  const float height = terrain_.Height(x, z);
+  const float height = BeltHeight(terrain_, terrain_.Height(x, z));
   if (height < plant_.lowest() || height > plant_.highest()) {
     return 0.0f;
   }
@@ -489,7 +490,10 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
                             ? kShapes
                             : static_cast<int>(plant.dice * 97.0f) % kShapes;
       kind.shown[shape].push_back(
-          {.place = {plant.at.x, plant.at.y, plant.at.z, plant.scale * grown},
+          {.place = {plant.at.x,
+                     plant.at.y +
+                         (lift_ ? lift_(plant.at.x, plant.at.z) : 0.0f),
+                     plant.at.z, plant.scale * grown},
            .own = {plant.yaw, plant.dice, kind.colors[plant.color]},
            .lay = {plant.slope.x, plant.slope.y, push.x, push.y}});
       --left;
