@@ -8,8 +8,7 @@ class ReportController extends Controller
 {
     public function index()
     {
-        // The newest first, with both characters' names, which a deleted
-        // character leaves empty.
+        // Left joins, since the characters may have been deleted.
         $reports = DB::table('reports')
             ->leftJoin('players as reporting', 'reporting.id', '=', 'reports.reporter')
             ->leftJoin('players as reported', 'reported.id', '=', 'reports.reported')

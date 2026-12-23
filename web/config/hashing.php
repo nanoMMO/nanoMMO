@@ -15,7 +15,7 @@ return [
     |
     */
 
-    // Argon2id, like the login server, so each reads the other's hashes.
+    // Same algorithm as the login server, for shared password hashes.
     'driver' => 'argon2id',
 
     /*
@@ -47,8 +47,8 @@ return [
     */
 
     'argon' => [
-        // libsodium's interactive limits, which the login server uses: 64 MiB
-        // and two passes. libsodium only works with one thread.
+        // libsodium's interactive limits, as in the login server. It supports
+        // one thread.
         'memory' => 65536,
         'threads' => 1,
         'time' => 2,
