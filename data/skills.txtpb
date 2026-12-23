@@ -4037,9 +4037,9 @@ skills {
           places { at_ms: 700 at { x: -0.021 z: 0.058 } yaw: -20 arc: 0.08 }
           places { at_ms: 2550 at { x: -0.021 z: 0.058 } yaw: -20 }
           places { at_ms: 2550 at { x: -0.021 z: 0.058 } yaw: -380 }
-          places { at_ms: 2850 at { x: -0.012 z: -0.045 } yaw: -350 }
-          places { at_ms: 3190 at { x: -0.135 z: 0.078 } yaw: -130 arc: 0.12 }
-          places { at_ms: 3380 at { x: -0.09 z: 0.09 } yaw: -90 }
+          places { at_ms: 2850 at { x: -0.062 z: 0.048 } yaw: -368 }
+          places { at_ms: 3190 at { x: -0.135 z: 0.078 } yaw: -115 arc: 0.12 }
+          places { at_ms: 3380 at { x: -0.12 z: 0.032 } yaw: -101 }
           places { at_ms: 3500 pitch: 20 arc: 0.05 }
           places { at_ms: 3860 pitch: 20 }
           places { at_ms: 4060 }

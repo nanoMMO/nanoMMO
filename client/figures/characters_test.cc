@@ -557,6 +557,8 @@ TEST(Characters, KeepsTheFeetOfASwordsmanInPlaceBetweenItsSteps) {
 
   std::map<std::string, float> slid;
   int steps = 0;
+  int frames = 0;
+  int standing = 0;
   for (const uint32_t id : kSwordsmen) {
     const Fighter fighter(content, id, shader);
     const auto walk = [&](const auto& figure_at, float length,
@@ -567,11 +569,13 @@ TEST(Characters, KeepsTheFeetOfASwordsmanInPlaceBetweenItsSteps) {
         std::optional<Vector3> planted;
         for (float ms = 0.0f; ms <= length; ms += 1000.0f / 60.0f) {
           const Vector3 at = fighter.looks.BoneAt(figure_at(ms), bone).at;
-          if (at.y - stands > 0.01f) {
+          ++frames;
+          if (at.y - stands > 0.004f) {
             steps += planted ? 1 : 0;
             planted.reset();
             continue;
           }
+          ++standing;
           planted = planted.value_or(at);
           const float moved = std::hypot(at.x - planted->x, at.z - planted->z);
           if (moved > 0.02f) {
@@ -599,4 +603,5 @@ TEST(Characters, KeepsTheFeetOfASwordsmanInPlaceBetweenItsSteps) {
   }
   EXPECT_EQ(slid, (std::map<std::string, float>()));
   EXPECT_GT(steps, 60);
+  EXPECT_GT(standing, frames / 2);
 }
