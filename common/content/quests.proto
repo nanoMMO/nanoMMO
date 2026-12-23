@@ -8,6 +8,17 @@ message Kill {
   uint32 count = 2;
 }
 
+message Meet {
+  // Npcs.kinds id.
+  uint32 npc = 1;
+  // What they say, a page per entry of up to 300 bytes.
+  repeated string text = 2;
+  // Where they stand, as shown by the quest tracker, such as "by the bookshop".
+  string where = 3;
+  // People of a stage can be met once all those of lower stages have been.
+  uint32 stage = 4;
+}
+
 message Prize {
   // Items.items id.
   uint32 item = 1;
@@ -21,6 +32,7 @@ message Quest {
   // Npcs.kinds id.
   uint32 giver = 3;
   string text = 4;
+  // The goal, either `kill` or `meet`.
   Kill kill = 5;
   uint32 experience = 6;
   repeated Prize prizes = 7;
@@ -29,6 +41,16 @@ message Quest {
   // Requirements. The player needs all flags in `needs` and none in `unless`.
   repeated string needs = 9;
   repeated string unless = 10;
+  // Up to 32. The index is a bit in saved progress, so entries can only be
+  // appended.
+  repeated Meet meet = 11;
+  // What the giver says once the goal is reached. `text` if empty.
+  string thanks = 12;
+  // Given once to each character as it enters the world.
+  bool starts = 13;
+  // Land of the giver and of the people to meet. All lands if empty.
+  string land = 14;
+  uint32 gold = 15;
 }
 
 message Quests {
