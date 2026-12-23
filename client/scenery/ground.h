@@ -1,6 +1,8 @@
 #ifndef NANOMMO_CLIENT_SCENERY_GROUND_H_
 #define NANOMMO_CLIENT_SCENERY_GROUND_H_
 
+#include <vector>
+
 #include <raylib.h>
 
 #include "client/render/triangles.h"
@@ -43,11 +45,42 @@ void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
 
 Color EarthOf(const Look& look);
 
+/// The ground as it's drawn, at its corners and between them, for what stands
+/// in it to blend into.
+class Soil {
+ public:
+  Soil(const Terrain& terrain, const GroundPaint& paint, const Paved& paved,
+       Color earth);
+
+  struct Ground {
+    Color color = WHITE;
+    /// Bare or under litter, in the land's earth and a darker shade of what's
+    /// there.
+    Color litter = WHITE;
+    /// The normal it's lit by.
+    Vector3 up{0.0f, 1.0f, 0.0f};
+  };
+  Ground At(float x, float z) const;
+
+  /// From 0 to the terrain's cells() along each side.
+  Color CornerColor(int i, int j) const { return colors_[j * across_ + i]; }
+  Vector3 CornerUp(int i, int j) const { return ups_[j * across_ + i]; }
+
+  float HeightAt(float x, float z) const { return terrain_.Height(x, z); }
+
+ private:
+  const Terrain& terrain_;
+  Color earth_;
+  int across_ = 0;
+  std::vector<Color> colors_;
+  std::vector<Vector3> ups_;
+};
+
 /// Sunk under the cobbles of what's paved, with the land's earth beside them,
 /// but for the cells that a castle's courts cover.
-void AddGround(Triangles& triangles, const Terrain& terrain,
-               const GroundPaint& paint, const Paved& paved, Color earth,
-               int left, int top, int cells, const Courts* courts = nullptr);
+void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
+               const Paved& paved, int left, int top, int cells,
+               const Courts* courts);
 
 }  // namespace nanommo
 
