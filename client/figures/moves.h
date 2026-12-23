@@ -43,6 +43,19 @@ void Turn(const Bend& bend, const Joints& joints, float metre,
 /// Also works out the matrices the GPU skins with.
 void Apply(const Bend& bend, const Joints& joints, float metre, Model& model);
 
+/// By its bones, from the shoulder down.
+struct ArmBones {
+  int upper = -1;
+  int lower = -1;
+  int hand = -1;
+};
+
+/// Bends the arm for what's at `held` to be at `to`, as far as it reaches. The
+/// elbow turns from where it points at a share of 0, by way of the first of
+/// `elbow`, to the second at 1.
+void Reach(const ArmBones& arm, Vector3 held, Vector3 to,
+           const std::array<Vector3, 2>& elbow, float share, Model& model);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_FIGURES_MOVES_H_

@@ -361,8 +361,13 @@ void Fx::Follow(Cast& cast, const skills::Look& look,
   }
   Figure posed = cast.figure;
   posed.blend = 1.0f;
-  for (float at = cast.blade.empty() ? 0.0f : cast.blade.back().at + kStep;
-       at <= until; at += kStep) {
+  // One that's still on the back starts from when it's in the hand.
+  const float drawing = std::exchange(posed.stows[0].share, 0.0f) * Stow::kDraw;
+  float at = drawing > 0.0f ? cast.time + drawing : 0.0f;
+  if (!cast.blade.empty()) {
+    at = cast.blade.back().at + kStep;
+  }
+  for (; at <= until; at += kStep) {
     posed.to_time = at;
     const auto blade = characters.Blade(posed);
     if (!blade) {
@@ -385,14 +390,12 @@ std::optional<Vector3> Fx::PlaceOf(const Cast& cast, const skills::Fx& fx,
       }
       at = *cast.target;
       break;
-    case skills::Fx::BLADE:
-      if (cast.blade.empty()) {
-        return std::nullopt;
-      }
-      return std::ranges::find_if(
-                 cast.blade.rbegin(), cast.blade.rend(),
-                 [&](const BladeAt& blade) { return blade.at <= cast.time; })
-          ->tip;
+    case skills::Fx::BLADE: {
+      const auto now = std::ranges::find_if(
+          cast.blade.rbegin(), cast.blade.rend(),
+          [&](const BladeAt& blade) { return blade.at <= cast.time; });
+      return now != cast.blade.rend() ? std::optional(now->tip) : std::nullopt;
+    }
     case skills::Fx::FLOAT:
       if (!cast.figure.fishing) {
         return std::nullopt;

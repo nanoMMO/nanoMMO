@@ -249,3 +249,80 @@ TEST(Animator, StartsASkillAgainWhenItsCastAgain) {
   player->set_casts(2);
   EXPECT_FLOAT_EQ(animator.Update(world, 0.1f)[0].to_time, 0.0f);
 }
+
+namespace {
+
+nanommo::Content WithFishing() {
+  nanommo::Content content;
+  content.skills.fishing.set_cast(17);
+  content.skills.fishing.set_wait(18);
+  content.skills.fishing.set_bite(19);
+  content.skills.fishing.set_reel(20);
+  return content;
+}
+
+nanommo::Figure After(nanommo::Animator& animator,
+                      const nanommo::protocol::World& world, float seconds) {
+  nanommo::Figure figure;
+  for (float t = 0.0f; t < seconds; t += 0.05f) {
+    figure = animator.Update(world, 0.05f).at(0);
+  }
+  return figure;
+}
+
+}  // namespace
+
+TEST(Animator, StowsWhatAPlayerHasntUsedAndDrawsItForASkill) {
+  nanommo::Animator animator(WithFishing());
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_SKILL);
+  world.mutable_players(0)->set_skill(5);
+  EXPECT_EQ(After(animator, world, 0.4f).stows[0].share, 0.0f);
+
+  world.mutable_players(0)->set_motion(nanommo::protocol::MOTION_RUN);
+  EXPECT_EQ(After(animator, world, 5.5f).stows[0].share, 0.0f);
+  EXPECT_EQ(After(animator, world, 2.0f).stows[0].share, 1.0f);
+
+  world.mutable_players(0)->set_motion(nanommo::protocol::MOTION_SKILL);
+  EXPECT_EQ(After(animator, world, 0.3f).stows[0].share, 0.0f);
+}
+
+TEST(Animator, KeepsAWeaponOutWhileAPlayerIsHit) {
+  nanommo::Animator animator(WithFishing());
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_SKILL);
+  world.mutable_players(0)->set_skill(5);
+  world.mutable_players(0)->set_max_health(100);
+  world.mutable_players(0)->set_health(100);
+  After(animator, world, 0.4f);
+  world.mutable_players(0)->set_motion(nanommo::protocol::MOTION_IDLE);
+  for (int blow = 1; blow <= 4; ++blow) {
+    world.mutable_players(0)->set_health(100 - blow);
+    EXPECT_EQ(After(animator, world, 4.0f).stows[0].share, 0.0f);
+  }
+}
+
+TEST(Animator, TakesTheRodToFishAndLeavesTheOtherHandAtRest) {
+  nanommo::Animator animator(WithFishing());
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_SKILL);
+  world.mutable_players(0)->set_skill(17);
+  const nanommo::Figure figure = After(animator, world, 0.4f);
+  EXPECT_EQ(figure.stows[0].share, 0.0f);
+  EXPECT_EQ(figure.stows[1].share, 1.0f);
+}
+
+TEST(Animator, MeetsPlayersWithTheirWeaponsAwayAndMonstersWithThemDrawn) {
+  nanommo::protocol::World world =
+      WorldWith(0, 0, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Monster* monster = world.add_monsters();
+  monster->set_id(1);
+  monster->set_kind(1);
+  nanommo::Animator animator(WithFishing());
+  std::vector<nanommo::Figure> figures = animator.Update(world, 0.05f);
+  EXPECT_TRUE(figures.at(0).stows[0].hung());
+  for (int frame = 0; frame < 200; ++frame) {
+    figures = animator.Update(world, 0.05f);
+  }
+  EXPECT_EQ(figures.at(1).stows[0].share, 0.0f);
+}

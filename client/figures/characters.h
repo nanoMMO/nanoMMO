@@ -16,6 +16,7 @@
 #include "client/figures/animator.h"
 #include "client/figures/moves.h"
 #include "client/figures/outfits.h"
+#include "client/figures/slings.h"
 #include "client/physics/physics.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
@@ -44,6 +45,8 @@ struct Torso {
   float shoulder = 0.095f;
   std::vector<Limb> limbs;
   std::optional<Limb> mount;
+  /// Over the cloak, by the hand that takes it.
+  std::array<std::optional<Slung>, 2> slung;
 };
 
 class Characters {
@@ -120,6 +123,9 @@ class Characters {
     Model model;
     bool dyed = false;
     items::Slot slot = items::SLOT_NONE;
+    Rear rear;
+    bool cloak = false;
+    Plate plate;
   };
 
   /// A part that comes off at a bone, with the bones that go with it.
@@ -146,8 +152,10 @@ class Characters {
     float run_speed = 0.0f;
     float walks_at = 0.0f;
     float runs_at = 0.0f;
-    int hand = -1;
-    int off_hand = -1;
+    /// The right one, and the left.
+    std::array<ArmBones, 2> arms;
+    int chest = -1;
+    Rear rear;
     Joints joints{};
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
@@ -173,6 +181,20 @@ class Characters {
 
   void PoseAs(const Character& character, const Figure& figure) const;
 
+  void PoseBody(const Character& character, const Figure& figure) const;
+
+  /// Puts what the hands hold in them, on the back or on its way there, along
+  /// with the arms.
+  void Carry(const Character& character, const Figure& figure) const;
+
+  std::optional<Slung> SlungIn(const Character& character, const Figure& figure,
+                               std::size_t hand, const Matrix& placed) const;
+
+  static Rear RearUnder(const Character& character, const Figure& figure);
+
+  static const Garment* ShieldOf(const Character& character,
+                                 const Figure& figure);
+
   static Matrix Placed(const Character& character, const Figure& figure);
 
   static Matrix InHand(const Character& character, int hand_bone,
@@ -186,8 +208,11 @@ class Characters {
     std::optional<Model> picture;
     float light = 0.0f;
     int emission = -1;
-    Matrix grip;
-    Matrix off_grip;
+    /// From the model's own units to meters from its grip, and from there to
+    /// each of the hands.
+    Matrix sized;
+    std::array<Matrix, 2> grips;
+    Sling sling;
     /// In the model's own units.
     Vector3 hilt;
     Vector3 tip;
@@ -208,6 +233,9 @@ class Characters {
 
   const Weapon* SecondOf(const Figure& figure) const;
 
+  /// What the right hand has, or the left.
+  const Weapon* HeldIn(std::size_t hand, const Figure& figure) const;
+
   struct Swing {
     skills::Move move;
     float move_hit_ms = 0.0f;
@@ -220,6 +248,8 @@ class Characters {
   uint32_t builds_by_id_ = 0;
   std::vector<Character> characters_;
   mutable Outfits outfits_;
+  /// Of the figure posed last, from its own space to the model's.
+  mutable std::array<Matrix, 2> carried_{};
   std::map<uint32_t, Weapon> weapons_;
   uint32_t armed_ = 0;
   std::optional<Swing> swing_;

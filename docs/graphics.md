@@ -183,6 +183,46 @@ them, and its clips keep up. The client smooths positions between server ticks.
 | Run | 3.1 m/s |
 | Blend between clips | 0.25 s |
 
+#### Weapons on the back
+
+A player who hasn't attacked, used a skill or been hit for 6 seconds puts the weapon on their back, and
+the next attack or skill draws it. Each client works this out for all the players it shows, from the
+motion and the health that the server already sends (`Handle` in `client/figures/animator.cc`). A player
+who comes into sight has the weapon on their back from the start. A blow keeps a weapon in the hand for
+another 6 seconds, and leaves one on the back where it is. Fishing takes the rod in the right hand while
+the left hand stays empty. Monsters, NPCs and the character window's picture have theirs in hand.
+
+| | |
+|---|---|
+| Rest before the weapon is put away | 6 s |
+| Stowing it | 0.85 s, on the back after 0.51 s |
+| Drawing it | 0.22 s, in the hand after 0.09 s |
+
+- `Stow` in `client/figures/slings.h` keeps one number per hand, from 0 with the weapon in the hand to 1
+  with it on the back, and an attack that comes halfway turns it round from there. A draw is blended into
+  the skill's wind-up and is over before the first blow of each skill, which a test checks against the
+  skills file. The server times the hits as before.
+- The weapon moves along a curve round the shoulder, which starts at its place in the hand and ends at
+  its place on the back, and the arm is bent to follow it (`Reach` in `client/figures/moves.cc`). A
+  test follows each weapon in the items file along the way and checks that it doesn't jump.
+- `OnBack` in `client/figures/slings.cc` places a weapon by the length, the width and the thickness of
+  its mesh, which gives a new weapon a place without extra work.
+
+| What | Place |
+|---|---|
+| A sword, an axe, a hammer or a morning star | The grip over the right shoulder and the head by the left hip, 34 degrees from upright |
+| A greatsword | The same, 10 cm higher and leaning farther, which holds the tip 32 cm above the feet |
+| A weapon in the left hand | The mirror image, with the grip over the left shoulder, on top of the first |
+| A spear, a halberd, a staff or a fishing rod | The head up over the right shoulder, 42 degrees from upright |
+| A shield | Flat in the middle of the back, under the weapon |
+| A weapon on a rider | At least 55 degrees from upright, which keeps it off the horse |
+
+- `RearOf` measures how far each build and each piece of clothing reaches behind the spine, at the chest
+  and at the waist, and the weapon lies just outside the farthest of what the player wears.
+- A weapon lies over a cloak, and the cloth is held under it (`Back::Pull` in
+  `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
+  On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
+
 ## Moves and fx
 
 A skill's move, in its look in the skills file, is a list of keys, each a pose at a time into the
@@ -867,6 +907,8 @@ is what a browser has for it, they take about 0.7 seconds.
 | Crypt stone | knock with an echo |
 | Sea | splash and bubbles |
 
+- `Slide` is the leather of a weapon that goes onto a [back](#weapons-on-the-back), with a little steel
+  when it's drawn. It plays at a quarter of a sound's volume.
 - A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a layer per kind at the
   fx's `from_ms`, which gives new skills sound without extra work. `TARGET` fx sound when a monster
   is picked. The fx color sets the pitch of what rings, two octaves from red up to blue, which makes frost
