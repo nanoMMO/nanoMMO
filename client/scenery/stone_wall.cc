@@ -340,7 +340,7 @@ class Mason {
                       0.5f * (corners[0].up + corners[2].up)};
     AddPanel(PieceAt(middle.along).stones, back[0], back[1], back[2], back[3],
              Vector3Scale(line_.Outward(middle.along), side),
-             Shade(mortar_, 0.42f));
+             Shade(mortar_, 0.62f));
     if (side > 0.0f) {
       holes_.push_back({middle.along, corners[0].up});
     }
@@ -895,6 +895,9 @@ class Mason {
   }
 
   void PlantTufts(const LeafSink& sink) {
+    if (wall_.tufts() <= 0.0f) {
+      return;
+    }
     int nth = 0;
     for (const Spot& hole : holes_) {
       GrowTuft(line_, shape_, seed_ + 1213 + nth++, hole.along, hole.up, sink);

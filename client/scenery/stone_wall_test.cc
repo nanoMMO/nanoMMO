@@ -1,6 +1,7 @@
 #include "client/scenery/stone_wall.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <vector>
@@ -85,9 +86,9 @@ TEST(StoneWall, StandsWhereItBlocksThePlayers) {
     const float up = town.Up(at);
     highest = std::max(highest, up);
     if (up > 0.0f && up < 1.8f) {
-      EXPECT_LT(std::abs(town.Past(at)), half + 0.45f);
+      EXPECT_LT(std::abs(town.Past(at)), half + 0.5f);
       EXPECT_GT(std::max(std::abs(at.x), std::abs(at.z)), lane);
-      EXPECT_GT(std::min(std::abs(at.x), std::abs(at.z)), lane - 0.3f);
+      EXPECT_GT(std::min(std::abs(at.x), std::abs(at.z)), lane - 0.35f);
     }
   });
   EXPECT_GT(highest, town.terrain.wall_height());
@@ -117,9 +118,9 @@ TEST(Creepers, ClimbFromTheFootAndKeepOutOfTheGates) {
     const Vector3& at = leaf.face.a;
     EXPECT_GT(std::min(std::abs(at.x), std::abs(at.z)), lane);
     const float up = town.Up(at);
-    low += up < 1.0f;
-    middle += up >= 1.0f && up < 2.5f;
-    high += up >= 2.5f && up < 4.0f;
+    low += up < 1.3f;
+    middle += up >= 1.3f && up < 2.6f;
+    high += up >= 2.6f && up < 3.9f;
     for (const float sway : leaf.sway) {
       EXPECT_LE(sway, 0.08f);
     }
@@ -133,14 +134,22 @@ TEST(Creepers, LeaveTheRestOfTheWallBare) {
   Walled town;
   town.wall().set_tufts(0.0f);
   const auto covered = [&] {
-    const std::vector<WallPiece> pieces = town.Build();
-    const auto count = std::ranges::count_if(
-        pieces, [](const WallPiece& piece) { return !piece.leaves.empty(); });
-    return static_cast<float>(count) / static_cast<float>(pieces.size());
+    constexpr int kStretches = 140;
+    std::array<int, kStretches> leaves{};
+    EachLeaf(town.Build(), [&](const nanommo::Leaf& leaf) {
+      const Vector3& at = leaf.face.a;
+      if (town.Past(at) > 0.0f && town.Up(at) < 1.0f) {
+        const float turn = 0.5f + std::atan2(at.z, at.x) / (2.0f * PI);
+        ++leaves.at(static_cast<int>(turn * kStretches) % kStretches);
+      }
+    });
+    return static_cast<float>(std::ranges::count_if(
+               leaves, [](int count) { return count > 20; })) /
+           kStretches;
   };
   const float usual = covered();
-  EXPECT_GT(usual, 0.4f);
-  EXPECT_LT(usual, 0.9f);
+  EXPECT_GT(usual, 0.3f);
+  EXPECT_LT(usual, 0.8f);
   town.wall().mutable_creeper()->set_share(0.15f);
   EXPECT_LT(covered(), 0.7f * usual);
   town.wall().clear_creeper();

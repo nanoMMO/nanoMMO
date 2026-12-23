@@ -141,6 +141,9 @@ class Climber {
   void Cover(Rolls& rolls, float along, int row) {
     const float middle = along + 0.5f * kPlot;
     const float reach = std::min(Reach(middle), shape_.Top(middle) + 0.05f);
+    if (reach <= 0.0f) {
+      return;
+    }
     float up = -0.08f + 0.5f * kPlot * static_cast<float>(row % 2);
     for (; up < reach; up += kPlot) {
       const float left = reach - up;
