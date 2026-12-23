@@ -30,19 +30,19 @@ constexpr JPH::ObjectLayer kStill = 0;
 constexpr JPH::ObjectLayer kMoving = 1;
 constexpr int kLayers = 2;
 
-// Pairs of touching bodies, their contacts, and the bytes a step works in.
+// Limits for body pairs and contacts, and the scratch memory per step in bytes.
 constexpr int kPairs = 1024;
 constexpr int kContacts = 1024;
 constexpr int kScratch = 1024 * 1024;
 
-// In meters, for bones a few centimeters thick. A hull's corners are rounded
-// by the first, and a point this far out of it is left out, for fewer faces.
+// Meters, for bones a few centimeters thick: convex radius, hull
+// tolerance and penetration slop.
 constexpr float kRounded = 0.004f;
 constexpr float kCoarse = 0.004f;
 constexpr float kSlop = 0.004f;
-// How far off the ground's heights can be.
+// Largest error of the quantized heights.
 constexpr float kLevel = 0.005f;
-// In meters round a body, where what lay on it is woken.
+// Radius for waking the neighbors of a removed body.
 constexpr float kTouching = 0.05f;
 
 constexpr float kGrip = 0.9f;
@@ -50,13 +50,13 @@ constexpr float kFriction = 0.7f;
 constexpr float kBounce = 0.25f;
 constexpr float kDrag = 0.15f;
 constexpr float kSpinDrag = 0.6f;
-// In radians a second. A bone that lands on its end would turn four times as
-// fast, which is further in a step than it is thick.
+// rad/s. A bone landing on its end would spin four times as fast and tunnel
+// through the ground within a step.
 constexpr float kFastestSpin = 4.0f * JPH::JPH_PI;
-// In meters under the ground, for the middle of a body that fell through it.
+// Meters below the ground before a body counts as tunneled.
 constexpr float kSunk = 0.01f;
 
-// In seconds, the longest frame and the longest step.
+// Seconds. Longest frame and longest step.
 constexpr float kLongest = 0.05f;
 constexpr float kStep = 1.0f / 55.0f;
 
@@ -105,7 +105,7 @@ JPH::ShapeRefC GroundOf(const Terrain& terrain) {
       heights.push_back(terrain.Corner(i, j));
     }
   }
-  // Jolt cuts a square in two along the same diagonal as Terrain::Height.
+  // HeightFieldShape splits cells along the same diagonal as Terrain::Height().
   JPH::HeightFieldShapeSettings settings(
       heights.data(), {-terrain.half_size(), 0.0f, -terrain.half_size()},
       {Terrain::kCell, 1.0f, Terrain::kCell}, static_cast<JPH::uint32>(across));
@@ -130,14 +130,14 @@ struct Physics::World {
         phases, kLayers, pairs, kLayers);
   }
 
-  // The system goes before the layers it was made with.
+  // PhysicsSystem refers to the layer tables, so destroy it first.
   ~World() { system.reset(); }
 
   World(const World&) = delete;
   World& operator=(const World&) = delete;
 
-  // A step for a few dozen bodies is over before a second thread would have
-  // woken, and a browser's page may have no threads to give.
+  // A few dozen bodies step faster than a worker thread wakes up, and the web
+  // build may have no threads.
   JPH::JobSystemSingleThreaded jobs;
   std::unique_ptr<JPH::ObjectVsBroadPhaseLayerFilterTable> meets;
   std::unique_ptr<JPH::PhysicsSystem> system;
@@ -218,7 +218,8 @@ std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
   settings.mLinearDamping = kDrag;
   settings.mAngularDamping = kSpinDrag;
   settings.mMaxAngularVelocity = kFastestSpin;
-  // A thin bone falls further in a step than it is thick.
+  // Continuous collision, since a thin bone falls further than
+  // its thickness in one step.
   settings.mMotionQuality = JPH::EMotionQuality::LinearCast;
   const JPH::BodyID id = world_->system->GetBodyInterface().CreateAndAddBody(
       settings, JPH::EActivation::Activate);
@@ -272,8 +273,8 @@ void Physics::Update(float seconds) {
   if (!land_) {
     return;
   }
-  // The ground holds what is over it, and a thin body can turn its middle
-  // under it in a step.
+  // The height field stops bodies from above only. Put back those whose center
+  // of mass rotated below it.
   const Terrain& land = *land_;
   JPH::BodyInterface& bodies = world_->system->GetBodyInterface();
   for (const Id id : dropped_) {
