@@ -52,6 +52,30 @@ absl::Status CheckShell(const figures::Part& part) {
   return absl::OkStatus();
 }
 
+absl::Status CheckSheet(const figures::Part& part) {
+  const figures::Sheet& sheet = part.sheet();
+  const auto wrong = [&part](std::string_view what) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a sheet on the ", part.bone(), " ", what));
+  };
+  if (sheet.facets().empty()) {
+    return wrong("has no facets");
+  }
+  if (std::ranges::any_of(sheet.facets(), [](const figures::Facet& facet) {
+        return facet.corners_size() < 3;
+      })) {
+    return wrong("has a facet with fewer than three corners");
+  }
+  if (sheet.ink() != 0 &&
+      (sheet.line() <= 0.0f || sheet.spacing() <= sheet.line())) {
+    return wrong("has lines without a width, or wider than their spacing");
+  }
+  if (sheet.sheer() < 0.0f || sheet.sheer() > 1.0f) {
+    return wrong("has a sheer outside of 0 to 1");
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::Status CheckPart(const figures::Part& part) {
@@ -76,6 +100,8 @@ absl::Status CheckPart(const figures::Part& part) {
       return absl::OkStatus();
     case figures::Part::SHAPE_SHELL:
       return CheckShell(part);
+    case figures::Part::SHAPE_SHEET:
+      return CheckSheet(part);
     default:
       return absl::InvalidArgumentError(
           absl::StrCat("a part on the ", bone, " has no shape"));
@@ -170,6 +196,17 @@ std::vector<figures::Part> Unfold(
         ring.set_bone(ToTheRight(ring.bone()));
         ring.set_with(ToTheRight(ring.with()));
         ring.mutable_at()->set_x(-ring.at().x());
+      }
+    }
+    if (part.has_sheet()) {
+      for (figures::Facet& facet : *right.mutable_sheet()->mutable_facets()) {
+        for (figures::Offset& corner : *facet.mutable_corners()) {
+          corner.set_x(-corner.x());
+        }
+        // The first edge stays first, for the lines.
+        std::swap(*facet.mutable_corners(0), *facet.mutable_corners(1));
+        std::reverse(facet.mutable_corners()->begin() + 2,
+                     facet.mutable_corners()->end());
       }
     }
     unfolded.push_back(right);

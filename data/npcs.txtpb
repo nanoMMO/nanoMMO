@@ -42,6 +42,7 @@ kinds {
   sells { item: 51 price: 120 }
   sells { item: 52 price: 180 }
   sells { item: 53 price: 150 }
+  sells { item: 54 price: 2400 }
   look {
     color: 0xE3B53BFF
     skin: 0xDEAA80FF

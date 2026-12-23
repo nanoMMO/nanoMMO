@@ -212,8 +212,8 @@ describes networked games that way. Where the chapter gives a command an `execut
   without fused multiply-add like the rest, with steps that land on whole millimetres, which makes a
   step come out the same on both sides (see [Places in whole
   millimetres](#places-in-whole-millimetres)).
-- A swimmer's input has a vertical part (`Input.rise`, from -1 to 1), which the client predicts along
-  with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
+- The input of a swimmer or a flyer has a vertical part (`Input.rise`, from -1 to 1), which the client
+  predicts along with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
   the prediction and `Prediction::Lead` apply as well ([Swimming](gameplay.md#swimming)).
 - A jump is a counter of presses and whether the key is held (`Input.jumps` and `Input.jump`). The counter
   repeats in the next inputs, which gets a press through when the input it came with is skipped. The own

@@ -97,6 +97,7 @@ std::pair<Position, Air> OwnIn(const protocol::World& world,
            .early = sent.early(),
            .late = sent.late(),
            .held = sent.held(),
+           .wings = sent.wings(),
            .presses = world.jumps(),
            .dash = dash};
   }

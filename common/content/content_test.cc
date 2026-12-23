@@ -493,6 +493,59 @@ TEST(Content, UnfoldsAMirroredShellOntoTheRight) {
   EXPECT_EQ(right.rings(1).bone(), "RightHand");
 }
 
+TEST(Content, RefusesASheetThatDoesntAddUp) {
+  const auto message = [](std::string_view sheet) {
+    return std::string(
+        nanommo::ParseFigures(
+            absl::StrCat("body { shape: SHAPE_SHEET bone: \"Hips\" sheet { ",
+                         sheet, " } }"))
+            .status()
+            .message());
+  };
+  constexpr std::string_view kFacet =
+      "facets { corners {} corners { x: 1 } corners { y: 1 } } ";
+  EXPECT_EQ(message(kFacet), "");
+  EXPECT_EQ(message(""), "a sheet on the Hips has no facets");
+  EXPECT_EQ(message("facets { corners {} corners { x: 1 } }"),
+            "a sheet on the Hips has a facet with fewer than three corners");
+  EXPECT_EQ(message(absl::StrCat(kFacet, "ink: 1 spacing: 0.2 line: 0.1")), "");
+  EXPECT_EQ(message(absl::StrCat(kFacet, "sheer: 1")), "");
+  EXPECT_EQ(message(absl::StrCat(kFacet, "sheer: 1.1")),
+            "a sheet on the Hips has a sheer outside of 0 to 1");
+  EXPECT_EQ(message(absl::StrCat(kFacet, "ink: 1 spacing: 0.2 line: 0.2")),
+            "a sheet on the Hips has lines without a width, or wider than "
+            "their spacing");
+  EXPECT_EQ(message(absl::StrCat(kFacet, "ink: 1 spacing: 0.2")),
+            "a sheet on the Hips has lines without a width, or wider than "
+            "their spacing");
+}
+
+TEST(Content, UnfoldsAMirroredSheetWithItsFrontOutward) {
+  const nanommo::figures::Figures figures = *nanommo::ParseFigures(
+      "body { shape: SHAPE_SHEET bone: \"LeftArm\" mirrored: true sheet { "
+      "facets { corners { x: 1 } corners { x: 2 } corners { x: 2 y: 1 } "
+      "corners { x: 1 y: 1 } } } }");
+  const std::vector<nanommo::figures::Part> parts =
+      nanommo::Unfold(figures.body());
+  ASSERT_EQ(parts.size(), 2u);
+  EXPECT_EQ(parts[1].bone(), "RightArm");
+  const auto area = [](const nanommo::figures::Facet& facet) {
+    float twice = 0.0f;
+    for (int k = 0; k < facet.corners_size(); ++k) {
+      const nanommo::figures::Offset& a = facet.corners(k);
+      const nanommo::figures::Offset& b =
+          facet.corners((k + 1) % facet.corners_size());
+      twice += a.x() * b.y() - b.x() * a.y();
+    }
+    return twice / 2.0f;
+  };
+  const nanommo::figures::Facet& right = parts[1].sheet().facets(0);
+  EXPECT_FLOAT_EQ(area(parts[0].sheet().facets(0)), 1.0f);
+  EXPECT_FLOAT_EQ(area(right), 1.0f);
+  EXPECT_FLOAT_EQ(right.corners(0).x(), -2.0f);
+  EXPECT_FLOAT_EQ(right.corners(1).x(), -1.0f);
+}
+
 TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
   const nanommo::figures::Figures figures = *nanommo::ParseFigures(
       "skins: 0xF1C49CFF skins: 0x80543AFF hair_colors: 0x1C181AFF "

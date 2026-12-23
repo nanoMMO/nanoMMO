@@ -91,6 +91,32 @@ message Shell {
   repeated Strap straps = 16;
 }
 
+// Flat and convex, with the corners counterclockwise from the front.
+message Facet {
+  // From the joint of the part, in the bind pose.
+  repeated Offset corners = 1;
+}
+
+// Folded paper. An edge that two sheets share is a crease that opens and
+// closes, with a joint of the rig on it.
+//
+//     back    \  lines of ink, along `along` or the first edge of each facet
+//   ---------- \ ----------
+//     front     o   joint of the second sheet
+message Sheet {
+  repeated Facet facets = 1;
+  // 0 for the color of the front.
+  uint32 back = 2;
+  // Lines on the front, `spacing` apart and `line` wide. 0 for none.
+  uint32 ink = 3;
+  float spacing = 4;
+  float line = 5;
+  // Direction of the lines, laid onto the facets. They go on over a crease.
+  Offset along = 6;
+  // Share of the lit color that a side in the shade keeps, [0, 1].
+  float sheer = 7;
+}
+
 // Primitive attached to a bone. Lengths are for a figure 1.8 m tall.
 message Part {
   enum Shape {
@@ -100,6 +126,8 @@ message Part {
     SHAPE_BALL = 2;
     // Curved plate or tube, described by `shell`.
     SHAPE_SHELL = 3;
+    // Folded paper, described by `sheet`.
+    SHAPE_SHEET = 4;
   }
   Shape shape = 1;
   // Name of a joint in the rig, such as "LeftArm".
@@ -121,6 +149,7 @@ message Part {
   // Unused. Kept because ClientHash() of older servers includes it.
   bool flush = 13;
   Shell shell = 14;
+  Sheet sheet = 15;
 }
 
 // Parameters of procedural hair. Unit is the head radius, from the head's

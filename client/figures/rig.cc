@@ -57,7 +57,8 @@ class Poser {
       : skeleton_(model.skeleton),
         rest_(model.skeleton.bindPose,
               model.skeleton.bindPose + model.skeleton.boneCount),
-        joints_(FindJoints(model)) {
+        joints_(FindJoints(model)),
+        hinges_(FindHinges(rig, model)) {
     const std::vector<LegBones> legs = FindLegs(rig, model);
     for (std::size_t i = 0; i < legs.size(); ++i) {
       legs_.push_back({legs[i], Lands(rig.walk(), i), Lands(rig.run(), i)});
@@ -78,7 +79,7 @@ class Poser {
 
   Pose Bent(const Bend& bend) const {
     Pose pose = standing_;
-    Turn(bend, joints_, 1.0f, skeleton_, pose.data());
+    Turn(bend, joints_, 1.0f, skeleton_, pose.data(), hinges_);
     return pose;
   }
 
@@ -100,6 +101,7 @@ class Poser {
   Pose rest_;
   Pose standing_;
   Joints joints_;
+  Hinges hinges_;
   std::vector<Leg> legs_;
 };
 

@@ -88,7 +88,7 @@ in the repo.
 #### Figures
 
 A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
-are round-ended limbs between rig joints, low-poly balls at a joint and shells through rings,
+are round-ended limbs between rig joints, low-poly balls at a joint, shells through rings and sheets,
 mirrorable left to right. The client builds them at the rest pose with all corners of a limb or a ball
 bound to its bone, which poses them rigidly, like a jointed doll. The content checks refuse a part on
 a joint the rig lacks.
@@ -101,6 +101,10 @@ a joint the rig lacks.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
+- A sheet is folded paper (`client/figures/sheets.cc`), made of flat facets on one bone with a color
+  for each side and thin lines on the front, along `along` or the first edge of each facet. Two sheets that share an
+  edge with a joint on it have a crease there, which opens and closes as the joint turns. A side in the shade keeps
+  the share `sheer` of its lit color, as paper lets light through. The alpha of the mesh holds it, from 192 to 247.
 - Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).

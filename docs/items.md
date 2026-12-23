@@ -23,7 +23,7 @@ the client from this file, are on the website's [About page](https://nanommo.git
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](gameplay.md#fishing)) |
-| `mount` | both | The body of a monster from the monsters file, its `height` in meters, and how fast it walks and runs in m/s ([Mounts](gameplay.md#mounts)) |
+| `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](gameplay.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s ([Flying](gameplay.md#flying)) |
 | `look` | client | How it is drawn, below |
 
 The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that
@@ -94,7 +94,7 @@ An item that lies on the ground as a drop is the same model, turned by `LayDown`
 | Tunic, shirt, trousers | On their back, flattened to 40 % |
 | Cloak | Rolled up, with the lining in the turns of the roll and two straps in its trim |
 | Cap, boots, shoes, pet | Upright |
-| Horse | Upright, 0.6 m long |
+| Horse, crane | Upright, 0.6 m long |
 
 - An item shorter than 0.8 m is drawn larger than it is, 0.32 m plus 0.6 of its length, which makes a
   potion of 0.2 m one of 0.44 m. A weapon keeps its length and is half as thick again.

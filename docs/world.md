@@ -188,6 +188,22 @@ that leaves it out jumps by the defaults, and one that writes it sets all of its
 | `steering`, `coasting` | m/s2 | 12, 3 | how fast the keys change the speed over the ground in the air, and how fast it drops without them |
 | `early`, `late` | s | 0.12, 0.1 | how long before a landing a press counts, and how long after a step off an edge |
 
+### Flight
+
+A land's `ceiling` is the highest level of a mount with wings over the sea in meters, 140 in the Meadows and 90
+in the Ashlands ([Flying](gameplay.md#flying)). Wings don't open in a land without one. The land's `flight` has
+the rest, with the same defaults for all lands.
+
+| Field | Unit | Default | Meaning |
+|---|---|---|---|
+| `steering`, `coasting` | m/s2 | 14, 7 | how fast the keys change the speed over the ground, and how fast it drops without them |
+| `lifting` | m/s2 | 16 | how fast the speed up or down changes |
+| `clearance` | m | 1 | the least height over the ground without V, and over what a mount can't land on |
+| `lift` | m/s | 12 | the fastest that a rider below the least height is carried up |
+| `thins` | m | 14 | the distance below the `ceiling` over which the climb fades out |
+| `over_town` | m | 4 | the least height over the town, above its highest roof |
+| `town_slope` | m | 20 | the distance outside the town's wall over which the least height rises to that |
+
 ## An example
 
 The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with paths and camps kept

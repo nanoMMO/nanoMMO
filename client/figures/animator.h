@@ -69,6 +69,13 @@ struct Leap {
   float tilt = 0.0f;
   /// Jumps so far, for the leading leg.
   uint32_t count = 0;
+  /// For a mount with wings. Share in which they carry, from 0 for a jump to 1,
+  /// beats so far, and the share of the beat against the glide.
+  float wings = 0.0f;
+  float beats = 0.0f;
+  float beating = 0.0f;
+  /// Seconds since the last beat.
+  float glided = 0.0f;
 
   static constexpr float kFell = 1.0f;
 };
@@ -251,7 +258,9 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
              float seconds);
 
 /// Updates the figure's leap from its x, z, storey and elevation.
-void Soar(Figure& figure, const Terrain& terrain, float seconds);
+/// winged is for a rider whose mount has wings.
+void Soar(Figure& figure, const Terrain& terrain, float seconds,
+          bool winged = false);
 
 /// Updates the figure's rush from the dashes in the snapshot and from its place
 /// in the last frame. The own player sets off at once. Turns the figure faster

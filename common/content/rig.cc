@@ -285,6 +285,8 @@ absl::Status CheckRig(const rig::Rig& rig) {
         std::pair{&rig.leaps().run(), "leap from a run"},
         std::pair{&rig.leaps().fall(), "fall"},
         std::pair{&rig.leaps().land(), "landing"},
+        std::pair{&rig.flight().glide(), "glide"},
+        std::pair{&rig.flight().sink(), "sink"},
         std::pair{&rig.dash(), "dash"}}) {
     if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
@@ -298,7 +300,8 @@ absl::Status CheckRig(const rig::Rig& rig) {
   }
   for (const auto& [move, name] :
        {std::pair{&rig.tread(), "tread"}, std::pair{&rig.swim(), "swim"},
-        std::pair{&rig.crawl(), "crawl"}, std::pair{&rig.dive(), "dive"}}) {
+        std::pair{&rig.crawl(), "crawl"}, std::pair{&rig.dive(), "dive"},
+        std::pair{&rig.flight().beat(), "beat of the wings"}}) {
     if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
       return checked;

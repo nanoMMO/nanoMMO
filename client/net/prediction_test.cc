@@ -17,13 +17,17 @@
 #include "gtest/gtest.h"
 
 #include "common/content/content.h"
+#include "common/content/items.h"
 #include "common/content/world.h"
+#include "common/protocol/places.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 #include "server/net/shown.h"
 #include "server/world/inputs.h"
+#include "server/world/inventory.h"
 #include "server/world/walking.h"
 #include "server/world/world.h"
 
@@ -37,21 +41,61 @@ struct Corrections {
   int jumps = 0;
   int dashes = 0;
   int on_top = 0;
+  int flown = 0;
+  int landings = 0;
+  int on_islands = 0;
 };
 
-Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
-                float lost, unsigned seed) {
-  static const auto kContent = std::make_shared<const nanommo::Content>(
+constexpr uint32_t kCrane = 1000;
+
+std::shared_ptr<const nanommo::Content> WithACrane() {
+  auto content = std::make_shared<nanommo::Content>(
       *nanommo::ReadContent(NANOMMO_CONTENT));
+  nanommo::items::Item& crane = content->items.by_id[kCrane];
+  crane.set_id(kCrane);
+  crane.set_name("Crane");
+  crane.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
+  nanommo::items::Mount& mount = *crane.mutable_mount();
+  mount.set_walk(1.8f);
+  mount.set_run(5.4f);
+  mount.set_jump(0.85f);
+  mount.mutable_wings()->set_ahead(9.0f);
+  mount.mutable_wings()->set_climb(4.0f);
+  mount.mutable_wings()->set_sink(6.0f);
+  return content;
+}
+
+const std::shared_ptr<const nanommo::Content>& Crane() {
+  static const auto kContent = WithACrane();
+  return kContent;
+}
+
+Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
+                float lost, unsigned seed, bool flies = false) {
+  const std::shared_ptr<const nanommo::Content>& content = Crane();
   const int land = nanommo::LandNamed(name);
   const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
-                                 nanommo::ShapeOf(kContent->world, land));
-  nanommo::World world(1, terrain, kContent);
+                                 nanommo::ShapeOf(content->world, land));
+  nanommo::World world(1, terrain, content);
   world.Join(
       1, {.name = "alice", .x = from.x, .z = from.z, .storey = from.storey});
   world.Vanish(1);
   nanommo::Inputs inputs;
   nanommo::Prediction prediction;
+  if (flies) {
+    EXPECT_TRUE(world.GiveItem(1, "Crane", 1).ok());
+    bool worn = false;
+    for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
+      worn = world
+                 .MoveItem(1, nanommo::InBag(slot),
+                           nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+                 .ok();
+    }
+    EXPECT_TRUE(worn);
+    EXPECT_TRUE(world.Ride(1).ok());
+    prediction.set_pace(
+        nanommo::PaceOf(content->items.by_id.at(kCrane).mount()));
+  }
   prediction.Correct(terrain, from, 0, kTick);
   std::deque<std::pair<int, nanommo::protocol::Input>> up;
   std::deque<std::pair<int, nanommo::protocol::World>> down;
@@ -73,10 +117,16 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
       keys.x = std::sin(turn);
       keys.z = std::cos(turn);
     }
-    if (--held < -3 && unit(random) < 0.2f) {
+    if (!flies && --held < -3 && unit(random) < 0.2f) {
       held = static_cast<int>(8.0f * unit(random));
       ++keys.jumps;
       ++corrections.jumps;
+    }
+    if (flies && tick % 30 == 0) {
+      const float pressed = unit(random);
+      keys.rise = pressed < 0.35f ? 1.0f : pressed < 0.7f ? -1.0f : 0.0f;
+      held = keys.rise > 0.0f ? 30 : -1;
+      keys.jumps += keys.rise > 0.0f ? 1 : 0;
     }
     keys.jump = held >= 0;
     if (unit(random) < 0.05f) {
@@ -90,6 +140,7 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
     input.set_run(keys.run);
     input.set_jumps(keys.jumps);
     input.set_jump(keys.jump);
+    input.set_rise(keys.rise);
     input.set_dashes(keys.dashes);
     input.set_dash_yaw(keys.dash_yaw);
     due = std::max(due, tick + 1 +
@@ -102,8 +153,18 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
       up.pop_front();
     }
     inputs.Apply([&world](uint32_t) { return &world; });
+    const bool flew = world.players().at(1).air.wings;
     world.Step(std::chrono::milliseconds(50));
     const nanommo::Player& player = world.players().at(1);
+    corrections.flown += player.air.wings ? 1 : 0;
+    if (flew && !player.air.wings) {
+      ++corrections.landings;
+      corrections.on_islands +=
+          player.storey == nanommo::SkyIslands::kStorey ? 1 : 0;
+    }
+    if (flies && !player.riding) {
+      break;
+    }
     corrections.on_top +=
         nanommo::Terrain::Aloft(nanommo::At(player)) && !world.InTheAir(1) ? 1
                                                                            : 0;
@@ -485,6 +546,43 @@ TEST(Prediction, JumpsWithTheServerOverLatencyAndLoss) {
     }
   }
   EXPECT_GT(on_top, 10);
+}
+
+TEST(Prediction, FliesWithTheServerOverLatencyAndLoss) {
+  int flown = 0;
+  int landings = 0;
+  for (const auto& [name, x, z] : {std::tuple{"Meadows", -6.0f, -82.0f},
+                                   {"Meadows", 90.0f, 60.0f},
+                                   {"Ashlands", 30.0f, 60.0f}}) {
+    for (const unsigned seed : {1u, 2u, 3u, 4u}) {
+      const Corrections steady =
+          Hop(name, {.x = x, .z = z}, 0, 0.1f, seed, true);
+      EXPECT_LT(steady.most, 0.002f) << name << " " << seed;
+      flown += steady.flown;
+      landings += steady.landings;
+    }
+  }
+  EXPECT_GT(flown, 3000);
+  EXPECT_GT(landings, 20);
+}
+
+TEST(Prediction, FliesBetweenFloatingIslandsWithTheServer) {
+  const nanommo::IslandShape shape =
+      nanommo::ShapeOf(Crane()->world, nanommo::LandNamed("Meadows"));
+  int on_islands = 0;
+  for (const nanommo::SkyIsland& island : shape.sky_islands) {
+    if (island.open <= 0.0f) {
+      continue;
+    }
+    for (const unsigned seed : {1u, 2u, 3u, 4u}) {
+      const nanommo::Position from{
+          .x = island.x, .z = island.z, .storey = nanommo::SkyIslands::kStorey};
+      const Corrections steady = Hop("Meadows", from, 0, 0.1f, seed, true);
+      EXPECT_LT(steady.most, 0.002f) << island.x << " " << seed;
+      on_islands += steady.on_islands;
+    }
+  }
+  EXPECT_GT(on_islands, 5);
 }
 
 TEST(Prediction, DrawsADashWithoutALeapWhereverItStartsInATick) {

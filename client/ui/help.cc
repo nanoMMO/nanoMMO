@@ -33,6 +33,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
         add(
             Tr("In deep water you swim, and two buttons on the right dive and "
                "rise."));
+        add(Tr(
+            "A mount with wings takes off when you hold the jump button. The "
+            "same two buttons then climb, and sink to land."));
         add(
             Tr("Drag across the world to turn the camera, and pinch to zoom in "
                "and out."));
@@ -49,6 +52,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
           Tr("Space jumps, higher while you hold it, over low things in your "
              "way or onto them."));
       add(Tr("In deep water you swim. V held down dives, and Space rises."));
+      add(
+          Tr("A mount with wings takes off when you hold Space. Space then "
+             "climbs, and V sinks to land."));
       add(
           Tr("Q and E, or the right button held down, turn the camera, and the "
              "mouse wheel zooms in and out."));

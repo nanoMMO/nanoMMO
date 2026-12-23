@@ -232,6 +232,26 @@ absl::Status CheckJump(const world::Land& land) {
   return absl::OkStatus();
 }
 
+absl::Status CheckFlight(const world::Land& land) {
+  const world::Flight& flight = land.flight();
+  const auto wrong = [&land](const auto&... parts) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(land.name(), " has a flight.", parts...));
+  };
+  for (const auto& [value, name] :
+       {std::pair{flight.steering(), "steering"},
+        std::pair{flight.coasting(), "coasting"},
+        std::pair{flight.lifting(), "lifting"},
+        std::pair{flight.clearance(), "clearance"},
+        std::pair{flight.lift(), "lift"}, std::pair{flight.thins(), "thins"},
+        std::pair{flight.town_slope(), "town_slope"}}) {
+    if (value <= 0.0f) {
+      return wrong(name, " of ", value, ", which needs to be above 0");
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckDash(const world::Land& land) {
   const world::Dash& dash = land.dash();
   // m/s. The client draws faster moves as teleports, see kLeap in
@@ -276,6 +296,11 @@ absl::Status CheckLand(const world::Land& land) {
   if (land.has_jump()) {
     if (absl::Status jump = CheckJump(land); !jump.ok()) {
       return jump;
+    }
+  }
+  if (land.ceiling() > 0.0f) {
+    if (absl::Status flight = CheckFlight(land); !flight.ok()) {
+      return flight;
     }
   }
   if (land.has_dash()) {
@@ -746,6 +771,7 @@ IslandShape ShapeFrom(const world::Land& land) {
   const world::Rocks& rocks = land.rocks();
   const world::Relief& relief = land.relief();
   const world::Liquid& liquid = land.liquid();
+  const world::Flight& flight = land.flight();
   const world::Jump& jump = land.jump();
   std::vector<Footprint> buildings;
   for (const world::Building& building : town.buildings()) {
@@ -857,6 +883,15 @@ IslandShape ShapeFrom(const world::Land& land) {
                .coasting = jump.coasting(),
                .early = jump.early(),
                .late = jump.late()},
+      .flight = {.ceiling = land.ceiling(),
+                 .steering = flight.steering(),
+                 .coasting = flight.coasting(),
+                 .lifting = flight.lifting(),
+                 .clearance = flight.clearance(),
+                 .lift = flight.lift(),
+                 .thins = flight.thins(),
+                 .over_town = flight.over_town(),
+                 .town_slope = flight.town_slope()},
       .dash = {.distance = land.dash().distance(),
                .lasts = land.dash().lasts(),
                .cooldown = land.dash().cooldown()},

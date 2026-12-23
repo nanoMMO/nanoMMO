@@ -136,6 +136,7 @@ class Rigging {
   void Strike(const PlayedMove& played, const Mark& mark, Model& model) const;
 
   Joints joints_{};
+  Hinges hinges_;
   std::vector<LegBones> legs_;
   std::array<ArmBones, 2> arms_;
   std::vector<std::string> names_;

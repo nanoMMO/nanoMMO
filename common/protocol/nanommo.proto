@@ -169,6 +169,7 @@ message Air {
   float early = 7;
   float late = 8;
   bool held = 9;
+  bool wings = 10;
 }
 
 // The same for the dash, see Dash in server/world/dash.h.

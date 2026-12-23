@@ -9,11 +9,15 @@
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/places.h"
+#include "server/world/walking.h"
 
 namespace nanommo {
 
 /// 64 random bits that identify an unstackable item.
 uint64_t NewSerial();
+
+/// Of a rider.
+Pace PaceOf(const items::Mount& mount);
 
 /// Meters. Reach of the longest rod carried, or 0.
 float RodReach(const ItemTable& table, const protocol::Inventory& carried);
