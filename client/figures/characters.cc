@@ -1172,6 +1172,9 @@ void Characters::DrawCells(const Character& character, const Figure& figure,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValue(cells_, GetShaderLocation(cells_, "dissolve"), &dissolve,
                  SHADER_UNIFORM_FLOAT);
+  const float phase = CellPhase(figure.id);
+  SetShaderValue(cells_, GetShaderLocation(cells_, "phase"), &phase,
+                 SHADER_UNIFORM_FLOAT);
   Material material = character.model.materials[0];
   material.shader = cells_;
   Model model = character.model;

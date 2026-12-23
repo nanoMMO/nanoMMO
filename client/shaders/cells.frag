@@ -49,14 +49,14 @@ void main() {
   if (kind == kFrame && line > kPixels) {
     discard;
   }
-  // Matt, with a fixed tone per direction for its form to show.
-  float up = abs(facing.y);
-  float across = abs(facing.x);
-  float third = floor(dice * 3.0);
-  float tone = up > 0.7 ? 0.05 + 0.028 * third
-                        : across > 0.7 ? 0.028 + 0.012 * third
-                                       : 0.01 + 0.006 * third;
-  vec3 shown = vec3(tone, tone, tone * 1.18);
+  // Near black, in three values with a cold tint in the lit ones.
+  float shift = 0.8 + 0.2 * floor(dice * 3.0);
+  vec3 tone = facing.y > 0.7                         ? vec3(0.086, 0.094, 0.122)
+              : dot(facing.xz, sun.xz) > 0.0 ? vec3(0.052, 0.06, 0.086)
+                                                     : vec3(0.012, 0.012, 0.018);
+  // As dark as the night round it.
+  vec3 shown = tone * shift *
+               clamp(dot(ambient + sunlight, vec3(0.5)), 0.35, 1.0);
   float mark = StyledGrassMark();
   if (kind == kCut || kind == kBare) {
     vec3 own = color.rgb * colDiffuse.rgb;
@@ -73,6 +73,11 @@ void main() {
       shown = kind == kBare && facing.y <= 0.5 ? shown * lit : shown;
     }
   }
+  // An ink line round the larger faces, in the pixels where they have room.
+  float across = min(extent.x / wide.x, extent.y / wide.y);
+  float ink = min(min(high.x, low.x), min(high.y, low.y));
+  float inked = kind <= kCut ? smoothstep(6.0, 11.0, across) : 0.0;
+  shown *= 1.0 - inked * (1.0 - smoothstep(0.7, 1.7, ink));
   shown = mix(shown, hairline, kind == kFrame ? 1.0 : drawn);
   shown = kind == kLit ? hairline * color.rgb : shown;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);

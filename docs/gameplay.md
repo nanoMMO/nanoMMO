@@ -101,7 +101,7 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
 | Field | Meadows, Ashlands, Candlemere | Crypt | Meaning |
 |---|---|---|---|
 | `most` | 2 | 1 | patches at once in a copy of the land |
-| `radius` | 4.5 to 6.5 m | 3 to 4 m | from the middle to the average edge |
+| `radius` | 5.5 to 8 m | 4 to 5.5 m | from the middle to the furthest that the edge can be |
 | `rests_s` | 60 to 240 s | 90 to 300 s | the wait before the next one, while fewer than `most` are up |
 | `rises_s` | 9 s | 9 s | to its full size, and back |
 | `stays_s` | 120 to 300 s | 90 to 200 s | at its full size |
@@ -112,9 +112,10 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
 
 - `Blights::Fits` tries one random place per tick until one fits. It has to be walkable, dry and
   fairly level, and to keep the distances above from what stands in the land and from other patches.
-- `StrengthAt` (`common/terrain/blight.h`) gives the outline of a patch, uneven and fuller in the
-  middle, from the patch's id. The server hurts by it and the client draws by it, which makes the
-  ground that hurts the ground that shows.
+- `StrengthAt` (`common/terrain/blight.h`) gives the outline of a patch from its id. A patch creeps in
+  from one side, wide and full where it is oldest and narrower with deep bays where it is youngest. The
+  server hurts by it and the client draws by it, which makes the ground that hurts the ground that
+  shows.
 - `World::Sicken` takes the health. The first loss comes `hurts_ms` after the player steps on it,
   which leaves a second for walking across an edge, and a player on the floor of a building is out of
   its reach.

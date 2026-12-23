@@ -93,49 +93,104 @@ std::vector<SkinPoint> Sampled(const Mesh& mesh, float apart) {
   return points;
 }
 
+// Where the cells started, and how far they came.
 struct Region {
   Vector3 middle;
   float radius;
 };
 
-// 1 in the middle of a region, 0 at its edge and negative outside.
-float StrengthAt(const std::vector<Region>& regions, Vector3 at) {
-  float strength = -10.0f;
-  for (const Region& region : regions) {
-    Vector3 off = Vector3Subtract(at, region.middle);
-    // Keeps a region from reaching through to the other side.
-    off.x *= 1.5f;
-    strength = std::max(strength, 1.0f - Vector3Length(off) / region.radius);
-  }
-  return strength;
+// 1 in the middle of the region, 0 at its edge and negative outside.
+float StrengthAt(const Region& region, Vector3 at) {
+  // Bays in the outline.
+  const float bay = 0.35f * region.radius;
+  const float ragged = 0.5f * (Noise(71, (at.x + at.z) / bay, at.y / bay) +
+                               Noise(72, (at.x - at.z) / bay, at.y / bay));
+  Vector3 off = Vector3Subtract(at, region.middle);
+  // Keeps the region from reaching through to the other side.
+  off.x *= 1.6f;
+  return 1.0f - Vector3Length(off) / region.radius + 0.4f * ragged;
 }
 
-std::vector<Region> RegionsOn(std::span<const SkinPoint> points, float reach,
-                              Dice& dice) {
+// On one side, round a shoulder, on the head or down a leg.
+Region RegionOn(std::span<const SkinPoint> points, float reach, uint32_t seed,
+                Dice& dice) {
   Vector3 low = points.front().at;
   Vector3 high = low;
   for (const SkinPoint& point : points) {
     low = Vector3Min(low, point.at);
     high = Vector3Max(high, point.at);
   }
+  const Vector3 size = Vector3Subtract(high, low);
+  const auto share = [](float at, float from, float length) {
+    return (at - from) / std::max(length, 1e-3f);
+  };
+  // On four legs, how far a point is from the tail to the head. The head is at
+  // the higher end.
+  const bool lengthways = size.z > 0.7f * size.y && size.z > 1.2f * size.x;
+  float leans = 0.0f;
+  for (const SkinPoint& point : points) {
+    const float along = share(point.at.z, low.z, size.z);
+    leans += (std::abs(along - 0.5f) > 0.3f ? along - 0.5f : 0.0f) *
+             (share(point.at.y, low.y, size.y) - 0.5f);
+  }
+  const auto ahead = [&](const SkinPoint& point) {
+    const float along = share(point.at.z, low.z, size.z);
+    return !lengthways ? 0.0f : leans > 0.0f ? along : 1.0f - along;
+  };
+  struct Place {
+    // Shares of the height, and of the length on four legs.
+    float from;
+    float to;
+    float behind;
+    // Share of the half width that it's off the middle.
+    float aside;
+    // Share of the reach.
+    float radius;
+  };
+  constexpr std::array<Place, 3> kUpright = {
+      {{0.88f, 0.97f, 0.0f, 0.05f, 0.27f},
+       {0.6f, 0.8f, 0.0f, 0.4f, 0.36f},
+       {0.3f, 0.45f, 0.0f, 0.35f, 0.4f}}};
+  constexpr std::array<Place, 3> kOnFours = {
+      {{0.6f, 0.9f, 0.82f, 0.05f, 0.27f},
+       {0.5f, 0.75f, 0.55f, 0.4f, 0.34f},
+       {0.25f, 0.5f, 0.0f, 0.35f, 0.34f}}};
+  const std::array<Place, 3>& places = lengthways ? kOnFours : kUpright;
+  const Place& place = places[seed % places.size()];
   const float side = dice.Next() < 0.5f ? -1.0f : 1.0f;
   const float wide = std::max(high.x, -low.x);
-  const auto seed = [&](float on, float from, float to, float radius) {
-    std::vector<Vector3> found;
-    for (const SkinPoint& point : points) {
-      const float up = (point.at.y - low.y) / std::max(high.y - low.y, 1e-3f);
-      if (on * point.at.x > 0.25f * wide && up >= from && up <= to) {
-        found.push_back(point.at);
-      }
+  std::vector<Vector3> found;
+  for (const SkinPoint& point : points) {
+    const float up = share(point.at.y, low.y, size.y);
+    if (side * point.at.x > place.aside * wide && up >= place.from &&
+        up <= place.to && ahead(point) >= place.behind) {
+      found.push_back(point.at);
     }
-    if (found.empty()) {
-      found.push_back(points[dice.Below(points.size())].at);
+  }
+  return {.middle = found.empty() ? points[dice.Below(points.size())].at
+                                  : found[dice.Below(found.size())],
+          .radius = place.radius * reach};
+}
+
+// Long axis of the bones too thin for more than bands, by bone.
+std::map<int, int> ThinBones(std::span<const SkinPoint> points, float thin) {
+  std::map<int, std::pair<Vector3, Vector3>> bounds;
+  for (const SkinPoint& point : points) {
+    auto [bone, added] =
+        bounds.try_emplace(point.bone, std::pair{point.at, point.at});
+    bone->second.first = Vector3Min(bone->second.first, point.at);
+    bone->second.second = Vector3Max(bone->second.second, point.at);
+  }
+  std::map<int, int> found;
+  for (const auto& [bone, box] : bounds) {
+    const Vector3 size = Vector3Subtract(box.second, box.first);
+    std::array<int, 3> axes = {0, 1, 2};
+    std::ranges::sort(axes, {}, [&](int axis) { return Axis(size, axis); });
+    if (Axis(size, axes[1]) < thin) {
+      found[bone] = axes[2];
     }
-    return Region{.middle = found[dice.Below(found.size())],
-                  .radius = radius * reach};
-  };
-  return {seed(side, 0.6f, 0.9f, 0.24f), seed(side, 0.1f, 0.7f, 0.12f),
-          seed(-side, 0.4f, 1.0f, 0.08f)};
+  }
+  return found;
 }
 
 // Points with the same outward axis in one square of the grid.
@@ -143,6 +198,7 @@ struct Group {
   std::vector<std::size_t> points;
   float low = 0.0f;
   float high = 0.0f;
+  float mean = 0.0f;
 };
 
 std::vector<Group> Split(std::vector<std::size_t> found, float apart,
@@ -156,6 +212,10 @@ std::vector<Group> Split(std::vector<std::size_t> found, float apart,
     }
     groups.back().points.push_back(i);
     groups.back().high = depth(i);
+    groups.back().mean += depth(i);
+  }
+  for (Group& group : groups) {
+    group.mean /= static_cast<float>(group.points.size());
   }
   return groups;
 }
@@ -194,11 +254,13 @@ struct Level {
   float often;
 };
 constexpr std::array<Level, 3> kLevels = {
-    {{4, 0.3f, 0.85f}, {2, 0.06f, 0.92f}, {1, -0.08f, 0.55f}}};
+    {{4, 0.62f, 0.35f}, {2, 0.3f, 0.6f}, {1, 0.0f, 0.95f}}};
 
 }  // namespace
 
-float PitchFor(float reach) { return std::clamp(0.036f * reach, 0.02f, 0.11f); }
+float PitchFor(float reach) {
+  return std::clamp(0.021f * reach, 0.016f, 0.09f);
+}
 
 std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
   constexpr float kSamples = 2.4f;
@@ -215,14 +277,8 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
     high = Vector3Max(high, point.at);
   }
   const float reach = Vector3Distance(low, high) * 0.8f;
-  const std::vector<Region> regions = RegionsOn(points, reach, dice);
-  // Level and upright plane of the grid along which edges have a hairline.
-  std::array<float, 3> planes{};
-  for (int axis = 0; axis < 3; ++axis) {
-    planes[axis] =
-        4.0f * pitch *
-        std::round(Axis(regions[axis % 2].middle, axis) / (4.0f * pitch));
-  }
+  const Region region = RegionOn(points, reach, seed, dice);
+  const std::map<int, int> thin = ThinBones(points, 5.0f * pitch);
   const Vector3 slip = Vector3Scale({1.0f, -1.0f, 1.0f}, 0.5f * pitch);
 
   std::vector<bool> covered(points.size());
@@ -230,8 +286,7 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
     const float size = static_cast<float>(level.pitches) * pitch;
     std::map<std::tuple<int, int, int, int>, std::vector<std::size_t>> squares;
     for (std::size_t i = 0; i < points.size(); ++i) {
-      if (covered[i] ||
-          StrengthAt(regions, points[i].at) < level.least - 0.2f) {
+      if (covered[i] || StrengthAt(region, points[i].at) < level.least - 0.2f) {
         continue;
       }
       const Vector3& n = points[i].normal;
@@ -261,8 +316,19 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
         Axis(middle, axis) = 0.5f * (group.low + group.high);
         Axis(middle, (axis + 1) % 3) = (static_cast<float>(i) + 0.5f) * size;
         Axis(middle, (axis + 2) % 3) = (static_cast<float>(j) + 0.5f) * size;
-        const float strength = StrengthAt(regions, middle);
-        if (filled < 0.5f || strength < level.least || roll > level.often ||
+        const float strength = StrengthAt(region, middle);
+        // Thins out toward the edge.
+        float often = level.often * std::min(0.3f + 2.2f * strength, 1.0f);
+        const auto limb = thin.find(bone);
+        if (limb != thin.end()) {
+          // Bands two pitches wide across the limb.
+          const int band = static_cast<int>(
+              std::floor(Axis(middle, limb->second) / (2.0f * pitch)));
+          const bool banded =
+              static_cast<float>(Hash(seed, bone, band) & 0xff) < 128.0f;
+          often = level.pitches == 1 && banded ? 0.9f : 0.0f;
+        }
+        if (filled < 0.5f || strength < level.least || roll >= often ||
             group.high - group.low > 1.1f * size ||
             (level.pitches > 1 && share < 0.7f)) {
           continue;
@@ -272,14 +338,19 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
         }
         const float step = 0.5f * pitch;
         const auto way = static_cast<float>(side);
-        const float surface = side > 0 ? group.high : -group.low;
+        // Between the mean and the highest point, which sinks it in.
+        const float surface = std::lerp(
+            way * group.mean, side > 0 ? group.high : -group.low, 0.6f);
         const float under = side > 0 ? group.low : -group.high;
         const float height = dice.Next();
-        const float raised = height > 0.96f   ? 4.0f
-                             : height > 0.86f ? 2.0f
-                             : height > 0.6f  ? 1.0f
-                                              : 0.0f;
-        float top = (std::ceil((surface + 0.3f * step) / step) + raised) * step;
+        const float raised = limb != thin.end() ? 0.0f
+                             : height > 0.97f   ? 4.0f
+                             : height > 0.9f    ? 2.0f
+                             : height > 0.75f   ? 1.0f
+                                                : 0.0f;
+        const float notch = 0.5f * step;
+        float top =
+            std::ceil((surface + 0.5f * notch) / notch) * notch + raised * step;
         float foot = under - step;
         Cuboid cell{.axis = axis,
                     .side = way,
@@ -297,14 +368,15 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
           Axis(placed.middle, axis) = way * 0.5f * (from + to);
           return placed;
         };
-        const float border = 1.0f - std::clamp(strength / 0.35f, 0.0f, 1.0f);
+        const float border = 1.0f - std::clamp(strength / 0.4f, 0.0f, 1.0f);
         const float which = dice.Next();
-        if (which < 0.4f * border && level.pitches <= 2) {
+        if (which < 0.45f * border && level.pitches <= 2 &&
+            limb == thin.end()) {
           // Lifted off, with a black square where it was.
           cells.push_back(put(cell, foot, surface + 0.2f * step));
           Cuboid plate = put(cell, top + step, top + 1.6f * step);
           plate.kind =
-              which < 0.07f * border ? Cuboid::Kind::kBare : Cuboid::Kind::kCut;
+              which < 0.04f * border ? Cuboid::Kind::kBare : Cuboid::Kind::kCut;
           for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
             Axis(plate.middle, across) += Axis(slip, across);
           }
@@ -312,19 +384,13 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
           continue;
         }
         cell = put(cell, foot, top);
-        for (int k = 0; k < 2; ++k) {
-          const int across = (axis + 1 + k) % 3;
-          for (const float edge : {1.0f, -1.0f}) {
-            const float at =
-                Axis(cell.middle, across) + edge * Axis(cell.half, across);
-            if (across != 0 && std::abs(at - planes[across]) < 0.1f * pitch) {
-              cell.edges |=
-                  static_cast<uint8_t>((edge > 0.0f ? 1 : 2) << (2 * k));
-            }
-          }
+        // Two edges that meet, on some of those that stand out.
+        if (raised >= 2.0f && dice.Next() < 0.6f) {
+          cell.edges = static_cast<uint8_t>((dice.Next() < 0.5f ? 1 : 2) |
+                                            (dice.Next() < 0.5f ? 4 : 8));
         }
         cells.push_back(cell);
-        if (level.pitches >= 2 && dice.Next() < 0.08f) {
+        if (level.pitches >= 2 && dice.Next() < 0.05f) {
           Cuboid frame = put(cell, top - step, top + 0.2f * step);
           frame.kind = Cuboid::Kind::kFrame;
           frame.edges = 15;
@@ -403,7 +469,7 @@ PartCells::PartCells(std::span<const RigidPart> parts, Vector3 at, float reach,
 PartCells::~PartCells() { UnloadMesh(mesh_); }
 
 void PartCells::Draw(Shader shader, std::span<const RigidPart> parts,
-                     float dissolve, Color color) {
+                     float dissolve, float phase, Color color) {
   moved_.clear();
   for (std::size_t part = 0; part < inverse_.size(); ++part) {
     moved_.push_back(
@@ -415,6 +481,8 @@ void PartCells::Draw(Shader shader, std::span<const RigidPart> parts,
   SetShaderValue(shader, GetShaderLocation(shader, "grown"), &kGrown,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader, GetShaderLocation(shader, "dissolve"), &dissolve,
+                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "phase"), &phase,
                  SHADER_UNIFORM_FLOAT);
   Material material = LoadMaterialDefault();
   material.shader = shader;

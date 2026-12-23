@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -28,8 +29,11 @@ struct Level {
   float least;
   float often;
 };
+// Least strength of a stray cell, and the share of the squares with one.
+constexpr float kStrays = -0.35f;
+constexpr float kStray = 0.05f;
 constexpr std::array<Level, 3> kLevels = {
-    {{4, 0.4f, 0.66f}, {2, 0.18f, 0.84f}, {1, 0.0f, 0.86f}}};
+    {{4, 0.45f, 0.5f}, {2, 0.18f, 0.75f}, {1, 0.0f, 0.9f}}};
 
 float Roll(uint32_t seed, int i, int j, int die) {
   return static_cast<float>(Hash(seed + 8191u * die, i, j) & 0xffffff) /
@@ -62,11 +66,8 @@ std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
   const int left = 4 * static_cast<int>(std::floor(patch.x / size)) - kWide / 2;
   const int top = 4 * static_cast<int>(std::floor(patch.z / size)) - kWide / 2;
   std::vector<bool> taken(kWide * kWide);
-  // Grid lines along which edges have a hairline.
-  const int line_x =
-      4 * static_cast<int>(std::floor((patch.x - 0.3f * patch.radius) / size));
-  const int line_z =
-      4 * static_cast<int>(std::floor((patch.z + 0.2f * patch.radius) / size));
+  // Height of the cell on each square of the grid, for the hairlines.
+  std::vector<float> tops(kWide * kWide, -1e3f);
   for (const Level& level : kLevels) {
     const float half = 0.5f * static_cast<float>(level.pitches) * kPitch;
     for (int j = 0; j < kWide; j += level.pitches) {
@@ -79,8 +80,11 @@ std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
         const float x = static_cast<float>(at_i) * kPitch + half;
         const float z = static_cast<float>(at_j) * kPitch + half;
         const float strength = StrengthAt(patch, x, z);
-        if (taken[j * kWide + i] || strength < level.least ||
-            roll(0) > level.often) {
+        // Single cells lie loose in the grass round the patch.
+        const bool stray = level.pitches == 1 && strength > kStrays &&
+                           strength < 0.0f && roll(0) < kStray;
+        if (taken[j * kWide + i] ||
+            (!stray && (strength < level.least || roll(0) > level.often))) {
           continue;
         }
         for (int dj = 0; dj < level.pitches; ++dj) {
@@ -89,13 +93,18 @@ std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
           }
         }
         const auto [low, high] = Ground(terrain, x, z, half);
-        // Steps over the ground, more where the noise makes a rise.
-        const float rise = Noise(patch.id + 5, x / 1.3f, z / 1.3f);
+        // Steps over the ground. Groups a meter wide stand higher where the
+        // patch is oldest.
+        const auto group = [&](int die) {
+          return Roll(patch.id + 5, static_cast<int>(std::floor(x / size)),
+                      static_cast<int>(std::floor(z / size)), die);
+        };
         const float height = roll(1);
         int raised = 1 + static_cast<int>(3.0f * height);
-        if (strength > 0.12f && rise > 0.25f) {
-          raised += static_cast<int>(14.0f * (rise - 0.25f)) +
-                    (height > 0.8f && level.pitches < 4 ? 5 : 0);
+        if (group(1) < 1.5f * (strength - 0.3f)) {
+          raised += 3 + static_cast<int>(12.0f * group(2) * strength);
+        } else if (strength > 0.1f && group(1) > 0.8f) {
+          raised += 2;
         }
         const float over =
             (std::ceil((high + 0.01f) / kStep) + static_cast<float>(raised)) *
@@ -110,10 +119,10 @@ std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
             .pitch = 2.0f * kStep,
             .rise = over - low + 0.05f,
             .dice = roll(2),
-            .from = std::min(CoveredFrom(strength) + 0.12f * roll(3), 1.0f)};
+            .from = std::min(CoveredFrom(strength) + 0.12f * roll(3), 0.98f)};
         const float border = 1.0f - std::clamp(strength / 0.4f, 0.0f, 1.0f);
         const float which = roll(4);
-        if (level.pitches <= 2 && which < 0.45f * border) {
+        if (level.pitches <= 2 && !stray && which < 0.45f * border) {
           Cuboid hole = cell;
           hole.half.y = 0.5f * (high + 0.02f - under);
           hole.middle.y = under + hole.half.y;
@@ -127,14 +136,13 @@ std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
           cells.push_back(plate);
           continue;
         }
-        if (at_i == line_x || at_i + level.pitches == line_x) {
-          cell.edges |= at_i == line_x ? Cuboid::kBottom : Cuboid::kTop;
-        }
-        if (at_j == line_z || at_j + level.pitches == line_z) {
-          cell.edges |= at_j == line_z ? Cuboid::kLeft : Cuboid::kRight;
+        for (int dj = 0; dj < level.pitches; ++dj) {
+          for (int di = 0; di < level.pitches; ++di) {
+            tops[(j + dj) * kWide + i + di] = over;
+          }
         }
         cells.push_back(cell);
-        if (level.pitches >= 2 && roll(6) < 0.12f) {
+        if (level.pitches >= 2 && roll(6) < 0.04f) {
           Cuboid frame = cell;
           frame.kind = Cuboid::Kind::kFrame;
           frame.edges = 15;
@@ -143,6 +151,31 @@ std::vector<Cuboid> Overrun(const Terrain& terrain, const Blighted& patch,
           frame.middle.y += 0.02f;
           cells.push_back(frame);
         }
+      }
+    }
+  }
+  // Hairlines where some of the groups stand over what's next to them.
+  for (Cuboid& cell : cells) {
+    if (cell.kind != Cuboid::Kind::kBlack ||
+        Roll(patch.id + 19, static_cast<int>(std::floor(cell.middle.x / size)),
+             static_cast<int>(std::floor(cell.middle.z / size)), 1) > 0.5f) {
+      continue;
+    }
+    const auto top_at = [&](float x, float z) {
+      const int i = static_cast<int>(std::floor(x / kPitch)) - left;
+      const int j = static_cast<int>(std::floor(z / kPitch)) - top;
+      return i < 0 || j < 0 || i >= kWide || j >= kWide ? -1e3f
+                                                        : tops[j * kWide + i];
+    };
+    const float over = cell.middle.y + cell.half.y;
+    const float past = cell.half.x + 0.5f * kPitch;
+    for (const auto& [x, z, edge] : {std::tuple{past, 0.0f, Cuboid::kTop},
+                                     std::tuple{-past, 0.0f, Cuboid::kBottom},
+                                     std::tuple{0.0f, past, Cuboid::kRight},
+                                     std::tuple{0.0f, -past, Cuboid::kLeft}}) {
+      const float next = top_at(cell.middle.x + x, cell.middle.z + z);
+      if (next > -1e2f && over - next > 3.5f * kStep) {
+        cell.edges |= edge;
       }
     }
   }
@@ -302,9 +335,12 @@ int Blight::Draw(Shader shader,
   Material material = LoadMaterialDefault();
   material.shader = shader;
   const int grown = GetShaderLocation(shader, "grown");
+  const int phase = GetShaderLocation(shader, "phase");
   for (const auto& [id, patch] : patches_) {
     if (patch.grown > 0.0f && shown(patch.box)) {
       SetShaderValue(shader, grown, &patch.grown, SHADER_UNIFORM_FLOAT);
+      const float own = Roll(id, 1, 2, 3);
+      SetShaderValue(shader, phase, &own, SHADER_UNIFORM_FLOAT);
       DrawMesh(patch.mesh, material, MatrixIdentity());
       triangles += patch.mesh.triangleCount;
     }

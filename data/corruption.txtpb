@@ -14,7 +14,7 @@ grounds {
   lands: "Ashlands"
   lands: "Candlemere"
   most: 2
-  radius { least: 4.5 most: 6.5 }
+  radius { least: 5.5 most: 8 }
   rests_s { least: 60 most: 240 }
   rises_s: 9
   stays_s { least: 120 most: 300 }
@@ -28,7 +28,7 @@ grounds {
 grounds {
   lands: "Crypt"
   most: 1
-  radius { least: 3 most: 4 }
+  radius { least: 4 most: 5.5 }
   rests_s { least: 90 most: 300 }
   rises_s: 9
   stays_s { least: 90 most: 200 }

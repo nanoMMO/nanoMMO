@@ -1411,29 +1411,33 @@ The Grass setting has Off, Low, Medium and High.
 
 ## Corruption
 
-Corrupted monsters and corrupted ground are covered in cells, which are square, matt black and set on a
-strict grid. The cells are drawn alike in all of the art styles, with one flat tone per direction of
-a face and without light, and some have a hairline of one cold color along an edge.
+Corrupted monsters and corrupted ground are covered in cells, which are square, near black and set on a
+strict grid. The cells are drawn alike in all of the art styles. A face has one of three dark values, for
+the top, the side toward the sun and the side away from it, and the larger faces have an ink line
+round them. Some of the cells that stand out have a hairline of one cold color along an edge.
 
 - `Cuboid` (`client/render/cells.h`) is a cell, and `MeshOf` packs a list of them into a mesh with the
   state of a cell in the attributes that the mesh leaves free. `cells.glsl` places the cells in the
-  vertex shader, which makes a patch or a monster one draw call with its whole life in two uniforms,
-  `grown` and `clock`.
+  vertex shader, which makes a patch or a monster one draw call with its life in the uniforms `grown`,
+  `clock` and `phase`.
 - Four kinds of cell share the grid. A black one is the usual, a cut one keeps the color of the surface
   that it lifts, a bare one is the paper of the print, and a frame is the outline alone.
-- A cell moves in steps of a twelfth of a second. Within 1.9 s about one in twenty shifts half a
-  pitch out and one in eighty turns over, while the others are still.
+- The cells hold still for 5.5 s and change within a sixth of a second, in two steps. In a change about
+  one row in fourteen sinks by a pitch, while the rows of the change before come back up, and one cell
+  in 170 slides out.
 - The hairlines are measured in pixels with `fwidth`, which keeps them 1.6 pixels wide at each
   distance.
 - `Infest` (`client/figures/corruption.h`) covers a skinned body. It lays a grid over the bind pose with
-  a pitch from the size of the body, keeps the cells that the triangles pass through, and leaves those
-  inside a few regions that a seed places, more on one side of the body. A cell follows the bone of
-  the closest triangle. A kind has three variants, which the monster's id picks. Spiders have no skin,
-  and `PartCells` covers the parts of their bodies and legs.
+  a pitch of about a fiftieth of the size of the body, and puts cells of one, two and four pitches where
+  the surface passes through. They start from one place on one side, which is the head, a shoulder or a
+  leg, and thin out from there. A bone thinner than five pitches gets bands two pitches wide. A cell
+  follows the bone that most of the surface under it follows. A kind has three variants, which the id
+  of the monster picks. Spiders have no skin, and `PartCells` covers the parts of their bodies and legs.
 - `Overrun` (`client/scenery/blight.h`) covers a patch of ground, in cells of 100, 50 and 25 cm that
-  follow the terrain. Its heights come in steps of 5 cm, with a few taller groups up to about
-  80 cm. The outline is the one that hurts
-  ([Corrupted ground](gameplay.md#corrupted-ground)).
+  follow the terrain. Their heights come in steps of 5 cm, and groups a meter wide stand higher where
+  the patch is oldest, up to the knee or the hip. The outline is the one that hurts
+  ([Corrupted ground](gameplay.md#corrupted-ground)), apart from a few single cells that lie loose in
+  the grass round it.
 - The grass under a patch is cut to the height of the ground, by two maps of 64 × 64 texels that say
   where a patch has grown over it (`cutPlaces` in `grass.vert`), and the plants of the undergrowth are
   left out. Both are back once the patch has gone.

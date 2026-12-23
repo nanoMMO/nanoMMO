@@ -19,6 +19,8 @@ uniform mat4 matModel;
 uniform mat4 matNormal;
 uniform vec4 sink;
 uniform float clock;
+// Of the draw call, from 0 to 1, for no two to change at once.
+uniform float phase;
 // Both from 0 to 1.
 uniform float grown;
 uniform float dissolve;
@@ -30,47 +32,40 @@ out float depth;
 flat out vec4 color;
 flat out float dice;
 
-// Seconds per slot, in which a few cells move, in steps of kStep.
-const float kSlot = 1.9;
+// Seconds between two changes, and the length of a change in steps of kStep.
+const float kStill = 5.5;
 const float kStep = 1.0 / 12.0;
+const float kSteps = 2.0;
 
 float CellRoll(float seed, float n) {
   return fract(sin(seed * 127.1 + n * 11.7) * 4375.85);
 }
 
-// Whether a cell stands one pitch further out during a slot.
-float CellOut(float seed, float n) {
-  return step(CellRoll(seed, n), 0.05);
+// Pitches that a cell is out by. A row sinks by one, and a single cell slides
+// out by one.
+float CellOut(float row, float own, float n) {
+  return step(CellRoll(own, n), 0.006) - step(CellRoll(row, n), 0.07);
 }
 
-vec3 PlacedCell(out vec3 facing) {
+vec3 PlacedCell() {
   float own = vertexBoneWeights.x;
+  float pitch = vertexTangent.w;
   vec3 middle = vertexTangent.xyz;
   vec3 off = vertexPosition - middle;
-  facing = vertexNormal;
   float nth = abs(vertexBoneWeights.z);
   vec3 outward = sign(vertexBoneWeights.z) *
                  vec3(nth < 1.5, nth > 1.5 && nth < 2.5, nth > 2.5);
-  float t = clock / kSlot + 17.0 * own;
+  // Rows are 5 pitches wide and 20 long.
+  vec3 side = abs(outward.yzx);
+  vec3 third = abs(outward.zxy);
+  float row = floor(dot(middle, side) / (5.0 * pitch)) +
+              13.0 * floor(dot(middle, third) / (20.0 * pitch));
+  row = fract(0.37 * row) + 0.01 * row;
+  float t = clock / kStill + phase;
   float n = floor(t);
-  float steps = floor(fract(t) * kSlot / kStep);
-  middle += outward * vertexTangent.w * 0.5 *
-            mix(CellOut(own, n - 1.0), CellOut(own, n),
-                min(steps + 1.0, 3.0) / 3.0);
-  // Half a turn about a side, after which the box is as it was.
-  if (CellRoll(own, n + 0.5) < 0.012 && steps < 6.0) {
-    float turn = 3.14159265 * (steps + 1.0) / 6.0;
-    vec3 side = outward.yzx;
-    vec3 third = cross(outward, side);
-    vec2 way = vec2(cos(turn), sin(turn));
-    vec3 was = vec3(dot(off, outward), dot(off, side), dot(off, third));
-    off = outward * (way.x * was.x - way.y * was.z) + side * was.y +
-          third * (way.y * was.x + way.x * was.z);
-    vec3 faced =
-        vec3(dot(facing, outward), dot(facing, side), dot(facing, third));
-    facing = outward * (way.x * faced.x - way.y * faced.z) + side * faced.y +
-             third * (way.y * faced.x + way.x * faced.z);
-  }
+  float moved = min(floor(fract(t) * kStill / kStep) + 1.0, kSteps) / kSteps;
+  middle += outward * pitch *
+            mix(CellOut(row, own, n - 1.0), CellOut(row, own, n), moved);
   float risen = clamp((grown * 1.06 - vertexBoneWeights.y) / 0.06, 0.0, 1.0);
   risen = floor(risen * 3.0) / 3.0;
   if (risen <= 0.0 || own < dissolve) {
@@ -81,9 +76,8 @@ vec3 PlacedCell(out vec3 facing) {
 }
 
 void Cell(mat4 skin) {
-  vec3 facing;
-  vec4 at = skin * vec4(PlacedCell(facing), 1.0);
-  normal = mat3(matNormal) * mat3(skin) * facing;
+  vec4 at = skin * vec4(PlacedCell(), 1.0);
+  normal = mat3(matNormal) * mat3(skin) * vertexNormal;
   world = (matModel * at).xyz;
   face = vertexTexCoord;
   extent = vertexTexCoord2;

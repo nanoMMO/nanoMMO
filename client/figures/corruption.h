@@ -14,14 +14,20 @@ namespace nanommo {
 /// Grid pitch for a body of that height or length, in meters.
 float PitchFor(float reach);
 
-/// Cells over parts of a body in the bind pose, most of them on one side. The
-/// grid is the same in all directions, and a cell belongs to one bone. Reads
-/// the mesh on the CPU, with `pitch` in its units.
+/// Offset of a figure's cells in time, for cells.glsl.
+inline float CellPhase(uint32_t figure) {
+  return static_cast<float>(figure % 97) / 97.0f;
+}
+
+/// Cells over a part of a body in the bind pose, from one place on one side.
+/// The seed picks the head, a shoulder or a leg. The grid is the same in all
+/// directions, and a cell belongs to one bone. Reads the mesh on the CPU, with
+/// `pitch` in its units.
 ///
 /// ```
-///   samples of --> regions round --> cells of 4, 2 and 1 pitches,
-///   the surface    a few points      the largest first
-///                  (strength 1 to 0) strength near 0: cut or bare
+///   samples of --> region round one --> cells of 4, 2 and 1 pitches, the
+///   the surface    point                largest first, or bands on a limb
+///                  (strength 1 to 0)    strength near 0: few, cut or bare
 /// ```
 std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed);
 
@@ -45,7 +51,7 @@ class PartCells {
 
   /// As many parts as before, in the same order.
   void Draw(Shader shader, std::span<const RigidPart> parts, float dissolve,
-            Color color);
+            float phase, Color color);
 
  private:
   Mesh mesh_{};

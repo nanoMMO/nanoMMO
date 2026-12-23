@@ -2357,7 +2357,8 @@ void Renderer::DrawSpiderCells(const Figure& figure,
     cells = std::make_unique<PartCells>(rigid, figure.position,
                                         kAcross * figure.height, variant + 1);
   }
-  cells->Draw(cell_shaders_[0], rigid, figure.dissolve, WHITE);
+  cells->Draw(cell_shaders_[0], rigid, figure.dissolve, CellPhase(figure.id),
+              WHITE);
 }
 
 void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {
