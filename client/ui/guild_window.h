@@ -16,15 +16,12 @@ const char* RankName(protocol::Rank rank);
 /// "29:05", minutes and seconds.
 std::string TimeLeft(uint32_t seconds);
 
-/// Guild roster and actions, or the form to found a guild.
 class GuildWindow {
  public:
   void Invited(protocol::GuildInvite invite);
 
-  /// Guild invitation. Returns the player's answer.
   std::optional<protocol::GuildAction> BuildQuestion();
 
-  /// Part of the Party and guild tab. Returns the requested action.
   std::optional<protocol::GuildAction> BuildPage(const MenuPage& page,
                                                  const protocol::Guild& yours,
                                                  uint32_t you);

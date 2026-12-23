@@ -93,7 +93,6 @@ std::optional<protocol::GuildAction> GuildWindow::BuildQuestion() {
     open = false;
   }
   ImGui::SameLine();
-  // Declining clears the invitation on the server for the next one.
   if (GameButton("Not now", Ui(150.0f))) {
     action.emplace().set_decline(true);
     open = false;

@@ -19,7 +19,6 @@ enum class HelpPage : uint8_t {
   kChat
 };
 
-/// Indexed by HelpPage. Translated when shown.
 inline constexpr std::array<const char*, 6> kHelpPages = {
     N_("Moving"), N_("Fighting"),         N_("Items"),
     N_("Quests"), N_("Guilds and duels"), N_("Chat")};

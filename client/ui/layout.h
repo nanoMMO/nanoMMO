@@ -40,7 +40,6 @@ namespace nanommo {
 /// ```
 struct Layout {
   bool touch = false;
-  /// Touch screen in portrait orientation. DrawSideways() asks to rotate it.
   bool portrait = false;
   /// Empty on a computer, where it marks the position of party.
   Box player_frame;
@@ -58,13 +57,11 @@ struct Layout {
   Box minimap;
   float minimap_radius = 0.0f;
   Vector2 quests{};
-  /// Top left corner of the banners.
   Vector2 announcements{};
   Vector2 hotbar{};
   TouchControls controls;
 };
 
-/// mapped is false in a land without a minimap.
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
               bool battle, bool mapped = true);
 

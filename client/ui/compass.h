@@ -17,7 +17,6 @@ namespace nanommo {
 /// Radians clockwise from north, which is -z.
 float Heading(const Camera3D& camera);
 
-/// Radians, in the convention of Heading().
 float Bearing(Vector3 from, Vector3 to);
 
 /// Position on the strip from -1 to 1, nullopt outside span.

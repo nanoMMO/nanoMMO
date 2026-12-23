@@ -29,10 +29,8 @@ enum class Ground {
   kSlab,
 };
 
-/// Sets the ImGui style colors for a ground.
 void Dress(ImGuiStyle& style, Ground ground);
 
-/// Replaces the vertex colors of a window and its children with InkFor().
 void Reink(ImGuiWindow* window, Ground ground);
 
 /// Scope whose vertices Reink() skips, such as paper on a slab.

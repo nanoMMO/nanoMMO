@@ -219,8 +219,7 @@ namespace {
 
 float TitleHeight() { return Ui(34.0f); }
 
-// Drags the window by its title. Call before drawing,
-// since it moves the window.
+// Call before drawing, since it moves the window.
 void DragByTitle(bool closes) {
   const ImVec2 at = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
@@ -248,11 +247,9 @@ void DragByTitle(bool closes) {
   ImGui::SetCursorPos(saved);
 }
 
-// Margin to the edge of the screen, in points. Sheets draw their
-// title outside the window.
+// Points. Sheets draw their title outside the window.
 float ScreenEdge() { return Ui(20.0f); }
 
-// Limits the window to the size of the screen.
 void KeepSmall() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float edge = ScreenEdge();
@@ -268,8 +265,7 @@ void KeepSmall() {
   sizes.Max = {std::min(sizes.Max.x, most.x), std::min(sizes.Max.y, most.y)};
 }
 
-// Moves a window back on screen when it opens or the screen or scale changes.
-// The player can still drag it partly off.
+// On opening and after a resize. Dragging a window partly off is allowed.
 void KeepInside() {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
@@ -436,7 +432,6 @@ void FadeWhenLeftAlone() {
   if (kept >= 1.0f || looks::GroundNow() == looks::Ground::kInk) {
     return;
   }
-  // Below this, the background makes the text hard to read.
   constexpr float kLeast = 0.95f;
   const float share = Showing(now - found->second, std::max(kept, kLeast));
   if (share < 1.0f) {
@@ -494,7 +489,6 @@ void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
 
 namespace {
 
-// RAII tooltip with a paper background.
 class PaperTooltip {
  public:
   PaperTooltip() {

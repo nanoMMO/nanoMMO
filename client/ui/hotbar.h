@@ -33,7 +33,6 @@ std::string SkillLine(const skills::Skill& skill);
 struct HotbarSlot {
   const skills::Skill* skill = nullptr;
   bool swing = false;
-  /// Single-target skill without a target.
   bool no_target = false;
   /// Remaining cooldown in milliseconds, 0 if ready.
   uint32_t cooling = 0;
@@ -51,8 +50,7 @@ class Hotbar {
 
   const std::map<uint32_t, skills::Skill>& emotes() const { return emotes_; }
 
-  /// Looks up content skills and the player's designed
-  /// ones. nullptr if unknown.
+  /// Includes designed skills. nullptr if unknown.
   const skills::Skill* Find(uint32_t id) const;
 
   /// By level, designed skills last.
@@ -84,7 +82,6 @@ class Hotbar {
                                     uint32_t target, uint32_t target_player,
                                     const TouchControls& controls);
 
-  /// Skills learned since the last call.
   std::vector<uint32_t> Know(const protocol::World& world);
 
   /// Skill ids by slot after the basic attack, 0 for empty, trimmed at the end.
@@ -101,7 +98,6 @@ class Hotbar {
   Box box_;
   const SkillTable* skills_;
   std::set<uint32_t> barred_;
-  /// Basic attack on Space, 0 if none.
   uint32_t swing_ = 0;
   std::array<uint32_t, kMostSlots> slots_{};
   std::map<uint32_t, skills::Skill> designed_;

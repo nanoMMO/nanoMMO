@@ -22,7 +22,6 @@ namespace nanommo {
 
 namespace {
 
-// Points.
 constexpr float kTitleSize = 62.0f;
 constexpr float kUnderSize = 21.0f;
 constexpr ImVec2 kInset{52.0f, 46.0f};
@@ -62,7 +61,6 @@ void End(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
   EndShaderMode();
 }
 
-// A wavy line drawn twice, like a pencil stroke.
 void Ruled(ImDrawList* draw, ImVec2 from, float length, ImU32 color, int seed) {
   for (int time = 0; time < 2; ++time) {
     constexpr int kPoints = 24;

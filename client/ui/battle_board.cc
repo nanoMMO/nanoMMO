@@ -27,7 +27,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1.
 constexpr float kFactionWidth = 150.0f;
 
 uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
@@ -36,7 +35,6 @@ uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
   return found != counts.end() ? found->second : 0;
 }
 
-// Color bar, score, and the name above kills and towers.
 void DrawFaction(ImDrawList* draw, ImVec2 at, const Rank& rank,
                  const factions::Faction& faction, bool lobbies) {
   const Fonts& fonts = GetFonts();
@@ -75,7 +73,6 @@ std::vector<Rank> Ranked(
                       .towers = CountOf(battle.towers(), id),
                       .waiting = CountOf(battle.waiting(), id)});
   }
-  // Stable, to keep ties ordered by id.
   std::ranges::stable_sort(ranked, std::ranges::greater(), &Rank::score);
   return ranked;
 }

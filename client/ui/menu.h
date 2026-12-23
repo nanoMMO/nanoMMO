@@ -19,11 +19,9 @@ namespace nanommo {
 using KeyLine = std::pair<const char*, const char*>;
 std::span<const KeyLine> KeyLines();
 
-/// Indexed by GrassDetail.
 inline constexpr std::array<const char*, 4> kGrass = {N_("Off"), N_("Low"),
                                                       N_("Medium"), N_("High")};
 
-/// The settings tab, with the help, Log out and Quit.
 class Menu {
  public:
   enum class Choice { kNothing, kLogOut, kQuit };
@@ -34,7 +32,6 @@ class Menu {
   /// Graphics settings are previewed on the unblurred part of the world.
   bool wants_view() const { return page_ == Page::kGraphics; }
 
-  /// Buttons for the bag and the menu on a phone.
   void BuildTouchButtons(bool* bag, bool* menu, const Box& place);
 
  private:

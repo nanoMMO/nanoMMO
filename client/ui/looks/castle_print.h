@@ -18,8 +18,7 @@ struct CastlePrint {
   std::optional<float> level;
 };
 
-/// Floor height of the nearest storey in meters above
-/// the sea. nullopt outdoors.
+/// Floor height of the storey, meters above the sea. nullopt outdoors.
 std::optional<float> LevelAt(const Terrain& land, Vector3 at);
 
 /// Roofs seen from the south, or for a level its walls, doorways and stairs.

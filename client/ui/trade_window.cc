@@ -21,7 +21,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1.
 constexpr float kSlot = 46.0f;
 constexpr float kBetween = 28.0f;
 constexpr std::size_t kSlots = 8;
@@ -61,7 +60,6 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
   const char* partner = trade.partner().c_str();
   std::optional<protocol::TradeAction> action;
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  // Next to the bag, the source of the items.
   ImGui::SetNextWindowPos({display.x * (TouchScreen() ? 0.0f : 0.42f),
                            display.y * (TouchScreen() ? 0.5f : 0.45f)},
                           ImGuiCond_FirstUseEver,

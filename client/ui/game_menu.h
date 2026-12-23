@@ -26,14 +26,12 @@ inline constexpr int kMenuTabs = 7;
 struct MenuPage {
   ImVec2 min;
   ImVec2 max;
-  /// Compact layout for a touch screen.
   bool small = false;
 
   float wide() const { return max.x - min.x; }
   float tall() const { return max.y - min.y; }
 };
 
-/// State for the health line at the bottom.
 struct MenuHealth {
   int health = 0;
   int most = 1;
@@ -64,15 +62,11 @@ class GameMenu {
   MenuTab tab() const { return tab_; }
 
   void Open(MenuTab tab);
-  /// Reopens the last tab.
   void Open() { Open(tab_); }
   void Close() { open_ = false; }
-  /// Closes the menu if the tab is already open.
   void Toggle(MenuTab tab);
-  /// Moves by tabs to the right, wrapping around.
   void Turn(int by);
 
-  /// Forwards this frame's key events to Press() and Release().
   void Keys();
   /// Tab keys toggle their tab, H and O the help and the settings. Q, E, Left
   /// and Right switch tabs, WASD closes the menu.
@@ -80,7 +74,6 @@ class GameMenu {
   /// Closes the map opened by holding Tab.
   void Release(int key);
 
-  /// The settings tab shows the help.
   bool helps() const { return helps_; }
   void set_helps(bool helps) { helps_ = helps; }
 
@@ -91,12 +84,10 @@ class GameMenu {
   /// Width of the blurred area as a fraction of the screen, from the left.
   float veiled() const;
 
-  /// Returns the content area, or nullopt while closed. If set, call End()
-  /// after drawing the content.
+  /// nullopt while closed. If set, call End() after drawing the content.
   std::optional<MenuPage> Begin(const MenuHealth& health);
   /// Bottom center of the hotbar on the Skills tab.
   static Vector2 bar();
-  /// Draws the tabs and, for a while after a hit, the health line.
   void End();
 
  private:
@@ -117,7 +108,6 @@ class GameMenu {
   float side_ = 0.0f;
   /// Hit flash, decays from 1 to 0.
   float struck_ = 0.0f;
-  /// Seconds since the last hit.
   float since_ = 1e9f;
   int lost_ = 0;
   MenuHealth health_;

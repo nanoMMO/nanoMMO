@@ -13,17 +13,15 @@
 
 namespace nanommo {
 
-/// Health bar on a touch screen. Returns true on a click.
+/// Returns true on a click, like the functions below.
 bool DrawPlayerOnTouch(const std::vector<Figure>& figures,
                        const protocol::World& world, const Box& place);
 
-/// The same above the hotbar, with the experience bar at
-/// the bottom of the screen.
+/// With the experience bar at the bottom of the screen.
 bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
                           const protocol::World& world, const Box& hotbar);
 
-/// Frame of the target monster or duel opponent, with boss phases and the
-/// attack being telegraphed.
+/// For a monster or a duel opponent.
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
                      uint32_t target_player, const Box& place,
                      const MonsterTable& monsters,

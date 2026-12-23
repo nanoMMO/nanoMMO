@@ -91,8 +91,7 @@ void GuiRenderer::Upload(const ImDrawData& data) {
     array_ = rlLoadVertexArray();
   }
   rlEnableVertexArray(array_);
-  // New buffers each frame. Writing into the previous ones
-  // would sync with the GPU.
+  // New buffers each frame, since writing into used ones syncs with the GPU.
   Release();
   vertex_buffer_ = rlLoadVertexBuffer(
       vertices_.data(), static_cast<int>(vertices_.size()) * kStride, true);
@@ -123,8 +122,7 @@ void GuiRenderer::Bind(int first_vertex) const {
 }
 
 void GuiRenderer::Draw(ImDrawData& data) {
-  // Lets rlImGui update the font texture, which it does while
-  // rendering. The draw data is empty.
+  // With empty draw data, rlImGui updates the font texture alone.
   ImDrawData textures = data;
   textures.CmdLists.clear();
   ImGui_ImplRaylib_RenderDrawData(&textures);

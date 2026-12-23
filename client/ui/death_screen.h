@@ -8,7 +8,6 @@
 
 namespace nanommo {
 
-/// Overlay with a title, a tip and the respawn button on the dimmed world.
 class DeathScreen {
  public:
   static constexpr float kDim = 0.6f;
@@ -21,7 +20,6 @@ class DeathScreen {
   /// Opacity of the overlay, [0, 1].
   float dark() const { return dark_; }
 
-  /// Returns true when the respawn button is clicked.
   bool Build(bool dead, uint32_t wait_ms) const;
 
  private:

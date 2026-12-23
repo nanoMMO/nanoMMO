@@ -20,7 +20,6 @@ namespace {
 constexpr double kRuleFrom = 0.15;
 constexpr double kRuleTakes = 0.8;
 
-// Points.
 constexpr float kTitleSize = 84.0f;
 constexpr float kUnderSize = 22.0f;
 

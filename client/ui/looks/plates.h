@@ -16,7 +16,6 @@
 
 namespace nanommo::looks {
 
-/// Nameplate of a figure.
 struct Plate {
   enum class Kind { kYou, kAlly, kPlayer, kNpc, kFoe };
   Kind kind = Kind::kPlayer;
@@ -33,8 +32,8 @@ struct Plate {
   float shown = 1.0f;
 };
 
-/// Selects the names to show without overlap, asked ones before allies and the
-/// nearest few. Others get a tick. Sorts by distance, farthest first.
+/// Names asked ones, then allies, then the nearest few, without overlap. Sorts
+/// by distance, farthest first.
 void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken);
 
 /// HUD areas to keep free of names.
@@ -46,7 +45,6 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 std::string_view enemy, uint32_t rival_of,
                 const Noticed& noticed);
 
-/// Speech bubble, a dark box with a pointer to tip if pointed.
 void DrawBubble(ImDrawList* draw, ImVec2 min, ImVec2 max, ImVec2 tip,
                 bool pointed, ImFont* font, float size,
                 const std::vector<std::string>& rows, float alpha);

@@ -23,7 +23,6 @@ namespace nanommo::looks {
 RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
                         bool lava);
 
-/// Paper under the map.
 void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max);
 
 struct ChartMarks {
@@ -32,7 +31,6 @@ struct ChartMarks {
   std::optional<Vector3> destination;
   std::optional<Place> pin;
   const std::vector<Banner>* standards = nullptr;
-  /// Player ids.
   std::vector<uint32_t> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.
   std::optional<float> level;
@@ -55,10 +53,10 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks);
 
-/// N at the edge of the map. bearing in radians, clockwise from up.
+/// bearing in radians, clockwise from up.
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing);
 
-/// Land name across the bottom right corner. Returns y for the next line.
+/// Returns y for the next line.
 float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const std::string& name);
 
@@ -66,8 +64,7 @@ float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
 float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
                   float y, const std::string& text, ImU32 color);
 
-/// Largest guild nearby, "31 of PleaseSubscribe here".
-/// Empty below five members.
+/// "31 of PleaseSubscribe here". Empty below five members.
 std::string CrowdLine(const std::vector<Figure>& figures);
 
 }  // namespace nanommo::looks

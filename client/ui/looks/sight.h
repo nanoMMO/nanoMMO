@@ -13,12 +13,10 @@
 
 namespace nanommo::looks {
 
-/// Occlusion test for nameplates against terrain, buildings and trees,
-/// with approximate heights.
+/// Approximate occlusion by terrain, buildings and trees, for nameplates.
 class Sight {
  public:
-  /// Valid for one frame, since it collects the trees near the camera. Geometry
-  /// cut away by parting doesn't occlude.
+  /// Valid for one frame. Geometry cut away by parting doesn't occlude.
   Sight(const Terrain& land, Vector3 eye,
         const std::optional<Parting>& parting = std::nullopt);
 
@@ -43,7 +41,6 @@ class Seen {
   float Of(const Sight& sight, uint64_t who, Vector3 head, int frame,
            float seconds);
 
-  /// Drops heads that Of() wasn't called for in a while.
   void Forget(int frame);
 
  private:

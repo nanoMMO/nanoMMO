@@ -34,7 +34,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1.
 constexpr float kRowGap = 14.0f;
 constexpr float kPadding = 12.0f;
 
@@ -60,7 +59,6 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
                        FaceOf(slot, ""), held);
 }
 
-// "1" to "9", "Shift 1" to "Shift 9".
 std::string KeyLabel(std::size_t slot) {
   const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
   const std::string number = std::to_string(slot % Hotbar::kRow + 1);
@@ -240,8 +238,7 @@ void Hotbar::Arrange(const std::vector<uint32_t>& order) {
   for (std::size_t slot = 0; slot < order.size() && slot < slots_.size();
        ++slot) {
     const uint32_t id = order[slot];
-    // Designed skills aren't in the content. The server
-    // sends them with the world.
+    // The server sends designed skills with the world, not in the content.
     const bool known = skills_->by_id.contains(id) || id >= kDesigned;
     if (id != 0 && known && !barred_.contains(id) &&
         std::ranges::find(slots_, id) == slots_.end()) {
@@ -306,7 +303,6 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   }
   const float slot_size = Ui(looks::kSkillSlot);
   const float gap = Ui(looks::kSkillGap);
-  // Leaves room for the key labels.
   const float row_gap = Ui(kRowGap);
   const float padding = Ui(kPadding);
   const float swing_size = Ui(looks::kFirstSlot);

@@ -18,7 +18,6 @@
 
 namespace nanommo {
 
-/// Character tab with the 3D preview, stats and equipment.
 class CharacterScreen {
  public:
   CharacterScreen(const ItemTable& items,
@@ -32,7 +31,6 @@ class CharacterScreen {
   /// Renders the preview for BuildPage() to a texture. Call before the frame.
   void Render(const Renderer& renderer);
 
-  /// Equips from bag and returns the action to send.
   std::optional<protocol::ItemAction> BuildPage(
       const MenuPage& page, const std::vector<Figure>& figures,
       const protocol::World& world, const protocol::Inventory& bag);

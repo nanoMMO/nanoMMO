@@ -52,7 +52,6 @@ struct ServerSettings {
   bool operator==(const ServerSettings&) const = default;
 };
 
-/// User settings, persisted between runs.
 struct Settings {
   SoundSettings sound;
   GraphicsSettings graphics;

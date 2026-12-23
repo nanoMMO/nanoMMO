@@ -14,7 +14,6 @@ struct Fonts {
 };
 const Fonts& GetFonts();
 
-/// Called by LoadFonts() in theme.h.
 void LoadFonts(const std::string& folder);
 
 /// RAII scope that applies this theme's style and font to ImGui.
@@ -46,7 +45,6 @@ void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
 void BeginPanel(const char* name, ImGuiWindowFlags flags);
 void EndPanel();
 
-/// Offset of a pressed button's face, by the button height.
 float ButtonShadow(float height);
 
 /// width 0 fits the label, below 0 fills the rest of the line.
@@ -54,10 +52,8 @@ bool GameButton(const char* label, float width = 0.0f, bool primary = false,
                 bool enabled = true,
                 ImGuiButtonFlags flags = ImGuiButtonFlags_None);
 
-/// Background of a text field. lit is its highlight, [0, 1].
 void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
-/// Animated background with rising embers. time in seconds.
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time,
                   float alpha = 1.0f);
 

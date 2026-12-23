@@ -31,7 +31,6 @@ std::optional<std::string> NearbyLine(std::string_view typed);
 /// The upper limit, 100 for a plain /roll.
 std::optional<uint32_t> RollLine(std::string_view typed);
 
-/// Id of the emote in a command such as /wave.
 std::optional<uint32_t> EmoteLine(
     std::string_view typed, const std::map<uint32_t, skills::Emote>& emotes);
 
@@ -70,14 +69,12 @@ bool ShieldLine(std::string_view typed);
 /// Match length, the last number of /battle [LOBBY] [MINUTES]. 0 if omitted.
 std::optional<uint32_t> BattleMinutes(std::string_view typed);
 
-/// Lobby length, the first of two numbers. nullopt if omitted, to use the
-/// default from the campus file.
+/// Lobby length, the first of two numbers. nullopt for the campus default.
 std::optional<uint32_t> LobbyMinutes(std::string_view typed);
 
-/// Empty for /time auto, which clears the override.
+/// Empty clears the override, for /time auto and /weather auto.
 std::optional<protocol::SetTime> TimeLine(std::string_view typed);
 
-/// Empty for /weather auto, which clears the override.
 std::optional<protocol::SetWeather> WeatherLine(std::string_view typed);
 
 /// Up to 30 m/s, with the direction as a compass point or degrees from north.
@@ -92,13 +89,11 @@ std::optional<std::string> SkillName(std::string_view typed);
 /// 1 to 1440 minutes.
 std::optional<protocol::Mute> MuteLine(std::string_view typed);
 
-/// Returns false if the line isn't a game master command.
 bool GameMasterLine(std::string_view typed, protocol::Input& input);
 
 /// Returns false for an unknown command.
 bool ChatLine(std::string_view typed, bool game_master, protocol::Input& input);
 
-/// Input history with shell-like Up and Down.
 class FieldHistory {
  public:
   static constexpr std::size_t kKept = 20;
@@ -164,7 +159,6 @@ class ChatWindow {
     emotes_ = std::move(emotes);
   }
 
-  /// Returns the line to send.
   std::optional<std::string> Build(const std::deque<protocol::Chat>& lines,
                                    const Content& content, const Box& home,
                                    const Box& button);
@@ -200,7 +194,6 @@ class ChatWindow {
   bool events_ = true;
   Vector2 size_{};
   std::optional<protocol::Chat> seen_;
-  // Recipient of /r.
   std::string whisperer_;
   std::array<char, kMaxChatLength + 1> typing_{};
   std::optional<items::Stack> link_;

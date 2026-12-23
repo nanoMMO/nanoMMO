@@ -61,8 +61,7 @@ std::optional<protocol::DuelAction> DuelWindow::Build(
     action.emplace().set_accept(true);
   }
   ImGui::SameLine();
-  // Closing declines, which clears the invitation on the
-  // server for the next one.
+  // Closing declines, which clears the invitation on the server.
   if (GameButton("Not now", Ui(150.0f)) || !open) {
     action.emplace().set_decline(true);
   }

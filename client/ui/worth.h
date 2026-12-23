@@ -14,13 +14,10 @@ namespace nanommo {
 struct Worth {
   /// Damage of each hit in the attack chain. Empty without a weapon.
   std::vector<int> swings;
-  /// Average over the attack chain.
   float damage_a_second = 0.0f;
   /// Meters.
   float reach = 0.0f;
-  /// Damage reduction per monster hit.
   int armor = 0;
-  /// Bonus on top of the level's health.
   int health = 0;
   /// m/s, with the mount if there is one.
   float runs = 0.0f;

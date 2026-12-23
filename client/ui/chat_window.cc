@@ -49,7 +49,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1.
 constexpr float kButton = 23.0f;
 constexpr float kRim = 4.0f;
 
@@ -64,7 +63,6 @@ constexpr ImVec4 kTime{0.5f, 0.5f, 0.5f, 1.0f};
 constexpr std::array<const char*, kChatTabs> kTabNames = {
     N_("All"), N_("Guild"), N_("Whispers"), N_("Server")};
 
-// Placeholders for the linked item and the marked position.
 constexpr std::string_view kLinkMark = "[]";
 constexpr std::string_view kPlaceMark = "{}";
 
@@ -188,7 +186,6 @@ void Words(std::string_view text, bool spaced) {
   }
 }
 
-// Returns the mark if it was clicked.
 std::optional<protocol::Mark> DrawLinked(std::string_view text,
                                          const protocol::Chat& line,
                                          const ItemTable& items) {
@@ -1134,7 +1131,6 @@ std::optional<std::string> ChatWindow::Build(
   size_ = {size.x, size.y};
   place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
-  // The tabs and the scrollbar show while the window is in use.
   const bool bare = !using_it;
   ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
                       bare ? 0.0f : ImGui::GetStyle().Alpha);

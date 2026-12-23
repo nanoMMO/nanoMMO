@@ -5,9 +5,8 @@
 
 namespace nanommo::looks {
 
-/// Draws the background of text lines over the world, a soft shadow or,
-/// for lines that name the player, a red strip. Splits the draw list into
-/// two channels until End().
+/// A soft shadow behind text lines over the world, and a red strip behind lines
+/// that name the player. Splits the draw list until End().
 class Strips {
  public:
   enum class Behind { kNone, kNamed, kAll };
@@ -17,15 +16,13 @@ class Strips {
   Strips(const Strips&) = delete;
   Strips& operator=(const Strips&) = delete;
 
-  /// Before each line.
+  /// Call before each line, and End() after the last.
   void Next(bool named = false);
 
-  /// After the last line.
   void End();
 
  private:
   void Lay();
-  /// Shadow for the glyphs in [first, last).
   void Shade(int first, int last);
 
   ImDrawList* draw_;

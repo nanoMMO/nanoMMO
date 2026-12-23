@@ -54,16 +54,13 @@ class BagWindow {
   std::optional<protocol::ItemAction> Build(
       const protocol::Inventory& bag, const protocol::TradeSide& offered = {});
 
-  /// Stack picked with Shift+click, for a chat link. Returned once.
   std::optional<items::Stack> TakeLink() {
     return std::exchange(link_, std::nullopt);
   }
 
  private:
-  /// Equipped items and gold, next to the bag.
   std::optional<protocol::ItemAction> BuildWorn(const protocol::Inventory& bag,
                                                 float slot);
-  /// Details of the selected item at the bottom.
   void BuildFront(const protocol::Inventory& bag,
                   const protocol::TradeSide& offered);
   std::optional<protocol::ItemAction> BuildThrowAway(

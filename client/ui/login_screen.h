@@ -30,20 +30,15 @@ namespace nanommo {
 /// kWorlds repeats its request periodically to refresh the list.
 class LoginScreen {
  public:
-  /// content is the ClientHash() of this client, to flag
-  /// worlds with other content.
+  /// content is the ClientHash() of this client, to flag mismatched worlds.
   LoginScreen(uint64_t content, const ItemTable& items,
               const figures::Figures& figures, const rig::Rig& rig)
       : content_(content), items_(items), figures_(figures), rig_(rig) {}
 
-  /// Draws the UI. Returns a request for the login server
-  /// when there's one to send.
   std::optional<protocol::LoginRequest> Build();
 
-  /// Camera target and state for LoginScene.
   LoginView View() const;
-  /// Screen positions of the scene's gates and characters. shown is the
-  /// opacity of the scene, [0, 1].
+  /// Screen positions from LoginScene. shown is its opacity, [0, 1].
   void set_scene(LoginSpots spots, float shown) {
     spots_ = std::move(spots);
     scene_ = shown;
@@ -65,7 +60,6 @@ class LoginScreen {
 
   bool TakeOffline() { return std::exchange(offline_, false); }
 
-  /// Asks whether to trust a CA, shown by its SHA-256 fingerprint.
   void AskTrust(const std::string& address, const std::string& fingerprint);
   /// Warns that the CA differs from the one trusted on day.
   void ShowChanged(const std::string& address, const std::string& day,
@@ -98,30 +92,22 @@ class LoginScreen {
   std::optional<protocol::LoginRequest> BuildWorlds();
   std::optional<protocol::LoginRequest> BuildCharacters();
   std::optional<protocol::LoginRequest> BuildCreate();
-  /// Listed worlds, then unlisted ones that have characters.
   std::vector<Entry> Entries() const;
   LoginSpot SpotOf(const std::vector<LoginSpot>& spots, int i, int count) const;
-  /// Buttons to scroll to spots off screen. Returns -1, 1,
-  /// or 0 if none was pressed.
+  /// -1 or 1 to scroll to spots off screen, 0 if none was pressed.
   int SideArrows(const std::vector<LoginSpot>& spots, int at, int count) const;
-  /// Returns the index on a double click.
   std::optional<int> BuildGates(const std::vector<Entry>& entries);
-  /// Returns true on a double click on the selected character.
   bool BuildCamp(const std::vector<const protocol::CharacterListing*>& here);
   bool BuildBack(const char* label);
-  /// Seconds since the current step started.
   float Since() const;
-  /// Fade-in of the current step, [0, 1].
   float Appeared() const;
   /// Decays from 1 to 0 after an error reply.
   float Refusal() const;
-  /// A request is pending, not counting background refreshes.
   bool Busy() const { return connecting_ && !quiet_; }
   void StartCreating();
   void PickAnyLooks();
   protocol::CharacterListing Draft() const;
   protocol::LoginRequest WithSession() const;
-  /// Characters in the selected world, oldest first.
   std::vector<const protocol::CharacterListing*> Here() const;
   int CountIn(const std::string& world) const;
 
@@ -146,13 +132,11 @@ class LoginScreen {
   bool server_open_ = false;
   bool offline_ = false;
   bool connecting_ = false;
-  /// The pending request is a background refresh of the list.
   bool quiet_ = false;
   float jolts_ = 1.0f;
   int refused_ = 0;
   int shown_refused_ = 0;
   double refused_at_ = -10.0;
-  /// Focus the password field after an error.
   bool retype_ = false;
   struct Question {
     bool changed = false;
@@ -179,7 +163,6 @@ class LoginScreen {
   /// Points. Height of the login form without and with its optional rows.
   float form_height_ = 0.0f;
   float whole_height_ = 0.0f;
-  /// Character id of the name shown at the bottom, and when it appeared.
   uint32_t named_ = 0;
   double named_at_ = 0.0;
 };

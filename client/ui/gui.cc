@@ -13,7 +13,6 @@ namespace nanommo {
 
 namespace {
 
-// Parks the mouse off screen after a finger lifts.
 constexpr int kOffScreen = -100000;
 
 }  // namespace
@@ -61,8 +60,7 @@ void Gui::Touch(const Fingers& fingers) {
     io.AddMouseButtonEvent(ImGuiMouseButton_Right, true);
     io.AddMouseButtonEvent(ImGuiMouseButton_Right, false);
   }
-  // ImGui has processed the release. Parked off screen, the
-  // mouse hovers no tooltip.
+  // Parked off screen after the release, the mouse hovers no tooltip.
   if (lifted_ && fingers.down().empty()) {
     SetMousePosition(kOffScreen, kOffScreen);
   }

@@ -18,13 +18,11 @@ namespace {
 
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
-// Points.
 constexpr float kButtonWidth = 260.0f;
 
 // Center of the title as a fraction of the screen height.
 constexpr float kWordsAt = 0.4f;
 
-// Points below the title.
 constexpr float kButtonUnder = 110.0f;
 constexpr float kTipUnder = 196.0f;
 
@@ -70,7 +68,6 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                    ImGuiWindowFlags_NoSavedSettings);
-  // Rounded up, to count down to 1.
   const uint32_t seconds = (wait_ms + 999) / 1000;
   const bool ready = wait_ms == 0;
   // GameButton passes a label without a translation through.

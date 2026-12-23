@@ -36,7 +36,6 @@ constexpr float kReels = 0.9f;
 constexpr float kTells = 4.0f;
 constexpr float kFades = 0.5f;
 
-// Points at scale 1.
 constexpr float kMargin = 96.0f;
 constexpr float kMarginSmall = 28.0f;
 constexpr float kTab = 33.0f;
@@ -326,7 +325,6 @@ void GameMenu::DrawHealth(const MenuPage& page) {
   if (struck_ <= 0.0f) {
     return;
   }
-  // Red bars at both sides that shrink as the flash decays.
   const float wide = Ui(page.small ? 20.0f : 34.0f) * struck_ * struck_;
   draw->AddRectFilled({0.0f, 0.0f}, {wide, screen.y}, looks::kVermilion);
   draw->AddRectFilled({screen.x - wide, 0.0f}, screen, looks::kVermilion);

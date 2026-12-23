@@ -20,7 +20,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1.
 constexpr float kWidth = 520.0f;
 constexpr float kHeight = 76.0f;
 

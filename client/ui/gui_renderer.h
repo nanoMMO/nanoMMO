@@ -8,8 +8,7 @@
 namespace nanommo {
 
 /// ImGui renderer with one buffer upload per frame. rlImGui flushes raylib's
-/// batch on each texture or clip change, and a full bag stalled on the GPU
-/// dozens of times per frame.
+/// batch on each texture or clip change, which stalled on the GPU.
 class GuiRenderer {
  public:
   GuiRenderer() = default;

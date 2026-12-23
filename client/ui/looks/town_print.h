@@ -9,10 +9,8 @@
 
 namespace nanommo::looks {
 
-/// Dashed lines along the roads.
 void CutRoads(Woodblock& block, const world::Land& entry);
 
-/// Streets, town wall, and a small house shape per building kind.
 void CutTown(Woodblock& block, const Terrain& land, const world::Land& entry);
 
 /// at is the foot of the trunk and half the half width, in pixels of the block.

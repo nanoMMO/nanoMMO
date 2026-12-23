@@ -19,7 +19,6 @@ namespace nanommo {
 
 namespace {
 
-// Points.
 constexpr float kWidth = 390.0f;
 constexpr float kValues = 250.0f;
 constexpr float kGraphHeight = 54.0f;
@@ -53,7 +52,6 @@ std::string KilobytesASecond(float bytes) {
                           absl::StrFormat("%.1f", bytes / 1000.0f));
 }
 
-// Frame time graph, with lines at 60 and 30 fps.
 void DrawGraph(const std::array<float, NerdWindow::kGraph>& graph, int next) {
   const ImVec2 min = ImGui::GetCursorScreenPos();
   const ImVec2 size = Ui({kWidth, kGraphHeight});
@@ -230,7 +228,6 @@ void NerdWindow::Build() {
       "%s", Tr("Those three are time on the CPU, before the GPU's part."));
 
   ImGui::SeparatorText(Tr("What's drawn"));
-  // Falls back to the renderer's count if GL calls aren't counted.
   const bool counted = last_.drawn.draws > 0;
   Row(Tr("Draw calls"),
       Thousands(counted ? last_.drawn.draws : last_.work.draws));

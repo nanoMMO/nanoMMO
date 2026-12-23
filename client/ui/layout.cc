@@ -23,8 +23,7 @@ constexpr float kMarginOnTouch = 18.0f;
 constexpr float kGap = 10.0f;
 // Window padding in theme.cc.
 constexpr float kPad = 24.0f;
-// Distance of the chat and the events from the bottom,
-// beside and above the hotbar.
+// Above the bottom of the screen, beside and above the hotbar.
 constexpr float kFoot = 44.0f;
 constexpr float kOver = 212.0f;
 
@@ -32,7 +31,6 @@ constexpr float kOver = 212.0f;
 constexpr Vector2 kChat{440.0f, 240.0f};
 constexpr Vector2 kChatOnTouch{400.0f, 190.0f};
 constexpr Vector2 kChatButton{64.0f, 56.0f};
-// Narrowest chat to place beside the hotbar.
 constexpr float kChatBeside = 300.0f;
 // From menu.cc.
 constexpr float kRoundButton = 46.0f;
@@ -78,7 +76,6 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   const auto ui = [scale](float points) { return points * scale; };
   const float middle = display.x / 2.0f;
   const float margin = ui(kMargin);
-  // Beside the hotbar if there's room, above it otherwise.
   const float beside = middle - ui(kHotbarHalf + kGap) - margin;
   const bool raised = beside < ui(kChatBeside);
   const float foot = display.y - ui(raised ? kOver : kFoot);
@@ -94,7 +91,6 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   layout.minimap = At({display.x - margin - map, margin * 0.75f}, {map, map});
   // At twice the text size there's little height left below the board.
   const float under = ui(kBoardTop + kBoard.y + kGap);
-  // Extend the windows by their padding, to align the text with the margin.
   const float pad = ui(kPad);
   layout.chat = {{chat - pad, std::max(foot - ui(kChat.y), under)},
                  {chat + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
@@ -144,7 +140,6 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const float map = ui(2.0f * kMinimapOnTouch);
   layout.minimap =
       At({screen.max.x - margin - map, screen.min.y + margin}, {map, map});
-  // Buttons to the left of the minimap.
   float right = mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
   layout.buttons = At({right - ui(ButtonRow().x), screen.min.y + margin},
                       sized(ButtonRow()));
@@ -166,7 +161,6 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                              layout.controls.stick_rest.centre.y -
                                  layout.controls.stick_rest.radius - under)});
   layout.quests = {layout.party.x, under + ui(looks::kHood.y + 2.0f * kGap)};
-  // Between the stick and the buttons.
   const float from = layout.controls.stick.max.x + gap;
   float to = screen.max.x;
   for (const Circle& disc : layout.controls.Buttons()) {

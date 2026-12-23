@@ -218,7 +218,6 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   float widest = 0.0f;
   if (const ImGuiWindow* last = ImGui::FindWindowByName("##tracker");
       last != nullptr) {
-    // Uses the size of the last frame.
     const ImVec2 size = last->Size;
     const float out = Ui(150.0f);
     looks::Dusk({touch ? 0.0f : at.x - size.x - out, top - out * 0.6f},

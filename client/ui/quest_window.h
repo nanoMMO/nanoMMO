@@ -16,7 +16,6 @@
 
 namespace nanommo {
 
-/// Dialog of a quest giver.
 class QuestWindow {
  public:
   explicit QuestWindow(const Content& content) : content_(content) {}
@@ -38,7 +37,6 @@ class QuestWindow {
   std::vector<uint32_t> quests_;
 };
 
-/// The quest tab of the game menu.
 class QuestLog {
  public:
   explicit QuestLog(const Content& content) : content_(content) {}
@@ -61,8 +59,7 @@ class QuestLog {
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours);
 
-/// Below at. On touch one quest, left-aligned, otherwise all, right-aligned.
-/// Returns true on a click.
+/// Shows a single quest on touch. Returns true on a click.
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
                       Vector2 at, bool touch);
 

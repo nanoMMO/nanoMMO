@@ -43,7 +43,6 @@ struct MapView {
   }
 };
 
-/// The minimap and the map tab of the game menu.
 class LandMap {
  public:
   /// Zoom levels, as meters from the player to the edge of the minimap.
@@ -67,20 +66,17 @@ class LandMap {
                    MinimapTurn turn, Vector2 top_left, float radius,
                    const std::vector<Banner>& standards = {});
 
-  /// Bottom edge including the labels, for the elements below.
   float minimap_bottom() const { return bottom_; }
 
   int zoom() const { return zoom_; }
 
   void set_pin(std::optional<Place> pin) { pin_ = pin; }
 
-  /// Player ids to mark.
   void set_party(std::vector<uint32_t> party) { party_ = std::move(party); }
 
   bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
 
-  /// Extra marks on the map tab.
   struct Marked {
     uint32_t target = 0;
     std::optional<Vector3> destination;

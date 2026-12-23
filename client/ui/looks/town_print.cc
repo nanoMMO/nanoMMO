@@ -56,8 +56,7 @@ void Outline(Woodblock& block, const Path& path, ImU32 fill) {
   Stroke(block.list(), path, Even(block.Wide(kLine)), kInk, true);
 }
 
-// Outlines first, then the fill, which merges streets
-// and squares into one shape.
+// Outlines first, to merge streets and squares into one shape.
 void CutStreets(Woodblock& block, const world::Paving& paving) {
   constexpr float kEdge = 0.35f;
   for (const bool edge : {true, false}) {
@@ -123,8 +122,7 @@ struct Walls {
   float eaves = 0.9f;
 };
 
-// House seen from the south, centered on its footprint. Returns z
-// of the bottom of its wall.
+// Centered on the footprint. Returns z of the bottom of the wall.
 float CutWalls(Woodblock& block, float x, float z, const Walls& walls,
                ImU32 roof, bool side) {
   const float foot = z + walls.tall * 0.6f;
@@ -137,7 +135,6 @@ float CutWalls(Woodblock& block, float x, float z, const Walls& walls,
                  block.At(x + out, head + 0.2f), block.At(x - out, head + 0.2f)}
           : Path{block.At(x, head - walls.roof), block.At(x + out, head + 0.2f),
                  block.At(x - out, head + 0.2f)};
-  // Paper outline, which separates it from buildings behind.
   Stroke(block.list(), top, Even(block.Wide(1.2f)), kSheet, true);
   Outline(block,
           Rect(block.At(x - walls.half, head), block.At(x + walls.half, foot)),
@@ -158,7 +155,6 @@ void CutBuilding(Woodblock& block, const world::Building& building) {
   switch (full.kind_case()) {
     case world::Building::kHouse: {
       const float half = std::clamp(full.house().width() / 2.0f, 2.2f, 3.6f);
-      // Buildings that face east or west show their long side.
       const bool side = std::abs(std::sin(full.facing() * DEG2RAD)) > 0.6f;
       const float foot = CutWalls(
           block, x, z, {.half = half, .tall = 2.3f, .roof = side ? 2.3f : 3.0f},

@@ -27,7 +27,6 @@ inline constexpr ImU32 kGreen = IM_COL32(150, 166, 84, 255);
 template <typename Cut>
 void Stamped(ImDrawList* draw, ImVec2 at, uint64_t key, const Cut& cut);
 
-/// Implementation of Stamped().
 bool PrintStamp(ImDrawList* draw, ImVec2 at, uint64_t key);
 struct StampStart {
   int vertices = 0;
@@ -51,41 +50,33 @@ void Stamped(ImDrawList* draw, ImVec2 at, uint64_t key, const Cut& cut) {
   KeepStamp(draw, at, key, start);
 }
 
-/// Seed from the position within a window, stable while the
-/// window moves or scrolls.
+/// Seed by position in the window, stable under moving and scrolling.
 uint32_t SeedAt(ImVec2 min);
 
-/// Filled box with knife-cut edges. lean in radians.
+/// lean in radians.
 void Block(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
            ImU32 color = kInk, float lean = 0.0f);
 
-/// Short strokes above and below a block, like the marks around a woodcut.
 void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
 
-/// Bar with a ragged end at share. The part between share and
-/// before is drawn in kBone.
+/// The part between share and before is drawn in kBone.
 void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
            ImU32 color, float before = 0.0f);
 
-/// Text with padding over the world. Returns the bottom right corner.
+/// Returns the bottom right corner.
 ImVec2 Ribbon(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               const std::string& text, ImU32 color = kBone);
 ImVec2 RibbonSize(ImFont* font, float size, const std::string& text);
 
-/// Sheet of paper on top of another, slightly rotated.
 void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed);
 
-/// Horizontal line, slightly irregular.
 void Rule(ImDrawList* draw, float left, float right, float y, uint32_t seed,
           ImU32 color = kInk);
 
-/// Vertical line, slightly irregular.
 void Plumb(ImDrawList* draw, ImVec2 top, float height, ImU32 color = kInk);
 
-/// Stroke that narrows to a point at to.
 void Wedge(ImDrawList* draw, ImVec2 from, ImVec2 to, float width, ImU32 color);
 
-/// Colors for DrawIcon() on a dark background.
 IconInks OnInk(float hatched);
 
 /// Icon over an outline of reach pixels in inks.cut, for use over the world.
@@ -93,11 +84,9 @@ void CarvedOver(ImDrawList* draw, std::string_view icon, ImVec2 centre,
                 float size, const IconInks& inks, float reach,
                 float turn = 0.0f);
 
-/// Font Awesome glyph, for icons that icons.cc doesn't have.
 void Glyph(ImDrawList* draw, const char* glyph, ImVec2 centre, float size,
            ImU32 color);
 
-/// Text centered on middle.
 void WriteMiddle(ImDrawList* draw, ImFont* font, float size, ImVec2 middle,
                  ImU32 color, const std::string& text);
 

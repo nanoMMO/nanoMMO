@@ -24,8 +24,7 @@ namespace nanommo {
 
 SafeArea ScreenSafeArea() {
 #ifdef __EMSCRIPTEN__
-  // getComputedStyle() forces a page layout, so poll it once
-  // per second or on resize.
+  // getComputedStyle() forces a page layout, so poll it once per second.
   static int width = -1;
   static int height = -1;
   static double asked = -1.0;
@@ -42,8 +41,7 @@ SafeArea ScreenSafeArea() {
   }
   return safe;
 #elif defined(__ANDROID__)
-  // Rotating by 180 degrees moves the cutout without a resize,
-  // so poll once per second.
+  // A rotation by 180 degrees isn't a resize, so poll once per second.
   static double asked = -1.0;
   static SafeArea safe;
   if (asked < 0.0 || GetTime() - asked >= 1.0) {

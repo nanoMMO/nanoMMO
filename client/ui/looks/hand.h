@@ -21,7 +21,6 @@ float Drift(float at, uint32_t seed);
 
 ImU32 Mixed(ImU32 from, ImU32 to, float share);
 
-/// Straight line with evenly spaced points, for strokes of varying width.
 Path Between(ImVec2 from, ImVec2 to, int points = 6);
 Path Rect(ImVec2 min, ImVec2 max);
 Path Round(ImVec2 centre, float radius, int sides = 40);
@@ -35,8 +34,7 @@ Path Clockwise(Path path);
 /// number of segments per curve.
 Path Drawn(const char* path, int bends = 8);
 
-/// Subdivides the sides into irregular facets of about
-/// step. Corners stay in place.
+/// Irregular facets of about step. Corners stay in place.
 Path Knifed(const Path& path, uint32_t seed, float step, float depth);
 
 void Fill(ImDrawList* draw, const Path& path, ImU32 color);

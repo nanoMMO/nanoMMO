@@ -36,7 +36,6 @@ looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
           .max = max};
 }
 
-// Draws the map texture, rotated by the view.
 void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
                 const MapView& view, ImVec2 min, ImVec2 max) {
   const float c = std::cos(view.turn);

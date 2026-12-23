@@ -39,17 +39,14 @@ struct Fonts {
   ImFont* bold = nullptr;
   ImFont* title = nullptr;
   ImFont* proclamation = nullptr;
-  /// Digits at large sizes.
   ImFont* number = nullptr;
 };
 const Fonts& GetFonts();
 
-/// Called from rlImGui's font callback, see Gui::Gui().
 void LoadFonts(const std::string& folder);
 /// Merges the icons that rlImGui adds after LoadFonts() into the other fonts.
 void ShareIcons();
-/// Falls back to others for missing glyphs, and to ImGui's default font
-/// if the file can't be read.
+/// others fills in missing glyphs. ImGui's font if the file can't be read.
 ImFont* LoadFont(const std::string& folder, const char* file,
                  const char* others = nullptr);
 
@@ -61,12 +58,10 @@ inline constexpr float kTextSize = 18.0f;
 /// 1 on a screen 1080 points high, times the player's setting.
 float InterfaceScale(float height, float player, float pixels_per_point = 1.0f);
 
-/// Current interface scale.
 float UiScale();
 inline float Ui(float points) { return points * UiScale(); }
 inline ImVec2 Ui(ImVec2 points) { return {Ui(points.x), Ui(points.y)}; }
 
-/// Sets ImGui's colors, sizes and font size for the scale.
 void ApplyTheme(float scale);
 
 void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha = 0.96f);
@@ -88,27 +83,22 @@ std::string Shown(const char* label);
 
 float CloseSize();
 
-/// The close button sets *open to false. EndPanel() must always
-/// follow, like ImGui::End().
+/// EndPanel() must always follow, like ImGui::End().
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags = 0,
                 float alpha = 0.96f);
-/// BeginPanel with a paper background.
 bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags = 0);
 void EndPanel(bool fades = true);
 
 /// Alpha of idle windows, [0, 1].
 void SetFaded(float share);
 
-/// Fades an idle window. Call it right before ImGui::End().
+/// Call right before ImGui::End(), like FadeWindow().
 void FadeWhenLeftAlone();
-/// Multiplies the alpha of the current window. Call it
-/// right before ImGui::End().
 void FadeWindow(float share);
 inline constexpr double kLeftAlone = 3.0;
 inline constexpr double kFading = 0.6;
 inline constexpr float kFaded = 0.5f;
 
-/// Alpha of a window left idle for seconds.
 float Showing(double seconds, float faded);
 
 struct ButtonFace {
@@ -117,7 +107,6 @@ struct ButtonFace {
   ImU32 ink;
 };
 
-/// Points.
 inline constexpr float kButtonHeight = 42.0f;
 
 /// width 0 fits the label, below 0 fills the rest of the line.
@@ -128,10 +117,8 @@ bool GameButton(const char* label, float width = 0.0f, bool primary = false,
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
              ImU32 dark, const char* text);
 
-/// Background of a text field. lit is its highlight, [0, 1].
 void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
-/// One or two lines at the mouse.
 void Tooltip(const std::string& text);
 void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines,

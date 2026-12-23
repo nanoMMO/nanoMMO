@@ -71,7 +71,6 @@ void Strips::Lay() {
   if (behind_ == Behind::kNone || (behind_ == Behind::kNamed && !named_)) {
     return;
   }
-  // Left and right end of each text row.
   std::map<int, ImVec2> rows;
   const float tall = ImGui::GetTextLineHeight();
   for (int i = first; i + 3 < last; i += 4) {
@@ -90,7 +89,6 @@ void Strips::Lay() {
     first_ = draw_->VtxBuffer.Size;
     return;
   }
-  // Extends beyond the text and the clip rectangle of the window.
   const ImVec2 low = draw_->GetClipRectMin();
   const ImVec2 high = draw_->GetClipRectMax();
   draw_->PushClipRect({low.x - Ui(12.0f), low.y}, {high.x + Ui(12.0f), high.y});

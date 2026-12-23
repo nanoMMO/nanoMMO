@@ -1,5 +1,3 @@
-// The crafting tab, CraftWindow::BuildPage().
-
 #include <algorithm>
 #include <cstdint>
 #include <optional>

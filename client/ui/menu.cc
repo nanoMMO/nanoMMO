@@ -60,7 +60,6 @@ constexpr std::array<KeyLine, 13> kTouch = {{
     {N_("Hold an item"), N_("Its menu, with Split for half a stack")},
 }};
 
-// Points.
 constexpr float kRound = 23.0f;
 constexpr float kKeyRoom = 14.0f;
 

@@ -86,7 +86,6 @@ constexpr std::array kOnPaper = std::to_array<Inks>({
     {kEpic, IM_COL32(104, 50, 120, 255)},
 });
 
-// Colors of theme.h, text colors of the windows, and colors of carve.h.
 constexpr std::array kOnDark = std::to_array<Inks>({
     {colors::kNight, kSoot},
     {colors::kCoal, kSoot},
@@ -262,7 +261,6 @@ void Dress(ImGuiStyle& style, Ground ground) {
   c[ImGuiCol_Separator] = Of(of.line);
   c[ImGuiCol_SeparatorHovered] = Of(of.text);
   c[ImGuiCol_SeparatorActive] = Of(kRed);
-  // Visible on hover.
   c[ImGuiCol_ResizeGrip] = Of(of.line, 0.0f);
   c[ImGuiCol_ResizeGripHovered] = Of(of.text, 0.7f);
   c[ImGuiCol_ResizeGripActive] = Of(kRed);

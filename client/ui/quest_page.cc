@@ -1,5 +1,3 @@
-// The quest tab, QuestLog::BuildPage().
-
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -34,7 +32,6 @@ const char* GiverOf(const Content& content, const quests::Quest& quest) {
                                            : Tr("someone");
 }
 
-// The land and the kind of the monster to kill.
 looks::Scene SceneOf(const Content& content, uint32_t id,
                      const quests::Quest& quest) {
   looks::Scene scene{.seed = id, .count = quest.kill().count()};

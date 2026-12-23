@@ -15,7 +15,6 @@
 
 namespace nanommo {
 
-/// Dialog of a faction herald, to join the faction for good or enter a battle.
 class HeraldWindow {
  public:
   HeraldWindow(const std::map<uint32_t, factions::Faction>& factions,
@@ -27,7 +26,7 @@ class HeraldWindow {
   bool open() const { return npc_.has_value(); }
   void Close();
 
-  /// Returns the request to send. now in Unix seconds.
+  /// now in Unix seconds.
   std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
                                        const protocol::Battle& battle,
                                        int64_t now);

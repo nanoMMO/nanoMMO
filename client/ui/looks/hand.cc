@@ -47,8 +47,7 @@ float Area(const Path& path) {
   return area / 2.0f;
 }
 
-// Inserts irregularly spaced points on each side, moved
-// along the normal by off.
+// Adds irregular points to each side, moved along the normal by off.
 template <typename Off>
 Path Along(const Path& path, uint32_t seed, float step, Off off) {
   Path out;

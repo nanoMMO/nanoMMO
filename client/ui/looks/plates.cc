@@ -61,7 +61,6 @@ ImU32 NameInk(const Plate& plate, std::string_view enemy, uint32_t rival_of) {
   }
 }
 
-// Small wedge that points at the head.
 void DrawTick(ImDrawList* draw, ImVec2 at, ImU32 color, float shown) {
   Stamped(
       draw, {std::round(at.x), std::round(at.y)},

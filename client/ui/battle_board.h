@@ -12,7 +12,6 @@
 
 namespace nanommo {
 
-/// Scoreboard entry of a faction.
 struct Rank {
   uint32_t faction = 0;
   uint32_t score = 0;

@@ -12,7 +12,7 @@ namespace nanommo::looks {
 
 /// Woodcut drawing for the widgets of theme.h, called by theme.cc.
 
-/// Ground of the current panel, kInk outside a panel.
+/// kInk outside a panel.
 Ground GroundNow();
 
 /// Pushes a ground and sets its ImGui style colors. LeaveGround() pops it.
@@ -55,10 +55,8 @@ ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
 void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 ImU32 color, const char* text);
 
-/// lit in [0, 1].
 void DrawCutWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
-/// With an outline over the world, plain on paper.
 void DrawCutTitle(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                   ImU32 color, const char* text);
 

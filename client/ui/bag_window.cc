@@ -36,9 +36,7 @@ namespace nanommo {
 namespace {
 
 constexpr char kPayload[] = "ITEM";
-// Points at scale 1.
 constexpr float kBagSlot = 52.0f;
-// Points above the bottom of the screen.
 constexpr float kFoot = 52.0f;
 
 // First column top to bottom, then the second.
@@ -49,7 +47,6 @@ constexpr std::array<items::Slot, 9> kWornSlots = {
     items::SLOT_OFF_HAND, items::SLOT_PET,  items::SLOT_MOUNT};
 
 constexpr int kColumns = 6;
-// Two columns of equipment plus six of the bag.
 constexpr float kSheetWide = 8.0f * kBagSlot + 6.0f * 5.0f + 20.0f;
 constexpr float kHoverPreview = 96.0f;
 

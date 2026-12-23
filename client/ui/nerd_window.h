@@ -18,7 +18,6 @@
 
 namespace nanommo {
 
-/// Measurements of one frame.
 struct NerdFrame {
   /// Seconds since the previous frame.
   float took = 0.0f;
@@ -27,14 +26,11 @@ struct NerdFrame {
   float world = 0.0f;
   float interface = 0.0f;
   Renderer::Work work;
-  /// Draw calls of the world and post-processing. Zero if the
-  /// platform can't count them.
+  /// Zero if the platform can't count them.
   Tally drawn;
   int figures = 0;
-  /// Pixels.
   int width = 0;
   int height = 0;
-  /// False for an offline world.
   bool online = false;
   /// Contents of the latest snapshot, and its server time in microseconds.
   int players = 0;
@@ -45,7 +41,6 @@ struct NerdFrame {
   float round_trip = 0.0f;
   /// Interpolation delay in milliseconds.
   float behind = 0.0f;
-  /// Unacked inputs.
   int waiting = 0;
   Traffic traffic;
 };
@@ -66,20 +61,16 @@ struct NerdNumbers {
   float update = 0.0f;
 };
 
-/// Stats for nerds, with performance numbers and rendering debug switches.
 class NerdWindow {
  public:
   static constexpr double kEvery = 0.5;
-  /// Number of frames in the graph.
   static constexpr int kGraph = 160;
 
-  /// Opening shows the wireframe overlay and copies the player's
-  /// settings. Closing restores them.
+  /// Opening copies the player's settings, and closing restores them.
   void Toggle(const GraphicsSettings& graphics);
   void Close() { open_ = false; }
   bool open() const { return open_; }
 
-  /// now in seconds.
   void Add(const NerdFrame& frame, double now);
   const NerdNumbers& numbers() const { return numbers_; }
 
@@ -87,7 +78,6 @@ class NerdWindow {
 
   WireLook look() const { return open_ ? look_ : WireLook::kPicture; }
   Renderer::Parts parts() const { return open_ ? parts_ : Renderer::Parts(); }
-  /// graphics with the overrides of this window.
   GraphicsSettings Applied(const GraphicsSettings& graphics) const;
   bool server_places() const { return open_ && server_places_; }
 
@@ -100,7 +90,6 @@ class NerdWindow {
 
   NerdFrame last_;
   NerdNumbers numbers_;
-  /// Start of the averaging interval, nullopt before the first frame.
   std::optional<double> since_;
   int frames_ = 0;
   float took_ = 0.0f;
@@ -116,8 +105,7 @@ class NerdWindow {
   int next_ = 0;
 };
 
-/// Draws a ring at the server position of each unit, with a line to its
-/// interpolated or predicted position.
+/// Rings at the server positions, with lines to where units are drawn.
 void DrawServerPlaces(const protocol::World& newest,
                       const std::vector<Figure>& figures,
                       const Terrain& terrain, const Camera3D& camera);

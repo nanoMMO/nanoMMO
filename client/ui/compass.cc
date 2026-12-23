@@ -28,7 +28,6 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// Radians.
 constexpr float kSpan = kPi;
 
 // Marks within this fraction of the center show their distance.

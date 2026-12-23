@@ -12,7 +12,6 @@ namespace nanommo {
 /// System messages such as loot. Emotes nearby are chat.
 bool IsEvent(const protocol::Chat& line);
 
-/// Right-aligned in the window if right is true.
 void DrawEvent(const protocol::Chat& line, const Content& content,
                bool right = false);
 

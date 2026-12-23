@@ -25,7 +25,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1, around the hotbar.
 constexpr float kHotbarPadding = 12.0f;
 
 constexpr ImGuiWindowFlags kFrame =

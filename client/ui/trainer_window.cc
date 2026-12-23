@@ -21,7 +21,6 @@ namespace nanommo {
 
 namespace {
 
-// Points from the left edge of the window.
 constexpr float kPicture = 50.0f;
 constexpr float kButtons = 200.0f;
 

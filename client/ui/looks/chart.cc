@@ -78,7 +78,6 @@ void CutShore(Woodblock& block, const Terrain& land) {
                                        half));
       }
       for (std::size_t p = 0; p + 1 < crossed.size(); p += 2) {
-        // Extends both ends, to join the segments of neighboring cells.
         const ImVec2 a = crossed[p];
         const ImVec2 b = crossed[p + 1];
         const float long_ = std::max(std::hypot(b.x - a.x, b.y - a.y), 0.1f);
@@ -92,14 +91,12 @@ void CutShore(Woodblock& block, const Terrain& land) {
   }
 }
 
-// Horizontal lines on the water near the shore, alternately long and short.
 void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   constexpr float kRow = 1.9f;
   constexpr float kStep = 0.75f;
   constexpr float kDeep = 1.6f;
   const float half = land.half_size() - 1.0f;
-  // The moat of a castle is deep right at the bank, which the depth test below
-  // misses. Measures the distance to the shore there.
+  // A moat is deep right at the bank, so measure the distance to the shore.
   const Storeys* castle = land.storeys();
   const auto by_a_cliff = [&](float x, float z, float reach) {
     constexpr float kMoat = 40.0f;
@@ -141,7 +138,6 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   }
 }
 
-// Short strokes down slopes steeper than kSteep.
 void CutSlopes(Woodblock& block, const Terrain& land) {
   constexpr float kApart = 2.6f;
   constexpr float kSteep = 0.42f;
@@ -224,7 +220,6 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
   Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
 }
 
-// Names of the town and of the lands behind the gates, without overlaps.
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const ChartMarks& marks) {
   // Points per meter. Below this scale the gates in a town have no names.
@@ -309,7 +304,6 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     return at.x > view.min.x && at.x < view.max.x && at.y > view.min.y &&
            at.y < view.max.y;
   };
-  // Clamps to the edge of the map.
   const auto kept = [&](ImVec2 at) {
     return ImVec2{std::clamp(at.x, view.min.x + inset, view.max.x - inset),
                   std::clamp(at.y, view.min.y + inset, view.max.y - inset)};
@@ -324,7 +318,6 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
   if (marks.all) {
     DrawNames(draw, view, marks);
   }
-  // Leaves out figures on other storeys.
   const auto beside = [&](const Figure& figure) {
     return !marks.level || std::abs(figure.position.y - *marks.level) < 3.0f;
   };

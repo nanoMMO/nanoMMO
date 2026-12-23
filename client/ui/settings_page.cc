@@ -25,7 +25,6 @@ namespace nanommo {
 
 namespace {
 
-// Setting rows, label on the left and value on the right.
 class Rows {
  public:
   Rows(ImVec2 at, float wide, bool small)
@@ -59,7 +58,6 @@ class Rows {
     Next();
   }
 
-  // Returns the new index, or chosen if unchanged.
   int Choose(const char* name, std::span<const std::string> choices,
              int chosen) {
     const auto count = static_cast<int>(choices.size());
@@ -89,7 +87,6 @@ class Rows {
     return chosen;
   }
 
-  // Slider in [0, 1]. Returns true on release.
   bool Slide(const char* name, float& share, const std::string& word) {
     const float line = wide_ * 0.42f;
     const float from = right() - line - Ui(66.0f);
@@ -256,7 +253,6 @@ void BuildKeyRows(ImVec2 at, float wide, bool small) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   const std::span<const KeyLine> keys = KeyLines();
-  // Two columns if there's room.
   const std::size_t columns = small ? 1 : 2;
   const std::size_t each = (keys.size() + columns - 1) / columns;
   const float gap = Ui(56.0f);
@@ -331,7 +327,6 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   if (listed(N_("Log out"), false)) {
     choice = Choice::kLogOut;
   }
-  // No Quit in a browser or on a phone.
   if (!TouchScreen() && listed(N_("Quit"), false)) {
     choice = Choice::kQuit;
   }

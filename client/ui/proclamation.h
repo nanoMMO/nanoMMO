@@ -15,19 +15,16 @@ class Proclamation {
   static constexpr double kRise = 0.5;
   static constexpr double kHold = 2.6;
   static constexpr double kFade = 0.9;
-  /// Seconds.
   static constexpr double kGleamTakes = 1.1;
 
   /// under may be empty. now as ImGui::GetTime().
   void Proclaim(std::string title, std::string under, double now);
 
-  /// Keeps the title while held is true. The fade starts on release.
   void Hold(bool held, double now);
 
   bool Showing(double now) const;
 
-  /// height_share is the vertical center of the title as
-  /// a fraction of the screen.
+  /// height_share is the center of the title, as a fraction of the screen.
   void Draw(double now, float height_share = 0.3f) const;
 
   /// Progress of a letter in [0, 1], since seconds after the start.

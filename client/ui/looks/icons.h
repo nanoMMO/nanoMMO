@@ -55,11 +55,9 @@ struct IconInks {
 void DrawIcon(ImDrawList* draw, const Icon& icon, ImVec2 centre, float size,
               const IconInks& inks, float turn = 0.0f);
 
-/// The filled shapes and lines in one color, extended by grown pixels.
 void DrawSilhouette(ImDrawList* draw, const Icon& icon, ImVec2 centre,
                     float size, ImU32 color, float grown, float turn = 0.0f);
 
-/// Icon coordinates to screen coordinates.
 Path Placed(const Path& path, ImVec2 centre, float size, float turn = 0.0f);
 
 }  // namespace nanommo::looks

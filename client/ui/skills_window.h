@@ -11,16 +11,13 @@
 
 namespace nanommo {
 
-/// Learned skills, draggable to the hotbar.
 class SkillsWindow {
  public:
-  /// Marks skills as new until they've been shown.
   void Learned(const std::vector<uint32_t>& fresh) {
     fresh_.insert(fresh.begin(), fresh.end());
   }
 
-  /// Page of the game menu above the hotbar. A number key puts the
-  /// selected skill into that slot.
+  /// A number key puts the selected skill into that slot.
   void BuildPage(const MenuPage& page, Hotbar& hotbar,
                  const protocol::World& world);
 

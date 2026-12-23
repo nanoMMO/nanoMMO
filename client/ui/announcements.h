@@ -24,7 +24,6 @@ class Announcements {
   /// Seconds. Fade-in, hold and fade-out.
   static constexpr double kComes = 0.9;
   static constexpr double kHold = 3.2;
-  /// Hold if another banner is waiting.
   static constexpr double kHoldBusy = 1.3;
   static constexpr double kGoes = 1.4;
   /// Points per second the text is written at.
@@ -41,13 +40,11 @@ class Announcements {
   /// now as ImGui::GetTime().
   void Update(double now);
 
-  /// Title on screen, empty if none.
   const std::string& showing() const;
 
   void Clear();
 
-  /// corner in ImGui units. dark selects chalk on a dark background over
-  /// graphite on a light one, fixed when the banner first appears.
+  /// dark draws in chalk instead of graphite, fixed once the banner appears.
   void Draw(ImVec2 corner, bool dark);
 
  private:
@@ -55,7 +52,6 @@ class Announcements {
     std::string title;
     std::string under;
     Tone tone = Tone::kPlace;
-    /// Start of the fade-in and of the fade-out.
     std::optional<double> since;
     std::optional<double> goes;
     std::optional<bool> dark;

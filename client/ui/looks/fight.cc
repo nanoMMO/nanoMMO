@@ -28,7 +28,6 @@ namespace nanommo::looks {
 
 namespace {
 
-// Health share below which the number is red.
 constexpr float kLow = 0.3f;
 
 constexpr std::array<std::pair<uint32_t, std::string_view>, 18> kDrawn = {{
@@ -70,7 +69,6 @@ void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
   }
 }
 
-// Icon with the remaining seconds of its cooldown.
 void DrawFace(ImDrawList* draw, const SkillFace& face, ImVec2 middle,
               float side, float lean) {
   if (face.waits) {
@@ -264,7 +262,6 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
 
 namespace {
 
-// Notch in the health bar at a phase change.
 void DrawPhase(ImDrawList* draw, ImVec2 top, float down) {
   Stamped(draw, top, StampKey("phase", 137, kBone, down), [&](ImVec2 at) {
     const auto notch = [&](float grown, ImU32 color) {
@@ -338,7 +335,6 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
   Block(draw, {from.x, under}, end, 135, kOchre);
   Write(draw, fonts.bold, tall, {from.x + Ui(8.0f), under + Ui(1.5f)}, kInk,
         face.cast);
-  // Remaining time of the wind-up, as a line that shortens toward the name.
   const float middle = (under + end.y) / 2.0f;
   const float reach =
       (to.x - counted.x - Ui(14.0f) - end.x) * (1.0f - face.wound);
