@@ -145,11 +145,11 @@ void LowClouds::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
       {camera.position.x, camera.position.y, camera.position.z});
   Set(shader_, "sun", atmosphere.sun);
   // Dimmer than the clouds of Sky, since their tops face the sun.
-  constexpr float kThin = 0.35f;
+  const float thin = std::lerp(0.35f, 0.7f, atmosphere.moon);
   constexpr float kDim = 0.9f;
   std::array<float, 3> color{};
   for (std::size_t i = 0; i < color.size(); ++i) {
-    color[i] = kDim * std::lerp(atmosphere.clouds[i], atmosphere.sky[i], kThin);
+    color[i] = kDim * std::lerp(atmosphere.clouds[i], atmosphere.sky[i], thin);
   }
   Set(shader_, "clouds", color);
   Set(shader_, "under", atmosphere.under);

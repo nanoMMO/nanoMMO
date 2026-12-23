@@ -173,7 +173,11 @@ float Strokes(vec2 at, float path) {
   float pixel = fwidth(cells.y);
   float wide = clamp(0.055 * taper, 0.6 * pixel, 1.8 * pixel);
   float glows = 0.5 + 0.5 * sin(0.45 * seconds + 40.0 * dice);
-  return step(0.74 - 0.4 * path, dice) * step(0.001, taper) * glows *
+  // They gather in patches of about 60 m.
+  float patches = sin(at.x * 0.052 + 1.7 * sin(at.y * 0.031)) *
+                  sin(at.y * 0.047 + 1.3 * sin(at.x * 0.023));
+  float most = 0.9 - 0.25 * max(patches, 0.0) - 0.3 * path;
+  return step(most, dice) * step(0.001, taper) * glows *
          (1.0 - smoothstep(0.6 * wide, wide, abs(inside.y)));
 }
 
@@ -450,7 +454,7 @@ void main() {
                     smoothstep(1.0, 3.0, under) *
                     (1.0 - smoothstep(300.0, 700.0, depth));
     added = mix(added, edge.rgb * min(light, 1.0) * hidden,
-                0.7 * above * strokes);
+                0.55 * above * strokes);
   }
   vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
