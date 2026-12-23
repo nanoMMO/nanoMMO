@@ -175,12 +175,8 @@ void SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   if (Writing()) {
     return;
   }
-  for (int slot = 0; slot < Hotbar::kRow; ++slot) {
-    if (IsKeyPressed(KEY_ONE + slot)) {
-      const bool second =
-          IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-      hotbar.Place(front_, slot + (second ? Hotbar::kRow : 0));
-    }
+  if (const std::optional<int> slot = PressedHotbarKey()) {
+    hotbar.Place(front_, *slot);
   }
 }
 

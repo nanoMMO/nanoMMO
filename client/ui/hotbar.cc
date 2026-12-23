@@ -61,7 +61,7 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
 
 std::string KeyLabel(std::size_t slot) {
   const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
-  const std::string number = std::to_string(slot % Hotbar::kRow + 1);
+  const std::string number = std::to_string((slot + 1) % Hotbar::kRow);
   if (!above) {
     return number;
   }
@@ -95,15 +95,17 @@ Hotbar::Hotbar(const SkillTable& skills,
     skill.set_name(absl::StrCat("/", emote.name()));
     skill.mutable_look()->set_icon(emote.icon());
   }
-  // Follow-ups of the basic attack and the fishing skills can't be placed.
+  // Follow-ups of a combo and the fishing skills can't be placed.
   for (const auto& [id, skill] : skills.by_id) {
     barred_.insert(skill.next());
   }
   barred_.insert({skills.fishing.cast(), skills.fishing.wait(),
-                  skills.fishing.bite(), skills.fishing.reel(), skills.attack});
+                  skills.fishing.bite(), skills.fishing.reel()});
   if (skills.by_id.contains(skills.attack)) {
-    swing_ = skills.attack;
+    attack_ = skills.attack;
+    barred_.erase(attack_);
   }
+  Arrange({});
 }
 
 const skills::Skill* Hotbar::Find(uint32_t id) const {
@@ -128,7 +130,7 @@ std::vector<const skills::Skill*> Hotbar::Learnt(
     const protocol::World& world) const {
   std::vector<const skills::Skill*> learnt;
   for (const uint32_t id : world.skills()) {
-    if (barred_.contains(id)) {
+    if (barred_.contains(id) || id == attack_) {
       continue;
     }
     if (const skills::Skill* skill = Find(id)) {
@@ -138,6 +140,9 @@ std::vector<const skills::Skill*> Hotbar::Learnt(
   std::ranges::stable_sort(learnt, {}, [](const skills::Skill* skill) {
     return std::pair{skill->id() >= kDesigned, skill->level()};
   });
+  if (const skills::Skill* attack = Find(attack_)) {
+    learnt.insert(learnt.begin(), attack);
+  }
   return learnt;
 }
 
@@ -199,6 +204,7 @@ std::vector<uint32_t> Hotbar::Know(const protocol::World& world) {
   }
   if (unfilled_ && world.skills_size() > 0) {
     unfilled_ = false;
+    slots_.fill(0);
     std::size_t slot = 0;
     for (const skills::Skill* skill : Learnt(world)) {
       if (slot == slots_.size()) {
@@ -232,9 +238,27 @@ std::vector<uint32_t> Hotbar::Order() const {
   return order;
 }
 
+std::vector<uint32_t> Hotbar::FromNine(
+    const std::vector<uint32_t>& order) const {
+  constexpr std::size_t kNine = 9;
+  std::vector<uint32_t> slots;
+  if (order.empty()) {
+    return slots;
+  }
+  slots.assign(kMostSlots, 0);
+  slots[0] = attack_;
+  for (std::size_t slot = 0; slot < order.size() && slot < 2 * kNine; ++slot) {
+    slots[slot < kNine ? slot + 1 : slot - kNine + kRow] = order[slot];
+  }
+  return slots;
+}
+
 void Hotbar::Arrange(const std::vector<uint32_t>& order) {
   slots_.fill(0);
   unfilled_ = order.empty();
+  if (unfilled_) {
+    slots_[0] = attack_;
+  }
   for (std::size_t slot = 0; slot < order.size() && slot < slots_.size();
        ++slot) {
     const uint32_t id = order[slot];
@@ -260,31 +284,29 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
   const bool picked = std::ranges::any_of(figures, [&](const Figure& f) {
     return Picked(f, target, target_player) && f.to != protocol::MOTION_DEAD;
   });
-  const auto slot_of = [&](uint32_t id, bool swing) {
-    HotbarSlot slot{.swing = swing};
-    const bool known =
-        id != 0 && (EmoteOf(id) != 0 || std::ranges::find(world.skills(), id) !=
-                                            world.skills().end());
-    slot.skill = known || swing ? Find(id) : nullptr;
-    if (slot.skill == nullptr) {
-      return slot;
-    }
-    const skills::Effect& effect = slot.skill->effect();
-    slot.no_target = NeedsTarget(effect) && !picked;
-    const auto left = world.cooldowns().find(id);
-    if (left != world.cooldowns().end() && slot.skill->cooldown_ms() > 0) {
-      slot.cooling = left->second;
-    }
-    return slot;
-  };
   std::vector<HotbarSlot> slots;
-  if (swing_ != 0) {
-    slots.push_back(slot_of(swing_, true));
-  }
   for (const uint32_t id : slots_) {
-    slots.push_back(slot_of(id, false));
+    slots.push_back(SlotOf(id, world, picked));
   }
   return slots;
+}
+
+HotbarSlot Hotbar::SlotOf(uint32_t id, const protocol::World& world,
+                          bool picked) const {
+  HotbarSlot slot;
+  const bool known = id != 0 && (id == attack_ || EmoteOf(id) != 0 ||
+                                 std::ranges::find(world.skills(), id) !=
+                                     world.skills().end());
+  slot.skill = known ? Find(id) : nullptr;
+  if (slot.skill == nullptr) {
+    return slot;
+  }
+  slot.no_target = NeedsTarget(slot.skill->effect()) && !picked;
+  const auto left = world.cooldowns().find(id);
+  if (left != world.cooldowns().end() && slot.skill->cooldown_ms() > 0) {
+    slot.cooling = left->second;
+  }
+  return slot;
 }
 
 std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
@@ -305,8 +327,6 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   const float gap = Ui(looks::kSkillGap);
   const float row_gap = Ui(kRowGap);
   const float padding = Ui(kPadding);
-  const float swing_size = Ui(looks::kFirstSlot);
-  const float swing_gap = Ui(looks::kFirstGap);
   const ImGuiPayload* payload = ImGui::GetDragDropPayload();
   const bool dragging =
       payload != nullptr && payload->IsDataType(kSkillPayload);
@@ -314,18 +334,14 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   if (dragging) {
     std::memcpy(&from, payload->Data, sizeof(from));
   }
-  const std::size_t first = swing_ != 0 ? 1 : 0;
   const bool two_rows =
       arranged || dragging ||
-      std::any_of(shown.begin() + static_cast<std::ptrdiff_t>(first + kRow),
-                  shown.end(),
+      std::any_of(shown.begin() + kRow, shown.end(),
                   [](const HotbarSlot& slot) { return slot.skill != nullptr; });
   const float rows = two_rows ? 2.0f : 1.0f;
-  const float swings = first != 0 ? swing_size + swing_gap : 0.0f;
-  const float tall = rows * slot_size + (rows - 1.0f) * row_gap;
   const ImVec2 size{
-      swings + kRow * slot_size + (kRow - 1) * gap + 2.0f * padding,
-      (first != 0 ? std::max(tall, swing_size) : tall) + 2.0f * padding};
+      kRow * slot_size + (kRow - 1) * gap + 2.0f * padding,
+      rows * slot_size + (rows - 1.0f) * row_gap + 2.0f * padding};
   ImGui::SetNextWindowPos({bottom_middle.x, bottom_middle.y}, ImGuiCond_Always,
                           {0.5f, 1.0f});
   ImGui::SetNextWindowSize(size);
@@ -348,23 +364,24 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     Remove(from.slot);
   }
 
-  const std::optional<int> key = HotbarKey();
+  std::optional<int> key = HotbarKey();
+  if (key && *key >= kRow && slots_[static_cast<std::size_t>(*key)] == 0) {
+    // Shift also runs.
+    *key -= kRow;
+  }
   std::optional<uint32_t> used;
   for (std::size_t index = 0; index < shown.size(); ++index) {
     const HotbarSlot& here = shown[index];
     const skills::Skill* skill = here.skill;
-    const bool swing = here.swing;
-    const int slot = static_cast<int>(index - first);
-    const bool above = !swing && slot >= kRow;
+    const int slot = static_cast<int>(index);
+    const bool above = slot >= kRow;
     if (above && !two_rows) {
       continue;
     }
-    const float side = swing ? swing_size : slot_size;
+    const float side = slot_size;
     const float up = above ? slot_size + row_gap : 0.0f;
     const ImVec2 min{corner.x + padding +
-                         (swing ? 0.0f
-                                : swings + static_cast<float>(slot % kRow) *
-                                               (slot_size + gap)),
+                         static_cast<float>(slot % kRow) * (slot_size + gap),
                      corner.y + size.y - padding - side - up};
     const ImVec2 max{min.x + side, min.y + side};
     ImGui::PushID(static_cast<int>(index));
@@ -374,7 +391,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     const bool hovered = ImGui::IsItemHovered();
     const bool held = ImGui::IsItemActive();
 
-    if (!swing && skill != nullptr &&
+    if (skill != nullptr &&
         ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceNoPreviewTooltip)) {
       const ImVec2 down = ImGui::GetIO().MouseClickedPos[ImGuiMouseButton_Left];
       const DraggedSkill dragged{.slot = slot,
@@ -387,7 +404,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     ImU32 edge = 0;
     const bool source = dragging && from.slot >= 0 && from.slot == slot;
     if (dragging) {
-      if (!swing && !source && ImGui::BeginDragDropTarget()) {
+      if (!source && ImGui::BeginDragDropTarget()) {
         edge = colors::kGood;
         if (ImGui::AcceptDragDropPayload(
                 kSkillPayload, ImGuiDragDropFlags_AcceptNoDrawDefaultRect)) {
@@ -399,8 +416,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       edge = held ? colors::kEmber : colors::kGold;
     }
 
-    looks::SkillFace face =
-        FaceOf(here, swing ? "" : KeyLabel(static_cast<std::size_t>(slot)));
+    looks::SkillFace face = FaceOf(here, KeyLabel(index));
     face.waits = face.waits || source;
     looks::DrawSkillBlock(
         draw, min, max, face,
@@ -421,8 +437,11 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
       CentredTooltip(NameOf(*skill), {SkillLine(*skill)});
     }
 
-    if ((clicked || (!swing && key == slot)) && !here.no_target) {
+    if ((clicked || key == slot) && !here.no_target) {
       used = skill->id();
+    }
+    if (key == slot && skill->id() == attack_) {
+      attack_key_ = slot;
     }
     ImGui::PopID();
   }
@@ -443,24 +462,32 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
   }
   std::vector<HotbarSlot> shown;
   std::ranges::copy_if(
-      all, std::back_inserter(shown),
-      [](const HotbarSlot& slot) { return slot.skill != nullptr; });
+      all, std::back_inserter(shown), [this](const HotbarSlot& slot) {
+        return slot.skill != nullptr && slot.skill->id() != attack_;
+      });
   const Fingers& fingers = TouchFingers();
   // Behind the windows, which also take touches first.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const std::size_t first = !shown.empty() && shown.front().swing ? 1 : 0;
-  if (first == 1) {
-    DrawDisc(draw, controls.attack, shown.front(), fingers.Held(kAttackButton));
+  if (attack_ != 0) {
+    DrawDisc(draw, controls.attack,
+             SlotOf(attack_, world,
+                    std::ranges::any_of(figures,
+                                        [&](const Figure& f) {
+                                          return Picked(f, target,
+                                                        target_player) &&
+                                                 f.to != protocol::MOTION_DEAD;
+                                        })),
+             fingers.Held(kAttackButton));
   }
   const std::size_t room = controls.skills.size();
-  const std::size_t pages = (shown.size() - first + room - 1) / room;
+  const std::size_t pages = (shown.size() + room - 1) / room;
   if (pages > 1 && fingers.Pressed(kPageButton)) {
     page_ = (page_ + 1) % pages;
   }
   page_ = std::min(page_, pages > 0 ? pages - 1 : 0);
   std::optional<uint32_t> used;
   for (std::size_t place = 0; place < room; ++place) {
-    const std::size_t slot = first + page_ * room + place;
+    const std::size_t slot = page_ * room + place;
     if (slot >= shown.size()) {
       break;
     }

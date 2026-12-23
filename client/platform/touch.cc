@@ -34,6 +34,7 @@ constexpr float kSkillRadius = 26.0f;
 constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
 constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
 // Degrees around the attack button, counterclockwise from up.
+// The last of the inner arc is the jump button, of the outer one the page.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
 
@@ -185,7 +186,7 @@ bool StickRunning(Vector2 base, Vector2 thumb) {
 }
 
 std::vector<Circle> TouchControls::Buttons() const {
-  std::vector<Circle> buttons = {attack, page};
+  std::vector<Circle> buttons = {attack, page, jump};
   buttons.insert(buttons.end(), skills.begin(), skills.end());
   return buttons;
 }
@@ -197,12 +198,13 @@ TouchControls TouchControlsIn(Box screen) {
   const Vector2 corner{screen.max.x - OnScreen(kEdge) - attack,
                        screen.max.y - OnScreen(kEdge) - attack};
   controls.attack = {.centre = corner, .radius = attack};
-  // The last position of the outer arc is the page button.
   for (const float degrees : kInner) {
     controls.skills.push_back(
         {.centre = OnArc(corner, OnScreen(kInnerArc), degrees),
          .radius = skill});
   }
+  controls.jump = controls.skills.back();
+  controls.skills.pop_back();
   for (const float degrees : kOuter) {
     controls.skills.push_back(
         {.centre = OnArc(corner, OnScreen(kOuterArc), degrees),
@@ -236,15 +238,17 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   looks::DrawStick(draw, face);
 }
 
+void DrawJumpDisc(const Fingers& fingers, const TouchControls& controls) {
+  looks::DrawGlyphDisc(ImGui::GetBackgroundDrawList(), Im(controls.jump.centre),
+                       controls.jump.radius, kArrowUp,
+                       fingers.Held(kJumpButton));
+}
+
 void DrawSwimDiscs(const Fingers& fingers, const TouchControls& controls) {
-  ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const std::vector<Circle> buttons = controls.Buttons();
-  for (const auto& [button, icon] :
-       {std::pair{kDiveButton, kArrowDown}, std::pair{kRiseButton, kArrowUp}}) {
-    const Circle& disc = buttons[button];
-    looks::DrawGlyphDisc(draw, Im(disc.centre), disc.radius, icon,
-                         fingers.Held(button));
-  }
+  DrawJumpDisc(fingers, controls);
+  looks::DrawGlyphDisc(ImGui::GetBackgroundDrawList(),
+                       Im(controls.attack.centre), controls.attack.radius,
+                       kArrowDown, fingers.Held(kDiveButton));
 }
 
 }  // namespace nanommo

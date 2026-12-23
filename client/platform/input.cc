@@ -35,6 +35,8 @@ constexpr float kDragTurn = 0.005f;
 // Fraction of the distance per notch.
 constexpr float kZoomStep = 0.1f;
 
+int KeyOf(int slot) { return slot == 9 ? KEY_ZERO : KEY_ONE + slot; }
+
 Fingers& Touching() {
   static absl::NoDestructor<Fingers> fingers;
   return *fingers;
@@ -168,28 +170,35 @@ bool Running() {
   return !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
 }
 
-bool Attacking() {
-  return Touching().Held(kAttackButton) || (!Typing() && IsKeyDown(KEY_SPACE));
+bool AttackDiscHeld() { return Touching().Held(kAttackButton); }
+
+bool Jumping() {
+  return Touching().Held(kJumpButton) || (!Typing() && IsKeyDown(KEY_SPACE));
 }
 
 float Rising() {
   const bool keys = !Typing();
-  const bool rises = Touching().Held(kRiseButton) || (keys && IsKeyDown(KEY_R));
+  const bool rises = Jumping() || (keys && IsKeyDown(KEY_R));
   const bool dives = Touching().Held(kDiveButton) || (keys && IsKeyDown(KEY_F));
   return (rises ? 1.0f : 0.0f) - (dives ? 1.0f : 0.0f);
 }
 
 std::optional<int> HotbarKey() {
-  if (Typing()) {
-    return std::nullopt;
-  }
+  return Typing() ? std::nullopt : PressedHotbarKey();
+}
+
+std::optional<int> PressedHotbarKey() {
   const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-  for (int slot = 0; slot < 9; ++slot) {
-    if (IsKeyPressed(KEY_ONE + slot)) {
-      return shift ? slot + 9 : slot;
+  for (int slot = 0; slot < kHotbarKeys; ++slot) {
+    if (IsKeyPressed(KeyOf(slot))) {
+      return shift ? slot + kHotbarKeys : slot;
     }
   }
   return std::nullopt;
+}
+
+bool HotbarKeyHeld(int slot) {
+  return !Typing() && IsKeyDown(KeyOf(slot % kHotbarKeys));
 }
 
 bool ClickedWorld() {
@@ -198,6 +207,11 @@ bool ClickedWorld() {
   }
   return !ImGui::GetIO().WantCaptureMouse &&
          IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+bool ClickHeld() {
+  return !TouchScreen() && !ImGui::GetIO().WantCaptureMouse &&
+         IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 }
 
 std::optional<Vector2> PointerPosition() {

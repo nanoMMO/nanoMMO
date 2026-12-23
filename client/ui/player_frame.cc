@@ -99,15 +99,9 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
   const float padding = Ui(kHotbarPadding);
   const float left = hotbar.min.x + padding;
   const float right = hotbar.max.x - padding;
-  const float bottom = hotbar.max.y - padding;
-  const bool two_rows = hotbar.max.y - hotbar.min.y - 2.0f * padding >
-                        Ui(looks::kFirstSlot + 1.0f);
-  const float slots =
-      two_rows ? hotbar.min.y + padding : bottom - Ui(looks::kSkillSlot);
-  const Box health{
-      {left + Ui(looks::kFirstSlot + looks::kFirstGap), slots - Ui(62.0f)},
-      {right, slots - Ui(14.0f)}};
-  const ImVec2 number{left, bottom - Ui(looks::kFirstSlot + 6.0f)};
+  const float slots = hotbar.min.y + padding;
+  const Box health{{left, slots - Ui(62.0f)}, {right, slots - Ui(14.0f)}};
+  const ImVec2 number{left, health.max.y - Ui(19.0f)};
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float thin = std::max(1.0f, std::round(Ui(2.0f)));
   const Box experience{{0.0f, screen.y - thin}, {screen.x, screen.y}};

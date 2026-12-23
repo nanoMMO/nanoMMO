@@ -56,8 +56,9 @@ message Nameplates {
 message Interface {
   optional float scale = 1;
   optional bool minimap_turns = 2;
-  // Skill ids in slot order, after the basic attack.
-  repeated uint32 hotbar = 3;
+  // Was the slots after a fixed one for the basic attack, nine to a row. Read
+  // from older files, see Hotbar::FromNine().
+  repeated uint32 hotbar = 3 [deprecated = true];
   Nameplates nameplates = 4;
   optional bool minimap = 5;
   // Language code. Empty for English.
@@ -71,6 +72,8 @@ message Interface {
   // Was the look of the interface. Older files still have it.
   reserved 12;
   reserved "look";
+  // Skill ids in slot order, ten to a row, with 0 for an empty slot.
+  repeated uint32 slots = 13;
 }
 
 message Servers {

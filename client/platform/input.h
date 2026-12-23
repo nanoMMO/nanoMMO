@@ -33,16 +33,35 @@ Vector3 Movement();
 
 bool Running();
 
-bool Attacking();
+/// The attack disc of a touch screen. The key is the hotbar's.
+bool AttackDiscHeld();
 
-/// A swimmer's vertical input. 1 rises, -1 dives, with the attack disc on a
-/// touch screen.
+/// Space, or the disc of a touch screen.
+bool Jumping();
+
+/// A swimmer's vertical input. 1 rises, -1 dives.
+///
+/// ```
+///   up    Space  R   jump disc
+///   down         F   attack disc
+/// ```
 float Rising();
 
-/// Slot index, 0 to 8, or 9 to 17 with Shift.
+/// Keys in a row of the hotbar, 1 to 9 and 0.
+inline constexpr int kHotbarKeys = 10;
+
+/// Slot index of a key pressed in this frame, plus kHotbarKeys with Shift.
 std::optional<int> HotbarKey();
+/// Also while a window has the keys.
+std::optional<int> PressedHotbarKey();
+
+/// Whether the key of a slot is down, with Shift or without.
+bool HotbarKeyHeld(int slot);
 
 bool ClickedWorld();
+
+/// The mouse button of the last ClickedWorld() is still down.
+bool ClickHeld();
 
 /// nullopt over an ImGui window.
 std::optional<Vector2> PointerPosition();

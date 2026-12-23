@@ -14,10 +14,8 @@
 namespace nanommo::looks {
 
 /// Points at scale 1, like all sizes below.
-inline constexpr float kFirstSlot = 88.0f;
 inline constexpr float kSkillSlot = 62.0f;
 inline constexpr float kSkillGap = 8.0f;
-inline constexpr float kFirstGap = 12.0f;
 
 struct SkillFace {
   /// Font Awesome code point from the content, used if SkillIcon() is empty.

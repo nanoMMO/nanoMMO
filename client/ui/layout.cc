@@ -54,7 +54,7 @@ constexpr float kMinimapRadius = 110.0f;
 constexpr float kMinimapOnTouch = 56.0f;
 // From hotbar.cc.
 constexpr float kHotbarFoot = 34.0f;
-constexpr float kHotbarHalf = 374.0f;
+constexpr float kHotbarHalf = 358.0f;
 // Height kept free for announcements.cc, and its limit as a fraction of the
 // screen height. The touch layout has shorter and narrower limits.
 constexpr float kSaid = 336.0f;
