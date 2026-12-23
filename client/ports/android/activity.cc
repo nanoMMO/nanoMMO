@@ -12,7 +12,6 @@ namespace nanommo::android {
 
 namespace {
 
-// Local references per object.
 constexpr jint kReferences = 32;
 
 }  // namespace

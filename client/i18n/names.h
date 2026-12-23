@@ -29,12 +29,10 @@ const char* NameOf(items::Slot slot);
 
 const char* NameOf(recipes::Profession profession);
 
-/// Text of the quest giver.
 const char* TextOf(const quests::Quest& quest);
 
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
-/// "3 Skeletons".
 std::string NameOf(const monsters::Kind& kind, uint32_t count);
 
 /// "a Bone", "3 Bones".

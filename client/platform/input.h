@@ -14,13 +14,11 @@ void ReadTouch(const TouchControls& controls);
 
 const Fingers& TouchFingers();
 
-/// Once per frame, before other input is read.
 void ReadWheel();
 
 /// Notches, fractional on a trackpad. Positive is away from the user.
 float WheelMove();
 
-/// True while a text field has the keyboard focus.
 bool Writing();
 
 /// True while a text field or the full-screen menu takes the keys.
@@ -48,7 +46,6 @@ std::optional<Vector2> PointerPosition();
 /// A double click, or a tap on a touch screen.
 bool WalkHere();
 
-/// Radians.
 float CameraTurn(float seconds);
 
 /// Radians. Positive raises the camera.

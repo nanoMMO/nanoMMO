@@ -19,12 +19,10 @@ constexpr char32_t kEnter = U'\n';
 constexpr char32_t kReturn = U'\r';
 constexpr char32_t kEscape = U'\x1b';
 
-// Points at scale 1.
 constexpr float kMargin = 12.0f;
 constexpr float kHeight = 44.0f;
 constexpr float kPadding = 14.0f;
 
-// Encodes one code point as UTF-8.
 void Append(std::string& text, char32_t character) {
   const auto byte = [](char32_t bits) { return static_cast<char>(bits); };
   if (character < 0x80) {
@@ -66,7 +64,6 @@ TextBar::Keyboard TextBar::Update(TextFields& fields,
       }
       keyboard = Keyboard::kShow;
     } else if (open() && box.Contains(*lifted)) {
-      // Reopens the keyboard if the player dismissed it.
       keyboard = Keyboard::kShow;
     } else if (open()) {
       Close();
@@ -151,7 +148,6 @@ void DrawTextBar(const TextBar& bar, Box box, float time) {
   const ImVec2 size = ImGui::CalcTextSize(words.c_str());
   const float left = min.x + Ui(kPadding);
   const float right = max.x - Ui(kPadding);
-  // Scroll to the end if the text is wider than the bar.
   const float x = hint ? left : std::min(left, right - size.x);
   const float y = (min.y + max.y - size.y) / 2.0f;
   draw->PushClipRect({left - Ui(4.0f), min.y}, {right + Ui(3.0f), max.y}, true);

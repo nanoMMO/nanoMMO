@@ -18,8 +18,7 @@ struct Placing {
   Quaternion turn{0.0f, 0.0f, 0.0f, 1.0f};
 };
 
-/// Cosmetic rigid bodies in Jolt. Client only, the
-/// server doesn't simulate them.
+/// Cosmetic rigid bodies in Jolt, which the server doesn't simulate.
 class Physics {
  public:
   using Id = uint32_t;
@@ -61,14 +60,11 @@ class Physics {
 
   int bodies() const { return static_cast<int>(dropped_.size()); }
 
-  /// Bodies that aren't asleep.
   int awake() const;
 
-  /// Simulation steps so far. No steps run while all bodies sleep.
   int steps() const { return steps_; }
 
-  /// Steps the simulation. Bodies that tunneled through the ground
-  /// are put back on it at rest.
+  /// Puts bodies that tunneled through the ground back on it at rest.
   void Update(float seconds);
 
  private:

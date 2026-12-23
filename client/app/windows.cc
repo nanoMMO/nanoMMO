@@ -94,9 +94,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             uint32_t pick_up, Settings& settings,
                             bool* reset_hotbar, Hotbar& hotbar) {
   const protocol::World& world = connection.world();
-  // World windows are hidden by the full-screen menu.
   const bool under = game_menu.open();
-  // Events have a separate window on a computer.
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart && !under) {
     BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);

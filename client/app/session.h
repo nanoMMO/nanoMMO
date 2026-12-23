@@ -50,7 +50,6 @@ class Session {
   Session(const Session&) = delete;
   Session& operator=(const Session&) = delete;
 
-  /// Runs the callbacks of finished login and travel requests.
   void RunQueued() { queue_.Run(); }
 
   /// nullptr in the login screen.
@@ -75,7 +74,6 @@ class Session {
   /// Draws the login screen. Stores the address in settings after a login.
   void LogIn(ServerSettings& settings);
 
-  /// Enters a local world without a login.
   void StartOffline();
 
   void LogOut();

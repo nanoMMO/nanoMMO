@@ -30,7 +30,6 @@ message Graphics {
   optional bool soft_light = 8;
   optional float heavy_blows = 9;
   optional bool reflections = 10;
-  // Density and draw distance.
   optional Grass grass = 11;
   // Key into the client's Styles().
   optional string style = 12;

@@ -27,7 +27,6 @@ namespace {
 
 bool menu_has_keys = false;
 
-// Radians per second.
 constexpr float kTurnSpeed = std::numbers::pi_v<float>;
 
 // Radians per point dragged.
@@ -178,7 +177,6 @@ std::optional<int> HotbarKey() {
     return std::nullopt;
   }
   const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-  // raylib's key codes from KEY_ONE to KEY_NINE are contiguous.
   for (int slot = 0; slot < 9; ++slot) {
     if (IsKeyPressed(KEY_ONE + slot)) {
       return shift ? slot + 9 : slot;

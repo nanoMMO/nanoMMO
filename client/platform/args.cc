@@ -14,7 +14,6 @@ namespace nanommo {
 
 namespace {
 
-// Anything but "udp" selects TCP.
 bool Udp(std::string_view transport) { return transport == "udp"; }
 
 }  // namespace

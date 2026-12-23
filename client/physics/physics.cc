@@ -218,8 +218,7 @@ std::optional<Physics::Id> Physics::Drop(const Fall& fall) {
   settings.mLinearDamping = kDrag;
   settings.mAngularDamping = kSpinDrag;
   settings.mMaxAngularVelocity = kFastestSpin;
-  // Continuous collision, since a thin bone falls further than
-  // its thickness in one step.
+  // Continuous collision, for bones thinner than their fall in a step.
   settings.mMotionQuality = JPH::EMotionQuality::LinearCast;
   const JPH::BodyID id = world_->system->GetBodyInterface().CreateAndAddBody(
       settings, JPH::EActivation::Activate);

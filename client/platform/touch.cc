@@ -36,7 +36,6 @@ constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
 
-// Points to screen units, which are pixels on Android.
 float OnScreen(float points) { return points * PixelsPerPoint(); }
 
 void Own(Finger& finger, const Zones& zones) {

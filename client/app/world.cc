@@ -1,5 +1,3 @@
-// The world part of App::Frame().
-
 #include "common/content/world.h"
 
 #include <algorithm>
@@ -49,7 +47,6 @@ constexpr float kThere = 0.6f;
 // Seconds. The player counts as stopped if idle after this.
 constexpr float kSetOff = 0.5f;
 
-// Player id of the duel opponent, 0 if none.
 uint32_t Opponent(const protocol::Duel& duel) {
   return duel.state() == protocol::DUEL_FIGHTING ? duel.opponent_id() : 0;
 }
@@ -89,7 +86,6 @@ void App::SendKeys(Link& connection) {
     numbered.set_drawn(interpolation_.Drawn(GetTime()));
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
-    // Client-side prediction, unless the server moves the player.
     if (terrain_) {
       const bool steered = connection.world().steered();
       prediction_.Walk(*terrain_, sequence_, steered ? 0.0f : direction.x,
@@ -207,7 +203,6 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   for (const protocol::Event& event : connection.TakeEvents()) {
     combat_text_.Add(event, world.you());
-    // Shake the camera for hits of at least 10 % of max health.
     if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
         you != figures.end() && you->max_health > 0) {
       const float share = static_cast<float>(event.amount()) /
@@ -229,13 +224,11 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   });
   bubbles_.Update(GetFrameTime());
   MarkQuestGivers(figures, content_, connection.quests());
-  // Drop a target that died or left the area of interest.
   if (std::ranges::none_of(figures, [this](const Figure& f) {
         return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD;
       })) {
     target_ = 0;
   }
-  // Drop a player who is no longer hostile.
   const std::string& enemy = connection.guild().war().enemy();
   if (target_player_ != Opponent(connection.duel()) &&
       std::ranges::none_of(figures, [&](const Figure& f) {
@@ -246,7 +239,6 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
-  // The standards take the color of the faction that holds them.
   if (lobby_) {
     renderer_.set_cubes(lobby_->cubes());
   } else if (Lands()[land_].battle) {

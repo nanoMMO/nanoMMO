@@ -25,7 +25,6 @@ class PluralRule {
 
   int forms() const { return forms_; }
 
-  /// Index of the plural form for n, from 0.
   int Form(uint64_t n) const;
 
  private:
@@ -33,20 +32,17 @@ class PluralRule {
   std::string plural_ = "n != 1";
 };
 
-/// Translations of one language, read from a gettext PO file.
 class Catalog {
  public:
   /// Skips fuzzy entries and entries with placeholders missing in the English.
   static absl::StatusOr<Catalog> Parse(std::string_view po);
 
-  /// Pseudolocalization from the POT template, to find
-  /// untranslated or clipped text.
+  /// Pseudolocalization, to find untranslated or clipped text.
   static absl::StatusOr<Catalog> PseudoFrom(std::string_view pot);
 
   /// nullptr if there's no translation.
   const char* Find(std::string_view context, std::string_view text) const;
 
-  /// The plural form for n, nullptr if there's no translation.
   const char* Find(std::string_view context, std::string_view one,
                    uint64_t n) const;
 
@@ -77,8 +73,7 @@ inline constexpr std::array<Language, 3> kLanguages = {{
 /// The po/ folder next to the binary.
 std::string LanguageFolder();
 
-/// Loads CODE.po from folder. Falls back to English if
-/// code is empty or on error.
+/// Loads CODE.po. Falls back to English if code is empty or on error.
 absl::Status UseLanguage(std::string_view code, const std::string& folder);
 
 /// The result is valid until the next UseLanguage(), or as long as text.
@@ -91,8 +86,7 @@ const char* TrN(const char* one, const char* many, uint64_t n);
 const char* TrN(std::string_view context, const char* one, const char* many,
                 uint64_t n);
 
-/// Appends the English label as the ImGui id, which keeps the id
-/// stable across languages.
+/// Appends the English label as the ImGui id, stable across languages.
 const char* TrLabel(const char* label);
 
 /// Marks a string for extraction without translating it, like gettext's N_.

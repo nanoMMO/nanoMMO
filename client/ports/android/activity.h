@@ -14,11 +14,9 @@ android_app* App();
 
 jobject Activity();
 
-/// Internal storage of the app, writable.
 std::string DataFolder();
 
-/// JNI environment of the current thread, which stays
-/// attached while this lives.
+/// JNI environment. Keeps the current thread attached while it lives.
 class Java {
  public:
   Java();
@@ -43,7 +41,6 @@ class Java {
 
  private:
   JNIEnv* env_ = nullptr;
-  // This object attached the thread and must detach it.
   bool joined_ = false;
 };
 

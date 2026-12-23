@@ -20,7 +20,6 @@ class ContentWatch {
   explicit ContentWatch(std::string folder,
                         std::vector<std::string> extensions = {".txtpb"});
 
-  /// Names of the files added or modified since the last check.
   std::vector<std::string> Saved(float seconds);
 
  private:

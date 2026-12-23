@@ -47,7 +47,6 @@ addToLibrary({
           nanommoText.close();
         }
       });
-      // The keyboard was dismissed or the focus moved elsewhere.
       bar.addEventListener('blur', () => {
         if (nanommoText.editing) {
           nanommoText.close();
@@ -93,7 +92,6 @@ addToLibrary({
     });
   },
 
-  // Closes the editor if its field is no longer drawn.
   nanommo_text_fields_end__deps: ['$nanommoText'],
   nanommo_text_fields_end: () => {
     nanommoText.fields = nanommoText.next;

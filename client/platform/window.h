@@ -30,8 +30,8 @@ class Window {
  private:
   Window();
 
-  /// Ring of 32 vertex buffers. With a single one, each flush waits for the GPU
-  /// to finish the previous draw, which took half of the frame time.
+  /// Ring of 32 vertex buffers. With a single one, each flush waited for the
+  /// GPU, which took half of the frame time.
   rlRenderBatch batch_;
 
   bool closing_ = false;

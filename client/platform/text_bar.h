@@ -19,8 +19,7 @@ class TextBar {
  public:
   enum class Keyboard { kStay, kShow, kHide };
 
-  /// Takes the position of a finger lifted in this frame and the characters
-  /// typed since the last one.
+  /// lifted is the finger lifted in this frame, typed the text since the last.
   Keyboard Update(TextFields& fields, std::optional<Vector2> lifted, Box box,
                   std::u32string_view typed);
 
@@ -32,7 +31,6 @@ class TextBar {
  private:
   void Open(const ShownField& field);
   void Close();
-  // Removes the last code point, not the last byte.
   void Erase();
 
   std::optional<ImGuiID> field_;
@@ -44,7 +42,6 @@ class TextBar {
 /// At the top of the safe area, clear of the soft keyboard.
 Box TextBarBox(Vector2 display, SafeArea safe, float scale);
 
-/// time in seconds drives the blinking caret.
 void DrawTextBar(const TextBar& bar, Box box, float time);
 
 }  // namespace nanommo

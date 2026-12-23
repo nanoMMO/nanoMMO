@@ -168,7 +168,6 @@ class Expression {
   bool ok_ = true;
 };
 
-// One msgid with one msgstr, or one per plural form.
 struct Entry {
   std::string context;
   std::string id;
@@ -236,7 +235,6 @@ absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
   Entry entry;
   bool started = false;
   bool has_id = false;
-  // "#, fuzzy" seen, applies to the next entry.
   bool fuzzy = false;
   std::string* last = nullptr;
   const auto finish = [&] {
@@ -513,7 +511,6 @@ std::string Pseudo(std::string_view english) {
   std::size_t letters = 0;
   for (std::size_t i = 0; i < english.size(); ++i) {
     const char c = english[i];
-    // Keep $0 to $9 intact.
     if (c == '$' && i + 1 < english.size()) {
       made += english.substr(i, 2);
       ++i;

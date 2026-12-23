@@ -40,7 +40,6 @@ class MainLoopQueue {
     });
   }
 
-  /// Start() calls whose done callback hasn't run yet.
   int out() const { return out_; }
 
  private:

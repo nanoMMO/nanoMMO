@@ -15,7 +15,6 @@ void TypeWithKeys(bool typing);
 /// (Back) as ASCII control characters.
 std::u32string TakeTyped();
 
-/// True if a touch was cancelled since the last call, as for the Back swipe.
 bool TakeCancelled();
 
 /// True if Back was pressed since the last call, outside a text field.

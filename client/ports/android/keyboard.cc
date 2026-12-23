@@ -23,11 +23,9 @@ bool typing = false;
 std::u32string typed;
 bool cancelled = false;
 bool back = false;
-// raylib's input handler, called by OnInput().
 int32_t (*raylibs)(android_app*, AInputEvent*) = nullptr;
 
-// Code point of a key, 0 if none. The NDK has no API for this,
-// so call KeyCharacterMap.
+// 0 if none. The NDK has no API for this, so call KeyCharacterMap.
 char32_t Character(int32_t device, int32_t key, int32_t meta) {
   const Java java;
   const jclass maps = java->FindClass("android/view/KeyCharacterMap");
@@ -64,7 +62,6 @@ int32_t OnInput(android_app* app, AInputEvent* event) {
                     AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN);
     return raylibs(app, event);
   }
-  // The system handles the volume keys.
   if (key == AKEYCODE_VOLUME_UP || key == AKEYCODE_VOLUME_DOWN ||
       key == AKEYCODE_VOLUME_MUTE) {
     return 0;
@@ -94,7 +91,6 @@ int32_t OnInput(android_app* app, AInputEvent* event) {
   return 1;
 }
 
-// getSystemService(Context.INPUT_METHOD_SERVICE)
 jobject Keyboards(const Java& java) {
   return java->CallObjectMethod(
       Activity(),

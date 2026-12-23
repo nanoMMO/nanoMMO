@@ -126,11 +126,8 @@ class App {
 
   // hud.cc
   void DrawHud(Link& connection, const Terrain& terrain);
-  // Banners for places, levels, quests and skills.
   void Announce(const protocol::Quests& quests, ImVec2 corner);
-  // Replaces DrawHud while the full-screen menu is open.
   void DrawUnderMenu(Link& connection, const Terrain& terrain);
-  // Links the player's position in the chat input.
   void ShareMark();
   void Learn(const protocol::World& world);
   void FollowParty(const protocol::Party& party);
@@ -181,27 +178,20 @@ class App {
   std::optional<Lobby> lobby_;
   FollowCamera camera_;
   protocol::Input sent_;
-  // Input sequence number, one per server tick.
   uint32_t sequence_ = 0;
   float input_clock_ = 0.0f;
   RoundTrip round_trip_;
-  // Own player.
   Prediction prediction_;
-  // Other players and monsters.
   Interpolation interpolation_;
   int64_t corrected_at_ = 0;
   Vector3 keys_{0.0f, 0.0f, 0.0f};
   bool keys_run_ = false;
-  // Hides the UI. Toggled by Z.
   bool photo_ = false;
-  // Toggled by N.
   NerdWindow nerd_;
-  // Timings of the last frame, for nerd_.
   NerdFrame frame_;
   // Monster id, or player id of the opponent. 0 if none.
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
-  // Target of click-to-move and the seconds since it was set.
   std::optional<Vector3> destination_;
   float walking_for_ = 0.0f;
   // Position linked in the chat, shown until reached or clicked again.

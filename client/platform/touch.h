@@ -32,7 +32,6 @@ struct Circle {
 /// Decided at touch-down and kept until the finger lifts.
 enum class Owner { kWindow, kButton, kStick, kWorld };
 
-/// Hit areas. Buttons are identified by index.
 struct Zones {
   std::vector<Box> windows;
   std::vector<Circle> buttons;
@@ -47,15 +46,12 @@ struct Finger {
   bool landing = true;
   Vector2 landed{};
   Vector2 at{};
-  /// Position in the last frame.
   Vector2 was{};
   /// Seconds.
   float held = 0.0f;
-  /// Largest distance from landed.
   float strayed = 0.0f;
 };
 
-/// Seconds. Longest tap.
 inline constexpr float kTapSeconds = 0.3f;
 
 /// Points. Movement below this still counts as a tap or a long press.
@@ -93,7 +89,6 @@ class Fingers {
 
   const std::vector<Finger>& down() const { return down_; }
 
-  /// The first finger with this owner, nullptr if none.
   const Finger* Owned(Owner owner) const;
 
   bool Pressed(int button) const;
@@ -106,12 +101,10 @@ class Fingers {
   /// Set once, in the frame a finger on a window has been held for kLongPress.
   std::optional<Vector2> long_press() const { return long_press_; }
 
-  /// Last touch-down position on the stick.
   std::optional<Vector2> last_stick() const { return last_stick_; }
 
   std::optional<Vector2> tap() const { return tap_; }
 
-  /// Movement in this frame of a single finger on the world.
   Vector2 drag() const { return drag_; }
 
   /// Ratio of finger distances to the last frame. Above 1 when they spread.
@@ -135,16 +128,13 @@ Vector2 StickKnob(Vector2 base, Vector2 thumb);
 /// Unit vector, x to the right, z toward the camera. Zero in the dead zone.
 Vector3 StickMovement(Vector2 base, Vector2 thumb);
 
-/// True past 75 % of kStickReach.
 bool StickRunning(Vector2 base, Vector2 thumb);
 
-/// Layout of the on-screen controls.
 struct TouchControls {
   Circle attack;
   Circle page;
   std::vector<Circle> skills;
   Box stick;
-  /// Position of the stick before its first use.
   Circle stick_rest;
 
   /// Ordered as attack, page, skills. See SkillButton().

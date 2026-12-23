@@ -155,7 +155,6 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   hearing_.fire = std::max(
       hearing_.fire,
       Crackle(renderer.campfires(), here, renderer.weather().wetness()));
-  // Full volume within 6 m, silent at 36 m.
   float roar = 0.0f;
   for (const Plunge& plunge : renderer.plunges()) {
     roar = std::max(
@@ -179,7 +178,6 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
 }
 
 void Sounds::HearLogin(LoginScene& scene) {
-  // Below the music.
   constexpr float kLava = 0.6f;
   constexpr float kFire = 0.55f;
   constexpr float kWind = 0.2f;

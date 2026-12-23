@@ -8,7 +8,6 @@
 
 namespace nanommo {
 
-/// Startup options of the client.
 struct Args {
   std::optional<std::string> host;
   bool udp = true;

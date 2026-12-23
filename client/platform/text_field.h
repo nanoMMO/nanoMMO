@@ -15,7 +15,6 @@
 
 namespace nanommo {
 
-/// A text field drawn in this frame.
 struct ShownField {
   ImGuiID id = 0;
   Box box;
@@ -45,20 +44,16 @@ class TextFields {
   void Show(ShownField field) { shown_.push_back(std::move(field)); }
   const std::vector<ShownField>& shown() const { return shown_; }
 
-  /// New text of a field from the editor.
   void Typed(ImGuiID id, std::string text);
 
   /// Enter, or Done on a soft keyboard.
   void Entered(ImGuiID id);
 
-  /// Id of the field being edited, nullopt if none.
   void set_editing(std::optional<ImGuiID> editing) { editing_ = editing; }
   std::optional<ImGuiID> editing() const { return editing_; }
 
-  /// Edited text of the field. Returned once per change.
   std::optional<std::string> TakeText(ImGuiID id);
 
-  /// True once after Enter.
   bool TakeEnter(ImGuiID id);
 
  private:
@@ -82,7 +77,6 @@ bool TextField(const char* label, const char* hint, std::span<char> text,
                ImGuiInputTextCallback callback = nullptr,
                void* user_data = nullptr);
 
-/// For tests, with explicit dependencies.
 bool TextField(TextFields& fields, bool touch, const char* label,
                const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags,

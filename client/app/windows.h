@@ -35,15 +35,13 @@
 
 namespace nanommo {
 
-/// All windows in the world. Keeps references into
-/// content, which must outlive it.
+/// Keeps references into content, which must outlive it.
 struct Windows {
   explicit Windows(const Content& content);
 
   Windows(const Windows&) = delete;
   Windows& operator=(const Windows&) = delete;
 
-  /// Closes the topmost open window. Returns false if none was open.
   bool CloseTop();
 
   /// Handles the window keys, unless a text field has focus.
@@ -54,20 +52,17 @@ struct Windows {
   /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer);
 
-  /// Draws the windows and sends their actions, each
-  /// merged into a copy of sent.
+  /// Sends the actions of the windows, each merged into a copy of sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
                      const Layout& layout, uint32_t pick_up, Settings& settings,
                      bool* reset_hotbar, Hotbar& hotbar);
 
-  /// Draws the open tab of the full-screen menu.
   Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
                          const std::vector<Figure>& figures,
                          const protocol::Inventory& shown, Settings& settings,
                          bool* reset_hotbar, Hotbar& hotbar);
 
-  /// Windows of nearby NPCs.
   void BuildMeetings(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures);
 
@@ -92,9 +87,7 @@ struct Windows {
   SkillsWindow skills;
   PredictedBag predicted_bag;
   LandMap land_map;
-  // A trade was open last frame.
   bool trading = false;
-  // The chat has its saved size.
   bool chat_restored = false;
 };
 

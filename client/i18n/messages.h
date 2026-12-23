@@ -8,8 +8,7 @@
 
 namespace nanommo {
 
-/// Translates a server message and fills in its arguments.
-/// Player names stay as is.
+/// Player names stay untranslated.
 std::string Translated(const protocol::Message& message,
                        const Content& content);
 

@@ -1,5 +1,3 @@
-// The HUD, between the world and the windows.
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -226,7 +224,6 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                      Ui(72.0f));
     }
   }
-  // Above the nameplates, below the windows.
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);
@@ -297,7 +294,6 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   LandMap& land_map = windows_.land_map;
   FollowParty(connection.party());
-  // Some lands have no map, such as Campus Martius.
   const bool mapped = Lands()[land_].minimap;
   const bool minimap = mapped && settings_.ui.minimap;
   if (minimap &&
@@ -321,14 +317,12 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                               true)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
-  // Set by the /loc command.
   if (windows_.chat.TakeMarkAsked()) {
     ShareMark();
   }
 }
 
 std::optional<Vector3> App::Pin() {
-  // Clicking the same mark again clears the pin.
   if (std::optional<protocol::Mark> clicked = windows_.chat.TakePin()) {
     const bool again =
         pin_ && pin_->SerializeAsString() == clicked->SerializeAsString();

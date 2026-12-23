@@ -46,31 +46,25 @@ class Sounds {
 
   void Reload(const Content& content);
 
-  /// Updates the ambience and plays steps, skills and thunder for this frame.
   void Hear(Renderer& renderer, const Terrain& terrain, int land, Vector3 here,
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
-  /// The same for the login scene.
   void HearLogin(LoginScene& scene);
 
-  /// Once per frame. Streams the music and the ambience.
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);
 
-  /// Plays when a chat line mentions the player.
   void Mention();
 
  private:
   std::unique_ptr<AudioDevice> audio_;
   /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
-  /// Rebuilds arms_, foes_ and blows_.
   void Learn(const Content& content);
   SkillUse UseOf(const Figure& figure,
                  const std::vector<Figure>& figures) const;
 
-  /// Material and weapon of a monster kind.
   struct Foe {
     Substance substance = Substance::kFlesh;
     Arm arm = Arm::kSword;
@@ -84,7 +78,6 @@ class Sounds {
   Footsteps footsteps_;
   Casts casts_;
   std::map<uint32_t, Foe> foes_;
-  /// By item id.
   std::map<uint32_t, Arm> arms_;
   /// Seconds from the start of a skill to its first hit, by skill id.
   std::map<uint32_t, float> blows_;

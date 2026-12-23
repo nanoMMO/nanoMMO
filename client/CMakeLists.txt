@@ -61,8 +61,7 @@ target_link_libraries(nanommo_client_core PUBLIC
 )
 # PRIVATE keeps Jolt's compile flags from the dependents.
 target_link_libraries(nanommo_client_core PRIVATE Jolt)
-# Browsers have no raw sockets, so the web build connects to
-# the gateway over WebSocket.
+# The web build uses WebSocket, since browsers have no raw sockets.
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
 else()
@@ -190,7 +189,6 @@ if(EMSCRIPTEN)
   set_property(TARGET nanommo_client APPEND PROPERTY
     LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
     ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js)
-  # Tools and tests are built for the host only.
   return()
 endif()
 
@@ -223,7 +221,6 @@ if(NOT CPACK_SYSTEM_NAME)
 endif()
 set(CPACK_PACKAGE_NAME nanommo)
 set(CPACK_GENERATOR TGZ)
-# Excludes the install rules of the fetched dependencies.
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_ALL client)
 set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
@@ -262,7 +259,6 @@ target_compile_definitions(nanommo_client_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_client_tests)
 
-# Tests the GDB pretty-printers against the client's interpolation.
 if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   add_test(NAME GdbPrinters.Client
     COMMAND ${GDB} -batch -nx -x ${PROJECT_SOURCE_DIR}/scripts/gdb/check.py

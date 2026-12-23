@@ -76,11 +76,9 @@ bool Session::Poll() {
           }
         });
   }
-  // Switch once the new instance has sent the own player.
   if (next_) {
     next_->Poll();
     if (next_->world().you() != 0) {
-      // Keep the chat, with the reason for the move.
       next_->KeepChat(connection_->chat());
       connection_ = std::exchange(next_, nullptr);
       moved = true;
@@ -151,8 +149,7 @@ void Session::LogIn(ServerSettings& settings) {
               Servers::Create(address, udp);
           if (absl::IsNotFound(created.status()) ||
               absl::IsDataLoss(created.status())) {
-            // No CA saved for this address, or a saved
-            // file without a certificate.
+            // No CA saved for this address, or its file has no certificate.
             asked.met = LearnServerAuthority(address);
             asked.trusted = TrustedFor(address);
             return asked;
@@ -167,7 +164,6 @@ void Session::LogIn(ServerSettings& settings) {
         if (absl::IsUnauthenticated(asked.reply.status())) {
           asked.trusted = TrustedFor(address);
         }
-        // The certificate no longer matches the trusted CA.
         if (asked.trusted) {
           asked.met = LearnServerAuthority(address);
         }
@@ -177,7 +173,6 @@ void Session::LogIn(ServerSettings& settings) {
         connecting_ = false;
         servers_ = std::move(asked.servers);
         servers_at_ = address;
-        // The player compares the fingerprint with the server owner's.
         if (asked.met) {
           if (!asked.met->ok()) {
             login_screen_.ShowError(

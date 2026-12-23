@@ -59,7 +59,6 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     webView.isOpaque = false
     webView.backgroundColor = .black
     webView.scrollView.backgroundColor = .black
-    // Enables Safari's Web Inspector.
     webView.isInspectable = true
     return webView
   }()
@@ -133,7 +132,6 @@ final class GameFiles: NSObject, WKURLSchemeHandler {
   func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
 }
 
-// Writes unbuffered, line by line.
 final class ConsoleLines: NSObject, WKScriptMessageHandler {
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage
