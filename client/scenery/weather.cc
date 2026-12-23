@@ -41,7 +41,7 @@ constexpr Fall kRain = {.count = 3200,
                         .speed = 10.0f,
                         .sway = 0.0f,
                         .salt = 11};
-constexpr Fall kSnow = {.count = 1800,
+constexpr Fall kSnow = {.count = 3200,
                         .box = 38.0f,
                         .height = 18.0f,
                         .speed = 1.4f,
@@ -269,6 +269,20 @@ void Facing(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
         Vector3Subtract(Vector3Subtract(at, r), u),
         Vector3Subtract(Vector3Add(at, r), u)},
        color, glow);
+}
+
+// Hexagon.
+void Flake(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
+           float glow) {
+  const auto corner = [&](float across, float high) {
+    return Vector3Add(at, Vector3Add(Vector3Scale(right, half * across),
+                                     Vector3Scale(up, half * high)));
+  };
+  constexpr float kSide = 0.87f;
+  const Vector3 top = corner(0.0f, 1.0f);
+  const Vector3 bottom = corner(0.0f, -1.0f);
+  Quad({top, corner(-kSide, 0.5f), corner(-kSide, -0.5f), bottom}, color, glow);
+  Quad({bottom, corner(kSide, -0.5f), corner(kSide, 0.5f), top}, color, glow);
 }
 
 void Ring(Vector3 at, float inner, float outer, Color color,
@@ -623,15 +637,20 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       }
     }
     const int flakes = static_cast<int>(kSnow.count * strength);
-    const Color flake = tinted({1.5f, 1.5f, 1.6f}, 0.92f);
+    constexpr float kDimmest = 0.74f;
+    const Color flake = Shade(
+        {std::max(1.9f * lit[0], kDimmest), std::max(1.9f * lit[1], kDimmest),
+         std::max(2.0f * lit[2], kDimmest)},
+        0.94f);
     for (int i = 0; i < flakes; ++i) {
       const Spot spot = Falling(kSnow, i, clock_, middle, camera.target.y,
                                 Vector2Scale(wind, 0.6f), terrain, snow_line_);
       if (!spot.lands.snows) {
         continue;
       }
-      Facing(spot.at, 0.022f, right, up,
-             Faded(flake, AwayFromTheEye(spot.at, camera.position)), 1.0f);
+      const float share = std::fmod(0.618034f * static_cast<float>(i), 1.0f);
+      Flake(spot.at, 0.02f + 0.032f * share * share, right, up,
+            Faded(flake, AwayFromTheEye(spot.at, camera.position)), 1.0f);
     }
   }
 
