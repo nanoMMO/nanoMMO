@@ -1,5 +1,6 @@
 #include "client/scenery/towers.h"
 
+#include <cmath>
 #include <vector>
 
 namespace nanommo {
@@ -12,8 +13,16 @@ constexpr Vector3 kShaft{2.0f, 3.9f, 2.0f};
 constexpr Vector3 kCap{2.5f, 0.5f, 2.5f};
 constexpr Vector3 kTop{1.3f, 1.1f, 1.3f};
 constexpr float kSunk = 0.1f;
+constexpr Vector3 kMerlon{0.7f, 0.55f, 0.7f};
+// A banner on each side, from under the cap.
+constexpr Vector3 kBanner{1.05f, 2.5f, 0.06f};
+constexpr Vector3 kRod{1.4f, 0.1f, 0.12f};
 // In meters up a fallen tower.
 constexpr float kStump = 1.0f;
+
+constexpr Color kIron{52, 48, 50, 255};
+
+Color Lighter(Color color) { return ColorBrightness(color, 0.18f); }
 
 Color Fallen(Color color) {
   return {static_cast<unsigned char>(color.r * 0.55f),
@@ -50,8 +59,30 @@ std::vector<Cube> TowerCubes(const Figure& figure, Color rock, float cut) {
   const float cap = shaft + kShaft.y + kCap.y / 2;
   cubes.push_back({.position = {at.x, shaft + kShaft.y / 2, at.z},
                    .size = kShaft,
-                   .color = figure.color,
+                   .color = Lighter(rock),
                    .stone = cut});
+  const float rod = shaft + kShaft.y - 0.25f;
+  for (int side = 0; side < 4; ++side) {
+    const float yaw = 90.0f * static_cast<float>(side);
+    const float out_x = std::sin(yaw * DEG2RAD);
+    const float out_z = std::cos(yaw * DEG2RAD);
+    const auto hung = [&](Vector3 size, float y, Color color) {
+      const float out = kShaft.x / 2 + size.z / 2;
+      cubes.push_back({.position = {at.x + out * out_x, y, at.z + out * out_z},
+                       .size = size,
+                       .color = color,
+                       .yaw = yaw});
+    };
+    hung(kRod, rod, kIron);
+    hung(kBanner, rod - kBanner.y / 2, figure.color);
+    const float corner = (kCap.x - kMerlon.x) / 2;
+    cubes.push_back({.position = {at.x + corner * (out_x + out_z),
+                                  cap + kCap.y / 2 + kMerlon.y / 2,
+                                  at.z + corner * (out_z - out_x)},
+                     .size = kMerlon,
+                     .color = rock,
+                     .stone = cut});
+  }
   cubes.push_back({.position = {at.x, cap, at.z},
                    .size = kCap,
                    .color = rock,

@@ -21,7 +21,8 @@ uint32_t FactionOf(const protocol::World& seen) {
 }
 
 bool Calls(const protocol::Battle& battle) {
-  return battle.left() > kLastMarch && battle.lobby() <= kOffToTheLobby;
+  return battle.left() > kLastMarch && battle.lobby() <= kOffToTheLobby &&
+         (battle.lobby() == 0 || battle.lobby() > kLastMarch);
 }
 
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
@@ -34,6 +35,21 @@ std::optional<Errand> March(const Content& content, const protocol::World& seen,
     march->kind = Errand::Kind::kMarch;
   }
   return march;
+}
+
+std::optional<Place> Muster(const Content& content, const protocol::World& seen,
+                            int land, float x, float z, int storey) {
+  if (!Calls(seen.battle()) || Lands()[land].battle) {
+    return std::nullopt;
+  }
+  constexpr int kTown = 0;
+  const std::optional<Errand> herald =
+      Oath(content, FactionOf(seen), {}, kTown);
+  if (!herald || (land == kTown && storey == 0 &&
+                  std::hypot(herald->x - x, herald->z - z) < kNearTheHerald)) {
+    return std::nullopt;
+  }
+  return Place{.x = herald->x, .z = herald->z};
 }
 
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,

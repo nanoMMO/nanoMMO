@@ -1180,6 +1180,32 @@ TEST(World, PlayersComeBackAtTheirBaseInCampusMartius) {
   EXPECT_EQ(world.players().at(2).z, 0.0f);
 }
 
+TEST(World, ABattleGivesItsPlayersOneLevel) {
+  nanommo::Content content;
+  content.campus = *nanommo::ParseCampus(R"pb(
+    openings { hour: 19 }
+    minutes: 30
+    level: 20
+    bases { faction: 1 x: 0 z: -4 }
+  )pb");
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      std::make_shared<const nanommo::Content>(std::move(content)));
+  world.Join(1, {.experience = 100000, .land = nanommo::BattleLand()});
+  world.Join(2, {.health = 30, .land = nanommo::BattleLand()});
+  world.Join(3, {.experience = 100000});
+  const nanommo::Player& veteran = world.players().at(1);
+  const nanommo::Player& novice = world.players().at(2);
+  const nanommo::Player& away = world.players().at(3);
+  EXPECT_EQ(nanommo::MaxHealthOf(veteran), nanommo::MaxHealth(20));
+  EXPECT_EQ(nanommo::MaxHealthOf(novice), nanommo::MaxHealth(20));
+  EXPECT_EQ(novice.health, nanommo::MaxHealth(20));
+  EXPECT_EQ(nanommo::FightingLevel(veteran), 20);
+  EXPECT_GT(nanommo::FightingLevel(away), 20);
+  EXPECT_EQ(nanommo::HealthOffTheField(novice, novice.health / 2), 50);
+  EXPECT_EQ(nanommo::HealthOffTheField(veteran, veteran.health), away.health);
+}
+
 TEST(World, MonstersKillPlayersWhoComeBackInTheMiddleWhenTheyAsk) {
   nanommo::World world;
   world.Join(1, {.x = 2.0f});

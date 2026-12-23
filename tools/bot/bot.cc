@@ -507,6 +507,13 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
+  // A march comes before quests and rests.
+  if (marches() && (!errand_ || errand_->kind != Errand::Kind::kMarch) &&
+      March(content_, parts_.world(), static_cast<int>(land_))) {
+    trip_.reset();
+    errand_.reset();
+    stay_ = 0;
+  }
   if (!trip_ && stay_ == 0) {
     const protocol::World seen = parts_.world();
     errand_ = !swore_ && !Sworn(seen)
@@ -667,6 +674,14 @@ void Bot::Follow(std::string name,
 void Bot::Roam(float share, std::chrono::steady_clock::time_point from) {
   share_ = share;
   roams_from_ = from;
+}
+
+std::optional<Place> Bot::Called() const {
+  if (!campus_ || !connected_ || dead_) {
+    return std::nullopt;
+  }
+  return Muster(content_, parts_.world(), static_cast<int>(land_), x_, z_,
+                storey_);
 }
 
 uint32_t Bot::SeenFaction(std::string_view name) const {

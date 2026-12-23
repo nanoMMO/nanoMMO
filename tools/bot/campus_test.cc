@@ -63,6 +63,23 @@ TEST(Campus, NoBotGoesWhileItsClosedOrUnsworn) {
       nanommo::March(content, Seen(kVictoria, 600), nanommo::BattleLand()));
 }
 
+TEST(Campus, ACalledBotIsBroughtToItsHeraldFromAfar) {
+  const nanommo::Content content = Content();
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  const auto to = [&](int land, float x, float z, int storey) {
+    return nanommo::Muster(content, seen, land, x, z, storey);
+  };
+  ASSERT_TRUE(to(kMeadows, 200.0f, 0.0f, 0));
+  EXPECT_FLOAT_EQ(to(kMeadows, 200.0f, 0.0f, 0)->z, -7.76f);
+  EXPECT_TRUE(to(kMeadows, -14.0f, -7.0f, 1));
+  EXPECT_TRUE(to(1, -14.0f, -7.0f, 0));
+  EXPECT_FALSE(to(kMeadows, -14.0f, -7.0f, 0));
+  EXPECT_FALSE(to(nanommo::BattleLand(), 200.0f, 0.0f, 0));
+
+  seen.mutable_battle()->set_lobby(nanommo::kOffToTheLobby + 1);
+  EXPECT_FALSE(to(1, -14.0f, -7.0f, 0));
+}
+
 TEST(Campus, GoesForTheNearestRivalAlive) {
   nanommo::protocol::World seen = Seen(kConcordia, 600);
   const auto add = [&seen](uint32_t id, uint32_t faction, float x) {

@@ -1507,6 +1507,7 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 |---|---|
 | Hours | 19:00 UTC daily, with lobbies until 19:30 and the fight until 20:00 (`openings`, `lobby_minutes` and `minutes` in `data/campus.txtpb`) |
 | Lobbies | a room for each faction, with six walls and six columns round its middle (`lobby` in `data/campus.txtpb`) |
+| Level | all fight with the health and the extra damage of level 20, and with their own gear and skills (`level` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
 | Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, a 56 m clearing (`clearing` in `data/world.txtpb`) |
 | Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
@@ -1517,15 +1518,14 @@ Campus Martius opens with its lobbies, which hold the players of each faction in
 away from the field and the other factions, while they gather. A herald sends its own sworn
 players to their lobby while more than a minute of the lobbies is left, and its window shows the
 minutes left of them. As the lobbies close, the fight starts, which takes the players of all lobbies
-to their faction's bases on the field (`Copies::Muster`), and from then until the close the heralds
-send nobody. The chat of everyone there counts down to the fight at multiples of five minutes and
+to their faction's bases on the field (`Copies::Muster`). From then on the heralds send their players
+straight to their base, until the last minute. The chat of everyone there counts down to the fight at multiples of five minutes and
 at the last minute, and the board across the top names the lobbies, with the players waiting in
 each faction's room in place of its score. A player who dies in a lobby comes back in the middle of
 its room.
 
 Opened without lobbies, by `lobby_minutes` of 0 or by a game master's `/battle 0 10`, Campus
-Martius starts with the fight, and a herald sends its own sworn players while more than a minute is
-left. Its window shows the next opening while it is closed. As the field closes, everyone there
+Martius starts with the fight. A herald's window shows the next opening while it is closed. As the field closes, everyone there
 goes back to their world by the herald they came from, healed. A logout or a lost connection there
 saves the player by their herald. The offline world has no Campus Martius.
 

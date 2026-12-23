@@ -69,6 +69,8 @@ struct Player {
   float yaw = 0.0f;
   Motion motion = Motion::kIdle;
   uint32_t experience = 0;
+  /// Level for health and damage on a battlefield, 0 for the player's level.
+  int fights_at = 0;
   int health = 0;
   int land = 0;
   Inventory inventory;
@@ -391,7 +393,13 @@ struct Event {
   uint32_t faction = 0;
 };
 
+/// The level that health and damage come from.
+int FightingLevel(const Player& player);
+
 int MaxHealthOf(const Player& player);
+
+/// Converts a battlefield's health to the scale of the player's level.
+int HealthOffTheField(const Player& player, int health);
 
 uint32_t MainHandOf(const Player& player);
 

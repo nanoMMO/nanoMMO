@@ -24,6 +24,8 @@
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/parts.h"
 #include "common/protocol/tls.h"
+#include "common/terrain/terrain.h"
+#include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
 #include "tools/bot/follow.h"
 #include "tools/bot/gather.h"
@@ -87,6 +89,14 @@ class Bot {
   void set_joins(std::string guild) { joins_ = std::move(guild); }
 
   std::chrono::steady_clock::duration lost() const;
+
+  uint32_t land() const { return land_; }
+
+  /// While a battle calls, which keeps it from following.
+  bool marches() const { return campus_ && Calls(parts_.battle()); }
+
+  /// See Muster() in campus.h.
+  std::optional<Place> Called() const;
 
   /// 0 if the player is out of sight or has no faction.
   uint32_t SeenFaction(std::string_view name) const;

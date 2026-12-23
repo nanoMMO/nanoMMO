@@ -42,6 +42,7 @@ and it has a base in Campus Martius.
 | `openings` | `hour` and `minute`, UTC |
 | `minutes` | How long the fight of each opening lasts |
 | `lobby_minutes` | How long the lobbies last from the opening, before the fight, or 0 for an opening that starts with the fight |
+| `level` | The level all players get their health and extra damage from in the lobbies and the fight, whatever their experience, or 0 to keep each player's. Their gear still counts, and `HealthOffTheField` scales the health back when they leave |
 | `lobby` | The room of each faction's lobby, a `Room` with `sides` walls round a middle whose corners are `size` metres out, `wall_height` and `wall_thickness` in metres, and `columns` pillars on a `ring` of that radius, `column_thickness` across and `column_height` tall |
 | `lobby_look` | The colours of the room's `wall`, `floor` and `column`, as `0xRRGGBBAA` |
 | `bases` | A `faction` id, and `x`, `z` in metres from the middle of the field, where its players enter and respawn |

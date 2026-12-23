@@ -8,6 +8,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -27,6 +28,7 @@
 #include "client/render/standing_glass.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/lobby.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
@@ -212,6 +214,11 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   nanommo::Renderer renderer(content);
   renderer.set_terrain(terrain, land);
   renderer.set_gates();
+  std::optional<nanommo::Lobby> lobby;
+  if (shot.lobby()) {
+    lobby.emplace(content.campus, terrain);
+    renderer.set_cubes(lobby->cubes());
+  }
   renderer.set_adjust([&shot](nanommo::Atmosphere& sky) {
     if (shot.sky().fog_near() > 0.0f) {
       sky.fog_near = shot.sky().fog_near();
@@ -331,9 +338,11 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       const nanommo::Position at{.x = figure.position.x,
                                  .z = figure.position.z,
                                  .storey = figure.storey};
-      figure.position.y = figure.elevation > 0.0f
-                              ? terrain.Rest(at) + figure.elevation
-                              : terrain.Height(at);
+      figure.position.y =
+          figure.elevation > 0.0f ? terrain.Rest(at) + figure.elevation
+          : lobby && lobby->Inside(figure.position.x, figure.position.z)
+              ? lobby->floor()
+              : terrain.Height(at);
     }
     renderer.set_figures(std::move(figures));
     renderer.set_blighted(PatchesAt(shot, now));

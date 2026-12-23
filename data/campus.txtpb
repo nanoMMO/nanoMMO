@@ -5,6 +5,7 @@
 openings { hour: 19 minute: 0 }
 minutes: 30
 lobby_minutes: 30
+level: 20
 
 # 40 m from the center, 120 degrees apart.
 bases { faction: 1 x: 0 z: -40 }
@@ -27,7 +28,7 @@ towers { faction: 2 x: 33.2 z: 12.1 kind: 7 }
 towers { faction: 3 x: -27.7 z: 16 kind: 7 }
 towers { faction: 3 x: -33.2 z: 12.1 kind: 7 }
 towers { faction: 3 x: -27.1 z: 22.7 kind: 7 }
-tower_look { stone: 0x8E765EFF cut: 0 }
+tower_look { stone: 0x8E765EFF cut: 1 }
 lobby {
   sides: 6
   size: 30

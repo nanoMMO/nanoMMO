@@ -1018,10 +1018,6 @@ msgid "The lobbies of Campus Martius close in under a minute."
 msgstr ""
 
 #: client/ui/herald_window.cc
-msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
-msgstr ""
-
-#: client/ui/herald_window.cc
 msgid "Campus Martius is open for $0 more minute."
 msgid_plural "Campus Martius is open for $0 more minutes."
 msgstr[0] ""
@@ -2524,10 +2520,6 @@ msgstr ""
 
 #: server/net/server.cc
 msgid "Campus Martius is closed."
-msgstr ""
-
-#: server/net/server.cc
-msgid "The fight in Campus Martius has started, so the heralds send nobody until it opens again."
 msgstr ""
 
 #: server/net/server.cc server/world/world.cc

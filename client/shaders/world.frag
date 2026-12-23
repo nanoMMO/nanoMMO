@@ -429,14 +429,18 @@ void main() {
   }
 #endif
   if (stone > 0.0 && extent.x > 0.0) {
-    base *= mix(1.0, Stone(facing), stone);
+    float cut = mix(1.0, Stone(facing), stone);
+    base *= cut;
+    mass *= cut;
   }
   if (tile > 0.0) {
     vec3 blend = pow(abs(facing), vec3(4.0));
     blend /= blend.x + blend.y + blend.z;
-    base *= texture(texture0, world.zy / tile).rgb * blend.x +
-            texture(texture0, world.xz / tile).rgb * blend.y +
-            texture(texture0, world.xy / tile).rgb * blend.z;
+    vec3 tiled = texture(texture0, world.zy / tile).rgb * blend.x +
+                 texture(texture0, world.xz / tile).rgb * blend.y +
+                 texture(texture0, world.xy / tile).rgb * blend.z;
+    base *= tiled;
+    mass *= tiled;
   }
   if (wood) {
     float streak = Noise3(vec3(world.x * 18.0, world.y * 0.9, world.z * 18.0));

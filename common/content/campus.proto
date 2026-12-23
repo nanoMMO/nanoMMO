@@ -73,4 +73,7 @@ message Campus {
   uint32 lobby_minutes = 7;
   Room lobby = 8;
   RoomLook lobby_look = 9;
+  // Level that gives all players their health and extra damage on the field and
+  // in the lobbies. 0 for each player's level.
+  uint32 level = 10;
 }

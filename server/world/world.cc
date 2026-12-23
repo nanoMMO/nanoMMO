@@ -208,8 +208,19 @@ absl::Status NoRoom(std::vector<Part> left) {
 
 }  // namespace
 
+int FightingLevel(const Player& player) {
+  return player.fights_at != 0 ? player.fights_at
+                               : LevelFor(player.experience).number;
+}
+
 int MaxHealthOf(const Player& player) {
-  return MaxHealth(LevelFor(player.experience).number) + player.stats.health;
+  return MaxHealth(FightingLevel(player)) + player.stats.health;
+}
+
+int HealthOffTheField(const Player& player, int health) {
+  const int most =
+      MaxHealth(LevelFor(player.experience).number) + player.stats.health;
+  return std::max(health * most / MaxHealthOf(player), 1);
 }
 
 namespace {
@@ -332,8 +343,10 @@ void World::Join(uint32_t id, Player player) {
   }
   player.inventory.Number(items);
   Dress(player);
+  const bool battle = Lands()[player.land].battle;
+  player.fights_at = battle ? static_cast<int>(content_->campus.level()) : 0;
   // 0 if never saved.
-  if (player.health <= 0) {
+  if (player.health <= 0 || player.fights_at != 0) {
     player.health = MaxHealthOf(player);
   }
   player.skills.insert(content_->skills.starting.begin(),
@@ -2259,7 +2272,7 @@ void World::Stride(Player& player, const skills::Effect& effect) {
 
 void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                  const skills::Blow& blow, int index, int blows) {
-  const int level = LevelFor(player.experience).number;
+  const int level = FightingLevel(player);
   if (index == 0) {
     Heal(id, player, static_cast<int>(effect.heal()));
   }

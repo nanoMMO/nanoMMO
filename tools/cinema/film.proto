@@ -111,6 +111,8 @@ message Monster {
   // 1 if unset.
   uint32 hits = 11;
   bool corrupted = 12;
+  // Id in factions.txtpb, for the colors of towers and guardians.
+  uint32 faction = 13;
 }
 
 message Pack {
@@ -225,6 +227,8 @@ message Shot {
   string song = 18;
   Touch touch = 19;
   repeated Patch patches = 20;
+  // With the room in which a faction waits for a battle.
+  bool lobby = 21;
 }
 
 message Film {

@@ -92,14 +92,6 @@ std::optional<protocol::Input> HeraldWindow::Build(
   } else if (yours == theirs && battle.lobby() > 0) {
     ImGui::TextWrapped(
         "%s", Tr("The lobbies of Campus Martius close in under a minute."));
-  } else if (yours == theirs && battle.has_lobby() && battle.left() > 0) {
-    ImGui::TextWrapped(
-        "%s",
-        absl::Substitute(Tr("The fight in Campus Martius has started, and I "
-                            "send nobody there until it opens again at $0 "
-                            "UTC."),
-                         Clock(NextOpening(campus_, now + battle.left())))
-            .c_str());
   } else if (yours == theirs && battle.left() > kLastMinute) {
     const uint32_t minutes = (battle.left() + 59) / 60;
     ImGui::TextWrapped(

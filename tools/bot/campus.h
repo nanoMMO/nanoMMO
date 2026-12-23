@@ -7,6 +7,7 @@
 
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 #include "tools/bot/quests.h"
 
 namespace nanommo {
@@ -19,6 +20,9 @@ inline constexpr uint32_t kOffToTheLobby = 180;
 
 /// Whether a battle draws the bots of a town in.
 bool Calls(const protocol::Battle& battle);
+
+/// In meters, a walk of a few seconds.
+inline constexpr float kNearTheHerald = 45.0f;
 
 inline constexpr float kAnywhere = std::numeric_limits<float>::infinity();
 
@@ -37,6 +41,11 @@ uint32_t FactionOf(const protocol::World& seen);
 /// Errand to the herald, if Campus Martius stays open for more than kLastMarch.
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land);
+
+/// Where a bot that a battle calls has to be brought, by its herald in the
+/// first land that has one. nullopt within kNearTheHerald of it.
+std::optional<Place> Muster(const Content& content, const protocol::World& seen,
+                            int land, float x, float z, int storey);
 
 /// Player id, or 0. within is in meters.
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,

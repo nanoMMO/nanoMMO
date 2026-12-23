@@ -1033,10 +1033,6 @@ msgid "The lobbies of Campus Martius close in under a minute."
 msgstr "Sălile de așteptare ale Câmpului lui Marte se închid în mai puțin de un minut."
 
 #: client/ui/herald_window.cc
-msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
-msgstr "Lupta din Câmpul lui Marte a început, iar până la redeschidere, la ora $0 UTC, nu mai trimit pe nimeni acolo."
-
-#: client/ui/herald_window.cc
 msgid "Campus Martius is open for $0 more minute."
 msgid_plural "Campus Martius is open for $0 more minutes."
 msgstr[0] "Câmpul lui Marte mai e deschis $0 minut."
@@ -2562,10 +2558,6 @@ msgstr "Raportul despre $0 a ajuns la maeștrii de joc."
 #: server/net/server.cc
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
-
-#: server/net/server.cc
-msgid "The fight in Campus Martius has started, so the heralds send nobody until it opens again."
-msgstr "Lupta din Câmpul lui Marte a început, așa că vestitorii nu mai trimit pe nimeni până la redeschidere."
 
 #: server/net/server.cc server/world/world.cc
 msgid "$0 has gone, so the duel's off."
@@ -5502,6 +5494,12 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
+#~ msgstr "Lupta din Câmpul lui Marte a început, iar până la redeschidere, la ora $0 UTC, nu mai trimit pe nimeni acolo."
+
+#~ msgid "The fight in Campus Martius has started, so the heralds send nobody until it opens again."
+#~ msgstr "Lupta din Câmpul lui Marte a început, așa că vestitorii nu mai trimit pe nimeni până la redeschidere."
 
 #~ msgid "Dive and rise"
 #~ msgstr "Scufundare și ridicare"

@@ -38,6 +38,7 @@
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
+#include "common/terrain/terrain.h"
 #include "tools/bot/backoff.h"
 #include "tools/bot/bot.h"
 #include "tools/bot/bot_metrics.h"
@@ -78,6 +79,13 @@ constexpr auto kChallengeFor = std::chrono::seconds(60);
 
 constexpr auto kLostFor = std::chrono::seconds(5);
 constexpr auto kSummonEvery = std::chrono::seconds(20);
+// Bots brought to the heralds per second.
+constexpr int kMusters = 3;
+// In meters.
+constexpr float kBesideHerald = 2.5f;
+// Where the keeper stays, in centimeters.
+constexpr int32_t kKeeperX = -7850;
+constexpr int32_t kKeeperZ = -7350;
 
 constexpr auto kFoundAgain = std::chrono::seconds(30);
 // Invitations expire after a minute.
@@ -507,8 +515,8 @@ class Swarm {
       come.mutable_summon()->set_to(streamer_);
       keeper->Act(come);
       nanommo::protocol::Input back;
-      back.mutable_teleport()->set_x_cm(-7850);
-      back.mutable_teleport()->set_z_cm(-7350);
+      back.mutable_teleport()->set_x_cm(kKeeperX);
+      back.mutable_teleport()->set_z_cm(kKeeperZ);
       input.mutable_teleport()->set_x_cm(static_cast<int32_t>(x * 100.0f));
       input.mutable_teleport()->set_z_cm(static_cast<int32_t>(z * 100.0f));
       input.mutable_summon()->set_name(streamer_);
@@ -566,8 +574,8 @@ class Swarm {
       if (!bot.connected() || bot.name().empty()) {
         continue;
       }
-      const bool summon =
-          bot.lost() >= kLostFor && now - summoned_[bot.name()] >= kSummonEvery;
+      const bool summon = !bot.marches() && bot.lost() >= kLostFor &&
+                          now - summoned_[bot.name()] >= kSummonEvery;
       const std::size_t guild = guilds_.empty() ? 0 : GuildOf(i);
       const uint32_t rival =
           guild == 0 ? 0
@@ -601,6 +609,57 @@ class Swarm {
                     : guild == 0 ? " sides with "
                                  : " sides against ")
                 << streamer_ << std::endl;
+    }
+  }
+
+  // Brings the bots that a battle calls to their heralds, a few per second,
+  // since other lands have no herald and an island has no way down on foot.
+  void Muster() {
+    if (town_.empty() || keeper_.empty() || bots_.empty() ||
+        !bots_[0]->connected()) {
+      return;
+    }
+    nanommo::Bot& keeper = *bots_[0];
+    const auto now = std::chrono::steady_clock::now();
+    int brought = 0;
+    for (std::size_t i = 1; i < bots_.size() && brought < kMusters; ++i) {
+      nanommo::Bot& bot = *bots_[i];
+      const std::optional<nanommo::Place> herald = bot.Called();
+      if (!herald || bot.name().empty() ||
+          now - called_[bot.name()] < kSummonEvery) {
+        continue;
+      }
+      if (keeper.land() != 0) {
+        // Teleports stay in the land, which takes a friend in the town.
+        const auto there = std::ranges::find_if(bots_, [&](const auto& each) {
+          return each.get() != &keeper && each->connected() &&
+                 !each->name().empty() && each->land() == 0;
+        });
+        if (there == bots_.end()) {
+          return;
+        }
+        nanommo::protocol::Input home;
+        home.mutable_summon()->set_name(keeper_);
+        home.mutable_summon()->set_to((*there)->name());
+        keeper.Act(home);
+      }
+      called_[bot.name()] = now;
+      ++brought;
+      nanommo::protocol::Input input;
+      input.mutable_teleport()->set_x_cm(
+          static_cast<int32_t>((herald->x + kBesideHerald) * 100.0f));
+      input.mutable_teleport()->set_z_cm(
+          static_cast<int32_t>((herald->z + kBesideHerald) * 100.0f));
+      input.mutable_summon()->set_name(bot.name());
+      keeper.Act(input);
+      std::cout << "nanommo bot: " << bot.name() << " called to the battle"
+                << std::endl;
+    }
+    if (brought > 0) {
+      nanommo::protocol::Input back;
+      back.mutable_teleport()->set_x_cm(kKeeperX);
+      back.mutable_teleport()->set_z_cm(kKeeperZ);
+      keeper.Act(back);
     }
   }
 
@@ -826,6 +885,7 @@ class Swarm {
     }
     ReadCommands();
     Gather();
+    Muster();
     Enrol();
     if (connected != reported_) {
       std::cout << "nanommo bot: " << connected << " of " << count_
@@ -889,6 +949,7 @@ class Swarm {
   std::map<std::string, std::chrono::steady_clock::time_point> asked_in_;
   std::set<const nanommo::Bot*> sided_;
   std::map<std::string, std::chrono::steady_clock::time_point> summoned_;
+  std::map<std::string, std::chrono::steady_clock::time_point> called_;
   int reports_ = 0;
   std::chrono::milliseconds gap_;
   nanommo::BotMetrics& metrics_;

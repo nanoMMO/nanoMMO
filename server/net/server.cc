@@ -125,6 +125,9 @@ Progress ProgressOf(const Player& player, const Return* back) {
     progress.land = out.to;
   }
   // Save Campus Martius players at the position they came from.
+  if (player.fights_at != 0) {
+    progress.health = HealthOffTheField(player, progress.health);
+  }
   if (Lands()[player.land].battle && back != nullptr) {
     progress.land = back->land;
     progress.x = back->x;
@@ -540,7 +543,8 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     player->land = BattleLand();
     MoveTo(*player, PositionOf(*base));
   }
-  player->invincible = game_masters_.contains(player->name);
+  player->invincible =
+      battles_ == nullptr && game_masters_.contains(player->name);
   copies_.Join(*id, *player);
   // Always from MySQL, since other instances change guilds too.
   const absl::StatusOr<Membership> membership = guilds_.Of(*id);
@@ -1292,12 +1296,7 @@ void Server::March(uint32_t id, uint32_t npc) {
     Refuse(id, Msg("Campus Martius is closed."));
     return;
   }
-  if (campus->fights != 0 && campus->fights <= now) {
-    Refuse(id, Msg("The fight in Campus Martius has started, so the heralds "
-                   "send nobody until it opens again."));
-    return;
-  }
-  if (campus->fights != 0 && campus->fights - now <= kLastMinute) {
+  if (campus->fights > now && campus->fights - now <= kLastMinute) {
     Refuse(id, Msg("The lobbies of Campus Martius close in under a minute."));
     return;
   }

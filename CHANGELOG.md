@@ -59,7 +59,11 @@ Guilds and bots
 - A leader answers an ask for a guild war in a window, and the score of the war and its time left show at
   the top of the screen ([Guild wars](docs/gameplay.md#guild-wars)).
 - The bots of a town stand in uneven groups, go about the Meadows in turns, fight guild wars on a field
-  west of the town and join faction battles ([Monitoring and load](docs/monitoring.md)).
+  west of the town and join faction battles ([Monitoring and load](docs/monitoring.md)). Their keeper
+  brings those who are far away to the heralds before a battle.
+- Players of all levels fight in Campus Martius with the health and damage of level 20
+  ([Campus Martius](docs/gameplay.md#campus-martius)), and its heralds send players there until its last
+  minute. Its towers are of stone with the banners of their faction.
 
 Network and builds
 

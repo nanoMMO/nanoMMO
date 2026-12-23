@@ -31,6 +31,7 @@ a land, a length and a camera.
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
 | `patches` | corrupted ground, with a place, a `radius`, `fog`, and the times `spreads_at` and `spread_at` between which it grows |
+| `lobby` | the room in which a faction waits for a battle in Campus Martius |
 
 - A `sky` can set a time of day and weather as the server sends them (see
   [Day and night](graphics.md#day-and-night)). `day` is the start time and `days` the rate in days per
@@ -61,6 +62,7 @@ hands the client's animator the world as the server would send it.
 - A leg with an `up` goes through the air, where a mount with wings opens them, and `speed` sets its m/s.
 - `gestures` play emotes by their id in `emotes.txtpb`, for `lasts` seconds or until the next leg or gesture.
 - `corrupted` gives a monster the cells and the glow of a [corrupted one](monsters.md#corrupted-monsters).
+- `faction` gives a tower or a guardian the colors of a faction by its id in `factions.txtpb`.
 - Players dash at the times in their `dashes`, by the numbers of the land's `dash`, which moves what comes
   after in their `legs` along with them. A film doesn't stop them at obstacles.
 - Monsters can charge a player and swing once in reach. A pack spreads many of a kind round a point
