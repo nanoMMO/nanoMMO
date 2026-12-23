@@ -147,7 +147,7 @@ std::vector<Reel> Reels(const Content& content) {
                      {monsters::PLATE, "armor"},
                      {monsters::STONE, "stone"}}};
   constexpr std::array<std::string_view, kGrounds.size()> kGroundNames = {
-      "grass", "sand", "rock", "snow", "ash", "stone", "water"};
+      "grass", "sand", "rock", "snow", "ash", "stone", "water", "wood"};
   std::vector<Reel> reels;
   for (const Arm arm : kArms) {
     const std::string_view name = kArmNames[static_cast<std::size_t>(arm)];

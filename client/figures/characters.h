@@ -21,6 +21,7 @@
 #include "client/figures/rigged.h"
 #include "client/figures/slings.h"
 #include "client/physics/physics.h"
+#include "client/render/instances.h"
 #include "client/render/triangles.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
@@ -69,10 +70,10 @@ class Characters {
 
   std::size_t size() const { return characters_.size(); }
 
-  void Hold(uint32_t id, const items::Look& look, Shader shader);
+  void Hold(uint32_t id, const items::Look& look);
 
   /// For figures without a weapon, such as a monster.
-  void Arm(uint32_t id, const items::Look& look, Shader shader);
+  void Arm(uint32_t id, const items::Look& look);
 
   /// In m/s, for the strides to keep up with.
   void MoveAt(float walk, float run);
@@ -84,9 +85,8 @@ class Characters {
   void Wear(uint32_t id, const items::Look& look,
             items::Slot slot = items::SLOT_NONE);
 
-  /// Has the body's pieces ready to come off. The shader is one for what has
-  /// no bones.
-  void Loosen(const monsters::Body& body, Shader solid);
+  /// Has the body's pieces ready to come off.
+  void Loosen(const monsters::Body& body);
 
   /// A bone by its joint's name, or -1.
   int BoneOf(std::string_view joint) const;
@@ -107,9 +107,11 @@ class Characters {
 
   /// Dyed clothes take the color, and so does a monster.
   void Draw(const Figure& figure, Color color) const;
+  /// Poses the figure and adds its meshes, to draw with others.
+  void Draw(const Figure& figure, Color color, Instances& into) const;
 
-  /// One of the copies a fast move leaves. Draw it after what's solid.
-  void DrawGhost(const Figure& figure, Color color) const;
+  /// One of the copies a fast move leaves, for blending.
+  void DrawGhost(const Figure& figure, Color color, Instances& into) const;
 
   void DrawItem(uint32_t item) const;
 
@@ -196,7 +198,7 @@ class Characters {
     float frame;
   };
 
-  static void Ready(Character& character, const rig::Rig& rig, Shader shader);
+  static void Ready(Character& character, const rig::Rig& rig);
 
   static void Dress(Character& character, const figures::Figures& figures,
                     const std::vector<figures::Part>& body,
@@ -237,7 +239,10 @@ class Characters {
   static const Garment* ShieldOf(const Character& character,
                                  const Figure& figure);
 
-  static Matrix Placed(const Character& character, const Figure& figure);
+  /// Weight of the swimming pose. 0 for a rig without the moves.
+  float Afloat(const Figure& figure) const;
+
+  Matrix Placed(const Character& character, const Figure& figure) const;
 
   static Matrix InHand(const Character& character, int hand_bone,
                        const Matrix& grip);
@@ -249,7 +254,6 @@ class Characters {
     /// What its picture shows in the model's place.
     std::optional<Model> picture;
     float light = 0.0f;
-    int emission = -1;
     /// From the model's own units to meters from its grip, and from there to
     /// each of the hands.
     Matrix sized;
@@ -263,11 +267,11 @@ class Characters {
   };
 
   static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
-                         bool glows);
+                         float dissolve, bool glows, Instances& into);
 
   /// What has come off the figure, each where it lies.
-  void DrawLoose(const Character& character, const Figure& figure,
-                 Color color) const;
+  static void DrawLoose(const Character& character, const Figure& figure,
+                        Color color, Instances& into);
 
   const Character& For(const Figure& figure) const;
 
@@ -298,10 +302,11 @@ class Characters {
   std::map<uint32_t, skills::Move> moves_;
   std::map<uint32_t, skills::Emote> emotes_;
   skills::Move ride_;
+  skills::Move tread_;
+  skills::Move swim_;
   Shader shader_;
-  int emission_ = -1;
-  Shader solid_{};
-  int solid_dissolve_ = -1;
+  /// For what is drawn at once.
+  mutable Instances alone_;
 };
 
 }  // namespace nanommo

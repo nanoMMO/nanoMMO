@@ -46,7 +46,8 @@ look at a land.
 
 | Field | Unit | Default | Read by | Meaning |
 |---|---|---|---|---|
-| `wading` | m | 0.4 | terrain | how deep into the sea players wade |
+| `wading` | m | 0.4 | terrain | how deep paths, monsters' camps, NPCs and scenery go into the sea on foot |
+| `liquid` | | below | terrain | how players swim in the land's sea, and whether it burns ([Water and lava](#water-and-lava)) |
 | `clearing` | m | 16 | terrain, content checks | the treeless middle, and the Campus Martius field its bases, standards and towers stand in |
 | `clearing_fade`, `clearing_flat` | m, share | 24, 0.15 | terrain | how far the gentle middle takes to give way to the land's own slopes, from 4 m inside the clearing, and the share of the hills' height the middle keeps |
 | `islet` | m | 0 | terrain | the islet off the south-east shore at the end of a causeway |
@@ -93,7 +94,7 @@ look at a land.
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
 | `channels` | | none | terrain | channels of sea cut through the island, below |
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
-| `roads` | | none | client | trodden ground between places, below |
+| `roads` | | none | terrain, client | trodden ground between places, below, and bridges where it crosses a river |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
@@ -121,11 +122,28 @@ A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has
 | `height` | m | how high its lip is over the sea, which its hill is lifted to where the ground is lower |
 | `width` | m | how wide the falling stream is |
 | `pool` | m | how far across the pool at its foot is, from the cliff out, wider than the stream |
+
+### Water and lava
+
+A land's `liquid` says how players move in its sea, rivers and lakes ([Swimming](gameplay.md#swimming)). A
+land that leaves it out swims by the defaults, and one that writes it sets all of its fields.
+
+| Field | Unit | Default | Ashlands | Meaning |
+|---|---|---|---|---|
+| `floats` | m | 1.3 | 1.3 | the depth of the soles at which a player swims, about chest height, over `wading` |
+| `pace` | share | 0.7 | 0.35 | the speed of a swim as a share of walking and running, up to 1. Wading slows down to it in proportion to the depth |
+| `dive`, `rise` | m/s | 1.2, 1.4 | 0.6, 0.7 | the vertical speeds with the keys held |
+| `buoyancy` | m/s | 0.4 | 0.4 | the speed up without them |
+| `current.strongest` | share of the fastest swim | 1.25 | 1.25 | the speed of the current at the edge of the land, over 1 |
+| `current.from` | m | 40 | 40 | how far inside the edge the current starts |
+| `burn.afloat`, `burn.dived` | share of full health a second | none | 0.12, 0.24 | the damage of lava at the surface and to a diver. A liquid with a `burn` is lava |
+| `burn.lasts` | s | none | 3 | how long the burn goes on after the player leaves |
+
 ## An example
 
-The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with players kept out
-of the sea (`wading: 0`) and rocks of black glass, red at the foot. The rest of the island, its
-trees, rocks and clearing, comes from the defaults.
+The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with paths and camps kept
+out of the sea (`wading: 0`), a sea that burns (`liquid`) and rocks of black glass, red at the foot. The
+rest of the island, its trees, rocks and clearing, comes from the defaults.
 
 ```protobuf
 --8<-- "data/world.txtpb:ashlands"
@@ -324,7 +342,9 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
 | | `bare` | 0.7 | how high the tips of its lowest boughs are over its foot, on its bare trunk, below its height. A wild fir whose lowest boughs would hang under 10 m stands higher on a longer bare trunk, out of the camera's view of a player, as a broad-leaved tree's leaves do |
 | | `needles`, `trunk` | dark green, brown | its colours |
+| | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED` or `BANDED` ([Bark](graphics.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
+| | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
 building wears one by its name, with the parts it gives in their place, as
@@ -355,9 +375,9 @@ back where an earlier one is bare. The client hash leaves them out, since the cl
 | `grass` | | `BARE` for none, `LOW` for short grass or `TALL` for tall |
 
 A land's `roads` are trodden ground that the grass and the plants keep off
-([Undergrowth](graphics.md#undergrowth)). They change how the ground looks and leave its height and
-its walking alone. Their places fit the island of the usual seed, 1, whose trunks and boulders they
-go round, which a test checks.
+([Undergrowth](graphics.md#undergrowth)). Apart from their bridges they change how the ground looks and
+leave its height and its walking alone. Their places fit the island of the usual seed, 1, whose trunks
+and boulders they go round, which a test checks.
 
 | Field | Unit | Meaning |
 |---|---|---|
@@ -365,6 +385,22 @@ go round, which a test checks.
 | `earth` | color | the color of the ground on it |
 | `through` | places | where it bends, two or more, joined by a smooth curve |
 | `lanterns` | m | how far apart lanterns on posts stand beside it, on alternate sides, or 0 for none. They light up at night |
+| `bridge` | | a footbridge at each place where the road crosses a channel with a `route`, below |
+
+A road's `bridge` lies where the road's curve crosses the line of the channel (`BridgesOf` in
+`common/content/roads.h`), which moves the bridge along when the road or the river moves. Its deck is the
+straight line between two points of the road, one half a length before the crossing and the other half a
+length after it. The road has to run straight there to within a meter. [Bridges](island.md#bridges)
+describes what the terrain makes of it.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `width` | m | between the rails, 1.6 at least |
+| `rise` | m | how far the middle is over the line between the ends |
+| `style` | | `ARCH`, or `RAMPS` for a slope up, a level middle and a slope down |
+| `length` | m | from 6 to 48, or 0 for twice the channel's `widest` and seven tenths of its `banks` |
+| `wood` | color | the color of its wood, or 0 for a plain brown |
+| `lanterns` | | whether a lantern hangs from a post at each end |
 
 A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
 servers leave them out of their walking. A test walks each island from its middle and checks that
@@ -509,6 +545,9 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A world without lands, two lands or two biomes with one name, defaults with a name, a seed, a
   kind, a biome, gates, a `crossing` or a `minimap`, or a land whose biome isn't in the file.
 - A first land that is a dungeon or the battle land, or a world without one battle land.
+- A `liquid` whose `floats` isn't over `wading`, a `pace` outside 0 to 1, a `dive`, `rise` or
+  `buoyancy` of 0 or less, a `current` whose `strongest` isn't over 1, which a swimmer would get
+  through, or whose `from` is 0, or a `burn` without a rate or a time.
 - A gate to a land that isn't in the file, a gate without a gate back from the land it leads to, or
   a dungeon without a gate, which is its way out.
 - A sky colour without three numbers, fog that doesn't go out from 0, a biome with one or two of
@@ -523,6 +562,10 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
   `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
 - A road without a width or with fewer than two places, or with lanterns closer than its width.
+- A road with a `bridge` that crosses no channel with a route, ends on the way over or bends by more
+  than a meter there. The same goes for a bridge that is too narrow, too short, too long or steeper than
+  0.6 m a meter, that ends less than 0.4 m over the sea or has its middle less than 1.5 m over it, that
+  reaches the wall of the town or that runs into another. The heights are those of the usual seed, 1.
 - A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
   ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a

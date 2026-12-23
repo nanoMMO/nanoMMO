@@ -28,6 +28,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
             "Tap the ground, or a place on the map, and you walk there, round "
             "what's in the way."));
         add(
+            Tr("In deep water you swim, and two buttons on the right dive and "
+               "rise."));
+        add(
             Tr("Drag across the world to turn the camera, and pinch to zoom in "
                "and out."));
         add(
@@ -39,6 +42,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(Tr(
           "Double-click the ground, or click a place on the map (M), and you "
           "walk there, round what's in the way."));
+      add(Tr("In deep water you swim. F held down dives, and R rises."));
       add(
           Tr("Q and E, or the right button held down, turn the camera, and the "
              "mouse wheel zooms in and out."));
@@ -101,6 +105,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(
           Tr("A ? over them means you've done it: click them again to turn it "
              "in, for your prize."));
+      add(
+          Tr("A speech bubble over someone means one of your quests asks you "
+             "to meet them. Click them and hear them out."));
       add(Tr("The quests you're on show in the top right, under the minimap."));
       add(Tr(
           "T opens your quests: how far you've got with each, what it gives, "

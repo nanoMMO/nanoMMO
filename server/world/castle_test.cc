@@ -16,6 +16,7 @@
 #include "common/content/npcs.h"
 #include "common/content/skills.h"
 #include "common/content/world.h"
+#include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/storeys.h"
@@ -66,7 +67,7 @@ bool Roomy(Position at) {
 }
 
 Position Under(int storey) {
-  const Storeys::Bounds in = Candlemere().storeys()->BoundsOf(storey + 1);
+  const Storeys::Bounds in = Candlemere().castle()->BoundsOf(storey + 1);
   for (float z = in.z0; z < in.z1; z += 0.5f) {
     for (float x = in.x0; x < in.x1; x += 0.5f) {
       const Position at{.x = x, .z = z, .storey = storey};
@@ -86,7 +87,7 @@ Position Over(Position at) {
 
 Position TowerTop() {
   const int top = Candlemere().storeys()->storeys().back();
-  const Storeys::Bounds in = Candlemere().storeys()->BoundsOf(top);
+  const Storeys::Bounds in = Candlemere().castle()->BoundsOf(top);
   Position best;
   float farthest = 0.0f;
   for (float z = in.z0; z < in.z1; z += 0.5f) {
@@ -134,7 +135,7 @@ TEST(CastleWorld, KeepsWhoeverWalksItOnAFloorAndOutOfItsWalls) {
   int walked = 0;
   int climbed = 0;
   for (const int storey : storeys.storeys()) {
-    const Storeys::Bounds in = storeys.BoundsOf(storey);
+    const Storeys::Bounds in = Candlemere().castle()->BoundsOf(storey);
     for (int tries = 0; tries < 400; ++tries) {
       Position at{.x = std::lerp(in.x0, in.x1, unit(random)),
                   .z = std::lerp(in.z0, in.z1, unit(random)),
@@ -266,6 +267,39 @@ TEST(CastleWorld, TakesAHuntUpItsStairs) {
   }
   EXPECT_LT(ticks, 1200);
   EXPECT_EQ(land.monsters().at(id).storey, up.storey);
+}
+
+TEST(BridgeWorld, TakesAHuntOverTheRiver) {
+  const world::World world = *ReadWorld(NANOMMO_CONTENT);
+  const int meadows = LandNamed("Meadows");
+  const Terrain terrain(1 + Lands()[meadows].seed, ShapeOf(world, meadows));
+  const Bridge& bridge = terrain.bridges().back();
+  const auto beside = [&](float along) {
+    const auto [x, z] = bridge.At(along, 6.0f);
+    return Position{.x = x, .z = z};
+  };
+  const Position home = beside(-4.0f);
+  const Position over = beside(bridge.length() + 4.0f);
+  ASSERT_TRUE(terrain.Walkable(home));
+  ASSERT_TRUE(terrain.Walkable(over));
+  World land(1, terrain, testing::With(testing::Sword()),
+             std::make_shared<Paths>(terrain));
+  land.Join(1, {.x = over.x, .z = over.z, .health = 100000});
+  Monster skeleton = MonsterOf(testing::Skeleton(), home.x, home.z);
+  skeleton.leash = 60.0f;
+  skeleton.threat[1] = 10;
+  const uint32_t id = land.Spawn(std::move(skeleton));
+  bool on_the_deck = false;
+  int ticks = 0;
+  while (land.monsters().at(id).motion != Motion::kAttack && ticks < 1200) {
+    land.Step(kTick);
+    ++ticks;
+    const Position at = At(land.monsters().at(id));
+    ASSERT_TRUE(terrain.Walkable(at));
+    on_the_deck |= at.storey == Bridge::kStorey;
+  }
+  EXPECT_LT(ticks, 1200);
+  EXPECT_TRUE(on_the_deck);
 }
 
 TEST(CastleWorld, TalksToAnNpcOnTheirFloorAlone) {

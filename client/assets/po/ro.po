@@ -42,6 +42,15 @@ msgstr "Offline"
 msgid "something"
 msgstr "ceva"
 
+#: client/i18n/names.cc client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "someone"
+msgstr "cineva"
+
+#. One of a list, and the rest of it after a comma.
+#: client/i18n/names.cc server/world/world.cc
+msgid "$0, $1"
+msgstr "$0, $1"
+
 #: client/i18n/names.cc
 msgid "main hand"
 msgstr "mâna principală"
@@ -324,7 +333,7 @@ msgstr "Viața"
 msgid "Experience"
 msgstr "Experiență"
 
-#: client/ui/character_screen.cc
+#: client/ui/character_screen.cc client/ui/quest_page.cc
 msgid "Gold"
 msgstr "Galbeni"
 
@@ -798,6 +807,10 @@ msgid "Tap the ground, or a place on the map, and you walk there, round what's i
 msgstr "O atingere pe pământ sau pe un loc de pe hartă duce personajul până acolo, ocolind ce-i stă în cale."
 
 #: client/ui/help.cc
+msgid "In deep water you swim, and two buttons on the right dive and rise."
+msgstr "În apă adâncă se înoată, iar două butoane din dreapta scufundă personajul și îl ridică."
+
+#: client/ui/help.cc
 msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr "Un deget tras peste lume rotește camera, iar două degete strânse sau desfăcute apropie și depărtează."
 
@@ -812,6 +825,10 @@ msgstr "Cu W A S D sau cu săgețile se merge, iar cu Shift se aleargă."
 #: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
 msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce personajul până acolo, ocolind ce-i stă în cale."
+
+#: client/ui/help.cc
+msgid "In deep water you swim. F held down dives, and R rises."
+msgstr "În apă adâncă se înoată. F, ținut apăsat, scufundă personajul, iar R îl ridică."
 
 #: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
@@ -888,6 +905,10 @@ msgstr "Cine are un ! deasupra are o misiune de oferit, care se ia cu un clic pe
 #: client/ui/help.cc
 msgid "A ? over them means you've done it: click them again to turn it in, for your prize."
 msgstr "Un ? deasupra înseamnă că misiunea e terminată: se predă cu încă un clic pe el, pentru răsplată."
+
+#: client/ui/help.cc
+msgid "A speech bubble over someone means one of your quests asks you to meet them. Click them and hear them out."
+msgstr "O bulă de vorbire deasupra cuiva înseamnă că o misiune cere o întâlnire. Un clic pe personaj, și începe povestea."
 
 #: client/ui/help.cc
 msgid "The quests you're on show in the top right, under the minimap."
@@ -1257,8 +1278,16 @@ msgid "Run"
 msgstr "Alergare"
 
 #: client/ui/menu.cc
+msgid "Dive, in deep water"
+msgstr "Scufundare, în apă adâncă"
+
+#: client/ui/menu.cc
 msgid "Space"
 msgstr "Space"
+
+#: client/ui/menu.cc
+msgid "Rise, in deep water"
+msgstr "Ridicare la suprafață, în apă adâncă"
 
 #: client/ui/menu.cc
 msgid "Swing what you hold"
@@ -1451,6 +1480,14 @@ msgstr "Butoanele din jurul lui"
 #: client/ui/menu.cc
 msgid "Skills, and the next page of them"
 msgstr "Abilitățile și pagina lor următoare"
+
+#: client/ui/menu.cc
+msgid "The arrows there, in deep water"
+msgstr "Săgețile de acolo, în apă adâncă"
+
+#: client/ui/menu.cc
+msgid "Dive and rise"
+msgstr "Scufundare și ridicare"
 
 #: client/ui/menu.cc
 msgid "Drag across the world"
@@ -1765,10 +1802,6 @@ msgstr "$0 din $1, nivelul $2"
 msgid "Experience: $0 / $1"
 msgstr "Experiență: $0 / $1"
 
-#: client/ui/quest_page.cc
-msgid "someone"
-msgstr "cineva"
-
 #: client/ui/quest_page.cc client/ui/quest_window.cc
 msgid "$0 monster"
 msgid_plural "$0 monsters"
@@ -1779,6 +1812,14 @@ msgstr[2] "$0 de monștri"
 #: client/ui/quest_page.cc
 msgid "Take it back to $0"
 msgstr "De predat la $0"
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "Go back to the $0"
+msgstr "Înapoi la $0"
+
+#: client/ui/quest_page.cc client/ui/quest_window.cc
+msgid "$0 of $1 met"
+msgstr "$0 din $1 întâlniți"
 
 #: client/ui/quest_page.cc
 msgid "None yet."
@@ -1792,10 +1833,6 @@ msgstr "Gata"
 msgid "From $0"
 msgstr "De la $0"
 
-#: client/ui/quest_page.cc client/ui/quest_window.cc
-msgid "Kill $0"
-msgstr "De ucis: $0"
-
 #: client/ui/quest_page.cc
 msgid "Turned in."
 msgstr "Predată."
@@ -1807,6 +1844,10 @@ msgstr "Renunțare"
 #: client/ui/quest_page.cc
 msgid "Give up $0? What you've killed for it goes too."
 msgstr "Renunțare la „$0”? Uciderile făcute pentru ea se pierd."
+
+#: client/ui/quest_page.cc
+msgid "Give up $0? You'd have to meet everyone again."
+msgstr "Renunțare la „$0”? Toate întâlnirile ar trebui luate de la capăt."
 
 # "Puncte de experiență", as Romanian counts experience in points.
 #: client/ui/quest_window.cc server/world/world.cc
@@ -1829,10 +1870,30 @@ msgstr "Uciși: $0 din $1"
 msgid "Turn it in"
 msgstr "Predau misiunea"
 
+#: client/ui/quest_window.cc client/ui/talk_window.cc
+msgid "What else?"
+msgstr "Altceva?"
+
+#: client/ui/quest_window.cc
+msgid "Kill $0"
+msgstr "De ucis: $0"
+
+#: client/ui/quest_window.cc
+msgid "Meet $0 person"
+msgid_plural "Meet $0 people"
+msgstr[0] "De întâlnit: $0 om"
+msgstr[1] "De întâlnit: $0 oameni"
+msgstr[2] "De întâlnit: $0 de oameni"
+
 #. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
 msgid "$0 / $1, done"
 msgstr "$0 / $1, gata"
+
+# The lands' names are titles already, with their articles.
+#: client/ui/quest_window.cc
+msgid "In the $0"
+msgstr "Loc: $0"
 
 #: client/ui/settings_page.cc
 msgctxt "switch"
@@ -2048,6 +2109,14 @@ msgstr "Ieșire din breaslă"
 #: client/ui/social_page.cc
 msgid "Disband the guild"
 msgstr "Desființarea breslei"
+
+#: client/ui/talk_window.cc
+msgid "Go on"
+msgstr "Mai departe"
+
+#: client/ui/talk_window.cc
+msgid "Thank you"
+msgstr "Mulțumesc"
 
 #: client/ui/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."
@@ -2799,15 +2868,14 @@ msgstr "Sunt mai mulți galbeni decât se pot căra."
 msgid "You can't, while it's offered in your trade."
 msgstr "Nu se poate cât timp e oferit la schimb."
 
+#: server/world/world.cc
+msgid "You can't, while you're swimming."
+msgstr "Nu se poate în timpul înotului."
+
 #. The last two of a list, such as what a monster dropped.
 #: server/world/world.cc
 msgid "$0 and $1"
 msgstr "$0 și $1"
-
-#. One of a list, and the rest of it after a comma.
-#: server/world/world.cc
-msgid "$0, $1"
-msgstr "$0, $1"
 
 #. $0 is what didn't fit, as "2 Bones and a Sword".
 #: server/world/world.cc
@@ -3172,12 +3240,39 @@ msgid "You're not on that quest."
 msgstr "Misiunea aceasta nu e în curs."
 
 #: server/world/world.cc
-msgid "Nobody here takes that quest."
-msgstr "Nimeni de aici nu primește misiunea aceasta."
+msgid "Nobody here has a word on that quest."
+msgstr "Nimeni de aici nu știe ceva despre misiunea aceasta."
 
 #: server/world/world.cc
 msgid "You're not on $0."
 msgstr "Misiunea „$0” nu e în curs."
+
+#: server/world/world.cc
+msgid "You've met the $0 already."
+msgstr "Întâlnirea cu $0 a avut loc deja."
+
+#: server/world/world.cc
+msgid "There's somebody else to meet first."
+msgstr "Altcineva trebuie întâlnit mai întâi."
+
+#. $0 is the quest, and $1 an NPC, as "Guard".
+#: server/world/world.cc
+msgid "You've met them all for $0. Go back to the $1."
+msgstr "Misiunea „$0”: toți au fost întâlniți. Înapoi la $1."
+
+#. $0 is how many people have been met, $1 how many there are, and $2 the quest.
+#: server/world/world.cc
+msgid "You've met $0 of $1 for $2."
+msgstr "Misiunea „$2”: $0 din $1 întâlniți."
+
+#: server/world/world.cc
+msgid "Nobody here takes that quest."
+msgstr "Nimeni de aici nu primește misiunea aceasta."
+
+#. $0 is the quest, $1 how many people it asks to meet, and $2 how many have been met.
+#: server/world/world.cc
+msgid "$0 has $1 people to meet, and you've met $2."
+msgstr "Misiunea „$0” cere $1 întâlniri, iar până acum au fost $2."
 
 #. $0 is the quest, $1 how many kills it asks for, and $2 how many there have been.
 #: server/world/world.cc
@@ -3411,6 +3506,30 @@ msgstr "$0 dansează."
 #: data/emotes.txtpb
 msgid "$0 sits down."
 msgstr "$0 se așază."
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 1"
+msgid "by the road to the gate"
+msgstr "lângă drumul spre poartă"
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 5"
+msgid "by the bookshop"
+msgstr "lângă librărie"
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 2"
+msgid "at the market stall"
+msgstr "la taraba din piață"
+
+#. Where someone stands, after their name.
+#: data/npcs.txtpb
+msgctxt "npc 3"
+msgid "by the apothecary"
+msgstr "lângă farmacie"
 
 #. An item's name.
 #: data/items.txtpb
@@ -4808,6 +4927,78 @@ msgctxt "quest 3"
 msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
 msgstr "Oricine a fost îngropat în Criptă merită să se odihnească. Patru dintre scheletele ei, și am grijă să fie ceva de băut la întoarcere."
 
+#. A quest's name.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "New in Kindlewick"
+msgstr "Primii pași în Kindlewick"
+
+#. What a quest's giver says, giving it.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Kindlewick is easier to like once you know a few faces in it. The Storyteller has lived here longer than most people can remember, which makes them the one to start with."
+msgstr "Orașul Kindlewick devine mai prietenos după câteva fețe cunoscute. Povestitorul locuiește aici de mai mult timp decât își amintesc cei mai mulți, așa că e un început bun."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Hello, and welcome to Kindlewick! I came here with a cart full of books when half of these houses hadn't been built yet, and I liked the place enough to stay."
+msgstr "Bun venit în Kindlewick! Am ajuns aici cu o căruță plină de cărți, când jumătate din casele astea nici nu erau construite, și mi-a plăcut destul de mult cât să rămân."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "It's a small town, and we're all glad of the wall round it. There's usually a fire going outside, and you're welcome to sit down beside it for as long as you like."
+msgstr "E un oraș mic, și ne bucurăm cu toții de zidul din jurul lui. Afară arde mai mereu un foc, iar lângă el se poate sta oricât."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Go and meet the Guard, the Healer and the Merchant while you're here, since they'll all be of use to you sooner or later. Then come back, because I'd like to hear how you got on."
+msgstr "Străjerul, Tămăduitorul și Negustorul merită cunoscuți, fiindcă mai devreme sau mai târziu e nevoie de fiecare. După aceea aștept vești tot aici, fiindcă vreau să aud cum a mers."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the skeletons out, and you can walk about in here all day without drawing your sword."
+msgstr "O față nouă, nu? Eu am grijă de poartă, ceea ce în cele mai multe zile e o treabă ușoară. Zidul ține scheletele afară, iar pe aici se poate umbla toată ziua cu sabia în teacă."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+msgstr "Afară e altă poveste. Scheletele ies din pământ în jurul porții, iar cu cât e drumul mai lung, cu atât compania e mai rea. Mi-ar prinde bine puțin ajutor acolo."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one does its work. If you do fall out there, you'll wake up back here in town."
+msgstr "E bine să fie câteva Poțiuni de viață în rucsac, iar una se bea din timp, fiindcă durează până când își face efectul următoarea. Cine cade acolo se trezește înapoi aici, în oraș."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "I used to pick my herbs out past the gate. Last week there was a black plate lying in the grass there, with corners too square for a hand to have made it. It isn't magic, and the elders have no answer either. I've been picking closer to the wall since."
+msgstr "Înainte îmi culegeam ierburile dincolo de poartă. Săptămâna trecută era acolo, în iarbă, o placă neagră, cu colțuri prea drepte ca să fie făcută de mână. Magie nu e, și nici bătrânii nu au un răspuns. De atunci culeg mai aproape de zid."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Come and have a look, looking is free! The monsters out there carry gold, don't ask me why, and I'll happily take it off your hands."
+msgstr "Privitul e gratis! Monștrii de afară au aur la ei, nu știu de unde, iar eu îl primesc cu plăcere."
+
+#. What someone says once the quest's player comes to meet them.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "Most people start with a cloak, since it's cold on the road and they look good in one. I've got pets as well, and a horse once you've saved up for it."
+msgstr "Cei mai mulți încep cu o pelerină, pentru că pe drum e frig și le stă bine cu ea. Am și animale de companie, iar pentru cine strânge destul, și un cal."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 4"
+msgid "There you are! Now you know who to ask when you need something, and they know your face. Here's a bit of gold to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
+msgstr "Iată și o față cunoscută! Acum e clar cine ajută cu ce, iar oamenii știu și ei cine e nou în oraș. Am și puțin aur de dat, pentru început. Când e timp, mi se pot da câteva cuvinte, iar din ele fac o poveste."
+
 #. A recipe's name.
 #: data/recipes.txtpb
 msgctxt "recipe 1"
@@ -5111,9 +5302,6 @@ msgstr "Masiv"
 
 #~ msgid "Menu"
 #~ msgstr "Meniu"
-
-#~ msgid "Back to the game"
-#~ msgstr "Înapoi în joc"
 
 #~ msgid "On top of its size for your screen, which grows with it."
 #~ msgstr "Peste mărimea potrivită ecranului, care crește odată cu el."

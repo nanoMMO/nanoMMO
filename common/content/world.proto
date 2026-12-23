@@ -379,6 +379,20 @@ message Flag {
   optional uint32 pole = 7;
 }
 
+// The pattern of a trunk's bark.
+message Bark {
+  enum Kind {
+    // As its species has it, SCALED for a fir and GROOVED for the others.
+    USUAL = 0;
+    // Long grooves that fork around knots, such as on an oak.
+    GROOVED = 1;
+    // Plates, such as on a pine.
+    SCALED = 2;
+    // Dashes across a smooth trunk, such as on a birch.
+    BANDED = 3;
+  }
+}
+
 message Fir {
   optional float height = 1;
   optional float radius = 2;
@@ -389,11 +403,15 @@ message Fir {
   optional float bare = 5;
   optional uint32 needles = 6;
   optional uint32 trunk = 7;
+  optional Bark.Kind bark = 8;
 }
 
 message Broadleaf {
   // For a planted tree, or a wild one at scale 1.
   optional float height = 1;
+  // Color of the bark. Brown if unset.
+  optional uint32 trunk = 2;
+  optional Bark.Kind bark = 3;
 }
 
 message Species {
@@ -724,6 +742,27 @@ message Pasture {
 }
 
 // Path of bare earth without grass and plants.
+// Arched footbridge at each place where its road crosses a channel with a
+// route. The deck is a straight line between two points of the road, and the
+// ground at both ends is leveled to it.
+message Bridge {
+  enum Style {
+    ARCH = 0;
+    // A slope up, a level middle and a slope down.
+    RAMPS = 1;
+  }
+  // Between the rails.
+  float width = 1;
+  // Height of the middle above the line between the ends.
+  float rise = 2;
+  Style style = 3;
+  // 0 for one that reaches over the channel and most of its banks.
+  float length = 4;
+  uint32 wood = 5;
+  // Lanterns on posts at both ends.
+  bool lanterns = 6;
+}
+
 message Road {
   float width = 1;
   uint32 earth = 2;
@@ -731,6 +770,7 @@ message Road {
   repeated Place through = 3;
   // Spacing of the lanterns along the road, lit at night. 0 for none.
   float lanterns = 4;
+  Bridge bridge = 5;
 }
 
 // The light rotates at night.
@@ -778,6 +818,39 @@ message Landmark {
   }
 }
 
+// Fraction of the full health lost per second.
+message Burn {
+  float afloat = 1;
+  float dived = 2;
+  // Seconds of burning after getting out.
+  float lasts = 3;
+}
+
+// Pushes swimmers away from the edges of the land's grid.
+message Current {
+  // At the edge, as a multiple of the fastest swim. Above 1, or players could
+  // swim out of the land.
+  float strongest = 1;
+  // Distance from the edge where it starts.
+  float from = 2;
+}
+
+// Rules for players in the sea, the rivers and the lakes, which share one
+// surface. Sea has the look. Speeds are in m/s.
+message Liquid {
+  // Depth of the soles of a floating body. Players swim where it's deeper.
+  float floats = 1;
+  // Multiplies the pace at that depth. It falls from 1 at the shore.
+  float pace = 2;
+  float dive = 3;
+  float rise = 4;
+  // Upward speed without input.
+  float buoyancy = 5;
+  Current current = 6;
+  // Makes it lava.
+  Burn burn = 7;
+}
+
 // Unset fields take the whole message from World.defaults.
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
@@ -792,8 +865,10 @@ message Land {
   repeated Gate gates = 20;
   // Default true. False on Campus Martius, where it would reveal the enemy.
   optional bool minimap = 26;
-  // Maximum water depth for walking.
+  // Maximum depth that paths on land, NPCs and wandering monsters go into.
   optional float wading = 2;
+  // Unset in the land and in World.defaults, players stop at the wading depth.
+  Liquid liquid = 50;
   // Radius of the center without trees.
   optional float clearing = 3;
   // Diameter of the islet to the south-east. 0 for none.
@@ -872,6 +947,7 @@ enum Ground {
   GROUND_ASH = 4;
   GROUND_STONE = 5;
   GROUND_WATER = 6;
+  GROUND_WOOD = 7;
 }
 
 // Palette of the client's print style for a time of day. RGB in [0, 1], as

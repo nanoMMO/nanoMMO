@@ -35,6 +35,10 @@ bool Running();
 
 bool Attacking();
 
+/// A swimmer's vertical input. 1 rises, -1 dives, with the attack disc on a
+/// touch screen.
+float Rising();
+
 /// Slot index, 0 to 8, or 9 to 17 with Shift.
 std::optional<int> HotbarKey();
 

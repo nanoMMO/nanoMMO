@@ -1,0 +1,30 @@
+#ifndef NANOMMO_CLIENT_SCENERY_BARK_H_
+#define NANOMMO_CLIENT_SCENERY_BARK_H_
+
+#include <raylib.h>
+
+#include "common/content/world.pb.h"
+
+namespace nanommo {
+
+/// Numbered as in bark.glsl.
+enum class Rind { kGrooved = 1, kScaled = 2, kBanded = 3 };
+
+/// `usual` for a tree that doesn't say.
+Rind RindOf(world::Bark::Kind bark, Rind usual);
+
+/// Grooves around a limb of that radius in meters, a multiple of 4 up to 60.
+int GroovesOf(float radius);
+
+/// A corner's place on the bark of its limb for Face::grain, which bark.glsl
+/// draws by.
+///
+/// ```
+///   x   64 * rind + 1 + grooves around the limb
+///   y   meters along the limb
+/// ```
+Vector2 BarkGrain(Rind rind, float grooves, float along);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_SCENERY_BARK_H_

@@ -2,6 +2,10 @@
 in vec3 vertexPosition;
 in vec3 vertexNormal;
 in vec4 vertexColor;
+#ifdef BARK
+// The place on a limb, for bark.glsl.
+in vec2 vertexTexCoord;
+#endif
 // The lamplight on what stands still, how shut in from the sky it is, and how
 // many meters east and south the wind swings it.
 in vec4 vertexTangent;
@@ -10,8 +14,6 @@ uniform mat4 matModel;
 uniform mat4 matNormal;
 // How far along its swing the wind is, in radians, and its strength.
 uniform vec2 swing;
-// How far down the screen it's drawn, for the shadow of a body that crumbles.
-uniform vec4 sink;
 out vec3 normal;
 out vec4 color;
 out float depth;
@@ -25,6 +27,9 @@ out vec2 still;
 // Over the shape's faces, for the looks of style.glsl that light by it.
 out vec3 rounded;
 out vec4 massed;
+#ifdef BARK
+out vec2 grain;
+#endif
 
 #include "round.glsl"
 
@@ -33,6 +38,9 @@ void main() {
   rounded = mat3(matNormal) * Rounded(vertexNormal);
   massed = Massed(vertexColor.rgb);
   color = vertexColor;
+#ifdef BARK
+  grain = vertexTexCoord;
+#endif
   local = vertexPosition;
   extent = vec3(length(matModel[0].xyz), length(matModel[1].xyz),
                 length(matModel[2].xyz));
@@ -48,7 +56,6 @@ void main() {
   world = (matModel * vec4(at, 1.0)).xyz;
   gl_Position = mvp * vec4(at, 1.0);
   depth = gl_Position.w;
-  gl_Position += sink;
   int nth = gl_VertexID % 3;
   corner = shares
       ? vertexTangent.xyz

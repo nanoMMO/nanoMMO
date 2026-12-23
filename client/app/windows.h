@@ -48,7 +48,11 @@ struct Windows {
   /// Handles the window keys, unless a text field has focus.
   void Keys();
 
-  void Open(const Figure& npc);
+  void Open(const Figure& npc, const protocol::Quests& quests);
+  /// Leaves out what the NPC says for a quest.
+  void OpenUsual(const Figure& npc);
+  /// Leaves out quests, unless the NPC has only those.
+  void OpenTrade(const Figure& npc);
 
   /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer);

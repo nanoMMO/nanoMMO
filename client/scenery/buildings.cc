@@ -674,11 +674,12 @@ Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
   const Matrix transform =
       TreeTransformAt(placed.frame.origin, YawOf(placed), metres);
   const std::size_t from = faces.size();
-  for (const Face& face : GrowTree(seed, metres).faces) {
+  for (const Face& face : GrowTree(seed, metres, tree.broadleaf()).faces) {
     faces.push_back({.a = Vector3Transform(face.a, transform),
                      .b = Vector3Transform(face.b, transform),
                      .c = Vector3Transform(face.c, transform),
-                     .color = face.color});
+                     .color = face.color,
+                     .grain = face.grain});
   }
   const std::vector<Face> own(faces.begin() + static_cast<std::ptrdiff_t>(from),
                               faces.end());

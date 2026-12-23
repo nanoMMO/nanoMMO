@@ -210,6 +210,15 @@ TEST(Fingers, AFingerHeldStillOnAWindowIsALongPressOnce) {
   }
 }
 
+TEST(TouchControls, DiveWithTheAttackDiscAndRiseWithTheOneAboveIt) {
+  const std::vector<nanommo::Circle> buttons = kControls.Buttons();
+  const nanommo::Circle& dive = buttons[nanommo::kDiveButton];
+  const nanommo::Circle& rise = buttons[nanommo::kRiseButton];
+  EXPECT_EQ(dive.centre.x, kControls.attack.centre.x);
+  EXPECT_NEAR(rise.centre.x, dive.centre.x, 6.0f);
+  EXPECT_LT(rise.centre.y, dive.centre.y - dive.radius);
+}
+
 TEST(TouchControls, FitTheScreenWithDiscsAFingerCanHit) {
   const nanommo::Box screen{.max = {852.0f, 393.0f}};
   const std::vector<nanommo::Circle> buttons = kControls.Buttons();

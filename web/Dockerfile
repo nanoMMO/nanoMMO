@@ -1,5 +1,5 @@
 FROM dunglas/frankenphp:1.13.6-php8.5 AS php
-RUN install-php-extensions pdo_mysql redis zip
+RUN install-php-extensions pdo_mysql redis-6.3.0 zip
 COPY --from=composer:2.10.3 /usr/bin/composer /usr/local/bin/
 WORKDIR /app
 

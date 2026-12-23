@@ -149,6 +149,8 @@ class App {
   std::optional<HotReload> hot_reload_;
   // NANOMMO_FPS_FILE, a file that gets the frame rate once per second.
   const char* frames_file_;
+  // NANOMMO_NUMBERS_FILE, a file that gets Listed() twice per second.
+  const char* numbers_file_;
   float frames_clock_ = 0.0f;
   int frames_ = 0;
   const std::string settings_path_;
@@ -201,6 +203,9 @@ class App {
   int64_t corrected_at_ = 0;
   Vector3 keys_{0.0f, 0.0f, 0.0f};
   bool keys_run_ = false;
+  float keys_rise_ = 0.0f;
+  // The own player is alive and too deep to stand.
+  bool swims_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
   NerdFrame frame_;

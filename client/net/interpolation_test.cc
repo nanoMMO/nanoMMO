@@ -37,6 +37,21 @@ TEST(Interpolation, DrawsOthersBetweenTheWorldsAMomentAgo) {
   EXPECT_FLOAT_EQ(shown.players(1).drawn_x(), 2.0f);
 }
 
+TEST(Interpolation, DrawsADiverBetweenTheHeightsOfTwoWorlds) {
+  const auto dived = [](double sent, int32_t height) {
+    nanommo::protocol::World world = At(sent, 0.0f);
+    world.mutable_players(0)->set_height_cm(height);
+    return world;
+  };
+  nanommo::Interpolation interpolation;
+  interpolation.Add(dived(5.00, -100), 1005.03);
+  interpolation.Add(dived(5.05, -110), 1005.08);
+  const nanommo::protocol::World newest = dived(5.10, -120);
+  interpolation.Add(newest, 1005.13);
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.155).players(0).drawn_height(),
+              -1.05f, 1e-3f);
+}
+
 TEST(Interpolation, SaysWhenItDrawsOnTheServersClock) {
   nanommo::Interpolation interpolation;
   EXPECT_EQ(interpolation.Drawn(1005.0), 0);

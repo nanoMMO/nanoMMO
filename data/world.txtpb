@@ -41,8 +41,17 @@ decorations {
 
 # A message field set in a land replaces the whole default message.
 defaults {
-  # Meters around the spawn point without trees.
   wading: 0.4
+  # Water. A runner's 3.1 m/s becomes a swim of 2.2 m/s.
+  liquid {
+    floats: 1.3
+    pace: 0.7
+    dive: 1.2
+    rise: 1.4
+    buoyancy: 0.4
+    current { strongest: 1.25 from: 40 }
+  }
+  # Meters around the spawn point without trees.
   clearing: 16
   clearing_fade: 24
   clearing_flat: 0.15
@@ -969,14 +978,19 @@ lands {
     width: 2.6
     earth: 0xA98A5CFF
     lanterns: 24
+    bridge {
+      width: 2.8
+      rise: 1.7
+      length: 22
+      wood: 0x8A6A46FF
+      lanterns: true
+    }
     through { x: 0 z: 31 }
     through { x: 2 z: 42 }
-    through { x: 2 z: 52 }
-    through { x: 0 z: 60 }
-    through { x: -2 z: 66 }
-    through { x: -2 z: 74 }
-    through { x: -8 z: 82 }
-    through { x: -14 z: 92 }
+    through { x: 0 z: 51 }
+    through { x: 0 z: 80 }
+    through { x: -5 z: 86 }
+    through { x: -13 z: 94 }
     through { x: -18 z: 102 }
     through { x: -22 z: 112 }
     through { x: -18 z: 120 }
@@ -1014,10 +1028,15 @@ lands {
     width: 2.4
     earth: 0xA98A5CFF
     lanterns: 26
+    bridge {
+      width: 2.6
+      rise: 1.7
+      wood: 0x7D6242FF
+      lanterns: true
+    }
     through { x: -31 z: 0 }
-    through { x: -40 z: 2 }
-    through { x: -50 z: -2 }
-    through { x: -62 z: 2 }
+    through { x: -38 z: 0 }
+    through { x: -62 z: 0 }
     through { x: -64 z: 10 }
     through { x: -72 z: 14 }
     through { x: -82 z: 16 }
@@ -1037,6 +1056,34 @@ lands {
     through { x: -28 z: 100 }
     through { x: -19 z: 105 }
   }
+  roads {
+    width: 2.4
+    earth: 0xA98A5CFF
+    bridge {
+      width: 2.2
+      rise: 1.5
+      style: RAMPS
+      length: 24
+      wood: 0x86694AFF
+      lanterns: true
+    }
+    through { x: -6 z: -78 }
+    through { x: -13 z: -74 }
+    through { x: -20 z: -74 }
+    through { x: -44 z: -74 }
+    through { x: -51 z: -70 }
+    through { x: -56 z: -64 }
+    through { x: -60 z: -57 }
+    through { x: -61 z: -49 }
+    through { x: -66 z: -43 }
+    through { x: -68 z: -35 }
+    through { x: -71 z: -25 }
+    through { x: -74 z: -18 }
+    through { x: -80 z: -10 }
+    through { x: -80 z: 0 }
+    through { x: -78 z: 8 }
+    through { x: -74 z: 14 }
+  }
   # On a skerry off the east coast, at the end of the road.
   landmarks {
     x: 155.5 z: 42 facing: 270 size: 15
@@ -1051,6 +1098,16 @@ lands {
   biome: "ashlands"
   gates { to: "Meadows" x: 0 z: -10 }
   wading: 0
+  # Lava, twice as slow as water. Afloat, it kills in about 9 s.
+  liquid {
+    floats: 1.3
+    pace: 0.35
+    dive: 0.6
+    rise: 0.7
+    buoyancy: 0.4
+    current { strongest: 1.25 from: 40 }
+    burn { afloat: 0.12 dived: 0.24 lasts: 3 }
+  }
   coast { warp: 90 }
   ridges: 9
   volcano { x: 70 z: -120 height: 42 crater: 24 }

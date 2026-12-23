@@ -212,6 +212,9 @@ describes networked games that way. Where the chapter gives a command an `execut
   without fused multiply-add like the rest, with steps that land on whole millimetres, which makes a
   step come out the same on both sides (see [Places in whole
   millimetres](#places-in-whole-millimetres)).
+- A swimmer's input has a vertical part (`Input.rise`, from -1 to 1), which the client predicts along
+  with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
+  the prediction and `Prediction::Lead` apply as well ([Swimming](gameplay.md#swimming)).
 - On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
@@ -288,8 +291,10 @@ newest world the client has.
 - A unit whose place alone changed goes as four numbers in `moved_players` or `moved_monsters` (`AddMoved` in
   `common/protocol/parts.h`), about 7 bytes against 35. They are its id as the gap from the one before
   it, an `x_cm` and a `z_cm` from the world's origin, and a gait that packs the yaw to 1.4 degrees with
-  whether the unit stands, walks or runs, and with its storey in a [castle](castles.md#storeys)
-  (`PackGait`). The first id of a list is whole and
+  whether the unit stands, walks or runs, and with its storey in a [castle](castles.md#storeys) or its
+  height under the water in centimeters (`PackGait`, `Player.height_cm`). A player on foot or at the
+  surface has a height of 0, which takes no bytes, and a diver's makes the gait three bytes long in
+  place of two. The first id of a list is whole and
   below zero, because protobuf joins the lists of a datagram into one.
 - Once the client has a world from this copy of the land, worlds are changes alone (`changes`), and it
   keeps the units a world leaves out as it has them. Those that went out of view go by their ids in
@@ -480,6 +485,19 @@ client to name the quest.
 
 Giving up a quest you're not on, or one already turned in, gets a line from nobody.
 
+## Hearing someone out
+
+A quest can ask for people to meet ([Quests and recipes](quests.md#people-to-meet)), and the client
+says when the player has read all pages of one.
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `hear`, 56 | The NPC by its id and the quest by its id in the quests file, once, over TCP. The world counts the person as met, and your quests come again as `World`'s `quests`, 17, at their next revision |
+| `Quests` | `on`, 1 | Progress by quest id, which is a number of kills, or a mask with a bit per person met |
+
+A person out of reach, met before or in a later stage gets a line from nobody. An older server ignores
+the field.
+
 ## A faction's messages
 
 A player swears to a faction once, at its herald ([Gameplay](gameplay.md#factions)). The client names
@@ -546,6 +564,8 @@ war.
 - A player's blows on their duel opponent or an enemy at war are checked against where that player
   was that long before, for the reach and the arc, while the aim and the run-up go by where the
   picked player is now. The history is read alone, and no one is moved.
+- The history has the height of a swimmer too, which leaves one who had dived out of reach at that time
+  out of reach.
 - The server believes at most 200 ms (`Inputs::kMostRewind`), which covers a round trip of up to 140 ms
   on an even link, where a client draws 60 ms in the past, and of 50 ms at the most a client draws
   behind. A time further back counts as 200 ms, and a time ahead of the
@@ -612,6 +632,7 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 |---|---|---|---|---|
 | `speed` | Three running inputs a tick | 3.1 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) | | |
 | `teleport` | A direction of 1000, then a NaN | 3.1 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force | | |
+| none, a test | A dive of 1000, then a NaN | The dive speed, down to the bed, as the vertical input is clamped to [-1, 1] and a NaN is ignored (`Swimming.AModifiedClientDivesNoFasterAndNoDeeper`) | | |
 | `reach` | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first | | |
 | `rapid` | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps | | |
 | `cancel` | Its weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) | 0.72.0 | The next swing started once the weapon was back, about twice as often |

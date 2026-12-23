@@ -42,11 +42,13 @@ TEST(ContentGraph, FindsAQuestNobodyCanTake) {
   std::erase_if(content.npcs.spawns, [&](const npcs::Spawn& spawn) {
     return content.npcs.kinds.at(spawn.kind()).name() == "Guard";
   });
-  EXPECT_EQ(CheckContent(content), absl::OkStatus());
-  EXPECT_EQ(Problems(content), (std::vector<std::string>{
-                                   "Guard, an NPC",
-                                   "Bones by the Gate, a quest",
-                               }));
+  EXPECT_EQ(Problems(content),
+            (std::vector<std::string>{
+                "Guard, an NPC",
+                "Bones by the Gate, a quest",
+                "New in Kindlewick asks for the Guard, which no new player can "
+                "reach",
+            }));
 }
 
 TEST(ContentGraph, FindsAFactionNobodyCanJoin) {

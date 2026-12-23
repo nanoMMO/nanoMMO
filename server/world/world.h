@@ -61,6 +61,8 @@ struct Player {
   Coordinate x;
   Coordinate z;
   int storey = 0;
+  /// Position::height.
+  Coordinate height;
   /// Radians around the vertical, 0 faces +z.
   float yaw = 0.0f;
   Motion motion = Motion::kIdle;
@@ -71,7 +73,7 @@ struct Player {
   Stats stats;
   std::set<uint32_t> skills;
   std::map<uint32_t, std::string> designs;
-  /// Kill count by quest id.
+  /// Progress by quest id, see ReachedOf() in common/content/quests.h.
   std::map<uint32_t, uint32_t> quests;
   std::set<uint32_t> quests_done;
   /// Set by quests. A change bumps quests_revision.
@@ -111,6 +113,8 @@ struct Player {
   float input_x = 0.0f;
   float input_z = 0.0f;
   bool input_run = false;
+  /// Dives at -1 and rises at 1. Used while swimming.
+  float input_rise = 0.0f;
   bool input_attack = false;
   /// Queued until the current skill ends.
   uint32_t input_skill = 0;
@@ -165,6 +169,7 @@ struct Monster {
   float sight = 0.0f;
   float leash = 0.0f;
   float wander = 0.0f;
+  bool swims = false;
   /// m/s.
   float walk_speed = kWalkSpeed;
   float run_speed = kRunSpeed;
@@ -203,7 +208,7 @@ struct Monster {
   float push_x = 0.0f;
   float push_z = 0.0f;
   std::chrono::nanoseconds pushed = kPushTime;
-  /// Meters and m/s.
+  /// Meters off the ground, thrown by a skill, and m/s.
   float height = 0.0f;
   float rise = 0.0f;
   /// Time in the air, and what is left of the launch immunity.
@@ -238,11 +243,25 @@ Position At(const Unit& unit) {
   return {.x = unit.x, .z = unit.z, .storey = unit.storey};
 }
 
+inline Position At(const Player& player) {
+  return {.x = player.x,
+          .z = player.z,
+          .storey = player.storey,
+          .height = player.height};
+}
+
 template <typename Unit>
 void MoveTo(Unit& unit, Position at) {
   unit.x = at.x;
   unit.z = at.z;
   unit.storey = at.storey;
+}
+
+inline void MoveTo(Player& player, Position at) {
+  player.x = at.x;
+  player.z = at.z;
+  player.storey = at.storey;
+  player.height = at.height;
 }
 
 struct Notice {
@@ -386,7 +405,9 @@ class World {
 
   void Leave(uint32_t id);
 
-  void SetInput(uint32_t id, float x, float z, bool run, bool attack = false);
+  /// The attack is refused while swimming, once per press.
+  void SetInput(uint32_t id, float x, float z, bool run, bool attack = false,
+                float rise = 0.0f);
 
   /// Sets the target of attacks and skills, 0 for none.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
@@ -428,6 +449,9 @@ class World {
   absl::Status Buy(uint32_t id, uint32_t npc, uint32_t item);
 
   absl::Status TakeQuest(uint32_t id, uint32_t npc, uint32_t quest);
+
+  /// Counts the NPC as met. Fails for a person already met or of a later stage.
+  absl::Status Hear(uint32_t id, uint32_t npc, uint32_t quest);
 
   absl::Status TurnIn(uint32_t id, uint32_t npc, uint32_t quest);
 
@@ -558,6 +582,8 @@ class World {
   /// x and z are the direction, clamped to length 1.
   void Go(Player& player, float x, float z, bool run,
           std::chrono::nanoseconds time);
+  /// Moves a dead swimmer with the current and up to the surface.
+  void Drift(Player& player, std::chrono::nanoseconds time);
   void Approach(Player& player, float reach, std::chrono::nanoseconds time);
   void Follow(Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
@@ -646,6 +672,8 @@ class World {
   void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Hits players at their current position.
   void LandSkill(const Monster& monster, uint32_t side = 0);
+  /// Gives the quests with `starts`, each once per character.
+  void GiveStarting(uint32_t id, Player& player);
   Event& Record(Event::Kind kind, uint32_t id, const Player& player);
   /// Expires duel requests and countdowns, and checks the distance to the flag.
   void Referee(std::chrono::nanoseconds time);

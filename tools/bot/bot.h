@@ -97,6 +97,7 @@ class Bot {
   /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
   void Send(const protocol::Input& input);
+  void KeepDry(protocol::Input& keys) const;
   /// Repeats the held keys at 20 Hz, with the ack of the newest snapshot.
   void Tick();
   void Write(std::string frame);
@@ -127,6 +128,8 @@ class Bot {
   float z_ = 0.0f;
   int storey_ = 0;
   uint32_t land_ = 0;
+  /// Shared by the bots in the land.
+  const Terrain* terrain_ = nullptr;
   std::optional<Trip> trip_;
   int stay_ = 0;
   uint32_t hunting_ = 0;
