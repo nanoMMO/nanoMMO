@@ -148,6 +148,37 @@ The feet stay on the ground while the body moves over them (`Rigging::Stepping` 
 
 The moves hold their wind-up and their blow, which shows both at 12 poses a second.
 
+### The blade of a big skeleton
+
+The Crypt Skeleton, the Bone Colossus, the Warden of Mars and the Guardian swing with Bone Cleave,
+which has a chop into the ground and a low cut from side to side. Its `casts` are moves for their
+[skills](gameplay.md#monsters-skills), by name, with a key at the `telegraph_ms` of the skill, where it
+lands. A track of the joint `Blade` takes the tip of the weapon to a place, and a place with `target`
+is at the feet of the player that the monster strikes, plus `at` in meters.
+
+```
+  world --> Animator --> Figure.aim --> Characters --> Rigging
+            the player    a point on     the frame      body, feet, then the
+            ahead of it   the ground     of the rig     arm and the wrist
+```
+
+- The world sends the yaw of a monster and not its target. `Animator` takes the player closest to the
+  line ahead of the monster as a swing starts, follows them until the hit, then keeps the place.
+- The body and the foot that steps make up 85% of the way between the target and where the move
+  strikes without one, up to 0.5 m further and 0.35 m less at the size of the rig. The arm and the
+  wrist make up the rest, as a triangle of the shoulder, the wrist and the tip
+  (`Rigging::Strike`).
+- The ground under the target counts as level with the feet of the monster.
+- The move of a skill goes on after it lands, while the monster blends into its next motion over 0.6 s.
+
+| Move | Reaches, at the hit |
+|---|---|
+| Bone Cleave | The ground 0.6 m past the target, with the edge through the target, or 0.7 m over it in the cut |
+| Colossal Slam | The ground 0.6 m past the target, with both hands on the hilt |
+| Grave Sweep, Bone Sweep | 0.7 m over the ground, 0.6 m past the target, from right to left |
+| Bone Storm | The same, at the end of a full turn on its feet |
+| Bone Lance | 0.9 m over the ground, in a thrust |
+
 ## Skills
 
 A monster's `skills` are telegraphed blows ([Monsters' skills](gameplay.md#monsters-skills)), which
@@ -277,8 +308,11 @@ The servers and the client refuse a file whose monsters break these rules
 
 Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones
 its body's rig has (`the <kind> swings with the <skill>, which turns a bone <bone> its rig doesn't
-have`), in its `move` and in its `variants`, whose tracks are of the feet and the hands of the rig
-(`the <kind> swings with the <skill>, where <what is wrong>`). A body's pieces are checked against its rig as well (`CheckPieces`).
+have`), in its `move`, its `variants` and its `casts`, whose tracks are of the feet, the hands and the
+blade of the rig (`the <kind> swings with the <skill>, where <what is wrong>`). A cast is for a skill
+of a kind that swings with it (`the <skill> has a move for a <cast>, which its monsters don't have`)
+with a key where the skill lands (`the <kind>'s <cast> lands at <ms> ms, where its move has no key`). A
+body's pieces are checked against its rig as well (`CheckPieces`).
 
 | Rule | Error |
 |---|---|

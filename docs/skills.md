@@ -49,6 +49,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 |---|---|
 | `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER` or `SETTLE`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for its feet as well ([Swings](monsters.md#swings)) |
 | `variants` | Other moves of a monster's swing |
+| `casts` | Moves for the skills of the monsters that swing with this one, by the `name` of the skill ([The blade of a big skeleton](monsters.md#the-blade-of-a-big-skeleton)) |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
 | `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws and how far `ahead` it is. An art without a color takes the player's own. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
@@ -86,7 +87,7 @@ The servers and the client refuse a file whose skills break these rules (`common
 | An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
-A skill without its `effect`, its `move`, its `variants` and its `art` goes into the content hash, which
+A skill without its `effect`, its `move`, its `variants`, its `casts` and its `art` goes into the content hash, which
 makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of
 the world servers ([Content](content.md#client-hash)). A server takes a client whose moves or art
 differ from its own, since they change the picture alone. The parts go into it the same way, and since 0.118.23 the
