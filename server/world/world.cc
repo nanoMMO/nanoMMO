@@ -931,8 +931,10 @@ absl::Status World::AnswerDuel(uint32_t id, bool yes) {
         Msg("You're too far away to duel $0.", Name(challenger.name)));
   }
   duels_.Accept(id, At(challenger));
-  Interrupt(id, players_.at(id));
-  Interrupt(asker, players_.at(asker));
+  for (const uint32_t duelist : {id, asker}) {
+    Interrupt(duelist, players_.at(duelist));
+    Dismount(players_.at(duelist));
+  }
   return absl::OkStatus();
 }
 
@@ -1857,6 +1859,8 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
   CoolDown(player.air.dash, std::chrono::duration<float>(time).count());
+  player.no_mount =
+      std::max(player.no_mount - time, std::chrono::nanoseconds::zero());
   if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||
       !CanRide(player)) {
     Dismount(player);
@@ -2706,6 +2710,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   }
   Interrupt(id, player);
   Dismount(player);
+  player.no_mount = players_.at(from).no_mount = kNoMount;
   // No experience or loot. Kills score for the killer's guild or faction.
   if (from != duels_.Opponent(id)) {
     const int taken = std::min(damage, player.health);
@@ -3059,6 +3064,12 @@ absl::Status World::Ride(uint32_t id) {
   if (!CanRide(player)) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't ride here."));
+  }
+  const Duels::Duel* duel = duels_.Of(id);
+  if (player.no_mount > std::chrono::nanoseconds::zero() ||
+      (duel != nullptr && duel->state != Duels::State::kAsked)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't get on in a fight with another player."));
   }
   if (nanommo::InTheAir(terrain_, At(player), player.air)) {
     return Refusal(absl::StatusCode::kFailedPrecondition,

@@ -3392,6 +3392,10 @@ msgid "You can't ride here."
 msgstr ""
 
 #: server/world/world.cc
+msgid "You can't get on in a fight with another player."
+msgstr ""
+
+#: server/world/world.cc
 msgid "You can't get on in the air."
 msgstr ""
 

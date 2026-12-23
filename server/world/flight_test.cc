@@ -331,3 +331,44 @@ TEST(Flight, TakesWhoBuysThePaperCraneUpToAFloatingIsland) {
   EXPECT_EQ(at().height, nanommo::Coordinate());
   EXPECT_TRUE(world.players().at(1).riding);
 }
+
+TEST(Flight, IsClosedToDuelists) {
+  Rider rider(Plain());
+  rider.world().Join(2, {.name = "bob", .x = 2.0f});
+  rider.Climb(1.5f);
+  ASSERT_TRUE(rider.world().AskToDuel(2, "alice").ok());
+  EXPECT_TRUE(rider.player().riding);
+  ASSERT_TRUE(rider.world().AnswerDuel(1, true).ok());
+  EXPECT_FALSE(rider.player().riding);
+  rider.For(40, 0.0f, 0.0f);
+  ASSERT_EQ(rider.height(), 0.0f);
+  EXPECT_EQ(rider.world().Ride(1).message(),
+            "You can't get on in a fight with another player.");
+  ASSERT_TRUE(rider.world().Yield(1).ok());
+  EXPECT_TRUE(rider.world().Ride(1).ok());
+}
+
+TEST(Flight, IsClosedForAWhileAfterABlowFromAPlayer) {
+  Rider rider(Plain());
+  ASSERT_TRUE(rider.world().Ride(1).ok());
+  rider.world().Join(2, {.name = "bob", .x = 1.0f});
+  ASSERT_TRUE(rider.world().AskToDuel(2, "alice").ok());
+  ASSERT_TRUE(rider.world().AnswerDuel(1, true).ok());
+  rider.For(70, 0.0f, 0.0f);
+  const int full = rider.player().health;
+  rider.world().Pick(2, 0, 1);
+  for (int tick = 0; tick < 60 && rider.player().health == full; ++tick) {
+    rider.world().SetInput(2, 0.0f, 0.0f, false, true);
+    rider.For(1, 0.0f, 0.0f);
+  }
+  rider.world().SetInput(2, 0.0f, 0.0f, false, false);
+  ASSERT_LT(rider.player().health, full);
+  ASSERT_TRUE(rider.world().Yield(1).ok());
+  EXPECT_EQ(rider.world().Ride(1).message(),
+            "You can't get on in a fight with another player.");
+  EXPECT_GT(rider.world().players().at(2).no_mount.count(), 0);
+  rider.For(190, 0.0f, 0.0f);
+  EXPECT_FALSE(rider.world().Ride(1).ok());
+  rider.For(30, 0.0f, 0.0f);
+  EXPECT_TRUE(rider.world().Ride(1).ok());
+}

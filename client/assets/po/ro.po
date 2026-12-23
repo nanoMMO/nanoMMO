@@ -3457,6 +3457,10 @@ msgid "You can't ride here."
 msgstr "Aici nu se poate călări."
 
 #: server/world/world.cc
+msgid "You can't get on in a fight with another player."
+msgstr "În timpul unei lupte cu alt jucător nu se poate încăleca."
+
+#: server/world/world.cc
 msgid "You can't get on in the air."
 msgstr "În aer nu se poate încăleca."
 

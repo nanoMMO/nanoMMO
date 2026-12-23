@@ -694,6 +694,9 @@ gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player d
   the client's prediction reads them from its own copy of the item, which keeps the two in step.
 - Riding is refused in towns, in Campus Martius and while swimming, and entering one of them ends the
   ride. A blow, a swing or a skill ends it too.
+- Getting on is refused in a duel, and for 10 seconds after a blow to or from another player
+  (`World::kNoMount`), which keeps both sides of a guild war on foot while they fight. A duel that starts
+  takes both players off their mounts.
 - The mount is among what its player is `wearing` for as long as they ride, and the clients draw the
   body with the player on its back.
 - The body leans with the slope under it while the rider stays upright.
@@ -724,7 +727,8 @@ V sinks and the walking keys fly ahead. Without a key the mount glides to a stop
 - Melee and blows with a `low` don't reach a rider higher than 2 m. A skill of a monster without a `low` does,
   within its range in a straight line (`Shoots`). A monster whose attacker flies out of its reach heals and
   walks home, as it does from a swimmer.
-- A blow ends the ride, and the fall that follows doesn't hurt. Getting on takes both feet on the ground.
+- A blow ends the ride, and the fall that follows doesn't hurt. Getting on takes both feet on the ground, and
+  waits for the end of a fight with another player, as with other [mounts](#mounts).
 - Other solids that a rider passes over are described under [Jumping](#jumping).
 
 #### The bag
