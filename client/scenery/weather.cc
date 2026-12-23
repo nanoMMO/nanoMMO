@@ -114,9 +114,9 @@ float InBox(float world, float middle, float box) {
 
 struct Spot {
   Vector3 at;
-  Vector3 landed;
+  Landing landed;
   float since;
-  Vector3 lands;
+  Landing lands;
 };
 
 Vector2 Gust(Vector2 wind, float clock, Vector3 at) {
@@ -133,8 +133,9 @@ Vector2 Gust(Vector2 wind, float clock, Vector3 at) {
   return Vector2Scale(Vector2Rotate(way, swing), speed * gust);
 }
 
-Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, Vector2 wind,
-             const Terrain& terrain) {
+// See LandingAt() for `from`.
+Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, float from,
+             Vector2 wind, const Terrain& terrain, float snow_line) {
   const uint32_t h = Hash(static_cast<uint32_t>(i), fall.salt);
   const float period = fall.height / fall.speed;
   const float round = clock / period + Unit(h);
@@ -145,17 +146,17 @@ Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, Vector2 wind,
         Hash(h, static_cast<uint32_t>(static_cast<int64_t>(cycle)));
     const float x = InBox(Unit(c) * fall.box, middle.x, fall.box);
     const float z = InBox(Unit(Hash(c, 7)) * fall.box, middle.z, fall.box);
-    return Vector3{x, std::max(terrain.Top(x, z), Terrain::kSeaLevel), z};
+    return LandingAt(terrain, x, z, from, snow_line);
   };
-  const Vector3 lands = landing(k);
-  const Vector2 gust = Gust(wind, clock, lands);
+  const Landing lands = landing(k);
+  const Vector2 gust = Gust(wind, clock, lands.at);
   const float left = (1.0f - age) * period;
   const float phase = Unit(Hash(h, 3)) * 40.0f;
   const float sway = fall.sway * std::sin(clock * 1.3f + phase);
   const float sway_z = fall.sway * std::cos(clock * 1.1f + phase);
-  return {.at = {lands.x - gust.x * left + sway,
-                 lands.y + (1.0f - age) * fall.height,
-                 lands.z - gust.y * left + sway_z},
+  return {.at = {lands.at.x - gust.x * left + sway,
+                 lands.at.y + (1.0f - age) * fall.height,
+                 lands.at.z - gust.y * left + sway_z},
           .landed = landing(k - 1.0f),
           .since = age * period,
           .lands = lands};
@@ -306,6 +307,18 @@ bool FallAlike(protocol::Weather a, protocol::Weather b) {
 
 }  // namespace
 
+Landing LandingAt(const Terrain& terrain, float x, float z, float from,
+                  float snow_line) {
+  // Meters.
+  constexpr float kDrop = 15.0f;
+  const float top = std::max(terrain.Top(x, z, from), Terrain::kSeaLevel);
+  const float low = from - kDrop;
+  return {.at = {x, std::max(top, low), z},
+          .snows =
+              top > snow_line && !terrain.OnSkyIsland(terrain.Under(x, top, z)),
+          .hits = top >= low};
+}
+
 void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
   const float target = sent.weather() == protocol::WEATHER_CLEAR
                            ? 0.0f
@@ -442,7 +455,8 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   const float away = 110.0f + 230.0f * Unit(Hash(h, 1));
   const float x = camera.position.x + away * std::cos(turn);
   const float z = camera.position.z + away * std::sin(turn);
-  const float ground = std::max(terrain_->Top(x, z), Terrain::kSeaLevel);
+  const float ground =
+      std::max(terrain_->Top(x, z, camera.target.y), Terrain::kSeaLevel);
   constexpr int kSegments = 12;
   constexpr float kCloud = 115.0f;
   strike_.points.clear();
@@ -580,11 +594,12 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const Color dark = Shade(InkOf(atmosphere, Ink::kKey), look.alpha);
     const Color pale = Shade(InkOf(atmosphere, Ink::kPaper), look.alpha);
     for (int i = 0; i < drops; ++i) {
-      const Spot spot = Falling(kRain, i, clock_, middle, wind, terrain);
-      if (spot.lands.y > snow_line_) {
+      const Spot spot = Falling(kRain, i, clock_, middle, camera.target.y, wind,
+                                terrain, snow_line_);
+      if (spot.lands.snows) {
         continue;
       }
-      const Vector2 gust = Gust(wind, clock_, spot.lands);
+      const Vector2 gust = Gust(wind, clock_, spot.lands.at);
       const Vector3 down = Vector3Normalize({gust.x, -kRain.speed, gust.y});
       const Vector3 tail =
           Vector3Subtract(spot.at, Vector3Scale(down, look.length));
@@ -597,12 +612,12 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
                  : look.width;
       Streak(spot.at, tail, width, camera.position, seen,
              Faded(seen, look.tail), 1.0f);
-      if (spot.since < kSplash && spot.landed.y <= snow_line_) {
+      if (spot.since < kSplash && spot.landed.hits && !spot.landed.snows) {
         const float t = spot.since / kSplash;
-        const bool water = spot.landed.y <= Terrain::kSeaLevel + 0.001f;
+        const bool water = spot.landed.at.y <= Terrain::kSeaLevel + 0.001f;
         const float r = (water ? 0.08f : 0.04f) + (water ? 0.32f : 0.16f) * t;
         const float alpha = (water ? 0.5f : 0.32f) * (1.0f - t);
-        Ring(spot.landed, r * 0.75f, r,
+        Ring(spot.landed.at, r * 0.75f, r,
              carved ? Faded(pale, 1.6f * alpha)
                     : tinted({1.1f, 1.15f, 1.25f}, alpha));
       }
@@ -610,9 +625,9 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const int flakes = static_cast<int>(kSnow.count * strength);
     const Color flake = tinted({1.5f, 1.5f, 1.6f}, 0.92f);
     for (int i = 0; i < flakes; ++i) {
-      const Spot spot =
-          Falling(kSnow, i, clock_, middle, Vector2Scale(wind, 0.6f), terrain);
-      if (spot.lands.y <= snow_line_) {
+      const Spot spot = Falling(kSnow, i, clock_, middle, camera.target.y,
+                                Vector2Scale(wind, 0.6f), terrain, snow_line_);
+      if (!spot.lands.snows) {
         continue;
       }
       Facing(spot.at, 0.022f, right, up,
@@ -628,8 +643,8 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     const Color flake = tinted({0.5f, 0.47f, 0.45f}, 0.88f);
     const int flakes = static_cast<int>(kAsh.count * ash);
     for (int i = 0; i < flakes; ++i) {
-      const Spot spot =
-          Falling(kAsh, i, clock_, middle, Vector2Scale(wind, 0.8f), terrain);
+      const Spot spot = Falling(kAsh, i, clock_, middle, camera.target.y,
+                                Vector2Scale(wind, 0.8f), terrain, snow_line_);
       const float turn = 0.6f + 0.4f * std::sin(clock_ * 2.7f + i * 1.7f);
       Facing(spot.at, 0.045f * turn, right, up,
              Faded(flake, AwayFromTheEye(spot.at, camera.position)), 1.0f);
@@ -769,26 +784,28 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
       const int embers = static_cast<int>(kEmbers.count * strength);
       const Vector3 down = Vector3Normalize({wind.x, -kEmbers.speed, wind.y});
       for (int i = 0; i < embers; ++i) {
-        const Spot spot = Falling(kEmbers, i, clock_, middle, wind, terrain);
+        const Spot spot = Falling(kEmbers, i, clock_, middle, camera.target.y,
+                                  wind, terrain, snow_line_);
         const Vector3 tail = Vector3Subtract(spot.at, Vector3Scale(down, 1.3f));
         const float away = AwayFromTheEye(spot.at, camera.position);
         Streak(spot.at, tail, 0.09f, camera.position,
                Faded({255, 205, 120, 255}, away), {255, 80, 15, 0}, 4.5f);
-        if (spot.since < kSparks) {
+        if (spot.since < kSparks && spot.landed.hits) {
           const float t = spot.since;
           const uint32_t h = Hash(static_cast<uint32_t>(i), 977u);
-          if (spot.landed.y <= Terrain::kSeaLevel + 0.001f) {
+          if (spot.landed.at.y <= Terrain::kSeaLevel + 0.001f) {
             const float r = 0.15f + 0.9f * t / kSparks;
-            Ring(spot.landed, r * 0.6f, r,
+            Ring(spot.landed.at, r * 0.6f, r,
                  {255, 140, 40,
                   static_cast<unsigned char>(200 * (1.0f - t / kSparks))},
                  2.5f);
           }
           for (int s = 0; s < 4; ++s) {
             const float a = 2.0f * PI * (s + Unit(Hash(h, s))) / 4.0f;
-            const Vector3 at = {spot.landed.x + std::cos(a) * 2.2f * t,
-                                spot.landed.y + 2.6f * t - 6.0f * t * t + 0.05f,
-                                spot.landed.z + std::sin(a) * 2.2f * t};
+            const Vector3 at = {
+                spot.landed.at.x + std::cos(a) * 2.2f * t,
+                spot.landed.at.y + 2.6f * t - 6.0f * t * t + 0.05f,
+                spot.landed.at.z + std::sin(a) * 2.2f * t};
             Glow(at, 0.045f, camera.position, right, up, {255, 170, 60, 255},
                  4.0f * (1.0f - t / kSparks));
           }
@@ -978,8 +995,8 @@ std::vector<Weather::Mote> Weather::Motes(const Camera3D& camera,
              kHigh);
     const Vector3 at = {InBox(x, middle.x, kBox), 0.0f,
                         InBox(z, middle.z, kBox)};
-    const float ground =
-        std::max(terrain_->Top(at.x, at.z), Terrain::kSeaLevel);
+    const float ground = std::max(terrain_->Top(at.x, at.z, camera.target.y),
+                                  Terrain::kSeaLevel);
     const float side =
         std::max(std::abs(at.x - middle.x), std::abs(at.z - middle.z));
     const float fade =

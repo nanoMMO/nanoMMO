@@ -5,6 +5,7 @@
 #include <span>
 #include <vector>
 
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -43,6 +44,9 @@ struct SkySpur {
 ///  Underside   \/
 class SkyIslands {
  public:
+  /// Storey of the tops, in PlansOf(). Bridges have the one below.
+  static constexpr int kStorey = 2;
+
   explicit SkyIslands(const IslandShape& shape);
 
   const std::vector<SkyIsland>& islands() const { return islands_; }
@@ -88,6 +92,10 @@ class SkyIslands {
   float lowest_ = 0.0f;
   float highest_ = 0.0f;
 };
+
+/// Floors of the tops with their trunks and boulders, and the rock below them,
+/// a plan for each island. No way in leads there from the ground.
+std::vector<StoreyPlan> PlansOf(const SkyIslands& sky);
 
 }  // namespace nanommo
 

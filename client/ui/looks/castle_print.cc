@@ -101,8 +101,8 @@ std::vector<Mass> MassesOf(const Terrain& land) {
               .eaves = std::max(floor.high, floor.low) - ground};
     const float x = (mass.x0 + mass.x1) / 2.0f;
     const float z = (mass.z0 + mass.z1) / 2.0f;
-    if (land.storeys()->Top(x, z).value_or(0.0f) >
-        std::max(floor.high, floor.low) + 0.5f) {
+    const float up = std::max(floor.high, floor.low);
+    if (land.storeys()->Top(x, z, up).value_or(0.0f) > up + 0.5f) {
       continue;
     }
     if (mass.eaves < 1.0f) {
@@ -418,7 +418,7 @@ void CutLevel(Woodblock& block, const StoreyPlan& plan, float level) {
 std::optional<float> LevelAt(const Terrain& land, Vector3 at) {
   const Storeys::Site* castle = land.castle();
   if (castle == nullptr ||
-      land.storeys()->Top(at.x, at.z).value_or(at.y) < at.y + 1.5f) {
+      land.storeys()->Top(at.x, at.z, at.y).value_or(at.y) < at.y + 1.5f) {
     return std::nullopt;
   }
   const float ground = GroundOf(land);

@@ -65,9 +65,10 @@ Quaternion Slope(const Terrain& terrain, const protocol::GroundItem& item) {
 bool SoftAt(const Terrain& terrain, Position at) {
   const float x = at.x.metres();
   const float z = at.z.metres();
-  return at.storey == 0 && !terrain.InTown(x, z) &&
-         (terrain.storeys() == nullptr ||
-          !terrain.storeys()->Top(x, z).has_value());
+  return terrain.OnSkyIsland(at) ||
+         (at.storey == 0 && !terrain.InTown(x, z) &&
+          (terrain.storeys() == nullptr ||
+           !terrain.storeys()->Top(x, z, terrain.Height(at)).has_value()));
 }
 
 Quaternion About(uint32_t id, float radians) {

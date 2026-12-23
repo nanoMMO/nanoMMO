@@ -56,6 +56,20 @@ class SkyBlend {
 /// lines in the print's key and paper inks.
 enum class RainStrokes { kFine, kFlat, kCarved };
 
+/// Where rain, snow and ash fall to.
+struct Landing {
+  Vector3 at{};
+  /// Whether it's cold enough for snow there.
+  bool snows = false;
+  /// False in the air over a drop, such as the edge of a floating island.
+  bool hits = true;
+};
+
+/// `from` is the height of the place that the camera looks at. What falls ends
+/// on the highest surface that shelters it (Terrain::Top()), or 15 m below it.
+Landing LandingAt(const Terrain& terrain, float x, float z, float from,
+                  float snow_line);
+
 /// What falls and glows round the camera, worked out from the clock.
 class Weather {
  public:

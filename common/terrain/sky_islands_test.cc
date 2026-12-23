@@ -9,6 +9,7 @@
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -163,4 +164,98 @@ TEST(SkyIslands, AreGroundForWhatIsAboveThem) {
 
   shape.sky_islands.clear();
   EXPECT_EQ(nanommo::Terrain(7, std::move(shape)).sky(), nullptr);
+}
+
+TEST(SkyIslands, AreWalkedOnAsAStorey) {
+  const nanommo::Terrain land(5, Shape());
+  const nanommo::SkyIslands& sky = *land.sky();
+  int walked = 0;
+  int blocked = 0;
+  for (float x = -80.0f; x < 60.0f; x += 0.83f) {
+    for (float z = -10.0f; z < 70.0f; z += 0.83f) {
+      const nanommo::Position at{
+          .x = x, .z = z, .storey = nanommo::SkyIslands::kStorey};
+      const float in_x = at.x.metres();
+      const float in_z = at.z.metres();
+      const std::optional<float> top = sky.Top(in_x, in_z);
+      EXPECT_EQ(land.OnSkyIsland(at), top.has_value());
+      if (!top) {
+        continue;
+      }
+      EXPECT_NEAR(land.Height(at), *top, 2e-3f) << in_x << ", " << in_z;
+      const bool free = sky.Walkable(in_x, in_z);
+      EXPECT_EQ(land.Walkable(at), free) << in_x << ", " << in_z;
+      EXPECT_EQ(land.Under(in_x, *top + 1.0f, in_z).storey, at.storey);
+      ++(free ? walked : blocked);
+    }
+  }
+  EXPECT_GT(walked, 1000);
+  EXPECT_GT(blocked, 20);
+}
+
+TEST(SkyIslands, StopAWalkerAtTheirEdge) {
+  const nanommo::Terrain land(5, Shape());
+  const nanommo::SkyIsland& island = land.sky()->islands()[1];
+  for (float turn = 0.0f; turn < 1.0f; turn += 0.05f) {
+    const float way_x = std::cos(6.2831853f * turn);
+    const float way_z = std::sin(6.2831853f * turn);
+    nanommo::Position at{
+        .x = island.x, .z = island.z, .storey = nanommo::SkyIslands::kStorey};
+    float away = 0.0f;
+    while (away < 2.0f * island.reach()) {
+      away += 0.1f;
+      const nanommo::Coordinate x = island.x + away * way_x;
+      const nanommo::Coordinate z = island.z + away * way_z;
+      const std::optional<int> storey = land.Step(at, x, z);
+      if (!storey) {
+        break;
+      }
+      at = {.x = x, .z = z, .storey = *storey};
+    }
+    EXPECT_EQ(at.storey, nanommo::SkyIslands::kStorey);
+    EXPECT_NEAR(land.sky()->Out(1, at.x.metres(), at.z.metres()), 0.0f, 1.0f)
+        << turn;
+  }
+}
+
+TEST(SkyIslands, AreSolidRockBelowTheirTop) {
+  const nanommo::Terrain land(5, Shape());
+  const nanommo::SkyIsland& island = land.sky()->islands()[1];
+  const float bottom = *land.sky()->Underside(island.x, island.z);
+  const float top = *land.sky()->Top(island.x, island.z);
+  const auto clear = [&](float from, float to) {
+    return land.storeys()->Clear({island.x, from, island.z},
+                                 {island.x, to, island.z}, 0.0f);
+  };
+  EXPECT_FLOAT_EQ(clear(bottom - 9.0f, bottom - 1.0f), 1.0f);
+  const float up = clear(bottom - 9.0f, bottom + 9.0f);
+  EXPECT_LT(up, 1.0f);
+  EXPECT_NEAR(bottom - 9.0f + 18.0f * up, bottom, 2.0f);
+  EXPECT_FLOAT_EQ(clear(top + 9.0f, top + 0.5f), 1.0f);
+}
+
+TEST(SkyIslands, LeaveTheGroundBelowThemInTheOpen) {
+  const nanommo::Terrain land(5, Shape());
+  const nanommo::SkyIsland& island = land.sky()->islands()[1];
+  const float ground = land.Height(island.x, island.z);
+  EXPECT_FLOAT_EQ(land.Top(island.x, island.z, ground), ground);
+  EXPECT_FALSE(land.storeys()->Top(island.x, island.z, ground).has_value());
+  EXPECT_NEAR(land.Top(island.x, island.z, island.height),
+              *land.sky()->Top(island.x, island.z), 1e-3f);
+}
+
+TEST(SkyIslands, JoinTheOtherStructuresOfTheLand) {
+  nanommo::IslandShape shape = Shape();
+  shape.bridges.push_back({.from_x = 0.0f,
+                           .from_z = -40.0f,
+                           .to_x = 12.0f,
+                           .to_z = -40.0f,
+                           .width = 3.0f,
+                           .rise = 1.0f});
+  const nanommo::Terrain land(5, shape);
+  ASSERT_EQ(land.storeys()->sites().size(), 3u);
+  EXPECT_TRUE(land.Walkable({.x = 6.0f, .z = -40.0f, .storey = 1}));
+  const nanommo::SkyIsland& island = land.sky()->islands()[1];
+  EXPECT_TRUE(land.Walkable(
+      {.x = island.x, .z = island.z, .storey = nanommo::SkyIslands::kStorey}));
 }

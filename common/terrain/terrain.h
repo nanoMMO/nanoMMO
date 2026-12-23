@@ -534,8 +534,12 @@ class Terrain {
   float HeightUnder(float x, float y, float z) const;
   Position Under(float x, float y, float z) const;
 
-  /// Height of the ground or the highest roof, for rain.
-  float Top(float x, float z) const;
+  /// Height of the ground or of the highest roof or floor, for rain and what
+  /// lies in the open. See Storeys::Top() for `from`.
+  float Top(float x, float z, float from) const;
+
+  /// Whether the position is on the top of a floating island.
+  bool OnSkyIsland(Position at) const;
 
   /// Walkable() without the town wall.
   bool GroundFree(float x, float z) const;

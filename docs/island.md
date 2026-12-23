@@ -231,10 +231,27 @@ work the same heights out from the numbers in the file, with noise and a sine ma
 multiplications (`SineOfTurn`, `common/terrain/noise.h`), as `std::sin` can differ in its last bit
 from one platform to the next. A test pins the fingerprint of the heights, the trees and the rocks.
 
-`Terrain::HeightUnder(x, y, z)` returns the top of an island for a point at or over it, and the land
-for a point below. `SkyIslands::Top`, `Underside` and `At` give the top, the rock below and the index
-of the island at a place, without a value where the sky is open. The bob of a small island is left to
-the client and is at most half a meter in the game's lands.
+The tops are walked on as floors of storey 2 (`SkyIslands::kStorey`). `PlansOf` turns each island into a
+`StoreyPlan` ([decision 70](decisions/0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md)),
+which the terrain adds to those of the land, with these parts.
+
+| Part of the plan | From |
+|---|---|
+| Floor | A `HeightField` with the corners of `ground()` around the island, their heights and their distances to the edge. It splits its cells along the same diagonal as the ground, which gives the same height at a place, and ends where the mesh is cut |
+| Trunks and boulders | Round obstacles that block a walker and leave the view open, as on the land |
+| Rock | A box per cell of 2 m from `Underside` to the bottom of the floor, which stops the camera, a shot and somebody who flies in from below |
+
+A plan has no way in, since the ground doesn't lead there. A walker who comes to the edge stops, because no
+floor lies within a step of it. `Terrain::OnSkyIsland` says whether a position is on a top, which footsteps,
+loot and the snow line ask, since the height above the sea would make an island a bare summit.
+
+`SkyIslands::Top`, `Underside` and `At` give the top, the rock below and the index of the island at a
+place, without a value where the sky is open. The bob of a small island is left to the client and is at
+most half a meter in the game's lands, and its floor stays at rest.
+
+An island hangs too high to shelter what's under it. `Storeys::Top` and `Terrain::Top` take the height that
+is asked from and leave out roofs and floors more than 30 m above it (`Storeys::kShelter`), which keeps the
+rain falling and the grass soft below an island.
 
 ## Fish
 

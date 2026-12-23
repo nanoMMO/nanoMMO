@@ -21,8 +21,6 @@ namespace {
 constexpr float kCell = 4.0f;
 constexpr float kMargin = 0.6f;
 constexpr float kStride = 0.1f;
-// Thickness of a floor for Clear(). Meters.
-constexpr float kSlab = 0.35f;
 
 constexpr float kNone = std::numeric_limits<float>::quiet_NaN();
 constexpr float kFar = std::numeric_limits<float>::max();
@@ -41,6 +39,10 @@ struct Box {
 };
 
 Box BoxOf(const Floor& floor) {
+  if (floor.field != nullptr) {
+    const HeightField& field = *floor.field;
+    return {field.x0, field.z0, field.x1(), field.z1()};
+  }
   if (floor.round) {
     return {floor.middle_x - floor.outer, floor.middle_z - floor.outer,
             floor.middle_x + floor.outer, floor.middle_z + floor.outer};
@@ -109,6 +111,9 @@ float TurnOf(float x, float z) {
 }
 
 bool Floor::Has(float x, float z) const {
+  if (field != nullptr) {
+    return field->Has(x, z);
+  }
   if (!outline.empty()) {
     // Even-odd rule.
     bool inside = false;
@@ -140,6 +145,9 @@ bool Floor::Has(float x, float z) const {
 }
 
 float Floor::Height(float x, float z) const {
+  if (field != nullptr) {
+    return field->Height(x, z);
+  }
   float share = 0.0f;
   switch (rise) {
     case Rise::kNone:
@@ -534,15 +542,20 @@ float Storeys::Clear(const std::array<float, 3>& from,
   return 1.0f;
 }
 
-std::optional<float> Storeys::Top(float x, float z) const {
+std::optional<float> Storeys::Top(float x, float z, float from) const {
   if (!Has(x, z)) {
     return std::nullopt;
   }
   std::optional<float> top;
+  const auto rise = [&](float height) {
+    if (height <= from + kShelter) {
+      top = std::max(top.value_or(height), height);
+    }
+  };
   const Heights heights = At(x, z);
   for (int k = -kLowest + 1; k < kMost; ++k) {
     if (!std::isnan(heights[k])) {
-      top = std::max(top.value_or(heights[k]), heights[k]);
+      rise(heights[k]);
     }
   }
   for (const Site& site : sites_) {
@@ -553,7 +566,7 @@ std::optional<float> Storeys::Top(float x, float z) const {
     for (const uint16_t k : site.covers_in_[cell]) {
       if (const std::optional<float> cover =
               site.plan_.covers[k].Height(x, z)) {
-        top = std::max(top.value_or(*cover), *cover);
+        rise(*cover);
       }
     }
   }

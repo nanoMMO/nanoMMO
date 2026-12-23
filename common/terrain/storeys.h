@@ -4,16 +4,19 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <vector>
+
+#include "common/terrain/height_field.h"
 
 namespace nanommo {
 
 /// Angle in turns, [0, 1). 0 is east, 0.25 south. The same on all machines.
 float TurnOf(float x, float z);
 
-/// Walkable surface of a storey, a rectangle, a ring sector or an outline.
-/// Meters.
+/// Walkable surface of a storey, a rectangle, a ring sector, an outline or a
+/// height field. Meters.
 struct Floor {
   enum class Rise { kNone, kEast, kSouth, kTurn, kAlong };
 
@@ -43,6 +46,8 @@ struct Floor {
   /// Rise::kAlong. Evenly spaced from (x0, z0) to (x1, z1), linear in between
   /// and constant across. Two are a slope in any direction, more an arch.
   std::vector<float> profile;
+  /// Replaces the shape and the rise. Shared by copies of the plan.
+  std::shared_ptr<const HeightField> field;
 
   bool Has(float x, float z) const;
   float Height(float x, float z) const;
@@ -133,6 +138,11 @@ class Storeys {
   static constexpr float kHead = 1.8f;
   /// Obstacles below this height are stepped over. Meters.
   static constexpr float kKnee = 0.3f;
+  /// Thickness of a floor for Clear(). Meters.
+  static constexpr float kSlab = 0.35f;
+  /// A roof or a floor further than this above a position doesn't shelter it.
+  /// More than a storey and less than the height of a floating island. Meters.
+  static constexpr float kShelter = 30.0f;
 
   static constexpr int kLowest = -1;
   static constexpr int kMost = 16;
@@ -225,8 +235,9 @@ class Storeys {
   float Clear(const std::array<float, 3>& from, const std::array<float, 3>& to,
               float room) const;
 
-  /// Height of the highest roof or floor, or nullopt in the open.
-  std::optional<float> Top(float x, float z) const;
+  /// Height of the highest roof or floor up to kShelter above `from`, or
+  /// nullopt in the open.
+  std::optional<float> Top(float x, float z, float from) const;
 
   /// Storeys with floors on any site, ascending.
   const std::vector<int>& storeys() const { return storeys_; }

@@ -61,9 +61,13 @@ Ground GroundAt(const Terrain& terrain, int land, Position at) {
   if (at_a_bridge && at.storey == Bridge::kStorey) {
     return Ground::kWood;
   }
+  if (terrain.OnSkyIsland(at)) {
+    return SoundOf(land).grass;
+  }
   if (!at_a_bridge &&
-      (at.storey != 0 || (terrain.storeys() != nullptr &&
-                          terrain.storeys()->Top(x, z).has_value()))) {
+      (at.storey != 0 ||
+       (terrain.storeys() != nullptr &&
+        terrain.storeys()->Top(x, z, terrain.Height(at)).has_value()))) {
     return Ground::kStone;
   }
   const float height = terrain.Height(x, z);

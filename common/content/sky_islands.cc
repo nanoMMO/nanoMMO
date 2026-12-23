@@ -7,7 +7,9 @@
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 
+#include "common/content/castle.h"
 #include "common/content/world.pb.h"
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -115,6 +117,15 @@ absl::Status CheckSkyIslands(const world::Land& land) {
                                            island.x, ", ", island.z);
     if (const absl::Status checked = Check(island, where); !checked.ok()) {
       return checked;
+    }
+    if (land.has_castle()) {
+      const Storeys castle({PlanOf(land.castle()).walk});
+      const float reach = island.reach();
+      if (castle.Near(island.x - reach, island.z - reach, island.x + reach,
+                      island.z + reach, 0.0f)) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            where, ", which hangs over the castle, whose storeys it shares"));
+      }
     }
     for (std::size_t other = 0; other < k; ++other) {
       const SkyIsland& near = islands[other];

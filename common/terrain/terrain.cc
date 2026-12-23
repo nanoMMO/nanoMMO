@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <numbers>
@@ -14,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/terrain/height_field.h"
 #include "common/terrain/noise.h"
 #include "common/terrain/sky_islands.h"
 
@@ -501,14 +503,15 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
     plans.push_back(PlanOf(bridge, ground));
     bridges_.push_back(std::move(bridge));
   }
+  if (!shape.sky_islands.empty()) {
+    sky_ = std::make_shared<const SkyIslands>(shape_);
+    std::ranges::move(PlansOf(*sky_), std::back_inserter(plans));
+  }
   if (!plans.empty()) {
     storeys_ = std::make_shared<const Storeys>(std::move(plans));
   }
   Plant();
   Scatter();
-  if (!shape.sky_islands.empty()) {
-    sky_ = std::make_shared<const SkyIslands>(shape_);
-  }
 }
 
 Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
@@ -844,13 +847,7 @@ float Terrain::Between(const std::vector<float>& corners, float x,
   const float top_right = at[j, i + 1];
   const float bottom_left = at[j + 1, i];
   const float bottom_right = at[j + 1, i + 1];
-  // The cell is split along the diagonal from top left to bottom right.
-  if (u >= v) {
-    return top_left + (top_right - top_left) * u +
-           (bottom_right - top_right) * v;
-  }
-  return top_left + (bottom_right - bottom_left) * u +
-         (bottom_left - top_left) * v;
+  return InCell(u, v, top_left, top_right, bottom_left, bottom_right);
 }
 
 float Terrain::RockReach(const Rock& rock) { return 0.42f * rock.size; }
@@ -1036,12 +1033,6 @@ bool Terrain::Meets(Position a, Position b) const {
 
 float Terrain::HeightUnder(float x, float y, float z) const {
   const float ground = Height(x, z);
-  if (sky_ != nullptr && y > sky_->lowest()) {
-    const std::optional<float> top = sky_->Top(x, z);
-    if (top && *top <= y + Storeys::kStep) {
-      return *top;
-    }
-  }
   if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return ground;
   }
@@ -1056,12 +1047,17 @@ Position Terrain::Under(float x, float y, float z) const {
   return under;
 }
 
-float Terrain::Top(float x, float z) const {
+float Terrain::Top(float x, float z, float from) const {
   const float ground = Height(x, z);
   if (storeys() == nullptr) {
     return ground;
   }
-  return std::max(ground, storeys()->Top(x, z).value_or(ground));
+  return std::max(ground, storeys()->Top(x, z, from).value_or(ground));
+}
+
+bool Terrain::OnSkyIsland(Position at) const {
+  return sky_ != nullptr && at.storey == SkyIslands::kStorey &&
+         sky_->Top(at.x.metres(), at.z.metres()).has_value();
 }
 
 bool Terrain::InTheWall(float x, float z) const {
