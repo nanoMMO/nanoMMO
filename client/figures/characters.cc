@@ -1030,9 +1030,8 @@ float Characters::Airborne(const Character& character, const Figure& figure) {
     return std::clamp(1.0f - leap.down / kTouchdown, 0.0f, 1.0f);
   }
   // A push from the ground shows at once.
-  return leap.up < Leap::kFell
-             ? 1.0f
-             : std::clamp((leap.up - Leap::kFell) / kStepsOff, 0.0f, 1.0f);
+  return leap.fell ? std::clamp((leap.up - Leap::kFell) / kStepsOff, 0.0f, 1.0f)
+                   : 1.0f;
 }
 
 void Characters::PoseLeap(const Character& character, const Figure& figure,
