@@ -760,13 +760,16 @@ the world's own `Renderer` with the graphics settings of the game.
    (client/ui)       (client/render)
 ```
 
-- `LoginStageOf` works out where the characters stand from the terrain, a few meters beside the road
-  that leads to the south gate, which `Terrain::WayIn` gives. The place moves with the wall of the
-  town when its size changes in `world.txtpb`.
+- `LoginStageOf` works out where the characters stand from the terrain, 28 m before the north gate,
+  which `Terrain::WayIn` gives, on the road that leads to it. The clock tower is over the lane behind
+  that gate. The place moves with the wall of the town when its size changes in `world.txtpb`.
 - `LoginStage::CameraAt` has the camera between two places, one with the town in the picture and one
   close to the characters. It eases from the first to the second once the player picks or makes a
   character, and back after logging out, and drifts by up to 35 cm to the side. In a window that is
   taller than wide the characters are in the upper half.
+- The one in front has a warm light (`PointLight::figures_alone`), which leaves the grass and the
+  others in the dusk. Whatever they hold, they stand in one upright idle of `rig.txtpb`
+  (`LoginScene::kPose`).
 - The characters appear by dissolving in the way of [Crumbling away](#crumbling-away). The picked one
   walks to the front and trades places with the one there. A drag turns it, and an owner of a mount
   sits in its saddle.
@@ -1377,7 +1380,8 @@ over a lamp would wash the pool of light out and draw a house's shadow through i
 
 Figures, grass and puddles get the same lights from the `GlowMap` ([Post-processing](#post-processing)) when
 soft light is on. The map keeps the share of its light that the land is painted with in the alpha of its
-colors, which `world.frag` leaves out where it draws the land. `Lamplight::SightFrom` walks the grid from each
+colors, which `world.frag` leaves out where it draws the land. A light for the figures alone has twice
+its share there, which grass and plants leave out as well. `Lamplight::SightFrom` walks the grid from each
 light on 48 ways round it, and a row of a small texture holds how far it gets before a wall on each, which
 stops the light in the map there as well. A town's campfires, which flicker and burn by day too, are in the
 map alone, with their own sight and a reach of 6.5 m where a fire in the wild has 15 m.

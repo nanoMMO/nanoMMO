@@ -64,7 +64,8 @@ the monsters file can have `idles` as well, which replace those of its rig, as t
 
 The client picks among those of a kind by `weight`, from the id of the figure and the seconds it has
 stood (`Idles::At` in `client/figures/idles.cc`). The same id and time give the same pose, clients
-show different figures out of step with one another, and nothing about it goes over the network.
+show different figures out of step with one another, and nothing about it goes over the network. A
+figure with a `pose` holds the idle of that name instead, as the characters at the login do.
 
 | Field | Limits an idle to |
 |---|---|
