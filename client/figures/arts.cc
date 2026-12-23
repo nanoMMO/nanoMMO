@@ -938,6 +938,9 @@ void DrawArt(const Moment& m, Canvas& canvas) {
     case skills::Fx::ROSE:
       DrawRose(m, canvas);
       break;
+    case skills::Fx::INRUSH:
+      DrawInrush(m, canvas);
+      break;
     case skills::Fx::FIREBALL:
       DrawFireball(m, canvas);
       break;

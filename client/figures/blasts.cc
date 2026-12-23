@@ -19,7 +19,7 @@ namespace {
 
 constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
 constexpr float kGoldenAngle = 2.39996f;
-constexpr float kGravity = 9.8f;
+constexpr float kGravity = 14.0f;
 
 // Seconds of the first frame's star, of the swelling, and of the freeze.
 constexpr float kStar = 0.07f;
@@ -118,10 +118,14 @@ float Posed(float seconds, float poses) {
 }
 
 void DrawFireball(const Moment& m, Canvas& canvas) {
+  // A few large lobes are the body, the next ones fill the gaps between them,
+  // the small ones break out of the rim and the low ones roll over the ground.
+  constexpr int kLarge = 7;
+  constexpr int kMiddling = 13;
+  constexpr int kLow = 12;
   const float reach = m.fx.size();
   const float t = Frozen(m.age);
-  const float life = m.span + m.stay;
-  const Vector3 middle = m.at;
+  const Vector3 middle = {m.at.x, std::max(m.at.y, Terrain::kSeaLevel), m.at.z};
   if (m.age < kStar) {
     AddStar(m, canvas, Vector3Add(middle, {0.0f, 0.3f * reach, 0.0f}),
             {.reach = 1.3f * reach,
@@ -130,90 +134,129 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
   }
   // The pose holds what a lobe looks like, and its place moves on.
   const float posed = Posed(t, canvas.poses);
-  const Vector3 chest = Vector3Add(m.feet, {0.0f, 1.0f, 0.0f});
-  const Vector3 core = Vector3Add(middle, {0.0f, 0.35f * reach, 0.0f});
-  const float swell = 1.0f - std::exp(-t / 0.045f);
-  const Color soot = m.Main();
-  const int count = m.Count();
-  // Three kinds of lobes. A few large ones are the body, the small ones break
-  // out of it a little later, and the low ones roll out over the ground.
+  const Vector3 chest = Vector3Add(m.feet, {0.0f, 0.9f, 0.0f});
+  const Vector3 core = Vector3Add(middle, {0.0f, 0.4f * reach, 0.0f});
+  // The mass lifts off the ground within half a second, which clears the view
+  // of the fight under it.
+  const float lifts = reach * (0.5f * Smooth((t - 0.24f) / 0.4f) +
+                               0.2f * Smooth((t - 0.55f) / 1.5f));
+  const float life = m.span + m.stay;
+  struct Body {
+    Vector3 at;
+    float radius;
+  };
+  std::vector<Body> bodies;
+  const int small = std::max(m.Count() - kLarge - kMiddling - kLow, 0);
+  const int count = kLarge + kMiddling + kLow + small;
   for (int k = 0; k < count; ++k) {
     const auto i = static_cast<uint32_t>(k);
-    const float share = (static_cast<float>(k) + 0.5f) / count;
-    const bool body = share < 0.36f;
-    const bool low = share > 0.78f;
-    const float within = body  ? share / 0.36f
-                         : low ? (share - 0.78f) / 0.22f
-                               : (share - 0.36f) / 0.42f;
-    const float late = body  ? 0.0f
-                       : low ? 0.02f
-                             : 0.03f + 0.16f * m.Random(i, 0);
-    const float mine = t - late;
+    const bool large = k < kLarge;
+    const bool low = k >= kLarge + kMiddling && k < kLarge + kMiddling + kLow;
+    const bool rim = k >= kLarge + kMiddling + kLow;
+    const float late = large  ? 0.0f
+                       : low  ? 0.01f
+                       : !rim ? 0.02f + 0.05f * m.Random(i, 0)
+                              : 0.05f + 0.2f * m.Random(i, 0);
+    const float mine = std::max(t - late, 0.0f);
+    const float grown = (1.0f - std::exp(-mine / 0.045f)) *
+                        (1.0f + 0.1f * EaseOut(std::min(mine / 1.1f, 1.0f)));
+    float turn = kGoldenAngle * static_cast<float>(k) + 0.6f * m.Random(i, 1);
+    Vector3 out{std::sin(turn), 0.0f, std::cos(turn)};
+    Vector3 at = middle;
+    float radius = 0.0f;
+    // Share of the life at which it has broken up, and at which it starts to.
+    float starts = 0.0f;
+    float ends = 0.0f;
+    if (large) {
+      const bool top = k == 0;
+      const float far = top ? 0.08f : 0.44f + 0.1f * m.Random(i, 2);
+      const float high = top ? 0.74f : 0.28f + 0.24f * m.Random(i, 3);
+      radius = reach * (top ? 0.5f : 0.42f + 0.12f * m.Random(i, 4));
+      at = Vector3Add(at, Vector3Scale(out, reach * far * grown));
+      at.y += reach * high * grown + lifts;
+      starts = 0.36f + 0.1f * m.Random(i, 5);
+      ends = 0.84f + 0.1f * m.Random(i, 6);
+    } else if (low) {
+      // They lie at the foot of the ball at first, and roll outward.
+      const float far = 0.45f + 0.2f * m.Random(i, 2) + 0.95f * mine;
+      radius = reach * (0.17f + 0.11f * m.Random(i, 4));
+      at = Vector3Add(at, Vector3Scale(out, reach * far * grown));
+      starts = 0.08f + 0.03f * m.Random(i, 5);
+      ends = 0.2f + 0.05f * m.Random(i, 6);
+    } else if (!rim) {
+      const float share = (static_cast<float>(k - kLarge) + 0.5f) /
+                          static_cast<float>(kMiddling);
+      const float high = std::lerp(1.0f, 0.12f, share);
+      const float flat = std::sqrt(1.0f - high * high);
+      radius = reach * (0.22f + 0.12f * m.Random(i, 4));
+      at = Vector3Add(at, Vector3Scale(out, reach * 0.8f * flat * grown));
+      at.y += reach * (0.08f + 1.02f * high) * grown +
+              lifts * std::lerp(0.8f, 1.1f, high);
+      starts = std::lerp(0.2f, 0.42f, high);
+      ends = starts + 0.42f;
+    } else {
+      const Body& parent = bodies[static_cast<std::size_t>(k) % bodies.size()];
+      const float high = -0.25f + 1.2f * m.Random(i, 3);
+      const float flat = std::sqrt(std::max(1.0f - high * high, 0.0f));
+      // Out of the side of its parent that is away from the middle.
+      const Vector3 away = Vector3Subtract(parent.at, middle);
+      turn = std::atan2(away.x, away.z) + 2.6f * (m.Random(i, 1) - 0.5f);
+      out = {std::sin(turn), 0.0f, std::cos(turn)};
+      radius = reach * (0.06f + 0.11f * m.Random(i, 4) * m.Random(i, 7) +
+                        0.03f * m.Random(i, 4));
+      const Vector3 way = {flat * out.x, std::min(high, 1.0f), flat * out.z};
+      at = Vector3Add(
+          parent.at, Vector3Scale(way, parent.radius * (0.7f + 0.32f * grown)));
+      starts = 0.3f + 0.3f * m.Random(i, 5);
+      ends = starts + 0.25f;
+    }
+    radius *= grown;
+    if (large || (!low && !rim)) {
+      bodies.push_back({at, std::max(radius, 0.01f)});
+    }
     if (mine <= 0.0f) {
       continue;
     }
-    const float around =
-        kGoldenAngle * static_cast<float>(k) + 0.7f * m.Random(i, 1);
-    const float rises = low ? 0.05f : std::lerp(0.12f, 1.0f, within);
-    const float flat = std::sqrt(std::max(1.0f - rises * rises, 0.0f));
-    const Vector3 out{std::sin(around), 0.0f, std::cos(around)};
-    const float far = reach * (body  ? 0.5f + 0.1f * m.Random(i, 2)
-                               : low ? 0.68f + 0.22f * m.Random(i, 2)
-                                     : 0.78f + 0.2f * m.Random(i, 2));
-    const float grown = (1.0f - std::exp(-mine / 0.05f)) *
-                        (1.0f + 0.12f * EaseOut(std::min(mine / 1.1f, 1.0f)));
-    float radius = reach *
-                   (body  ? 0.4f + 0.1f * m.Random(i, 3)
-                    : low ? 0.17f + 0.1f * m.Random(i, 3)
-                          : 0.2f + 0.14f * m.Random(i, 3)) *
-                   grown;
-    // The hot top climbs and pulls the rest up after it.
-    const float climb = low ? 0.0f
-                            : (0.35f + 0.8f * rises) * reach * 0.42f *
-                                  Smooth((t - 0.15f) / 1.5f);
-    const float gone = std::clamp(
-        (t - 0.62f * life * (low ? 0.72f : 1.0f)) / (0.38f * life), 0.0f, 1.0f);
-    const float drift = std::max(t - 0.4f, 0.0f);
-    Vector3 at = Vector3Add(
-        middle,
-        Vector3Scale(out,
-                     far * flat * (low ? 1.0f + 0.3f * swell : 1.0f) * grown));
-    at.y += 0.12f * reach + 1.12f * far * rises * grown + climb;
-    at.x += 0.45f * canvas.wind.x * drift * (0.5f + rises);
-    at.z += 0.45f * canvas.wind.y * drift * (0.5f + rises);
-    const float ground = canvas.terrain.HeightUnder(at.x, m.at.y, at.z);
-    at.y = std::max(at.y, ground + 0.45f * radius);
-    radius *= 1.0f - 0.35f * gone;
+    const float ground = std::max(
+        canvas.terrain.HeightUnder(at.x, m.at.y, at.z), Terrain::kSeaLevel);
+    if (low) {
+      // Half in the ground, which makes a bank of them and not a row of balls.
+      at.y = ground + 0.05f * radius;
+    }
+    const float drift =
+        std::max(t - 0.4f, 0.0f) * (0.6f + 0.1f * (at.y - ground));
+    at.x += 0.4f * canvas.wind.x * drift;
+    at.z += 0.4f * canvas.wind.y * drift;
+    const float gone =
+        std::clamp((t / life - starts) / (ends - starts), 0.0f, 1.0f);
+    radius *= 1.0f - 0.25f * gone;
     at = ClearOf(canvas, chest, at, radius);
 
-    const float look = std::max(posed - late, 0.0f);
-    const float cools = low    ? 1.5f
-                        : body ? 0.85f
-                               : 1.0f + 0.5f * m.Random(i, 4);
-    const float heat = Through({{0.0f, 1.1f},
+    const float cools = rim ? 1.1f + 0.35f * m.Random(i, 8) : 1.0f;
+    const float heat = Through({{0.0f, 1.15f},
                                 {0.12f, 1.02f},
-                                {0.3f, 0.78f},
-                                {0.6f, 0.5f},
-                                {0.95f, 0.26f},
-                                {1.4f, 0.0f}},
-                               look * cools);
+                                {0.28f, 0.76f},
+                                {0.52f, 0.5f},
+                                {0.8f, 0.24f},
+                                {1.1f, 0.0f}},
+                               posed * cools);
     // Over the top and down the outside, as a ring of smoke turns.
     const Vector3 axis = Vector3CrossProduct(kUp, out);
-    const float rolled = 1.7f * (1.0f - std::exp(-0.9f * look));
+    const float rolled = 1.9f * (1.0f - std::exp(-0.9f * posed));
     const Quaternion first = QuaternionFromEuler(
-        6.3f * m.Random(i, 5), 6.3f * m.Random(i, 6), 6.3f * m.Random(i, 7));
+        6.3f * m.Random(i, 9), 6.3f * m.Random(i, 10), 6.3f * m.Random(i, 11));
     canvas.billows.Add(
         {.at = at,
          .radius = radius,
          .turn =
              QuaternionMultiply(QuaternionFromAxisAngle(axis, rolled), first),
          .heat = heat,
-         .left = 1.0f - Posed(gone, 0.5f * canvas.poses * life),
-         .lumps = 0.35f + 0.65f * Smooth(look / 0.35f),
-         .seed = m.Random(i, 8),
+         .left = 1.0f - gone,
+         .lumps = 0.3f + 0.7f * Smooth(posed / 0.35f),
+         .seed = m.Random(i, 12),
          .core = core,
-         .lit = Through({{0.5f, 1.0f}, {1.3f, 0.35f}, {1.7f, 0.0f}}, posed),
-         .smoke = low && m.fx.shades_size() > 0 ? m.Shade(0) : soot});
+         .lit = Through({{0.5f, 1.0f}, {1.0f, 0.3f}, {1.3f, 0.0f}}, posed),
+         .smoke = m.Main()});
   }
 }
 
@@ -261,6 +304,33 @@ Flight FlightOf(const Terrain& terrain, Vector3 from, Vector3 velocity,
   return flight;
 }
 
+namespace {
+
+struct Thrown {
+  Vector3 from;
+  Vector3 velocity;
+  float now = 0.0f;
+  float size = 0.0f;
+};
+
+// A tail along the way a piece came.
+void Trail(Canvas& canvas, const Thrown& thrown, const Paint& paint) {
+  constexpr float kTail = 0.18f;
+  constexpr int kSteps = 6;
+  std::array<Vector3, kSteps + 1> tail;
+  for (int j = 0; j <= kSteps; ++j) {
+    const float back =
+        thrown.now - kTail * (1.0f - static_cast<float>(j) / kSteps);
+    tail[j] = FlightOf(canvas.terrain, thrown.from, thrown.velocity,
+                       std::max(back, 0.0f))
+                  .at;
+    tail[j].y += 0.35f * thrown.size;
+  }
+  PaintLine(canvas, tail, paint);
+}
+
+}  // namespace
+
 void DrawHurl(const Moment& m, Canvas& canvas) {
   const skills::Fx::Piece piece = m.fx.piece();
   const bool burns = piece == skills::Fx::SCRAP;
@@ -280,7 +350,7 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
         Clamp(tilt + 0.75f * (m.Random(i, 3) - 0.5f), 0.12f, 0.48f * PI);
     const float reach = m.fx.size() * (0.4f + 0.6f * m.Random(i, 4));
     const float speed =
-        std::sqrt(reach * kGravity / std::max(std::sin(2.0f * rise), 0.35f));
+        std::sqrt(reach * kGravity / std::max(std::sin(2.0f * rise), 0.45f));
     const Vector3 velocity{speed * std::cos(rise) * std::sin(turn),
                            speed * std::sin(rise),
                            speed * std::cos(rise) * std::cos(turn)};
@@ -290,7 +360,7 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
     const float ending = std::clamp((mine - t) / (0.3f * mine), 0.0f, 1.0f);
     // A few large ones among many small.
     const float dice = m.Random(i, 5);
-    const float size = (0.1f + 0.34f * dice * dice * dice) *
+    const float size = (0.14f + 0.42f * dice * dice * dice) *
                        (0.5f + 0.5f * std::sqrt(ending)) *
                        std::min(t / 0.03f, 1.0f);
     const float spin = (7.0f + 6.0f * m.Random(i, 6)) * flight.aloft;
@@ -304,34 +374,34 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
           Pieces::Shape::kFoil,
           Tumbled(at, tumble, spin, Vector3Scale({1, 1, 1.4f}, size)), color,
           color, {.glow = hot, .left = 0.4f + 0.6f * ending});
-      // A tail along the way it came.
-      constexpr float kTail = 0.16f;
-      constexpr int kSteps = 6;
       if (hot > 0.0f && !flight.rests) {
-        std::array<Vector3, kSteps + 1> tail;
-        for (int j = 0; j <= kSteps; ++j) {
-          const float back =
-              t - kTail * (1.0f - static_cast<float>(j) / kSteps);
-          tail[j] =
-              FlightOf(canvas.terrain, from, velocity, std::max(back, 0.0f)).at;
-          tail[j].y += 0.35f * size;
-        }
-        PaintLine(canvas, tail,
-                  {.style = Strokes::Style::kFlame,
-                   .wide = 0.9f * size,
-                   .color = m.Shade(0),
-                   .bright = 1.4f * m.calm,
-                   .seed = m.Random(i, 10),
-                   .swell = 0.8f,
-                   .left = std::min(1.6f * hot, 1.0f),
-                   .flow = -3.0f * t});
+        Trail(canvas,
+              {.from = from, .velocity = velocity, .now = t, .size = size},
+              {.style = Strokes::Style::kFlame,
+               .wide = 0.9f * size,
+               .color = m.Shade(0),
+               .bright = 1.4f * m.calm,
+               .seed = m.Random(i, 10),
+               .swell = 0.8f,
+               .left = std::min(1.6f * hot, 1.0f),
+               .flow = -3.0f * t});
       }
       continue;
+    }
+    if (const float smokes = std::clamp(1.0f - t / 0.75f, 0.0f, 1.0f);
+        dice > 0.55f && smokes > 0.0f && !flight.rests) {
+      Trail(canvas,
+            {.from = from, .velocity = velocity, .now = t, .size = size},
+            {.style = Strokes::Style::kGlow,
+             .wide = 0.75f * size * std::sqrt(smokes),
+             .color = Color{0x5C, 0x4E, 0x54, 0xFF},
+             .bright = 1.0f,
+             .swell = 0.85f});
     }
     Color root = ColorLerp(m.Shade(i), BLACK, 0.3f * m.Random(i, 11));
     Color tip = m.Shade(i);
     if (earth) {
-      root = ColorLerp(EarthOf(*canvas.look), BLACK, 0.45f);
+      root = ColorLerp(EarthOf(*canvas.look), BLACK, 0.25f);
       tip = m.Random(i, 12) < 0.4f
                 ? PatchyGroundColor(canvas.terrain, *canvas.look, m.at, 1.0f)
                 : EarthOf(*canvas.look);
@@ -341,6 +411,47 @@ void DrawHurl(const Moment& m, Canvas& canvas) {
         Tumbled(at, tumble, spin, {1.1f * size, 0.8f * size, size}), root, tip,
         {.left = std::min(1.0f, 0.3f + 1.2f * ending)});
   }
+}
+
+void DrawInrush(const Moment& m, Canvas& canvas) {
+  constexpr int kSteps = 6;
+  constexpr float kFlies = 0.45f;
+  const float reach = m.fx.size();
+  const float whole = m.Done();
+  const int count = m.Count();
+  for (int k = 0; k < count; ++k) {
+    const auto i = static_cast<uint32_t>(k);
+    const float u = (whole - (1.0f - kFlies) * m.Random(i, 0)) / kFlies;
+    if (u <= 0.0f || u >= 1.0f) {
+      continue;
+    }
+    const float first = kGoldenAngle * static_cast<float>(k) + m.Random(i, 1);
+    const float high = 0.2f + 1.5f * m.Random(i, 2);
+    const float starts = reach * (0.7f + 0.3f * m.Random(i, 3));
+    std::array<Vector3, kSteps + 1> line;
+    for (int j = 0; j <= kSteps; ++j) {
+      const float late = 0.35f * (1.0f - static_cast<float>(j) / kSteps);
+      const float in = std::pow(std::max(u - late, 0.0f), 1.6f);
+      const float far = starts * (1.0f - in);
+      const float turn = first + 1.1f * in;
+      line[j] = OnGround(canvas.terrain, m.at,
+                         {far * std::sin(turn), far * std::cos(turn)},
+                         std::lerp(high, 0.3f, in));
+    }
+    PaintLine(canvas, line,
+              {.style = Strokes::Style::kGlow,
+               .wide = 0.07f + 0.09f * m.Random(i, 4),
+               .color = m.Main(),
+               .bright = 1.5f * m.calm,
+               .swell = 0.75f});
+  }
+  const float glint = EaseIn(whole);
+  AddStar(m, canvas, Vector3Add(m.at, {0.0f, 0.35f, 0.0f}),
+          {.reach = 1.2f * glint,
+           .spikes = 9,
+           .valley = 0.3f,
+           .rim = m.Shade(0),
+           .middle = {0xFF, 0xF4, 0xD6, 0xFF}});
 }
 
 void DrawScorch(const Moment& m, Canvas& canvas) {
@@ -360,7 +471,7 @@ void DrawScorch(const Moment& m, Canvas& canvas) {
         const float far = share * reach;
         return Strokes::Corner{
             OnGround(canvas.terrain, m.at,
-                     {far * std::sin(turn), far * std::cos(turn)}, 0.07f),
+                     {far * std::sin(turn), far * std::cos(turn)}, 0.14f),
             share * std::sin(turn), share * std::cos(turn),
             Fade(m.Main(), left)};
       };

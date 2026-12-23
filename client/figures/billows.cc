@@ -74,18 +74,30 @@ class Sphere {
   std::vector<uint16_t> indices_;
 };
 
-// Middles and radii of the balls whose union is a lobe of about radius 1.
+// Middles and radii of the balls whose union is a lobe of about radius 1. A few
+// are large and the rest small, since bumps of one size look like a football.
 std::array<Vector4, kBumps> Bumps() {
   constexpr float kGoldenAngle = 2.39996f;
+  constexpr int kLarge = 6;
   Dice dice(11);
   std::array<Vector4, kBumps> bumps;
   for (int i = 0; i < kBumps; ++i) {
-    const float y = 1.0f - 2.0f * (static_cast<float>(i) + 0.5f) / kBumps;
+    const bool large = i < kLarge;
+    const int count = large ? kLarge : kBumps - kLarge;
+    const int k = large ? i : i - kLarge;
+    const float y = std::clamp(
+        1.0f -
+            2.0f * (static_cast<float>(k) + 0.5f) / static_cast<float>(count) +
+            dice.Between(-0.12f, 0.12f),
+        -1.0f, 1.0f);
     const float turn =
-        kGoldenAngle * static_cast<float>(i) + dice.Between(-0.35f, 0.35f);
+        kGoldenAngle * static_cast<float>(k) + dice.Between(-0.7f, 0.7f);
     const float across = std::sqrt(1.0f - y * y);
-    const float radius = dice.Between(0.3f, 0.52f);
-    const float out = dice.Between(0.94f, 1.06f) - radius;
+    const float radius =
+        large ? dice.Between(0.58f, 0.7f) : dice.Between(0.2f, 0.42f);
+    const float out =
+        (large ? dice.Between(0.9f, 0.98f) : dice.Between(0.94f, 1.08f)) -
+        radius;
     bumps[i] = {out * across * std::sin(turn), out * y,
                 out * across * std::cos(turn), radius};
   }

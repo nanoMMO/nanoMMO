@@ -21,11 +21,11 @@ namespace {
 constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
 constexpr float kGoldenAngle = 2.39996f;
 /// Radius of the shell, as a share of the crystals' reach.
-constexpr float kShell = 0.46f;
+constexpr float kShell = 0.42f;
 /// Height of the shell's middle over the ground, and its thickness, as shares
 /// of its radius.
 constexpr float kRaised = 0.68f;
-constexpr float kThick = 0.24f;
+constexpr float kThick = 0.3f;
 
 /// Piece of the shell, for a radius of 1.
 struct Plate {
@@ -152,7 +152,7 @@ void AddPlate(Canvas& canvas, const Plate& plate, const Matrix& place,
     canvas.pieces.Add(at(a, kThick), at(c, kThick), at(b, kThick), bands.inside,
                       {.glow = glow, .left = left});
   }
-  constexpr std::array<float, 5> kDepths = {0.0f, 0.38f, 0.56f, 0.8f, 1.0f};
+  constexpr std::array<float, 5> kDepths = {0.0f, 0.22f, 0.5f, 0.68f, 1.0f};
   for (const auto& [from, to] : plate.rim) {
     for (std::size_t k = 0; k < bands.layers.size(); ++k) {
       const float outer = kThick * kDepths[k];
@@ -203,7 +203,7 @@ void AddCrystal(const Moment& m, Canvas& canvas, const Crystal& crystal,
       Vector3Scale(side, 0.4f * crystal.wide));
   for (int i = 0; i < kSides; ++i) {
     const Color tone = tones[i];
-    const Color root = ColorLerp(tone, deep, 0.7f);
+    const Color root = ColorLerp(tone, deep, 0.45f);
     // The corners of the shoulder are at two heights.
     const float here = i % 2 == 0 ? 0.76f : 0.84f;
     const float there = i % 2 == 0 ? 0.84f : 0.76f;
@@ -227,6 +227,14 @@ Bands BandsOf(const Moment& m, Color stone, Color inside) {
           inside};
 }
 
+// Smaller about its middle, which leaves a seam between it and the next.
+Matrix Gapped(const Plate& plate) {
+  constexpr float kSize = 0.93f;
+  const Vector3 off = Vector3Scale(plate.middle, 1.0f - kSize);
+  return MatrixMultiply(MatrixScale(kSize, kSize, kSize),
+                        MatrixTranslate(off.x, off.y, off.z));
+}
+
 }  // namespace
 
 void DrawShell(const Moment& m, Canvas& canvas) {
@@ -236,7 +244,7 @@ void DrawShell(const Moment& m, Canvas& canvas) {
   // It swells by a little before it bursts, and trembles.
   const float swells = 1.0f + 0.07f * EaseIn(gone);
   const float shakes = 0.03f * radius * gone * gone;
-  Vector3 middle = m.at;
+  Vector3 middle = {m.at.x, std::max(m.at.y, Terrain::kSeaLevel), m.at.z};
   middle.y += kRaised * radius;
   middle.x += shakes * std::sin(97.0f * m.age);
   middle.z += shakes * std::sin(83.0f * m.age + 1.0f);
@@ -245,9 +253,8 @@ void DrawShell(const Moment& m, Canvas& canvas) {
   const Color light = ColorLerp(m.Main(), WHITE, 0.75f * EaseIn(gone));
   for (std::size_t i = 0; i < plates.size(); ++i) {
     const Plate& plate = plates[i];
-    // From the ground up, the plates being in order from the top down.
-    const float turn =
-        1.0f - static_cast<float>(i) / static_cast<float>(plates.size() - 1);
+    // From the ground up. The lowest are under it.
+    const float turn = std::clamp((plate.middle.y + 0.4f) / 1.4f, 0.0f, 1.0f);
     const float starts =
         (m.span - kFlies) * (0.85f * turn + 0.15f * m.Random(i, 0));
     const float u = (m.age - starts) / kFlies;
@@ -262,9 +269,9 @@ void DrawShell(const Moment& m, Canvas& canvas) {
                           1.5f * radius * flat.z};
     const Vector3 off = Vector3Scale(from, 1.0f - in);
     const Vector3 axis = Vector3CrossProduct(kUp, flat);
-    const float apart = 1.0f + 0.018f * shut + 0.05f * EaseIn(gone);
+    const float apart = 1.0f + 0.06f * EaseIn(gone);
     const float size = radius * swells;
-    Matrix place = MatrixScale(size, size, size);
+    Matrix place = MatrixMultiply(Gapped(plate), MatrixScale(size, size, size));
     place = MatrixMultiply(place, MatrixRotate(axis, 1.5f * (1.0f - in)));
     place = MatrixMultiply(
         place, MatrixTranslate(
@@ -272,7 +279,7 @@ void DrawShell(const Moment& m, Canvas& canvas) {
                    middle.y + off.y + plate.middle.y * size * (apart - 1.0f),
                    middle.z + off.z + plate.middle.z * size * (apart - 1.0f)));
     AddPlate(canvas, plate, place,
-             BandsOf(m, m.Shade(static_cast<uint32_t>(i)), light),
+             BandsOf(m, m.Shade(static_cast<uint32_t>(i % 3)), light),
              shut * (0.35f + 0.65f * gone), 1.0f);
   }
   if (shut > 0.0f) {
@@ -292,11 +299,13 @@ void DrawShell(const Moment& m, Canvas& canvas) {
 void DrawGeode(const Moment& m, Canvas& canvas) {
   constexpr float kStar = 0.07f;
   constexpr float kShoots = 0.07f;
+  // Keeps the bands pale on the side away from the sun.
+  constexpr float kRimGlow = 0.25f;
   const float reach = m.fx.size();
   const float radius = kShell * reach;
   const float t = Frozen(m.age);
-  Vector3 middle = m.at;
-  middle.y += kRaised * radius;
+  const Vector3 base = {m.at.x, std::max(m.at.y, Terrain::kSeaLevel), m.at.z};
+  const Vector3 middle = Vector3Add(base, {0.0f, kRaised * radius, 0.0f});
   if (m.age < kStar) {
     AddStar(m, canvas, middle,
             {.reach = 1.35f * reach,
@@ -326,9 +335,9 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
       place = MatrixMultiply(place, MatrixRotate(axis, open));
       place = MatrixMultiply(
           place,
-          MatrixTranslate(m.at.x + hinge.x + 0.12f * radius * flat.x, m.at.y,
-                          m.at.z + hinge.z + 0.12f * radius * flat.z));
-      AddPlate(canvas, plate, place, bands, 0.0f,
+          MatrixTranslate(base.x + hinge.x + 0.12f * radius * flat.x, base.y,
+                          base.z + hinge.z + 0.12f * radius * flat.z));
+      AddPlate(canvas, plate, place, bands, kRimGlow,
                1.0f - Smooth((falls - 0.45f) / 0.55f));
       continue;
     }
@@ -351,7 +360,7 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
     place = MatrixMultiply(
         place, MatrixTranslate(flight.at.x, flight.at.y + 0.15f * radius,
                                flight.at.z));
-    AddPlate(canvas, plate, place, bands, 0.0f,
+    AddPlate(canvas, plate, place, bands, kRimGlow,
              1.0f - Smooth((falls - 0.35f) / 0.5f));
   }
   const float grows = Overshoot(std::min(m.age / kShoots, 1.0f));
@@ -367,14 +376,14 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
     const float large = m.Random(i, 11);
     Crystal crystal{
         .root =
-            Vector3Add(m.at, {0.12f * reach * across * std::sin(turn), 0.05f,
+            Vector3Add(base, {0.12f * reach * across * std::sin(turn), 0.05f,
                               0.12f * reach * across * std::cos(turn)}),
         .way = {across * std::sin(turn), up, across * std::cos(turn)},
-        .length = reach * std::lerp(0.42f, 0.98f, large) *
-                  std::lerp(0.88f, 1.05f, up) * grows,
+        .length = reach * std::lerp(0.4f, 1.0f, large * large) *
+                  std::lerp(0.86f, 1.12f, up) * grows,
         .wide = reach * std::lerp(0.045f, 0.1f, large),
         .turn = 6.3f * m.Random(i, 12)};
-    // Each cracks off its root at a time of its own, tips over and crumbles.
+    // Each cracks off its root at a different time, tips over and crumbles.
     const float drops =
         std::max(falls * (m.stay) - 0.3f * m.stay * m.Random(i, 13), 0.0f);
     if (drops > 0.0f) {
@@ -389,20 +398,21 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
                 .gloss = 0.5f,
                 .left = 1.0f - Smooth(drops / (0.65f * m.stay))});
   }
-  // Pale dust rolls out along the ground.
-  constexpr int kDust = 14;
+  // Pale dust rolls out along the ground. The top of a lobe shows, low and
+  // flat.
+  constexpr int kDust = 24;
   for (int k = 0; k < kDust; ++k) {
     const auto i = static_cast<uint32_t>(k);
     const float turn =
         2.0f * PI * (static_cast<float>(k) + m.Random(i, 20)) / kDust;
     const float out = 1.0f - std::exp(-t / 0.12f);
-    const float far = reach * (0.45f + 0.55f * out + 0.12f * t);
-    const float size = reach * (0.1f + 0.09f * m.Random(i, 21)) *
+    const float far =
+        reach * (0.4f + (0.45f + 0.35f * m.Random(i, 24)) * out + 0.2f * t);
+    const float size = reach * (0.12f + 0.12f * m.Random(i, 21)) *
                        (1.0f - std::exp(-t / 0.05f)) * (1.0f + 0.3f * t);
-    Vector3 at = {m.at.x + far * std::sin(turn), 0.0f,
-                  m.at.z + far * std::cos(turn)};
-    at.y =
-        canvas.terrain.HeightUnder(at.x, m.at.y, at.z) + 0.5f * size + 0.2f * t;
+    Vector3 at = {base.x + far * std::sin(turn), 0.0f,
+                  base.z + far * std::cos(turn)};
+    at.y = canvas.terrain.HeightUnder(at.x, base.y, at.z) - 0.55f * size;
     const float posed = Posed(t, canvas.poses);
     canvas.billows.Add({.at = at,
                         .radius = size,
@@ -410,11 +420,11 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
                             {std::cos(turn), 0.0f, -std::sin(turn)},
                             6.3f * m.Random(i, 22) + 1.6f * posed),
                         .heat = 0.0f,
-                        .left = 1.0f - Smooth((posed - 0.35f) / 0.65f),
+                        .left = 1.0f - Smooth((posed - 0.15f) / 0.55f),
                         .lumps = 0.4f + 0.6f * Smooth(posed / 0.3f),
                         .seed = m.Random(i, 23),
                         .core = middle,
-                        .smoke = ColorLerp(m.Shade(1), m.Shade(2), 0.35f)});
+                        .smoke = ColorLerp(m.Shade(1), m.Shade(3), 0.6f)});
   }
 }
 

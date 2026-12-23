@@ -186,12 +186,13 @@ vec4 Dust(float left) {
 vec4 Soot(float left) {
   float seed = how.z * 61.0;
   float far = length(along);
-  float turn = atan(along.y, along.x) * 3.8197186;
+  // Fourteen rays about a round patch.
+  float turn = atan(along.y, along.x) * 2.2281692;
   float ray = floor(turn + seed);
   float across = abs(fract(turn + seed) - 0.5) * 2.0;
-  float dice = Hash(vec2(mod(ray, 24.0), floor(seed)));
-  float reach = 0.42 + 0.56 * dice * (1.0 - across) +
-                0.14 * (Noise(along * 9.0 + seed) - 0.5);
+  float dice = Hash(vec2(mod(ray, 14.0), floor(seed)));
+  float reach = 0.5 + 0.48 * dice * (1.0 - across) +
+                0.2 * (Noise(along * 6.0 + seed) - 0.5);
   float grain = 0.6 * Noise(along * 14.0 + seed) + 0.4 * Noise(along * 37.0);
   float inside = reach - far;
   float soft = max(fwidth(inside), 0.01);

@@ -8,11 +8,9 @@ vec3 Turned(vec4 turn, vec3 v) {
 }
 
 // Distance to the surface in a direction. `lumps` is the height of the bumps in
-// [0, 1]. `crease` is how far the surface is over the ball next to it, 0 in the
-// crease between two.
-float Bulge(vec3 way, float lumps, out vec3 normal, out float crease) {
-  float most = 0.0;
-  float next = 0.0;
+// [0, 1].
+float Bulge(vec3 way, float lumps, out vec3 normal) {
+  float most = 0.3;
   vec3 middle = vec3(0.0);
   for (int i = 0; i < 22; ++i) {
     vec3 at = bumps[i].xyz * mix(0.4, 1.0, lumps);
@@ -21,15 +19,10 @@ float Bulge(vec3 way, float lumps, out vec3 normal, out float crease) {
     float inside = radius * radius - dot(at, at) + along * along;
     float far = inside > 0.0 ? along + sqrt(inside) : 0.0;
     if (far > most) {
-      next = most;
       most = far;
       middle = at;
-    } else {
-      next = max(next, far);
     }
   }
-  most = max(most, 0.3);
   normal = normalize(most * way - middle);
-  crease = most - next;
   return most;
 }

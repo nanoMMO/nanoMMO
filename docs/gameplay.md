@@ -309,7 +309,7 @@ For now, while they're tried out, all twenty-one in `data/skills.txtpb` are from
 | Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 1.2 m back, while it cuts a violet Ω |
 | Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
 | Scorched Earth | 1 | 35 s | 90 damage to each monster within 4.2 m, which throws them 1.8 m up and 2.4 m back and leaves them burning for 5 a second over 4 s |
-| Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 3.5 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 2.6 m out |
+| Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 4 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 2.6 m out |
 
 Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
 skill tree, and a trainer teaches its skills to players who have reached their level.

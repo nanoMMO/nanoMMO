@@ -223,7 +223,7 @@ message Fx {
     POLYGON = 38;
     // Rose curve with `count` petals around the player.
     ROSE = 39;
-    // Point light without geometry.
+    // Point light without geometry, `count` times as bright as its color.
     LIGHT = 40;
     // `count` small fires in the skill's arc.
     FLAMES = 41;
@@ -240,6 +240,9 @@ message Fx {
     SHELL = 46;
     // `count` crystals up to `size` long, in the shell's open halves.
     GEODE = 47;
+    // `count` lines of light drawn in from `size` away over for_ms, to a glint
+    // that grows.
+    INRUSH = 48;
   }
   enum Piece {
     PETAL = 0;

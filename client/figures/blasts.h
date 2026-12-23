@@ -6,6 +6,7 @@
 namespace nanommo {
 
 /// The explosions, and what they throw and leave.
+void DrawInrush(const Moment& m, Canvas& canvas);
 void DrawFireball(const Moment& m, Canvas& canvas);
 void DrawHurl(const Moment& m, Canvas& canvas);
 void DrawScorch(const Moment& m, Canvas& canvas);

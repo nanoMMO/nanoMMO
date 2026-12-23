@@ -3385,51 +3385,52 @@ skills {
       size: 0.36
     }
     art {
-      kind: PULL from_ms: 500 for_ms: 360
-      piece: LEAF size: 4.4 count: 26 up: 0.35 ahead: 1.1
+      kind: PULL from_ms: 480 for_ms: 380
+      shades: [0x7FA03AFF, 0xC2963EFF, 0x9A5A2AFF]
+      piece: LEAF size: 4.6 count: 54 up: 0.4 ahead: 1.6
     }
     art {
-      kind: PULL from_ms: 500 for_ms: 360
-      shades: [0xFFE08AFF, 0xFF8A2AFF]
-      piece: EMBER size: 3 count: 26 up: 0.3 ahead: 1.1
+      kind: INRUSH from_ms: 480 for_ms: 380
+      color: 0xFFE7A6FF shades: [0xF0601EFF]
+      size: 5 count: 44 ahead: 1.6
     }
     art {
       kind: LIGHT from_ms: 500 for_ms: 350
       color: 0xFF8A30B0
-      size: 3 up: 0.4 ahead: 1.1
+      size: 6 up: 0.5 count: 2 ahead: 1.6
     }
     art {
-      kind: FLASH from_ms: 860 for_ms: 60
+      kind: FLASH from_ms: 860 for_ms: 50
       color: 0xFFF1CFFF shades: [0x3A0C12FF]
     }
     art {
       kind: FIREBALL from_ms: 860 for_ms: 700 stay_ms: 1500
-      color: 0x4A4042FF shades: [0x8C7660FF]
-      size: 3.7 count: 52 ahead: 1.3
+      color: 0xA89288FF
+      size: 3.7 count: 76 ahead: 1.6
     }
     art {
       kind: SCORCH from_ms: 880 for_ms: 1300 stay_ms: 4200
       color: 0x1C1412FF
-      size: 4.4 ahead: 1.3
+      size: 4.4 ahead: 1.6
     }
     art {
       kind: HURL from_ms: 860 for_ms: 80 stay_ms: 2300
-      piece: CLOD size: 6.2 count: 30 ahead: 1.3 angle: 58
+      piece: CLOD size: 8.5 count: 30 ahead: 1.6 angle: 46
     }
     art {
       kind: HURL from_ms: 860 for_ms: 120 stay_ms: 2100
       shades: [0x6E6258FF, 0x544A44FF, 0x8A7C6CFF]
-      piece: STONE size: 7 count: 22 ahead: 1.3 angle: 50
+      piece: STONE size: 9.5 count: 22 ahead: 1.6 angle: 40
     }
     art {
       kind: HURL from_ms: 860 for_ms: 140 stay_ms: 1900
       shades: [0xFFB23AFF, 0x3A1A12FF]
-      piece: SCRAP size: 7.5 count: 16 ahead: 1.3 angle: 62
+      piece: SCRAP size: 8 count: 18 ahead: 1.6 angle: 66
     }
     art {
       kind: LIGHT from_ms: 860 for_ms: 30 stay_ms: 1100
       color: 0xFF7A2AFF
-      size: 13 up: 1.8 ahead: 1.3
+      size: 20 up: 2.4 count: 8 ahead: 1.6
     }
   }
 }
@@ -3443,7 +3444,7 @@ skills {
     reach: 12
     damage: 100
     # The first blow holds the target in the air until the second.
-    blast: 3.5
+    blast: 4
     blows { at_ms: 860 lift: 1.1 }
     blows { at_ms: 1240 push: 2.6 lift: 2.6 }
   }
@@ -3553,38 +3554,39 @@ skills {
     }
     art {
       kind: SHELL at: TARGET from_ms: 420 for_ms: 430 stay_ms: 390
-      color: 0xC89AFFFF shades: [0x767C86FF, 0x5A5F6AFF, 0x8C9096FF]
-      size: 1.7
+      color: 0xB07CFFFF
+      shades: [0xA6A8B2FF, 0x8C909EFF, 0xBCBAC2FF, 0xF2E6CFFF, 0x4E9A9CFF]
+      size: 1.76
     }
     art {
       kind: LIGHT at: TARGET from_ms: 860 for_ms: 370
-      color: 0x8A4CFFC0
-      size: 5 up: 1.2
+      color: 0x8A4CFFFF
+      size: 6 up: 1.2 count: 2
     }
     art {
-      kind: FLASH from_ms: 1240 for_ms: 60
+      kind: FLASH from_ms: 1240 for_ms: 50
       color: 0xF4ECFFFF shades: [0x2A0E4AFF]
     }
     art {
       kind: GEODE at: TARGET from_ms: 1240 for_ms: 700 stay_ms: 900
       color: 0x8A4FD0FF
-      shades: [0x3A1670FF, 0xD9C2FFFF, 0x767C86FF, 0xF2E6CFFF, 0x4E9A9CFF]
-      size: 3.7 count: 34
+      shades: [0x4A2088FF, 0xDCC8FFFF, 0xA6A8B2FF, 0xF2E6CFFF, 0x4E9A9CFF]
+      size: 4.2 count: 38
     }
     art {
       kind: HURL at: TARGET from_ms: 1240 for_ms: 60 stay_ms: 1900
-      shades: [0x767C86FF, 0x5A5F6AFF, 0x8C9096FF]
-      piece: STONE size: 6 count: 20 up: 1 angle: 48
+      shades: [0xA6A8B2FF, 0x8C909EFF, 0xBCBAC2FF]
+      piece: STONE size: 8 count: 20 up: 1 angle: 42
     }
     art {
       kind: HURL at: TARGET from_ms: 1240 for_ms: 100 stay_ms: 1900
       shades: [0x8A4FD0FF, 0xC9A6FFFF, 0x5A2A9CFF]
-      piece: SHARD size: 6.5 count: 26 up: 1 angle: 58
+      piece: SHARD size: 8.5 count: 30 up: 1 angle: 56
     }
     art {
       kind: LIGHT at: TARGET from_ms: 1240 for_ms: 30 stay_ms: 900
       color: 0xA06AFFFF
-      size: 11 up: 1.6
+      size: 18 up: 1.8 count: 6
     }
   }
 }

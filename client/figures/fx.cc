@@ -622,7 +622,9 @@ void Fx::Lights(const Camera3D& camera, const Terrain& terrain,
           age < span ? age / span : std::pow(1.0f - (age - span) / stay, 2.0f);
       const Color color =
           fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
-      const float bright = shine_ * left * static_cast<float>(color.a) / 255.0f;
+      const float bright = shine_ * left * static_cast<float>(color.a) /
+                           255.0f *
+                           static_cast<float>(std::max(fx.count(), 1u));
       const auto channel = [bright](unsigned char c) {
         return bright * static_cast<float>(c) / 255.0f;
       };

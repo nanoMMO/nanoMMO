@@ -24,8 +24,7 @@ flat out vec3 soot;
 void main() {
   way = vertexPosition;
   vec3 normal;
-  float crease;
-  float far = Bulge(vertexPosition, state.z, normal, crease);
+  float far = Bulge(vertexPosition, state.z, normal);
   world = place.xyz + place.w * far * Turned(turn, vertexPosition);
   turning = turn;
   lobe = state;
