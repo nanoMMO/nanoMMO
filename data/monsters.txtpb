@@ -589,7 +589,7 @@ kinds {
   look {
     body: "horse"
     height: 2.1
-    swing: 28
+    swing: 39
   }
   loot { item: 14 chance: 0.2 }
   gold { min: 1 max: 5 }
@@ -5007,7 +5007,9 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.08 } size { x: 0.42 y: 0.34 z: 0.54 } color: 0x4F4A32FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.06 } size { x: 0.45 y: 0.08 z: 0.57 } color: 0x3B3826FF }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.02 } to: "Neck" start_radius: 0.1 end_radius: 0.085 color: 0x6E6A48FF }
-  parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.085 end_radius: 0.075 color: 0x6E6A48FF }
+  # Reach back into the shell and the neck, which covers the gap as the neck shoots out.
+  parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: 0.02 z: -0.2 } to: "Head" start_radius: 0.085 end_radius: 0.075 color: 0x6E6A48FF }
+  parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.04 z: -0.2 } to: "Head" start_radius: 0.072 end_radius: 0.072 color: 0x6E6A48FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.04 } size { x: 0.1 y: 0.085 z: 0.13 } color: 0x6E6A48FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.03 z: 0.1 } to: "Head" to_offset { y: -0.06 z: 0.2 } start_radius: 0.06 end_radius: 0.03 color: 0x4E4A32FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.075 y: 0.03 z: 0.1 } size { x: 0.02 y: 0.02 z: 0.02 } color: 0x1A1A12FF mirrored: true }

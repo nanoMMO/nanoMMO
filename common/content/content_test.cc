@@ -168,7 +168,7 @@ TEST(Content, HashesWhatTheClientsRead) {
   EXPECT_NE(nanommo::ClientHash(campus), hash);
 }
 
-TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
+TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
   ASSERT_FALSE(content.skills.by_id.at(5).look().art().empty());
@@ -176,6 +176,10 @@ TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
 
   content.skills.by_id.at(5).mutable_look()->clear_art();
   content.skills.parts.at(1).mutable_look()->clear_art();
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  ASSERT_FALSE(content.skills.by_id.at(24).look().variants().empty());
+  content.skills.by_id.at(24).mutable_look()->clear_move();
+  content.skills.by_id.at(24).mutable_look()->clear_variants();
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.skills.by_id.at(5).mutable_look()->clear_fx();
   EXPECT_NE(nanommo::ClientHash(content), hash);
@@ -911,8 +915,19 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.monsters.kinds.at(1).mutable_look()->set_swing(24);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the Skeleton swings with the Pounce, which turns a bone "
-            "LeftFrontLeg its rig doesn't have");
+            "the Skeleton swings with the Pounce, which turns a bone Tail1 its "
+            "rig doesn't have");
+
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::skills::Look& pounce = *content.skills.by_id.at(24).mutable_look();
+  nanommo::skills::Track& track = *pounce.mutable_variants(0)->add_tracks();
+  track.set_joint("LeftHindFoot");
+  track.add_places()->set_at_ms(100);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  track.set_joint("LeftWing");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Wildcat swings with the Pounce, where the move has a track of "
+            "the joint \"LeftWing\", which is no hand and no ankle of the rig");
 }
 
 TEST(Content, RefusesItemsThatDontAddUp) {
@@ -1685,6 +1700,26 @@ TEST(Content, RefusesMovesThatDontAddUp) {
                 .status()
                 .message(),
             "the Kick's move runs on after it's over");
+
+  const auto kick = [](const std::string& look) {
+    return nanommo::ParseSkills(
+        absl::StrCat("skills { id: 1 name: \"Kick\" level: 1 "
+                     "effect { cast_ms: 900 hit_ms: 300 } look { ",
+                     look, " } }"));
+  };
+  const std::string twice =
+      "move { keys { at_ms: 200 } "
+      "keys { at_ms: 300 repeat { last: 2 times: 1 every_ms: 600 } } } ";
+  const auto repeated = kick(twice);
+  ASSERT_TRUE(repeated.ok()) << repeated.status();
+  EXPECT_EQ(repeated->by_id.at(1).look().move().keys_size(), 4);
+  EXPECT_EQ(kick(absl::StrReplaceAll(twice, {{"last: 2", "last: 3"}}))
+                .status()
+                .message(),
+            "the Kick's move repeats more than it has");
+  EXPECT_TRUE(kick(twice + "variants { keys { at_ms: 900 } }").ok());
+  EXPECT_EQ(kick(twice + "variants { keys { at_ms: 800 } }").status().message(),
+            "the Kick has a move of 900 ms and a variant of 800 ms");
 }
 
 TEST(Content, GivesEveryoneTheSwing) {

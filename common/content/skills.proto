@@ -86,8 +86,8 @@ enum Ease {
   SETTLE = 3;
 }
 
-// Unrolled on load, in idles. The entries played again are the last ones of the
-// list up to this one.
+// Unrolled on load, in idles and skills. The entries played again are the last
+// ones of the list up to this one.
 message Repeat {
   // 0 for this one alone.
   uint32 last = 1;
@@ -285,6 +285,9 @@ message Look {
   // Client-side visuals, which replace the drawing of `fx`. The sounds and
   // camera effects of `fx` stay. Color 0 is the player's color.
   repeated Fx art = 8;
+  // Other moves of a monster's swing, as long as `move` and with the same hit.
+  // Clients pick by the figure's id and the number of the swing.
+  repeated Move variants = 9;
 }
 
 message Skill {

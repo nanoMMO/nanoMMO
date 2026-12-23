@@ -145,6 +145,18 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   if (!parsed.ok()) {
     return parsed;
   }
+  for (skills::Skill& skill : *file.mutable_skills()) {
+    if (!skill.has_look()) {
+      continue;
+    }
+    skills::Look& look = *skill.mutable_look();
+    if ((look.has_move() && !Unroll(*look.mutable_move())) ||
+        !std::ranges::all_of(*look.mutable_variants(),
+                             [](skills::Move& move) { return Unroll(move); })) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), "'s move repeats more than it has"));
+    }
+  }
   absl::StatusOr<std::map<uint32_t, skills::Skill>> by_id = ById(file.skills());
   if (!by_id.ok()) {
     return by_id.status();
@@ -195,6 +207,15 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     if (!skill.effect().weapon() && last > skill.effect().cast_ms()) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", skill.name(), "'s move runs on after it's over"));
+    }
+    for (const skills::Move& variant : skill.look().variants()) {
+      const uint32_t ends =
+          variant.keys().empty() ? 0 : variant.keys().rbegin()->at_ms();
+      if (ends != last) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", skill.name(), " has a move of ", last,
+                         " ms and a variant of ", ends, " ms"));
+      }
     }
     for (const skills::Fx& fx : skill.look().fx()) {
       if (fx.kind() == skills::Fx::GLYPH && FindGlyph(fx.letter()) == nullptr) {

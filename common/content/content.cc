@@ -230,22 +230,27 @@ absl::Status CheckContent(const Content& content) {
           body->second.rig().empty()
               ? joints
               : JointNames(content.monsters.rigs.at(body->second.rig()));
-      for (const std::string& bone : BonesOf(swing.look().move())) {
-        if (!bones.contains(bone)) {
-          return absl::InvalidArgumentError(absl::StrCat(
-              "the ", kind.name(), " swings with the ", swing.name(),
-              ", which turns a bone ", bone, " its rig doesn't have"));
-        }
+      const rig::Rig& rig = body->second.rig().empty()
+                                ? content.rig
+                                : content.monsters.rigs.at(body->second.rig());
+      std::vector<const skills::Move*> moves = {&swing.look().move()};
+      for (const skills::Move& variant : swing.look().variants()) {
+        moves.push_back(&variant);
       }
-      if (const absl::Status checked =
-              CheckMove(swing.look().move(), "move",
-                        body->second.rig().empty()
-                            ? content.rig
-                            : content.monsters.rigs.at(body->second.rig()));
-          !checked.ok()) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", kind.name(), " swings with the ", swing.name(),
-                         ", where ", checked.message()));
+      for (const skills::Move* move : moves) {
+        for (const std::string& bone : BonesOf(*move)) {
+          if (!bones.contains(bone)) {
+            return absl::InvalidArgumentError(absl::StrCat(
+                "the ", kind.name(), " swings with the ", swing.name(),
+                ", which turns a bone ", bone, " its rig doesn't have"));
+          }
+        }
+        if (const absl::Status checked = CheckMove(*move, "move", rig);
+            !checked.ok()) {
+          return absl::InvalidArgumentError(
+              absl::StrCat("the ", kind.name(), " swings with the ",
+                           swing.name(), ", where ", checked.message()));
+        }
       }
     }
   }
@@ -519,6 +524,8 @@ uint64_t ClientHash(const Content& content) {
     seen.clear_effect();
     seen.mutable_look()->clear_element();
     seen.mutable_look()->clear_art();
+    seen.mutable_look()->clear_move();
+    seen.mutable_look()->clear_variants();
     Add(hash, seen);
   }
   for (const auto& [id, part] : content.skills.parts) {
