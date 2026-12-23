@@ -84,7 +84,7 @@ std::string WithIncludes(std::string glsl) {
     const std::size_t end = glsl.find('\n', quote);
     std::string part =
         Saved(glsl.substr(name, quote - name).c_str()).value_or("");
-    // A shader that includes a whole other one already has a version.
+    // Strip the #version line of an included complete shader.
     if (part.starts_with("#version")) {
       part.erase(0, part.find('\n'));
     }
@@ -107,7 +107,7 @@ Shader LoadGlslFiles(const char* vertex, const char* fragment) {
     return LoadGlsl(vertex != nullptr ? EmbeddedGlsl(vertex) : nullptr,
                     fragment != nullptr ? EmbeddedGlsl(fragment) : nullptr);
   }
-  // Kept whole, for a shader that stops compiling to fall back on.
+  // Expanded source, the fallback if a reloaded shader fails to compile.
   const std::optional<std::string> vs = Whole(Saved(vertex));
   const std::optional<std::string> fs = Whole(Saved(fragment));
   const Shader shader =

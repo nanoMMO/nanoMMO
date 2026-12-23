@@ -36,73 +36,72 @@ namespace nanommo {
 namespace {
 
 constexpr float kRimmed = 1.0f;
-// In seconds.
+// Seconds.
 constexpr float kSplashing = 0.3f;
 
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
-// In meters.
+// Meters.
 constexpr float kShadowRadius = 0.42f;
-// In meters.
+// Meters.
 constexpr float kRingInner = 0.55f;
 constexpr float kRingOuter = 0.68f;
 constexpr Color kFlag = {255, 211, 77, 230};
 constexpr Color kFlagEdge = {255, 211, 77, 110};
 constexpr Vector3 kPole{0.12f, 2.4f, 0.12f};
-// In seconds and meters, for a monster's skill as it lands.
+// Impact of a monster's skill. Seconds, and the wave's width in meters.
 constexpr float kImpactTime = 0.45f;
 constexpr float kWave = 1.4f;
 constexpr float kWindUp = 0.7f;
-// In meters. The contact patch is lighter, for when the sun casts shadows.
+// Band width in meters. Disc opacity without and with a shadow map, of 255.
 constexpr float kBand = 0.5f;
 constexpr float kShadowDarkness = 82.0f;
 constexpr float kContactDarkness = 34.0f;
-// The sun's height, where 1 is overhead, from about 1° to about 6°.
+// Sine of the sun's elevation over which shadows fade in, about 1 to 6 degrees.
 constexpr float kShadowsFrom = 0.02f;
 constexpr float kShadowsFull = 0.1f;
-// In meters, with what a figure holds.
+// Culling radius in meters, including held items.
 constexpr float kFigureReach = 3.0f;
 constexpr float kFallReach = 12.0f;
-// In meters from the camera to your chest.
+// Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
-// In meters, past which the water shows the land and the sky alone.
+// Meters. Props and figures beyond this have no reflection.
 constexpr float kMirrored = 40.0f;
-/// How near the castle's gargoyles and finials show, and shade.
+/// Meters. Draw distance of small castle details, in the view and in shadows.
 constexpr float kCastleFine = 95.0f;
 constexpr float kCastleShadesFine = 30.0f;
-// In meters under the still water, for a wave's trough to have its reflection.
+// Meters below the water level, which leaves room for wave troughs.
 constexpr float kDip = 0.12f;
-// How much sooner the fog hides the land in the water.
+// Fog distance multiplier in the reflection.
 constexpr float kMistier = 0.7f;
 
-// In meters over the ground, above which it's a floor.
+// Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
 
-// In seconds, how long the flakes fly before the one who comes in shows, and
-// how long they take to form.
+// Seconds. Particles gather first, then the figure fades in.
 constexpr float kGathering = 0.35f;
 constexpr float kForming = 1.1f;
-// In meters from you.
+// Meters from the camera's target.
 constexpr float kNearBy = 40.0f;
-// How far the loading screen's fog has to have cleared.
+// Minimum Loading::clear() before arrival particles show.
 constexpr float kSeen = 0.3f;
-// The share of a body's burst of flakes that a piece of one crumbles into.
+// Fraction of the body's particles for a detached limb.
 constexpr float kLimbFlakes = 0.25f;
 
 constexpr float kHalfBody = 0.5f;
 constexpr float kSaddle = 0.24f;
 
-// In meters, the round of a mount under its back, which a cloak lies on.
+// Meters. Radius of a mount's back, which a rider's cloak rests on.
 constexpr float kBarrel = 0.335f;
 constexpr float kBarrelBelow = 0.07f;
 
-// The reach, drop and spread of a gate's lights are in meters.
+// Lights of the dungeon gates' crystals. Distances in meters.
 constexpr float kCrystalShine = 1.1f;
 constexpr float kCrystalNight = 1.1f;
 constexpr float kCrystalReach = 9.0f;
 constexpr float kCrystalsDown = 1.8f;
 constexpr float kCrystalsApart = 8.0f;
-// In meters, as far as a town's tiles, stones and panes show.
+// Draw distance of fine town details in meters.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 constexpr float kFineFar = 24.0f;
 #else
@@ -126,7 +125,7 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
     const float x = at.x + distance * std::cos(turn);
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(0, 0, 0, alpha);
-    // A little above it, which keeps the ground from covering it.
+    // Offset against z-fighting.
     rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + 0.03f, z);
   };
   const float inner = 0.6f * radius;
@@ -145,11 +144,11 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
   rlEnd();
 }
 
-// The arc is in radians about the yaw.
+// `arc` in radians, centered on `yaw`.
 void DrawRing(const Terrain& terrain, Vector3 at, float inner, float outer,
               Color color, float yaw = 0.0f, float arc = 2.0f * PI) {
   const int sides = std::max(32, static_cast<int>(outer * arc));
-  // The yaw goes from z toward x, and the turns from x toward z.
+  // yaw is measured from +z toward +x, `turn` from +x toward +z.
   const float first = PI / 2.0f - yaw - arc / 2.0f;
   auto corner = [&](float distance, int i) {
     const float turn = first + arc * i / sides;
@@ -178,7 +177,7 @@ void DrawImpact(const Terrain& terrain, const Telegraph& telegraph, float t) {
                                    .z = telegraph.at.z,
                                    .storey = telegraph.storey}),
                    telegraph.at.z};
-  // In bands, for a wide shape to lie on the ground.
+  // Split into bands that follow the terrain.
   const auto slice = [&](float inner, float outer, float alpha, float yaw,
                          float arc) {
     const int bands = static_cast<int>(std::ceil((outer - inner) / kBand));
@@ -204,7 +203,7 @@ Atmosphere Lifted(Atmosphere atmosphere, float clear) {
   return atmosphere;
 }
 
-// The land shows to where it's drawn, which the fog would have hidden.
+// Culling still limits the view distance.
 Atmosphere Unfogged(Atmosphere atmosphere) {
   atmosphere.fog_near = 1e6f;
   atmosphere.fog_far = 2e6f;
@@ -262,7 +261,7 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
 }
 
-// For figures, from 0 in the open to 1 in a room, and as torchlit as it is.
+// Dims the light on figures inside a castle. Both parameters are in [0, 1].
 Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   constexpr float kAmbient = 0.42f;
   constexpr float kSun = 0.15f;
@@ -315,7 +314,7 @@ std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
   return lights;
 }
 
-// Whether it has holes in it, or a piece that came off it does.
+// Whether the figure or a detached limb is partly dissolved.
 bool Crumbles(const Figure& figure) {
   return figure.dissolve > 0.0f ||
          std::ranges::any_of(figure.loose, [](const Loose& loose) {
@@ -323,14 +322,15 @@ bool Crumbles(const Figure& figure) {
          });
 }
 
-// Drawing an attribute's array leaves what a mesh without one reads unknown.
+// Constant value for meshes without the tangent attribute. Drawing with the
+// array enabled leaves it undefined.
 void ResetExtras() {
   constexpr std::array<float, 4> kNone{};
   rlSetVertexAttributeDefault(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT,
                               kNone.data(), RL_SHADER_ATTRIB_VEC4, 4);
 }
 
-// More of a mesh, with the uniforms and the textures that DrawMesh left.
+// Draws parts of a mesh again, with the state left by DrawMesh().
 void DrawRanges(const Mesh& mesh, const Shader& shader,
                 std::span<const std::pair<int, int>> ranges) {
   rlEnableShader(shader.id);
@@ -345,8 +345,7 @@ void DrawRanges(const Mesh& mesh, const Shader& shader,
   rlDisableShader();
 }
 
-// What's drawn while it lives has no blending. The GPU can then skip what
-// something nearer hides.
+// Disables blending in its scope, which allows early depth rejection.
 class Solid {
  public:
   Solid() {
@@ -391,7 +390,7 @@ float HeightOf(const Figure& figure) {
   return figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
 }
 
-// The color of the flakes it leaves in and comes in.
+// Color of the arrival and leaving particles.
 Color ThemeOf(const Figure& figure) {
   return figure.monster || figure.npc ? figure.color
          : figure.features && figure.features->shirt
@@ -472,7 +471,7 @@ void Renderer::Reshade(const Content& content) {
 }
 
 void Renderer::Dress(const Content& content) {
-  // Weapons have no bones, which leaves them to the cube's shader.
+  // Weapons aren't skinned, so they use the static shader.
   for (const auto& [id, item] : content.items.by_id) {
     characters_->Hold(id, item.look(), cube_shader_);
     characters_->Wear(id, item.look(), item.equip().slot());
@@ -486,7 +485,7 @@ void Renderer::Dress(const Content& content) {
   for (const auto& [id, emote] : content.emotes) {
     characters_->LearnEmote(emote);
   }
-  // Two kinds with one body build it twice. A tower or a spider has none.
+  // Built per kind, even for a shared body. Towers and spiders have none.
   for (const auto& [id, kind] : content.monsters.kinds) {
     const monsters::Look& look = kind.look();
     const auto body = content.monsters.bodies.find(look.body());
@@ -497,7 +496,7 @@ void Renderer::Dress(const Content& content) {
     auto looks = std::make_unique<Characters>(
         rig != content.monsters.rigs.end() ? rig->second : content.rig,
         body->second, look.height(), character_shader_);
-    // In m/s, or as a player for a kind without a speed.
+    // m/s. The players' speed is the default.
     const monsters::Fight& fight = kind.fight();
     looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
                                             : content.rig.walk().speed(),
@@ -548,7 +547,7 @@ std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
   return looks->size() > 0 ? std::move(looks) : nullptr;
 }
 
-// UnloadModel leaves the model's shader alone, as models can share one.
+// UnloadModel() keeps the shader, since models can share it.
 Renderer::~Renderer() {
   UnloadTerrain();
   UnloadModel(cube_);
@@ -619,7 +618,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   ground_map_ = std::make_unique<GroundMap>(terrain, meshes);
   window_lights_ = WindowLights(meshes);
-  // The town's are among its still lights.
+  // Town windows are among the static lights already.
   std::erase_if(window_lights_, [&](const PointLight& light) {
     return lamplight.Touches({light.at, light.at});
   });
@@ -669,7 +668,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   fires_.clear();
   for (const Vector3& fire : campfires_) {
-    // A town has light enough, and benches that a fire shines over.
+    // Dimmer in a town, which has other lights. Benches block part of it.
     const bool in_town = lamplight.Touches({fire, fire});
     PointLight light = FireLight(fire, in_town);
     if (in_town) {
@@ -773,7 +772,7 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
   std::erase_if(impacts_, [this](const auto& impact) {
     return clock_ - impact.second > kImpactTime;
   });
-  // One that's gone, or replaced, has landed, unless its monster died first.
+  // A telegraph that is gone or restarted has landed, unless the monster died.
   for (const auto& [monster, telegraph] : telegraphs_) {
     const auto now = telegraphs.find(monster);
     const bool next =
@@ -841,7 +840,7 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
     const uint64_t who = Who(figure);
     const auto was = before.find(who);
     const bool alive = figure.dissolve <= 0.0f && !figure.npc;
-    // Further off, one came into sight on their way.
+    // Beyond kNearBy the figure walked into view.
     const bool came =
         was == before.end()
             ? !figure.monster &&
@@ -856,7 +855,7 @@ void Renderer::Arrive(std::vector<Figure>& figures) {
     if (forming == arriving_.end()) {
       continue;
     }
-    // Behind the loading screen nobody would see it.
+    // Wait until the loading screen has faded.
     if (forming->second == 0.0f && clear_ > kSeen) {
       weather_->Gather(figure.position, 0.17f * HeightOf(figure),
                        HeightOf(figure), ThemeOf(figure));
@@ -892,7 +891,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
   for (const auto& [at, reach] : fx_->TakeShocks()) {
-    // Over water it rings, and over land it throws up what lies there.
+    // Ripples on water, particles on land.
     if (terrain_ && terrain_->Height(at.x, at.z) < Terrain::kSeaLevel + 0.3f) {
       wake_.Splash(at.x, at.z, std::min(0.2f * reach, 1.0f), clock_);
     } else {
@@ -950,7 +949,7 @@ void Renderer::Animate(float seconds) {
                 [](const Figure& figure) { return figure.dissolve >= 1.0f; });
   clock_ += seconds;
   if (castle_) {
-    // In half a second or so.
+    // Smoothed over about half a second.
     const std::optional<Vector2> storey = castle_->StoreyAt(camera_.target);
     const float inside = storey ? 1.0f : 0.0f;
     const float share = 1.0f - std::exp(-6.0f * seconds);
@@ -971,7 +970,7 @@ void Renderer::Animate(float seconds) {
   if (sky_) {
     blend_.Update(seconds, *sky_);
   }
-  // Without the time of day, it's always noon for what glows.
+  // Noon if the day and night cycle is off.
   protocol::Sky shown = sky_ ? blend_.falling() : protocol::Sky();
   if (!sky_ || !showing_.day_night) {
     shown.set_day(0.5f);
@@ -996,7 +995,7 @@ void Renderer::Animate(float seconds) {
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
            : look.atmosphere;
   atmosphere_.wetness = weather_->wetness();
-  // By the wall clock, as the server's days go.
+  // Wall clock, as for the server's days.
   atmosphere_.moon_phase =
       MoonPhase(std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
@@ -1033,7 +1032,7 @@ void Renderer::Animate(float seconds) {
   if (finish_) {
     const std::array<float, 3> sun = atmosphere_.sun;
     finish_(atmosphere_);
-    // A scene that moves the sun is lit from there, in the scene's colors.
+    // A custom sun position disables the sky's light direction and grade.
     if (atmosphere_.sun != sun) {
       atmosphere_.light_from.reset();
       atmosphere_.under = {};
@@ -1048,7 +1047,7 @@ void Renderer::Strike() {
   if (flash <= 0.0f) {
     return;
   }
-  // Mostly from the bolt, which throws shadows for as long as it lasts.
+  // Directional light from the bolt, with shadows.
   constexpr std::array<float, 3> kBolt = {1.0f, 1.15f, 1.45f};
   const Vector3 from = weather_->StruckFrom(camera_.target);
   atmosphere_.flash = flash;
@@ -1215,10 +1214,10 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
 
 void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
-  // Without the shakes, which keeps a blow from shaking the shadows.
+  // The camera without shake, which keeps the shadows stable.
   map.Begin(camera_, atmosphere.light_from.value_or(atmosphere.sun));
   casting_ = map.light();
-  // A hill out of sight can shade what's in it.
+  // Hills outside the view can cast into it.
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
                                std::numeric_limits<float>::max())) {
@@ -1227,7 +1226,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     }
   }
   if (castle_ && parts_.land) {
-    // Glass and flames cast none.
+    // Skips glass and flames.
     const int casting = GetShaderLocation(castle_->shader(), "casting");
     constexpr float kOn = 1.0f;
     constexpr float kOff = 0.0f;
@@ -1274,7 +1273,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     fx_->DrawSolid();
   }
   if (parts_.figures) {
-    // Posed as they're about to be drawn, for the shadow to match.
+    // Same poses as in the scene pass.
     work_.shadow_draws += DrawFigures([&](const Figure& figure) {
       return map.Covers(figure.position, kFigureReach);
     });
@@ -1297,7 +1296,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   BeginMode3D(under);
   const Matrix view_projection =
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
-  // The water's own height is the same to both cameras.
+  // The water plane is the same for both cameras.
   if (!sea_->InView(under.position, view_projection, atmosphere.fog_far) ||
       !reflections_->Begin()) {
     EndMode3D();
@@ -1324,7 +1323,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   if (parts_.sky) {
     sky_dome_->Draw(under, atmosphere, clock_);
   }
-  // The sky is too far away for a projection that's cut.
+  // The clipped projection would cut the sky dome.
   const Matrix whole = rlGetMatrixProjection();
   rlSetMatrixProjection(
       CutBelow(whole, rlGetMatrixModelview(), Terrain::kSeaLevel - kDip));
@@ -1389,7 +1388,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
 }
 
 std::vector<Foot> Renderer::Feet() const {
-  // In meters. A monster lies in a nest, which shows it from afar.
+  // Meters. Larger around monsters, for visibility.
   constexpr float kPlayer = 0.55f;
   constexpr float kNest = 0.7f;
   constexpr float kPicked = 1.5f;
@@ -1428,8 +1427,7 @@ std::vector<Foot> Renderer::Feet() const {
                     .radius = kLoot,
                     .weight = 1.0f});
   }
-  // A piece shows where it lies, and passes over the grass while it falls.
-  // Both are per meter of its monster's height.
+  // Detached limbs, once landed. Fractions of the monster's height.
   constexpr float kLimbNest = 0.3f;
   constexpr float kLimbLies = 0.2f;
   for (const Figure& figure : figures_) {
@@ -1443,7 +1441,7 @@ std::vector<Foot> Renderer::Feet() const {
       }
     }
   }
-  // The wave of a blow lies on the ground, and would go under the blades.
+  // The impact ring is drawn on the ground, below the blades.
   for (const auto& [telegraph, landed] : impacts_) {
     const bool cone = telegraph.skill.shape() == monsters::CONE;
     const float out = cone ? 0.55f * telegraph.skill.size() : 0.0f;
@@ -1603,11 +1601,11 @@ void Renderer::Draw() const {
   if (strength > 0.0f) {
     DrawShadowMap(atmosphere);
   }
-  // raylib holds some of what it's asked for until its batch is full.
+  // Flush raylib's batch for correct counts.
   rlDrawRenderBatchActive();
   work_.shadows = DrawnSoFar() - before;
   Clear();
-  // Culling still goes by the fog, which shows where the drawing stops.
+  // Culling keeps using `atmosphere`, with the original fog.
   const Atmosphere seen = parts_.fog ? atmosphere : Unfogged(atmosphere);
   std::vector<Shader> wired = WorldShaders();
   for (const Shader& shader : wired) {
@@ -1656,7 +1654,7 @@ void Renderer::Draw() const {
                    SHADER_UNIFORM_VEC2);
   }
   if (castle_) {
-    // The castle's own light is baked into its walls, but not into figures.
+    // Castle walls have baked light, figures don't.
     SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
   }
   SetShaderValue(character_shader_,
@@ -1672,7 +1670,7 @@ void Renderer::Draw() const {
     for (const Shader& shader : WorldShaders()) {
       sky_dome_->Shade(shader, atmosphere);
     }
-    // A cloud's shadow stops at the roof, and its light is baked.
+    // No cloud shadow under a roof.
     if (castle_ && indoors_ > 0.5f) {
       constexpr float kNone = 0.0f;
       for (const Shader& shader : {character_shader_, castle_->shader()}) {
@@ -1691,18 +1689,17 @@ void Renderer::Draw() const {
   if (terrain_ && parts_.sky) {
     sky_dome_->Draw(camera, atmosphere, clock_);
   }
-  // As BeginMode3D set them up, which are what the GPU will use.
+  // The matrices of BeginMode3D().
   const Matrix view_projection =
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
-  // Before the ground, which it hides, and never into the shadow map.
+  // Before the terrain, which it occludes. Grass casts no shadows.
   if (grass_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
     DrawGrass(camera, view_projection, atmosphere, strength);
   }
   if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
     DrawPlants(camera, view_projection, atmosphere, strength);
   }
-  // From the nearest on, and what lies on a wall or a lane before what's under
-  // it, for the GPU to skip what they hide.
+  // Front to back for early depth rejection, details before their surfaces.
   std::vector<std::pair<float, const Chunk*>> standing;
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, view_projection,
@@ -1754,10 +1751,10 @@ void Renderer::Draw() const {
           DrawCounted(mesh, material, MatrixIdentity());
         });
   }
-  // Last, where what's nearer has hidden all it will.
+  // Last, since `discard` turns off early depth tests.
   DrawParting(giving);
   solid.reset();
-  // Without depth, which lets marks that overlap both show.
+  // Decals can overlap, without depth writes.
   rlDisableDepthMask();
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && chunk.marks &&
@@ -1787,7 +1784,7 @@ void Renderer::Draw() const {
   }
   if (parts_.figures) {
     if (castle_ && indoors_ > 0.0f) {
-      // Blades and cloaks share the ground's shader, which is drawn by now.
+      // Held items and cloaks. The terrain is done with this shader by now.
       SetAtmosphere(cube_shader_, Indoors(seen, indoors_, torchlit_));
     }
     const auto in_view = [&](Vector3 at, float reach) {
@@ -1796,7 +1793,7 @@ void Renderer::Draw() const {
                      camera.position, view_projection,
                      std::numeric_limits<float>::max());
     };
-    // With your back to a wall, the camera's in your own head.
+    // Hide the player if the camera is inside the head.
     const bool shown =
         Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
     work_.draws += DrawFigures([&](const Figure& figure) {
@@ -1834,9 +1831,8 @@ void Renderer::Draw() const {
     work_.triangles += movers_->triangles();
   }
   solid.reset();
-  // What's see-through leaves the frame's alpha as it finds it, which marks
-  // the grass for the lines of a style that has them. The water writes its
-  // own, and takes the lines off its bed where it hides it.
+  // Transparent draws keep the alpha channel, a mask that marks grass for the
+  // outlines of a style. The sea writes it, which removes outlines below water.
   const bool lined = StyleAt(style_).lines > 0.0f;
   const auto mark = [lined](bool written) {
     if (lined) {
@@ -1845,7 +1841,7 @@ void Renderer::Draw() const {
     }
   };
   mark(false);
-  // After what's solid, without hiding what comes next.
+  // Transparent pass, without depth writes.
   if (terrain_) {
     rlDisableDepthMask();
     BeginBlendMode(BLEND_ALPHA);
@@ -1871,7 +1867,7 @@ void Renderer::Draw() const {
       DrawRing(*terrain_, *flag_, Duels::kFlagReach - 0.2f, Duels::kFlagReach,
                kFlagEdge);
     }
-    // raylib's batch has to go before the depth mask is back.
+    // Flush the batch before the depth mask changes.
     rlDrawRenderBatchActive();
     EndBlendMode();
     rlEnableDepthMask();
@@ -1897,7 +1893,7 @@ void Renderer::Draw() const {
       ++work_.draws;
     }
   }
-  // Over the sea, which hides where they go into it.
+  // After the sea, which covers their lower ends.
   if (falls_ && parts_.water) {
     falls_->Draw(camera_, seen, clock_);
     ++work_.draws;
@@ -1917,7 +1913,7 @@ void Renderer::Draw() const {
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawLight(atmosphere);
-    // A bend's alpha says what kind it is.
+    // The alpha of a distortion is its kind, read by combine.frag.
     mark(true);
     fx_->DrawBends(heat_);
     work_.triangles += fx_->triangles();
@@ -1942,7 +1938,7 @@ void Renderer::LightAlone() const {
 }
 
 void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
-  // Clear, which lets the interface's own background show round the figure.
+  // Alpha 0, for the UI's background to show.
   ClearBackground(
       ColorFromNormalized({kPreviewBackground[0], kPreviewBackground[1],
                            kPreviewBackground[2], 0.0f}));
@@ -1982,7 +1978,7 @@ void Renderer::DrawUnlit(const Figure& figure, const Camera3D& camera,
     }
     rlDrawRenderBatchActive();
     rlColorMask(false, false, false, false);
-    // A little smaller, for none of it to come through what's worn.
+    // Slightly smaller, which avoids z-fighting with the equipment.
     rlPushMatrix();
     rlTranslatef(0.0f, -0.01f, 0.0f);
     rlScalef(0.99f, 0.985f, 0.99f);
@@ -2114,8 +2110,7 @@ void Renderer::DrawFigure(const Figure& figure) const {
     DrawPosed(figure);
     return;
   }
-  // The shadow map has no colors to blend a hole into, and the shadow sinks
-  // into the ground in place of crumbling.
+  // The depth pass can't dissolve a figure. Lower it into the ground instead.
   if (casting_) {
     constexpr float kTall = 1.8f;
     const float tall = figure.height > 0.0f ? figure.height : kTall;
@@ -2157,7 +2152,7 @@ int Renderer::DrawFigures(
       }
     }
   }
-  // Last, since what comes after them doesn't show through their holes.
+  // Last, since they write depth, which would hide later draws in their holes.
   for (const Figure* figure : crumbling) {
     DrawFigure(*figure);
   }

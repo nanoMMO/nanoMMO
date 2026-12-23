@@ -14,16 +14,15 @@ namespace {
 
 template <typename T>
 T* Copy(const std::vector<T>& values) {
-  // UnloadMesh frees it, which calls for raylib's allocator.
+  // raylib's allocator, since UnloadMesh() frees it.
   T* copy = static_cast<T*>(MemAlloc(values.size() * sizeof(T)));
   std::ranges::copy(values, copy);
   return copy;
 }
 
-// In degrees between two faces' normals, past which their edge stays sharp. A
-// trunk of six sides is round, and a wall's corner isn't.
+// Degrees. A hexagonal trunk is smooth, right angles stay sharp.
 constexpr float kCrease = 66.0f;
-// In meters, how near two corners are to count as one.
+// Meters. Vertices closer than this are merged.
 constexpr float kWeld = 0.002f;
 
 uint64_t PlaceOf(const float* at) {
@@ -34,7 +33,7 @@ uint64_t PlaceOf(const float* at) {
   return part(at[0]) << 42 | part(at[1]) << 21 | part(at[2]);
 }
 
-// In radians, the corner's angle in its triangle, which weighs its face.
+// Angle at a vertex in radians, the weight of its face's normal.
 float AngleAt(const float* vertices, int corner) {
   const int first = corner - corner % 3;
   const auto at = [&](int i) {
@@ -46,8 +45,7 @@ float AngleAt(const float* vertices, int corner) {
   return Vector3Angle(one, other);
 }
 
-// How far apart two colors' channels are together, of 765, for the two still
-// to be one paint.
+// Maximum sum of channel differences, of 765, for blending two colors.
 constexpr int kOnePaint = 96;
 
 }  // namespace
@@ -62,7 +60,7 @@ void PackRounded(Vector3 normal, Color color, bool sheen, float* packed) {
     y = (1.0f - std::abs(x)) * (y >= 0.0f ? 1.0f : -1.0f);
     x = folded;
   }
-  // From 1 to 4095 each way, which leaves 0 for a corner without one.
+  // Quantized to [1, 4095], since 0 means no smooth normal.
   const auto step = [](float v) {
     return 1.0f + std::round((0.5f * v + 0.5f) * 4094.0f);
   };

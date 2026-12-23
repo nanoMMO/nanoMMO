@@ -175,7 +175,6 @@ class Wired : public testing::Test {
                            .projection = CAMERA_PERSPECTIVE});
   }
 
-  // How much of the picture's lower half is close to black.
   float Dark() {
     nanommo::ResetTally();
     target_.Render(*renderer_);
@@ -282,7 +281,6 @@ class Hurt : public testing::Test {
                           .projection = CAMERA_PERSPECTIVE});
   }
 
-  // Pixels that a hole left empty, with the land behind them missing.
   int Empty() {
     target_.Render(renderer_);
     int empty = 0;

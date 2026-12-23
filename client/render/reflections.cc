@@ -16,7 +16,7 @@ constexpr int kShare = 2;
 
 }  // namespace
 
-// Turned left to right, the faces keep their fronts.
+// Flipping `up` too keeps the triangle winding, and mirrors left and right.
 Camera3D Mirrored(const Camera3D& camera, float height) {
   Camera3D mirrored = camera;
   mirrored.position.y = 2.0f * height - camera.position.y;
@@ -28,7 +28,7 @@ Camera3D Mirrored(const Camera3D& camera, float height) {
 // Eric Lengyel's oblique near plane.
 Matrix CutBelow(const Matrix& projection, const Matrix& view, float height) {
   const Matrix back = MatrixInvert(view);
-  // A plane goes by the inverse, turned over.
+  // Planes transform by the inverse transpose.
   const Vector4 plane = {back.m1, back.m5, back.m9, back.m13 - height};
   const auto sign = [](float x) { return x < 0.0f ? -1.0f : 1.0f; };
   const Vector4 corner = {(sign(plane.x) + projection.m8) / projection.m0,
@@ -47,7 +47,7 @@ Matrix CutBelow(const Matrix& projection, const Matrix& view, float height) {
 Reflections::~Reflections() { UnloadRenderTexture(picture_); }
 
 bool Reflections::Begin() {
-  // raylib keeps no stack of framebuffers.
+  // raylib doesn't restore nested framebuffers.
   rlDrawRenderBatchActive();
   outer_ = rlGetActiveFramebuffer();
   outer_width_ = outer_ != 0 ? rlGetFramebufferWidth() : GetRenderWidth();

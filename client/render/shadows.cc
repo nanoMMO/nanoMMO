@@ -14,22 +14,22 @@ namespace nanommo {
 
 namespace {
 
-// In texels a side, half as many on a browser's or a phone's GPU.
+// Texels per side. Half on phones and in the browser.
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 constexpr int kSize = 1024;
 #else
 constexpr int kSize = 2048;
 #endif
 
-// OpenGL's depth comparison, which raylib leaves out.
+// GL_TEXTURE_2D and depth comparison enums, missing in rlgl.
 constexpr unsigned int kTexture2d = 0x0DE1;
 constexpr unsigned int kCompareMode = 0x884C;
 constexpr int kCompareToTexture = 0x884E;
 
-// In meters, half the map's side, and how far ahead its middle is.
+// Meters. Half extent of the map, and its center's offset along the view.
 constexpr float kReach = 22.0f;
 constexpr float kAhead = 14.0f;
-// In meters along the light, for hills toward the sun and the valleys below.
+// Meters along the light, enough for hills and valleys outside the map.
 constexpr float kTowardsSun = 200.0f;
 constexpr float kPastMiddle = 150.0f;
 
@@ -65,13 +65,13 @@ ShadowMap::ShadowMap()
                       RL_ATTACHMENT_TEXTURE2D, 0);
   if (!rlFramebufferComplete(framebuffer_)) {
     TraceLog(LOG_WARNING, "the GPU can't draw the sun's shadow map");
-    // Unloads the depth texture with it.
+    // Also deletes the attached depth texture.
     rlUnloadFramebuffer(framebuffer_);
     framebuffer_ = 0;
     depth_ = 0;
     return;
   }
-  // A shadow sampler blends four comparisons for the price of one read.
+  // Hardware PCF, linear filtering of four depth comparisons.
   rlTextureParameters(depth_, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_LINEAR);
   rlTextureParameters(depth_, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_LINEAR);
   rlEnableTexture(depth_);
@@ -97,7 +97,7 @@ void ShadowMap::Begin(const Camera3D& camera, const std::array<float, 3>& sun) {
   if (Vector3Length(ahead) > 0.001f) {
     middle = Vector3Add(middle, Vector3Scale(Vector3Normalize(ahead), kAhead));
   }
-  // On a texel's corner, which keeps a shadow's edge from crawling.
+  // Snap to texels, which avoids shimmering edges as the camera moves.
   const float texel = 2.0f * kReach / static_cast<float>(size_);
   const Matrix turn = MatrixLookAt(Vector3Zero(), Vector3Negate(toward), up);
   Vector3 across = Vector3Transform(middle, turn);
@@ -110,13 +110,13 @@ void ShadowMap::Begin(const Camera3D& camera, const std::array<float, 3>& sun) {
                                         kTowardsSun + kPastMiddle);
   light_ = MatrixMultiply(view, projection);
 
-  // raylib keeps no stack of framebuffers.
+  // raylib doesn't restore nested framebuffers.
   rlDrawRenderBatchActive();
   outer_ = rlGetActiveFramebuffer();
   outer_width_ = outer_ != 0 ? rlGetFramebufferWidth() : GetRenderWidth();
   outer_height_ = outer_ != 0 ? rlGetFramebufferHeight() : GetRenderHeight();
   outer_view_ = rlGetMatrixModelview();
-  // WebGL refuses a draw whose shader could read the texture it writes to.
+  // Unbind the map, since WebGL rejects a feedback loop.
   rlActiveTextureSlot(kSlot);
   rlDisableTexture();
   rlActiveTextureSlot(0);
@@ -159,7 +159,7 @@ void ShadowMap::Shade(Shader shader, float strength) const {
   const float shown = ready() ? strength : 0.0f;
   SetShaderValue(shader, GetShaderLocation(shader, "shadowStrength"), &shown,
                  SHADER_UNIFORM_FLOAT);
-  // Set even without a map, as the GPU refuses it on another texture's slot.
+  // Set without a map too, since two sampler types can't share unit 0.
   const int slot = kSlot;
   SetShaderValue(shader, GetShaderLocation(shader, "shadowMap"), &slot,
                  SHADER_UNIFORM_INT);

@@ -46,11 +46,11 @@ Plan::~Plan() {
 }
 
 void Plan::Begin(Vector2 middle) {
-  // On a whole pixel, which keeps what's in it from crawling.
+  // Snap to texels, which avoids shimmering as the camera moves.
   const float pixel = across_ / static_cast<float>(pixels_);
   middle_ = {std::round(middle.x / pixel) * pixel,
              std::round(middle.y / pixel) * pixel};
-  // raylib keeps no stack of framebuffers.
+  // raylib doesn't restore nested framebuffers.
   rlDrawRenderBatchActive();
   outer_ = rlGetActiveFramebuffer();
   outer_width_ = outer_ != 0 ? rlGetFramebufferWidth() : GetRenderWidth();

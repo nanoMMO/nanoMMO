@@ -14,14 +14,14 @@ namespace nanommo {
 
 namespace {
 
-// A long frame, such as the one that built the land, counts as a short one.
+// Clamps the frame time, since loading a land causes one long frame.
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
-// As shares of the screen's width and height.
+// Fractions of the screen's width and height.
 constexpr float kLogoWide = 0.46f;
 constexpr float kLogoAt = 0.47f;
 
-// In points above the bottom of the screen.
+// Points above the lower edge of the screen.
 constexpr float kTipAbove = 48.0f;
 
 float EaseOut(float share) {
@@ -63,7 +63,7 @@ void Loading::Update(float seconds) {
   }
   switch (stage_) {
     case Stage::kCovering:
-      // A frame has to be drawn wholly covered before it counts as covered.
+      // Advances one frame later, so that an opaque frame is presented first.
       if (cover() >= 1.0f) {
         stage_ = Stage::kCovered;
       }

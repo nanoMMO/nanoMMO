@@ -6,13 +6,13 @@ namespace nanommo {
 
 namespace {
 
-// In meters, m/s and m/s². It starts slow enough to see it leave.
+// Initial radius, speed and acceleration of the wave, in meters and seconds.
 constexpr float kStart = 1.5f;
 constexpr float kSpeed = 16.0f;
 constexpr float kGain = 30.0f;
-// In meters past kReach, for the look to settle at the far end.
+// Extra meters past kReach for the soft edge to complete.
 constexpr float kSettles = 60.0f;
-// In pixels, on a frame 1080 high.
+// Pixels at a frame height of 1080.
 constexpr float kWidth = 1.1f;
 
 }  // namespace

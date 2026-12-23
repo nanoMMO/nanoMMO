@@ -13,8 +13,8 @@ namespace nanommo {
 
 Camera3D GameCamera();
 
-/// A box that a camera stays out of, such as a house, turned as `right` says.
-/// Under a roof its sides lean in, by so many meters at the top.
+/// Oriented box that blocks the camera, such as a house. `right` is the local x
+/// axis. The sides lean in by lean_x and lean_z meters at the top, for a roof.
 struct Bulk {
   Vector3 at{};
   Vector3 right{1.0f, 0.0f, 0.0f};
@@ -26,47 +26,58 @@ struct Bulk {
   float lean_z = 0.0f;
 };
 
-/// In meters, how far a ray goes before it meets one of them, or `far`.
+/// Meters along a ray to the first box, or `far`. `way` is a unit vector.
 float ClearFor(Vector3 from, Vector3 way, float far,
                std::span<const Bulk> bulks);
 
-/// Whether what fills the box would stand before a player at `target`.
+/// Whether a box is between the eye and a player at `target`.
 bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target);
 
-/// Follows your player around, from behind and above.
+/// Third-person orbit camera. Raises the pitch behind houses, and moves closer
+/// to the player if a wall is still in the way.
+///
+/// ```
+///                      *  first pitch with kCornered clear,
+///                    /    in steps of 4 degrees
+///                  /
+///                /  +--------+
+///              /    |  Bulk  |
+///     target o - - -|- - - - |- - *  set pitch
+///            |      |        |
+///     -------+------+--------+-------- ground
+/// ```
 class FollowCamera {
  public:
   static constexpr float kNearest = 4.0f;
   static constexpr float kFarthest = 40.0f;
-  /// As near as a wall behind the player brings it.
+  /// Minimum distance if a wall is close behind the player. Meters.
   static constexpr float kCornered = 2.4f;
 
-  /// In radians, with zoom as a share of the distance it's gliding to. It comes
-  /// in front of what stands between it and the player, or over it in a corner.
+  /// Angles in radians. zoom is a relative change of the target distance.
+  /// Smoothing is exponential and independent of the frame rate.
   void Update(Vector3 player, float turn, float tilt, float zoom,
               const Terrain& terrain, std::span<const Bulk> bulks,
               float seconds);
 
-  /// From the screen's direction to the world's.
+  /// Rotates a direction from camera space to world space around the y axis.
   Vector3 Relative(Vector3 direction) const;
 
-  /// In meters from the player's chest, less than wanted before a wall or under
-  /// a low roof.
+  /// Meters from the player's chest, after collision.
   float distance() const { return std::min({distance_, open_, room_}); }
 
   const Camera3D& camera() const { return camera_; }
 
  private:
   float yaw_ = 0.0f;
-  /// In radians.
+  /// Radians.
   float pitch_ = 30.0f * DEG2RAD;
-  /// In meters from the player's chest.
+  /// Meters, current and target distance set by zoom.
   float distance_ = 15.0f;
   float wanted_ = 15.0f;
-  /// How far of that is clear, and how much higher than its pitch it looks.
+  /// Clear distance past houses in meters, and the added pitch in radians.
   float open_ = kFarthest;
   float raised_ = 0.0f;
-  /// Up to a castle's walls, floors and roofs.
+  /// Clear distance inside a castle, in meters.
   float room_ = std::numeric_limits<float>::max();
   Camera3D camera_ = GameCamera();
 };

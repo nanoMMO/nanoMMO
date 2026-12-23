@@ -16,7 +16,7 @@ namespace {
 
 constexpr float kShafts = 3.0f;
 
-// Shares the frame's depth, which hides heat behind what's in front of it.
+// Shares the depth of the frame, which occludes the distortion.
 RenderTexture2D LoadHeat(const RenderTexture2D& frame, bool sampled) {
   const int width = frame.texture.width;
   const int height = frame.texture.height;
@@ -36,7 +36,7 @@ RenderTexture2D LoadHeat(const RenderTexture2D& frame, bool sampled) {
   return heat;
 }
 
-// raylib would delete the frame's depth with the framebuffer.
+// Detach the shared depth first, since raylib would delete it too.
 void UnloadHeat(const RenderTexture2D& heat) {
   if (heat.id == 0) {
     return;
@@ -46,7 +46,7 @@ void UnloadHeat(const RenderTexture2D& heat) {
   UnloadRenderTexture(heat);
 }
 
-// OpenGL keeps rows from the bottom up, and a negative height flips them.
+// OpenGL has the bottom row first. A negative height flips it.
 void DrawOver(const Texture2D& texture, float width, float height,
               Color tint = WHITE) {
   DrawTexturePro(texture,
@@ -62,7 +62,7 @@ void AddInto(const RenderTexture2D& target, const Texture2D& texture) {
   EndTextureMode();
 }
 
-// Blending over what was there would keep a NaN for good.
+// Clear first. Blending over old contents would keep a NaN.
 void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
   BeginTextureMode(target);
   ClearBackground(BLANK);
@@ -128,7 +128,7 @@ void PostProcess::Reshade() {
 }
 
 void PostProcess::Begin(const GraphicsSettings& graphics) {
-  // In pixels, of which a high-DPI screen has more than points.
+  // Pixels, which differ from points on a high-DPI screen.
   Begin(graphics, GetRenderWidth(), GetRenderHeight());
 }
 
@@ -141,7 +141,7 @@ void PostProcess::Begin(const GraphicsSettings& graphics, int width,
     sampled_ = sampled;
     Resize(width, height);
   }
-  // Clears the frame's depth too, before the world's drawn.
+  // Also clears the shared depth of the frame.
   BeginTextureMode(heat_);
   ClearBackground(BLANK);
   EndTextureMode();
@@ -152,7 +152,7 @@ void PostProcess::Resize(int width, int height) {
   UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
   frame_ = LoadFrame(width, height, sampled_);
-  // Blended pixels would bend the frame wrong at the lava's edge.
+  // Point filter, since interpolated directions are wrong at the edges.
   heat_ = LoadHeat(frame_, sampled_);
   SetTextureFilter(heat_.texture, TEXTURE_FILTER_POINT);
   SetTextureWrap(heat_.texture, TEXTURE_WRAP_CLAMP);
@@ -164,7 +164,7 @@ void PostProcess::Resize(int width, int height) {
   UnloadRenderTexture(shafts_);
   shafts_ = LoadFrame(std::max(width / 4, 1), std::max(height / 4, 1));
   SetTextureFilter(shafts_.texture, TEXTURE_FILTER_BILINEAR);
-  // A frame that repeats would take the light at its top onto its bottom row.
+  // Clamp, or light at the upper edge would wrap to the lower one.
   SetTextureWrap(shafts_.texture, TEXTURE_WRAP_CLAMP);
   for (RenderTexture2D& half : halves_) {
     width = std::max(width / 2, 1);
@@ -269,7 +269,7 @@ void PostProcess::Show(const RenderTexture2D* into) {
     Shafts();
   }
   const bool veiled = into == nullptr && veil_ > 0.0f;
-  // FXAA smooths the picture as the screen would show it, bloom and all.
+  // FXAA needs the final tone-mapped image.
   if (graphics_.antialias || veiled) {
     BeginTextureMode(picture_);
     Combine(static_cast<float>(picture_.texture.width),
@@ -284,7 +284,7 @@ void PostProcess::Show(const RenderTexture2D* into) {
   if (into != nullptr) {
     BeginTextureMode(*into);
   }
-  // raylib draws in points.
+  // raylib's 2D drawing uses points.
   if (graphics_.antialias) {
     BeginShaderMode(fxaa_);
     const Vector2 pixel = {1.0f / static_cast<float>(picture_.texture.width),
@@ -304,11 +304,11 @@ void PostProcess::Show(const RenderTexture2D* into) {
   }
 }
 
-// The bloom's halves are done with by now.
+// Reuses halves_, which are free after Combine().
 void PostProcess::Veil(float width, float height) {
   constexpr int kDeepest = 3;
   constexpr float kDark = 0.5f;
-  // Of a warm black over it, which takes the color out too.
+  // Opacity of a warm black layer, which also reduces saturation.
   constexpr float kSoot = 0.56f;
   DrawInto(halves_[0], picture_.texture);
   for (int i = 1; i <= kDeepest; ++i) {

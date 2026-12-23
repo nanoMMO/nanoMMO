@@ -9,7 +9,6 @@
 
 namespace nanommo {
 
-/// A triangle in one color.
 struct Face {
   Vector3 a;
   Vector3 b;
@@ -17,32 +16,34 @@ struct Face {
   Color color;
 };
 
-/// Out of the side where the corners go anticlockwise, which OpenGL draws.
+/// Normal of a counterclockwise triangle, OpenGL's front face.
 Vector3 FaceNormal(Vector3 a, Vector3 b, Vector3 c);
 
-/// Turns the corners to face away from inside.
+/// Fixes the winding so that the triangle faces away from `inside`.
 void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
                Vector3 inside, Color color);
 
-/// A corner's rounded normal and its color among its neighbors', as two whole
-/// numbers that a float holds, for a mesh's texcoords2. `sheen` marks hair and
-/// what else takes a band of light under the looks of style.h.
+/// Packs a smooth normal and a blended color into the two floats of texcoords2.
+/// `sheen` marks surfaces such as hair for a highlight in the styles.
+///
+/// ```
+///   packed[0]   (x * 4096 + y), negative with sheen
+///               x, y are the octahedral normal in 12 bits each, 1 to 4095
+///   packed[1]   r << 16 | g << 8 | b
+/// ```
 void PackRounded(Vector3 normal, Color color, bool sheen, float* packed);
 
-/// A color as PackRounded packs it, tinted as raylib's ColorTint would.
+/// Applies ColorTint() to a color packed by PackRounded().
 float TintRounded(float packed, Color tint);
 
-/// Gives each corner a second normal and color in the mesh's texcoords2,
-/// averaged over the faces that meet there less than kCrease apart, which
-/// lights a shape of many faces as one round one. A mesh with indices is left
-/// as it is.
+/// Adds smooth normals and colors to texcoords2, averaged over adjacent faces
+/// within kCrease, for the styles. Skips indexed meshes.
 void RoundNormals(Mesh* mesh);
 
-/// Corners aren't shared, which lights each triangle flat.
+/// Mesh builder without shared vertices, which gives flat shading.
 class Triangles {
  public:
-  /// A round mass that triangles are a part of, as a tree's crown is. Under
-  /// the looks of style.h they're lit as a ball about its middle, in its color.
+  /// Sphere around a triangle, such as a tree crown. Styles shade by it.
   struct Ball {
     Vector3 middle{};
     Color color = WHITE;
@@ -52,7 +53,6 @@ class Triangles {
 
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color, const Ball& ball);
 
-  /// With a normal and a color at each corner.
   void Add(const std::array<Vector3, 3>& corners,
            const std::array<Vector3, 3>& normals,
            const std::array<Color, 3>& colors);
@@ -61,20 +61,20 @@ class Triangles {
 
   std::array<Vector3, 3> Corners(int triangle) const;
 
-  /// Round so many triangles from `first` on.
+  /// Bounds of `count` triangles from `first`.
   BoundingBox Box(int first, int count) const;
 
-  /// Makes room for what Light and Sway set, which world.vert takes in place of
-  /// a tangent. Light may then run on several threads.
+  /// Allocates the tangent attribute, light and sway in world.vert. Call before
+  /// Light() and Sway(). Light() is then thread-safe for different corners.
   void Prepare();
 
-  /// The lamplight on a corner, and how shut in from the sky it is.
+  /// Baked lamplight, and ambient occlusion.
   void Light(int corner, float lamp, float shut);
 
-  /// In meters east and south, as far as the wind moves the corner.
+  /// Maximum displacement by wind in meters, +x and +z.
   void Sway(int corner, Vector2 most);
 
-  /// A mesh for LoadModelFromMesh.
+  /// For LoadModelFromMesh(), which takes ownership.
   Mesh Upload() const;
 
  private:
@@ -82,7 +82,7 @@ class Triangles {
   std::vector<float> normals_;
   std::vector<unsigned char> colors_;
   std::vector<float> extras_;
-  /// By the first corner of a triangle that's a part of one.
+  /// First vertex of the triangle, and its ball.
   std::vector<std::pair<int, Ball>> balls_;
 };
 

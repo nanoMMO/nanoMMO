@@ -11,10 +11,10 @@ namespace nanommo {
 
 namespace {
 
-// The game's color by night, which the shade of flat color turns to.
+// Tint of shaded areas at night.
 constexpr std::array<float, 3> kViolet = {0.42f, 0.36f, 0.92f};
 
-// Wine, for the shade of a painted afternoon.
+// Tint of shaded areas in the painted style.
 constexpr std::array<float, 3> kWine = {0.62f, 0.36f, 0.68f};
 
 constexpr std::array<Style, 5> kStyles = {{
@@ -128,8 +128,7 @@ int StyleOf(std::string_view key) {
 
 StyleLight LightOf(const Style& style, const Atmosphere& atmosphere) {
   StyleLight lights{};
-  // The look's own color for the shade, a little of the sky's in it, at the
-  // brightness of white.
+  // Shade tint with some of the zenith color, normalized to a luminance of 1.
   std::array<float, 3> turned{};
   const float sky = std::max(Luma(atmosphere.zenith), 1e-3f);
   const float own = std::max(Luma(style.shade), 1e-3f);
@@ -148,11 +147,10 @@ StyleLight LightOf(const Style& style, const Atmosphere& atmosphere) {
     lights.full[i] = 1.03f * (atmosphere.sunlight[i] + std::max(above, below));
   }
   const float bright = Luma(lights.light);
-  // Under a ceiling of cloud little of the light is the sun's own, which
-  // leaves the shade close to the light and close to its color.
+  // Less contrast under overcast, where most light is diffuse.
   const float cast =
       0.3f + 0.7f * Eased(0.1f, 0.45f, Luma(direct) / std::max(bright, 1e-3f));
-  // A moon's light is dim and blue, and gives up some of both.
+  // Moonlight is dim, and loses part of its color.
   const float moonlit = (1.0f - Eased(0.3f, 0.75f, bright)) * style.calm;
   for (int i = 0; i < 3; ++i) {
     lights.light[i] =
@@ -166,7 +164,7 @@ StyleLight LightOf(const Style& style, const Atmosphere& atmosphere) {
 
 std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink) {
   std::array<float, 3> shown = atmosphere.inks[static_cast<std::size_t>(ink)];
-  // Under a ceiling of cloud a print is grayer and a little darker.
+  // Overcast desaturates and darkens the inks.
   const float gray = Luma(shown);
   for (float& part : shown) {
     part = std::lerp(part, gray, 0.4f * atmosphere.overcast) *
@@ -180,8 +178,7 @@ Atmosphere StyledAir(const Style& style, Atmosphere atmosphere) {
   if (to <= 0.0f) {
     return atmosphere;
   }
-  // The mist and the foot of the sky are the paper, as bright as the air
-  // was.
+  // Paper color at the luminance of the original fog.
   const std::array<float, 3> paper = InkOf(atmosphere, Ink::kPaper);
   const float as_bright = std::min(
       Luma(atmosphere.sky) / std::max(Luma(paper), 1e-3f) + 0.08f, 1.0f);
@@ -220,7 +217,7 @@ void ShadeStyle(Shader shader, const Style& style, const Atmosphere& atmosphere,
   if (print[0] <= 0.0f) {
     return;
   }
-  // Where the top of the picture is, for what a print wipes down from it.
+  // Screen-space up, for the vertical gradient of the print style.
   const Vector3 ahead = Vector3Normalize(Vector3Subtract(camera.target, eye));
   const Vector3 up = Vector3Normalize(
       Vector3CrossProduct(Vector3CrossProduct(ahead, camera.up), ahead));

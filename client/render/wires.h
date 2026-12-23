@@ -7,38 +7,37 @@
 
 namespace nanommo {
 
-/// The world as it is, with each triangle's edges over it, or as its edges.
+/// Standard rendering, wireframe over it, or wireframe alone.
 enum class WireLook { kPicture, kOver, kAlone };
 
-/// The view for nerds. A change of look goes out over the ground as a wave,
-/// from where it was asked for.
+/// Wireframe mode. A change spreads as a circular wave over the ground.
 class Wires {
  public:
-  /// In meters, how far a wave goes before the whole world has its look.
+  /// Radius in meters after which the whole world has the new mode.
   static constexpr float kReach = 320.0f;
 
-  /// From a place on the ground, by its x and z.
+  /// Starts a wave at `from`, in world x and z.
   void Turn(WireLook look, Vector2 from);
 
   void Update(float seconds);
 
-  /// The picture at once, without a wave.
+  /// Back to kPicture, without a wave.
   void Reset() { *this = Wires(); }
 
-  /// What the world turns to, or has turned to.
+  /// Target mode of the current wave.
   WireLook look() const { return look_; }
 
-  /// In meters, or std::nullopt once the wave has gone by.
+  /// Radius of the wave in meters, or nullopt if there is none.
   std::optional<float> reach() const;
 
-  /// For a shader that includes wires.glsl. The frame is pixels high.
+  /// Sets the uniforms of wires.glsl. `pixels` is the frame's height.
   void Shade(Shader shader, int pixels) const;
 
  private:
   WireLook look_ = WireLook::kPicture;
   WireLook before_ = WireLook::kPicture;
   Vector2 from_{0.0f, 0.0f};
-  /// In seconds since Turn, or std::nullopt without a wave on its way.
+  /// Seconds since Turn(), or nullopt.
   std::optional<float> since_;
 };
 

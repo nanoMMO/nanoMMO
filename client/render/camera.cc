@@ -11,27 +11,28 @@ namespace nanommo {
 
 namespace {
 
-// In meters, up to the player's chest.
+// Meters above the feet.
 constexpr float kChest = 1.2f;
 
 constexpr float kAboveGround = 1.0f;
 
-// Short of flipping over, and of the ground hiding the player.
+// Pitch limits, which avoid a flip at the pole and views from below the ground.
 constexpr float kLowest = 5.0f * DEG2RAD;
 constexpr float kHighest = 80.0f * DEG2RAD;
 
-// Per second, as exponentials.
+// Exponential rates per second.
 constexpr float kGlide = 15.0f;
 constexpr float kRise = 7.0f;
 constexpr float kDuck = 14.0f;
 constexpr float kRecover = 2.5f;
 
-// In meters, in front of a wall.
+// Meters. Distance kept from a wall, clear distance that counts as free, and
+// the rate per second to move back out.
 constexpr float kShortOf = 0.45f;
 constexpr float kRoomy = 3.0f;
 constexpr float kLetOut = 4.0f;
 
-// In meters from a castle's wall or ceiling, and from the player's chest.
+// Meters. Clearance to a castle's walls, and minimum distance to the chest.
 constexpr float kRoom = 0.2f;
 constexpr float kClosest = 0.35f;
 
@@ -50,7 +51,7 @@ float ClearFor(Vector3 from, Vector3 way, float far,
   for (const Bulk& bulk : bulks) {
     const Vector3 to = Vector3Subtract(from, bulk.at);
     const Vector3& right = bulk.right;
-    // Along its right, up from its foot, and across.
+    // Position in the box's frame, x along `right`, y above its base, z across.
     const Vector3 start = {to.x * right.x + to.z * right.z, from.y - bulk.low,
                            to.x * -right.z + to.z * right.x};
     const Vector3 step = {way.x * right.x + way.z * right.z, way.y,
@@ -119,7 +120,7 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     pitch = clear(pitch) < kCornered ? at : pitch;
     roomiest = std::max(roomiest, clear(at));
   }
-  // Under an arch no height has room, and Parting opens what's in between.
+  // Enclosed, as in an archway. Keep the pitch, Parting removes the obstacle.
   const bool under = roomiest < kRoomy;
   if (under) {
     pitch = pitch_;
@@ -129,7 +130,7 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   const float open =
       under ? kFarthest
             : std::max(clear(std::min(pitch_ + raised_, kHighest)), kCornered);
-  // In at once and out at leisure, which keeps a row of houses from pumping it.
+  // In fast and out slowly, which avoids oscillation along a row of houses.
   open_ += (open - open_) *
            (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));
   const auto behind = [&](float distance) {
@@ -138,7 +139,7 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   if (terrain.storeys() == nullptr) {
     room_ = std::numeric_limits<float>::max();
   } else {
-    // In at once, or it would see through the wall, and out gently.
+    // In immediately, which avoids clipping through the wall, and out smoothly.
     const Vector3 far = behind(kFarthest);
     const float roofed =
         kFarthest * terrain.storeys()->Clear({target.x, target.y, target.z},
@@ -150,12 +151,12 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     room_ = std::min(room_, kFarthest);
   }
   Vector3 position = behind(distance());
-  // Up a hill behind the player, it would see the inside of the hill.
+  // Keep the camera above the terrain behind the player.
   position.y = std::max(
       position.y, terrain.HeightUnder(position.x, position.y, position.z) +
                       std::min(kAboveGround, 0.3f * distance()));
   if (terrain.storeys() != nullptr) {
-    // Higher over a stair, it can be in the ceiling.
+    // The raised position can be inside a ceiling.
     position = Vector3Lerp(
         target, position,
         terrain.storeys()->Clear({target.x, target.y, target.z},
