@@ -1443,8 +1443,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
 - The art styles with flat color draw a drop longer and more solid, and the woodblock print cuts it as
-  a line of 1.8 m, two in the key ink for one in the color of the paper, which shows on dark ground
-  and on light (`RainStrokes`, `client/scenery/weather.h`).
+  a thin line of 1.5 m, two in the key ink for one in the color of the paper, which shows on dark
+  ground and on light, with seven drops drawn for ten of the other styles (`RainStrokes`, `client/scenery/weather.h`).
 - Rain soaks the ground over about a minute and the sun dries it over about three. The world shader
   darkens wet upward faces and adds a specular highlight.
 - Puddles gather on wet, flat ground, in hollows and in patches of noise that the

@@ -1200,11 +1200,6 @@ msgstr "La întâmplare"
 msgid "Create"
 msgstr "Creare"
 
-#. $0 is a count, and $1 a guild's name.
-#: client/ui/looks/chart.cc
-msgid "$0 of $1 here"
-msgstr "$0 din $1 aici"
-
 #: client/ui/looks/fight.cc
 msgid "of $0"
 msgstr "din $0"
@@ -4876,6 +4871,9 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "$0 of $1 here"
+#~ msgstr "$0 din $1 aici"
 
 # To check: or "Armurărie"?
 #, fuzzy

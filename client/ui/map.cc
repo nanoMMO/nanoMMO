@@ -26,9 +26,6 @@ namespace nanommo {
 
 namespace {
 
-// Points at scale 1. Maps up to this size, as on a phone, have no labels.
-constexpr float kSmall = 70.0f;
-
 looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
   return {.on = view,
           .way = [view](float x, float z) { return view.Way(x, z); },
@@ -177,7 +174,7 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 corner = ImGui::GetWindowPos();
   const ImVec2 centre{corner.x + size.x / 2.0f, corner.y + radius};
-  bottom_ = corner.y + size.y;
+  bottom_ = corner.y + size.y + Ui(8.0f);
 
   const float around = kZooms[zoom_];
   const MapView view{.centre = {you->position.x, you->position.z},
@@ -193,18 +190,6 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                         MarksOf(target, destination, standards, false));
   draw->PopClipRect();
   looks::DrawNorth(draw, corner, max, -view.turn);
-  if (radius_points > kSmall) {
-    bottom_ = looks::DrawPlace(draw, corner, max,
-                               std::string(LandName(Lands()[land_].name)));
-    looks::Dusk({corner.x - Ui(150.0f), max.y - Ui(60.0f)},
-                {ImGui::GetIO().DisplaySize.x, max.y + Ui(150.0f)},
-                {1.0f, 0.5f}, 0.5f);
-    if (const std::string crowd = looks::CrowdLine(figures); !crowd.empty()) {
-      bottom_ =
-          looks::RightRibbon(draw, GetFonts().text, Ui(17.0f), max.x + Ui(8.0f),
-                             bottom_, crowd, looks::kBone);
-    }
-  }
   draw->PopClipRect();
 
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});

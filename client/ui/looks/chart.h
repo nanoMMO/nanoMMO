@@ -56,17 +56,6 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
 /// bearing in radians, clockwise from up.
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing);
 
-/// Returns y for the next line.
-float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
-                const std::string& name);
-
-/// Right-aligned line of text with its top at y. Returns its bottom.
-float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
-                  float y, const std::string& text, ImU32 color);
-
-/// "31 of PleaseSubscribe here". Empty below five members.
-std::string CrowdLine(const std::vector<Figure>& figures);
-
 }  // namespace nanommo::looks
 
 #endif  // NANOMMO_CLIENT_UI_LOOKS_CHART_H_

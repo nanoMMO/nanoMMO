@@ -23,7 +23,7 @@ namespace nanommo {
 namespace {
 
 constexpr float kTitleSize = 62.0f;
-constexpr float kUnderSize = 21.0f;
+constexpr float kUnderSize = 36.0f;
 constexpr ImVec2 kInset{52.0f, 46.0f};
 constexpr float kLeastWide = 760.0f;
 constexpr float kTall = 320.0f;

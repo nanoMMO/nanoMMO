@@ -1182,11 +1182,6 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#. $0 is a count, and $1 a guild's name.
-#: client/ui/looks/chart.cc
-msgid "$0 of $1 here"
-msgstr ""
-
 #: client/ui/looks/fight.cc
 msgid "of $0"
 msgstr ""

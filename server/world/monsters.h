@@ -35,7 +35,12 @@ std::chrono::nanoseconds RandomRest(std::mt19937& random);
 void Wander(Monster& monster, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random);
 
-/// Highest threat within the leash, else the nearest in sight, else 0.
+/// Meters from home within which a monster goes for whoever hurt it. Counts
+/// from the edge of its wandering, and from home for a boss.
+float ChaseOf(const Monster& monster);
+
+/// Highest threat within the chase, else the nearest in sight and within the
+/// leash, else 0.
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
               const std::vector<uint32_t>& around, const Terrain& terrain);
 

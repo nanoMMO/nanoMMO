@@ -199,6 +199,8 @@ struct RainLook {
   float alpha;
   /// Alpha of the upper end relative to the lower.
   float tail;
+  /// Of the drops that fall.
+  float share = 1.0f;
 };
 
 RainLook LookOf(RainStrokes strokes) {
@@ -208,7 +210,11 @@ RainLook LookOf(RainStrokes strokes) {
     case RainStrokes::kFlat:
       return {.length = 1.1f, .width = 0.034f, .alpha = 0.7f, .tail = 0.35f};
     case RainStrokes::kCarved:
-      return {.length = 1.8f, .width = 0.026f, .alpha = 0.8f, .tail = 1.0f};
+      return {.length = 1.5f,
+              .width = 0.021f,
+              .alpha = 0.6f,
+              .tail = 0.6f,
+              .share = 0.7f};
   }
 }
 
@@ -566,8 +572,8 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       (sky_.weather() == protocol::WEATHER_RAIN ||
        sky_.weather() == protocol::WEATHER_STORM)) {
     const bool storm = sky_.weather() == protocol::WEATHER_STORM;
-    const int drops = static_cast<int>(kRain.count * strength);
     const RainLook look = LookOf(strokes);
+    const int drops = static_cast<int>(kRain.count * strength * look.share);
     const Color drop =
         tinted({1.0f, 1.05f, 1.18f}, look.alpha * (storm ? 1.0f : 0.8f));
     const bool carved = strokes == RainStrokes::kCarved;
