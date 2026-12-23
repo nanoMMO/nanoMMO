@@ -18,6 +18,7 @@
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
+#include "client/figures/corruption.h"
 #include "client/figures/fx.h"
 #include "client/figures/held_poses.h"
 #include "client/figures/limbs.h"
@@ -286,6 +287,7 @@ class Renderer {
 
   void Dress(const Content& content);
   void UseShaders();
+  static std::array<Shader, 3> LoadCellShaders();
   void UnloadTerrain();
   /// Shaders with the lighting of world.frag.
   std::vector<Shader> WorldShaders() const;
@@ -316,6 +318,8 @@ class Renderer {
   void Crumble(float dissolve) const;
   /// Lowers the following draws by `meters`, in the light's clip space.
   void Sink(const Matrix& light, float meters) const;
+  void DrawSpiderCells(const Figure& figure,
+                       std::span<const SpiderPart> parts) const;
   void DrawPosed(const Figure& figure) const;
   /// Includes mounts. The filter takes the position.
   void DrawPets(const std::function<bool(Vector3)>& shown) const;
@@ -398,6 +402,12 @@ class Renderer {
   int ragged_at_ = -1;
   int rimmed_at_ = -1;
   Shader character_shader_;
+  /// cells.frag for skinned and for still cells.
+  std::array<Shader, 3> cell_shaders_;
+  /// By kind and variant, built when first drawn.
+  mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>
+      spider_cells_;
+  Vector3 hairline_{0.85f, 1.0f, 0.9f};
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
   mutable std::optional<Parting> gives_;

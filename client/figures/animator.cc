@@ -307,11 +307,13 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.phase = monster.phase();
     figure.burning = Afflicted(monster, protocol::AFFLICTION_BURNING);
     figure.chilled = Afflicted(monster, protocol::AFFLICTION_CHILLED);
+    figure.corrupted = monster.corrupted();
     figure.faction = monster.faction();
     figure.faction_color = ColorOf(content_.factions, monster.faction());
     const auto kind = content_.monsters.kinds.find(monster.kind());
     if (kind != content_.monsters.kinds.end()) {
-      figure.name = NameOf(kind->second);
+      figure.name = figure.corrupted ? CorruptedNameOf(kind->second)
+                                     : NameOf(kind->second);
       const monsters::Look& look = kind->second.look();
       figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
       figure.height = look.height();

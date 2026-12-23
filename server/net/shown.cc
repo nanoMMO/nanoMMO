@@ -76,6 +76,7 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
   sent.set_health(monster.health);
   sent.set_max_health(monster.max_health);
   sent.set_height(monster.height);
+  sent.set_corrupted(monster.corrupted);
   if (monster.boss()) {
     sent.set_phase(static_cast<uint32_t>(monster.phase) + 1);
   }

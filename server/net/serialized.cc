@@ -95,9 +95,11 @@ Serialized Serialize(protocol::Monster monster, Position at) {
   name.set_kind(monster.kind());
   name.set_level(monster.level());
   name.set_max_health(monster.max_health());
+  name.set_corrupted(monster.corrupted());
   monster.clear_kind();
   monster.clear_level();
   monster.clear_max_health();
+  monster.clear_corrupted();
   Serialized serialized = Serialize(monster, name, at);
   serialized.kind = Piece::Kind::kMonster;
   return serialized;

@@ -15,6 +15,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/corruption.h"
 #include "client/figures/crystals.h"
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
@@ -371,6 +372,9 @@ Characters::~Characters() {
 void Characters::Unload(Character& character) {
   for (auto& [bone, piece] : character.pieces) {
     UnloadModel(piece.model);
+  }
+  for (auto& [variant, cells] : character.cells) {
+    UnloadMesh(cells);
   }
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
@@ -1131,6 +1135,53 @@ void Characters::Draw(const Figure& figure, Color color) const {
   constexpr float kNone = 0.0f;
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
   DrawLoose(character, figure, color);
+  if (figure.corrupted) {
+    DrawCells(character, figure,
+              MatrixMultiply(character.model.transform, placed),
+              figure.dissolve, color);
+  }
+}
+
+const Mesh& Characters::CellsOf(const Character& character,
+                                const Figure& figure) const {
+  const uint32_t variant = figure.id % kCellVariants;
+  auto found = character.cells.find(variant);
+  if (found == character.cells.end()) {
+    const Mesh& body = character.model.meshes[0];
+    const BoundingBox box = GetMeshBoundingBox(body);
+    const Vector3 size = Vector3Subtract(box.max, box.min);
+    const float pitch =
+        PitchFor(character.scale * std::max(size.y, 0.7f * size.z)) /
+        character.scale;
+    found = character.cells
+                .emplace(variant, MeshOf(Infest(body, pitch, variant + 1)))
+                .first;
+  }
+  return found->second;
+}
+
+void Characters::DrawCells(const Character& character, const Figure& figure,
+                           const Matrix& placed, float dissolve,
+                           Color color) const {
+  if (cells_.id == 0 || !figure.body) {
+    return;
+  }
+  Mesh mesh = CellsOf(character, figure);
+  constexpr float kGrown = 1.0f;
+  SetShaderValue(cells_, GetShaderLocation(cells_, "grown"), &kGrown,
+                 SHADER_UNIFORM_FLOAT);
+  SetShaderValue(cells_, GetShaderLocation(cells_, "dissolve"), &dissolve,
+                 SHADER_UNIFORM_FLOAT);
+  Material material = character.model.materials[0];
+  material.shader = cells_;
+  Model model = character.model;
+  int first = 0;
+  model.meshCount = 1;
+  model.meshes = &mesh;
+  model.materials = &material;
+  model.meshMaterial = &first;
+  model.transform = placed;
+  DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
 }
 
 void Characters::DrawLoose(const Character& character, const Figure& figure,
@@ -1150,6 +1201,23 @@ void Characters::DrawLoose(const Character& character, const Figure& figure,
     model.transform = MatrixMultiply(QuaternionToMatrix(loose.where.turn),
                                      MatrixTranslate(at.x, at.y, at.z));
     DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
+    if (figure.corrupted) {
+      // The other bones shrink to a point, as in Loosened().
+      const Model& whole = character.model;
+      const Vector3 joint = whole.skeleton.bindPose[loose.bone].translation;
+      const Matrix apart = MatrixMultiply(
+          MatrixTranslate(-joint.x, -joint.y, -joint.z),
+          MatrixScale(character.scale, character.scale, character.scale));
+      const std::vector<Matrix> pose(
+          whole.boneMatrices, whole.boneMatrices + whole.skeleton.boneCount);
+      std::ranges::fill_n(whole.boneMatrices, whole.skeleton.boneCount,
+                          kShrunk);
+      for (const int bone : piece->second.bones) {
+        whole.boneMatrices[bone] = apart;
+      }
+      DrawCells(character, figure, model.transform, dissolve, color);
+      std::ranges::copy(pose, whole.boneMatrices);
+    }
   }
   SetShaderValue(solid_, solid_dissolve_, &figure.dissolve,
                  SHADER_UNIFORM_FLOAT);

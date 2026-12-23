@@ -86,6 +86,9 @@ class Characters {
   /// no bones.
   void Loosen(const monsters::Body& body, Shader solid);
 
+  /// Shader for the cells of corrupted figures.
+  void set_cells(Shader shader) { cells_ = shader; }
+
   /// A bone by its joint's name, or -1.
   int BoneOf(std::string_view joint) const;
 
@@ -163,6 +166,8 @@ class Characters {
     Idles idles;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
+    /// Corruption cells by variant, built when first drawn.
+    mutable std::map<uint32_t, Mesh> cells;
   };
 
   struct Pose {
@@ -236,6 +241,13 @@ class Characters {
   void DrawLoose(const Character& character, const Figure& figure,
                  Color color) const;
 
+  /// In the pose of the last PoseAs(). Cells on a detached piece lie with it.
+  /// Corruption cells of a figure, one of kCellVariants.
+  const Mesh& CellsOf(const Character& character, const Figure& figure) const;
+  /// With the bone matrices of the character's model.
+  void DrawCells(const Character& character, const Figure& figure,
+                 const Matrix& placed, float dissolve, Color color) const;
+
   const Character& For(const Figure& figure) const;
 
   uint32_t WeaponOf(const Figure& figure) const;
@@ -269,6 +281,8 @@ class Characters {
   int emission_ = -1;
   Shader solid_{};
   int solid_dissolve_ = -1;
+  static constexpr uint32_t kCellVariants = 3;
+  Shader cells_{};
 };
 
 }  // namespace nanommo

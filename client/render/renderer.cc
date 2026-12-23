@@ -405,6 +405,7 @@ Color ThemeOf(const Figure& figure) {
 Renderer::Renderer(const Content& content)
     : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
+      cell_shaders_(LoadCellShaders()),
       parting_shader_(LoadGlslFiles("world.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
       disc_(LoadModelFromMesh(Disc().Upload())),
@@ -426,6 +427,12 @@ Renderer::Renderer(const Content& content)
       tower_look_(content.campus.tower_look()) {
   UseShaders();
   Dress(content);
+}
+
+std::array<Shader, 3> Renderer::LoadCellShaders() {
+  return {LoadGlslFiles("cells_skinned.vert", "cells.frag"),
+          LoadGlslFiles("cells.vert", "cells.frag"),
+          LoadGlslFiles("slats.vert", "slats.frag")};
 }
 
 void Renderer::UseShaders() {
@@ -461,6 +468,10 @@ void Renderer::Reshade(const Content& content) {
   UnloadShader(cube_shader_);
   UnloadShader(character_shader_);
   UnloadShader(parting_shader_);
+  for (const Shader& shader : cell_shaders_) {
+    UnloadShader(shader);
+  }
+  cell_shaders_ = LoadCellShaders();
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
   character_shader_ = LoadGlslFiles("world_skinned.vert", "world.frag");
   parting_shader_ = LoadGlslFiles("world.vert", "parting.frag");
@@ -521,6 +532,7 @@ void Renderer::Dress(const Content& content) {
       limbs_.Learn(id, LimbsOf(body->second, *looks),
                    body->second.falls_apart());
     }
+    looks->set_cells(cell_shaders_[0]);
     monsters_[id] = std::move(looks);
   }
   for (const auto& [id, item] : content.items.by_id) {
@@ -564,6 +576,9 @@ Renderer::~Renderer() {
   UnloadShader(character_shader_);
   UnloadShader(cube_shader_);
   UnloadShader(parting_shader_);
+  for (const Shader& shader : cell_shaders_) {
+    UnloadShader(shader);
+  }
 }
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
@@ -1647,6 +1662,16 @@ void Renderer::Draw() const {
   if (falls_) {
     wired.push_back(falls_->shader());
   }
+  for (const Shader& shader : cell_shaders_) {
+    SetAtmosphere(shader, seen);
+    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
+                   SHADER_UNIFORM_VEC3);
+    SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
+                   SHADER_UNIFORM_FLOAT);
+    SetShaderValue(shader, GetShaderLocation(shader, "hairline"), &hairline_,
+                   SHADER_UNIFORM_VEC3);
+    wired.push_back(shader);
+  }
   for (const Shader& shader : wired) {
     wires_.Shade(shader, GetRenderHeight());
     ShadeStyle(shader, StyleAt(style_), atmosphere, camera_, clock_);
@@ -2216,10 +2241,14 @@ void Renderer::DrawPosed(const Figure& figure) const {
     return;
   }
   if (figure.spider) {
-    for (const SpiderPart& part : spiders_.Parts(figure)) {
+    const std::vector<SpiderPart> parts = spiders_.Parts(figure);
+    for (const SpiderPart& part : parts) {
       const Model& model = part.ball ? ball_ : limb_;
       model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = part.color;
       DrawMesh(model.meshes[0], model.materials[0], part.transform);
+    }
+    if (figure.corrupted) {
+      DrawSpiderCells(figure, parts);
     }
     return;
   }
@@ -2243,6 +2272,26 @@ void Renderer::DrawPosed(const Figure& figure) const {
   const Vector3& at = figure.position;
   DrawModelEx(cube_, {at.x, at.y + 0.5f, at.z}, {0.0f, 1.0f, 0.0f}, 0.0f,
               {1.0f, 1.0f, 1.0f}, color);
+}
+
+void Renderer::DrawSpiderCells(const Figure& figure,
+                               std::span<const SpiderPart> parts) const {
+  std::vector<RigidPart> rigid;
+  rigid.reserve(parts.size());
+  for (const SpiderPart& part : parts) {
+    rigid.push_back({.mesh = &(part.ball ? ball_ : limb_).meshes[0],
+                     .transform = part.transform,
+                     .color = part.color});
+  }
+  constexpr uint32_t kVariants = 3;
+  constexpr float kAcross = 2.0f;
+  const uint32_t variant = figure.id % kVariants;
+  std::unique_ptr<PartCells>& cells = spider_cells_[{figure.kind, variant}];
+  if (cells == nullptr) {
+    cells = std::make_unique<PartCells>(rigid, figure.position,
+                                        kAcross * figure.height, variant + 1);
+  }
+  cells->Draw(cell_shaders_[0], rigid, figure.dissolve, WHITE);
 }
 
 void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {

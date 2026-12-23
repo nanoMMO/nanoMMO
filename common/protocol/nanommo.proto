@@ -288,6 +288,8 @@ message Monster {
   float drawn_z = 17;
   repeated Affliction afflictions = 18;
   sint32 storey = 19;
+  // Set from its spawn to its death.
+  bool corrupted = 20;
 }
 
 // Sent once a second.

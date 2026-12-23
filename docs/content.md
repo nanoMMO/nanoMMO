@@ -1,6 +1,6 @@
 # Content
 
-The game content is data in `data/`, twelve files in protobuf text format that the world servers,
+The game content is data in `data/`, thirteen files in protobuf text format that the world servers,
 the client, the bots and the tools read. Their schemas are in `common/content`, beside the C++ that
 reads and checks them, and the first two lines of each file, `# proto-file:` and `# proto-message:`,
 name its schema for editors and tools that check text protos and complete their fields.
@@ -17,6 +17,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
+| `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 

@@ -1,0 +1,38 @@
+# proto-file: common/content/corruption.proto
+# proto-message: nanommo.corruption.Corruption
+
+creatures {
+  chance: 0.05
+  health: 2.5
+  damage: 1.6
+  reward: 2.5
+}
+
+# A few minutes long, in the open country and within a walk from a road.
+grounds {
+  lands: "Meadows"
+  lands: "Ashlands"
+  lands: "Candlemere"
+  most: 2
+  radius { least: 4.5 most: 6.5 }
+  rests_s { least: 60 most: 240 }
+  rises_s: 9
+  stays_s { least: 120 most: 300 }
+  clear { town: 14 roads: 3 gates: 14 buildings: 6 spawns: 11 }
+  near_roads: 45
+  hurts: 0.07
+  hurts_ms: 1000
+  fog: 0.35
+}
+# The halls are narrow.
+grounds {
+  lands: "Crypt"
+  most: 1
+  radius { least: 3 most: 4 }
+  rests_s { least: 90 most: 300 }
+  rises_s: 9
+  stays_s { least: 90 most: 200 }
+  clear { roads: 2 gates: 12 buildings: 4 spawns: 8 }
+  hurts: 0.07
+  hurts_ms: 1000
+}

@@ -95,6 +95,11 @@ msgstr ""
 msgid "Armorsmithing"
 msgstr ""
 
+#. $0 is a monster of each gender. Use words that don't change with it.
+#: client/i18n/names.cc
+msgid "Corrupted $0"
+msgstr ""
+
 #. $0 is the land's name, which this makes a title.
 #: client/i18n/names.cc
 msgid "The $0"

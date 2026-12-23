@@ -174,6 +174,9 @@ struct Monster {
   std::size_t phase = 0;
   /// Id of the boss that summoned this add, or 0. Adds don't respawn.
   uint32_t called_by = 0;
+  bool corrupted = false;
+  /// max_health without the corruption.
+  int sound_health = 0;
   Coordinate home_x;
   Coordinate home_z;
   int home_storey = 0;
@@ -513,6 +516,7 @@ class World {
 
   std::vector<Razing> TakeRazings();
 
+  /// By chance the monster is corrupted, and again each time it respawns.
   uint32_t Spawn(Monster monster);
 
   uint32_t Spawn(Npc npc);
@@ -617,6 +621,8 @@ class World {
   void Spread();
   void Shift(Monster& monster, float dx, float dz);
   void CallAdds(uint32_t id, std::size_t phase);
+  /// Rolls the corruption of a monster that spawns, at full health.
+  void Corrupt(Monster& monster);
   /// Shared with the field units, which clients see as monsters.
   uint32_t NextId();
   void Announce(const Monster& boss,
