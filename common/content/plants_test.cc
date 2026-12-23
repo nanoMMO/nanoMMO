@@ -134,6 +134,30 @@ TEST(Plants, RefusesAFloorOverAll) {
             std::string::npos);
 }
 
+TEST(Verges, AreOfPlantsOfTheLandsBiome) {
+  nanommo::world::World world;
+  nanommo::world::Biome& biome = *world.add_biomes();
+  biome.set_name("hills");
+  *biome.add_plants() = Poppy();
+  nanommo::world::Land& land = *world.add_lands();
+  land.set_name("Hills");
+  land.set_biome("hills");
+  nanommo::world::Verge& verge =
+      *land.mutable_town()->mutable_stone_wall()->add_verges();
+  verge.set_plant("poppy");
+  verge.set_spacing(2.0f);
+  EXPECT_EQ(nanommo::CheckPlants(world).message(), "");
+  verge.set_plant("tulip");
+  EXPECT_EQ(nanommo::CheckPlants(world).message(),
+            "Hills's stone wall has \"tulip\" along it, which is none of the "
+            "plants of the hills biome");
+  verge.set_plant("poppy");
+  verge.set_spacing(0.0f);
+  EXPECT_EQ(nanommo::CheckPlants(world).message(),
+            "Hills's stone wall has \"poppy\" each 0 m along it, which needs "
+            "to be above 0");
+}
+
 TEST(Flyers, GatherRoundPlantsOfTheirBiome) {
   nanommo::world::World world;
   nanommo::world::Biome& biome = *world.add_biomes();
