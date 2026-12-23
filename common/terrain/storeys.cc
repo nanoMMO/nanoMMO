@@ -368,6 +368,8 @@ std::optional<float> Storeys::Through(float x, float z, float height,
 
 std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
                                     float ground, bool swims) const {
+  // A level at a ceiling is off by the rounding of its height.
+  constexpr float kHair = 0.005f;
   Heights heights = At(x, z, swims);
   if (!std::isnan(heights[-kLowest])) {
     heights[-kLowest] = ground;
@@ -406,7 +408,7 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
         room.under = solid.high;
         carrier = &solid;
       }
-    } else if (solid.low >= level + kHead) {
+    } else if (solid.low >= level + kHead - kHair) {
       overhead = std::min(overhead, solid.low);
     } else if (solid.whole) {
       return std::nullopt;
@@ -420,7 +422,7 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
   ceiling = std::min(ceiling, overhead);
   if (walled) {
     const std::optional<float> top =
-        Through(x, z, std::max(level, room.rest), kBody);
+        Through(x, z, std::max(level - kHair, room.rest), kBody);
     if (!top) {
       return std::nullopt;
     }
