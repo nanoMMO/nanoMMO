@@ -175,6 +175,9 @@ void main() {
   float far = smoothstep(0.25 * thins.z, 0.95 * thins.z, away);
   grown *= 1.0 - smoothstep(0.65 * thins.z, thins.z, away);
   grown *= smoothstep(0.5, 1.8, away);
+  // None in the wood of a trunk, and taller beside it, where no feet come.
+  float wood = 2.0 * spot.a;
+  grown *= smoothstep(0.12, 0.3, wood);
   if (grown < 0.03) {
     return;
   }
@@ -202,7 +205,8 @@ void main() {
       0.0, 1.0, clamp(1.6 * spot.g - 0.6 * fract(5.0 * clump), 0.0, 1.0));
   float size = Dice(dice, 1.0);
   float height = mix(sizes.x + sizes.y * size, sizes.z + sizes.w * size, tall);
-  height *= spot.b * grown * (0.8 + 0.4 * clump);
+  height *= spot.b * grown * (0.8 + 0.4 * clump) *
+            (1.0 + 0.7 * (1.0 - smoothstep(0.3, 1.3, wood)));
 
   float facing = 6.2831853 * own.z + quarter * 1.5707963;
   vec2 way = vec2(cos(facing), sin(facing));

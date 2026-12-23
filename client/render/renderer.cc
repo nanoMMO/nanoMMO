@@ -432,6 +432,7 @@ void Renderer::UseShaders() {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
+  ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
   for (const Shader& shader :
        {cube_shader_, character_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
@@ -1766,6 +1767,10 @@ void Renderer::Draw() const {
   solid.reset();
   // Decals can overlap, without depth writes.
   rlDisableDepthMask();
+  const auto fray = [this](float share) {
+    SetShaderValue(cube_shader_, ragged_at_, &share, SHADER_UNIFORM_FLOAT);
+  };
+  fray(1.0f);
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && chunk.marks &&
         InSight(chunk.box, camera_.position, view_projection,
@@ -1774,6 +1779,7 @@ void Renderer::Draw() const {
                   MatrixIdentity());
     }
   }
+  fray(0.0f);
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
   if (parts_.props) {

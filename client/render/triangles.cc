@@ -48,9 +48,12 @@ float AngleAt(const float* vertices, int corner) {
 // Maximum sum of channel differences, of 765, for blending two colors.
 constexpr int kOnePaint = 96;
 
-}  // namespace
+// In meters over the ground, up to where a corner has the ground's normal, and
+// from where on it keeps its own.
+constexpr float kBuried = 0.03f;
+constexpr float kFree = 0.35f;
 
-void PackRounded(Vector3 normal, Color color, bool sheen, float* packed) {
+float PackNormal(Vector3 normal) {
   const float sum =
       std::abs(normal.x) + std::abs(normal.y) + std::abs(normal.z);
   float x = sum > 0.0f ? normal.x / sum : 0.0f;
@@ -64,8 +67,33 @@ void PackRounded(Vector3 normal, Color color, bool sheen, float* packed) {
   const auto step = [](float v) {
     return 1.0f + std::round((0.5f * v + 0.5f) * 4094.0f);
   };
-  packed[0] = (step(x) * 4096.0f + step(y)) * (sheen ? -1.0f : 1.0f);
+  return step(x) * 4096.0f + step(y);
+}
+
+Vector3 UnpackNormal(float code) {
+  const float x = (std::floor(code / 4096.0f) - 1.0f) / 2047.0f - 1.0f;
+  const float y = (std::fmod(code, 4096.0f) - 1.0f) / 2047.0f - 1.0f;
+  Vector3 normal{x, y, 1.0f - std::abs(x) - std::abs(y)};
+  if (normal.z < 0.0f) {
+    normal.x = (1.0f - std::abs(y)) * (x >= 0.0f ? 1.0f : -1.0f);
+    normal.y = (1.0f - std::abs(x)) * (y >= 0.0f ? 1.0f : -1.0f);
+  }
+  return Vector3Normalize(normal);
+}
+
+}  // namespace
+
+void PackRounded(Vector3 normal, Color color, bool sheen, float* packed) {
+  packed[0] = PackNormal(normal) * (sheen ? -1.0f : 1.0f);
   packed[1] = static_cast<float>(color.r * 65536 + color.g * 256 + color.b);
+}
+
+void PackGrounded(Vector3 normal, Color ground, float over, float* packed) {
+  const int height =
+      std::clamp(static_cast<int>(std::lround((over + 0.5f) * 40.0f)), 0, 255);
+  packed[0] = PackNormal(normal);
+  packed[1] = -static_cast<float>(1 + height * 65536 + (ground.r >> 3) * 2048 +
+                                  (ground.g >> 2) * 32 + (ground.b >> 3));
 }
 
 float TintRounded(float packed, Color tint) {
@@ -199,6 +227,16 @@ std::array<Vector3, 3> Triangles::Corners(int triangle) const {
   return corners;
 }
 
+Color Triangles::ColorOf(int triangle) const {
+  const unsigned char* color =
+      &colors_[12 * static_cast<std::size_t>(triangle)];
+  return {color[0], color[1], color[2], color[3]};
+}
+
+void Triangles::Bury(int triangle, const std::array<Ground, 3>& grounds) {
+  grounds_.emplace_back(3 * triangle, grounds);
+}
+
 BoundingBox Triangles::Box(int first, int count) const {
   const Vector3 any = Corners(first)[0];
   BoundingBox box = {any, any};
@@ -240,6 +278,17 @@ Mesh Triangles::Upload() const {
       const Vector3 out =
           Vector3Normalize(Vector3Subtract({at[0], at[1], at[2]}, ball.middle));
       PackRounded(out, ball.color, false, mesh.texcoords2 + 2 * i);
+    }
+  }
+  for (const auto& [first, grounds] : grounds_) {
+    for (int k = 0; k < 3; ++k) {
+      const Ground& ground = grounds.at(k);
+      float* packed = mesh.texcoords2 + 2 * (first + k);
+      const float share =
+          std::clamp((kFree - ground.over) / (kFree - kBuried), 0.0f, 1.0f);
+      PackGrounded(Vector3Normalize(Vector3Lerp(
+                       UnpackNormal(std::abs(packed[0])), ground.up, share)),
+                   ground.color, ground.over, packed);
     }
   }
   UploadMesh(&mesh, false);

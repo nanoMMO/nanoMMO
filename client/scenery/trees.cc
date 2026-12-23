@@ -18,8 +18,8 @@ namespace nanommo {
 
 namespace {
 
-// In meters, which keeps the trunk from floating over a slope.
-constexpr float kSunk = 0.15f;
+// In meters, how far down the trunk goes.
+constexpr float kSunk = 0.3f;
 
 constexpr float kStretch = 1.2f;
 
@@ -210,13 +210,12 @@ struct Tip {
 
 // From 0 at the foot to 1 at the top.
 float Taper(float up) {
-  return (1.0f - 0.62f * std::pow(std::clamp(up, 0.0f, 1.0f), 0.9f)) *
-         (1.0f + 0.6f * std::exp(-up * 20.0f));
+  return 1.0f - 0.62f * std::pow(std::clamp(up, 0.0f, 1.0f), 0.9f);
 }
 
 }  // namespace
 
-std::vector<Face> GrowTree(uint32_t seed, float metres) {
+GrownTree GrowTree(uint32_t seed, float metres) {
   Dice dice(seed);
   std::vector<Face> faces;
   const Vector3 up{0.0f, 1.0f, 0.0f};
@@ -408,46 +407,47 @@ std::vector<Face> GrowTree(uint32_t seed, float metres) {
     }
   }
 
+  // The foot's sizes are in meters, and the model is a meter tall.
+  const float girth = base * scale * grow;
+  const Butt butt =
+      BroadleafButt(seed, girth * metres,
+                    Terrain::TrunkReach({.scale = metres / kTreeHeight}));
+  const float tall = kStretch * metres;
   std::vector<Vector3> stem;
-  if (lift > 0.0f) {
-    for (const float share : {0.0f, 0.04f, 0.2f, 0.5f, 0.8f}) {
+  for (const float height :
+       {-kSunk, 0.35f * butt.girth, 0.9f * butt.girth, 2.0f * butt.girth}) {
+    stem.push_back({0.0f, height / tall, 0.0f});
+  }
+  const float flared = stem.back().y + 0.8f * butt.girth / tall;
+  for (const float share : {0.5f, 0.8f}) {
+    if (lift * share > flared) {
       stem.push_back({0.0f, lift * share, 0.0f});
     }
   }
   for (const Vector3& at : trunk) {
     const Vector3 placed = Vector3Scale(stand(at), grow);
-    stem.push_back({placed.x, placed.y + lift, placed.z});
+    if (placed.y + lift > flared) {
+      stem.push_back({placed.x, placed.y + lift, placed.z});
+    }
   }
-  const float girth = base * scale * grow;
   const float stem_top = stem.back().y;
   std::vector<float> radii;
   radii.reserve(stem.size());
   for (const Vector3& at : stem) {
-    radii.push_back(girth * Taper(at.y / stem_top));
+    radii.push_back(Taper(at.y / stem_top) * FlaredAt(butt, at.y * tall) /
+                    metres);
   }
   std::vector<Face> wood;
   AddLimb(wood, stem, radii, trunk_turn, kTrunkSides);
-  const int roots = 3 + static_cast<int>(dice.Between(0.0f, 2.99f));
-  float root_way = dice.Between(0.0f, kTurn);
-  for (int k = 0; k < roots; ++k) {
-    const Vector3 out{std::cos(root_way), 0.0f, std::sin(root_way)};
-    const float reach = girth * dice.Between(2.0f, 2.8f);
-    const float rise = girth * dice.Between(1.2f, 1.8f);
-    const std::vector<Vector3> root = {
-        Vector3Add(Vector3Scale(out, girth * 0.3f), {0.0f, rise, 0.0f}),
-        Vector3Add(Vector3Scale(out, reach * 0.55f), {0.0f, rise * 0.4f, 0.0f}),
-        Vector3Add(Vector3Scale(out, reach), {0.0f, -girth * 0.1f, 0.0f})};
-    AddLimb(wood, root, {girth * 0.55f, girth * 0.36f, girth * 0.14f},
-            dice.Between(0.0f, kTurn), kTwigSides);
-    root_way += kTurn / static_cast<float>(roots) + dice.Between(-0.5f, 0.5f);
-  }
-  for (Face& face : wood) {
-    face.a.y = std::max(face.a.y, 0.0f);
-    face.b.y = std::max(face.b.y, 0.0f);
-    face.c.y = std::max(face.c.y, 0.0f);
+  const std::size_t roots = wood.size();
+  AddRoots(wood, butt, kBark);
+  for (std::size_t k = roots; k < wood.size(); ++k) {
+    for (Vector3* at : {&wood[k].a, &wood[k].b, &wood[k].c}) {
+      *at = {at->x / metres, at->y / tall, at->z / metres};
+    }
   }
   faces.insert(faces.begin(), wood.begin(), wood.end());
-  return faces;
+  return {.faces = std::move(faces), .butt = butt};
 }
 
 uint32_t TreeSeed(const Tree& tree) {
@@ -455,28 +455,43 @@ uint32_t TreeSeed(const Tree& tree) {
          (std::bit_cast<uint32_t>(tree.z) * 19349663u);
 }
 
-Matrix TreeTransform(const Tree& tree, const Terrain& terrain, float metres) {
-  return TreeTransformAt({tree.x, terrain.Height(tree.x, tree.z), tree.z},
-                         tree.yaw, metres);
-}
-
 Matrix TreeTransformAt(Vector3 foot, float yaw, float metres) {
   return MatrixMultiply(
       MatrixMultiply(MatrixScale(metres, kStretch * metres, metres),
                      MatrixRotateY(yaw)),
-      MatrixTranslate(foot.x, foot.y - kSunk, foot.z));
+      MatrixTranslate(foot.x, foot.y, foot.z));
 }
 
-void AddWildFir(std::vector<Face>& faces, const world::Fir& fir,
-                const Tree& tree, const Terrain& terrain) {
-  world::Fir sized = fir;
-  sized.set_height(fir.height() * tree.scale);
-  sized.set_radius(fir.radius() * tree.scale);
-  sized.set_bare(fir.bare() * tree.scale);
-  const Frame frame = FrameAt(
-      {tree.x, terrain.Height(tree.x, tree.z) - kSunk, tree.z}, tree.yaw);
-  AddFir(faces, sized, frame, kSunk, TreeSeed(tree),
-         std::max(0.0f, kClear - sized.bare()));
+Butt AddWildTree(std::vector<Face>& faces, const world::Wild& wild,
+                 const Tree& tree, const Terrain& terrain) {
+  const Vector3 at{tree.x, terrain.Height(tree.x, tree.z), tree.z};
+  std::vector<Face> grown;
+  Butt butt;
+  if (wild.has_fir()) {
+    world::Fir sized = wild.fir();
+    sized.set_height(sized.height() * tree.scale);
+    sized.set_radius(sized.radius() * tree.scale);
+    sized.set_bare(sized.bare() * tree.scale);
+    butt = AddFir(grown, sized, FrameAt(at, tree.yaw), 0.0f,
+                  Terrain::TrunkReach(tree), TreeSeed(tree),
+                  std::max(0.0f, kClear - sized.bare()))
+               .butt;
+  } else {
+    const float metres = wild.broadleaf().height() * tree.scale;
+    GrownTree broadleaf = GrowTree(TreeSeed(tree), metres);
+    butt = broadleaf.butt;
+    butt.yaw = tree.yaw;
+    grown = std::move(broadleaf.faces);
+    const Matrix transform = TreeTransformAt(at, tree.yaw, metres);
+    for (Face& face : grown) {
+      for (Vector3* corner : {&face.a, &face.b, &face.c}) {
+        *corner = Vector3Transform(*corner, transform);
+      }
+    }
+  }
+  LayDown(grown, at, butt, terrain);
+  faces.insert(faces.end(), grown.begin(), grown.end());
+  return butt;
 }
 
 void AddFaces(Triangles& triangles, const std::vector<Face>& faces,

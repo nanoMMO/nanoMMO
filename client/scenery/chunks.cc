@@ -23,6 +23,7 @@
 #include "client/scenery/plants.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/rocks.h"
+#include "client/scenery/roots.h"
 #include "client/scenery/stone_wall.h"
 #include "client/scenery/trees.h"
 #include "common/content/trees.h"
@@ -104,10 +105,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   };
   const Color earth = EarthOf(look);
   const Paved paved(own.town().paving());
+  const Soil soil(terrain, paint, paved, earth);
   const auto mark = [&](Vector2 at, Vector2 way, float along, float wide,
                         float share) {
     const auto [j, i] = square(at.x, at.y);
-    AddMark(marks[j, i], terrain, at, way, along, wide, earth, share);
+    AddMark(marks[j, i], terrain, at, way, along, wide,
+            soil.At(at.x, at.y).litter, share);
   };
   std::optional<Courts> courts;
   if (own.has_castle()) {
@@ -115,17 +118,15 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
-      AddGround(grid[j, i], terrain, paint, paved, earth, i * kChunkCells,
+      AddGround(grid[j, i], terrain, soil, paved, i * kChunkCells,
                 j * kChunkCells, kChunkCells, courts ? &*courts : nullptr);
     }
   }
   std::vector<std::vector<Chunk::Stand>> standing(across * across);
   const Grid<std::vector<Chunk::Stand>> stands(standing.data(), across, across);
   const world::Wild plain = Filled(world::Wild());
-  std::vector<Face> fir;
+  std::vector<Face> grown;
   for (const Tree& planted : terrain.trees()) {
-    const float roots = 1.2f + 0.6f * planted.scale;
-    mark({planted.x, planted.z}, {1.0f, 0.0f}, roots, roots, 0.5f);
     const auto [j, i] = square(planted.x, planted.z);
     const int own_wild = own.wild_size();
     const world::Wild& wild =
@@ -133,15 +134,14 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
         : planted.wild < own_wild
             ? own.wild(planted.wild)
             : own.old_wood().wild(planted.wild - own_wild);
-    if (wild.has_fir()) {
-      fir.clear();
-      AddWildFir(fir, wild.fir(), planted, terrain);
-      Stand(grid[j, i], stands[j, i], fir, MatrixIdentity(), look.trees);
-      continue;
-    }
-    const float metres = wild.broadleaf().height() * planted.scale;
-    Stand(grid[j, i], stands[j, i], GrowTree(TreeSeed(planted), metres),
-          TreeTransform(planted, terrain, metres), look.trees);
+    grown.clear();
+    const Butt butt = AddWildTree(grown, wild, planted, terrain);
+    const Vector3 at{planted.x, 0.0f, planted.z};
+    const Bed bed(at, butt);
+    bed.AddTo(marks[j, i], soil);
+    const int first = grid[j, i].size();
+    Stand(grid[j, i], stands[j, i], grown, MatrixIdentity(), look.trees);
+    Blend(grid[j, i], first, at, butt, bed, soil);
   }
   const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
   const std::vector<Rock> stones = CampfireStones(campfires);
@@ -149,14 +149,15 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   for (const std::vector<Rock>* rocks : {&terrain.rocks(), &stones}) {
     for (const Rock& rock : *rocks) {
       // Not on a cliff, where there's no earth to press down.
-      if (std::abs(terrain.Height(rock.x + 1.0f, rock.z) -
-                   terrain.Height(rock.x - 1.0f, rock.z)) +
-              std::abs(terrain.Height(rock.x, rock.z + 1.0f) -
-                       terrain.Height(rock.x, rock.z - 1.0f)) <
-          2.0f) {
+      const bool pressed = std::abs(terrain.Height(rock.x + 1.0f, rock.z) -
+                                    terrain.Height(rock.x - 1.0f, rock.z)) +
+                               std::abs(terrain.Height(rock.x, rock.z + 1.0f) -
+                                        terrain.Height(rock.x, rock.z - 1.0f)) <
+                           2.0f;
+      const float worn = !pressed ? 0.0f : rock.size > 1.0f ? 0.6f : 0.4f;
+      if (pressed) {
         mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
-             1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f,
-             rock.size > 1.0f ? 0.6f : 0.4f);
+             1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f, worn);
       }
       const int i =
           std::clamp(static_cast<int>((rock.x + terrain.half_size()) / size), 0,
@@ -164,8 +165,10 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       const int j =
           std::clamp(static_cast<int>((rock.z + terrain.half_size()) / size), 0,
                      across - 1);
+      const int first = grid[j, i].size();
       AddFaces(grid[j, i], GrowRock(rock.seed, rock.size, colours),
                RockTransform(rock, terrain), WHITE);
+      BlendRock(grid[j, i], first, rock.size, worn, soil);
     }
   }
   std::vector<Piece> walls = Palisade(terrain, own.town());
