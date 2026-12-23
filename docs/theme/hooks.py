@@ -1,7 +1,9 @@
-"""Hooks for the docs site, named in mkdocs.yml. They fill the postmortems (newest first) and the
-decisions (in their index's groups) into the menu, add the C++ API reference that api.py makes from
-the code, draw the diagrams of diagrams.py where a page has <!-- diagram: name -->, point links that
-leave docs/ at GitHub, and copy the game's fonts from client/assets/fonts."""
+"""MkDocs hooks, registered in mkdocs.yml.
+
+- Add the postmortems, the decisions and the API reference (api.py) to the navigation.
+- Replace <!-- diagram: name --> with the SVG from diagrams.py.
+- Point links to files outside of docs/ at GitHub.
+- Copy the fonts from client/assets/fonts."""
 
 import logging
 import posixpath
@@ -20,17 +22,17 @@ API = None
 
 GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
 
-# A Markdown link or image's target, up to its closing bracket or its title.
+# Target of a Markdown link or image, up to the bracket or title.
 LINK = re.compile(r"(\]\()([^)\s]+)")
-# A row of the decisions' index, which starts with the record's number as a link to it.
+# Row of the index of decisions, which starts with a link to the record.
 RECORD = re.compile(r"^\|\s*\[\d+\]\(([^)]+\.md)\)")
 DIAGRAM = re.compile(r"<!--\s*diagram:\s*([a-z]+)\s*-->")
-# Each as (the diagram's page, the page linked, the heading), which on_post_build checks.
+# (page of the diagram, linked page, heading), checked in on_post_build.
 HEADINGS = []
 
 
 def decisions(docs):
-    """The index, then each group of records under its heading."""
+    """Navigation of the decisions, grouped by the headings of their index."""
     index = docs / "decisions" / "README.md"
     groups = []
     for line in index.read_text(encoding="utf-8").splitlines():
@@ -42,7 +44,7 @@ def decisions(docs):
 
 
 def postmortems(docs):
-    """The index, then the postmortems, the newest first."""
+    """Navigation of the postmortems, newest first."""
     folder = docs / "postmortems"
     written = sorted(
         (p.name for p in folder.glob("*.md") if p.name not in ("README.md", "template.md")),
@@ -67,7 +69,7 @@ def on_config(config):
     root = Path(config["config_file_path"]).parent
     try:
         API, pages = reference.make(root, docs / "theme" / "api.yml", config["nav"])
-    except Exception as error:  # Without Doxygen, the rest of the docs still build.
+    except Exception as error:  # Without Doxygen, the rest of the docs still builds.
         log.warning("The API reference wasn't made: %s", error)
         API = None
         return config
