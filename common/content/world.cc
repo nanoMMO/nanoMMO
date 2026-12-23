@@ -459,9 +459,9 @@ absl::Status CheckLands(const world::World& world) {
         "the defaults are for all lands' islands, without a name, seed, "
         "kind, biome, gates, crossing or minimap");
   }
-  std::set<std::string> biomes;
+  std::map<std::string, const world::Biome*> biomes;
   for (const world::Biome& biome : world.biomes()) {
-    if (biome.name().empty() || !biomes.insert(biome.name()).second) {
+    if (biome.name().empty() || !biomes.emplace(biome.name(), &biome).second) {
       return absl::InvalidArgumentError(
           absl::StrCat("a biome has the name \"", biome.name(),
                        "\", which is empty or another's"));
@@ -519,6 +519,14 @@ absl::Status CheckLands(const world::World& world) {
         return absl::InvalidArgumentError(
             absl::StrCat(land.name(), "'s gate to ", gate.to(),
                          " has no gate back from there"));
+      }
+      if (const world::Magic& magic = biomes.at(to->second->biome())->magic();
+          magic.strands() == 0 || magic.shade() == 0 || magic.sparks() == 0) {
+        return absl::InvalidArgumentError(absl::StrCat(
+            "the ", to->second->biome(),
+            " biome's magic needs the colors of its strands, shade and sparks, "
+            "for the gate from ",
+            land.name()));
       }
     }
     if (land.dungeon() && land.gates().empty()) {

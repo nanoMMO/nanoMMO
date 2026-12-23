@@ -75,7 +75,8 @@ nanommo::Blights WithAPatch(float x, float z) {
 }  // namespace
 
 TEST(Corruption, MultipliesHealthDamageAndRewards) {
-  std::vector<nanommo::Player> after;
+  std::vector<uint32_t> experience;
+  std::vector<uint32_t> gold;
   for (const float chance : {0.0f, 1.0f}) {
     nanommo::World world(1, nanommo::Terrain(), Corrupted(chance));
     world.Join(1, {});
@@ -98,12 +99,14 @@ TEST(Corruption, MultipliesHealthDamageAndRewards) {
     while (world.monsters().at(id).motion != nanommo::Motion::kDead) {
       world.Step(kTick);
     }
-    after.push_back(world.players().at(1));
+    experience.push_back(world.players().at(1).experience);
+    gold.push_back(0);
+    for (const auto& [drop, left] : world.drops().all()) {
+      gold.back() += left.gold;
+    }
   }
-  EXPECT_EQ(after[0].experience, 50u);
-  EXPECT_EQ(after[1].experience, 150u);
-  EXPECT_EQ(after[0].inventory.gold(), 10u);
-  EXPECT_EQ(after[1].inventory.gold(), 30u);
+  EXPECT_EQ(experience, (std::vector<uint32_t>{50, 150}));
+  EXPECT_EQ(gold, (std::vector<uint32_t>{10, 30}));
 }
 
 TEST(Corruption, StaysUntilDeathAndIsRolledAgain) {

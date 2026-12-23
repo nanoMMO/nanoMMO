@@ -217,6 +217,12 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
   }
 }
 
+void Sounds::PickUp(bool gold) {
+  if (soundboard_) {
+    soundboard_->PickUp(gold);
+  }
+}
+
 void Sounds::Mention() {
   if (soundboard_) {
     soundboard_->Mention();

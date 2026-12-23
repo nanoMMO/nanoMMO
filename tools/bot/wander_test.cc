@@ -78,16 +78,20 @@ TEST(Wander, StrollsInsideTheTown) {
   EXPECT_GT(farthest, nanommo::kTownStroll * 0.9f);
 }
 
-TEST(Wander, GoesIntoTheGateOnATripInFive) {
+TEST(Wander, GoesThroughTheGateOnATripInFive) {
   std::mt19937 random(1);
-  const nanommo::Place gate{.x = 0.0f, .z = -10.0f};
+  const nanommo::Gate gate{.place = {.x = 0.0f, .z = -10.0f}, .to = 2};
   int through = 0;
   for (int i = 0; i < 1000; ++i) {
-    const nanommo::Trip trip = nanommo::RandomTrip(random, gate);
-    if (trip.to_x == gate.x && trip.to_z == gate.z) {
+    const nanommo::Trip trip = nanommo::RandomTrip(random, &gate);
+    if (trip.through) {
       ++through;
-      EXPECT_LT(trip.there, nanommo::kGateRadius);
+      EXPECT_EQ(trip.through, 2u);
+      EXPECT_EQ(trip.to_x, gate.place.x);
+      EXPECT_EQ(trip.to_z, gate.place.z);
+      EXPECT_LT(trip.there, nanommo::kPassageReach);
     }
+    EXPECT_FALSE(nanommo::RandomTrip(random, nullptr).through.has_value());
   }
 
   EXPECT_GT(through, 150);

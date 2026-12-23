@@ -13,7 +13,6 @@
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
-#include "client/figures/item_previews.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -24,6 +23,8 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
+#include "client/ui/drop_names.h"
+#include "client/ui/key_prompt.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
@@ -157,7 +158,11 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     if (land_map.indoors() && you != renderer_.figures().end()) {
       at.storey = you->storey;
     }
-    if (const std::optional<Position> to = terrain.Standing(at)) {
+    const Gate* gate =
+        at.storey == 0 ? GateInReach(land_, place->x, place->z) : nullptr;
+    if (gate != nullptr) {
+      GoThrough(connection, terrain, *gate);
+    } else if (const std::optional<Position> to = terrain.Standing(at)) {
       WalkTo(connection, terrain, *to);
     }
   }
@@ -223,22 +228,39 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 target ? layout.target_frame : Box());
   }
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
-  if (now_.pointed_item) {
-    if (const auto item =
-            content_.items.by_id.find(now_.pointed_item->stack().item());
-        item != content_.items.by_id.end()) {
-      const std::optional<Texture2D> preview = ItemPreviews::Of(item->first);
-      CentredTooltip(NameOf(item->second, CountOf(now_.pointed_item->stack())),
-                     {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
-                     Ui(72.0f));
+  DrawDropNames(
+      renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
+      now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
+      content_.items);
+  const Vector2 over =
+      layout.touch
+          ? Vector2{(layout.player_frame.min.x + layout.player_frame.max.x) /
+                        2.0f,
+                    layout.player_frame.min.y - Ui(12.0f)}
+          : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
+  PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
+  if (const std::optional<int> to = threshold_.Offered(!now_.reached.empty())) {
+    const bool clicked = DrawPrompt(Lands()[*to], over, layout.touch);
+    const Gate* gate = GateBetween(land_, *to);
+    if (gate != nullptr && (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+      GoThrough(connection, terrain, *gate);
+    }
+  } else if (now_.reached.empty() && !now_.dead && glass_.idle()) {
+    if (const std::optional<int> near =
+            TerminalNear(content_.world.lands(land_), now_.here)) {
+      // Translators: The F key with a hand laid on something, which "Standing
+      // glass" follows.
+      const std::string verb = Tr("Touch");
+      // Translators: The name of a frame of dark metal around a pane of black
+      // glass, which stands in the wild.
+      const std::string name = Tr("Standing glass");
+      if (DrawKeyPrompt("Glass", verb, name, over, layout.touch) ||
+          (!Typing() && IsKeyPressed(KEY_F))) {
+        Touch(*near);
+      }
     }
   }
-  // A touch screen has no pointer over it, so the name shows close by.
-  if (now_.pointing == Pointing::kTerminal ||
-      (layout.touch && !now_.pointed_item && glass_.idle() &&
-       TerminalNear(content_.world.lands(land_), now_.here))) {
-    // Translators: The name of a frame of dark metal around a pane of black
-    // glass, which stands in the wild.
+  if (now_.pointing == Pointing::kTerminal) {
     CentredTooltip(Tr("Standing glass"), {});
   }
   if (death_screen_.Build(now_.dead, world.respawn())) {

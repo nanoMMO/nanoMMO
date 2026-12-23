@@ -9,6 +9,7 @@
 #include "gtest/gtest.h"
 
 #include "client/render/cells.h"
+#include "common/content/world.h"
 #include "common/terrain/blight.h"
 #include "common/terrain/terrain.h"
 
@@ -17,6 +18,11 @@ namespace {
 using nanommo::Blighted;
 using nanommo::Cuboid;
 using nanommo::Terrain;
+
+Terrain Meadows() {
+  return Terrain(1,
+                 nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+}
 
 Blighted Whole(uint32_t id) {
   return {.id = id, .x = 70.0f, .z = 20.0f, .radius = 6.0f, .grown = 1.0f};
@@ -37,7 +43,7 @@ bool Over(const std::vector<Cuboid>& cells, float x, float z) {
 }
 
 TEST(Blight, HasCellsWhereThePatchHurtsAndFewElsewhere) {
-  const Terrain terrain(0);
+  const Terrain terrain = Meadows();
   for (uint32_t id = 1; id < 6; ++id) {
     const Blighted patch = Whole(id);
     const std::vector<Cuboid> cells = CellsOf(terrain, patch);
@@ -64,7 +70,7 @@ TEST(Blight, HasCellsWhereThePatchHurtsAndFewElsewhere) {
 }
 
 TEST(Blight, StaysOverTheGroundAndUnderTheHip) {
-  const Terrain terrain(0);
+  const Terrain terrain = Meadows();
   float tallest = 0.0f;
   for (uint32_t id = 1; id < 6; ++id) {
     for (const Cuboid& cell : CellsOf(terrain, Whole(id))) {

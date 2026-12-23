@@ -58,6 +58,8 @@ class Sounds {
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);
 
+  void PickUp(bool gold);
+
   void Mention();
 
  private:

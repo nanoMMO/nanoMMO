@@ -77,6 +77,12 @@ class TestPlayer {
 
   const nanommo::protocol::Inventory& bag() const { return bag_; }
 
+  const std::map<uint32_t, nanommo::protocol::GroundItem>& drops() const {
+    return drops_;
+  }
+
+  const std::map<uint32_t, uint32_t>& takers() const { return takers_; }
+
   const std::optional<nanommo::protocol::Quests>& quests() const {
     return quests_;
   }
@@ -141,10 +147,27 @@ class TestPlayer {
     }
     nanommo::protocol::Hello hello;
     hello.set_token(token);
+    hello.set_drops(true);
     hello_ = nanommo::Frame(hello);
     asio::async_write(stream_, asio::buffer(hello_),
                       [](std::error_code, std::size_t) {});
     Read();
+  }
+
+  void Take(const nanommo::protocol::Drops& news) {
+    if (news.fresh()) {
+      drops_.clear();
+    }
+    for (const nanommo::protocol::GroundItem& drop : news.items()) {
+      drops_[drop.id()] = drop;
+    }
+    for (int i = 0; i < news.taken_size(); ++i) {
+      drops_.erase(news.taken(i));
+      takers_[news.taken(i)] = news.takers(i);
+    }
+    for (const uint32_t gone : news.gone()) {
+      drops_.erase(gone);
+    }
   }
 
   void Read() {
@@ -160,7 +183,9 @@ class TestPlayer {
             if (!world.ParseFromString(*message)) {
               continue;
             }
-            if (world.has_inventory()) {
+            if (world.has_drops()) {
+              Take(world.drops());
+            } else if (world.has_inventory()) {
               bag_ = world.inventory();
             } else if (world.has_guild()) {
               guild_ = world.guild();
@@ -200,6 +225,8 @@ class TestPlayer {
   nanommo::FrameReader reader_;
   nanommo::protocol::World world_;
   nanommo::protocol::Inventory bag_;
+  std::map<uint32_t, nanommo::protocol::GroundItem> drops_;
+  std::map<uint32_t, uint32_t> takers_;
   std::optional<nanommo::protocol::Quests> quests_;
   std::optional<nanommo::protocol::Guild> guild_;
   std::optional<nanommo::protocol::GuildInvite> invite_;
@@ -246,6 +273,24 @@ std::optional<nanommo::Place> PlaceOf(const TestPlayer& player, uint32_t id) {
 
 std::string Millimetres(float metres) {
   return absl::StrCat(nanommo::Coordinate(metres).millimetres());
+}
+
+nanommo::protocol::Input ThrowTheSword() {
+  nanommo::protocol::Input input;
+  *input.mutable_item()->mutable_drop() =
+      nanommo::Worn(nanommo::items::SLOT_MAIN_HAND);
+  return input;
+}
+
+int Swords(const nanommo::protocol::Inventory& bag) {
+  int count = 0;
+  for (const auto& [slot, stack] : bag.bag()) {
+    count += stack.item() == 1u ? 1 : 0;
+  }
+  for (const auto& [slot, stack] : bag.worn()) {
+    count += stack.item() == 1u ? 1 : 0;
+  }
+  return count;
 }
 
 class ServerTest : public ::testing::Test {
@@ -1154,6 +1199,15 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
           .ok());
 
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
+  nanommo::protocol::Input input;
+  input.set_through(99);
+  alice.Send(input);
+  ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
+  EXPECT_EQ(alice.notices().back(), "No gate here leads there.");
+  EXPECT_EQ(alice.world().land(), 0);
+  input.set_through(kCrypt);
+  alice.Send(input);
   ASSERT_TRUE(RunUntil([&] { return alice.world().land() == kCrypt; }));
   const nanommo::Place outside = nanommo::Arrival(nanommo::Twin(gate), 0.0f);
   const absl::StatusOr<std::vector<std::vector<std::string>>> kept =
@@ -1728,6 +1782,83 @@ TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   TestPlayer back(io_, *client_tls_, (*market)->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return back.bag().revision() > 0; }));
   EXPECT_EQ(swords(back.bag()) + swords(bob.bag()), 2);
+}
+
+TEST_F(ServerTest, AThrownSwordEndsUpInOneBag) {
+  const nanommo::Content gear{.items = nanommo::testing::Gear()};
+  const std::unique_ptr<nanommo::Server> server = Start(gear);
+  ASSERT_TRUE(server);
+  auto alice = std::make_unique<TestPlayer>(io_, *client_tls_, server->port(),
+                                            Token(alice_));
+  TestPlayer bob(io_, *client_tls_, server->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil(
+      [&] { return Swords(alice->bag()) == 1 && Swords(bob.bag()) == 1; }));
+  const uint64_t serial =
+      alice->bag().worn().at(nanommo::items::SLOT_MAIN_HAND).serial();
+
+  alice->Send(ThrowTheSword());
+  ASSERT_TRUE(RunUntil([&] {
+    return Swords(alice->bag()) == 0 && alice->drops().size() == 1 &&
+           bob.drops().size() == 1;
+  }));
+  const uint32_t drop = bob.drops().begin()->first;
+  EXPECT_EQ(bob.drops().at(drop).stack().item(), 1u);
+  EXPECT_EQ(bob.drops().at(drop).stack().serial(), 0u);
+
+  nanommo::protocol::Input take;
+  take.mutable_item()->set_pick_up(drop);
+  bob.Send(take);
+  take.mutable_item()->set_pick_up_all(true);
+  alice->Send(take);
+  ASSERT_TRUE(RunUntil([&] {
+    return alice->takers().contains(drop) && bob.takers().contains(drop) &&
+           Swords(alice->bag()) + Swords(bob.bag()) == 2;
+  }));
+  const uint32_t taker = bob.takers().at(drop);
+  EXPECT_EQ(taker, alice->takers().at(drop));
+  EXPECT_TRUE(bob.drops().empty());
+  const TestPlayer& holder = taker == bob_ ? bob : *alice;
+  EXPECT_TRUE(
+      std::ranges::any_of(holder.bag().bag(),
+                          [serial](const auto& slot) {
+                            return slot.second.serial() == serial;
+                          }) ||
+      std::ranges::any_of(holder.bag().worn(), [serial](const auto& slot) {
+        return slot.second.serial() == serial;
+      }));
+
+  const int kept = Swords(alice->bag());
+  alice->Leave();
+  ASSERT_TRUE(RunUntil([&] { return server->players() == 1; }));
+  alice = std::make_unique<TestPlayer>(io_, *client_tls_, server->port(),
+                                       Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice->bag().revision() > 0; }));
+  EXPECT_EQ(Swords(alice->bag()), kept);
+}
+
+TEST_F(ServerTest, ASwordWhoseThrowIsntSavedLeavesTheGround) {
+  const nanommo::Content gear{.items = nanommo::testing::Gear()};
+  const std::unique_ptr<nanommo::Server> first = Start(gear);
+  const std::unique_ptr<nanommo::Server> second = Start(gear);
+  ASSERT_TRUE(first && second);
+  TestPlayer alice(io_, *client_tls_, first->port(), Token(alice_));
+  TestPlayer bob(io_, *client_tls_, first->port(), Token(bob_));
+  ASSERT_TRUE(RunUntil(
+      [&] { return Swords(alice.bag()) == 1 && Swords(bob.bag()) == 1; }));
+
+  ASSERT_TRUE(redis_->Command({"DEL", LeaseKey(alice_)}).ok());
+  TestPlayer again(io_, *client_tls_, second->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return again.bag().revision() > 0; }));
+
+  alice.Send(ThrowTheSword());
+  ASSERT_TRUE(RunUntil([&] { return alice.closed(); }));
+  nanommo::protocol::Input take;
+  take.mutable_item()->set_pick_up_all(true);
+  bob.Send(take);
+  ASSERT_TRUE(RunUntil([&] { return !bob.notices().empty(); }));
+  EXPECT_EQ(bob.notices().back(), "There's nothing there.");
+  EXPECT_TRUE(bob.drops().empty());
+  EXPECT_EQ(Swords(again.bag()) + Swords(bob.bag()), 2);
 }
 
 TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {

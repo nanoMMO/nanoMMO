@@ -168,8 +168,6 @@ class Parts {
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
   std::map<uint32_t, HeardNpc> npcs_;
-  std::map<uint32_t, protocol::GroundItem> ground_;
-  int64_t ground_sent_ = 0;
   std::vector<protocol::Blight> blights_;
   int64_t blights_sent_ = 0;
   std::set<uint32_t> arrived_;

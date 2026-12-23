@@ -140,9 +140,10 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
   }
   Spread(static_cast<int>(points.size()),
          [&](int i) { points[i] = OntoSkin(solids, points[i], blend); });
-  faces.resize(meshopt_simplify(faces.data(), faces.data(), faces.size(),
-                                &points[0].x, points.size(), sizeof(Vector3),
-                                3 * kTriangles, 0.01f));
+  faces.resize(meshopt_simplify(
+      faces.data(), faces.data(), faces.size(), &points[0].x, points.size(),
+      sizeof(Vector3), std::min<std::size_t>(faces.size(), 3 * kTriangles),
+      0.01f));
 
   std::vector<SkinCorner> skin(faces.size());
   Spread(static_cast<int>(faces.size()),

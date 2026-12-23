@@ -200,6 +200,10 @@ absl::Status CheckContent(const Content& content) {
       rigged =
           on_the_rig(item.look().parts(), absl::StrCat("the ", item.name()));
     }
+    if (rigged.ok()) {
+      rigged = on_the_rig(item.look().hood(),
+                          absl::StrCat("the hood of the ", item.name()));
+    }
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     if (rigged.ok()) {
@@ -557,6 +561,7 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_grade();
     biome.clear_night_grade();
     biome.clear_motes();
+    biome.clear_magic();
     biome.clear_discs();
     biome.clear_turf();
     biome.clear_plants();

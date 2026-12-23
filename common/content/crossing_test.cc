@@ -87,9 +87,7 @@ TEST(Crossing, PlayersArriveFacingItsCenterOutsideTheGates) {
           std::atan2(crossing.x() - arrival.x, crossing.z() - arrival.z);
       EXPECT_NEAR(std::remainder(turn, 2.0f * std::numbers::pi_v<float>), 0.0f,
                   1e-3f);
-      for (const nanommo::Gate& other : GatesOfTheMeadows()) {
-        EXPECT_FALSE(nanommo::InGate(other, arrival.x, arrival.z));
-      }
+      EXPECT_EQ(nanommo::GateInReach(0, arrival.x, arrival.z), nullptr);
     }
   }
   EXPECT_FALSE(nanommo::Twin(GatesOfTheMeadows().front()).facing.has_value());

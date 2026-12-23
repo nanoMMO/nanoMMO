@@ -113,6 +113,11 @@ TEST(World, RefusesLandsThatDontAddUp) {
             "Meadows has a gate to \"Marsh\", which isn't another land in the "
             "file");
   EXPECT_EQ(Refusal([](auto& world) {
+              world.mutable_biomes(1)->mutable_magic()->clear_shade();
+            }),
+            "the ashlands biome's magic needs the colors of its strands, shade "
+            "and sparks, for the gate from Meadows");
+  EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_lands(2)->mutable_gates()->Clear();
               Meadows(world).mutable_gates()->DeleteSubrange(1, 1);
             }),

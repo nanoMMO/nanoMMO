@@ -19,6 +19,11 @@ using nanommo::Face;
 using nanommo::Pane;
 using nanommo::Terrain;
 
+Terrain Meadows() {
+  return Terrain(1,
+                 nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+}
+
 nanommo::world::Terminal Standing(uint32_t seed) {
   nanommo::world::Terminal terminal;
   terminal.set_x(70.0f);
@@ -31,7 +36,7 @@ nanommo::world::Terminal Standing(uint32_t seed) {
 }
 
 TEST(Terminals, StandAboutAsHighAsAPerson) {
-  const Terrain terrain(0);
+  const Terrain terrain = Meadows();
   const float ground = terrain.Height(70.0f, 20.0f);
   for (uint32_t seed = 0; seed < 6; ++seed) {
     float highest = 0.0f;
@@ -51,7 +56,7 @@ TEST(Terminals, StandAboutAsHighAsAPerson) {
 }
 
 TEST(Terminals, HaveThePaneAtTheHeightOfAFace) {
-  const Terrain terrain(0);
+  const Terrain terrain = Meadows();
   for (uint32_t seed = 0; seed < 3; ++seed) {
     const nanommo::world::Terminal terminal = Standing(seed);
     const Pane pane = nanommo::PaneOf(terrain, terminal);
@@ -66,7 +71,7 @@ TEST(Terminals, HaveThePaneAtTheHeightOfAFace) {
 }
 
 TEST(Terminals, ArePickedCloseByAlone) {
-  const Terrain terrain(0);
+  const Terrain terrain = Meadows();
   nanommo::world::Land land;
   *land.add_terminals() = Standing(1);
   const float ground = terrain.Height(70.0f, 20.0f);
