@@ -156,7 +156,7 @@ under a deck stays in the water.
 
 | Part | What the terrain does |
 |---|---|
-| The ends | The corners of the ground's cells around each end are leveled to its height and fade back into the bank over 3 m, which has a walker step from the ground to the deck without an edge |
+| The ends | The corners of the cells that the end of the deck and the 1.6 m in front of it touch are leveled to its height, which has a walker step from the ground to the deck without an edge. From there the ground returns to its height over 6 m where it rises, and over 4 m where it falls toward the river, longer with a larger difference |
 | The deck | Follows evenly spaced heights, half a meter apart or less, along a parabola or between two ramps with rounded corners |
 | The rails | Turned boxes along both sides, 1 m over the deck. They stop a walker and let sight and blows pass |
 | The piles | Pairs about 3.5 m apart where the deck is 0.9 m over the ground or more. Walkers in the water go round them |

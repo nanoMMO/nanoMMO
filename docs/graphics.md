@@ -868,7 +868,7 @@ the world's own `Renderer` with the graphics settings of the game.
    (client/ui)       (client/render)
 ```
 
-- `LoginStageOf` works out where the characters stand from the terrain, 28 m before the north gate,
+- `LoginStageOf` works out where the characters stand from the terrain, 24 m before the north gate,
   which `Terrain::WayIn` gives, on the road that leads to it. The clock tower is over the lane behind
   that gate. The place moves with the wall of the town when its size changes in `world.txtpb`.
 - `LoginStage::CameraAt` has the camera between two places, one with the town in the picture and one
@@ -1504,7 +1504,7 @@ gives. The whole of it goes into the meshes of the chunk that its middle is in.
 | Rails | Posts about every 1.9 m that lean a little, a handrail that dips between them and lies on their inside, a thinner rail at half the height, and one or two braces in most bays |
 | Piles | Round logs, darker and green up to 16 to 26 cm over the water, with a beam across their heads, a cross between the two of a pair and struts up to the beams |
 | Ends | Stones along the bank at both sides, and a taller post with a lantern of the town's kind on opposite sides |
-| Growth | Moss from the ends of some planks inward, in some seams and on some posts, more of it in damp stretches, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
+| Growth | Moss from the ends of some planks inward, in some seams and on some posts, more of it in damp stretches, of which a bridge has at least two, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
 
 The planks, rails, piles and posts cast shadows and show in the river's mirror. The nails, cracks and moss
 are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with

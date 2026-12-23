@@ -173,6 +173,8 @@ class Builder {
     Rolls picks(seed_ + 3, 0);
     const std::array<float, 2> newer = {length_ * picks.Between(0.18f, 0.45f),
                                         length_ * picks.Between(0.55f, 0.88f)};
+    const std::array<float, 2> wet = {length_ * picks.Between(0.12f, 0.4f),
+                                      length_ * picks.Between(0.6f, 0.88f)};
     int nth = 0;
     for (float along = 0.02f; along < length_ - 0.1f; ++nth) {
       Rolls rolls(seed_ + 1, nth);
@@ -205,17 +207,20 @@ class Builder {
                Shade(color, 0.82f), color);
       Detail(rolls, along, wide, up + 0.004f, color);
       if (!fresh) {
-        Overgrow(rolls, along, wide, gap, corners(up + 0.004f));
+        float damp = Fractal(seed_ + 3, along / 2.3f, 0.5f, 2);
+        for (const float at : wet) {
+          damp = std::max(damp, 0.5f - 0.3f * std::abs(at - along));
+        }
+        Overgrow(rolls, damp, along, wide, gap, corners(up + 0.004f));
       }
       along += wide + gap;
     }
   }
 
-  // Moss that creeps in from the ends of a plank and along its seam, more in a
-  // damp stretch. `top` is from Planks().
-  void Overgrow(Rolls& rolls, float along, float wide, float gap,
+  // Moss that creeps in from the ends of a plank and along its seam, more with
+  // a higher `damp`, from -1 to 1. `top` is from Planks().
+  void Overgrow(Rolls& rolls, float damp, float along, float wide, float gap,
                 const Ring& top) {
-    const float damp = Fractal(seed_ + 3, along / 2.3f, 0.5f, 2);
     const float length = Vector3Distance(top[0], top[1]);
     for (const bool right : {false, true}) {
       if (!rolls.Chance(0.16f + 1.1f * damp)) {
@@ -227,9 +232,27 @@ class Builder {
       const Vector3 far_way = right ? top[3] : top[2];
       const float in = rolls.Between(0.3f, 0.62f) / length;
       const float further = in * rolls.Between(0.45f, 1.0f);
-      AddPanel(built_.parts.fine, near, far, Vector3Lerp(far, far_way, further),
-               Vector3Lerp(near, near_way, in), {0.0f, 1.0f, 0.0f},
-               Shade(kMossy, rolls.Between(0.86f, 1.1f)));
+      const Color color = Shade(kMossy, rolls.Between(0.86f, 1.1f));
+      // Long and short lobes in turn, for a ragged edge.
+      constexpr int kLobes = 5;
+      Rolls lobes(seed_ + 5,
+                  static_cast<int>(100.0f * along) + (right ? 1 : 0));
+      Vector3 rim = near;
+      Vector3 inner =
+          Vector3Lerp(near, near_way, in * lobes.Between(0.3f, 0.7f));
+      for (int k = 1; k <= kLobes; ++k) {
+        const float share = static_cast<float>(k) / static_cast<float>(kLobes);
+        const float reach = Lerp(in, further, share) *
+                            (k % 2 == 1 ? lobes.Between(0.85f, 1.25f)
+                                        : lobes.Between(0.35f, 0.75f));
+        const Vector3 next = Vector3Lerp(near, far, share);
+        const Vector3 next_inner =
+            Vector3Lerp(next, Vector3Lerp(near_way, far_way, share), reach);
+        AddPanel(built_.parts.fine, rim, next, next_inner, inner,
+                 {0.0f, 1.0f, 0.0f}, color);
+        rim = next;
+        inner = next_inner;
+      }
     }
     if (!rolls.Chance(0.12f + 0.9f * damp)) {
       return;

@@ -44,6 +44,9 @@ Place PropReach(const world::Prop& filled);
 /// client/scenery/street.cc. 0 for one that's too tall.
 float PropTop(const world::Prop& filled);
 
+/// Upper bound in meters of the drawn height, without chimneys and pennants.
+float TallOf(const world::Building& filled);
+
 /// Collision shapes of a filled building, with its passage left open.
 std::vector<Footprint> FootprintsOf(const world::Building& filled,
                                     const world::Town& town);

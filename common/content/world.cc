@@ -799,6 +799,16 @@ IslandShape ShapeFrom(const world::Land& land) {
         }
         return weights;
       };
+  const auto heights =
+      [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
+        std::vector<float> heights;
+        for (const world::Wild& grows : wild) {
+          const world::Wild filled = Filled(grows);
+          heights.push_back(filled.has_fir() ? filled.fir().height()
+                                             : filled.broadleaf().height());
+        }
+        return heights;
+      };
   // Defaults for tests whose world lacks these fields.
   const IslandShape plain;
   return {
@@ -851,7 +861,8 @@ IslandShape ShapeFrom(const world::Land& land) {
                    .out = wood.out(),
                    .tall = wood.tall(),
                    .giants = wood.giants(),
-                   .wild = weights(wood.wild())},
+                   .wild = weights(wood.wild()),
+                   .wild_heights = heights(wood.wild())},
       .town = {.radius = town.radius(),
                .bulge = town.bulge(),
                .bank_low = town.bank_low(),
@@ -899,6 +910,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .buildings = std::move(buildings),
       .terminals = std::move(terminals),
       .wild = weights(land.wild()),
+      .wild_heights = heights(land.wild()),
   };
 }
 

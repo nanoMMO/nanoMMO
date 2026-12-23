@@ -25,6 +25,13 @@ constexpr float kFollows = 0.12f;
 // m/s, off a solid whose edge the middle of the body is past.
 constexpr float kSlip = 1.6f;
 
+// m/s, off a top that doesn't carry.
+constexpr float kSlides = 5.0f;
+
+// A taller solid is in the way of a body that gets less far than this share of
+// a slice's way.
+constexpr float kHeldUp = 0.2f;
+
 struct Velocity {
   float x = 0.0f;
   float z = 0.0f;
@@ -71,6 +78,14 @@ bool OnTop(const Room& room, const Air& air, float level) {
   return air.climb <= 0.0f && level <= room.under + kOnTop;
 }
 
+// Onto the nearest open ground. Returns the seconds that are left, 0.
+float Put(const Terrain& terrain, Position& at, Air& air) {
+  at.height = {};
+  at = terrain.Placed(at).value_or(at);
+  air = {.presses = air.presses};
+  return 0.0f;
+}
+
 }  // namespace
 
 bool InTheAir(const Terrain& terrain, Position at, const Air& air) {
@@ -79,7 +94,7 @@ bool InTheAir(const Terrain& terrain, Position at, const Air& air) {
   }
   const float level = terrain.Level(at);
   const std::optional<Room> room = terrain.RoomAt(at.storey, at.x, at.z, level);
-  return !room || !OnTop(*room, air, level);
+  return !room || !room->carries || !OnTop(*room, air, level);
 }
 
 float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
@@ -100,14 +115,21 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
     std::optional<Room> room = room_at(at.storey, at.x, at.z);
     if (!room) {
       // Put there by something else, such as a skill.
-      at.height = {};
-      at = terrain.Placed(at).value_or(at);
-      air = {.presses = air.presses};
-      return 0.0f;
+      return Put(terrain, at, air);
     }
     const bool on_top = OnTop(*room, air, level);
+    const bool slides = on_top && !room->carries;
+    bool sent_off = false;
     Velocity across;
-    if (on_top) {
+    if (slides) {
+      // Keeps its way, which leads off a row of tops too.
+      if (std::hypot(air.drift_x, air.drift_z) < 0.9f * kSlides) {
+        air.drift_x = kSlides * room->off_x;
+        air.drift_z = kSlides * room->off_z;
+        sent_off = true;
+      }
+      across = {air.drift_x * slice, air.drift_z * slice};
+    } else if (on_top) {
       air.drift_x = flight.wish_x;
       air.drift_z = flight.wish_z;
       if (air.drift_x * room->off_x + air.drift_z * room->off_z >= 0.0f) {
@@ -119,6 +141,7 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
       across = Steer(air, flight, slice);
       air.late = std::max(air.late - slice, 0.0f);
     }
+    const Position before = at;
     Slide(
         at, InsideEdge(terrain, at.x + across.x),
         InsideEdge(terrain, at.z + across.z),
@@ -132,13 +155,20 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
           at.z = z;
           at.storey = storey;
         });
+    if (slides && std::hypot(at.x - before.x, at.z - before.z) <
+                      kHeldUp * std::hypot(across.x, across.z)) {
+      if (sent_off) {
+        return Put(terrain, at, air);
+      }
+      air.drift_x = air.drift_z = 0.0f;
+    }
     room = room_at(at.storey, at.x, at.z).value_or(*room);
     bool carried = false;
     if (on_top) {
       carried = room->under >= level - kFollows;
       if (carried) {
         level = room->under;
-      } else {
+      } else if (!slides) {
         air.late = flight.late;
       }
     } else {
