@@ -17,16 +17,17 @@
 
 namespace nanommo {
 
-// Steps. Build() returns the LoginRequest, Session sends it, Show() takes the
-// reply.
-//
-//   kAccount --session token--> kWorlds --pick--> kCharacters <--> kCreate
-//      ^                           ^                  |    |
-//      +-- reply without session   +---- GoBack() ----+    +-- enter --> world
-//
-// kWorlds repeats its request every few seconds to refresh the list.
-
-/// The login UI: account, world, character selection and creation.
+/// The login UI for the account, world, character selection and creation.
+/// Build() returns the LoginRequest, Session sends it, and Show() takes the
+/// reply.
+///
+/// ```
+///  kAccount --session token--> kWorlds --pick--> kCharacters <--> kCreate
+///     ^                           ^                  |    |
+///     +-- reply without session   +---- GoBack() ----+    +-- enter --> world
+/// ```
+///
+/// kWorlds repeats its request every few seconds to refresh the list.
 class LoginScreen {
  public:
   /// content is the ClientHash() of this client, to flag

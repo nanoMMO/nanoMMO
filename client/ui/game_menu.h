@@ -42,20 +42,20 @@ struct MenuHealth {
   float experience = 0.0f;
 };
 
-// Screen, with sizes in game_menu.cc:
-//
-//   +------------------------------------------------------------+
-//   | Q  Character  Skills  Quests  Map  Crafting ...  E       X |  DrawTabs
-//   |                                                            |
-//   |  +------------------------------------------------------+  |
-//   |  | MenuPage from Begin(), drawn by the window that owns |  |
-//   |  | the open tab, see Windows::BuildMenu()               |  |
-//   |  +------------------------------------------------------+  |
-//   |                                                            |
-//   |  health line after a hit, or the hotbar on Skills          |  DrawHealth
-//   +------------------------------------------------------------+
-
-/// Full-screen menu with one tab per window.
+/// Full-screen menu with one tab per window. The sizes are in game_menu.cc.
+///
+/// ```
+///  +------------------------------------------------------------+
+///  | Q  Character  Skills  Quests  Map  Crafting ...  E       X |  DrawTabs
+///  |                                                            |
+///  |  +------------------------------------------------------+  |
+///  |  | MenuPage from Begin(), drawn by the window that owns |  |
+///  |  | the open tab, see Windows::BuildMenu()               |  |
+///  |  +------------------------------------------------------+  |
+///  |                                                            |
+///  |  health line after a hit, or the hotbar on Skills          |  DrawHealth
+///  +------------------------------------------------------------+
+/// ```
 class GameMenu {
  public:
   bool open() const { return open_; }

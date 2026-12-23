@@ -7,18 +7,19 @@ struct ImGuiWindow;
 
 namespace nanommo::looks {
 
-// Colors of a panel, between BeginPanel() and EndPanel() of theme.cc.
-//
-//   BeginPanel()   EnterGround()   ImGui style colors for the ground
-//        |         DrawGround()    background and title
-//        v
-//   widgets        draw with the colors of theme.h and carve.h
-//        |         OnSheet marks vertices on paper, which Reink() skips
-//        v
-//   EndPanel()     Reink()         vertex color -> InkFor(color, ground)
-//                  LeaveGround()   style of the enclosing ground
-
-/// Background of a panel.
+/// Background of a panel. BeginPanel() and EndPanel() of theme.cc set the
+/// colors.
+///
+/// ```
+///  BeginPanel()   EnterGround()   ImGui style colors for the ground
+///       |         DrawGround()    background and title
+///       v
+///  widgets        draw with the colors of theme.h and carve.h
+///       |         OnSheet marks vertices on paper, which Reink() skips
+///       v
+///  EndPanel()     Reink()         vertex color -> InkFor(color, ground)
+///                 LeaveGround()   style of the enclosing ground
+/// ```
 enum class Ground {
   /// Paper with dark text, for the bag and tooltips.
   kPaper,

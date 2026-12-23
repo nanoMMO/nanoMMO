@@ -18,20 +18,20 @@ struct Reloaded {
   std::vector<std::string> saved;
 };
 
-// With --watch <folder>, polled once per frame:
-//
-//   <folder>/*.txtpb ---mtime---> watch_ --> Poll() --> ReadContent
-//                                                          |
-//                     App::Reload <-- Reloaded{content, saved}
-//                       |-> LocalConnection   rebuilds the offline world
-//                       |-> Renderer, Animator, Hotbar, Sounds, ...
-//
-//   <folder>/../client/shaders/*.{vert,frag,glsl}
-//          ---mtime---> shader_watch_ --> ShadersSaved()
-//                                             |
-//                     Renderer::Reshade, PostProcess::Reshade
-
-/// Watches the content and the shaders for changes on disk.
+/// Watches the content and the shaders for changes on disk, with --watch.
+///
+/// ```
+///  <folder>/*.txtpb ---mtime---> watch_ --> Poll() --> ReadContent
+///                                                         |
+///                    App::Reload <-- Reloaded{content, saved}
+///                      |-> LocalConnection   rebuilds the offline world
+///                      |-> Renderer, Animator, Hotbar, Sounds, ...
+///
+///  <folder>/../client/shaders/*.{vert,frag,glsl}
+///         ---mtime---> shader_watch_ --> ShadersSaved()
+///                                            |
+///                    Renderer::Reshade, PostProcess::Reshade
+/// ```
 class HotReload {
  public:
   explicit HotReload(std::string folder);

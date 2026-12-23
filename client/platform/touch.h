@@ -9,21 +9,6 @@
 
 namespace nanommo {
 
-// Touch input, once per frame. Positions are in screen coordinates, points in
-// a browser and pixels on Android.
-//
-//   raylib touch points
-//     |  ReadTouch(TouchControls)
-//     v
-//   Fingers::Update(points, zones)   owner fixed at touch-down, first match:
-//     |
-//     +-- kWindow --> ImGui, long_press() -> right click
-//     +-- kButton --> Attacking(), Hotbar::BuildArcs()
-//     +-- kStick  --> Movement(), Running()
-//     +-- kWorld  --> one finger   tap()   -> ClickedWorld(), WalkHere()
-//                                  drag()  -> CameraTurn(), CameraTilt()
-//                     two fingers  pinch() -> CameraZoom()
-
 /// id is stable while the finger is down.
 struct TouchPoint {
   int id = 0;
@@ -79,7 +64,25 @@ inline constexpr float kStill = 12.0f;
 /// Seconds.
 inline constexpr float kLongPress = 0.5f;
 
-/// Tracks all fingers. ImGui gets the first one alone, as the mouse.
+/// Tracks all fingers, once per frame. Positions are in screen coordinates,
+/// which are points in a browser and pixels on Android. The owner of a finger
+/// is fixed at touch-down, by the first zone below that matches.
+///
+/// ```
+///  raylib touch points
+///    |  ReadTouch(TouchControls)
+///    v
+///  Fingers::Update(points, zones)
+///    |
+///    +-- kWindow --> ImGui, long_press() -> right click
+///    +-- kButton --> Attacking(), Hotbar::BuildArcs()
+///    +-- kStick  --> Movement(), Running()
+///    +-- kWorld  --> one finger   tap()   -> ClickedWorld(), WalkHere()
+///                                 drag()  -> CameraTurn(), CameraTilt()
+///                    two fingers  pinch() -> CameraZoom()
+/// ```
+///
+/// ImGui gets the first finger alone, as the mouse.
 class Fingers {
  public:
   void Update(std::span<const TouchPoint> points, const Zones& zones,

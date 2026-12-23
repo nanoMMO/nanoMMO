@@ -47,33 +47,33 @@
 
 namespace nanommo {
 
-// One frame, App::Frame():
-//
-//   window, keys, mouse, touch
-//     |  LayOut, ReadTouch, ReadWheel, ReadTextFields
-//     v
-//   MainLoopQueue::Run    results of the login and travel threads
-//     v
-//   HotReload::Poll       content -> Reload, shaders -> Reshade, with --watch
-//     v
-//   Session::Poll         <--- World, Chat, Inventory, ... --- Link <-- server
-//     v
-//   SendKeys              --- Input, one per tick, 20 Hz ----> Link --> server
-//     |                   --- the same input --> Prediction::Walk
-//     v
-//   Arrive                new land -> Terrain, Renderer, LandMap
-//     v
-//   UpdateWorld           Prediction (self) + Interpolation (others)
-//     |                   -> Animator -> Footing -> Figures -> Renderer
-//     v
-//   Click, Show           ray picking -> target, WalkTo, talk, pick up
-//     v
-//   Draw                  Renderer -> PostProcess -> HUD, windows (ImGui)
-//     |                   windows and hotbar -- Input with an action --> Link
-//     v
-//   Sounds::Play          music, ambience, effects
-
-/// Owns the subsystems of the client and runs them once per frame.
+/// Owns the subsystems of the client and runs them once per frame in Frame().
+///
+/// ```
+///  window, keys, mouse, touch
+///    |  LayOut, ReadTouch, ReadWheel, ReadTextFields
+///    v
+///  MainLoopQueue::Run    results of the login and travel threads
+///    v
+///  HotReload::Poll       content -> Reload, shaders -> Reshade, with --watch
+///    v
+///  Session::Poll         <--- World, Chat, Inventory, ... --- Link <-- server
+///    v
+///  SendKeys              --- Input, one per tick, 20 Hz ----> Link --> server
+///    |                   --- the same input --> Prediction::Walk
+///    v
+///  Arrive                new land -> Terrain, Renderer, LandMap
+///    v
+///  UpdateWorld           Prediction (self) + Interpolation (others)
+///    |                   -> Animator -> Footing -> Figures -> Renderer
+///    v
+///  Click, Show           ray picking -> target, WalkTo, talk, pick up
+///    v
+///  Draw                  Renderer -> PostProcess -> HUD, windows (ImGui)
+///    |                   windows and hotbar -- Input with an action --> Link
+///    v
+///  Sounds::Play          music, ambience, effects
+/// ```
 class App {
  public:
   App(const Args& args, Content content, uint64_t content_hash, Window& window);

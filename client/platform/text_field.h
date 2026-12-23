@@ -24,19 +24,20 @@ struct ShownField {
   std::string text;
 };
 
-// Text input on a touch screen. The ImGui field is read-only there, and an
-// editor outside ImGui changes the text.
-//
-//   TextField() --Show(ShownField)--> TextFields --shown()--> editor
-//     ^                                |      ^                  |
-//     +---- TakeText(), TakeEnter() ---+      +-- Typed(), Entered()
-//
-// ReadTextFields() connects the editor once per frame. It's TextBar with the
-// soft keyboard on Android, and an <input> element in a browser, see
-// ports/web/library_nanommo.js. Browsers open the keyboard only for a focus()
-// inside a touch handler, which rules out ImGui's own fields.
-
-/// Fields and pending edits, by ImGui id.
+/// Fields and pending edits of the text input on a touch screen, by ImGui id.
+/// The ImGui field is read-only there, and an editor outside ImGui changes the
+/// text.
+///
+/// ```
+///  TextField() --Show(ShownField)--> TextFields --shown()--> editor
+///    ^                                |      ^                  |
+///    +---- TakeText(), TakeEnter() ---+      +-- Typed(), Entered()
+/// ```
+///
+/// ReadTextFields() connects the editor once per frame. It's TextBar with the
+/// soft keyboard on Android, and an <input> element in a browser, see
+/// ports/web/library_nanommo.js. Browsers open the keyboard only for a focus()
+/// inside a touch handler, which rules out ImGui's own fields.
 class TextFields {
  public:
   void Clear() { shown_.clear(); }

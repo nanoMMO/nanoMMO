@@ -8,34 +8,36 @@
 
 namespace nanommo {
 
-// Computer, wide window. mapped lands have the minimap instead of the compass.
-//
-//   +----------------------------------------------------------------+
-//   | announcements        [ compass      ]               (         )|
-//   |                      [ target_frame ]               ( minimap )|
-//   |                      [ board        ]               (         )|
-//   | party                [ boss_bar     ]                          |
-//   |                                                                |
-//   | [ chat        ]                                     [ events  ]|
-//   | [ chat_button ]      [    hotbar    ]               [         ]|
-//   +----------------------------------------------------------------+
-//
-// The chat and the events move above the hotbar in a narrow window.
-//
-// Touch screen, inside the safe area:
-//
-//   +----------------------------------------------------------------+
-//   | announcements  [ compass, board ] [chat_button][buttons]( mini-)|
-//   |                [ target_frame   ]                       (  map )|
-//   | party, chat    [ boss_bar       ]                              |
-//   | quests                                                         |
-//   |. . . . . . . .                                     o   o       |
-//   |  stick       .                                   o   o         |
-//   |     (  )     .     [ player_frame ]             o  o  (attack) |
-//   +----------------------------------------------------------------+
-
-/// Positions of the HUD elements in screen coordinates,
-/// scaled by the interface scale.
+/// Positions of the HUD elements in screen coordinates, scaled by the interface
+/// scale. In a wide window on a computer, where mapped lands have the minimap
+/// instead of the compass, they are as follows.
+///
+/// ```
+///  +----------------------------------------------------------------+
+///  | announcements        [ compass      ]               (         )|
+///  |                      [ target_frame ]               ( minimap )|
+///  |                      [ board        ]               (         )|
+///  | party                [ boss_bar     ]                          |
+///  |                                                                |
+///  | [ chat        ]                                     [ events  ]|
+///  | [ chat_button ]      [    hotbar    ]               [         ]|
+///  +----------------------------------------------------------------+
+/// ```
+///
+/// The chat and the events move above the hotbar in a narrow window. A touch
+/// screen has this layout inside the safe area.
+///
+/// ```
+///  +----------------------------------------------------------------+
+///  | announcements [ compass, board ] [chat_button][buttons]( mini-)|
+///  |               [ target_frame   ]                       (  map )|
+///  | party, chat   [ boss_bar       ]                               |
+///  | quests                                                         |
+///  |. . . . . . . .                                     o   o       |
+///  |  stick       .                                   o   o         |
+///  |     (  )     .     [ player_frame ]             o  o  (attack) |
+///  +----------------------------------------------------------------+
+/// ```
 struct Layout {
   bool touch = false;
   /// Touch screen in portrait orientation. DrawSideways() asks to rotate it.
@@ -52,7 +54,7 @@ struct Layout {
   Box target_frame;
   Box board;
   Box boss_bar;
-  /// Radius in points at scale 1.
+  /// minimap_radius is in points at scale 1.
   Box minimap;
   float minimap_radius = 0.0f;
   Vector2 quests{};

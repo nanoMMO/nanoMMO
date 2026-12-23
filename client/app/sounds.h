@@ -27,19 +27,19 @@
 
 namespace nanommo {
 
-// Signal path. Everything ends in the raylib mixer.
-//
-//   steps, skills --Hear()--> Heard{volume, pan} --> Soundboard --Clip-----+
-//   land, sky, fires, falls --> Hearing --> Ambience::Fill ------Stream--->+
-//   music/*.ogg --> Playlist, Jukebox ---------------------------Track---->+
-//                                                                          |
-//                                    device <-- SetMasterVolume <-- mixer -+
-//
-// Hear() attenuates by distance to the player, 1/d past kNear and 0 from kFar
-// on, and pans by the angle to the camera's right. Clips are synthesized at
-// startup, except for sounds/teleport.ogg. The ambience is mixed per frame.
-
 /// Music, ambience and sound effects. Silent without an audio device.
+///
+/// ```
+///  steps, skills --Hear()--> Heard{volume, pan} --> Soundboard --Clip-----+
+///  land, sky, fires, falls --> Hearing --> Ambience::Fill ------Stream--->+
+///  music/*.ogg --> Playlist, Jukebox ---------------------------Track---->+
+///                                                                         |
+///                        device <-- SetMasterVolume <-- raylib's mixer <--+
+/// ```
+///
+/// Hear() attenuates by distance to the player, 1/d past kNear and 0 from kFar
+/// on, and pans by the angle to the camera's right. Clips are synthesized at
+/// startup, except for sounds/teleport.ogg. The ambience is mixed per frame.
 class Sounds {
  public:
   explicit Sounds(const Content& content);

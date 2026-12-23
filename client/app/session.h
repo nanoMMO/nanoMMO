@@ -24,25 +24,25 @@ struct PendingLogin {
   ServerAuthority learned;
 };
 
-// States, and what moves between them:
-//
-//   login --token in LoginReply--> entering --cover opaque, Enter()--> in world
-//     ^                               |                                   |
-//     +-------- connect failed -------+                                   |
-//     +-------- LogOut(), Lost() -----------------------------------------+
-//
-//   in world --Move--> moving --next_ has sent the own player--> in world
-//                        |
-//                        +--Lost()--> login
-//
-//   login     connection_ is null. LogIn() draws the LoginScreen.
-//   entering  entering_ holds the token. The loading screen fades in.
-//   in world  connection_ is set.
-//   moving    next_ connects to the next instance while connection_ stays.
-//
-// StartOffline() goes from login to entering without a server.
-
 /// Login, connection to a world and travel between its instances.
+///
+/// ```
+///  login --token in LoginReply--> entering --cover opaque, Enter()--> in world
+///    ^                               |                                   |
+///    +-------- connect failed -------+                                   |
+///    +-------- LogOut(), Lost() -----------------------------------------+
+///
+///  in world --Move--> moving --next_ has sent the own player--> in world
+///                       |
+///                       +--Lost()--> login
+///
+///  login     connection_ is null. LogIn() draws the LoginScreen.
+///  entering  entering_ holds the token. The loading screen fades in.
+///  in world  connection_ is set.
+///  moving    next_ connects to the next instance while connection_ stays.
+/// ```
+///
+/// StartOffline() goes from login to entering without a server.
 class Session {
  public:
   Session(const Args& args, LoginScreen& login_screen, Loading& loading);
