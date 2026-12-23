@@ -155,6 +155,7 @@ std::optional<protocol::Input> QuestWindow::Build(
       ImGui::Spacing();
     }
   }
+  bool button = false;
   for (const uint32_t id : quests_) {
     const quests::Quest& quest = content_.quests.at(id);
     const auto on = yours.on().find(id);
@@ -162,6 +163,9 @@ std::optional<protocol::Input> QuestWindow::Build(
     if (on == yours.on().end() && !done &&
         !Meets(flags, quest.needs(), quest.unless())) {
       continue;
+    }
+    if (id != quests_.front()) {
+      ImGui::Spacing();
     }
     ImGui::PushID(static_cast<int>(id));
     DrawQuest(
@@ -187,12 +191,17 @@ std::optional<protocol::Input> QuestWindow::Build(
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
     }
+    button = !done && (on == yours.on().end() || Finished(quest, on->second));
     ImGui::PopID();
-    ImGui::Spacing();
   }
-  if (trades_ && GameButton("What else?")) {
-    more_ = npc_;
-    open = false;
+  if (trades_) {
+    if (button) {
+      ImGui::SameLine();
+    }
+    if (GameButton("What else?")) {
+      more_ = npc_;
+      open = false;
+    }
   }
   EndPanel();
   if (!open) {
