@@ -166,6 +166,9 @@ class Writer:
                         items.append(("- " if lst.tag == "itemizedlist" else f"{i}. ") + body)
                     out.append("\n".join(items))
                 elif lst.tag == "programlisting":
+                    # Doxygen writes a space as <sp/>, which itertext() would skip.
+                    for sp in lst.iter("sp"):
+                        sp.text = " "
                     lines = ["".join(line.itertext()) for line in lst.findall("codeline")]
                     out.append("```cpp\n" + "\n".join(lines) + "\n```")
         return out
