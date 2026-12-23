@@ -124,6 +124,8 @@ to a point.
 - A `curve` bows the blade back toward its spine by that share of the length at its point, as a
   sabre's, with a thick back in the steel's colour and the edge's colour on the outer bevel alone,
   which shapes the Sabre.
+- A `crystal` replaces the forged blade and hilt (`GrowSword`, `client/figures/crystals.cc`), which
+  shapes the Crystal Sword. The [next section](#crystal-swords) describes it.
 - The same file turns a potion's flask (`ForgeFlask`) and makes a bone (`ForgeBone`) for the bag's
   pictures, from an item's `flask` or `bone` ([Items](items.md#how-an-item-looks)).
 - The sword is scaled to its length in the file (a metre for the first) and held at its grip point
@@ -132,6 +134,29 @@ to a point.
 - A second sword, worn in the off hand, sits in the left hand bone as the mirror image of the first,
   which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
   as well.
+
+#### Crystal swords
+
+`GrowSword` builds a sword whose look has a `crystal` from two primitives. A shard is a flattened
+crystal with six sides and an oblique tip, and a root is a bar that thins to a point.
+
+| Part | Made from | Fields |
+|---|---|---|
+| Blade | A shard with five growth steps, where the outline steps in on one side and then on the other | `blade`, `width`, `point`, `crystal.depth`, `crystal.uneven` |
+| Core line | A narrow facet along the front and the back ridge of the blade, in the color of `edge` | `edge`, `glow` |
+| Cluster | Smaller shards at the foot of the blade, the longest nearly parallel to it and the shortest leaning out by about 50 degrees | `crystal.shards` |
+| Hilt | Three twisted strands round a crystal pommel, two branches for the guard, and roots that climb the foot of the blade | `guard`, `droop`, `wraps`, `hilt`, `wrap`, `crystal.roots` |
+
+- The color runs from `steel` at the guard to `crystal.tip` at the tip. Each facet has a tone of the
+  color, dark on the broad facets and light on the narrow ones, with a random offset per triangle.
+- `crystal.seed` seeds the random numbers, which come from `Hash` in `common/terrain/noise.h`, so that
+  all clients build the same mesh. Another seed gives another sword with the same proportions.
+- The core line glows as an edge does (see [Weapons](#weapons)). The other facets take the light of the
+  scene, which leaves the blade dark at night around its line.
+- The item picture has a mesh for itself (`GrowSwordForPicture`), 1.8 times as thick, with at most four
+  shards and less contrast between the facets, since `print.frag` inks a line wherever the color changes
+  by more than about a quarter.
+- A crystal sword has about 1,500 triangles, where a forged one has 600 to 800.
 
 #### Weapons
 
@@ -990,7 +1015,8 @@ toward its last blow.
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
   between -13.3 and -10.8 over its run, since we hear far more of them.
-- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells.
+- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells. A sword longer
+  than 1.5 m whose blade is wider than 10 cm is a greatsword.
 
 | Weapon | Swing | Hit |
 |---|---|---|
