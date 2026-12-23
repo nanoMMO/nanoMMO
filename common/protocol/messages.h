@@ -93,6 +93,9 @@ absl::Status Refusal(absl::StatusCode code, const Sentence& why);
 /// Payload of a Refusal, or the plain status message.
 Sentence SentenceOf(const absl::Status& status);
 
+/// Guild that proposes a war in this line of guild chat, or empty.
+std::string AsksToWar(const protocol::Chat& line);
+
 /// Renders a message in English, for tests.
 std::string English(const protocol::Message& message, const Content& content);
 

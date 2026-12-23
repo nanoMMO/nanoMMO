@@ -250,9 +250,13 @@ class Swarm {
       if (!keeper_.empty()) {
         named_.push_back(keeper_);
       }
-      for (std::string& name : ReadNames(town_)) {
-        if (name != keeper_) {
-          named_.push_back(std::move(name));
+      const std::string crowd = nanommo::Setting("NANOMMO_TOWN_CROWD", "");
+      for (const std::string& file : {town_, crowd}) {
+        for (const std::string& name : ReadNames(file)) {
+          if (name != keeper_ &&
+              std::ranges::find(named_, name) == named_.end()) {
+            named_.push_back(name);
+          }
         }
       }
       // Skip old commands.
@@ -453,6 +457,10 @@ class Swarm {
         return;
       }
       keeper->Act(input);
+    } else if (command == "war" && bot && guilds_.size() == 2) {
+      const bool first = bot->guild().name() == guilds_[0].name;
+      input.mutable_guild()->set_war(guilds_[first ? 1 : 0].name);
+      bot->Act(input);
     } else if (command == "wind" && keeper) {
       const auto wind =
           std::ranges::find(kWinds, std::string_view(word),

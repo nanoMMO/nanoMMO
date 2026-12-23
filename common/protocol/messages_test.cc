@@ -93,3 +93,15 @@ TEST(Messages, NameAFactionByItsId) {
 }
 
 }  // namespace
+
+TEST(Messages, NameTheGuildThatAsksForAWar) {
+  nanommo::protocol::Chat line;
+  EXPECT_EQ(nanommo::AsksToWar(line), "");
+  line.mutable_message()->set_text(
+      "$0 asks $1 to war. Your leader types /war $0 to say yes.");
+  line.mutable_message()->add_args()->set_name("Blue");
+  line.mutable_message()->add_args()->set_name("Red");
+  EXPECT_EQ(nanommo::AsksToWar(line), "Blue");
+  line.mutable_message()->set_text("$0 and $1 are at war, for $2 minutes.");
+  EXPECT_EQ(nanommo::AsksToWar(line), "");
+}

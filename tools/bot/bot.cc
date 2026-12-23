@@ -23,6 +23,7 @@
 #include "asio/write.hpp"
 
 #include "common/content/world.h"
+#include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"

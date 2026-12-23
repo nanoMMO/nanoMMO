@@ -1430,7 +1430,8 @@ and the opponent is picked beside the monster, is
 Two guilds in the same world go to war once both leaders agree, and for 30 minutes
 (`Guilds::kWarLength`) their players can hurt each other in all lands without asking. A leader types
 `/war` and a guild name, whatever its case, and the members in the world of the other guild get a
-guild chat line telling their leader how to accept. An ask lasts a minute, and a guild can ask
+guild chat line telling their leader how to accept, and the leader a window with the question
+(`GuildWindow::BuildWarQuestion`). An ask lasts a minute, and a guild can ask
 another once in that time. The other leader asking back accepts, as in a duel, and both guilds are
 told.
 

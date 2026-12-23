@@ -65,18 +65,6 @@ TEST(War, AnEnemyFarOffIsLeftAlone) {
   EXPECT_EQ(nanommo::NearestEnemy(kLeader, seen, 0.0f, 0.0f, 13.0f), 7u);
 }
 
-TEST(War, HearsTheGuildThatAsksItsOwnToWar) {
-  nanommo::protocol::Chat line;
-  EXPECT_EQ(nanommo::AsksToWar(line), "");
-  line.mutable_message()->set_text(
-      "$0 asks $1 to war. Your leader types /war $0 to say yes.");
-  line.mutable_message()->add_args()->set_name("Blue");
-  line.mutable_message()->add_args()->set_name("Red");
-  EXPECT_EQ(nanommo::AsksToWar(line), "Blue");
-  line.mutable_message()->set_text("$0 and $1 are at war, for $2 minutes.");
-  EXPECT_EQ(nanommo::AsksToWar(line), "");
-}
-
 TEST(War, TheRestWaitToBeAskedIn) {
   std::size_t next = 0;
   EXPECT_FALSE(nanommo::Enlist({.guild = "Red", .enemy = "Blue"}, {}, next));

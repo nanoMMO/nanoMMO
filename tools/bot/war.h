@@ -36,9 +36,6 @@ uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
                       float z,
                       float within = std::numeric_limits<float>::max());
 
-/// Guild that proposes a war in this line of guild chat, or empty.
-std::string AsksToWar(const protocol::Chat& line);
-
 }  // namespace nanommo
 
 #endif  // NANOMMO_TOOLS_BOT_WAR_H_

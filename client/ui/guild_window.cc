@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <ctime>
+#include <deque>
 #include <string>
 #include <utility>
 
@@ -12,13 +14,17 @@
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
 #include "client/ui/theme.h"
+#include "common/protocol/messages.h"
 
 namespace nanommo {
 
 namespace {
 
-// Seconds. Matches the lifetime of an invitation on the server.
+// Seconds. Match the lifetimes on the server.
 constexpr double kInvitationLife = 60.0;
+constexpr int64_t kWarAskLife = 60;
+// Minutes, as Guilds::kWarLength on the server.
+constexpr int kWarMinutes = 30;
 
 }  // namespace
 
@@ -36,6 +42,20 @@ const char* RankName(protocol::Rank rank) {
 std::string TimeLeft(uint32_t seconds) {
   const uint32_t past = seconds % 60;
   return absl::StrCat(seconds / 60, past < 10 ? ":0" : ":", past);
+}
+
+const protocol::Chat* WarAsk(const std::deque<protocol::Chat>& chat,
+                             const protocol::Guild& yours, int64_t now) {
+  if (yours.rank() != protocol::RANK_LEADER || !yours.war().enemy().empty()) {
+    return nullptr;
+  }
+  for (auto line = chat.rbegin();
+       line != chat.rend() && now - line->at() < kWarAskLife; ++line) {
+    if (!AsksToWar(*line).empty()) {
+      return &*line;
+    }
+  }
+  return nullptr;
 }
 
 void GuildWindow::Invited(protocol::GuildInvite invite) {
@@ -100,6 +120,41 @@ std::optional<protocol::GuildAction> GuildWindow::BuildQuestion() {
   EndPanel();
   if (!open) {
     invite_.reset();
+  }
+  return action;
+}
+
+std::optional<protocol::GuildAction> GuildWindow::BuildWarQuestion(
+    const std::deque<protocol::Chat>& chat, const protocol::Guild& yours) {
+  const protocol::Chat* ask = WarAsk(chat, yours, std::time(nullptr));
+  if (ask == nullptr || ask->at() == war_answered_) {
+    return std::nullopt;
+  }
+  const std::string enemy = AsksToWar(*ask);
+  const ImVec2 display = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.3f},
+                          ImGuiCond_Always, {0.5f, 0.5f});
+  bool open = true;
+  std::optional<protocol::GuildAction> action;
+  BeginPanel("Go to war?", &open,
+             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                 ImGuiWindowFlags_NoSavedSettings);
+  ImGui::TextUnformatted(
+      absl::Substitute(Tr("$0 asks your guild to a war of $1 minutes."), enemy,
+                       kWarMinutes)
+          .c_str());
+  ImGui::Spacing();
+  if (GameButton("To war", Ui(150.0f), true)) {
+    action.emplace().set_war(enemy);
+    open = false;
+  }
+  ImGui::SameLine();
+  if (GameButton("Not now", Ui(150.0f))) {
+    open = false;
+  }
+  EndPanel();
+  if (!open) {
+    war_answered_ = ask->at();
   }
   return action;
 }

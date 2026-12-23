@@ -120,6 +120,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 - The game master that `NANOMMO_TOWN_KEEPER` names, whom the servers' `NANOMMO_GAME_MASTERS` has to
   list, logs in first and vanishes. It changes the `weather`, the `time` of day and the `wind` when
   a viewer asks, printing the weather once it changes.
+- `NANOMMO_TOWN_CROWD` names a second file of names, which join after those of the town when the bots
+  start.
 - With `NANOMMO_TOWN_FOLLOW` set, the keeper swears the characters to the faction of the followed
   player with `/side` as they come in. It summons a follower to their side with `/summon` once the
   follower has lost sight of them for 5 s while alive and out of a hunt or a duel, at most once in

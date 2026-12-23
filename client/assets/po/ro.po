@@ -813,6 +813,18 @@ msgstr "Invitație de la $0 în breasla $1."
 msgid "Join"
 msgstr "Accept"
 
+#: client/ui/guild_window.cc
+msgid "Go to war?"
+msgstr "Război?"
+
+#: client/ui/guild_window.cc
+msgid "$0 asks your guild to a war of $1 minutes."
+msgstr "$0 cheamă breasla la un război de $1 minute."
+
+#: client/ui/guild_window.cc
+msgid "To war"
+msgstr "La război"
+
 #: client/ui/help.cc
 msgid "The stick in the bottom left walks, and pushed far, it runs."
 msgstr "Joystickul din stânga jos mută personajul, iar împins mult, îl face să alerge."
@@ -5643,9 +5655,6 @@ msgstr "Masiv"
 # Where it's worn: the slot's name, as main hand.
 #~ msgid "Worn: $0"
 #~ msgstr "Loc: $0"
-
-#~ msgid "Throw away"
-#~ msgstr "Aruncare"
 
 #~ msgid "Throw away?"
 #~ msgstr "Aruncare?"

@@ -238,6 +238,14 @@ Sentence SentenceOf(const absl::Status& status) {
   return said;
 }
 
+std::string AsksToWar(const protocol::Chat& line) {
+  const protocol::Message& message = line.message();
+  return message.text().starts_with("$0 asks $1 to war.") &&
+                 message.args_size() > 0
+             ? message.args(0).name()
+             : "";
+}
+
 std::string English(const protocol::Message& message, const Content& content) {
   std::vector<std::string> args;
   args.reserve(message.args_size());

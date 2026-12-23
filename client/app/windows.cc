@@ -232,6 +232,12 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     *ask.mutable_guild() = *asked;
     connection.Send(ask);
   }
+  if (const std::optional<protocol::GuildAction> war =
+          guild.BuildWarQuestion(connection.chat(), connection.guild())) {
+    protocol::Input ask = sent;
+    *ask.mutable_guild() = *war;
+    connection.Send(ask);
+  }
   if (const std::optional<protocol::TradeAction> asked =
           trade.Build(connection.trade())) {
     protocol::Input ask = sent;

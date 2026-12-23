@@ -799,6 +799,18 @@ msgstr ""
 msgid "Join"
 msgstr ""
 
+#: client/ui/guild_window.cc
+msgid "Go to war?"
+msgstr ""
+
+#: client/ui/guild_window.cc
+msgid "$0 asks your guild to a war of $1 minutes."
+msgstr ""
+
+#: client/ui/guild_window.cc
+msgid "To war"
+msgstr ""
+
 #: client/ui/help.cc
 msgid "The stick in the bottom left walks, and pushed far, it runs."
 msgstr ""
