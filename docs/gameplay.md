@@ -30,8 +30,8 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 | Swimming | over 1.3 m | 0.7 of the full speed, 1.26 m/s and 2.17 m/s with Shift | Refused |
 | Diving | down to the bed | The same, with 1.2 m/s down (`dive`) and 1.4 m/s up (`rise`) | Refused |
 
-V, which dashes on land, dives while it is held, and Space, which jumps on land, rises. Without either, a diver floats up at 0.4 m/s
-(`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
+V, which dashes on land, dives while it is held, and Space, which jumps on land, rises. Without either, a
+diver floats up at 0.4 m/s (`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
 The camera follows a diver under the surface from 0.9 m down
 ([The view from under the water](graphics.md#the-view-from-under-the-water)).
 
