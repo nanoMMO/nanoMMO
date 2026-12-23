@@ -64,6 +64,7 @@ nanommo::SkillTable Skills() {
     skills {
       id: 1
       name: "Swing"
+      level: 1
       effect { cast_ms: 100 hit_ms: 50 reach: 3 damage: 10 weapon: true }
     }
     skills {
@@ -102,14 +103,14 @@ Outcome Fought(const Fight& fight) {
   Outcome outcome;
   int cast = -1;
   for (int tick = 0; tick < 60; ++tick) {
-    if (cast < 0 &&
-        world.monsters().at(id).motion == nanommo::Motion::kSkill) {
+    if (cast < 0 && world.monsters().at(id).motion == nanommo::Motion::kSkill) {
       cast = tick;
     }
     const int shown = tick - fight.late;
     const bool pressed = cast >= 0 && shown >= cast + fight.press;
     if (!fight.silent_from || cast < 0 || tick < cast + *fight.silent_from) {
-      world.SetInput(1, 0.0f, 0.0f, false, 0.0f, pressed ? 1 : 0, pressed);
+      world.SetInput(1, 0.0f, 0.0f, false, false, 0.0f, pressed ? 1 : 0,
+                     pressed);
       if (fight.counts_seen) {
         world.SetSaw(1, fight.late * kTick);
       }
@@ -170,7 +171,7 @@ TEST(Jump, WaitsForTheLandingWithASkill) {
       world.Spawn(nanommo::MonsterOf(Sweeper(0.0f), 4.0f, 0.0f));
   world.SetInput(1, 0.0f, 0.0f, false);
   world.Step(kTick);
-  world.SetInput(1, 0.0f, 0.0f, false, 0.0f, 1, true);
+  world.SetInput(1, 0.0f, 0.0f, false, false, 0.0f, 1, true);
   world.Step(kTick);
   ASSERT_TRUE(world.InTheAir(1));
   world.Pick(1, id);
@@ -185,7 +186,7 @@ TEST(Jump, WaitsForTheLandingWithASkill) {
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kSkill);
 
-  world.SetInput(1, 0.0f, 0.0f, false, 0.0f, 2, true);
+  world.SetInput(1, 0.0f, 0.0f, false, false, 0.0f, 2, true);
   world.Step(kTick);
   EXPECT_FALSE(world.InTheAir(1));
 }
@@ -202,7 +203,7 @@ TEST(Jump, LeavesTheDeadOnTheGround) {
     world.Step(kTick);
   }
   ASSERT_EQ(world.players().at(1).motion, nanommo::Motion::kDead);
-  world.SetInput(1, 0.0f, 0.0f, false, 0.0f, 1, true);
+  world.SetInput(1, 0.0f, 0.0f, false, false, 0.0f, 1, true);
   world.Step(kTick);
   world.Step(kTick);
   EXPECT_FALSE(world.InTheAir(1));

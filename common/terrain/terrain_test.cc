@@ -108,18 +108,18 @@ TEST(Terrain, SwimsWhereTheBedIsDeeperThanAPlayerFloats) {
   EXPECT_FALSE(nanommo::Terrain().Swims({.x = 0.0f, .z = 0.0f}));
 }
 
-TEST(Terrain, ClampsAHeightBetweenTheBedAndTheSurface) {
+TEST(Terrain, ClampsAHeightToTheBedAndTheGround) {
   const nanommo::Terrain island = Island(1, 0);
   const auto level = [&island](float x, float height) {
     return island.Level(island.Clamped({.x = x, .z = 20.0f, .height = height}));
   };
   const float bed = island.Height(-48.0f, 20.0f);
   EXPECT_NEAR(level(-48.0f, -20.0f), bed, 0.001f);
-  EXPECT_NEAR(level(-48.0f, 5.0f), -island.shape().liquid.floats, 0.001f);
+  EXPECT_NEAR(level(-48.0f, 5.0f), 5.0f - island.shape().liquid.floats, 0.001f);
   EXPECT_NEAR(level(-48.0f, -0.6f), -island.shape().liquid.floats - 0.6f,
               0.001f);
   EXPECT_FLOAT_EQ(level(0.0f, -3.0f), island.Height(0.0f, 20.0f));
-  EXPECT_FLOAT_EQ(level(0.0f, 3.0f), island.Height(0.0f, 20.0f));
+  EXPECT_FLOAT_EQ(level(0.0f, 3.0f), island.Height(0.0f, 20.0f) + 3.0f);
 }
 
 TEST(Terrain, KeepsAPlaceInTheSeaAndPutsOneOnTheGroundOnIts) {

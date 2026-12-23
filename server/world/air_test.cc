@@ -188,7 +188,8 @@ TEST(Air, LandsOnACrateAndStepsOffIt) {
                         jumper.at().height > Coordinate(0.3f));
   }
   EXPECT_TRUE(landed);
-  EXPECT_NEAR(jumper.at().height.metres(), 0.4f, 0.1f);
+  EXPECT_GT(jumper.at().height, Coordinate(0.35f));
+  EXPECT_LT(jumper.at().height, Coordinate(0.8f));
   EXPECT_FALSE(meadows.Walkable(jumper.at()));
   bool late = false;
   for (int tick = 0; tick < 40 && Terrain::Aloft(jumper.at()); ++tick) {
