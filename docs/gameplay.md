@@ -6,6 +6,8 @@ A character's looks are indices into lists in the content, chosen once at creati
 with its name (see [Content](content.md) and
 [decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
 
+![Choosing a build, skin tone, hairstyle and shirt color for Rowan](screens/new-character.webp)
+
 | Look | List |
 |---|---|
 | Build | `builds` in `data/rig.txtpb` |
@@ -434,6 +436,8 @@ to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tal
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
+![The Bone Colossus draws its sword back for a sweeping attack on Adrian](screens/world-boss.webp)
+
 It fights in three phases by health, each with a list of skills, which it tries in file order,
 Bone Storm first.
 
@@ -676,6 +680,8 @@ A pet is an item worn in the pet slot, which follows its player and adds nothing
 Merchant sells pets for gold, in the Meadows behind the market stall and in the Ashlands, and the
 website shop sells them at the same prices.
 
+![Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup](screens/pets.webp)
+
 | Pet | Body | Height | Price |
 |---|---|---|---|
 | Kitten | Wildcat | 0.4 m | 150 gold |
@@ -745,6 +751,8 @@ A mount whose item has `wings` flies in the lands with a `ceiling` ([World](worl
 Meadows and the Ashlands. The White Crane has them, for 2400 gold at the Merchant and in the website shop. It flies
 at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 5.4 m/s, slower than the horse. Space held through the top of a jump opens the wings, and from there Space climbs,
 V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and beats its wings slowly to keep its height.
+
+![Adrian rides the White Crane over Kindlewick to the floating islands](screens/crane.webp)
 
 ```
   height   jump      wings
@@ -1434,6 +1442,8 @@ guild chat line telling their leader how to accept, and the leader a window with
 (`GuildWindow::BuildWarQuestion`). An ask lasts a minute, and a guild can ask
 another once in that time. The other leader asking back accepts, as in a duel, and both guilds are
 told.
+
+![Two guilds at war in the Meadows, with their kills on the board at the top](screens/guild-war.webp)
 
 - A guild is in one war at a time. A war ends when its time is up, with a line to both guilds, and
   neither side can give up.

@@ -6,6 +6,10 @@ doorways, floors and stairs, which the servers walk players through and the clie
 from. Candlemere is the one land with a castle for now, a school on a crag over a lake, reached from
 the Meadows.
 
+![The castle of Candlemere, at the end of its bridge](screens/castle.webp)
+
+![The great hall of the castle in Candlemere, with long tables, candles and stained glass](screens/hall.webp)
+
 ## The schema
 
 ??? note "common/content/castle.proto"

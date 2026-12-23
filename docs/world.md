@@ -429,6 +429,8 @@ A land can gather its gates on a `crossing`, a round platform of worn stone on a
 Meadows have theirs at (50, 41), 65 m south-east of the middle, called The Tapers after the tall stones with fires
 on top that stand round its edge. A road with lanterns leads there from the town's east way in.
 
+![The Tapers, a platform of worn stone with the gates to the Crypt, the Ashlands and Candlemere](screens/gates.webp)
+
 | Field | Unit | Meaning |
 |---|---|---|
 | `name` | text | told to a player who walks up to it and written on the map, translated as `crossing` |

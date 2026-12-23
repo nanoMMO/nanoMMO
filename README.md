@@ -46,62 +46,82 @@ Long-term questions:
 
 <div align="center">
 
-![A party runs through the Meadows, the village comes into view, a mammoth grazes, Morgan faces the Brood Mother, Gawain cuts a Sigma in the air and Whirlwind scatters a circle of skeletons](docs/screens/game.gif)
+![Adrian logs in, picks a character on a White Crane and arrives in the square of Kindlewick. Heart of Stone splits open under a herd of mammoths, Scorched Earth blows up around the Bone Colossus, two guilds fight a war, and the White Crane flies over the town to a floating island](docs/screens/game.gif)
 
 </div>
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/high-street.webp"><img src="docs/screens/high-street.webp" alt="The high street of Kindlewick, the town of the Meadows, at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file"></a><br><sub>The high street of Kindlewick, the town of the Meadows, at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="The square of Kindlewick with its fir, well and clock tower, lit by the windows and the lanterns round it"></a><br><sub>The square of Kindlewick with its fir, well and clock tower, lit by the windows and the lanterns round it</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/town.webp"><img src="docs/screens/town.webp" alt="Kindlewick, the walled town of the Meadows, from above at sunset"></a><br><sub>Kindlewick, the walled town of the Meadows, from above at sunset</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/high-street.webp"><img src="docs/screens/high-street.webp" alt="The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file"></a><br><sub>The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="The square of Kindlewick in the morning, with its fountain, fir and clock tower"></a><br><sub>The square of Kindlewick in the morning, with its fountain, fir and clock tower</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/automatons.webp"><img src="docs/screens/automatons.webp" alt="A clockwork violinist plays in the square for Elaine and Nimue"></a><br><sub>A clockwork violinist plays in the square for Elaine and Nimue</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/christmas-tree.webp"><img src="docs/screens/christmas-tree.webp" alt="Elaine by the Christmas tree in the town square after sunset, a fir that wears lights, baubles, a star and presents"></a><br><sub>Elaine by the Christmas tree in the town square after sunset, a fir that wears lights, baubles, a star and presents</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/pets.webp"><img src="docs/screens/pets.webp" alt="Elaine, Adrian and Morgan with their pets, a Kitten, a Drakeling and a Bone Pup"></a><br><sub>Elaine, Adrian and Morgan with their pets, a Kitten, a Drakeling and a Bone Pup</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/pets.webp"><img src="docs/screens/pets.webp" alt="Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup"></a><br><sub>Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="The Brood Mother and her spiders in the Meadows"></a><br><sub>The Brood Mother and her spiders in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Tamsel"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Tamsel</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/crane.webp"><img src="docs/screens/crane.webp" alt="Adrian rides the White Crane over Kindlewick to the floating islands"></a><br><sub>Adrian rides the White Crane over Kindlewick to the floating islands</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/islands.webp"><img src="docs/screens/islands.webp" alt="The White Crane passes a floating island, whose stream falls off its edge"></a><br><sub>The White Crane passes a floating island, whose stream falls off its edge</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/castle.webp"><img src="docs/screens/castle.webp" alt="The castle of Candlemere, at the end of its bridge"></a><br><sub>The castle of Candlemere, at the end of its bridge</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/corrupted.webp"><img src="docs/screens/corrupted.webp" alt="Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares"></a><br><sub>Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/heart-of-stone.webp"><img src="docs/screens/heart-of-stone.webp" alt="Heart of Stone raises a rock out of the ground, which splits open on violet crystals"></a><br><sub>Heart of Stone raises a rock out of the ground, which splits open on violet crystals</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/scorched-earth.webp"><img src="docs/screens/scorched-earth.webp" alt="Scorched Earth blows up around Adrian"></a><br><sub>Scorched Earth blows up around Adrian</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/sigma-cut.webp"><img src="docs/screens/sigma-cut.webp" alt="Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters"></a><br><sub>Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus draws its sword back for a sweeping attack on Adrian"></a><br><sub>The Bone Colossus draws its sword back for a sweeping attack on Adrian</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="Morgan in front of the Brood Mother and her spiders in the Meadows"></a><br><sub>Morgan in front of the Brood Mother and her spiders in the Meadows</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/guild-war.webp"><img src="docs/screens/guild-war.webp" alt="Two guilds at war in the Meadows, with their kills on the board at the top"></a><br><sub>Two guilds at war in the Meadows, with their kills on the board at the top</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/herald.webp"><img src="docs/screens/herald.webp" alt="The Herald of Concordia tells Adrian when Campus Martius opens"></a><br><sub>The Herald of Concordia tells Adrian when Campus Martius opens</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/mammoth.webp"><img src="docs/screens/mammoth.webp" alt="A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows"></a><br><sub>A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/rain-at-sunset.webp"><img src="docs/screens/rain-at-sunset.webp" alt="Rain at sunset on the Meadows coast"></a><br><sub>Rain at sunset on the Meadows coast</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Adrian and a Drakeling between the warp gates and a pair of mammoths, outside the town wall"></a><br><sub>Adrian and a Drakeling between the warp gates and a pair of mammoths, outside the town wall</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/waterfall.webp"><img src="docs/screens/waterfall.webp" alt="Water falls off a cliff into a river of the Meadows"></a><br><sub>Water falls off a cliff into a river of the Meadows</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/rain-at-sunset.webp"><img src="docs/screens/rain-at-sunset.webp" alt="Rain at sunset on the Meadows coast"></a><br><sub>Rain at sunset on the Meadows coast</sub></td>
+  </tr>
+  <tr>
     <td width="50%" align="center"><a href="docs/screens/drake.webp"><img src="docs/screens/drake.webp" alt="An Ash Drake and a Magma Beetle face Morgan, who carries a battle axe, in the Ashlands"></a><br><sub>An Ash Drake and a Magma Beetle face Morgan, who carries a battle axe, in the Ashlands</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><a href="docs/screens/meadows.webp"><img src="docs/screens/meadows.webp" alt="Adrian and a Drakeling by the faction heralds, who stand round the watchtower"></a><br><sub>Adrian and a Drakeling by the faction heralds, who stand round the watchtower</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/herald.webp"><img src="docs/screens/herald.webp" alt="The Herald of Concordia offers passage to Campus Martius"></a><br><sub>The Herald of Concordia offers passage to Campus Martius</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><a href="docs/screens/merchant.webp"><img src="docs/screens/merchant.webp" alt="The Merchant sells the three pets for gold"></a><br><sub>The Merchant sells the three pets for gold</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/sigma-cut.webp"><img src="docs/screens/sigma-cut.webp" alt="Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters"></a><br><sub>Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><a href="docs/screens/campus-martius.webp"><img src="docs/screens/campus-martius.webp" alt="Fortuna leads in Campus Martius after taking a tower of Victoria"></a><br><sub>Fortuna leads in Campus Martius after taking a tower of Victoria</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus glows as it winds up a sweeping attack"></a><br><sub>The Bone Colossus glows as it winds up a sweeping attack</sub></td>
-  </tr>
-  <tr>
     <td width="50%" align="center"><a href="docs/screens/centipede.webp"><img src="docs/screens/centipede.webp" alt="A Tomb Centipede and a Grave Spider close in on Elaine, who holds a crystal staff, in the Crypt"></a><br><sub>A Tomb Centipede and a Grave Spider close in on Elaine, who holds a crystal staff, in the Crypt</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/screens/wires.webp"><img src="docs/screens/wires.webp" alt="A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with"></a><br><sub>A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/merchant.webp"><img src="docs/screens/merchant.webp" alt="The Merchant sells pets, cloaks, a horse and clothes for gold"></a><br><sub>The Merchant sells pets, cloaks, a horse and clothes for gold</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/login.webp"><img src="docs/screens/login.webp" alt="The login, in front of the town of the Meadows at dusk"></a><br><sub>The login, in front of the town of the Meadows at dusk</sub></td>
     <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Choosing who to play, with the last one already picked"></a><br><sub>Choosing who to play, with the last one already picked</sub></td>
   </tr>
   <tr>
+    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Rowan"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Rowan</sub></td>
     <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="Adrian’s gear, health and experience"></a><br><sub>Adrian’s gear, health and experience</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="A Health Potion and the contents of Adrian’s bag"></a><br><sub>A Health Potion and the contents of Adrian’s bag</sub></td>
   </tr>
   <tr>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="Adrian’s bag, with the White Crane picked"></a><br><sub>Adrian’s bag, with the White Crane picked</sub></td>
     <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>
+  </tr>
+  <tr>
     <td width="50%" align="center"><a href="docs/screens/quests.webp"><img src="docs/screens/quests.webp" alt="Tracking Ash and Bone in the quest log"></a><br><sub>Tracking Ash and Bone in the quest log</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/help.webp"><img src="docs/screens/help.webp" alt="The help on moving, beside the settings"></a><br><sub>The help on moving, beside the settings</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/lightning.webp"><img src="docs/screens/lightning.webp" alt="Lightning over the sea at dusk"></a><br><sub>Lightning over the sea at dusk</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/fireflies.webp"><img src="docs/screens/fireflies.webp" alt="Fireflies inside the town walls after dusk, by the light of a campfire"></a><br><sub>Fireflies inside the town walls after dusk, by the light of a campfire</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/fireflies.webp"><img src="docs/screens/fireflies.webp" alt="Fireflies over the grass outside the town wall after dusk"></a><br><sub>Fireflies over the grass outside the town wall after dusk</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/wisps.webp"><img src="docs/screens/wisps.webp" alt="Wisps over the glowing water of the Crypt"></a><br><sub>Wisps over the glowing water of the Crypt</sub></td>
@@ -109,7 +129,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/ash.webp"><img src="docs/screens/ash.webp" alt="Ash falls over the crust and glowing seams of the lava at night"></a><br><sub>Ash falls over the crust and glowing seams of the lava at night</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/help.webp"><img src="docs/screens/help.webp" alt="The game master’s chat commands in /help"></a><br><sub>The game master’s chat commands in /help</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/gates.webp"><img src="docs/screens/gates.webp" alt="The Tapers, a platform of worn stone with the gates to the Crypt, the Ashlands and Candlemere"></a><br><sub>The Tapers, a platform of worn stone with the gates to the Crypt, the Ashlands and Candlemere</sub></td>
   </tr>
 </table>
 

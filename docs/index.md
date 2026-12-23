@@ -46,7 +46,7 @@ paths:
         page: monitoring.md
 screen:
   src: screens/game.gif
-  alt: A party runs through the Meadows, the village comes into view, a mammoth grazes, Morgan faces the Brood Mother, Gawain cuts a Sigma in the air and Whirlwind scatters a circle of skeletons
+  alt: Adrian logs in, picks a character on a White Crane and arrives in the square of Kindlewick. Heart of Stone splits open under a herd of mammoths, Scorched Earth blows up around the Bone Colossus, two guilds fight a war, and the White Crane flies over the town to a floating island
 ---
 
 Learn how a Massive Multiplayer Online Role-Playing Game brings together the most fundamental and

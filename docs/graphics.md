@@ -474,6 +474,10 @@ Each skill has one idea that a person could draw with a pencil, made of a few ki
 one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is one flake of snow
 that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 
+![Heart of Stone raises a rock out of the ground, which splits open on violet crystals](screens/heart-of-stone.webp)
+
+![Severing Moon brings a moon down and cuts it in two](screens/severing-moon.webp)
+
 | Kind in `art` | What it draws | File |
 |---|---|---|
 | `BRUSH` | The way of the blade as one stroke of a brush, `angle` degrees round the player, which dries into its bristles | `arts.cc` |
@@ -728,6 +732,8 @@ N opens a window that shows how the client draws a frame and what the server sen
 N closes it again (`NerdWindow`, `client/ui/nerd_window.h`). It stays readable while the other
 windows fade when left alone, and closing it puts the world back as it was.
 
+![Stats for nerds, with the times of a frame, the network and the triangles of the town](screens/stats-for-nerds.webp)
+
 | Row | Where it comes from |
 |---|---|
 | Frames a second, a frame's milliseconds and the worst frame | The time between frames over the last half second, with the last 160 frames as a graph |
@@ -752,6 +758,8 @@ that `tally.cc` listens at, and there the row shows the renderer's own count of 
 
 "Show the world as" has the picture, the picture with the wires over it and the wires alone, in
 which a triangle is dark with its edges in the color it would have had.
+
+![A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with](screens/wires.webp)
 
 - The fragment shaders draw the wires, since `glPolygonMode` is part of desktop OpenGL and absent
   from OpenGL ES and WebGL. A vertex says which corner of its triangle it is, as (1, 0, 0),
@@ -899,6 +907,8 @@ Behind the login screens is the Meadows in the evening, seen from the road outsi
 (`LoginScene` in `client/render/login_scene.h`). The land is the one that the player enters, drawn by
 the world's own `Renderer` with the graphics settings of the game.
 
+![Choosing who to play, with the last one already picked](screens/character.webp)
+
 ```
  window
  +----------------+------------------------------+
@@ -960,6 +970,8 @@ their licenses, and the build copies them next to the client.
 ### The menu
 
 `GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with seven tabs.
+
+![The skills that Adrian knows, over the hotbar](screens/skills.webp)
 
 | Tab | Key | What it shows |
 |---|---|---|
@@ -1406,6 +1418,8 @@ where the water runs. The heron's lantern is lit at night with the windows.
 `Automatons` (`client/scenery/automatons.h`) draws the figures of `data/automatons.txtpb` that a town places
 ([Automatons](world.md#automatons)), through the same `Instances` calls as the players and monsters.
 
+![A clockwork violinist plays in the square for Elaine and Nimue](screens/automatons.webp)
+
 - `CueAt` turns the time since the program started into an act, a clockwork time that runs at the rate of the act in
   steps, and the weight of the act before while the two blend.
 - `Rigging::Pose` poses the players' rig with the moves of the act, the same as for a skill, and turns the joints that spin.
@@ -1721,6 +1735,8 @@ strict grid. The cells are drawn alike in all of the art styles. A face has one 
 the top, the side toward the sun and the side away from it, and the larger faces have an ink line
 round them. Some of the cells that stand out have a hairline of one cold color along an edge.
 
+![Gawain faces a corrupted Woolly Mammoth, whose body comes apart into black squares](screens/corrupted.webp)
+
 - `Cuboid` (`client/render/cells.h`) is a cell, and `MeshOf` packs a list of them into a mesh with the
   state of a cell in the attributes that the mesh leaves free. `cells.glsl` places the cells in the
   vertex shader. A patch is one draw call with its life in the uniforms `grown`, `clock` and `phase`,
@@ -1874,6 +1890,8 @@ front of the mesh of a chunk, `DrawBark` draws it for the chunks in view, and `D
 `SkyLand` (`client/scenery/sky_land.h`) draws the islands that hang over a land from the shape that
 the server and the client share ([Floating islands](island.md#floating-islands)). An island is one
 mesh in the world shader, with these parts.
+
+![The White Crane passes a floating island, whose stream falls off its edge](screens/islands.webp)
 
 | Part | Built by | How |
 |---|---|---|
@@ -2306,6 +2324,8 @@ snow, is printed from the shadow's block, thinned to bare paper for white, and a
 than its ink has a little of the key ink over it. Figures take less of the pull (`figure_inks`)
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
 window or a bulb, stays as the game lights it.
+
+![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 
 `PrintCut` cuts the edge of a shade into tapered strokes. On a figure the strokes are placed by the
 height of the corner before the bones move it, on a crown by the place in the world, on a trunk by
