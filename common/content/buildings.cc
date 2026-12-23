@@ -843,8 +843,79 @@ float PropTop(const world::Prop& filled) {
   }
 }
 
-std::vector<Footprint> FootprintsOf(const world::Building& filled,
-                                    const world::Town& town) {
+float TallOf(const world::Building& filled) {
+  // Of ornaments, awnings and the plinth of a house.
+  constexpr float kTrim = 0.5f;
+  switch (filled.kind_case()) {
+    case world::Building::kTower: {
+      const world::Tower& tower = filled.tower();
+      // A roof is on posts over the battlements.
+      constexpr float kPosts = 2.3f;
+      constexpr float kMerlons = 1.0f;
+      return tower.height() +
+             (tower.roof() > 0.0f ? kPosts + tower.roof() : kMerlons);
+    }
+    case world::Building::kHouse: {
+      const world::House& house = filled.house();
+      // Largest share of the first storey's height, and jut to each side.
+      constexpr float kStorey = 1.02f;
+      constexpr float kJut = 0.6f * 1.2f;
+      const float upper = static_cast<float>(house.storeys()) - 1.0f;
+      const float jut = kJut * house.jetty() * std::max(upper, 0.0f);
+      const float across = house.hipped()
+                               ? std::min(house.width(), house.depth())
+                           : house.gabled() ? house.width()
+                                            : house.depth();
+      return kTrim + house.height() * (1.0f + kStorey * std::max(upper, 0.0f)) +
+             (across / 2.0f + jut) * std::tan(house.pitch() * kDegree);
+    }
+    case world::Building::kClockTower:
+      return filled.clock_tower().height() + filled.clock_tower().spire() +
+             kTrim;
+    case world::Building::kLamp:
+      return filled.lamp().height() + kTrim;
+    case world::Building::kProp: {
+      constexpr float kBoard = 2.4f;
+      const float top = PropTop(filled.prop());
+      return top > 0.0f ? top : kBoard;
+    }
+    case world::Building::kWell:
+      return filled.well().height() + filled.well().roof() + kTrim;
+    case world::Building::kFountain: {
+      const world::Fountain& fountain = filled.fountain();
+      constexpr float kHeron = 1.8f;
+      float tall = fountain.rim();
+      for (const world::Fountain::Bowl& bowl : fountain.bowls()) {
+        tall = std::max(tall, bowl.height());
+      }
+      return tall + kTrim +
+             (fountain.ornament() == world::Fountain::HERON ? kHeron : 0.0f);
+    }
+    case world::Building::kAutomaton:
+      return filled.automaton().lift() + 3.5f;
+    case world::Building::kWindmill:
+      return filled.windmill().height() + filled.windmill().sail_length();
+    case world::Building::kStall:
+      return filled.stall().height() + kTrim;
+    case world::Building::kFlag:
+      return filled.flag().height() + kTrim;
+    case world::Building::kTree:
+      return filled.tree().has_fir() ? filled.tree().fir().height()
+                                     : filled.tree().broadleaf().height();
+    case world::Building::kGatehouse:
+      return filled.gatehouse().height() +
+             std::max(filled.gatehouse().roof(), kTrim);
+    case world::Building::KIND_NOT_SET:
+      break;
+  }
+  return 0.0f;
+}
+
+namespace {
+
+// Those without a top are closed.
+std::vector<Footprint> OutlinesOf(const world::Building& filled,
+                                  const world::Town& town) {
   const Footprint at = {
       .x = filled.x(), .z = filled.z(), .yaw = filled.facing() * kDegree};
   const auto round = [&at](float radius) {
@@ -991,6 +1062,20 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
       break;
   }
   return {};
+}
+
+}  // namespace
+
+std::vector<Footprint> FootprintsOf(const world::Building& filled,
+                                    const world::Town& town) {
+  std::vector<Footprint> footprints = OutlinesOf(filled, town);
+  for (Footprint& footprint : footprints) {
+    if (footprint.top <= 0.0f) {
+      footprint.top = TallOf(filled);
+      footprint.carries = false;
+    }
+  }
+  return footprints;
 }
 
 float WallStops(const world::Town& town, int way) {
