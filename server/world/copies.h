@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -100,7 +101,8 @@ class Copies {
  private:
   uint32_t For(int land, uint32_t id);
   uint32_t Lobby(uint32_t faction);
-  void Carry(uint32_t id, uint32_t to, Position at);
+  void Carry(uint32_t id, uint32_t to, Position at,
+             std::optional<float> yaw = std::nullopt);
   void Travel();
 
   std::shared_ptr<const Content> content_;

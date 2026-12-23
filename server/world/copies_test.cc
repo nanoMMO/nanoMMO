@@ -122,6 +122,24 @@ TEST(Copies, TakeAPlayerThroughTheGate) {
   EXPECT_EQ(copies.players(), 1);
 }
 
+TEST(Copies, TurnAPlayerToTheCenterOfTheCrossing) {
+  nanommo::Copies copies(1, {});
+  const nanommo::Gate& gate =
+      *std::ranges::find(nanommo::Gates(), kAshlands, &nanommo::Gate::to);
+  const nanommo::Gate& back = nanommo::Twin(gate);
+  copies.Join(7, {.name = "alice",
+                  .x = back.place.x,
+                  .z = back.place.z,
+                  .yaw = 1.0f,
+                  .land = kAshlands});
+  copies.Step(kTick);
+
+  ASSERT_EQ(copies.Of(7)->land, kMeadows);
+  const nanommo::Player& alice = copies.Of(7)->world.players().at(7);
+  ASSERT_TRUE(gate.facing.has_value());
+  EXPECT_FLOAT_EQ(alice.yaw, *gate.facing);
+}
+
 TEST(Copies, GiveEachPlayerADungeonOfTheirOwn) {
   nanommo::Copies copies(1, {});
   const nanommo::Place gate = GateTo(kCrypt);

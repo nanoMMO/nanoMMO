@@ -6,6 +6,7 @@
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <random>
 #include <set>
 #include <utility>
@@ -329,16 +330,19 @@ void Copies::Travel() {
       std::cout << player.name << " went to the " << Lands()[gate->to].name
                 << std::endl;
       const Place arrival = Arrival(*gate, player.yaw);
-      Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z});
+      const float yaw = ArrivalYaw(*gate, player.yaw);
+      Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z}, yaw);
     }
   }
 }
 
-void Copies::Carry(uint32_t id, uint32_t to, Position at) {
+void Copies::Carry(uint32_t id, uint32_t to, Position at,
+                   std::optional<float> yaw) {
   World& from = copies_.at(where_.at(id)).world;
   Player player = from.players().at(id);
   from.Leave(id);
   MoveTo(player, at);
+  player.yaw = yaw.value_or(player.yaw);
   player.land = copies_.at(to).land;
   copies_.at(to).world.Join(id, std::move(player));
   where_[id] = to;
