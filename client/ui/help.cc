@@ -101,6 +101,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(
           Tr("A ? over them means you've done it: click them again to turn it "
              "in, for your prize."));
+      add(
+          Tr("A speech bubble over someone means one of your quests asks you "
+             "to meet them. Click them and hear them out."));
       add(Tr("The quests you're on show in the top right, under the minimap."));
       add(Tr(
           "T opens your quests: how far you've got with each, what it gives, "

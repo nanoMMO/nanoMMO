@@ -9,6 +9,7 @@
 #include "common/content/content.h"
 #include "common/content/items.h"
 #include "common/content/monsters.h"
+#include "common/content/npcs.h"
 #include "common/content/quests.h"
 #include "common/content/skills.h"
 
@@ -71,6 +72,44 @@ inline ItemTable Gear() {
         modifiers { stat: STAT_DAMAGE amount: 1 }
       }
       rolls { stat: STAT_DAMAGE min: 2 max: 4 }
+    }
+  )pb");
+}
+
+inline NpcTable Townsfolk() {
+  return *ParseNpcs(R"pb(
+    kinds {
+      id: 1
+      name: "Guard"
+      look { skin: 0xF1C49CFF }
+    }
+    kinds {
+      id: 3
+      name: "Healer"
+      look { skin: 0xF1C49CFF }
+    }
+    kinds {
+      id: 5
+      name: "Storyteller"
+      look { skin: 0xF1C49CFF }
+    }
+  )pb");
+}
+
+/// Quest 4, which players start with.
+inline std::map<uint32_t, quests::Quest> Faces() {
+  return *ParseQuests(R"pb(
+    quests {
+      id: 4
+      name: "Faces"
+      giver: 5
+      land: "Meadows"
+      starts: true
+      meet { npc: 5 text: "Hello!" }
+      meet { npc: 1 stage: 1 text: "Mind the gate." }
+      meet { npc: 3 stage: 1 text: "Mind your health." }
+      experience: 100
+      gold: 50
     }
   )pb");
 }

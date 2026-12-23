@@ -11,6 +11,7 @@
 #include "absl/log/absl_check.h"
 
 #include "common/content/content.h"
+#include "common/content/quests.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/paths.h"
@@ -94,13 +95,17 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
       case 8:
         world
             .TakeQuest(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
-                       input.ConsumeIntegralInRange<uint32_t>(0, 4))
+                       input.ConsumeIntegralInRange<uint32_t>(0, 5))
+            .IgnoreError();
+        world
+            .Hear(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
+                  input.ConsumeIntegralInRange<uint32_t>(0, 5))
             .IgnoreError();
         break;
       case 9:
         world
             .TurnIn(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
-                    input.ConsumeIntegralInRange<uint32_t>(0, 4))
+                    input.ConsumeIntegralInRange<uint32_t>(0, 5))
             .IgnoreError();
         break;
       case 10:
@@ -139,8 +144,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
       ABSL_CHECK(nanommo::GoesIn(content->items.by_id.at(stack.item()),
                                  static_cast<nanommo::items::Slot>(slot)));
     }
-    for (const auto& [quest, kills] : player.quests) {
-      ABSL_CHECK_LE(kills, content->quests.at(quest).kill().count());
+    for (const auto& [quest, saved] : player.quests) {
+      const nanommo::quests::Quest& asked = content->quests.at(quest);
+      ABSL_CHECK_LE(nanommo::ReachedOf(asked, saved), nanommo::GoalOf(asked));
       ABSL_CHECK(!player.quests_done.contains(quest));
     }
   }
