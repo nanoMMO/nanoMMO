@@ -373,10 +373,13 @@ TEST(Air, LandsOnTheDeckOfABridgeAndFallsOverItsRail) {
         middle + 1.5f);
 
     Jumper over(meadows, deck);
-    for (int jump = 0; jump < 6 && over.at().storey != 0; ++jump) {
+    const auto on_the_rail = [&] { return Terrain::Aloft(over.at()); };
+    for (int jump = 0; jump < 6 && (over.at().storey != 0 || on_the_rail());
+         ++jump) {
       over.Jump(side_x - x, side_z - z, 100);
     }
     EXPECT_EQ(over.at().storey, 0);
+    EXPECT_FALSE(on_the_rail());
     EXPECT_FALSE(over.flying());
     EXPECT_TRUE(meadows.Walkable(over.at()) || meadows.Swims(over.at()) ||
                 meadows.Depth(over.at()) > 0.0f);
