@@ -57,6 +57,9 @@ void Follow(float& value, float& leading, float to, float rate, float seconds) {
   }
 }
 
+// Radians that a mount is turned by, whose neck would hide the rider.
+constexpr float kAside = -0.7f;
+
 float TurnToward(float from, float to, float step) {
   return from + std::clamp(std::remainder(to - from, kTurn), -step, step);
 }
@@ -180,8 +183,9 @@ void LoginScene::Stand(Figure figure, int place, float turn, float seconds) {
   const Vector3 to = stage_.Spot(terrain_, spot.x, spot.y);
   // Yaw 0 looks along +z.
   const float out = std::atan2(-stage_.ahead.x, -stage_.ahead.z);
-  const float yaw = out + (place == 0 ? turn : -0.09f * spot.x);
   figure.riding = Rides(figure);
+  const float yaw = out + (place == 0 ? turn : -0.09f * spot.x) +
+                    (figure.riding ? kAside : 0.0f);
   figure.pose = kPose;
   figure.stows.fill(kKept);
   if (added) {
