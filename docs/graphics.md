@@ -1170,7 +1170,7 @@ contacts ------------> impact or hit sound -+
 | `RING` | a rush of air outward, with a thump where there's no blow at the time |
 | `GLOW` | a soft chord |
 | `MOTES` | notes from a scale whose notes don't clash |
-| `SHARDS`, `SPIKES` | cracks and knocks (ice rings like glass, earth rumbles) |
+| `SHARDS`, `SPIKES` | ice cracks and rings like glass, and earth rumbles under falling debris (`Debris`) |
 | `BOLT` | five cracks within a tenth of a second, a buzz, and thunder at the target |
 | `WAVE` | a roar that flutters and crackles for fire, and a hum of air for other colors |
 | `GLYPH` | the hiss of the point along the letter, under a cut per blow |
@@ -1258,6 +1258,11 @@ toward its last blow.
 - The blow at a skill's `SHAKE` is its main one, and the size of the shake sets how heavy it is. Up to 0.4
   seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
   out of the silence.
+- A skill breaks the ground when its shake is 0.3 m or more and it has `SPIKES` or `SHARDS` of earth, as
+  Earthsplitter, Skyrend, Scorched Earth and Heart of Stone do. Its main blow is `Quake`
+  (`client/sound/quake.h`), which is noise in nine bands from 62 Hz to 13 kHz with a decay per band, repeated
+  after 75 and 160 ms, under a crack and a cloud of 95 grains. The clang and the shimmer of the blade are
+  left out of that blow.
 - The reverb is a feedback delay network of four lines, in stereo, which takes 0.35 to 0.9 seconds to go
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
@@ -2075,7 +2080,41 @@ ambience.
 - `Renderer::playing` gives the position in a loop with each frame. A loop that is more than 0.15 s away from it, as after a
   stall, fades out for a moment and goes on from there, which keeps the violin in step with the bow.
 - `Loops::Use` sets the samples of a name. `fountain` is synthesized at startup (`FountainSound`) from two bands of noise for the
-  sheets of water and about 230 bubbles a second that ring with a rising pitch. `violin` is silent until it has samples.
+  sheets of water and about 230 bubbles a second that ring with a rising pitch.
+- `Loops::Make` synthesizes a loop on a separate thread, as `violin` needs. The loop is silent until the first frame that finds it
+  ready, where `Hear` takes the samples over. As the client quits, the synthesis stops early and the thread is joined.
+- A loop has 16 bits a sample in memory, as the takes of the [sound effects](#sound-effects) do.
+- A loop peaks at 0.8 and plays at half of that, which puts the violin at a median of -17 LUFS within 5 m, 1 dB above the
+  fountain.
+
+### The violin
+
+`ViolinSound` (`client/sound/violin.h`) synthesizes the waltz that the violinist in the town square plays, by physical modeling.
+`client/sound/tune.cc` has its notes, whose times the violinist's moves in `data/automatons.txtpb` follow.
+
+```text
+notes --> hands --> 4 strings --> force on the bridge --> body --+--> echo --> loop
+                       ^                |                        |
+                       +---- bridge <---+              ratchet --+
+```
+
+| Part | Model |
+|---|---|
+| Hands | The pitch of the strings and the force, speed and place of the bow at 2,756 frames a second (`client/sound/bowing.h`), with vibrato, slides and strokes whose speed goes through 0 where the bow turns |
+| String | A digital waveguide at 176,400 samples a second, which carries transverse and torsional waves between the bow and both ends, with stick-slip friction under the bow |
+| Bridge | Five resonances driven by all strings, through which the open strings ring along |
+| Body | 127 resonances from 277 Hz to 13 kHz, the lowest four near those measured on violins |
+| Echo | A square of 15 by 19 m, with 24 reflections off its walls and one off the ground from image sources, and a tail from a feedback delay network that falls by 60 dB in 1.15 s |
+| Ratchet | The clicks of the clockwork, four a beat, as seven resonances each |
+
+- The echo is part of the loop and is folded to mono, since the loop comes from a place. The first reflections keep their level to
+  half a decibel. The tail is 4 dB lower next to the violin than in stereo, where its two sides are uncorrelated.
+- The loop has the length of the tune, 3,911,349 samples or 88.69 s. The synthesis starts 1.5 s ahead of it, which puts the echo
+  of the last note under the first, and the first 30 ms are crossfaded with what follows the end.
+- The seeds of the random numbers are fixed, which gives the same samples at each start.
+- On one core of an M4 Pro the loop takes 1.1 s. It needs 31 MB until it is done and 7.8 MB from then on.
+- The violinist is silent in a browser and in the iOS app, which runs the web build, since that build has one thread and the
+  synthesis would hold up its frames. The Android build has the thread.
 
 ## Art styles
 

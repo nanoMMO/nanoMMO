@@ -217,7 +217,10 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     if (swims_ || prediction_.flies()) {
       DrawSwimDiscs(TouchFingers(), layout.controls);
     } else {
-      DrawJumpDisc(TouchFingers(), layout.controls);
+      const float cooldown = terrain.shape().dash.cooldown;
+      DrawMoveDiscs(
+          TouchFingers(), layout.controls,
+          cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f);
     }
   }
   looks::DrawPlates(

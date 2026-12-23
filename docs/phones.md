@@ -41,8 +41,9 @@ stick and a skill act together.
   scale. A skill disc is 52 across and the attack button 72, above Apple's guideline of 44.
 - The disc over the attack button jumps, higher while it is held ([Jumping](gameplay.md#jumping)). The
   others round it are the page button and the skills, without Strike, which the attack button has.
-- While the player swims, two discs with arrows replace the attack button and the skills. The attack
-  button's dives and the one above it rises (`kDiveButton`, `kRiseButton`), for as long as they are held.
+- While the player swims or flies, two discs with arrows replace the attack button and the skills. The one where
+  the dash button is goes down and the one where the jump button is goes up (`kDiveButton`, `kRiseButton`), for as
+  long as they are held.
 - The GUI keeps the first finger as its mouse, for windows, sliders and bag drags. Before rlImGui
   passes it on, the client marks ImGui's mouse as a touch screen (no hover before a press), with a
   12-point drag threshold and a double tap allowed 24 points from the first. After a lift the mouse

@@ -34,13 +34,15 @@ constexpr float kSkillRadius = 26.0f;
 constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
 constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
 // Degrees around the attack button, counterclockwise from up.
-// The last of the inner arc is the jump button, of the outer one the page.
+// The first of the inner arc is the dash button and its last the jump button.
+// The last of the outer one is the page.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
 
 // Font Awesome.
 constexpr uint32_t kArrowUp = 0xf062;
 constexpr uint32_t kArrowDown = 0xf063;
+constexpr uint32_t kWind = 0xf72e;
 
 float OnScreen(float points) { return points * PixelsPerPoint(); }
 
@@ -186,7 +188,7 @@ bool StickRunning(Vector2 base, Vector2 thumb) {
 }
 
 std::vector<Circle> TouchControls::Buttons() const {
-  std::vector<Circle> buttons = {attack, page, jump};
+  std::vector<Circle> buttons = {attack, page, jump, dash};
   buttons.insert(buttons.end(), skills.begin(), skills.end());
   return buttons;
 }
@@ -205,6 +207,8 @@ TouchControls TouchControlsIn(Box screen) {
   }
   controls.jump = controls.skills.back();
   controls.skills.pop_back();
+  controls.dash = controls.skills.front();
+  controls.skills.erase(controls.skills.begin());
   for (const float degrees : kOuter) {
     controls.skills.push_back(
         {.centre = OnArc(corner, OnScreen(kOuterArc), degrees),
@@ -238,16 +242,21 @@ void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   looks::DrawStick(draw, face);
 }
 
-void DrawJumpDisc(const Fingers& fingers, const TouchControls& controls) {
-  looks::DrawGlyphDisc(ImGui::GetBackgroundDrawList(), Im(controls.jump.centre),
-                       controls.jump.radius, kArrowUp,
-                       fingers.Held(kJumpButton));
+void DrawMoveDiscs(const Fingers& fingers, const TouchControls& controls,
+                   float cooling) {
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  looks::DrawGlyphDisc(draw, Im(controls.jump.centre), controls.jump.radius,
+                       kArrowUp, fingers.Held(kJumpButton));
+  looks::DrawSkillDisc(draw, Im(controls.dash.centre), controls.dash.radius,
+                       {.icon = kWind, .cooling = cooling},
+                       fingers.Held(kDashButton));
 }
 
 void DrawSwimDiscs(const Fingers& fingers, const TouchControls& controls) {
-  DrawJumpDisc(fingers, controls);
-  looks::DrawGlyphDisc(ImGui::GetBackgroundDrawList(),
-                       Im(controls.attack.centre), controls.attack.radius,
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  looks::DrawGlyphDisc(draw, Im(controls.jump.centre), controls.jump.radius,
+                       kArrowUp, fingers.Held(kRiseButton));
+  looks::DrawGlyphDisc(draw, Im(controls.dash.centre), controls.dash.radius,
                        kArrowDown, fingers.Held(kDiveButton));
 }
 

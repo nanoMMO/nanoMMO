@@ -252,6 +252,26 @@ absl::Status CheckFlight(const world::Land& land) {
   return absl::OkStatus();
 }
 
+absl::Status CheckDash(const world::Land& land) {
+  const world::Dash& dash = land.dash();
+  // m/s. The client draws faster moves as teleports, see kLeap in
+  // client/net/interpolation.cc.
+  constexpr float kFastest = 50.0f;
+  if (dash.distance() <= 0.0f || dash.lasts() <= 0.0f ||
+      2.0f * dash.distance() / dash.lasts() > kFastest) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        land.name(), " has a dash of ", dash.distance(), " m in ", dash.lasts(),
+        " s, which needs both above 0 and a start of at most ", kFastest,
+        " m/s, twice the mean"));
+  }
+  if (dash.cooldown() < dash.lasts()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(land.name(), " has a dash.cooldown of ", dash.cooldown(),
+                     ", which needs to be at least as long as the dash"));
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckLand(const world::Land& land) {
   const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
@@ -281,6 +301,11 @@ absl::Status CheckLand(const world::Land& land) {
   if (land.ceiling() > 0.0f) {
     if (absl::Status flight = CheckFlight(land); !flight.ok()) {
       return flight;
+    }
+  }
+  if (land.has_dash()) {
+    if (absl::Status dash = CheckDash(land); !dash.ok()) {
+      return dash;
     }
   }
   if (absl::Status lilies = CheckLilies(land.lake().lilies(), name);
@@ -867,6 +892,9 @@ IslandShape ShapeFrom(const world::Land& land) {
                  .thins = flight.thins(),
                  .over_town = flight.over_town(),
                  .town_slope = flight.town_slope()},
+      .dash = {.distance = land.dash().distance(),
+               .lasts = land.dash().lasts(),
+               .cooldown = land.dash().cooldown()},
       .clearing = land.clearing(),
       .clearing_fade =
           land.has_clearing_fade() ? land.clearing_fade() : plain.clearing_fade,

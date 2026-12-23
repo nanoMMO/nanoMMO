@@ -1,5 +1,6 @@
 #include "server/world/strolls.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <numbers>
@@ -104,6 +105,18 @@ void Go(Npc& npc, const Player* with, std::chrono::nanoseconds time,
   Walk(npc, npc.pace * std::chrono::duration<float>(time).count(), random);
 }
 
+/// The corners of a path that ends at a place, or none.
+std::vector<Position> WayBetween(const Position& from, const Position& to,
+                                 const Terrain& terrain, Paths& paths) {
+  std::vector<Position> way = paths.Route(terrain, from, to);
+  if (!way.empty() &&
+      (way.back().storey != to.storey ||
+       std::hypot(way.back().x - to.x, way.back().z - to.z) > kMissed)) {
+    way.clear();
+  }
+  return way;
+}
+
 }  // namespace
 
 absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,
@@ -129,11 +142,15 @@ absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,
     // Near a wall, the samples of a line can miss it one way alone.
     if (!paths.Straight(terrain, from, to) &&
         !paths.Straight(terrain, to, from)) {
-      const std::vector<Position> way = paths.Route(terrain, from, to);
-      if (way.empty() || way.back().storey != to.storey ||
-          std::hypot(way.back().x - to.x, way.back().z - to.z) > kMissed) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("no path goes to ", place.x, ", ", place.z));
+      std::vector<Position> way = WayBetween(from, to, terrain, paths);
+      if (way.empty()) {
+        // A search leaves a place beside a wall that it can't go up to.
+        way = WayBetween(to, from, terrain, paths);
+        if (way.empty()) {
+          return absl::InvalidArgumentError(
+              absl::StrCat("no path goes to ", place.x, ", ", place.z));
+        }
+        std::reverse(way.begin(), way.end() - 1);
       }
       for (std::size_t i = 0; i + 1 < way.size(); ++i) {
         round.push_back({.at = way[i]});

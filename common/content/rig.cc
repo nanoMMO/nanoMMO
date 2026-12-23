@@ -286,11 +286,17 @@ absl::Status CheckRig(const rig::Rig& rig) {
         std::pair{&rig.leaps().fall(), "fall"},
         std::pair{&rig.leaps().land(), "landing"},
         std::pair{&rig.flight().glide(), "glide"},
-        std::pair{&rig.flight().sink(), "sink"}}) {
+        std::pair{&rig.flight().sink(), "sink"},
+        std::pair{&rig.dash(), "dash"}}) {
     if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
       return checked;
     }
+  }
+  if (rig.has_dash() && (rig.dash().keys().size() < 2 ||
+                         !AsItBegan(*rig.dash().keys().rbegin()))) {
+    return absl::InvalidArgumentError(
+        "the dash needs two keys or more, with a last one without turns");
   }
   for (const auto& [move, name] :
        {std::pair{&rig.tread(), "tread"}, std::pair{&rig.swim(), "swim"},

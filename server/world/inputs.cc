@@ -37,7 +37,8 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
     }
   } else if (!queued_.contains(id)) {
     land.SetInput(id, input.x(), input.z(), input.run(), input.attack(),
-                  input.rise(), input.jumps(), input.jump());
+                  input.rise(), input.jumps(), input.jump(), input.dashes(),
+                  input.dash_yaw());
     land.Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
       land.Attend(id, input.talks_to());
@@ -67,14 +68,16 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     }
     steady.dry = 0;
     // A skipped input is acked too. Reconciliation corrects the client, which
-    // is best seen on the ground.
+    // is best seen on the ground, between dashes.
     if ((queued.size() > kMostBehind || drain) &&
-        (!land->InTheAir(id) || queued.size() >= kMostQueued)) {
+        (!(land->InTheAir(id) || land->Dashing(id)) ||
+         queued.size() >= kMostQueued)) {
       queued.pop_front();
     }
     const protocol::Input& input = queued.front();
     land->SetInput(id, input.x(), input.z(), input.run(), input.attack(),
-                   input.rise(), input.jumps(), input.jump());
+                   input.rise(), input.jumps(), input.jump(), input.dashes(),
+                   input.dash_yaw());
     land->Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
       land->Attend(id, input.talks_to());

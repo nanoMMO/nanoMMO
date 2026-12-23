@@ -915,6 +915,46 @@ leaps {
   }
 }
 
+# A long lunge with the arms behind. A dash lasts 220 ms.
+dash {
+  keys {
+    lift: -0.3
+    ahead: 0.06
+    turns { joint: SPINE pitch: 34 }
+    turns { joint: CHEST pitch: 12 }
+    turns { joint: HEAD pitch: -34 }
+    turns { joint: RIGHT_ARM pitch: 62 roll: -16 }
+    turns { joint: LEFT_ARM pitch: 54 roll: 18 }
+    turns { joint: RIGHT_FOREARM pitch: -10 }
+    turns { joint: LEFT_FOREARM pitch: -14 }
+  }
+  keys {
+    at_ms: 190
+    lift: -0.34
+    ahead: 0.1
+    turns { joint: SPINE pitch: 38 }
+    turns { joint: CHEST pitch: 12 }
+    turns { joint: HEAD pitch: -38 }
+    turns { joint: RIGHT_ARM pitch: 68 roll: -16 }
+    turns { joint: LEFT_ARM pitch: 60 roll: 18 }
+    turns { joint: RIGHT_FOREARM pitch: -6 }
+    turns { joint: LEFT_FOREARM pitch: -8 }
+  }
+  keys { at_ms: 330 }
+  tracks {
+    joint: "RightFoot"
+    places { at { y: 0.05 z: 0.5 } pitch: -8 }
+    places { at_ms: 190 at { y: 0.02 z: 0.56 } pitch: -4 }
+    places { at_ms: 330 }
+  }
+  tracks {
+    joint: "LeftFoot"
+    places { at { y: 0.12 z: -0.74 } pitch: 58 }
+    places { at_ms: 190 at { y: 0.16 z: -0.8 } pitch: 62 }
+    places { at_ms: 330 }
+  }
+}
+
 walk {
   speed: 1.8
   cycle_ms: 980

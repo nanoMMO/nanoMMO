@@ -1,15 +1,19 @@
 #include "client/sound/loops.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <future>  // NOLINT(build/c++11)
 #include <span>
 #include <string>
-#include <string_view>
 #include <utility>
+#include <vector>
 
 #include "client/sound/synth.h"
+#include "client/sound/takes.h"
 
 namespace nanommo {
 namespace {
@@ -31,7 +35,8 @@ constexpr float kQuick = 0.012f;
 constexpr float kLoop = 8.0f;
 constexpr float kSeam = 0.5f;
 
-float Volume(std::string_view name) { return name == "fountain" ? 0.5f : 0.8f; }
+// Of a loop with a peak of 0.8.
+constexpr float kVolume = 0.5f;
 
 }  // namespace
 
@@ -87,31 +92,54 @@ Samples FountainSound(uint32_t seed) {
 
 Loops::Loops(uint32_t seed) { Use("fountain", FountainSound(seed)); }
 
-void Loops::Use(const std::string& name, Samples samples) {
+Loops::~Loops() { stop_ = true; }
+
+void Loops::Use(const std::string& name, const Samples& samples) {
+  Use(name, Pack({.left = samples}));
+}
+
+void Loops::Use(const std::string& name, Take take) {
   voices_.erase(name);
-  samples_[name] = std::move(samples);
+  loops_[name] = std::move(take);
+}
+
+void Loops::Make(const std::string& name, Synth synth) {
+  made_[name] =
+      std::async(std::launch::async, [this, synth = std::move(synth)] {
+        return Pack({.left = synth(stop_)});
+      });
 }
 
 void Loops::Hear(std::span<const HeardLoop> heard) {
   for (auto& [name, voice] : voices_) {
     voice.volume = 0.0f;
   }
+  std::erase_if(made_, [this](auto& made) {
+    auto& [name, take] = made;
+    const bool ready =
+        take.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    if (ready) {
+      Use(name, take.get());
+    }
+    return ready;
+  });
   for (const HeardLoop& loop : heard) {
-    const auto samples = samples_.find(loop.name);
-    if (samples == samples_.end() || samples->second.empty()) {
+    const auto found = loops_.find(loop.name);
+    if (found == loops_.end() || found->second->frames() == 0) {
       continue;
     }
+    const std::size_t frames = found->second->frames();
     Voice& voice = voices_[loop.name];
     // The nearest of several sources of a loop.
-    const float volume = Volume(loop.name) * Carries(loop.away);
+    const float volume = kVolume * Carries(loop.away);
     if (volume < voice.volume) {
       continue;
     }
-    const double length = static_cast<double>(samples->second.size()) / kRate;
+    const double length = static_cast<double>(frames) / kRate;
     const double seconds =
         loop.seconds - length * std::floor(loop.seconds / length);
-    voice.wanted = std::min(static_cast<std::size_t>(seconds * kRate),
-                            samples->second.size() - 1);
+    voice.wanted =
+        std::min(static_cast<std::size_t>(seconds * kRate), frames - 1);
     voice.volume = volume;
     voice.pan = loop.pan;
     if (!voice.started) {
@@ -122,9 +150,10 @@ void Loops::Hear(std::span<const HeardLoop> heard) {
 }
 
 void Loops::Fill(std::span<float> left, std::span<float> right) {
+  constexpr float kScale = 1.0f / 32767.0f;
   const std::size_t frames = std::min(left.size(), right.size());
   for (auto& [name, voice] : voices_) {
-    const Samples& samples = samples_[name];
+    const std::vector<int16_t>& samples = loops_[name]->samples;
     const std::size_t length = samples.size();
     if (voice.volume <= 0.0f && std::max(voice.left, voice.right) < 1e-4f) {
       voice.started = false;
@@ -147,8 +176,9 @@ void Loops::Fill(std::span<float> left, std::span<float> right) {
           (volume * std::min(1.0f, 1.0f - voice.pan) - voice.left) * glide;
       voice.right +=
           (volume * std::min(1.0f, 1.0f + voice.pan) - voice.right) * glide;
-      left[i] += voice.left * samples[voice.at];
-      right[i] += voice.right * samples[voice.at];
+      const float sample = static_cast<float>(samples[voice.at]) * kScale;
+      left[i] += voice.left * sample;
+      right[i] += voice.right * sample;
       voice.at = (voice.at + 1) % length;
     }
   }

@@ -210,13 +210,14 @@ TEST(Fingers, AFingerHeldStillOnAWindowIsALongPressOnce) {
   }
 }
 
-TEST(TouchControls, DiveWithTheAttackDiscAndRiseWithTheOneAboveIt) {
+TEST(TouchControls, DiveWithTheDashDiscAndRiseWithTheOneThatJumps) {
   const std::vector<nanommo::Circle> buttons = kControls.Buttons();
   const nanommo::Circle& dive = buttons[nanommo::kDiveButton];
   const nanommo::Circle& rise = buttons[nanommo::kRiseButton];
-  EXPECT_EQ(dive.centre.x, kControls.attack.centre.x);
-  EXPECT_NEAR(rise.centre.x, dive.centre.x, 6.0f);
-  EXPECT_LT(rise.centre.y, dive.centre.y - dive.radius);
+  EXPECT_EQ(dive.centre.x, kControls.dash.centre.x);
+  EXPECT_EQ(rise.centre.x, kControls.jump.centre.x);
+  EXPECT_LT(dive.centre.x, kControls.attack.centre.x - dive.radius);
+  EXPECT_LT(rise.centre.y, kControls.attack.centre.y - rise.radius);
 }
 
 TEST(TouchControls, FitTheScreenWithDiscsAFingerCanHit) {

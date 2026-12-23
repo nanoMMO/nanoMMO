@@ -30,7 +30,8 @@ namespace nanommo {
 /// ```
 ///
 /// error_ is the old minus the new prediction, which Settle() blends out over
-/// two ticks.
+/// two ticks. A dash starts from the drawn position of the frame before, with
+/// the way of its first part of a tick as an error.
 class Prediction {
  public:
   /// Applies one tick of input and queues it for replay.
@@ -64,6 +65,8 @@ class Prediction {
   bool aloft() const { return aloft_; }
   /// On wings.
   bool flies() const { return air_.wings; }
+  /// As drawn.
+  const Dash& dash() const { return dash_; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -79,6 +82,12 @@ class Prediction {
     uint32_t sequence = 0;
     Keys keys;
   };
+  void Step(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
+            float seconds) const;
+  void LookAhead(const Terrain& terrain, const Keys& keys, float seconds);
+  // Takes the difference to the drawn position of the last frame as the error.
+  void HoldDrawn();
+
   std::deque<Sent> pending_;
   Position at_;
   Air air_;
@@ -95,6 +104,10 @@ class Prediction {
   bool aloft_ = false;
   // Keys::jumps of the last Lead().
   uint32_t led_ = 0;
+  Dash dash_;
+  // Drawn position after the last Lead().
+  float drawn_x_ = 0.0f;
+  float drawn_z_ = 0.0f;
   Built built_;
   Pace pace_;
 };

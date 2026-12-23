@@ -16,6 +16,10 @@ namespace {
 // Meters. Larger errors are teleports and snap.
 constexpr float kJump = 2.0f;
 
+// The same around a dash, which the server can start or refuse on its own when
+// the client didn't expect it, as after a swing.
+constexpr float kDashed = 8.0f;
+
 // Seconds to blend out an error, two server ticks.
 constexpr float kClose = 0.1f;
 
@@ -24,6 +28,12 @@ constexpr std::size_t kMostPending = 100;
 
 }  // namespace
 
+void Prediction::Step(const Terrain& terrain, Position& at, Air& air,
+                      const Keys& keys, float seconds) const {
+  CoolDown(air.dash, seconds);
+  Move(terrain, at, air, keys, seconds, &built_, pace_);
+}
+
 void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
                       const Keys& keys, float seconds) {
   pending_.push_back({sequence, keys});
@@ -31,7 +41,7 @@ void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
     pending_.pop_front();
   }
   if (placed_) {
-    Move(terrain, at_, air_, keys, seconds, &built_, pace_);
+    Step(terrain, at_, air_, keys, seconds);
   }
 }
 
@@ -42,13 +52,15 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
   }
   const Position was = at_;
   const bool flew = Aloft(at_, air_);
+  const bool dashed = air_.dash.left > 0.0f;
   at_ = at;
   air_ = air;
   for (const Sent& sent : pending_) {
-    Move(terrain, at_, air_, sent.keys, seconds, &built_, pace_);
+    Step(terrain, at_, air_, sent.keys, seconds);
   }
+  const float most = dashed || air_.dash.left > 0.0f ? kDashed : kJump;
   // Keep the drawn position and blend out the difference.
-  if (placed_ && std::hypot(was.x - at_.x, was.z - at_.z) < kJump) {
+  if (placed_ && std::hypot(was.x - at_.x, was.z - at_.z) < most) {
     error_x_ += was.x - at_.x;
     error_z_ += was.z - at_.z;
     error_height_ += flew || Aloft(at_, air_)
@@ -58,6 +70,8 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
     error_x_ = error_z_ = error_height_ = 0.0f;
     lead_x_ = lead_z_ = lead_height_ = 0.0f;
     lead_storey_ = 0;
+    drawn_x_ = at_.x.metres();
+    drawn_z_ = at_.z.metres();
   }
   closing_ = std::hypot(error_x_, error_z_, error_height_) / kClose;
   placed_ = true;
@@ -66,7 +80,12 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
 std::pair<Position, Air> OwnIn(const protocol::World& world,
                                const protocol::Player& you) {
   Position at = PositionOf(you);
-  Air air{.presses = world.jumps()};
+  const Dash dash{.left = world.dash().left(),
+                  .cooldown = world.dash().cooldown(),
+                  .yaw = world.dash().yaw(),
+                  .presses = world.dash().presses(),
+                  .count = you.dashes()};
+  Air air{.presses = world.jumps(), .dash = dash};
   if (world.has_air()) {
     const protocol::Air& sent = world.air();
     at.x = Coordinate::FromMillimetres(sent.x_mm());
@@ -79,7 +98,8 @@ std::pair<Position, Air> OwnIn(const protocol::World& world,
            .late = sent.late(),
            .held = sent.held(),
            .wings = sent.wings(),
-           .presses = world.jumps()};
+           .presses = world.jumps(),
+           .dash = dash};
   }
   return {at, air};
 }
@@ -99,6 +119,7 @@ protocol::World Predicted(const protocol::World& world,
     player.set_drawn_z(prediction.shown_z());
     player.set_drawn_height(prediction.shown_height());
     player.set_storey(prediction.shown_storey());
+    player.set_dashes(prediction.dash().count);
     if (shown.steered()) {
       continue;
     }
@@ -111,6 +132,9 @@ protocol::World Predicted(const protocol::World& world,
                                 : protocol::MOTION_WALK);
       if (moving) {
         player.set_yaw(std::atan2(direction_x, direction_z));
+      }
+      if (prediction.dash().left > 0.0f) {
+        player.set_yaw(prediction.dash().yaw);
       }
     }
   }
@@ -129,21 +153,43 @@ void Prediction::Settle(float seconds) {
   error_height_ *= left;
 }
 
+void Prediction::HoldDrawn() {
+  error_x_ = drawn_x_ - at_.x.metres() - lead_x_;
+  error_z_ = drawn_z_ - at_.z.metres() - lead_z_;
+  closing_ = std::hypot(error_x_, error_z_, error_height_) / kClose;
+}
+
 void Prediction::Lead(const Terrain& terrain, const Keys& keys, float seconds) {
+  LookAhead(terrain, keys, seconds);
+  drawn_x_ = shown_x();
+  drawn_z_ = shown_z();
+}
+
+void Prediction::LookAhead(const Terrain& terrain, const Keys& keys,
+                           float seconds) {
   lead_x_ = lead_z_ = lead_height_ = 0.0f;
   lead_storey_ = 0;
   const bool pressed = std::exchange(led_, keys.jumps) != keys.jumps;
   aloft_ = Aloft(at_, air_);
-  if (!placed_ || (keys.x == 0.0f && keys.z == 0.0f && !aloft_ &&
-                   keys.jumps == air_.presses && !terrain.Swims(at_))) {
+  const uint32_t dashes = dash_.count;
+  if (!placed_ ||
+      (keys.x == 0.0f && keys.z == 0.0f && !aloft_ &&
+       keys.jumps == air_.presses && keys.dashes == air_.dash.presses &&
+       air_.dash.left <= 0.0f && !terrain.Swims(at_))) {
+    dash_ = air_.dash;
+    CoolDown(dash_, seconds);
     return;
   }
   Position ahead = at_;
   Air air = air_;
-  Move(terrain, ahead, air, keys, seconds, &built_, pace_);
+  Step(terrain, ahead, air, keys, seconds);
   lead_x_ = ahead.x - at_.x;
   lead_z_ = ahead.z - at_.z;
   lead_height_ = ahead.height - at_.height;
+  dash_ = air.dash;
+  if (dash_.left > 0.0f && dash_.count != dashes) {
+    HoldDrawn();
+  }
   if (!aloft_ && !Aloft(ahead, air)) {
     return;
   }

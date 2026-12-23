@@ -1160,10 +1160,11 @@ uint32_t World::Spawn(Npc npc) {
 }
 
 void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
-                     float rise, uint32_t jumps, bool jump) {
+                     float rise, uint32_t jumps, bool jump, uint32_t dashes,
+                     float dash_yaw) {
   const auto found = players_.find(id);
   if (found == players_.end() || !std::isfinite(x) || !std::isfinite(z) ||
-      !std::isfinite(rise)) {
+      !std::isfinite(rise) || !std::isfinite(dash_yaw)) {
     return;
   }
   // Also stops a modified client from exceeding the speed.
@@ -1185,8 +1186,11 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
   player.input_rise = std::clamp(rise, -1.0f, 1.0f);
   player.input_jumps = jumps;
   player.input_jump = jump;
-  if (!std::exchange(player.counts_jumps, true)) {
+  player.input_dashes = dashes;
+  player.input_dash_yaw = dash_yaw;
+  if (!std::exchange(player.counts_presses, true)) {
     player.air.presses = jumps;
+    player.air.dash.presses = dashes;
   }
 }
 
@@ -1200,6 +1204,11 @@ bool World::InTheAir(uint32_t id) const {
   const auto found = players_.find(id);
   return found != players_.end() && !found->second.air.wings &&
          nanommo::InTheAir(terrain_, At(found->second), found->second.air);
+}
+
+bool World::Dashing(uint32_t id) const {
+  const auto found = players_.find(id);
+  return found != players_.end() && found->second.air.dash.left > 0.0f;
 }
 
 void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
@@ -1841,6 +1850,7 @@ void World::Step(std::chrono::nanoseconds time) {
 void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   RunDown(player.cooldowns, time);
   RunDown(player.item_cooldowns, time);
+  CoolDown(player.air.dash, std::chrono::duration<float>(time).count());
   if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||
       !CanRide(player)) {
     Dismount(player);
@@ -1856,7 +1866,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
-  const bool stands = Stands(terrain_, player).ok();
+  const bool on_foot = Stands(terrain_, player).ok();
   if (player.motion == Motion::kDead) {
     Drift(player, time);
     player.input_skill = 0;
@@ -1874,6 +1884,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     once.set_at_ms(effect.hit_ms());
     once.set_push(effect.push());
     const int blows = std::max(effect.blows_size(), 1);
+    bool landed = true;
     for (int index = 0; index < blows; ++index) {
       const skills::Blow& blow =
           effect.blows_size() > 0 ? effect.blows(index) : once;
@@ -1883,8 +1894,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       if (before < hit && player.cast >= hit && armed) {
         Land(id, player, effect, blow, index, blows);
       }
+      landed = landed && player.cast >= hit;
     }
-    if (player.cast < std::chrono::milliseconds(effect.cast_ms())) {
+    // A dash cuts what a normal swing has left after its blow.
+    const bool cut = landed && effect.weapon() && WantsDash(player);
+    if (player.cast < std::chrono::milliseconds(effect.cast_ms()) && !cut) {
       Drift(player, time);
       return;
     }
@@ -1895,12 +1909,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.chain_left =
       std::max(player.chain_left - time, std::chrono::nanoseconds::zero());
-  if (!stands) {
+  if (!on_foot) {
     Interrupt(id, player);
     player.input_skill = 0;
   }
   // The attack key continues the combo while chain_left lasts.
-  if (player.input_attack && player.input_skill == 0 && stands) {
+  if (player.input_attack && player.input_skill == 0 && on_foot) {
     player.input_skill =
         player.chain != 0 &&
                 player.chain_left > std::chrono::nanoseconds::zero()
@@ -1914,11 +1928,19 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   const bool walking = player.input_x != 0.0f || player.input_z != 0.0f;
   const bool jumps = player.input_jumps != player.air.presses;
-  if (jumps && Sits(content_->emotes, player.emote)) {
-    // The press stands them up.
+  const bool stands =
+      (jumps || player.input_dashes != player.air.dash.presses) &&
+      Sits(content_->emotes, player.emote);
+  if (stands) {
     player.air.presses = player.input_jumps;
   }
-  if (walking || jumps || !player.way.empty() || player.input_skill != 0) {
+  const bool dashing =
+      player.air.dash.left > 0.0f || (WantsDash(player) && !stands);
+  if (!dashing) {
+    player.air.dash.presses = player.input_dashes;
+  }
+  if (walking || jumps || stands || dashing || !player.way.empty() ||
+      player.input_skill != 0) {
     Interrupt(id, player);
   } else {
     Make(id, player, time);
@@ -1933,12 +1955,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
   }
-  // Movement keys, skills and wings cancel click-to-move.
-  if (walking || player.input_skill != 0 || player.air.wings) {
+  // Movement keys, dashes, skills and wings cancel click-to-move.
+  if (walking || dashing || player.input_skill != 0 || player.air.wings) {
     player.way.clear();
   }
-  // A skill waits for the landing.
-  if (player.input_skill != 0 &&
+  // A skill waits for the landing, and for the end of a dash.
+  if (player.input_skill != 0 && !dashing &&
       !nanommo::InTheAir(terrain_, At(player), player.air)) {
     const skills::Skill* skill = Usable(player, player.input_skill);
     const skills::Effect effect =
@@ -1966,6 +1988,11 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   Move(player, time);
 }
 
+bool World::WantsDash(const Player& player) const {
+  return player.input_dashes != player.air.dash.presses &&
+         CanDash(terrain_, At(player), player.air.dash, player.stats.pace);
+}
+
 void World::Move(Player& player, std::chrono::nanoseconds time) {
   Go(player, player.input_x, player.input_z, player.input_run, time);
 }
@@ -1973,22 +2000,29 @@ void World::Move(Player& player, std::chrono::nanoseconds time) {
 void World::Go(Player& player, float to_x, float to_z, bool run,
                std::chrono::nanoseconds time) {
   Position at = At(player);
-  if (player.waits && nanommo::InTheAir(terrain_, at, player.air)) {
+  if (player.waits && (player.air.dash.left > 0.0f ||
+                       nanommo::InTheAir(terrain_, at, player.air))) {
     return;
   }
   const bool swims = terrain_.Swims(at);
+  const uint32_t dashed = player.air.dash.count;
+  const bool dashing = player.air.dash.left > 0.0f;
   nanommo::Move(terrain_, at, player.air,
                 {.x = to_x,
                  .z = to_z,
                  .run = run,
                  .rise = player.input_rise,
                  .jumps = player.input_jumps,
-                 .jump = player.input_jump},
+                 .jump = player.input_jump,
+                 .dashes = player.input_dashes,
+                 .dash_yaw = player.input_dash_yaw},
                 std::chrono::duration<float>(time).count(), &built_,
                 player.stats.pace);
   // From the actual displacement, since a blocked move leaves the player idle.
-  // From the input for a swimmer, whom the current moves, and in the air.
-  const bool keyed = swims || Aloft(at, player.air);
+  // From the input for a swimmer, whom the current moves, in the air and in a
+  // dash.
+  const bool dashes = dashing || player.air.dash.count != dashed;
+  const bool keyed = swims || dashes || Aloft(at, player.air);
   const float dx = keyed ? to_x : at.x - player.x;
   const float dz = keyed ? to_z : at.z - player.z;
   if (dx == 0.0f && dz == 0.0f) {
@@ -1997,11 +2031,20 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
     player.motion = run ? Motion::kRun : Motion::kWalk;
     player.yaw = std::atan2(dx, dz);
   }
+  if (player.air.dash.left > 0.0f) {
+    player.yaw = player.air.dash.yaw;
+  }
   MoveTo(player, at);
 }
 
 void World::Drift(Player& player, std::chrono::nanoseconds time) {
   Position at = At(player);
+  Dash& dash = player.air.dash;
+  dash.left = 0.0f;
+  // A press in a normal swing waits for its blow.
+  if (player.motion != Motion::kSkill || !player.effect.weapon()) {
+    dash.presses = player.input_dashes;
+  }
   if (!terrain_.Swims(at) && !Aloft(at, player.air)) {
     player.air.presses = player.input_jumps;
     return;
@@ -2009,10 +2052,10 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
   if (player.waits && Aloft(at, player.air)) {
     return;
   }
-  nanommo::Move(terrain_, at, player.air,
-                {.jumps = player.input_jumps, .may_jump = false},
-                std::chrono::duration<float>(time).count(), &built_,
-                player.stats.pace);
+  nanommo::Move(
+      terrain_, at, player.air,
+      {.jumps = player.input_jumps, .dashes = dash.presses, .may_jump = false},
+      std::chrono::duration<float>(time).count(), &built_, player.stats.pace);
   MoveTo(player, at);
 }
 

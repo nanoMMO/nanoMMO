@@ -9,16 +9,21 @@
 #include "common/content/content.h"
 #include "common/content/items.h"
 #include "common/content/monsters.h"
+#include "common/content/world.h"
 #include "common/protocol/places.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
 #include "server/world/monsters.h"
+#include "server/world/npcs.h"
 #include "server/world/world.h"
 
 namespace {
 
 constexpr std::chrono::milliseconds kTick(50);
+constexpr uint32_t kPaperCrane = 54;
 
 nanommo::Terrain Plain(float town = 0.0f) {
   nanommo::IslandShape shape;
@@ -250,4 +255,58 @@ TEST(Flight, GoesOnOverATownWhereRidingEndsOnTheGround) {
     }
   }
   EXPECT_TRUE(over);
+}
+
+TEST(Flight, TakesWhoBuysThePaperCraneUpToAFloatingIsland) {
+  const auto content = std::make_shared<const nanommo::Content>(
+      *nanommo::ReadContent(NANOMMO_CONTENT));
+  const int land = nanommo::LandNamed("Meadows");
+  const nanommo::IslandShape shape = nanommo::ShapeOf(content->world, land);
+  const nanommo::Terrain meadows(1 + nanommo::Lands()[land].seed, shape);
+  nanommo::World world(1, meadows, content);
+  nanommo::SpawnNpcs(world, land, content->npcs);
+  const auto merchant =
+      std::ranges::find_if(world.npcs(), [](const auto& entry) {
+        return entry.second.sells.contains(kPaperCrane);
+      });
+  ASSERT_NE(merchant, world.npcs().end());
+  const nanommo::Position shop = nanommo::At(merchant->second);
+  world.Join(1, {.name = "alice", .x = shop.x, .z = shop.z});
+  ASSERT_TRUE(world.GiveGold(1, 2399).ok());
+  EXPECT_FALSE(world.Buy(1, merchant->first, kPaperCrane).ok());
+  ASSERT_TRUE(world.GiveGold(1, 1).ok());
+  ASSERT_TRUE(world.Buy(1, merchant->first, kPaperCrane).ok());
+  bool worn = false;
+  for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
+    worn = world
+               .MoveItem(1, nanommo::InBag(slot),
+                         nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+               .ok();
+  }
+  ASSERT_TRUE(worn);
+  EXPECT_EQ(world.Ride(1).message(), "You can't ride here.");
+
+  const nanommo::SkyIsland& island = shape.sky_islands.front();
+  nanommo::Player outside = world.players().at(1);
+  outside.x = island.x + 50.0f;
+  outside.z = island.z;
+  world.Join(1, outside);
+  ASSERT_TRUE(world.Ride(1).ok());
+  const auto at = [&world] { return nanommo::At(world.players().at(1)); };
+  uint32_t jumps = 0;
+  const auto fly = [&](int ticks, float x, float rise, const auto& until) {
+    for (int tick = 0; tick < ticks && !until(); ++tick) {
+      world.SetInput(1, x, 0.0f, true, false, rise, jumps, rise > 0.0f);
+      world.Step(kTick);
+    }
+  };
+  fly(1, 0.0f, 0.0f, [] { return false; });
+  ++jumps;
+  fly(600, 0.0f, 1.0f,
+      [&] { return meadows.Level(at()) > island.height + 6.0f; });
+  fly(200, -1.0f, 0.0f, [&] { return at().x.metres() < island.x + 1.0f; });
+  fly(200, 0.0f, -1.0f, [&] { return !world.players().at(1).air.wings; });
+  EXPECT_EQ(at().storey, nanommo::SkyIslands::kStorey);
+  EXPECT_EQ(at().height, nanommo::Coordinate());
+  EXPECT_TRUE(world.players().at(1).riding);
 }

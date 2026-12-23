@@ -354,6 +354,14 @@ struct FlightRules {
   float town_slope = 1.0f;
 };
 
+/// See Dash in common/content/world.proto. Meters and seconds.
+struct DashRules {
+  /// 0 for no dashes.
+  float distance = 0.0f;
+  float lasts = 0.0f;
+  float cooldown = 0.0f;
+};
+
 /// See Crossing in common/content/world.proto. Radius 0 for none. Meters.
 struct Crossing {
   float x = 0.0f;
@@ -369,6 +377,7 @@ struct IslandShape {
   SwimRules liquid;
   JumpRules jump;
   FlightRules flight;
+  DashRules dash;
   float clearing = 0.0f;
   /// Radius of the clearing, blend width, and the fraction of hills it keeps.
   float clearing_fade = 24.0f;

@@ -25,6 +25,8 @@ struct Pace {
   /// Multiplies the height of a jump.
   float leap = 1.0f;
   Wings wings;
+  /// Multiplies the distance of a dash. 0 on a mount.
+  float dash = 1.0f;
 };
 
 /// thickness is in meters.

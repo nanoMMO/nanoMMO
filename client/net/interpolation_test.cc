@@ -88,13 +88,13 @@ TEST(Interpolation, FillsInAWorldAsItsPartsCome) {
 TEST(Interpolation, CarriesThemOnAWhileWhenAWorldIsLost) {
   nanommo::Interpolation interpolation;
   interpolation.Add(At(5.00, 0.0f), 1005.03);
-  interpolation.Add(At(5.05, 1.0f), 1005.08);
-  const nanommo::protocol::World newest = At(5.10, 2.0f);
+  interpolation.Add(At(5.05, 0.5f), 1005.08);
+  const nanommo::protocol::World newest = At(5.10, 1.0f);
   interpolation.Add(newest, 1005.13);
 
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.28).players(0).drawn_x(), 3.0f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.28).players(0).drawn_x(), 1.5f,
               1e-4f);
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).drawn_x(), 4.0f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).drawn_x(), 2.0f,
               1e-4f);
 }
 
@@ -119,16 +119,16 @@ TEST(Interpolation, DrawsOneHeldBackBetweenTheWorldsItCameIn) {
 TEST(Interpolation, CarriesOnOneHeldBackForUpToHalfASecond) {
   nanommo::Interpolation interpolation;
   interpolation.Add(At(5.00, 0.0f), 1005.03);
-  interpolation.Add(At(5.05, 1.0f), 1005.08);
+  interpolation.Add(At(5.05, 0.5f), 1005.08);
   nanommo::protocol::World newest;
   for (int world = 2; world <= 12; ++world) {
-    newest = Held(5.00 + 0.05 * world, 1.0f);
+    newest = Held(5.00 + 0.05 * world, 0.5f);
     interpolation.Add(newest, 1005.03 + 0.05 * world);
   }
 
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).drawn_x(), 6.0f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.43).players(0).drawn_x(), 3.0f,
               1e-3f);
-  EXPECT_NEAR(interpolation.Shown(newest, 1005.73).players(0).drawn_x(), 11.0f,
+  EXPECT_NEAR(interpolation.Shown(newest, 1005.73).players(0).drawn_x(), 5.5f,
               1e-3f);
 }
 
@@ -199,6 +199,20 @@ TEST(Interpolation, LeapsAtOnce) {
               1e-4f);
   EXPECT_NEAR(interpolation.Shown(newest, 1005.16).players(0).drawn_x(), 50.0f,
               1e-4f);
+}
+
+TEST(Interpolation, FollowsADashAndCarriesItOnForAShortWay) {
+  nanommo::Interpolation interpolation;
+  interpolation.Add(At(5.00, 0.0f), 1005.00);
+  interpolation.Add(At(5.05, 0.0f), 1005.05);
+  const nanommo::protocol::World newest = At(5.10, 2.3f);
+  interpolation.Add(newest, 1005.10);
+  const auto shown = [&](double now) {
+    return interpolation.Shown(newest, now).players(0).drawn_x();
+  };
+  EXPECT_NEAR(shown(1005.175), 1.15f, 0.01f);
+  EXPECT_NEAR(shown(1005.20), 2.3f, 0.01f);
+  EXPECT_NEAR(shown(1005.30), 3.8f, 0.01f);
 }
 
 TEST(Interpolation, LeavesOneStandingStillWhereItStands) {

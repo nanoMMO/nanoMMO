@@ -74,6 +74,12 @@ defaults {
     over_town: 4
     town_slope: 20
   }
+  # 5.1 m from a stand and 5.8 m with a run.
+  dash {
+    distance: 5.1
+    lasts: 0.22
+    cooldown: 3
+  }
   # Meters around the spawn point without trees.
   clearing: 16
   clearing_fade: 24

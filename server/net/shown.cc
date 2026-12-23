@@ -62,6 +62,7 @@ protocol::Player ToProtocol(uint32_t id, const Player& player) {
   if (player.burning > std::chrono::nanoseconds::zero()) {
     sent.add_afflictions(protocol::AFFLICTION_BURNING);
   }
+  sent.set_dashes(player.air.dash.count);
   return sent;
 }
 
@@ -171,6 +172,15 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
     sent.set_late(air.late);
     sent.set_held(air.held);
     sent.set_wings(air.wings);
+  }
+  if (air.dash.presses != 0) {
+    protocol::Dash& sent = *you.mutable_dash();
+    sent.set_left(air.dash.left);
+    sent.set_cooldown(air.dash.cooldown);
+    if (air.dash.left > 0.0f) {
+      sent.set_yaw(air.dash.yaw);
+    }
+    sent.set_presses(air.dash.presses);
   }
   // In each datagram, so that the position and the acked input arrive together.
   *you.mutable_origin() = ToProtocol(origin);

@@ -187,4 +187,7 @@ message Rig {
   skills.Move dive = 18;
   // For the body of a mount that flies.
   Flight flight = 19;
+  // From the start of a dash, relative to the standing pose. The figure goes
+  // back to its motion over the time between the last two keys.
+  skills.Move dash = 60;
 }
