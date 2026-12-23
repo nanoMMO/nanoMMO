@@ -71,7 +71,7 @@ inline constexpr float kLongPress = 0.5f;
 ///  Fingers::Update(points, zones)
 ///    |
 ///    +-- kWindow --> ImGui, long_press() -> right click
-///    +-- kButton --> AttackDiscHeld(), Jumping(), Rising(),
+///    +-- kButton --> AttackDiscHeld(), Jumping(), Dashing(), Rising(),
 ///    |               Hotbar::BuildArcs()
 ///    +-- kStick  --> Movement(), Running()
 ///    +-- kWorld  --> one finger   tap()   -> ClickedWorld(), WalkHere()
@@ -135,11 +135,12 @@ struct TouchControls {
   Circle attack;
   Circle page;
   Circle jump;
+  Circle dash;
   std::vector<Circle> skills;
   Box stick;
   Circle stick_rest;
 
-  /// Ordered as attack, page, jump, skills. See SkillButton().
+  /// Ordered as attack, page, jump, dash, skills. See SkillButton().
   std::vector<Circle> Buttons() const;
 };
 
@@ -147,19 +148,23 @@ inline constexpr int kAttackButton = 0;
 inline constexpr int kPageButton = 1;
 /// Above the attack disc.
 inline constexpr int kJumpButton = 2;
-inline constexpr int SkillButton(int skill) { return 3 + skill; }
+/// To the left of the attack disc.
+inline constexpr int kDashButton = 3;
+inline constexpr int SkillButton(int skill) { return 4 + skill; }
 
-/// While swimming, when attacks are refused.
-inline constexpr int kDiveButton = kAttackButton;
+/// While swimming, when attacks and skills are refused.
+inline constexpr int kDiveButton = kDashButton;
 inline constexpr int kRiseButton = kJumpButton;
 
 TouchControls TouchControlsIn(Box screen);
 
 void DrawStick(const Fingers& fingers, const TouchControls& controls);
 
-void DrawJumpDisc(const Fingers& fingers, const TouchControls& controls);
+/// `cooling` is the share left of the cooldown of a dash.
+void DrawMoveDiscs(const Fingers& fingers, const TouchControls& controls,
+                   float cooling);
 
-/// In place of the jump disc and Hotbar::BuildArcs() while swimming.
+/// In place of DrawMoveDiscs() and Hotbar::BuildArcs() while swimming.
 void DrawSwimDiscs(const Fingers& fingers, const TouchControls& controls);
 
 }  // namespace nanommo

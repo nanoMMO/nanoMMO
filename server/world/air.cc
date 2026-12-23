@@ -89,19 +89,6 @@ float Sink(float& climb, float seconds) {
   return sunk;
 }
 
-// Whether a step ends past the edge of a floating island, with a fall below.
-bool StepsOff(const Terrain& terrain, Position at, float along_x,
-              float along_z) {
-  if (!terrain.OnSkyIsland(at)) {
-    return false;
-  }
-  const Coordinate x = InsideEdge(terrain, at.x + along_x);
-  const Coordinate z = InsideEdge(terrain, at.z + along_z);
-  const float level = terrain.Level(at);
-  const std::optional<Room> room = terrain.RoomAt(at.storey, x, z, level);
-  return room && room->under < level - Storeys::kStep;
-}
-
 bool OnTop(const Room& room, const Air& air, float level) {
   return air.climb <= 0.0f && level <= room.under + kOnTop;
 }
@@ -110,7 +97,7 @@ bool OnTop(const Room& room, const Air& air, float level) {
 float Put(const Terrain& terrain, Position& at, Air& air) {
   at.height = {};
   at = terrain.Placed(at).value_or(at);
-  air = {.presses = air.presses};
+  air = {.presses = air.presses, .dash = air.dash};
   return 0.0f;
 }
 
@@ -123,6 +110,18 @@ bool InTheAir(const Terrain& terrain, Position at, const Air& air) {
   const float level = terrain.Level(at);
   const std::optional<Room> room = terrain.RoomAt(at.storey, at.x, at.z, level);
   return !room || !room->carries || !OnTop(*room, air, level);
+}
+
+bool StepsOff(const Terrain& terrain, Position at, float along_x,
+              float along_z) {
+  if (!terrain.OnSkyIsland(at)) {
+    return false;
+  }
+  const Coordinate x = InsideEdge(terrain, at.x + along_x);
+  const Coordinate z = InsideEdge(terrain, at.z + along_z);
+  const float level = terrain.Level(at);
+  const std::optional<Room> room = terrain.RoomAt(at.storey, x, z, level);
+  return room && room->under < level - Storeys::kStep;
 }
 
 float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
@@ -234,6 +233,8 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
   if (!keys.may_jump || rules.height <= 0.0f || terrain.Swims(at)) {
     air.early = 0.0f;
   }
+  StartDash(terrain, at, air.dash, keys.dashes, keys.dash_yaw, keys.may_jump,
+            pace);
   const float length = std::max(std::hypot(keys.x, keys.z), 1.0f);
   const float x = keys.x / length;
   const float z = keys.z / length;
@@ -247,7 +248,8 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
             .drift_x = x * speed,
             .drift_z = z * speed,
             .held = true,
-            .presses = air.presses};
+            .presses = air.presses,
+            .dash = air.dash};
       }
     }
     const bool dives = air.climb < 0.0f && terrain.Swims(at);
@@ -290,6 +292,10 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
     }
   }
   air.early = std::max(air.early - seconds, 0.0f);
+  if (air.dash.left > 0.0f) {
+    DashAlong(terrain, at, air, seconds, built, pace);
+    RoundOff(terrain, at, built);
+  }
 }
 
 }  // namespace nanommo

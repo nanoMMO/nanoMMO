@@ -23,7 +23,7 @@ namespace nanommo {
 ///   position  0   1   2   3   4   5   6   7
 ///   pose      0   0   0   0   0   5   5   5    12 a second at 60 fps
 ///
-/// A new motion, a new cast and a landed hit start a new pose at once.
+/// A new motion, a new cast, a dash and a landed hit start a new pose at once.
 class HeldPoses {
  public:
   /// Poses a second, or 0 for one on each frame.
@@ -36,10 +36,10 @@ class HeldPoses {
 
  private:
   /// The fields of Figure that a pose depends on.
-  using Pose =
-      std::tuple<protocol::Motion, uint32_t, float, protocol::Motion, uint32_t,
-                 float, float, std::array<Stow, 2>, float, float, float, float,
-                 float, std::optional<Vector3>, Leap, float, float, float>;
+  using Pose = std::tuple<protocol::Motion, uint32_t, float, protocol::Motion,
+                          uint32_t, float, float, std::array<Stow, 2>, float,
+                          float, float, float, float, std::optional<Vector3>,
+                          Leap, float, float, float, Rush>;
 
   struct Held {
     Pose pose;

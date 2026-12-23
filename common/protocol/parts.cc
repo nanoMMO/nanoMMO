@@ -441,6 +441,7 @@ void Parts::Add(const protocol::World& part) {
   steered_ = part.steered();
   air_ = part.has_air() ? std::optional(part.air()) : std::nullopt;
   jumps_ = part.jumps();
+  dash_ = part.has_dash() ? std::optional(part.dash()) : std::nullopt;
   changes_ = part.changes();
   sky_ = part.sky();
   crafting_ = part.crafting();
@@ -539,6 +540,9 @@ protocol::World Parts::world() const {
     *world.mutable_air() = *air_;
   }
   world.set_jumps(jumps_);
+  if (dash_) {
+    *world.mutable_dash() = *dash_;
+  }
   *world.mutable_sky() = sky_;
   *world.mutable_crafting() = crafting_;
   *world.mutable_battle() = battle_;

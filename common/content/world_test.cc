@@ -334,6 +334,27 @@ TEST(World, RefusesAJumpThatClearsWallsOrNeverEnds) {
             "Meadows has a jump.let_go of 0.5, which needs to be at least 1");
 }
 
+TEST(World, DashesByTheDefaultsAndRefusesOneTooFastToFollow) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    EXPECT_GT(nanommo::ShapeOf(world, land).dash.distance, 0.0f);
+  }
+  const auto refusal = [](const auto& change) {
+    return Refusal([&change](nanommo::world::World& world) {
+      nanommo::world::Dash& dash = *Meadows(world).mutable_dash();
+      dash = world.defaults().dash();
+      change(dash);
+    });
+  };
+  EXPECT_EQ(refusal([](auto&) {}), "");
+  EXPECT_EQ(refusal([](auto& dash) { dash.set_distance(6.0f); }),
+            "Meadows has a dash of 6 m in 0.22 s, which needs both above 0 and "
+            "a start of at most 50 m/s, twice the mean");
+  EXPECT_EQ(refusal([](auto& dash) { dash.set_cooldown(0.1f); }),
+            "Meadows has a dash.cooldown of 0.1, which needs to be at least as "
+            "long as the dash");
+}
+
 TEST(World, RefusesALiquidThatDoesntAddUp) {
   const auto refusal = [](const auto& change) {
     return Refusal([&change](nanommo::world::World& world) {

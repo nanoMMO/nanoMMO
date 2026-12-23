@@ -175,6 +175,13 @@ class Characters {
     RiggedMove land;
   };
 
+  /// The move of rig::Rig.dash, with the times of its last two keys.
+  struct Darting {
+    RiggedMove move;
+    float held_ms = 0.0f;
+    float ends_ms = 0.0f;
+  };
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -204,6 +211,7 @@ class Characters {
     Rigging rigging;
     Idles idles;
     std::optional<Leaps> leaps;
+    std::optional<Darting> dash;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
     /// Corruption cells by variant, built when first drawn.
@@ -267,6 +275,8 @@ class Characters {
   Bend SwimmingBend(const Figure& figure) const;
   /// Weight of the pose in the air. 0 for a rig without leaps.
   static float Airborne(const Character& character, const Figure& figure);
+  /// Weight of the pose of a dash. 0 for a rig without one.
+  static float Dashes(const Character& character, const Figure& figure);
   /// Adds the pose in the air, or the give of a landing.
   static void PoseLeap(const Character& character, const Figure& figure,
                        float airborne);

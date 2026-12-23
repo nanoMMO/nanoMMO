@@ -36,8 +36,11 @@ constexpr double kClockLeap = 0.25;
 constexpr float kPuttingRight = 12.0f;
 // Meters. Larger errors are teleports and snap.
 constexpr float kMostWrong = 1.5f;
-// m/s. Faster moves between two snapshots are teleports.
-constexpr float kLeap = 40.0f;
+// m/s. Faster moves between two snapshots are teleports. A dash starts at up to
+// 50 m/s, see CheckDash() in common/content/world.cc.
+constexpr float kLeap = 60.0f;
+// m/s. Faster ones slow down soon, and are carried on by kMostWrong at most.
+constexpr float kSteady = 12.0f;
 // Seconds without a draw before a unit's error state resets.
 constexpr double kUnseen = 0.25;
 
@@ -177,6 +180,9 @@ std::optional<Interpolation::Place> Interpolation::At(
   const Position& a = places(*start).at(id);
   const Position& b = places(*to).at(id);
   const float distance = std::hypot(b.x - a.x, b.z - a.z);
+  if (distance > kSteady * static_cast<float>(gap)) {
+    share = std::min(share, 1.0f + kMostWrong / distance);
+  }
   if (distance > kMostWrong && distance > kLeap * static_cast<float>(gap)) {
     share = share < 1.0f ? 0.0f : 1.0f;
   }

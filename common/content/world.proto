@@ -983,6 +983,15 @@ message Jump {
   float late = 9;
 }
 
+// Dashes of the players. Meters and seconds.
+message Dash {
+  // On top of the walk of the same time.
+  float distance = 1;
+  float lasts = 2;
+  // From the start of a dash to the next one.
+  float cooldown = 3;
+}
+
 // Unset fields take the whole message from World.defaults.
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
@@ -1003,6 +1012,8 @@ message Land {
   Liquid liquid = 50;
   // Unset in the land and in World.defaults, nobody jumps.
   Jump jump = 51;
+  // Unset in the land and in World.defaults, nobody dashes.
+  Dash dash = 60;
   // Radius of the center without trees.
   optional float clearing = 3;
   // Diameter of the islet to the south-east. 0 for none.

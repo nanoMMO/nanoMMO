@@ -35,7 +35,10 @@ Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
     const auto item = items.by_id.find(id);
     if (item != items.by_id.end() && item->second.has_mount()) {
       const items::Mount& mount = item->second.mount();
-      return {.walk = mount.walk(), .run = mount.run(), .leap = LeapOf(mount)};
+      return {.walk = mount.walk(),
+              .run = mount.run(),
+              .leap = LeapOf(mount),
+              .dash = 0.0f};
     }
   }
   return {};
@@ -85,6 +88,7 @@ void App::SendKeys(Link& connection) {
     ++keys_.jumps;
   }
   jump_held_ = jump;
+  PressDash(direction);
   const bool steered = connection.world().steered();
   keys_.x = steered ? 0.0f : direction.x;
   keys_.z = steered ? 0.0f : direction.z;
@@ -99,6 +103,10 @@ void App::SendKeys(Link& connection) {
   sent_.set_rise(rise);
   sent_.set_jumps(keys_.jumps);
   sent_.set_jump(jump);
+  sent_.set_dashes(keys_.dashes);
+  sent_.set_dash_yaw(connection.world().dash().presses() == keys_.dashes
+                         ? 0.0f
+                         : keys_.dash_yaw);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
   sent_.set_talks_to(windows_.TalksTo());
@@ -119,6 +127,32 @@ void App::SendKeys(Link& connection) {
   }
   round_trip_.Acked(connection.world().acked(), GetTime());
   if (direction.x != 0.0f || direction.z != 0.0f || attack) {
+    destination_.reset();
+    fetching_ = 0;
+  }
+}
+
+void App::PressDash(Vector3 direction) {
+  const std::optional<int> tapped =
+      double_tap_.Update(MovementKeys(), GetFrameTime());
+  const bool held = Dashing();
+  const bool pressed = held && !dash_held_;
+  dash_held_ = held;
+  if ((!pressed && !tapped) || swims_ || threshold_.taken()) {
+    return;
+  }
+  if (tapped) {
+    direction = camera_.Relative(MovementOf(*tapped));
+  }
+  ++keys_.dashes;
+  if (direction.x != 0.0f || direction.z != 0.0f) {
+    keys_.dash_yaw = std::atan2(direction.x, direction.z);
+  } else if (const auto you =
+                 std::ranges::find_if(renderer_.figures(), &Figure::you);
+             you != renderer_.figures().end()) {
+    keys_.dash_yaw = you->yaw;
+  }
+  if (prediction_.dash().cooldown <= 0.0f) {
     destination_.reset();
     fetching_ = 0;
   }

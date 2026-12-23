@@ -73,6 +73,25 @@ struct Leap {
   static constexpr float kFell = 1.0f;
 };
 
+/// A dash, for the pose.
+///
+/// ```
+///   snapshot  dashes + 1
+///                |<------ due ------>|
+///   drawn        .    faster than kSetsOff
+///   since        .        0 ----> seconds
+/// ```
+struct Rush {
+  /// Seconds since the start of the last one, as drawn.
+  float since = 60.0f;
+  /// Dashes drawn so far.
+  uint32_t count = 0;
+  /// protocol::Player::dashes of the last snapshot, and the seconds left for
+  /// the figure to set off. Others are drawn up to 150 ms after it.
+  uint32_t told = 0;
+  float due = 0.0f;
+};
+
 struct Figure {
   uint32_t id = 0;
   std::string name;
@@ -146,6 +165,7 @@ struct Figure {
   /// Meters above the sea, with the elevation.
   float soles = 0.0f;
   Leap leap;
+  Rush rush;
   /// Meters per second, vertical and smoothed.
   float climb = 0.0f;
   Swim swim = Swim::kNone;
@@ -232,6 +252,12 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
 
 /// Updates the figure's leap from its x, z, storey and elevation.
 void Soar(Figure& figure, const Terrain& terrain, float seconds);
+
+/// Updates the figure's rush from the dashes in the snapshot and from its place
+/// in the last frame. The own player sets off at once. Turns the figure faster
+/// than Animator::kTurnRate.
+void SetOff(Figure& figure, uint32_t dashes, float yaw, Vector3 was,
+            float seconds);
 
 /// Meters from the soles to where a swimmer's body tips forward.
 inline constexpr float kWaist = 1.1f;

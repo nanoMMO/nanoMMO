@@ -1,10 +1,12 @@
 #ifndef NANOMMO_CLIENT_PLATFORM_INPUT_H_
 #define NANOMMO_CLIENT_PLATFORM_INPUT_H_
 
+#include <array>
 #include <optional>
 
 #include <raylib.h>
 
+#include "client/platform/double_tap.h"
 #include "client/platform/touch.h"
 
 namespace nanommo {
@@ -31,6 +33,12 @@ bool EscapePressed();
 /// Camera-relative, x to the right, z toward the camera. Components in [-1, 1].
 Vector3 Movement();
 
+/// Whether each movement key is down, for DoubleTap. False while Typing().
+std::array<bool, DoubleTap::kKeys> MovementKeys();
+
+/// Movement() with the key of that index alone.
+Vector3 MovementOf(int key);
+
 bool Running();
 
 /// The attack disc of a touch screen. The key is the hotbar's.
@@ -39,11 +47,14 @@ bool AttackDiscHeld();
 /// Space, or the disc of a touch screen.
 bool Jumping();
 
+/// V, or the disc of a touch screen.
+bool Dashing();
+
 /// A swimmer's vertical input. 1 rises, -1 dives.
 ///
 /// ```
 ///   up    Space   jump disc
-///   down  V       attack disc
+///   down  V       dash disc
 /// ```
 float Rising();
 

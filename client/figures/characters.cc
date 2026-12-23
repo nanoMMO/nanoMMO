@@ -346,6 +346,13 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
                             .fall = character.rigging.Of(leaps.fall()),
                             .land = character.rigging.Stepping(leaps.land())};
   }
+  if (rig.has_dash()) {
+    const auto& keys = rig.dash().keys();
+    character.dash =
+        Darting{.move = character.rigging.Of(rig.dash()),
+                .held_ms = static_cast<float>(keys[keys.size() - 2].at_ms()),
+                .ends_ms = static_cast<float>(keys[keys.size() - 1].at_ms())};
+  }
   character.joints = FindJoints(character.model);
   character.chest = character.joints[skills::CHEST];
   character.arms[0].upper = character.joints[skills::RIGHT_ARM];
@@ -986,14 +993,24 @@ void Characters::PoseBody(const Character& character,
           1.0f / character.scale, floating);
     return;
   }
-  const float airborne = Airborne(character, figure);
-  if (airborne > 0.0f) {
+  const float dashes = Dashes(character, figure);
+  const float airborne = Airborne(character, figure) * (1.0f - dashes);
+  if (airborne > 0.0f || dashes > 0.0f) {
     const Pose gait = PoseFor(character, figure.to, figure.to_time);
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
-    Model leaping = character.model;
-    Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne, leaping);
+    Model moving = character.model;
+    Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne + dashes,
+          moving);
     PoseLeap(character, figure, airborne);
-    SkinBones(leaping);
+    if (dashes > 0.0f) {
+      if (figure.to == protocol::MOTION_IDLE && airborne <= 0.0f) {
+        PoseIdle(character, figure, false, 1.0f - dashes);
+      }
+      const PlayedMove dash{.move = &character.dash->move,
+                            .ms = 1000.0f * figure.rush.since};
+      character.rigging.Pose(std::span(&dash, 1), Bend(), moving);
+    }
+    SkinBones(moving);
     return;
   }
   const Pose from = PoseFor(character, figure.from,
@@ -1025,6 +1042,18 @@ void Characters::PoseBody(const Character& character,
   }
   PoseLeap(character, figure, 0.0f);
   SkinBones(model);
+}
+
+float Characters::Dashes(const Character& character, const Figure& figure) {
+  if (!character.dash || figure.to == protocol::MOTION_SKILL ||
+      figure.to == protocol::MOTION_ATTACK ||
+      figure.to == protocol::MOTION_DEAD) {
+    return 0.0f;
+  }
+  const Darting& dash = *character.dash;
+  return 1.0f - std::clamp((1000.0f * figure.rush.since - dash.held_ms) /
+                               (dash.ends_ms - dash.held_ms),
+                           0.0f, 1.0f);
 }
 
 float Characters::Airborne(const Character& character, const Figure& figure) {

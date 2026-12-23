@@ -1,6 +1,9 @@
 #include "client/platform/input.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <numbers>
 #include <optional>
 #include <vector>
@@ -34,6 +37,20 @@ constexpr float kDragTurn = 0.005f;
 
 // Fraction of the distance per notch.
 constexpr float kZoomStep = 0.1f;
+
+struct MovementKey {
+  int key = 0;
+  int arrow = 0;
+  float x = 0.0f;
+  float z = 0.0f;
+};
+
+constexpr std::array<MovementKey, DoubleTap::kKeys> kMovement{{
+    {.key = KEY_W, .arrow = KEY_UP, .z = -1.0f},
+    {.key = KEY_S, .arrow = KEY_DOWN, .z = 1.0f},
+    {.key = KEY_A, .arrow = KEY_LEFT, .x = -1.0f},
+    {.key = KEY_D, .arrow = KEY_RIGHT, .x = 1.0f},
+}};
 
 int KeyOf(int slot) { return slot == 9 ? KEY_ZERO : KEY_ONE + slot; }
 
@@ -135,29 +152,32 @@ bool EscapePressed() {
   return IsKeyPressed(KEY_ESCAPE);
 }
 
-Vector3 Movement() {
-  const auto down = [](int key, int arrow) {
-    return IsKeyDown(key) || IsKeyDown(arrow);
-  };
+std::array<bool, DoubleTap::kKeys> MovementKeys() {
+  std::array<bool, DoubleTap::kKeys> down{};
+  if (!Typing()) {
+    std::ranges::transform(kMovement, down.begin(), [](const MovementKey& of) {
+      return IsKeyDown(of.key) || IsKeyDown(of.arrow);
+    });
+  }
+  return down;
+}
 
+Vector3 MovementOf(int key) {
+  const MovementKey& of = kMovement[static_cast<std::size_t>(key)];
+  return {of.x, 0.0f, of.z};
+}
+
+Vector3 Movement() {
   Vector3 direction{0.0f, 0.0f, 0.0f};
   if (const Finger* thumb = Touching().Owned(Owner::kStick)) {
     direction = StickMovement(thumb->landed, thumb->at);
   }
-  if (Typing()) {
-    return direction;
-  }
-  if (down(KEY_W, KEY_UP)) {
-    direction.z -= 1.0f;
-  }
-  if (down(KEY_S, KEY_DOWN)) {
-    direction.z += 1.0f;
-  }
-  if (down(KEY_A, KEY_LEFT)) {
-    direction.x -= 1.0f;
-  }
-  if (down(KEY_D, KEY_RIGHT)) {
-    direction.x += 1.0f;
+  const std::array<bool, DoubleTap::kKeys> down = MovementKeys();
+  for (std::size_t key = 0; key < down.size(); ++key) {
+    if (down[key]) {
+      direction.x += kMovement[key].x;
+      direction.z += kMovement[key].z;
+    }
   }
   return direction;
 }
@@ -176,12 +196,11 @@ bool Jumping() {
   return Touching().Held(kJumpButton) || (!Typing() && IsKeyDown(KEY_SPACE));
 }
 
-float Rising() {
-  const bool keys = !Typing();
-  const bool rises = Jumping();
-  const bool dives = Touching().Held(kDiveButton) || (keys && IsKeyDown(KEY_V));
-  return (rises ? 1.0f : 0.0f) - (dives ? 1.0f : 0.0f);
+bool Dashing() {
+  return Touching().Held(kDashButton) || (!Typing() && IsKeyDown(KEY_V));
 }
+
+float Rising() { return (Jumping() ? 1.0f : 0.0f) - (Dashing() ? 1.0f : 0.0f); }
 
 std::optional<int> HotbarKey() {
   return Typing() ? std::nullopt : PressedHotbarKey();

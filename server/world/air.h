@@ -5,6 +5,7 @@
 
 #include "common/terrain/coordinate.h"
 #include "common/terrain/terrain.h"
+#include "server/world/dash.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -20,12 +21,15 @@ struct Keys {
   uint32_t jumps = 0;
   /// The key is held.
   bool jump = false;
-  /// False for one who can't take off, such as the dead.
+  /// Presses of the dash key so far, and where the last one leads. Radians.
+  uint32_t dashes = 0;
+  float dash_yaw = 0.0f;
+  /// False for one who can't take off or dash, such as the dead.
   bool may_jump = true;
 };
 
 /// What a body in the air has besides its Position. All zero on foot, apart
-/// from `presses`.
+/// from `presses` and `dash`.
 struct Air {
   /// m/s, up. Below 0 in deep water during the dive after a long fall.
   float climb = 0.0f;
@@ -40,6 +44,7 @@ struct Air {
   bool held = false;
   /// Keys::jumps of the last input.
   uint32_t presses = 0;
+  Dash dash;
 
   friend bool operator==(const Air&, const Air&) = default;
 };
@@ -65,6 +70,11 @@ inline bool Aloft(Position at, const Air& air) {
 
 /// Aloft() without a solid underfoot.
 bool InTheAir(const Terrain& terrain, Position at, const Air& air);
+
+/// Whether a step on foot ends past the edge of a floating island, with a fall
+/// below. The way is in meters.
+bool StepsOff(const Terrain& terrain, Position at, float along_x,
+              float along_z);
 
 /// Moves a body that's Aloft(). Returns the seconds left once it's back on
 /// foot or afloat, else 0. The curve is exact, which lets the client draw a

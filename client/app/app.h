@@ -23,6 +23,7 @@
 #include "client/net/prediction.h"
 #include "client/net/round_trip.h"
 #include "client/platform/args.h"
+#include "client/platform/double_tap.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/cursor.h"
@@ -125,6 +126,9 @@ class App {
   // world.cc
   void Restart();
   void SendKeys(Link& connection);
+  // Counts a press of the dash key or a double tap. `direction` is the movement
+  // in the world.
+  void PressDash(Vector3 direction);
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
@@ -212,6 +216,8 @@ class App {
   // Of the last frame.
   Keys keys_;
   bool jump_held_ = false;
+  bool dash_held_ = false;
+  DoubleTap double_tap_;
   // An attack by key or click that no input has had yet.
   bool attack_due_ = false;
   // The mouse button went down on a monster in reach.

@@ -57,6 +57,13 @@ TEST_F(HeldPosesTest, IsNeverMoreThanAStepBehind) {
   }
 }
 
+TEST_F(HeldPosesTest, StartsADashAtOnce) {
+  Frame();
+  Frame();
+  ++figure_.rush.count;
+  EXPECT_EQ(Frame(), figure_.to_time);
+}
+
 TEST_F(HeldPosesTest, StartsANewMotionAtOnce) {
   Frame();
   while (Frame() != figure_.to_time) {
