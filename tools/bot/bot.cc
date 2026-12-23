@@ -305,9 +305,14 @@ void Bot::Receive(std::string_view bytes) {
   }
   skills_ = {world.skills().begin(), world.skills().end()};
   // Dodge a telegraphed skill, then pick a new target.
-  if (const std::optional<protocol::Input> out =
-          dead_ ? std::nullopt
-                : StepOut(content_.monsters, parts_.monsters(), x_, z_)) {
+  std::optional<protocol::Input> out;
+  if (!dead_) {
+    out = StepOut(content_.monsters, parts_.monsters(), x_, z_);
+  }
+  if (!dead_ && !out) {
+    out = StepOut(parts_.blights(), x_, z_);
+  }
+  if (out) {
     if (!stepping_out_) {
       hunting_ = 0;
       trip_.reset();

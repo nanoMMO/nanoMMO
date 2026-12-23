@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 #include "common/terrain/coordinate.h"
@@ -11,6 +12,13 @@
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
+
+/// Ground that a path goes round where it can, at kShunned times the cost.
+struct Shunned {
+  Place middle;
+  /// Meters.
+  float reach = 0.0f;
+};
 
 /// A* over a grid of 1 m squares, https://algs4.cs.princeton.edu/44sp/.
 ///
@@ -32,20 +40,24 @@ class Paths {
   /// Limit of expanded squares per search, under a sixth of an island.
   static constexpr int kMostSearched = 40000;
 
+  static constexpr float kShunned = 8.0f;
+
   explicit Paths(const Terrain& terrain);
 
   /// Corners of the path without `from`, up to the closest square if `to` is
   /// out of reach. Empty if `to` is blocked.
-  std::vector<Place> Find(Place from, Place to);
+  std::vector<Place> Find(Place from, Place to,
+                          std::span<const Shunned> shunned = {});
 
-  /// Line of sight over open squares.
-  bool Clear(Place from, Place to) const;
+  /// Line of sight over open squares, outside of the shunned ground.
+  bool Clear(Place from, Place to, std::span<const Shunned> shunned = {}) const;
 
   bool Open(Place place) const;
 
   /// Find(), Clear() and Open() for positions with a storey.
   std::vector<Position> Route(const Terrain& terrain, Position from,
-                              Position to);
+                              Position to,
+                              std::span<const Shunned> shunned = {});
   bool Straight(const Terrain& terrain, Position from, Position to) const;
   bool Stands(const Terrain& terrain, Position at) const;
 
@@ -57,8 +69,8 @@ class Paths {
   Place Middle(int square) const;
   float Estimate(int square, int goal) const;
   /// String pulling. Drops the squares between two that see each other.
-  std::vector<Place> Straighten(Place from,
-                                const std::vector<Place>& squares) const;
+  std::vector<Place> Straighten(Place from, const std::vector<Place>& squares,
+                                std::span<const Shunned> shunned) const;
   /// Steps from a gap too narrow for a square to the middle of an open square.
   /// Empty if none is near.
   std::vector<Place> OutOf(Place from) const;

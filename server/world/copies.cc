@@ -278,6 +278,7 @@ uint32_t Copies::For(int land, uint32_t id) {
   SpawnMonsters(copy.world, land, content_->monsters);
   SpawnNpcs(copy.world, land, content_->npcs);
   LightFires(copy.world, land, content_->world);
+  SetBlights(copy.world, land, *content_);
   if (Lands()[land].battle) {
     copy.world.ResetField();
   }

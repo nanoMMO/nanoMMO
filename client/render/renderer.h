@@ -36,6 +36,7 @@
 #include "client/render/tally.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/blight.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/chunks.h"
@@ -277,6 +278,13 @@ class Renderer {
   /// Particle effect of players who appear or respawn.
   void set_arrivals(bool on) { arrivals_ = on; }
 
+  /// Corrupted ground of the land.
+  void set_blighted(std::vector<Blighted> patches) {
+    blighted_ = std::move(patches);
+  }
+
+  void set_hairline(Vector3 color) { hairline_ = color; }
+
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
@@ -306,6 +314,8 @@ class Renderer {
   /// Skips triangles that DrawParting() draws.
   void DrawWhole(const Model& model) const;
   void DrawParting(std::span<const Model* const> models) const;
+  /// Color of the ground with its turf, for cells cut from it.
+  Color GroundUnder(float x, float z) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
   void DrawDrifting(const Model& model, const Cube& cube) const;
@@ -426,6 +436,8 @@ class Renderer {
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   Wake wake_;
+  Blight blight_;
+  std::vector<Blighted> blighted_;
   std::unique_ptr<Falls> falls_;
   float splashed_ = 0.0f;
   uint32_t splashes_ = 0;

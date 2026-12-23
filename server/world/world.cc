@@ -1052,7 +1052,8 @@ void World::WalkTo(uint32_t id, Position to) {
     return;
   }
   Player& player = found->second;
-  const std::vector<Position> way = paths_->Route(terrain_, At(player), to);
+  const std::vector<Position> way =
+      paths_->Route(terrain_, At(player), to, blights_.Around());
   player.way.assign(way.begin(), way.end());
 }
 
@@ -1462,6 +1463,7 @@ void World::Step(std::chrono::nanoseconds time) {
   std::erase_if(ground_, [this](const auto& dropped) {
     return dropped.second.expires <= clock_;
   });
+  blights_.Step(time, terrain_, random_);
   for (auto& [id, player] : players_) {
     Act(id, player, time);
   }
@@ -1548,6 +1550,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (player.motion != Motion::kDead) {
     Scorch(id, player, time);
+    Sicken(id, player, time);
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
@@ -1705,7 +1708,7 @@ void World::Approach(Player& player, float reach,
     player.chase_left -= time;
     if (player.chase_left <= std::chrono::nanoseconds::zero()) {
       const std::vector<Position> way =
-          paths_->Route(terrain_, At(player), *to);
+          paths_->Route(terrain_, At(player), *to, blights_.Around());
       player.chase.assign(way.begin(), way.end());
       player.chase_left = kChaseAgain;
     }
@@ -2938,6 +2941,26 @@ void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (player.burning <= std::chrono::nanoseconds::zero()) {
     player.burning = std::chrono::nanoseconds::zero();
+  }
+}
+
+void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  const corruption::Ground& ground = blights_.ground();
+  const Position at = At(player);
+  if (player.invincible || player.motion == Motion::kDead ||
+      ground.hurts() <= 0.0f || at.storey != 0 ||
+      std::ranges::none_of(blights_.patches(), [&at](const Blighted& patch) {
+        return Covers(patch, at.x.metres(), at.z.metres());
+      })) {
+    player.sickened = std::chrono::nanoseconds::zero();
+    return;
+  }
+  player.sickened += time;
+  const std::chrono::milliseconds each(ground.hurts_ms());
+  if (player.sickened >= each) {
+    player.sickened -= each;
+    Suffer(id, player, std::max(Times(MaxHealthOf(player), ground.hurts()), 1),
+           0);
   }
 }
 

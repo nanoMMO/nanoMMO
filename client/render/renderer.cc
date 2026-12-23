@@ -23,6 +23,7 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
@@ -1013,6 +1014,10 @@ void Renderer::Animate(float seconds) {
     grass_->Update(seconds, {shown.wind_x(), shown.wind_z()},
                    {camera_.target.x, camera_.target.z}, Feet());
   }
+  if (terrain_) {
+    blight_.Update(seconds, *terrain_, blighted_,
+                   [this](float x, float z) { return GroundUnder(x, z); });
+  }
   if (undergrowth_) {
     undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
@@ -1068,6 +1073,23 @@ void Renderer::Animate(float seconds) {
   }
 }
 
+Color Renderer::GroundUnder(float x, float z) const {
+  constexpr float kApart = 0.5f;
+  const Vector3 up = Vector3Normalize(
+      {terrain_->Height(x - kApart, z) - terrain_->Height(x + kApart, z),
+       2.0f * kApart,
+       terrain_->Height(x, z - kApart) - terrain_->Height(x, z + kApart)});
+  const Color bare = PatchyGroundColor(*terrain_, LookOf(land_),
+                                       {x, terrain_->Height(x, z), z}, up.y);
+  const world::Turf& turf = BiomeOf(land_).turf();
+  if (!grass_ || turf.tips().empty()) {
+    return bare;
+  }
+  constexpr float kTurf = 0.7f;
+  return ColorLerp(bare, GetColor(turf.tips(0)),
+                   kTurf * grass_->meadow().At(x, z).cover);
+}
+
 bool Renderer::BoltCasts() const {
   return StyleAt(style_).surface == Style::Surface::kOwn;
 }
@@ -1107,6 +1129,7 @@ std::vector<Shader> Renderer::WorldShaders() const {
 }
 
 void Renderer::UnloadTerrain() {
+  blight_.Forget();
   parting_.clear();
   UnloadChunks(chunks_);
   castle_.reset();
@@ -1275,6 +1298,12 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
           ++work_.shadow_draws;
         });
     SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
+  }
+  if (parts_.land && !blight_.empty()) {
+    work_.shadow_draws += blight_.Draw(cell_shaders_[1], [&](const auto& box) {
+      return InSight(box, camera_.position, map.light(),
+                     std::numeric_limits<float>::max());
+    }) > 0;
   }
   for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
     for (const Cube& cube : *cubes) {
@@ -1508,6 +1537,7 @@ void Renderer::DrawGrass(const Camera3D& camera, const Matrix& view_projection,
   ground_map_->Shade(shader);
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
+  blight_.Shade(shader);
   grass_->Draw(camera, view_projection, atmosphere, grass_detail_);
   work_.draws += grass_->draws();
   work_.triangles += grass_->triangles();
@@ -1523,7 +1553,8 @@ void Renderer::DrawPlants(const Camera3D& camera, const Matrix& view_projection,
   sky_dome_->Shade(shader, atmosphere);
   shadow_map_->Shade(shader, shadow_strength);
   undergrowth_->Draw(camera, view_projection, atmosphere,
-                     grass_ ? &grass_->tread() : nullptr, grass_detail_);
+                     grass_ ? &grass_->tread() : nullptr, blight_,
+                     grass_detail_);
   work_.draws += undergrowth_->draws();
   work_.triangles += undergrowth_->triangles();
 }
@@ -1798,6 +1829,19 @@ void Renderer::Draw() const {
           DrawCounted(mesh, material, MatrixIdentity());
         });
   }
+  if (parts_.land && !blight_.empty()) {
+    constexpr float kNone = 0.0f;
+    SetShaderValue(cell_shaders_[1],
+                   GetShaderLocation(cell_shaders_[1], "dissolve"), &kNone,
+                   SHADER_UNIFORM_FLOAT);
+    const int triangles =
+        blight_.Draw(cell_shaders_[1], [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
+    work_.draws += triangles > 0 ? 1 : 0;
+    work_.triangles += triangles;
+  }
   // Last, since `discard` turns off early depth tests.
   DrawParting(giving);
   solid.reset();
@@ -1921,6 +1965,13 @@ void Renderer::Draw() const {
     }
     // Flush the batch before the depth mask changes.
     rlDrawRenderBatchActive();
+    if (parts_.land) {
+      work_.draws +=
+          blight_.DrawFog(cell_shaders_[2], [&](const BoundingBox& box) {
+            return InSight(box, camera_.position, view_projection,
+                           atmosphere.fog_far);
+          });
+    }
     EndBlendMode();
     rlEnableDepthMask();
   }

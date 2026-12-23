@@ -9,6 +9,7 @@
 #include <memory>
 #include <numbers>
 #include <queue>
+#include <span>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -27,6 +28,13 @@ constexpr float kDiagonal = std::numbers::sqrt2_v<float>;
 
 bool Among(const Terrain& terrain, Position at) {
   return terrain.storeys()->bounds().Has(at.x.metres(), at.z.metres());
+}
+
+bool Within(std::span<const Shunned> shunned, Place at) {
+  return std::ranges::any_of(shunned, [at](const Shunned& ground) {
+    return std::hypot(at.x - ground.middle.x, at.z - ground.middle.z) <
+           ground.reach;
+  });
 }
 
 std::vector<Position> Positions(const std::vector<Place>& places) {
@@ -147,13 +155,15 @@ bool Paths::Open(Place place) const {
   return square >= 0 && open_[square];
 }
 
-bool Paths::Clear(Place from, Place to) const {
+bool Paths::Clear(Place from, Place to,
+                  std::span<const Shunned> shunned) const {
   const float length = std::hypot(to.x - from.x, to.z - from.z);
   const int points = static_cast<int>(std::ceil(length / kLook));
   for (int point = 1; point <= points; ++point) {
     const float share = static_cast<float>(point) / static_cast<float>(points);
-    if (!Open({.x = from.x + (to.x - from.x) * share,
-               .z = from.z + (to.z - from.z) * share})) {
+    const Place at{.x = from.x + (to.x - from.x) * share,
+                   .z = from.z + (to.z - from.z) * share};
+    if (!Open(at) || Within(shunned, at)) {
       return false;
     }
   }
@@ -172,14 +182,15 @@ float Paths::Estimate(int square, int goal) const {
          kSquare;
 }
 
-std::vector<Place> Paths::Find(Place from, Place to) {
+std::vector<Place> Paths::Find(Place from, Place to,
+                               std::span<const Shunned> shunned) {
   int start = SquareOf(from);
   const int goal = SquareOf(to);
   searched_ = 0;
   if (start < 0 || goal < 0 || !open_[goal]) {
     return {};
   }
-  if (Clear(from, to)) {
+  if (Clear(from, to, shunned)) {
     return {to};
   }
   std::vector<Place> way;
@@ -233,7 +244,9 @@ std::vector<Place> Paths::Find(Place from, Place to) {
           continue;
         }
         const float cost =
-            cost_[square] + (diagonal ? kDiagonal : 1.0f) * kSquare;
+            cost_[square] +
+            (diagonal ? kDiagonal : 1.0f) * kSquare *
+                (Within(shunned, Middle(next)) ? kShunned : 1.0f);
         if (stamp_[next] != search_ || cost < cost_[next]) {
           stamp_[next] = search_;
           cost_[next] = cost;
@@ -251,14 +264,16 @@ std::vector<Place> Paths::Find(Place from, Place to) {
   if (nearest == goal) {
     squares.push_back(to);
   }
-  std::ranges::move(Straighten(from, squares), std::back_inserter(way));
+  std::ranges::move(Straighten(from, squares, shunned),
+                    std::back_inserter(way));
   return way;
 }
 
 std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
-                                   Position to) {
+                                   Position to,
+                                   std::span<const Shunned> shunned) {
   if (storeys_ == nullptr) {
-    return Positions(Find(PlaceOf(from), PlaceOf(to)));
+    return Positions(Find(PlaceOf(from), PlaceOf(to), shunned));
   }
   const bool from_among = Among(terrain, from);
   const bool to_among = Among(terrain, to);
@@ -271,7 +286,8 @@ std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
     }
   }
   if (on_ground) {
-    std::vector<Position> ground = Positions(Find(PlaceOf(from), PlaceOf(to)));
+    std::vector<Position> ground =
+        Positions(Find(PlaceOf(from), PlaceOf(to), shunned));
     if (from_among == to_among || (!ground.empty() && ground.back() == to)) {
       return ground;
     }
@@ -280,8 +296,9 @@ std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
   float shortest = std::numeric_limits<float>::max();
   for (const auto& [x, z] : terrain.storeys()->plan().ways_in) {
     const Place gate{.x = x, .z = z};
-    const std::vector<Place> outside =
-        from_among ? Find(gate, PlaceOf(to)) : Find(PlaceOf(from), gate);
+    const std::vector<Place> outside = from_among
+                                           ? Find(gate, PlaceOf(to), shunned)
+                                           : Find(PlaceOf(from), gate, shunned);
     const Place last = from_among ? PlaceOf(to) : gate;
     if (outside.empty() || outside.back().x != last.x ||
         outside.back().z != last.z) {
@@ -325,13 +342,15 @@ bool Paths::Stands(const Terrain& terrain, Position at) const {
 }
 
 std::vector<Place> Paths::Straighten(Place from,
-                                     const std::vector<Place>& squares) const {
+                                     const std::vector<Place>& squares,
+                                     std::span<const Shunned> shunned) const {
   std::vector<Place> way;
   Place at = from;
   std::size_t next = 0;
   while (next < squares.size()) {
     std::size_t farthest = next;
-    while (farthest + 1 < squares.size() && Clear(at, squares[farthest + 1])) {
+    while (farthest + 1 < squares.size() &&
+           Clear(at, squares[farthest + 1], shunned)) {
       ++farthest;
     }
     way.push_back(squares[farthest]);

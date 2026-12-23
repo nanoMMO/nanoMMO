@@ -97,6 +97,17 @@ protocol::Monster ToProtocol(uint32_t id, const Monster& monster) {
   return sent;
 }
 
+protocol::Blight ToProtocol(const Blighted& patch) {
+  protocol::Blight sent;
+  sent.set_id(patch.id);
+  sent.set_x_cm(Coordinate(patch.x).centimetres());
+  sent.set_z_cm(Coordinate(patch.z).centimetres());
+  sent.set_radius_cm(static_cast<uint32_t>(std::lround(100.0f * patch.radius)));
+  sent.set_grown(static_cast<uint32_t>(std::lround(100.0f * patch.grown)));
+  sent.set_fog(patch.fog);
+  return sent;
+}
+
 protocol::Npc ToProtocol(uint32_t id, const Npc& npc) {
   protocol::Npc sent;
   sent.set_id(id);

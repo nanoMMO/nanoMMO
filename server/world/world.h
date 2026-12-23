@@ -27,6 +27,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/blights.h"
 #include "server/world/duels.h"
 #include "server/world/history.h"
 #include "server/world/id_map.h"
@@ -125,6 +126,8 @@ struct Player {
   std::chrono::nanoseconds burning{0};
   int burn = 0;
   std::chrono::nanoseconds burnt{0};
+  /// Time on corrupted ground since it last hurt.
+  std::chrono::nanoseconds sickened{0};
 };
 
 /// Meters.
@@ -381,6 +384,9 @@ class World {
 
   void SetFires(std::vector<Position> fires) { fires_ = std::move(fires); }
 
+  void SetBlights(Blights blights) { blights_ = std::move(blights); }
+  const Blights& blights() const { return blights_; }
+
   /// burn is damage per second. Overlapping fires keep the higher values.
   void Ignite(uint32_t id, Player& player, int burn,
               std::chrono::nanoseconds lasting);
@@ -636,6 +642,8 @@ class World {
   /// Bypasses armor. monster is a kind, or 0 for none.
   void Suffer(uint32_t id, Player& player, int damage, uint32_t monster);
   void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Takes a share of the health of a player on corrupted ground.
+  void Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Hits players at their current position.
   void LandSkill(const Monster& monster, uint32_t side = 0);
   Event& Record(Event::Kind kind, uint32_t id, const Player& player);
@@ -646,6 +654,7 @@ class World {
   Terrain terrain_;
   std::shared_ptr<const Content> content_;
   std::vector<Position> fires_;
+  Blights blights_;
   std::shared_ptr<Paths> paths_;
   IdMap<Player> players_;
   IdMap<Monster> monsters_;

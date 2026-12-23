@@ -10,6 +10,8 @@
 #include <ranges>
 #include <vector>
 
+#include "common/protocol/positions.h"
+
 namespace nanommo {
 
 namespace {
@@ -137,6 +139,23 @@ std::optional<protocol::Input> StepOut(
     input.set_z(out_z);
     input.set_run(true);
     return input;
+  }
+  return std::nullopt;
+}
+
+std::optional<protocol::Input> StepOut(
+    const std::vector<protocol::Blight>& blights, float x, float z) {
+  for (const protocol::Blight& patch : blights) {
+    const float dx = x - Metres(patch.x_cm());
+    const float dz = z - Metres(patch.z_cm());
+    const float away = std::hypot(dx, dz);
+    if (away < Metres(static_cast<int32_t>(patch.radius_cm()))) {
+      protocol::Input input;
+      input.set_x(away > 0.0f ? dx / away : 1.0f);
+      input.set_z(away > 0.0f ? dz / away : 0.0f);
+      input.set_run(true);
+      return input;
+    }
   }
   return std::nullopt;
 }

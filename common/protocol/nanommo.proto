@@ -427,8 +427,20 @@ message GroundItem {
   sint32 storey = 7;
 }
 
+// Patch of corrupted ground. A land has a few at most, sent to all its players.
+message Blight {
+  // Also the seed of its outline.
+  uint32 id = 1;
+  sint32 x_cm = 2;
+  sint32 z_cm = 3;
+  uint32 radius_cm = 4;
+  // Percent. The client eases it between two snapshots.
+  uint32 grown = 5;
+  bool fog = 6;
+}
+
 // Server to client. A snapshot has the player's own fields, unit deltas and,
-// once a second, NPCs and ground items. Fields marked TLS arrive apart from it.
+// once a second, NPCs, ground items and blights. Fields marked TLS arrive apart from it.
 message World {
   // Superseded by moved_players and moved_monsters.
   reserved 38, 39;
@@ -493,6 +505,7 @@ message World {
   bool changes = 42;
   repeated uint32 gone_players = 43;
   repeated uint32 gone_monsters = 44;
+  repeated Blight blights = 45;
 }
 
 enum Weather {

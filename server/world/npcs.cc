@@ -40,6 +40,35 @@ void LightFires(World& land, int index, const world::World& world) {
   land.SetFires(std::move(fires));
 }
 
+void SetBlights(World& land, int index, const Content& content) {
+  const corruption::Ground* ground =
+      index < content.world.lands_size()
+          ? GroundOf(content.corruption, content.world.lands(index).name())
+          : nullptr;
+  if (ground == nullptr) {
+    land.SetBlights({});
+    return;
+  }
+  const float spawns = ground->clear().spawns();
+  std::vector<Blights::Circle> clear = {{.reach = spawns}};
+  for (const Gate& gate : Gates()) {
+    if (gate.land == index) {
+      clear.push_back({.middle = gate.place, .reach = ground->clear().gates()});
+    }
+  }
+  for (const auto& [id, monster] : land.monsters()) {
+    clear.push_back(
+        {.middle = {.x = monster.home_x.metres(), .z = monster.home_z.metres()},
+         .reach = spawns});
+  }
+  for (const auto& [id, npc] : land.npcs()) {
+    clear.push_back({.middle = {.x = npc.x.metres(), .z = npc.z.metres()},
+                     .reach = spawns});
+  }
+  land.SetBlights(
+      Blights(*ground, LandOf(content.world, index), std::move(clear)));
+}
+
 void SpawnNpcs(World& land, int index, const NpcTable& table) {
   for (const npcs::Spawn& spawn : table.spawns) {
     if (LandNamed(spawn.land()) != index) {

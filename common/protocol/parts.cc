@@ -385,6 +385,7 @@ void Parts::Add(const protocol::World& part) {
   if (part.land() != land_) {
     npcs_.clear();
     ground_.clear();
+    blights_.clear();
   }
   you_ = part.you();
   experience_ = part.experience();
@@ -454,6 +455,13 @@ void Parts::Add(const protocol::World& part) {
   if (std::chrono::microseconds(sent_ - ground_sent_) > kNpcTimeout) {
     ground_.clear();
   }
+  // All of them come in one part.
+  if (part.blights_size() > 0) {
+    blights_ = {part.blights().begin(), part.blights().end()};
+    blights_sent_ = part.sent();
+  } else if (std::chrono::microseconds(sent_ - blights_sent_) > kNpcTimeout) {
+    blights_.clear();
+  }
   if (arrived_.size() == std::max(part.parts(), 1u)) {
     if (whole() != sent_) {
       wholes_.push_front(sent_);
@@ -514,6 +522,7 @@ protocol::World Parts::world() const {
   for (const auto& [id, item] : ground_) {
     *world.add_ground() = item;
   }
+  world.mutable_blights()->Add(blights_.begin(), blights_.end());
   world.mutable_held_players()->Add(held_.begin(), held_.end());
   world.mutable_held_monsters()->Add(held_monsters_.begin(),
                                      held_monsters_.end());

@@ -93,6 +93,7 @@ void LocalConnection::Spawn() {
   SpawnMonsters(world_, land_, content_->monsters);
   SpawnNpcs(world_, land_, content_->npcs);
   LightFires(world_, land_, content_->world);
+  SetBlights(world_, land_, *content_);
   npc_cells_ = CellsOf(world_.npcs());
   if (Lands()[land_].battle) {
     world_.ResetField();
@@ -329,6 +330,9 @@ void LocalConnection::Show() {
   if (full) {
     for (const protocol::GroundItem& item : world_.GroundNear(kYou)) {
       *world.add_ground() = item;
+    }
+    for (const Blighted& patch : world_.blights().patches()) {
+      *world.add_blights() = ToProtocol(patch);
     }
   }
   world.set_sent(NowMicros());

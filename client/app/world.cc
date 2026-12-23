@@ -239,6 +239,17 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
+  std::vector<Blighted> blighted;
+  for (const protocol::Blight& patch : world.blights()) {
+    blighted.push_back(
+        {.id = patch.id(),
+         .x = Metres(patch.x_cm()),
+         .z = Metres(patch.z_cm()),
+         .radius = Metres(static_cast<int32_t>(patch.radius_cm())),
+         .grown = 0.01f * static_cast<float>(patch.grown()),
+         .fog = patch.fog()});
+  }
+  renderer_.set_blighted(std::move(blighted));
   if (lobby_) {
     renderer_.set_cubes(lobby_->cubes());
   } else if (Lands()[land_].battle) {
