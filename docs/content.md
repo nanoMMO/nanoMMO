@@ -125,7 +125,8 @@ serialization of what the client reads, which covers the following.
 - Items without their `weapon`.
 - Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
   start health, with the monsters' bodies and rigs. A body's `pieces` and `falls_apart` stay out,
-  since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)).
+  since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)), and so does the
+  `material` of a body or a look ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.
