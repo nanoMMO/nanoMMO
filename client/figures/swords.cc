@@ -11,6 +11,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/crystals.h"
 #include "client/figures/weapons.h"
 #include "common/content/weapons.h"
 
@@ -21,18 +22,6 @@ namespace {
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
 // As shares of its length, measured on Quaternius's model.
-constexpr float kBlade = 0.718f;
-constexpr float kWidth = 0.112f;
-constexpr float kSwell = 0.0f;
-constexpr float kPoint = 0.315f;
-constexpr float kGuard = 0.158f;
-constexpr float kDroop = 0.006f;
-constexpr uint32_t kWraps = 7;
-constexpr uint32_t kSteel = 0x5D6375FF;
-constexpr uint32_t kEdge = 0x8F8E90FF;
-constexpr uint32_t kHilt = 0x7E7E74FF;
-constexpr uint32_t kWrap = 0x63484BFF;
-
 constexpr float kPommel = 0.03f;
 constexpr float kPommelWide = 0.027f;
 constexpr float kPommelDeep = 0.018f;
@@ -169,19 +158,22 @@ bool HeldStaff(const items::Look& look) {
 
 }  // namespace
 
-std::vector<Face> ForgeSword(const items::Sword& sword) {
-  const float blade = sword.has_blade() ? sword.blade() : kBlade;
-  const float width = sword.has_width() ? sword.width() : kWidth;
-  const float swell = sword.has_swell() ? sword.swell() : kSwell;
-  const float point = sword.has_point() ? sword.point() : kPoint;
-  const float guard = sword.has_guard() ? sword.guard() : kGuard;
-  const float droop = sword.has_droop() ? sword.droop() : kDroop;
-  const int wraps = static_cast<int>(
-      std::max(1u, sword.has_wraps() ? sword.wraps() : kWraps));
-  const Color steel = GetColor(sword.has_steel() ? sword.steel() : kSteel);
-  const Color edge = GetColor(sword.has_edge() ? sword.edge() : kEdge);
-  const Color hilt = GetColor(sword.has_hilt() ? sword.hilt() : kHilt);
-  const Color wrap = GetColor(sword.has_wrap() ? sword.wrap() : kWrap);
+std::vector<Face> ForgeSword(const items::Sword& given) {
+  if (given.has_crystal()) {
+    return GrowSword(given);
+  }
+  const items::Sword sword = Filled(given);
+  const float blade = sword.blade();
+  const float width = sword.width();
+  const float swell = sword.swell();
+  const float point = sword.point();
+  const float guard = sword.guard();
+  const float droop = sword.droop();
+  const int wraps = static_cast<int>(std::max(1u, sword.wraps()));
+  const Color steel = GetColor(sword.steel());
+  const Color edge = GetColor(sword.edge());
+  const Color hilt = GetColor(sword.hilt());
+  const Color wrap = GetColor(sword.wrap());
   const float curve = sword.curve();
   const float foot = 1.0f - blade;
   std::vector<Face> faces;
@@ -535,8 +527,8 @@ std::vector<Face> ForgeWhole(const items::Look& look) {
 
 std::pair<float, Color> EdgeGlowOf(const items::Look& look) {
   if (look.has_sword()) {
-    return {look.sword().glow(),
-            GetColor(look.sword().has_edge() ? look.sword().edge() : kEdge)};
+    const items::Sword sword = Filled(look.sword());
+    return {sword.glow(), GetColor(sword.edge())};
   }
   if (look.has_polearm()) {
     const items::Polearm polearm = Filled(look.polearm());

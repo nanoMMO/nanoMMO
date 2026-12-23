@@ -151,7 +151,7 @@ picks, which spreads the far monsters over the twenty ticks
   trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
 - A thinking monster looks for a target among the players in its cell and the eight round it
   (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
-  hurt it is chased from its threat table wherever they are within its leash.
+  hurt it is chased from its threat table wherever they are within its chase.
 - `World::Step` goes through the players and then the monsters and has them act for the time that has
   passed, which is the [Update Method](https://gameprogrammingpatterns.com/update-method.html) pattern
   of Game Programming Patterns. The method is one of the world (`World::Act`), where the chapter gives
@@ -202,10 +202,13 @@ names as its `attack`, or the next in its chain, as if its key had gone down.
 
 A monster goes for the nearest living player within its `sight`, if that player is within its `leash`
 of the monster's home. The content checks keep fixed homes further than the leash from the middle
-of the island, which keeps the place where players start and respawn safe. A hurt monster goes for
+of the island, which keeps monsters that nobody has hurt away from the place where players start and
+respawn. A hurt monster goes for
 whoever has taken the most of its health (`Monster.threat`), seen or not, while they're within its
-leash, which stops a kick that knocks it out of sight from making it forget them. On a tie it keeps
-its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
+chase (`ChaseOf`). That is the leash counted from the edge of its wandering and at least 14 m from its
+home, or the leash alone for a boss. A kick that knocks it out of sight therefore doesn't make it
+forget them, and a horse that has roamed 12 m from home still turns on whoever hits it there. Hurt from
+further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
 Wildcat runs at 3.6 m/s, faster than a player. It swings once within its `reach`, for its
 `damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
 reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
@@ -479,6 +482,26 @@ down, to the blows as worn items add theirs, which takes a quick Strike with two
 server sums it all when worn items change and when a potion starts or runs out. Some items roll
 modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
 
+#### Armor
+
+Armor is worn on the head, the body, the legs and the feet. The pieces of a set can be mixed with
+those of another.
+
+| Piece | Slot | Armour | Health | Comes from |
+|---|---|---|---|---|
+| Leather Cap | Head | 1 | | Skeletons and others |
+| Leather Tunic | Body | 1 | 10 | Skeletons and others |
+| Leather Boots | Feet | 1 | | Skeletons and others, or [crafting](#crafting) |
+| Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
+| Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
+| Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+
+- The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
+  cap.
+- The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
+  [Figures](graphics.md#figures)), which widen with the build of the player.
+- The client joins all pieces a player wears into one mesh, which is drawn at once.
+
 #### Pets
 
 A pet is an item worn in the pet slot, which follows its player and adds nothing to a fight. The
@@ -508,13 +531,14 @@ website shop sells them at the same prices.
 #### Cloaks
 
 A cloak is an item worn on the back, which hangs from the shoulders as cloth and adds nothing to a
-fight. The Merchant and the website shop sell three.
+fight. The Merchant and the website shop sell four.
 
 | Cloak | Length | Width | Stiffness | Lining | Trim | Price |
 |---|---|---|---|---|---|---|
 | Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | brown | none | 80 gold |
 | Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | cream | gold | 200 gold |
 | Night Cloak | 1.2 m | 0.85 m | 0.8 | blue | silver | 400 gold |
+| Black Cloak | 1.15 m | 0.8 m | 0.5 | dark wine | charcoal | 300 gold |
 
 - The cloth is a grid of 9 by 11 points joined by links, moved by each client
   (`client/figures/cloaks.cc`). The top three rows are the mantle, which the body carries from the
@@ -568,7 +592,7 @@ their kind in the monsters file.
 | Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05 |
 | Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05 |
 | Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
-| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Morning Star 0.1 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
 - Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
@@ -1024,6 +1048,7 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Carve a Crystal Staff | Weaponsmithing | A Spear and a Pale Eel | A Crystal Staff, with 17 damage and 2 m of reach, which rolls up to 3 more damage | 2 | 100 | 10 s |
 | Forge a War Hammer | Weaponsmithing | A Bone Sword and 30 bones | A War Hammer, with 25 damage, 1.6 m of reach and a 2.4 s swing, which rolls up to 5 more damage | 3 | 150 | 14 s |
 | Forge a Morning Star | Weaponsmithing | A War Hammer and 20 bones | A Morning Star, with 26 damage, 1.6 m of reach and a 2.2 s swing, which rolls up to 5 more damage | 3 | 200 | 16 s |
+| Forge a Crystal Sword | Weaponsmithing | A Sabre and 2 Pale Eels | A Crystal Sword, with 21 damage and 2.2 m of reach, which rolls up to 5 more damage | 3 | 200 | 16 s |
 | Forge a Halberd | Weaponsmithing | A Spear, an Ash Blade and 20 bones | A Halberd, with 28 damage, 2.8 m of reach and a 2.6 s swing, which rolls up to 6 more damage | 3 | 200 | 20 s |
 | Brew a Minor Health Potion | Alchemy | 3 bones | 2 Minor Health Potions, which heal 20 each | 1 | 50 | 4 s |
 | Brew a Strength Potion | Alchemy | A Health Potion and 8 bones | A Strength Potion, which adds 10 damage for 60 s | 2 | 100 | 6 s |
@@ -1035,8 +1060,8 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 
 The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
 the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt. The Spear, the Sabre, the
-Battle Axe, the War Hammer, the Halberd, the Crystal Staff and the Morning Star each drop now and
-then too, from the monsters the loot table gives them.
+Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the Crystal Sword and the Morning Star
+each drop now and then too, from the monsters the loot table gives them.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by

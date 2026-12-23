@@ -23,13 +23,17 @@
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
 
-TEST(Style, TheGamesOwnLookComesFirstAndIsTheDefault) {
+TEST(Style, TheGamesOwnLookComesFirst) {
   const nanommo::Style& own = nanommo::Styles().front();
 
   EXPECT_STREQ(own.key, "original");
   EXPECT_EQ(own.surface, nanommo::Style::Surface::kOwn);
   EXPECT_FALSE(own.finishes());
-  EXPECT_EQ(nanommo::GraphicsSettings().style, 0);
+}
+
+TEST(Style, WoodblockPrintIsTheDefault) {
+  const int style = nanommo::GraphicsSettings().style;
+  EXPECT_STREQ(nanommo::StyleAt(style).key, "print");
 }
 
 TEST(Style, IsFoundByItsKey) {

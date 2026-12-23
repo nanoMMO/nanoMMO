@@ -41,10 +41,10 @@ struct GraphicsSettings {
   /// Strength of the vignette and chromatic aberration of heavy hits, [0, 1].
   float heavy_blows = 1.0f;
 
-  /// Index into Styles().
-  int style = 0;
+  /// Index into Styles(). The default is Woodblock print.
+  int style = 4;
 
-  Poses poses = Poses::kSmooth;
+  Poses poses = Poses::kOnTwos;
 
   bool operator==(const GraphicsSettings&) const = default;
 };

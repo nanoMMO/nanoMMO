@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 
@@ -102,9 +104,9 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
   return Vary(GroundColor(look, at.y, up), shade);
 }
 
-void AddGround(Triangles& triangles, const Terrain& terrain,
-               const GroundPaint& paint, const Paved& paved, Color earth,
-               int left, int top, int cells, const Courts* courts) {
+void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
+               const Paved& paved, int left, int top, int cells,
+               const Courts* courts) {
   const float half_size = terrain.half_size();
   const int last = terrain.cells();
   const auto corner = [&](int i, int j) {
@@ -123,11 +125,9 @@ void AddGround(Triangles& triangles, const Terrain& terrain,
     std::array<Vector3, 3> normals;
     std::array<Color, 3> colors;
     for (std::size_t k = 0; k < 3; ++k) {
-      const Vector3 own = GroundNormal(terrain, ij[k].first, ij[k].second);
+      const Vector3 own = soil.CornerUp(ij[k].first, ij[k].second);
       normals[k] = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth));
-      colors[k] = Vary(Trodden(paint.At(ij[k].first, ij[k].second), earth,
-                               paved.Inside(at[k].x, at[k].z)),
-                       own_shade);
+      colors[k] = Vary(soil.CornerColor(ij[k].first, ij[k].second), own_shade);
     }
     triangles.Add(at, normals, colors);
   };
@@ -144,6 +144,62 @@ void AddGround(Triangles& triangles, const Terrain& terrain,
            Hash(terrain.seed(), 2 * i + 1, j));
     }
   }
+}
+
+Soil::Soil(const Terrain& terrain, const GroundPaint& paint, const Paved& paved,
+           Color earth)
+    : terrain_(terrain), earth_(earth), across_(terrain.cells() + 1) {
+  colors_.reserve(static_cast<std::size_t>(across_) * across_);
+  ups_.reserve(static_cast<std::size_t>(across_) * across_);
+  for (int j = 0; j < across_; ++j) {
+    for (int i = 0; i < across_; ++i) {
+      colors_.push_back(
+          Trodden(paint.At(i, j), earth,
+                  paved.Inside(i * Terrain::kCell - terrain.half_size(),
+                               j * Terrain::kCell - terrain.half_size())));
+      ups_.push_back(GroundNormal(terrain, i, j));
+    }
+  }
+}
+
+Soil::Ground Soil::At(float x, float z) const {
+  const float across = (x + terrain_.half_size()) / Terrain::kCell;
+  const float down = (z + terrain_.half_size()) / Terrain::kCell;
+  const int i =
+      std::clamp(static_cast<int>(std::floor(across)), 0, across_ - 2);
+  const int j = std::clamp(static_cast<int>(std::floor(down)), 0, across_ - 2);
+  const float u = std::clamp(across - static_cast<float>(i), 0.0f, 1.0f);
+  const float v = std::clamp(down - static_cast<float>(j), 0.0f, 1.0f);
+  // The cell's two triangles meet as Terrain::Height has them.
+  const bool right = u >= v;
+  const std::array<std::pair<int, int>, 3> corners = {
+      {{i, j},
+       {i + 1, j + 1},
+       right ? std::pair(i + 1, j) : std::pair(i, j + 1)}};
+  const std::array<float, 3> shares = {1.0f - std::max(u, v), std::min(u, v),
+                                       std::abs(u - v)};
+  Vector3 color{};
+  Vector3 own{};
+  std::array<Vector3, 3> at;
+  for (std::size_t k = 0; k < 3; ++k) {
+    const auto [a, b] = corners[k];
+    const Color there = CornerColor(a, b);
+    color = Vector3Add(color, Vector3Scale({static_cast<float>(there.r),
+                                            static_cast<float>(there.g),
+                                            static_cast<float>(there.b)},
+                                           shares[k]));
+    own = Vector3Add(own, Vector3Scale(CornerUp(a, b), shares[k]));
+    at[k] = {a * Terrain::kCell, terrain_.Corner(a, b), b * Terrain::kCell};
+  }
+  Vector3 flat = FaceNormal(at[0], at[1], at[2]);
+  flat = flat.y < 0.0f ? Vector3Negate(flat) : flat;
+  const auto channel = [](float value) {
+    return static_cast<unsigned char>(std::lround(value));
+  };
+  const Color mixed{channel(color.x), channel(color.y), channel(color.z), 255};
+  return {.color = mixed,
+          .litter = ColorLerp(earth_, Vary(mixed, 0.62f), 0.45f),
+          .up = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth))};
 }
 
 Color EarthOf(const Look& look) {

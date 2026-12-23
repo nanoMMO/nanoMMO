@@ -41,6 +41,25 @@ TEST(Paving, KnowsHowFarInsideAPlaceIs) {
   EXPECT_LT(nanommo::Paved(nanommo::world::Paving()).Inside(0.0f, 0.0f), 0.0f);
 }
 
+TEST(Paving, ThinsOutWhereALaneEndsInTheOpen) {
+  const nanommo::Paved paved(Crossroads());
+  constexpr float kEnd = 20.0f;
+  const float last = kEnd + nanommo::Paved::kFrays;
+  EXPECT_EQ(paved.Frayed(kEnd - 1.0f, 0.0f), 0.0f);
+  EXPECT_NEAR(paved.Frayed(kEnd + nanommo::Paved::kFrays / 2.0f, 0.0f), 0.5f,
+              0.05f);
+  EXPECT_NEAR(paved.Frayed(last, 0.0f), 1.0f, 0.01f);
+  EXPECT_GT(paved.Inside(last - 0.5f, 0.0f), 0.0f);
+  EXPECT_LT(paved.Inside(last - 0.5f, 0.0f), paved.Inside(kEnd, 0.0f));
+  EXPECT_LT(paved.Inside(last + 1.0f, 0.0f), 0.0f);
+}
+
+TEST(Paving, StaysWholeWhereALaneMeetsASquare) {
+  const nanommo::Paved paved(Crossroads());
+  EXPECT_EQ(paved.Frayed(4.0f, 0.0f), 0.0f);
+  EXPECT_LT(paved.Inside(-5.0f, 0.0f), 0.0f);
+}
+
 TEST(Paving, CobblesLieOnThePavingAsHighAsPlayersWalk) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
@@ -53,7 +72,7 @@ TEST(Paving, CobblesLieOnThePavingAsHighAsPlayersWalk) {
     for (const nanommo::Face& face : patch.parts.fine) {
       ++cobbles;
       for (const Vector3& at : {face.a, face.b, face.c}) {
-        ASSERT_GT(paved.Inside(at.x, at.z), -0.6f) << at.x << ", " << at.z;
+        ASSERT_GT(paved.Inside(at.x, at.z), -0.75f) << at.x << ", " << at.z;
         ASSERT_NEAR(at.y, terrain.Height(at.x, at.z), 0.16f)
             << at.x << ", " << at.z;
       }

@@ -253,7 +253,8 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
   std::vector<uint8_t> spots;
   spots.reserve(4 * meadow_.spots().size());
   for (const Meadow::Spot& spot : meadow_.spots()) {
-    for (const float value : {spot.cover, spot.tall, spot.vigor, 1.0f}) {
+    for (const float value :
+         {spot.cover, spot.tall, spot.vigor, spot.wood / Meadow::kNear}) {
       spots.push_back(static_cast<uint8_t>(
           std::lround(255.0f * std::clamp(value, 0.0f, 1.0f))));
     }

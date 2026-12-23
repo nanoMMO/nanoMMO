@@ -34,6 +34,9 @@ constexpr std::array<std::pair<float, float>, 3> kCampLayout = {{
 // Repath interval while chasing around obstacles.
 constexpr std::chrono::milliseconds kWayAgain{600};
 
+// Meters. The least a hurt monster chases, past the range of most skills.
+constexpr float kShortestChase = 14.0f;
+
 // Meters. A path corner this close counts as reached.
 constexpr float kTurnReach = 0.35f;
 
@@ -273,12 +276,18 @@ void Wander(Monster& monster, const Terrain& terrain,
   }
 }
 
+float ChaseOf(const Monster& monster) {
+  return monster.boss()
+             ? monster.leash
+             : std::max(monster.leash + monster.wander, kShortestChase);
+}
+
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
               const std::vector<uint32_t>& around, const Terrain& terrain) {
-  const auto in_leash = [&monster, &terrain](const Player& player) {
+  const auto within = [&](const Player& player, float reach) {
     return !player.unseen && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
-               monster.leash &&
+               reach &&
            !OutOfDepth(monster, player, terrain);
   };
   // Threat ignores line of sight, or hiding would reset the monster.
@@ -286,7 +295,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
   int most = 0;
   for (const auto& [id, threat] : monster.threat) {
     const auto player = players.find(id);
-    if (player != players.end() && in_leash(player->second) &&
+    if (player != players.end() && within(player->second, ChaseOf(monster)) &&
         (threat > most || (threat == most && id == monster.prey))) {
       hated = id;
       most = threat;
@@ -300,7 +309,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
   for (const uint32_t id : around) {
     const Player& player = players.at(id);
     const float away = std::hypot(player.x - monster.x, player.z - monster.z);
-    if (in_leash(player) && away <= closest &&
+    if (within(player, monster.leash) && away <= closest &&
         terrain.Meets(At(monster), At(player))) {
       nearest = id;
       closest = away;
@@ -317,8 +326,8 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     return;
   }
   monster.prey = Spot(monster, players, around, terrain);
-  // No attacker is left in the leash. Bosses heal and walk home, and so do
-  // others from an attacker in the water, who could hit them from there.
+  // No attacker is left in reach. Bosses heal and walk home, and so do others
+  // from an attacker in the water, who could hit them from there.
   if (!monster.threat.empty() && !monster.threat.contains(monster.prey)) {
     const bool swum = std::ranges::any_of(monster.threat, [&](const auto& hit) {
       const auto player = players.find(hit.first);
@@ -326,6 +335,10 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
              OutOfDepth(monster, player->second, terrain);
     });
     monster.threat.clear();
+    if (monster.prey == 0) {
+      monster.motion = Motion::kIdle;
+      monster.rest = RandomRest(random);
+    }
     if (monster.boss() || swum) {
       monster.evading = true;
       monster.health = monster.max_health;

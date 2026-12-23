@@ -10,8 +10,8 @@ namespace nanommo {
 
 namespace {
 
-// Pressed, a blade gives way at once. Let go, it swings up and a little past.
-constexpr float kYield = 22.0f;
+// Rates per second. A released blade swings slightly past upright.
+constexpr float kYield = 8.0f;
 constexpr float kSpring = 10.0f;
 constexpr float kDamping = 4.6f;
 constexpr float kRise = 1.4f;
@@ -167,7 +167,14 @@ Tread::Bent Tread::At(float x, float z) const {
     return {};
   }
   const Square& square = squares_[Wrapped(j) * kSide + Wrapped(i)];
-  return {.x = square.x, .z = square.z, .down = square.down};
+  // As in grass.vert, which keeps the edge of the map from showing.
+  constexpr float kHalf = kSide * kSquare / 2.0f;
+  const float off = std::max(std::abs(x - kSquare * left_ - kHalf),
+                             std::abs(z - kSquare * top_ - kHalf));
+  const float share = std::clamp((kHalf - 0.5f - off) / 4.0f, 0.0f, 1.0f);
+  return {.x = share * square.x,
+          .z = share * square.z,
+          .down = share * square.down};
 }
 
 }  // namespace nanommo

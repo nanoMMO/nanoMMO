@@ -67,6 +67,33 @@ TEST(PackRounded, KeepsTheColorAndMarksHairByTheSign) {
   EXPECT_EQ(Painted(packed.data()).b, 255);
 }
 
+TEST(PackGrounded, KeepsTheNormalTheGroundsColorAndTheHeight) {
+  const Vector3 normal = Vector3Normalize({0.3f, 0.8f, -0.52f});
+  for (const float over : {-0.5f, -0.1f, 0.0f, 0.37f, 2.0f, 5.8f}) {
+    std::array<float, 2> packed{};
+
+    nanommo::PackGrounded(normal, {12, 200, 255, 255}, over, packed.data());
+
+    EXPECT_GT(Vector3DotProduct(Unpacked(packed.data()), normal), 0.99998f);
+    ASSERT_LT(packed[1], 0.0f);
+    const int code = static_cast<int>(-packed[1]) - 1;
+    EXPECT_NEAR((code >> 11 & 31) * 255.0f / 31.0f, 12.0f, 8.3f);
+    EXPECT_NEAR((code >> 5 & 63) * 255.0f / 63.0f, 200.0f, 4.1f);
+    EXPECT_NEAR((code & 31) * 255.0f / 31.0f, 255.0f, 8.3f);
+    EXPECT_NEAR((code >> 16) / 40.0f - 0.5f, over, 0.0126f);
+  }
+}
+
+TEST(PackGrounded, HoldsHeightsOutOfItsReach) {
+  std::array<float, 2> packed{};
+
+  nanommo::PackGrounded({0.0f, 1.0f, 0.0f}, WHITE, 40.0f, packed.data());
+  EXPECT_EQ((static_cast<int>(-packed[1]) - 1) >> 16, 255);
+
+  nanommo::PackGrounded({0.0f, 1.0f, 0.0f}, WHITE, -40.0f, packed.data());
+  EXPECT_EQ((static_cast<int>(-packed[1]) - 1) >> 16, 0);
+}
+
 TEST(PackRounded, IsTintedAsTheColorIs) {
   std::array<float, 2> packed{};
   nanommo::PackRounded({0.0f, 1.0f, 0.0f}, {200, 100, 50, 255}, false,

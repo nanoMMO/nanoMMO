@@ -11,7 +11,8 @@
 
 namespace nanommo {
 
-/// Where a town's lanes and squares lie, with their bends rounded.
+/// Where a town's lanes and squares lie, with their bends rounded. A lane that
+/// ends in the open goes on for kFrays meters, where it narrows and thins out.
 class Paved {
  public:
   explicit Paved(const world::Paving& paving);
@@ -21,9 +22,13 @@ class Paved {
   /// In meters from the paving's edge, over 0 on it and under 0 off it.
   float Inside(float x, float z) const;
 
+  static constexpr float kFrays = 8.0f;
+
   struct Way {
     float half = 1.0f;
     std::vector<Vector2> route;
+    /// Half the width at each place of the route.
+    std::vector<float> wide;
   };
   const std::vector<Way>& lanes() const { return lanes_; }
   struct Round {
@@ -34,7 +39,13 @@ class Paved {
 
   static float InLane(const Way& way, Vector2 at);
 
+  /// How far the paving has thinned out at a place, [0, 1].
+  float Frayed(float x, float z) const;
+
  private:
+  void Fray(Way& way) const;
+  bool OnAnother(const Way& way, Vector2 at) const;
+
   std::vector<Way> lanes_;
   std::vector<Round> squares_;
   Vector2 least_{1e9f, 1e9f};

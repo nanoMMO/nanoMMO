@@ -6,7 +6,8 @@ uniform vec3 lens;
 uniform vec4 toPlayer;
 uniform vec3 upward;
 // In meters from the lens, where they're gone and where they're whole, and at
-// the player, half the width and half the height of the hole in them.
+// the player, half the width and half the height of the thinned part, 0 for
+// none.
 uniform vec4 leavesGive;
 uniform vec4 woodGives;
 
@@ -15,7 +16,7 @@ float LeftBy(vec3 at, vec4 gives) {
   vec3 apart = at - lens;
   float near = smoothstep(gives.x, gives.y, length(apart));
   float along = dot(apart, toPlayer.xyz);
-  if (along <= 0.0) {
+  if (along <= 0.0 || gives.z <= 0.0) {
     return near;
   }
   // Where the player's own distance would show it.
@@ -23,7 +24,7 @@ float LeftBy(vec3 at, vec4 gives) {
   float up = dot(seen, upward);
   float aside = sqrt(max(dot(seen, seen) - up * up, 0.0));
   float off = length(vec2(aside, up) / gives.zw);
-  float covers = (1.0 - smoothstep(0.7, 1.6, off)) *
+  float covers = 0.55 * (1.0 - smoothstep(0.7, 1.6, off)) *
                  smoothstep(0.25, 0.9, toPlayer.w - along);
   return min(near, 1.0 - covers);
 }

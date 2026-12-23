@@ -414,23 +414,20 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
       // It grows out of the ground as it comes near, and gives way to a camera
       // right behind it.
       const float grown =
-          (1.0f - Ramp(away, 0.86f * reach, reach)) * Ramp(away, 0.8f, 2.4f);
+          (1.0f - Ramp(away, 0.6f * reach, reach)) * Ramp(away, 0.8f, 2.4f);
       if (grown < 0.03f) {
         continue;
       }
       Vector2 push{};
-      float down = 0.0f;
       if (tread != nullptr && kind.bends) {
         const Tread::Bent bent = tread->At(plant.at.x, plant.at.z);
         push = {bent.x, bent.z};
-        down = bent.down;
       }
       const int shape = away > kNear + 4.0f * plant.dice
                             ? kShapes
                             : static_cast<int>(plant.dice * 97.0f) % kShapes;
       kind.shown[shape].push_back(
-          {.place = {plant.at.x, plant.at.y, plant.at.z,
-                     plant.scale * grown * (1.0f - 0.5f * down)},
+          {.place = {plant.at.x, plant.at.y, plant.at.z, plant.scale * grown},
            .own = {plant.yaw, plant.dice, kind.colors[plant.color]},
            .lay = {plant.slope.x, plant.slope.y, push.x, push.y}});
       --left;

@@ -8,6 +8,7 @@
 #include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/render/triangles.h"
+#include "client/scenery/roots.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
 
@@ -29,11 +30,14 @@ struct Dressing {
   float presents = 1.0f;
   float spread = 0.4f;
   float ground = 0.0f;
+  /// Of a fir.
+  Butt butt;
 };
 
-/// In meters, foot is the trunk's depth in the ground and lift extra length.
+/// In meters, the ground lies `under` the frame, players come as near as
+/// `solid`, and lift is extra length.
 Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
-                const Frame& frame, float foot, uint32_t seed,
+                const Frame& frame, float under, float solid, uint32_t seed,
                 float lift = 0.0f);
 
 /// The index sets it twinkling out of step with its neighbors.

@@ -19,7 +19,7 @@ kinds {
   }
   look {
     body: "skeleton"
-    height: 1.8
+    height: 2.05
     holds: 1
     swing: 5
   }
@@ -50,7 +50,7 @@ kinds {
   }
   look {
     body: "skeleton"
-    height: 1.8
+    height: 2.05
     tint: 0xF06A46FF
     holds: 6
     swing: 5
@@ -92,7 +92,7 @@ kinds {
   }
   look {
     body: "skeleton"
-    height: 1.9
+    height: 2.1
     tint: 0x8C7AE6FF
     holds: 13
     swing: 5
@@ -388,6 +388,7 @@ kinds {
   loot { item: 7 chance: 0.4 }
   loot { item: 4 chance: 0.3 }
   loot { item: 27 chance: 0.05 }
+  loot { item: 38 chance: 0.05 }
   loot { item: 30 chance: 0.1 }
   gold { min: 30 max: 70 }
   skills {

@@ -93,25 +93,25 @@ TEST(Announcements, TheyAreDrawnAtTheCornerAndLeaveTheMiddleAlone) {
         LoadRenderTexture(GetScreenWidth(), GetScreenHeight());
     gui.Begin(1.0f);
     if (shown) {
-      announcements.Draw({0.0f, 0.0f}, false);
+      announcements.Draw({0.0f, 0.0f});
     }
     BeginTextureMode(frame);
-    ClearBackground(BLACK);
+    ClearBackground(WHITE);
     gui.End(true);
     EndTextureMode();
     Image image = LoadImageFromTexture(frame.texture);
     ImageFlipVertical(&image);
-    int lit = 0;
+    int covered = 0;
     for (int y = 0; y < static_cast<int>(where.height); ++y) {
       for (int x = 0; x < static_cast<int>(where.width); ++x) {
         const Color color = GetImageColor(image, static_cast<int>(where.x) + x,
                                           static_cast<int>(where.y) + y);
-        lit += color.r > 40 ? 1 : 0;
+        covered += color.r < 200 ? 1 : 0;
       }
     }
     UnloadImage(image);
     UnloadRenderTexture(frame);
-    return static_cast<float>(lit) / (where.width * where.height);
+    return static_cast<float>(covered) / (where.width * where.height);
   };
   const Rectangle corner{0.0f, 0.0f, 160.0f, 80.0f};
   const Rectangle middle{560.0f, 200.0f, 60.0f, 60.0f};

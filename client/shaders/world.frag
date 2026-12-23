@@ -18,6 +18,8 @@ uniform vec4 colDiffuse;
 uniform float stone;
 uniform sampler2D texture0;
 uniform float tile;
+// 1 for the marks on the ground, which end unevenly.
+uniform float ragged;
 uniform float dissolve;
 uniform vec3 ember;
 // What the clouds leave of the sun, by where its light would meet the sea, and
@@ -166,6 +168,21 @@ float Noise3(vec3 p) {
              f.z);
 }
 
+#ifndef MASONRY
+// The highest that the ground climbs.
+const float kReach = 0.87;
+
+// From 0 to 1, how much of the ground lies on what stands in it, in tongues
+// that climb it unevenly.
+float Overgrown(vec3 at, float over) {
+  float climbs = 0.82 * Noise3(vec3(at.x * 2.9, at.y * 1.1, at.z * 2.9)) +
+                 0.18 * Noise3(at * vec3(11.0, 8.0, 11.0));
+  float reach = 0.09 + 0.75 * climbs * climbs;
+  float soft = style == kOwn ? 0.03 : 0.01;
+  return 1.0 - smoothstep(reach - soft, reach + soft, over);
+}
+#endif
+
 // Darker along its edges and between the courses of blocks, with a grain.
 float Stone(vec3 facing) {
   vec3 at = local * extent;
@@ -267,6 +284,13 @@ void main() {
 #endif
 #ifndef MASONRY
   facing = StyleFacing(facing, rounded);
+  bool rooted = massed.a > 1.5;
+  float grown = 0.0;
+  vec3 outward = facing;
+  if (rooted && massed.a < 2.5 + kReach) {
+    grown = Overgrown(world, massed.a - 2.5);
+    facing = normalize(mix(facing, normalize(rounded), grown));
+  }
 #endif
   vec3 toward = normalize(sun);
   float towards = dot(facing, lightFrom);
@@ -282,8 +306,20 @@ void main() {
   // The triangle's own normal, as the shadow map holds it.
   vec3 crossed = cross(across, along);
   vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
+#ifdef MASONRY
   face = dot(face, facing) < 0.0 ? -face : face;
+#else
+  face = dot(face, outward) < 0.0 ? -face : face;
+#endif
   float shade = Shadowed(face, towards, across, along);
+#ifndef MASONRY
+  // Though lit as the ground is, it's in its shade on the side away from the
+  // sun.
+  if (grown > 0.0) {
+    shade *= 1.0 - grown * shadowStrength *
+                       (1.0 - smoothstep(0.05, 0.25, dot(face, shadowSun)));
+  }
+#endif
 
   // The color's alpha marks wood, leaves, bark, windows, bulbs and stars.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
@@ -293,6 +329,13 @@ void main() {
   bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
   bool star = abs(color.a * 255.0 - 249.0) < 0.5;
   vec3 base = colDiffuse.rgb * color.rgb;
+#ifndef MASONRY
+  vec3 mass = colDiffuse.rgb * massed.rgb;
+  if (rooted) {
+    base = mix(base, mass, grown);
+    mass = base;
+  }
+#endif
   if (stone > 0.0 && extent.x > 0.0) {
     base *= mix(1.0, Stone(facing), stone);
   }
@@ -373,6 +416,9 @@ void main() {
   vec3 view = normalize(eye - world);
   bool bark_or_leaves = bark || leaves;
   float rimming = max(rimmed, bark_or_leaves ? 1.0 : 0.0);
+#ifndef MASONRY
+  rimming *= 1.0 - grown;
+#endif
   if (rimming > 0.0) {
     float edge = pow(1.0 - max(dot(facing, view), 0.0), 2.0);
     float behind = 0.35 + 0.65 * max(dot(-view, toward), 0.0);
@@ -381,6 +427,9 @@ void main() {
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
   float kind = rimmed > 0.5 ? kFigure : leaves ? kLeaves : bark ? kBark : kLand;
+#ifndef MASONRY
+  kind = grown > 0.5 ? kClimbed : kind;
+#endif
   if (style != kOwn) {
     // What a style takes of the light is worked out apart from the game's
     // own, since a term that the two shared would be rounded another way.
@@ -399,8 +448,8 @@ void main() {
                      Indoors(work, world, lightSpace, shadowStrength)),
                  0.0, 1.0 - work.sky, kind);
 #else
-    lit = Styled(lit, colDiffuse.rgb * massed.rgb, lamped, aglow, world, local,
-                 facing, min(shade, dimmed), massed.a, shut, kind);
+    lit = Styled(lit, mass, lamped, aglow, world, local, facing,
+                 min(shade, dimmed), rooted ? 0.0 : massed.a, shut, kind);
 #endif
   }
 #ifdef MASONRY
@@ -462,6 +511,13 @@ void main() {
   pixel = vec4(shown, 1.0);
   return;
 #endif
+  if (ragged > 0.0) {
+    float worn = 0.6 * Noise3(vec3(world.xz * 2.3, 0.0)) +
+                 0.4 * Noise3(vec3(world.xz * 8.5, 5.0));
+    pixel = vec4(shown, colDiffuse.a * color.a *
+                            smoothstep(0.0, 0.5, 1.5 * color.a + worn - 0.58));
+    return;
+  }
   pixel = vec4(shown,
                colDiffuse.a * StyledMark(kind) *
                    (wood || bark_or_leaves || lamp || bulb || star ? 1.0
