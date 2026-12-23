@@ -113,7 +113,7 @@ TEST(RoundOf, ReachesTheStopsOfTheGamesRoutes) {
   ASSERT_TRUE(content.ok()) << content.status();
   int routes = 0;
   for (int land = 0; land < content->world.lands_size(); ++land) {
-    for (const uint32_t seed : {1u, 2u, 3u}) {
+    for (const uint32_t seed : {1u, 2u, 3u, 11u, 42u}) {
       std::unique_ptr<nanommo::Terrain> terrain;
       std::unique_ptr<nanommo::Paths> paths;
       for (const nanommo::npcs::Spawn& spawn : content->npcs.spawns) {
