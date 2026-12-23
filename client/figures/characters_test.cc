@@ -66,7 +66,7 @@ struct Fighter {
   nanommo::Characters looks;
 };
 
-constexpr std::array<uint32_t, 4> kSwordsmen = {3, 4, 5, 6};
+constexpr std::array<uint32_t, 7> kSwordsmen = {1, 2, 3, 4, 5, 6, 26};
 
 float Misses(const std::pair<Vector3, Vector3>& blade, Vector3 target) {
   constexpr float kTall = 1.8f;

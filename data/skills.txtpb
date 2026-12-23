@@ -3307,7 +3307,7 @@ skills {
 # --8<-- [end:antler-charge]
 # --8<-- [start:hoof-strike]
 skills {
-  id: 39
+  id: 41
   name: "Hoof Strike"
   level: 1
   effect {
@@ -3447,7 +3447,7 @@ skills {
 # --8<-- [end:hoof-strike]
 # --8<-- [start:bone-cleave]
 skills {
-  id: 40
+  id: 42
   name: "Bone Cleave"
   level: 1
   effect {
@@ -3736,6 +3736,202 @@ skills {
           places { at_ms: 2340 target: true at { y: -0.2 z: 0.6 } }
           places { at_ms: 2480 target: true at { y: 0.1 z: -0.4 } }
           places { at_ms: 2700 }
+        }
+      }
+    }
+    casts {
+      name: "Ground Slam"
+      move {
+        keys {}
+        keys {
+          at_ms: 600
+          turns { joint: HIPS pitch: 10 }
+          turns { joint: SPINE pitch: 4 }
+          turns { joint: CHEST pitch: 8 }
+          turns { joint: HEAD pitch: -14 }
+          turns { joint: RIGHT_ARM pitch: -50 roll: 20 }
+          turns { joint: RIGHT_FOREARM pitch: -50 }
+          turns { joint: RIGHT_HAND pitch: 30 }
+          lift: -0.14
+        }
+        keys {
+          at_ms: 1150 ease: SETTLE
+          turns { joint: HIPS pitch: -9 }
+          turns { joint: SPINE pitch: -6 }
+          turns { joint: CHEST pitch: -14 }
+          turns { joint: HEAD pitch: 16 }
+          turns { joint: RIGHT_ARM pitch: -172 roll: 8 }
+          turns { joint: RIGHT_FOREARM pitch: -50 }
+          turns { joint: RIGHT_HAND pitch: -6 }
+          ahead: -0.1
+        }
+        keys {
+          at_ms: 1720
+          turns { joint: HIPS pitch: -11 }
+          turns { joint: SPINE pitch: -6 }
+          turns { joint: CHEST pitch: -18 }
+          turns { joint: HEAD pitch: 16 }
+          turns { joint: RIGHT_ARM pitch: -172 roll: 8 }
+          turns { joint: RIGHT_FOREARM pitch: -50 }
+          turns { joint: RIGHT_HAND pitch: -6 }
+          lift: -0.02 ahead: -0.13
+        }
+        keys {
+          at_ms: 2000 ease: GATHER
+          turns { joint: HIPS pitch: 23 }
+          turns { joint: SPINE pitch: 12 }
+          turns { joint: CHEST pitch: 16 }
+          turns { joint: HEAD pitch: -24 }
+          turns { joint: RIGHT_ARM pitch: -84 roll: 4 }
+          turns { joint: RIGHT_FOREARM pitch: -14 }
+          turns { joint: RIGHT_HAND pitch: 82 }
+          lift: -0.24 ahead: 0.26
+        }
+        keys {
+          at_ms: 2320
+          turns { joint: HIPS pitch: 23 }
+          turns { joint: SPINE pitch: 12 }
+          turns { joint: CHEST pitch: 16 }
+          turns { joint: HEAD pitch: -20 }
+          turns { joint: RIGHT_ARM pitch: -84 roll: 4 }
+          turns { joint: RIGHT_FOREARM pitch: -14 }
+          turns { joint: RIGHT_HAND pitch: 82 }
+          lift: -0.27 ahead: 0.26
+        }
+        keys {
+          at_ms: 2520
+          turns { joint: HIPS pitch: 14 }
+          turns { joint: SPINE pitch: 6 }
+          turns { joint: CHEST pitch: 8 }
+          turns { joint: HEAD pitch: -10 }
+          turns { joint: RIGHT_ARM pitch: -40 roll: -8 }
+          turns { joint: RIGHT_FOREARM pitch: -40 }
+          turns { joint: RIGHT_HAND pitch: 50 }
+          lift: -0.1 ahead: 0.12
+        }
+        keys { at_ms: 2800 }
+        tracks {
+          joint: "RightFoot"
+          places { at_ms: 1200 }
+          places { at_ms: 1500 at { y: 0.34 z: 0.1 } pitch: 10 }
+          places { at_ms: 1740 at { y: 0.36 z: 0.1 } pitch: 10 }
+          places { at_ms: 2000 ease: GATHER at { z: 0.42 } }
+          places { at_ms: 2400 at { z: 0.42 } }
+          places { at_ms: 2720 arc: 0.12 }
+        }
+        tracks {
+          joint: "LeftFoot"
+          places { at_ms: 1880 }
+          places { at_ms: 2000 pitch: 26 }
+          places { at_ms: 2400 pitch: 26 }
+          places { at_ms: 2600 }
+        }
+        tracks {
+          joint: "LeftHand"
+          places { at_ms: 250 }
+          places { at_ms: 560 on: "RightHand" at { x: -0.78 y: 1.41 z: -0.2 } }
+          places { at_ms: 2380 on: "RightHand" at { x: -0.78 y: 1.41 z: -0.2 } }
+          places { at_ms: 2620 }
+        }
+        tracks {
+          joint: "Blade"
+          places { at_ms: 1720 }
+          places { at_ms: 2000 ease: GATHER target: true at { y: -0.2 z: 0.6 } }
+          places { at_ms: 2340 target: true at { y: -0.2 z: 0.6 } }
+          places { at_ms: 2480 target: true at { y: 0.1 z: -0.4 } }
+          places { at_ms: 2700 }
+        }
+      }
+    }
+    casts {
+      name: "Halberd Sweep"
+      move {
+        keys {}
+        keys {
+          at_ms: 520 ease: SETTLE
+          turns { joint: HIPS pitch: 14 yaw: -35 }
+          turns { joint: SPINE pitch: 6 yaw: -15 }
+          turns { joint: CHEST pitch: 10 yaw: -32.5 }
+          turns { joint: HEAD pitch: -20 yaw: 72.5 }
+          turns { joint: RIGHT_ARM pitch: -14 roll: -64 }
+          turns { joint: RIGHT_FOREARM pitch: -24 }
+          turns { joint: RIGHT_HAND pitch: 18 yaw: -62 }
+          turns { joint: LEFT_ARM pitch: -52 roll: -10 }
+          turns { joint: LEFT_FOREARM pitch: -60 }
+          lift: -0.12 ahead: -0.1 aside: -0.04
+        }
+        keys {
+          at_ms: 1260
+          turns { joint: HIPS pitch: 14 yaw: -35 }
+          turns { joint: SPINE pitch: 6 yaw: -15 }
+          turns { joint: CHEST pitch: 10 yaw: -40 }
+          turns { joint: HEAD pitch: -20 yaw: 72.5 }
+          turns { joint: RIGHT_ARM pitch: -14 roll: -64 }
+          turns { joint: RIGHT_FOREARM pitch: -24 }
+          turns { joint: RIGHT_HAND pitch: 18 yaw: -62 }
+          turns { joint: LEFT_ARM pitch: -52 roll: -10 }
+          turns { joint: LEFT_FOREARM pitch: -60 }
+          lift: -0.14 ahead: -0.12 aside: -0.05
+        }
+        keys {
+          at_ms: 1500 ease: GATHER
+          turns { joint: HIPS pitch: 28 yaw: 8 }
+          turns { joint: SPINE pitch: 12 yaw: 4 }
+          turns { joint: CHEST pitch: 16 yaw: 14 }
+          turns { joint: HEAD pitch: -34 yaw: -18 }
+          turns { joint: RIGHT_ARM pitch: -60 }
+          turns { joint: RIGHT_FOREARM pitch: -22 }
+          turns { joint: RIGHT_HAND pitch: 46 }
+          turns { joint: LEFT_ARM pitch: 20 roll: 44 }
+          turns { joint: LEFT_FOREARM pitch: -30 }
+          lift: -0.24 ahead: 0.24
+        }
+        keys {
+          at_ms: 1660 ease: SNAP
+          turns { joint: HIPS pitch: 22 yaw: 32.5 }
+          turns { joint: SPINE pitch: 8 yaw: 14 }
+          turns { joint: CHEST pitch: 10 yaw: 42.5 }
+          turns { joint: HEAD pitch: -26 yaw: -70 }
+          turns { joint: RIGHT_ARM pitch: -56 roll: 62 }
+          turns { joint: RIGHT_FOREARM pitch: -46 }
+          turns { joint: RIGHT_HAND pitch: 34 }
+          turns { joint: LEFT_ARM pitch: 40 roll: 52 }
+          turns { joint: LEFT_FOREARM pitch: -30 }
+          lift: -0.2 ahead: 0.24 aside: 0.05
+        }
+        keys {
+          at_ms: 1800
+          turns { joint: HIPS pitch: 22 yaw: 32.5 }
+          turns { joint: SPINE pitch: 8 yaw: 14 }
+          turns { joint: CHEST pitch: 10 yaw: 42.5 }
+          turns { joint: HEAD pitch: -22 yaw: -67.5 }
+          turns { joint: RIGHT_ARM pitch: -56 roll: 62 }
+          turns { joint: RIGHT_FOREARM pitch: -46 }
+          turns { joint: RIGHT_HAND pitch: 34 }
+          turns { joint: LEFT_ARM pitch: 40 roll: 52 }
+          turns { joint: LEFT_FOREARM pitch: -30 }
+          lift: -0.19 ahead: 0.23 aside: 0.05
+        }
+        keys { at_ms: 2150 }
+        tracks {
+          joint: "RightFoot"
+          places { at_ms: 1200 }
+          places { at_ms: 1500 ease: GATHER at { x: -0.05 z: 0.38 } arc: 0.16 }
+          places { at_ms: 1800 at { x: -0.05 z: 0.38 } }
+          places { at_ms: 2090 arc: 0.1 }
+        }
+        tracks {
+          joint: "LeftFoot"
+          places { at_ms: 1360 }
+          places { at_ms: 1500 pitch: 22 }
+          places { at_ms: 1800 pitch: 22 }
+          places { at_ms: 1960 }
+        }
+        tracks {
+          joint: "Blade"
+          places { at_ms: 1260 }
+          places { at_ms: 1500 ease: GATHER target: true at { y: 0.7 z: 0.6 } }
+          places { at_ms: 1660 ease: SNAP }
         }
       }
     }

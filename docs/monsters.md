@@ -148,10 +148,10 @@ The feet stay on the ground while the body moves over them (`Rigging::Stepping` 
 
 The moves hold their wind-up and their blow, which shows both at 12 poses a second.
 
-### The blade of a big skeleton
+### The blade of a skeleton
 
-The Crypt Skeleton, the Bone Colossus, the Warden of Mars and the Guardian swing with Bone Cleave,
-which has a chop into the ground and a low cut from side to side. Its `casts` are moves for their
+The skeletons that hold a weapon, from the Skeleton to the Bone Colossus, swing with Bone Cleave, which
+has a chop into the ground and a low cut from side to side. Its `casts` are moves for their
 [skills](gameplay.md#monsters-skills), by name, with a key at the `telegraph_ms` of the skill, where it
 lands. A track of the joint `Blade` takes the tip of the weapon to a place, and a place with `target`
 is at the feet of the player that the monster strikes, plus `at` in meters.
@@ -174,8 +174,8 @@ is at the feet of the player that the monster strikes, plus `at` in meters.
 | Move | Reaches, at the hit |
 |---|---|
 | Bone Cleave | The ground 0.6 m past the target, with the edge through the target, or 0.7 m over it in the cut |
-| Colossal Slam | The ground 0.6 m past the target, with both hands on the hilt |
-| Grave Sweep, Bone Sweep | 0.7 m over the ground, 0.6 m past the target, from right to left |
+| Colossal Slam, Ground Slam | The ground 0.6 m past the target, with both hands on the hilt |
+| Grave Sweep, Bone Sweep, Halberd Sweep | 0.7 m over the ground, 0.6 m past the target, from right to left |
 | Bone Storm | The same, at the end of a full turn on its feet |
 | Bone Lance | 0.9 m over the ground, in a thrust |
 
