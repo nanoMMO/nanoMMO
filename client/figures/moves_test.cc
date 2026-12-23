@@ -44,6 +44,14 @@ TEST(Moves, SnapGetsThereSoonerThanSmooth) {
             Pitch(nanommo::BendAt(smooth, 25.0f)));
 }
 
+TEST(Moves, LinearTurnsAtAnEvenSpeed) {
+  nanommo::skills::Move move;
+  *move.add_keys() = Bow(100, 40.0f, nanommo::skills::LINEAR);
+
+  EXPECT_NEAR(Pitch(nanommo::BendAt(move, 25.0f)), 10.0f, 0.01f);
+  EXPECT_NEAR(Pitch(nanommo::BendAt(move, 75.0f)), 30.0f, 0.01f);
+}
+
 TEST(Moves, TurnTheBonesBelowAJoint) {
   std::array<BoneInfo, 3> bones{};
   std::array<Transform, 3> bind{};
@@ -139,4 +147,23 @@ TEST(Moves, BothTurnTheJointsAndBonesOfEach) {
   EXPECT_NEAR(Pitch(both), 30.0f, 0.01f);
   ASSERT_EQ(both.bones.size(), 1u);
   EXPECT_NEAR(both.shift.y, 0.1f, 1e-6f);
+}
+
+TEST(Moves, MixGoesFromOneBendToTheOther) {
+  nanommo::skills::Move bow;
+  *bow.add_keys() = Bow(0, 30.0f);
+  nanommo::skills::Move tail;
+  nanommo::skills::Key& key = *tail.add_keys();
+  nanommo::skills::Turn& turn = *key.add_turns();
+  turn.set_bone("Tail1");
+  turn.set_pitch(10.0f);
+  key.set_lift(0.1f);
+
+  const nanommo::Bend mix = nanommo::Mix(nanommo::BendAt(bow, 0.0f),
+                                         nanommo::BendAt(tail, 0.0f), 0.25f);
+
+  EXPECT_NEAR(Pitch(mix), 22.5f, 0.05f);
+  ASSERT_EQ(mix.bones.size(), 1u);
+  EXPECT_NEAR(QuaternionToEuler(mix.bones[0].second).x * RAD2DEG, 2.5f, 0.01f);
+  EXPECT_NEAR(mix.shift.y, 0.025f, 1e-6f);
 }

@@ -438,7 +438,7 @@ TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
   EXPECT_LT(pitch(still), 20.0f);
   const nanommo::Figure ahead =
       Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_RUN, 1.0f);
-  EXPECT_NEAR(pitch(ahead), 74.0f, 1.0f);
+  EXPECT_NEAR(pitch(ahead), 83.0f, 1.0f);
   EXPECT_GT(ahead.strokes, still.strokes);
   const nanommo::Figure under =
       Swum(animator, -48.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
@@ -450,6 +450,24 @@ TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
   }
   EXPECT_LT(down.climb, -0.9f);
   EXPECT_GT(pitch(down), 130.0f);
+}
+
+TEST(Animator, CrawlsFastAtTheSurfaceAndKicksUnderIt) {
+  nanommo::Animator animator;
+  const auto stroke = [&animator](float height, nanommo::protocol::Motion to) {
+    return nanommo::StrokeOf(Swum(animator, -48.0f, height, to, 2.0f));
+  };
+  const nanommo::Stroke slow = stroke(0.0f, nanommo::protocol::MOTION_WALK);
+  EXPECT_NEAR(slow.share, 1.0f, 0.01f);
+  EXPECT_NEAR(slow.crawl, 0.0f, 0.01f);
+  EXPECT_NEAR(slow.dive, 0.0f, 0.01f);
+  const nanommo::Stroke fast = stroke(0.0f, nanommo::protocol::MOTION_RUN);
+  EXPECT_NEAR(fast.crawl, 1.0f, 0.01f);
+  EXPECT_NEAR(fast.dive, 0.0f, 0.01f);
+  EXPECT_GT(fast.lift, slow.lift);
+  const nanommo::Stroke under = stroke(-0.9f, nanommo::protocol::MOTION_RUN);
+  EXPECT_NEAR(under.crawl, 0.0f, 0.01f);
+  EXPECT_NEAR(under.dive, 1.0f, 0.01f);
 }
 
 TEST(Animator, PutsTheWeaponsOnTheBackInDeepWater) {

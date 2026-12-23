@@ -242,6 +242,8 @@ class Characters {
   /// Weight of the swimming pose. 0 for a rig without the moves.
   float Afloat(const Figure& figure) const;
 
+  Bend SwimmingBend(const Figure& figure) const;
+
   Matrix Placed(const Character& character, const Figure& figure) const;
 
   static Matrix InHand(const Character& character, int hand_bone,
@@ -304,6 +306,8 @@ class Characters {
   skills::Move ride_;
   skills::Move tread_;
   skills::Move swim_;
+  skills::Move crawl_;
+  skills::Move dive_;
   Shader shader_;
   /// For what is drawn at once.
   mutable Instances alone_;

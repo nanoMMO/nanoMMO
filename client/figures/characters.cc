@@ -237,6 +237,8 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
   ride_ = rig.ride();
   tread_ = rig.tread();
   swim_ = rig.swim();
+  crawl_ = rig.crawl().keys().empty() ? rig.swim() : rig.crawl();
+  dive_ = rig.dive().keys().empty() ? rig.swim() : rig.dive();
   for (int build = 0; build < std::max(rig.builds_size(), 1); ++build) {
     const std::vector<rig::Joint> joints = Skeleton(rig, build);
     if (joints.empty()) {
@@ -898,15 +900,8 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
     Model floating = character.model;
     Blend(*dry.clip, dry.frame, *rest.clip, rest.frame, afloat, floating);
-    const float cycle = figure.strokes - std::floor(figure.strokes);
-    const auto at = [cycle](const skills::Move& move) {
-      return BendAt(move,
-                    cycle * static_cast<float>(move.keys().rbegin()->at_ms()));
-    };
-    const float share = StrokeOf(figure).share;
-    Apply(Both(Partly(at(tread_), afloat * (1.0f - share)),
-               Partly(at(swim_), afloat * share)),
-          character.joints, 1.0f / character.scale, floating);
+    Apply(Partly(SwimmingBend(figure), afloat), character.joints,
+          1.0f / character.scale, floating);
     return;
   }
   const Pose from = PoseFor(character, figure.from,
@@ -997,6 +992,26 @@ float Characters::Afloat(const Figure& figure) const {
   return swims && !tread_.keys().empty() && !swim_.keys().empty()
              ? figure.afloat
              : 0.0f;
+}
+
+Bend Characters::SwimmingBend(const Figure& figure) const {
+  const float cycle = figure.strokes - std::floor(figure.strokes);
+  const auto at = [cycle](const skills::Move& move) {
+    return BendAt(move,
+                  cycle * static_cast<float>(move.keys().rbegin()->at_ms()));
+  };
+  const Stroke stroke = StrokeOf(figure);
+  if (stroke.share <= 0.0f) {
+    return at(tread_);
+  }
+  Bend bend = at(swim_);
+  if (stroke.crawl > 0.0f) {
+    bend = Mix(bend, at(crawl_), stroke.crawl);
+  }
+  if (stroke.dive > 0.0f) {
+    bend = Mix(bend, at(dive_), stroke.dive);
+  }
+  return Mix(at(tread_), bend, stroke.share);
 }
 
 Matrix Characters::Placed(const Character& character,

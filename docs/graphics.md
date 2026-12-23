@@ -247,6 +247,27 @@ The controls answer as fast as with smooth animation, and the pose of the contac
 The figures start at different points of a step by their id, and a crowd doesn't change pose in one
 frame. Sounds follow the smooth times.
 
+#### Swimming
+
+`Immerse` in `client/figures/animator.cc` tells from the ground and the player's height whether a figure
+wades, swims or dives, and counts its strokes in cycles. [Swimming](gameplay.md#swimming) has the rules
+of the simulation. The rig (`data/rig.txtpb`) has a loop for each way to swim.
+
+| Loop | When | What it shows | Cycles a second |
+|---|---|---|---|
+| `tread` | Standing still | Upright, with hands that scull and legs that circle | 0.45 |
+| `swim` | The walking speed | A breaststroke with a long glide | 0.5 |
+| `crawl` | The running speed at the surface | Arms over the water in turn, a body that rolls, and a face that turns to breathe | 0.8 |
+| `dive` | The running speed under water, or a steep way up or down | Hands together ahead of the head, and a kick that runs through the whole body | 0.75 |
+
+- The keys of a loop stand upright, and `StrokeOf` tips the body forward by the way it moves in its
+  vertical plane, up to 76 degrees in the slow stroke, 83 in the crawl and 155 on the way down.
+- `StrokeOf` weighs the loops by the speed, the motion and the depth, and `Mix` in
+  `client/figures/moves.cc` turns the joints between them. All loops share one count of cycles, which has
+  a change of stroke go on from the same part of the cycle.
+- The loops go from key to key at an even speed (`LINEAR`) where a limb passes through, and pose at the
+  end of the kick, the catch and the breath, which is what 12 held poses a second show.
+
 #### Weapons on the back
 
 A player who hasn't attacked, used a skill or been hit for 6 seconds puts the weapon on their back, and
@@ -348,6 +369,7 @@ skill (`Key` in `common/content/skills.proto`).
 | `SNAP` | fast away, slowly in, for a strike |
 | `GATHER` | slowly away, then fast, for a wind-up |
 | `SETTLE` | fast away, a tenth past the key and back, for a body that comes to rest |
+| `LINEAR` | at an even speed, for a loop that goes on past its keys |
 
 `client/figures/moves.cc` poses the clips, then turns the bones parent first, each joint taking the bones
 below it along, which makes a chest turn move the arms and the head. Turns are about the axes as the

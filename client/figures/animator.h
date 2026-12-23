@@ -168,10 +168,19 @@ void Heel(Figure& pet, const Figure& owner, float seconds);
 void Immerse(Figure& figure, const Terrain& terrain, float elevation,
              float seconds);
 
-/// Speed and direction of a swimmer in its vertical plane.
+/// Speed and direction of a swimmer in its vertical plane, with the weights of
+/// the rig's moves.
+///
+/// ```
+///   tread --share--> swim --crawl--> crawl      fast, at the surface
+///                      |
+///                      +---dive----> dive       fast or steep, under it
+/// ```
 struct Stroke {
   /// 0 while treading water, 1 at full speed.
   float share = 0.0f;
+  float crawl = 0.0f;
+  float dive = 0.0f;
   /// Radians that the body tips forward from upright. The head stays out at the
   /// surface.
   float pitch = 0.0f;

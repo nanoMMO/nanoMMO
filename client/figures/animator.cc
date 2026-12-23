@@ -36,18 +36,21 @@ constexpr float kClimbRate = 6.0f;
 // Meters per second, at which a vertical stroke is at full speed.
 constexpr float kFullClimb = 1.0f;
 
-// Cycles per second, treading water, swimming and swimming fast.
-constexpr float kTreads = 0.5f;
-constexpr float kSwims = 0.6f;
-constexpr float kSwimsFast = 0.85f;
+// Cycles per second of the rig's moves.
+constexpr float kTreads = 0.45f;
+constexpr float kSwims = 0.5f;
+constexpr float kCrawls = 0.8f;
+constexpr float kDives = 0.75f;
 
-constexpr float kTreadPitch = 12.0f * DEG2RAD;
-constexpr float kSurfacePitch = 74.0f * DEG2RAD;
-constexpr float kDivePitch = 150.0f * DEG2RAD;
+constexpr float kTreadPitch = 8.0f * DEG2RAD;
+constexpr float kSurfacePitch = 76.0f * DEG2RAD;
+constexpr float kCrawlPitch = 83.0f * DEG2RAD;
+constexpr float kDivePitch = 155.0f * DEG2RAD;
 
 // Meters that a swimmer at the surface rides higher, and the depth of a dive
 // that ends this and the pitch above.
-constexpr float kRides = 0.1f;
+constexpr float kRides = 0.12f;
+constexpr float kCrawlRides = 0.17f;
 constexpr float kSunken = 0.4f;
 
 bool Going(protocol::Motion motion) {
@@ -300,8 +303,10 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
     figure.climb = Lerp(figure.climb, (figure.elevation - was) / seconds,
                         1.0f - std::exp(-kClimbRate * seconds));
   }
-  const float hertz = figure.to == protocol::MOTION_RUN ? kSwimsFast : kSwims;
-  figure.strokes += Lerp(kTreads, hertz, StrokeOf(figure).share) * seconds;
+  const Stroke stroke = StrokeOf(figure);
+  const float hertz =
+      Lerp(Lerp(kSwims, kCrawls, stroke.crawl), kDives, stroke.dive);
+  figure.strokes += Lerp(kTreads, hertz, stroke.share) * seconds;
 }
 
 Stroke StrokeOf(const Figure& figure) {
@@ -311,12 +316,19 @@ Stroke StrokeOf(const Figure& figure) {
   const float up = std::clamp(figure.climb / kFullClimb, -1.0f, 1.0f);
   const float share = std::min(std::hypot(ahead, up), 1.0f);
   const float sunken = std::clamp(-figure.elevation / kSunken, 0.0f, 1.0f);
-  const float most = Lerp(kSurfacePitch, kDivePitch, sunken);
+  const float fast =
+      Lerp(figure.from == protocol::MOTION_RUN ? 1.0f : 0.0f,
+           figure.to == protocol::MOTION_RUN ? 1.0f : 0.0f, figure.blend);
+  const float crawl = fast * (1.0f - sunken);
+  const float most =
+      Lerp(Lerp(kSurfacePitch, kCrawlPitch, crawl), kDivePitch, sunken);
   return {.share = share,
+          .crawl = crawl,
+          .dive = std::max(fast * sunken, std::abs(up)),
           .pitch =
               Lerp(kTreadPitch,
                    std::clamp(std::atan2(ahead, up), kTreadPitch, most), share),
-          .lift = kRides * share * (1.0f - sunken)};
+          .lift = Lerp(kRides, kCrawlRides, crawl) * share * (1.0f - sunken)};
 }
 
 std::vector<Figure> Animator::Update(const protocol::World& world,
