@@ -442,8 +442,7 @@ TEST(Prediction, JumpsWithTheServerOverLatencyAndLoss) {
     for (const unsigned seed : {1u, 2u, 3u}) {
       const Corrections steady = Hop(name, {.x = x, .z = z}, 0, 0.1f, seed);
       EXPECT_GT(steady.jumps, 100);
-      EXPECT_LT(steady.most, 0.03f) << name << " " << seed;
-      EXPECT_LT(steady.total / static_cast<float>(steady.count), 0.004f);
+      EXPECT_LT(steady.most, 0.002f) << name << " " << seed;
       on_top += steady.on_top;
     }
   }

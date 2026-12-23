@@ -148,7 +148,9 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
   }
   you.set_steered(player.steered);
   you.set_jumps(player.air.presses);
-  if (const Air& air = player.air; Aloft(At(player), air) || air.early > 0.0f) {
+  const Air& air = player.air;
+  if (Aloft(At(player), air) || air.early > 0.0f ||
+      player.x.millimetres() % 10 != 0 || player.z.millimetres() % 10 != 0) {
     protocol::Air& sent = *you.mutable_air();
     sent.set_x_mm(player.x.millimetres());
     sent.set_z_mm(player.z.millimetres());

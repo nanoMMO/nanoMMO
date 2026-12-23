@@ -217,8 +217,9 @@ describes networked games that way. Where the chapter gives a command an `execut
   the prediction and `Prediction::Lead` apply as well ([Swimming](gameplay.md#swimming)).
 - A jump is a counter of presses and whether the key is held (`Input.jumps` and `Input.jump`). The counter
   repeats in the next inputs, which gets a press through when the input it came with is skipped. The own
-  part of a world has the state in the air (`Air`, in millimetres), from which the client replays the
-  inputs, and the jump runs in the code that both share (`Move` in `server/world/air.h`).
+  part of a world has the exact state (`Air`, in millimetres) in the air, and on foot when the place isn't
+  at whole centimetres. The client replays its inputs from there, and the jump runs in the code that both
+  share (`Move` in `server/world/air.h`).
 - A player in the air whose input is late waits there for up to four ticks (`Inputs::kMostDry`), since the
   tick would otherwise run without their keys and end elsewhere than on their screen.
 - On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
