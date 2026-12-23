@@ -96,7 +96,6 @@ inline NpcTable Townsfolk() {
   )pb");
 }
 
-/// Quest 4, which players start with.
 inline std::map<uint32_t, quests::Quest> Faces() {
   return *ParseQuests(R"pb(
     quests {
