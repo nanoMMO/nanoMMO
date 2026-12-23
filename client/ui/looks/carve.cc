@@ -31,7 +31,8 @@ struct Stamp {
   int used = 0;
 };
 
-// A stamp nobody has printed for this many frames goes once there are kMost.
+// Frames. Unused entries are dropped after this time,
+// once the cache holds kMost.
 constexpr int kIdle = 240;
 constexpr std::size_t kMost = 1500;
 
@@ -46,7 +47,8 @@ ImVec2 Plus(ImVec2 a, ImVec2 b) { return {a.x + b.x, a.y + b.y}; }
 
 ImVec2 Whole(ImVec2 at) { return {std::floor(at.x), std::floor(at.y)}; }
 
-// EndPanel gives a window's colors later, and the world has no window.
+// Colors of a panel are replaced in EndPanel(). HUD text has no panel
+// and needs its color here.
 ImU32 Lit(ImU32 color) {
   return GroundNow() == Ground::kInk ? InkFor(color, Ground::kInk) : color;
 }
@@ -159,7 +161,7 @@ void Chatter(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
 
 namespace {
 
-// Its end runs out in wedges, with cuts of the ink going into it.
+// Bar with a ragged end, wedges of color beyond it and wedges of ink into it.
 void Fullness(ImDrawList* draw, ImVec2 min, ImVec2 size, float full,
               uint32_t seed, ImU32 color) {
   const float inset = std::max(Ui(2.0f), size.y * 0.14f);
@@ -231,7 +233,8 @@ void Paper(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed) {
           [&](ImVec2 at) {
             const ImVec2 far = Plus(at, size);
             const ImVec2 middle{(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f};
-            // A lean moves the corners of a wide sheet further.
+            // Smaller angle for larger sheets, to limit
+            // the offset of the corners.
             const float lean = Ui(3.4f) / std::max(size.x, size.y);
             const Path rect = Rect(at, far);
             Fill(draw,

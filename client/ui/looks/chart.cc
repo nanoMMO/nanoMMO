@@ -78,7 +78,7 @@ void CutShore(Woodblock& block, const Terrain& land) {
                                        half));
       }
       for (std::size_t p = 0; p + 1 < crossed.size(); p += 2) {
-        // A little past both ends, for the pieces to join up.
+        // Extends both ends, to join the segments of neighboring cells.
         const ImVec2 a = crossed[p];
         const ImVec2 b = crossed[p + 1];
         const float long_ = std::max(std::hypot(b.x - a.x, b.y - a.y), 0.1f);
@@ -92,13 +92,14 @@ void CutShore(Woodblock& block, const Terrain& land) {
   }
 }
 
-// Water is lines across it, close to the shore, and fewer further out.
+// Horizontal lines on the water near the shore, alternately long and short.
 void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   constexpr float kRow = 1.9f;
   constexpr float kStep = 0.75f;
   constexpr float kDeep = 1.6f;
   const float half = land.half_size() - 1.0f;
-  // A lake with steep sides has lines as far from its shore as others do.
+  // The moat of a castle is deep right at the bank, which the depth test below
+  // misses. Measures the distance to the shore there.
   const Storeys* castle = land.storeys();
   const auto by_a_cliff = [&](float x, float z, float reach) {
     constexpr float kMoat = 40.0f;
@@ -140,7 +141,7 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   }
 }
 
-// Short cuts down the steeper slopes.
+// Short strokes down slopes steeper than kSteep.
 void CutSlopes(Woodblock& block, const Terrain& land) {
   constexpr float kApart = 2.6f;
   constexpr float kSteep = 0.42f;
@@ -223,10 +224,10 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
   Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
 }
 
-// What a land's gates lead to, and its town, where they have room.
+// Names of the town and of the lands behind the gates, without overlaps.
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const ChartMarks& marks) {
-  // In points to a meter, below which a town's own gates are too close.
+  // Points per meter. Below this scale the gates in a town have no names.
   constexpr float kClose = 5.0f;
   const ImVec2 middle = view.on(0.0f, 0.0f);
   const ImVec2 aside = view.on(1.0f, 0.0f);
@@ -308,7 +309,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     return at.x > view.min.x && at.x < view.max.x && at.y > view.min.y &&
            at.y < view.max.y;
   };
-  // What's past the sheet goes on its edge.
+  // Clamps to the edge of the map.
   const auto kept = [&](ImVec2 at) {
     return ImVec2{std::clamp(at.x, view.min.x + inset, view.max.x - inset),
                   std::clamp(at.y, view.min.y + inset, view.max.y - inset)};
@@ -323,7 +324,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
   if (marks.all) {
     DrawNames(draw, view, marks);
   }
-  // Somebody on a floor over you or under you isn't where they seem to be.
+  // Leaves out figures on other storeys.
   const auto beside = [&](const Figure& figure) {
     return !marks.level || std::abs(figure.position.y - *marks.level) < 3.0f;
   };
@@ -411,7 +412,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
              kSheet, Ui(2.4f), ICON_FA_MAP_PIN);
   }
   if (you != nullptr) {
-    // A yaw of zero faces along z, which is down the map.
+    // Yaw 0 faces +z, which is south.
     DrawYou(draw, view.on(you->position.x, you->position.z),
             view.way(std::sin(you->yaw), std::cos(you->yaw)));
   }

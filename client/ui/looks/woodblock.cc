@@ -11,7 +11,7 @@ namespace nanommo::looks {
 
 namespace {
 
-// As many as a list's indices reach, with room for one more shape.
+// Vertices. Leaves room for one more shape within 16 bit indices.
 constexpr int kFull = 40000;
 
 }  // namespace
@@ -27,7 +27,7 @@ Woodblock::Woodblock(Place middle, float half, float pixels_a_meter, bool solid)
   ClearBackground(GetColor(solid ? 0xE5D6B5FF : 0xE5D6B500));
   rlDisableBackfaceCulling();
   if (solid) {
-    // The ink's soft edges would cut holes in the paper.
+    // Keeps alpha at 1, which antialiased edges would lower.
     rlColorMask(true, true, true, false);
   }
   Clean();

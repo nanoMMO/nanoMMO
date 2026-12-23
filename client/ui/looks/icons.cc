@@ -25,7 +25,7 @@ struct Line {
   Kind kind;
   const char* path;
   float width = 0.0f;
-  /// How many times round the middle, from an angle in degrees.
+  /// Number of copies around the center, starting at from degrees.
   int times = 1;
   float from = 0.0f;
 };
@@ -432,7 +432,7 @@ const std::vector<Named>& Drawings() {
         {kNick, "M 48 34 C 60 48 68 68 71 92", 4.0f},
         {kHole, "M 32 33 C 36 32 39 34 38 38 C 35 41 31 39 32 33 Z"},
         {kScore, "M 13 53 C 17 52 20 54 21 57", 3.0f}}},
-      // On the map, and over heads.
+      // Map and nameplates.
       {"skull",
        {{kBody,
          "M 50 3 C 81 3 96 26 94 48 C 92 61 85 67 79 71 L 77 86 C 68 90 "
@@ -556,7 +556,7 @@ Path Placed(const Path& path, ImVec2 centre, float size, float turn) {
 
 void DrawIcon(ImDrawList* draw, const Icon& icon, ImVec2 centre, float size,
               const IconInks& inks, float turn) {
-  // The way the light falls, which the cuts follow into a body.
+  // Direction of the light in radians, for the hatching.
   constexpr float kLight = 0.62f;
   const float scale = size / 100.0f;
   uint32_t cut = 0;

@@ -15,18 +15,18 @@ namespace nanommo::looks {
 
 namespace {
 
-// In meters.
+// Meters.
 constexpr float kFarthest = 60.0f;
 constexpr float kStep = 0.8f;
 constexpr float kTrunk = 5.0f;
 constexpr float kCrownUp = 4.4f;
 constexpr float kCrown = 1.3f;
 
-// In frames, between two looks at one head.
+// Frames between two tests of a head, and until an unused one is dropped.
 constexpr int kLooks = 8;
 constexpr int kForgotten = 120;
 
-// A stall is low enough to see a name over, and so are a well and a post.
+// Meters. 0 for stalls, wells and posts, which are too low to occlude.
 float HeightOf(const Footprint& building) {
   if (building.round) {
     return building.half_x > 1.4f ? 8.0f : 0.0f;
@@ -144,7 +144,7 @@ float Seen::Of(const Sight& sight, uint64_t who, Vector3 head, int frame,
   Head& one = found->second;
   if (fresh || frame - one.looked >= kLooks) {
     one.hidden = sight.Hides(head);
-    // Apart, for a crowd that came in one frame.
+    // Staggered, for a crowd that appears in one frame.
     one.looked = fresh ? frame - static_cast<int>(who % kLooks) : frame;
     if (fresh) {
       one.shown = one.hidden ? 0.0f : 1.0f;

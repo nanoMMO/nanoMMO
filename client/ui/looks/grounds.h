@@ -7,24 +7,34 @@ struct ImGuiWindow;
 
 namespace nanommo::looks {
 
-/// What a panel is drawn on.
+// Colors of a panel, between BeginPanel() and EndPanel() of theme.cc.
+//
+//   BeginPanel()   EnterGround()   ImGui style colors for the ground
+//        |         DrawGround()    background and title
+//        v
+//   widgets        draw with the colors of theme.h and carve.h
+//        |         OnSheet marks vertices on paper, which Reink() skips
+//        v
+//   EndPanel()     Reink()         vertex color -> InkFor(color, ground)
+//                  LeaveGround()   style of the enclosing ground
+
+/// Background of a panel.
 enum class Ground {
-  /// A sheet of paper with ink on it, for the bag and the tooltips.
+  /// Paper with dark text, for the bag and tooltips.
   kPaper,
-  /// A block of ink, for what's over the world all the time.
+  /// Dark ink directly over the world, for the HUD.
   kInk,
-  /// The dark under the menu and the windows, whose words are cut out of it.
+  /// Dark page with light text, for the menu and windows.
   kSlab,
 };
 
-/// ImGui's own colors on a ground.
+/// Sets the ImGui style colors for a ground.
 void Dress(ImGuiStyle& style, Ground ground);
 
-/// Gives a ground's inks to what a window drew in the colors of theme.h.
+/// Replaces the vertex colors of a window and its children with InkFor().
 void Reink(ImGuiWindow* window, Ground ground);
 
-/// Keeps the colors of what's drawn while it's there from Reink, for a sheet
-/// of paper on a slab.
+/// Scope whose vertices Reink() skips, such as paper on a slab.
 class AsDrawn {
  public:
   explicit AsDrawn(const ImDrawList* draw);
@@ -37,7 +47,7 @@ class AsDrawn {
   int first_;
 };
 
-/// The ink for one of the game's colors, or the color as it is.
+/// Color to use on a ground. Unknown colors are returned unchanged.
 ImU32 InkFor(ImU32 color, Ground ground);
 
 }  // namespace nanommo::looks

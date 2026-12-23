@@ -25,18 +25,18 @@ std::vector<Ground>& Grounds() {
   return *grounds;
 }
 
-// The same for each frame, and another for each size of block.
+// From the size, for the same shape in each frame.
 uint32_t SeedOf(ImVec2 min, ImVec2 max) {
   return static_cast<uint32_t>(std::lround(max.x - min.x)) * 31u +
          static_cast<uint32_t>(std::lround(max.y - min.y));
 }
 
-// What's written in or slides, on paper.
+// Background of input fields and sliders on paper.
 constexpr ImU32 kField = IM_COL32(206, 188, 150, 255);
 
 ImU32 Shown(ImU32 color) { return InkFor(color, GroundNow()); }
 
-// A block of ink, with the name cut large in it.
+// Dark background with a title.
 void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (face.alpha > 0.5f) {
     Block(draw, face.min, face.max, SeedOf(face.min, face.max),
@@ -55,7 +55,7 @@ void DrawSlab(ImDrawList* draw, const PanelFace& face, Ground ground) {
   }
 }
 
-// One to press is cut out in bone, and the others have a cut under them.
+// A lit button is filled with bone, others are underlined.
 ButtonFace DrawSlabButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled) {
   const ButtonFace face{.min = min,
@@ -93,7 +93,8 @@ void DrawSlabBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
   }
 }
 
-// Its name's block goes over the sheet's corner, and runs out in cuts.
+// Dark block with the title across the corner of the sheet,
+// with a ragged right end.
 void DrawName(ImDrawList* draw, ImVec2 corner, const std::string& title) {
   ImFont* font = GetFonts().title;
   const float size = Ui(30.0f);
@@ -115,7 +116,7 @@ void DrawName(ImDrawList* draw, ImVec2 corner, const std::string& title) {
         {min.x + Ui(17.0f), (min.y + max.y - extent.y) / 2.0f}, kBone, title);
 }
 
-// Three cuts in the corner of a window whose size changes.
+// Resize handle, three strokes in the corner.
 void DrawGrip(ImDrawList* draw, const PanelFace& face, ImU32 color) {
   if (!face.resizes || face.alpha <= 0.5f) {
     return;

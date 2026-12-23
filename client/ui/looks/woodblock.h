@@ -8,11 +8,11 @@
 
 namespace nanommo::looks {
 
-/// A square of the land in shapes, in the land's meters, printed on a texture
-/// as the list fills up. North is the texture's first row.
+/// Renders ImGui shapes to a texture that covers a square of the land. North
+/// is the first texture row.
 class Woodblock {
  public:
-  /// Starts to print, with clear paper unless the paper is `solid`.
+  /// The background is paper if solid, else transparent.
   Woodblock(Place middle, float half, float pixels_a_meter, bool solid);
 
   Woodblock(const Woodblock&) = delete;
@@ -25,7 +25,7 @@ class Woodblock {
 
   ImDrawList* list();
 
-  /// Prints the rest. The sheet is the caller's to unload.
+  /// Renders the remaining shapes. The caller unloads the texture.
   RenderTexture2D Finish();
 
  private:

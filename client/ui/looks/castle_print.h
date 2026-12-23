@@ -9,7 +9,8 @@
 
 namespace nanommo::looks {
 
-/// A castle on a clear square, to lay over the land's map.
+/// Map of a castle, a square around middle that extends half meters to each
+/// side. level is empty for the view from outside.
 struct CastlePrint {
   RenderTexture2D sheet{};
   Place middle;
@@ -17,12 +18,12 @@ struct CastlePrint {
   std::optional<float> level;
 };
 
-/// The floor that somebody under a castle's roof is on or nearest to, in meters
-/// over the sea, or none for somebody in the open.
+/// Floor height of the nearest storey in meters above
+/// the sea. nullopt outdoors.
 std::optional<float> LevelAt(const Terrain& land, Vector3 at);
 
-/// Its roofs from the south, or for a level the walls, doorways and stairs
-/// there. The land has storeys.
+/// Roofs seen from the south, or for a level its walls, doorways and stairs.
+/// land.storeys() must not be null.
 CastlePrint CutCastle(const Terrain& land, std::optional<float> level);
 
 }  // namespace nanommo::looks

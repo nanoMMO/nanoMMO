@@ -9,13 +9,13 @@
 
 namespace nanommo::looks {
 
-/// Dashes along the land's roads.
+/// Dashed lines along the roads.
 void CutRoads(Woodblock& block, const world::Land& entry);
 
-/// The town's streets, its wall, and a small shape to each building, by kind.
+/// Streets, town wall, and a small house shape per building kind.
 void CutTown(Woodblock& block, const Terrain& land, const world::Land& entry);
 
-/// A tree by the foot of its trunk and half its width, on the block.
+/// at is the foot of the trunk and half the half width, in pixels of the block.
 void CutTree(Woodblock& block, ImVec2 at, float half);
 
 }  // namespace nanommo::looks

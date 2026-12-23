@@ -16,37 +16,37 @@
 
 namespace nanommo::looks {
 
-/// What's over a head, by who it is.
+/// Nameplate of a figure.
 struct Plate {
   enum class Kind { kYou, kAlly, kPlayer, kNpc, kFoe };
   Kind kind = Kind::kPlayer;
   const Figure* figure = nullptr;
-  /// On the screen, and how far from you in meters.
+  /// Screen position, and meters from the player.
   ImVec2 at;
   float away = 0.0f;
-  /// Pointed at, or of a kind the settings always name.
+  /// Under the mouse pointer, or of a kind that always shows its name.
   bool asked = false;
   bool target = false;
-  /// Of its name, once it's known to have room.
+  /// Size of the name in pixels. named is set if it fits.
   ImVec2 extent;
   bool named = false;
   float shown = 1.0f;
 };
 
-/// Names those asked for, your party, then the few nearest, where they have
-/// room between the taken boxes. The rest get a mark. The far come first.
+/// Selects the names to show without overlap, asked ones before allies and the
+/// nearest few. Others get a tick. Sorts by distance, farthest first.
 void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken);
 
-/// Where the HUD is, for a name not to be under it.
+/// HUD areas to keep free of names.
 std::vector<ImVec4> TakenBy(const Layout& layout, bool party);
 
-/// enemy is the guild at war with ours, and rival_of our own faction.
+/// enemy is the guild at war with the player's, rival_of the player's faction.
 void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 const std::map<uint32_t, Telegraph>& telegraphs,
                 std::string_view enemy, uint32_t rival_of,
                 const Noticed& noticed);
 
-/// What someone says, printed on a slip of paper.
+/// Speech bubble, a dark box with a pointer to tip if pointed.
 void DrawBubble(ImDrawList* draw, ImVec2 min, ImVec2 max, ImVec2 tip,
                 bool pointed, ImFont* font, float size,
                 const std::vector<std::string>& rows, float alpha);

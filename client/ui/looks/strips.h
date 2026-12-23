@@ -5,9 +5,9 @@
 
 namespace nanommo::looks {
 
-/// Strips of ink behind lines of text straight over the world, as wide as the
-/// words of each row, and red behind the lines that name you. It splits the
-/// draw list in two until End.
+/// Draws the background of text lines over the world, a soft shadow or,
+/// for lines that name the player, a red strip. Splits the draw list into
+/// two channels until End().
 class Strips {
  public:
   enum class Behind { kNone, kNamed, kAll };
@@ -25,7 +25,7 @@ class Strips {
 
  private:
   void Lay();
-  /// Prints those vertices round where they are in the dark, under them.
+  /// Shadow for the glyphs in [first, last).
   void Shade(int first, int last);
 
   ImDrawList* draw_;

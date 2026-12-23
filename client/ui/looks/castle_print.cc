@@ -21,11 +21,11 @@ namespace {
 
 constexpr float kTau = 2.0f * std::numbers::pi_v<float>;
 constexpr float kPixelsAMeter = 6.0f;
-// How far up the sheet a meter of a wall or of a roof goes.
+// Vertical offset on the map per meter of wall or roof height.
 constexpr float kWallRise = 0.3f;
 constexpr float kRoofRise = 0.8f;
 constexpr float kLine = 0.55f;
-// Where a storey is cut, over its floor.
+// Height of the horizontal cut through a storey, in meters above its floor.
 constexpr float kCutAt = 1.4f;
 constexpr float kStoreyTall = 6.0f;
 
@@ -38,7 +38,7 @@ struct Mass {
   float z0 = 0.0f;
   float x1 = 0.0f;
   float z1 = 0.0f;
-  // Over the courts.
+  // Meters above the courtyard.
   float eaves = 0.0f;
   float roof = 0.0f;
 };
@@ -53,7 +53,7 @@ std::vector<Mass> MassesOf(const Terrain& land) {
   const float ground = GroundOf(land);
   std::vector<Mass> masses;
   for (const Cover& cover : storeys.plan().covers) {
-    // A cellar's vault is under the courts.
+    // Skips the vaults of cellars.
     if (cover.eaves < ground + 1.0f) {
       continue;
     }
@@ -87,7 +87,7 @@ std::vector<Mass> MassesOf(const Terrain& land) {
     if (floor.hole || floor.inner > 0.0f) {
       continue;
     }
-    // Its landing goes round the middle, out to the wall.
+    // Extends a tower to the outer radius of its landing.
     float outer = floor.outer;
     for (const Floor& other : storeys.plan().floors) {
       if (floor.round && other.round && other.middle_x == floor.middle_x &&
@@ -122,7 +122,7 @@ void Outline(Woodblock& block, const Path& path, ImU32 fill) {
   Stroke(block.list(), path, Even(block.Wide(kLine)), kInk, true);
 }
 
-// Rows of windows, a row to a storey, between two corners of a wall.
+// Windows on a wall, one row per storey.
 void CutWindows(Woodblock& block, float x0, float x1, float z, float eaves) {
   constexpr float kApart = 4.4f;
   const int across = static_cast<int>((x1 - x0 - 2.0f) / kApart);
@@ -157,7 +157,7 @@ void CutMerlons(Woodblock& block, Place from, Place to) {
   }
 }
 
-// Courses of slates, in short cuts along the slope.
+// Roof slates, as rows of short strokes along the slope.
 void CutSlates(Woodblock& block, ImVec2 a, ImVec2 b, ImVec2 c, ImVec2 d,
                ImU32 color) {
   constexpr float kApart = 2.2f;
@@ -201,14 +201,14 @@ void CutMass(Woodblock& block, const Mass& mass) {
     return;
   }
   if (mass.round) {
-    // Its wall is a little narrower than its roof.
+    // Overhang of the roof.
     const float r = (mass.x1 - mass.x0) / 2.0f - (roof > 0.0f ? 0.9f : 0.0f);
     const float foot = middle_z + r * 0.45f;
     const float head = middle_z + r * 0.45f - wall;
     Outline(block,
             Rect(block.At(middle_x - r, head), block.At(middle_x + r, foot)),
             kSheet);
-    // The side away from the light.
+    // Shading on the side away from the light.
     for (float x = middle_x + r * 0.35f; x < middle_x + r * 0.9f; x += 1.1f) {
       Stroke(block.list(),
              Between(block.At(x, head + 0.6f), block.At(x, foot - 0.6f), 4),
@@ -312,13 +312,13 @@ Path RingPart(const Woodblock& block, float x, float z, float inner,
   return path;
 }
 
-// Rings are filled a wedge at a time, since a fill bridges a hole.
+// Filled in wedges, since AddConcavePolyFilled() closes holes.
 void FillRing(Woodblock& block, float x, float z, float inner, float outer,
               float from, float sweep, ImU32 color) {
   const int wedges = std::max(static_cast<int>(24.0f * sweep), 1);
   const float each = sweep / static_cast<float>(wedges);
   for (int i = 0; i < wedges; ++i) {
-    // A little over the next one, for no line of paper to show between them.
+    // Overlaps the next wedge, to avoid a visible seam.
     Fill(block.list(),
          Clockwise(RingPart(block, x, z, inner, outer,
                             from + each * static_cast<float>(i) - 0.001f,
@@ -431,7 +431,7 @@ std::optional<float> LevelAt(const Terrain& land, Vector3 at) {
   const float ground = GroundOf(land);
   float level = ground;
   for (const Floor& floor : storeys->plan().floors) {
-    // A dais is part of the storey it stands on.
+    // Skips low platforms, which belong to the ground floor.
     if (!floor.hole && floor.rise == Floor::Rise::kNone &&
         std::abs(floor.low - ground) > 1.5f &&
         std::abs(floor.low - at.y) < std::abs(level - at.y)) {
@@ -447,7 +447,7 @@ std::optional<float> LevelAt(const Terrain& land, Vector3 at) {
 CastlePrint CutCastle(const Terrain& land, std::optional<float> level) {
   const Storeys& storeys = *land.storeys();
   const Storeys::Bounds& all = storeys.bounds();
-  // Room for the tallest tower at the north side.
+  // Margin in meters, for the tallest tower at the north edge.
   constexpr float kRoom = 28.0f;
   CastlePrint print{
       .middle = {.x = (all.x0 + all.x1) / 2.0f, .z = (all.z0 + all.z1) / 2.0f},

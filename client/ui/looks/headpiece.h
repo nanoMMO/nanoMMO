@@ -8,19 +8,19 @@
 
 namespace nanommo::looks {
 
-/// What the picture over a quest is of.
+/// Illustration of a quest.
 struct Scene {
   enum class Land : uint8_t { kHills, kVolcano, kVault, kColonnade };
 
-  /// The quest's, which places what's in it.
+  /// Quest id, seeds the composition.
   uint32_t seed = 0;
   Land land = Land::kHills;
-  /// An icon of icons.cc, of what's hunted, and how many of them.
+  /// Name in icons.cc and number of the monsters to kill.
   std::string_view quarry = "skull";
   uint32_t count = 1;
 };
 
-/// Printed on a sheet of paper, whose edge stands out past the box.
+/// Drawn on paper that extends beyond the box.
 void DrawScene(ImDrawList* draw, ImVec2 min, ImVec2 max, const Scene& scene);
 
 }  // namespace nanommo::looks

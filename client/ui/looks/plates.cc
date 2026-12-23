@@ -31,7 +31,7 @@ namespace nanommo::looks {
 
 namespace {
 
-// In meters.
+// Meters.
 constexpr float kFarthest = 45.0f;
 constexpr float kNear = 11.0f;
 constexpr std::size_t kNamed = 6;
@@ -61,7 +61,7 @@ ImU32 NameInk(const Plate& plate, std::string_view enemy, uint32_t rival_of) {
   }
 }
 
-// A cut that points down at the head.
+// Small wedge that points at the head.
 void DrawTick(ImDrawList* draw, ImVec2 at, ImU32 color, float shown) {
   Stamped(
       draw, {std::round(at.x), std::round(at.y)},
