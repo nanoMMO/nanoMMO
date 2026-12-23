@@ -34,7 +34,7 @@ paths:
       - label: Code style and checks
         page: checks.md
       - label: Visit the repository
-        url: https://github.com/nenuadrian/nanoMMO
+        url: https://github.com/nanoMMO/nanoMMO
   - title: I want to run a server
     summary: Start a world locally, then learn how to deploy and monitor it.
     links:

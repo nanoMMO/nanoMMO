@@ -1,6 +1,6 @@
 #!/bin/sh
 # Starts the runner for the repository $1 with the registration token $2, from
-# gh api -X POST repos/nenuadrian/nanoMMO/actions/runners/registration-token --jq .token
+# gh api -X POST repos/nanoMMO/nanoMMO/actions/runners/registration-token --jq .token
 set -eu
 
 cd "$(dirname "$0")"
