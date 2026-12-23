@@ -12,14 +12,14 @@
 
 namespace nanommo {
 
-// The server's side of WebSocket (RFC 6455).
+// Server side of the WebSocket protocol, RFC 6455.
 
 struct Handshake {
   std::string path;
   std::string key;
 };
 
-/// The client's opening handshake, up to its blank line.
+/// request ends with the blank line.
 absl::StatusOr<Handshake> ParseHandshake(std::string_view request);
 
 std::string AcceptKey(std::string_view key);
@@ -42,23 +42,24 @@ struct Message {
   std::string payload;
 };
 
-/// A server's frames aren't masked.
+/// Unmasked, as servers send them.
 std::string ServerFrame(Opcode opcode, std::string_view payload);
 
-/// Masked, as a client's frames have to be. For the tests.
+/// Masked, as clients have to. Used by the tests.
 std::string ClientFrame(Opcode opcode, std::string_view payload, uint32_t mask,
                         bool fin = true);
 
-/// Puts messages together from masked frames. Control frames come out as they
-/// arrive, between a message's fragments too.
+/// Assembles messages from masked frames. Control frames are returned as they
+/// arrive, even between the fragments of a message.
 class FrameDecoder {
  public:
-  /// The limit is for all of a message's fragments together.
+  /// max_message limits the sum of a message's fragments.
   explicit FrameDecoder(std::size_t max_message) : max_(max_message) {}
 
   void Append(std::string_view bytes);
 
-  /// None until more bytes come, or for good after an error in status().
+  /// nullopt until more bytes arrive, and permanently after an error in
+  /// status().
   std::optional<Message> Next();
 
   const absl::Status& status() const { return status_; }

@@ -22,14 +22,14 @@ struct ListedWorld {
   std::string address;
 };
 
-/// The worlds that pages may reach, from Consul once a second, on its own
-/// thread. The list belongs to the io_context's thread.
+/// Allowlist of worlds, read from Consul every second on a separate thread.
+/// Accessed on the io_context thread.
 class WorldList {
  public:
   using Clock = std::chrono::steady_clock;
   using Fetch = std::function<absl::StatusOr<std::vector<ListedWorld>>()>;
 
-  /// A list this old refuses all worlds.
+  /// Beyond this age all lookups fail.
   static constexpr std::chrono::seconds kStale{10};
 
   WorldList(asio::io_context& io, Fetch fetch);
@@ -37,16 +37,16 @@ class WorldList {
   WorldList(const WorldList&) = delete;
   WorldList& operator=(const WorldList&) = delete;
 
-  /// Destroy it once the io_context has stopped.
+  /// The io_context has to be stopped first.
   ~WorldList();
 
   void Start();
 
-  /// On the io_context's thread. An error keeps the list from before.
+  /// Runs on the io_context thread. An error keeps the previous list.
   void Take(absl::StatusOr<std::vector<ListedWorld>> worlds,
             Clock::time_point at);
 
-  /// NotFound when it isn't listed, and Unavailable for a stale list.
+  /// NotFound for an unlisted world, Unavailable for a stale list.
   absl::StatusOr<std::string> Find(std::string_view public_host, uint16_t port,
                                    Clock::time_point now) const;
 

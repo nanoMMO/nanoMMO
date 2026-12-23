@@ -24,7 +24,7 @@ namespace {
 
 constexpr std::string_view kGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-// A control frame's payload fits in its first length byte.
+// RFC 6455, 5.5. Fits the 7-bit length.
 constexpr std::size_t kMaxControl = 125;
 
 bool HasToken(std::string_view value, std::string_view token) {
@@ -51,7 +51,7 @@ std::string_view Reason(int status) {
   }
 }
 
-// In the shortest of the protocol's three ways.
+// 7, 16 or 64-bit length, RFC 6455, 5.2.
 void AppendLength(std::string& frame, std::size_t size, bool masked) {
   const auto mask_bit = static_cast<unsigned char>(masked ? 0x80 : 0);
   if (size <= kMaxControl) {
@@ -107,7 +107,7 @@ absl::StatusOr<Handshake> ParseHandshake(std::string_view request) {
   if (!version) {
     return absl::InvalidArgumentError("not WebSocket version 13");
   }
-  // The key is 16 random bytes in base 64.
+  // 16 random bytes in base64.
   std::string bytes;
   if (!absl::Base64Unescape(handshake.key, &bytes) || bytes.size() != 16) {
     return absl::InvalidArgumentError("no Sec-WebSocket-Key of 16 bytes");
@@ -224,7 +224,7 @@ std::optional<Message> FrameDecoder::Next() {
     if (control && (!fin || size > kMaxControl)) {
       return Fail("a control frame has to be whole, and 125 bytes at most");
     }
-    // Refused before it's all here, or a client could make us hold more.
+    // Checked before the payload arrives, to bound the buffer.
     if (!control && fragments_.size() + size > max_) {
       return Fail(absl::StrCat("a message over ", max_, " bytes"));
     }
