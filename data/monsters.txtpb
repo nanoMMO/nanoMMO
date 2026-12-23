@@ -19,7 +19,7 @@ kinds {
   }
   look {
     body: "skeleton"
-    height: 1.8
+    height: 2.05
     holds: 1
     swing: 5
   }
@@ -50,7 +50,7 @@ kinds {
   }
   look {
     body: "skeleton"
-    height: 1.8
+    height: 2.05
     tint: 0xF06A46FF
     holds: 6
     swing: 5
@@ -92,7 +92,7 @@ kinds {
   }
   look {
     body: "skeleton"
-    height: 1.9
+    height: 2.1
     tint: 0x8C7AE6FF
     holds: 13
     swing: 5
