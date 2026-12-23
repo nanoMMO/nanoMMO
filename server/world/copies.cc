@@ -6,6 +6,7 @@
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <random>
 #include <set>
 #include <utility>
@@ -96,6 +97,31 @@ absl::Status Copies::Summon(uint32_t id, uint32_t to) {
   return land.Teleport(id, at);
 }
 
+absl::Status Copies::GoThrough(uint32_t id, uint32_t to) {
+  const Copy& copy = copies_.at(where_.at(id));
+  const Player& player = copy.world.players().at(id);
+  const Gate* gate = GateBetween(copy.land, static_cast<int>(to));
+  if (gate == nullptr) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("No gate here leads there."));
+  }
+  if (!copy.world.Reaches(At(player), {.x = gate->place.x, .z = gate->place.z},
+                          kPassageReach + kPassageLead)) {
+    return Refusal(absl::StatusCode::kOutOfRange,
+                   Msg("You're too far away from the gate."));
+  }
+  if (player.motion == Motion::kDead) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're dead."));
+  }
+  std::cout << player.name << " went to the " << Lands()[gate->to].name
+            << std::endl;
+  const Place arrival = Arrival(*gate, player.yaw);
+  Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z},
+        ArrivalYaw(*gate, player.yaw));
+  return absl::OkStatus();
+}
+
 std::vector<Notice> Copies::TakeNotices() {
   std::vector<Notice> notices;
   for (auto& [id, copy] : copies_) {
@@ -113,6 +139,27 @@ std::vector<Event> Copies::TakeEvents() {
     }
   }
   return events;
+}
+
+std::map<uint32_t, std::vector<DropChange>> Copies::TakeDropChanges() {
+  std::map<uint32_t, std::vector<DropChange>> changes;
+  for (auto& [id, copy] : copies_) {
+    changes[id] = copy.world.drops().TakeChanges();
+  }
+  return changes;
+}
+
+// The player may have left the land where they threw something away.
+void Copies::BagSaved(uint32_t id) {
+  for (auto& [copy_id, copy] : copies_) {
+    copy.world.drops().Saved(id);
+  }
+}
+
+void Copies::BagLost(uint32_t id) {
+  for (auto& [copy_id, copy] : copies_) {
+    copy.world.drops().Lost(id);
+  }
 }
 
 std::set<uint32_t> Copies::TakeTradeNews() {
@@ -256,7 +303,6 @@ void Copies::Step(std::chrono::nanoseconds time) {
               << Lands()[copy.land].name << std::endl;
     it = copies_.erase(it);
   }
-  Travel();
 }
 
 uint32_t Copies::For(int land, uint32_t id) {
@@ -310,35 +356,13 @@ uint32_t Copies::Lobby(uint32_t faction) {
   return made;
 }
 
-void Copies::Travel() {
-  // For() can insert here, which keeps std::map iterators valid.
-  for (auto& [from, copy] : copies_) {
-    // Collected first, since Carry() erases from the players.
-    std::vector<std::pair<uint32_t, const Gate*>> travellers;
-    for (const auto& [id, player] : copy.world.players()) {
-      for (const Gate& gate : Gates()) {
-        if (gate.land == copy.land &&
-            InGate(gate, player.x.metres(), player.z.metres())) {
-          travellers.emplace_back(id, &gate);
-          break;
-        }
-      }
-    }
-    for (const auto& [id, gate] : travellers) {
-      const Player& player = copy.world.players().at(id);
-      std::cout << player.name << " went to the " << Lands()[gate->to].name
-                << std::endl;
-      const Place arrival = Arrival(*gate, player.yaw);
-      Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z});
-    }
-  }
-}
-
-void Copies::Carry(uint32_t id, uint32_t to, Position at) {
+void Copies::Carry(uint32_t id, uint32_t to, Position at,
+                   std::optional<float> yaw) {
   World& from = copies_.at(where_.at(id)).world;
   Player player = from.players().at(id);
   from.Leave(id);
   MoveTo(player, at);
+  player.yaw = yaw.value_or(player.yaw);
   player.land = copies_.at(to).land;
   copies_.at(to).world.Join(id, std::move(player));
   where_[id] = to;

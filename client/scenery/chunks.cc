@@ -131,7 +131,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
                        across - 1)};
   };
   const Color earth = EarthOf(look);
-  const Paved paved(own.town().paving());
+  const Paved paved(own);
   const Soil soil(terrain, paint, paved, earth);
   const auto mark = [&](Vector2 at, Vector2 way, float along, float wide,
                         float share) {

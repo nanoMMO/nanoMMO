@@ -204,7 +204,7 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
     const float height = terrain.Height(x, z);
     if (std::hypot(x, z) >= kCampsFromTheMiddle && height >= kLowestCamp &&
         height <= kHighestCamp && terrain.Walkable(x, z) &&
-        !terrain.InTown(x, z) && spaced(x, z)) {
+        !terrain.Guarded(x, z) && spaced(x, z)) {
       camps.emplace_back(x, z);
     }
   }

@@ -105,6 +105,7 @@ class LoginScreen {
   float Refusal() const;
   bool Busy() const { return connecting_ && !quiet_; }
   void StartCreating();
+  void Take(const figures::Preset& preset);
   void PickAnyLooks();
   protocol::CharacterListing Draft() const;
   protocol::LoginRequest WithSession() const;

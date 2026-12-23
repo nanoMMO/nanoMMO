@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_TERRAIN_LANDS_H_
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,6 +29,9 @@ struct Gate {
   int land = 0;
   Place place;
   int to = 0;
+  /// Direction of the crossing's center as a player's yaw, in radians. Unset
+  /// for a gate without a crossing.
+  std::optional<float> facing = std::nullopt;
 };
 
 /// In the order of data/world.txtpb. New players start in the first.
@@ -44,7 +48,13 @@ int BattleLand();
 /// Meters.
 constexpr float kGateRadius = 1.0f;
 
-/// Meters past the twin gate's center, outside its trigger radius.
+/// Meters from a gate's center within which a client offers the way through.
+constexpr float kPassageReach = 2.5f;
+
+/// Meters that the server adds to it, since a client is ahead of the server.
+constexpr float kPassageLead = 1.0f;
+
+/// Meters past the twin gate's center, beyond kPassageReach.
 constexpr float kArrival = 3.0f;
 
 /// Meters. Offset of the four pillars from the center, and their radius.
@@ -56,7 +66,12 @@ int LandNamed(std::string_view name);
 
 bool IsLand(std::string_view name);
 
-bool InGate(const Gate& gate, float x, float z);
+/// The gate from one land to another, or nullptr.
+const Gate* GateBetween(int land, int to);
+
+/// The closest gate of a land within reach meters, or nullptr.
+const Gate* GateInReach(int land, float x, float z,
+                        float reach = kPassageReach);
 
 /// The gate in the other land that leads back.
 const Gate& Twin(const Gate& gate);
@@ -64,7 +79,10 @@ const Gate& Twin(const Gate& gate);
 /// First gate of the dungeon.
 const Gate& WayOut(int dungeon);
 
-/// Arrival point behind the twin gate, in the direction the player faces.
+/// Yaw of a player after the gate. The twin's facing, or else unchanged.
+float ArrivalYaw(const Gate& gate, float yaw);
+
+/// Arrival point in front of the twin gate, in the direction of ArrivalYaw().
 Place Arrival(const Gate& gate, float yaw);
 
 }  // namespace nanommo

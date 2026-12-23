@@ -13,7 +13,6 @@
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
-#include "client/figures/item_previews.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -23,6 +22,7 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
+#include "client/ui/drop_names.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
@@ -46,17 +46,28 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
   const bool in_town = !town.empty() && terrain_ &&
                        you != renderer_.figures().end() &&
                        terrain_->InTown(you->position.x, you->position.z);
+  const bool at_crossing =
+      terrain_ && you != renderer_.figures().end() &&
+      terrain_->AtCrossing(you->position.x, you->position.z);
+  const std::string place = in_town       ? town
+                            : at_crossing ? CrossingName(land.crossing().name())
+                                          : "";
   if (arrival_due_ && !loading_.covering() &&
       you != renderer_.figures().end()) {
     arrival_due_ = false;
     town_gate_.Arrive(in_town);
+    crossing_gate_.Arrive(at_crossing);
     announcements_.Announce(
-        in_town ? town : land_name,
-        in_town ? absl::Substitute("$0, $1", land_name, session_.world_name())
-                : session_.world_name(),
+        place.empty() ? land_name : place,
+        place.empty()
+            ? session_.world_name()
+            : absl::Substitute("$0, $1", land_name, session_.world_name()),
         Tone::kPlace);
-  } else if (!arrival_due_ && town_gate_.Entered(in_town, now)) {
-    announcements_.Announce(town, land_name, Tone::kPlace);
+  } else if (!arrival_due_) {
+    const bool entered = town_gate_.Entered(in_town, now);
+    if (crossing_gate_.Entered(at_crossing, now) || entered) {
+      announcements_.Announce(place, land_name, Tone::kPlace);
+    }
   }
   if (you != renderer_.figures().end() && you->level > 0) {
     const Milestones::News news =
@@ -145,7 +156,11 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     if (land_map.indoors() && you != renderer_.figures().end()) {
       at.storey = you->storey;
     }
-    if (const std::optional<Position> to = terrain.Standing(at)) {
+    const Gate* gate =
+        at.storey == 0 ? GateInReach(land_, place->x, place->z) : nullptr;
+    if (gate != nullptr) {
+      GoThrough(connection, terrain, *gate);
+    } else if (const std::optional<Position> to = terrain.Standing(at)) {
       WalkTo(connection, terrain, *to);
     }
   }
@@ -211,14 +226,22 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 target ? layout.target_frame : Box());
   }
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
-  if (now_.pointed_item) {
-    if (const auto item =
-            content_.items.by_id.find(now_.pointed_item->stack().item());
-        item != content_.items.by_id.end()) {
-      const std::optional<Texture2D> preview = ItemPreviews::Of(item->first);
-      CentredTooltip(NameOf(item->second, CountOf(now_.pointed_item->stack())),
-                     {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
-                     Ui(72.0f));
+  DrawDropNames(
+      renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
+      now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
+      content_.items);
+  const Vector2 over =
+      layout.touch
+          ? Vector2{(layout.player_frame.min.x + layout.player_frame.max.x) /
+                        2.0f,
+                    layout.player_frame.min.y - Ui(12.0f)}
+          : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
+  PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
+  if (const std::optional<int> to = threshold_.Offered(!now_.reached.empty())) {
+    const bool clicked = DrawPrompt(Lands()[*to], over, layout.touch);
+    const Gate* gate = GateBetween(land_, *to);
+    if (gate != nullptr && (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+      GoThrough(connection, terrain, *gate);
     }
   }
   if (death_screen_.Build(now_.dead, world.respawn())) {

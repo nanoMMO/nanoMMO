@@ -4,9 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
+#include <set>
 #include <string>
 #include <vector>
 
+#include "absl/status/status.h"
 #include "gtest/gtest.h"
 
 #include "common/terrain/terrain.h"
@@ -325,7 +327,14 @@ TEST(World, EveryoneWhoHelpedGetsALootRoll) {
   Smite(world, 3, 3);
   ASSERT_EQ(world.monsters().at(id).motion, nanommo::Motion::kDead);
 
+  ASSERT_EQ(world.drops().all().size(), 3u);
   for (const uint32_t player : {1u, 2u, 3u}) {
+    const auto own = std::ranges::find_if(
+        world.drops().all(),
+        [&](const auto& drop) { return drop.second.owner == player; });
+    ASSERT_NE(own, world.drops().all().end());
+    ASSERT_EQ(world.Teleport(player, own->second.at), absl::OkStatus());
+    ASSERT_EQ(world.PickUpAll(player), absl::OkStatus());
     const nanommo::Player& helper = world.players().at(player);
     EXPECT_EQ(helper.experience, 500u);
     const nanommo::items::Stack* bones = helper.inventory.At(nanommo::InBag(1));
@@ -364,9 +373,12 @@ TEST(World, ALittleHelpIsntEnough) {
   EXPECT_EQ(colossus().threat.at(3), 50);
 
   EXPECT_EQ(world.players().at(2).experience, 0u);
-  EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(1)), nullptr);
   EXPECT_EQ(world.players().at(3).experience, 500u);
-  EXPECT_NE(world.players().at(3).inventory.At(nanommo::InBag(1)), nullptr);
+  std::set<uint32_t> owners;
+  for (const auto& [drop, dropped] : world.drops().all()) {
+    owners.insert(dropped.owner);
+  }
+  EXPECT_EQ(owners, (std::set<uint32_t>{1, 3}));
   EXPECT_EQ(world.players().at(1).experience, 17100u + 500u);
 }
 

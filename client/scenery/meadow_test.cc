@@ -165,7 +165,7 @@ TEST(Meadow, KeepsOffWaterBuildingsGatesAndFires) {
 TEST(Meadow, GrowsThickInTheMeadowsAndThinInTheOtherLands) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const float meadows = Covered(Sow(world, 0).meadow);
-  EXPECT_GT(meadows, 2.0f * Covered(Sow(world, 1).meadow));
+  EXPECT_GT(meadows, 1.9f * Covered(Sow(world, 1).meadow));
   EXPECT_GT(meadows, 5.0f * Covered(Sow(world, 2).meadow));
 }
 

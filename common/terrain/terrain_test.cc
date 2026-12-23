@@ -191,13 +191,21 @@ TEST(Terrain, HasRoomAtEachGate) {
         const nanommo::Place arrival =
             nanommo::Arrival(nanommo::Twin(gate), yaw);
         EXPECT_TRUE(island.Walkable(arrival.x, arrival.z));
-        for (const nanommo::Gate& other : nanommo::Gates()) {
-          if (other.land == gate.land) {
-            EXPECT_FALSE(nanommo::InGate(other, arrival.x, arrival.z));
-          }
-        }
+        EXPECT_EQ(nanommo::GateInReach(gate.land, arrival.x, arrival.z),
+                  nullptr);
       }
     }
+  }
+}
+
+TEST(Terrain, FindsTheGateInReach) {
+  for (const nanommo::Gate& gate : nanommo::Gates()) {
+    const auto [x, z] = gate.place;
+    EXPECT_EQ(nanommo::GateBetween(gate.land, gate.to), &gate);
+    EXPECT_EQ(nanommo::GateInReach(gate.land, x, z), &gate);
+    EXPECT_EQ(nanommo::GateInReach(gate.land, x + 2.4f, z), &gate);
+    EXPECT_EQ(nanommo::GateInReach(gate.land, x + 2.6f, z), nullptr);
+    EXPECT_EQ(nanommo::GateBetween(gate.land, gate.land), nullptr);
   }
 }
 
@@ -207,8 +215,11 @@ TEST(Terrain, ComesOutOfTheGateThatLeadsBack) {
     EXPECT_EQ(twin.land, gate.to);
     EXPECT_EQ(twin.to, gate.land);
     const nanommo::Place arrival = nanommo::Arrival(gate, 0.0f);
-    EXPECT_FLOAT_EQ(arrival.x, twin.place.x);
-    EXPECT_FLOAT_EQ(arrival.z, twin.place.z + nanommo::kArrival);
+    const float way = twin.facing.value_or(0.0f);
+    EXPECT_FLOAT_EQ(arrival.x,
+                    twin.place.x + nanommo::kArrival * std::sin(way));
+    EXPECT_FLOAT_EQ(arrival.z,
+                    twin.place.z + nanommo::kArrival * std::cos(way));
   }
 }
 

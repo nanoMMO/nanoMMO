@@ -221,7 +221,8 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
 
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const ChartMarks& marks) {
-  // Points per meter. Below this scale the gates in a town have no names.
+  // Points per meter. Below this scale the gates in a town or at a crossing
+  // have no names.
   constexpr float kClose = 5.0f;
   const ImVec2 middle = view.on(0.0f, 0.0f);
   const ImVec2 aside = view.on(1.0f, 0.0f);
@@ -243,10 +244,14 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
   if (!marks.town.empty()) {
     name(marks.town, view.on(0.0f, marks.town_radius + 2.0f), Ui(30.0f));
   }
+  if (!marks.crossing.empty()) {
+    const Crossing& at = marks.crossing_at;
+    name(marks.crossing, view.on(at.x, at.z + at.radius), Ui(26.0f));
+  }
   for (const Gate& gate : Gates()) {
-    const bool in_town =
-        std::hypot(gate.place.x, gate.place.z) < marks.town_radius;
-    if (gate.land == marks.land && (!in_town || scale > Ui(kClose))) {
+    const bool grouped = gate.facing || std::hypot(gate.place.x, gate.place.z) <
+                                            marks.town_radius;
+    if (gate.land == marks.land && (!grouped || scale > Ui(kClose))) {
       const ImVec2 at = view.on(gate.place.x, gate.place.z);
       name(std::string(LandName(Lands()[gate.to].name)),
            {at.x, at.y + Ui(11.0f)}, Ui(24.0f));
@@ -270,6 +275,7 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
   CutRoads(block, entry);
   CutTrees(block, land);
   CutTown(block, land, entry);
+  CutCrossing(block, entry);
   const float all = 2.0f * half * scale;
   block.list()->AddRect({0.0f, 0.0f}, {all, all}, kSheet, 0.0f, 0, 8.0f);
   return block.Finish();

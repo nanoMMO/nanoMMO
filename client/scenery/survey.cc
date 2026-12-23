@@ -124,7 +124,7 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
            });
   }
 
-  const Paved paved(own.town().paving());
+  const Paved paved(own);
   for (const Paved::Round& square : paved.squares()) {
     Take(square.at.x, square.at.y, square.radius);
   }

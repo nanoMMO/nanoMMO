@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <utility>
 #include <vector>
@@ -110,16 +111,86 @@ TEST(Copies, ShareAnOpenLand) {
   EXPECT_EQ(copies.Of(7)->land, kMeadows);
 }
 
-TEST(Copies, TakeAPlayerThroughTheGate) {
+TEST(Copies, TakeAPlayerThroughTheGateOnRequest) {
   nanommo::Copies copies(1, {});
   const nanommo::Place gate = GateTo(kAshlands);
   copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
-  copies.Step(kTick);
+  RunFor(copies, std::chrono::seconds(1));
+  EXPECT_EQ(copies.Of(7)->land, kMeadows);
 
+  ASSERT_TRUE(copies.GoThrough(7, kAshlands).ok());
   ASSERT_NE(copies.Of(7), nullptr);
   EXPECT_EQ(copies.Of(7)->land, kAshlands);
   EXPECT_EQ(copies.Of(7)->world.players().at(7).land, kAshlands);
   EXPECT_EQ(copies.players(), 1);
+  RunFor(copies, std::chrono::seconds(1));
+  EXPECT_EQ(copies.Of(7)->land, kAshlands);
+}
+
+TEST(Copies, TakeAPlayerFromTheReachOfTheGateAlone) {
+  constexpr float kReach = nanommo::kPassageReach + nanommo::kPassageLead;
+  nanommo::Copies copies(1, {});
+  const nanommo::Place gate = GateTo(kAshlands);
+  copies.Join(7, {.name = "alice",
+                  .x = gate.x,
+                  .z = gate.z - kReach - 0.1f,
+                  .land = kMeadows});
+  copies.Join(8, {.name = "bob",
+                  .x = gate.x,
+                  .z = gate.z - kReach + 0.1f,
+                  .land = kMeadows});
+
+  EXPECT_EQ(copies.GoThrough(7, kAshlands).message(),
+            "You're too far away from the gate.");
+  EXPECT_EQ(copies.Of(7)->land, kMeadows);
+  EXPECT_TRUE(copies.GoThrough(8, kAshlands).ok());
+  EXPECT_EQ(copies.Of(8)->land, kAshlands);
+}
+
+TEST(Copies, RefuseALandThatNoGateLeadsTo) {
+  nanommo::Copies copies(1, {});
+  const nanommo::Place gate = GateTo(kAshlands);
+  copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
+
+  for (const uint32_t to : {uint32_t{kMeadows}, uint32_t{kCampus}, 99u,
+                            std::numeric_limits<uint32_t>::max()}) {
+    EXPECT_EQ(copies.GoThrough(7, to).message(), "No gate here leads there.");
+  }
+  EXPECT_EQ(copies.GoThrough(7, kCrypt).message(),
+            "You're too far away from the gate.");
+  EXPECT_EQ(copies.Of(7)->land, kMeadows);
+}
+
+TEST(Copies, KeepTheDeadOutOfAGate) {
+  nanommo::Copies copies(1, {});
+  const nanommo::Place gate = GateTo(kAshlands);
+  copies.Join(7, {.name = "alice",
+                  .x = gate.x,
+                  .z = gate.z,
+                  .motion = nanommo::Motion::kDead,
+                  .land = kMeadows});
+
+  EXPECT_EQ(copies.GoThrough(7, kAshlands).message(),
+            "You can't, while you're dead.");
+  EXPECT_EQ(copies.Of(7)->land, kMeadows);
+}
+
+TEST(Copies, TurnAPlayerToTheCenterOfTheCrossing) {
+  nanommo::Copies copies(1, {});
+  const nanommo::Gate& gate =
+      *std::ranges::find(nanommo::Gates(), kAshlands, &nanommo::Gate::to);
+  const nanommo::Gate& back = nanommo::Twin(gate);
+  copies.Join(7, {.name = "alice",
+                  .x = back.place.x,
+                  .z = back.place.z,
+                  .yaw = 1.0f,
+                  .land = kAshlands});
+
+  ASSERT_TRUE(copies.GoThrough(7, kMeadows).ok());
+  ASSERT_EQ(copies.Of(7)->land, kMeadows);
+  const nanommo::Player& alice = copies.Of(7)->world.players().at(7);
+  ASSERT_TRUE(gate.facing.has_value());
+  EXPECT_FLOAT_EQ(alice.yaw, *gate.facing);
 }
 
 TEST(Copies, GiveEachPlayerADungeonOfTheirOwn) {
@@ -127,7 +198,8 @@ TEST(Copies, GiveEachPlayerADungeonOfTheirOwn) {
   const nanommo::Place gate = GateTo(kCrypt);
   copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
   copies.Join(8, {.name = "bob", .x = gate.x, .z = gate.z, .land = kMeadows});
-  copies.Step(kTick);
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
+  ASSERT_TRUE(copies.GoThrough(8, kCrypt).ok());
 
   ASSERT_NE(copies.Of(7), nullptr);
   ASSERT_NE(copies.Of(8), nullptr);
@@ -145,13 +217,13 @@ TEST(Copies, KeepAnEmptyDungeonForItsPlayerForAWhile) {
   const nanommo::Player alice{
       .name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows};
   copies.Join(7, alice);
-  copies.Step(kTick);
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
   const uint32_t crypt = CopyOf(copies, 7);
   copies.Leave(7);
 
   copies.Step(nanommo::Copies::kEmptyLife - std::chrono::seconds(1));
   copies.Join(7, alice);
-  copies.Step(kTick);
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
   EXPECT_EQ(CopyOf(copies, 7), crypt);
 
   copies.Leave(7);
@@ -164,7 +236,7 @@ TEST(Copies, StopADungeonWithNobodyInIt) {
   nanommo::Copies copies(1, CryptWithASkeleton());
   const nanommo::Place gate = GateTo(kCrypt);
   copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
-  copies.Step(kTick);
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
   const nanommo::Copy& crypt = *copies.Of(7);
   ASSERT_EQ(crypt.world.monsters().size(), 1);
   const nanommo::Monster& skeleton = crypt.world.monsters().begin()->second;
@@ -186,7 +258,7 @@ TEST(Copies, AddUpTheMonstersInTheCopiesTheyStep) {
   nanommo::Copies copies(1, CryptWithASkeleton());
   const nanommo::Place gate = GateTo(kCrypt);
   copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z, .land = kMeadows});
-  copies.Step(kTick);
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
 
   copies.Step(kTick);
   EXPECT_EQ(copies.thinking().monsters, 1);

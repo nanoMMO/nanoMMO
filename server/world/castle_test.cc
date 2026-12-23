@@ -283,6 +283,46 @@ TEST(CastleWorld, TalksToAnNpcOnTheirFloorAlone) {
   EXPECT_EQ(land.Buy(2, npc, 1).code(), absl::StatusCode::kOutOfRange);
 }
 
+TEST(CastleWorld, PicksUpFromTheirFloorAlone) {
+  World land = Castle();
+  const Position under = Under(0);
+  land.Join(1, {.x = under.x, .z = under.z, .storey = under.storey});
+  Dropped dropped{.gold = 5, .at = under, .expires = std::chrono::hours(1)};
+  ++dropped.at.storey;
+  const uint32_t above = land.drops().Add(dropped);
+  EXPECT_EQ(land.PickUpItem(1, above).code(), absl::StatusCode::kOutOfRange);
+  EXPECT_EQ(land.PickUpAll(1).code(), absl::StatusCode::kNotFound);
+  dropped.at.storey = under.storey;
+  const uint32_t beside = land.drops().Add(dropped);
+  EXPECT_TRUE(land.PickUpItem(1, beside).ok());
+  land.drops().Add(dropped);
+  EXPECT_TRUE(land.PickUpAll(1).ok());
+  EXPECT_NE(land.drops().Find(above), nullptr);
+}
+
+TEST(CastleWorld, LeavesLootOnTheFloorItsMonsterDiedOn) {
+  monsters::Kind kind = testing::Skeleton();
+  kind.set_max_health(10);
+  kind.mutable_gold()->set_min(5);
+  kind.mutable_gold()->set_max(5);
+  World land(1, Candlemere(),
+             testing::With(testing::Sword(), {}, {.kinds = {{1, kind}}}),
+             CandlemerePaths());
+  const Position floor = Under(0);
+  const Position over{.x = floor.x, .z = floor.z, .storey = floor.storey + 1};
+  land.Join(1, {.x = over.x, .z = over.z, .storey = over.storey});
+  land.Pick(1, land.Spawn(MonsterOf(kind, over.x, over.z, over.storey)));
+  land.SetInput(1, 0.0f, 0.0f, false, true);
+  for (int tick = 0; tick < 40; ++tick) {
+    land.Step(kTick);
+  }
+  ASSERT_EQ(land.drops().all().size(), 1u);
+  const Position at = land.drops().all().begin()->second.at;
+  EXPECT_EQ(at.storey, over.storey);
+  EXPECT_TRUE(Candlemere().Walkable(at));
+  EXPECT_TRUE(land.PickUpAll(1).ok());
+}
+
 TEST(CastleWorld, HasItsPeopleAndMonstersWhereAPlayerCanWalkToThem) {
   const Content content = *ReadContent(NANOMMO_CONTENT);
   const int land = LandNamed("Candlemere");

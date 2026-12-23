@@ -174,8 +174,8 @@ void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
 
 void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
            Coordinate to_z) {
-  if (terrain.InTown(to_x.metres(), to_z.metres()) &&
-      !terrain.InTown(at.x.metres(), at.z.metres())) {
+  if (terrain.Guarded(to_x.metres(), to_z.metres()) &&
+      !terrain.Guarded(at.x.metres(), at.z.metres())) {
     return;
   }
   Walk(terrain, at, to_x, to_z);

@@ -1,0 +1,341 @@
+#include "client/scenery/knots.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <limits>
+#include <numbers>
+#include <utility>
+#include <vector>
+
+#include <raymath.h>
+#include <rlgl.h>
+
+#include "client/render/glsl.h"
+#include "client/scenery/carpentry.h"
+#include "common/content/world.h"
+#include "common/terrain/lands.h"
+
+namespace nanommo {
+
+namespace {
+
+constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
+
+// Meters over the ground.
+constexpr float kUp = 2.05f;
+
+// Meters from the player, for full and for no anger.
+constexpr float kAngry = 2.5f;
+constexpr float kCalm = 11.0f;
+
+// Meters round the line from the camera to the player.
+constexpr float kOpens = 1.4f;
+
+// Meters closer to the camera than the player, for a knot between the two.
+constexpr float kBetween = 1.0f;
+
+// Parts of the mesh, as in knot.vert.
+constexpr float kStrand = 0.0f;
+constexpr float kWhip = 1.0f;
+constexpr float kCore = 2.0f;
+constexpr float kShard = 3.0f;
+constexpr float kBolt = 4.0f;
+
+constexpr int kStrands = 5;
+constexpr int kWhips = 5;
+constexpr int kShards = 14;
+constexpr int kBolts = 3;
+
+struct Vertices {
+  std::vector<float> positions;
+  std::vector<float> parts;
+  std::vector<float> corners;
+  std::vector<uint16_t> indices;
+
+  int Add(Vector3 at, float part, float number, int corner) {
+    positions.insert(positions.end(), {at.x, at.y, at.z});
+    parts.insert(parts.end(), {part, number});
+    corners.insert(corners.end(),
+                   {corner == 0 ? 1.0f : 0.0f, corner == 1 ? 1.0f : 0.0f,
+                    corner == 2 ? 1.0f : 0.0f, 1.0f});
+    return static_cast<int>(positions.size() / 3) - 1;
+  }
+
+  // `columns` + 1 vertices in each of `rows` + 1 rows.
+  void Grid(int rows, int columns, float part, float number, auto at) {
+    const int first = static_cast<int>(positions.size() / 3);
+    for (int row = 0; row <= rows; ++row) {
+      for (int column = 0; column <= columns; ++column) {
+        Add(at(static_cast<float>(row) / static_cast<float>(rows),
+               static_cast<float>(column) / static_cast<float>(columns)),
+            part, number, (row % 3 + 3 - column % 3) % 3);
+      }
+    }
+    for (int row = 0; row < rows; ++row) {
+      for (int column = 0; column < columns; ++column) {
+        const int a = first + row * (columns + 1) + column;
+        const int b = a + columns + 1;
+        for (const int k : {a, b, a + 1, a + 1, b, b + 1}) {
+          indices.push_back(static_cast<uint16_t>(k));
+        }
+      }
+    }
+  }
+};
+
+// UnloadMesh frees it, which calls for raylib's memory.
+template <typename T>
+T* Copied(const std::vector<T>& from) {
+  T* to = static_cast<T*>(
+      MemAlloc(static_cast<unsigned int>(from.size() * sizeof(T))));
+  std::ranges::copy(from, to);
+  return to;
+}
+
+Mesh BuildMesh() {
+  Vertices vertices;
+  const auto round = [](float along, float share) {
+    return Vector3{along, std::cos(kTurn * share), std::sin(kTurn * share)};
+  };
+  for (int k = 0; k < 2 * kStrands; ++k) {
+    vertices.Grid(44, 6, kStrand, 0.5f * static_cast<float>(k), round);
+  }
+  for (int k = 0; k < kWhips; ++k) {
+    vertices.Grid(20, 6, kWhip, static_cast<float>(k), round);
+  }
+  vertices.Grid(14, 20, kCore, 0.0f, [](float row, float column) {
+    const float down = std::numbers::pi_v<float> * row;
+    const float turn = kTurn * column;
+    return Vector3{std::sin(down) * std::cos(turn), std::cos(down),
+                   std::sin(down) * std::sin(turn)};
+  });
+  for (int k = 0; k < kShards; ++k) {
+    for (const float up : {-1.0f, 1.0f}) {
+      for (int side = 0; side < 3; ++side) {
+        int corner = 0;
+        for (const Vector3& at :
+             {Vector3{0.0f, up, 0.0f},
+              Vector3{std::cos(kTurn * side / 3.0f), 0.0f,
+                      std::sin(kTurn * side / 3.0f)},
+              Vector3{std::cos(kTurn * (side + 1) / 3.0f), 0.0f,
+                      std::sin(kTurn * (side + 1) / 3.0f)}}) {
+          vertices.indices.push_back(static_cast<uint16_t>(
+              vertices.Add(at, kShard, static_cast<float>(k), corner++)));
+        }
+      }
+    }
+  }
+  for (int k = 0; k < kBolts; ++k) {
+    vertices.Grid(9, 1, kBolt, static_cast<float>(k),
+                  [](float along, float side) {
+                    return Vector3{along, 2.0f * side - 1.0f, 0.0f};
+                  });
+  }
+  Mesh mesh{};
+  mesh.vertexCount = static_cast<int>(vertices.positions.size() / 3);
+  mesh.triangleCount = static_cast<int>(vertices.indices.size() / 3);
+  mesh.vertices = Copied(vertices.positions);
+  mesh.texcoords = Copied(vertices.parts);
+  mesh.tangents = Copied(vertices.corners);
+  mesh.indices = Copied(vertices.indices);
+  UploadMesh(&mesh, false);
+  return mesh;
+}
+
+void Set(Shader shader, const char* name, const void* value, int type) {
+  SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
+}
+
+// Rises over kSwallow and falls again behind the player.
+float GulpOf(const Knot& knot) {
+  if (!knot.swallowed) {
+    return 0.0f;
+  }
+  const float share = *knot.swallowed / Knots::kSwallow;
+  return share < 1.0f ? Knots::Drawn(*knot.swallowed)
+                      : std::max(1.0f - 1.5f * (share - 1.0f), 0.0f);
+}
+
+}  // namespace
+
+Knots::Knots()
+    : shader_(LoadGlslFiles("knot.vert", "knot.frag")),
+      mesh_(BuildMesh()),
+      material_(LoadMaterialDefault()) {
+  material_.shader = shader_;
+}
+
+Knots::~Knots() {
+  UnloadMesh(mesh_);
+  // Frees the shader as well.
+  UnloadMaterial(material_);
+}
+
+void Knots::Hang(const Terrain& terrain, int land) {
+  knots_.clear();
+  for (const Gate& gate : Gates()) {
+    if (gate.land != land) {
+      continue;
+    }
+    const Place& place = gate.place;
+    const world::Magic& magic = BiomeOf(gate.to).magic();
+    knots_.push_back(
+        {.to = gate.to,
+         .at = {place.x, terrain.Height(place.x, place.z) + kUp, place.z},
+         .yaw = gate.facing.value_or(0.0f),
+         .color = ColorOf(magic.strands()),
+         .shade = ColorOf(magic.shade()),
+         .sparks = ColorOf(magic.sparks()),
+         .phase = 3.7f * static_cast<float>(knots_.size())});
+  }
+}
+
+void Knots::Update(float seconds, Vector3 player) {
+  held_ += seconds;
+  const bool next = held_ * rate_ >= 1.0f || rate_ <= 0.0f;
+  if (next) {
+    held_ = 0.0f;
+  }
+  for (Knot& knot : knots_) {
+    const float away = std::hypot(player.x - knot.at.x, player.z - knot.at.z);
+    const float close =
+        std::clamp((kCalm - away) / (kCalm - kAngry), 0.0f, 1.0f);
+    const float to =
+        std::max(close * close * (3.0f - 2.0f * close), GulpOf(knot));
+    knot.anger += (to - knot.anger) * (1.0f - std::exp(-3.0f * seconds));
+    knot.phase += seconds * (0.8f + 0.9f * knot.anger);
+    knot.shown = next ? knot.phase : knot.shown;
+    if (knot.swallowed) {
+      *knot.swallowed += seconds;
+      if (*knot.swallowed > 3.0f * kSwallow) {
+        knot.swallowed.reset();
+      }
+    }
+  }
+}
+
+const Knot* Knots::Swallow(Vector3 from, float near) {
+  Knot* closest = nullptr;
+  for (Knot& knot : knots_) {
+    const float away = std::hypot(from.x - knot.at.x, from.z - knot.at.z);
+    if (away < near && std::abs(from.y - knot.at.y) < 2.0f * kUp) {
+      near = away;
+      closest = &knot;
+    }
+  }
+  if (closest != nullptr) {
+    closest->swallowed = 0.0f;
+    closest->from = {from.x, from.y + 0.9f, from.z};
+  }
+  return closest;
+}
+
+float Knots::Drawn(float seconds) {
+  const float share = std::clamp(seconds / kSwallow, 0.0f, 1.0f);
+  return share * share * (3.0f - 2.0f * share);
+}
+
+Vector3 Knots::Path(Vector3 knot, Vector3 from, float drawn) {
+  // A figure's position is at its feet.
+  const Vector3 into{knot.x, knot.y - 0.9f, knot.z};
+  return Vector3Lerp(from, into, drawn);
+}
+
+int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
+                bool follows,
+                const std::function<bool(const BoundingBox&)>& in_view) const {
+  int draws = 0;
+  for (const Knot& knot : knots_) {
+    const Vector3 room{kReach, kReach, kReach};
+    if (!in_view({Vector3Subtract(knot.at, room), Vector3Add(knot.at, room)})) {
+      continue;
+    }
+    if (draws++ == 0) {
+      rlDrawRenderBatchActive();
+      rlDisableBackfaceCulling();
+      Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
+      Set(shader_, "chest", &camera.target, SHADER_UNIFORM_VEC3);
+      Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
+      Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
+      Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
+    }
+    const Matrix turn = MatrixRotateY(knot.yaw);
+    const Matrix back = MatrixRotateY(-knot.yaw);
+    const auto within = [&](Vector3 point) {
+      return Vector3Transform(Vector3Subtract(point, knot.at), back);
+    };
+    const Vector3 eye = within(camera.position);
+    const Vector3 toward = Vector3Normalize(within(knot.from));
+    const Vector3 chest = within(camera.target);
+    const float gulp = GulpOf(knot);
+    const float opens = follows ? kOpens * (1.0f - gulp) : 0.0f;
+    Set(shader_, "eyeAt", &eye, SHADER_UNIFORM_VEC3);
+    Set(shader_, "toward", &toward, SHADER_UNIFORM_VEC3);
+    Set(shader_, "chestAt", &chest, SHADER_UNIFORM_VEC3);
+    Set(shader_, "opens", &opens, SHADER_UNIFORM_FLOAT);
+    for (const auto& [name, color] :
+         {std::pair{"tint", knot.color}, std::pair{"shade", knot.shade},
+          std::pair{"spark", knot.sparks}}) {
+      const Vector4 tone = ColorNormalize(color);
+      Set(shader_, name, &tone, SHADER_UNIFORM_VEC3);
+    }
+    Set(shader_, "phase", &knot.shown, SHADER_UNIFORM_FLOAT);
+    Set(shader_, "anger", &knot.anger, SHADER_UNIFORM_FLOAT);
+    Set(shader_, "gulp", &gulp, SHADER_UNIFORM_FLOAT);
+    DrawMesh(
+        mesh_, material_,
+        MatrixMultiply(turn, MatrixTranslate(knot.at.x, knot.at.y, knot.at.z)));
+  }
+  if (draws > 0) {
+    rlEnableBackfaceCulling();
+  }
+  return draws;
+}
+
+std::vector<PointLight> Knots::Lights(float lamplight) const {
+  constexpr float kShine = 0.9f;
+  constexpr float kNight = 1.1f;
+  constexpr float kFar = 9.0f;
+  std::vector<PointLight> lights;
+  for (const Knot& knot : knots_) {
+    const Vector4 color = ColorNormalize(knot.color);
+    const float shine = (kShine + kNight * lamplight) *
+                        (0.8f + 0.5f * knot.anger) *
+                        (1.0f + 0.16f * std::sin(5.3f * knot.phase) *
+                                    std::sin(2.1f * knot.phase + 1.0f));
+    lights.push_back(
+        {.at = knot.at,
+         .color = {shine * color.x * color.x, shine * color.y * color.y,
+                   shine * color.z * color.z},
+         .reach = kFar});
+  }
+  return lights;
+}
+
+const Knot* PickKnot(const std::vector<Knot>& knots, const Ray& ray,
+                     Vector3 you) {
+  const Knot* picked = nullptr;
+  float nearest = std::numeric_limits<float>::max();
+  const float before =
+      std::hypot(you.x - ray.position.x, you.z - ray.position.z) - kBetween;
+  for (const Knot& knot : knots) {
+    if (std::hypot(knot.at.x - you.x, knot.at.z - you.z) > Knots::kPicked ||
+        std::hypot(knot.at.x - ray.position.x, knot.at.z - ray.position.z) <
+            before) {
+      continue;
+    }
+    const RayCollision hit =
+        GetRayCollisionSphere(ray, knot.at, Knots::kRadius);
+    if (hit.hit && hit.distance > 0.0f && hit.distance < nearest) {
+      nearest = hit.distance;
+      picked = &knot;
+    }
+  }
+  return picked;
+}
+
+}  // namespace nanommo
