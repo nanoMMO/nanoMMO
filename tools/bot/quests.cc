@@ -4,21 +4,24 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
+
+#include "common/content/quests.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
 namespace {
 
-const protocol::Npc* Giver(const quests::Quest& quest,
-                           const protocol::World& seen) {
-  const auto found =
-      std::ranges::find(seen.npcs(), quest.giver(), &protocol::Npc::kind);
+const protocol::Npc* NpcOf(uint32_t kind, const protocol::World& seen) {
+  const auto found = std::ranges::find(seen.npcs(), kind, &protocol::Npc::kind);
   return found != seen.npcs().end() ? &*found : nullptr;
 }
 
-Errand AtGiver(Errand::Kind kind, const protocol::Npc& npc, uint32_t quest) {
+Errand At(Errand::Kind kind, const protocol::Npc& npc, uint32_t quest) {
   Errand errand{.kind = kind, .x = npc.drawn_x(), .z = npc.drawn_z()};
   errand.quest.set_npc(npc.id());
   errand.quest.set_quest(quest);
@@ -48,16 +51,27 @@ std::optional<Errand> NextErrand(const Content& content,
   if (hunt) {
     return hunt;
   }
+  const std::string& land = Lands()[static_cast<int>(seen.land())].name;
   std::vector<std::pair<float, Errand>> hunts;
-  for (const auto& [id, killed] : quests.on()) {
+  std::vector<Errand> hears;
+  for (const auto& [id, saved] : quests.on()) {
     const auto quest = content.quests.find(id);
-    if (quest == content.quests.end()) {
+    if (quest == content.quests.end() || !TakesPlaceIn(quest->second, land)) {
       continue;
     }
-    if (killed >= quest->second.kill().count()) {
-      if (const protocol::Npc* giver = Giver(quest->second, seen)) {
-        return AtGiver(Errand::Kind::kTurnIn, *giver, id);
+    if (Finished(quest->second, saved)) {
+      if (const protocol::Npc* giver = NpcOf(quest->second.giver(), seen)) {
+        return At(Errand::Kind::kTurnIn, *giver, id);
       }
+      continue;
+    }
+    for (const int meet : Waiting(quest->second, saved)) {
+      if (const protocol::Npc* npc =
+              NpcOf(quest->second.meet(meet).npc(), seen)) {
+        hears.push_back(At(Errand::Kind::kHear, *npc, id));
+      }
+    }
+    if (!quest->second.has_kill()) {
       continue;
     }
     for (const protocol::Monster& monster : seen.monsters()) {
@@ -72,17 +86,24 @@ std::optional<Errand> NextErrand(const Content& content,
       }
     }
   }
+  if (!hears.empty()) {
+    return hears[roll % hears.size()];
+  }
   if (!hunts.empty()) {
     std::ranges::sort(hunts, {}, &std::pair<float, Errand>::first);
     return hunts[roll % hunts.size()].second;
   }
+  const std::set<std::string> flags(quests.flags().begin(),
+                                    quests.flags().end());
   for (const auto& [id, quest] : content.quests) {
     if (quests.on().contains(id) ||
-        std::ranges::find(quests.done(), id) != quests.done().end()) {
+        std::ranges::find(quests.done(), id) != quests.done().end() ||
+        !Meets(flags, quest.needs(), quest.unless()) ||
+        !TakesPlaceIn(quest, land)) {
       continue;
     }
-    if (const protocol::Npc* giver = Giver(quest, seen)) {
-      return AtGiver(Errand::Kind::kTake, *giver, id);
+    if (const protocol::Npc* giver = NpcOf(quest.giver(), seen)) {
+      return At(Errand::Kind::kTake, *giver, id);
     }
   }
   return std::nullopt;

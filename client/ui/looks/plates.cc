@@ -311,7 +311,11 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       DrawTick(draw, at, ink, plate.shown);
       top -= Ui(12.0f);
     }
-    if (figure.npc && figure.mark != 0) {
+    if (figure.npc && figure.mark == kToMeet) {
+      const float side = Ui(30.0f);
+      CarvedOver(draw, "chat", {at.x, top - side * 0.62f}, side,
+                 {.body = Faded(kOchre, plate.shown), .cut = block}, Ui(3.4f));
+    } else if (figure.npc && figure.mark != 0) {
       const std::string mark(1, figure.mark);
       const float tall = Ui(46.0f);
       const ImVec2 extent = Extent(GetFonts().title, tall, mark);

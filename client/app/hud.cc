@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <utility>
@@ -13,7 +14,6 @@
 #include "client/app/app.h"
 #include "client/figures/bubbles.h"
 #include "client/figures/combat_text.h"
-#include "client/figures/item_previews.h"
 #include "client/figures/nameplates.h"
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
@@ -23,6 +23,7 @@
 #include "client/ui/battle_board.h"
 #include "client/ui/boss_bar.h"
 #include "client/ui/compass.h"
+#include "client/ui/drop_names.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/plates.h"
@@ -156,7 +157,11 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     if (land_map.indoors() && you != renderer_.figures().end()) {
       at.storey = you->storey;
     }
-    if (const std::optional<Position> to = terrain.Standing(at)) {
+    const Gate* gate =
+        at.storey == 0 ? GateInReach(land_, place->x, place->z) : nullptr;
+    if (gate != nullptr) {
+      GoThrough(connection, terrain, *gate);
+    } else if (const std::optional<Position> to = terrain.Standing(at)) {
       WalkTo(connection, terrain, *to);
     }
   }
@@ -177,7 +182,7 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
 void App::DrawHud(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
-  if (nerd_.open()) {
+  if (nerd_.open() || numbers_file_ != nullptr) {
     frame_.took = GetFrameTime();
     frame_.work = renderer_.work();
     frame_.figures = static_cast<int>(renderer_.figures().size());
@@ -193,7 +198,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
         static_cast<float>(interpolation_.Delay(GetTime()) * 1000.0);
     frame_.waiting = static_cast<int>(prediction_.pending());
     frame_.traffic = connection.traffic();
-    nerd_.Add(frame_, GetTime());
+    if (nerd_.Add(frame_, GetTime()) && numbers_file_ != nullptr) {
+      std::ofstream(numbers_file_) << Listed(nerd_.numbers(), frame_);
+    }
   }
   if (nerd_.server_places()) {
     DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
@@ -222,14 +229,22 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 target ? layout.target_frame : Box());
   }
   DrawCombatText(combat_text_, renderer_.figures(), renderer_.camera());
-  if (now_.pointed_item) {
-    if (const auto item =
-            content_.items.by_id.find(now_.pointed_item->stack().item());
-        item != content_.items.by_id.end()) {
-      const std::optional<Texture2D> preview = ItemPreviews::Of(item->first);
-      CentredTooltip(NameOf(item->second, CountOf(now_.pointed_item->stack())),
-                     {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
-                     Ui(72.0f));
+  DrawDropNames(
+      renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
+      now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
+      content_.items);
+  const Vector2 over =
+      layout.touch
+          ? Vector2{(layout.player_frame.min.x + layout.player_frame.max.x) /
+                        2.0f,
+                    layout.player_frame.min.y - Ui(12.0f)}
+          : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
+  PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
+  if (const std::optional<int> to = threshold_.Offered(!now_.reached.empty())) {
+    const bool clicked = DrawPrompt(Lands()[*to], over, layout.touch);
+    const Gate* gate = GateBetween(land_, *to);
+    if (gate != nullptr && (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+      GoThrough(connection, terrain, *gate);
     }
   }
   if (death_screen_.Build(now_.dead, world.respawn())) {
@@ -309,13 +324,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   const float under = minimap ? land_map.minimap_bottom() : 0.0f;
   const float right = layout.minimap.max.x - Ui(6.0f);
   if (!layout.touch) {
-    if (DrawQuestTracker(content_, connection.quests(), {right, under},
+    if (DrawQuestTracker(content_, connection.quests(), land_, {right, under},
                          false)) {
       windows_.game_menu.Open(MenuTab::kQuests);
     }
   } else if (!windows_.chat.open() &&
-             DrawQuestTracker(content_, connection.quests(), layout.quests,
-                              true)) {
+             DrawQuestTracker(content_, connection.quests(), land_,
+                              layout.quests, true)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
   if (windows_.chat.TakeMarkAsked()) {

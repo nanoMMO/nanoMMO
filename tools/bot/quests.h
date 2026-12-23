@@ -10,7 +10,7 @@
 namespace nanommo {
 
 struct Errand {
-  enum class Kind { kHunt, kTake, kTurnIn, kSwear, kMarch };
+  enum class Kind { kHunt, kTake, kHear, kTurnIn, kSwear, kMarch, kGather };
   Kind kind = Kind::kHunt;
   float x = 0.0f;
   float z = 0.0f;
@@ -22,7 +22,7 @@ struct Errand {
 /// Meters. Range at which a living boss attracts bots.
 inline constexpr float kJoinTheFight = 60.0f;
 
-/// roll picks among the suitable monsters, to spread the bots.
+/// roll picks among the suitable monsters and people, to spread the bots.
 std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::Quests& quests,
                                  const protocol::World& seen, float x, float z,

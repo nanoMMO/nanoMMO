@@ -27,6 +27,7 @@
 #include "common/content/campus.h"
 #include "common/content/factions.h"
 #include "common/content/skills.h"
+#include "common/protocol/drops.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/positions.h"
 #include "server/net/interest.h"
@@ -45,6 +46,16 @@ constexpr float kSpreadRoom = 0.7f;
 
 // Meters per tick.
 constexpr float kMostSpread = 0.25f;
+
+// Time during which clients show a drop falling from its monster.
+constexpr std::chrono::seconds kFall{1};
+
+// Meters. Drops lie on a sunflower spiral around the monster, kApart from each
+// other, and a boss's helpers each have a spiral kHeap toward them.
+constexpr float kApart = 0.55f;
+constexpr float kHeap = 2.5f;
+constexpr int kMostPlaces = 40;
+constexpr float kGoldenAngle = 2.39996f;
 
 float Distance(const Player& player, const Monster& monster) {
   return std::hypot(monster.x - player.x, monster.z - player.z);
@@ -153,6 +164,18 @@ Part List(std::vector<Part> things) {
 }
 
 Part Gold(uint32_t gold) { return Of(MsgN("$0 gold", "$0 gold", gold, gold)); }
+
+absl::Status NoPurse() {
+  return Refusal(absl::StatusCode::kResourceExhausted,
+                 Msg("That's more gold than can be carried."));
+}
+
+absl::Status NoRoom(std::vector<Part> left) {
+  // Translators: $0 is what didn't fit, as "2 Bones and a Sword".
+  return Refusal(
+      absl::StatusCode::kResourceExhausted,
+      Msg("Your bag is full, so you left $0 behind.", List(std::move(left))));
+}
 
 }  // namespace
 
@@ -285,7 +308,26 @@ void World::Join(uint32_t id, Player player) {
   }
   player.skills.insert(content_->skills.starting.begin(),
                        content_->skills.starting.end());
+  GiveStarting(id, player);
   players_.insert_or_assign(id, std::move(player));
+}
+
+void World::GiveStarting(uint32_t id, Player& player) {
+  for (const auto& [quest, starting] : content_->quests) {
+    if (!starting.starts() || player.quests.contains(quest) ||
+        player.quests_done.contains(quest) ||
+        !Meets(player.flags, starting.needs(), starting.unless())) {
+      continue;
+    }
+    // Kept after the quest is given up. A flag, since older servers save flags
+    // they don't know.
+    if (!player.flags.insert(absl::StrCat("offered_", quest)).second) {
+      continue;
+    }
+    player.quests[quest] = 0;
+    ++player.quests_revision;
+    Record(Event::Kind::kTake, id, player).quest = quest;
+  }
 }
 
 void World::Leave(uint32_t id) {
@@ -346,9 +388,12 @@ absl::Status World::DropItem(uint32_t id, const protocol::Place& place) {
     return Offered();
   }
   Player& player = found->second;
-  Dropped dropped{.expires = clock_ + kGroundTime};
+  Dropped dropped{.at = At(player),
+                  .fell = clock_,
+                  .expires = clock_ + kGroundTime,
+                  .unsaved = id};
   if (const items::Stack* stack = player.inventory.At(place)) {
-    *dropped.item.mutable_stack() = *stack;
+    dropped.stack = *stack;
   }
   const absl::Status destroyed = player.inventory.Destroy(place);
   if (!destroyed.ok()) {
@@ -357,37 +402,134 @@ absl::Status World::DropItem(uint32_t id, const protocol::Place& place) {
   if (place.has_worn()) {
     Dress(player);
   }
-  dropped.item.set_id(next_ground_);
-  Put(dropped.item, At(player));
-  ground_[next_ground_++] = std::move(dropped);
+  drops_.Add(std::move(dropped));
   return absl::OkStatus();
 }
 
-absl::Status World::PickUpItem(uint32_t id, uint32_t ground) {
+absl::Status World::PickUpItem(uint32_t id, uint32_t drop) {
   const auto player = players_.find(id);
-  const auto dropped = ground_.find(ground);
-  if (player == players_.end() || dropped == ground_.end()) {
+  const Dropped* dropped = drops_.Find(drop);
+  if (player == players_.end() || dropped == nullptr) {
     return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
   }
-  protocol::GroundItem& item = dropped->second.item;
-  if (!Reaches(At(player->second), PositionOf(item), kTalkReach)) {
+  if (player->second.motion == Motion::kDead) {
+    return Dead();
+  }
+  if (!Reaches(At(player->second), dropped->at, kTalkReach)) {
     return Refusal(absl::StatusCode::kOutOfRange,
                    Msg("You're too far away to pick that up."));
   }
-  const uint32_t count = CountOf(item.stack());
-  const uint32_t left =
-      player->second.inventory.Add(content_->items, item.stack());
-  if (left == count) {
-    return Refusal(absl::StatusCode::kResourceExhausted,
-                   Msg("Your bag is full. Make room for $0 first.",
-                       Of(content_->items, item.stack().item(), count)));
+  if (absl::Status may = MayTake(id, *dropped); !may.ok()) {
+    return may;
   }
-  if (left == 0) {
-    ground_.erase(dropped);
-  } else {
-    item.mutable_stack()->set_count(left);
+  const bool gold = dropped->gold > 0;
+  if (std::optional<Part> left = Take(id, player->second, drop)) {
+    return gold ? NoPurse() : NoRoom({*std::move(left)});
   }
   return absl::OkStatus();
+}
+
+absl::Status World::PickUpAll(uint32_t id) {
+  const auto player = players_.find(id);
+  if (player == players_.end()) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
+  }
+  if (player->second.motion == Motion::kDead) {
+    return Dead();
+  }
+  // Collected first, since Take() erases from the drops.
+  std::vector<uint32_t> reached;
+  absl::Status refused =
+      Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
+  for (const auto& [drop, dropped] : drops_.all()) {
+    if (Distance(player->second, dropped.at) > kGatherReach ||
+        !Reaches(At(player->second), dropped.at, kGatherReach)) {
+      continue;
+    }
+    if (absl::Status may = MayTake(id, dropped); may.ok()) {
+      reached.push_back(drop);
+    } else {
+      refused = std::move(may);
+    }
+  }
+  if (reached.empty()) {
+    return refused;
+  }
+  std::vector<Part> left;
+  for (const uint32_t drop : reached) {
+    if (std::optional<Part> part = Take(id, player->second, drop)) {
+      left.push_back(*std::move(part));
+    }
+  }
+  return left.empty() ? absl::OkStatus() : NoRoom(std::move(left));
+}
+
+absl::Status World::MayTake(uint32_t id, const Dropped& dropped) const {
+  // Another player's bag could be saved with it before the thrower's is saved
+  // without it.
+  if (dropped.unsaved != 0 && dropped.unsaved != id) {
+    return Refusal(absl::StatusCode::kNotFound, Msg("There's nothing there."));
+  }
+  const std::chrono::nanoseconds left = dropped.fell + kOwnersTime - clock_;
+  if (dropped.owner == 0 || dropped.owner == id ||
+      left <= std::chrono::nanoseconds::zero()) {
+    return absl::OkStatus();
+  }
+  // Translators: $0 is how long, as "30 seconds".
+  return Refusal(absl::StatusCode::kPermissionDenied,
+                 Msg("Somebody else earned that. Others can take it in $0.",
+                     InWords(std::chrono::ceil<std::chrono::seconds>(left))));
+}
+
+std::optional<Part> World::Take(uint32_t id, Player& player, uint32_t drop) {
+  const Dropped dropped = *drops_.Find(drop);
+  if (dropped.gold > 0) {
+    const uint32_t left = player.inventory.AddGold(dropped.gold);
+    if (left == 0) {
+      drops_.Take(drop, id);
+      return std::nullopt;
+    }
+    if (left < dropped.gold) {
+      drops_.LeaveGold(drop, left);
+    }
+    return Gold(left);
+  }
+  const uint32_t count = CountOf(dropped.stack);
+  const uint32_t left = player.inventory.Add(content_->items, dropped.stack);
+  if (left < count && dropped.kind != 0) {
+    Event& looted = Record(Event::Kind::kLoot, id, player);
+    looted.monster = dropped.kind;
+    looted.item = dropped.stack.item();
+    looted.count = count - left;
+  }
+  if (left == 0) {
+    drops_.Take(drop, id);
+    return std::nullopt;
+  }
+  if (left < count) {
+    drops_.Leave(drop, left);
+  }
+  return Of(content_->items, dropped.stack.item(), left);
+}
+
+protocol::GroundItem World::Shown(uint32_t drop, const Dropped& dropped) const {
+  protocol::GroundItem shown;
+  shown.set_id(drop);
+  if (dropped.stack.item() != 0) {
+    *shown.mutable_stack() = dropped.stack;
+    shown.mutable_stack()->clear_serial();
+  }
+  shown.set_gold(dropped.gold);
+  Put(shown, dropped.at);
+  const std::chrono::nanoseconds age = clock_ - dropped.fell;
+  if (age < kOwnersTime) {
+    shown.set_owner(dropped.owner);
+  }
+  if (age < kFall) {
+    shown.set_monster(dropped.monster);
+  }
+  shown.set_age(static_cast<uint32_t>(age / std::chrono::milliseconds(100)));
+  return shown;
 }
 
 std::vector<protocol::GroundItem> World::GroundNear(uint32_t id) const {
@@ -396,9 +538,9 @@ std::vector<protocol::GroundItem> World::GroundNear(uint32_t id) const {
   if (player == players_.end()) {
     return seen;
   }
-  for (const auto& [ground, dropped] : ground_) {
-    if (Distance(player->second, PositionOf(dropped.item)) <= kGroundSight) {
-      seen.push_back(dropped.item);
+  for (const auto& [drop, dropped] : drops_.all()) {
+    if (Distance(player->second, dropped.at) <= kGroundSight) {
+      seen.push_back(Shown(drop, dropped));
     }
   }
   return seen;
@@ -1100,8 +1242,7 @@ absl::Status World::GiveGold(uint32_t id, uint32_t gold) {
   }
   const uint32_t added = gold - player->second.inventory.AddGold(gold);
   if (added == 0) {
-    return Refusal(absl::StatusCode::kResourceExhausted,
-                   Msg("That's more gold than can be carried."));
+    return NoPurse();
   }
   Tell(id, Msg("You've given yourself $0.", Gold(added)));
   return absl::OkStatus();
@@ -1271,6 +1412,7 @@ absl::Status World::TakeQuest(uint32_t id, uint32_t npc, uint32_t quest) {
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
       given->second.giver() != giver->second.kind ||
+      !TakesPlaceIn(given->second, Lands()[player->second.land].name) ||
       !Meets(player->second.flags, given->second.needs(),
              given->second.unless())) {
     return Refusal(absl::StatusCode::kNotFound,
@@ -1371,13 +1513,68 @@ absl::Status World::GiveUp(uint32_t id, uint32_t quest) {
   return absl::OkStatus();
 }
 
+absl::Status World::Hear(uint32_t id, uint32_t npc, uint32_t quest) {
+  const auto player = players_.find(id);
+  const auto person = npcs_.find(npc);
+  const auto asked = content_->quests.find(quest);
+  const Sentence nobody = Msg("Nobody here has a word on that quest.");
+  if (player == players_.end() || person == npcs_.end() ||
+      asked == content_->quests.end() ||
+      !TakesPlaceIn(asked->second, Lands()[player->second.land].name)) {
+    return Refusal(absl::StatusCode::kNotFound, nobody);
+  }
+  const auto& people = asked->second.meet();
+  const auto met =
+      std::ranges::find(people, person->second.kind, &quests::Meet::npc);
+  if (met == people.end()) {
+    return Refusal(absl::StatusCode::kNotFound, nobody);
+  }
+  const int index = static_cast<int>(met - people.begin());
+  if (!Reaches(At(player->second), At(person->second), kTalkReach)) {
+    return Refusal(
+        absl::StatusCode::kOutOfRange,
+        Msg("You're too far away to talk to the $0.", Of(person->second)));
+  }
+  const auto on = player->second.quests.find(quest);
+  if (on == player->second.quests.end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("You're not on $0.", Of(asked->second)));
+  }
+  if ((on->second >> index & 1u) != 0) {
+    return Refusal(absl::StatusCode::kAlreadyExists,
+                   Msg("You've met the $0 already.", Of(person->second)));
+  }
+  const std::vector<int> waiting = Waiting(asked->second, on->second);
+  if (std::ranges::find(waiting, index) == waiting.end()) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("There's somebody else to meet first."));
+  }
+  on->second |= 1u << index;
+  ++player->second.quests_revision;
+  const uint32_t reached = ReachedOf(asked->second, on->second);
+  const uint32_t goal = GoalOf(asked->second);
+  const auto giver = content_->npcs.kinds.find(asked->second.giver());
+  if (reached == goal && giver != content_->npcs.kinds.end()) {
+    // Translators: $0 is the quest, and $1 an NPC, as "Guard".
+    Tell(id, Msg("You've met them all for $0. Go back to the $1.",
+                 Of(asked->second), Of(giver->second)));
+    return absl::OkStatus();
+  }
+  // Translators: $0 is how many people have been met, $1 how many there are,
+  // and $2 the quest.
+  Tell(id,
+       Msg("You've met $0 of $1 for $2.", reached, goal, Of(asked->second)));
+  return absl::OkStatus();
+}
+
 absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   const auto player = players_.find(id);
   const auto giver = npcs_.find(npc);
   const auto given = content_->quests.find(quest);
   if (player == players_.end() || giver == npcs_.end() ||
       given == content_->quests.end() ||
-      given->second.giver() != giver->second.kind) {
+      given->second.giver() != giver->second.kind ||
+      !TakesPlaceIn(given->second, Lands()[player->second.land].name)) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("Nobody here takes that quest."));
   }
@@ -1391,6 +1588,13 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   if (on == player->second.quests.end()) {
     return Refusal(absl::StatusCode::kNotFound,
                    Msg("You're not on $0.", Of(done)));
+  }
+  if (!done.meet().empty() && !Finished(done, on->second)) {
+    // Translators: $0 is the quest, $1 how many people it asks to meet, and $2
+    // how many have been met.
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("$0 has $1 people to meet, and you've met $2.", Of(done),
+                       GoalOf(done), ReachedOf(done, on->second)));
   }
   if (on->second < done.kill().count()) {
     // Translators: $0 is the quest, $1 how many kills it asks for, and $2 how
@@ -1413,6 +1617,9 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
                      Msg("Your bag is full. Make room for the prizes first."));
     }
     prizes.push_back(Of(item->second, prize.count()));
+  }
+  if (const uint32_t gold = done.gold() - bag.AddGold(done.gold()); gold > 0) {
+    prizes.push_back(Gold(gold));
   }
   player->second.inventory = std::move(bag);
   Record(Event::Kind::kTurnIn, id, player->second).quest = quest;
@@ -1439,9 +1646,7 @@ absl::Status World::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
 void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   clock_ += time;
-  std::erase_if(ground_, [this](const auto& dropped) {
-    return dropped.second.expires <= clock_;
-  });
+  drops_.Step(clock_);
   for (auto& [id, player] : players_) {
     Act(id, player, time);
   }
@@ -2029,7 +2234,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
     }
   }
   if (!monster.boss()) {
-    Reward(id, player, monster);
+    Reward(id, player, monster_id, monster);
     return;
   }
   const Player* most = nullptr;
@@ -2041,7 +2246,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
         threat * 100 < monster.max_health * kEnoughHelp) {
       continue;
     }
-    Reward(helper, found->second, monster);
+    Reward(helper, found->second, monster_id, monster);
     ++helped;
     if (threat > taken_most) {
       most = &found->second;
@@ -2247,13 +2452,14 @@ void World::Mend(std::chrono::nanoseconds time) {
       });
 }
 
-void World::Reward(uint32_t id, Player& player, const Monster& monster) {
+void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
+                   const Monster& monster) {
   Record(Event::Kind::kKill, id, player).monster = monster.kind;
   if (Gain(player, monster.experience)) {
     Record(Event::Kind::kLevel, id, player).level =
         static_cast<uint32_t>(LevelFor(player.experience).number);
   }
-  Loot(id, player, monster);
+  Loot(id, player, monster_id, monster);
   Count(id, player, monster);
 }
 
@@ -2318,13 +2524,31 @@ void World::Heal(uint32_t id, Player& player, int health) {
   Record(Event::Kind::kHeal, id, player).amount = static_cast<uint32_t>(healed);
 }
 
-void World::Loot(uint32_t id, Player& player, const Monster& monster) {
+void World::Loot(uint32_t id, const Player& player, uint32_t monster_id,
+                 const Monster& monster) {
   const auto kind = content_->monsters.kinds.find(monster.kind);
   if (kind == content_->monsters.kinds.end()) {
     return;
   }
-  std::vector<Part> kept;
-  std::vector<Part> left;
+  Position around = At(monster);
+  if (monster.boss()) {
+    const float dx = player.x - around.x;
+    const float dz = player.z - around.z;
+    const float away = std::max(std::hypot(dx, dz), 0.01f);
+    const float share = std::min(kHeap / away, 1.0f);
+    Walk(terrain_, around, around.x + dx * share, around.z + dz * share,
+         &built_);
+  }
+  const auto leave = [&](Dropped dropped) {
+    dropped.at = PlaceNear(around);
+    dropped.owner = id;
+    dropped.monster = monster_id;
+    dropped.kind = monster.kind;
+    dropped.fell = clock_;
+    dropped.expires = clock_ + kLootTime;
+    drops_.Add(std::move(dropped));
+  };
+  std::vector<Part> fell;
   for (const monsters::Drop& drop : kind->second.loot()) {
     const auto item = content_->items.by_id.find(drop.item());
     if (item == content_->items.by_id.end() ||
@@ -2334,38 +2558,49 @@ void World::Loot(uint32_t id, Player& player, const Monster& monster) {
     const uint32_t least = std::max(drop.min(), 1u);
     const uint32_t count = std::uniform_int_distribution(
         least, std::max(drop.max(), least))(random_);
-    const uint32_t fitted = Give(player.inventory, drop.item(), count);
-    if (fitted > 0) {
-      kept.push_back(Of(item->second, fitted));
-      Event& looted = Record(Event::Kind::kLoot, id, player);
-      looted.monster = monster.kind;
-      looted.item = drop.item();
-      looted.count = fitted;
+    const uint32_t each = StackSize(item->second) > 1 ? count : 1;
+    for (uint32_t made = 0; made < count; made += each) {
+      leave({.stack = Fresh(item->second, each)});
     }
-    if (fitted < count) {
-      left.push_back(Of(item->second, count - fitted));
-    }
+    fell.push_back(Of(item->second, count));
   }
-  // Gold needs no slot, so it fits in a full bag.
   if (const monsters::Gold& gold = kind->second.gold(); gold.max() > 0) {
     const uint32_t coins =
         std::uniform_int_distribution(gold.min(), gold.max())(random_);
-    if (const uint32_t carried = coins - player.inventory.AddGold(coins);
-        carried > 0) {
-      kept.push_back(Gold(carried));
+    if (coins > 0) {
+      leave({.gold = coins});
+      fell.push_back(Gold(coins));
     }
   }
-  if (!kept.empty()) {
+  if (!fell.empty()) {
     // Translators: $0 is a monster, and $1 what it dropped, as "2 Bones and
     // 5 gold".
     Tell(id,
-         Msg("The $0 dropped $1.", Of(kind->second), List(std::move(kept))));
+         Msg("The $0 dropped $1.", Of(kind->second), List(std::move(fell))));
   }
-  if (!left.empty()) {
-    // Translators: $0 is what didn't fit, as "2 Bones and a Sword".
-    Tell(id, Msg("Your bag is full, so you left $0 behind.",
-                 List(std::move(left))));
+}
+
+Position World::PlaceNear(Position around) {
+  const float turn = std::uniform_real_distribution(
+      0.0f, 2.0f * std::numbers::pi_v<float>)(random_);
+  Position at = around;
+  for (int place = 0; place < kMostPlaces; ++place) {
+    const float angle = turn + static_cast<float>(place) * kGoldenAngle;
+    const float out = kApart * std::sqrt(static_cast<float>(place) + 1.0f);
+    at = around;
+    Walk(terrain_, at, InsideEdge(terrain_, around.x + std::cos(angle) * out),
+         InsideEdge(terrain_, around.z + std::sin(angle) * out), &built_);
+    const bool free =
+        std::ranges::none_of(drops_.all(), [&at](const auto& drop) {
+          const Position& other = drop.second.at;
+          return other.storey == at.storey &&
+                 std::hypot(other.x - at.x, other.z - at.z) < kApart * 0.8f;
+        });
+    if (free) {
+      break;
+    }
   }
+  return at;
 }
 
 void World::Count(uint32_t id, Player& player, const Monster& monster) {
@@ -2377,7 +2612,8 @@ void World::Count(uint32_t id, Player& player, const Monster& monster) {
       continue;
     }
     const quests::Kill& kill = found->second.kill();
-    if (kill.monster() != monster.kind || kills >= kill.count()) {
+    if (!found->second.meet().empty() || kill.monster() != monster.kind ||
+        kills >= kill.count()) {
       continue;
     }
     ++kills;
@@ -2403,26 +2639,28 @@ uint32_t World::Give(Inventory& bag, uint32_t item, uint32_t count) {
   if (found == content_->items.by_id.end()) {
     return 0;
   }
-  // Unstackable items get a serial and rolls each.
-  const bool stacks = StackSize(found->second) > 1;
-  const uint32_t each = stacks ? count : 1;
+  const uint32_t each = StackSize(found->second) > 1 ? count : 1;
   uint32_t fitted = 0;
   for (uint32_t made = 0; made < count; made += each) {
-    items::Stack stack;
-    stack.set_item(item);
-    stack.set_count(each);
-    if (!stacks) {
-      stack.set_serial(NewSerial());
-    }
-    for (const items::Roll& roll : found->second.rolls()) {
-      items::Modifier* rolled = stack.add_rolls();
-      rolled->set_stat(roll.stat());
-      rolled->set_amount(
-          std::uniform_int_distribution(roll.min(), roll.max())(random_));
-    }
-    fitted += each - bag.Add(content_->items, stack);
+    fitted += each - bag.Add(content_->items, Fresh(found->second, each));
   }
   return fitted;
+}
+
+items::Stack World::Fresh(const items::Item& item, uint32_t count) {
+  items::Stack stack;
+  stack.set_item(item.id());
+  stack.set_count(count);
+  if (StackSize(item) == 1) {
+    stack.set_serial(NewSerial());
+  }
+  for (const items::Roll& roll : item.rolls()) {
+    items::Modifier* rolled = stack.add_rolls();
+    rolled->set_stat(roll.stat());
+    rolled->set_amount(
+        std::uniform_int_distribution(roll.min(), roll.max())(random_));
+  }
+  return stack;
 }
 
 absl::StatusOr<Inventory> World::Made(uint32_t id, const Player& player,

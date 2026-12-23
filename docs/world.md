@@ -324,6 +324,8 @@ center to the gate, and one of three marks behind it shows something of the land
   and the camera turns behind them.
 - `TapersOf` spreads the tapers by the angles that are left between the gates and the way in, in proportion to the
   room in each gap, which lets a crossing with other gates use the same numbers.
+- The place of The Tapers fits the usual seed, 1. The lake turns round the middle with the seed
+  (`NANOMMO_WORLD_SEED`), and with seed 2 it overlaps the platform.
 
 ## Trees and decorations
 
@@ -408,6 +410,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `sand`, `grass`, `rock`, `snow`, `trees` | client | The colours of the ground from the beach to the peaks, and what multiplies the colours of the trees |
 | `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze. Its `crust` has plates of a `color` and `size` in metres, molten seams of a `seam` colour, `glow` and `seam_width`, a `drift` in metres a second, the share of spots where `bubbles` rise and burst, and the heat `haze`, which the client hash leaves out |
 | `underfoot` | client | What a step sounds like on each surface, such as `GROUND_ASH` on the Ashlands' grass |
+| `magic` | client | The knot of magic over the gates that lead here ([The magic of a gate](graphics.md#the-magic-of-a-gate)), with the colors of its `strands`, of their far side and the core (`shade`) and of its `sparks`, as 0xRRGGBBAA. A biome that a gate leads to needs all three. The client hash leaves it out |
 | `chord` | client | Three notes in hertz, whose root greets a player coming in |
 | `weather` | server | The weathers it gets, each with a `weight` out of their sum |
 | `climate` | client | What the client does with the weather and what lives there, below |

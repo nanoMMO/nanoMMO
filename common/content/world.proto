@@ -1319,6 +1319,13 @@ message Flyers {
   float highest = 15;
 }
 
+message Magic {
+  uint32 strands = 1;
+  // The far side of the strands, and the core.
+  uint32 shade = 2;
+  uint32 sparks = 3;
+}
+
 message Biome {
   string name = 1;
   Climate climate = 2;
@@ -1351,6 +1358,8 @@ message Biome {
   Floor floor = 41;
   repeated Flyers flyers = 42;
   Underfoot underfoot = 13;
+  // Knots above the gates that lead here.
+  Magic magic = 19;
   // Hz.
   repeated float chord = 14;
   repeated Odds weather = 15;

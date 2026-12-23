@@ -425,6 +425,25 @@ TEST_F(PlayersTest, KeepsTheQuestsTheyreOnAndHaveDone) {
   EXPECT_EQ(player->quests_done, (std::set<uint32_t>{1}));
 }
 
+TEST_F(PlayersTest, KeepsWhoTheyveMetAndTheQuestTheyStartedWith) {
+  nanommo::Players players(*database_, *redis_);
+  // All 32 people of a quest, the highest number JSON has to keep.
+  const nanommo::Progress progress = {.quests = {{4, 0b101}, {5, 0xFFFFFFFF}},
+                                      .flags = {"offered_4"}};
+  ASSERT_TRUE(players.Save("Ember", {{id_, progress}}).ok());
+  const auto kept = [&] {
+    const absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
+    ASSERT_TRUE(player.ok()) << player.status();
+    EXPECT_EQ(player->quests, progress.quests);
+    EXPECT_EQ(player->flags, progress.flags);
+  };
+  kept();
+  ASSERT_TRUE(players.Flush().ok());
+  ASSERT_TRUE(
+      redis_->Command({"DEL", "player:Ember:" + std::to_string(id_)}).ok());
+  kept();
+}
+
 TEST_F(PlayersTest, LoadsAPlayerWithManyQuestsFromMySQL) {
   nanommo::Players players(*database_, *redis_);
   nanommo::Progress progress;

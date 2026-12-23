@@ -10,7 +10,7 @@ abstract: >-
 authors:
   - given-names: Adrian Mircea
     family-names: Nenu
-repository-code: "https://github.com/nenuadrian/nanoMMO"
+repository-code: "https://github.com/nanoMMO/nanoMMO"
 url: "https://nanommo.github.io"
 license: MIT
 keywords:

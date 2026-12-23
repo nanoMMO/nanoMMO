@@ -114,7 +114,7 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   const float rows_tall =
       rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y;
   const ImVec2 at = ImGui::GetCursorScreenPos();
-  looks::Dusk({at.x, ImGui::GetWindowPos().y + Ui(14.0f)},
+  looks::Dusk({at.x - Ui(14.0f), ImGui::GetWindowPos().y + Ui(14.0f)},
               {at.x + width, at.y + rows_tall}, 0.8f);
   ImGui::BeginChild("Rows", {width, rows_tall}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);

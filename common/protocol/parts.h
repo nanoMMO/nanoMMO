@@ -166,8 +166,6 @@ class Parts {
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
   std::map<uint32_t, HeardNpc> npcs_;
-  std::map<uint32_t, protocol::GroundItem> ground_;
-  int64_t ground_sent_ = 0;
   std::set<uint32_t> arrived_;
   /// World.changes of the newest snapshot.
   bool changes_ = false;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -39,6 +40,44 @@ void CutCoin(ImDrawList* draw, ImVec2 centre, float side) {
     DrawIcon(draw, IconNamed("coin"), to, side,
              {.body = kOchre, .other = kSheet, .cut = kInk});
   });
+}
+
+float StoryLine() { return std::round(Ui(29.0f)); }
+float StorySide() { return 2.0f * StoryLine() - Ui(2.0f); }
+float StorySize() { return std::round(Ui(20.0f)); }
+
+/// Bytes of the first letter.
+size_t FirstLetter(const std::string& text) {
+  unsigned int code = 0;
+  return static_cast<size_t>(
+      ImTextCharFromUtf8(&code, text.c_str(), text.c_str() + text.size()));
+}
+
+/// Calls line(offset, text) for each line beside and under the drop cap.
+/// Returns the height.
+template <typename Line>
+float LayStory(float width, const std::string& text, Line line) {
+  if (text.empty()) {
+    return 0.0f;
+  }
+  const float tall = StoryLine();
+  const float side = StorySide();
+  const char* words = text.c_str() + FirstLetter(text);
+  const char* end = text.c_str() + text.size();
+  float y = -Ui(1.0f);
+  while (words < end) {
+    const float x = y + tall * 0.4f < side ? side + Ui(8.0f) : 0.0f;
+    const char* stop = GetFonts().text->CalcWordWrapPosition(StorySize(), words,
+                                                             end, width - x);
+    stop = std::max(stop, words + 1);
+    line(ImVec2{x, y}, std::string(words, stop));
+    words = stop;
+    while (words < end && (*words == ' ' || *words == '\n')) {
+      ++words;
+    }
+    y += tall;
+  }
+  return std::max(y, side);
 }
 
 }  // namespace
@@ -162,23 +201,21 @@ float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted) {
   return step * static_cast<float>(wanted) + Ui(8.0f);
 }
 
+float StoryHeight(float width, const std::string& text) {
+  return LayStory(width, text, [](ImVec2, const std::string&) {});
+}
+
 float DrawStory(ImDrawList* draw, ImVec2 at, float width,
                 const std::string& text) {
   if (text.empty()) {
     return 0.0f;
   }
   const Fonts& fonts = GetFonts();
-  unsigned int code = 0;
-  const char* words = text.c_str();
-  const char* end = words + text.size();
-  words += ImTextCharFromUtf8(&code, words, end);
-  const std::string first(text.c_str(), words);
-  const float line = std::round(Ui(29.0f));
-  const float side = 2.0f * line - Ui(2.0f);
-  const ImVec2 far{at.x + side, at.y + side};
+  const float side = StorySide();
   const bool dark = Dark();
   const ImU32 words_ink = dark ? kChalk : kInk;
   {
+    const std::string first(text, 0, FirstLetter(text));
     const OnSheet sheet(draw);
     const ImU32 block = dark ? kBone : kInk;
     const ImU32 other = dark ? kInk : kSheet;
@@ -190,27 +227,14 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
     });
     const float tall = Ui(60.0f);
     const ImVec2 letter = Extent(fonts.title, tall, first);
-    WriteCut(
-        draw, fonts.title, tall,
-        {(at.x + far.x - letter.x) / 2.0f, (at.y + far.y - letter.y) / 2.0f},
-        dark ? kInk : kBone, block, Ui(3.4f), first);
+    WriteCut(draw, fonts.title, tall,
+             {at.x + (side - letter.x) / 2.0f, at.y + (side - letter.y) / 2.0f},
+             dark ? kInk : kBone, block, Ui(3.4f), first);
   }
-  ImFont* font = fonts.text;
-  const float size = std::round(Ui(20.0f));
-  float y = at.y - Ui(1.0f);
-  while (words < end) {
-    const float x = y + line * 0.4f < far.y ? far.x + Ui(8.0f) : at.x;
-    const char* stop =
-        font->CalcWordWrapPosition(size, words, end, at.x + width - x);
-    stop = std::max(stop, words + 1);
-    Write(draw, font, size, {x, y}, words_ink, std::string(words, stop));
-    words = stop;
-    while (words < end && (*words == ' ' || *words == '\n')) {
-      ++words;
-    }
-    y += line;
-  }
-  return std::max(y, far.y) - at.y;
+  return LayStory(width, text, [&](ImVec2 by, const std::string& line) {
+    Write(draw, fonts.text, StorySize(), {at.x + by.x, at.y + by.y}, words_ink,
+          line);
+  });
 }
 
 bool DrawOption(const char* name, bool picked) {

@@ -5,6 +5,7 @@
 #include <filesystem>  // NOLINT(build/c++17)
 #include <map>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -36,6 +37,14 @@ std::map<std::string, std::filesystem::file_time_type> TimesIn(
 std::string AppFolder() {
 #ifdef __ANDROID__
   return "";
+#elif defined(__APPLE__)
+  std::string folder = GetApplicationDirectory();
+  constexpr std::string_view kPrograms = "/Contents/MacOS/";
+  if (folder.ends_with(kPrograms)) {
+    folder.replace(folder.size() - kPrograms.size(), kPrograms.size(),
+                   "/Contents/Resources/");
+  }
+  return folder;
 #else
   return GetApplicationDirectory();
 #endif

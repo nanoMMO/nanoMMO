@@ -58,6 +58,50 @@ void Add(uint64_t& hash, const google::protobuf::Message& message) {
   }
 }
 
+// Checks that the people a quest needs exist and stand in its land.
+absl::Status CheckPeople(const Content& content, const quests::Quest& quest) {
+  const auto stands = [&](uint32_t kind) {
+    return std::ranges::any_of(
+        content.npcs.spawns, [&](const npcs::Spawn& spawn) {
+          return spawn.kind() == kind && TakesPlaceIn(quest, spawn.land());
+        });
+  };
+  for (const quests::Meet& meet : quest.meet()) {
+    const auto kind = content.npcs.kinds.find(meet.npc());
+    if (kind == content.npcs.kinds.end()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " asks to meet an NPC ",
+                       meet.npc(), " that isn't in the NPCs file"));
+    }
+    if (!stands(meet.npc())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " asks to meet the ",
+                       kind->second.name(), ", who doesn't stand in ",
+                       quest.land().empty() ? "a land" : quest.land()));
+    }
+  }
+  for (const quests::Meet& meet : quest.meet()) {
+    if (std::ranges::none_of(content.npcs.spawns,
+                             [&](const npcs::Spawn& spawn) {
+                               return spawn.kind() == meet.npc() &&
+                                      TakesPlaceIn(quest, spawn.land()) &&
+                                      !spawn.where().empty();
+                             })) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " asks to meet the ",
+                       content.npcs.kinds.at(meet.npc()).name(),
+                       ", whose spawn has no where"));
+    }
+  }
+  if (!quest.land().empty() && !stands(quest.giver())) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", quest.name(), " has a giver, the ",
+                     content.npcs.kinds.at(quest.giver()).name(),
+                     ", who doesn't stand in ", quest.land()));
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::StatusOr<Content> ReadContent(const std::string& folder) {
@@ -192,6 +236,10 @@ absl::Status CheckContent(const Content& content) {
       rigged =
           on_the_rig(item.look().parts(), absl::StrCat("the ", item.name()));
     }
+    if (rigged.ok()) {
+      rigged = on_the_rig(item.look().hood(),
+                          absl::StrCat("the hood of the ", item.name()));
+    }
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     if (rigged.ok()) {
@@ -315,10 +363,14 @@ absl::Status CheckContent(const Content& content) {
           absl::StrCat("the ", quest.name(), " has a giver ", quest.giver(),
                        " that isn't in the NPCs file"));
     }
-    if (!content.monsters.kinds.contains(quest.kill().monster())) {
+    if (quest.meet().empty() &&
+        !content.monsters.kinds.contains(quest.kill().monster())) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", quest.name(), " asks for a monster ", quest.kill().monster(),
           " that isn't in the monsters file"));
+    }
+    if (const absl::Status people = CheckPeople(content, quest); !people.ok()) {
+      return people;
     }
     for (const quests::Prize& prize : quest.prizes()) {
       if (!content.items.by_id.contains(prize.item())) {
@@ -549,6 +601,7 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_grade();
     biome.clear_night_grade();
     biome.clear_motes();
+    biome.clear_magic();
     biome.clear_discs();
     biome.clear_turf();
     biome.clear_plants();

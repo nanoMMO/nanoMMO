@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <optional>
@@ -16,7 +15,6 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
-#include "client/scenery/gate.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -44,6 +42,9 @@ Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
 // Meters. Arrival distance of click-to-move.
 constexpr float kThere = 0.6f;
 
+// Meters. How far away a drop shows its name under the pointer.
+constexpr float kPointed = 30.0f;
+
 // Seconds. The player counts as stopped if idle after this.
 constexpr float kSetOff = 0.5f;
 
@@ -59,6 +60,8 @@ void App::Restart() {
   nearby_ = 0;
   terrain_.reset();
   announcements_.Clear();
+  lying_drops_ = LyingDrops();
+  fetching_ = 0;
 }
 
 void App::LetGo() {
@@ -67,9 +70,11 @@ void App::LetGo() {
 }
 
 void App::SendKeys(Link& connection) {
-  const Vector3 direction = camera_.Relative(Movement());
+  const Vector3 direction =
+      threshold_.taken() ? Vector3{} : camera_.Relative(Movement());
   const bool run = Running();
-  const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
+  const bool attack = Attacking() && !threshold_.taken() &&
+                      (target_ != 0 || target_player_ != 0);
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
@@ -97,6 +102,7 @@ void App::SendKeys(Link& connection) {
   round_trip_.Acked(connection.world().acked(), GetTime());
   if (direction.x != 0.0f || direction.z != 0.0f || attack) {
     destination_.reset();
+    fetching_ = 0;
   }
 }
 
@@ -117,13 +123,15 @@ void App::Arrive(Link& connection) {
     land_ = world.land() < Lands().size() ? static_cast<int>(world.land()) : 0;
     terrain_.emplace(world.seed(), ShapeOf(content_.world, land_));
     renderer_.set_terrain(*terrain_, land_);
-    renderer_.set_cubes(GateCubes(*terrain_, land_));
+    renderer_.set_gates();
     windows_.land_map.Build(*terrain_, land_, content_.world.lands(land_));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     turn_due_ = true;
     LetGo();
     destination_.reset();
+    lying_drops_ = LyingDrops();
+    fetching_ = 0;
     loading_.Lift();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
@@ -208,6 +216,17 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       destination_.reset();
     }
   }
+  if (const std::optional<uint32_t> to =
+          threshold_.Update(GetFrameTime(), land_,
+                            {.x = now_.here.x, .z = now_.here.z}, now_.dead)) {
+    protocol::Input through = sent_;
+    through.set_through(*to);
+    connection.Send(through);
+  }
+  if (!destination_) {
+    threshold_.Cancel();
+  }
+  renderer_.set_swallowed(threshold_.taken());
   for (const protocol::Event& event : connection.TakeEvents()) {
     combat_text_.Add(event, world.you());
     if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
@@ -244,6 +263,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       })) {
     target_player_ = 0;
   }
+  const std::optional<int> you_at = you != figures.end() && !now_.dead
+                                        ? std::optional(you->storey)
+                                        : std::nullopt;
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
   if (lobby_) {
@@ -253,7 +275,17 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
         Banners(content_.campus, world.battle(), content_.factions);
     renderer_.set_cubes(StandardCubes(terrain, now_.standards));
   }
-  renderer_.set_ground(GroundCubes(world, content_.items, terrain));
+  lying_drops_.Update(connection.drops(), connection.TakeTaken(),
+                      renderer_.figures(), terrain, world.you(),
+                      SeenDrops::Clock::now(), GetFrameTime());
+  renderer_.set_drops(lying_drops_.shown());
+  if (const std::vector<bool> gathered = lying_drops_.TakeGathered();
+      !gathered.empty()) {
+    sounds_.PickUp(std::ranges::find(gathered, true) != gathered.end());
+  }
+  if (you_at) {
+    now_.reached = lying_drops_.Near(now_.here, *you_at);
+  }
   renderer_.set_sky(world.sky(), {.day_night = settings_.graphics.day_night,
                                   .weather = settings_.graphics.weather});
   renderer_.Animate(GetFrameTime());
@@ -274,24 +306,28 @@ void App::Click(Link& connection, const Terrain& terrain) {
           ? PickMonster(renderer_.figures(), ray, Opponent(connection.duel()),
                         connection.guild().war().enemy(), now_.rival_of)
           : nullptr;
-  const std::optional<std::size_t> item =
-      npc == nullptr && monster == nullptr
-          ? PickCube(renderer_.ground(), ray, now_.here)
-          : std::nullopt;
+  if (npc == nullptr && monster == nullptr) {
+    now_.pointed_drop = lying_drops_.Pick(ray, now_.here, kPointed);
+  }
+  const Knot* knot = npc == nullptr && monster == nullptr && !now_.pointed_drop
+                         ? PickKnot(renderer_.knots(), ray, now_.here)
+                         : nullptr;
   if (npc != nullptr) {
     now_.pointing = Pointing::kNpc;
+  } else if (knot != nullptr) {
+    now_.pointing = Pointing::kGate;
   } else if (monster != nullptr) {
     now_.pointing = Pointing::kMonster;
-  } else if (item) {
+  } else if (now_.pointed_drop) {
     now_.pointing = Pointing::kItem;
-    now_.pointed_item = world.ground(static_cast<int>(*item));
   }
   if (const Figure* anyone = PickAnyone(renderer_.figures(), ray)) {
     now_.pointed = Who(*anyone);
   }
   if (ClickedWorld()) {
     const std::optional<Vector3> water =
-        npc == nullptr && monster == nullptr && !now_.pointed_item &&
+        npc == nullptr && monster == nullptr && !now_.pointed_drop &&
+                knot == nullptr &&
                 RodReach(content_.items, connection.inventory()) > 0.0f
             ? PickWater(terrain, ray)
             : std::nullopt;
@@ -299,8 +335,17 @@ void App::Click(Link& connection, const Terrain& terrain) {
         world.players(), [&world](const protocol::Player& p) {
           return p.id() == world.you() && p.has_fishing();
         });
-    if (now_.pointed_item) {
-      now_.pick_up = now_.pointed_item->id();
+    if (now_.pointed_drop) {
+      const Vector3& rest = now_.pointed_drop->rest;
+      fetching_ = now_.pointed_drop->id;
+      if (std::hypot(rest.x - now_.here.x, rest.z - now_.here.z) >
+          kPromptReach) {
+        WalkTo(connection, terrain, terrain.Under(rest.x, rest.y, rest.z));
+      }
+    } else if (knot != nullptr) {
+      if (const Gate* gate = GateBetween(land_, knot->to)) {
+        GoThrough(connection, terrain, *gate);
+      }
     } else if (water) {
       protocol::Input fish = sent_;
       if (fishing) {
@@ -318,11 +363,11 @@ void App::Click(Link& connection, const Terrain& terrain) {
         target_player_ = player ? monster->id : 0;
       }
     } else {
-      windows_.Open(*npc);
+      windows_.Open(*npc, connection.quests());
     }
   }
-  if (npc == nullptr && monster == nullptr && !now_.pointed_item &&
-      WalkHere()) {
+  if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
+      knot == nullptr && WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       if (terrain.Walkable(to)) {
@@ -332,12 +377,55 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
 }
 
+void App::PickUp(bool clicked) {
+  if (now_.dead) {
+    fetching_ = 0;
+    return;
+  }
+  if (!now_.reached.empty() &&
+      (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+    now_.pick_up.emplace().set_pick_up_all(true);
+    return;
+  }
+  if (fetching_ == 0) {
+    return;
+  }
+  const std::vector<LyingDrop>& drops = renderer_.drops();
+  const auto drop = std::ranges::find(drops, fetching_, &LyingDrop::id);
+  if (drop == drops.end() || !drop->lies) {
+    fetching_ = 0;
+    return;
+  }
+  if (std::hypot(drop->rest.x - now_.here.x, drop->rest.z - now_.here.z) <=
+      kPromptReach) {
+    now_.pick_up.emplace().set_pick_up(fetching_);
+    fetching_ = 0;
+  } else if (!destination_ ||
+             std::hypot(destination_->x - drop->rest.x,
+                        destination_->z - drop->rest.z) > kThere) {
+    // Stopped, or sent elsewhere.
+    fetching_ = 0;
+  }
+}
+
 void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   protocol::Input walk = sent_;
   *walk.mutable_walk_to() = ToProtocol(to);
   connection.Send(walk);
   destination_ = Vector3{to.x.metres(), terrain.Height(to), to.z.metres()};
   walking_for_ = 0.0f;
+  threshold_.Cancel();
+}
+
+void App::GoThrough(Link& connection, const Terrain& terrain,
+                    const Gate& gate) {
+  const bool walking = destination_.has_value();
+  threshold_.Ask(gate);
+  // A walk to another place would leave the gate's reach.
+  if (walking || !threshold_.taken()) {
+    WalkTo(connection, terrain, PositionOf(gate.place));
+    threshold_.Ask(gate);
+  }
 }
 
 void App::Show(Link& connection, const Terrain& terrain) {
