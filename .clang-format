@@ -3,7 +3,7 @@ BasedOnStyle: Google
 # Same order as includeorder in CPPLINT.cfg.
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^<(raylib|raymath|rlgl|rlImGui|imgui|imgui_internal|httplib|sodium|mysql|mysqld_error|errmsg|meshoptimizer|hiredis|android_native_app_glue|jni|emscripten|windows|winsock2)\.h>$'
+  - Regex: '^<(raylib|raymath|rlgl|rlImGui|imgui|imgui_internal|imgui_impl_raylib|httplib|sodium|mysql|mysqld_error|errmsg|meshoptimizer|hiredis|android_native_app_glue|jni|emscripten|windows|winsock2)\.h>$'
     Priority: 3
     SortPriority: 3
   - Regex: '^<(openssl|mujoco|gtest|gmock|fuzzer|android|emscripten)/'

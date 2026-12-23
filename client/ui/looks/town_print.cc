@@ -1,7 +1,5 @@
 #include "client/ui/looks/town_print.h"
 
-#include <google/protobuf/repeated_ptr_field.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -10,6 +8,7 @@
 
 #include <imgui.h>
 #include <raylib.h>
+#include "google/protobuf/repeated_ptr_field.h"
 
 #include "client/render/steps.h"
 #include "client/ui/looks/carve.h"

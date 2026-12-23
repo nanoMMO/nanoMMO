@@ -1524,6 +1524,8 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
+![Two factions fight in front of the towers of Fortuna in Campus Martius](screens/campus-martius.webp)
+
 Campus Martius opens with its lobbies, which hold the players of each faction in a separate room,
 away from the field and the other factions, while they gather. A herald sends its own sworn
 players to their lobby while more than a minute of the lobbies is left, and its window shows the
