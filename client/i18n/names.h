@@ -31,6 +31,15 @@ const char* NameOf(recipes::Profession profession);
 
 const char* TextOf(const quests::Quest& quest);
 
+/// What the giver says once the goal is reached.
+const char* ThanksOf(const quests::Quest& quest);
+const char* PageOf(const quests::Quest& quest, const quests::Meet& meet,
+                   int page);
+
+/// "Guard, by the road to the gate", with the place from the NPC's spawn.
+std::string PersonOf(const Content& content, const quests::Quest& quest,
+                     const quests::Meet& meet);
+
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
 std::string NameOf(const monsters::Kind& kind, uint32_t count);

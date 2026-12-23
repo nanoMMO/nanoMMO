@@ -20,6 +20,7 @@
 #include "client/ui/looks/pages.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
+#include "common/content/quests.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -34,7 +35,12 @@ const char* GiverOf(const Content& content, const quests::Quest& quest) {
 
 looks::Scene SceneOf(const Content& content, uint32_t id,
                      const quests::Quest& quest) {
-  looks::Scene scene{.seed = id, .count = quest.kill().count()};
+  looks::Scene scene{.seed = id, .count = GoalOf(quest)};
+  if (!quest.meet().empty()) {
+    scene.land = looks::Scene::Land::kHills;
+    scene.quarry = "chat";
+    return scene;
+  }
   const uint32_t monster = quest.kill().monster();
   const auto home = [&](const auto& places) {
     const auto found = std::ranges::find_if(
@@ -68,6 +74,51 @@ std::string Hunted(const Content& content, const quests::Kill& kill) {
              ? NameOf(kind->second, kill.count())
              : absl::Substitute(TrN("$0 monster", "$0 monsters", kill.count()),
                                 kill.count());
+}
+
+std::string GoBack(const Content& content, const quests::Quest& quest) {
+  return absl::Substitute(
+      quest.meet().empty() ? Tr("Take it back to $0") : Tr("Go back to the $0"),
+      GiverOf(content, quest));
+}
+
+/// The next step of a quest in progress, for its row in the list.
+std::string NextStep(const Content& content, const quests::Quest& quest,
+                     uint32_t saved) {
+  if (Finished(quest, saved)) {
+    return GoBack(content, quest);
+  }
+  if (!quest.meet().empty()) {
+    return absl::Substitute(Tr("$0 of $1 met"), ReachedOf(quest, saved),
+                            GoalOf(quest));
+  }
+  return absl::StrCat(saved, " / ", Hunted(content, quest.kill()));
+}
+
+/// Lists the people of a quest, ticked once met. Returns the height.
+float DrawPeople(ImDrawList* draw, const Content& content,
+                 const quests::Quest& quest, std::optional<uint32_t> saved,
+                 ImVec2 at, float wide) {
+  const Fonts& fonts = GetFonts();
+  const float side = Ui(18.0f);
+  float y = at.y;
+  for (int i = 0; i < quest.meet_size(); ++i) {
+    const bool met = !saved || (*saved >> i & 1u) != 0;
+    const bool open = saved && std::ranges::contains(Waiting(quest, *saved), i);
+    if (met) {
+      looks::GlyphOver(draw, 0xf00c, {at.x + side / 2.0f, y + Ui(14.0f)}, side,
+                       looks::kOchre);
+    } else if (open) {
+      looks::CutOver(draw, "chat", {at.x + side / 2.0f, y + Ui(14.0f)}, side,
+                     looks::kOchre, looks::kSoot);
+    }
+    y += looks::Say(draw, fonts.text, Ui(20.0f), {at.x + side + Ui(12.0f), y},
+                    open && !met ? looks::kChalk : looks::kDust,
+                    PersonOf(content, quest, quest.meet(i)),
+                    wide - side - Ui(12.0f)) +
+         Ui(6.0f);
+  }
+  return y - at.y;
 }
 
 }  // namespace
@@ -117,14 +168,10 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
                {at.x, at.y + Ui(8.0f)},
                picked || here.hovered ? looks::kChalk : looks::kAsh,
                NameOf(quest->second));
-    const uint32_t wanted = quest->second.kill().count();
-    const bool ready = kills >= wanted;
+    const bool ready = Finished(quest->second, kills);
     looks::Say(draw, fonts.text, Ui(16.0f), {at.x, at.y + Ui(38.0f)},
                ready ? looks::kOchre : looks::kDust,
-               ready ? absl::Substitute(Tr("Take it back to $0"),
-                                        GiverOf(content_, quest->second))
-                     : absl::StrCat(kills, " / ",
-                                    Hunted(content_, quest->second.kill())));
+               NextStep(content_, quest->second, kills));
     at.y += row;
   }
   if (on.empty()) {
@@ -193,24 +240,32 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   y += looks::DrawStory(draw, {left, y}, read, TextOf(quest));
   y += Ui(page.small ? 34.0f : 32.0f);
 
-  const uint32_t wanted = std::max(quest.kill().count(), 1u);
+  const uint32_t wanted = std::max(GoalOf(quest), 1u);
   const float number = Ui(page.small ? 34.0f : 48.0f);
   const float label = Ui(17.0f);
   const float under = y + number * 1.08f;
   const std::string count =
-      on ? absl::StrCat(std::min(kills->second, wanted), " / ", wanted)
+      on ? absl::StrCat(std::min(ReachedOf(quest, kills->second), wanted),
+                        " / ", wanted)
          : absl::StrCat(wanted);
   const float reward =
       left + std::max(looks::Extent(fonts.number, number, count).x + Ui(80.0f),
                       Ui(page.small ? 170.0f : 290.0f));
   looks::Say(draw, fonts.number, number, {left, y}, looks::kChalk, count);
   looks::Say(draw, fonts.text, label, {left, under}, looks::kAsh,
-             absl::Substitute(Tr("Kill $0"), Hunted(content_, quest.kill())));
+             GoalText(content_, quest));
   looks::Say(draw, fonts.number, number, {reward, y}, looks::kChalk,
              absl::StrCat(quest.experience()));
   looks::Say(draw, fonts.text, label, {reward, under}, looks::kAsh,
              Tr("Experience"));
   float x = reward + Ui(page.small ? 130.0f : 220.0f);
+  if (quest.gold() > 0) {
+    const std::string gold = absl::StrCat(quest.gold());
+    looks::Say(draw, fonts.number, number, {x, y}, looks::kChalk, gold);
+    looks::Say(draw, fonts.text, label, {x, under}, looks::kAsh, Tr("Gold"));
+    x += looks::Extent(fonts.number, number, gold).x +
+         Ui(page.small ? 40.0f : 80.0f);
+  }
   const float side = Ui(page.small ? 62.0f : 92.0f);
   for (const quests::Prize& prize : quest.prizes()) {
     const auto item = content_.items.by_id.find(prize.item());
@@ -227,6 +282,12 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     x += std::max(side, looks::Extent(fonts.text, label, name).x) + Ui(34.0f);
   }
   y = under + Ui(page.small ? 40.0f : 56.0f);
+  if (!quest.meet().empty()) {
+    y += DrawPeople(draw, content_, quest,
+                    on ? std::optional(kills->second) : std::nullopt, {left, y},
+                    read) +
+         Ui(page.small ? 14.0f : 22.0f);
+  }
 
   std::optional<protocol::Input> ask;
   if (!on) {
@@ -234,9 +295,9 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
                Tr("Turned in."));
     y += Ui(30.0f);
   } else {
-    if (kills->second >= quest.kill().count()) {
+    if (Finished(quest, kills->second)) {
       y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kOchre,
-                      absl::Substitute(Tr("Take it back to $0"), giver)) +
+                      GoBack(content_, quest)) +
            Ui(18.0f);
     }
     ImGui::SetCursorScreenPos({left, y});
@@ -245,7 +306,11 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
     } else {
       y += looks::Say(draw, fonts.text, Ui(19.0f), {left, y}, looks::kChalk,
                       absl::Substitute(
-                          Tr("Give up $0? What you've killed for it goes too."),
+                          quest.meet().empty()
+                              ? Tr("Give up $0? What you've killed for it goes "
+                                   "too.")
+                              : Tr("Give up $0? You'd have to meet everyone "
+                                   "again."),
                           NameOf(quest)),
                       read) +
            Ui(12.0f);

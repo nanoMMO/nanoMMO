@@ -60,7 +60,8 @@ const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
   return Pick(figures, ray, [you](const Figure& figure) {
     return figure.npc &&
            (figure.talks || !figure.teaches.empty() || !figure.sells.empty() ||
-            !figure.quests.empty() || figure.faction != 0) &&
+            !figure.quests.empty() || !figure.meets.empty() ||
+            figure.faction != 0) &&
            std::hypot(figure.position.x - you.x, figure.position.z - you.z) <=
                kTalkReach;
   });
