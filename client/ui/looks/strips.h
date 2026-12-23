@@ -19,6 +19,10 @@ class Strips {
   /// Call before each line, and End() after the last.
   void Next(bool named = false);
 
+  /// Keeps what the line has drawn up to now, such as a picture, without a
+  /// shadow. Only glyphs can cast one.
+  void Skip();
+
   void End();
 
  private:
@@ -28,7 +32,8 @@ class Strips {
   ImDrawList* draw_;
   Behind behind_;
   ImDrawListSplitter splitter_;
-  int first_ = 0;
+  // First vertex of the line, -1 before the first line.
+  int first_ = -1;
   float top_ = 0.0f;
   bool named_ = false;
 };

@@ -4,6 +4,7 @@
 #include <deque>
 
 #include "client/platform/touch.h"
+#include "client/ui/looks/strips.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -13,7 +14,7 @@ namespace nanommo {
 bool IsEvent(const protocol::Chat& line);
 
 void DrawEvent(const protocol::Chat& line, const Content& content,
-               bool right = false);
+               looks::Strips& strips, bool right = false);
 
 void BuildEvents(const std::deque<protocol::Chat>& lines,
                  const Content& content, const Box& place, bool* open);

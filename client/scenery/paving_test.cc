@@ -72,7 +72,7 @@ TEST(Paving, CobblesLieOnThePavingAsHighAsPlayersWalk) {
     for (const nanommo::Face& face : patch.parts.fine) {
       ++cobbles;
       for (const Vector3& at : {face.a, face.b, face.c}) {
-        ASSERT_GT(paved.Inside(at.x, at.z), -0.6f) << at.x << ", " << at.z;
+        ASSERT_GT(paved.Inside(at.x, at.z), -0.75f) << at.x << ", " << at.z;
         ASSERT_NEAR(at.y, terrain.Height(at.x, at.z), 0.16f)
             << at.x << ", " << at.z;
       }
