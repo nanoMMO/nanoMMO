@@ -37,7 +37,7 @@ add_library(nanommo_client_core
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/towers.cc scenery/castle/walls.cc
   scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
-  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
+  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
   render/style.cc
   ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/sight.cc
@@ -238,7 +238,7 @@ add_executable(nanommo_client_tests
   ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc
   ui/tips_test.cc ui/merchant_window_test.cc ui/game_menu_test.cc ui/worth_test.cc figures/item_previews_test.cc
-  render/loading_test.cc ui/death_screen_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/eruption_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc
+  render/loading_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/eruption_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc figures/spiders_test.cc
   ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc

@@ -37,7 +37,7 @@ computer, `./build/bin/nanommo_client --offline` does the same, without servers 
 
 | Offline | Server-side, absent offline |
 |---|---|
-| The Meadows, its monsters and NPCs, one player named Traveller | Other players and other lands (a gate tells the player in chat) |
+| The Meadows, its monsters and NPCs, one player named Traveller | Other players and other lands (going through a gate tells the player so in chat) |
 | Fighting, skills, levels, the bag and gold, NPC skills and quests, herald factions | Storyteller stories, guilds, trades, duels, and Campus Martius (the herald window tells the player) |
 | All client drawing and sound | Saving, which makes a closed page start again |
 

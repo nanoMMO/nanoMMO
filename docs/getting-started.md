@@ -154,6 +154,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | A click on a monster | Picks it, to fight |
 | A double click on the ground | Walks there |
 | A click on someone | Talks, teaches or gives a quest |
+| F, or a click on the magic over a gate | Goes through the gate to another land |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | Q and E, or the right button held | Turn the camera |
 | The mouse wheel | Zooms |

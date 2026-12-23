@@ -8,6 +8,7 @@
 
 #include <imgui.h>
 #include <raylib.h>
+#include <raymath.h>
 #include "absl/strings/substitute.h"
 
 #include "client/app/app.h"
@@ -156,7 +157,11 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     if (land_map.indoors() && you != renderer_.figures().end()) {
       at.storey = you->storey;
     }
-    if (const std::optional<Position> to = terrain.Standing(at)) {
+    const Gate* gate =
+        at.storey == 0 ? GateInReach(land_, place->x, place->z) : nullptr;
+    if (gate != nullptr) {
+      GoThrough(connection, terrain, *gate);
+    } else if (const std::optional<Position> to = terrain.Standing(at)) {
       WalkTo(connection, terrain, *to);
     }
   }
@@ -230,6 +235,17 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       CentredTooltip(NameOf(item->second, CountOf(now_.pointed_item->stack())),
                      {}, preview ? static_cast<ImTextureID>(preview->id) : 0,
                      Ui(72.0f));
+    }
+  }
+  if (threshold_.offer()) {
+    constexpr float kOver = 1.9f;
+    const Gate* gate = GateBetween(land_, *threshold_.offer());
+    const auto knot =
+        std::ranges::find(renderer_.knots(), *threshold_.offer(), &Knot::to);
+    if (gate != nullptr && knot != renderer_.knots().end() &&
+        DrawPrompt(Lands()[gate->to], Vector3Add(knot->at, {0.0f, kOver, 0.0f}),
+                   renderer_.camera(), layout.touch)) {
+      GoThrough(connection, terrain, *gate);
     }
   }
   if (death_screen_.Build(now_.dead, world.respawn())) {

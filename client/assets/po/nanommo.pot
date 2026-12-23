@@ -121,6 +121,10 @@ msgid "Guilds are kept by the servers, so there are none offline."
 msgstr ""
 
 #: client/net/local_connection.cc
+msgid "The gates lead to the servers' other lands, and there are none offline."
+msgstr ""
+
+#: client/net/local_connection.cc
 msgid "A trade takes another player, and there's nobody else offline."
 msgstr ""
 
@@ -134,10 +138,6 @@ msgstr ""
 
 #: client/net/local_connection.cc
 msgid "A whisper takes another player, and there's nobody else offline."
-msgstr ""
-
-#: client/net/local_connection.cc
-msgid "The gates lead to the servers' other lands, and there are none offline."
 msgstr ""
 
 #: client/net/round_trip.cc client/ui/nerd_window.cc
@@ -778,7 +778,7 @@ msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "A gate takes you to another land."
+msgid "The magic over a gate leads to another land. Tap it to go through."
 msgstr ""
 
 #: client/ui/help.cc
@@ -791,6 +791,10 @@ msgstr ""
 
 #: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1247,6 +1251,10 @@ msgid "Talk, learn or take a quest"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Go through the gate beside you"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Q and E, or hold the right button"
 msgstr ""
 
@@ -1352,6 +1360,14 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Tap someone"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Tap the magic over a gate"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Go through it"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2487,6 +2503,18 @@ msgstr ""
 msgid "$0 can't go anywhere while they're dead."
 msgstr ""
 
+#: server/world/copies.cc
+msgid "No gate here leads there."
+msgstr ""
+
+#: server/world/copies.cc
+msgid "You're too far away from the gate."
+msgstr ""
+
+#: server/world/copies.cc server/world/world.cc
+msgid "You can't, while you're dead."
+msgstr ""
+
 #: server/world/guilds.cc
 msgid "Your guild is at war already."
 msgstr ""
@@ -2666,10 +2694,6 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You can't, while it's offered in your trade."
-msgstr ""
-
-#: server/world/world.cc
-msgid "You can't, while you're dead."
 msgstr ""
 
 #. The last two of a list, such as what a monster dropped.

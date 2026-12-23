@@ -144,6 +144,11 @@ void App::Frame() {
     }
     renderer_.wires().Turn(nerd_.look(), {now_.here.x, now_.here.z});
     renderer_.set_parts(nerd_.parts());
+    if (!Typing() && IsKeyPressed(KEY_F) && threshold_.offer()) {
+      if (const Gate* gate = GateBetween(land_, *threshold_.offer())) {
+        GoThrough(connection, terrain, *gate);
+      }
+    }
     if (!Typing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
       ride.set_ride(true);
