@@ -45,22 +45,24 @@ scripts/release-notes.sh 0.115.0
 |---|---|
 | `linux` | once the tests pass, builds the server images from the Dockerfile stages on `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64), pushes them to GitHub's container registry, and packs the server programs and the Linux client on the same runners |
 | `web` | builds the browser client |
+| `windows` | packs the Windows client with OpenSSL and the C++ runtime beside it, and starts it once |
+| `macos` | packs the macOS client as an app on `macos-15` (arm64) and `macos-15-intel` (amd64), signs it ad hoc, and checks that it links macOS libraries alone |
 | `images` | joins the two builds of each image into a manifest list, from which Docker pulls the one for its processor |
 
 | Image | Runs |
 |---|---|
-| `ghcr.io/nenuadrian/nanommo/server` | A world, or its Campus Martius |
-| `ghcr.io/nenuadrian/nanommo/login` | The login server |
-| `ghcr.io/nenuadrian/nanommo/saver` | The saver |
-| `ghcr.io/nenuadrian/nanommo/gateway` | The gateway that takes browsers' pages to the servers |
-| `ghcr.io/nenuadrian/nanommo/certificates` | `scripts/certificates.sh`, which makes the authority and the servers' certificate |
-| `ghcr.io/nenuadrian/nanommo/migrations` | Flyway with `db/` in it (`db/Dockerfile`) |
+| `ghcr.io/nanommo/nanommo/server` | A world, or its Campus Martius |
+| `ghcr.io/nanommo/nanommo/login` | The login server |
+| `ghcr.io/nanommo/nanommo/saver` | The saver |
+| `ghcr.io/nanommo/nanommo/gateway` | The gateway that takes browsers' pages to the servers |
+| `ghcr.io/nanommo/nanommo/certificates` | `scripts/certificates.sh`, which makes the authority and the servers' certificate |
+| `ghcr.io/nanommo/nanommo/migrations` | Flyway with `db/` in it (`db/Dockerfile`) |
 
 Image tags are the version, such as `0.115.0`, `latest` for the newest release, and `0.115.0-amd64`
 and `0.115.0-arm64` for a single processor.
 
 ```bash
-docker buildx imagetools inspect ghcr.io/nenuadrian/nanommo/server:0.115.0
+docker buildx imagetools inspect ghcr.io/nanommo/nanommo/server:0.115.0
 ```
 
 The release holds these files, beside the source archives GitHub adds.
@@ -70,6 +72,8 @@ The release holds these files, beside the source archives GitHub adds.
 | `compose.yaml`, `env.example` | The game from the release's images, on a machine of your own ([From a release](deployment.md#from-a-release)) |
 | `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
 | `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, its content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
+| `nanommo-0.118.63-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
+| `nanommo-0.118.63-macos-arm64.zip`, `nanommo-0.118.63-macos-amd64.zip` | `nanoMMO.app` for macOS 15 and newer, on Apple silicon and on Intel, with a README |
 | `nanommo-0.116.0-web.zip` | The client for a browser, with `index.html` and a README ([The release zip](web.md#the-release-zip)) |
 | `SHA256SUMS` | The SHA-256 of the files above |
 
@@ -81,8 +85,8 @@ workflow, commit and repository, and GHCR keeps one beside each image. GitHub's 
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
-gh attestation verify nanommo-server-0.115.0-linux-arm64.tar.gz -R nenuadrian/nanoMMO
-gh attestation verify oci://ghcr.io/nenuadrian/nanommo/server:0.115.0 -R nenuadrian/nanoMMO
+gh attestation verify nanommo-server-0.115.0-linux-arm64.tar.gz -R nanoMMO/nanoMMO
+gh attestation verify oci://ghcr.io/nanommo/nanommo/server:0.115.0 -R nanoMMO/nanoMMO
 ```
 
 GitHub stores attestations for public repositories, and for private ones on GitHub Enterprise Cloud
@@ -94,7 +98,7 @@ releases without them.
 The private repository gets the same tags as the public one, and tags build in the public one,
 where Actions minutes are free. A manual run builds in either repository and makes a draft release
 on its commit, visible to collaborators. Its images go to the repository's own names,
-`ghcr.io/nenuadrian/nanommo-dev/*` from the private one. GitHub allows manual runs once the workflow
+`ghcr.io/nanommo/nanommo-dev/*` from the private one. GitHub allows manual runs once the workflow
 file is on the default branch.
 
 ```bash
@@ -110,7 +114,7 @@ git push --follow-tags public
 git tag -a v0.115.0 -m "nanoMMO 0.115.0" && git push public v0.115.0
 ```
 
-GHCR creates a user's new packages as private, which leaves the first release's images private
+GHCR creates new packages as private, which leaves the first release's images private
 until their packages are made public in their settings, once.
 
 ## Dependencies

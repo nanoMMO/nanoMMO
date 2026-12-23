@@ -142,6 +142,83 @@ jobs:
           name: web
           path: dist/*.zip
 
+  # vcpkg's libraries come from the cache of CI on the default branch.
+  windows:
+    needs: version
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg
+          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}-${{ github.sha }}
+          restore-keys: vcpkg-windows-${{ hashFiles('vcpkg.json') }}-
+      - name: Pack the client
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "vs=%%i"
+          call "%vs%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          if not exist "%RUNNER_TEMP%\vcpkg" mkdir "%RUNNER_TEMP%\vcpkg"
+          set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
+          set "VCPKG_BINARY_SOURCES=clear;files,%RUNNER_TEMP%\vcpkg,readwrite"
+          cmake --preset windows -DNANOMMO_PACKAGE=ON -DCPACK_SYSTEM_NAME=windows-amd64 || exit /b 1
+          cmake --build --preset windows --target nanommo_client || exit /b 1
+          cpack --config build/CPackConfig.cmake -B dist || exit /b 1
+      # A missing library ends the program with another code, or holds it in a message box.
+      - name: Start the packed client
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          Expand-Archive dist/*.zip -DestinationPath started
+          $folder = (Get-ChildItem started -Directory).FullName
+          Get-ChildItem $folder
+          # The runner has these in System32, where a player's Windows may not.
+          foreach ($library in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            if (-not (Test-Path "$folder\$library")) { throw "the zip lacks $library" }
+          }
+          $env:PATH = "$env:SystemRoot\System32"
+          $game = Start-Process "$folder\nanommo_client.exe" -ArgumentList "--pack", "missing.pack" -PassThru -Wait
+          if ($game.ExitCode -ne 1) { throw "exit code $($game.ExitCode), where a missing pack gives 1" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*.zip
+
+  # OpenSSL comes from Homebrew, which builds for the runner's processor alone.
+  macos:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: amd64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install --quiet ninja pkgconf openssl@3 mysql-client libsodium
+      - name: Pack the client
+        run: |
+          cmake --preset release -DNANOMMO_PACKAGE=ON \
+            -DCPACK_SYSTEM_NAME="macos-$ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+          cmake --build --preset release --target nanommo_client
+          cpack --config build/CPackConfig.cmake -B dist
+      # Homebrew's libraries aren't on a player's Mac.
+      - name: Check the packed app
+        run: |
+          ditto -xk dist/*.zip started
+          app=$(echo started/*/nanoMMO.app)
+          codesign --verify --deep --strict --verbose "$app"
+          otool -L "$app/Contents/MacOS/nanommo_client" | tail -n +2 | tee libraries.txt
+          ! grep -vE '^[[:space:]]+(/usr/lib|/System)/' libraries.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*.zip
+
   # Joins the two processors' builds under the version, and under latest on a tag.
   images:
     needs: [version, linux]
@@ -185,7 +262,7 @@ jobs:
           push-to-registry: true
 
   release:
-    needs: [version, linux, web, images]
+    needs: [version, linux, web, windows, macos, images]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

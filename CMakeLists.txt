@@ -24,7 +24,7 @@ endif()
 
 # A package is handed out, which leaves this machine's paths out of its traces.
 option(NANOMMO_PACKAGE "Build the client for a release's download" OFF)
-if(ANDROID OR NANOMMO_PACKAGE)
+if(ANDROID OR (NANOMMO_PACKAGE AND NOT MSVC))
   add_compile_options(
     -ffile-prefix-map=${CMAKE_SOURCE_DIR}/=
     -ffile-prefix-map=${CMAKE_BINARY_DIR}/=build/
@@ -320,6 +320,10 @@ else()
   pkg_check_modules(sodium REQUIRED IMPORTED_TARGET libsodium)
   target_link_libraries(nanommo_mysqlclient INTERFACE PkgConfig::mysqlclient)
   target_link_libraries(nanommo_sodium INTERFACE PkgConfig::sodium)
+endif()
+# macOS has no OpenSSL, so its app links it statically.
+if(NANOMMO_PACKAGE AND APPLE)
+  set(OPENSSL_USE_STATIC_LIBS ON)
 endif()
 find_package(OpenSSL 3 REQUIRED)
 endif()

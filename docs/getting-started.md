@@ -1,19 +1,30 @@
 # Getting started
 
-A release's binaries play the game straight away on Linux or in a browser, while building from
-source, on macOS or Ubuntu 24.04, runs your own servers too.
+A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
+building from source, on macOS or Ubuntu 24.04, runs your own servers too.
 
 ## Binaries
 
-GitHub releases carry the Linux client (amd64, arm64) and the browser client beside the servers
-([GitHub releases](releases.md#github-releases)). The Linux client is built on Ubuntu 24.04 and
-needs glibc 2.38 or newer (Ubuntu 24.04, Debian 13) with system OpenGL, X11 and OpenSSL 3.
+GitHub releases carry the clients beside the servers
+([GitHub releases](releases.md#github-releases)).
+
+| Download | Runs on |
+|---|---|
+| `nanommo-<version>-linux-amd64.tar.gz`, `-linux-arm64.tar.gz` | Linux with glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and the system's OpenGL, X11 and OpenSSL 3 |
+| `nanommo-<version>-windows-amd64.zip` | Windows 10 and 11 with OpenGL 3.3 |
+| `nanommo-<version>-macos-arm64.zip` | macOS 15 and newer on Apple silicon |
+| `nanommo-<version>-macos-amd64.zip` | macOS 15 and newer on Intel |
+| `nanommo-<version>-web.zip` | a browser, served from the server machine ([The client in a browser](web.md#the-release-zip)) |
 
 ```bash
 tar -xzf nanommo-0.116.0-linux-amd64.tar.gz
 cd nanommo-0.116.0-linux-amd64
 ./nanommo_client
 ```
+
+The Windows and macOS downloads aren't signed by a known developer, which makes both systems stop
+them the first time. On Windows, More info in the SmartScreen message has Run anyway. On macOS, open
+the app once, then choose Open Anyway under System Settings, Privacy & Security.
 
 - Server host, under the login, takes the server address, such as `192.168.1.20` or
   `play.example.com:7800`, and Play offline beside it plays the Meadows locally.
@@ -24,9 +35,7 @@ cd nanommo-0.116.0-linux-amd64
 - If the authority later changes, the login is refused and the screen shows the trusted and new
   fingerprints, with Trust for the new one once the owner confirms it.
 
-The browser's `nanommo-0.116.0-web.zip` is served from the server machine
-([The client in a browser](web.md#the-release-zip)). Windows, macOS and Android downloads are still
-to come, and those build from source as below.
+An Android download is still to come, and builds from source ([Android](android.md)).
 
 ## Build from source
 
@@ -49,7 +58,7 @@ From a clone to playing, on macOS or Ubuntu 24.04.
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/nenuadrian/nanoMMO.git
+git clone https://github.com/nanoMMO/nanoMMO.git
 cd nanoMMO
 ```
 
@@ -209,8 +218,9 @@ NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
   login, shows the server authority fingerprint with Trust for when the two match.
 - A client built from another clone checks an untrusted server against its own `tls/ca.crt`, which
   doesn't match. A copy of the server's authority in the authorities folder for that address takes
-  precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux and
-  `~/Library/Application Support/nanoMMO/authorities` on macOS.
+  precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux, in
+  `~/Library/Application Support/nanoMMO/authorities` on macOS, and in
+  `%APPDATA%\nanoMMO\authorities` on Windows.
 
 On the other computer, these commands copy the server `ca.crt` into that folder and start the
 client.

@@ -190,25 +190,69 @@ if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
+# Windows would open a console window beside the game.
+if(NANOMMO_PACKAGE AND MSVC)
+  target_sources(nanommo_client PRIVATE ports/windows/nanommo.rc)
+  target_link_options(nanommo_client PRIVATE
+    /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+endif()
+
+# nanoMMO.app/Contents on macOS, and one folder elsewhere.
+set(programs .)
+set(files .)
+set(readme client-README.md)
+if(APPLE)
+  set(programs nanoMMO.app/Contents/MacOS)
+  set(files nanoMMO.app/Contents/Resources)
+  set(readme client-macos-README.md)
+elseif(WIN32)
+  set(readme client-windows-README.md)
+endif()
 # Named one by one to leave out the weather's sounds, which are licensed.
-install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
+install(TARGETS nanommo_client RUNTIME_DEPENDENCY_SET nanommo_client_libraries
+  RUNTIME DESTINATION ${programs} COMPONENT client)
 foreach(folder ${shipped} music)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
-    DESTINATION . COMPONENT client)
+    DESTINATION ${files} COMPONENT client)
 endforeach()
 if(NANOMMO_PACK_CONTENT)
-  install(FILES ${content_pack} DESTINATION . COMPONENT client)
+  install(FILES ${content_pack} DESTINATION ${files} COMPONENT client)
 endif()
-install(FILES ${PROJECT_SOURCE_DIR}/deploy/client-README.md
+install(FILES ${PROJECT_SOURCE_DIR}/deploy/${readme}
   DESTINATION . RENAME README.md COMPONENT client)
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION . COMPONENT client)
+if(APPLE)
+  configure_file(ports/macos/Info.plist.in Info.plist @ONLY)
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/Info.plist
+    DESTINATION nanoMMO.app/Contents COMPONENT client)
+  install(FILES ports/macos/nanoMMO.icns
+    DESTINATION ${files} COMPONENT client)
+  # Ad hoc, since macOS on Apple silicon refuses an app without a signature.
+  install(CODE [[execute_process(
+    COMMAND codesign --force --sign - "${CMAKE_INSTALL_PREFIX}/nanoMMO.app"
+    COMMAND_ERROR_IS_FATAL ANY)]] COMPONENT client)
+elseif(WIN32)
+  # OpenSSL from vcpkg, and Microsoft's C++ runtime.
+  install(RUNTIME_DEPENDENCY_SET nanommo_client_libraries
+    PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
+    POST_EXCLUDE_REGEXES "[Ss]ystem32"
+    DIRECTORIES $<TARGET_FILE_DIR:nanommo_client>
+    RUNTIME DESTINATION . COMPONENT client)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT client)
+  include(InstallRequiredSystemLibraries)
+endif()
 # As linux-x86_64, unless it's given one, such as the release's linux-amd64.
 if(NOT CPACK_SYSTEM_NAME)
   string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}"
     CPACK_SYSTEM_NAME)
 endif()
 set(CPACK_PACKAGE_NAME nanommo)
-set(CPACK_GENERATOR TGZ)
+if(APPLE OR WIN32)
+  set(CPACK_GENERATOR ZIP)
+else()
+  set(CPACK_GENERATOR TGZ)
+endif()
 # Leaves out the install rules of the libraries we fetch.
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_ALL client)

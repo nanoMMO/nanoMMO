@@ -46,6 +46,8 @@ std::string SettingsPath() {
 #elif defined(__APPLE__)
   return Environment("HOME", ".") +
          "/Library/Application Support/nanoMMO/settings.txtpb";
+#elif defined(_WIN32)
+  return Environment("APPDATA", ".") + "/nanoMMO/settings.txtpb";
 #else
   return Environment("XDG_CONFIG_HOME", Environment("HOME", ".") + "/.config") +
          "/nanommo/settings.txtpb";
