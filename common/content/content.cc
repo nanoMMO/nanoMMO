@@ -192,6 +192,10 @@ absl::Status CheckContent(const Content& content) {
       rigged =
           on_the_rig(item.look().parts(), absl::StrCat("the ", item.name()));
     }
+    if (rigged.ok()) {
+      rigged = on_the_rig(item.look().hood(),
+                          absl::StrCat("the hood of the ", item.name()));
+    }
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     if (rigged.ok()) {

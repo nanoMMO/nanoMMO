@@ -74,6 +74,36 @@ TEST(Figures, BindsEachCornerToItsPartsBone) {
   UnloadModel(model);
 }
 
+TEST(Figures, PressesHairToTheHeadUnderAHood) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  Model model = nanommo::RigModel(nanommo::Skeleton(content.rig, 0));
+  const std::vector<nanommo::figures::Part> body =
+      nanommo::Unfold(content.figures.body());
+  const Vector3 joint =
+      model.skeleton.bindPose[BoneNamed(model, "Head")].translation;
+  const Vector3 middle = {joint.x, joint.y + 0.115f, joint.z + 0.025f};
+  auto farthest = [&](float most) {
+    const Mesh mesh = nanommo::GrowHair(
+        model, body, content.figures.hairs(0).locks(), 1.0f, most);
+    EXPECT_GT(mesh.vertexCount, 0);
+    float far = 0.0f;
+    for (int i = 0; i < mesh.vertexCount; ++i) {
+      far = std::max(far, std::hypot(mesh.vertices[3 * i] - middle.x,
+                                     mesh.vertices[3 * i + 1] - middle.y,
+                                     mesh.vertices[3 * i + 2] - middle.z));
+    }
+    UnloadMesh(mesh);
+    return far;
+  };
+  EXPECT_GT(farthest(0.0f), 0.2f);
+  EXPECT_LT(farthest(0.1f), 0.175f * 1.1f + 0.001f);
+  UnloadModel(model);
+}
+
 TEST(Skin, BendsWithBothBonesWhereTwoLimbsMeet) {
   const std::vector<nanommo::Solid> leg = {
       {.start = {0, 1, 0},
