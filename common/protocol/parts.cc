@@ -170,10 +170,42 @@ constexpr int32_t kYaws = 256;
 // Values of motion in the gait. kElse is a motion other than these three.
 constexpr int32_t kGaits = 4;
 constexpr int32_t kElse = 3;
-// Zigzag storeys are below it, heights start at it. A unit with a height is on
-// storey 0.
+// Zigzag storeys are below kHeights, where the heights over storey 0 start. The
+// ones over another storey start at kAbove, with the storey in the low bits.
 constexpr uint32_t kHeights = 32;
-constexpr int32_t kMostHeight = 1'000'000;
+constexpr uint32_t kAbove = kHeights + (1u << 18);
+constexpr int32_t kMostHeight = 130'000;
+constexpr int32_t kMostAbove = 25'000;
+
+struct Height {
+  int32_t storey = 0;
+  int32_t centimetres = 0;
+};
+
+uint32_t LevelOf(Height height) {
+  if (height.centimetres == 0) {
+    return ZigZag(height.storey);
+  }
+  if (height.storey == 0) {
+    return kHeights +
+           ZigZag(std::clamp(height.centimetres, -kMostHeight, kMostHeight));
+  }
+  return kAbove +
+         ZigZag(std::clamp(height.centimetres, -kMostAbove, kMostAbove)) *
+             kHeights +
+         ZigZag(height.storey);
+}
+
+Height HeightOf(uint32_t level) {
+  if (level < kHeights) {
+    return {.storey = UnZigZag(level)};
+  }
+  if (level < kAbove) {
+    return {.centimetres = UnZigZag(level - kHeights)};
+  }
+  return {.storey = UnZigZag((level - kAbove) % kHeights),
+          .centimetres = UnZigZag((level - kAbove) / kHeights)};
+}
 
 template <typename Unit>
 void TakeGait(Unit& unit, int32_t gait) {
@@ -183,10 +215,10 @@ void TakeGait(Unit& unit, int32_t gait) {
   const bool on_foot = unit.motion() == protocol::MOTION_IDLE ||
                        unit.motion() == protocol::MOTION_WALK ||
                        unit.motion() == protocol::MOTION_RUN;
-  const auto level = static_cast<uint32_t>(gait / kGaits / kYaws);
-  unit.set_storey(level < kHeights ? UnZigZag(level) : 0);
+  const Height height = HeightOf(static_cast<uint32_t>(gait / kGaits / kYaws));
+  unit.set_storey(height.storey);
   if constexpr (std::is_same_v<Unit, protocol::Player>) {
-    unit.set_height_cm(level < kHeights ? 0 : UnZigZag(level - kHeights));
+    unit.set_height_cm(height.centimetres);
     unit.set_drawn_height(Metres(unit.height_cm()));
   }
   const int32_t motion = gait % kGaits;
@@ -229,10 +261,7 @@ int32_t PackGait(float yaw, protocol::Motion motion, int storey,
                                motion == protocol::MOTION_RUN
                            ? static_cast<int32_t>(motion)
                            : kElse;
-  const uint32_t level =
-      height_cm == 0
-          ? ZigZag(storey)
-          : kHeights + ZigZag(std::clamp(height_cm, -kMostHeight, kMostHeight));
+  const uint32_t level = LevelOf({.storey = storey, .centimetres = height_cm});
   return (static_cast<int32_t>(level) * kYaws + (step + kYaws) % kYaws) *
              kGaits +
          gait;
@@ -410,6 +439,8 @@ void Parts::Add(const protocol::World& part) {
   respawn_ = part.respawn();
   acked_ = part.acked();
   steered_ = part.steered();
+  air_ = part.has_air() ? std::optional(part.air()) : std::nullopt;
+  jumps_ = part.jumps();
   changes_ = part.changes();
   sky_ = part.sky();
   crafting_ = part.crafting();
@@ -508,6 +539,10 @@ protocol::World Parts::world() const {
   world.set_respawn(respawn_);
   world.set_acked(acked_);
   world.set_steered(steered_);
+  if (air_) {
+    *world.mutable_air() = *air_;
+  }
+  world.set_jumps(jumps_);
   *world.mutable_sky() = sky_;
   *world.mutable_crafting() = crafting_;
   *world.mutable_battle() = battle_;

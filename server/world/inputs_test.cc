@@ -84,8 +84,7 @@ TEST(Inputs, AClaimFurtherBackThanTheMostIsTheMost) {
   const std::chrono::duration<double> believed =
       behind(nanommo::NowMicros() - 150'000);
   EXPECT_NEAR(believed.count(), 0.15, 0.01);
-  EXPECT_EQ(behind(nanommo::NowMicros() - 1'000'000),
-            nanommo::Inputs::kMostRewind);
+  EXPECT_EQ(behind(nanommo::NowMicros() - 1'000'000), nanommo::kMostRewind);
   EXPECT_EQ(behind(nanommo::NowMicros() + 1'000'000),
             std::chrono::nanoseconds::zero());
   EXPECT_EQ(behind(0), std::chrono::nanoseconds::zero());

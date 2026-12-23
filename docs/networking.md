@@ -524,7 +524,7 @@ war.
   picked player is now. The history is read alone, and no one is moved.
 - The history has the height of a swimmer too, which leaves one who had dived out of reach at that time
   out of reach.
-- The server believes at most 200 ms (`Inputs::kMostRewind`), which covers a round trip of up to 140 ms
+- The server believes at most 200 ms (`kMostRewind`), which covers a round trip of up to 140 ms
   on an even link, where a client draws 60 ms in the past, and of 50 ms at the most a client draws
   behind. A time further back counts as 200 ms, and a time ahead of the
   server clock counts as now, as does an input without one, such as a bot's.

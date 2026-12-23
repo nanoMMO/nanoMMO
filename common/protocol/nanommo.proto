@@ -134,6 +134,27 @@ message Input {
   repeated uint32 seen_before = 54;
   // Vertical input of a swimmer, from -1 to dive to 1 to rise.
   float rise = 55;
+  // Presses of the jump key so far, which repeats in each input. A skipped one
+  // loses no press that way.
+  uint32 jumps = 60;
+  // The jump key is held.
+  bool jump = 61;
+}
+
+// State of a player in the air for their own prediction, see Air in
+// server/world/air.h. Millimeters, since the curve goes on from here.
+message Air {
+  sint32 x_mm = 1;
+  sint32 z_mm = 2;
+  sint32 height_mm = 3;
+  // m/s.
+  float climb = 4;
+  float drift_x = 5;
+  float drift_z = 6;
+  // Seconds.
+  float early = 7;
+  float late = 8;
+  bool held = 9;
 }
 
 // Clamped to 1 to 1440 minutes.
@@ -467,6 +488,10 @@ message World {
   // The server moved the player this tick, as in a charge or on a path. The
   // client pauses prediction.
   bool steered = 23;
+  // Unset on foot.
+  Air air = 50;
+  // Input.jumps of the acked input.
+  uint32 jumps = 51;
   // Nearby and unchanged since the acked snapshot. Unused if `changes` is set.
   repeated uint32 still_players = 24;
   repeated uint32 still_monsters = 25;
