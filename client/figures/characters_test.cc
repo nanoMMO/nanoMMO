@@ -1,14 +1,20 @@
 #include "client/figures/characters.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <map>
 #include <memory>
 #include <optional>
+#include <string>
+#include <utility>
 
 #include <raymath.h>
 #include "absl/status/statusor.h"
+#include "absl/strings/str_cat.h"
 #include "gtest/gtest.h"
 
 #include "client/platform/window.h"
@@ -20,6 +26,58 @@
 namespace {
 nanommo::Content GamesContent() {
   return *nanommo::ReadContent(NANOMMO_CONTENT);
+}
+
+struct Fighter {
+  Fighter(const nanommo::Content& content, uint32_t id, Shader shader)
+      : kind(content.monsters.kinds.at(id)),
+        swing(content.skills.by_id.at(kind.look().swing())),
+        looks(content.rig, content.monsters.bodies.at(kind.look().body()),
+              kind.look().height(), shader) {
+    const nanommo::items::Item& held =
+        content.items.by_id.at(kind.look().holds());
+    looks.Arm(held.id(), held.look());
+    looks.SwingWith(swing, kind.fight(), held.weapon());
+  }
+
+  nanommo::Figure Swings(int count, float ms, Vector3 aim) const {
+    return {
+        .id = 7,
+        .monster = true,
+        .from = nanommo::protocol::MOTION_ATTACK,
+        .to = nanommo::protocol::MOTION_ATTACK,
+        .to_time = (static_cast<float>(count * kind.fight().swing_ms()) + ms) /
+                   1000.0f,
+        .aim = aim};
+  }
+
+  nanommo::Figure Casts(int cast, float ms, Vector3 aim) const {
+    return {.id = 7,
+            .monster = true,
+            .from = nanommo::protocol::MOTION_IDLE,
+            .to = nanommo::protocol::MOTION_SKILL,
+            .to_skill = static_cast<uint32_t>(cast) + 1,
+            .to_time = ms / 1000.0f,
+            .aim = aim};
+  }
+
+  nanommo::monsters::Kind kind;
+  nanommo::skills::Skill swing;
+  nanommo::Characters looks;
+};
+
+constexpr std::array<uint32_t, 7> kSwordsmen = {1, 2, 3, 4, 5, 6, 26};
+
+float Misses(const std::pair<Vector3, Vector3>& blade, Vector3 target) {
+  constexpr float kTall = 1.8f;
+  float misses = std::numeric_limits<float>::max();
+  for (int i = 0; i <= 100; ++i) {
+    const Vector3 at = Vector3Lerp(blade.first, blade.second, 0.01f * i);
+    const float over = std::max(at.y - kTall, 0.0f);
+    misses =
+        std::min(misses, std::hypot(at.x - target.x, over, at.z - target.z));
+  }
+  return misses;
 }
 
 }  // namespace
@@ -447,4 +505,103 @@ TEST(Characters, DrawsADeadPlayerLyingOnTheGroundLongAfterTheFall) {
   EXPECT_LE(top(0.0f), head);
   EXPECT_GT(top(3.0f), knee);
   EXPECT_GT(top(10.0f), knee);
+}
+
+TEST(Characters, BringsTheBladeOfAMonsterDownToWhomItHits) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+
+  for (const uint32_t id : kSwordsmen) {
+    const Fighter fighter(content, id, shader);
+    const nanommo::monsters::Fight& fight = fighter.kind.fight();
+    const auto check = [&](const nanommo::Figure& figure, float far,
+                           const std::string& what) {
+      SCOPED_TRACE(absl::StrCat(fighter.kind.name(), " ", what, " at ", far));
+      const auto blade = fighter.looks.Blade(figure);
+      ASSERT_TRUE(blade.has_value());
+      EXPECT_LT(std::min(blade->first.y, blade->second.y), 1.2f);
+      EXPECT_LT(Misses(*blade, *figure.aim), 0.5f);
+    };
+    for (const float share : {0.4f, 0.7f, 1.0f}) {
+      const float far = share * fight.reach();
+      const Vector3 aim{0.2f, 0.0f, far};
+      for (int count = 0; count < 6; ++count) {
+        check(fighter.Swings(count, fight.hit_ms(), aim), far,
+              absl::StrCat("swing ", count));
+      }
+      const auto& casts = fighter.swing.look().casts();
+      for (int cast = 0; cast < casts.size(); ++cast) {
+        const auto skill =
+            std::ranges::find(fighter.kind.skills(), casts[cast].name(),
+                              &nanommo::monsters::Skill::name);
+        if (skill != fighter.kind.skills().end()) {
+          check(fighter.Casts(cast, skill->telegraph_ms(), aim), far,
+                casts[cast].name());
+        }
+      }
+    }
+  }
+}
+
+TEST(Characters, KeepsTheFeetOfASwordsmanInPlaceBetweenItsSteps) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+
+  std::map<std::string, float> slid;
+  int steps = 0;
+  int frames = 0;
+  int standing = 0;
+  for (const uint32_t id : kSwordsmen) {
+    const Fighter fighter(content, id, shader);
+    const auto walk = [&](const auto& figure_at, float length,
+                          const std::string& what) {
+      for (const char* foot : {"LeftToe_End", "RightToe_End"}) {
+        const int bone = fighter.looks.BoneOf(foot);
+        const float stands = fighter.looks.BoneAt(figure_at(0.0f), bone).at.y;
+        std::optional<Vector3> planted;
+        for (float ms = 0.0f; ms <= length; ms += 1000.0f / 60.0f) {
+          const Vector3 at = fighter.looks.BoneAt(figure_at(ms), bone).at;
+          ++frames;
+          if (at.y - stands > 0.004f) {
+            steps += planted ? 1 : 0;
+            planted.reset();
+            continue;
+          }
+          ++standing;
+          planted = planted.value_or(at);
+          const float moved = std::hypot(at.x - planted->x, at.z - planted->z);
+          if (moved > 0.02f) {
+            float& most =
+                slid[absl::StrCat(fighter.kind.name(), " ", what, " ", foot)];
+            most = std::max(most, moved);
+          }
+        }
+      }
+    };
+    for (const float share : {0.4f, 1.0f}) {
+      const Vector3 aim{0.0f, 0.0f, share * fighter.kind.fight().reach()};
+      for (int count = 0; count < 6; ++count) {
+        walk([&](float ms) { return fighter.Swings(count, ms, aim); },
+             static_cast<float>(fighter.kind.fight().swing_ms()) - 1.0f,
+             absl::StrCat("swing ", count, " at ", aim.z));
+      }
+      const auto& casts = fighter.swing.look().casts();
+      for (int cast = 0; cast < casts.size(); ++cast) {
+        walk([&](float ms) { return fighter.Casts(cast, ms, aim); },
+             casts[cast].move().keys().rbegin()->at_ms(),
+             absl::StrCat(casts[cast].name(), " at ", aim.z));
+      }
+    }
+  }
+  EXPECT_EQ(slid, (std::map<std::string, float>()));
+  EXPECT_GT(steps, 60);
+  EXPECT_GT(standing, frames / 2);
 }

@@ -55,8 +55,9 @@ absl::Status CheckTrack(const skills::Track& track, std::string_view name,
                         const std::set<std::string>& joints,
                         const std::set<std::string>& feet) {
   const std::string& joint = track.joint();
-  const bool hand = joint == "LeftHand" || joint == "RightHand";
-  if (!feet.contains(joint) && !(hand && joints.contains(joint))) {
+  const bool blade = joint == kBlade && joints.contains("RightHand");
+  const bool hand = joint == "LeftHand" || joint == "RightHand" || blade;
+  if (!feet.contains(joint) && !blade && !(hand && joints.contains(joint))) {
     return absl::InvalidArgumentError(
         absl::StrCat("the ", name, " has a track of the joint \"", joint,
                      "\", which is no hand and no ankle of the rig"));
@@ -72,6 +73,11 @@ absl::Status CheckTrack(const skills::Track& track, std::string_view name,
           absl::StrCat("the ", name, "'s ", joint, " goes back in time"));
     }
     last = place.at_ms();
+    if (place.target() && !blade) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", name, "'s ", joint,
+                       " goes to the target, which takes a blade"));
+    }
     if (!place.on().empty() && !joints.contains(place.on())) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", name, "'s ", joint, " goes to a joint ",
