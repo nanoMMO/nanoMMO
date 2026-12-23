@@ -17,37 +17,39 @@
 
 namespace nanommo {
 
-/// Under the usual 1500 bytes less a tunnel's share, which IP won't split.
+/// Fits a 1500 byte MTU with tunnel overhead, which avoids IP fragmentation.
 constexpr std::size_t kMaxDatagramSize = 1200;
 
-/// NPCs come once a second, and this rides out a lost datagram.
+/// NPCs are sent once a second. Tolerates two lost datagrams.
 constexpr std::chrono::seconds kNpcTimeout{3};
 
-/// In centimeters from the land's middle, near the player for smaller numbers.
+/// Base of the positions in a snapshot, in centimeters from the land's center.
+/// Near the player, which keeps the varints at two bytes.
 struct Origin {
   int32_t x_cm = 0;
   int32_t z_cm = 0;
 };
 
-/// A unit is serialized once for all clients, with its place put in per client.
+/// A unit is serialized once per tick for all clients. AppendTo() adds the
+/// position relative to each client's origin.
 struct Piece {
   enum class Kind { kWorld, kPlayer, kMonster, kNpc, kGround };
 
   Kind kind = Kind::kWorld;
-  /// Of a world, or of a unit without x_cm and z_cm.
+  /// Encoded World fields, or a unit without x_cm and z_cm.
   std::string_view bytes;
-  /// In centimeters from the land's middle.
+  /// Centimeters from the land's center.
   int32_t x_cm = 0;
   int32_t z_cm = 0;
 };
 
-/// The unit's bytes without its place.
+/// Encodes the unit without its position.
 std::string Unplaced(protocol::Player player);
 std::string Unplaced(protocol::Monster monster);
 std::string Unplaced(protocol::Npc npc);
 std::string Unplaced(protocol::GroundItem item);
 
-/// `unplaced` has to outlive the piece.
+/// `unplaced` must outlive the piece.
 Piece Placed(const protocol::Player& player, std::string_view unplaced);
 Piece Placed(const protocol::Monster& monster, std::string_view unplaced);
 Piece Placed(const protocol::Npc& npc, std::string_view unplaced);
@@ -56,20 +58,27 @@ Piece Placed(const protocol::GroundItem& item, std::string_view unplaced);
 std::size_t SizeOf(const Piece& piece, Origin origin);
 void AppendTo(std::string& world, const Piece& piece, Origin origin);
 
-/// The yaw to 1.4 degrees, whether it stands, walks or runs, and its storey,
-/// which a client from before storeys takes for whole turns.
+/// Packs the pose of a moving unit. Clients older than storeys read the storey
+/// as whole turns of the yaw.
+///
+/// ```
+///   bit 10 and up    9 to 2             1 to 0
+///   +---------------+------------------+-------------------------+
+///   | storey,       | yaw, 256 steps   | 0 idle, 1 walk, 2 run,  |
+///   | zigzag        | of 1.4 degrees   | 3 other                 |
+///   +---------------+------------------+-------------------------+
+/// ```
 int32_t PackGait(float yaw, protocol::Motion motion, int storey = 0);
 
-/// A packed field's numbers in protobuf's bytes, quicker than through a
-/// message.
+/// Encodes a packed repeated field without building a message, for speed.
 class Packed {
  public:
   explicit Packed(uint32_t field) : field_(field) {}
 
   void Add(uint32_t number);
-  /// Four at a time, as a moved unit takes.
+  /// The four values of a moved unit.
   void AddSigned(const std::array<int32_t, 4>& numbers);
-  /// The field on its own, which leaves this one empty.
+  /// Returns the field with its tag and length, and clears the values.
   std::string Take();
 
  private:
@@ -77,25 +86,45 @@ class Packed {
   std::string numbers_;
 };
 
-/// Adds where a player or monster is to the moved ones, without the rest of it.
-/// `before` is the id before it in a list whose ids go up, or 0 for the first.
+/// Appends a unit whose position alone changed to moved_players or
+/// moved_monsters. `before` is the previous id in ascending order, or 0 for the
+/// first, which is sent negated to mark the start of a list.
+///
+/// ```
+///   sint32 varints, about 7 bytes a unit
+///   +-------------------+----------------+----------------+------------+
+///   | -id, id - before  | x_cm - origin  | z_cm - origin  | PackGait() |
+///   +-------------------+----------------+----------------+------------+
+/// ```
 void AddMoved(Packed& moved, uint32_t before, uint32_t id, Origin at,
               int32_t gait, Origin origin);
 
-/// Datagrams of up to max_size bytes, with room in each for `own` more.
+/// Packs the pieces into datagrams of up to max_size bytes with `own` bytes to
+/// spare for the player's own fields, which the server appends to each. A
+/// datagram has no length prefix and parses as one World.
+///
+/// ```
+///   sent  part  parts | pieces                                | own fields
+///   +-----+-----+-----+--------------------+------------------+------------+
+///   |     |     |     | id lists, moved_*  | units, NPCs, ... | you, acked |
+///   +-----+-----+-----+--------------------+------------------+------------+
+///
+///   unit = tag | size | x_cm | z_cm | bytes from Unplaced()
+/// ```
 std::vector<std::string> Split(const std::vector<Piece>& pieces, Origin origin,
                                int64_t sent, std::size_t own = 0,
                                std::size_t max_size = kMaxDatagramSize);
 
+/// Client side of the snapshots. Merges parts and deltas into the latest world.
 class Parts {
  public:
   void Add(const protocol::World& part);
 
-  /// Units are from the land's middle here, with held ones as they last came,
-  /// among them those of a part that's lost or still on its way.
+  /// Positions are relative to the land's center. held_players and
+  /// held_monsters include units from parts that haven't arrived.
   protocol::World world() const;
 
-  /// Without copying the world.
+  /// Without a copy.
   const std::map<uint32_t, protocol::Monster>& monsters() const {
     return monsters_;
   }
@@ -104,10 +133,10 @@ class Parts {
     return players_;
   }
 
-  /// When the newest world with all its parts here was sent, or 0.
+  /// World.sent of the newest snapshot received in full, or 0.
   int64_t whole() const { return wholes_.empty() ? 0 : wholes_.front(); }
 
-  /// Tells the server which of its last worlds came with all their parts.
+  /// Sets the acks, Input.seen and Input.seen_before.
   void TellSeen(protocol::Input& input) const;
 
  private:
@@ -132,7 +161,7 @@ class Parts {
   std::vector<uint32_t> skills_;
   std::map<uint32_t, std::string> designs_;
   int64_t sent_ = 0;
-  /// The newest first.
+  /// World.sent of the snapshots received in full, newest first.
   std::deque<int64_t> wholes_;
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
@@ -140,7 +169,7 @@ class Parts {
   std::map<uint32_t, protocol::GroundItem> ground_;
   int64_t ground_sent_ = 0;
   std::set<uint32_t> arrived_;
-  /// Whether the newest world has changes alone.
+  /// World.changes of the newest snapshot.
   bool changes_ = false;
   std::set<uint32_t> seen_;
   std::set<uint32_t> seen_monsters_;

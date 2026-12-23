@@ -5,10 +5,10 @@
 
 namespace nanommo {
 
-/// MAJOR.MINOR.PATCH, from project() in the top CMakeLists.txt.
+/// MAJOR.MINOR.PATCH from project() in the top-level CMakeLists.txt.
 inline constexpr std::string_view kVersion = "@PROJECT_VERSION@";
 
-/// Whether their major and minor versions match, which makes one protocol.
+/// Whether the major and minor versions match, which means the same protocol.
 bool Compatible(std::string_view client, std::string_view server);
 
 }  // namespace nanommo

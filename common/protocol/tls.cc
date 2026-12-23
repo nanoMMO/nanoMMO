@@ -42,7 +42,7 @@ absl::Status LoadError(const std::string& path, const std::error_code& error) {
                    ". scripts/certificates.sh makes them."));
 }
 
-// An empty name would turn the check off, and OpenSSL ignores one with a NUL.
+// An empty name disables the check, and OpenSSL ignores a name with a NUL.
 absl::Status ExpectNameIn(X509_VERIFY_PARAM* check, const std::string& host) {
   std::error_code not_an_address;
   asio::ip::make_address(host, not_an_address);
@@ -61,7 +61,7 @@ absl::Status ExpectNameIn(X509_VERIFY_PARAM* check, const std::string& host) {
 
 bool FromAnotherAuthority(int64_t result) {
   switch (result) {
-    // Our authorities share one name, and fail on the signature instead.
+    // Our authorities share a subject name, which fails the signature check.
     case X509_V_ERR_CERT_SIGNATURE_FAILURE:
     case X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY:
     case X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN:
@@ -88,7 +88,7 @@ std::optional<std::string> Explain(int64_t result, const std::string& host) {
   }
 }
 
-// The SHA-256, in pairs of hexadecimal digits between colons.
+// SHA-256 as colon-separated hex pairs.
 absl::StatusOr<std::string> FingerprintOf(X509* certificate) {
   std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
   unsigned int size = 0;
@@ -134,7 +134,7 @@ absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
         "server, run scripts/certificates.sh again, and start the servers "
         "again");
   }
-  // One between them would hide the authority the player is asked to trust.
+  // Reject intermediates, which would hide the root to be trusted.
   if (length > 2) {
     return absl::FailedPreconditionError(
         absl::StrCat("the server sends ", length,
@@ -147,7 +147,7 @@ absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
     return absl::FailedPreconditionError(
         "the last certificate the server sends isn't an authority's");
   }
-  // The check of a client that trusts this authority alone.
+  // Verify the chain as a client that trusts this authority would.
   const std::unique_ptr<X509_STORE, decltype(&X509_STORE_free)> trusted(
       X509_STORE_new(), X509_STORE_free);
   const std::unique_ptr<X509_STORE_CTX, decltype(&X509_STORE_CTX_free)> check(
@@ -266,14 +266,14 @@ absl::StatusOr<std::string> Fingerprint(const std::string& pem) {
 absl::StatusOr<LearnedAuthority> LearnAuthority(
     const std::string& host, uint16_t port,
     std::chrono::milliseconds deadline) {
-  // The chain is checked after the handshake, before a login is sent.
+  // Verification follows after the handshake, before credentials are sent.
   asio::ssl::context tls(asio::ssl::context::tlsv13_client);
   tls.set_verify_mode(asio::ssl::verify_none);
   asio::io_context io;
   TlsStream stream(io, tls);
   asio::ip::tcp::resolver resolver(io);
   std::optional<std::error_code> shaken;
-  // IPv4 alone, as in LogIn.
+  // IPv4 alone, as in LogIn().
   resolver.async_resolve(
       asio::ip::tcp::v4(), host, std::to_string(port),
       [&](std::error_code error,

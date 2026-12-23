@@ -8,10 +8,10 @@
 
 namespace nanommo {
 
-/// In bytes, which is at least fifty characters in UTF-8.
+/// Bytes of UTF-8.
 constexpr std::size_t kMaxChatLength = 200;
 
-/// The line trimmed, with control characters as spaces, if it's a valid one.
+/// Trims and blanks control characters. nullopt if empty or too long.
 std::optional<std::string> CleanChat(std::string_view text);
 
 }  // namespace nanommo

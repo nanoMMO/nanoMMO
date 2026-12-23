@@ -30,7 +30,6 @@ nanommo::protocol::World MakeWorld(int players, int64_t sent,
   return world;
 }
 
-// As much as the own part takes at the most.
 constexpr std::size_t kOwn = 436;
 
 std::vector<std::string> Split(const nanommo::protocol::World& world,

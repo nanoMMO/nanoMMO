@@ -8,10 +8,9 @@
 
 namespace nanommo {
 
-/// A place in the bag, by its slot from zero.
+/// Bag slot, from 0.
 protocol::Place InBag(uint32_t slot);
 
-/// A slot that's worn.
 protocol::Place Worn(items::Slot slot);
 
 }  // namespace nanommo

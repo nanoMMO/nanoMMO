@@ -1,7 +1,7 @@
 add_library(nanommo_protocol
   nanommo.proto chat.cc framing.cc messages.cc parts.cc places.cc settings.cc version.cc
 )
-# A browser has no sockets for the login's TLS.
+# Browsers have no raw sockets, which the TLS login needs.
 if(NOT EMSCRIPTEN)
   target_sources(nanommo_protocol PRIVATE login_client.cc tls.cc)
   target_link_libraries(nanommo_protocol PUBLIC OpenSSL::SSL absl::time)
@@ -17,7 +17,7 @@ target_include_directories(nanommo_protocol PUBLIC ${PROJECT_SOURCE_DIR} ${PROJE
 set_source_files_properties(settings.cc PROPERTIES
   COMPILE_DEFINITIONS NANOMMO_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )
-# A download's client doesn't trust a tls/ca.crt from the folder it starts in.
+# Release builds don't trust a tls/ca.crt in the working directory.
 if(NANOMMO_PACKAGE)
   target_compile_definitions(nanommo_protocol PUBLIC NANOMMO_PACKAGE)
 endif()
@@ -36,7 +36,7 @@ add_executable(nanommo_protocol_tests
 )
 target_link_libraries(nanommo_protocol_tests PRIVATE nanommo_protocol GTest::gtest_main)
 
-# Certificates from two authorities, ours and someone else's.
+# Certificates from two authorities, for the TLS tests.
 set(test_tls ${CMAKE_CURRENT_BINARY_DIR}/tls)
 foreach(authority ours theirs)
   add_custom_command(

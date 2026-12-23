@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-// In centimeters here, millimeters on the server and meters in the client.
+// Protocol positions are in centimeters, Coordinate stores millimeters.
 
 constexpr float Metres(int32_t centimetres) {
   return static_cast<float>(static_cast<double>(centimetres) / 100.0);
@@ -30,7 +30,7 @@ inline Position FromProtocol(const protocol::Position& sent) {
           .storey = sent.storey()};
 }
 
-/// For a world from Parts, whose origin is the land's middle.
+/// For units from Parts::world(), relative to the land's center.
 template <typename Unit>
 Position PositionOf(const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(unit.x_cm()),
@@ -38,14 +38,14 @@ Position PositionOf(const Unit& unit) {
           .storey = unit.storey()};
 }
 
-/// Held within 32 bits.
+/// Saturates at the limits of int32.
 constexpr int32_t AddCentimetres(int32_t a, int32_t b) {
   return static_cast<int32_t>(
       std::clamp<int64_t>(int64_t{a} + b, std::numeric_limits<int32_t>::min(),
                           std::numeric_limits<int32_t>::max()));
 }
 
-/// For a world as it came, with its own origin.
+/// For units of a received snapshot, relative to World.origin.
 template <typename Unit>
 Position PositionIn(const protocol::World& world, const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(

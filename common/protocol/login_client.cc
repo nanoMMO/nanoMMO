@@ -27,7 +27,7 @@ namespace nanommo {
 absl::StatusOr<protocol::LoginReply> LogIn(
     const std::string& host, uint16_t port, asio::ssl::context& tls,
     const protocol::LoginRequest& request, std::chrono::milliseconds deadline) {
-  // The io_context runs until there's an answer or the deadline passes.
+  // Runs until there is a reply or the deadline passes.
   asio::io_context io;
   TlsStream stream(io, tls);
   asio::ip::tcp::resolver resolver(io);
@@ -63,7 +63,7 @@ absl::StatusOr<protocol::LoginReply> LogIn(
           }
         });
   };
-  // IPv4 alone, as the servers listen. Windows would wait two seconds on ::1.
+  // IPv4 alone, like the servers. On Windows, trying ::1 first costs 2 seconds.
   resolver.async_resolve(
       asio::ip::tcp::v4(), host, std::to_string(port),
       [&](std::error_code error,
@@ -90,7 +90,7 @@ absl::StatusOr<protocol::LoginReply> LogIn(
                       const std::string why = absl::StrCat(
                           "couldn't shake hands with the login server: ",
                           HandshakeError(stream, host, error));
-                      // The player can decide to trust another authority.
+                      // The caller can offer trust on first use.
                       answer = AnotherAuthority(stream)
                                    ? absl::UnauthenticatedError(why)
                                    : absl::UnavailableError(why);

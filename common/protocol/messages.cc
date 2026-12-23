@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// The payload of a Refusal's status, by its type.
+// Type URL of the status payload that Refusal() sets.
 constexpr std::string_view kPayload =
     "type.googleapis.com/nanommo.protocol.Message";
 
@@ -119,7 +119,7 @@ Part Name(std::string_view name) {
 
 std::pair<std::string, std::string> Counted(const items::Item& item) {
   const std::string_view name = item.name();
-  // Trousers, shoes and boots come in pairs.
+  // Trousers, shoes and boots are plural.
   if (name.ends_with('s')) {
     return {absl::StrCat("a pair of ", name),
             absl::StrCat("$0 pairs of ", name)};
