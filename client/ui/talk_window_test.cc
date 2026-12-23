@@ -58,6 +58,30 @@ Heard ClickThrough(nanommo::TalkWindow& window) {
   return heard;
 }
 
+bool Covers(nanommo::TalkWindow& window, ImVec2 display, ImVec2 at) {
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = display;
+  io.DeltaTime = 1.0f / 60.0f;
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  std::vector<nanommo::Figure> figures(2);
+  figures[0].id = 1;
+  figures[0].you = true;
+  figures[1].id = 9;
+  figures[1].npc = true;
+  for (int frame = 0; frame < 4; ++frame) {
+    io.AddMousePosEvent(at.x, at.y);
+    ImGui::NewFrame();
+    window.Build(figures);
+    ImGui::Render();
+  }
+  const bool covers = io.WantCaptureMouse;
+  ImGui::DestroyContext();
+  return covers;
+}
+
 nanommo::Figure Guard() {
   nanommo::Figure guard;
   guard.id = 9;
@@ -96,4 +120,21 @@ TEST(TalkWindow, ReportsAnNpcOnceAllPagesAreRead) {
   ASSERT_EQ(heard.reports.size(), 1u);
   EXPECT_EQ(heard.reports[0].hear().npc(), 9u);
   EXPECT_EQ(heard.reports[0].hear().quest(), kFirst);
+}
+
+TEST(TalkWindow, LeavesTheNpcInTheMiddleOfTheScreenInView) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kFirst] = 0b0001;
+  const auto covers = [&](ImVec2 display, ImVec2 at) {
+    nanommo::TalkWindow window(content);
+    EXPECT_TRUE(window.Hear(Guard(), yours));
+    return Covers(window, display, at);
+  };
+  constexpr ImVec2 kComputer{1920.0f, 1080.0f};
+  EXPECT_FALSE(covers(kComputer, {960.0f, 520.0f}));
+  EXPECT_TRUE(covers(kComputer, {960.0f, 850.0f}));
+  constexpr ImVec2 kPhone{1125.0f, 520.0f};
+  EXPECT_FALSE(covers(kPhone, {562.0f, 250.0f}));
+  EXPECT_TRUE(covers(kPhone, {700.0f, 330.0f}));
 }
