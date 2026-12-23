@@ -128,6 +128,10 @@ msgid "Guilds are kept by the servers, so there are none offline."
 msgstr "Breslele sunt ținute de servere, așa că offline nu există."
 
 #: client/net/local_connection.cc
+msgid "The gates lead to the servers' other lands, and there are none offline."
+msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
+
+#: client/net/local_connection.cc
 msgid "A trade takes another player, and there's nobody else offline."
 msgstr "Un schimb are nevoie de alt jucător, iar offline nu mai e nimeni."
 
@@ -142,10 +146,6 @@ msgstr "Un grup are nevoie de alt jucător, iar offline nu mai e nimeni."
 #: client/net/local_connection.cc
 msgid "A whisper takes another player, and there's nobody else offline."
 msgstr "O șoaptă are nevoie de alt jucător, iar offline nu mai e nimeni."
-
-#: client/net/local_connection.cc
-msgid "The gates lead to the servers' other lands, and there are none offline."
-msgstr "Porțile duc spre celelalte ținuturi ale serverelor, iar offline nu există."
 
 #: client/net/round_trip.cc client/ui/nerd_window.cc
 msgid "$0 ms"
@@ -802,8 +802,8 @@ msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr "Un deget tras peste lume rotește camera, iar două degete strânse sau desfăcute apropie și depărtează."
 
 #: client/ui/help.cc
-msgid "A gate takes you to another land."
-msgstr "O poartă duce într-un alt ținut."
+msgid "The magic over a gate leads to another land. Tap it to go through."
+msgstr "Magia de deasupra unei porți duce într-un alt ținut. O atingere pe ea trece prin poartă."
 
 #: client/ui/help.cc
 msgid "W A S D, or the arrows, walk, and Shift runs."
@@ -816,6 +816,10 @@ msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce pe
 #: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
 msgstr "Q și E, sau butonul din dreapta ținut apăsat, rotesc camera, iar rotița mouse-ului apropie și depărtează."
+
+#: client/ui/help.cc
+msgid "The magic over a gate leads to another land. Press F beside it, or click it, to go through."
+msgstr "Magia de deasupra unei porți duce într-un alt ținut. Tasta F lângă ea sau un clic pe ea trece prin poartă."
 
 #: client/ui/help.cc
 msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
@@ -1288,6 +1292,14 @@ msgid "Pick it up"
 msgstr "Ridicarea lui"
 
 #: client/ui/menu.cc
+msgid "F at a gate, or a click on its magic"
+msgstr "F lângă o poartă sau clic pe magia ei"
+
+#: client/ui/menu.cc
+msgid "Go through it"
+msgstr "Trecere prin poartă"
+
+#: client/ui/menu.cc
 msgid "Q and E, or hold the right button"
 msgstr "Q și E, sau butonul din dreapta ținut apăsat"
 
@@ -1394,6 +1406,10 @@ msgstr "Atingere pe un monstru"
 #: client/ui/menu.cc
 msgid "Tap someone"
 msgstr "Atingere pe cineva"
+
+#: client/ui/menu.cc
+msgid "Tap the magic over a gate"
+msgstr "Atingere pe magia de deasupra unei porți"
 
 #: client/ui/menu.cc
 msgid "Tap something on the ground"
@@ -2029,6 +2045,10 @@ msgstr "dragon, castle, gold"
 msgid "Tell me a story"
 msgstr "Vreau o poveste"
 
+#: client/ui/threshold.cc
+msgid "Travel to"
+msgstr "Spre"
+
 #: client/ui/tips.cc
 msgid "Hold Space to chain three cuts. The third knocks a monster back."
 msgstr "Cu Space ținut apăsat se leagă trei tăieturi. A treia împinge monstrul înapoi."
@@ -2566,6 +2586,18 @@ msgstr "Nu e nimeni cu acest nume în $0."
 msgid "$0 can't go anywhere while they're dead."
 msgstr "Personajul $0 nu poate pleca nicăieri cât timp e mort."
 
+#: server/world/copies.cc
+msgid "No gate here leads there."
+msgstr "Nicio poartă de aici nu duce acolo."
+
+#: server/world/copies.cc
+msgid "You're too far away from the gate."
+msgstr "Poarta e prea departe."
+
+#: server/world/copies.cc server/world/world.cc
+msgid "You can't, while you're dead."
+msgstr "Nu se poate cât timp personajul e mort."
+
 #: server/world/guilds.cc
 msgid "Your guild is at war already."
 msgstr "Breasla e deja în război."
@@ -2749,10 +2781,6 @@ msgstr "Sunt mai mulți galbeni decât se pot căra."
 #: server/world/world.cc
 msgid "You can't, while it's offered in your trade."
 msgstr "Nu se poate cât timp e oferit la schimb."
-
-#: server/world/world.cc
-msgid "You can't, while you're dead."
-msgstr "Nu se poate cât timp personajul e mort."
 
 #. The last two of a list, such as what a monster dropped.
 #: server/world/world.cc
@@ -4998,6 +5026,12 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Go through the gate beside you"
+#~ msgstr "Trecere prin poarta din apropiere"
+
+#~ msgid "A gate takes you to another land."
+#~ msgstr "O poartă duce într-un alt ținut."
 
 #~ msgid "$0 of $1 here"
 #~ msgstr "$0 din $1 aici"

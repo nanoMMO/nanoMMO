@@ -23,10 +23,12 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/gate.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
 #include "common/content/text.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 #include "server/world/duels.h"
 #include "server/world/walking.h"
@@ -101,12 +103,6 @@ constexpr float kSaddle = 0.24f;
 constexpr float kBarrel = 0.335f;
 constexpr float kBarrelBelow = 0.07f;
 
-// Lights of the dungeon gates' crystals. Distances in meters.
-constexpr float kCrystalShine = 1.1f;
-constexpr float kCrystalNight = 1.1f;
-constexpr float kCrystalReach = 9.0f;
-constexpr float kCrystalsDown = 1.8f;
-constexpr float kCrystalsOut = 5.0f;
 // Draw distance of fine town details in meters.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 constexpr float kFineFar = 24.0f;
@@ -285,29 +281,6 @@ Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   return atmosphere;
 }
 
-// One per gate, below the middle of its crystals and in their color.
-std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
-    const std::vector<Cube>& cubes, int land) {
-  std::vector<std::pair<Vector3, std::array<float, 3>>> lights;
-  for (const Gate& gate : Gates()) {
-    if (gate.land != land) {
-      continue;
-    }
-    const auto crystal = std::ranges::find_if(cubes, [&gate](const Cube& cube) {
-      return cube.shape == Shape::kCrystal && cube.glow > 0.0f &&
-             std::hypot(cube.position.x - gate.place.x,
-                        cube.position.z - gate.place.z) < kCrystalsOut;
-    });
-    if (crystal != cubes.end()) {
-      const Vector4 color = ColorNormalize(crystal->color);
-      lights.push_back(
-          {{gate.place.x, crystal->position.y - kCrystalsDown, gate.place.z},
-           {color.x, color.y, color.z}});
-    }
-  }
-  return lights;
-}
-
 // Whether the figure or a detached limb is partly dissolved.
 bool Crumbles(const Figure& figure) {
   return figure.dissolve > 0.0f ||
@@ -395,7 +368,8 @@ Color ThemeOf(const Figure& figure) {
 }  // namespace
 
 Renderer::Renderer(const Content& content)
-    : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
+    : knots_(std::make_unique<Knots>()),
+      cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
       parting_shader_(LoadGlslFiles("world.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
@@ -461,8 +435,13 @@ void Renderer::Reshade(const Content& content) {
   weather_->Reshade();
   glow_map_->Reshade();
   Reload(content);
+  const bool gated = !knots_->all().empty();
+  knots_ = std::make_unique<Knots>();
   if (terrain_) {
     set_terrain(*terrain_, land_);
+  }
+  if (gated) {
+    set_gates();
   }
 }
 
@@ -570,6 +549,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   figures_.clear();
   leaving_.clear();
   arriving_.clear();
+  swallowed_.clear();
+  knots_->Clear();
   new_land_ = true;
   terrain_ = terrain;
   land_ = land;
@@ -712,13 +693,16 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     if (found == now.end() && !figure.monster && !figure.npc &&
         figure.dissolve < 1.0f) {
       leaving_.push_back(figure);
-      if (figure.dissolve <= 0.0f) {
+      if (figure.dissolve <= 0.0f && !Swallow(figure)) {
         Scatter(figure);
       }
     } else if (found != now.end() && figure.dissolve <= 0.0f &&
                found->second->dissolve > 0.0f) {
       Scatter(*found->second);
     }
+  }
+  for (Figure& figure : figures) {
+    Pull(figure);
   }
   Arrive(figures);
   for (const Figure& figure : figures) {
@@ -822,7 +806,9 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
 
 void Renderer::set_poses(Poses poses) {
   constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
-  held_poses_.set_rate(kRates[static_cast<std::size_t>(poses)]);
+  const float rate = kRates[static_cast<std::size_t>(poses)];
+  held_poses_.set_rate(rate);
+  knots_->set_rate(rate);
 }
 
 void Renderer::Jolt(float strength) {
@@ -893,6 +879,49 @@ void Renderer::Scatter(const Figure& figure) {
       0.3f * height, 0.7f * height, theme);
 }
 
+void Renderer::set_gates() {
+  if (terrain_) {
+    cubes_ = GateCubes(*terrain_, land_);
+    knots_->Hang(*terrain_, land_);
+  }
+}
+
+void Renderer::set_swallowed(bool swallowed) {
+  const auto you = std::ranges::find_if(figures_, &Figure::you);
+  if (you == figures_.end() || swallowed_.contains(Who(*you)) == swallowed) {
+    return;
+  }
+  if (swallowed) {
+    Swallow(*you);
+  } else {
+    swallowed_.erase(Who(*you));
+  }
+}
+
+bool Renderer::Swallow(const Figure& figure) {
+  const Knot* knot =
+      knots_->Swallow(figure.position, kPassageReach + kPassageLead);
+  if (knot == nullptr) {
+    return false;
+  }
+  swallowed_[Who(figure)] = {.knot = knot->at, .from = figure.position};
+  const float height = HeightOf(figure);
+  weather_->Gather(Vector3Subtract(knot->at, {0.0f, 0.5f * height, 0.0f}),
+                   0.17f * height, height, ThemeOf(figure));
+  return true;
+}
+
+void Renderer::Pull(Figure& figure) const {
+  const auto into = swallowed_.find(Who(figure));
+  if (into == swallowed_.end()) {
+    return;
+  }
+  const auto& [knot, from, seconds] = into->second;
+  const float drawn = Knots::Drawn(seconds);
+  figure.position = Knots::Path(knot, from, drawn);
+  figure.dissolve = std::max(figure.dissolve, drawn * drawn);
+}
+
 void Renderer::Animate(float seconds) {
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
@@ -947,8 +976,19 @@ void Renderer::Animate(float seconds) {
     pets.emplace(Who(figure), std::move(pet));
   }
   pets_ = std::move(pets);
+  knots_->Update(seconds, camera_.target);
+  for (auto& [who, swallowed] : swallowed_) {
+    swallowed.seconds += seconds;
+  }
+  std::erase_if(swallowed_, [](const auto& entry) {
+    return entry.second.seconds > 10.0f * Knots::kSwallow;
+  });
   for (Figure& figure : leaving_) {
-    figure.dissolve += seconds / Animator::kCrumble;
+    if (swallowed_.contains(Who(figure))) {
+      Pull(figure);
+    } else {
+      figure.dissolve += seconds / Animator::kCrumble;
+    }
   }
   for (auto& [who, age] : arriving_) {
     age += age > 0.0f ? seconds : 0.0f;
@@ -1584,14 +1624,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       lights.push_back(light);
     }
   }
-  for (const auto& [at, color] : CrystalLights(cubes_, land_)) {
-    const float shine = (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
-                        (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
-    lights.push_back(
-        {.at = at,
-         .color = {shine * color[0], shine * color[1], shine * color[2]},
-         .reach = kCrystalReach});
-  }
+  std::ranges::copy(knots_->Lights(atmosphere.lamplight),
+                    std::back_inserter(lights));
   for (const Ablaze& body : Ablazes(figures_)) {
     const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
                                      std::sin(clock_ * 3.7f + body.at.z);
@@ -1667,6 +1701,9 @@ void Renderer::Draw() const {
   }
   if (falls_) {
     wired.push_back(falls_->shader());
+  }
+  if (!knots_->all().empty()) {
+    wired.push_back(knots_->shader());
   }
   for (const Shader& shader : wired) {
     wires_.Shade(shader, GetRenderHeight());
@@ -1825,6 +1862,13 @@ void Renderer::Draw() const {
       ++work_.draws;
       work_.triangles += prop.model->meshes[0].triangleCount;
     }
+    const int knots =
+        knots_->Draw(camera_, seen, follows_, [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
+    work_.draws += knots;
+    work_.triangles += knots * knots_->triangles();
     if (flag_) {
       DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                   {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);

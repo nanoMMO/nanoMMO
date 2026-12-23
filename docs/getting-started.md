@@ -156,6 +156,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | F | Picks up what your kills left on the ground near you |
 | A click on something on the ground | Picks it up, after a walk to it when it's far |
 | A click on someone | Talks, teaches or gives a quest |
+| F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | Q and E, or the right button held | Turn the camera |
 | The mouse wheel | Zooms |

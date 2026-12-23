@@ -158,6 +158,7 @@ class Bot {
   std::string following_;
   std::chrono::steady_clock::time_point follow_until_;
   uint32_t followed_ = 0;
+  Place last_seen_;
   KeepingUp keeping_up_;
   /// Position in the formation around the followed player.
   std::optional<Place> place_;

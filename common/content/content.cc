@@ -553,6 +553,7 @@ uint64_t ClientHash(const Content& content) {
     biome.clear_grade();
     biome.clear_night_grade();
     biome.clear_motes();
+    biome.clear_magic();
     biome.clear_discs();
     biome.clear_turf();
     biome.clear_plants();
