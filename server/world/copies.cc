@@ -288,6 +288,9 @@ void Copies::Step(std::chrono::nanoseconds time) {
     if (!Lands()[copy.land].dungeon || !copy.world.players().empty()) {
       copy.empty = std::chrono::nanoseconds::zero();
       copy.world.Step(time);
+      if (copy.world.npcs_crossed()) {
+        copy.npc_cells = CellsOf(copy.world.npcs());
+      }
       thinking_.monsters += copy.world.thinking().monsters;
       thinking_.took += copy.world.thinking().took;
       thinking_.field += copy.world.thinking().field;

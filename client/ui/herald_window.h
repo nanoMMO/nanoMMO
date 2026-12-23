@@ -24,6 +24,8 @@ class HeraldWindow {
   void Open(uint32_t npc, std::string name, uint32_t faction);
 
   bool open() const { return npc_.has_value(); }
+  /// 0 while it's closed.
+  uint32_t npc() const { return npc_.value_or(0); }
   void Close();
 
   /// now in Unix seconds.

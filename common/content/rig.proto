@@ -109,6 +109,13 @@ message Idle {
   // Name of the stance a fidget plays over. Empty for all.
   string over = 7;
   skills.Move move = 8;
+  // Kinds of NPCs that play it, which others don't. Empty for all figures.
+  repeated uint32 npcs = 9;
+  // A fidget of NPCs that comes before the others each time they stop.
+  bool first = 10;
+  // A fidget of NPCs that shows at night and in rain alone. They stand still
+  // for as long by day.
+  bool cold = 11;
 }
 
 // Poses of a jump and a fall, relative to the standing pose. Single keys are

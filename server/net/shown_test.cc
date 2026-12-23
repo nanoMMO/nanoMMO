@@ -56,3 +56,21 @@ TEST(Shown, ShowsThePlayersTheBlowsAndNotTheirQuests) {
       nanommo::ForPlayers({.kind = nanommo::Event::Kind::kTake, .player_id = 3})
           .has_value());
 }
+
+TEST(Shown, TellsWhereAnNpcWalksAndWhenItIsThere) {
+  nanommo::Npc npc{.kind = 1,
+                   .x = 1.0f,
+                   .z = 2.0f,
+                   .pace = 1.5f,
+                   .round = {{.at = {.x = 4.0f, .z = -2.0f}}, {.at = {}}}};
+  EXPECT_EQ(nanommo::ToProtocol(9, npc).arrives_in(), 0u);
+  EXPECT_EQ(nanommo::ToProtocol(9, npc).to_x_cm(), 0);
+  npc.walks = true;
+  npc.heeds = 7;
+  const nanommo::protocol::Npc sent = nanommo::ToProtocol(9, npc);
+  EXPECT_EQ(sent.x_cm(), 100);
+  EXPECT_EQ(sent.to_x_cm(), 300);
+  EXPECT_EQ(sent.to_z_cm(), -400);
+  EXPECT_NEAR(sent.arrives_in(), 3334.0, 1.0);
+  EXPECT_EQ(sent.heeds(), 7u);
+}

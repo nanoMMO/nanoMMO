@@ -73,7 +73,53 @@ other NPCs.
 --8<-- "data/npcs.txtpb:meadows"
 ```
 
+## Rounds
+
+A spawn with a `route` walks from its place through the `stops` and back, again and again. Stops are in
+meters from the place of the NPC, along the same axes as its `x` and `z`, which keeps a route in shape
+when the NPC moves to another place and turns it with the gate for a spawn with a `way`.
+
+| Field | Unit | Default | Sets |
+|---|---|---|---|
+| `route.rest_ms` | ms | 0 | How long the NPC stands at its place between two rounds |
+| `route.pace` | m/s | 1.4 | Its speed |
+| `stops.rest_ms` | ms | 0 | How long it stands at the stop, where 0 makes the stop a turn on the way |
+| `stops.yaw` | rad | the way it came | Which way it looks while it stands there |
+
+A rest lasts up to half as long again, by chance, which keeps the guards of two gates out of step.
+`RoundOf` (`server/world/strolls.h`) finds the way between the stops once, as the server spawns the NPC,
+with the same path finding as the monsters' ([Paths](algorithms.md)), and a tick then moves the NPC
+along straight legs.
+
+```
+         rest is over               corner with a rest
+stands ---------------> walks ----------------------> stands
+   \                      /
+    +-- World::Attend() -+
+    v
+faces the player, until 4 s after the last input or the player is 6 m away
+```
+
+`Input.talks_to` names the NPC whose window a player has open. The NPC stops, turns to the player and
+goes on 4 s after the last such input (`World::kStays`), or once the player is more than 2 m past
+talking reach. The first of several players keeps it.
+
+| NPC | Round |
+|---|---|
+| Guard, Meadows | the road from the square to the eastern gate and back, 50 m |
+| Storyteller, Meadows | from the bookshop to the fountain and the fir |
+| One of the two guards at each gate, Meadows and Candlemere | 8 m along the wall and back |
+| Ash Warden, Ashlands | the camp, 60 m |
+| Steward, Candlemere | the hall, beside the tables |
+| Librarian, Candlemere | the library, along the reading desks |
+
 ## Checks
+
+A route has stops, each within 60 m of the place and outside the buildings (`CheckRoutes` in
+`common/content/content.cc`). The way between them depends on the seed of the world. The server finds
+it on spawn, and an NPC with a stop that no path reaches stays at its place, with a line in the log.
+The test `RoundOf.ReachesTheStopsOfTheGamesRoutes` walks the routes of the content folder in worlds of
+three seeds.
 
 A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), and each spawn names a kind
 and a land that exist. Across files, a kind's hair is in the figures file, what it wears and holds in
@@ -88,11 +134,16 @@ An NPC is a small `Npc` in each land's `World`, with ids apart from the monsters
 level, experience or AI. NPCs aren't saved, since the content restores them each time a server
 starts.
 
-- NPCs don't move, which lets the server put them into their interest cells once, as it spawns them,
-  and players get the NPCs near them as they get players and monsters
-  ([What each player gets](networking.md#what-each-player-gets)).
-- They don't change either, and go out by kind once a second with the names and levels, in one
-  world message out of 20.
+- Players get the NPCs near them as they get players and monsters
+  ([What each player gets](networking.md#what-each-player-gets)). The server sorts the NPCs into their
+  interest cells as it spawns them, and again in a tick in which one walks into another cell.
+- They go out by kind once a second, in one world message out of 20, and one alone at once when it sets
+  off, turns or stops (`Npc::news`).
+- The entry of an NPC that walks has the corner it goes to, as an offset, and the milliseconds until it
+  is there. `Strolls` (`client/net/strolls.h`) moves it along that line and eases out the gap to the
+  next entry, and `Animator` gives it the walk at the speed of the leg.
+- An NPC stands with the idles of its kind ([Idles](characters.md#idles)), which fade out while it
+  listens to a player. Its head turns ahead of its body.
 - The client keeps an NPC for 3 s after the world it last came in (`kNpcTimeout`,
   `common/protocol/parts.h`), which covers one or two lost UDP datagrams. It drops NPCs gone for
   longer, such as when you walk away, and a new land starts empty.
@@ -101,5 +152,4 @@ starts.
   where a person stands. Until episode 45 they were balls of their kind's colour and size.
 
 Sent by kind, the Meadows' four NPCs took 74 bytes per world message, half of what their names and
-looks took. An NPC that walked a round, or whose look changed, would have to go out with each world
-like a monster, or in its own message on each change.
+looks took. An NPC that walks takes up to 10 bytes more, for the corner and the time.

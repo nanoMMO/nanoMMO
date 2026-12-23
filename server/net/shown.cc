@@ -114,6 +114,15 @@ protocol::Npc ToProtocol(uint32_t id, const Npc& npc) {
   sent.set_kind(npc.kind);
   Put(sent, At(npc));
   sent.set_yaw(npc.yaw);
+  sent.set_heeds(npc.heeds);
+  if (npc.walks) {
+    const Position& to = npc.round[npc.next].at;
+    const float distance = std::hypot(to.x - npc.x, to.z - npc.z);
+    sent.set_to_x_cm(to.x.centimetres() - npc.x.centimetres());
+    sent.set_to_z_cm(to.z.centimetres() - npc.z.centimetres());
+    sent.set_arrives_in(
+        static_cast<uint32_t>(std::ceil(1000.0f * distance / npc.pace)));
+  }
   return sent;
 }
 

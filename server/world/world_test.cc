@@ -2005,6 +2005,32 @@ std::vector<std::string> QuestLines(nanommo::World& world) {
 
 }  // namespace
 
+TEST(World, StopsAnNpcForAPlayerInReach) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword()));
+  const uint32_t guard = world.Spawn(nanommo::Npc{
+      .name = "Guard",
+      .kind = 1,
+      .x = 3.0f,
+      .round = {{.at = {.x = 3.0f, .z = 2.0f}}, {.at = {.x = 3.0f}}}});
+  world.Join(1, {});
+  world.Join(2, {.x = -2.0f});
+  world.Attend(2, guard);
+  world.Step(kTick);
+  EXPECT_TRUE(world.npcs().at(guard).walks);
+  world.Attend(1, guard);
+  world.Step(kTick);
+  EXPECT_FALSE(world.npcs().at(guard).walks);
+  EXPECT_TRUE(world.npcs().at(guard).news);
+  EXPECT_EQ(world.npcs().at(guard).heeds, 1u);
+  world.Step(kTick);
+  EXPECT_FALSE(world.npcs().at(guard).news);
+  for (auto time = kTick; time < nanommo::World::kStays; time += kTick) {
+    world.Step(kTick);
+  }
+  EXPECT_TRUE(world.npcs().at(guard).walks);
+}
+
 TEST(World, CountsTheKillsForAQuestFromItsGiver) {
   nanommo::World world(
       1, nanommo::Terrain(),

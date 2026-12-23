@@ -123,6 +123,14 @@ struct Figure {
   Vector3 position{0.0f, 0.0f, 0.0f};
   int storey = 0;
   float yaw = 0.0f;
+  /// Radians that the head of an NPC is ahead of its body in a turn.
+  float glance = 0.0f;
+  /// From 0 to 1, for an NPC that has stopped for a player.
+  float heed = 0.0f;
+  /// From 0 to 1, for an NPC at night or in the rain.
+  float cold = 0.0f;
+  /// An NPC that walked or turned before it stood.
+  bool stopped = false;
   /// In meters off the ground.
   float lift = 0.0f;
   /// In radians, with lean_yaw as the way it tips.
@@ -267,6 +275,16 @@ class Animator {
   static constexpr float kFollowRate = 15.0f;
 
   static constexpr float kTurnRate = 4.0f * std::numbers::pi_v<float>;
+  static constexpr float kNpcTurnRate = 1.2f * std::numbers::pi_v<float>;
+
+  /// Radians, at most.
+  static constexpr float kGlance = 1.0f;
+
+  /// Seconds in which an NPC leaves its idles for a player.
+  static constexpr float kHeeds = 0.4f;
+
+  /// Seconds in which an NPC gets cold.
+  static constexpr float kCools = 3.0f;
 
   /// In seconds, from the start of the fall and after the landing.
   static constexpr float kCrumbleFrom = 0.15f;

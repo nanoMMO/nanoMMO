@@ -54,6 +54,9 @@ struct Windows {
   /// Leaves out quests, unless the NPC has only those.
   void OpenTrade(const Figure& npc);
 
+  /// NPC whose window is open, or 0.
+  uint32_t TalksTo() const;
+
   /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer);
 

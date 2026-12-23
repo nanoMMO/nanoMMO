@@ -26,6 +26,7 @@ add_library(nanommo_client_core
   ui/login_screen.cc ui/drop_names.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/party_window.cc ui/nerd_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc
+  net/strolls.cc
   ui/character_screen.cc
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/merchant_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
   figures/animator.cc figures/drop_models.cc figures/lying_drops.cc figures/held_poses.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/legs.cc figures/rigged.cc figures/idles.cc figures/fx.cc figures/blows.cc figures/arts.cc figures/showpieces.cc figures/blasts.cc figures/geode.cc figures/billows.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/shells.cc figures/hair.cc figures/head.cc figures/outfits.cc figures/cloaks.cc figures/corruption.cc render/spread.cc render/cells.cc render/triangles.cc render/live_mesh.cc scenery/ground.cc scenery/roots.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/crystals.cc figures/weapons.cc figures/slings.cc scenery/chunks.cc
@@ -286,7 +287,7 @@ add_executable(nanommo_client_tests
   ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/dark_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc
-  net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc i18n/messages_test.cc
+  net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc net/strolls_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc sound/loops_test.cc scenery/automatons_test.cc scenery/fountain_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/frame_clock_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc

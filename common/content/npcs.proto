@@ -43,6 +43,25 @@ message Kind {
   repeated Ware sells = 7;
 }
 
+// Walked again and again, from the place of the NPC through the stops and back.
+message Route {
+  repeated Stop stops = 1;
+  // Milliseconds at its place. A rest lasts up to half as long again.
+  uint32 rest_ms = 2;
+  // m/s. 1.4 if 0.
+  float pace = 3;
+}
+
+// Meters from the place of the NPC, along the axes of Spawn.x and Spawn.z.
+message Stop {
+  float x = 1;
+  float z = 2;
+  // 0 for a turn on the way.
+  uint32 rest_ms = 3;
+  // As Spawn.yaw. It looks where it came to without one.
+  optional float yaw = 4;
+}
+
 // Meters from the land's center, yaw in radians.
 message Spawn {
   enum Way {
@@ -65,6 +84,7 @@ message Spawn {
   // Landmark beside the NPC, shown after its name by the quest tracker, such as
   // "by the bookshop".
   string where = 8;
+  Route route = 9;
 }
 
 message Npcs {

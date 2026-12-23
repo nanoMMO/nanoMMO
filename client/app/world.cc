@@ -101,6 +101,7 @@ void App::SendKeys(Link& connection) {
   sent_.set_jump(jump);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
+  sent_.set_talks_to(windows_.TalksTo());
   // At most kMostBehind inputs in one frame, see server/world/inputs.h.
   input_clock_ = std::min(input_clock_ + GetFrameTime(), kInputTick * 3);
   while (input_clock_ >= kInputTick) {

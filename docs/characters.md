@@ -96,6 +96,9 @@ figure with a `pose` holds the idle of that name instead, as the characters at t
 | `free_hands` | Empty hands, with the weapons and the shield on the back or none worn |
 | `free_back` | A back without weapons, for hands held behind it |
 | `over` | A stance, by name, such as a cat's washing to `sit` |
+| `npcs` | Kinds of NPC, by id, which play it besides what everyone plays |
+| `first` | The moment an NPC stops after a walk or a turn, before its other fidgets, such as a guard who looks along the wall |
+| `cold` | Night and rain, for an NPC such as a guard who stamps their feet. By day it stands still for as long |
 
 `either_side` mirrors half of the picks left to right.
 

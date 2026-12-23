@@ -39,6 +39,9 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
     land.SetInput(id, input.x(), input.z(), input.run(), input.attack(),
                   input.rise(), input.jumps(), input.jump());
     land.Pick(id, input.target(), input.target_player());
+    if (input.talks_to() != 0) {
+      land.Attend(id, input.talks_to());
+    }
     land.SetSaw(id, std::chrono::nanoseconds::zero());
   }
 }
@@ -73,6 +76,9 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     land->SetInput(id, input.x(), input.z(), input.run(), input.attack(),
                    input.rise(), input.jumps(), input.jump());
     land->Pick(id, input.target(), input.target_player());
+    if (input.talks_to() != 0) {
+      land->Attend(id, input.talks_to());
+    }
     land->SetBehind(id, Since(input.drawn()));
     land->SetSaw(id, Since(input.seen()));
     acked_[id] = input.sequence();

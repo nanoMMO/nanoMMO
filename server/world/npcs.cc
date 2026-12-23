@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "common/terrain/lands.h"
+#include "server/world/strolls.h"
 
 namespace nanommo {
 
@@ -83,19 +84,36 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
                 << ": the ground isn't walkable there\n";
       continue;
     }
+    std::vector<Corner> round;
+    if (spawn.has_route() && land.paths() != nullptr) {
+      absl::StatusOr<std::vector<Corner>> found =
+          RoundOf(spawn, land.terrain(), *land.paths());
+      if (found.ok()) {
+        round = *std::move(found);
+      } else {
+        std::cerr << "the " << kind.name() << " at " << place.x << ", "
+                  << place.z << " stays there: " << found.status().message()
+                  << '\n';
+      }
+    }
     std::map<uint32_t, uint32_t> sells;
     for (const npcs::Ware& ware : kind.sells()) {
       sells[ware.item()] = ware.price();
     }
-    land.Spawn(Npc{.name = kind.name(),
-                   .kind = kind.id(),
-                   .x = place.x,
-                   .z = place.z,
-                   .storey = place.storey,
-                   .yaw = place.yaw,
-                   .talks = kind.talks(),
-                   .teaches = {kind.teaches().begin(), kind.teaches().end()},
-                   .sells = std::move(sells)});
+    land.Spawn(
+        Npc{.name = kind.name(),
+            .kind = kind.id(),
+            .x = place.x,
+            .z = place.z,
+            .storey = place.storey,
+            .yaw = place.yaw,
+            .talks = kind.talks(),
+            .teaches = {kind.teaches().begin(), kind.teaches().end()},
+            .sells = std::move(sells),
+            .pace = spawn.route().pace() > 0.0f ? spawn.route().pace() : kPace,
+            .round = std::move(round),
+            .rest = std::chrono::milliseconds(spawn.route().rest_ms()),
+            .heading = place.yaw});
   }
 }
 

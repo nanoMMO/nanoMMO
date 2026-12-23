@@ -64,8 +64,8 @@ Each tick, the server sends a player the players and monsters near them (interes
 Sending the whole world grows with the square of the player count, while most of it would be hidden
 in the fog.
 
-- `server/net/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs once, since
-  they stand still. A player gets their own cell and two cells out in each direction
+- `server/net/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs as they
+  spawn and when one walks into another cell. A player gets their own cell and two cells out in each direction
   (`kInterestCells`), which covers everyone within 64 m and some further out. Units therefore come
   into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
   receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in
@@ -504,6 +504,20 @@ says when the player has read all pages of one.
 
 A person out of reach, met before or in a later stage gets a line from nobody. An older server ignores
 the field.
+
+## An NPC that walks
+
+NPCs walk rounds and stop for players ([Rounds](npcs.md#rounds)). The server sends an `Npc` once a second
+and at each change of its leg, and the client moves it along the leg in between.
+
+| Message | Field | What |
+|---|---|---|
+| `Input` | `talks_to`, 58 | The NPC whose window is open, by its id, in each input while it is. The NPC stops, turns to the player, and goes on 4 s after the last one |
+| `Npc` | `to_x_cm`, 13, and `to_z_cm`, 14 | The corner it walks to in a straight line, from `x_cm` and `z_cm` |
+| `Npc` | `arrives_in`, 15 | Milliseconds until it is there. Absent for one that stands |
+| `Npc` | `heeds`, 16 | The player it has stopped for |
+
+A client from before these fields shows an NPC at its last place, which moves once a second.
 
 ## A faction's messages
 

@@ -50,6 +50,14 @@ struct Hands {
   float free = 1.0f;
   /// Seconds into the ready stance.
   float ready = 0.0f;
+  /// Kind of an NPC, 0 for others.
+  uint32_t npc = 0;
+  /// An NPC that walked or turned before it stood.
+  bool stopped = false;
+  /// How far an NPC has left its idles for a player, [0, 1].
+  float heed = 0.0f;
+  /// How far it has got cold, [0, 1].
+  float cold = 0.0f;
 };
 
 /// `leaving` is for the idle that a figure blends out of.
@@ -107,6 +115,10 @@ class Idles {
     bool free_back = false;
     bool either_side = false;
     int over = -1;
+    std::vector<uint32_t> npcs;
+    bool cold = false;
+
+    bool For(uint32_t npc) const;
   };
 
   /// Index of an idle, or -1.
@@ -121,8 +133,12 @@ class Idles {
   std::vector<int> stances_;
   std::vector<int> fidgets_;
   std::vector<int> ready_;
+  /// Fidgets that come first when an NPC stops.
+  std::vector<int> firsts_;
   /// Seconds.
   float longest_ = 0.0f;
+  /// The same by kind of NPC, for those that have fidgets of theirs.
+  std::map<uint32_t, float> longest_of_;
 };
 
 }  // namespace nanommo

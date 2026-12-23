@@ -274,6 +274,9 @@ std::optional<protocol::GuildInvite> LocalConnection::TakeInvite() {
 void LocalConnection::Tick() {
   inputs_.Apply([this](uint32_t) { return &world_; });
   world_.Step(kTick);
+  if (world_.npcs_crossed()) {
+    npc_cells_ = CellsOf(world_.npcs());
+  }
   for (const Notice& notice : world_.TakeNotices()) {
     Notify(notice.message, notice.channel, notice.refused);
   }
@@ -309,9 +312,9 @@ void LocalConnection::Show() {
     for (const uint32_t id : view.monsters) {
       *world.add_monsters() = ToProtocol(id, world_.monsters().at(id));
     }
-    if (full) {
-      for (const uint32_t id : view.npcs) {
-        *world.add_npcs() = ToProtocol(id, world_.npcs().at(id));
+    for (const uint32_t id : view.npcs) {
+      if (const Npc& npc = world_.npcs().at(id); full || npc.news) {
+        *world.add_npcs() = ToProtocol(id, npc);
       }
     }
   }
