@@ -31,7 +31,7 @@ void WorldList::Start() {
 }
 
 void WorldList::Ask() {
-  // A slow Consul isn't asked again until it answers.
+  // One request at a time.
   if (asking_) {
     return;
   }

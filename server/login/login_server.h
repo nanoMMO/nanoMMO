@@ -23,14 +23,40 @@
 
 namespace nanommo {
 
-/// A status means MySQL or Redis is down. A player's mistakes go in the reply.
+/// Returns an error if MySQL or Redis fails. Client errors go in the reply.
 absl::StatusOr<protocol::LoginReply> HandleLogin(
     const protocol::LoginRequest& request, Accounts& accounts, Tokens& tokens,
     Characters& characters);
 
-/// "ok", "refused" for the player's mistakes, or "failed" for the servers'.
+/// "ok", "refused" for client errors or "failed" for server errors.
 const char* Outcome(const absl::StatusOr<protocol::LoginReply>& handled);
 
+/// Logins, characters and the world list, on the io_context thread. The client
+/// opens a TLS connection here, then one to a world.
+///
+/// ```
+/// client              login server          MySQL     Redis           world
+///   |--username, password-->|                 |         |               |
+///   |                       |--SELECT account>|         |               |
+///   |                       | Argon2id verify |         |               |
+///   |                       |--SET session:<hex>------->|               |
+///   |                       |--SELECT players>|         |               |
+///   |<--session, characters-|                 |         |               |
+///   |                       |                 |         |               |
+///   |--session, enter------>|                 |         |               |
+///   |                       |--GETEX session:<hex>----->|               |
+///   |                       |--SET token:<hex>--------->|               |
+///   |<--token---------------|                 |         |               |
+///   |                       |                 |         |               |
+///   |--Hello{token}, TCP and then UDP---------------------------------->|
+///   |                       |                 |         |<--GETDEL token|
+///   |                       |                 |         |<--EVAL kTake--|
+///   |                       |                 |<--Players::Load()-------|
+///   |<--snapshots, UDP--------------------------------------------------|
+/// ```
+///
+/// Sessions last 30 minutes after the last request, tokens 30 seconds and one
+/// use. The list of worlds comes from Consul.
 class LoginServer {
  public:
   static absl::StatusOr<std::unique_ptr<LoginServer>> Create(

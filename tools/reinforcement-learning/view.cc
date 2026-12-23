@@ -1,4 +1,4 @@
-// A foot is green while it's down. W A S D Q E command a policy.
+// Feet on the ground are green. W A S D Q E command the policy.
 //   nanommo_rl_view [policy.json]
 
 #include <algorithm>
@@ -25,7 +25,7 @@ constexpr Color kGround = {118, 128, 96, 255};
 constexpr Color kDown = {64, 216, 90, 255};
 constexpr Color kUp = {242, 64, 51, 255};
 
-// From MuJoCo's z up to raylib's y up.
+// MuJoCo is z-up, raylib y-up.
 Vector3 ToScreen(const double* p) {
   return {static_cast<float>(p[0]), static_cast<float>(p[2]),
           static_cast<float>(-p[1])};
@@ -89,7 +89,7 @@ class Painter {
   }
 
  private:
-  // From the rows of MuJoCo's frame to the window's.
+  // From MuJoCo's row-major rotation matrix.
   static Matrix Rotation(const double* r) {
     const Vector3 cx = ToScreen(std::array<double, 3>{r[0], r[3], r[6]}.data());
     const Vector3 cy = ToScreen(std::array<double, 3>{r[1], r[4], r[7]}.data());
@@ -132,7 +132,7 @@ void DrawSpider(Painter& painter, const SpiderBody& spider) {
         painter.Ellipsoid(p, r, size, color);
         break;
       case mjGEOM_CAPSULE: {
-        // A capsule lies along its own z, half its length each way.
+        // A capsule's axis is its local z. size[1] is the half length.
         const std::array<double, 3> a = {p[0] - r[2] * size[1],
                                          p[1] - r[5] * size[1],
                                          p[2] - r[8] * size[1]};
@@ -143,7 +143,7 @@ void DrawSpider(Painter& painter, const SpiderBody& spider) {
                         static_cast<float>(size[0]), color);
         break;
       }
-      default:  // the ground, which the window draws itself
+      default:  // the ground is drawn separately
         break;
     }
   }
@@ -154,7 +154,7 @@ void DrawSpider(Painter& painter, const SpiderBody& spider) {
   }
 }
 
-// In m/s, and in radians a second for the turn.
+// m/s, and rad/s for the turn.
 SpiderCommand FromKeys() {
   SpiderCommand c;
   if (IsKeyDown(KEY_W)) c.forward += 0.4;
@@ -198,7 +198,7 @@ int main(int argc, char** argv) {
         if (walker) walker->Reset(0, 0, 0);
       }
       const nanommo::SpiderCommand command = nanommo::FromKeys();
-      // 50 steps a second, whatever the window's rate.
+      // Fixed 50 Hz simulation step.
       ahead += GetFrameTime();
       for (int k = 0; ahead >= SpiderBody::kControlStep && k < 5; k++) {
         if (walker) {

@@ -33,7 +33,7 @@ namespace nanommo {
 
 class Bot {
  public:
-  /// `side` sends it to war, and `campus` to fight in Campus Martius.
+  /// side sends the bot to a guild war, campus to Campus Martius.
   Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       const Content& content, std::optional<Side> side = std::nullopt,
       bool campus = false);
@@ -46,22 +46,22 @@ class Bot {
 
   bool connected() const { return connected_; }
 
-  /// Where its world sent it, once the world hands its players over.
+  /// Set once the world hands its players over.
   const std::optional<protocol::Move>& move() const { return move_; }
 
   void Leave();
 
   const std::vector<int64_t>& newest() const { return newest_; }
 
-  /// Walks round the town without quests, fights or gates, as a visitor does.
+  /// Walks around the town without quests, fights or gates.
   void set_stroll(bool stroll) { stroll_ = stroll; }
 
   void set_still(bool still) { still_ = still; }
 
-  /// Sends `input` once, on top of the keys it holds, if it's connected.
+  /// Sends input once, on top of the held keys. Ignored while disconnected.
   void Act(const protocol::Input& input);
 
-  /// For a bot that strolls, as Hunt and Challenge are.
+  /// Follow, Hunt and Challenge apply to bots with set_stroll.
   void Follow(std::string name, std::chrono::steady_clock::time_point until);
 
   void Hunt(std::chrono::steady_clock::time_point until);
@@ -76,12 +76,12 @@ class Bot {
 
   const protocol::Guild& guild() const { return guild_; }
 
-  /// The name of the guild whose invitation it accepts.
+  /// Guild whose invitation the bot accepts.
   void set_joins(std::string guild) { joins_ = std::move(guild); }
 
   std::chrono::steady_clock::duration lost() const;
 
-  /// The faction of a player in sight, or 0.
+  /// 0 if the player is out of sight or has no faction.
   uint32_t SeenFaction(std::string_view name) const;
 
  private:
@@ -93,10 +93,10 @@ class Bot {
   void Receive(std::string_view bytes);
   void Wander();
   void Stroll();
-  /// One time in four, at random.
+  /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
   void Send(const protocol::Input& input);
-  /// Sends the keys again, with the newest world it has whole.
+  /// Repeats the held keys at 20 Hz, with the ack of the newest snapshot.
   void Tick();
   void Write(std::string frame);
   void WanderIn(std::chrono::milliseconds wait);
@@ -117,7 +117,7 @@ class Bot {
   std::array<char, 2048> datagram_;
   FrameReader reader_;
   std::vector<int64_t> newest_;
-  /// The first is the one being written.
+  /// The front is being written.
   std::deque<std::string> outbox_;
   protocol::Input keys_;
   std::string name_;
@@ -128,19 +128,19 @@ class Bot {
   int stay_ = 0;
   uint32_t hunting_ = 0;
   std::optional<protocol::Npc> storyteller_;
-  /// Whether the trip's to the storyteller.
+  /// The current trip leads to the storyteller.
   bool asking_ = false;
   std::vector<uint32_t> skills_;
   int health_ = 0;
   int max_health_ = 0;
-  /// The rival it's after, by id.
+  /// Player id of the rival, or 0.
   uint32_t enemy_ = 0;
   bool dead_ = false;
   bool can_respawn_ = false;
   bool stepping_out_ = false;
   bool asked_in_ = false;
   std::string joins_;
-  /// The guild that asked ours to war, for its leader to say yes.
+  /// Guild that proposed a war to the bot's guild.
   std::string asked_to_war_;
   protocol::Inventory bag_;
   std::chrono::steady_clock::time_point drank_;
@@ -155,7 +155,7 @@ class Bot {
   std::chrono::steady_clock::time_point follow_until_;
   uint32_t followed_ = 0;
   KeepingUp keeping_up_;
-  /// Beside the player it follows, while its keys take it there.
+  /// Position in the formation around the followed player.
   std::optional<Place> place_;
   bool they_run_ = false;
   bool walking_up_ = false;
@@ -172,7 +172,7 @@ class Bot {
   bool stroll_ = false;
   bool still_ = false;
   uint32_t number_ = 0;
-  /// Or it has given up, as its herald wasn't there.
+  /// Also true after the herald couldn't be found.
   bool swore_ = false;
   uint32_t faction_ = 0;
 };

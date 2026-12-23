@@ -22,7 +22,7 @@ namespace nanommo {
 
 namespace {
 
-// The server sends nobody there with a minute or less left.
+// Seconds. The server admits no players this late in the lobby or the battle.
 constexpr uint32_t kLastMinute = 60;
 
 constexpr float kLeave = 6.0f;

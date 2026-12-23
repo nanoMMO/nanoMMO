@@ -16,9 +16,9 @@ namespace nanommo {
 namespace {
 
 constexpr int kPixels = 256;
-// As glow.vert has it.
+// Lights per instanced draw. Same as in glow.vert.
 constexpr int kADraw = 64;
-// In meters, how far ahead of what the camera looks at its middle is.
+// Meters from the camera's target to the center of the map, along the view.
 constexpr float kAhead = 24.0f;
 
 }  // namespace

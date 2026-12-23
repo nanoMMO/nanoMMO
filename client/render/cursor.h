@@ -3,10 +3,9 @@
 
 namespace nanommo {
 
-/// What the mouse is over in the world.
 enum class Pointing { kNothing, kNpc, kMonster, kItem };
 
-/// Call it once the GUI is built, which leaves the cursor to us.
+/// Call after the GUI is built, since ImGui's cursor has priority.
 void UpdateCursor(Pointing pointing);
 
 }  // namespace nanommo

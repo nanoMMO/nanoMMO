@@ -15,7 +15,7 @@ namespace nanommo {
 
 namespace {
 
-// Angles in degrees, anticlockwise from the right.
+// Elliptical arc. Degrees counterclockwise from +x.
 GlyphStroke Arc(float x, float y, float wide, float tall, float from,
                 float to) {
   constexpr float kStep = 12.0f;

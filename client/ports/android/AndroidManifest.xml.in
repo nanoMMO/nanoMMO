@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 16 turns predictive back on for target 36, and Back would then go
-     home without reaching the game. -->
+<!-- enableOnBackInvokedCallback: with target 36, Android 16 enables predictive
+     back, which leaves the app without sending the key event. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nenuadrian.nanommo"
     android:versionCode="@version_code@"

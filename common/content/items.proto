@@ -21,7 +21,7 @@ enum Stat {
   STAT_NONE = 0;
   STAT_DAMAGE = 1;
   STAT_HEALTH = 2;
-  // Off each blow a monster lands on the player, down to one.
+  // Subtracted from the damage of a hit by a monster, down to 1.
   STAT_ARMOUR = 3;
 }
 
@@ -31,15 +31,15 @@ message Modifier {
 }
 
 message Weapon {
-  // In meters.
+  // Meters.
   float reach = 1;
   uint32 swing_ms = 2;
-  // How far into the swing the blow lands.
+  // Time from the start of the swing to the hit.
   uint32 hit_ms = 3;
   uint32 damage = 4;
 }
 
-// The reach is in meters.
+// Meters.
 message Rod {
   float reach = 1;
 }
@@ -49,14 +49,15 @@ message Equip {
   repeated Modifier modifiers = 2;
 }
 
-// Each one of the item gets from min to max as it's made.
+// Uniform random stat, rolled when the item is created. min and max are
+// included.
 message Roll {
   Stat stat = 1;
   int32 min = 2;
   int32 max = 3;
 }
 
-// Each use uses one up.
+// Consumable. One use takes one item.
 message Use {
   uint32 heal = 1;
   uint32 cooldown_ms = 2;
@@ -64,87 +65,87 @@ message Use {
   uint32 lasts_ms = 4;
 }
 
-// Sizes are shares of the look's length, and colors are 0xRRGGBBAA.
+// Sizes are fractions of Look.length, colors 0xRRGGBBAA.
 message Sword {
-  // From the guard to the point.
+  // Length from the guard to the tip.
   optional float blade = 1;
   optional float width = 2;
-  // How much wider it grows in its middle, as a share of the width.
+  // Widening in the middle, as a fraction of the width.
   optional float swell = 3;
-  // As a share of the blade.
+  // Length of the taper, as a fraction of the blade.
   optional float point = 4;
   optional float guard = 5;
-  // How far the guard's ends bend toward the grip, or the point below zero.
+  // Bend of the guard's ends toward the grip. Negative bends toward the tip.
   optional float droop = 6;
-  // Turns of wrapping.
+  // Number of turns.
   optional uint32 wraps = 7;
   optional uint32 steel = 8;
   optional uint32 edge = 9;
   optional uint32 hilt = 10;
   optional uint32 wrap = 11;
-  // How far the blade bows back at its point, or toward its edge below zero.
+  // Curve of the tip toward the back. Negative curves toward the edge.
   optional float curve = 12;
-  // The edge's glow, which blooms from about 1, or 0 without one.
+  // Emission of the edge. Blooms from about 1. 0 for none.
   optional float glow = 13;
 }
 
-// In meters, with the look's length the whole of it and colors as 0xRRGGBBAA.
+// Meters, colors 0xRRGGBBAA. Look.length is the total length.
 message Polearm {
   enum Head {
     HEAD_LEAF = 0;
     HEAD_BROAD = 1;
     HEAD_SPIKE = 2;
-    // A spike with an axe's blade on one side and a hook on the other.
+    // Spike with an axe blade on one side and a hook on the other.
     HEAD_HALBERD = 3;
     HEAD_GLAIVE = 4;
   }
   Head head = 1;
-  // A halberd's width is how far its blade stands out from the shaft.
+  // For a halberd, head_width is how far the blade extends from the shaft.
   optional float head_length = 2;
   optional float head_width = 3;
-  // Across.
+  // Diameter.
   optional float shaft = 4;
   optional float socket = 5;
   optional uint32 bands = 6;
-  // The tassel's length, or none at zero.
+  // Length of the tassel. 0 for none.
   optional float tassel = 7;
-  // The length of the cap at the shaft's foot.
+  // Length of the cap at the lower end.
   optional float butt = 8;
   optional uint32 wood = 9;
   optional uint32 steel = 10;
   optional uint32 edge = 11;
   optional uint32 band = 12;
   optional uint32 tassel_color = 13;
-  // The edge's glow, which blooms from about 1, or 0 without one.
+  // Emission of the edge. Blooms from about 1. 0 for none.
   optional float glow = 14;
 }
 
-// In meters, with the look's length the haft's and colors as 0xRRGGBBAA.
+// Meters, colors 0xRRGGBBAA. Look.length is the length of the haft.
 message Axe {
-  // One, or two back to back. One without it.
+  // 1, or 2 for a double-bitted axe. Default 1.
   optional uint32 blades = 1;
-  // The edge's height, from tip to tip.
+  // Height of the edge from tip to tip.
   optional float bit = 2;
-  // How far the edge stands out from the haft.
+  // Distance of the edge from the haft.
   optional float reach = 3;
-  // How far the lower tip hangs past the edge's own height.
+  // Extension of the lower tip.
   optional float beard = 4;
-  // How far the edge bows out between its tips.
+  // Bulge of the edge between its tips.
   optional float curve = 5;
-  // The length of a single blade's back spike, or none at zero.
+  // Length of a back spike on a single-bitted axe. 0 for none.
   optional float spike = 6;
-  // The thickness across, and turns of wrapping.
+  // Diameter of the haft, and number of turns.
   optional float haft = 7;
   optional uint32 wraps = 8;
   optional uint32 wood = 9;
   optional uint32 steel = 10;
   optional uint32 edge = 11;
   optional uint32 wrap = 12;
-  // The edge's glow, which blooms from about 1, or 0 without one.
+  // Emission of the edge. Blooms from about 1. 0 for none.
   optional float glow = 13;
 }
 
-// In meters, with the look's length the whole of it and colors as 0xRRGGBBAA.
+// Meters, colors 0xRRGGBBAA. Look.length is the total length.
 message Mace {
   enum Head {
     HEAD_BLOCK = 0;
@@ -152,24 +153,25 @@ message Mace {
     HEAD_SPIKED = 2;
   }
   Head head = 1;
-  // The block's length across the haft, or the head's width.
+  // Width of the head, or length of the block across the haft.
   optional float size = 2;
-  // Flanges or spikes. A block has one on its back, and one on top past two.
+  // Number of flanges or spikes. A block has one at the back, and one on top if
+  // 3.
   optional uint32 points = 3;
-  // How far the flanges or spikes stand out.
+  // Length of the flanges or spikes.
   optional float spike = 4;
-  // The thickness across, and turns of wrapping.
+  // Diameter of the haft, and number of turns.
   optional float haft = 5;
   optional uint32 wraps = 6;
   optional uint32 wood = 7;
   optional uint32 steel = 8;
   optional uint32 wrap = 9;
   optional uint32 edge = 10;
-  // The edge's glow, which blooms from about 1, or 0 without one.
+  // Emission of the edge. Blooms from about 1. 0 for none.
   optional float glow = 11;
 }
 
-// In meters, with the look's length the whole of it and colors as 0xRRGGBBAA.
+// Meters, colors 0xRRGGBBAA. Look.length is the total length.
 message Staff {
   enum Gem {
     GEM_ORB = 0;
@@ -177,50 +179,50 @@ message Staff {
   }
   Gem gem = 1;
   optional float size = 2;
-  // One without it.
+  // Default 1.
   optional uint32 strands = 3;
-  // Turns of the strands from foot to top.
+  // Turns of the strands over their length.
   optional float twist = 4;
   optional uint32 knots = 5;
   optional uint32 prongs = 6;
-  // Across.
+  // Diameter.
   optional float shaft = 7;
-  // It blooms from about 1, and is 1.5 without one.
+  // Emission of the gem. Blooms from about 1. Default 1.5.
   optional float glow = 8;
   optional uint32 wood = 9;
   optional uint32 gem_color = 10;
   optional uint32 prong = 11;
 }
 
-// As 0xRRGGBBAA.
+// 0xRRGGBBAA.
 message Flask {
   optional uint32 liquid = 1;
   optional uint32 glass = 2;
   optional uint32 cork = 3;
 }
 
-// As 0xRRGGBBAA.
+// 0xRRGGBBAA.
 message Bone {
   optional uint32 color = 1;
 }
 
-// As 0xRRGGBBAA.
+// 0xRRGGBBAA.
 message Pole {
   optional uint32 wood = 1;
   optional uint32 cork = 2;
 }
 
-// Colors as 0xRRGGBBAA, and sizes as shares of its length.
+// Colors 0xRRGGBBAA, sizes as fractions of the length.
 message Fish {
   optional uint32 color = 1;
-  // As its body without them.
+  // Default is `color`.
   optional uint32 fins = 2;
   optional float depth = 3;
-  // How far it bends from side to side, straight without it.
+  // Sideways bend of the body. 0 for straight.
   float winds = 4;
 }
 
-// A body from the monsters file, with its height in meters.
+// `body` is a name in Monsters.bodies. Height in meters.
 message Pet {
   string body = 1;
   float height = 2;
@@ -237,8 +239,7 @@ message Cloak {
   float length = 1;
   float width = 2;
   float stiffness = 3;
-  // As 0xRRGGBBAA. The lining is a darker shade of the cloth when unset, and
-  // the hem goes without a trim.
+  // 0xRRGGBBAA. 0 for a lining in a darker shade of the cloth, and for no trim.
   uint32 lining = 4;
   uint32 trim = 5;
 }
@@ -253,17 +254,17 @@ message Look {
   Staff staff = 15;
   Flask flask = 9;
   Bone bone = 10;
-  // In meters, from end to end.
+  // Total length in meters.
   float length = 2;
-  // Where the hand holds it, as a share of its length from the bottom.
+  // Position of the hand from the lower end, as a fraction of the length.
   float grip = 3;
-  // In degrees up from ahead. By its kind without it, such as 70 for a staff.
+  // Degrees above horizontal when held. The default depends on the kind.
   optional float raise = 16;
-  // As 0xRRGGBBAA, over the weapon's own colors.
+  // 0xRRGGBBAA. Replaces the weapon's colors.
   optional uint32 tint = 5;
-  // Drawn over the figure's body when it's worn.
+  // Worn over the figure's body.
   repeated figures.Part parts = 6;
-  // Its white parts take on the color of the player who wears it.
+  // White parts take the wearer's color.
   bool dyed = 7;
   Pole pole = 11;
   Pet pet = 17;
@@ -272,12 +273,12 @@ message Look {
 }
 
 message Item {
-  // From one, and kept for good.
+  // From 1. Stored in saves, not to be reused.
   uint32 id = 1;
   string name = 2;
   Weapon weapon = 3;
   Look look = 4;
-  // How many go in one slot of a bag. One without it.
+  // Maximum per bag slot. 0 means 1.
   uint32 stack = 5;
   Equip equip = 6;
   Use use = 7;
@@ -288,10 +289,10 @@ message Item {
 
 message Stack {
   uint32 item = 1;
-  // One without it.
+  // 0 means 1.
   uint32 count = 2;
   repeated Modifier rolls = 3;
-  // Unique to one of an item that doesn't stack, and zero for one that does.
+  // Unique id of an item that doesn't stack, 0 otherwise. Set by the server.
   uint64 serial = 4;
 }
 
@@ -299,8 +300,8 @@ message Items {
   reserved 1;
   reserved "starting_weapon";
   repeated Item items = 2;
-  // Worn if the slot is free, and in the bag if not.
+  // Equipped if the slot is free, else put in the bag.
   repeated Stack starting = 3;
-  // Ids no item can take again, since players may still have them.
+  // Ids of removed items, which saves can still have. The parser rejects them.
   repeated uint32 retired = 4;
 }

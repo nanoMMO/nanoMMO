@@ -10,16 +10,16 @@
 
 namespace nanommo::looks {
 
-/// The parts of theme.h, cut in wood. theme.cc calls these.
+/// Woodcut drawing for the widgets of theme.h, called by theme.cc.
 
-/// The ground of the panel being built, or ink outside one.
+/// kInk outside a panel.
 Ground GroundNow();
 
-/// Swaps ImGui's colors for the ground's until LeaveGround.
+/// Pushes a ground and sets its ImGui style colors. LeaveGround() pops it.
 void EnterGround(Ground ground);
 void LeaveGround();
 
-/// A sheet of paper on a slab or over the world, while it's there.
+/// Scope for drawing on paper over another ground.
 class OnSheet {
  public:
   explicit OnSheet(const ImDrawList* draw);
@@ -31,7 +31,7 @@ class OnSheet {
   AsDrawn drawn_;
 };
 
-/// Words are light on it.
+/// True if text is light on the current ground.
 inline bool Dark() { return GroundNow() != Ground::kPaper; }
 
 struct PanelFace {
@@ -42,8 +42,8 @@ struct PanelFace {
   bool resizes = false;
 };
 
-/// Under a window's own drawing. Below half its alpha, ink shows its words
-/// alone, and at 0 its title too.
+/// Window background and title. At alpha 0.5 and below, kInk has text alone,
+/// and its title shows again at 0.
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground);
 
 void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,
@@ -55,10 +55,8 @@ ButtonFace DrawCutButton(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
 void DrawCutBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 ImU32 color, const char* text);
 
-/// Lit from 0 to 1.
 void DrawCutWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
-/// On its own over the world, cut out of ink, or in ink on a sheet.
 void DrawCutTitle(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                   ImU32 color, const char* text);
 

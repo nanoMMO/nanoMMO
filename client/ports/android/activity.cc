@@ -5,21 +5,20 @@
 #include <android_native_app_glue.h>
 #include <jni.h>
 
-// raylib's, which its header leaves out.
+// Defined by raylib, but not declared in raylib.h.
 extern "C" struct android_app* GetAndroidApp(void);
 
 namespace nanommo::android {
 
 namespace {
 
-// Room for the references one of our calls makes.
 constexpr jint kReferences = 32;
 
 }  // namespace
 
 android_app* App() { return GetAndroidApp(); }
 
-// The NDK calls it clazz, and it's the activity, not its class.
+// The NDK names it clazz, but it holds the activity instance.
 jobject Activity() { return App()->activity->clazz; }
 
 std::string DataFolder() { return App()->activity->internalDataPath; }

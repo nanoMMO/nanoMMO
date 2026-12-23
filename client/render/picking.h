@@ -17,30 +17,30 @@
 
 namespace nanommo {
 
-/// The player stands at you, and the NPC has to be near enough to talk to.
+/// The closest hit within kTalkReach of `you`, or nullptr.
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you);
 
-/// On our side in Campus Martius, where rival_of is our faction.
+/// Same faction as the player in Campus Martius. rival_of is the player's.
 bool Ours(const Figure& figure, uint32_t rival_of);
 
-/// enemy is the guild at war with ours.
+/// `enemy` is the tag of the guild at war with the player's.
 bool Enemy(const Figure& figure, std::string_view enemy, uint32_t rival_of = 0);
 
-/// An opponent in a duel or an enemy counts as a monster.
+/// Includes the duel opponent and enemy players.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
                           uint32_t opponent = 0, std::string_view enemy = {},
                           uint32_t rival_of = 0);
 
-/// Of all kinds but you, alive or not.
+/// Includes dead figures, excludes the player.
 const Figure* PickAnyone(const std::vector<Figure>& figures, const Ray& ray);
 
 bool Picked(const Figure& figure, uint32_t target, uint32_t target_player);
 
-/// Within the farthest a player sees.
+/// Up to the maximum view distance.
 std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray);
 
-/// Where the ground under the ray is under water.
+/// nullopt if the ray hits land above sea level.
 std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray);
 
 std::vector<Cube> GroundCubes(const protocol::World& world,

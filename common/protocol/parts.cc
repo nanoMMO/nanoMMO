@@ -22,16 +22,16 @@ namespace nanommo {
 
 namespace {
 
-// The most that sent, part and parts take in front of the pieces.
+// Maximum encoded size of sent, part and parts.
 constexpr std::size_t kHeader = 10 + 3 + 3;
 
-// A frame of 200 ms has as many worlds in it.
+// Snapshots acked per input. Covers a frame of 200 ms.
 constexpr std::size_t kMostTold = 4;
 
-// How many numbers AddMoved puts in for one.
+// Values per unit in moved_players and moved_monsters.
 constexpr int kMovedNumbers = 4;
 
-// Names, kinds, levels and looks come as they change, and stay until then.
+// Keeps the known values of fields that the server omits while unchanged.
 template <typename Unit>
 void Update(Unit& known, const Unit& now) {
   Unit merged = now;
@@ -59,7 +59,7 @@ void Update(Unit& known, const Unit& now) {
   known = std::move(merged);
 }
 
-// Protobuf's wire types.
+// Protobuf wire types.
 constexpr uint32_t kVarint = 0;
 constexpr uint32_t kLengthDelimited = 2;
 
@@ -76,7 +76,7 @@ std::size_t VarintSize(uint64_t value) {
   return size;
 }
 
-// The most a varint of 32 bits and one of 64 take.
+// Maximum varint sizes for 32 and 64 bits.
 constexpr std::size_t kMostVarint32 = 5;
 constexpr std::size_t kMostVarint = 10;
 
@@ -94,7 +94,7 @@ void AppendVarint(std::string& bytes, uint64_t value) {
   bytes.append(varint.data(), PutVarint(varint.data(), value));
 }
 
-// As protobuf writes a sint32.
+// Protobuf's sint32 encoding.
 uint32_t ZigZag(int32_t value) {
   return (static_cast<uint32_t>(value) << 1) ^
          static_cast<uint32_t>(value >> 31);
@@ -110,7 +110,7 @@ int32_t From(int32_t coordinate, int32_t origin) {
       std::numeric_limits<int32_t>::max()));
 }
 
-// The unit's list in the world, and its x_cm and z_cm, by field number.
+// Field numbers of the unit list in World, and of x_cm and z_cm in the unit.
 struct Fields {
   uint32_t list = 0;
   uint32_t x = 0;
@@ -153,7 +153,7 @@ std::size_t PlaceSize(const Fields& fields, const Piece& piece, Origin origin) {
   return size;
 }
 
-// From the world's origin to the land's middle.
+// Rebases positions from World.origin to the land's center.
 template <typename Unit>
 void FromOrigin(Unit& unit, const protocol::Position& origin) {
   unit.set_x_cm(AddCentimetres(unit.x_cm(), origin.x_cm()));
@@ -164,7 +164,7 @@ void FromOrigin(Unit& unit, const protocol::Position& origin) {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 constexpr int32_t kYaws = 256;
-// Standing, walking and running, or it's doing something else.
+// Values of motion in the gait. kElse is a motion other than these three.
 constexpr int32_t kGaits = 4;
 constexpr int32_t kElse = 3;
 
@@ -185,13 +185,13 @@ void TakeGait(Unit& unit, int32_t gait) {
   }
 }
 
-// One we've never had whole is left out, as it was from the world.
+// Applies packed positions. Skips units the client doesn't have in full.
 template <typename Unit, typename Numbers>
 void Move(std::map<uint32_t, Unit>& units, const Numbers& moved,
           const protocol::Position& origin, std::set<uint32_t>& seen) {
   uint32_t id = 0;
   for (int i = 0; i + kMovedNumbers <= moved.size(); i += kMovedNumbers) {
-    // A list's first is its id below zero, as a datagram can hold several.
+    // A negative id starts a new list. Protobuf concatenates repeated fields.
     id = moved[i] > 0 ? id + static_cast<uint32_t>(moved[i])
                       : static_cast<uint32_t>(-int64_t{moved[i]});
     const auto unit = units.find(id);
@@ -323,7 +323,7 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin) {
       PlaceSize(fields, piece, origin) + piece.bytes.size();
   AppendVarint(world, Tag(fields.list, kLengthDelimited));
   AppendVarint(world, unit);
-  // Protobuf takes fields in whatever order they come, and leaves zeros out.
+  // Protobuf accepts fields in arbitrary order and omits zeros.
   const uint32_t x = ZigZag(From(piece.x_cm, origin.x_cm));
   const uint32_t z = ZigZag(From(piece.z_cm, origin.z_cm));
   if (x != 0) {
@@ -381,7 +381,7 @@ void Parts::Add(const protocol::World& part) {
     held_.clear();
     held_monsters_.clear();
   }
-  // Another land's NPCs may have the same ids.
+  // Ids are unique per land.
   if (part.land() != land_) {
     npcs_.clear();
     ground_.clear();
@@ -402,7 +402,7 @@ void Parts::Add(const protocol::World& part) {
       part.has_game_master() ? std::optional(part.game_master()) : std::nullopt;
   cooldowns_ = {part.cooldowns().begin(), part.cooldowns().end()};
   skills_ = {part.skills().begin(), part.skills().end()};
-  // They come once a second, in one of the parts.
+  // Sent once a second, in one of the parts.
   if (!part.designs().empty()) {
     designs_ = {part.designs().begin(), part.designs().end()};
   }
@@ -436,7 +436,7 @@ void Parts::Add(const protocol::World& part) {
   }
   for (protocol::Npc npc : part.npcs()) {
     FromOrigin(npc, part.origin());
-    // The id first, since the right side of an assignment goes before its left.
+    // Read the id before the move, since the right side is evaluated first.
     const uint32_t id = npc.id();
     npcs_[id] = {.npc = std::move(npc), .sent = part.sent()};
   }

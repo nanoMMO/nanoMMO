@@ -24,66 +24,65 @@
 
 namespace nanommo {
 
-/// What the login screens want of their scene.
+/// Input of the 3D scene from the login UI.
 struct LoginView {
-  /// In the order the camera goes through them.
+  /// Stations along the camera path, in order.
   enum class Place { kShore, kGates, kCamp, kNew };
 
   struct World {
     std::string name;
-    /// From 0, empty, to 1.
+    /// Population, [0, 1].
     float busy = 0.0f;
-    /// Whether this client can go there.
+    /// Whether this client can join.
     bool open = true;
   };
 
   Place place = Place::kShore;
   std::vector<World> worlds;
   int world = 0;
-  /// What the pointer is over, or -1.
+  /// Hovered index, or -1.
   int pointed = -1;
   std::vector<Figure> characters;
   uint32_t picked = 0;
   std::optional<Figure> draft;
-  /// In radians, as the player has turned who's picked.
+  /// Rotation of the selected character in radians.
   float turn = 0.0f;
-  /// The camera goes on in, as the loading screen covers it.
+  /// Moves the camera forward during the fade to the loading screen.
   bool entering = false;
-  /// Where the mouse is from the middle of the window, from -1 to 1, which the
-  /// camera leans to.
+  /// Mouse position for parallax, [-1, 1] from the window's center.
   Vector2 pointer{0.0f, 0.0f};
-  /// While the login server is asked something.
+  /// A request to the login server is pending.
   bool asking = false;
-  /// How many times it has said no, which dims the lava.
+  /// Counter of failed requests. A change dims the lava.
   int refused = 0;
-  /// How much has been typed, which stirs the crater.
+  /// Counter of typed characters. A change makes the crater brighter.
   int typed = 0;
-  /// How many times the draft's looks have changed, for the brazier to flare.
+  /// Counter of appearance changes. A change flares up the brazier.
   int restyled = 0;
-  /// From 0 to 1, as GraphicsSettings::heavy_blows, for flashes and shakes.
+  /// GraphicsSettings::heavy_blows. Scales flashes and shaking, [0, 1].
   float jolts = 1.0f;
 };
 
-/// Where in the window the scene has something, in points.
+/// Projected position of a world or a character for the UI. Points.
 struct LoginSpot {
   Vector2 top{0.0f, 0.0f};
   Vector2 foot{0.0f, 0.0f};
-  /// Half its width.
+  /// Half width.
   float half = 0.0f;
-  /// From 0, out of view or on its way, to 1.
+  /// Visibility, [0, 1]. 0 outside the view or during a camera move.
   float shown = 0.0f;
 };
 
 struct LoginSpots {
-  /// As the view had them.
+  /// Same order as in LoginView.
   std::vector<LoginSpot> worlds;
   std::vector<LoginSpot> characters;
-  /// How bright the fire in front of the camera is, about 1.
+  /// Brightness of the nearest fire, about 1.
   float glow = 1.0f;
 };
 
-/// A lava sea at dusk that the login screens' camera goes through, on the
-/// world's renderer, which it leaves clean.
+/// Volcanic background scene of the login screens. Uses the world's Renderer
+/// and resets it in the destructor.
 class LoginScene {
  public:
   LoginScene(Renderer& renderer, const Content& content);
@@ -92,31 +91,30 @@ class LoginScene {
   LoginScene(const LoginScene&) = delete;
   LoginScene& operator=(const LoginScene&) = delete;
 
-  /// Moves the camera and what stands there. The size is in points.
+  /// width and height are in points.
   void Update(const LoginView& view, float seconds, float width, float height);
 
-  /// On top of the renderer's own Draw, in the same frame.
+  /// Call after Renderer::Draw() in the same frame.
   void Draw() const;
 
   const LoginSpots& spots() const { return spots_; }
 
-  /// Lightning since the last call, in meters from the camera and from -1, the
-  /// left, to 1, the right.
+  /// Lightning since the last call. Meters, and stereo pan in [-1, 1].
   struct Thunder {
     float away = 0.0f;
     float pan = 0.0f;
   };
   std::vector<Thunder> TakeThunder();
 
-  /// How near the camera is to the volcano and to the campfire, from 0 to 1.
+  /// Volumes of the lava and the campfire sounds, [0, 1].
   float by_lava() const;
   float by_fire() const;
 
-  /// Whether the camera has gone through a gate since the last call.
+  /// Whether the camera passed a gate since the last call.
   bool TakePassed() { return std::exchange(passed_, false); }
 
-  /// The renderer's own for the light shafts, which are gone by the camp,
-  /// where a bright gem would throw one over who holds it.
+  /// The renderer's atmosphere for PostProcess::set_sun(). Fades out the shafts
+  /// at the camp, where bright gems would cast them.
   Atmosphere ShaftLight() const;
 
  private:
@@ -127,11 +125,11 @@ class LoginScene {
     float rising = 0.0f;
     float lit = 0.0f;
     float wait = 0.0f;
-    /// From 0 to 1, as its runes light one after the other.
+    /// Progress of the runes lighting up, [0, 1].
     float woken = 0.0f;
-    /// How far the land shows through the light.
+    /// Opacity of the land behind the gate.
     float open = 0.0f;
-    /// As far as a ring of light has gone, or 1 for none.
+    /// Progress of the light ring, 1 when done.
     float ring = 1.0f;
   };
 
@@ -141,16 +139,16 @@ class LoginScene {
     float yaw = 0.0f;
     float formed = 0.0f;
     float wait = 0.0f;
-    /// In seconds into sitting down, or 0 on their feet.
+    /// Seconds into the sitting animation, 0 while standing.
     float seated = 0.0f;
   };
 
-  /// How a character is to stand.
+  /// Target position and pose of a character.
   struct Stance {
     Vector3 to;
     float yaw = 0.0f;
     bool sits = false;
-    /// In seconds, before they show.
+    /// Delay in seconds before it appears.
     float wait = 0.0f;
   };
 
@@ -169,7 +167,7 @@ class LoginScene {
   Pose PoseAt(float along) const;
   void MoveCamera(const LoginView& view, float seconds, float aspect);
   void Locate(const LoginView& view, float width, float height);
-  /// How near a camera there is to going through the gate, from 0 to 1.
+  /// Proximity of the camera to the gate it passes, [0, 1].
   float RushAt(float z) const;
   void DrawPlume() const;
   void DrawMist() const;
@@ -188,7 +186,7 @@ class LoginScene {
   Volcano volcano_;
   Arch arch_;
   Eruption eruption_;
-  /// The emote the others by the fire hold, or 0.
+  /// Id of the emote for sitting, or 0.
   uint32_t sit_ = 0;
   Shader shader_;
   Shader gate_shader_;
@@ -203,8 +201,8 @@ class LoginScene {
   std::map<uint32_t, Standing> standing_;
   float clock_ = 0.0f;
   bool placed_ = false;
-  /// Where the camera is on its way, from 0 on the shore to 3, and what it
-  /// follows there.
+  /// Camera position along the path, from 0 at the shore to 3. The *_leading_
+  /// members are the first stage of the smoothing in Follow().
   float along_ = 0.0f;
   float leading_ = 0.0f;
   float gate_x_ = 0.0f;
@@ -214,14 +212,14 @@ class LoginScene {
   float row_leading_ = 0.0f;
   float picked_x_ = 0.0f;
   float picked_leading_ = 0.0f;
-  /// In meters back from the line, for a wide one to fit.
+  /// Distance of the camera from the characters in meters.
   float back_ = 0.0f;
   float back_leading_ = 0.0f;
   float pushed_ = 0.0f;
   float rush_ = 0.0f;
   Vector2 lean_{0.0f, 0.0f};
   Vector2 leaning_{0.0f, 0.0f};
-  /// The answers of the view before, to tell a new one by.
+  /// Previous LoginView values, for detecting changes.
   int refused_ = 0;
   int typed_ = 0;
   int restyled_ = 0;
@@ -229,12 +227,12 @@ class LoginScene {
   bool was_entering_ = false;
   LoginView::Place was_ = LoginView::Place::kShore;
   float jolts_ = 1.0f;
-  /// From 0 to 1, after each key.
+  /// Set by typing, decays to 0.
   float stirred_ = 0.0f;
-  /// The share of its usual glow that the lava gives off.
+  /// Emission of the lava relative to normal.
   float glow_ = 1.0f;
   float dimmed_ = 0.0f;
-  /// From 1 as someone's picked, down to 0.
+  /// Set to 1 by a selection, decays to 0.
   float flare_ = 0.0f;
   float flared_at_ = -10.0f;
   Vector3 flares_{0.0f, 0.0f, 0.0f};

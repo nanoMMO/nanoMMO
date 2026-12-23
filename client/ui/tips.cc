@@ -18,7 +18,6 @@ namespace nanommo {
 
 namespace {
 
-// In points.
 constexpr float kHeadingSize = 19.0f;
 constexpr float kTipSize = 25.0f;
 constexpr float kGap = 6.0f;

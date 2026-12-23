@@ -65,7 +65,6 @@ bool Roomy(Position at) {
   return true;
 }
 
-// Where there's room to stand on the storey and on the one over it.
 Position Under(int storey) {
   const Storeys::Bounds in = Candlemere().storeys()->BoundsOf(storey + 1);
   for (float z = in.z0; z < in.z1; z += 0.5f) {
@@ -85,7 +84,6 @@ Position Over(Position at) {
   return at;
 }
 
-// The highest floor of the great tower, over its foot.
 Position TowerTop() {
   const int top = Candlemere().storeys()->storeys().back();
   const Storeys::Bounds in = Candlemere().storeys()->BoundsOf(top);

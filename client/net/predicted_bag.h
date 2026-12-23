@@ -9,17 +9,17 @@
 
 namespace nanommo {
 
-/// Does an item action at once on a copy, until the server's bag comes.
+/// Client-side prediction of bag actions, until the server's next revision.
 class PredictedBag {
  public:
-  /// In seconds.
+  /// Seconds before an unconfirmed prediction is dropped.
   static constexpr float kPatience = 1.0f;
 
   explicit PredictedBag(const ItemTable& items) : items_(items) {}
 
   protocol::Inventory Shown(const protocol::Inventory& server, float seconds);
 
-  /// Done to the bag shown, if the rules allow it.
+  /// Ignores actions the inventory rules reject.
   void Act(const protocol::Inventory& server,
            const protocol::ItemAction& action);
 
@@ -28,7 +28,7 @@ class PredictedBag {
  private:
   const ItemTable& items_;
   std::optional<protocol::Inventory> ahead_;
-  // The server's revision when we went ahead, and the seconds since.
+  // Server revision before the prediction, and seconds since the last action.
   uint32_t revision_ = 0;
   float waited_ = 0.0f;
 };

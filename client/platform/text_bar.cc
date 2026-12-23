@@ -19,12 +19,10 @@ constexpr char32_t kEnter = U'\n';
 constexpr char32_t kReturn = U'\r';
 constexpr char32_t kEscape = U'\x1b';
 
-// In points, at a scale of one.
 constexpr float kMargin = 12.0f;
 constexpr float kHeight = 44.0f;
 constexpr float kPadding = 14.0f;
 
-// In UTF-8.
 void Append(std::string& text, char32_t character) {
   const auto byte = [](char32_t bits) { return static_cast<char>(bits); };
   if (character < 0x80) {
@@ -60,13 +58,12 @@ TextBar::Keyboard TextBar::Update(TextFields& fields,
         fields.shown(),
         [&](const ShownField& shown) { return shown.box.Contains(*lifted); });
     if (field != fields.shown().end()) {
-      // The same field again keeps what's typed, which it may not show yet.
+      // Tapping the edited field again keeps the text typed so far.
       if (field_ != field->id) {
         Open(*field);
       }
       keyboard = Keyboard::kShow;
     } else if (open() && box.Contains(*lifted)) {
-      // A tap on the bar brings back a keyboard the player put away.
       keyboard = Keyboard::kShow;
     } else if (open()) {
       Close();
@@ -113,7 +110,7 @@ void TextBar::Close() {
 }
 
 void TextBar::Erase() {
-  // The bytes after a UTF-8 character's first all start with the bits 10.
+  // Skip UTF-8 continuation bytes, 10xxxxxx.
   while (!text_.empty() &&
          (static_cast<unsigned char>(text_.back()) & 0xC0) == 0x80) {
     text_.pop_back();
@@ -151,7 +148,6 @@ void DrawTextBar(const TextBar& bar, Box box, float time) {
   const ImVec2 size = ImGui::CalcTextSize(words.c_str());
   const float left = min.x + Ui(kPadding);
   const float right = max.x - Ui(kPadding);
-  // A line longer than the bar shows its end.
   const float x = hint ? left : std::min(left, right - size.x);
   const float y = (min.y + max.y - size.y) / 2.0f;
   draw->PushClipRect({left - Ui(4.0f), min.y}, {right + Ui(3.0f), max.y}, true);

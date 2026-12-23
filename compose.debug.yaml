@@ -1,4 +1,4 @@
-# For gdb, with COMPOSE_FILE=compose.yaml:compose.debug.yaml, then
+# gdb on a server, with COMPOSE_FILE=compose.yaml:compose.debug.yaml.
 # docker compose exec server gdb -q -p 1, or docker compose run --rm client.
 
 services:
@@ -9,13 +9,13 @@ services:
     entrypoint: ["/src/build-debug/bin/nanommo_server"]
     environment:
       NANOMMO_CONTENT: /src/data
-    # Ubuntu's kernel lets gdb attach with this capability alone.
+    # Needed to attach to a process on Ubuntu's kernel.
     cap_add:
       - SYS_PTRACE
-    # gdb's run turns off address randomization, which Docker's seccomp profile refuses.
+    # gdb disables ASLR for `run`, which Docker's seccomp profile blocks.
     security_opt:
       - seccomp=unconfined
-    # A crash leaves a core as big as the process.
+    # No limit for core dumps.
     ulimits:
       core: -1
     volumes:
@@ -37,7 +37,7 @@ services:
     volumes:
       - ./cores:/src/cores
 
-  # Offline in its own world. gdbserver listens on 2345.
+  # Offline client. gdbserver listens on 2345.
   client:
     image: nanommo-debug
     build:
@@ -45,7 +45,7 @@ services:
       target: debug
     profiles:
       - debug
-    # xvfb-run waits for its X server forever as a container's first process.
+    # As PID 1, xvfb-run waits forever for its X server.
     init: true
     entrypoint: ["xvfb-run", "-a"]
     command: ["gdb", "-q", "--args", "build-debug/bin/nanommo_client", "--offline"]

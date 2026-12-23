@@ -11,35 +11,50 @@
 
 namespace nanommo {
 
-/// Draws the others a little in the past, between two worlds.
+/// Snapshot interpolation of the other players and the monsters. Draws them in
+/// the past, between the two buffered snapshots around the drawn time.
+///
+/// ```
+///  World --Add()--> snapshots_, the last 20
+///
+///      s17       s18         s19       s20
+///   ----+---------+-----^-----+---------+----^---> World.sent, server clock
+///                       |                    |
+///               now - Behind(now)     now - LeastAhead()
+///                       |<---- Delay() ---->|      60 to 150 ms
+///
+///  Shown()  s18 and s19 around the drawn time, position = Mix(s18, s19)
+///           no snapshot after it, extrapolated up to kMostAhead
+/// ```
+///
+/// Wanted() adapts the delay to the jitter of the last 80 arrivals. The drawn
+/// time slews toward it by 5% at most.
 class Interpolation {
  public:
-  /// In seconds, two of the server's ticks, until it knows how evenly worlds
-  /// come, and then between these.
+  /// Seconds. kDelay is for the first 20 snapshots, then Wanted() sets it.
   static constexpr double kDelay = 0.1;
   static constexpr double kLeastDelay = 0.06;
   static constexpr double kMostDelay = 0.15;
 
-  /// In seconds past the newest world.
+  /// Seconds of extrapolation past the newest snapshot.
   static constexpr double kMostAhead = 0.1;
 
-  /// In seconds past the last world with someone the server holds back.
+  /// The same for held units, which can miss several snapshots.
   static constexpr double kMostHeld = 0.5;
 
-  /// Leaves out figures the server held back. now is in seconds.
+  /// Skips units in held_players and held_monsters, whose positions are stale.
+  /// now is local time in seconds.
   void Add(const protocol::World& world, double now);
 
   protocol::World Shown(const protocol::World& newest, double now);
 
-  /// In microseconds on the server's clock, or 0 before a world has come.
+  /// Drawn time on the server clock, in microseconds. 0 before a snapshot.
   int64_t Drawn(double now) const;
 
-  /// In seconds, how far it draws behind our clock, which goes to what's wanted
-  /// too slowly to see in how they walk.
+  /// Local clock minus the drawn time, in seconds. Includes the clock offset.
   double Behind(double now) const;
 
-  /// In seconds, how far it draws behind the worlds that take least to come, or
-  /// 0 before one has come.
+  /// Delay in seconds without the clock offset. 0 before the first snapshot.
   double Delay(double now) const;
 
  private:
@@ -47,57 +62,57 @@ class Interpolation {
     float x = 0.0f;
     float z = 0.0f;
     int storey = 0;
-    /// Past its last world, where it would be if it had gone on.
+    /// Extrapolated past the last snapshot with the unit.
     bool guessed = false;
-    /// From a single world, which doesn't say where it's going.
+    /// From a single snapshot, without a velocity.
     bool alone = false;
-    /// When the later of the worlds it's from was sent.
+    /// Send time of the later snapshot, in seconds on the server clock.
     double sent = 0.0;
   };
-  /// Where one was drawn last, to close on its true place from a wrong guess.
+  /// Drawn state in the previous frame, for blending out extrapolation errors.
   struct Last {
     Place place;
     double at = 0.0;
-    /// In m/s.
+    /// m/s.
     float speed_x = 0.0f;
     float speed_z = 0.0f;
-    /// In meters from its true place.
+    /// Remaining error in meters, added to the interpolated position.
     float off_x = 0.0f;
     float off_z = 0.0f;
   };
-  /// In seconds.
+  /// Seconds.
   struct Arrival {
-    /// Since the world before it was sent.
+    /// Send interval since the previous snapshot.
     double gap = 0.0;
-    /// How far our clock was ahead of the server's when it came.
+    /// Arrival on the local clock minus the send time on the server clock.
     double ahead = 0.0;
   };
   struct Snapshot {
-    /// In seconds on the server's clock.
+    /// Seconds on the server clock.
     double sent = 0.0;
     std::map<uint32_t, Position> players;
     std::map<uint32_t, Position> monsters;
   };
   double Then(double now) const { return now - Behind(now); }
-  /// How far our clock was ahead for the world that took least to come.
+  /// Smallest Arrival::ahead, the clock offset plus the minimum latency.
   double LeastAhead() const;
-  /// How far to draw behind our clock for a world to have come by then.
+  /// Target for Behind(). Ignores the two most delayed arrivals.
   double Wanted() const;
 
-  /// std::nullopt before its first. It goes on `most` seconds past its last.
+  /// Extrapolates up to `most` seconds. nullopt if no snapshot has the unit.
   std::optional<Place> At(bool monster, uint32_t id, double then,
                           const std::deque<Snapshot>::const_iterator& after,
                           double most) const;
 
   Place Eased(Last& last, Place place, double now) const;
-  /// Where to draw it, or std::nullopt for where its newest world has it.
+  /// nullopt draws the unit at its position in the newest snapshot.
   std::optional<Place> Draw(std::map<uint32_t, Last>& units, uint32_t id,
                             const std::optional<Place>& place, double now);
 
   std::deque<Snapshot> snapshots_;
   std::deque<Arrival> arrivals_;
   double wanted_ = 0.0;
-  /// As it was when the newest world came, by our clock.
+  /// Behind() at since_, the local arrival time of the newest snapshot.
   double behind_ = 0.0;
   double since_ = 0.0;
   std::map<uint32_t, Last> players_;

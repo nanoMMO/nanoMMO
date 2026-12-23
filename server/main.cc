@@ -102,7 +102,7 @@ int main(int argc, char* argv[]) {
               << seed_setting << "\n";
     return 1;
   }
-  // As its world's Campus Martius, it runs the battle land alone.
+  // Runs the battle land of Campus Martius alone.
   const bool campus = nanommo::Setting("NANOMMO_CAMPUS", "") == "1";
   const absl::StatusOr<nanommo::Content> content = nanommo::ReadContent(
       nanommo::FileSetting("NANOMMO_CONTENT", "data", "content"));
@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
   }
 
   nanommo::Metrics metrics;
-  // civetweb throws when the port's taken.
+  // civetweb throws if the port is taken.
   std::optional<prometheus::Exposer> exposer;
   try {
     exposer.emplace("0.0.0.0:" + std::to_string(*metrics_port));
@@ -217,11 +217,10 @@ int main(int argc, char* argv[]) {
   }
   asio::thread_pool consul_thread(1);
   asio::post(consul_thread, [] { nanommo::NameThisThread("consul"); });
-  // A beat that waits on Consul is enough, or beats could pile up.
+  // Skip a heartbeat while one is still waiting for Consul.
   std::atomic<bool> waiting = false;
   std::optional<std::tuple<int, int64_t, int64_t>> listed;
   std::string said;
-  // Looks on Consul's thread, and tells the server on its own.
   std::atomic<bool> looking = false;
   auto look = [&consul, &io, &server, &looking, campus, &name] {
     if (campus) {
@@ -247,8 +246,6 @@ int main(int argc, char* argv[]) {
   };
   constexpr std::chrono::seconds kHeartbeat{2};
   asio::steady_timer heartbeat(io);
-  // self is the lambda, which waits on the timer again. async_wait checks the
-  // return type.
   auto beat = [&](this auto self, std::error_code error) -> void {
     if (error) {
       return;
@@ -265,14 +262,14 @@ int main(int argc, char* argv[]) {
             if (listed != shown) {
               status = consul.Register(registration);
             }
-            // Registering keeps a critical check critical, which Pass clears.
+            // Registering keeps a critical check critical, and Pass clears it.
             if (status.ok()) {
               status = consul.Pass(nanommo::InstanceId(registration));
             }
             if (status.ok()) {
               listed = shown;
             } else {
-              // Consul forgets the worlds when it restarts.
+              // Consul loses its services on a restart, so register again.
               listed.reset();
             }
             const std::string news = status.ok()
@@ -306,7 +303,7 @@ int main(int argc, char* argv[]) {
     leaving.async_wait(self);
   };
 
-  // Process one in a container ignores SIGTERM unless it's handled.
+  // PID 1 in a container ignores SIGTERM without a handler.
   asio::signal_set signals(io, SIGINT, SIGTERM);
   signals.async_wait([&](std::error_code, int) {
     heartbeat.cancel();
@@ -315,7 +312,7 @@ int main(int argc, char* argv[]) {
     if (!deregistered.ok()) {
       std::cerr << "nanommo server: " << deregistered << "\n";
     }
-    // A deploy starts the next instance first, which is the newest one by now.
+    // On a deploy the next instance is already registered, and it's the newest.
     const absl::StatusOr<std::vector<nanommo::protocol::WorldListing>> worlds =
         consul.Worlds();
     const nanommo::protocol::WorldListing* next = nullptr;

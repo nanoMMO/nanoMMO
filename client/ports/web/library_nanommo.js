@@ -1,10 +1,11 @@
-// The page's side of client/platform/text_field.h.
+// JavaScript side of client/platform/text_field.h.
 
 addToLibrary({
   $nanommoText: {
     fields: [],
     next: [],
-    // The bar's field, its text after a change, and the field Enter ended.
+    // Id of the edited field, its new text, and the id of
+    // the field ended by Enter.
     editing: 0,
     changed: null,
     entered: 0,
@@ -46,7 +47,6 @@ addToLibrary({
           nanommoText.close();
         }
       });
-      // The keyboard was put away, or the player tapped elsewhere.
       bar.addEventListener('blur', () => {
         if (nanommoText.editing) {
           nanommoText.close();
@@ -92,7 +92,6 @@ addToLibrary({
     });
   },
 
-  // A field that's gone, with its window, takes the bar with it.
   nanommo_text_fields_end__deps: ['$nanommoText'],
   nanommo_text_fields_end: () => {
     nanommoText.fields = nanommoText.next;

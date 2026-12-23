@@ -6,7 +6,7 @@
 
 namespace nanommo {
 
-/// A Font Awesome code point, from U+E000 to U+F8FF, as UTF-8.
+/// Encodes a Font Awesome code point, U+E000 to U+F8FF, as UTF-8.
 inline std::string Icon(uint32_t code) {
   return {static_cast<char>(0xE0 | (code >> 12)),
           static_cast<char>(0x80 | ((code >> 6) & 0x3F)),

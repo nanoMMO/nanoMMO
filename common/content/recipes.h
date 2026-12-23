@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// The recipes by id.
+/// Keyed by id.
 absl::StatusOr<std::map<uint32_t, recipes::Recipe>> ParseRecipes(
     std::string_view text);
 

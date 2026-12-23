@@ -8,7 +8,7 @@ datasources:
     isDefault: true
     jsonData:
       timeInterval: 2s
-      # Opens the trace that a sample names.
+      # Link from an exemplar to its trace.
       exemplarTraceIdDestinations:
         - name: trace_id
           datasourceUid: tempo

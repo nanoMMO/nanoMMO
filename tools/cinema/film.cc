@@ -14,23 +14,23 @@
 namespace nanommo::cinema {
 namespace {
 
-// The server's first world, whose seed each land adds its own to.
+// Seed of the server's first world. Lands add an offset to it.
 constexpr uint32_t kWorldSeed = 1;
-// In degrees, when a key leaves it out.
+// Degrees, for keys without a fov.
 constexpr float kFov = 45.0f;
-// In meters a second, as World moves them.
+// m/s, same as World.
 constexpr float kWalkSpeed = 1.8f;
 constexpr float kRunSpeed = 3.1f;
 
 float Smooth(float s) { return s * s * (3.0f - 2.0f * s); }
 
-// `ease` goes from 0, linear, to 1.
+// Blends from linear at ease 0 to smoothstep at 1.
 float Eased(float s, float ease) {
   s = std::clamp(s, 0.0f, 1.0f);
   return s + ease * (Smooth(s) - s);
 }
 
-// Goes through b at 0 and c at 1.
+// Passes through b at u = 0 and c at u = 1.
 Vector3 CatmullRom(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float u) {
   const float u2 = u * u;
   const float u3 = u2 * u;
@@ -55,7 +55,7 @@ Camera3D Lens(Vector3 eye, Vector3 look, float fov) {
 
 Camera3D Along(const google::protobuf::RepeatedPtrField<Key>& keys,
                float seconds, float ease, const Terrain& terrain) {
-  // What a key leaves out carries on from the one before.
+  // Missing fields keep the previous key's value.
   std::vector<Vector3> eyes, looks;
   std::vector<float> fovs, times;
   for (const Key& key : keys) {
@@ -72,7 +72,7 @@ Camera3D Along(const google::protobuf::RepeatedPtrField<Key>& keys,
   if (n == 1) {
     return Lens(eyes[0], looks[0], fovs[0]);
   }
-  // Eased over the whole path, and not at each key.
+  // Ease over the whole path, not between keys.
   const float first = times.front();
   const float span = std::max(times.back() - first, 1e-3f);
   const float t = first + span * Eased((seconds - first) / span, ease);
@@ -107,7 +107,7 @@ struct Spot {
 Spot Walked(const Point& start, float yaw,
             const google::protobuf::RepeatedPtrField<Leg>& legs, float game) {
   Spot spot{.at = {start.x(), start.z()}, .yaw = yaw};
-  // When they've arrived from the leg before.
+  // Arrival time of the previous leg.
   float free = -1e9f;
   for (const Leg& leg : legs) {
     const float off = std::max(leg.at(), free);
@@ -192,7 +192,7 @@ float SpeedAt(const Shot& shot, float seconds) {
 }
 
 float Clock::Advance(float seconds) {
-  // In small steps, as the pace can change within a frame.
+  // Substeps, since the pace can change within a frame.
   constexpr int kSteps = 16;
   const float step = seconds / kSteps;
   float moved = 0.0f;
@@ -269,7 +269,7 @@ Stage::Stage(const Shot& shot, const Content& content)
                      .yaw = Radians(monster.yaw()),
                      .hits = std::max(monster.hits(), 1u)});
   }
-  // Like the seeds of a sunflower, a golden angle apart.
+  // Golden angle, for an even spread.
   constexpr float kGolden = 2.39996f;
   for (const Pack& pack : shot.packs()) {
     for (uint32_t i = 0; i < pack.count(); ++i) {
@@ -354,7 +354,7 @@ void Stage::Land(int player, const Cast& cast, float game) {
       }
     }
   } else {
-    // A meter to spare, as a film's monsters don't stand as the server's do.
+    // 1 m of tolerance, since a film's monsters are placed by hand.
     Foe* target = nullptr;
     Foe* nearest = nullptr;
     float best = blow.reach + 1.0f;
@@ -445,7 +445,7 @@ void Stage::Step(float from, float to) {
       }
     }
   }
-  // Keeps those standing out of each other.
+  // Push overlapping monsters apart.
   constexpr float kApart = 0.75f;
   for (size_t i = 0; i < foes_.size(); ++i) {
     for (size_t j = i + 1; j < foes_.size(); ++j) {
@@ -467,7 +467,7 @@ void Stage::Step(float from, float to) {
 }
 
 protocol::World Stage::At(float game) {
-  // In small steps, for blows to land in order.
+  // Substeps, so that hits land in order.
   constexpr float kStep = 1.0f / 120.0f;
   while (now_ < game) {
     const float to = std::min(game, now_ + kStep);
@@ -487,7 +487,7 @@ protocol::World Stage::At(float game) {
     player->set_name(who.name());
     const uint32_t level = who.level() > 0 ? who.level() : 10;
     player->set_level(level);
-    // As the server's levels have it.
+    // Same formula as the server's levels.
     player->set_max_health(100 + 20 * (level - 1));
     player->set_health(player->max_health());
     player->set_weapon(who.weapon());

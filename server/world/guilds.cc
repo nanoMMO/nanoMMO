@@ -20,7 +20,7 @@ namespace nanommo {
 
 namespace {
 
-// A player has one invitation at a time, which holds the guild's id.
+// Redis key of a player's pending invitation. The value is the guild id.
 std::string InvitationOf(uint32_t player) {
   return absl::StrCat("guild_invite:", player);
 }
@@ -29,7 +29,7 @@ std::string WarAskOf(const std::string& world, uint32_t guild, uint32_t enemy) {
   return absl::StrCat("war_ask:", world, ":", guild, ":", enemy);
 }
 
-// A guild is in one war at a time.
+// A guild can be in one war at a time.
 absl::Status NeitherAtWar(Database& database, uint32_t ours, uint32_t theirs,
                           std::string_view their_name) {
   const std::string a = absl::StrCat(ours);
@@ -54,8 +54,8 @@ absl::Status NeitherAtWar(Database& database, uint32_t ours, uint32_t theirs,
   return absl::OkStatus();
 }
 
-// Leaving would dodge the war. The caller has the guild's row locked, which
-// keeps a war from starting meanwhile.
+// No leaving during a war. The caller has locked the guild row, which blocks a
+// concurrent StartWar.
 absl::Status NotAtWar(Database& database, uint32_t guild, const Sentence& why) {
   const std::string id = absl::StrCat(guild);
   const absl::StatusOr<Result> wars = database.Run(
@@ -92,8 +92,7 @@ absl::StatusOr<protocol::Rank> RankIn(Database& database, uint32_t guild,
   return static_cast<protocol::Rank>(grade);
 }
 
-// Locks the guild's row first, and then reads the player, whom a change
-// before the lock may have moved.
+// Locks the guild row, then reads the member again, who may have changed.
 absl::StatusOr<Membership> LockFor(Database& database, uint32_t player) {
   Membership membership;
   const absl::StatusOr<Result> in =
@@ -132,7 +131,7 @@ absl::Status CheckGuildName(std::string_view name) {
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("Guild names are 3 to 24 characters long."));
   }
-  // One space apart, or two names could differ by their spaces alone.
+  // Single spaces, or names could differ by whitespace alone.
   for (size_t i = 0; i < name.size(); ++i) {
     const bool between_words =
         name[i] == ' ' && i > 0 && i + 1 < name.size() && name[i - 1] != ' ';
@@ -177,7 +176,7 @@ absl::StatusOr<Membership> Guilds::Create(const std::string& world,
     return checked;
   }
   Membership membership{.name = name, .rank = protocol::RANK_LEADER};
-  // One transaction, which leaves the name free if it fails.
+  // In a transaction, so that a failure doesn't reserve the name.
   const absl::Status created = database_.Transaction([&]() -> absl::Status {
     const absl::StatusOr<Result> guild = database_.Run(
         "INSERT INTO guilds (world, name) VALUES (?, ?)", {world, name});
@@ -215,7 +214,7 @@ absl::StatusOr<Membership> Guilds::Invite(uint32_t from, uint32_t player) {
     return Refusal(absl::StatusCode::kPermissionDenied,
                    Msg("Only officers and the leader can ask someone in."));
   }
-  // NX, for one of two who ask at once to get it.
+  // NX lets one of two concurrent invitations win.
   const absl::StatusOr<std::string> asked =
       redis_.Command({"SET", InvitationOf(player), absl::StrCat(asking->guild),
                       "EX", absl::StrCat(kInvitationLife.count()), "NX"});
@@ -230,7 +229,7 @@ absl::StatusOr<Membership> Guilds::Invite(uint32_t from, uint32_t player) {
 }
 
 absl::StatusOr<Membership> Guilds::Accept(uint32_t player) {
-  // Read and not taken yet, to try again if MySQL fails.
+  // GET and not GETDEL, so that the player can retry if MySQL fails.
   const absl::StatusOr<std::string> invitation =
       redis_.Command({"GET", InvitationOf(player)});
   if (absl::IsNotFound(invitation.status())) {
@@ -245,7 +244,7 @@ absl::StatusOr<Membership> Guilds::Accept(uint32_t player) {
     return absl::InternalError("an invitation that isn't a number");
   }
   const absl::Status joined = database_.Transaction([&]() -> absl::Status {
-    // The guild's row first, or it could end or fill up meanwhile.
+    // Lock the guild, or it could be disbanded or filled concurrently.
     const absl::StatusOr<Result> guild =
         database_.Run("SELECT name FROM guilds WHERE id = ? FOR UPDATE",
                       {absl::StrCat(membership.guild)});
@@ -446,7 +445,7 @@ absl::StatusOr<War> Guilds::AskToWar(const std::string& world, uint32_t from,
     return Refusal(absl::StatusCode::kPermissionDenied,
                    Msg("Only the leader takes the guild to war."));
   }
-  // MySQL compares the name without its case.
+  // The collation makes the comparison case-insensitive.
   const absl::StatusOr<Result> found =
       database_.Run("SELECT id, name FROM guilds WHERE world = ? AND name = ?",
                     {world, name});
@@ -467,7 +466,7 @@ absl::StatusOr<War> Guilds::AskToWar(const std::string& world, uint32_t from,
     return Refusal(absl::StatusCode::kInvalidArgument,
                    Msg("Your guild can't go to war with itself."));
   }
-  // Asking back the guild that asked is a yes.
+  // A request back to the asking guild accepts.
   const absl::StatusOr<std::string> asked =
       redis_.Command({"GET", WarAskOf(world, war.challenged, war.challenger)});
   if (asked.ok()) {
@@ -483,7 +482,7 @@ absl::StatusOr<War> Guilds::AskToWar(const std::string& world, uint32_t from,
       !free.ok()) {
     return free;
   }
-  // NX, for a guild to ask another once until it's answered.
+  // NX keeps one pending request per pair of guilds.
   const absl::StatusOr<std::string> set = redis_.Command(
       {"SET", WarAskOf(world, war.challenger, war.challenged),
        absl::StrCat(from), "EX", absl::StrCat(kWarAskLife.count()), "NX"});
@@ -500,7 +499,7 @@ absl::StatusOr<War> Guilds::AskToWar(const std::string& world, uint32_t from,
 absl::StatusOr<War> Guilds::StartWar(const std::string& world, uint32_t from,
                                      War war) {
   const absl::Status started = database_.Transaction([&]() -> absl::Status {
-    // The lower id first, or two leaders saying yes at once could deadlock.
+    // Lock in id order, or two leaders accepting at once could deadlock.
     for (const uint32_t guild : {std::min(war.challenger, war.challenged),
                                  std::max(war.challenger, war.challenged)}) {
       const absl::StatusOr<Result> locked =
@@ -513,7 +512,7 @@ absl::StatusOr<War> Guilds::StartWar(const std::string& world, uint32_t from,
         return Refusal(absl::StatusCode::kNotFound, Msg("That guild is gone."));
       }
     }
-    // They may have stopped leading it since we asked.
+    // Check the rank again, now under the lock.
     const absl::StatusOr<protocol::Rank> rank =
         RankIn(database_, war.challenged, from);
     if (absl::IsNotFound(rank.status())) {
@@ -542,7 +541,7 @@ absl::StatusOr<War> Guilds::StartWar(const std::string& world, uint32_t from,
     war.id = static_cast<uint32_t>(inserted->insert_id);
     return absl::OkStatus();
   });
-  // The ask is spent, and runs out alone if this fails.
+  // The request is used up. If DEL fails, its TTL removes it.
   if (!absl::IsAborted(started) && !absl::IsUnavailable(started)) {
     redis_.Command({"DEL", WarAskOf(world, war.challenger, war.challenged)})
         .status()
@@ -556,7 +555,7 @@ absl::StatusOr<War> Guilds::StartWar(const std::string& world, uint32_t from,
 }
 
 absl::StatusOr<std::vector<War>> Guilds::Wars(const std::string& world) {
-  // The key on the war and the guild counts the kills.
+  // The kills are counted over the index war_kills_score (war, guild).
   const absl::StatusOr<Result> rows = database_.Run(
       "SELECT guild_wars.id, challenger, asking.name, challenged, asked.name, "
       "(SELECT COUNT(*) FROM war_kills WHERE war = guild_wars.id "
@@ -629,7 +628,7 @@ absl::StatusOr<Left> LeaveGuild(Database& database, uint32_t player) {
   if (leaving->rank != protocol::RANK_LEADER) {
     return left;
   }
-  // The highest rank left, and of those, who joined first.
+  // Highest rank first, then the longest membership.
   const absl::StatusOr<Result> next = database.Run(
       "SELECT guild_members.player, players.name FROM guild_members "
       "JOIN players ON players.id = guild_members.player "

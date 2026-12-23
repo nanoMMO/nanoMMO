@@ -20,7 +20,7 @@ Recorder::Recorder(Redis& redis, std::string consumer, Sink sink,
 
 absl::StatusOr<int> Recorder::Record() {
   if (!grouped_) {
-    // MKSTREAM makes the stream. A group that's there already is fine.
+    // MKSTREAM creates the stream. BUSYGROUP means that the group exists.
     const absl::StatusOr<std::string> created = redis_.Command(
         {"XGROUP", "CREATE", kEventStream, kGroup, "0", "MKSTREAM"});
     if (!created.ok() &&
@@ -29,7 +29,7 @@ absl::StatusOr<int> Recorder::Record() {
     }
     grouped_ = true;
   }
-  // 0 reads what this consumer hasn't acknowledged, and > what's new.
+  // 0 reads this consumer's pending entries, > reads new ones.
   std::vector<std::string> words = {"XREADGROUP", "GROUP", kGroup, consumer_};
   words.insert(words.end(), {"COUNT", std::to_string(kBatch)});
   if (!pending_) {
@@ -58,7 +58,7 @@ absl::StatusOr<int> Recorder::Record() {
   if (!rows.empty()) {
     const absl::Status stored = sink_(rows);
     if (!stored.ok()) {
-      // They stay taken and unacknowledged, for the next try.
+      // Not acknowledged, so the next call reads them again.
       pending_ = true;
       return stored;
     }

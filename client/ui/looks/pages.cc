@@ -80,7 +80,6 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
   if (!print) {
     return;
   }
-  // Up and to the left of how many there are.
   const float share = count > 1 ? 0.84f : 1.0f;
   const ImVec2 far{min.x + share * (max.x - min.x),
                    min.y + share * (max.y - min.y)};
@@ -175,7 +174,6 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
   words += ImTextCharFromUtf8(&code, words, end);
   const std::string first(text.c_str(), words);
   const float line = std::round(Ui(29.0f));
-  // Two lines are beside it.
   const float side = 2.0f * line - Ui(2.0f);
   const ImVec2 far{at.x + side, at.y + side};
   const bool dark = Dark();

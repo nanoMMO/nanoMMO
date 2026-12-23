@@ -203,7 +203,6 @@ namespace {
 struct Link {
   double latency = 0.02;
   double jitter = 0.0;
-  /// Of a hundred.
   uint32_t lost = 0;
 };
 
@@ -214,7 +213,6 @@ struct Drawing {
   double quickest = 1.0;
 };
 
-// Draws at 60 frames a second, and says how it went in the last ten.
 Drawing Watch(nanommo::Interpolation& interpolation, std::mt19937& random,
               const Link& link, double from, double seconds) {
   std::uniform_real_distribution<double> jitter(0.0, link.jitter);

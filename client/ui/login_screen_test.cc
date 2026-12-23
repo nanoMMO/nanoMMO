@@ -139,7 +139,6 @@ void FillTheLogin(Frames& frames, const std::function<Built()>& build) {
   frames.Type(build, "secret");
 }
 
-// Of a window's own row of buttons at its bottom, from 0 on its left to 1.
 ImVec2 ButtonIn(const char* name, float across) {
   const ImGuiWindow* window = ImGui::FindWindowByName(name);
   if (window == nullptr) {
@@ -151,8 +150,6 @@ ImVec2 ButtonIn(const char* name, float across) {
 
 constexpr uint64_t kContent = 7;
 
-// Two worlds that are up, one with other content, and characters in the
-// first and in one that's down.
 nanommo::protocol::LoginReply LoggedIn() {
   nanommo::protocol::LoginReply reply;
   reply.set_ok(true);

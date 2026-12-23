@@ -21,14 +21,13 @@ constexpr std::chrono::milliseconds kLongestRest{6000};
 Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
                   int storey = 0);
 
-/// The index is the land's place in Lands().
+/// index is into Lands().
 void SpawnMonsters(World& land, int index, const MonsterTable& table);
 
-/// In meters between the middles of two camps, at least.
+/// Meters between the centers of two camps, at least.
 constexpr float kCampSpacing = 30.0f;
 
-/// Picked by the terrain's seed, away from where players start. Returns fewer
-/// than count when there's no room.
+/// Deterministic from the terrain's seed. May return fewer than count.
 std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);
 
 std::chrono::nanoseconds RandomRest(std::mt19937& random);
@@ -36,11 +35,11 @@ std::chrono::nanoseconds RandomRest(std::mt19937& random);
 void Wander(Monster& monster, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random);
 
-/// Who has hurt it most, or else the nearest in sight, within its leash.
+/// Highest threat within the leash, else the nearest in sight, else 0.
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
               const std::vector<uint32_t>& around, const Terrain& terrain);
 
-/// In a castle it goes by its stairs and doors, which takes the paths.
+/// One AI step: evade, pick a target, cast, attack or chase.
 void Hunt(Monster& monster, const IdMap<Player>& players,
           const std::vector<uint32_t>& around, const Terrain& terrain,
           std::chrono::nanoseconds time, std::mt19937& random,

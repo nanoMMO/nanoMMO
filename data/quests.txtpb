@@ -1,7 +1,7 @@
 # proto-file: common/content/quests.proto
 # proto-message: nanommo.quests.Quests
 
-# The ids are in npcs.txtpb, monsters.txtpb and items.txtpb.
+# Ids from npcs.txtpb, monsters.txtpb and items.txtpb.
 
 quests {
   id: 1

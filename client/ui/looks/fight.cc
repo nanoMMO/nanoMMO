@@ -28,7 +28,6 @@ namespace nanommo::looks {
 
 namespace {
 
-// Below it, health's number is red.
 constexpr float kLow = 0.3f;
 
 constexpr std::array<std::pair<uint32_t, std::string_view>, 18> kDrawn = {{
@@ -70,7 +69,6 @@ void DrawFigure(ImDrawList* draw, uint32_t code, ImVec2 middle, float side,
   }
 }
 
-// The figure, and how long until it's back.
 void DrawFace(ImDrawList* draw, const SkillFace& face, ImVec2 middle,
               float side, float lean) {
   if (face.waits) {
@@ -101,7 +99,7 @@ void DrawFace(ImDrawList* draw, const SkillFace& face, ImVec2 middle,
            kInk, Ui(4.0f), left);
 }
 
-// In steps, which the kept drawings are few enough for.
+// Quantized, to limit the number of cached drawings.
 float Lit(float least) {
   return std::round((least + (1.0f - least) * Stirred()) * 16.0f) / 16.0f;
 }
@@ -264,7 +262,6 @@ void DrawHealth(ImDrawList* draw, const Box& health, const Box& experience,
 
 namespace {
 
-// Where a boss changes, a cut through its bar.
 void DrawPhase(ImDrawList* draw, ImVec2 top, float down) {
   Stamped(draw, top, StampKey("phase", 137, kBone, down), [&](ImVec2 at) {
     const auto notch = [&](float grown, ImU32 color) {
@@ -338,7 +335,6 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
   Block(draw, {from.x, under}, end, 135, kOchre);
   Write(draw, fonts.bold, tall, {from.x + Ui(8.0f), under + Ui(1.5f)}, kInk,
         face.cast);
-  // A wick that burns down to the word.
   const float middle = (under + end.y) / 2.0f;
   const float reach =
       (to.x - counted.x - Ui(14.0f) - end.x) * (1.0f - face.wound);

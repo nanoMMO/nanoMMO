@@ -13,12 +13,10 @@
 
 namespace nanommo::looks {
 
-/// What stands between the camera and a head, from the land's plan, with
-/// heights that are near enough for a name.
+/// Approximate occlusion by terrain, buildings and trees, for nameplates.
 class Sight {
  public:
-  /// With the trees near the eye, for a frame's worth of heads. What gives way
-  /// to the camera hides none of them.
+  /// Valid for one frame. Geometry cut away by parting doesn't occlude.
   Sight(const Terrain& land, Vector3 eye,
         const std::optional<Parting>& parting = std::nullopt);
 
@@ -36,14 +34,13 @@ class Sight {
   std::vector<Tree> trees_;
 };
 
-/// How much of each name shows, looked at a few at a time.
+/// Visibility of names, with each head tested once in several frames.
 class Seen {
  public:
-  /// From 0 to 1. A head that's new is looked at at once.
+  /// Opacity in [0, 1]. New heads are tested at once.
   float Of(const Sight& sight, uint64_t who, Vector3 head, int frame,
            float seconds);
 
-  /// Those that haven't been asked about for a while.
   void Forget(int frame);
 
  private:

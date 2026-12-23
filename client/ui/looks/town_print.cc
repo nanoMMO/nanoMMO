@@ -25,7 +25,7 @@ namespace {
 constexpr float kTau = 2.0f * std::numbers::pi_v<float>;
 constexpr float kLine = 0.6f;
 
-// Through all the places, in bends.
+// Catmull-Rom spline through the places.
 Path Smooth(const Woodblock& block,
             const google::protobuf::RepeatedPtrField<world::Place>& route) {
   constexpr int kBends = 6;
@@ -56,7 +56,7 @@ void Outline(Woodblock& block, const Path& path, ImU32 fill) {
   Stroke(block.list(), path, Even(block.Wide(kLine)), kInk, true);
 }
 
-// The streets and the squares are one shape, with a line round all of it.
+// Outlines first, to merge streets and squares into one shape.
 void CutStreets(Woodblock& block, const world::Paving& paving) {
   constexpr float kEdge = 0.35f;
   for (const bool edge : {true, false}) {
@@ -122,8 +122,7 @@ struct Walls {
   float eaves = 0.9f;
 };
 
-// Seen from the south, with its middle in the middle of the ground it takes.
-// Returns the foot of its wall.
+// Centered on the footprint. Returns z of the bottom of the wall.
 float CutWalls(Woodblock& block, float x, float z, const Walls& walls,
                ImU32 roof, bool side) {
   const float foot = z + walls.tall * 0.6f;
@@ -136,7 +135,6 @@ float CutWalls(Woodblock& block, float x, float z, const Walls& walls,
                  block.At(x + out, head + 0.2f), block.At(x - out, head + 0.2f)}
           : Path{block.At(x, head - walls.roof), block.At(x + out, head + 0.2f),
                  block.At(x - out, head + 0.2f)};
-  // Paper round it, for the buildings behind to end at.
   Stroke(block.list(), top, Even(block.Wide(1.2f)), kSheet, true);
   Outline(block,
           Rect(block.At(x - walls.half, head), block.At(x + walls.half, foot)),
@@ -157,7 +155,6 @@ void CutBuilding(Woodblock& block, const world::Building& building) {
   switch (full.kind_case()) {
     case world::Building::kHouse: {
       const float half = std::clamp(full.house().width() / 2.0f, 2.2f, 3.6f);
-      // Half of them turn their long side to the south.
       const bool side = std::abs(std::sin(full.facing() * DEG2RAD)) > 0.6f;
       const float foot = CutWalls(
           block, x, z, {.half = half, .tall = 2.3f, .roof = side ? 2.3f : 3.0f},

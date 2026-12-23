@@ -33,7 +33,7 @@ void Clip(const ImDrawCmd& cmd, const ImDrawData& data) {
             static_cast<int>((max.y - min.y) * scale.y));
 }
 
-// By raylib's own batch, which has the shader that a callback began.
+// Goes through raylib's batch, for draw commands with a custom shader.
 void DrawInBatch(const ImDrawList& list, const ImDrawCmd& cmd) {
   rlSetTexture(static_cast<unsigned int>(cmd.GetTexID()));
   rlBegin(RL_TRIANGLES);
@@ -91,7 +91,7 @@ void GuiRenderer::Upload(const ImDrawData& data) {
     array_ = rlLoadVertexArray();
   }
   rlEnableVertexArray(array_);
-  // New ones, as writing into the last frame's waits for it to be drawn.
+  // New buffers each frame, since writing into used ones syncs with the GPU.
   Release();
   vertex_buffer_ = rlLoadVertexBuffer(
       vertices_.data(), static_cast<int>(vertices_.size()) * kStride, true);
@@ -122,8 +122,7 @@ void GuiRenderer::Bind(int first_vertex) const {
 }
 
 void GuiRenderer::Draw(ImDrawData& data) {
-  // rlImGui still looks after the font's picture, which it does on its way to
-  // drawing.
+  // With empty draw data, rlImGui updates the font texture alone.
   ImDrawData textures = data;
   textures.CmdLists.clear();
   ImGui_ImplRaylib_RenderDrawData(&textures);
@@ -152,7 +151,7 @@ void GuiRenderer::Draw(ImDrawData& data) {
   int vertices = 0;
   int indices = 0;
   for (const ImDrawList* list : data.CmdLists) {
-    // Callbacks come in pairs, one to put a shader on and one to take it off.
+    // Callbacks come in pairs that begin and end a shader.
     bool batched = false;
     for (const ImDrawCmd& cmd : list->CmdBuffer) {
       if (cmd.UserCallback != nullptr) {

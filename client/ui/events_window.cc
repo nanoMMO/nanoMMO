@@ -26,7 +26,7 @@ constexpr ImVec4 kLand{1.0f, 0.95f, 0.77f, 1.0f};
 constexpr ImVec4 kWhisper{1.0f, 0.5f, 0.8f, 1.0f};
 constexpr ImVec4 kRefused{1.0f, 0.45f, 0.38f, 1.0f};
 
-// The item a line is of, such as one looted, or 0.
+// Item id in the message arguments, 0 if none.
 uint32_t ItemOf(const protocol::Chat& line) {
   const auto& args = line.message().args();
   const auto item = std::ranges::find_if(args, &protocol::Arg::has_item);

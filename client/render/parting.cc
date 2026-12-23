@@ -10,15 +10,15 @@ namespace nanommo {
 
 namespace {
 
-// As shares of the hole's size, where its soft edge starts and ends.
+// Inner and outer radius of the soft edge, as fractions of the hole's size.
 constexpr float kInside = 0.7f;
 constexpr float kOutside = 1.6f;
 
-// In meters before the player, for a tree beside them to stay.
+// Meters in front of the player where the effect fades out.
 constexpr float kBeside = 0.25f;
 constexpr float kBefore = 0.9f;
 
-// In meters over the player's chest, from where the boughs go with the leaves.
+// Meters above the player's chest. Branches blend from wood to leaves.
 constexpr float kBoughs = 4.0f;
 constexpr float kAmongLeaves = 9.0f;
 
@@ -42,7 +42,7 @@ Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
   way_ = Vector3Scale(toward, 1.0f / far_);
   up_ = Vector3CrossProduct(
       Vector3Normalize(Vector3CrossProduct(way_, camera.up)), way_);
-  // From further away, more of a crown is in the way and the player is smaller.
+  // A larger hole at a distance, where a crown covers more of a smaller player.
   const float leaves = std::clamp(1.5f + 0.3f * far_, 3.0f, 10.0f);
   const float wood = std::clamp(1.2f + 0.12f * far_, 2.0f, 5.0f);
   leaves_ = {.gone = 0.35f * leaves,
@@ -53,7 +53,7 @@ Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
            .whole = wood,
            .wide = 0.75f + 0.025f * far_,
            .tall = 1.4f + 0.06f * far_};
-  // The camera keeps out of houses, and in a lane their walls are close by.
+  // Small, since the camera avoids houses and streets are narrow.
   built_ = {
       .gone = 0.35f, .whole = 1.2f, .wide = wood_.wide, .tall = wood_.tall};
   const float ends =
@@ -93,7 +93,7 @@ bool Parting::Reaches(const BoundingBox& box, bool built) const {
   if (!CheckCollisionBoxes(box, zone_)) {
     return false;
   }
-  // Of a tree's two, the leaves give way the furthest.
+  // Leaves have the larger volume of the two tree materials.
   const Give& give = built ? built_ : leaves_;
   const auto away = [&](Vector3 at) {
     return Vector3Distance(at, Vector3Clamp(at, box.min, box.max));
@@ -101,7 +101,7 @@ bool Parting::Reaches(const BoundingBox& box, bool built) const {
   if (away(lens_) < give.whole) {
     return true;
   }
-  // Balls along the cone to the player, each as wide as the stretch it covers.
+  // Approximates the cone by spheres.
   constexpr int kBalls = 12;
   const float widest = kOutside * std::max(give.wide, give.tall);
   const float step = far_ / kBalls;

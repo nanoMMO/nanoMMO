@@ -16,16 +16,16 @@ namespace nanommo {
 
 class Characters {
  public:
-  /// What a look's column holds.
+  /// Range of the look columns.
   static constexpr uint32_t kMostLook = 255;
 
   explicit Characters(Database& database) : database_(database) {}
 
-  /// The oldest first. MySQL is a few seconds behind the worlds.
+  /// Oldest first. MySQL lags the worlds by a few seconds.
   absl::StatusOr<std::vector<protocol::CharacterListing>> List(
       uint32_t account);
 
-  /// AlreadyExists for a taken name. Up to kCharactersPerWorld for an account.
+  /// AlreadyExists for a taken name. Up to kCharactersPerWorld per account.
   absl::StatusOr<uint32_t> Create(
       uint32_t account, const std::string& world, const std::string& name,
       const std::optional<protocol::Looks>& looks = std::nullopt);

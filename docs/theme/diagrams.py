@@ -1,23 +1,19 @@
-"""The diagrams of the client and the servers, which the docs show on their overview pages (client.md
-and servers.md, through hooks.py) and the series' website under its diagram of the whole game, from
-the same boxes and lines here.
+"""SVG diagrams of the client and the servers, for client.md, servers.md and the series' website.
 
-A diagram is drawn left to right in columns, like a CI run's graph, with each box a link to the page
-that explains it. A line leaves a box at its side and turns on a track in the gap before the next
-column, with one track for each box the lines run to, which keeps a shared stretch meaning
-"these go to the same box". The SVG carries classes alone, which the docs' theme.css and the website
-style in their own looks, and the hover that lights a box's lines reads its data-id, data-group,
-data-a and data-b.
+Boxes are in columns from left to right and link to their page. Lines turn on vertical tracks in the
+gap before a column, one track per target box, so lines that share a track have the same target.
 
-It needs the standard library alone, which lets the website's scripts run it from a checkout of the
-game."""
+The SVG has classes and no colors. theme.css and the website style it, and their hover scripts read
+data-id, data-group, data-a and data-b.
+
+Standard library alone, since the website's scripts import this file from a checkout."""
 
 from html import escape
 
-W, H = 150, 52  # A box.
-PAD, LABEL = 10, 26  # A group's margin round its boxes, and the room its label takes over them.
-R = 9  # How far a corner is rounded.
-LANE = 44  # The height of a line that runs over the top of the columns.
+W, H = 150, 52  # Size of a box.
+PAD, LABEL = 10, 26  # Margin of a group around its boxes, and the height of its label.
+R = 9  # Corner radius of the lines.
+LANE = 44  # Height of the lane for lines above the columns.
 
 CLIENT = {
     "label": "The client's architecture",
@@ -45,7 +41,7 @@ CLIENT = {
     "groups": [
         {"id": "link", "title": "Link", "label": "Link", "page": "networking.md"},
     ],
-    # The x of a track, as the column it comes before and how far before it.
+    # Track name to (following column, distance before it).
     "tracks": {
         "app": (2, 22),
         "scenery": (3, 60),
@@ -145,7 +141,7 @@ DIAGRAMS = {"client": CLIENT, "servers": SERVERS}
 
 
 def _layout(d):
-    """The columns' x, each box's and group's rectangle as (x, y, w, h), and the tracks' x."""
+    """Returns the x of the columns, (x, y, w, h) per box and group, and the x of the tracks."""
     xs = [0]
     for gap in d["gaps"]:
         xs.append(xs[-1] + W + gap)
@@ -157,14 +153,14 @@ def _layout(d):
         y0 = min(b[1] for b in inside) - (LABEL if g.get("label") else PAD)
         y1 = max(b[1] + b[3] for b in inside) + PAD
         box[g["id"]] = (x0, y0, x1 - x0, y1 - y0)
-    # A track can come before a column past the last, as if it stood 56 further on.
+    # A virtual column after the last, for tracks to its right.
     edge = [*xs, xs[-1] + W + 56]
     tracks = {name: edge[col] - back for name, (col, back) in d["tracks"].items()}
     return xs, box, tracks
 
 
 def _route(e, box, tracks, groups):
-    """The corners of a line, from the side of a to the side of b."""
+    """Corner points of a line from box a to box b."""
     a, b = box[e["a"]], box[e["b"]]
     if e.get("down"):
         x = (a[0] + a[2] / 2) if a[2] <= b[2] else (b[0] + b[2] / 2)
@@ -172,7 +168,7 @@ def _route(e, box, tracks, groups):
     ya = e.get("ay", a[1] + a[3] / 2)
     yb = e.get("by", b[1] + b[3] / 2)
     if "track" not in e and "lane" not in e:
-        # Straight across, at the height of the end that's a box, as a group's side is long.
+        # Horizontal line at the height of the box, since a group's side spans a range.
         y = yb if e["a"] in groups and e["b"] not in groups else ya
         return [(a[0] + a[2], y), (b[0], y)]
     start = (a[0] + a[2], ya)
@@ -188,7 +184,7 @@ def _num(v):
 
 
 def _path(pts):
-    """A path through the points with its corners rounded, as far as the shorter side allows."""
+    """SVG path with rounded corners. The radius is limited by the shorter segment."""
     clean = [p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1]]
     d = f"M{_num(clean[0][0])},{_num(clean[0][1])}"
     for i in range(1, len(clean) - 1):
@@ -203,7 +199,7 @@ def _path(pts):
 
 
 def _cut(b, c):
-    """A box's outline with its corners cut, as the game's panels have."""
+    """Outline of a box with cut corners, like the game's panels."""
     x, y, w, h = b
     pts = [(x + c, y), (x + w - c, y), (x + w, y + c), (x + w, y + h - c), (x + w - c, y + h), (x + c, y + h), (x, y + h - c), (x, y + c)]
     return " ".join(f"{_num(px)},{_num(py)}" for px, py in pts)
@@ -214,10 +210,10 @@ def _href(thing, link):
 
 
 def svg(name, link):
-    """The diagram as an SVG, with link turning a page of the docs, as networking.md#anchor, into
-    where its box goes. The boxes link through xlink:href, which browsers follow as they do href,
-    because Material's instant navigation reassigns the href of each element that has one to resolve
-    it, and the href of an SVG link can be read but not set, which threw once per box."""
+    """Renders a diagram. link maps a docs page such as networking.md#anchor to a URL.
+
+    Uses xlink:href, because Material's instant navigation assigns to href, which is read-only on
+    SVG links and throws."""
     d = DIAGRAMS[name]
     xs, box, tracks = _layout(d)
     groups = {g["id"] for g in d["groups"]}
@@ -258,7 +254,7 @@ def svg(name, link):
 
 
 def columns(name, link):
-    """The boxes by column, for a list in place of the diagram on a phone."""
+    """Boxes by column, for the list shown on phones."""
     d = DIAGRAMS[name]
     return [
         {
@@ -270,7 +266,7 @@ def columns(name, link):
 
 
 def html(name, link):
-    """The diagram as the docs show it, the SVG with the list beside it that a phone shows."""
+    """HTML for the docs, the SVG plus the list for phones."""
     items = "".join(
         f'<li><span class="docs-diagram-col">{escape(c["name"])}</span><span class="docs-diagram-chips">'
         + "".join(f'<a href="{escape(i["href"])}">{escape(i["title"])}<small>{escape(i["sub"])}</small></a>' for i in c["items"])

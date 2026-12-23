@@ -62,7 +62,6 @@ TEST(Castle, IsTheSizeOfOne) {
   EXPECT_GT(tallest, 60.0f);
 }
 
-// Out from the bridge's end by half a meter at a time.
 TEST(Castle, HasAWayOnFootToEachOfItsRooms) {
   constexpr float kApart = 0.5f;
   const Terrain& land = Land();

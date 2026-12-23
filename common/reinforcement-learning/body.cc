@@ -12,7 +12,7 @@ namespace nanommo {
 
 SpiderBody::SpiderBody() {
   const std::string xml = SpiderXml();
-  // MuJoCo reads files, or this virtual file system in memory.
+  // MuJoCo loads from files or from an in-memory virtual file system.
   mjVFS vfs;
   mj_defaultVFS(&vfs);
   CHECK_EQ(mj_addBufferVFS(&vfs, "spider.xml", xml.data(), xml.size()), 0);
@@ -37,7 +37,7 @@ SpiderBody::~SpiderBody() {
 
 void SpiderBody::Reset(double x, double y, double z, double yaw) {
   mj_resetData(model_, data_);
-  // The free joint's position, and then its orientation as a quaternion.
+  // qpos[0..2] is the position and qpos[3..6] the orientation as a quaternion.
   data_->qpos[0] = x;
   data_->qpos[1] = y;
   data_->qpos[2] = z + kStandingHeight + 0.03;
@@ -55,14 +55,14 @@ void SpiderBody::Step(std::span<const float, kSpiderJoints> action) {
 }
 
 SpiderSense SpiderBody::Sense() const {
-  // The rotation from the body's frame to the world's, row by row.
+  // Rotation from the body frame to the world frame, row-major.
   const mjtNum* r = data_->xmat + 9 * 1;
   SpiderSense sense;
   for (int i = 0; i < 3; i++) {
     sense.velocity[i] = r[0 + i] * data_->qvel[0] + r[3 + i] * data_->qvel[1] +
                         r[6 + i] * data_->qvel[2];
     sense.down[i] = -r[6 + i];
-    // A free joint's angular velocity is in the body's frame already.
+    // For a free joint, qvel has the angular velocity in the body frame.
     sense.spin[i] = data_->qvel[3 + i];
   }
   return sense;

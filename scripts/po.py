@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""The client's translations, as gettext PO files in client/assets/po/.
+"""Maintains the client's translations, gettext PO files in client/assets/po/.
 
-extract writes the template, client/assets/po/nanommo.pot: each string the client's
-sources hand to Tr, TrN, TrLabel or N_, or to one of the helpers that translate
-what they're given, such as GameButton, each sentence the servers make with Msg
-or MsgN, which the client translates as it shows it, and the content's names,
-in the context the client looks them up in. update merges the template into
-each language's PO file, as gettext's msgmerge would: a translation stays with
-its string, a string that changed a little keeps its old translation marked
-fuzzy, and one that's gone is kept at the end, obsolete, for a string that
-comes back. check, which CI runs, says what's wrong: a template or a PO file
-that isn't up to date, one that can't be read, or a translation the client
-would show wrong."""
+  extract  writes the template nanommo.pot
+  update   merges the template into each PO file, like msgmerge
+  check    fails on outdated files, syntax errors and broken translations, for CI
+
+  client/**                   Tr, TrN, TrLabel, N_, ... --+
+  server/**, common/protocol  Msg, MsgN ------------------+--extract--> nanommo.pot
+  data/*.txtpb                names, emotes --------------+                  |
+                                                                          update
+                                                                             v
+                                                                       <language>.po
+
+A changed string keeps its closest old translation, marked fuzzy. Removed ones
+stay at the end of the file as obsolete."""
 
 import argparse
 import copy
@@ -24,7 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PO = ROOT / "client" / "assets" / "po"
 TEMPLATE = PO / "nanommo.pot"
 
-# By how many arguments a call has, the places of its context, English and plural, from 1.
+# Number of arguments to the 1-based positions of context, English and plural.
 KEYWORDS = {
     "Tr": {1: (None, 1, None), 2: (1, 2, None)},
     "TrN": {3: (None, 1, 2), 4: (1, 2, 3)},
@@ -37,16 +39,16 @@ KEYWORDS = {
     "Stepper": {None: (None, 1, None)},
     "Swatches": {None: (None, 1, None)},
 }
-# Those whose string is an ImGui label, of which what's before "##" shows.
+# The string is an ImGui label, of which the part before "##" is shown.
 LABELS = {"TrLabel", "GameButton", "WarmButton", "BeginPanel", "BeginSheet"}
 
-# The servers' sentences (common/protocol/messages.h), which the offline world makes too.
+# Sentences from common/protocol/messages.h, made by the servers and the offline world.
 SERVER_KEYWORDS = {
     "Msg": {None: (None, 1, None)},
     "MsgN": {None: (None, 1, 2)},
 }
 
-# By file, list, and the context a name is looked up in (client/i18n/names.h).
+# File, list, and the context used by client/i18n/names.h.
 CONTENT = [
     ("data/items.txtpb", "items", "item", "An item's name."),
     ("data/skills.txtpb", "skills", "skill", "A skill's name."),
@@ -81,10 +83,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\\n"
 """
 
-# From 0 to 1, how alike a changed string has to be for the old translation, fuzzy.
+# Minimum similarity in [0, 1] for a fuzzy match.
 ALIKE = 0.6
 
-# Romanian's s and t take a comma below, where old fonts drew a cedilla.
+# Romanian uses a comma below, not a cedilla.
 MISTAKES = {"ro": {"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț"}}
 
 
@@ -93,14 +95,14 @@ class Error(Exception):
 
 
 class Entry:
-    """A string to translate, with what each PO file says of it."""
+    """One message of a PO file."""
 
     def __init__(self, id, context=None, plural=None):
         self.context = context
         self.id = id
         self.plural = plural
         self.strings = [""] * (2 if plural is not None else 1)
-        # The translators' comments, the sources', where it's from, and flags such as fuzzy.
+        # Lines of "# ", "#. ", "#: " and "#, ".
         self.comments = []
         self.extracted = []
         self.references = []
@@ -114,7 +116,7 @@ class Entry:
         return all(self.strings) and "fuzzy" not in self.flags
 
 
-# C++: just enough of it to find the calls and their strings.
+# Minimal C++ lexer, enough to find the calls and their string literals.
 
 CPP_TOKEN = re.compile(
     r"""(?P<comment>//[^\n]*|/\*.*?\*/)
@@ -146,8 +148,7 @@ def unescape(body, where):
 
 
 def cpp_tokens(text, path):
-    """The tokens, as (kind, value, line), without the spaces. A string's
-    value is what's in its quotes, escapes and all."""
+    """(kind, value, line) without whitespace. String values are still escaped."""
     tokens = []
     line = 1
     for match in CPP_TOKEN.finditer(text):
@@ -164,7 +165,7 @@ def cpp_tokens(text, path):
 
 
 def arguments(tokens, start):
-    """A call's arguments, each a list of tokens, from just after its "("."""
+    """Arguments of a call as lists of tokens. start is the token after the "("."""
     args = [[]]
     depth = 0
     for i in range(start, len(tokens)):
@@ -183,8 +184,7 @@ def arguments(tokens, start):
 
 
 def literal(arg, path):
-    """The string an argument is, when it's string literals alone, which C++
-    joins, or None."""
+    """Value of an argument made of adjacent string literals, else None."""
     if arg and all(kind == "string" for kind, _, _ in arg):
         return "".join(unescape(value, f"{path}:{line}")
                        for _, value, line in arg)
@@ -192,7 +192,7 @@ def literal(arg, path):
 
 
 def literals(arg, path):
-    """The strings an argument can be: itself, or either side of a ?:."""
+    """Possible values of an argument, a literal or both branches of a ?:."""
     whole = literal(arg, path)
     if whole is not None:
         return [whole]
@@ -209,10 +209,8 @@ def literals(arg, path):
 
 
 def from_source(path, keywords=KEYWORDS):
-    """Each string a source file translates, or makes a sentence of for the
-    client to translate, in order, with a comment for its translators where
-    one's above it, starting "Translators:", which goes with the first string
-    in the statement after it."""
+    """Entries for the translatable strings of a source file, in order. A
+    "Translators:" comment goes to the first string of the next statement."""
     text = (ROOT / path).read_text(encoding="utf-8")
     tokens = cpp_tokens(text, path)
     found = []
@@ -231,7 +229,7 @@ def from_source(path, keywords=KEYWORDS):
             continue
         if i + 1 >= len(tokens) or tokens[i + 1][1] != "(":
             continue
-        # A member's or another namespace's, such as ImGui::Begin, isn't ours.
+        # Skip members and other namespaces, such as ImGui::Begin.
         before = [token[1] for token in tokens[max(i - 2, 0):i]]
         if before[-1:] in (["::"], ["."], ["->"]) and \
                 before != ["nanommo", "::"]:
@@ -267,7 +265,7 @@ def from_source(path, keywords=KEYWORDS):
     return found
 
 
-# Protobuf's text format: just enough of it to read the content's names.
+# Minimal parser for protobuf's text format.
 
 TEXT_TOKEN = re.compile(
     r"""(?P<comment>\#[^\n]*)
@@ -280,9 +278,8 @@ TEXT_TOKEN = re.compile(
 
 
 def read_message(tokens, at, path):
-    """The fields from tokens[at], as (name, value) pairs, until a "}" or the
-    end, where a message's value is its own fields, a list's a list, and a
-    string's the string. Returns them, and where it stopped."""
+    """Parses fields from tokens[at] to a "}" or the end. Returns the (name, value)
+    pairs, nested for messages, and the index where it stopped."""
     fields = []
     while at < len(tokens) and tokens[at] != ("punct", "}"):
         kind, name = tokens[at]
@@ -337,9 +334,8 @@ def field(fields, name, default=None):
 
 
 def counted_item(name):
-    """An item's English for one of it and for more, a plural's two forms, as
-    Counted makes them in common/protocol/messages.cc: "a Bone" and "$0 Bones",
-    and for a name that's plural already, "a pair of Leather Boots"."""
+    """Singular and plural msgid of an item, "a Bone" and "$0 Bones", or "a pair of
+    Leather Boots". Must match Counted() in common/protocol/messages.cc."""
     if name.endswith("s"):
         return f"a pair of {name}", f"$0 pairs of {name}"
     article = "an" if name and name[0] in "AEIOU" else "a"
@@ -347,8 +343,7 @@ def counted_item(name):
 
 
 def from_content():
-    """The content's names, each in its context, as client/i18n/names.cc looks
-    them up."""
+    """Names in the content, with the contexts of client/i18n/names.cc."""
     found = []
 
     def add(path, context, id, note, plural=None):
@@ -398,7 +393,7 @@ def from_content():
 
 
 def from_lands():
-    """The lands' and their towns' names, from the world file, as keys too."""
+    """Names of the lands and towns in the world file, which are also map keys."""
     found = []
     for key, land in read_text_format(LANDS):
         if key != "lands":
@@ -417,8 +412,7 @@ def from_lands():
 
 
 def from_emotes():
-    """What the players nearby read as a player strikes each emote, which the
-    servers send by its English, without a context, as a sentence of Msg."""
+    """Chat lines of the emotes. The servers send them like Msg, without a context."""
     found = []
     for key, emote in read_text_format(EMOTES):
         if key != "emotes" or not field(emote, "says"):
@@ -441,8 +435,7 @@ def sources_in(*patterns):
 
 
 def extract():
-    """The template's entries, each string once, where it's first found: the
-    client's, the servers', the lands' and the content's."""
+    """Entries of the template, without duplicates. The first occurrence counts."""
     client = [e for path in sources_in("client/**/*.cc", "client/**/*.h")
               for e in from_source(path)]
     servers = [e for path in sources_in("common/protocol/*.cc",
@@ -473,8 +466,7 @@ def quote(text):
 
 
 def po_string(keyword, text):
-    """A keyword and its string, a line of it to each line of the text, as
-    gettext writes one with line breaks in it."""
+    """A keyword with its string, split after each line break like gettext does."""
     lines = text.splitlines(keepends=True)
     if len(lines) < 2:
         return [f"{keyword} {quote(text)}"]
@@ -508,10 +500,10 @@ def write_po(header, entries):
 
 
 def read_po(path):
-    """The header, as its text and as an entry, and the other entries, as
-    the file has them, obsolete ones too."""
+    """Returns the header's text, its entry, and all other entries in file order,
+    obsolete ones included."""
     entries = []
-    # Last says which string a line in quotes goes on.
+    # last is the string that a quoted line continues.
     entry = Entry(None)
     entry.strings = []
     last = None
@@ -524,7 +516,7 @@ def read_po(path):
             line = line[2:].strip()
         if not line:
             continue
-        # These start the next entry after an entry's strings.
+        # A comment or a new key after the strings starts the next entry.
         if entry.strings and line.startswith(("#", "msgctxt ", "msgid ")):
             entries.append(entry)
             entry = Entry(None)
@@ -606,8 +598,7 @@ def forms_of(header):
 
 
 def merge(template, header, old):
-    """The language's entries, as the template has them, with what each had
-    in the language before."""
+    """Merges the translations in old into the template's entries."""
     forms = forms_of(header)
     by_key = {e.key(): e for e in old}
     used = set()
@@ -629,7 +620,7 @@ def merge(template, header, old):
             entry.flags = ["fuzzy"]
             entry.strings = list(near.strings)
         merged.append(entry)
-    # What's gone, translated, stays at the end for a string that comes back.
+    # Keep removed translations as obsolete entries, in case the string returns.
     gone = []
     for e in old:
         if e.key() not in used and any(e.strings):
@@ -641,8 +632,7 @@ def merge(template, header, old):
 
 
 def nearest(t, old):
-    """The old translation of a string most like this one, in its context,
-    for one that changed a little."""
+    """Most similar translated entry with the same context, or None below ALIKE."""
     best, alike = None, ALIKE
     for e in old:
         if e.context != t.context or (e.plural is None) != (t.plural is None):
@@ -659,14 +649,14 @@ def languages():
     return sorted(PO.glob("*.po"))
 
 
-# Worked out as the client does, in client/i18n/translations.cc.
+# Plural rules, evaluated like in client/i18n/translations.cc.
 
 PLURAL_TOKEN = re.compile(r"\s*(\|\||&&|==|!=|<=|>=|[<>%?:()n]|\d+)")
 
 
 class Plural:
-    """A Plural-Forms expression of n: ?:, ||, &&, the comparisons, %,
-    numbers and brackets."""
+    """Recursive descent parser for a Plural-Forms expression of n. Supports ?:, ||,
+    &&, comparisons, %, numbers and parentheses."""
 
     def __init__(self, expression):
         self.tokens = []
@@ -758,8 +748,7 @@ class Plural:
 
 
 def plural_forms(header):
-    """How many forms a language's plurals have, after checking its rule picks
-    one of them for each count."""
+    """Number of plural forms. Fails if the rule yields an index out of range."""
     forms = header_field(header, "Plural-Forms") or ""
     match = re.fullmatch(r"nplurals\s*=\s*(\d+)\s*;\s*plural\s*=\s*(.+?)\s*;?",
                          forms)
@@ -774,8 +763,7 @@ def plural_forms(header):
 
 
 def placeholders(text):
-    """The placeholders absl::Substitute fills in, $0 to $9, for whom $$ is a
-    dollar."""
+    """Placeholders of absl::Substitute, $0 to $9. $$ is a literal dollar."""
     return {m for m in re.findall(r"\$(\$|\d)", text) if m != "$"}
 
 
@@ -784,7 +772,7 @@ def listed(found):
 
 
 def problems_in(path, template):
-    """What's wrong with a language's PO file."""
+    """List of problems in a PO file."""
     name = path.relative_to(ROOT)
     header_text, header, entries = read_po(path)
     problems = []
@@ -817,7 +805,7 @@ def problems_in(path, template):
             for wrong, right in MISTAKES.get(path.stem, {}).items():
                 if wrong in text:
                     problems.append(f"{where} has {wrong}, for {right}")
-        # One form can leave out the count, but between them they say what the English does.
+        # A form may omit the count, but together the forms need all placeholders of the English.
         if e.plural is not None and all(e.strings) and used != english:
             problems.append(
                 f"{where} has {listed(used)}, for {listed(english)}")

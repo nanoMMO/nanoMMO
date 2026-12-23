@@ -2,7 +2,7 @@ discovery.docker "containers" {
   host             = "unix:///var/run/docker.sock"
   refresh_interval = "5s"
 
-  // This Compose project's containers alone.
+  // Containers of this Compose project.
   filter {
     name   = "label"
     values = ["com.docker.compose.project=" + coalesce(sys.env("NANOMMO_COMPOSE_PROJECT"), "nanommo")]
@@ -54,7 +54,7 @@ loki.write "loki" {
   }
 }
 
-// Sampled from the kernel, for flame graphs in Pyroscope.
+// eBPF CPU profiles for Pyroscope.
 discovery.relabel "servers" {
   targets = discovery.relabel.containers.output
 
@@ -78,7 +78,7 @@ discovery.relabel "servers" {
 pyroscope.ebpf "servers" {
   targets    = discovery.relabel.servers.output
   forward_to = [pyroscope.write.pyroscope.receiver]
-  // nanommo::Server::Tick, and not _ZN7nanommo6Server4TickEv.
+  // nanommo::Server::Tick instead of _ZN7nanommo6Server4TickEv.
   demangle   = "simplified"
 }
 
@@ -98,11 +98,13 @@ otelcol.receiver.otlp "servers" {
   }
 }
 
-// A trace counts as whole ten seconds after its first span. A policy that matches keeps it.
+// Tail sampling, decided 10 s after a trace's first span. A trace is kept if
+// one policy matches.
 otelcol.processor.tail_sampling "servers" {
   decision_wait = "10s"
 
-  // For a span after the decision, such as a hello from a token issued before.
+  // Applies the decision to late spans, such as a Hello long after its token
+  // was issued.
   decision_cache = {
     sampled_cache_size     = 100000,
     non_sampled_cache_size = 100000,
@@ -117,7 +119,7 @@ otelcol.processor.tail_sampling "servers" {
     }
   }
 
-  // Each trace that took over 100 milliseconds: a slow request is what the
+  // Traces over 100 ms.
   policy {
     name = "slow"
     type = "latency"
@@ -127,7 +129,7 @@ otelcol.processor.tail_sampling "servers" {
     }
   }
 
-  // By their ids. Tempo's metrics count a tenth of the quick ones.
+  // 10 % of the rest, by trace id.
   policy {
     name = "a_tenth_of_the_rest"
     type = "probabilistic"
@@ -152,7 +154,7 @@ otelcol.exporter.otlp "tempo" {
   client {
     endpoint = "tempo:4317"
 
-    // It's inside Compose's network.
+    // Plain text inside Compose's network.
     tls {
       insecure = true
     }

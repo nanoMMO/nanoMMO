@@ -24,16 +24,17 @@ struct MonsterTable {
   std::map<std::string, rig::Rig> rigs;
 };
 
-/// The shortest a skill shows before it lands, for players to step out of it.
+/// Minimum telegraph, the time players have to leave the skill's area.
 inline constexpr std::chrono::milliseconds kShortestTelegraph{500};
 
-/// The lands of spawns and camps are left to CheckContent.
+/// CheckContent() checks the lands of spawns and camps.
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 
-/// Checks a body's pieces against its parts and the rig it's on.
+/// Checks the pieces of a body against its parts and its rig.
 absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig);
 
-/// Whether the place is in the skill's shape, aimed from `from` along `yaw`.
+/// Whether `place` is in the area of a skill cast from `from`. yaw is in
+/// radians, with 0 toward +z.
 bool InShape(const monsters::Skill& skill, Position from, float yaw,
              Position place);
 

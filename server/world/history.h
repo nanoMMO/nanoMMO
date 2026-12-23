@@ -11,16 +11,33 @@
 
 namespace nanommo {
 
-/// A place per tick, to check a blow against where its target was drawn.
+/// Lag compensation. Keeps the recent positions of all players, to check a hit
+/// at the position the attacker's client showed for the target.
+///
+/// ```
+///  client                      server
+///  interpolates others         World::Step() --Record(id, clock_, At())--+
+///  in the past                                                           |
+///    |                                                                   v
+///    +--Input.drawn, us--> Inputs::Apply()                           History
+///                            behind = now - drawn, 200 ms at most        |
+///                            World::SetBehind()                          |
+///                              |                                         |
+///                              v                                         |
+///                          World::Seen(other) <--At(other, clock_ - behind)
+///                              |
+///                              v
+///                          Target() and Land() check reach and arc
+/// ```
 class History {
  public:
-  /// A second, which is more than a blow goes back.
+  /// Longer than the largest rewind, Inputs::kMostRewind.
   static constexpr std::chrono::seconds kKept{1};
 
-  /// Times go up. Places more than kKept before it are dropped.
+  /// Times must ascend. Drops positions older than kKept.
   void Record(uint32_t id, std::chrono::nanoseconds time, Position place);
 
-  /// Between the two nearest places, or the oldest or newest one past the ends.
+  /// Interpolated between ticks, clamped at the ends. nullopt for unknown ids.
   std::optional<Position> At(uint32_t id, std::chrono::nanoseconds time) const;
 
   void Leave(uint32_t id);

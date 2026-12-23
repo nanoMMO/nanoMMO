@@ -15,26 +15,23 @@
 
 namespace nanommo {
 
-/// A key and what it does, or on a touch screen a touch, both to translate.
+/// A key or a gesture and its description, untranslated.
 using KeyLine = std::pair<const char*, const char*>;
 std::span<const KeyLine> KeyLines();
 
-/// By GrassDetail.
 inline constexpr std::array<const char*, 4> kGrass = {N_("Off"), N_("Low"),
                                                       N_("Medium"), N_("High")};
 
-/// The settings, the help and the way out of the game.
 class Menu {
  public:
   enum class Choice { kNothing, kLogOut, kQuit };
 
-  /// As a tab of the game menu, whose list has the pages of the help too.
+  /// Tab of the game menu. helps selects a help page over a settings page.
   Choice BuildTab(const MenuPage& page, Settings& settings, bool* helps,
                   bool* reset_hotbar);
-  /// The world shows clear beside the settings that change it.
+  /// Graphics settings are previewed on the unblurred part of the world.
   bool wants_view() const { return page_ == Page::kGraphics; }
 
-  /// A phone's, which has no keys for the bag and the menu.
   void BuildTouchButtons(bool* bag, bool* menu, const Box& place);
 
  private:
@@ -42,7 +39,7 @@ class Menu {
 
   Page page_ = Page::kInterface;
   HelpPage help_ = HelpPage::kMoving;
-  // Waits for the slider to be let go, as it would grow under the mouse.
+  // Slider value, applied on release because the UI rescales under the mouse.
   float scale_ = 0.0f;
 };
 

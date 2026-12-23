@@ -57,20 +57,41 @@ namespace nanommo {
 
 class Movers;
 
-/// A model of the caller's, in the world's light, which casts a shadow.
+/// External model, lit like the world and casting a shadow.
 struct Prop {
-  /// Its material has world_shader(), and it outlives its last Draw.
+  /// Not owned. Its material has to use world_shader().
   const Model* model = nullptr;
   Vector3 at{0.0f, 0.0f, 0.0f};
-  /// In radians, about the up axis.
+  /// Radians about the y axis.
   float yaw = 0.0f;
   Color color = WHITE;
-  /// The light it gives off, or 0 for none.
+  /// Emission. 0 for none.
   float glow = 0.0f;
-  /// In meters, which the shadows look for it within.
+  /// Radius in meters for culling in the shadow pass.
   float reach = 4.0f;
 };
 
+/// Draws the world. Draw() runs these passes in order.
+///
+/// ```
+///   DrawShadowMap()    ShadowMap    depth    2048^2  from the sun, 44 m
+///   GlowMap::Cast()    Plan, two    RGBA16F  256^2   point lights, 128 m
+///   Sky::CastShade()   Plan         RGBA8    128^2   cloud shadows, 400 m
+///   DrawReflections()  Reflections  RGBA16F  half    mirrored camera
+///         |
+///         |  textures for world.frag and the other shaders
+///         v
+///   opaque             frame_ of PostProcess, RGBA16F and depth
+///         |            sky, grass, land front to back, props, figures
+///         v
+///   transparent        same target without depth writes
+///         |            contact shadows, sea, weather, effects
+///         v
+///   distortion         heat_ of PostProcess, shares its depth
+///         |
+///         v
+///   PostProcess::Draw()
+/// ```
 class Renderer {
  public:
   explicit Renderer(const Content& content = Content());
@@ -83,9 +104,10 @@ class Renderer {
 
   void DrawPreview(const Figure& figure, const Camera3D& camera) const;
 
-  /// An item's own colors, with all its sides lit alike.
+  /// Item icon with uniform lighting.
   void DrawUnlit(uint32_t item, const Camera3D& camera) const;
-  /// What a figure wears, with what its head would hide left out if it's given.
+  /// Equipment of a figure. on_head writes the depth of the bare body first,
+  /// which hides what's behind the head.
   void DrawUnlit(const Figure& figure, const Camera3D& camera,
                  bool on_head) const;
 
@@ -95,85 +117,84 @@ class Renderer {
     atmosphere_.sky = background;
   }
 
-  /// Until the first call, the land has its own look.
+  /// Without a call, the land's default atmosphere stays.
   void set_sky(const protocol::Sky& sky, const Showing& showing) {
     sky_ = sky;
     showing_ = showing;
   }
 
-  /// For a film's own fog, sun or light, after the time of day and the weather.
+  /// Modifies the atmosphere after time of day and weather. For films.
   void set_adjust(std::function<void(Atmosphere&)> adjust) {
     adjust_ = std::move(adjust);
   }
 
-  /// As set_adjust, but after the biome has painted its glow and its grade.
+  /// Like set_adjust(), but runs last, after the biome's glow and color grade.
   void set_finish(std::function<void(Atmosphere&)> finish) {
     finish_ = std::move(finish);
   }
 
-  /// As the last frame drew it.
+  /// Atmosphere of the last frame.
   const Atmosphere& atmosphere() const { return atmosphere_; }
 
   Weather& weather() { return *weather_; }
-  /// Eased from one weather to the next, and heard as it falls.
+  /// Interpolated between weather changes. Also drives the sounds.
   const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
   const std::vector<Vector3>& campfires() const { return campfires_; }
-  /// In place of the land's own, until the next set_terrain. The shine is a
-  /// share of the light they give.
+  /// Replaces the land's campfires until the next set_terrain().
   void set_campfires(std::vector<Vector3> campfires, float shine = 1.0f);
   const std::vector<Plunge>& plunges() const;
 
   const Camera3D& camera() const { return camera_; }
-  /// One that follows the player at its target has the trees give way to it.
+  /// `follows` enables Parting between the camera and its target.
   void set_camera(const Camera3D& camera, bool follows = false) {
     camera_ = camera;
     follows_ = follows;
   }
 
-  /// Off, a figure has a dark patch in place of its shadow.
+  /// Off draws dark discs below figures instead.
   void set_shadows(bool on) { shadows_ = on; }
-  /// The haze in hollows and the light of fires, which cost more than the rest.
+  /// Haze and point lights.
   void set_soft_light(bool on) { soft_light_ = on; }
-  /// Off, the water has the sky's colors in place of what stands round it.
+  /// Off reflects the sky colors alone.
   void set_reflections(bool on) { reflections_on_ = on; }
-  /// Of the land's town, for a camera to stay out of.
+  /// Collision boxes of the town for FollowCamera.
   const std::vector<Bulk>& bulks() const { return bulks_; }
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
-  /// The world's look, by its place in Styles().
+  /// Index into Styles().
   void set_style(int style) { style_ = style; }
 
-  /// What Draw leaves out, to see what each part of the picture is and costs.
+  /// Parts of the scene that Draw() can skip, for profiling and debugging.
   struct Parts {
     bool sky = true;
-    /// The ground with its trees and buildings.
+    /// Terrain, trees and buildings.
     bool land = true;
-    /// With what grows and lies between it.
+    /// Includes undergrowth.
     bool grass = true;
-    /// The sea, its falls, fish and lilies, and what it mirrors.
+    /// Sea, waterfalls, fish, lilies and the reflection.
     bool water = true;
-    /// What stands on the land without being part of it, loot included.
+    /// Cubes, props, movers and loot.
     bool props = true;
     /// Players, monsters, pets and mounts.
     bool figures = true;
     bool cloaks = true;
-    /// Skills, fires and marks on the ground.
+    /// Skills, fires and ground marks.
     bool effects = true;
     bool weather = true;
-    /// Off, the land still ends where the fog would have hidden it.
+    /// Off keeps the culling distance of the fog.
     bool fog = true;
 
     bool operator==(const Parts&) const = default;
   };
   void set_parts(const Parts& parts) { parts_ = parts; }
 
-  /// The view for nerds.
+  /// Wireframe mode.
   Wires& wires() { return wires_; }
 
-  /// The land is a place in Lands().
+  /// `land` is an index into Lands().
   void set_terrain(const Terrain& terrain, int land);
-  /// In other colors than the land's own.
+  /// Overrides the colors of the land.
   void set_terrain(const Terrain& terrain, int land, const Look& look);
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
@@ -181,8 +202,7 @@ class Renderer {
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
-  /// The share of its usual glow that the land's lava gives off, until the next
-  /// set_terrain.
+  /// Scales the emission of the lava until the next set_terrain().
   void set_lava_glow(float share) {
     if (sea_) {
       sea_->set_glow(share);
@@ -191,22 +211,21 @@ class Renderer {
 
   Shader world_shader() const { return cube_shader_; }
   void set_props(std::vector<Prop> props) { props_ = std::move(props); }
-  /// On top of the land's own point lights.
+  /// Point lights in addition to the land's.
   void set_lamps(std::vector<PointLight> lamps) { lamps_ = std::move(lamps); }
 
-  /// For content read again, which shows a change without a restart.
+  /// Applies reloaded content at runtime.
   void Reload(const Content& content);
 
   void Reshade(const Content& content);
 
-  /// What the last Draw asked the GPU for.
+  /// GPU statistics of the last Draw().
   struct Work {
     int draws = 0;
     int triangles = 0;
     int shadow_draws = 0;
     int reflected_draws = 0;
-    /// All of each pass as OpenGL was called for it, or zero where DrawnSoFar
-    /// doesn't count.
+    /// Draw calls per pass, 0 where DrawnSoFar() isn't supported.
     Tally shadows;
     Tally mirror;
     Tally world;
@@ -216,7 +235,7 @@ class Renderer {
   const std::vector<Figure>& figures() const { return figures_; }
   void set_figures(std::vector<Figure> figures);
 
-  /// std::nullopt while the figure neither walks nor runs.
+  /// nullopt if the figure isn't walking or running.
   std::optional<Gait> GaitOf(const Figure& figure) const;
 
   void Animate(float seconds);
@@ -225,12 +244,12 @@ class Renderer {
     reactions_.Hit(monster, player);
   }
 
-  /// A heavy blow, from 0 to 1, that fades over kJoltTime seconds.
+  /// Strength of a heavy hit, [0, 1]. Fades out over kJoltTime seconds.
   static constexpr float kJoltTime = 0.45f;
   void Jolt(float strength);
   float jolt() const;
 
-  /// A monster's id, or in a duel, a player's.
+  /// Monster id, or the player id of a duel opponent.
   void set_target(uint32_t target, uint32_t player = 0) {
     target_ = target;
     target_player_ = player;
@@ -246,8 +265,7 @@ class Renderer {
 
   void set_clear(float clear) { clear_ = clear; }
 
-  /// Who comes in or comes back to life forms out of flakes, as those who leave
-  /// go to them.
+  /// Particle effect of players who appear or respawn.
   void set_arrivals(bool on) { arrivals_ = on; }
 
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
@@ -261,18 +279,17 @@ class Renderer {
   void Dress(const Content& content);
   void UseShaders();
   void UnloadTerrain();
-  /// Those that light the land and what stands on it.
+  /// Shaders with the lighting of world.frag.
   std::vector<Shader> WorldShaders() const;
-  /// Lights the land by a bolt, while it lasts.
+  /// Adds the light of a lightning flash to the atmosphere.
   void Strike();
-  /// Without the shadows, the clouds and the fires that Draw gave the shaders.
+  /// Disables shadows, cloud shadows and point lights, for previews.
   void LightAlone() const;
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
-  /// What a chunk is made of.
   void DrawStill(const Model& model) const;
-  /// Finds the trees and buildings near the camera or before the player.
+  /// Collects the trees and buildings that Parting affects.
   void Part(const Camera3D& camera) const;
-  /// Without those that give way, which DrawParting draws.
+  /// Skips triangles that DrawParting() draws.
   void DrawWhole(const Model& model) const;
   void DrawParting(std::span<const Model* const> models) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
@@ -281,35 +298,35 @@ class Renderer {
   void DrawCube(const Cube& cube) const;
   void DrawProp(const Prop& prop) const;
   void DrawFigure(const Figure& figure) const;
-  /// Those that shown picks. Returns how many it drew.
+  /// Draws the figures that pass the filter. Returns their number.
   int DrawFigures(const std::function<bool(const Figure&)>& shown) const;
-  /// What's drawn next has that share of it gone to embers.
+  /// Dissolve amount of the following draws, [0, 1].
   void Crumble(float dissolve) const;
-  /// What's drawn next is that many meters lower, as it is in the light's view.
+  /// Lowers the following draws by `meters`, in the light's clip space.
   void Sink(const Matrix& light, float meters) const;
   void DrawPosed(const Figure& figure) const;
-  /// And what's ridden, where shown says.
+  /// Includes mounts. The filter takes the position.
   void DrawPets(const std::function<bool(Vector3)>& shown) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
-  /// Has those who weren't here a moment ago form.
+  /// Starts the arrival effect for new figures.
   void Arrive(std::vector<Figure>& figures);
   std::unique_ptr<Characters> LooksOf(const Content& content,
                                       const std::string& body,
                                       float height) const;
-  /// From 0, with the sun down or shadows off, to 1.
+  /// [0, 1]. 0 at night or with shadows off.
   float ShadowStrength(const Atmosphere& atmosphere) const;
   void DrawShadowMap(const Atmosphere& atmosphere) const;
-  /// False without water in sight that mirrors it.
+  /// False if no reflecting water is in view.
   bool DrawReflections(const Camera3D& camera,
                        const Atmosphere& atmosphere) const;
-  /// What presses the grass down, for it to hide neither figures nor loot.
+  /// Circles where grass is pressed down, around figures and loot.
   std::vector<Foot> Feet() const;
   void DrawPlants(const Camera3D& camera, const Matrix& view_projection,
                   const Atmosphere& atmosphere, float shadow_strength) const;
   void DrawGrass(const Camera3D& camera, const Matrix& view_projection,
                  const Atmosphere& atmosphere, float shadow_strength) const;
-  /// Of fires, windows, crystals, skills and the like.
+  /// Fires, windows, crystals, skills and lamps.
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 
   Atmosphere atmosphere_ = LookOf(0).atmosphere;
@@ -332,7 +349,7 @@ class Renderer {
   };
   std::vector<Lamp> lighthouses_;
   std::vector<PointLight> town_lights_;
-  /// Of the campfires, before they flicker.
+  /// Campfires without flicker.
   std::vector<PointLight> fires_;
   std::vector<Chimney> chimneys_;
   std::vector<Bulk> bulks_;
@@ -344,7 +361,7 @@ class Renderer {
   std::vector<Figure> figures_;
   std::vector<Figure> leaving_;
   bool arrivals_ = false;
-  /// By Who, in seconds since they started to form.
+  /// Keyed by Who(). Seconds since the arrival started.
   std::map<uint64_t, float> arriving_;
   bool new_land_ = true;
   std::vector<std::pair<Telegraph, float>> impacts_;
@@ -361,13 +378,13 @@ class Renderer {
   mutable Work work_;
   Parts parts_;
   Wires wires_;
-  /// From the world to the shadow map, while that is drawn.
+  /// World to clip space of the shadow map. Set during the shadow pass.
   mutable std::optional<Matrix> casting_;
 
   Shader cube_shader_;
   int stone_at_ = -1;
   Shader character_shader_;
-  /// Of world.frag with a discard in it, for what gives way.
+  /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
   mutable std::optional<Parting> gives_;
   mutable std::map<const Model*, std::vector<Chunk::Stand>> parting_;
@@ -377,7 +394,7 @@ class Renderer {
   Model cube_;
   Model disc_;
   Model spire_;
-  /// A unit sphere, and a unit cylinder from y = 0 to 1.
+  /// Unit sphere, and unit cylinder with y from 0 to 1.
   Model ball_;
   Model rock_;
   Model crystal_;
@@ -392,7 +409,7 @@ class Renderer {
   std::unique_ptr<Fish> fish_;
   std::unique_ptr<Flocks> flocks_;
   std::unique_ptr<Lilies> lilies_;
-  /// None in a land whose biome has no turf.
+  /// nullptr if the biome has no turf.
   std::unique_ptr<Grass> grass_;
   std::unique_ptr<Undergrowth> undergrowth_;
   GrassDetail grass_detail_ = GraphicsSettings().grass;
@@ -400,7 +417,7 @@ class Renderer {
   std::unique_ptr<Movers> movers_;
   std::unique_ptr<Castle> castle_;
   float indoors_ = 0.0f;
-  /// From how low to how high the storey round you goes.
+  /// Lowest and highest y of the player's current storey.
   Vector2 storey_{};
   float torchlit_ = 0.0f;
   std::optional<Terrain> terrain_;
@@ -418,7 +435,7 @@ class Renderer {
   Spiders spiders_;
   std::unique_ptr<Sky> sky_dome_;
   std::unique_ptr<Weather> weather_;
-  /// Drawn into during Draw, which is const.
+  /// Render targets are updated by Draw(), which is const.
   std::unique_ptr<ShadowMap> shadow_map_;
   std::unique_ptr<Reflections> reflections_;
   std::unique_ptr<GlowMap> glow_map_;

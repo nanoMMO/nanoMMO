@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// Where a player makes a skill out of parts, on /design.
+/// Builds a skill out of parts, opened by /design.
 class DesignWindow {
  public:
   explicit DesignWindow(SkillTable skills) : skills_(std::move(skills)) {}
@@ -26,7 +26,7 @@ class DesignWindow {
  private:
   SkillTable skills_;
   bool open_ = false;
-  /// The picked part of each kind, by its id, or 0 for none.
+  /// Selected part id by part kind, 0 for none.
   std::array<int, 3> picked_{};
   std::array<char, 21> name_{};
 };

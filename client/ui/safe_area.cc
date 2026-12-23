@@ -9,7 +9,8 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 
-// From a probe that web/shell.html pads with env(safe-area-inset-*).
+// Reads the padding of #safe-area in ports/web/shell.html, set
+// to env(safe-area-inset-*).
 EM_JS(double, nanommo_safe_inset, (const char* side), {
   const probe = document.getElementById('safe-area');
   if (!probe) {
@@ -23,7 +24,7 @@ namespace nanommo {
 
 SafeArea ScreenSafeArea() {
 #ifdef __EMSCRIPTEN__
-  // getComputedStyle lays the page out, which is slow each frame.
+  // getComputedStyle() forces a page layout, so poll it once per second.
   static int width = -1;
   static int height = -1;
   static double asked = -1.0;
@@ -40,7 +41,7 @@ SafeArea ScreenSafeArea() {
   }
   return safe;
 #elif defined(__ANDROID__)
-  // A phone turned end over end moves its cutout and keeps its size.
+  // A rotation by 180 degrees isn't a resize, so poll once per second.
   static double asked = -1.0;
   static SafeArea safe;
   if (asked < 0.0 || GetTime() - asked >= 1.0) {

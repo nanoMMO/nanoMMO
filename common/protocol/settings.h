@@ -11,10 +11,10 @@ inline std::string Setting(const char* name, const std::string& fallback) {
   return value != nullptr ? value : fallback;
 }
 
-/// The setting's file, or path in the repository, or in the working folder.
+/// Environment variable, else the path in the source tree or working directory.
 std::string FileSetting(const char* name, const std::string& path);
 
-/// Falls back to `released`, in the working folder, without the repository.
+/// Release builds fall back to `released` in the working directory.
 std::string FileSetting(const char* name, const std::string& path,
                         const std::string& released);
 

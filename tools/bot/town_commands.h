@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-// Keeps a player's commands in order until they've logged in.
+// Queues commands until their player is logged in, for up to two minutes.
 class TownCommands {
  public:
   using Clock = std::chrono::steady_clock;

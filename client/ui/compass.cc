@@ -28,10 +28,9 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// In radians, half the world.
 constexpr float kSpan = kPi;
 
-// A mark nearer the middle than this share of each half shows its distance.
+// Marks within this fraction of the center show their distance.
 constexpr float kNear = 0.12f;
 
 constexpr std::array<const char*, 8> kPoints = {
@@ -148,7 +147,6 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
   return marks;
 }
 
-// A strip of ink with the points of the compass cut into its foot.
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,
                  const Box& place) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();

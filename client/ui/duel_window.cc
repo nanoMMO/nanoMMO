@@ -61,7 +61,7 @@ std::optional<protocol::DuelAction> DuelWindow::Build(
     action.emplace().set_accept(true);
   }
   ImGui::SameLine();
-  // Closing it says no too, for someone else to be able to ask.
+  // Closing declines, which clears the invitation on the server.
   if (GameButton("Not now", Ui(150.0f)) || !open) {
     action.emplace().set_decline(true);
   }

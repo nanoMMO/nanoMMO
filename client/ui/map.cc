@@ -26,8 +26,7 @@ namespace nanommo {
 
 namespace {
 
-// In points at a scale of one. A map no larger than this, as on a phone, has no
-// words under it.
+// Points at scale 1. Maps up to this size, as on a phone, have no labels.
 constexpr float kSmall = 70.0f;
 
 looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
@@ -37,7 +36,6 @@ looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
           .max = max};
 }
 
-// A square of the land, turned with the view.
 void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
                 const MapView& view, ImVec2 min, ImVec2 max) {
   const float c = std::cos(view.turn);
@@ -256,7 +254,7 @@ void LandMap::BuildPage(const MenuPage& page,
                    page.min.y + out};
   const ImVec2 max{page.max.x - out,
                    page.max.y + Ui(page.small ? 40.0f : 56.0f)};
-  // A little of the sea is past the sheet's foot.
+  // 12 % larger than the view, to crop the sea at the edges.
   const float across = (max.y - min.y) * 1.12f;
   const ImVec2 origin{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
   ImGui::SetCursorScreenPos(min);

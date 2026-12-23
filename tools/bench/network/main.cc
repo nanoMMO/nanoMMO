@@ -1,5 +1,5 @@
-// The world's own code and the client's, with a link in memory that delays and
-// loses datagrams, on a clock that runs as fast as it can.
+// Runs the server's and the client's network code over a simulated link with
+// delay, jitter and loss, on a simulated clock.
 
 #include <algorithm>
 #include <chrono>
@@ -42,19 +42,19 @@ namespace {
 constexpr std::chrono::milliseconds kTick{50};
 constexpr double kTickSeconds = 0.05;
 constexpr double kFrame = 1.0 / 60.0;
-// In seconds, left out while the clients settle.
+// Seconds excluded while the clients settle.
 constexpr double kWarmUp = 3.0;
 constexpr uint32_t kFirstId = 500;
-// In meters each way.
+// Meters from the center.
 constexpr float kField = 35.0f;
 constexpr uint32_t kMonsters = 40;
 constexpr double kEpoch = 1000.0;
-// In seconds, when TCP sends a lost input again.
+// Seconds until TCP retransmits a lost input.
 constexpr double kResend = 0.2;
 
 struct Link {
   const char* name = "";
-  // In seconds, each way.
+  // Seconds, one way.
   double delay = 0.0;
   double jitter = 0.0;
   double loss = 0.0;
@@ -65,7 +65,7 @@ struct Where {
   float z = 0.0f;
 };
 
-// Where all were at each tick, to compare what's drawn with.
+// Positions per tick, to compare with what the client draws.
 class Truth {
  public:
   void Record(double at, const World& world) {
@@ -175,7 +175,7 @@ class Client {
     Where where;
   };
 
-  // The ones nobody watches tell which worlds came whole, and no more.
+  // Unwatched clients just track which snapshots are complete.
   void Read(const Datagram& datagram) {
     if (watched_) {
       protocol::World part;
@@ -250,8 +250,8 @@ class Client {
   absl::flat_hash_map<uint64_t, Drawn> drawn_;
 };
 
-// A leader runs about, and the rest keep up beside them, as the bots of a town
-// do. One in five fights the monsters it comes past instead.
+// A leader runs around and the others follow in formation, like a town's bots.
+// One in five fights nearby monsters.
 class Crowd {
  public:
   Crowd(World& world, const ItemTable& items, uint32_t size, bool stops)

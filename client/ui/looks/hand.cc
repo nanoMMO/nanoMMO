@@ -34,7 +34,7 @@ ImVec2 Unit(ImVec2 a) {
   return size > 1e-5f ? Times(a, 1.0f / size) : ImVec2{0.0f, 0.0f};
 }
 
-// Out of a clockwise shape, with y down.
+// Outward normal of a clockwise shape, y down.
 ImVec2 Out(ImVec2 along) { return {along.y, -along.x}; }
 
 float Area(const Path& path) {
@@ -47,7 +47,7 @@ float Area(const Path& path) {
   return area / 2.0f;
 }
 
-// Each side in turn, with points between its corners at uneven places.
+// Adds irregular points to each side, moved along the normal by off.
 template <typename Off>
 Path Along(const Path& path, uint32_t seed, float step, Off off) {
   Path out;
@@ -329,7 +329,7 @@ void Stroke(ImDrawList* draw, const Path& path, const Width& width, ImU32 color,
       gone += Size(Minus(at(i), at(row - 1)));
     }
     const float half = width(std::min(gone / length, 1.0f));
-    // A line under a pixel wide keeps its width and loses its strength.
+    // Below one pixel, keeps the width and lowers the alpha.
     const float shown = std::min(2.0f * half, 1.0f);
     const float inner = std::max(half - 0.5f * kFringe, 0.0f);
     const float outer = inner + kFringe;
@@ -419,7 +419,7 @@ void Write(ImDrawList* draw, ImFont* font, float size, ImVec2 at, ImU32 color,
 
 void WriteCut(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
               ImU32 color, ImU32 block, float reach, const std::string& text) {
-  // A heading over the world stands on its own block.
+  // On dark grounds only the title font has an outline.
   if (Dark() && font != GetFonts().title) {
     if (GroundNow() == Ground::kInk) {
       WriteOver(draw, font, size, at, InkFor(color, Ground::kInk), text);

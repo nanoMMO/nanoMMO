@@ -73,7 +73,7 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
 }
 
 Features FeaturesOf(const figures::Figures& figures, uint32_t id) {
-  // Scatters the bits of ids that follow each other, for looks that differ.
+  // Multiplicative hash, which spreads consecutive ids.
   const uint32_t mixed = id * 2654435761u;
   auto pick = [&](int count, int byte) {
     return static_cast<int>((mixed >> (8 * byte)) % count);

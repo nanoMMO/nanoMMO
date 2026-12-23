@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the APK and screenshots the client offline and at the login screen, by hand.
+# Manual smoke test. Installs the APK and takes screenshots offline and at the login screen.
 # cmake --build --preset android && scripts/android-smoke.sh [folder] [host]
 set -eu
 
@@ -10,7 +10,7 @@ apk=build-android/bin/nanommo.apk
 app=com.nenuadrian.nanommo
 activity=$app/android.app.NativeActivity
 
-# adb comes from the PATH, or from the SDK that the build was given.
+# adb from the PATH, or from the SDK used by the build.
 if command -v adb > /dev/null; then
   adb=adb
 else
@@ -28,7 +28,7 @@ lines() {
   "$adb" logcat -d -s nanommo
 }
 
-# Fails when the app dies, or after that many seconds.
+# Waits up to $2 seconds for a log line with $1. Fails early if the app exits.
 wait_for() {
   seconds=$2
   while [ "$seconds" -gt 0 ]; do
@@ -55,7 +55,7 @@ mkdir -p "$out"
 "$adb" install -r "$apk" > /dev/null
 echo "android-smoke: installed $apk"
 
-# Offline, the client gets to the Meadows without the servers.
+# Without servers, the client starts in the offline world.
 "$adb" shell am force-stop "$app"
 "$adb" logcat -c
 "$adb" shell am start -n "$activity" --ez offline true > /dev/null
@@ -66,7 +66,7 @@ sleep 2
 "$adb" exec-out screencap -p > "$out/offline.png"
 echo "android-smoke: offline, it's in the Meadows ($out/offline.png)"
 
-# With the servers, it stays at the login screen.
+# With servers, it stops at the login screen.
 "$adb" shell am force-stop "$app"
 "$adb" logcat -c
 "$adb" shell am start -n "$activity" --es host "$host" > /dev/null

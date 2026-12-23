@@ -16,7 +16,7 @@ namespace nanommo {
 
 namespace {
 
-// Up to the most we believe, or 0 when it doesn't say, as for a bot.
+// Clamped to kMostRewind. 0 for clients that don't send drawn, such as bots.
 std::chrono::nanoseconds Behind(const protocol::Input& input) {
   if (input.drawn() == 0) {
     return std::chrono::nanoseconds::zero();
@@ -55,7 +55,7 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     if (queued.empty() || land == nullptr) {
       continue;
     }
-    // A skipped input counts as applied, and the client corrects its step.
+    // A skipped input is acked too. Reconciliation corrects the client.
     if (queued.size() > kMostBehind || drain) {
       queued.pop_front();
     }

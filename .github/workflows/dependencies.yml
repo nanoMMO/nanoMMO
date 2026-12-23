@@ -1,6 +1,6 @@
 name: Dependencies
 
-# In the public repository alone, with the C++ libraries' updates in one pull request.
+# For the public repository. All C++ libraries go in one pull request.
 on:
   schedule:
     - cron: "23 5 * * 1"
@@ -37,5 +37,5 @@ jobs:
           { echo '```'; cat updates.txt; echo '```'; } > body.md
           gh pr create --head "$BRANCH" --title "$TITLE" --body-file body.md ||
             gh pr edit "$BRANCH" --body-file body.md
-          # The workflow's own token starts no other workflow, which leaves CI to start by hand.
+          # GITHUB_TOKEN's pushes don't trigger workflows, so start CI explicitly.
           gh workflow run ci.yml --ref "$BRANCH"

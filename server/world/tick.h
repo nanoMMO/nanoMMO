@@ -7,14 +7,13 @@
 
 namespace nanommo {
 
-/// An InvalidArgument error if it isn't positive.
+/// InvalidArgument unless positive.
 absl::StatusOr<std::chrono::nanoseconds> TickInterval(int ticks_per_second);
 
-/// The most a world catches up on, by running ticks back to back.
+/// Largest backlog that is made up by running ticks back to back.
 inline constexpr std::chrono::seconds kMostBehind{1};
 
-/// An interval after `due`, which stops drift. Past kMostBehind, it drops the
-/// ticks it missed.
+/// `due` plus the interval, to avoid drift. Skips ticks beyond kMostBehind.
 std::chrono::steady_clock::time_point NextTick(
     std::chrono::steady_clock::time_point due,
     std::chrono::steady_clock::time_point now,

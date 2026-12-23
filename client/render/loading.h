@@ -3,34 +3,34 @@
 
 namespace nanommo {
 
-/// The cover over the world while a land is built, apart from raylib and ImGui.
+/// Fade state of the loading screen. Independent of raylib and ImGui.
 class Loading {
  public:
-  /// In seconds.
+  /// Seconds.
   static constexpr float kFade = 0.4f;
   static constexpr float kLift = 1.5f;
-  /// In seconds, which leaves time for its tip.
+  /// Minimum time on screen in seconds, enough to read the tip.
   static constexpr float kShortest = 2.1f;
 
-  /// Fades in over kFade. Asking again while it's up changes nothing.
+  /// Starts the fade in. No effect if covering or covered.
   void Cover();
 
-  /// A land built now is built behind the cover, as it holds up the frame.
+  /// Fully opaque. Load the land now, since that blocks the frame.
   bool covered() const { return stage_ == Stage::kCovered; }
 
   bool covering() const {
     return stage_ == Stage::kCovering || stage_ == Stage::kCovered;
   }
 
-  /// The cover fades once it's been up for kShortest.
+  /// Fades out, at the earliest after kShortest.
   void Lift();
 
   void Update(float seconds);
 
-  /// From 0 to 1.
+  /// Opacity, [0, 1].
   float cover() const;
 
-  /// From 0, where the fog hides all but what's nearest, to 1.
+  /// Visibility range during the fade, from 0 for dense fog to 1.
   float clear() const;
 
  private:
@@ -39,13 +39,13 @@ class Loading {
   Stage stage_ = Stage::kNone;
   float time_ = 0.0f;
   float shown_ = 0.0f;
-  // As the cover was asked for.
+  // Values when Cover() was called.
   float cover_from_ = 0.0f;
   float clear_from_ = 1.0f;
   bool lift_asked_ = false;
 };
 
-/// The tip is in English, or null for none.
+/// `tip` is untranslated English, or nullptr.
 void DrawLoadingScreen(float cover, const char* tip);
 
 }  // namespace nanommo

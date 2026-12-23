@@ -9,7 +9,6 @@
 
 namespace nanommo {
 
-/// In English, and shown in the player's language.
 struct Tip {
   const char* text;
   bool keys = false;
@@ -18,7 +17,7 @@ struct Tip {
 std::span<const Tip> LoadingTips();
 std::span<const Tip> DeathTips();
 
-/// A tip each time a screen comes up, in order from one picked at random.
+/// Starts at a random tip and advances each time a screen opens.
 class Tips {
  public:
   explicit Tips(std::span<const Tip> tips) : tips_(tips) {}
@@ -33,7 +32,6 @@ class Tips {
   bool up_ = false;
 };
 
-/// With the heading in the title's font, and the tip in the text's.
 void DrawTip(ImDrawList* draw, ImFont* title, ImFont* text, const char* tip,
              float y, bool above, float alpha);
 

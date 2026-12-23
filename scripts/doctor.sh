@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks this machine for what nanoMMO needs, and exits with 1 when something blocks the game.
+# Checks the build and runtime dependencies. Exits with 1 if a required one is missing.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -14,18 +14,18 @@ bad() {
   printf '  \033[31m✗\033[0m %s\n      %s\n' "$1" "$2"
   missing=1
 }
-# By its Homebrew name, then its apt name.
+# want <label> <Homebrew package> <apt package>
 want() {
   if $mac; then package=$2; else package=$3; fi
   if $mac; then bad "$1" "brew install $package"; else bad "$1" "sudo apt install $package"; fi
   packages="$packages $package"
 }
 has() { command -v "$1" > /dev/null; }
-# Whether version $1 is $2 or newer.
+# True if version $1 >= $2.
 at_least() {
   [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]
 }
-# Homebrew keeps these where pkg-config doesn't look.
+# Homebrew keeps these out of pkg-config's search path.
 if $mac && has brew; then
   for formula in mysql-client openssl@3; do
     prefix=$(brew --prefix "$formula" 2> /dev/null) &&
@@ -56,7 +56,7 @@ if has ninja; then
 else
   want "ninja: not found" ninja ninja-build
 fi
-# GCC 14, Clang 19 and Xcode 16.3 are the first with the C++23 this tries to compile.
+# The compiler needs C++23, from GCC 14, Clang 19 or Xcode 16.3 on.
 compiler=${CXX:-c++}
 if ! has "$compiler"; then
   if $mac; then
@@ -76,7 +76,7 @@ else
 fi
 if ! has pkg-config; then
   want "pkg-config: not found" pkgconf pkg-config
-  # The command at the end installs all the libraries, as a package manager skips what it has.
+  # The final command installs all libraries, since package managers skip installed ones.
   if $mac; then
     note "the libraries: can't tell without pkg-config" \
       "brew install mysql-client libsodium openssl@3"
@@ -102,7 +102,7 @@ else
   else
     want "OpenSSL 3: not found" openssl@3 libssl-dev
   fi
-  # raylib draws with OpenGL, in a window from X11, on Linux.
+  # raylib needs OpenGL and X11 on Linux.
   if ! $mac; then
     if pkg-config --exists x11 gl; then
       ok "X11 and OpenGL"
@@ -131,7 +131,7 @@ elif ! output=$(docker info 2>&1 > /dev/null); then
   esac
 else
   ok "docker $(docker version --format '{{.Server.Version}}')"
-  # The game's compose.yaml uses !override, which came in Compose 2.24.
+  # compose.yaml uses !override, from Compose 2.24 on.
   version=$(docker compose version --short 2> /dev/null)
   if [ -z "$version" ]; then
     want "docker compose: not found" docker-compose docker-compose-v2
@@ -147,7 +147,7 @@ else
     want "docker buildx: not found" docker-buildx docker-buildx
   fi
 fi
-# Without a screen, the client's tests open their windows on a virtual one.
+# Without a display, the client's tests run under Xvfb.
 if ! $mac && [ -z "${DISPLAY:-}" ]; then
   if has xvfb-run; then
     ok "xvfb-run, for the client's tests without a screen"
@@ -158,7 +158,7 @@ if ! $mac && [ -z "${DISPLAY:-}" ]; then
 fi
 
 echo "Ports"
-# A container's name, or a program's.
+# Name of the container or process that listens on a port.
 listener() {
   if has docker; then
     name=$(docker ps --filter "publish=$1" --format '{{.Names}}' 2> /dev/null)

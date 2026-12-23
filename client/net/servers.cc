@@ -50,7 +50,7 @@ class NetworkServers final : public Servers {
 
   absl::StatusOr<std::unique_ptr<Link>> Enter(
       const protocol::WorldListing& world, const std::string& token) override {
-    // The certificate's check skips an empty name.
+    // OpenSSL skips the hostname check for an empty name.
     if (!ParseServerAddress(world.host()).ok()) {
       return absl::UnavailableError(
           absl::StrCat(world.name(), " is at an address that isn't one"));
@@ -59,7 +59,7 @@ class NetworkServers final : public Servers {
         world.host(), static_cast<uint16_t>(world.port()), tls_, token, udp_);
     if (!connection.ok()) {
       std::string why(connection.status().message());
-      // Without NANOMMO_PUBLIC_HOST, a world gives localhost.
+      // World servers announce localhost unless NANOMMO_PUBLIC_HOST is set.
       if (ThisMachine(world.host()) && !ThisMachine(address_.host)) {
         absl::StrAppend(
             &why, ". ", world.name(), " says it's at ", world.host(),
@@ -93,14 +93,14 @@ class NetworkServers final : public Servers {
 
 }  // namespace
 
-// An APK packed without the servers' authority learns one, as a download does.
+// An APK without a bundled authority trusts one on first use.
 bool CanReachServers() { return true; }
 
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
                                         const std::string& last) {
 #ifdef __ANDROID__
   const std::string computer(kEmulatorsComputer);
-  // Another app could start the game with a host.
+  // Another app can pass a host. The saved address has priority.
   const bool started_with = host && last.empty();
 #else
   const std::string computer(kThisComputer);
@@ -150,7 +150,7 @@ std::optional<SavedAuthority> TrustedFor(const std::string& address) {
   return file.ok() ? ReadAuthority(*file) : std::nullopt;
 }
 
-// A variable set long ago decides on servers the player hasn't trusted.
+// NANOMMO_TLS_CA applies to servers without a saved authority.
 std::string ServerNote(const std::string&) {
   const char* ours = std::getenv("NANOMMO_TLS_CA");
   return ours == nullptr
@@ -166,7 +166,7 @@ absl::StatusOr<std::unique_ptr<Servers>> Servers::Create(
   if (!parsed.ok()) {
     return parsed.status();
   }
-  // The one the player trusted comes before ours.
+  // An authority saved by the player takes precedence.
   absl::StatusOr<std::string> saved = TrustedFile(*parsed);
   if (!saved.ok()) {
     return saved.status();

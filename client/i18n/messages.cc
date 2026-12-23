@@ -25,7 +25,7 @@ const auto* Find(const Table& table, uint32_t id) {
 std::string Translated(const protocol::Message& message,
                        const Content* content);
 
-// std::nullopt for what this client's content lacks.
+// nullopt if the id isn't in this client's content.
 std::optional<std::string> NameIn(const protocol::Arg& arg,
                                   const Content& content) {
   switch (arg.value_case()) {

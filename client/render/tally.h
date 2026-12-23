@@ -3,7 +3,7 @@
 
 namespace nanommo {
 
-/// What the GPU has been asked for, counted where raylib calls OpenGL.
+/// Draw call statistics.
 struct Tally {
   int draws = 0;
   int triangles = 0;
@@ -13,11 +13,11 @@ struct Tally {
   }
 };
 
-/// Since the last ResetTally. It stays at zero in a browser and on a phone,
-/// whose OpenGL raylib calls without pointers to count at.
+/// Since the last ResetTally(). 0 on WebGL and Android, where raylib has no
+/// function pointers to hook.
 Tally DrawnSoFar();
 
-/// Call it with a window open, at the start of a frame.
+/// Call at the start of a frame, with a window open.
 void ResetTally();
 
 }  // namespace nanommo

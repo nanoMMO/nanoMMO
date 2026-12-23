@@ -12,18 +12,18 @@
 
 namespace nanommo {
 
-/// In meters in the world.
+/// World space, meters.
 struct Placing {
   Vector3 at{0.0f, 0.0f, 0.0f};
   Quaternion turn{0.0f, 0.0f, 0.0f, 1.0f};
 };
 
-/// Rigid bodies in Jolt, for show. The server knows nothing about them.
+/// Cosmetic rigid bodies in Jolt, which the server doesn't simulate.
 class Physics {
  public:
   using Id = uint32_t;
 
-  /// How many bodies there are at most. One more takes the oldest away.
+  /// Limit on bodies. Dropping another one removes the oldest.
   static constexpr int kMost = 64;
 
   Physics();
@@ -32,50 +32,46 @@ class Physics {
   Physics(const Physics&) = delete;
   Physics& operator=(const Physics&) = delete;
 
-  /// The ground of a land, which drops the bodies of the land before.
+  /// Uses the terrain as the static ground and removes all bodies.
   void set_land(const Terrain& terrain);
 
-  /// The hull of the points, in meters from where its bodies are placed.
-  /// std::nullopt for points too few for one, or all in a line.
+  /// Convex hull of points in body space, in meters. nullopt if degenerate.
   std::optional<int> Shape(const std::vector<Vector3>& points);
 
   struct Fall {
     int shape = 0;
     Placing from;
-    /// In m/s and radians a second.
+    /// m/s and rad/s.
     Vector3 velocity{0.0f, 0.0f, 0.0f};
     Vector3 spin{0.0f, 0.0f, 0.0f};
   };
 
-  /// Removes the bodies and forgets the shapes, for shapes made anew.
+  /// Removes all bodies and shapes. Shape ids become invalid.
   void Forget();
 
-  /// std::nullopt without a land.
+  /// nullopt if no land is set or the shape is invalid.
   std::optional<Id> Drop(const Fall& fall);
 
-  /// Wakes what lay on it.
+  /// Also wakes the bodies in contact with it.
   void Remove(Id id);
 
-  /// std::nullopt for a body that's gone.
+  /// nullopt if the body was removed.
   std::optional<Placing> At(Id id) const;
 
   int bodies() const { return static_cast<int>(dropped_.size()); }
 
-  /// Those that move. The rest sleep until something touches them.
   int awake() const;
 
-  /// How many times the bodies have been moved on. None are taken while all
-  /// of them sleep.
   int steps() const { return steps_; }
 
-  /// A body whose middle has got under the ground is put back on it, at rest.
+  /// Puts bodies that tunneled through the ground back on it at rest.
   void Update(float seconds);
 
  private:
   struct World;
   std::unique_ptr<World> world_;
   std::optional<Terrain> land_;
-  /// The oldest first.
+  /// Oldest first.
   std::vector<Id> dropped_;
   int steps_ = 0;
 };

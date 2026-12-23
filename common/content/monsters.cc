@@ -23,7 +23,7 @@ namespace nanommo {
 
 namespace {
 
-// Players have to be able to see a skill coming and step out of it.
+// Requires a telegraph that is long enough to avoid.
 absl::Status CheckSkill(const monsters::Kind& kind,
                         const monsters::Skill& skill) {
   const std::string name =
@@ -57,7 +57,7 @@ absl::Status CheckSkill(const monsters::Kind& kind,
   return absl::OkStatus();
 }
 
-// A boss's phases go down its health from full, each lower than the last.
+// Phases have descending health thresholds, starting at 100%.
 absl::Status CheckPhases(const monsters::Kind& kind,
                          const std::map<uint32_t, monsters::Kind>& kinds) {
   for (int i = 0; i < kind.phases_size(); ++i) {
@@ -155,7 +155,7 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
     if (!checked.ok()) {
       return checked;
     }
-    // Players come back to life in the middle, out of its leash.
+    // Players respawn at the center, which has to be outside the leash radius.
     const monsters::Kind& kind = table.kinds.at(spawn.kind());
     if (std::hypot(spawn.x(), spawn.z()) <= kind.fight().leash()) {
       return absl::InvalidArgumentError(absl::StrCat(
@@ -211,7 +211,7 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
                                     name, " falls apart without pieces"))
                               : absl::OkStatus();
   }
-  // A skin bends with several bones, which leaves a piece no edge to part at.
+  // A blended skin has vertices weighted to several bones and can't be split.
   if (body.blend() > 0.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
         name, " has one skin over its parts, which no piece comes off"));
@@ -224,7 +224,7 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
   for (const monsters::Piece& piece : body.pieces()) {
     off.insert(piece.bone());
   }
-  // The joint that a joint's parts come off at, or none for parts that stay.
+  // Closest ancestor joint with a piece, or "" for parts that stay on.
   const auto comes_off_at = [&](std::string joint) {
     while (!joint.empty() && !off.contains(joint)) {
       const auto parent = parents.find(joint);
@@ -262,7 +262,7 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
           absl::StrCat(name, " has two pieces on \"", piece.bone(), "\""));
     }
   }
-  // A piece takes along what hangs from it, which has to be gone by then.
+  // A piece takes its child joints along, which have to come off earlier.
   for (const auto& [bone, health] : healths) {
     for (std::string above = parents.at(bone); !above.empty();
          above = parents.at(above)) {
@@ -288,7 +288,7 @@ bool InShape(const monsters::Skill& skill, Position from, float yaw,
   if (skill.shape() != monsters::CONE) {
     return true;
   }
-  // Half the arc to either side of the way it faced.
+  // Angle from the skill's direction, within half the arc on both sides.
   const float off = std::remainder(std::atan2(dx, dz) - yaw,
                                    2.0f * std::numbers::pi_v<float>);
   return std::abs(off) <=

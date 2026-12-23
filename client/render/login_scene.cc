@@ -31,29 +31,29 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// The biome whose lava, ash and embers it borrows.
+// Biome that provides the lava, ash and embers.
 constexpr const char* kLand = "Ashlands";
 
-// In meters, the row the gates stand in, and from one to the next.
+// Meters. z of the row of gates, and their spacing.
 constexpr float kGateRow = 17.0f;
 constexpr float kGatesApart = 8.6f;
 constexpr float kGateSunk = 9.0f;
 constexpr float kGateReach = 9.0f;
 
 constexpr Vector3 kFire{-3.5f, 0.0f, -0.2f};
-// In meters over the lava, just under the ground's own.
+// Meters above the lava, slightly below the terrain's surface.
 constexpr float kFloor = 1.98f;
-// A brazier's, between the line and the newcomer.
+// Brazier next to the new character.
 constexpr Vector3 kBowl{4.5f, 0.0f, -4.6f};
 constexpr float kLine = -2.9f;
 constexpr float kForward = 1.5f;
-// The share of the way along the line that's left after a step forward.
+// x scale of a selected character, which moves toward the center.
 constexpr float kStepIn = 0.82f;
 constexpr float kApart = 1.75f;
 constexpr Vector3 kNewcomer{6.6f, 0.0f, -2.4f};
 constexpr uint32_t kDraft = 0xFFFFFFFFu;
 
-// In m/s, slower than a player's.
+// m/s, slower than in the game.
 constexpr float kStroll = 1.3f;
 constexpr float kFormTime = 1.3f;
 
@@ -63,7 +63,7 @@ constexpr Color kGateStone{104, 94, 92, 255};
 constexpr Color kSlopeRock{30, 26, 34, 255};
 constexpr Color kSlopeAsh{52, 45, 52, 255};
 
-// Fewer on a phone and in a browser, which draw them on a slower CPU.
+// Fewer particles on phones and in the browser, since the CPU simulates them.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 constexpr bool kFewer = true;
 #else
@@ -73,15 +73,15 @@ constexpr int kSparks = kFewer ? 120 : 420;
 constexpr int kEmbers = kFewer ? 180 : 420;
 constexpr int kNearEmbers = kFewer ? 5 : 13;
 
-// In seconds, for the emote by name to be held from.
+// Seconds. The sit emote is held from here.
 constexpr float kSatDown = 1.0f;
 constexpr const char* kSitting = "sit";
 
-// In seconds, for a gate's runes to light, and for the ring of light after.
+// Seconds. Duration of the runes lighting up, and of the light ring after.
 constexpr float kWaking = 1.5f;
 constexpr float kRinging = 0.9f;
 
-// Where bombs land by the place the camera is in, clear of the cliffs.
+// Impact points of lava bombs by camera station, clear of the cliffs.
 constexpr std::array<Vector3, 9> kOffShore = {{{11.0f, 0.0f, 55.0f},
                                                {-11.0f, 0.0f, 47.0f},
                                                {4.0f, 0.0f, 62.0f},
@@ -110,7 +110,8 @@ float Smooth(float t) {
 
 float Unit(uint32_t seed, int i, int die) { return Roll(seed, i, die); }
 
-// Leading goes ahead and the value follows it, which starts and stops softly.
+// Two-stage exponential smoothing, which eases in and out. Fixed 240 Hz steps
+// make it independent of the frame rate.
 void Follow(float& value, float& leading, float to, float rate, float seconds) {
   constexpr float kStep = 1.0f / 240.0f;
   for (float left = seconds; left > 0.0f; left -= kStep) {
@@ -128,7 +129,7 @@ float TurnToward(float from, float to, float step) {
   return from + std::clamp(std::remainder(to - from, kTurn), -step, step);
 }
 
-// A gate's, a little toward the middle of the row.
+// Yaw of a gate, turned slightly toward the center of the row.
 float YawOf(Vector3 gate) { return std::atan2(-gate.x, 40.0f) * 0.8f; }
 
 IslandShape CampShape() {
@@ -149,17 +150,17 @@ IslandShape CampShape() {
   return shape;
 }
 
-// Dark cliffs near the camera frame it, and lower ones lead in to the camp.
+// Tall cliffs frame the view near the camera, lower ones lead to the camp.
 std::vector<Stack> Stacks() {
   return {
-      // On the shore, to each side of the first view.
+      // Shore, left and right of the first view.
       {-21.0f, 66.0f, 7.5f, 15.0f, 0.8f},
       {-29.0f, 58.0f, 8.0f, 21.0f, 0.7f},
       {-15.5f, 57.0f, 4.0f, 5.5f, 1.0f},
       {23.0f, 62.0f, 7.0f, 12.0f, 0.9f},
       {32.0f, 55.0f, 9.0f, 18.0f, 0.7f},
       {16.5f, 54.0f, 3.2f, 3.4f, 1.0f},
-      // Out in the lava.
+      // In the lava.
       {-34.0f, 26.0f, 7.0f, 13.0f, 0.9f},
       {-25.0f, 19.0f, 3.6f, 5.0f, 1.0f},
       {36.0f, 22.0f, 6.5f, 11.0f, 0.9f},
@@ -170,7 +171,7 @@ std::vector<Stack> Stacks() {
       {42.0f, -44.0f, 8.0f, 13.0f, 0.9f},
       {8.0f, 45.0f, 2.2f, 1.4f, 0.8f},
       {-7.0f, 39.0f, 2.8f, 1.9f, 0.8f},
-      // Round the camp, open toward the gates and the volcano.
+      // Around the camp, open toward the gates and the volcano.
       {-13.5f, -1.0f, 4.6f, 6.0f, 0.8f},
       {-12.0f, -8.0f, 4.6f, 8.5f, 0.8f},
       {-7.5f, -11.5f, 3.2f, 4.4f, 0.9f},
@@ -180,7 +181,7 @@ std::vector<Stack> Stacks() {
       {8.5f, -12.5f, 3.0f, 3.6f, 0.9f},
       {14.0f, 4.5f, 3.0f, 2.2f, 0.9f},
       {0.0f, -14.0f, 3.4f, 1.5f, 0.6f},
-      // Its floor, and the way down to the gates.
+      // Floor of the camp and the path to the gates.
       {0.5f, -1.5f, 10.5f, kFloor, 0.03f, 0.10f},
       {-1.5f, 10.5f, 3.4f, 1.3f, 0.3f, 0.3f},
       {2.6f, 13.0f, 2.6f, 0.7f, 0.3f, 0.3f},
@@ -202,7 +203,7 @@ Model Ribbon(const std::vector<RunCorner>& corners, Shader shader) {
   const auto count = static_cast<int>(corners.size());
   mesh.vertexCount = count;
   mesh.triangleCount = count / 3;
-  // UnloadModel frees them, which calls for raylib's memory.
+  // raylib's allocator, since UnloadModel() frees them.
   mesh.vertices = static_cast<float*>(MemAlloc(3 * count * sizeof(float)));
   mesh.texcoords = static_cast<float*>(MemAlloc(2 * count * sizeof(float)));
   mesh.colors = static_cast<unsigned char*>(MemAlloc(4 * count));
@@ -249,7 +250,7 @@ void Corner(Vector3 at, float u, float v) {
   rlVertex3f(at.x, at.y, at.z);
 }
 
-// The card's number goes in the whole part of its coordinates.
+// The integer part of the texture coordinates is the card's random seed.
 void Card(Vector3 middle, Vector3 right, Vector3 up, Color color, int number) {
   constexpr float kIn = 0.002f;
   const auto at = [&](float x, float y) {
@@ -274,7 +275,7 @@ struct Bead {
   Color color;
 };
 
-// A line of light through the beads, turned to the camera.
+// Camera-facing ribbon through the points.
 void Strand(std::span<const Bead> beads, Vector3 eye) {
   const auto side = [&](std::size_t k) {
     const Vector3 way =
@@ -320,7 +321,7 @@ Sides SidesOf(const Camera3D& camera) {
   return {.right = right, .up = Vector3CrossProduct(right, ahead)};
 }
 
-// After the biome's own light, which it takes the place of.
+// Overrides the biome's light. Runs as Renderer::set_finish().
 void Dusk(Atmosphere& a) {
   a.sky = {0.225f, 0.155f, 0.205f};
   a.zenith = {0.008f, 0.026f, 0.115f};
@@ -388,7 +389,7 @@ LoginScene::LoginScene(Renderer& renderer, const Content& content)
     }
   }
   const int land = LandNamed(kLand);
-  // The game sets its own once in a world.
+  // The game sets its own grass detail when a world starts.
   renderer_.set_grass(GrassDetail::kOff);
   renderer_.set_terrain(terrain_, land, Ashen(land));
   renderer_.set_cubes({});
@@ -439,7 +440,7 @@ void LoginScene::Update(const LoginView& view, float seconds, float width,
   clock_ += seconds;
   aspect_ = width / std::max(height, 1.0f);
   if (!placed_) {
-    // Back from the world, it starts where the player is.
+    // Start at the current station when returning from the world.
     placed_ = true;
     along_ = leading_ = static_cast<float>(view.place);
   }
@@ -457,7 +458,7 @@ void LoginScene::MoveFire(const LoginView& view, float seconds) {
   if (was_ == Place::kShore && view.place == Place::kGates) {
     eruption_.Surge(1.0f);
   }
-  // The campfire's or the brazier's, by which of them is in view.
+  // Index 0 is the campfire, 1 the brazier.
   const auto flare = [&](std::size_t fire) {
     flare_ = 1.0f;
     flared_at_ = clock_;
@@ -497,7 +498,7 @@ void LoginScene::MoveFire(const LoginView& view, float seconds) {
 
   const float waiting =
       view.asking ? 0.22f + 0.16f * std::sin(clock_ * 5.0f) : 0.0f;
-  // Sways round its own.
+  // Slow variation around 1.
   const float to = (1.0f + 0.10f * std::sin(clock_ * 0.6f) + waiting +
                     0.12f * stirred_ + 0.75f * eruption_.strength()) *
                    (1.0f - 0.72f * Smooth(1.6f * dimmed_));
@@ -525,7 +526,7 @@ std::vector<PointLight> LoginScene::FireLights() const {
                         0.04f * std::sin(clock_ * 12.7f + 1.0f);
   if (along_ > 1.3f) {
     const float flare = flicker * (0.6f + 2.0f * flare_);
-    // On who's picked and the newcomer, from over the camera's shoulder.
+    // Key lights on the selected and the new character, from the camera side.
     lamps.push_back(
         {.at = {kStepIn * picked_x_ - 0.9f, kFloor + 2.2f,
                 kLine + kForward + 2.3f},
@@ -536,11 +537,11 @@ std::vector<PointLight> LoginScene::FireLights() const {
         {.at = {kNewcomer.x - 1.2f, kFloor + 2.4f, kNewcomer.z + 3.0f},
          .color = {1.8f * new_light, 1.40f * new_light, 1.02f * new_light},
          .reach = 6.0f});
-    // The campfire's own comes from the renderer, and this one as it flares.
+    // Second campfire light for flares. The renderer has the main one.
     lamps.push_back({.at = {kFire.x + 0.2f, kFloor + 1.1f, kFire.z - 0.1f},
                      .color = {0.34f * flare, 0.20f * flare, 0.10f * flare},
                      .reach = 10.0f});
-    // From the lava behind, along everyone's edges.
+    // Rim light from the lava behind the characters.
     lamps.push_back({.at = {0.6f, kFloor + 3.2f, kLine - 4.2f},
                      .color = {0.85f * glow_, 0.34f * glow_, 0.16f * glow_},
                      .reach = 8.0f});
@@ -586,7 +587,7 @@ void LoginScene::MoveGates(const LoginView& view, float seconds) {
            entry.second.wait <= 0.0f;
   });
   std::vector<Prop> props = {{.model = &slopes_}, {.model = &columns_}};
-  // The slopes are too far to cast a shadow here, and the columns do.
+  // Slopes are outside the shadow map's range. Columns can cast into it.
   props[0].reach = 0.0f;
   props[1].reach = 1000.0f;
   props.push_back(
@@ -704,7 +705,7 @@ void LoginScene::Stand(Figure figure, const Stance& stance, float seconds) {
   figure.from = was.from;
   figure.to = was.to;
   figure.from_time = was.from_time + seconds;
-  // Someone who steps back walks backwards, still facing the fire.
+  // Stepping back plays the walk animation in reverse, facing the fire.
   figure.to_time =
       was.to_time + (walking && to.z < there.at.z ? -seconds : seconds);
   figure.blend = std::min(was.blend + seconds / Animator::kBlendTime, 1.0f);
@@ -718,7 +719,7 @@ void LoginScene::Stand(Figure figure, const Stance& stance, float seconds) {
     figure.blend = 0.0f;
   };
   if (motion != figure.to) {
-    // Far from 0, for the steps back.
+    // Start late in the clip, since reverse playback subtracts time.
     begin(walking ? 60.0f : 0.0f);
   } else if (!walking && sits && there.seated <= 0.0f) {
     begin(0.0f);
@@ -728,7 +729,7 @@ void LoginScene::Stand(Figure figure, const Stance& stance, float seconds) {
   if (sits && !walking) {
     there.seated = std::min(there.seated + seconds, kSatDown);
   } else if (there.seated > 0.0f) {
-    // The same moves the other way, back onto their feet.
+    // Standing up plays the sitting animation in reverse.
     there.seated = std::max(there.seated - 1.25f * seconds, 0.0f);
     figure.to_time = there.seated;
   }
@@ -766,10 +767,10 @@ void LoginScene::MoveCharacters(const LoginView& view, float seconds) {
         to.x *= kStepIn;
         to.z += kForward;
       } else {
-        // Out from behind who's picked, and from each other's legs.
+        // Extra spacing from the selected character.
         to.x += std::clamp(to.x - picked_x, -0.5f, 0.5f);
       }
-      // The rest look at who's picked, by way of the fire.
+      // The others face partly toward the selected character.
       const float toward = std::atan2(picked_x - to.x, 2.3f);
       const float yaw = picked ? view.turn - 0.16f * place
                                : std::lerp(-0.16f * place, toward, 0.6f);
@@ -812,7 +813,7 @@ LoginScene::Pose LoginScene::PoseAt(float along) const {
     float along;
     Pose pose;
   };
-  // A narrow window has room for who's picked alone.
+  // A narrow window fits the selected character alone.
   const float narrow = Smooth((1.5f - aspect_) / 0.6f);
   const float upright = Smooth((1.15f - aspect_) / 0.3f);
   const std::array<Knot, 7> knots = {{
@@ -821,7 +822,7 @@ LoginScene::Pose LoginScene::PoseAt(float along) const {
        {{row_x_ * 0.96f, 4.4f, kGateRow + 21.0f},
         {row_x_, 5.0f, kGateRow},
         41.0f}},
-      // Straight through the gate, and round to the fire after it.
+      // Through the center of the gate, then a turn toward the fire.
       {1.3f,
        {{gate_x_, 3.4f, gate_z_ + 7.5f}, {gate_x_, 3.3f, gate_z_}, 46.0f}},
       {1.5f,
@@ -833,10 +834,10 @@ LoginScene::Pose LoginScene::PoseAt(float along) const {
          kLine + back_},
         {Lerp(0.36f, kStepIn, narrow) * picked_x_, kFloor + 0.62f, kLine},
         38.0f}},
-      // Out round whoever stands at that end of the line.
+      // Around the characters at the end of the row.
       {2.5f,
        {{3.9f, kFloor + 1.7f, 4.6f}, {4.6f, kFloor + 1.0f, kLine}, 36.0f}},
-      // Low, for the crater over the newcomer's shoulder.
+      // Low angle that shows the crater behind the new character.
       {3.0f,
        {{kNewcomer.x - 1.2f, kFloor + 0.7f,
          kNewcomer.z + 5.2f + 1.7f * upright},
@@ -847,7 +848,7 @@ LoginScene::Pose LoginScene::PoseAt(float along) const {
   while (k + 2 < knots.size() && along > knots[k + 1].along) {
     ++k;
   }
-  // The slope at a knot between its neighbors, level at the ends.
+  // Catmull-Rom tangents, zero at both ends.
   const auto slope = [&](std::size_t i, auto part) {
     if (i == 0 || i + 1 == knots.size()) {
       return 0.0f;
@@ -885,7 +886,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
       gate_z_ = gate->second.at.z;
     }
   }
-  // As far along the row as shows the most gates, with the one picked.
+  // Horizontal offset that keeps the selected gate and most others in view.
   constexpr float kSeen = 7.4f;
   const float fits = std::max(kSeen * aspect - 4.4f, 0.0f);
   const float ends =
@@ -895,7 +896,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
   float row_x = std::clamp(gate_x, -slack, slack) +
                 (fits > 0.0f ? 0.12f : 0.0f) *
                     std::clamp(gate_x, -kGatesApart, kGatesApart);
-  // To the fire while there's nobody.
+  // The fire if there are no characters.
   float picked_x = view.characters.empty() ? kFire.x / 0.36f : 0.0f;
   for (std::size_t i = 0; i < view.characters.size(); ++i) {
     if (view.characters[i].id == view.picked) {
@@ -906,7 +907,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
   }
   const auto many =
       static_cast<float>(std::clamp<std::size_t>(view.characters.size(), 2, 4));
-  // A rider's head is higher up, and the fire nearer than the line.
+  // Mounted characters need more distance.
   const bool rider = std::ranges::any_of(
       view.characters, [this](const Figure& each) { return Rides(each); });
   const float back = 4.9f + 0.65f * many + (rider ? 0.5f : 0.0f) +
@@ -924,7 +925,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
   Follow(picked_x_, picked_leading_, picked_x, 2.6f, seconds);
   const float was = along_;
   Follow(along_, leading_, static_cast<float>(view.place), 1.65f, seconds);
-  // Where the curve crosses the gate.
+  // Path position at the gate.
   constexpr float kThrough = 1.5f;
   passed_ = passed_ || (was < kThrough) != (along_ < kThrough);
   Follow(lean_.x, leaning_.x, std::clamp(view.pointer.x, -1.0f, 1.0f), 5.0f,
@@ -940,7 +941,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
   pose.at.y += 0.6f * drift * std::sin(clock_ * 0.23f + 1.3f);
   const Vector3 across = Vector3Normalize(Vector3CrossProduct(
       Vector3Subtract(pose.look, pose.at), {0.0f, 1.0f, 0.0f}));
-  // Round what it looks at, which moves what's near against what's far.
+  // Parallax, by orbiting the camera around its target.
   const float leans = 0.030f * std::min(far, 50.0f);
   pose.at = Vector3Add(pose.at, Vector3Scale(across, leans * lean_.x));
   pose.at.y = std::max(pose.at.y - 0.45f * leans * lean_.y, 1.2f);
@@ -951,7 +952,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
   pose.fovy += 13.0f * rush_ * jolts_;
   const float push = pushed_ * pushed_ * (3.0f - 2.0f * pushed_);
   pose.at = Vector3Lerp(pose.at, pose.look, 0.3f * push);
-  // Aside for the choices, which are on the right or on a tall screen below.
+  // Shift the scene away from the UI, right or in portrait below.
   const float aside = Smooth(along_ - 2.0f);
   const float tall = 2.0f * far * std::tan(pose.fovy * DEG2RAD / 2.0f);
   const Vector3 shift =
@@ -992,7 +993,7 @@ void LoginScene::Locate(const LoginView& view, float width, float height) {
     at.shown = in_front ? shown : 0.0f;
     return at;
   };
-  // Within a third of the way, which leaves the picture clean in between.
+  // Fades out between stations.
   const auto near = [this](LoginView::Place place) {
     return Smooth(1.0f - std::abs(along_ - static_cast<float>(place)) / 0.33f);
   };
@@ -1069,11 +1070,11 @@ void LoginScene::DrawMist() const {
 }
 
 void LoginScene::DrawPlume() const {
-  // The crater is over the picture by the campfire.
+  // The crater is above the view at the campfire.
   if (along_ > 1.6f && along_ < 2.3f) {
     return;
   }
-  // In meters, of the card, whose foot is inside the crater.
+  // Half width and height of the card in meters. Its base is inside the crater.
   constexpr float kHalf = 150.0f;
   constexpr float kTall = 96.0f;
   const Vector3 foot{volcano_.x, 0.70f * volcano_.height, volcano_.z};
@@ -1139,7 +1140,7 @@ void LoginScene::DrawGates() const {
     rlBegin(RL_TRIANGLES);
     rlColor4ub(vista.light.r, vista.light.g, vista.light.b, 255);
     for (std::size_t k = 0; k < kRim.size(); ++k) {
-      // The step closes it at the bottom.
+      // The step covers the lower edge.
       Corner(middle, 1.0f, 0.0f);
       Corner(at(kRim[k]), 0.0f, 0.0f);
       Corner(at(kRim[(k + 1) % kRim.size()]), 0.0f, 0.0f);
@@ -1173,7 +1174,7 @@ void LoginScene::DrawRunes() const {
       ++number;
       const float since = reached - static_cast<float>(rune.step);
       const float lit = Smooth(1.4f * since);
-      // Brightest as it lights.
+      // Peak when a rune lights up.
       const float burst = lit * std::exp(-1.1f * std::max(since - 0.4f, 0.0f));
       const float pulse =
           1.0f + 0.10f * std::sin(clock_ * 1.6f - 0.7f * rune.step);
@@ -1200,7 +1201,7 @@ void LoginScene::DrawEruption() const {
   const Sides sides = SidesOf(camera_);
   const Vector3 ahead =
       Vector3Normalize(Vector3Subtract(camera_.target, camera_.position));
-  // Along the way it goes, as far as that shows.
+  // Card stretched along the projected velocity.
   const auto streak = [&](Vector3 at, Vector3 way, float half, float wide,
                           Color color) {
     const Vector3 flat = Vector3Subtract(
@@ -1228,7 +1229,7 @@ void LoginScene::DrawEruption() const {
     streak(at, way, 1.6f * spark.size + 0.075f * Vector3Length(way),
            1.15f * spark.size, WithAlpha(color, 1.0f - 0.55f * age));
   }
-  // A bomb with its trail, which cools behind it.
+  // Bomb with a trail that cools with age.
   std::vector<Bead> beads;
   for (const Eruption::Thrown& bomb : eruption_.bombs()) {
     constexpr int kTrail = 26;
@@ -1281,7 +1282,7 @@ void LoginScene::DrawEruption() const {
       if (at.y < 0.1f) {
         continue;
       }
-      // Those by the camera would be as large as the runes.
+      // Shrink drops near the camera.
       const float near =
           std::clamp(Vector3Distance(at, camera_.position) / 14.0f, 0.3f, 1.0f);
       const float small = near * (0.35f + 0.65f * roll(3) * roll(3));
@@ -1316,7 +1317,7 @@ void LoginScene::DrawEruption() const {
     }
   }
   rlEnd();
-  // On the lip of the crater and in the air over it.
+  // Glow of the crater's rim and the air above.
   Use(shader_, kGlow, 1.0f + 0.8f * strength);
   rlBegin(RL_TRIANGLES);
   const float breath = 0.30f + 0.04f * std::sin(clock_ * 0.7f) +
@@ -1362,7 +1363,7 @@ void LoginScene::DrawEmbers() const {
                        Smooth((kBox.y - at.y) / 14.0f);
     const float twinkle =
         0.65f + 0.35f * std::sin(clock_ * (1.4f + 2.0f * roll(6)) + phase);
-    // No smaller than a pixel or two, under which it would flicker.
+    // At least one or two pixels, which avoids flickering.
     const float size =
         std::max(0.05f + 0.08f * roll(3) * roll(3), 0.0024f * near);
     const Color color =
@@ -1372,7 +1373,7 @@ void LoginScene::DrawEmbers() const {
          1);
   }
   rlEnd();
-  // A few right by the camera, too near to be sharp.
+  // Large out-of-focus embers near the camera.
   Use(shader_, kDisc, 1.0f);
   rlBegin(RL_TRIANGLES);
   constexpr Vector3 kNear{7.0f, 4.0f, 3.4f};
@@ -1391,7 +1392,7 @@ void LoginScene::DrawEmbers() const {
     const float from_middle = std::abs(at.y - close.y) / (0.5f * kNear.y);
     const float fade = Smooth((in - 0.9f) / 0.8f) * Smooth((4.6f - in) / 1.0f) *
                        Smooth((1.0f - from_middle) / 0.2f);
-    // Blurred the more, the nearer.
+    // Circle of confusion grows toward the camera.
     const float size =
         (0.014f + 0.020f * roll(3)) * (0.6f + 4.2f / (in + 1.0f));
     Card(at, Vector3Scale(sides.right, size), Vector3Scale(sides.up, size),
@@ -1401,7 +1402,7 @@ void LoginScene::DrawEmbers() const {
          1);
   }
   rlEnd();
-  // Light on the lava at each gate's feet.
+  // Light of each gate on the lava.
   Use(shader_, kGlow, 1.0f);
   rlBegin(RL_TRIANGLES);
   for (const auto& [name, gate] : gates_) {
@@ -1473,14 +1474,14 @@ void LoginScene::DrawFire() const {
                      Smooth((1.0f - age) / 0.4f)),
            1);
     }
-    // The flames leap up, and settle.
+    // Flames of a flare, with a fast attack.
     const float leap = flare_ * Smooth(since / 0.12f);
     Card({foot.x, foot.y + 0.55f + 0.35f * leap, foot.z},
          Vector3Scale(sides.right, 0.34f), {0.0f, 0.55f + 0.75f * leap, 0.0f},
          WithAlpha({255, 146, 48, 255}, 0.55f * leap), 1);
   }
   rlEnd();
-  // What the fires light on the ground round them, and in the smoke.
+  // Glow of the fires on the ground and the smoke.
   Use(shader_, kGlow, 1.0f);
   rlBegin(RL_TRIANGLES);
   for (const Vector3& foot : renderer_.campfires()) {
@@ -1493,7 +1494,7 @@ void LoginScene::DrawFire() const {
 }
 
 float LoginScene::RushAt(float z) const {
-  // In meters to either side of the gate.
+  // Meters on each side of the gate.
   constexpr float kFrom = 6.5f;
   if (along_ <= 1.02f || along_ >= 1.98f) {
     return 0.0f;
@@ -1517,7 +1518,7 @@ void LoginScene::DrawRush() const {
   const Vector3 ahead =
       Vector3Normalize(Vector3Subtract(camera_.target, camera_.position));
   const Sides sides = SidesOf(camera_);
-  // In meters, a card that covers the view, over everything.
+  // Full-screen card at this distance in meters, without depth test.
   constexpr float kAway = 1.0f;
   const float tall = kAway * std::tan(camera_.fovy * DEG2RAD / 2.0f) * 1.1f;
   const float half = tall * std::max(aspect_, 1.0f);
@@ -1580,7 +1581,7 @@ void LoginScene::Draw() const {
   BeginShaderMode(shader_);
   DrawMist();
   EndShaderMode();
-  // They hide what falls behind them.
+  // Gates write depth, which occludes the additive particles.
   rlEnableDepthMask();
   DrawGates();
   rlDrawRenderBatchActive();

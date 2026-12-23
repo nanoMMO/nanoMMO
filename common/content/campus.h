@@ -14,22 +14,23 @@ namespace nanommo {
 
 absl::StatusOr<campus::Campus> ParseCampus(std::string_view text);
 
-/// In UTC epoch seconds.
+/// A scheduled or called opening of Campus Martius. UTC, Unix seconds.
 struct Opening {
-  /// When the lobbies close, or 0 for an opening without them.
+  /// End of the lobby phase, or 0 for an opening without lobbies.
   int64_t fights = 0;
   int64_t closes = 0;
 };
 
-/// The opening at `now`, by the hours or an admin's call, the later to close.
+/// The opening in progress at `now`. Of the schedule and `called`, an admin's
+/// opening, the one that closes later wins.
 std::optional<Opening> OpeningAt(const campus::Campus& campus, int64_t now,
                                  Opening called = {});
 
-/// When it closes in UTC epoch seconds, where `called` is an admin's call.
+/// UTC, Unix seconds. `called` is when an admin's opening closes, or 0.
 std::optional<int64_t> ClosesAt(const campus::Campus& campus, int64_t now,
                                 int64_t called = 0);
 
-/// In UTC epoch seconds.
+/// UTC, Unix seconds.
 int64_t NextOpening(const campus::Campus& campus, int64_t now);
 
 const campus::Point* PointOf(const campus::Campus& campus, uint32_t id);

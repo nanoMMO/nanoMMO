@@ -14,7 +14,7 @@
 namespace nanommo {
 
 struct NameplateSettings {
-  /// These show always, the others while they're pointed at or picked.
+  /// Always visible if true, otherwise on hover or as the target.
   bool monsters = false;
   bool players = false;
   bool npcs = false;
@@ -27,20 +27,20 @@ struct NameplateSettings {
 };
 
 struct InterfaceSettings {
-  /// From half to twice.
+  /// [0.5, 2].
   float scale = 1.0f;
   bool minimap = true;
   bool minimap_turns = false;
   bool events = true;
   bool bubbles = true;
-  /// In points at a scale of one, or 0 for the least its place has.
+  /// Points at scale 1. 0 uses the default size.
   float chat_width = 0.0f;
   float chat_height = 0.0f;
   bool chat_times = false;
-  /// The skills after the swing, by id, or empty for the order of their levels.
+  /// Skill ids in slot order after the basic attack. Empty sorts by level.
   std::vector<uint32_t> hotbar;
   NameplateSettings nameplates;
-  /// A code of kLanguages in translations.h, or empty for English.
+  /// A code in kLanguages, i18n/translations.h. Empty for English.
   std::string language;
 
   bool operator==(const InterfaceSettings&) const = default;
@@ -52,7 +52,6 @@ struct ServerSettings {
   bool operator==(const ServerSettings&) const = default;
 };
 
-/// What the player sets, which the client keeps between runs.
 struct Settings {
   SoundSettings sound;
   GraphicsSettings graphics;
@@ -64,10 +63,10 @@ struct Settings {
 
 std::string SettingsPath();
 
-/// The defaults for what the file doesn't have, or without a file.
+/// Missing fields get their defaults, and so does a missing file.
 absl::StatusOr<Settings> LoadSettings(const std::string& path);
 
-/// Renames it into place, which leaves the old file whole after a crash.
+/// Writes a temporary file and renames it, which makes the update atomic.
 absl::Status SaveSettings(const std::string& path, const Settings& player);
 
 }  // namespace nanommo

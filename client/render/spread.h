@@ -5,7 +5,7 @@
 
 namespace nanommo {
 
-/// Runs fn for 0 to n - 1 over up to eight cores, and waits for them all.
+/// Parallel for over [0, n) on up to eight threads. Blocks until all are done.
 void Spread(int n, const std::function<void(int)>& fn);
 
 }  // namespace nanommo

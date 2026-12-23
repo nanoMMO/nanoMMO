@@ -11,11 +11,31 @@
 
 namespace nanommo {
 
-/// raylib's LoadRenderTexture with half floats, which go past white. Its depth
-/// is a texture where `sampled` asks for one that a shader can read.
+/// RGBA16F render target. `sampled` attaches the depth as a texture.
 RenderTexture2D LoadFrame(int width, int height, bool sampled = false);
 
-/// Takes the drawn world to the screen through the bloom, the shafts and FXAA.
+/// Post-processing from the HDR scene to the screen.
+///
+/// ```
+///   Begin(), Renderer::Draw(), End()
+///     |
+///     v
+///   frame_ RGBA16F ----+---> bright.frag ---> halves_[0] .. halves_[4]
+///   heat_  RGBA8       |                      RGBA16F, 1/2 to 1/32 size
+///     |                |                      downsampled, then upsampled and
+///     |                |                      added with spread.frag
+///     |                |                              |
+///     |                +---> shafts.frag ---> shafts_ |
+///     |                                      RGBA16F, |
+///     |                                      1/4 size |
+///     v                                         |     |
+///   combine.frag <------------------------------+-----+
+///     | heat distortion, bloom, shafts, color grade, style in finish.glsl
+///     v
+///   picture_ RGBA8 ---> fxaa.frag ---> screen, or the target of DrawOnto()
+/// ```
+///
+/// Without FXAA, combine.frag draws to the screen directly.
 class PostProcess {
  public:
   PostProcess();
@@ -27,32 +47,31 @@ class PostProcess {
   void Reshade();
 
   void Begin(const GraphicsSettings& graphics);
-  /// In pixels, whatever the window's size.
+  /// Size in pixels.
   void Begin(const GraphicsSettings& graphics, int width, int height);
   void End();
 
-  /// Also takes the land's bloom and color grade.
+  /// Projects the sun for the shafts. Also takes bloom and grade parameters.
   void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
 
-  /// From 0 to 1.
+  /// Strength of a heavy hit, [0, 1].
   void set_jolt(float jolt) { jolt_ = jolt; }
 
-  /// The view for nerds, which a look's finish leaves alone.
+  /// Wireframe mode. The style is skipped where wires stand alone.
   void set_wires(const Wires& wires) { wires_ = wires; }
 
-  /// For the shimmer over lava, sharing the frame's depth and cleared at Begin.
+  /// Framebuffer of the distortion map. Shares the depth buffer of the frame.
   unsigned int heat() const { return heat_.id; }
 
-  /// How far the picture goes soft and dark on the screen, from 0 to 1, for a
-  /// menu over it.
-  /// The second is how far from the left it goes, as a share of the width.
+  /// Blurs and darkens the screen behind a menu. `veil` is in [0, 1], `until`
+  /// the right edge as a fraction of the width.
   void set_veil(float veil, float until = 1.0f) {
     veil_ = veil;
     veil_until_ = until;
   }
 
   void Draw();
-  /// Onto a render texture, for a film.
+  /// Draws to a render texture instead of the screen, for films.
   void DrawOnto(const RenderTexture2D& into);
 
  private:
@@ -64,7 +83,7 @@ class PostProcess {
   void Shafts();
   bool shafts_on() const;
   void Combine(float width, float height);
-  /// What the look in the settings does to the whole frame.
+  /// Sets the uniforms of the style in finish.glsl.
   void Finish();
   void Veil(float width, float height);
 
@@ -77,7 +96,7 @@ class PostProcess {
   RenderTexture2D frame_{};
   std::array<RenderTexture2D, kHalves> halves_{};
   RenderTexture2D shafts_{};
-  /// From 0 to 1 across and up, with black for no shafts.
+  /// Screen position in [0, 1], y up. A black shaft_light_ disables the shafts.
   Vector2 sun_{0.5f, 0.5f};
   std::array<float, 3> shaft_light_{};
   float bloom_ = 0.25f;
@@ -86,19 +105,19 @@ class PostProcess {
   std::array<float, 3> lift_ = {0.0f, 0.0f, 0.0f};
   std::array<float, 3> gamma_ = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> gain_ = {1.0f, 1.0f, 1.0f};
-  /// The land's key ink, with 0 last for a land without one.
+  /// Ink::kKey, with the print strength of the land in the last component.
   std::array<float, 4> line_ink_ = {};
   float vibrance_ = 0.0f;
   float contrast_ = 0.0f;
   float jolt_ = 0.0f;
   Wires wires_;
   Camera3D camera_{};
-  /// Whether the frame keeps its depth as a texture, for a look to read.
+  /// Whether frame_ has a depth texture, needed by Style::finishes().
   bool sampled_ = false;
   float veil_ = 0.0f;
   float veil_until_ = 1.0f;
   RenderTexture2D picture_{};
-  /// The way the heat bends the frame, from 0 to 1 each way, and how much.
+  /// Offset direction in RG, strength in B. A is the kind, heat or shock wave.
   RenderTexture2D heat_{};
 };
 

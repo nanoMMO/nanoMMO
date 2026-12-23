@@ -1,11 +1,12 @@
-"""The C++ API reference, made from the comments in the headers as the docs build, into pages of the
-docs site itself. Doxygen reads the headers into XML, and this turns what's documented in it into a
-page for each area of the code that docs/theme/api.yml names, in the order of its headers, each
-entry with a link to its line on GitHub. The guide pages link to entries with api: links, and each
-guide page that an area names gets an "In the code" section with that area's headers.
+"""Generates the C++ API reference of the docs site.
 
-hooks.py calls make() as the build starts, link() for a page's api: links, and in_the_code() for its
-section."""
+  headers --Doxygen--> XML --make()--> a page per area in api.yml
+                                         ^
+  guide pages --link(): api: links ------+
+              --in_the_code(): section with the headers of the page's area
+
+hooks.py calls make() when the build starts, and the other two for each page. Entries link to their
+line on GitHub."""
 
 import posixpath
 import re
@@ -46,7 +47,7 @@ MEMBERS = {"function", "variable", "enum", "typedef", "define"}
 
 @dataclass
 class Entry:
-    """A class, or a function, variable, enum or alias outside one, with its members."""
+    """A documented class with its members, or a free function, variable, enum or alias."""
 
     kind: str
     name: str
@@ -74,7 +75,7 @@ class Api:
     def __init__(self):
         self.sections = []
         self.areas = []
-        # A name, such as Server::Broadcast or Broadcast, to its entries' (page, anchor).
+        # Qualified and short names to the (page, anchor) of their entries.
         self.symbols = {}
         self.problems = []
 
@@ -94,7 +95,7 @@ def run_doxygen(root, out):
 
 
 def short(name):
-    """A name without the game's namespace, which all of the code is in, spaced as the code is."""
+    """Drops nanommo:: and Doxygen's spaces inside < >."""
     name = re.sub(r"\bnanommo::", "", name)
     name = re.sub(r"<\s+", "<", name)
     name = re.sub(r"\s+>", ">", name)
@@ -108,7 +109,7 @@ def plain(text):
 
 
 class Writer:
-    """Doxygen's description XML, as Markdown."""
+    """Converts Doxygen's description XML to Markdown."""
 
     def __init__(self, api, page):
         self.api = api
@@ -147,7 +148,7 @@ class Writer:
         return "".join(out)
 
     def blocks(self, el):
-        """The paragraphs, lists and code of a description."""
+        """Paragraphs, lists and code blocks of a description."""
         if el is None:
             return []
         out = []
@@ -165,16 +166,19 @@ class Writer:
                         items.append(("- " if lst.tag == "itemizedlist" else f"{i}. ") + body)
                     out.append("\n".join(items))
                 elif lst.tag == "programlisting":
+                    # Doxygen writes a space as <sp/>, which itertext() would skip.
+                    for sp in lst.iter("sp"):
+                        sp.text = " "
                     lines = ["".join(line.itertext()) for line in lst.findall("codeline")]
                     out.append("```cpp\n" + "\n".join(lines) + "\n```")
         return out
 
     def describe(self, node):
-        """A member's or a class's description: the brief, then the rest."""
+        """Brief description, then the details."""
         parts = []
         for tag in ("briefdescription", "detaileddescription", "inbodydescription"):
             parts += self.blocks(node.find(tag))
-        # iter() reads a paragraph inside a list item again.
+        # iter() visits a paragraph inside a list item twice.
         seen, unique = set(), []
         for p in parts:
             if p not in seen:
@@ -224,7 +228,7 @@ def slug(text):
 
 
 def load(config_file):
-    """The areas, from api.yml, before Doxygen has read the code."""
+    """Reads the areas from api.yml. read() adds the entries."""
     api = Api()
     spec = yaml.safe_load(Path(config_file).read_text(encoding="utf-8"))
     for section in spec["sections"]:
@@ -262,7 +266,7 @@ def area_of(api, header):
 
 
 def read(api, xml):
-    """Each documented entry, under its header, in its area."""
+    """Adds the documented entries to the headers of each area."""
     index = ET.parse(xml / "index.xml").getroot()
     entries = {}
 
@@ -347,7 +351,7 @@ def enum_documented(member):
 
 
 def anchors(api):
-    """An anchor for each entry and member, unique on its page, and the names that lead to them."""
+    """Assigns anchors, unique per page, and indexes the names in api.symbols."""
     names = {}
     for area in api.areas:
         used = set()
@@ -371,7 +375,7 @@ def anchors(api):
 
 
 def aliases(name):
-    """Server::Broadcast, from protocol::Server::Broadcast too, then Broadcast."""
+    """All suffixes of a qualified name, the longest first."""
     parts = name.split("::")
     return ["::".join(parts[i:]) for i in range(len(parts))]
 
@@ -387,7 +391,9 @@ def unique(anchor, used):
 
 def finder(api):
     def find(name, page=None):
-        """Where a name's entry is, relative to an API page, if one entry has it."""
+        """Link from `page` to the entry of a name, or (page, anchor) without a page.
+
+        None if the name is unknown or ambiguous."""
         found = api.symbols.get(re.sub(r"^nanommo::", "", name.strip()))
         if not found:
             return None
@@ -504,7 +510,7 @@ def titles_from_nav(items, out):
 
 
 def make(root, config_file, site_nav):
-    """Runs Doxygen over the code and makes the pages, as {path: Markdown}, or raises."""
+    """Runs Doxygen. Returns the Api and the pages as {path: Markdown}. Raises without Doxygen."""
     if shutil.which("doxygen") is None:
         raise RuntimeError("the API reference needs Doxygen, which isn't on the PATH")
     api = load(config_file)
@@ -530,7 +536,7 @@ API_LINK = re.compile(r"\]\(api:([^)\s]+)\)")
 
 
 def link(api, markdown, page_uri):
-    """The page with its api: links pointed at the entries, and what didn't resolve."""
+    """Resolves the api: links of a page. Returns the Markdown and the unknown targets."""
     missing = []
     folder = posixpath.dirname(page_uri)
 
@@ -555,7 +561,7 @@ def link(api, markdown, page_uri):
 
 
 def outside_code(markdown, change):
-    """The Markdown with change applied to its text outside code blocks and code spans."""
+    """Applies change to the text outside of code blocks and code spans."""
     out, inside = [], False
     for part in re.split(r"(^\s*(?:```|~~~).*$)", markdown, flags=re.M):
         if FENCE.match(part):
@@ -570,7 +576,7 @@ def outside_code(markdown, change):
 
 
 def in_the_code(api, page_uri):
-    """The In the code section for a guide page that areas name, or an empty string."""
+    """The "In the code" section of a guide page, or an empty string."""
     areas = [a for a in api.areas if a.guide == page_uri and a.headers]
     if not areas:
         return ""
@@ -596,14 +602,13 @@ def in_the_code(api, page_uri):
     return "\n".join(lines) + "\n"
 
 
-# A qualified name in backticks, such as `World::Hurt` or `Players::Save()`, that isn't a link already.
+# A qualified name in backticks that isn't a link yet, such as `World::Hurt` or `Players::Save()`.
 QUALIFIED = re.compile(r"(?<!\[)`((?:[A-Za-z_]\w*::)+[A-Za-z_]\w*)(\(\))?`(?!\]|\()")
 FENCE = re.compile(r"^(\s*)(```|~~~)", re.M)
 
 
 def autolink(api, markdown, page_uri):
-    """A guide page with each qualified name in backticks that names one entry linked to it, outside
-    its code blocks."""
+    """Links qualified names in backticks to their entry, outside of code blocks."""
     folder = posixpath.dirname(page_uri)
 
     def resolve(match):

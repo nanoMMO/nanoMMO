@@ -7,7 +7,7 @@
 
 namespace nanommo {
 
-/// A spire is a standing stone, and a rock a low ball of a few faces.
+/// kSpire is a standing stone, kRock a low-poly boulder.
 enum class Shape { kBox, kDisc, kSpire, kRock, kCrystal };
 
 struct Cube {
@@ -15,20 +15,20 @@ struct Cube {
   Vector3 size{1.0f, 1.0f, 1.0f};
   Color color = WHITE;
   Shape shape = Shape::kBox;
-  /// From 0 to 1, the grain, edges and courses of cut stone.
+  /// Strength of the cut stone pattern, [0, 1].
   float stone = 0.0f;
-  /// In degrees, about the up axis.
+  /// Degrees about the y axis.
   float yaw = 0.0f;
-  /// Bobs, turns and flips over now and then.
+  /// Animates it with bobbing and occasional flips.
   bool drifts = false;
-  /// The light it gives off, or 0 for none.
+  /// Emission. 0 for none.
   float glow = 0.0f;
-  /// Repeated each tile meters.
+  /// The texture repeats after `tile` meters.
   Texture2D texture{};
   float tile = 0.0f;
 };
 
-/// These are a unit across and a unit tall, around their middle.
+/// Unit size, centered at the origin.
 Triangles Block();
 
 Triangles Disc();

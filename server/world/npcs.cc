@@ -19,7 +19,7 @@ NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn) {
             .yaw = spawn.yaw(),
             .storey = spawn.storey()};
   }
-  // As buildings at a way in are placed, looking out.
+  // Same orientation as the buildings at a gate, facing out.
   const int way = static_cast<int>(spawn.way()) - 1;
   const float turn = std::numbers::pi_v<float> / 2.0f * static_cast<float>(way);
   const Place wall = terrain.WayIn(way);
@@ -47,7 +47,7 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
     }
     const npcs::Kind& kind = table.kinds.at(spawn.kind());
     const NpcPlace place = PlaceOf(land.terrain(), spawn);
-    // A different seed can put the sea or a tree where the table says.
+    // Another terrain seed can put water or a tree at the position.
     if (!land.terrain().Walkable(
             {.x = place.x, .z = place.z, .storey = place.storey})) {
       std::cerr << "no " << kind.name() << " at " << place.x << ", " << place.z

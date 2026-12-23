@@ -12,46 +12,46 @@ namespace nanommo {
 
 struct Land {
   std::string name;
-  /// Added to the world's seed.
+  /// Added to the world seed.
   uint32_t seed = 0;
-  /// Each player who goes in gets their own copy.
+  /// Instanced per player.
   bool dungeon = false;
-  /// Campus Martius, on a separate server.
+  /// Campus Martius, hosted by a separate server.
   bool battle = false;
   bool minimap = true;
-  /// Goes without a "the" before its name.
+  /// A proper name, written without "the".
   bool proper = false;
 };
 
 struct Gate {
-  /// `land` and `to` are places in Lands().
+  /// `land` and `to` are indexes into Lands().
   int land = 0;
   Place place;
   int to = 0;
 };
 
-/// In the world file's order, the first being where new players start.
+/// In the order of data/world.txtpb. New players start in the first.
 const std::vector<Land>& Lands();
 
-/// The content checks that each gate has a twin leading back.
+/// The content checks guarantee a gate in the opposite direction for each.
 const std::vector<Gate>& Gates();
 
 void SetLands(std::vector<Land> lands, std::vector<Gate> gates);
 
-/// By its place in Lands().
+/// Index into Lands(), or -1.
 int BattleLand();
 
-/// In meters.
+/// Meters.
 constexpr float kGateRadius = 1.0f;
 
-/// In meters past the edge of a gate, for players not to arrive inside it.
+/// Meters past the twin gate's center, outside its trigger radius.
 constexpr float kArrival = 3.0f;
 
-/// In meters from a gate's middle along x and z, and round each pillar.
+/// Meters. Offset of the four pillars from the center, and their radius.
 constexpr float kGatePillars = 3.0f;
 constexpr float kGatePillarRadius = 0.48f;
 
-/// The first land's place for a name that isn't there.
+/// Index into Lands(), or 0 for an unknown name.
 int LandNamed(std::string_view name);
 
 bool IsLand(std::string_view name);
@@ -61,10 +61,10 @@ bool InGate(const Gate& gate, float x, float z);
 /// The gate in the other land that leads back.
 const Gate& Twin(const Gate& gate);
 
-/// The dungeon's first gate.
+/// First gate of the dungeon.
 const Gate& WayOut(int dungeon);
 
-/// Past the middle of the gate's twin, the way the player was facing.
+/// Arrival point behind the twin gate, in the direction the player faces.
 Place Arrival(const Gate& gate, float yaw);
 
 }  // namespace nanommo

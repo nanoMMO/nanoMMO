@@ -10,28 +10,29 @@
 
 namespace nanommo {
 
-/// A* over a castle's floors and the ground round it, up and down its stairs.
+/// A* over the floors and stairs of a castle and the ground around it. The
+/// graph is built once from the walkable squares of each storey.
 class StoreyPaths {
  public:
-  /// In meters along each side.
+  /// Side of a square in meters.
   static constexpr float kSquare = 0.5f;
 
-  /// For a land with storeys.
+  /// The terrain must have storeys().
   explicit StoreyPaths(const Terrain& terrain);
 
-  /// The places where the way turns, up to as near `to` as it got, or empty.
+  /// As Paths::Find().
   std::vector<Position> Find(const Terrain& terrain, Position from,
                              Position to);
 
-  /// The last way's length in meters, from one square to the next.
+  /// Length of the last path along the squares, in meters.
   float length() const { return length_; }
 
-  /// Whether the last way got to where it was going.
+  /// Whether the last path reaches `to`.
   bool arrived() const { return arrived_; }
 
   int searched() const { return searched_; }
 
-  /// The squares a player can stand on.
+  /// Number of walkable squares.
   int squares() const { return static_cast<int>(spots_.size()); }
 
  private:
@@ -39,27 +40,27 @@ class StoreyPaths {
     Position at;
     float height = 0.0f;
   };
-  /// A storey's squares.
+  /// Grid of one storey.
   struct Layer {
     int storey = 0;
     float x0 = 0.0f;
     float z0 = 0.0f;
     int across = 0;
     int down = 0;
-    /// The square's spot, or -1.
+    /// Index into spots_, or -1.
     std::vector<int32_t> spots;
   };
 
   int SpotIn(int storey, float x, float z) const;
-  /// The one nearest that a straight walk leads to, or -1.
+  /// Closest spot in a straight line, or -1.
   int SpotNear(const Terrain& terrain, Position at) const;
   float Estimate(int spot, int goal) const;
 
   std::vector<Layer> layers_;
   std::vector<Spot> spots_;
-  // By spot, where a step in each of eight ways leads, or -1.
+  // Neighbor by spot and direction (kWays), or -1.
   std::vector<std::array<int32_t, 8>> steps_;
-  // An entry counts while its stamp is the current search.
+  // Entries are valid if stamp_ equals search_, which saves clearing them.
   std::vector<float> cost_;
   std::vector<int32_t> came_from_;
   std::vector<uint32_t> stamp_;
@@ -69,7 +70,7 @@ class StoreyPaths {
   bool arrived_ = false;
 };
 
-/// Whether steps straight from one place to the other end on its storey.
+/// Whether a straight walk ends on the storey of `to`.
 bool StraightWalk(const Terrain& terrain, Position from, Position to);
 
 }  // namespace nanommo

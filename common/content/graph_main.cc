@@ -1,4 +1,4 @@
-// Run nanommo_graph content content.sg, then sg serve content.sg 8474.
+// Usage is nanommo_graph data content.sg, then sg serve content.sg 8474.
 #include <iostream>
 #include <string>
 #include <vector>

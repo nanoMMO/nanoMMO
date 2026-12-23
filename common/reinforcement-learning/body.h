@@ -10,24 +10,24 @@
 
 namespace nanommo {
 
-/// In the body's own frame, with x forward, y to its left and z up.
+/// Body frame, +x forward, +y left, +z up.
 struct SpiderSense {
   std::array<double, 3> velocity{};
   std::array<double, 3> spin{};
   std::array<double, 3> down{};
 };
 
-/// A spider in a separate MuJoCo world.
+/// A spider in a MuJoCo simulation of its own.
 class SpiderBody {
  public:
-  /// Four of MuJoCo's steps of 5 ms, 50 a second.
+  /// Four MuJoCo steps of 5 ms, for control at 50 Hz.
   static constexpr int kSubsteps = 4;
   static constexpr double kControlStep = 0.02;
-  /// In radians from the joint's middle, for an action of 1.
+  /// Radians from the center of the joint's range for an action of 1.
   static constexpr double kActionScale = 0.5;
-  /// The femur's rise less the tibia's fall, with the joints in the middle.
+  /// Rise of the femur minus the drop of the tibia at the center pose. Meters.
   static constexpr double kStandingHeight = 0.2255 - 0.1028;
-  /// The feet are spheres at the tips of the tibias.
+  /// Radius of the spheres at the tips of the tibias. Meters.
   static constexpr double kFootRadius = 0.008;
 
   SpiderBody();
@@ -35,15 +35,15 @@ class SpiderBody {
   SpiderBody(const SpiderBody&) = delete;
   SpiderBody& operator=(const SpiderBody&) = delete;
 
-  /// Yaw is in radians from the x axis, and z is the ground's height.
+  /// z is the ground height, yaw is in radians from +x.
   void Reset(double x, double y, double z, double yaw);
 
-  /// Actions are from -1 to 1.
+  /// Actions are in [-1, 1].
   void Step(std::span<const float, kSpiderJoints> action);
 
   SpiderSense Sense() const;
   std::array<bool, 8> FeetDown() const;
-  /// In the world's frame.
+  /// World frame, meters.
   std::array<std::array<double, 3>, 8> Feet() const;
 
   const mjModel& model() const { return *model_; }

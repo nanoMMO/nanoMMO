@@ -1,2 +1,2 @@
-# LF on Windows too, as a CR would end up in #!/bin/sh in the containers.
+# LF on Windows too, since a CR breaks #!/bin/sh in the containers.
 * text=auto eol=lf

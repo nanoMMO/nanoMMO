@@ -44,7 +44,7 @@ bool Private(const asio::ip::address& address) {
          (bytes[0] == 192 && bytes[1] == 168);
 }
 
-// In English for clients before 0.96.0, which don't read the sentence.
+// English text for clients before 0.96.0, which don't read the sentence.
 void Refuse(protocol::LoginReply& reply, const Sentence& why) {
   reply.set_error(why.english);
   *reply.mutable_why() = why.message;
@@ -105,7 +105,7 @@ std::string_view Asked(const protocol::LoginRequest& request) {
   return "list characters";
 }
 
-// The same status when the fault is the servers', and not the player's.
+// Moves client errors into the reply and returns the server errors.
 absl::Status Readable(const absl::Status& status, protocol::LoginReply& reply) {
   if (absl::IsInvalidArgument(status) || absl::IsAlreadyExists(status) ||
       absl::IsResourceExhausted(status) || absl::IsNotFound(status)) {
@@ -130,7 +130,7 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
   protocol::LoginReply reply;
   uint32_t account = 0;
   if (request.session().empty()) {
-    // A client of another version couldn't read what the world sends.
+    // Other versions can't decode this version's messages.
     if (!Compatible(request.version(), kVersion)) {
       // Translators: $0 is the servers' version, such as 0.96.0.
       Refuse(reply, request.version().empty()
@@ -169,7 +169,7 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
     account = *id;
     reply.set_session(request.session());
   }
-  // A session from before the ban goes back to the login too.
+  // Also ends sessions opened before the ban.
   const absl::StatusOr<bool> banned = accounts.Banned(account);
   if (!banned.ok()) {
     return banned.status();
@@ -295,7 +295,7 @@ void LoginServer::Accept() {
         protocol::LoginReply reply;
         if (handled.ok()) {
           reply = *std::move(handled);
-          // A refusal, as for a wrong password, isn't the server's error.
+          // A refusal, such as a wrong password, isn't a server error.
           if (!reply.error().empty()) {
             span.SetAttribute("nanommo.refused", reply.error());
           }
@@ -332,7 +332,7 @@ void LoginServer::Accept() {
 }
 
 protocol::LoginReply LoginServer::ListWorlds() {
-  // A crowd of clients costs Consul one request a second.
+  // Cached, so Consul gets at most one request per second.
   const auto now = std::chrono::steady_clock::now();
   if (worlds_.ok() && now - worlds_at_ < std::chrono::seconds(1)) {
     return worlds_;
@@ -342,7 +342,7 @@ protocol::LoginReply LoginServer::ListWorlds() {
       consul_.Worlds();
   if (!worlds.ok()) {
     std::cerr << "nanommo login: " << worlds.status() << "\n";
-    // The worlds play on without Consul, and an older list still leads to them.
+    // Worlds keep running without Consul, so the old list is still useful.
     if (worlds_.ok() && now - worlds_at_ < std::chrono::seconds(30)) {
       return worlds_;
     }

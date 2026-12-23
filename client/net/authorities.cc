@@ -32,14 +32,14 @@ namespace nanommo {
 
 namespace {
 
-// The line before the certificate starts with this, and ends with the day.
+// Header line of the PEM file, "# trusted for <address> on <day>".
 constexpr std::string_view kTrustedFor = "# trusted for ";
 constexpr std::string_view kOn = " on ";
 
-// The longest name DNS has room for.
+// Maximum length of a DNS name (RFC 1035).
 constexpr std::size_t kLongestName = 253;
 
-// Readable by the player alone, and doesn't follow a link someone left there.
+// Mode 0600. O_EXCL and O_NOFOLLOW reject existing files and symlinks.
 absl::Status WriteNew(const std::filesystem::path& path,
                       const std::string& text) {
 #if defined(_WIN32)
@@ -77,7 +77,7 @@ absl::Status WriteNew(const std::filesystem::path& path,
 #endif
 }
 
-// Puts a rename in the folder onto the disk.
+// fsyncs the directory, which makes a rename in it durable.
 void SyncFolder([[maybe_unused]] const std::filesystem::path& folder) {
 #if !defined(_WIN32)
   if (const int list = open(folder.c_str(), O_RDONLY | O_CLOEXEC); list >= 0) {
@@ -113,7 +113,7 @@ absl::Status SaveAuthority(const std::string& file, const std::string& address,
   const std::filesystem::path folder = path.parent_path();
   std::error_code error;
   std::filesystem::create_directories(folder, error);
-  // Whoever could write in the folder could choose whom the client trusts.
+  // 0700, since write access to the folder decides which authority is trusted.
   if (!error) {
     std::filesystem::permissions(folder, std::filesystem::perms::owner_all,
                                  error);
@@ -122,7 +122,7 @@ absl::Status SaveAuthority(const std::string& file, const std::string& address,
     return absl::InternalError(
         absl::StrCat("couldn't make ", folder.string(), ": ", error.message()));
   }
-  // Put in place by a rename, which keeps the old file whole after a crash.
+  // Write to a temporary file, then rename over the old one.
   std::filesystem::path written = path;
   written += ".new";
   std::filesystem::remove(written, error);

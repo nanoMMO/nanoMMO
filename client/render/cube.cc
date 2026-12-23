@@ -15,11 +15,11 @@ namespace {
 
 constexpr int kSides = 24;
 
-// From the middle, with the bottom half a unit wide.
+// Height and half width of the shoulder below the tip.
 constexpr float kShoulder = 0.2f;
 constexpr float kNarrow = 0.38f;
 
-// Out is away from the middle, as the shapes are convex.
+// Orients the triangle away from the center, which works for convex shapes.
 void AddOutward(Triangles& triangles, Vector3 a, Vector3 b, Vector3 c,
                 Vector3 middle) {
   const Vector3 centre =

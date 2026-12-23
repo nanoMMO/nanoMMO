@@ -12,10 +12,11 @@
 
 namespace nanommo {
 
-/// The address lookup can take longer, since asio waits on the system's.
+/// DNS resolution can exceed it, since asio calls the blocking system resolver.
 inline constexpr std::chrono::seconds kLoginDeadline{5};
 
-/// Unauthenticated for a certificate from an authority `tls` doesn't trust.
+/// Sends one request over TLS and blocks for the reply. Unauthenticated if
+/// `tls` doesn't trust the certificate's authority.
 absl::StatusOr<protocol::LoginReply> LogIn(
     const std::string& host, uint16_t port, asio::ssl::context& tls,
     const protocol::LoginRequest& request,

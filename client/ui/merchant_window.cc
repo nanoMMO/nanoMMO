@@ -20,12 +20,11 @@ namespace nanommo {
 
 namespace {
 
-// In points, where the names and the buttons start from the window's left.
 constexpr float kPicture = 52.0f;
 constexpr float kNames = 82.0f;
 constexpr float kButtons = 250.0f;
 
-// In meters, how far the player walks before the window closes.
+// Meters. The window closes beyond this distance.
 constexpr float kLeave = 6.0f;
 
 std::string GoldText(uint32_t gold) {

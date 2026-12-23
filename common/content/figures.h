@@ -18,21 +18,22 @@ absl::Status CheckPart(const figures::Part& part);
 
 absl::StatusOr<figures::Figures> ParseFigures(std::string_view text);
 
-/// What a player looks like under their clothes, the same on all clients.
+/// Appearance of a player without equipment. Derived from the id, which gives
+/// the same result on all clients.
 struct Features {
-  /// As 0xRRGGBBAA.
+  /// 0xRRGGBBAA.
   uint32_t skin = 0xFFFFFFFF;
   uint32_t hair_color = 0xFFFFFFFF;
-  /// An index into the figures' hairs, or -1 when there are none.
+  /// Index into Figures.hairs, or -1 if there are none.
   int hair = -1;
-  /// The rig's build, or none for the one the player's id picks.
+  /// Index into Rig.builds. nullopt picks one by the player's id.
   std::optional<uint32_t> build;
-  /// The color of their clothes, or none for the one the player's id picks.
+  /// 0xRRGGBBAA. nullopt picks one by the player's id.
   std::optional<uint32_t> shirt;
 };
 Features FeaturesOf(const figures::Figures& figures, uint32_t id);
 
-/// The parts, with a right-hand twin after each mirrored one.
+/// Adds the right-hand copy after each mirrored part.
 std::vector<figures::Part> Unfold(
     const google::protobuf::RepeatedPtrField<figures::Part>& parts);
 

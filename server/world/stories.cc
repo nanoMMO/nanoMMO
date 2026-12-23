@@ -20,7 +20,7 @@ namespace {
 
 constexpr std::string_view kSentenceEnds = ".!?";
 
-// A quote can come after the mark that ends a sentence.
+// A closing quote can follow the punctuation.
 bool EndsSentence(std::string_view word) {
   if (word.ends_with('"')) {
     word.remove_suffix(1);
@@ -28,13 +28,13 @@ bool EndsSentence(std::string_view word) {
   return !word.empty() && kSentenceEnds.contains(word.back());
 }
 
-// Goes back past UTF-8's continuation bytes, which start with the bits 10.
+// Finds a UTF-8 character boundary. Continuation bytes start with the bits 10.
 std::size_t Cut(std::string_view word) {
   std::size_t cut = kMaxChatLength;
   while (cut > 0 && (static_cast<unsigned char>(word[cut]) & 0xC0) == 0x80) {
     --cut;
   }
-  // All continuation bytes isn't UTF-8, and can be cut wherever.
+  // Invalid UTF-8, so the position doesn't matter.
   return cut > 0 ? cut : kMaxChatLength;
 }
 
@@ -47,7 +47,7 @@ std::optional<std::string> StoryPrompt(std::string_view words) {
     if (kept.size() == kStoryWords) {
       break;
     }
-    // The stories it learned from give their words in lowercase.
+    // The training data has these words in lowercase.
     kept.push_back(absl::AsciiStrToLower(word));
   }
   if (kept.empty()) {

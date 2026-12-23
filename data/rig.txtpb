@@ -1,7 +1,7 @@
 # proto-file: common/content/rig.proto
 # proto-message: nanommo.rig.Rig
 
-# A person about 1.8 m tall, with the arms out.
+# Human of 1.8 m in a T-pose.
 joints {
   name: "Hips"
   at { y: 1.0 }
@@ -96,7 +96,7 @@ legs {
 }
 
 # --8<-- [start:builds]
-# A player's id picks from the first two, by builds_by_id.
+# See builds_by_id for the default build of a player.
 builds { name: "Slight" }
 builds {
   name: "Broad"
@@ -139,7 +139,7 @@ builds {
 builds_by_id: 2
 # --8<-- [end:builds]
 
-# The arms down, and the sword hand turned for the blade to point ahead.
+# Arms down, with the sword hand turned so that the blade points ahead.
 stance {
   turns {
     joint: LEFT_ARM
@@ -242,7 +242,7 @@ run {
   arms_back: 14
 }
 
-# The ground holds the figure up, which lets the keys go lower than it can.
+# Keys can go below the ground, since the figure is kept above it.
 death {
   keys {
     at_ms: 0

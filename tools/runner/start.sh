@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts the runner for the repository at $1 with the token in $2, from
+# Starts the runner for the repository $1 with the registration token $2, from
 # gh api -X POST repos/nenuadrian/nanoMMO/actions/runners/registration-token --jq .token
 set -eu
 

@@ -9,10 +9,9 @@
 
 namespace nanommo {
 
-/// Such as what a monster dropped. An emote nearby counts as chat.
+/// System messages such as loot. Emotes nearby are chat.
 bool IsEvent(const protocol::Chat& line);
 
-/// Against the window's right edge if right is true.
 void DrawEvent(const protocol::Chat& line, const Content& content,
                bool right = false);
 

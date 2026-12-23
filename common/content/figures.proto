@@ -2,49 +2,50 @@ syntax = "proto3";
 
 package nanommo.figures;
 
-// In meters along the figure's own axes, x to its left, y up and z forward.
+// Meters in the figure's frame, +x left, +y up, +z forward.
 message Offset {
   float x = 1;
   float y = 2;
   float z = 3;
 }
 
-// A shape on one of a figure's bones. Lengths are for a figure 1.8 m tall.
+// Primitive attached to a bone. Lengths are for a figure 1.8 m tall.
 message Part {
   enum Shape {
     SHAPE_NONE = 0;
-    // A stick with round ends.
+    // Capsule with two radii.
     SHAPE_LIMB = 1;
     SHAPE_BALL = 2;
   }
   Shape shape = 1;
-  // A joint's name in the rig, such as "LeftArm".
+  // Name of a joint in the rig, such as "LeftArm".
   string bone = 2;
-  // The joint it starts at, or its own bone's when empty.
+  // Joint at the start of the limb. Empty for `bone`.
   string from = 3;
   Offset from_offset = 4;
   string to = 5;
   Offset to_offset = 6;
   float start_radius = 7;
   float end_radius = 8;
-  // Thickness front to back as a share of the width, or round without one.
+  // Depth as a fraction of the width. 0 for round.
   float flatten = 9;
   Offset size = 10;
-  // As 0xRRGGBBAA. White takes on the color of the skin or the hair.
+  // 0xRRGGBBAA. White is replaced by the color of the skin or the hair.
   uint32 color = 11;
-  // On the left, with a twin on the right.
+  // Adds a mirrored copy on the right side.
   bool mirrored = 12;
-  // Unused, but kept while servers hash content that sets it.
+  // Unused. Kept because ClientHash() of older servers includes it.
   bool flush = 13;
 }
 
-// Grown in code, in the head's radius from its middle, with 1 at the crown.
+// Parameters of procedural hair. Unit is the head radius, from the head's
+// center, with 1 at the crown.
 message Locks {
   float line_front = 1;
   float line_temple = 2;
   float line_side = 3;
   float line_back = 4;
-  // How far down the locks fall, as heights.
+  // Height of the hair's lower end.
   float end_front = 5;
   float end_temple = 6;
   float end_side = 7;
@@ -52,38 +53,38 @@ message Locks {
   float gravity = 9;
   float lift = 10;
   float flare = 11;
-  // A lock's half-width.
+  // Half width of a lock.
   float width = 12;
   float thickness = 13;
   float taper = 14;
   float min_length = 15;
   float volume = 16;
-  // Locks lie on the head until its normal's up part falls below this.
+  // Locks follow the scalp while the y of its normal is above this.
   float hug = 17;
-  // For the whole head.
+  // Totals for the head.
   uint32 roots = 18;
   uint32 triangles = 19;
-  // The length of a tail tied at the back, or none at 0.
+  // Length of a ponytail. 0 for none.
   float tail = 20;
-  // The thickness of a beard, or none at 0.
+  // Thickness of a beard. 0 for none.
   float beard = 21;
   bool bald = 22;
 }
 
-// White takes on the hair's color. One without parts or locks is bald.
+// White is replaced by the hair color. No parts and no locks means bald.
 message Hair {
   repeated Part parts = 1;
-  // As a player picks it, such as "Long".
+  // Name in the character creation, such as "Long".
   string name = 2;
   Locks locks = 3;
 }
 
 message Figures {
   repeated Part body = 1;
-  // As 0xRRGGBBAA.
+  // 0xRRGGBBAA.
   repeated uint32 skins = 2;
   repeated uint32 hair_colors = 3;
   repeated Hair hairs = 4;
-  // How many skins, from the first, an id picks from, or all of them at 0.
+  // The id picks from this many of the first skins. 0 for all.
   uint32 skins_by_id = 5;
 }

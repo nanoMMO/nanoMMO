@@ -31,7 +31,7 @@ inline constexpr ImU32 kGood = IM_COL32(126, 214, 112, 255);
 
 ImU32 Faded(ImU32 color, float share);
 
-/// From one to the other by a share, with the alpha of the first.
+/// Linear blend of the colors. Keeps the alpha of from.
 ImU32 Mixed(ImU32 from, ImU32 to, float share);
 
 struct Fonts {
@@ -39,34 +39,29 @@ struct Fonts {
   ImFont* bold = nullptr;
   ImFont* title = nullptr;
   ImFont* proclamation = nullptr;
-  /// For what's counted, at a large size.
   ImFont* number = nullptr;
 };
 const Fonts& GetFonts();
 
-/// Call it in ImGui's font loading.
 void LoadFonts(const std::string& folder);
-/// Gives the other fonts the icons that rlImGui adds after LoadFonts.
+/// Merges the icons that rlImGui adds after LoadFonts() into the other fonts.
 void ShareIcons();
-/// The letters it hasn't got come from the others, if there are some. ImGui's
-/// own font stands in for one that can't be read.
+/// others fills in missing glyphs. ImGui's font if the file can't be read.
 ImFont* LoadFont(const std::string& folder, const char* file,
                  const char* others = nullptr);
 
 std::string FontFolder();
 
-/// In points, at a scale of one.
+/// Points at scale 1.
 inline constexpr float kTextSize = 18.0f;
 
-/// One on a screen 1080 points high, times the player's own.
+/// 1 on a screen 1080 points high, times the player's setting.
 float InterfaceScale(float height, float player, float pixels_per_point = 1.0f);
 
-/// What the points in the interface's layouts are multiplied by.
 float UiScale();
 inline float Ui(float points) { return points * UiScale(); }
 inline ImVec2 Ui(ImVec2 points) { return {Ui(points.x), Ui(points.y)}; }
 
-/// ImGui's style in our colors, with its sizes and text at the scale.
 void ApplyTheme(float scale);
 
 void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max, float alpha = 0.96f);
@@ -83,30 +78,27 @@ void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
 void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
                const char* text);
 
-/// What's before the "##" of an ImGui label.
+/// The visible part of an ImGui label, before "##".
 std::string Shown(const char* label);
 
 float CloseSize();
 
-/// Closing sets open to false. Always call EndPanel after it, as ImGui's End.
+/// EndPanel() must always follow, like ImGui::End().
 bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags = 0,
                 float alpha = 0.96f);
-/// The same on a sheet of paper.
 bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags = 0);
 void EndPanel(bool fades = true);
 
-/// The share of their alpha that windows left alone keep.
+/// Alpha of idle windows, [0, 1].
 void SetFaded(float share);
 
-/// Call it last, before ImGui's End.
+/// Call right before ImGui::End(), like FadeWindow().
 void FadeWhenLeftAlone();
-/// The share of its alpha that the window keeps. Call it as the one before.
 void FadeWindow(float share);
 inline constexpr double kLeftAlone = 3.0;
 inline constexpr double kFading = 0.6;
 inline constexpr float kFaded = 0.5f;
 
-/// How much of a window shows, seconds after the player last used it.
 float Showing(double seconds, float faded);
 
 struct ButtonFace {
@@ -115,10 +107,9 @@ struct ButtonFace {
   ImU32 ink;
 };
 
-/// In points.
 inline constexpr float kButtonHeight = 42.0f;
 
-/// Width 0 fits the label, and below 0 takes the rest of the line.
+/// width 0 fits the label, below 0 fills the rest of the line.
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
                 bool enabled = true,
                 ImGuiButtonFlags flags = ImGuiButtonFlags_None);
@@ -126,10 +117,8 @@ bool GameButton(const char* label, float width = 0.0f, bool primary = false,
 void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
              ImU32 dark, const char* text);
 
-/// The well a text field is typed in, lit from 0 to 1.
 void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
-/// A line or two on paper, under the mouse.
 void Tooltip(const std::string& text);
 void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines,

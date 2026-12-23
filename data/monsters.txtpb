@@ -151,7 +151,7 @@ kinds {
   loot { item: 23 chance: 0.05 }
   loot { item: 29 chance: 0.05 }
   gold { min: 40 max: 90 }
-  # It uses the first one that's ready of those in its phase.
+  # Uses the first skill of its phase that is ready.
   skills {
     id: 1
     name: "Bone Storm"
@@ -217,7 +217,7 @@ kinds {
   name: "Warden of Mars"
   level: 10
   max_health: 2000
-  # The standards' bosses and towers give no experience and drop no loot.
+  # Bosses and towers of the standards give no experience and no loot.
   experience: 0
   fight {
     damage: 14
@@ -225,7 +225,7 @@ kinds {
     hit_ms: 1000
     reach: 3
     sight: 8
-    # The next standard is 28 m away.
+    # 28 m to the next standard.
     leash: 12
     wander: 1
   }
@@ -236,7 +236,7 @@ kinds {
     holds: 1
     swing: 5
   }
-  # Without the storm, which would reach across a standard's crowd.
+  # No storm, since its area would cover all players at a standard.
   skills {
     id: 1
     name: "Colossal Slam"
@@ -328,7 +328,7 @@ kinds {
   level: 10
   max_health: 3000
   experience: 0
-  # It stands and doesn't hit back.
+  # Stationary, without attacks.
   look {
     tower: true
     height: 6
@@ -350,7 +350,7 @@ kinds {
     leash: 4
     wander: 4
   }
-  # The client walks its legs (docs/spiders.md). The height is for its name.
+  # Animated by the client (docs/spiders.md). height is for the name plate.
   look {
     spider: true
     height: 1.0
@@ -874,7 +874,7 @@ kinds {
 # --8<-- [end:plague-rat]
 
 # --8<-- [start:candlemere]
-# Plate that stands in the castle's corridors, over the skeletons' bones.
+# Plate armor over the skeleton body, in the corridors of the castle.
 kinds {
   id: 26
   name: "Living Armor"
@@ -945,11 +945,11 @@ kinds {
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
-# On open ground, with room for a crowd.
+# Open ground with room for a crowd.
 spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
-# On open ground, clear of the town, the lake and the Bone Colossus.
+# Open ground, clear of the town, the lake and the Bone Colossus.
 spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
-# In the armory of the castle's east range, and in the corridors over it.
+# Armory of the castle's east range, and the corridors above.
 spawns { kind: 26 land: "Candlemere" x: 32.6 z: -160 }
 spawns { kind: 26 land: "Candlemere" x: 24.2 z: -150 storey: 1 }
 spawns { kind: 26 land: "Candlemere" x: 24.2 z: -118 storey: 1 }
@@ -958,7 +958,7 @@ spawns { kind: 26 land: "Candlemere" x: 24.2 z: -108 storey: 2 }
 spawns { kind: 26 land: "Candlemere" x: 24.2 z: -150 storey: 3 }
 spawns { kind: 26 land: "Candlemere" x: 24.2 z: -118 storey: 3 }
 spawns { kind: 26 land: "Candlemere" x: -46.2 z: -138 storey: 3 }
-# In the cellar, in the study over the reading room and at a tower's top.
+# Cellar, study above the reading room, and a tower top.
 spawns { kind: 27 land: "Candlemere" x: -54 z: -148 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -54 z: -135 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -54 z: -112 storey: -1 }
@@ -988,11 +988,11 @@ camps { kind: 24 land: "Crypt" count: 8 }
 camps { kind: 25 land: "Meadows" count: 6 }
 # --8<-- [end:homes]
 
-# The parts are off white, for a kind's tint to color them.
+# Off-white parts, colored by the tint of a kind.
 bodies {
   name: "skeleton"
   # --8<-- [start:pieces]
-  # The arm without the weapon goes before the head.
+  # The arm without the weapon breaks off before the head.
   pieces { bone: "LeftForeArm" health: 70 }
   pieces { bone: "LeftArm" health: 40 }
   pieces { bone: "Head" health: 15 }
@@ -1412,7 +1412,7 @@ bodies {
 }
 
 # --8<-- [start:cat-rig]
-# The joints with a person's names let the moves turn them too.
+# Skill and emote moves also apply to joints with the names of the human rig.
 rigs {
   name: "cat"
   height: 0.55
@@ -1525,7 +1525,7 @@ rigs {
     at { x: 0.07 z: 0.15 }
     mirrored: true
   }
-  # In the order the gaits' lands go, with a twin on the right after each.
+  # Same order as `lands` of the gaits. Each leg is followed by its mirrored right one.
   legs {
     hip: "LeftHindUpLeg"
     knee: "LeftHindLeg"
@@ -2123,7 +2123,7 @@ rigs {
 bodies {
   name: "scorpion"
   rig: "scorpion"
-  # It keeps the tail it stings with.
+  # Keeps the tail, which it attacks with.
   pieces { bone: "LeftClaw" health: 65 }
   pieces { bone: "RightClaw" health: 30 }
   parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: 0.005 } size { x: 0.1 y: 0.055 z: 0.11 } color: 0x2B1E1AFF }
@@ -2522,7 +2522,7 @@ rigs {
 bodies {
   name: "hound"
   rig: "hound"
-  # It keeps the jaw it bites with.
+  # Keeps the jaw, which it attacks with.
   pieces { bone: "Tail2" health: 65 }
   pieces { bone: "Tail1" health: 30 }
   falls_apart: true

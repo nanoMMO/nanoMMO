@@ -13,7 +13,7 @@ std::optional<std::string> CleanChat(std::string_view text) {
     return std::nullopt;
   }
   std::string clean(text);
-  // The bytes of characters past ASCII are over 127, which this leaves alone.
+  // absl::ascii_iscntrl is false for UTF-8 bytes above 127.
   for (char& c : clean) {
     if (absl::ascii_iscntrl(c)) {
       c = ' ';

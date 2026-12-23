@@ -17,14 +17,14 @@
 namespace nanommo {
 namespace {
 
-// In meters.
+// Meters.
 constexpr float kHalfWidth = 0.4f;
 constexpr float kHeight = 1.8f;
 
-// In meters, as far as the fog lets a player see.
+// Step and range of the ray march in meters. The range is the fog distance.
 constexpr float kStep = 0.5f;
 constexpr float kFarthest = 150.0f;
-// Counted in whole steps, as a float that's added to drifts.
+// An integer count, since a float accumulator drifts.
 constexpr int kSteps = static_cast<int>(kFarthest / kStep);
 
 constexpr float kGroundBox = 0.35f;
@@ -99,7 +99,7 @@ bool Picked(const Figure& figure, uint32_t target, uint32_t target_player) {
   return !figure.npc && target_player != 0 && figure.id == target_player;
 }
 
-// The first of a castle's floors that the ray goes down through.
+// First castle floor that the ray crosses downward.
 std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
   const Storeys* storeys = terrain.storeys();
   if (storeys == nullptr || ray.direction.y >= 0.0f) {
@@ -113,7 +113,7 @@ std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
     if (storeys->bounds().Has(at.x, at.z)) {
       const float ground = terrain.Height(at.x, at.z);
-      // Without the step up that Under allows.
+      // Cancels the step tolerance of Under().
       const Storeys::Footing under =
           storeys->Under(before - Storeys::kStep, at.x, at.z, ground);
       if (under.height >= at.y && under.height <= before) {

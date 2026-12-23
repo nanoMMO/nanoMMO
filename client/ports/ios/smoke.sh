@@ -1,6 +1,6 @@
 #!/bin/sh
-# Checks the app on the SIMULATOR (a name, a UDID or the booted one), offline
-# and with the gateway. Run it by hand after build.sh.
+# Smoke test on the simulator SIMULATOR (name or UDID, default booted), offline
+# and with the gateway. Run it manually after build.sh.
 set -eu
 
 cd "$(dirname "$0")/../../.."
@@ -17,7 +17,8 @@ fail() {
   exit 1
 }
 
-# start WORDS SECONDS [ARG...] waits for a line with the words.
+# start PATTERN SECONDS [ARG...]: launches the app and
+# waits for PATTERN in its log.
 start() {
   words=$1
   seconds=$2
@@ -51,7 +52,7 @@ mkdir -p "$out"
 xcrun simctl install "$device" "$app"
 echo "ios-smoke: installed $app"
 
-# Without a gateway the page plays offline, in a local world.
+# Without a gateway the client starts an offline world.
 if ! start "in the Meadows" 60; then
   fail "offline, the client didn't get to the Meadows within a minute"
 fi
@@ -59,7 +60,7 @@ sleep 2
 xcrun simctl io "$device" screenshot "$out/offline.png" > /dev/null 2>&1
 echo "ios-smoke: offline, it's in the Meadows ($out/offline.png)"
 
-# Toward the gateway, it stays at the login screen until someone logs in.
+# With a gateway it stays at the login screen.
 if ! start "nanommo client: content" 30 -gateway "$gateway"; then
   fail "the client didn't start towards $gateway"
 fi

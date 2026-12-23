@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Lists the libraries CMakeLists.txt fetches from GitHub, the version each is
-pinned to, and the newest one there is, and with --update, moves each to its
-newest, pinned by its hash."""
+"""Lists the libraries that CMakeLists.txt fetches from GitHub, with the pinned and
+the newest version. --update pins the newest ones, with their SHA-256."""
 
 import argparse
 import hashlib
@@ -13,7 +12,7 @@ import urllib.request
 
 CMAKELISTS = "CMakeLists.txt"
 
-# A GitHub archive by tag or commit, or a release's file, and its hash if it has one.
+# A GitHub archive by tag or commit, or a release asset, with an optional hash.
 DECLARE = re.compile(
     r"(?P<head>FetchContent_Declare\(\s*(?P<name>[\w-]+)(?P<indent>\s+)URL )"
     r"(?P<url>https://github\.com/(?P<repo>[^/\s]+/[^/\s]+)/"
@@ -22,13 +21,13 @@ DECLARE = re.compile(
     r"(?P<hash>\s+URL_HASH SHA256=[0-9a-f]{64})?"
 )
 COMMIT = re.compile(r"[0-9a-f]{40}")
-# v1.18.0, 20250512.1 or asio-1-38-2, but not a release candidate such as v37.0-rc1.
+# v1.18.0, 20250512.1 or asio-1-38-2, but no release candidates such as v37.0-rc1.
 VERSION_TAG = re.compile(r"[a-z-]*\d+(?:[.-]\d+)*")
 
 
 def github(path):
     request = urllib.request.Request(f"https://api.github.com/{path}")
-    # A token, as CI has, gets more requests an hour than none.
+    # Raises GitHub's rate limit. CI sets it.
     if token := os.environ.get("GITHUB_TOKEN"):
         request.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request) as response:
@@ -40,7 +39,7 @@ def numbers(version):
 
 
 def newest(repo, pinned):
-    """The repo's newest version, the way it's pinned: a commit, or a tag."""
+    """Newest version of the same kind as pinned, a commit or a tag."""
     if COMMIT.fullmatch(pinned):
         return github(f"repos/{repo}/commits/HEAD")["sha"]
     try:
@@ -48,7 +47,7 @@ def newest(repo, pinned):
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
-    # No releases, only tags.
+    # The repository has tags but no releases.
     tags = [tag["name"] for tag in github(f"repos/{repo}/tags?per_page=100")]
     return max((tag for tag in tags if VERSION_TAG.fullmatch(tag)), key=numbers)
 
@@ -85,7 +84,7 @@ def main():
         if not update or not newer and match["hash"]:
             return match[0]
         url = match["url"].replace(pinned, latest)
-        # If the tag moves or the file changes, CMake stops the next build.
+        # The hash makes the build fail if the archive changes.
         return (f"{match['head']}{url}"
                 f"{match['indent']}URL_HASH SHA256={sha256(url)}")
 

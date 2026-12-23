@@ -6,7 +6,7 @@
 
 namespace nanommo {
 
-/// In meters from the middle of the land, and radians.
+/// Meters from the center of the land, and radians.
 struct NpcPlace {
   float x = 0.0f;
   float z = 0.0f;
@@ -14,13 +14,13 @@ struct NpcPlace {
   int storey = 0;
 };
 
-/// One at a way in moves with the town's wall.
+/// Positions at a gate move with the town wall.
 NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn);
 
-/// The index is the land's place in Lands().
+/// index is into Lands().
 void LightFires(World& land, int index, const world::World& world);
 
-/// The index is the land's place in Lands().
+/// index is into Lands().
 void SpawnNpcs(World& land, int index, const NpcTable& table);
 
 }  // namespace nanommo

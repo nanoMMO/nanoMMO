@@ -24,7 +24,8 @@
 #endif
 
 #ifdef __EMSCRIPTEN__
-// In web/library_nanommo.js. A JavaScript number holds an id as an int.
+// Defined in ports/web/library_nanommo.js. Ids cross as int, since JS
+// receives a wasm i32 as signed.
 extern "C" {
 void nanommo_text_fields_begin();
 void nanommo_text_field(int id, float x, float y, float width, float height,
@@ -94,7 +95,7 @@ void ReadTextFields() {
     fields.set_editing(editing != 0
                            ? std::optional(static_cast<ImGuiID>(editing))
                            : std::nullopt);
-    // More than twice the longest field, the chat's 200 bytes and its zero.
+    // Holds the longest field, 200 bytes of chat plus the terminator.
     std::array<char, 512> text{};
     if (const int id = nanommo_text_take(text.data(), text.size()); id != 0) {
       fields.Typed(static_cast<ImGuiID>(id), text.data());
@@ -115,7 +116,6 @@ void ReadTextFields() {
     case TextBar::Keyboard::kStay:
       break;
   }
-  // While the bar is open the keys are its own.
   android::TypeWithKeys(Bar().open());
 #endif
   fields.Clear();
@@ -143,7 +143,7 @@ bool TextField(TextFields& fields, bool touch, const char* label,
                                     flags, callback, user_data);
   }
   const ImGuiID id = ImGui::GetID(label);
-  // Cut to the field's length, as ImGui's would be.
+  // Truncated to the size of the buffer, like ImGui does.
   if (const std::optional<std::string> typed = fields.TakeText(id)) {
     const std::size_t length = std::min(typed->size(), text.size() - 1);
     std::copy_n(typed->begin(), length, text.begin());

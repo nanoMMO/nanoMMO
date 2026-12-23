@@ -1,6 +1,6 @@
 BasedOnStyle: Google
-# Google's preset takes a library's <name.h> for a C system header, and these name the libraries.
-# cpplint's includeorder in CPPLINT.cfg checks the same order.
+# Google's preset treats all <name.h> as C system headers, so list the libraries here.
+# Same order as includeorder in CPPLINT.cfg.
 IncludeBlocks: Regroup
 IncludeCategories:
   - Regex: '^<(raylib|raymath|rlgl|rlImGui|imgui|imgui_internal|httplib|sodium|mysql|mysqld_error|errmsg|meshoptimizer|hiredis|android_native_app_glue|jni|emscripten|windows|winsock2)\.h>$'
@@ -9,7 +9,7 @@ IncludeCategories:
   - Regex: '^<(openssl|mujoco|gtest|gmock|fuzzer|android|emscripten)/'
     Priority: 3
     SortPriority: 3
-  # Jolt asks for its Jolt.h before the rest of its headers.
+  # Jolt.h has to come before the other Jolt headers.
   - Regex: '^<Jolt/Jolt\.h>$'
     Priority: 3
     SortPriority: 3

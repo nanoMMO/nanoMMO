@@ -20,7 +20,7 @@ class BotMetrics {
 
   void SetConnected(int bots);
 
-  /// `result` is ok, refused, failed or timeout.
+  /// result is ok, refused, failed or timeout.
   void ObserveLogin(const char* result, std::chrono::nanoseconds time);
 
   const std::shared_ptr<prometheus::Registry>& registry() const {

@@ -24,7 +24,7 @@ namespace nanommo {
 
 namespace {
 
-// Room for the longest value we read back, a password hash.
+// Buffer per column value. Longer values fail with OutOfRange.
 constexpr int kValueSize = 256;
 
 using Length = std::remove_pointer_t<decltype(MYSQL_BIND::length)>;
@@ -39,7 +39,7 @@ absl::Status Error(unsigned int code, const char* message) {
   if (code == ER_DUP_ENTRY) {
     return absl::AlreadyExistsError(message);
   }
-  // A lock timeout or a deadlock, which is worth trying again.
+  // Both can be retried.
   if (code == ER_LOCK_WAIT_TIMEOUT || code == ER_LOCK_DEADLOCK) {
     return absl::AbortedError(absl::StrCat("MySQL gave up: ", message));
   }
@@ -55,7 +55,7 @@ absl::Status StatementError(MYSQL_STMT* statement) {
   return Error(mysql_stmt_errno(statement), mysql_stmt_error(statement));
 }
 
-// Named by what it does and to which table, such as SELECT players.
+// Named after the verb and the table, as "SELECT players".
 Span StartStatement(std::string_view sql) {
   if (!InTrace()) {
     return Span();
@@ -80,7 +80,7 @@ Span StartStatement(std::string_view sql) {
   span.SetAttribute("db.system", "mysql");
   span.SetAttribute("db.operation", operation);
   span.SetAttribute("db.sql.table", table);
-  // The saver's statements run to thousands of ?.
+  // Batch statements have thousands of placeholders.
   span.SetAttribute("db.statement", sql.substr(0, 300));
   return span;
 }
@@ -122,7 +122,7 @@ absl::Status Database::Connect() {
   mysql_options(mysql, MYSQL_OPT_CONNECT_TIMEOUT, &connect);
   mysql_options(mysql, MYSQL_OPT_READ_TIMEOUT, &answer);
   mysql_options(mysql, MYSQL_OPT_WRITE_TIMEOUT, &answer);
-  // A host can name its port, as host:port, or it's MySQL's.
+  // host or host:port.
   const std::vector<std::string> host = absl::StrSplit(host_, ':');
   unsigned int port = 0;
   if (host.size() == 2 && !absl::SimpleAtoi(host[1], &port)) {
@@ -139,13 +139,13 @@ absl::Status Database::Connect() {
     failing_until_ = std::chrono::steady_clock::now() + timeouts_.fail_fast;
     return status;
   }
-  // The tick waits for this. MySQL's own limit is fifty seconds.
+  // Seconds. The tick blocks on this, and the default is 50.
   if (mysql_query(mysql, "SET SESSION innodb_lock_wait_timeout = 2") != 0) {
     const absl::Status status = Error(mysql_errno(mysql), mysql_error(mysql));
     mysql_close(mysql);
     return status;
   }
-  // The prepared statements go with the old connection.
+  // Prepared statements belong to the old connection.
   reads_.clear();
   mysql_close(mysql_);
   mysql_ = mysql;
@@ -197,16 +197,15 @@ absl::StatusOr<Result> Database::RunOnce(
       return result;
     }
     reads_.erase(kept);
-    // The connection went stale. A read is safe to run again, outside a
-    // transaction and unless MySQL timed out.
+    // Stale connection. A read outside a transaction is safe to retry.
     if (!absl::IsUnavailable(result.status()) || in_transaction_ ||
         TimedOut(start)) {
       return result;
     }
   }
   absl::StatusOr<Statement> prepared = Prepare(mysql_, sql);
-  // MySQL drops a connection idle for eight hours. No statement has run yet,
-  // and connecting again is safe outside a transaction.
+  // MySQL closes idle connections after 8 hours. No statement has run yet, so
+  // reconnecting is safe.
   if (absl::IsUnavailable(prepared.status()) && !in_transaction_ &&
       !TimedOut(start)) {
     const absl::Status connected = Connect();
@@ -233,7 +232,7 @@ absl::StatusOr<Result> Database::Execute(
         "the statement needs a different number of values");
   }
 
-  // Values go in as text, and MySQL converts them to the column's type.
+  // Bound as text, and MySQL converts them to the column types.
   std::vector<MYSQL_BIND> params(values.size());
   for (std::size_t i = 0; i < values.size(); ++i) {
     params[i].buffer_type = MYSQL_TYPE_STRING;
@@ -290,7 +289,7 @@ absl::Status Database::Transaction(
     return ready;
   }
   const auto start = std::chrono::steady_clock::now();
-  // A stale connection fails here, before a statement has run.
+  // Detects a stale connection before the first statement.
   if (mysql_autocommit(mysql_, false) != 0) {
     const absl::Status connected =
         TimedOut(start) ? absl::UnavailableError("MySQL didn't answer in time")

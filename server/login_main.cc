@@ -37,7 +37,7 @@ int main() {
     return 1;
   }
 
-  // To MySQL's client, localhost means a socket file.
+  // libmysqlclient takes localhost for a Unix socket.
   absl::StatusOr<std::unique_ptr<nanommo::Database>> database_or =
       nanommo::Database::Create(
           nanommo::Setting("NANOMMO_MYSQL_HOST", "127.0.0.1"), "nanommo",

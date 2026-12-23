@@ -14,12 +14,12 @@
 
 namespace nanommo {
 
-/// The line a phone's keyboard types into in an app, clear of the keyboard.
+/// Line editor for the soft keyboard on Android.
 class TextBar {
  public:
   enum class Keyboard { kStay, kShow, kHide };
 
-  /// lifted is where a finger lifted, and typed what came since the last frame.
+  /// lifted is the finger lifted in this frame, typed the text since the last.
   Keyboard Update(TextFields& fields, std::optional<Vector2> lifted, Box box,
                   std::u32string_view typed);
 
@@ -31,7 +31,6 @@ class TextBar {
  private:
   void Open(const ShownField& field);
   void Close();
-  // The last character whole, as a ș is two bytes of UTF-8.
   void Erase();
 
   std::optional<ImGuiID> field_;
@@ -40,10 +39,9 @@ class TextBar {
   bool password_ = false;
 };
 
-/// Across the top of the safe area.
+/// At the top of the safe area, clear of the soft keyboard.
 Box TextBarBox(Vector2 display, SafeArea safe, float scale);
 
-/// Time is in seconds, for the caret to blink by.
 void DrawTextBar(const TextBar& bar, Box box, float time);
 
 }  // namespace nanommo

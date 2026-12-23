@@ -10,10 +10,10 @@
 
 namespace nanommo {
 
-/// The side's offer, as a message that asks for it again.
+/// The current offer as a request, to modify and send back.
 protocol::TradeOffer OfferOf(const protocol::TradeSide& side);
 
-/// A change resets both sides, and closing calls the trade off.
+/// A changed offer resets both confirmations. Closing cancels the trade.
 class TradeWindow {
  public:
   explicit TradeWindow(const ItemTable& items) : items_(items) {}

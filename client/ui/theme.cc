@@ -30,7 +30,7 @@ namespace {
 Fonts fonts;
 float scale = 1.0f;
 
-// Merged, it fills in the letters the font added before it hasn't got.
+// With merge, adds the missing glyphs to the previous font.
 ImFont* AddFont(const std::string& folder, const char* file, bool merge) {
   const std::string path = folder + "/" + file;
   if (!Readable(path)) {
@@ -94,7 +94,7 @@ void LoadFonts(const std::string& folder) {
   fonts.proclamation = fonts.title;
   fonts.bold = LoadFont(folder, "Commissioner-SemiBold.ttf", kBoldLetters);
   fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters);
-  // Last, as rlImGui merges Font Awesome's icons into the last font added.
+  // Must be last, since rlImGui merges Font Awesome into the last font added.
   fonts.text = LoadFont(folder, "Commissioner-Regular.ttf", kLetters);
   ImGui::GetIO().FontDefault = fonts.text;
 }
@@ -160,12 +160,12 @@ void ApplyTheme(float at) {
   style.SeparatorTextAlign = {0.0f, 0.5f};
   style.SeparatorTextPadding = {0.0f, 6.0f};
   style.ScaleAllSizes(at);
-  // Scaling rounds down, which would lose a one-point border or cursor.
+  // ScaleAllSizes() rounds down and would drop 1-point borders and the cursor.
   style.FrameBorderSize = std::max(style.FrameBorderSize, 1.0f);
   style.InputTextCursorSize = std::max(style.InputTextCursorSize, 1.0f);
   style.PopupBorderSize = std::max(style.PopupBorderSize, 1.0f);
   style.SeparatorTextBorderSize = 0.0f;
-  // ImGui multiplies a tooltip's distance from the mouse by this.
+  // ImGui scales the tooltip offset by MouseCursorScale.
   style.MouseCursorScale = std::max(at, 1.5f);
   style.FontSizeBase = kTextSize;
   style.FontScaleMain = at;
@@ -219,7 +219,7 @@ namespace {
 
 float TitleHeight() { return Ui(34.0f); }
 
-// Call it before the window's drawn, which it moves.
+// Call before drawing, since it moves the window.
 void DragByTitle(bool closes) {
   const ImVec2 at = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
@@ -247,11 +247,9 @@ void DragByTitle(bool closes) {
   ImGui::SetCursorPos(saved);
 }
 
-// In points between a window and the screen's edge. A sheet's title stands out
-// over its corner.
+// Points. Sheets draw their title outside the window.
 float ScreenEdge() { return Ui(20.0f); }
 
-// A window no larger than the screen.
 void KeepSmall() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float edge = ScreenEdge();
@@ -267,8 +265,7 @@ void KeepSmall() {
   sizes.Max = {std::min(sizes.Max.x, most.x), std::min(sizes.Max.y, most.y)};
 }
 
-// Back onto the screen once it opens, or once the screen or the interface has
-// another size. It can still be dragged partly off.
+// On opening and after a resize. Dragging a window partly off is allowed.
 void KeepInside() {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
@@ -277,7 +274,7 @@ void KeepInside() {
   int* left = window->StateStorage.GetIntRef(ImGui::GetID("##settling"));
   if (window->Appearing || *seen != now) {
     *seen = now;
-    // It takes a frame or two to fit itself to what's in it.
+    // Auto-resize takes a few frames to settle.
     *left = 4;
   }
   if (*left == 0) {
@@ -319,7 +316,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
       flags | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoBackground |
           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
           ImGuiWindowFlags_NoMove);
-  // The window keeps its English name as its ID.
+  // The English name is the ImGui id, independent of the language.
   const std::string title = Tr(Shown(name).c_str());
   if (movable && (flags & ImGuiWindowFlags_NoFocusOnAppearing) == 0) {
     KeepInside();
@@ -334,7 +331,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   const bool resizes = (flags & (ImGuiWindowFlags_NoResize |
                                  ImGuiWindowFlags_AlwaysAutoResize)) == 0;
   draw->PushClipRectFullScreen();
-  // What doesn't take the focus is over the world all the time.
+  // Windows without focus are part of the HUD, drawn with ink on the world.
   looks::EnterGround((flags & ImGuiWindowFlags_NoFocusOnAppearing) != 0
                          ? looks::Ground::kInk
                          : next_ground);
@@ -350,7 +347,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   draw->PopClipRect();
 
   if (open != nullptr) {
-    // Further out than the padding, it would make the window grow each frame.
+    // Outside the padding it would enlarge the window each frame.
     const float button = CloseSize();
     const float inset = ImGui::GetStyle().WindowPadding.x;
     const float down =
@@ -431,11 +428,10 @@ void FadeWhenLeftAlone() {
   if (in_use || window->Appearing) {
     found->second = now;
   }
-  // Ink half there looks washed out.
+  // The ink style is unreadable at half opacity.
   if (kept >= 1.0f || looks::GroundNow() == looks::Ground::kInk) {
     return;
   }
-  // Less, and what's behind it gets in the way of its words.
   constexpr float kLeast = 0.95f;
   const float share = Showing(now - found->second, std::max(kept, kLeast));
   if (share < 1.0f) {
@@ -493,7 +489,6 @@ void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit) {
 
 namespace {
 
-// A tooltip on a sheet of paper, for as long as it's there.
 class PaperTooltip {
  public:
   PaperTooltip() {
@@ -501,7 +496,7 @@ class PaperTooltip {
     ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32_BLACK_TRANS);
     ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 0.0f);
     ImGui::BeginTooltip();
-    // As large as it was the last frame, before which it isn't shown.
+    // Uses the size of the last frame. ImGui hides a tooltip in its first one.
     const ImVec2 min = ImGui::GetWindowPos();
     const ImVec2 size = ImGui::GetWindowSize();
     ImDrawList* draw = ImGui::GetWindowDrawList();

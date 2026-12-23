@@ -25,7 +25,7 @@ Cell CellOf(float x, float z) {
 }
 
 Cell CellOf(Coordinate x, Coordinate z) {
-  // Down, as std::floor goes, where division in C++ goes towards zero.
+  // Floor division, since C++ truncates toward zero.
   const auto down = [](int32_t millimetres) {
     const int32_t cell = millimetres / kCellMillimetres;
     return millimetres % kCellMillimetres < 0 ? cell - 1 : cell;

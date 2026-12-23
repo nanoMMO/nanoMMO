@@ -7,16 +7,16 @@
 
 namespace nanommo {
 
-/// The unit way to the sun, lifted to kShadowSunLowest.
+/// Unit vector to the sun, with an elevation of at least kShadowSunLowest.
 std::array<float, 3> ShadowSun(const std::array<float, 3>& sun);
 
-/// In radians, 27°.
+/// Radians, 27 degrees.
 inline constexpr float kShadowSunLowest = 0.4712389f;
 
-/// raylib's shadow map example, for a square around what the camera looks at.
+/// Directional shadow map around the camera's target, after raylib's example.
 class ShadowMap {
  public:
-  /// Past the twelve units raylib binds a material's maps to.
+  /// The first unit after those of raylib's materials.
   static constexpr int kSlot = 12;
 
   ShadowMap();
@@ -25,22 +25,22 @@ class ShadowMap {
   ShadowMap(const ShadowMap&) = delete;
   ShadowMap& operator=(const ShadowMap&) = delete;
 
-  /// The GPU may give no framebuffer, and the world goes without shadows.
+  /// False without framebuffer support. The world then has no shadows.
   bool ready() const { return framebuffer_ != 0; }
 
-  /// Until End, draws go into the map.
+  /// Redirects drawing to the map.
   void Begin(const Camera3D& camera, const std::array<float, 3>& sun);
 
-  /// Goes back to drawing where Begin found us.
+  /// Restores the previous framebuffer.
   void End();
 
-  /// From the world to the map, with x and y from -1 to 1.
+  /// World to clip space of the map.
   const Matrix& light() const { return light_; }
 
-  /// The reach is in meters round the point.
+  /// Whether a sphere of `reach` meters overlaps the map.
   bool Covers(Vector3 at, float reach) const;
 
-  /// From 0 to 1, where the shadows take all of the sun's light.
+  /// Sets the uniforms. A strength of 1 removes all direct sunlight.
   void Shade(Shader shader, float strength) const;
 
  private:

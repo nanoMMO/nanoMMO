@@ -11,24 +11,22 @@
 
 namespace nanommo {
 
-/// In the bag alone, since a recipe can't take what's worn.
+/// Counts the bag alone, since crafting can't use equipped items.
 uint32_t HowMany(const protocol::Inventory& bag, uint32_t item);
 
-/// The server also checks for room, and for what's offered in a trade.
+/// Client-side check. The server also checks for free slots and offers.
 bool CanMake(const recipes::Recipe& recipe, const protocol::Inventory& bag,
              int level);
 
-/// From 0 to 1, with done in milliseconds.
+/// Progress in [0, 1]. done in milliseconds.
 float MadeShare(const recipes::Recipe& recipe, uint32_t done);
 
-/// The recipes, and a bar over the hotbar while something's made.
 class CraftWindow {
  public:
   explicit CraftWindow(const Content& content) : content_(content) {}
 
   void DrawProgress(const protocol::Crafting& making) const;
 
-  /// As a tab of the game menu.
   std::optional<protocol::CraftAction> BuildPage(
       const MenuPage& page, const protocol::Inventory& bag,
       const protocol::Quests& yours, const protocol::Crafting& making);

@@ -37,13 +37,13 @@ using asio::ip::tcp;
 
 constexpr std::size_t kMaxRequest = 8 * 1024;
 
-// The client sends its keys each tick, and a page this quiet has gone.
+// The client sends input each tick, so a page this quiet is gone.
 constexpr std::chrono::seconds kIdle(60);
 
-// What's waiting to go to a page that reads too slowly, before it's dropped.
+// Bytes queued to a slow page before it's disconnected.
 constexpr std::size_t kMaxQueued = 4 * 1024 * 1024;
 
-// RFC 6455's close codes.
+// Close codes, RFC 6455, 7.4.1.
 constexpr uint16_t kNormal = 1000;
 constexpr uint16_t kGoingAway = 1001;
 constexpr uint16_t kProtocolError = 1002;
@@ -141,7 +141,7 @@ class Session : public std::enable_shared_from_this<Session> {
   }
 
   void ShakeHands(const Upstream& upstream, const std::string& key) {
-    // A page names the world, with a name a certificate can be checked for.
+    // The certificate is checked against the public name, not the address.
     if (const absl::Status expected = ExpectName(upstream_, upstream.name);
         !expected.ok()) {
       TurnDown(expected);
@@ -191,7 +191,7 @@ class Session : public std::enable_shared_from_this<Session> {
                           });
   }
 
-  // Returns false once the page or the protocol has ended the connection.
+  // Returns false once the connection is closing.
   bool Relay() {
     while (std::optional<Message> message = decoder_.Next()) {
       switch (message->opcode) {
@@ -306,7 +306,7 @@ class Session : public std::enable_shared_from_this<Session> {
     });
   }
 
-  // Says why, unless the page was turned down, which has been said.
+  // Logs the reason, unless TurnDown() already has.
   void Close(std::string_view why) {
     if (closed_) {
       return;
@@ -368,7 +368,7 @@ Route Routes(Upstream login, WorldAddress world_address) {
       if (!address.ok()) {
         return address.status();
       }
-      // Connected at its own address, it's checked by the name players use.
+      // Connects to the internal address and verifies the public name.
       return Upstream{.host = *std::move(address),
                       .port = static_cast<uint16_t>(port),
                       .name = std::string(parts[2])};

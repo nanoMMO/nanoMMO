@@ -8,12 +8,12 @@
 
 namespace nanommo {
 
-/// From GLSL 3.30, with a GLSL ES 3.00 head in a browser or on Android.
+/// Takes GLSL 3.30. Converts it to GLSL ES 3.00 for WebGL and Android.
 Shader LoadGlsl(const char* vertex, const char* fragment);
 
 const char* EmbeddedGlsl(std::string_view name);
 
-/// With each file it asks for by #include "name" in that line's place.
+/// Replaces #include "name" lines with the contents of the files.
 std::string WithIncludes(std::string glsl);
 
 Shader LoadGlslFiles(const char* vertex, const char* fragment);

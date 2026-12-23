@@ -1,5 +1,3 @@
-// The recipes as a tab of the game menu.
-
 #include <algorithm>
 #include <cstdint>
 #include <optional>

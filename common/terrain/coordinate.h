@@ -9,7 +9,8 @@
 
 namespace nanommo {
 
-/// Whole millimeters, exact on all machines, which floats aren't past 16 km.
+/// Fixed-point coordinate in whole millimeters. Exact and identical on all
+/// machines, unlike a float, which loses millimeters beyond 16 km.
 class Coordinate {
  public:
   constexpr Coordinate() = default;
@@ -32,18 +33,18 @@ class Coordinate {
 
   constexpr int32_t millimetres() const { return millimetres_; }
 
-  /// Halves round away from zero.
+  /// Rounds half away from zero.
   constexpr int32_t centimetres() const {
     return static_cast<int32_t>(
         (int64_t{millimetres_} + (millimetres_ < 0 ? -5 : 5)) / 10);
   }
 
-  /// For maths on the place, which past 16 km is no longer to the millimeter.
+  /// Loses millimeter precision beyond 16 km.
   constexpr float metres() const {
     return static_cast<float>(static_cast<double>(millimetres_) / 1000.0);
   }
 
-  /// Exact, in meters.
+  /// Meters, from the exact difference.
   friend constexpr float operator-(Coordinate a, Coordinate b) {
     return static_cast<float>(
         static_cast<double>(int64_t{a.millimetres_} - b.millimetres_) / 1000.0);
@@ -77,7 +78,7 @@ class Coordinate {
   }
 
  private:
-  /// As std::lround, which isn't constexpr, within 32 bits and 0 for a NaN.
+  /// constexpr std::lround that saturates at int32. NaN gives 0.
   static constexpr int32_t Round(double millimetres) {
     if (!(millimetres == millimetres)) {
       return 0;
@@ -95,7 +96,7 @@ class Coordinate {
 struct Position {
   Coordinate x;
   Coordinate z;
-  /// 0 on the ground, over it from 1 up, and -1 in a cellar.
+  /// 0 is the ground, 1 and up the floors above, -1 a cellar.
   int storey = 0;
 
   friend constexpr bool operator==(Position a, Position b) = default;

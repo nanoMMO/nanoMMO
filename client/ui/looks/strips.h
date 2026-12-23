@@ -5,9 +5,8 @@
 
 namespace nanommo::looks {
 
-/// Strips of ink behind lines of text straight over the world, as wide as the
-/// words of each row, and red behind the lines that name you. It splits the
-/// draw list in two until End.
+/// A soft shadow behind text lines over the world, and a red strip behind lines
+/// that name the player. Splits the draw list until End().
 class Strips {
  public:
   enum class Behind { kNone, kNamed, kAll };
@@ -17,15 +16,13 @@ class Strips {
   Strips(const Strips&) = delete;
   Strips& operator=(const Strips&) = delete;
 
-  /// Before each line.
+  /// Call before each line, and End() after the last.
   void Next(bool named = false);
 
-  /// After the last line.
   void End();
 
  private:
   void Lay();
-  /// Prints those vertices round where they are in the dark, under them.
   void Shade(int first, int last);
 
   ImDrawList* draw_;

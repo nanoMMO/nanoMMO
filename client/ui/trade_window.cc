@@ -21,7 +21,6 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one.
 constexpr float kSlot = 46.0f;
 constexpr float kBetween = 28.0f;
 constexpr std::size_t kSlots = 8;
@@ -61,13 +60,12 @@ std::optional<protocol::TradeAction> TradeWindow::Build(
   const char* partner = trade.partner().c_str();
   std::optional<protocol::TradeAction> action;
   const ImVec2 display = ImGui::GetIO().DisplaySize;
-  // Beside the bag, which its items come from.
   ImGui::SetNextWindowPos({display.x * (TouchScreen() ? 0.0f : 0.42f),
                            display.y * (TouchScreen() ? 0.5f : 0.45f)},
                           ImGuiCond_FirstUseEver,
                           {TouchScreen() ? 0.0f : 0.5f, 0.5f});
   bool open = true;
-  // The ### keeps one window whoever it's with.
+  // "###" keeps the ImGui id constant for any partner.
   const std::string title =
       absl::StrCat(absl::Substitute(Tr("Trade with $0"), partner), "###Trade");
   if (BeginPanel(title.c_str(), &open,

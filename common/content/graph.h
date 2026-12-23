@@ -12,18 +12,19 @@
 
 namespace nanommo {
 
-/// The Player node, where all paths start.
+/// Name of the Player node, the source of the reachability queries.
 inline constexpr char kNewPlayer[] = "A new player";
 
-/// Adds the content as labelled nodes, linked by how a player moves on.
+/// Adds the content as labeled nodes. Relationships are steps of progression,
+/// such as DROPS, TEACHES and MAKES.
 absl::Status AddContentGraph(const Content& content,
                              smollergraph::Graph& graph);
 
-/// A line for each thing a new player can't reach or finish.
+/// A line per unreachable node, and per quest with an unreachable monster.
 absl::StatusOr<std::vector<std::string>> Unreachable(
     const smollergraph::Graph& graph);
 
-/// Items that recipes turn back into themselves, which would make them free.
+/// Items that a chain of recipes turns back into themselves.
 absl::StatusOr<std::vector<std::string>> Cycles(
     const smollergraph::Graph& graph);
 

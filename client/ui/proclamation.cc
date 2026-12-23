@@ -16,11 +16,10 @@ namespace nanommo {
 
 namespace {
 
-// In seconds after the start.
+// Seconds after the start.
 constexpr double kRuleFrom = 0.15;
 constexpr double kRuleTakes = 0.8;
 
-// In points.
 constexpr float kTitleSize = 84.0f;
 constexpr float kUnderSize = 22.0f;
 

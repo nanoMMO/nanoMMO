@@ -261,7 +261,7 @@ std::string_view WayName(world::Gatehouse::Way way) {
   return "no";
 }
 
-// From 0 for the north one, or -1 for none.
+// 0 for north, then clockwise. -1 without a gatehouse in the wall.
 int WayOf(const world::Building& building) {
   const world::Gatehouse::Way way = building.gatehouse().way();
   return building.has_gatehouse() && way != world::Gatehouse::NONE &&
@@ -270,7 +270,7 @@ int WayOf(const world::Building& building) {
              : -1;
 }
 
-// The sizes where 0 means none.
+// Fields where 0 turns the feature off.
 bool CanBeZero(std::string_view field) {
   return field == "merlon" || field == "piers" || field == "moss_share" ||
          field == "taper" || field == "roof" || field == "overhang" ||
@@ -317,7 +317,7 @@ absl::Status ShareBelow(std::string_view what, std::string_view field,
   return absl::OkStatus();
 }
 
-// In meters, the least that a wall beside a passage stands on.
+// Minimum width of the wall on each side of a passage. Meters.
 constexpr float kPier = 0.6f;
 
 absl::Status CheckPassage(std::string_view what, float passage, float width) {
@@ -451,7 +451,7 @@ const google::protobuf::Message* KindMessage(const world::Building& building) {
   return field == nullptr ? nullptr : &reflection->GetMessage(building, field);
 }
 
-// The building's convex outline on the ground, its corners in order.
+// Convex outline of the building on the ground, corners in order.
 std::vector<Place> Outline(const world::Building& filled,
                            const world::Town& town) {
   const int way = WayOf(filled);
@@ -499,7 +499,7 @@ std::vector<Place> Outline(const world::Building& filled,
         far = reach.z;
         break;
       }
-      // A circle, inside the twelve sides round it.
+      // A circle is approximated by twelve sides.
       const std::vector<Footprint> footprints = FootprintsOf(filled, town);
       const float radius = footprints.empty() ? 0.0f : footprints[0].half_x;
       constexpr int kSides = 12;
@@ -529,7 +529,7 @@ std::vector<Place> Outline(const world::Building& filled,
   return corners;
 }
 
-// Convex outlines are apart when a line along one of their sides parts them.
+// Separating axis test.
 bool Overlap(const std::vector<Place>& one, const std::vector<Place>& other) {
   for (const std::vector<Place>* outline : {&one, &other}) {
     for (std::size_t k = 0; k < outline->size(); ++k) {
@@ -558,7 +558,7 @@ bool Overlap(const std::vector<Place>& one, const std::vector<Place>& other) {
 }
 
 float Distance(const std::vector<Place>& outline, float x, float z) {
-  // Inside, the place is on the same side of each edge, by the ccw() test of
+  // Point in convex polygon, by the ccw() test of
   // https://algs4.cs.princeton.edu/91primitives/.
   int left = 0;
   int right = 0;
@@ -713,7 +713,7 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
     footprint.half_z = depth / 2.0f;
     return std::vector<Footprint>{footprint};
   };
-  // Across to the right and out ahead of the building's middle.
+  // `across` is to the building's right, `ahead` in front of it.
   const auto part = [&at](float across, float ahead, float half_x,
                           float half_z) {
     return Footprint{
@@ -771,7 +771,7 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
     case world::Building::kFlag:
       return round(0.15f);
     case world::Building::kTree:
-      // Players can walk under a fir's lowest boughs.
+      // Players can walk under the lowest branches of a fir.
       return round(filled.tree().has_fir()
                        ? 0.75f * filled.tree().fir().radius()
                        : Terrain::TrunkReach(

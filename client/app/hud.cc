@@ -1,5 +1,3 @@
-// What's drawn over the world and under the windows.
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -154,7 +152,7 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
       WalkTo(connection, terrain, *to);
     }
   }
-  // Its line in the chat is under the menu.
+  // The menu would cover the chat input.
   if (land_map.TakeShare()) {
     windows_.game_menu.Close();
     ShareMark();
@@ -226,7 +224,6 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                      Ui(72.0f));
     }
   }
-  // Over the nameplates, and under the windows.
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);
@@ -258,10 +255,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (now_.board) {
     bar = DrawBattleBoard(world.battle(), content_, layout.board);
   }
-  // The target's frame has a boss's phases on it.
+  // The target frame already shows the phases of a targeted boss.
   if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
       boss != nullptr && boss->id != target_) {
-    // Which is where it goes until there's one.
     const bool free = target_ == 0 && target_player_ == 0;
     DrawBossBar(*boss, content_.monsters,
                 free ? layout.target_frame : layout.boss_bar,
@@ -298,7 +294,6 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   LandMap& land_map = windows_.land_map;
   FollowParty(connection.party());
-  // A land can keep its map to itself, as Campus Martius does.
   const bool mapped = Lands()[land_].minimap;
   const bool minimap = mapped && settings_.ui.minimap;
   if (minimap &&
@@ -322,14 +317,12 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                               true)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
-  // /loc puts it in the line.
   if (windows_.chat.TakeMarkAsked()) {
     ShareMark();
   }
 }
 
 std::optional<Vector3> App::Pin() {
-  // A second click on a mark takes its pin away.
   if (std::optional<protocol::Mark> clicked = windows_.chat.TakePin()) {
     const bool again =
         pin_ && pin_->SerializeAsString() == clicked->SerializeAsString();
@@ -345,7 +338,7 @@ std::optional<Vector3> App::Pin() {
     return std::nullopt;
   }
   const Vector3 at{pin_->x(), 0.0f, pin_->z()};
-  // In meters.
+  // Meters.
   constexpr float kReached = 4.0f;
   if (const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
       you != renderer_.figures().end() &&

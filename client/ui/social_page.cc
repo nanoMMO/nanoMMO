@@ -1,4 +1,4 @@
-// Your party and your guild, as one tab of the game menu.
+// BuildPage() of PartyWindow and GuildWindow, which share a tab.
 
 #include <algorithm>
 #include <cstdint>
@@ -24,7 +24,6 @@ namespace {
 
 float Head(const MenuPage& page) { return Ui(page.small ? 30.0f : 46.0f); }
 
-// A line to type in, with its button under it. True when it's sent.
 bool Asks(const char* id, const char* hint, std::span<char> text,
           const char* button, ImVec2 at, float wide) {
   ImGui::SetCursorScreenPos(at);

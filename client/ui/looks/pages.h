@@ -11,42 +11,33 @@
 
 namespace nanommo::looks {
 
-/// Where an item goes, which is a tile of paper if it's on a dark page. An edge
-/// fills it, or goes round the tile, in that color.
+/// edge fills the slot on paper and frames the tile on a dark page.
 void DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max, ImU32 edge,
                bool empty);
 
-/// A nick in an empty place on paper.
 void DrawNothing(ImDrawList* draw, ImVec2 min, ImVec2 max);
 
-/// An item's print, and how many there are of it beside its foot.
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
               float alpha = 1.0f, uint32_t count = 1);
 
-/// The same, with its place drawn under it.
 void DrawItemTile(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
                   uint32_t count = 1);
 
-/// What goes in an empty place, as a faint print of an item that does.
+/// Faint preview of an item for an empty equipment slot.
 void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot);
 
-/// A coin in the line of text it starts.
 void DrawCoin();
 
-/// A coin and how many, in the middle of a space.
 void DrawGold(ImDrawList* draw, ImVec2 at, float wide, float tall,
               uint64_t gold);
 
-/// A cut for each one wanted, and those done in ink. Returns its width, or 0
-/// for more than it has room for.
+/// Returns the width, 0 if there are too many marks.
 float DrawTally(ImDrawList* draw, ImVec2 at, uint32_t done, uint32_t wanted);
 
-/// The text from its first letter in a block, as a page starts. Returns the
-/// height.
+/// Text with a drop cap. Returns the height.
 float DrawStory(ImDrawList* draw, ImVec2 at, float width,
                 const std::string& text);
 
-/// One of a few to pick from, by its name alone. True when it's clicked.
 bool DrawOption(const char* name, bool picked);
 
 }  // namespace nanommo::looks

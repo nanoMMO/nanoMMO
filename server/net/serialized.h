@@ -16,10 +16,10 @@
 
 namespace nanommo {
 
-/// Monsters' and players' ids count apart, and monsters' keys come after.
+/// Player and monster ids overlap, so monster keys start here.
 constexpr uint64_t kMonsterKeys = uint64_t{1} << 32;
 
-/// A player or monster for a tick, serialized once and shared by the clients.
+/// A player or monster, serialized once per tick and shared by all clients.
 struct Serialized {
   Piece Whole(bool with_name) const;
 
@@ -30,22 +30,21 @@ struct Serialized {
   Piece::Kind kind = Piece::Kind::kPlayer;
   uint32_t id = 0;
   Position at;
-  /// As PackGait has it.
+  /// From PackGait().
   int32_t gait = 0;
   Hashes hashes;
   std::string piece;
-  /// The piece with what rarely changes, such as its name and looks.
+  /// piece with the rarely changing fields added.
   std::string named;
-  /// The player it fights.
+  /// Id of the player it targets.
   uint32_t after = 0;
-  /// In meters, how far the skill it's using goes out from it, or 0.
+  /// Meters. Reach of the skill in use, or 0.
   float reach = 0.0f;
 };
 
-/// By their keys.
 using Units = absl::flat_hash_map<uint64_t, Serialized>;
 
-/// The view's players and monsters, in order of their keys.
+/// Units of the view, sorted by key.
 std::vector<const Serialized*> UnitsIn(const View& view, const Units& units);
 
 Serialized Serialize(protocol::Player player, Position at);

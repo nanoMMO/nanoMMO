@@ -46,7 +46,7 @@ void UpdateCursor(Pointing pointing) {
   } else if (pointing == Pointing::kMonster) {
     cursor = MOUSE_CURSOR_CROSSHAIR;
   }
-  // Each call asks the window system for a cursor.
+  // Skip redundant calls, since each one goes to the window system.
   static int shown = -1;
   if (cursor != shown) {
     SetMouseCursor(cursor);

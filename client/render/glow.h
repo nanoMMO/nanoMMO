@@ -12,14 +12,13 @@
 
 namespace nanommo {
 
-/// The light of fires, windows and the like round the camera, added up from
-/// above once a frame. A shader reads what reaches a place at the same cost for
-/// one light as for hundreds.
+/// Point lights accumulated in a top-down light map around the camera, once per
+/// frame. The shading cost per pixel doesn't depend on the number of lights.
 class GlowMap {
  public:
   static constexpr int kColorSlot = 13;
   static constexpr int kFromSlot = 14;
-  /// In meters.
+  /// Side of the covered square in meters.
   static constexpr float kAcross = 128.0f;
 
   GlowMap();
@@ -30,16 +29,16 @@ class GlowMap {
 
   void Reshade();
 
-  /// What walls leave of still lights, which name theirs from 1 on.
+  /// Visibility tables of static lights. PointLight::sight counts from 1.
   void set_sights(const std::vector<Sight>& sights);
 
-  /// Adds up the lights near what the camera looks at, for Shade.
+  /// Renders the lights within range. Call before Shade().
   void Cast(const Camera3D& camera, std::span<const PointLight> lights);
 
-  /// For a shader with Nearby in it, such as world.frag.
+  /// Sets the uniforms of a shader with Nearby(), such as world.frag.
   void Shade(Shader shader) const;
 
-  /// How many lights the last Cast took.
+  /// Number of lights in the last Cast().
   int lights() const { return static_cast<int>(places_.size()); }
 
   const Plan& plan() const { return plan_; }

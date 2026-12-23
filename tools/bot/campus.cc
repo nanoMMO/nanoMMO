@@ -98,7 +98,7 @@ uint32_t Objective(const Content& content, uint32_t faction,
     return 0;
   }
   std::ranges::sort(bosses);
-  // In pairs, as odd numbers defend and even ones don't.
+  // number / 2, so that defenders (odd) and attackers (even) spread alike.
   return bosses[(number / 2) % bosses.size()];
 }
 

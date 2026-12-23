@@ -5,26 +5,26 @@
 
 namespace nanommo {
 
-/// How trees and buildings give way to a camera that follows the player at its
-/// target, near the lens and where they'd cover the player. parting.glsl draws
-/// it.
+/// Dissolves trees and buildings near the camera, and in a cone from the camera
+/// to the player. Same math as parting.glsl.
 class Parting {
  public:
   enum class Of { kLeaves, kWood, kBuilt };
 
   explicit Parting(const Camera3D& camera);
 
-  /// From 0, gone, to 1, as whole as from afar.
+  /// Opacity at a point, [0, 1].
   float Left(Vector3 at, Of what) const;
 
-  /// False where a tree or a building that fills the box is whole.
+  /// Conservative test. False if the whole box stays opaque.
   bool Reaches(const BoundingBox& box, bool built) const;
 
-  /// For trees, or for buildings.
+  /// `built` selects the parameters for buildings instead of trees.
   void Shade(Shader shader, bool built) const;
 
  private:
-  /// In meters. The hole is half its width and height, at the player.
+  /// Meters. Distances from the camera where it's gone and where it's opaque,
+  /// and the half size of the hole at the player.
   struct Give {
     float gone = 0.0f;
     float whole = 0.0f;
@@ -34,7 +34,7 @@ class Parting {
 
   static Give Mixed(const Give& a, const Give& b, float share);
 
-  /// Round all that Reaches can say yes to.
+  /// Bounds of the affected volume.
   BoundingBox zone_{};
   Vector3 lens_{};
   Vector3 way_{};

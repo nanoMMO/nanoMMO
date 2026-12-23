@@ -11,10 +11,10 @@ namespace {
 
 constexpr float kBody = 0.4f;
 
-// Takes a run's step of 0.35 m to within 1.4 mm of what's in the way.
+// Bisection steps, for a precision of 1.4 mm on a 0.35 m step.
 constexpr int kHalvings = 8;
 
-// In meters.
+// Meters.
 constexpr float kShortStep = 0.25f;
 
 void Step(const Terrain& terrain, Position& at, Coordinate to_x,
@@ -26,8 +26,8 @@ void Step(const Terrain& terrain, Position& at, Coordinate to_x,
     }
     return terrain.Step(from, x, z);
   };
-  // Up to what's in the way, whatever the step's length. Stopping short would
-  // leave the server and the client's shorter steps apart.
+  // Bisects to the point of contact. Stopping short would let the client's
+  // shorter prediction steps diverge.
   const auto reach = [&lands, &at](Coordinate want_x, Coordinate want_z) {
     const Position from = at;
     const float dx = want_x - from.x;
@@ -49,7 +49,7 @@ void Step(const Terrain& terrain, Position& at, Coordinate to_x,
   if (const std::optional<int> both = lands(at, to_x, to_z)) {
     at = {.x = to_x, .z = to_z, .storey = *both};
   } else if (const std::optional<int> along_x = lands(at, to_x, at.z)) {
-    // Along x, sliding along what's in the way, and up to it along z.
+    // Slide along x, then advance along z up to the obstacle.
     at = {.x = to_x, .z = at.z, .storey = *along_x};
     reach(to_x, to_z);
   } else if (const std::optional<int> along_z = lands(at, at.x, to_z)) {
@@ -96,8 +96,8 @@ void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
     Step(terrain, at, to_x, to_z, built);
     return;
   }
-  // In short steps, as a stair rises too much in a long one and a rail is
-  // thinner than one.
+  // Substeps, since a long one rises too far on stairs and tunnels through
+  // rails.
   const float dx = to_x - at.x;
   const float dz = to_z - at.z;
   const int steps = std::max(
@@ -118,7 +118,7 @@ void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
 void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
                float direction_z, bool run, float seconds, const Built* built,
                const Pace& pace) {
-  // The client walks with the raw keys, and W and D would take it ahead.
+  // Here too, since the client's prediction passes raw key directions.
   const float length = std::hypot(direction_x, direction_z);
   if (length > 1.0f) {
     direction_x /= length;
@@ -133,7 +133,7 @@ void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
   if (terrain.storeys() == nullptr) {
     return;
   }
-  // In centimeters, far enough to back out of a corner.
+  // Centimeters, enough to back out of a corner.
   constexpr int32_t kFar = 3;
   const Position from = at;
   std::optional<Position> nearest;
@@ -158,7 +158,7 @@ void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
   };
   consider(0, 0);
   if (!nearest) {
-    // It's in the wall that the place is up against.
+    // The rounded position is inside a wall, so search around it.
     for (int32_t down = -kFar; down <= kFar; ++down) {
       for (int32_t across = -kFar; across <= kFar; ++across) {
         consider(across, down);

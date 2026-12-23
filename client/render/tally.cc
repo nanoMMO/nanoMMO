@@ -12,7 +12,7 @@
 #endif
 
 #if NANOMMO_COUNTS_DRAWS
-// raylib's own pointers to OpenGL, which it fills as the window opens.
+// glad's function pointers in raylib, set when the window is created.
 extern "C" {
 extern void (*glad_glDrawArrays)(unsigned int mode, int first, int count);
 extern void (*glad_glDrawArraysInstanced)(unsigned int mode, int first,
@@ -73,8 +73,7 @@ void DrawElementsInstanced(unsigned int mode, int count, unsigned int type,
   draw_elements_instanced(mode, count, type, indices, instances);
 }
 
-// Puts the counting calls in place of raylib's, which it fills again with each
-// window it opens.
+// Hooks glad's pointers, which raylib reloads with each window.
 void Listen() {
   if (glad_glDrawArrays == nullptr || glad_glDrawArrays == DrawArrays) {
     return;

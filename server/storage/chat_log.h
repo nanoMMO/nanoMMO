@@ -14,29 +14,29 @@
 
 namespace nanommo {
 
-/// In Redis lists, newest first, which the world's instances share.
+/// Recent chat in Redis lists, newest first, shared by a world's instances.
 class ChatLog {
  public:
-  /// Lines kept for the world, and for each guild.
+  /// Lines per world and per guild.
   static constexpr std::size_t kKept = 50;
-  /// In seconds.
+  /// Seconds.
   static constexpr int64_t kWhispersWait = 24 * 60 * 60;
 
   explicit ChatLog(Redis& redis) : redis_(redis) {}
 
-  /// A guild of 0 is the world's chat.
+  /// guild 0 is the world chat.
   absl::Status Keep(const std::string& world, const protocol::Chat& line,
                     uint32_t guild = 0);
 
-  /// The oldest first.
+  /// Oldest first.
   absl::StatusOr<std::vector<protocol::Chat>> Earlier(const std::string& world,
                                                       uint32_t guild = 0);
 
-  /// A later whisper starts the day again.
+  /// Queues a whisper for an offline player. Each one renews the TTL.
   absl::Status Wait(const std::string& world, const std::string& name,
                     const protocol::Chat& line);
 
-  /// The oldest first, and once, as they're taken off the list.
+  /// Oldest first. Removes them from the list.
   absl::StatusOr<std::vector<protocol::Chat>> TakeWaiting(
       const std::string& world, const std::string& name);
 

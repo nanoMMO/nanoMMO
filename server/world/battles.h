@@ -11,16 +11,17 @@
 
 namespace nanommo {
 
-/// Campus Martius opened by an admin, out of its hours. Redis ends the call.
+/// Manual openings of Campus Martius, kept in Redis until the closing time.
 class Battles {
  public:
   explicit Battles(Redis& redis) : redis_(redis) {}
 
-  /// In seconds since the epoch, or 0. `fights` is 0 without lobbies.
+  /// Closing time in Unix seconds, 0 without a call. *fights is 0 without
+  /// lobbies.
   absl::StatusOr<int64_t> Called(const std::string& world,
                                  int64_t* fights = nullptr);
 
-  /// In seconds since the epoch, as scripts/campus.sh does.
+  /// Times in Unix seconds. scripts/campus.sh writes the same key.
   absl::Status Call(const std::string& world, int64_t closes,
                     int64_t fights = 0);
 

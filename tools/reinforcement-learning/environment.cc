@@ -14,11 +14,11 @@ namespace nanommo {
 namespace {
 
 constexpr double kPi = std::numbers::pi;
-/// 20 seconds.
+/// 20 s at 50 Hz.
 constexpr int kEpisodeSteps = 1000;
 constexpr int kCommandSteps = 200;
 
-/// All the spiders' steps, by which the gait's weight grows.
+/// Steps of all environments, for the schedule of GaitWeight().
 std::atomic<int64_t> trained{0};
 
 double GaitWeight() {
@@ -57,7 +57,7 @@ hne::Tensor SpiderEnvironment::reset(int32_t seed) {
   const double x = Uniform(-2, 2);
   const double y = Uniform(-2, 2);
   body_.Reset(x, y, Ground(x, y), yaw);
-  // Noise in each joint, to learn from more than one starting pose.
+  // Noise per joint, to vary the starting pose.
   std::normal_distribution<double> joint(0.0, 0.05);
   for (int i = 0; i < kSpiderJoints; i++) {
     body_.data().qpos[7 + i] = joint(random_);
@@ -81,7 +81,7 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
   const SpiderSense s = body_.Sense();
   const mjData& d = body_.data();
   const SpiderCommand& c = command_;
-  // Falls off slowly enough that a first clumsy step the right way scores.
+  // Wide enough to reward a slow first step in the right direction.
   const double miss =
       (s.velocity[0] - c.forward) * (s.velocity[0] - c.forward) +
       (s.velocity[1] - c.left) * (s.velocity[1] - c.left);
@@ -103,7 +103,7 @@ hne::StepResult SpiderEnvironment::step(const hne::Action& action) {
       2.0 * (s.down[0] * s.down[0] + s.down[1] * s.down[1]) + 0.02 * twitch +
       0.0005 * strain + 0.00005 * swing + 2.0 * std::max(0.0, 0.07 - height);
 
-  // A foot down as planned is worth twice one up as planned.
+  // A planned foot on the ground counts twice as much as a planned lift.
   const bool moving = Moving(c);
   const std::array<bool, 8> plan = PlannedDown(phase_, moving);
   const std::array<double, 8> planned = PlannedHeights(phase_, moving);
@@ -165,7 +165,7 @@ hne::Tensor SpiderEnvironment::Seen() const {
 
 SpiderCommand SpiderEnvironment::NewCommand() {
   if (held_) return *held_;
-  // In m/s and radians a second, with a tenth of the commands to stand still.
+  // m/s and rad/s. A tenth of the commands is to stand still.
   if (Uniform(0, 1) < 0.1) return {};
   SpiderCommand c{Uniform(-0.2, 0.6), Uniform(-0.3, 0.3), Uniform(-1.0, 1.0)};
   const double r = Uniform(0, 1);
@@ -181,7 +181,7 @@ void SpiderEnvironment::MakeGround(double height) {
   const int n = kSpiderGroundSamples;
   std::fill(ground_.begin(), ground_.end(), 0.0);
   if (height > 0) {
-    // Six crossed waves, and pebbles of 8 samples a side on top.
+    // Six products of sine waves, plus pebbles of 8x8 samples.
     for (int k = 0; k < 6; k++) {
       const double kx = Uniform(4, 18);
       const double ky = Uniform(4, 18);
@@ -207,7 +207,7 @@ void SpiderEnvironment::MakeGround(double height) {
     const double span = *hi - *lo + 1e-9;
     for (double& g : ground_) g = (g - low) / span;
   }
-  // MuJoCo's height field takes 0 to 1, scaled by the third size.
+  // MuJoCo takes heights in [0, 1] and scales them by hfield_size[2].
   mjModel& m = body_.model();
   for (int i = 0; i < n * n; i++) {
     m.hfield_data[i] = static_cast<float>(ground_[i]);

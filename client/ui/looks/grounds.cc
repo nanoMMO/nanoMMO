@@ -42,7 +42,7 @@ constexpr ImU32 kStraw = IM_COL32(214, 186, 136, 255);
 
 using Inks = std::pair<ImU32, ImU32>;
 
-// What the windows' files draw text in, beside the colors of theme.h.
+// Text colors of the window files that aren't in theme.h.
 constexpr ImU32 kTitle = IM_COL32(255, 209, 77, 255);
 constexpr ImU32 kEnough = IM_COL32(125, 214, 112, 255);
 constexpr ImU32 kShort = IM_COL32(143, 122, 112, 255);
@@ -86,7 +86,6 @@ constexpr std::array kOnPaper = std::to_array<Inks>({
     {kEpic, IM_COL32(104, 50, 120, 255)},
 });
 
-// The colors of theme.h, then the inks of what is drawn for paper.
 constexpr std::array kOnDark = std::to_array<Inks>({
     {colors::kNight, kSoot},
     {colors::kCoal, kSoot},
@@ -123,7 +122,7 @@ constexpr std::array kOnDark = std::to_array<Inks>({
     {kWaiting, IM_COL32(216, 209, 199, 255)},
     {kGreen, kOchre},
 });
-// Ink and paper trade places on a slab.
+// Swaps ink and paper on a slab.
 constexpr std::array kTurned = std::to_array<Inks>({
     {kInk, kChalk},
     {kBone, kSoot},
@@ -262,7 +261,6 @@ void Dress(ImGuiStyle& style, Ground ground) {
   c[ImGuiCol_Separator] = Of(of.line);
   c[ImGuiCol_SeparatorHovered] = Of(of.text);
   c[ImGuiCol_SeparatorActive] = Of(kRed);
-  // It shows once the mouse is on it.
   c[ImGuiCol_ResizeGrip] = Of(of.line, 0.0f);
   c[ImGuiCol_ResizeGripHovered] = Of(of.text, 0.7f);
   c[ImGuiCol_ResizeGripActive] = Of(kRed);

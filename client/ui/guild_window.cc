@@ -17,7 +17,7 @@ namespace nanommo {
 
 namespace {
 
-// In seconds, as long as the server keeps an invitation.
+// Seconds. Matches the lifetime of an invitation on the server.
 constexpr double kInvitationLife = 60.0;
 
 }  // namespace
@@ -93,7 +93,6 @@ std::optional<protocol::GuildAction> GuildWindow::BuildQuestion() {
     open = false;
   }
   ImGui::SameLine();
-  // Saying no tells the server, for another guild to be able to ask.
   if (GameButton("Not now", Ui(150.0f))) {
     action.emplace().set_decline(true);
     open = false;

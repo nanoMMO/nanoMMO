@@ -8,12 +8,13 @@
 
 namespace nanommo {
 
-/// Ends in a slash, or is empty on Android for the top of the APK's assets.
+/// With a trailing slash. Empty on Android, the root of the APK's assets.
 std::string AppFolder();
 
-/// Opens it to find out, as raylib's FileExists sees no file inside an APK.
+/// Tries fopen(), since raylib's FileExists() can't see into an APK.
 bool Readable(const std::string& path);
 
+/// Polls the mtimes of the files in a folder twice a second.
 class ContentWatch {
  public:
   explicit ContentWatch(std::string folder,

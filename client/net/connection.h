@@ -25,7 +25,25 @@
 
 namespace nanommo {
 
-/// A world server over TLS, with the worlds over UDP or TCP.
+/// Link to a world server. TLS carries the input and the messages that have to
+/// arrive. World snapshots switch to UDP once a datagram gets through.
+///
+/// ```
+/// main loop          worker thread           login server       world server
+///     |                    |                  TLS :7778     TLS, UDP :7777
+///     |--Servers::Ask----->|--LoginRequest-------->|                |
+///     |<--LoginReply-------|<--token, worlds-------|                |
+///     |                                                             |
+///     |--Create()  TCP connect, TLS handshake, Hello{token}-------->|
+///     |<--World snapshots over TLS----------------------------------|
+///     |--Hello{token} datagram, 4 a second------------------------->|
+///     |<--World snapshots as datagrams------------------------------|
+///     |<--inventory, chat, events, ... over TLS---------------------|
+///     |--Input over TLS, 20 a second------------------------------->|
+/// ```
+///
+/// Create() blocks, behind the loading screen or on a worker thread. Poll()
+/// then runs the io_context and reads the UDP socket on the main loop.
 class Connection final : public Link {
  public:
   static absl::StatusOr<std::unique_ptr<Connection>> Create(

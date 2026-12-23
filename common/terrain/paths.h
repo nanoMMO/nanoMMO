@@ -12,27 +12,38 @@
 
 namespace nanommo {
 
-/// A* over the walkable squares of a land, which is Dijkstra's algorithm with
-/// an estimate of the way left, https://algs4.cs.princeton.edu/44sp/.
+/// A* over a grid of 1 m squares, https://algs4.cs.princeton.edu/44sp/.
+///
+/// ```
+///   F . . . . .      F from, T to, # blocked
+///   . o . # . .      o square of the path, * corner that Straighten() keeps
+///   . . o # . .
+///   . . o # . .      cost      1 straight, sqrt(2) diagonal
+///   . . * o o T      estimate  octile distance to T
+/// ```
+///
+/// On a land with a castle, Route() joins such a path on the ground with one of
+/// StoreyPaths on the castle's floors.
 class Paths {
  public:
-  /// In meters along each side.
+  /// Side of a square in meters.
   static constexpr float kSquare = 1.0f;
 
-  /// A little under a sixth of the island's squares.
+  /// Limit of expanded squares per search, under a sixth of an island.
   static constexpr int kMostSearched = 40000;
 
   explicit Paths(const Terrain& terrain);
 
-  /// The places where the way turns, up to as near `to` as it got, or empty.
+  /// Corners of the path without `from`, up to the closest square if `to` is
+  /// out of reach. Empty if `to` is blocked.
   std::vector<Place> Find(Place from, Place to);
 
-  /// Whether a straight walk stays on open squares.
+  /// Line of sight over open squares.
   bool Clear(Place from, Place to) const;
 
   bool Open(Place place) const;
 
-  /// As Find, Clear and Open, on all the storeys of the land.
+  /// Find(), Clear() and Open() for positions with a storey.
   std::vector<Position> Route(const Terrain& terrain, Position from,
                               Position to);
   bool Straight(const Terrain& terrain, Position from, Position to) const;
@@ -41,24 +52,24 @@ class Paths {
   int searched() const { return searched_; }
 
  private:
-  /// The square's index, or -1 off the land.
+  /// Row-major index, or -1 outside the land.
   int SquareOf(Place place) const;
   Place Middle(int square) const;
   float Estimate(int square, int goal) const;
-  /// Cuts the squares down to the places where the way turns.
+  /// String pulling. Drops the squares between two that see each other.
   std::vector<Place> Straighten(Place from,
                                 const std::vector<Place>& squares) const;
 
   int size_ = 0;
   float half_ = 0.0f;
   std::vector<bool> open_;
-  // An entry counts while its stamp is the current search.
+  // Entries are valid if stamp_ equals search_, which saves clearing them.
   std::vector<float> cost_;
   std::vector<int> came_from_;
   std::vector<uint32_t> stamp_;
   uint32_t search_ = 0;
   int searched_ = 0;
-  /// None in a land with the ground alone.
+  /// nullptr on a land without a castle.
   std::unique_ptr<StoreyPaths> storeys_;
 };
 

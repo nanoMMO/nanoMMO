@@ -21,7 +21,7 @@
 namespace nanommo {
 namespace {
 
-// The ways in where one is enough, which INTO and CATCHES aren't.
+// Relationships where one edge is enough. Craft() handles INTO and CATCHES.
 constexpr std::string_view kWays =
     "STARTS_IN|STARTS_WITH|KNOWS|GATE|SPAWNS|STANDS|DROPS|SUMMONS|SWINGS|"
     "GIVES|REWARDS|TEACHES|SELLS|NEXT|CRAFTS|MAKES|ENLISTS|FIGHTS_IN|FISHES|"
@@ -41,7 +41,7 @@ class Builder {
  public:
   explicit Builder(smollergraph::Graph& graph) : graph_(graph) {}
 
-  // A name the graph has already would join two things into one.
+  // Names are unique in the graph, and a duplicate would merge two nodes.
   void Node(std::string_view name, std::string_view label) {
     if (!status_.ok()) return;
     if (name.size() > smollergraph::Graph::kMaxName) {
@@ -88,7 +88,7 @@ std::string Text(const smollergraph::Cell& cell) {
   return cell.value ? smollergraph::ValueText(*cell.value) : "";
 }
 
-// The nodes with the label that a new player has a path to.
+// Names of the nodes with this label that are reachable from the new player.
 absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
                                               std::string_view label) {
   absl::StatusOr<smollergraph::Result> reached = smollergraph::Execute(
@@ -99,7 +99,7 @@ absl::StatusOr<std::set<std::string>> Reached(const smollergraph::Graph& graph,
   return Names(*reached);
 }
 
-// A recipe needs all its inputs, and its output may feed another round.
+// Runs to a fixed point, since an output can be an input of another recipe.
 absl::Status Craft(const smollergraph::Graph& graph,
                    const std::set<std::string>& rods, Builder& add) {
   absl::StatusOr<smollergraph::Result> inputs = smollergraph::Execute(
@@ -324,7 +324,7 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
       }
     }
   }
-  // A monster out of reach leaves its quests unfinished.
+  // A quest whose monster is out of reach can't be finished.
   absl::StatusOr<smollergraph::Result> asks = smollergraph::Execute(
       graph, "MATCH (q:Quest)-[:ASKS_FOR]->(m) RETURN q.name, m.name");
   if (!asks.ok()) return asks.status();
@@ -344,8 +344,8 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
 
 absl::StatusOr<std::vector<std::string>> Cycles(
     const smollergraph::Graph& graph) {
-  // smollerGraph can't bind both ends to one variable, which would find loops.
-  // An edge and a shortest path back make a loop instead, as in
+  // smollerGraph can't match a cycle by using one variable at both ends.
+  // Combine each edge with a shortest path back, as in
   // https://algs4.cs.princeton.edu/42digraph/ShortestDirectedCycle.java.html.
   absl::StatusOr<smollergraph::Result> leads = smollergraph::Execute(
       graph,

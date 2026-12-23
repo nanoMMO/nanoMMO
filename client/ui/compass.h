@@ -14,13 +14,12 @@
 
 namespace nanommo {
 
-/// In radians clockwise from north, which is along minus z.
+/// Radians clockwise from north, which is -z.
 float Heading(const Camera3D& camera);
 
-/// From one place to another, measured as Heading is.
 float Bearing(Vector3 from, Vector3 to);
 
-/// From -1 at the left end to 1 at the right, or std::nullopt outside the span.
+/// Position on the strip from -1 to 1, nullopt outside span.
 std::optional<float> CompassAt(float heading, float bearing, float span);
 
 struct CompassMark {
@@ -35,7 +34,7 @@ struct CompassMark {
   };
   Kind kind = Kind::kTarget;
   float bearing = 0.0f;
-  /// In meters.
+  /// Meters.
   float distance = 0.0f;
   ImU32 color = IM_COL32_WHITE;
 };
@@ -46,7 +45,7 @@ std::vector<CompassMark> CompassMarks(
     const std::vector<Banner>& standards = {},
     std::optional<Vector3> pin = std::nullopt);
 
-/// The picked monster and quests stay at its ends while they're behind you.
+/// Marks for the target and quests outside the span stick to the ends.
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,
                  const Box& place);
 

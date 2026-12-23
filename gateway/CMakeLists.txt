@@ -10,7 +10,7 @@ target_link_libraries(nanommo_gateway PRIVATE nanommo_gateway_core nanommo_serve
 
 add_executable(nanommo_gateway_tests websocket_test.cc gateway_test.cc)
 target_link_libraries(nanommo_gateway_tests PRIVATE nanommo_gateway_core GTest::gtest_main)
-# The gateway's test talks TLS with the certificates the protocol tests made.
+# The TLS test uses the certificates generated for the protocol tests.
 add_dependencies(nanommo_gateway_tests nanommo_test_certificates)
 target_compile_definitions(nanommo_gateway_tests PRIVATE
   NANOMMO_TEST_TLS="${PROJECT_BINARY_DIR}/common/protocol/tls"

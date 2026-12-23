@@ -8,15 +8,16 @@ import "common/content/skills.proto";
 message Joint {
   // Such as "LeftArm".
   string name = 1;
-  // Listed before it, or empty for the hips, which carry the rest.
+  // Has to be listed earlier. Empty for the root, the hips.
   string parent = 2;
-  // In meters, as the figure stands with its arms out to the sides.
+  // Position in the bind pose, a T-pose. Meters in the figure's frame, not
+  // relative to the parent.
   figures.Offset at = 3;
-  // On the left, with a twin on the right named Right for Left.
+  // Adds a mirrored joint, with Right for Left in its name.
   bool mirrored = 4;
 }
 
-// Moves the joint and all that hang from it, and mirrors a left one's twin.
+// Offset of a joint and its subtree. The mirrored joint moves too.
 message Shift {
   string joint = 1;
   figures.Offset by = 2;
@@ -24,84 +25,84 @@ message Shift {
 
 message Build {
   repeated Shift shifts = 1;
-  // As a player picks it, such as "Broad".
+  // Name in the character creation, such as "Broad".
   string name = 2;
-  // Thickness as a share of the figures' body, where 0 leaves it as it is.
+  // Thickness as a multiple of the figure's. 0 means 1.
   float girth = 3;
   float limbs = 4;
-  // The belly and the hips, or as the girth at 0.
+  // Belly and hips. 0 uses `girth`.
   float belly = 5;
 }
 
 message Gait {
-  // In m/s for a player. A monster's clip plays at its own speed.
+  // m/s at which the feet don't slide. Playback scales for other speeds.
   float speed = 1;
-  // A step with each foot.
+  // Duration of a full cycle, one step per foot.
   uint32 cycle_ms = 2;
-  // The share of the cycle each foot is down, over a half in a walk.
+  // Fraction of the cycle a foot is on the ground. Above 0.5 for a walk.
   float stance = 3;
-  // The most a foot lifts, in meters.
+  // Maximum height of a foot. Meters.
   float lift = 4;
-  // Between the middles of the feet, in meters.
+  // Distance between the feet's center lines. Meters.
   float width = 5;
-  // In meters, how far the hips sit below the rig's and rise in each step.
+  // Meters. The hips are this much below the rig's height, and rise per step.
   float crouch = 6;
   float bob = 7;
-  // How far the hips go over the foot that's down, in meters.
+  // Sideways shift of the hips over the standing foot. Meters.
   float sway = 8;
-  // In degrees, with the chest turning against the hips.
+  // Degrees. The chest turns opposite to the hips.
   float lean = 9;
   float hips_turn = 10;
   float chest_turn = 11;
   float arm_swing = 12;
   float elbow = 13;
-  // In degrees.
+  // Degrees.
   float toe_off = 14;
   float heel_strike = 15;
-  // In degrees.
+  // Degrees.
   float arms_back = 16;
-  // Shares of the cycle when the legs land, or half a cycle apart when empty.
+  // Phase of each leg's landing, [0, 1). Empty alternates by half a cycle.
   repeated float lands = 17;
-  // Turns over the ones above, whose last key, at cycle_ms, is its first again.
+  // Added to the procedural gait. The last key, at cycle_ms, equals the first.
   skills.Move move = 18;
   float fold = 19;
 }
 
-// Joints from the top down, each hanging from the one before.
+// From the hip down. The knee is solved by two-bone inverse kinematics.
 message Leg {
   string hip = 1;
   string knee = 2;
   string ankle = 3;
-  // The foot stays flat without them.
+  // Empty for a foot that stays flat.
   string ball = 4;
   string tip = 5;
-  // On the left, with a twin on the right named Right for Left.
+  // Adds a mirrored leg, with Right for Left in the names.
   bool mirrored = 6;
-  // The knee points back, as on a cat's front leg.
+  // The knee bends backward, as in a cat's front leg.
   bool backward = 7;
-  // The way the knee points in the figure's axes, or by `backward` without it.
+  // Direction of the knee in the figure's frame. Overrides `backward`.
   figures.Offset bend = 8;
 }
 
-// The players' skeleton and motions, or a monster's in the monsters file.
+// Skeleton and animations of the players, or of a kind of monster body.
 message Rig {
-  // Parents first.
+  // Parents before their children.
   repeated Joint joints = 1;
-  // At least one. The rig as it is takes no shifts.
+  // At least one. The base proportions are a build without shifts.
   repeated Build builds = 2;
-  // How a figure stands, from the rig's pose with its arms out.
+  // Standing pose, relative to the bind pose.
   skills.Key stance = 3;
-  // It loops, which makes its last key its first again.
+  // Loops. The last key equals the first.
   skills.Move idle = 4;
   Gait walk = 5;
   Gait run = 6;
-  // Holds its last key.
+  // Stays on the last key.
   skills.Move death = 7;
-  // How many builds, from the first, an id picks from, or all of them at 0.
+  // The id picks from this many of the first builds. 0 for all.
   uint32 builds_by_id = 8;
   // At least one.
   repeated Leg legs = 9;
-  // In meters, or 1.8 without it.
+  // Meters. 0 means 1.8.
   float height = 10;
   // Empty for the players' rig.
   string name = 11;

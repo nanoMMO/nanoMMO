@@ -1,7 +1,7 @@
 # proto-file: common/content/recipes.proto
 # proto-message: nanommo.recipes.Recipes
 
-# The ids are in items.txtpb.
+# Ids from items.txtpb.
 
 recipes {
   id: 1

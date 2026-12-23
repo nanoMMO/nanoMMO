@@ -22,7 +22,6 @@ namespace nanommo {
 
 namespace {
 
-// In points at the interface's scale.
 constexpr float kTitleSize = 62.0f;
 constexpr float kUnderSize = 21.0f;
 constexpr ImVec2 kInset{52.0f, 46.0f};
@@ -62,7 +61,6 @@ void End(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
   EndShaderMode();
 }
 
-// A line as a hand draws one, twice over.
 void Ruled(ImDrawList* draw, ImVec2 from, float length, ImU32 color, int seed) {
   for (int time = 0; time < 2; ++time) {
     constexpr int kPoints = 24;
@@ -158,7 +156,7 @@ void Announcements::Draw(ImVec2 corner, bool dark) {
       std::max(Ui(kLeastWide), 1.9f * (inset.x + std::max(wide, under_wide))),
       Ui(kTall)};
 
-  // Our units are ImGui's, which a dense screen has several pixels for.
+  // ImGui works in points, gl_FragCoord in pixels.
   const float pixels = static_cast<float>(GetRenderWidth()) /
                        std::max(1.0f, ImGui::GetIO().DisplaySize.x);
   const float point = Ui(1.0f);
@@ -194,7 +192,7 @@ void Announcements::Draw(ImVec2 corner, bool dark) {
   const bool reached = notice.tone == Tone::kReached;
   const std::array<float, 3>& accent = night ? kGoldChalk : kRedChalk;
   const ImU32 ink = Of(reached ? accent : lead, 1.0f);
-  // Gone over a second time, a little off, seven times a second anew.
+  // Second pass with a jittered offset at 7 Hz, for a hand-drawn look.
   const int redraw = static_cast<int>(since * 7.0);
   const float slip = Ui(1.1f);
   const ImVec2 off{slip * std::sin(static_cast<float>(redraw) * 2.4f),
@@ -223,7 +221,7 @@ Milestones::News Milestones::Update(uint32_t character, int level,
     news.level = level;
   }
   level_ = level;
-  // Before the first one comes, we don't know what they've done.
+  // Revision 0 means the quests haven't arrived.
   if (quests.revision() == 0) {
     return news;
   }

@@ -21,11 +21,10 @@ namespace nanommo {
 
 namespace {
 
-// In points from the window's left.
 constexpr float kPicture = 50.0f;
 constexpr float kButtons = 200.0f;
 
-// In meters, how far the player walks before the window closes.
+// Meters. The window closes beyond this distance.
 constexpr float kLeave = 6.0f;
 
 }  // namespace

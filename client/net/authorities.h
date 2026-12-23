@@ -10,34 +10,34 @@
 
 namespace nanommo {
 
-/// The authorities a player trusted, a PEM file for each server's address.
+/// Certificate authorities the player has trusted, one PEM file per server.
 
-/// The server- prefix keeps out Windows devices such as nul.
+/// The server- prefix avoids reserved Windows device names such as nul.
 absl::StatusOr<std::string> AuthorityFile(const std::string& folder,
                                           const std::string& host,
                                           uint16_t port);
 
-/// The day is as 2026-12-11.
+/// Writes the file atomically. day is YYYY-MM-DD.
 absl::Status SaveAuthority(const std::string& file, const std::string& address,
                            const std::string& pem, const std::string& day);
 
 struct SavedAuthority {
-  /// Empty for a file the player copied there by hand.
+  /// YYYY-MM-DD. Empty if the file has no header line.
   std::string day;
-  /// The SHA-256 of its certificate, or empty for a file cut short.
+  /// SHA-256 of the certificate. Empty if the PEM doesn't parse.
   std::string fingerprint;
 };
 
 std::optional<SavedAuthority> ReadAuthority(const std::string& file);
 
-/// A download's build, made with NANOMMO_PACKAGE.
+/// True in release builds, configured with NANOMMO_PACKAGE.
 #ifdef NANOMMO_PACKAGE
 inline constexpr bool kPackaged = true;
 #else
 inline constexpr bool kPackaged = false;
 #endif
 
-/// The saved file, then NANOMMO_TLS_CA, then tls/ca.crt in developer builds.
+/// Tries the saved file, NANOMMO_TLS_CA, then tls/ca.crt unless packaged.
 std::optional<std::string> AuthorityFor(const std::string& saved,
                                         bool packaged = kPackaged);
 

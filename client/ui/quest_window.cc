@@ -33,7 +33,6 @@ namespace {
 
 constexpr float kLeave = 6.0f;
 
-// "3 Skeletons".
 std::string Monsters(const Content& content, const quests::Kill& kill) {
   const auto kind = content.monsters.kinds.find(kill.monster());
   if (kind == content.monsters.kinds.end()) {
@@ -219,7 +218,6 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   float widest = 0.0f;
   if (const ImGuiWindow* last = ImGui::FindWindowByName("##tracker");
       last != nullptr) {
-    // As large as the last frame's were.
     const ImVec2 size = last->Size;
     const float out = Ui(150.0f);
     looks::Dusk({touch ? 0.0f : at.x - size.x - out, top - out * 0.6f},

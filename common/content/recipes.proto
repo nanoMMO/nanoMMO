@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package nanommo.recipes;
 
-// The item is an id in the items file.
+// `item` is an Items.items id.
 message ItemCount {
   uint32 item = 1;
   uint32 count = 2;
@@ -16,13 +16,13 @@ enum Profession {
 }
 
 message Recipe {
-  // From one, and kept for good.
+  // From 1. Stable across versions.
   uint32 id = 1;
   string name = 2;
   repeated ItemCount inputs = 3;
   ItemCount output = 4;
   uint32 seconds = 5;
-  // Both are in the recipe's profession.
+  // Required level and gained experience, in the recipe's profession.
   uint32 level = 6;
   Profession profession = 7;
   uint32 experience = 8;

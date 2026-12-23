@@ -43,7 +43,7 @@ bool WriteWave(const Stereo& sound, const std::string& path) {
                     path.c_str());
 }
 
-// As raylib resamples and pans it.
+// Resamples and pans like raylib.
 void MixIn(Samples& mix, const Samples& sound, float at, float volume,
            float share, float pitch) {
   const float level = volume * 0.5f * share * (3.0f - share * share);
@@ -64,7 +64,7 @@ void MixIn(Samples& mix, const Samples& sound, float at, float volume,
   }
 }
 
-// The swings in their run, then what else hurts or heals, in the file's order.
+// Basic attacks in combo order, then skills that damage or heal, by id.
 std::vector<uint32_t> Fighting(const SkillTable& skills) {
   std::vector<uint32_t> ids;
   for (uint32_t id = skills.attack; id != 0; id = skills.by_id.at(id).next()) {
@@ -91,12 +91,12 @@ float CastSeconds(const Content& content, const skills::Skill& skill,
   return swing * (effect.pace() > 0.0f ? effect.pace() : 1.0f) / 1000.0f;
 }
 
-/// The soundboard without a device, which plays into a mix.
+/// Plays SkillSounds into a buffer.
 class Mixdown {
  public:
   explicit Mixdown(const SkillTable& skills) : sounds_(skills) {}
 
-  /// Call it in the order of the times, for the crowd to be right.
+  /// Call in time order, since recent sounds lower the volume of the next.
   void Use(const SkillUse& use, float at, Heard heard) {
     sounds_.Update(at - now_);
     now_ = at;
@@ -144,7 +144,6 @@ bool WriteSwordReel(const Content& content, const std::string& folder) {
   return order.good() && WriteWave(mixdown.mix(), folder + "/sword.wav");
 }
 
-// Each weapon's run of swings.
 bool WriteWeaponReel(const Content& content, const std::string& folder) {
   constexpr std::array<const char*, kArms.size()> kNames = {
       "sword", "greatsword", "spear", "axe", "hammer", "staff"};
@@ -190,7 +189,7 @@ bool WriteFight(const Content& content, const std::string& folder) {
                      .heard = {}});
     at += CastSeconds(content, content.skills.by_id.at(id), kSword);
   }
-  // Two skeletons swing back from either side.
+  // Two skeletons attack from both sides.
   const float end = at - 1.5f;
   const SkillUse swing = {.skill = content.skills.attack};
   for (float next = 0.9f; next < end; next += 0.9f) {

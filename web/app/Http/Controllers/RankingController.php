@@ -9,7 +9,7 @@ class RankingController extends Controller
 {
     public function __invoke()
     {
-        // Each character, by its own name: an account can have several.
+        // By character, since an account can have several.
         $players = DB::table('players')
             ->orderByDesc('experience')
             ->orderBy('name')

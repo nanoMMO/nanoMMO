@@ -25,7 +25,7 @@ absl::StatusOr<std::map<uint32_t, quests::Quest>> ParseQuests(
   if (!by_id.ok()) {
     return by_id.status();
   }
-  // protobuf reads a field that was left out as zero.
+  // proto3 reads a missing field as 0.
   for (const auto& [id, quest] : *by_id) {
     if (quest.giver() == 0) {
       return absl::InvalidArgumentError(

@@ -9,14 +9,14 @@
 
 namespace nanommo {
 
-/// At most one spell per slot, starting with it.
+/// Milliseconds. A slot has at most one weather spell, at its start.
 inline constexpr int64_t kSlotMs = 15 * 60 * 1000;
 inline constexpr int64_t kShortestSpellMs = 6 * 60 * 1000;
 
-/// How long a spell takes to come, and to go, in milliseconds.
+/// Milliseconds to fade a spell in, and out.
 inline constexpr int64_t kRampMs = 90 * 1000;
 
-/// A day starts from 0 at midnight, and the wind is in m/s east and south.
+/// day is in [0, 1) from midnight. wind is in m/s, x east and z south.
 struct SkyOverride {
   std::optional<float> day;
   std::optional<protocol::Weather> weather;
@@ -24,13 +24,13 @@ struct SkyOverride {
   std::optional<protocol::Point> wind;
 };
 
-/// Lets go of it after /time auto.
+/// /time auto clears it.
 void Pin(SkyOverride& sky, const protocol::SetTime& time);
 
-/// Lets go of both after /weather auto.
+/// /weather auto clears the weather and the wind.
 void Pin(SkyOverride& sky, const protocol::SetWeather& weather);
 
-/// Worked out from the land and the time, for all servers to agree.
+/// Deterministic from the land and the time, so that all servers agree.
 protocol::Sky SkyAt(int land, int64_t unix_ms, const SkyOverride& fixed = {});
 
 int64_t UnixMs();

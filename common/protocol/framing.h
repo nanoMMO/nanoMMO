@@ -13,19 +13,27 @@ namespace nanommo {
 
 constexpr std::size_t kHeaderSize = 4;
 
-/// Without a cap, a bad size could buffer up to 4 GB.
+/// Limits what a corrupt or hostile length can make the reader buffer.
 constexpr std::size_t kMaxMessageSize = 64 * 1024;
 
 std::string Header(std::size_t size);
 
-/// The size goes in front, as four bytes in network byte order.
+/// Length-prefixed message for the TLS and WebSocket streams.
+///
+/// ```
+///   0        4                        4 + size
+///   +--------+------------------------+
+///   | size   | protobuf message       |
+///   +--------+------------------------+
+///   uint32, big-endian, up to kMaxMessageSize
+/// ```
 std::string Frame(const google::protobuf::MessageLite& message);
 
 class FrameReader {
  public:
   void Append(std::string_view bytes);
 
-  /// After a message that's too large, it stops, and status() says why.
+  /// nullopt until a message is complete. status() reports an oversized one.
   std::optional<std::string> Next();
 
   const absl::Status& status() const { return status_; }

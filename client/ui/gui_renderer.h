@@ -7,19 +7,18 @@
 
 namespace nanommo {
 
-/// Draws what ImGui laid out with one upload a frame. rlImGui's own sends off
-/// raylib's batch at each change of texture or clip, and a bag of items had
-/// the frame wait for the graphics card dozens of times.
+/// ImGui renderer with one buffer upload per frame. rlImGui flushes raylib's
+/// batch on each texture or clip change, which stalled on the GPU.
 class GuiRenderer {
  public:
   GuiRenderer() = default;
-  /// While the window is still open.
+  /// Must run while the window is open.
   ~GuiRenderer();
 
   GuiRenderer(const GuiRenderer&) = delete;
   GuiRenderer& operator=(const GuiRenderer&) = delete;
 
-  /// With VtxOffset, for lists of more vertices than an index can count.
+  /// VtxOffset allows draw lists above 65535 vertices.
   static constexpr ImGuiBackendFlags kBackendFlags =
       ImGuiBackendFlags_RendererHasVtxOffset;
 

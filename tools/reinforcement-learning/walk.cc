@@ -1,4 +1,5 @@
-// How a trained spider uses its legs and follows commands, flat and on bumps.
+// Measures a policy's gait and how well it follows commands, on flat and bumpy
+// ground.
 //   nanommo_rl_walk <policy.json>
 
 #include <array>
@@ -24,7 +25,7 @@ std::vector<float> Act(const hne::PolicyNet& policy, const hne::Tensor& seen) {
   return action;
 }
 
-// The share of the time each foot is down, and its steps a second.
+// Duty factor and steps per second of each foot.
 void Legs(const hne::PolicyNet& policy) {
   SpiderEnvironment env(11);
   env.Hold({0.4, 0, 0});
@@ -61,7 +62,7 @@ void Legs(const hne::PolicyNet& policy) {
             << "  steps/s    " << rate << "\n";
 }
 
-// The speed and turn asked for, and what the spider did on average.
+// Commanded and mean measured velocity.
 void Commands(const hne::PolicyNet& policy) {
   const std::vector<std::pair<std::string, SpiderCommand>> commands = {
       {"forward 0.4", {0.4, 0, 0}}, {"forward 0.6", {0.6, 0, 0}},

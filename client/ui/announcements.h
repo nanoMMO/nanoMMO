@@ -16,19 +16,17 @@
 
 namespace nanommo {
 
-/// Where we've come to and what we've reached, written in pencil on a mist at
-/// the top left, one after another.
+/// Banners at the top left for places, levels and quests, shown one at a time.
 class Announcements {
  public:
   enum class Tone { kPlace, kReached };
 
-  /// In seconds.
+  /// Seconds. Fade-in, hold and fade-out.
   static constexpr double kComes = 0.9;
   static constexpr double kHold = 3.2;
-  /// With another waiting.
   static constexpr double kHoldBusy = 1.3;
   static constexpr double kGoes = 1.4;
-  /// In points a second.
+  /// Points per second the text is written at.
   static constexpr double kHand = 620.0;
 
   Announcements() = default;
@@ -36,19 +34,17 @@ class Announcements {
   Announcements(const Announcements&) = delete;
   Announcements& operator=(const Announcements&) = delete;
 
-  /// The line under it can be empty. One that waits already isn't added twice.
+  /// under may be empty. Ignored if the same banner is already queued.
   void Announce(std::string title, std::string under, Tone tone);
 
-  /// now is by ImGui's clock.
+  /// now as ImGui::GetTime().
   void Update(double now);
 
-  /// The title that shows, or an empty one.
   const std::string& showing() const;
 
   void Clear();
 
-  /// From a corner of the screen, in ImGui's units. It's pencil on a pale mist,
-  /// or chalk on a dark one for one that comes while the world is dark.
+  /// dark draws in chalk instead of graphite, fixed once the banner appears.
   void Draw(ImVec2 corner, bool dark);
 
  private:
@@ -56,7 +52,6 @@ class Announcements {
     std::string title;
     std::string under;
     Tone tone = Tone::kPlace;
-    /// When it came, and when it starts to go.
     std::optional<double> since;
     std::optional<double> goes;
     std::optional<bool> dark;
@@ -70,16 +65,16 @@ class Announcements {
   std::map<std::string, int> places_;
 };
 
-/// Tells what a character has newly reached from what it had before.
+/// Detects new levels and completed quests by comparing with the last update.
 class Milestones {
  public:
   struct News {
-    /// 0 for the same one as before.
+    /// 0 if unchanged.
     int level = 0;
     std::vector<uint32_t> quests;
   };
 
-  /// A character we've just become starts from what they have.
+  /// Another character id resets the baseline without reporting news.
   News Update(uint32_t character, int level, const protocol::Quests& quests);
 
  private:
@@ -88,15 +83,15 @@ class Milestones {
   std::optional<std::set<uint32_t>> done_;
 };
 
-/// Tells when we come into a town, and not each time we cross its gate.
+/// Reports entering a town, debounced against crossing the border repeatedly.
 class TownGate {
  public:
-  /// In seconds outside, before coming back counts.
+  /// Seconds outside before the next entry counts.
   static constexpr double kAway = 20.0;
 
   bool Entered(bool in_town, double now);
 
-  /// For one who arrives in it from another land.
+  /// Sets the state after a teleport, without an announcement.
   void Arrive(bool in_town);
 
  private:

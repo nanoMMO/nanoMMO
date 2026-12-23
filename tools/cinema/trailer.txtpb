@@ -1,4 +1,4 @@
-# Keys and paces are timed on the film's clock, and the rest on the game's.
+# Camera keys and paces are in film time, everything else in game time.
 
 # ---- The world --------------------------------------------------------------
 
@@ -175,7 +175,7 @@ shots {
   monsters { id: 526 kind: 1 at { x: 29.59 z: 46.41 } face: 3 }
 }
 
-# The same moment as crypt-wake, a little later.
+# Same moment as crypt-wake, a little later.
 shots {
   id: "frost-nova"
   land: "Crypt"

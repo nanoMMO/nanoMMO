@@ -41,7 +41,7 @@ absl::Status CheckPassword(std::string_view password) {
 
 absl::StatusOr<uint32_t> Accounts::Create(const std::string& username,
                                           const std::string& password_hash) {
-  // The unique key decides, as two at once could both pass a check before this.
+  // Rely on the unique key. Checking first would race with a concurrent INSERT.
   const absl::StatusOr<Result> result = database_.Run(
       "INSERT INTO accounts (username, password_hash) VALUES (?, ?)",
       {username, password_hash});

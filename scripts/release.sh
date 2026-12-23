@@ -1,26 +1,26 @@
 #!/bin/sh
-# Builds and starts the release in nanommo.next, which becomes nanommo once its tests pass.
+# Runs on the server. Builds nanommo.next, renames it to nanommo if its tests pass, and starts it.
 set -eu
 
 cd "$(dirname "$0")/../.."
 if [ -d nanommo ]; then
   cp nanommo/.env nanommo.next/
-  # A release without certificates keeps the ones the release before has.
+  # Keep the previous certificates if the release brings none.
   if [ ! -f nanommo.next/tls/server.key ]; then
     cp nanommo/tls/ca.crt nanommo/tls/server.crt nanommo/tls/server.key \
       nanommo.next/tls/
   fi
 else
-  # The first release on a server needs the server's address, from deploy.sh.
+  # deploy.sh passes public_host.
   : "${public_host:?the first release on a server comes from deploy.sh}"
-  # The password and the key are for this user alone.
+  # Generated secrets, readable by this user alone.
   (umask 077 && printf "%s\n" COMPOSE_FILE=compose.yaml:compose.prod.yaml \
     "NANOMMO_MYSQL_PASSWORD=$(openssl rand -hex 16)" \
     "NANOMMO_APP_KEY=base64:$(openssl rand -base64 32)" > nanommo.next/.env)
 fi
 grep -q "^NANOMMO_PUBLIC_HOST=" nanommo.next/.env ||
   echo "NANOMMO_PUBLIC_HOST=$public_host" >> nanommo.next/.env
-# A build or a test that fails leaves the running release as it is.
+# A failed build or test leaves the running release untouched.
 (cd nanommo.next && docker compose --profile next build)
 if [ -d nanommo ]; then
   rm -rf nanommo.previous
@@ -28,8 +28,8 @@ if [ -d nanommo ]; then
 fi
 mv nanommo.next nanommo
 cd nanommo
-# A container left running would keep the folder it started from, now nanommo.previous.
-# The worlds start again one at a time, for their players to play on.
+# --force-recreate, or running containers keep the bind mounts of nanommo.previous. The worlds
+# follow one by one, with a handover of their players.
 docker compose up -d --wait --force-recreate \
   $(docker compose config --services | grep -vx -e server -e frost)
 scripts/handover.sh server

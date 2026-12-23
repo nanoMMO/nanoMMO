@@ -6,16 +6,16 @@
 
 namespace nanommo {
 
-/// From sending a numbered input to the world that says it was applied.
+/// Round-trip time from sending an input to the snapshot that acks it.
 class RoundTrip {
  public:
-  /// now is in seconds.
+  /// Seconds.
   void Sent(uint32_t sequence, double now);
 
-  /// The inputs up to acked were applied.
+  /// acked is World.acked, the last sequence the server applied.
   void Acked(uint32_t acked, double now);
 
-  /// Smoothed, or 0 at first.
+  /// Exponential moving average. 0 before the first ack.
   float milliseconds() const { return milliseconds_; }
 
  private:
@@ -23,7 +23,7 @@ class RoundTrip {
   float milliseconds_ = 0.0f;
 };
 
-/// Returns how tall it is, for what goes under it.
+/// Draws the RTT as text and returns its height in pixels.
 float DrawRoundTrip(float milliseconds, float top, float right);
 
 }  // namespace nanommo

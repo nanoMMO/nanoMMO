@@ -14,11 +14,11 @@
 namespace nanommo {
 namespace {
 
-// In milliseconds.
+// Milliseconds.
 constexpr int kOpenWait = 10000;
 constexpr int kAnswerWait = 10000;
 
-// In milliseconds.
+// Milliseconds.
 constexpr int kTick = 10;
 
 }  // namespace
@@ -38,7 +38,7 @@ absl::StatusOr<std::unique_ptr<WebSocket>> WebSocket::Open(
   emscripten_websocket_set_onmessage_callback(handle, socket.get(), OnMessage);
   emscripten_websocket_set_onerror_callback(handle, socket.get(), OnError);
   emscripten_websocket_set_onclose_callback(handle, socket.get(), OnClose);
-  // Asyncify lets the sleep hand the page back to the browser.
+  // emscripten_sleep needs Asyncify.
   for (int waited = 0;
        !socket->opened_ && !socket->closed_ && waited < kOpenWait;
        waited += kTick) {

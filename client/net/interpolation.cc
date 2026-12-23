@@ -19,29 +19,29 @@ namespace nanommo {
 
 namespace {
 
-// A second of worlds.
+// One second at 20 snapshots a second.
 constexpr std::size_t kMostSnapshots = 20;
 
-// Four seconds of worlds, of which this many may come later than it waits for.
+// Four seconds of arrivals. The delay ignores the kMayBeLate most delayed.
 constexpr std::size_t kMostArrivals = 80;
 constexpr std::size_t kMayBeLate = 2;
-// In seconds, on top of what the worlds needed.
+// Margin on top of the measured jitter, in seconds.
 constexpr double kSpare = 0.004;
-// The share of a second by which its clock goes faster or slower in one.
+// Maximum slew of the drawn time, in seconds per second.
 constexpr double kSlewing = 0.05;
-// In seconds. Further off, it's another server's clock or a stall.
+// Seconds. A larger error means another server clock or a stall, and snaps.
 constexpr double kClockLeap = 0.25;
 
-// The share of a wrong guess left after a second is e to the minus this.
+// Decay rate of the extrapolation error, per second.
 constexpr float kPuttingRight = 12.0f;
-// In meters. Further off, it wasn't a guess but a leap, such as a gate's.
+// Meters. Larger errors are teleports and snap.
 constexpr float kMostWrong = 1.5f;
-// In m/s, past what legs or a skill do.
+// m/s. Faster moves between two snapshots are teleports.
 constexpr float kLeap = 40.0f;
-// In seconds without a frame, after which it starts afresh.
+// Seconds without a draw before a unit's error state resets.
 constexpr double kUnseen = 0.25;
 
-// In meters, from the exact difference between the two.
+// Meters. The difference is exact in millimeters before it becomes a float.
 float Mix(Coordinate a, Coordinate b, float share) {
   return a.metres() + (b - a) * share;
 }
@@ -103,7 +103,7 @@ double Interpolation::Delay(double now) const {
 }
 
 double Interpolation::LeastAhead() const {
-  // It shows best how far apart the clocks are.
+  // The quickest arrival had the least queueing.
   return std::ranges::min(arrivals_, {}, &Arrival::ahead).ahead;
 }
 
@@ -112,7 +112,7 @@ double Interpolation::Wanted() const {
   if (arrivals_.size() < kMostSnapshots) {
     return ahead + kDelay;
   }
-  // Until a world comes, the one before it is the newest there is to draw.
+  // Each snapshot has to last until the next one arrives.
   std::vector<double> needed;
   needed.reserve(arrivals_.size());
   for (const Arrival& arrival : arrivals_) {
@@ -148,7 +148,7 @@ std::optional<Interpolation::Place> Interpolation::At(
     if (to == snapshots_.cend()) {
       return std::nullopt;
     }
-    // It comes in then, and waits there until it does.
+    // First seen after `then`. Hold it at its first position.
     const Position& at = places(*to).at(id);
     return Place{.x = at.x.metres(),
                  .z = at.z.metres(),
@@ -211,7 +211,7 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
   const float left = std::exp(-kPuttingRight * seconds);
   last.off_x *= left;
   last.off_z *= left;
-  // Without the correction, which isn't their own speed.
+  // Velocity without the error correction.
   last.speed_x = (place.x - last.place.x + x) / seconds;
   last.speed_z = (place.z - last.place.z + z) / seconds;
   last.place = place;
@@ -229,7 +229,7 @@ std::optional<Interpolation::Place> Interpolation::Draw(
   if (!place && !drawn) {
     return std::nullopt;
   }
-  // It stays where it was carried to, not back where it last came.
+  // Hold the extrapolated position instead of the older snapshot position.
   if (drawn && (!place || place->alone)) {
     Place kept = last->second.place;
     kept.guessed = true;
@@ -250,7 +250,7 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
   if (after == snapshots_.begin()) {
     return shown;
   }
-  // The server can hold one back for several worlds.
+  // A held unit can miss several snapshots in a row.
   const std::set<uint32_t> held(newest.held_players().begin(),
                                 newest.held_players().end());
   for (protocol::Player& player : *shown.mutable_players()) {

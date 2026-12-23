@@ -41,7 +41,7 @@ timeval TimevalOf(std::chrono::milliseconds time) {
               (time.count() % 1000) * 1000)};
 }
 
-// How long a read with BLOCK waits, where zero is for ever.
+// BLOCK argument of a read, where 0 waits forever.
 std::optional<std::chrono::milliseconds> Blocks(
     const std::vector<std::string>& words) {
   const auto block = std::ranges::find(words, "BLOCK");
@@ -53,7 +53,7 @@ std::optional<std::chrono::milliseconds> Blocks(
   return std::chrono::milliseconds(wait);
 }
 
-// Named by its commands alone, which leaves keys and values out of traces.
+// Named after the commands alone, to keep keys and values out of traces.
 Span StartCall(std::span<const std::vector<std::string>> commands) {
   if (!InTrace()) {
     return Span();
@@ -73,7 +73,7 @@ Span StartCall(std::span<const std::vector<std::string>> commands) {
 }
 
 void Append(redisContext* context, const std::vector<std::string>& words) {
-  // With its length, a word can hold spaces and zero bytes.
+  // With explicit lengths, since values can contain spaces and NUL bytes.
   std::vector<const char*> argv;
   std::vector<std::size_t> lengths;
   for (const std::string& word : words) {
@@ -91,8 +91,8 @@ std::string Text(const redisReply& reply) {
   return reply.str != nullptr ? std::string(reply.str, reply.len) : "";
 }
 
-// Runs the commands in ARGV if each key in KEYS has its value in ARGV, and
-// returns the keys that don't. A command is its word count and then its words.
+// Runs the commands in ARGV if each key in KEYS has its value in ARGV, else
+// returns the keys that don't. A command is a word count, then the words.
 constexpr char kIf[] = R"lua(
 local wrong = {}
 for i, key in ipairs(KEYS) do
@@ -117,7 +117,7 @@ return wrong
 absl::StatusOr<std::unique_ptr<Redis>> Redis::Create(const std::string& host,
                                                      int port,
                                                      RedisTimeouts timeouts) {
-  // hiredis keeps copies of the timeouts for when it connects again.
+  // hiredis keeps the timeouts and applies them on reconnect.
   const timeval answer = TimevalOf(timeouts.answer);
   redisOptions options{};
   REDIS_OPTIONS_SET_TCP(&options, host.c_str(), port);
@@ -127,7 +127,7 @@ absl::StatusOr<std::unique_ptr<Redis>> Redis::Create(const std::string& host,
   if (context == nullptr) {
     return absl::ResourceExhaustedError("out of memory connecting to Redis");
   }
-  // The object owns the context from here, so an error below frees it.
+  // The Redis object owns the context from here on.
   std::unique_ptr<Redis> redis = absl::WrapUnique(new Redis(context, timeouts));
   if (context->err != 0) {
     return absl::UnavailableError(
@@ -147,8 +147,7 @@ absl::Status Redis::Ready() {
     return absl::UnavailableError(
         "Redis didn't answer a moment ago, so it isn't asked yet");
   }
-  // A connection that timed out is dropped, as the late reply would answer the
-  // next command.
+  // Reconnect after a timeout, or the late reply would answer the next command.
   if (context_->err != 0 && redisReconnect(context_) != REDIS_OK) {
     FailFast();
     return absl::UnavailableError(
@@ -160,7 +159,7 @@ absl::Status Redis::Ready() {
 absl::StatusOr<Reply> Redis::NextReply() {
   void* reply = nullptr;
   if (redisGetReply(context_, &reply) != REDIS_OK) {
-    // A blocking socket whose wait for a reply runs out says to try again.
+    // A receive timeout on a blocking socket is reported as EAGAIN.
     const bool timed_out = context_->err == REDIS_ERR_TIMEOUT ||
                            (context_->err == REDIS_ERR_IO &&
                             (errno == EAGAIN || errno == EWOULDBLOCK));
@@ -215,7 +214,7 @@ absl::StatusOr<std::vector<Redis::Entry>> Redis::Read(
     return ready;
   }
   Append(context_, words);
-  // The timeout goes on top of the wait. For BLOCK 0 there's none.
+  // The socket timeout has to outlast BLOCK. No timeout for BLOCK 0.
   const std::optional<std::chrono::milliseconds> blocks = Blocks(words);
   if (blocks) {
     const std::chrono::milliseconds wait =
@@ -223,7 +222,7 @@ absl::StatusOr<std::vector<Redis::Entry>> Redis::Read(
     redisSetTimeout(context_, TimevalOf(wait));
   }
   const absl::StatusOr<Reply> reply = NextReply();
-  // hiredis would use it for its next connection too.
+  // Restore the timeout, which hiredis would also use on reconnect.
   if (blocks) {
     redisSetTimeout(context_, TimevalOf(timeouts_.answer));
   }
@@ -233,7 +232,7 @@ absl::StatusOr<std::vector<Redis::Entry>> Redis::Read(
   if ((*reply)->type == REDIS_REPLY_ERROR) {
     return absl::InternalError(absl::StrCat("Redis: ", Text(**reply)));
   }
-  // Nil when it timed out, or a list of streams with their entries.
+  // Nil after a timeout, otherwise a list of streams and their entries.
   std::vector<Entry> entries;
   if ((*reply)->type != REDIS_REPLY_ARRAY || (*reply)->elements == 0) {
     return entries;
@@ -251,7 +250,7 @@ absl::StatusOr<std::vector<Redis::Entry>> Redis::Read(
     }
     Entry& added = entries.emplace_back();
     added.id = Text(*entry.element[0]);
-    // An entry trimmed away since it was read has nil for its fields.
+    // The fields are nil for entries trimmed since they were delivered.
     const redisReply& fields = *entry.element[1];
     for (std::size_t j = 0;
          fields.type == REDIS_REPLY_ARRAY && j < fields.elements; ++j) {
@@ -280,7 +279,7 @@ absl::StatusOr<std::vector<std::vector<std::string>>> Redis::Pipeline(
     }
     if ((*reply)->type == REDIS_REPLY_ERROR) {
       error.Update(absl::InternalError(absl::StrCat("Redis: ", Text(**reply))));
-      // Reads on, or the replies left would answer the next commands.
+      // Keep reading, or the remaining replies would answer later commands.
       continue;
     }
     std::vector<std::string>& values = replies.emplace_back();
@@ -310,7 +309,7 @@ absl::Status Redis::Transaction(
     Append(context_, words);
   }
   Append(context_, {"EXEC"});
-  // OK for MULTI and QUEUED per command. After an error, EXEC runs none.
+  // OK for MULTI, QUEUED for each command. EXEC aborts if one failed to queue.
   absl::Status error;
   for (std::size_t i = 0; i <= commands.size(); ++i) {
     const absl::StatusOr<Reply> reply = NextReply();
@@ -328,7 +327,7 @@ absl::Status Redis::Transaction(
   if (!error.ok()) {
     return error;
   }
-  // Redis doesn't undo the others when one command fails.
+  // EXEC doesn't roll back when a command fails.
   if ((*exec)->type != REDIS_REPLY_ARRAY ||
       (*exec)->elements != commands.size()) {
     return absl::InternalError(

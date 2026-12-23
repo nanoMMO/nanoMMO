@@ -19,7 +19,7 @@ namespace {
 
 constexpr float kCampsFromTheMiddle = 30.0f;
 
-// Tries per camp before the land counts as full.
+// Rejection sampling attempts per camp.
 constexpr int kTriesEach = 50;
 
 constexpr float kLowestCamp = 1.0f;
@@ -31,10 +31,10 @@ constexpr std::array<std::pair<float, float>, 3> kCampLayout = {{
     {0.0f, -1.5f},
 }};
 
-// How often a hunt round corners finds its way again.
+// Repath interval while chasing around obstacles.
 constexpr std::chrono::milliseconds kWayAgain{600};
 
-// In meters.
+// Meters. A path corner this close counts as reached.
 constexpr float kTurnReach = 0.35f;
 
 Position HomeOf(const Monster& monster) {
@@ -42,7 +42,7 @@ Position HomeOf(const Monster& monster) {
       .x = monster.home_x, .z = monster.home_z, .storey = monster.home_storey};
 }
 
-// The square root spreads the places evenly, not bunched up around home.
+// sqrt makes the distribution uniform over the disk.
 void PickTarget(Monster& monster, const Terrain& terrain,
                 std::mt19937& random) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
@@ -54,7 +54,7 @@ void PickTarget(Monster& monster, const Terrain& terrain,
       InsideEdge(terrain, monster.home_z + distance * std::cos(angle));
 }
 
-// To the place, or in a castle to the next turn of the way there.
+// The target, or in a castle the next corner of the path to it.
 Position Ahead(Monster& monster, Position to, const Terrain& terrain,
                Paths* paths, std::chrono::nanoseconds time) {
   if (paths == nullptr || terrain.storeys() == nullptr ||
@@ -68,7 +68,6 @@ Position Ahead(Monster& monster, Position to, const Terrain& terrain,
     monster.way = paths->Route(terrain, At(monster), to);
     monster.way_left = kWayAgain;
   }
-  // Within a step of a turn it goes on to the next.
   const auto passed = [&](Position turn) {
     return std::hypot(turn.x - monster.x, turn.z - monster.z) < kTurnReach;
   };
@@ -86,7 +85,7 @@ bool Uses(const Monster& monster, uint32_t skill) {
   return std::ranges::find(skills, skill) != skills.end();
 }
 
-// Something in its way counts as home, or a tree could keep it from resting.
+// A blocked monster counts as home, or an obstacle could keep it evading.
 void GoHome(Monster& monster, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random, Paths* paths) {
   const Position home = HomeOf(monster);
@@ -150,8 +149,8 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
                            spawn.storey()));
     }
   }
-  // Dealt out in turn from one spread, as separate places come out the same
-  // for each kind, from the same seed.
+  // Interleave the kinds over one list, since Camps() depends on the seed
+  // alone.
   std::vector<std::pair<float, std::uint32_t>> deal;
   for (const monsters::Camps& camps : table.camps) {
     if (LandNamed(camps.land()) != index) {
@@ -183,7 +182,7 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
   std::mt19937 random(terrain.seed());
   std::uniform_real_distribution<float> place(-terrain.edge(), terrain.edge());
   std::vector<std::pair<float, float>> camps;
-  // A place too near a camp is thrown again, which spreads them evenly.
+  // Reject positions too close to another camp.
   const auto spaced = [&camps](float x, float z) {
     return std::ranges::none_of(camps, [x, z](const auto& camp) {
       return std::hypot(camp.first - x, camp.second - z) < kCampSpacing;
@@ -234,7 +233,7 @@ void Wander(Monster& monster, const Terrain& terrain,
           from.z + dz / distance * step);
     monster.yaw = std::atan2(dx, dz);
   }
-  // It doesn't wander off up the stairs.
+  // Wandering stays on one storey.
   if (at.storey != from.storey) {
     at = from;
   }
@@ -252,7 +251,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
                monster.leash;
   };
-  // Seen or not, or a kick out of sight would make it forget them.
+  // Threat ignores line of sight, or hiding would reset the monster.
   uint32_t hated = 0;
   int most = 0;
   for (const auto& [id, threat] : monster.threat) {
@@ -288,7 +287,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     return;
   }
   monster.prey = Spot(monster, players, around, terrain);
-  // A boss heals, or a lost fight would leave it weaker for the next.
+  // No attacker is left in the leash. Bosses heal and walk home.
   if (!monster.threat.empty() && !monster.threat.contains(monster.prey)) {
     monster.threat.clear();
     if (monster.boss()) {
@@ -315,7 +314,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float distance = std::hypot(dx, dz);
   monster.yaw = std::atan2(dx, dz);
   const bool meets = terrain.Meets(At(monster), At(player));
-  // It stands and faces the player while the skill's shape shows.
+  // The monster stands still during the telegraph.
   for (const monsters::Skill& skill : monster.skills) {
     if (Uses(monster, skill.id()) && meets && distance <= skill.range() &&
         !monster.cooldowns.contains(skill.id())) {
@@ -339,7 +338,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const float ahead_x = next.x - monster.x;
   const float ahead_z = next.z - monster.z;
   const float ahead = std::hypot(ahead_x, ahead_z);
-  // Inside its reach, or rounding could leave it running on the spot.
+  // Stop inside the reach, or rounding could leave it running in place.
   const float step = std::min(
       monster.run_speed * std::chrono::duration<float>(time).count(),
       next == At(player) && meets ? ahead - monster.reach * World::kCloseIn

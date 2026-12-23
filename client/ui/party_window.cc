@@ -24,11 +24,8 @@ namespace nanommo {
 
 namespace {
 
-// In points at a scale of one.
 constexpr float kGap = 10.0f;
-// More than this many get smaller rows.
 constexpr std::size_t kLarge = 5;
-// On a phone.
 constexpr std::size_t kHoods = 4;
 
 float Share(uint32_t value, uint32_t most) {
@@ -43,7 +40,6 @@ void MemberTip(const protocol::PartyMember& member) {
   }
 }
 
-// A dark cloth would be lost on the ink.
 ImU32 OnInk(uint32_t rgba) {
   const Color color = GetColor(rgba);
   const float most = static_cast<float>(
@@ -96,11 +92,10 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
     return action;
   }
   const bool small = others.size() > kLarge;
-  // Its rows line up with the chat under it.
   corner.x -= ImGui::GetStyle().WindowPadding.x;
   corner.y -= Ui(20.0f);
   ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
-  // What follows ### is its ID, which the count in its title would change.
+  // "###" keeps the ImGui id constant while the member count changes.
   const std::string title =
       absl::StrCat(Tr("Party"), " (", party.members_size(), ")###Party");
   BeginPanel(title.c_str(), nullptr,

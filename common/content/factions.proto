@@ -3,12 +3,12 @@ syntax = "proto3";
 package nanommo.factions;
 
 message Faction {
-  // From one, and kept for good, since players are saved by it.
+  // From 1. Stored in saves, not to be reused.
   uint32 id = 1;
   string name = 2;
-  // As 0xRRGGBBAA.
+  // 0xRRGGBBAA.
   uint32 color = 3;
-  // A kind in the NPCs file.
+  // Npcs.kinds id.
   uint32 herald = 4;
 }
 

@@ -1,11 +1,8 @@
-"""Checks what nanommo.py's printers say against what a test made, in gdb.
-
-ctest runs it in a debug build, where gdb is installed, as
+"""Test of the pretty printers in nanommo.py. ctest runs it in debug builds with gdb.
 
   gdb -batch -nx -x scripts/gdb/check.py --args <tests> --gtest_filter=<test>
 
-and it stops in the test, prints what it made, and quits with 1 if the
-printers say otherwise, for the server's tests and the client's.
+Breaks inside the test and compares the printed objects. Exits with 1 on a mismatch.
 """
 
 import os
@@ -32,7 +29,7 @@ def expect(expression, wanted, said=None):
 
 
 def server():
-    # A player with a sword of 15 damage kills a monster of 10 at (1, 0), and reaches 120 health.
+    # A sword of 15 damage kills a monster with 10 health at (1, 0). The player goes to level 2.
     gdb.execute("break nanommo::World::Hurt")
     gdb.execute("run")
     expect("monster", r"kind 1, 10 of 10 health, kAttack at "
@@ -55,7 +52,7 @@ def server():
 
 
 def client():
-    # Three worlds, 50 ms apart from 5 s on the server's clock, each with two players.
+    # Three snapshots 50 ms apart, from 5 s of server time, with two players each.
     gdb.execute("break nanommo::Interpolation::Shown")
     gdb.execute("run")
     expect("*this", r"3 snapshots, from 5\.00 to 5\.10 s")

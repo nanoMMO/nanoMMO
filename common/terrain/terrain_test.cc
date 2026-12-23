@@ -339,7 +339,6 @@ TEST(Terrain, LaysRocksAndBouldersOutsideTheMiddleTheSeaAndTheTrunks) {
       for (const nanommo::Rock& rock : island.rocks()) {
         (rock.size >= nanommo::Terrain::kBoulder ? boulders : smaller) += 1;
         in_the_middle += std::hypot(rock.x, rock.z) < middle ? 1 : 0;
-        // A crag's outcrops go down into its lake.
         const nanommo::Crag& crag = island.shape().crag;
         const float past = crag.ragged + crag.cliff + 4.0f;
         const bool on_crag = crag.top > 0.0f &&

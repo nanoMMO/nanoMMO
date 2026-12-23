@@ -1,7 +1,7 @@
 # proto-file: common/content/figures.proto
 # proto-message: nanommo.figures.Figures
 
-# White parts take on the skin's color.
+# White parts take the skin color.
 
 body {
   shape: SHAPE_LIMB
@@ -117,14 +117,14 @@ body {
   flush: true
 }
 
-# From pale to dark.
+# Light to dark.
 skins: 0xFAD6B4FF
 skins: 0xF1C49CFF
 skins: 0xDEAA80FF
 skins: 0xC48A62FF
 skins: 0xA06C4CFF
 skins: 0x80543AFF
-# A player's id picks from the first six, as it did before these were added.
+# Added later. skins_by_id excludes these, which keeps the skins of existing players.
 skins: 0xE9B59CFF
 skins: 0xC9A273FF
 skins: 0x6A4230FF
@@ -137,7 +137,7 @@ hair_colors: 0x964224FF
 hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
-# Heights are in the head's radius, with 1 at the crown and 0 at the eyes.
+# Heights in head radii, with 1 at the crown and 0 at the eyes.
 
 # --8<-- [start:short]
 hairs {

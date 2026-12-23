@@ -88,7 +88,7 @@ std::string What(const Event& event, const Content& content) {
 std::string Row(const Event& event, const Content& content,
                 std::string_view world, absl::Time time) {
   const nlohmann::json row = {
-      // As ClickHouse reads a DateTime64(3).
+      // Format of DateTime64(3).
       {"time",
        absl::FormatTime("%Y-%m-%d %H:%M:%E3S", time, absl::UTCTimeZone())},
       {"world", world},
@@ -98,7 +98,7 @@ std::string Row(const Event& event, const Content& content,
       {"kind", Name(event.kind)},
       {"what", What(event, content)},
       {"player", event.player},
-      // In meters.
+      // Meters.
       {"x", event.x.metres()},
       {"z", event.z.metres()},
       {"monster", event.monster},
@@ -137,7 +137,7 @@ absl::Status Events::Add(const std::vector<std::string>& rows) {
   std::vector<std::vector<std::string>> commands;
   commands.reserve(rows.size());
   for (const std::string& row : rows) {
-    // With ~, Redis trims a block at a time, which costs less.
+    // ~ trims whole macro nodes, which is cheaper than an exact MAXLEN.
     commands.push_back({"XADD", kEventStream, "MAXLEN", "~",
                         std::to_string(kKeep), "*", "row", row});
   }

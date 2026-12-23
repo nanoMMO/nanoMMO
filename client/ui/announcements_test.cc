@@ -22,7 +22,6 @@ constexpr double kAlone =
 constexpr double kBusy =
     Announcements::kComes + Announcements::kHoldBusy + Announcements::kGoes;
 
-// As the client does each frame, since each step starts from the one before.
 void RunTo(Announcements& announcements, double& now, double then) {
   for (; now < then; now += 0.01) {
     announcements.Update(now);

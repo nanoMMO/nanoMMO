@@ -22,7 +22,7 @@
 
 namespace nanommo {
 
-/// The world's library run in the client for one player, without a save.
+/// In-process world for offline play, stepped in Poll(). Isn't saved.
 class LocalConnection final : public Link {
  public:
   LocalConnection(const Content& content, std::string name, int land = 0);
@@ -69,7 +69,7 @@ class LocalConnection final : public Link {
   int land_;
   std::shared_ptr<const Content> content_;
   World world_;
-  // What the player, as a game master, has pinned.
+  // Weather and time set with the game master commands.
   SkyOverride sky_;
   Inputs inputs_;
   Cells npc_cells_;

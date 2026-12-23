@@ -11,7 +11,7 @@ namespace nanommo {
 
 namespace {
 
-// Past these, a typo such as 4000 spikes would build a mesh too big to draw.
+// Limits that catch typos before they produce huge meshes.
 constexpr uint32_t kMostWraps = 64;
 constexpr uint32_t kMostBands = 32;
 constexpr uint32_t kMostPoints = 48;
@@ -21,14 +21,14 @@ constexpr uint32_t kMostProngs = 12;
 constexpr float kMostTwist = 24.0f;
 constexpr float kMostGlow = 10.0f;
 
-// The shaft left under the head, in meters.
+// Minimum visible shaft below the head. Meters.
 constexpr float kLeastShaft = 0.1f;
 
 std::string_view A(std::string_view weapon) {
   return weapon.starts_with('a') ? "an" : "a";
 }
 
-// Written as a negation to catch NaN too.
+// The negated comparison also rejects NaN.
 absl::Status Positive(std::string_view weapon, std::string_view part,
                       float value) {
   if (!(value > 0.0f)) {

@@ -13,12 +13,12 @@ namespace nanommo::sounds {
 
 struct Entry {
   std::string name;
-  /// From a seed.
+  /// Renders a variation from a seed.
   std::function<Stereo(uint32_t)> make;
 };
 
-/// Writes the entries and the reels to listen to as WAV files, without opening
-/// an audio device. False when a file can't be written.
+/// Writes the entries and reels as WAV files, without an audio device. False on
+/// an I/O error.
 bool Write(const Content& content, const std::vector<Entry>& entries,
            const std::string& folder);
 

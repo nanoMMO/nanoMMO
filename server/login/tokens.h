@@ -12,28 +12,27 @@
 
 namespace nanommo {
 
-/// 32 random bytes, in hex. Tokens starts libsodium, which this needs.
+/// 32 random bytes in hex. Requires sodium_init(), which Tokens calls.
 std::string RandomHex();
 
 class Tokens {
  public:
   static constexpr std::chrono::seconds kLifetime{30};
-  /// After its last request.
+  /// Counted from the last request.
   static constexpr std::chrono::minutes kSessionLifetime{30};
 
   explicit Tokens(Redis& redis);
 
-  /// Good for one entry to a world. It carries the request's trace on.
+  /// Single use. Stores the trace context with the player id.
   absl::StatusOr<std::string> Issue(uint32_t player_id);
 
-  /// NotFound for an unknown, used or expired token. The issuer gets the span
-  /// that issued it.
+  /// NotFound for an unknown, used or expired token.
   absl::StatusOr<uint32_t> Redeem(const std::string& token,
                                   SpanContext* issuer = nullptr);
 
   absl::StatusOr<std::string> Open(uint32_t account_id);
 
-  /// Starts kSessionLifetime again. NotFound once it's run out.
+  /// Renews the session for kSessionLifetime. NotFound if it has expired.
   absl::StatusOr<uint32_t> AccountOf(const std::string& session);
 
  private:

@@ -20,7 +20,7 @@
 #include "common/content/content.h"
 #include "common/terrain/terrain.h"
 
-// Walks the same circle round the island each time, as fast as it can.
+// Fixed camera path around the island, without a frame rate limit.
 int main(int argc, char* argv[]) {
   int frames = 1200;
   uint32_t seed = 1;
@@ -42,14 +42,14 @@ int main(int argc, char* argv[]) {
     std::cerr << "nanommo client bench: " << content.status() << "\n";
     return 1;
   }
-  // The round island, to compare with earlier runs.
+  // The round island, for comparison with earlier runs.
   const nanommo::Terrain terrain(seed, nanommo::PlainShape(content->world));
   nanommo::Renderer renderer(*content);
   renderer.set_terrain(terrain, 0);
   nanommo::FollowCamera camera;
 
   constexpr float kRadius = 80.0f;
-  // Frames left out, as the first ones load and warm up the GPU.
+  // Frames excluded while assets load and the GPU warms up.
   constexpr int kWarmUp = 60;
   const float step = 2.0f * std::numbers::pi_v<float> / frames;
   std::vector<double> times;
@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
     const float angle = std::max(frame, 0) * step;
     const float x = kRadius * std::sin(angle);
     const float z = kRadius * std::cos(angle);
-    // Turns with the walk, to look over the player at the island's middle.
+    // Turn with the path, to face the middle of the island.
     camera.Update({x, terrain.Height(x, z), z}, frame > 0 ? step : 0.0f, 0.0f,
                   0.0f, terrain, renderer.bulks(), 0.0f);
     renderer.set_camera(camera.camera());

@@ -18,12 +18,11 @@
 
 namespace nanommo::looks {
 
-/// The land's map, cut in wood, with its north at the picture's first row. Its
-/// edge is bare paper, for what's past the land.
+/// Renders the map of a land, north at the first texture row. The border is
+/// plain paper, which clamping repeats beyond the land.
 RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
                         bool lava);
 
-/// The sheet the map is printed on, under it.
 void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max);
 
 struct ChartMarks {
@@ -32,18 +31,17 @@ struct ChartMarks {
   std::optional<Vector3> destination;
   std::optional<Place> pin;
   const std::vector<Banner>* standards = nullptr;
-  /// By their ids.
   std::vector<uint32_t> party;
-  /// Of the castle's storey it shows, which leaves out who's on another one.
+  /// Storey shown on a castle map. Figures on other storeys are left out.
   std::optional<float> level;
-  /// As it's shown, or empty, with its radius in meters.
+  /// Translated town name, empty for none, and the town radius in meters.
   std::string town;
   float town_radius = 0.0f;
-  /// The big map has the monsters, the other players and names too.
+  /// Adds monsters, other players and names, for the full map.
   bool all = false;
 };
 
-/// From the land's meters to the screen, and the way a direction goes there.
+/// World to screen. on converts a position in meters, way a direction.
 struct ChartView {
   std::function<ImVec2(float x, float z)> on;
   std::function<ImVec2(float x, float z)> way;
@@ -55,18 +53,18 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks);
 
-/// N on the edge of the sheet that's north, by its bearing from the top.
+/// bearing in radians, clockwise from up.
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing);
 
-/// The land's name over the sheet's corner. Returns where the next line goes.
+/// Returns y for the next line.
 float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const std::string& name);
 
-/// A line at the right edge, whose top is at y. Returns its bottom.
+/// Right-aligned line of text with its top at y. Returns its bottom.
 float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
                   float y, const std::string& text, ImU32 color);
 
-/// The biggest guild near you, such as "31 of PleaseSubscribe here", or empty.
+/// "31 of PleaseSubscribe here". Empty below five members.
 std::string CrowdLine(const std::vector<Figure>& figures);
 
 }  // namespace nanommo::looks

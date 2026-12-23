@@ -1,5 +1,5 @@
-// Up and down pick a sound, and Space plays a new take of it. Given a folder,
-// it writes the sounds there as WAV files instead.
+// Up and down pick a sound, Space plays a new take. With a folder, writes the
+// sounds as WAV files.
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -54,7 +54,7 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
     if (skill.look().fx().empty()) {
       continue;
     }
-    // As cast at a monster, for its fx at the target to sound too.
+    // With a target, so that the fx at the target sounds too.
     entries.push_back({skill.name(), [skill](uint32_t seed) {
                          return nanommo::SkillSound(skill, {}, seed);
                        }});
@@ -70,7 +70,7 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   return entries;
 }
 
-// The highest and lowest sample under each column.
+// Minimum and maximum sample per column.
 void DrawWave(const nanommo::Samples& samples, Rectangle box, Color color) {
   DrawRectangleLinesEx(box, 1.0f, DARKGRAY);
   const float middle = box.y + box.height / 2.0f;

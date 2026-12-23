@@ -16,20 +16,35 @@
 
 namespace nanommo {
 
-/// The worlds add to it, and the recorder moves it into ClickHouse.
+/// Redis stream between the worlds and the recorder.
 inline constexpr char kEventStream[] = "events";
 
-/// A line of JSON for ClickHouse's JSONEachRow format.
+/// One line in ClickHouse's JSONEachRow format.
 std::string Row(const Event& event, const Content& content,
                 std::string_view world, absl::Time time);
 
-/// Hits are left out, at about one a second for each player in a fight.
+/// False for hit, hurt and heal, which are too frequent.
 bool ForAnalytics(Event::Kind kind);
 
-/// In Redis, as a tick mustn't wait on the analytics.
+/// Producer side of the analytics pipeline.
+///
+/// ```
+///  World::Record() --> Copies::TakeEvents() --+--> Server::ShowEvents()
+///                                             |      nearby clients, TCP
+///                                             v
+///                               Events::Add(), XADD events
+///                                             |
+///                              Redis stream, about kKeep entries
+///                                             |
+///                                             | XREADGROUP
+///                                             v
+///  ClickHouse <--INSERT, FORMAT JSONEachRow-- Recorder --XACK--> Redis
+/// ```
+///
+/// The recorder acknowledges after the INSERT, so delivery is at least once.
 class Events {
  public:
-  /// About the newest this many stay, or a stopped recorder would fill Redis.
+  /// Approximate stream length, a bound for when the recorder is down.
   static constexpr int kKeep = 1'000'000;
 
   explicit Events(Redis& redis) : redis_(redis) {}

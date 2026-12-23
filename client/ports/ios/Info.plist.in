@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- An empty UILaunchScreen has iOS run the app at the screen's size, and App
-     Transport Security lets the page reach a local gateway over ws://. -->
+<!-- UILaunchScreen, even empty, enables the native screen size.
+     NSAllowsLocalNetworking permits ws:// to a gateway on the local network. -->
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>

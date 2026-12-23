@@ -17,48 +17,46 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one, as all the sizes here.
+// Points at scale 1, like all sizes below.
 constexpr float kMargin = 44.0f;
 constexpr float kMarginOnTouch = 18.0f;
 constexpr float kGap = 10.0f;
-// theme.cc's, inside a window.
+// Window padding in theme.cc.
 constexpr float kPad = 24.0f;
-// From the screen's foot to the chat and the events, and where they go over
-// the hotbar.
+// Above the bottom of the screen, beside and above the hotbar.
 constexpr float kFoot = 44.0f;
 constexpr float kOver = 212.0f;
 
-// chat_window.cc, with room for the count of new lines.
+// Size in chat_window.cc, including the unread count.
 constexpr Vector2 kChat{440.0f, 240.0f};
 constexpr Vector2 kChatOnTouch{400.0f, 190.0f};
 constexpr Vector2 kChatButton{64.0f, 56.0f};
-// The least that's worth a place beside the hotbar.
 constexpr float kChatBeside = 300.0f;
-// menu.cc
+// From menu.cc.
 constexpr float kRoundButton = 46.0f;
 constexpr float kRoundGap = 10.0f;
 constexpr float kRim = 4.0f;
-// events_window.cc
+// From events_window.cc.
 constexpr Vector2 kEvents{360.0f, 200.0f};
 constexpr float kEventsOver = 120.0f;
-// compass.cc and player_frame.cc
+// From compass.cc and player_frame.cc.
 constexpr Vector2 kCompass{460.0f, 26.0f};
 constexpr float kCompassTop = 10.0f;
 constexpr float kCompassOnTouch = 14.0f;
 constexpr float kTargetTop = 44.0f;
 constexpr float kTargetAlone = 26.0f;
-// 150 for each of three factions (battle_board.cc), and boss_bar.cc.
+// From battle_board.cc, 150 per faction, and boss_bar.cc.
 constexpr float kBoardTop = 152.0f;
 constexpr Vector2 kBoard{450.0f, 114.0f};
 constexpr Vector2 kBossBar{520.0f, 46.0f};
-// map.cc
+// From map.cc.
 constexpr float kMinimapRadius = 110.0f;
 constexpr float kMinimapOnTouch = 56.0f;
-// hotbar.cc
+// From hotbar.cc.
 constexpr float kHotbarFoot = 34.0f;
 constexpr float kHotbarHalf = 374.0f;
-// What announcements.cc writes over, from the top, and the most of the screen
-// that's kept for it. On a phone that's down to its last words.
+// Height kept free for announcements.cc, and its limit as a fraction of the
+// screen height. The touch layout has shorter and narrower limits.
 constexpr float kSaid = 336.0f;
 constexpr float kSaidMost = 0.42f;
 constexpr float kSaidOnTouch = 158.0f;
@@ -69,23 +67,19 @@ Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
 }
 
-// Two buttons side by side.
 Vector2 ButtonRow() {
   return {2.0f * kRoundButton + kRoundGap + 2.0f * kRim,
           kRoundButton + 2.0f * kRim};
 }
 
-// The top left stays free for the announcements.
 void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   const auto ui = [scale](float points) { return points * scale; };
   const float middle = display.x / 2.0f;
   const float margin = ui(kMargin);
-  // The chat and the events are beside the hotbar where there's room for
-  // them, narrower if they have to be, and over it where there isn't.
   const float beside = middle - ui(kHotbarHalf + kGap) - margin;
   const bool raised = beside < ui(kChatBeside);
   const float foot = display.y - ui(raised ? kOver : kFoot);
-  // Up there the party has the edge of the screen.
+  // Above the hotbar the party list is in the way on the left.
   const float chat =
       raised ? margin + ui(looks::kMemberWide + kPad + kGap) : margin;
   const float most = raised ? middle - chat : beside;
@@ -95,9 +89,8 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   layout.minimap_radius = kMinimapRadius;
   const float map = ui(2.0f * kMinimapRadius);
   layout.minimap = At({display.x - margin - map, margin * 0.75f}, {map, map});
-  // Text at twice the size leaves little height under the board.
+  // At twice the text size there's little height left below the board.
   const float under = ui(kBoardTop + kBoard.y + kGap);
-  // Their words line up with the margin, inside their windows' padding.
   const float pad = ui(kPad);
   layout.chat = {{chat - pad, std::max(foot - ui(kChat.y), under)},
                  {chat + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
@@ -111,7 +104,7 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
     const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;
     return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};
   };
-  // The map has the compass's marks.
+  // The minimap shows the marks of the compass.
   layout.compass_shown = !mapped;
   layout.compass = centred(kCompass, kCompassTop);
   layout.target_frame = centred({looks::kTargetSize.x, looks::kTargetSize.y},
@@ -147,7 +140,6 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const float map = ui(2.0f * kMinimapOnTouch);
   layout.minimap =
       At({screen.max.x - margin - map, screen.min.y + margin}, {map, map});
-  // The buttons are beside the map, which leaves the top left free.
   float right = mapped ? layout.minimap.min.x - gap : screen.max.x - margin;
   layout.buttons = At({right - ui(ButtonRow().x), screen.min.y + margin},
                       sized(ButtonRow()));
@@ -169,7 +161,6 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
                              layout.controls.stick_rest.centre.y -
                                  layout.controls.stick_rest.radius - under)});
   layout.quests = {layout.party.x, under + ui(looks::kHood.y + 2.0f * kGap)};
-  // Between the thumbs.
   const float from = layout.controls.stick.max.x + gap;
   float to = screen.max.x;
   for (const Circle& disc : layout.controls.Buttons()) {
@@ -198,7 +189,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const float target = std::min(ui(looks::kTargetOnTouch.x), room);
   layout.target_frame =
       At({middle - target / 2.0f, top}, {target, ui(looks::kTargetOnTouch.y)});
-  // Under a board it can be as low as the skills, and keeps left of them.
+  // Below a board the bar may reach the skill buttons, so keep it left of them.
   const float bar_top = layout.target_frame.max.y + gap;
   float bar_right = right;
   for (const Circle& disc : layout.controls.Buttons()) {

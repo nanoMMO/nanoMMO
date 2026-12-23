@@ -288,7 +288,7 @@ skills {
         turns { joint: RIGHT_KNEE pitch: 30 }
         turns { joint: LEFT_KNEE pitch: 30 }
       }
-      # Two turns round is where it started.
+      # Two full turns, back at the start.
       keys {
         at_ms: 1650
         turns { joint: HIPS yaw: -720 }
@@ -1094,7 +1094,7 @@ skills {
     cast_ms: 1500
     reach: 7
     damage: 55
-    # Past the monster first, and then the cut lands.
+    # The strides end behind the monster before the blow lands.
     strides { at_ms: 260 }
     strides { at_ms: 420 ahead: 7.5 ease: SNAP }
     blows { at_ms: 760 push: 1 }
@@ -1900,7 +1900,7 @@ skills {
     damage: 95
     all: true
     arc: 160
-    # The step comes after the cut, which keeps what's close in front of the player.
+    # The stride starts at the blow, which keeps close targets in front of the player.
     blows { at_ms: 1060 push: 2.2 lift: 0.6 }
     strides { at_ms: 1060 }
     strides { at_ms: 1180 ahead: 1.4 ease: SNAP }
@@ -2680,7 +2680,7 @@ skills {
 }
 
 # --8<-- [start:pounce]
-# From here to Gnaw, the swings are the monsters' own.
+# Monster attacks, up to Gnaw.
 skills {
   id: 24
   name: "Pounce"
@@ -3254,7 +3254,7 @@ skills {
 }
 # --8<-- [end:gnaw]
 
-# A shape, an element and a modifier or none make a skill.
+# A designed skill has a shape, an element and an optional modifier.
 parts {
   id: 1
   name: "Bolt"

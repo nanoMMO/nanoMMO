@@ -6,16 +6,16 @@
 
 namespace nanommo {
 
-/// In a box of one unit, with x from -0.5 to 0.5 and y from 0 at its foot.
+/// In a unit box. x is in [-0.5, 0.5], y is 0 at the baseline.
 struct GlyphPoint {
   float x = 0.0f;
   float y = 0.0f;
 };
 
-/// A line cut without lifting the pen.
+/// Polyline of one stroke.
 using GlyphStroke = std::vector<GlyphPoint>;
 
-/// The strokes of a Greek capital in UTF-8, or nullptr for a letter it lacks.
+/// Strokes of a Greek capital letter in UTF-8, or nullptr if unsupported.
 const std::vector<GlyphStroke>* FindGlyph(std::string_view letter);
 
 }  // namespace nanommo

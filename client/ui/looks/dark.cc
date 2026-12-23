@@ -21,7 +21,7 @@ namespace nanommo::looks {
 
 namespace {
 
-// In seconds.
+// Seconds.
 constexpr float kLingers = 4.0f;
 constexpr float kRises = 0.25f;
 constexpr float kSinks = 1.2f;
@@ -230,7 +230,7 @@ void DrawTabCut(ImDrawList* draw, ImVec2 left, float wide, float share,
 }
 
 float Trailing(const char* id, float share) {
-  // In seconds that it waits, and in shares a second from then on.
+  // Delay in seconds, and fall rate in shares per second.
   constexpr float kWaits = 0.35f;
   constexpr float kFalls = 0.9f;
   ImGuiStorage* kept = ImGui::GetStateStorage();

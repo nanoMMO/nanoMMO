@@ -73,7 +73,7 @@ world::Decoration First(world::Decoration::KindCase kind) {
   return first;
 }
 
-// Merges `over` into `under`, whose colors go if `over` has its own.
+// Merges `over` into `under`. Colors are replaced instead of appended.
 void Over(world::Decoration& under, const world::Decoration& over) {
   switch (over.kind_case()) {
     case world::Decoration::kStar:
@@ -102,7 +102,7 @@ void Over(world::Decoration& under, const world::Decoration& over) {
   }
 }
 
-// The shape over its species', over the defaults.
+// Precedence is the planted tree, then its species, then the defaults.
 template <typename Planted>
 void FillShape(Planted& planted, const world::Species* species) {
   if (species != nullptr && species->has_fir()) {
@@ -252,7 +252,7 @@ absl::Status CheckSpecies(const Names& names, const Planted& planted,
         absl::StrCat(what, " is of the species \"", planted.species(),
                      "\", which isn't in the file"));
   }
-  // The oneofs' case numbers differ from one message to the other.
+  // The oneof case numbers differ between the two messages.
   if ((planted.has_fir() && !species->has_fir()) ||
       (planted.has_broadleaf() && !species->has_broadleaf())) {
     return absl::InvalidArgumentError(absl::StrCat(

@@ -27,7 +27,7 @@ void Offscreen::RenderPreview(const Renderer& renderer, const Figure& figure,
 
 Pixel Offscreen::ReadPixel(int x, int y) const {
   Image image = LoadImageFromTexture(target_.texture);
-  // OpenGL stores a texture's rows from the bottom up.
+  // OpenGL has the bottom row first.
   ImageFlipVertical(&image);
   const Color color = GetImageColor(image, x, y);
   UnloadImage(image);

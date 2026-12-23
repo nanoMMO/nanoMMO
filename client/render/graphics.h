@@ -3,21 +3,20 @@
 
 namespace nanommo {
 
-/// How thick the grass stands and how far it goes.
+/// Density and draw distance of the grass.
 enum class GrassDetail { kOff, kLow, kMedium, kHigh };
 
-/// How the world looks, as the player sets it in the settings window.
+/// Graphics options of the settings window.
 struct GraphicsSettings {
   bool bloom = true;
-  /// FXAA.
   bool antialias = true;
-  /// Off, it's always the land's day.
+  /// Off fixes the time to midday.
   bool day_night = true;
-  /// Off, the sky is always clear.
+  /// Off keeps clear weather.
   bool weather = true;
-  /// Off, a figure has a dark patch under it.
+  /// Off draws a dark disc below figures instead.
   bool shadows = true;
-  /// Phones and the browser start without these, which cost more than the rest.
+  /// Off by default on phones and in the browser for performance.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
   bool light_shafts = false;
   bool soft_light = false;
@@ -28,17 +27,17 @@ struct GraphicsSettings {
   bool reflections = true;
 #endif
 
-  /// Phones and the browser start with less of it.
+  /// Lower default on phones and in the browser.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
   GrassDetail grass = GrassDetail::kLow;
 #else
   GrassDetail grass = GrassDetail::kHigh;
 #endif
 
-  /// From 0 to 1, the darkening and color split of a heavy blow.
+  /// Strength of the vignette and chromatic aberration of heavy hits, [0, 1].
   float heavy_blows = 1.0f;
 
-  /// The world's look, by its place in Styles(), with the game's own at 0.
+  /// Index into Styles().
   int style = 0;
 
   bool operator==(const GraphicsSettings&) const = default;

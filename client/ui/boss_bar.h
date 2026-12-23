@@ -10,16 +10,16 @@
 
 namespace nanommo {
 
-/// In meters, and longer than a boss's leash.
+/// Meters. Longer than the leash of a boss.
 inline constexpr float kBossBarReach = 30.0f;
 
-/// The picked monster if it's a boss, or else the nearest hurt boss.
+/// The target if it's a boss, else the nearest damaged boss.
 const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target);
 
-/// Where a kind of boss changes, as shares of its health.
+/// Phase thresholds as fractions of the boss's health.
 std::vector<float> PhasesOf(const MonsterTable& monsters, uint32_t kind);
 
-/// The top is in pixels from the top of the screen.
+/// top is the minimum y in screen units.
 void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
                  const Box& place, float top = 0.0f);
 

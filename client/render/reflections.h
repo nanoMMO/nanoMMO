@@ -5,14 +5,14 @@
 
 namespace nanommo {
 
-/// The camera as still water at this height shows it, turned left to right.
+/// Camera mirrored at the plane y = height.
 Camera3D Mirrored(const Camera3D& camera, float height);
 
-/// The projection with its near side laid along that height, which cuts away
-/// what's below it. The camera is below it too.
+/// Oblique near-plane clipping at y = height, which removes geometry below the
+/// water. The camera has to be below the plane.
 Matrix CutBelow(const Matrix& projection, const Matrix& view, float height);
 
-/// What the water mirrors, at half the size of the frame it's in.
+/// Planar water reflection at half resolution, RGBA16F.
 class Reflections {
  public:
   Reflections() = default;
@@ -21,10 +21,10 @@ class Reflections {
   Reflections(const Reflections&) = delete;
   Reflections& operator=(const Reflections&) = delete;
 
-  /// Until End, draws go into the picture. False when the GPU can't.
+  /// Redirects drawing to the texture. False if the GPU doesn't support it.
   bool Begin();
 
-  /// Goes back to drawing where Begin found us.
+  /// Restores the previous framebuffer.
   void End();
 
   unsigned int texture() const { return picture_.texture.id; }

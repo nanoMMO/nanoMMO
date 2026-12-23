@@ -18,7 +18,6 @@
 
 namespace nanommo {
 
-/// You as others see you, with what you wear, as a tab of the game menu.
 class CharacterScreen {
  public:
   CharacterScreen(const ItemTable& items,
@@ -29,10 +28,9 @@ class CharacterScreen {
   CharacterScreen(const CharacterScreen&) = delete;
   CharacterScreen& operator=(const CharacterScreen&) = delete;
 
-  /// The picture for BuildPage, before the frame.
+  /// Renders the preview for BuildPage() to a texture. Call before the frame.
   void Render(const Renderer& renderer);
 
-  /// With what's in the bag to wear.
   std::optional<protocol::ItemAction> BuildPage(
       const MenuPage& page, const std::vector<Figure>& figures,
       const protocol::World& world, const protocol::Inventory& bag);

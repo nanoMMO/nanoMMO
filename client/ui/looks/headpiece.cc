@@ -20,7 +20,6 @@ namespace {
 
 constexpr uint32_t kMostQuarry = 6;
 
-// The picture's own numbers, one after the other.
 class Lot {
  public:
   explicit Lot(uint32_t seed) : seed_(seed * 977u + 13u) {}
@@ -33,7 +32,6 @@ class Lot {
   uint32_t seed_;
 };
 
-// Shares of the picture, from its top left.
 struct Frame {
   ImVec2 min;
   ImVec2 size;
@@ -60,7 +58,6 @@ void CutRays(ImDrawList* draw, const Frame& in, ImVec2 sun, float from,
   }
 }
 
-// Ground with a rough top, and cuts that come down into it.
 void CutGround(ImDrawList* draw, const Frame& in, float left, float right,
                float rough, float gap, Lot& lot) {
   constexpr int kPoints = 9;
@@ -94,7 +91,6 @@ void CutTree(ImDrawList* draw, ImVec2 foot, float tall, Lot& lot) {
          Even(Ui(3.0f)), kBone);
 }
 
-// Stakes with the gate between them.
 void CutPalisade(ImDrawList* draw, const Frame& in, float from, float to,
                  float y, Lot& lot) {
   const float step = 0.0145f;
@@ -143,7 +139,6 @@ void CutHills(ImDrawList* draw, const Frame& in, bool left, Lot& lot) {
 void CutVolcano(ImDrawList* draw, const Frame& in, bool left, Lot& lot) {
   const auto across = [left](float x) { return left ? x : 1.0f - x; };
   const float peak = across(lot(0.3f, 0.38f));
-  // What comes out of it, in strokes that bend with the wind.
   for (int i = 0; i < 16; ++i) {
     const float turn = lot(-0.6f, 0.6f);
     const float far = lot(0.12f, 0.42f);
@@ -216,7 +211,6 @@ void CutVault(ImDrawList* draw, const Frame& in, bool left, Lot& lot) {
     };
     const Path out = arch(0.017f);
     Stroke(draw, out, Even(Ui(9.0f)), kBone);
-    // Joints between its stones.
     for (std::size_t k = 1; k + 1 < out.size(); k += 2) {
       const ImVec2 to = in(middle, 0.46f);
       const float far = std::hypot(to.x - out[k].x, to.y - out[k].y);
@@ -278,7 +272,6 @@ void CutColonnade(ImDrawList* draw, const Frame& in, bool left, Lot& lot) {
   }
 }
 
-// The nearest is large, and each stands in the ground to its chin.
 void CutQuarry(ImDrawList* draw, const Frame& in, const Scene& scene, bool left,
                Lot& lot) {
   const Icon& icon = IconNamed(scene.quarry);
@@ -295,7 +288,6 @@ void CutQuarry(ImDrawList* draw, const Frame& in, const Scene& scene, bool left,
     const float lean = lot(-0.22f, 0.22f);
     DrawSilhouette(draw, icon, at, side, kInk, Ui(i == 0 ? 6.0f : 4.0f), lean);
     if (scene.land == Scene::Land::kVolcano) {
-      // Still burning.
       for (int k = 0; k < 7; ++k) {
         const float a = -2.7f + 2.26f * static_cast<float>(k) / 6.0f;
         const float reach = side * lot(0.62f, 0.86f);

@@ -28,15 +28,14 @@ namespace nanommo {
 
 namespace {
 
-// In seconds.
+// Seconds.
 constexpr float kOpens = 0.18f;
 constexpr float kTurns = 0.16f;
 constexpr float kReels = 0.9f;
-// Your health stays up this long after a blow, and goes in kFades.
+// Seconds the health line stays up after a hit, and its fade-out.
 constexpr float kTells = 4.0f;
 constexpr float kFades = 0.5f;
 
-// In points, at a scale of one.
 constexpr float kMargin = 96.0f;
 constexpr float kMarginSmall = 28.0f;
 constexpr float kTab = 33.0f;
@@ -307,7 +306,7 @@ void GameMenu::DrawHealth(const MenuPage& page) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float foot = screen.y - ScreenSafeArea().bottom;
-  // The Character tab has it among its numbers.
+  // The Character tab shows the health itself.
   const float shown = tab_ == MenuTab::kCharacter
                           ? 0.0f
                           : std::clamp((kTells - since_) / kFades, 0.0f, 1.0f);
@@ -326,7 +325,6 @@ void GameMenu::DrawHealth(const MenuPage& page) {
   if (struck_ <= 0.0f) {
     return;
   }
-  // Bars at both sides, which close as the blow passes.
   const float wide = Ui(page.small ? 20.0f : 34.0f) * struck_ * struck_;
   draw->AddRectFilled({0.0f, 0.0f}, {wide, screen.y}, looks::kVermilion);
   draw->AddRectFilled({screen.x - wide, 0.0f}, screen, looks::kVermilion);

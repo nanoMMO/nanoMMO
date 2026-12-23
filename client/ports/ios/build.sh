@@ -9,7 +9,7 @@ if [ $# -lt 1 ]; then
 fi
 web=$1
 out=${2:-build-ios}
-# The oldest iOS the app runs on.
+# Oldest supported iOS version.
 minimum=17.0
 version=$(sed -n 's/^project(nanommo VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
 app=$out/Nanommo.app

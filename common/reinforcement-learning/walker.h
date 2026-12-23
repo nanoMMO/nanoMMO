@@ -11,17 +11,23 @@
 
 namespace nanommo {
 
-/// A spider in MuJoCo whose trained policy walks it on flat ground.
+/// Runs a trained policy on a simulated spider, 50 times a second.
+///
+/// ```
+///   SpiderCommand --> Observe() --> PolicyNet --> SpiderBody::Step()
+///                        ^                            | 4 steps of 5 ms
+///                        +---- SpiderSense, joints ---+
+/// ```
 class SpiderWalker {
  public:
-  /// From HNE's JSON export.
+  /// policy_json is HNE's JSON export.
   explicit SpiderWalker(const std::string& policy_json);
-  /// Many spiders can share one policy.
+  /// Copies of one policy can drive many spiders.
   explicit SpiderWalker(hne::PolicyNet policy);
 
   void Reset(double x, double y, double yaw);
   void Step(const SpiderCommand& command);
-  /// Back over the middle of its ground, which it can't feel on flat ground.
+  /// Moves it back to the center of the ground plane without changing its pose.
   void Recentre();
 
   const SpiderBody& body() const { return body_; }

@@ -17,19 +17,19 @@ namespace nanommo {
 
 namespace {
 
-// In meters.
+// Meters.
 constexpr float kCell = 4.0f;
 constexpr float kMargin = 0.6f;
 constexpr float kStride = 0.1f;
-// A floor's own thickness, which the camera stays out of.
+// Thickness of a floor for Clear(). Meters.
 constexpr float kSlab = 0.35f;
 
 constexpr float kNone = std::numeric_limits<float>::quiet_NaN();
 
-// A little more of each part of a ring, for no gap between two of them.
+// Overlap between the parts of a ring, in turns.
 constexpr float kLap = 1e-4f;
 
-// In place of std::hypot, which can differ between standard libraries.
+// std::hypot can differ between standard libraries.
 float Length(float x, float z) { return std::sqrt(x * x + z * z); }
 
 struct Box {
@@ -76,7 +76,7 @@ float TurnOf(float x, float z) {
   }
   const float t = std::min(across, down) / most;
   const float s = t * t;
-  // The arc tangent's polynomial, over a full turn.
+  // Polynomial approximation of atan, scaled to turns.
   float turn =
       t *
       (0.99986601f +
@@ -148,7 +148,7 @@ float Obstacle::Away(float at_x, float at_z) const {
     if (turn <= sweep) {
       return off;
     }
-    // Across to the nearer end, by the sine of the turn left to it.
+    // Distance to the nearer end of the arc. Sine by its Taylor series.
     const float left = std::min(turn - sweep, 1.0f - turn);
     const float arc = std::min(left, 0.25f) * 6.2831853f;
     const float sine =
@@ -176,7 +176,7 @@ std::optional<float> Cover::Height(float at_x, float at_z) const {
       share = 1.0f - across;
       break;
     case Kind::kHipped: {
-      // All four sides at one pitch.
+      // Equal pitch on all four sides.
       const float half = std::min(half_x, half_z);
       share = std::min((1.0f - across) * half_x, (1.0f - down) * half_z) / half;
       break;
@@ -282,7 +282,7 @@ std::optional<float> Storeys::Height(int storey, float x, float z) const {
   if (storey == 0 || storey < kLowest || storey >= kLowest + kMost) {
     return std::nullopt;
   }
-  // A place that came over the wire can be a centimeter past the floor's edge.
+  // Protocol positions are rounded to centimeters and can miss the edge.
   constexpr float kPast = 0.02f;
   constexpr std::array<std::array<float, 2>, 9> kAround = {{
       {0.0f, 0.0f},
@@ -409,7 +409,7 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
     if (k == -kLowest || std::isnan(before[k]) || std::isnan(after[k])) {
       continue;
     }
-    // Over it, or under the slab it lies on.
+    // Crosses the floor or ends inside its slab.
     const float was = from[1] - before[k];
     const float is = to[1] - after[k];
     if ((was > 0.0f) != (is > 0.0f) || (is <= 0.0f && is > -kSlab)) {
@@ -427,7 +427,7 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
     if (!is) {
       return false;
     }
-    // In past the eaves, it comes in under the roof or over it.
+    // Enters over the edge of the roof. Blocked within the slab.
     if (!was) {
       return to[1] > cover.eaves - kSlab && to[1] < *is + kSlab;
     }

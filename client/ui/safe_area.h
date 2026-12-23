@@ -3,7 +3,7 @@
 
 namespace nanommo {
 
-/// A phone's notch and corners, in points, or in pixels on Android.
+/// Points in a browser, pixels on Android.
 struct SafeArea {
   float left = 0.0f;
   float top = 0.0f;

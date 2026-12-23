@@ -81,7 +81,7 @@ target_compile_definitions(nanommo_content_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_content_tests)
 
-# Apart from the content tests, which build without OpenSSL.
+# A separate target, since the content tests build without OpenSSL.
 add_executable(nanommo_content_pack_tests pack_test.cc)
 target_link_libraries(nanommo_content_pack_tests PRIVATE
   nanommo_content_pack GTest::gtest_main
@@ -91,7 +91,7 @@ target_compile_definitions(nanommo_content_pack_tests PRIVATE
 )
 gtest_discover_tests(nanommo_content_pack_tests)
 
-# smollerGraph needs POSIX pread and pwrite, which Windows doesn't have.
+# smollerGraph needs POSIX pread and pwrite, which Windows lacks.
 if(NOT NANOMMO_CLIENT_ONLY AND NOT WIN32)
 add_library(nanommo_content_graph graph.cc)
 target_link_libraries(nanommo_content_graph PUBLIC

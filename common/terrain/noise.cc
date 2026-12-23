@@ -8,7 +8,7 @@ namespace nanommo {
 namespace {
 
 float Value(uint32_t seed, int32_t x, int32_t z) {
-  // The top 24 bits, as many as a float holds exactly.
+  // The top 24 bits, which a float represents exactly.
   return static_cast<float>(Hash(seed, x, z) >> 8) * (2.0f / 16777215.0f) -
          1.0f;
 }
@@ -22,7 +22,7 @@ float Mix(float a, float b, float t) { return a + (b - a) * t; }
 uint32_t Hash(uint32_t seed, int32_t x, int32_t z) {
   uint32_t hash = seed ^ (static_cast<uint32_t>(x) * 0x9E3779B1u) ^
                   (static_cast<uint32_t>(z) * 0x85EBCA77u);
-  // MurmurHash3's last step.
+  // Finalizer of MurmurHash3.
   hash ^= hash >> 16;
   hash *= 0x85EBCA6Bu;
   hash ^= hash >> 13;

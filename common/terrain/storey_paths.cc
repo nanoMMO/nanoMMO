@@ -21,10 +21,10 @@ namespace {
 
 constexpr float kDiagonal = std::numbers::sqrt2_v<float>;
 
-// In meters, between the points checked along a straight walk.
+// Sampling distance along a straight line. Meters.
 constexpr float kLook = 0.2f;
 
-// Clockwise from east, the straight ones even and the diagonals odd.
+// Clockwise from east. Even indexes are straight, odd ones diagonal.
 constexpr std::array<std::array<int, 2>, 8> kWays = {{
     {1, 0},
     {1, 1},
@@ -36,10 +36,10 @@ constexpr std::array<std::array<int, 2>, 8> kWays = {{
     {1, -1},
 }};
 
-// More than a stair climbs in a meter, for the estimate to stay below the way.
+// Steeper than the stairs, which keeps the estimate admissible.
 constexpr float kSteepest = 1.0f;
 
-// How many squares a start or an end can be from one that's open.
+// Search radius in squares for an open one near the start and the goal.
 constexpr int kNear = 2;
 
 }  // namespace
@@ -101,7 +101,7 @@ StoreyPaths::StoreyPaths(const Terrain& terrain) {
     const auto& [di, dj] = kWays[way];
     const float x = from.at.x.metres() + kSquare * static_cast<float>(di);
     const float z = from.at.z.metres() + kSquare * static_cast<float>(dj);
-    // The storey there can be another one, at the ends of a stair.
+    // The neighbor can be a floor up or down at the end of a stair.
     for (const int storey :
          {from.at.storey, from.at.storey + 1, from.at.storey - 1}) {
       const int spot = SpotIn(storey, x, z);
@@ -116,7 +116,7 @@ StoreyPaths::StoreyPaths(const Terrain& terrain) {
       steps_[k][way] = step(spots_[k], way);
     }
     for (int way = 1; way < 8; way += 2) {
-      // Not past a square that's blocked, which would cut its corner.
+      // A diagonal step needs both adjacent squares open.
       steps_[k][way] = steps_[k][way - 1] >= 0 && steps_[k][(way + 1) % 8] >= 0
                            ? step(spots_[k], way)
                            : -1;
@@ -132,7 +132,7 @@ int StoreyPaths::SpotIn(int storey, float x, float z) const {
     if (layer.storey != storey) {
       continue;
     }
-    // Compared as floats, since a far place doesn't fit in an int.
+    // Compare as floats, since a far position doesn't fit in an int.
     const float i = std::floor((x - layer.x0) / kSquare);
     const float j = std::floor((z - layer.z0) / kSquare);
     if (i >= 0.0f && j >= 0.0f && i < static_cast<float>(layer.across) &&
@@ -151,7 +151,7 @@ int StoreyPaths::SpotNear(const Terrain& terrain, Position at) const {
     for (int di = -kNear; di <= kNear; ++di) {
       const float x = at.x.metres() + static_cast<float>(di) * kSquare;
       const float z = at.z.metres() + static_cast<float>(dj) * kSquare;
-      // The foot of a stair is on the storey over the floor beside it.
+      // A stair counts as the storey above, down to its foot.
       for (int storey = at.storey - 1; storey <= at.storey + 1; ++storey) {
         const int spot = SpotIn(storey, x, z);
         if (spot < 0) {
@@ -171,7 +171,7 @@ int StoreyPaths::SpotNear(const Terrain& terrain, Position at) const {
   return nearest;
 }
 
-// Octile distance, or the climb where that's more.
+// Octile distance or the climb, whichever is larger.
 float StoreyPaths::Estimate(int spot, int goal) const {
   const Spot& from = spots_[spot];
   const Spot& to = spots_[goal];
@@ -198,7 +198,7 @@ std::vector<Position> StoreyPaths::Find(const Terrain& terrain, Position from,
     return {};
   }
   ++search_;
-  // A spot can be in the queue twice, and its longer ways are skipped later.
+  // No decrease-key. Outdated entries are skipped when popped.
   using Entry = std::pair<float, int>;
   std::priority_queue<Entry, std::vector<Entry>, std::greater<>> frontier;
   stamp_[start] = search_;
@@ -250,7 +250,7 @@ std::vector<Position> StoreyPaths::Find(const Terrain& terrain, Position from,
   if (arrived_) {
     spots.push_back(to);
   }
-  // Cut down to the places where the way turns.
+  // String pulling, as in Paths::Straighten().
   std::vector<Position> way;
   Position at = from;
   std::size_t next = 0;

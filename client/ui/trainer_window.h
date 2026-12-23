@@ -13,7 +13,6 @@
 
 namespace nanommo {
 
-/// The skills a trainer teaches, opened with a click on the trainer.
 class TrainerWindow {
  public:
   explicit TrainerWindow(const SkillTable& skills) : skills_(skills) {}
@@ -23,7 +22,6 @@ class TrainerWindow {
   bool open() const { return npc_.has_value(); }
   void Close() { npc_.reset(); }
 
-  /// Returns the skill the player asks for.
   std::optional<protocol::Learn> Build(const std::vector<Figure>& figures,
                                        const protocol::World& world);
 

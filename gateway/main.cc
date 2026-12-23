@@ -20,7 +20,7 @@
 #include "gateway/world_list.h"
 #include "server/login/consul.h"
 
-// A reverse proxy with a certificate browsers trust goes in front of this.
+// Listens without TLS. A reverse proxy in front terminates wss://.
 int main() {
   std::cout << "nanommo gateway: version " << nanommo::kVersion << std::endl;
   uint32_t port = 0;
@@ -41,7 +41,6 @@ int main() {
       nanommo::Setting("NANOMMO_CONSUL_HOST", "127.0.0.1"));
 
   asio::io_context io;
-  // On its own thread, for a slow Consul.
   nanommo::WorldList worlds(
       io, [&consul]() -> absl::StatusOr<std::vector<nanommo::ListedWorld>> {
         absl::StatusOr<std::vector<nanommo::WorldInstance>> instances =

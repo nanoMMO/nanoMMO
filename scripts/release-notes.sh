@@ -1,6 +1,6 @@
 #!/bin/sh
-# Prints a version's notes from CHANGELOG.md, as in scripts/release-notes.sh 0.115.0, with links
-# sent to the tag of GITHUB_REPOSITORY.
+# Prints the notes of a version from CHANGELOG.md, as in scripts/release-notes.sh 0.115.0.
+# Links point to the version's tag in GITHUB_REPOSITORY.
 set -eu
 
 if [ $# -ne 1 ]; then
@@ -12,7 +12,7 @@ repository=${GITHUB_REPOSITORY:-nenuadrian/nanoMMO}
 at="https://github.com/$repository/blob/v$version"
 cd "$(dirname "$0")/.."
 
-# A link without a colon is a path in the repository, unless it's a #heading.
+# Turns relative links into absolute ones, except for #headings.
 awk -v version="$version" -v at="$at" '
   function absolute(text,    out) {
     out = ""

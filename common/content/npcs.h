@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// In meters, how near a player has to be to talk to an NPC.
+/// Meters.
 constexpr float kTalkReach = 4.0f;
 
 struct NpcTable {
@@ -20,7 +20,7 @@ struct NpcTable {
   std::vector<npcs::Spawn> spawns;
 };
 
-/// The lands of spawns are left to CheckContent.
+/// CheckContent() checks the lands of spawns.
 absl::StatusOr<NpcTable> ParseNpcs(std::string_view text);
 
 }  // namespace nanommo

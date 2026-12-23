@@ -12,24 +12,41 @@
 
 namespace nanommo {
 
-/// Walks you by your inputs at once, and replays them over the server's worlds.
+/// Client-side prediction with server reconciliation of the player's movement.
+///
+/// ```
+///  keys --Input{sequence=43}--------------------------> server
+///    |                                                    | one input a tick
+///    +--Walk()--> pending_ [41][42][43]                   |
+///    |               |                                    |
+///    |               v                                    |
+///    |            Correct() <--World{acked=41, x_cm, z_cm}+
+///    |               | 1. drop pending inputs <= acked
+///    |               | 2. at_ = server position
+///    |               | 3. replay [42][43] with WalkAlong()
+///    |               v
+///    +--Lead()--> drawn = at_ + error_ + lead_
+/// ```
+///
+/// error_ is the old minus the new prediction, which Settle() blends out over
+/// two ticks.
 class Prediction {
  public:
-  /// A tick of the keys sent with the sequence.
+  /// Applies one tick of input and queues it for replay.
   void Walk(const Terrain& terrain, uint32_t sequence, float direction_x,
             float direction_z, bool run, float seconds);
 
-  /// A small correction fades, and a large one is a jump.
+  /// Reconciles with a snapshot. Errors under 2 m blend out, larger ones snap.
   void Correct(const Terrain& terrain, Position at, uint32_t acked,
                float seconds);
 
   void Settle(float seconds);
 
-  /// Draws you part of a tick ahead with the keys held now.
+  /// Sets lead_, the walk since the last tick with the keys held now.
   void Lead(const Terrain& terrain, float direction_x, float direction_z,
             bool run, float seconds);
 
-  /// In meters for the shown places, with the correction still to fade.
+  /// Prediction, and the drawn position in meters.
   Coordinate x() const { return at_.x; }
   Coordinate z() const { return at_.z; }
   int storey() const { return at_.storey; }
@@ -40,7 +57,7 @@ class Prediction {
   /// Inputs sent and not yet acked.
   std::size_t pending() const { return pending_.size(); }
 
-  /// The walls your steps stop at, such as a lobby's in Campus Martius.
+  /// Colliders on top of the terrain, such as the walls of a lobby.
   void set_built(Built built) { built_ = std::move(built); }
   void set_pace(const Pace& pace) { pace_ = pace; }
 
@@ -55,7 +72,7 @@ class Prediction {
   Position at_;
   float error_x_ = 0.0f;
   float error_z_ = 0.0f;
-  // In m/s.
+  // Speed at which the error closes, in m/s.
   float closing_ = 0.0f;
   float lead_x_ = 0.0f;
   float lead_z_ = 0.0f;
@@ -64,7 +81,7 @@ class Prediction {
   Pace pace_;
 };
 
-/// The server's world, with you where the prediction has you.
+/// The snapshot with the player's predicted position, motion and yaw.
 protocol::World Predicted(const protocol::World& world,
                           const Prediction& prediction, float direction_x,
                           float direction_z, bool run);

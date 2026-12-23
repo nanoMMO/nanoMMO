@@ -1,4 +1,4 @@
-# A separate project, as a deploy starts the game's containers again.
+# A separate project, since a deploy recreates the game's containers.
 name: nanommo-runner
 
 services:
@@ -8,14 +8,14 @@ services:
       RUNNER_URL: ${RUNNER_URL:-}
       RUNNER_TOKEN: ${RUNNER_TOKEN:-}
       NANOMMO_HOME: ${HOME}
-      # For Docker's and git's settings, as the user may have no home here.
+      # For the settings of Docker and git. The user may have no home in the image.
       HOME: /home/runner
-    # What it writes in the home folder stays the user's.
+    # Files written to the home folder keep their owner.
     user: ${NANOMMO_USER:?the user's id and group}
     volumes:
-      # The server's Docker, which a deploy builds and starts the game with.
+      # The host's Docker, for building and starting the game.
       - /var/run/docker.sock:/var/run/docker.sock
-      # At the server's own path, where Docker looks for what's mounted.
+      # Same path as on the host, where Docker resolves bind mounts.
       - ${HOME}:${HOME}
     group_add:
       - ${DOCKER_GROUP:?the group of Docker's socket}

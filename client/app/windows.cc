@@ -26,7 +26,7 @@ Windows::Windows(const Content& content)
       bag(content.items),
       item_previews(content.items),
       trade(content.items),
-      // A phone's screen has little room, and its chat starts closed.
+      // Closed by default on a phone, where it covers most of the screen.
       chat(!TouchScreen()),
       trainer(content.skills),
       merchant(content.items),
@@ -94,9 +94,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             uint32_t pick_up, Settings& settings,
                             bool* reset_hotbar, Hotbar& hotbar) {
   const protocol::World& world = connection.world();
-  // What's in the world waits under the full-screen menu.
   const bool under = game_menu.open();
-  // On a computer the events have a separate window while it's open.
   const bool events_apart = settings.ui.events && !layout.touch;
   if (events_apart && !under) {
     BuildEvents(connection.chat(), content, layout.events, &settings.ui.events);
@@ -138,7 +136,6 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     protocol::Input say = sent;
     const std::optional<items::Stack> linked = chat.TakeLink(*line);
     say.set_mark(chat.TakeMark(*line));
-    // An unknown command brings up the ones the game knows.
     if (const std::optional<uint32_t> emote =
             EmoteLine(*line, content.emotes)) {
       say.set_emote(*emote);
@@ -150,7 +147,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     }
     connection.Send(say);
   }
-  // Keeps the settings from being written for a size that rounds the same.
+  // Tolerance keeps rounding from dirtying the settings each frame.
   if (chat.open() && !under) {
     const Vector2 kept = chat.kept_size();
     if (std::abs(kept.x - settings.ui.chat_width) >= 0.5f ||
@@ -162,7 +159,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   if (!under) {
     BuildMeetings(connection, sent, figures);
   }
-  // With what we've just done in the bag in it already.
+  // Includes actions the server hasn't acked yet.
   const protocol::Inventory shown =
       predicted_bag.Shown(connection.inventory(), GetFrameTime());
   if (!connection.trade().partner().empty() && !trading) {

@@ -12,8 +12,6 @@
 namespace nanommo {
 namespace {
 
-// A tower whose stair turns once round a drum from the ground to storey 1,
-// with a landing east of the middle, and a room beside it on two storeys.
 StoreyPlan Tower() {
   StoreyPlan plan;
   plan.floors.push_back({.storey = 0,

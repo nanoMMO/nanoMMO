@@ -6,10 +6,10 @@
 
 namespace nanommo::android {
 
-/// As in `am start --es host 10.0.2.2`, which sends one called host.
+/// `am start --es NAME VALUE`. nullopt if unset.
 std::optional<std::string> StringExtra(const char* name);
 
-/// As in `--ez offline true`, and false when there's none.
+/// `am start --ez NAME true`. false if unset.
 bool BooleanExtra(const char* name);
 
 }  // namespace nanommo::android

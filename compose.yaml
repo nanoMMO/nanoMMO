@@ -1,13 +1,14 @@
 name: nanommo
 
-# For the containers that log the most, since Docker keeps a log whole by default.
+# For the most verbose containers. Docker doesn't rotate logs by default.
 x-logs: &logs
   driver: json-file
   options:
     max-size: 10m
     max-file: "3"
 
-# Players reach the login server, the worlds and the website. The other ports stay on this machine.
+# The login server, the worlds, the gateway and the website are public. The other ports are bound to
+# localhost.
 services:
   mysql:
     image: mysql:26.10.0
@@ -60,7 +61,7 @@ services:
       CLICKHOUSE_PASSWORD: nanommo
     volumes:
       - clickhouse:/var/lib/clickhouse
-      # Run once, as ClickHouse starts on an empty volume.
+      # Runs when the volume is empty.
       - ./monitoring/clickhouse:/docker-entrypoint-initdb.d:ro
       - ./monitoring/clickhouse.yaml:/etc/clickhouse-server/config.d/nanommo.yaml:ro
     ports:
@@ -115,7 +116,7 @@ services:
       redis:
         condition: service_healthy
 
-  # Browsers reach the servers through it, at ws://localhost:8090, or wss:// behind a proxy.
+  # WebSocket at ws://localhost:8090, or wss:// behind a proxy.
   gateway:
     build:
       context: .
@@ -185,7 +186,7 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
 
-  # Runs a world's battle land alone, on its hours or when scripts/campus.sh calls it.
+  # Campus Martius of a world. Open on schedule or through scripts/campus.sh.
   campus:
     extends:
       service: server
@@ -313,7 +314,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.16.0
     logging: *logs
-    # 31 days, for a 30-day error budget. Tempo writes its metrics with exemplars.
+    # 31 days, to cover the 30-day error budget. Tempo writes span metrics with exemplars.
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -386,7 +387,7 @@ services:
   alloy:
     image: grafana/alloy:v1.22.0
     command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
-    # It loads an eBPF program into the kernel, and reads the other containers' processes.
+    # For the eBPF profiler, which reads the processes of the other containers.
     privileged: true
     pid: host
     environment:
@@ -394,7 +395,7 @@ services:
     volumes:
       - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    # OpenTelemetry's protocol over HTTP.
+    # OTLP over HTTP.
     ports:
       - "127.0.0.1:4318:4318"
     depends_on:
@@ -407,10 +408,10 @@ services:
     logging: *logs
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
-      # Explore, where a trace opens, is an editor's. Grafana listens on this machine alone.
+      # Explore needs the editor role. Grafana is bound to localhost.
       GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nanommo-server.json
-      # Installed as Grafana starts, before it reads the data sources.
+      # Installed at startup, before the data sources are read.
       GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.23.2
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro

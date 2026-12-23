@@ -1,5 +1,3 @@
-// The quests as a tab of the game menu.
-
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -34,7 +32,6 @@ const char* GiverOf(const Content& content, const quests::Quest& quest) {
                                            : Tr("someone");
 }
 
-// Where the monster has its home, and what it is.
 looks::Scene SceneOf(const Content& content, uint32_t id,
                      const quests::Quest& quest) {
   looks::Scene scene{.seed = id, .count = quest.kill().count()};

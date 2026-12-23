@@ -15,7 +15,7 @@ namespace nanommo {
 
 namespace {
 
-// The share of a new round trip in the one shown.
+// Weight of a new sample in the moving average.
 constexpr float kSmoothing = 0.1f;
 
 }  // namespace
@@ -31,7 +31,7 @@ void RoundTrip::Acked(uint32_t acked, double now) {
   milliseconds_ = milliseconds_ == 0.0f
                       ? measured
                       : milliseconds_ + (measured - milliseconds_) * kSmoothing;
-  // Those before it won't be acked on their own.
+  // Older inputs were acked implicitly.
   sent_.erase(sent_.begin(), std::next(sent));
 }
 

@@ -16,21 +16,21 @@ namespace nanommo::cinema {
 
 absl::StatusOr<Film> ReadFilm(const std::string& path);
 
-/// Its place in Lands().
+/// Index in Lands().
 int LandOf(const Shot& shot);
 
-/// As the server builds it for the first world.
+/// Same terrain as the server's first world.
 Terrain TerrainOf(const world::World& world, int land);
 
-/// 1 for as fast as the film, and 0.25 for four times slower.
+/// 1 for real time, 0.25 for four times slower.
 float SpeedAt(const Shot& shot, float seconds);
 
-/// The game's clock against the film's.
+/// Maps film time to game time.
 class Clock {
  public:
   explicit Clock(const Shot& shot) : shot_(shot), game_(shot.from()) {}
 
-  /// Returns how far the game moved.
+  /// Returns the game time that passed.
   float Advance(float seconds);
 
   float film() const { return film_; }
@@ -44,16 +44,16 @@ class Clock {
 
 Vector3 Place(const Point& point, const Terrain& terrain);
 
-/// `tall` takes the camera for a tall picture.
+/// tall selects the camera for portrait video.
 Camera3D CameraAt(const Shot& shot, float seconds, bool tall,
                   const Terrain& terrain);
 
-/// Plays a shot, with its walks, charges, skills and hits.
+/// Simulates a shot. Walks, charges, skills and hits.
 class Stage {
  public:
   Stage(const Shot& shot, const Content& content);
 
-  /// `game` can't be before the last one.
+  /// game must not decrease between calls.
   protocol::World At(float game);
 
  private:
@@ -64,7 +64,7 @@ class Stage {
     uint32_t hits = 1;
     bool fallen = false;
     protocol::Motion motion = protocol::MOTION_IDLE;
-    /// While it's knocked back.
+    /// Knockback path.
     Vector2 pushed_from{};
     Vector2 pushed_to{};
     float pushed_at = -1.0f;

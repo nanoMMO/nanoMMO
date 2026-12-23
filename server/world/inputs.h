@@ -17,25 +17,25 @@
 
 namespace nanommo {
 
-/// The players' inputs, in a world server or a client that plays alone.
-/// A numbered input's keys wait for their tick.
+/// Input queues of the world server and the offline client. Numbered inputs
+/// apply one per tick, as client-side prediction expects.
 class Inputs {
  public:
-  /// More than this wait after the network held some back, and the oldest go.
+  /// Longer queues drop their oldest input. Bursts come from network jitter.
   static constexpr std::size_t kMostQueued = 5;
 
-  /// A slow frame sends two or three at once. Past this, a tick skips one.
+  /// A tick skips one input beyond this. A slow client frame sends two or
+  /// three.
   static constexpr std::size_t kMostBehind = 3;
 
-  /// A queue that doesn't get this short in kSteadyTicks drops one input.
+  /// A queue that stays this long for kSteadyTicks drops one, against latency.
   static constexpr std::size_t kMostSteady = 2;
   static constexpr int kSteadyTicks = 20;
 
-  /// The most a blow in a duel looks back, for what its client draws behind and
-  /// the round trip.
+  /// Lag compensation limit. Covers the interpolation delay and the round trip.
   static constexpr std::chrono::milliseconds kMostRewind{200};
 
-  /// Keys without a number are set at once, unless the player numbers theirs.
+  /// Queues a numbered input. Others apply at once, unless there is a queue.
   void Take(World& land, uint32_t id, const protocol::Input& input);
 
   void Apply(const std::function<World*(uint32_t)>& land_of);
@@ -45,7 +45,7 @@ class Inputs {
   void Leave(uint32_t id);
 
  private:
-  /// The fewest waiting at the start of a tick, since the last check.
+  /// Shortest queue length since the last check.
   struct Steady {
     std::size_t fewest = std::numeric_limits<std::size_t>::max();
     int ticks = 0;
