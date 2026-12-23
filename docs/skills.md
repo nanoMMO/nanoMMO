@@ -25,7 +25,7 @@ by the client from this file.
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
 
 The file also lists `starting`, the skills all players know from their first login, `attack`,
-the swing on Space, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
+the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
 fishing takes the poses of ([Fishing](gameplay.md#fishing)). Those four are poses alone, which the
 world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC teaches the ids its
 `teaches` lists ([Learning skills](gameplay.md#learning-skills)).

@@ -34,6 +34,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `walk`, `run` | The parameters of a step, such as speed, cycle and the share of it a foot is down, with `lands`, when the legs land as shares of the cycle, and a `move` that loops over the cycle, such as a tail that sways, and `fold`, the degrees a hoof folds back while it is in the air |
 | rig | `ride` | The pose of a player on a mount, whose keys turn the legs and the arms over the standing pose |
 | rig | `tread`, `swim` | Loops over the standing pose for treading water and for a stroke, whose keys stand upright, since the client tips the body forward by the way it swims |
+| rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 
 ## The choices
@@ -50,6 +51,29 @@ The `presets` of the figures file are whole looks offered at the top of the char
 busts. Each names an entry in the lists above, a new character starts from one of them, and all of its
 choices can still be changed. A preset isn't stored, and `ClientHash` leaves the list out, which means it
 can change without a new server.
+
+## Leaps
+
+The `leaps` of a rig are its poses in the air, four moves over time and the `dust` of a landing, as an fx of
+the skills file. The client works out from the height it draws whether a figure is off the ground
+(`Soar` in `client/figures/animator.cc`), for players and mounts alike.
+
+```
+  stand or run            fall                land
+  crouch, push off, rise  over the top, down  feet down, knees give
+  |--- since the jump --->|-- by the speed -->|--- since the landing, by the impact --->
+```
+
+| Field | Played |
+|---|---|
+| `stand` | From the push off a standing player makes |
+| `run` | From the push off on the move, with the leading leg changing from jump to jump |
+| `fall` | From the top of the jump on, and from a walk off an edge, blended in by the speed down |
+| `land` | For a landing, over the walk or the standing pose, deeper with a harder impact |
+
+A figure in the air takes no steps, which stops the sound of its footsteps, and a landing plays one step.
+The own player leaves the ground in the frame of the key, which puts the crouch into the first moments
+in the air.
 
 ## Idles
 

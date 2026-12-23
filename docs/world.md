@@ -139,6 +139,20 @@ land that leaves it out swims by the defaults, and one that writes it sets all o
 | `burn.afloat`, `burn.dived` | share of full health a second | none | 0.12, 0.24 | the damage of lava at the surface and to a diver. A liquid with a `burn` is lava |
 | `burn.lasts` | s | none | 3 | how long the burn goes on after the player leaves |
 
+### Jumps
+
+A land's `jump` says how high its players jump and how they fall ([Jumping](gameplay.md#jumping)). A land
+that leaves it out jumps by the defaults, and one that writes it sets all of its fields.
+
+| Field | Unit | Default | Meaning |
+|---|---|---|---|
+| `height` | m | 1.15 | how high the soles get with the key held, up to 2, which stays under the parapets and walls |
+| `rising`, `falling` | m/s2 | 16, 21.6 | the pull down on the way up and on the way down |
+| `let_go` | share | 3 | multiplies `rising` once the key is up, which makes a tap a low jump, at least 1 |
+| `fastest_fall` | m/s | 18 | the speed a fall stops growing at |
+| `steering`, `coasting` | m/s2 | 12, 3 | how fast the keys change the speed over the ground in the air, and how fast it drops without them |
+| `early`, `late` | s | 0.12, 0.1 | how long before a landing a press counts, and how long after a step off an edge |
+
 ## An example
 
 The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with paths and camps kept
@@ -532,6 +546,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A `liquid` whose `floats` isn't over `wading`, a `pace` outside 0 to 1, a `dive`, `rise` or
   `buoyancy` of 0 or less, a `current` whose `strongest` isn't over 1, which a swimmer would get
   through, or whose `from` is 0, or a `burn` without a rate or a time.
+- A `jump` whose `height` is 0 or over 2, a `rising`, `falling` or `fastest_fall` of 0, or a `let_go`
+  under 1.
 - A gate to a land that isn't in the file, a gate without a gate back from the land it leads to, or
   a dungeon without a gate, which is its way out.
 - A sky colour without three numbers, fog that doesn't go out from 0, a biome with one or two of
