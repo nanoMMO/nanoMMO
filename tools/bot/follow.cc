@@ -10,31 +10,30 @@ namespace nanommo {
 
 namespace {
 
-// In meters from the player, and how many square meters over pi each place
-// takes.
+// Radius of the first place in meters, and m^2 / pi per further place.
 constexpr float kFirst = 2.4f;
 constexpr float kEach = 2.2f;
 
-// In meters from its place.
+// Meters from the place.
 constexpr float kThere = 0.5f;
 constexpr float kSetOff = 1.5f;
 
-// In meters behind its place.
+// Meters behind the place.
 constexpr float kRunFrom = 4.0f;
 constexpr float kWalkUnder = 1.5f;
 
-// In seconds, how long it takes to close the gap.
+// Seconds to close the gap.
 constexpr float kClosing = 0.6f;
-// The share of the way to the speed it wants that it gets in a tick, and the
-// m/s under which it stands.
+// Fraction of the velocity change applied per tick, and the m/s that count as
+// standing.
 constexpr float kEase = 0.2f;
 constexpr float kStanding = 0.15f;
 
-// In meters from the player it follows.
+// Meters from the followed player.
 constexpr float kNear = 6.0f;
 constexpr float kLeash = 20.0f;
 
-// How long a fight lasts after the last swing, hit or blow.
+// Time without a hit after which a fight counts as over.
 constexpr auto kCalm = std::chrono::seconds(8);
 
 bool Alive(const std::map<uint32_t, protocol::Monster>& monsters, uint32_t id) {
@@ -117,7 +116,7 @@ uint32_t Assist::Foe(const protocol::Player& them,
     if (Alive(monsters, monster_)) {
       fought_ = std::max(fought_, *hurt_);
     } else {
-      // The nearest is taken for the one that hurt them.
+      // The event has no attacker, so assume the nearest.
       float nearest = kNear;
       for (const auto& [id, monster] : monsters) {
         if (monster.motion() != protocol::MOTION_DEAD &&

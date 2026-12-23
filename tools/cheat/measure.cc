@@ -7,9 +7,9 @@ namespace nanommo {
 
 namespace {
 
-// In seconds, long enough to even out a late tick.
+// Seconds. Long enough to average out a late tick.
 constexpr double kOver = 1.0;
-// In seconds, as a swing takes about one.
+// Seconds. A swing takes about one.
 constexpr double kHitsOver = 5.0;
 
 }  // namespace

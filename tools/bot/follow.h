@@ -11,27 +11,26 @@
 
 namespace nanommo {
 
-/// A golden angle apart by number and farther out, as seeds in a sunflower. The
-/// hundredth is 15 m away.
+/// Sunflower spiral, golden angle between places. The hundredth is 15 m out.
 Place FollowPlace(uint32_t number, float x, float z);
 
 struct KeepingUp {
   bool moving = false;
   bool running = false;
-  /// In m/s.
+  /// m/s.
   float x = 0.0f;
   float z = 0.0f;
 };
 
-/// Running to its place already, as the world's way there leaves it.
+/// State after walk_to, which arrives at running speed.
 KeepingUp AtARun(Place place, float x, float z);
 
-/// The keys that take it to its place, for once a tick. It eases into a new
-/// speed and a new way, and slows as it gets there.
+/// Movement keys toward the place, with eased speed and direction. Call once
+/// per tick.
 protocol::Input KeepUp(KeepingUp& state, Place place, float x, float z,
                        bool they_run);
 
-/// The monster that the player a bot follows is fighting.
+/// Finds the monster that the followed player is fighting.
 class Assist {
  public:
   using Clock = std::chrono::steady_clock;
@@ -40,7 +39,7 @@ class Assist {
 
   void Hurt(Clock::time_point now);
 
-  /// By id, or 0.
+  /// Monster id, or 0.
   uint32_t Foe(const protocol::Player& them,
                const std::map<uint32_t, protocol::Monster>& monsters,
                Clock::time_point now);

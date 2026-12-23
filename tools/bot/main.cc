@@ -50,24 +50,24 @@ constexpr uint16_t kGamePort = 7777;
 constexpr uint16_t kLoginPort = 7778;
 constexpr uint16_t kMetricsPort = 9465;
 
-// 16 doesn't divide the tick's 50, which spreads the frames over it.
+// Doesn't divide the 50 ms tick, so the frames spread over it.
 constexpr std::chrono::milliseconds kFrame(16);
 
-// The world on kGamePort.
+// World on kGamePort.
 constexpr char kWorld[] = "Ember";
 
-// In meters.
+// Meters.
 constexpr float kCamp = 8.0f;
 constexpr float kSpacing = 1.5f;
 
-// How long a bot has to reach its world, or to notice it has lost it.
+// Time for a bot to connect, or to notice a lost connection.
 constexpr std::chrono::seconds kGrace(5);
 
-// Each waits for the login server, and the other bots for it.
+// LogIn blocks the thread of all bots.
 constexpr int kRejoinsPerSecond = 5;
 
-// How far apart a town's bots log in without a ramp, and seconds between file
-// reads.
+// Default delay between logins in a town, and seconds between reads of its
+// file.
 constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
 
@@ -78,15 +78,15 @@ constexpr auto kLostFor = std::chrono::seconds(5);
 constexpr auto kSummonEvery = std::chrono::seconds(20);
 
 constexpr auto kFoundAgain = std::chrono::seconds(30);
-// An invitation runs out after a minute.
+// Invitations expire after a minute.
 constexpr auto kAskAgain = std::chrono::seconds(61);
 constexpr int kLeaveAtOnce = 5;
 
-// In meters a second from the west.
+// m/s from the west.
 constexpr std::pair<std::string_view, float> kWinds[] = {
     {"calm", 0.0f}, {"breeze", 6.0f}, {"gale", 22.0f}};
 
-// Viewers pick one by its word, and the text is ours alone.
+// Viewers choose the key, so no text of theirs reaches the chat.
 constexpr std::pair<std::string_view, std::string_view> kSayings[] = {
     {"hi", "Hi all!"}, {"gg", "GG!"},         {"wow", "Wow!"},
     {"lol", "Haha"},   {"hype", "Let's go!"}, {"bye", "Bye all!"},
@@ -117,7 +117,7 @@ struct TownGuild {
   std::chrono::steady_clock::time_point founded;
 };
 
-// Its guilds, with commas between them.
+// Comma-separated.
 std::vector<TownGuild> TownGuilds(const std::string& names) {
   std::vector<TownGuild> guilds;
   for (const std::string_view name :
@@ -133,7 +133,7 @@ struct Who {
   std::optional<nanommo::protocol::Looks> looks;
 };
 
-// Makes the account and the character the first time, and returns a token.
+// Creates the account and the character on first use. Returns a token.
 absl::StatusOr<std::string> LogIn(const std::string& host,
                                   asio::ssl::context& tls, const Who& who) {
   nanommo::protocol::LoginRequest request;
@@ -168,7 +168,7 @@ absl::StatusOr<std::string> LogIn(const std::string& host,
       *create.mutable_looks() = *who.looks;
     }
     reply = Ask(host, tls, create);
-    // Someone else may have the name.
+    // The name may be taken by another account.
     if (!reply.ok() && absl::IsPermissionDenied(reply.status())) {
       create.set_name(who.name.substr(0, 13) + "_" +
                       std::to_string(10 + Hash(who.name) % 90));
@@ -188,7 +188,7 @@ absl::StatusOr<std::string> LogIn(const std::string& host,
   return reply->token();
 }
 
-// Names are 3 to 16 letters, digits and underscores, one to a line.
+// One name per line, 3 to 16 letters, digits and underscores.
 std::vector<std::string> ReadNames(const std::string& file) {
   std::vector<std::string> names;
   std::ifstream in(file);
@@ -246,7 +246,7 @@ class Swarm {
         frame_(io),
         random_(static_cast<uint32_t>(first)) {
     if (!town_.empty()) {
-      // The keeper comes first, and NANOMMO_GAME_MASTERS has to name them.
+      // The keeper is first, and has to be in NANOMMO_GAME_MASTERS.
       if (!keeper_.empty()) {
         named_.push_back(keeper_);
       }
@@ -255,7 +255,7 @@ class Swarm {
           named_.push_back(std::move(name));
         }
       }
-      // Skips what's in the file already.
+      // Skip old commands.
       commands_ = (std::filesystem::path(town_).parent_path() / "commands.txt")
                       .string();
       std::error_code ignored;
@@ -273,7 +273,7 @@ class Swarm {
   }
 
  private:
-  // Odd numbers are Red and even ones Blue, each led by its first.
+  // Odd numbers join Red, even ones Blue. The first of each leads.
   std::optional<nanommo::Side> SideOf(int number) const {
     if (!war_) {
       return std::nullopt;
@@ -281,7 +281,7 @@ class Swarm {
     const bool red = number % 2 == 1;
     nanommo::Side side{.guild = red ? "Red" : "Blue",
                        .enemy = red ? "Blue" : "Red"};
-    // In lines of five at the side's camp.
+    // Rows of five at the camp.
     const int place = (number - first_) / 2;
     const int line = place / 5;
     const int in_line = place % 5;
@@ -348,12 +348,12 @@ class Swarm {
     }
   }
 
-  // A line is "<name> <command> [<word>]", from the stream's watcher.
+  // Lines of "<name> <command> [<word>]", appended by the chat watcher.
   void ReadCommands() {
     if (town_.empty()) {
       return;
     }
-    // The keeper hides each time they come in.
+    // Hide the keeper after each login.
     if (!keeper_.empty() && !bots_.empty() && bots_[0]->connected() &&
         hidden_ != bots_[0].get()) {
       nanommo::protocol::Input hide;
@@ -361,7 +361,7 @@ class Swarm {
       bots_[0]->Act(hide);
       hidden_ = bots_[0].get();
     }
-    // Says that the weather a viewer asked for came.
+    // Logged for the chat watcher.
     if (!keeper_.empty() && !bots_.empty() && bots_[0]->connected()) {
       const nanommo::protocol::Weather weather = bots_[0]->sky().weather();
       if (weather != weather_) {
@@ -378,7 +378,8 @@ class Swarm {
         std::chrono::steady_clock::now(),
         [this](const Command& next) {
           const auto* actor = Named(next.global() ? keeper_ : next.who);
-          // A bot is connected before its first world and skills come.
+          // connected() is true before the first snapshot and the skills
+          // arrive.
           return actor != nullptr && actor->connected() &&
                  !actor->name().empty() &&
                  (next.action != "skill" || !actor->skills().empty());
@@ -398,13 +399,13 @@ class Swarm {
     in.seekg(0, std::ios::end);
     const auto size = static_cast<std::uintmax_t>(in.tellg());
     if (size < read_to_) {
-      read_to_ = 0;  // The file was started again.
+      read_to_ = 0;  // The file was truncated.
     }
     in.seekg(static_cast<std::streamoff>(read_to_));
     std::string line;
     while (std::getline(in, line)) {
       if (in.eof()) {
-        break;  // A line still being written, read again next time.
+        break;  // Incomplete line, read again next time.
       }
       read_to_ += line.size() + 1;
       pending_.Add(line, std::chrono::steady_clock::now());
@@ -572,12 +573,12 @@ class Swarm {
     }
   }
 
-  // The keeper is in the first, and a name stays in the same one.
+  // By name hash, so a bot keeps its guild. The keeper is in the first.
   std::size_t GuildOf(std::size_t bot) const {
     return bot == 0 ? 0 : Hash(named_[bot]) % guilds_.size();
   }
 
-  // The server lets a player act on guilds once a second.
+  // Called once per second, the server's limit for guild actions.
   void Enrol() {
     if (town_.empty() || keeper_.empty() || guilds_.empty() || bots_.empty() ||
         !bots_[0]->connected()) {
@@ -589,7 +590,7 @@ class Swarm {
     }
   }
 
-  // Out of a guild of the town that isn't its own.
+  // Leaves a town guild that isn't the assigned one.
   void LeaveOthers() {
     const auto now = std::chrono::steady_clock::now();
     int leaving = 0;
@@ -612,7 +613,7 @@ class Swarm {
     }
   }
 
-  // An officer or the leader, or else the first who could found it.
+  // The leader or an officer, else the first bot that can found the guild.
   nanommo::Bot* Recruiter(std::size_t guild) {
     nanommo::Bot* founder = nullptr;
     for (std::size_t i = 0; i < bots_.size(); ++i) {
@@ -706,7 +707,8 @@ class Swarm {
     });
   }
 
-  // Bots play against a single machine, and the move's port is enough.
+  // Reconnects bots after a handover. Uses the move's port alone, since the
+  // servers share a host.
   void Follow() {
     int moved = 0;
     for (std::size_t i = 0; i < bots_.size(); ++i) {
@@ -715,7 +717,7 @@ class Swarm {
         continue;
       }
       std::error_code error;
-      // IPv4, which the servers listen on.
+      // The servers listen on IPv4.
       const asio::ip::tcp::resolver::results_type next =
           asio::ip::tcp::resolver(io_).resolve(
               asio::ip::tcp::v4(), host_, std::to_string(move->port()), error);
@@ -726,7 +728,7 @@ class Swarm {
       }
       const std::string token = move->token();
       const int number = first_ + static_cast<int>(i);
-      // Kept until we stop, as its handlers may wait on its sockets.
+      // Keep the old bot, since pending handlers refer to it.
       bots_[i]->Leave();
       left_.push_back(std::move(bots_[i]));
       bots_[i] = MakeBot(number);
@@ -765,7 +767,7 @@ class Swarm {
         retry.next = now + nanommo::Backoff(retry.failed++, random_);
         continue;
       }
-      // Kept until we stop, as in Follow.
+      // Keep the old bot, as in Follow().
       bots_[i]->Leave();
       left_.push_back(std::move(bots_[i]));
       bots_[i] = MakeBot(number);
@@ -785,7 +787,7 @@ class Swarm {
       connected += bot->connected() ? 1 : 0;
     }
     metrics_.SetConnected(connected);
-    // After the count, as a bot that moves takes a moment to connect again.
+    // After the count, since reconnecting takes a moment.
     Follow();
     Rejoin();
     if (++reports_ % kTownRead == 0) {
@@ -837,7 +839,7 @@ class Swarm {
   bool udp_;
   bool war_;
   bool campus_;
-  // A town's file of names, or empty.
+  // File of names, or empty.
   std::string town_;
   std::vector<std::string> named_;
   bool adding_ = false;
@@ -891,7 +893,7 @@ int main(int argc, char* argv[]) {
   const std::string transport = argc > 6 ? argv[6] : "udp";
   const bool war = argc > 7 && std::string_view(argv[7]) == "war";
   const bool campus = argc > 7 && std::string_view(argv[7]) == "campus";
-  // town <file> has a bot for each name in the file.
+  // town <file> starts a bot per name in the file.
   const bool town = argc > 7 && std::string_view(argv[7]) == "town";
   if (town && argc < 9) {
     std::cerr << "nanommo bot: town takes the file of names after it\n";
@@ -920,7 +922,7 @@ int main(int argc, char* argv[]) {
   asio::io_context io;
   asio::ip::tcp::resolver resolver(io);
   std::error_code error;
-  // IPv4, which the servers listen on.
+  // The servers listen on IPv4.
   const asio::ip::tcp::resolver::results_type server = resolver.resolve(
       asio::ip::tcp::v4(), host, std::to_string(kGamePort), error);
   if (error) {

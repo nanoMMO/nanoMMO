@@ -1,4 +1,4 @@
-// What a crowd of spiders costs the client a frame, at 60 frames a second.
+// CPU time per frame for a number of spiders at 60 FPS.
 //   nanommo_spiders_bench [spiders]
 
 #include <algorithm>
@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
   }
   nanommo::Spiders spiders;
 
-  // Each walks at the monsters' 1.8 m/s on a separate circle.
+  // Separate circles at the monsters' 1.8 m/s.
   std::vector<nanommo::Figure> figures(count);
   for (int i = 0; i < count; ++i) {
     figures[i].id = static_cast<uint32_t>(i + 1);

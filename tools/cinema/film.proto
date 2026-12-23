@@ -1,11 +1,11 @@
-// Keys and paces are timed on the film's clock, and the rest on the game's.
+// Camera keys and paces are in film time, everything else in game time.
 syntax = "proto3";
 
 package nanommo.cinema;
 
 import "common/protocol/nanommo.proto";
 
-// In meters, with `up` over the ground, or over the still sea with `sea`.
+// Meters. `up` is above the ground, or above sea level with `sea`.
 message Point {
   float x = 1;
   float z = 2;
@@ -13,28 +13,28 @@ message Point {
   bool sea = 4;
 }
 
-// A key without a `look` keeps the one before's.
+// Without `look`, keeps the previous key's.
 message Key {
-  // In seconds of the film, from the shot's start.
+  // Seconds of film time from the start of the shot.
   float at = 1;
   Point eye = 2;
   Point look = 3;
-  // In degrees from bottom to top, or 0 for the key before's (45 at first).
+  // Vertical, in degrees. 0 keeps the previous key's, 45 for the first.
   float fov = 4;
 }
 
 message Orbit {
   Point center = 1;
-  // In meters from the center.
+  // Meters.
   float radius = 2;
   float up = 3;
-  // In degrees from the north (+z) towards the east (+x), at the start and end.
+  // Degrees from +z toward +x, at the start and the end.
   float from = 4;
   float to = 5;
   float fov = 6;
 }
 
-// 1 is as fast as the film, and 0.25 four times slower.
+// 1 is real time, 0.25 four times slower.
 message Pace {
   float at = 1;
   float speed = 2;
@@ -43,7 +43,7 @@ message Pace {
 message Cast {
   float at = 1;
   uint32 skill = 2;
-  // A monster's id here, or 0 for none.
+  // Monster id in the shot, or 0.
   uint32 target = 3;
 }
 
@@ -57,32 +57,32 @@ message Player {
   uint32 id = 1;
   string name = 2;
   Point at = 3;
-  // In degrees from the north towards the east.
+  // Degrees from +z toward +x.
   float yaw = 4;
   uint32 level = 5;
   uint32 weapon = 6;
   repeated uint32 wearing = 7;
   repeated Cast casts = 8;
   repeated Leg legs = 9;
-  // The id of a monster to face while standing.
+  // Id of a monster to face while standing.
   uint32 face = 10;
-  // Unset, their id picks.
+  // Derived from the id if unset.
   nanommo.protocol.Looks looks = 11;
 }
 
 message Monster {
   uint32 id = 1;
-  // By its id in monsters.txtpb.
+  // Id in monsters.txtpb.
   uint32 kind = 2;
   Point at = 3;
-  // A player's id, or 0 to face `yaw`.
+  // Player id, or 0 to use yaw.
   uint32 face = 4;
   float yaw = 5;
   uint32 level = 6;
-  // 0 for when the skills' hits have taken its last.
+  // Time of death. 0 lets the hits decide.
   float dies = 7;
   repeated Leg legs = 8;
-  // The id of the player it runs at, from `charge_at`.
+  // Id of the player it attacks from charge_at on.
   uint32 charge = 9;
   float charge_at = 10;
   // 1 if unset.
@@ -92,23 +92,23 @@ message Monster {
 message Pack {
   uint32 kind = 1;
   Point center = 2;
-  // In meters.
+  // Meters.
   float radius = 3;
   uint32 count = 4;
-  // Their ids count up from this one.
+  // Ids count up from this one.
   uint32 first = 5;
   uint32 face = 6;
   uint32 charge = 7;
   float charge_at = 8;
   uint32 hits = 9;
   uint32 level = 10;
-  // In degrees from the north towards the east, for a `face` of 0.
+  // Degrees from +z toward +x. Used if face is 0.
   float yaw = 11;
-  // 0 for when the skills' hits have taken their last.
+  // Time of death. 0 lets the hits decide.
   float dies = 12;
 }
 
-// Towards the sun.
+// Toward the sun.
 message Direction {
   float x = 1;
   float y = 2;
@@ -119,37 +119,37 @@ message Sky {
   float fog_near = 1;
   float fog_far = 2;
   Direction sun = 3;
-  // The share of the land's clouds, from 0 to 1.
+  // Fraction of the land's cloudiness, 0 to 1.
   optional float cloudiness = 4;
-  // Times the land's own light, or 0 for the same.
+  // Factor on the land's light. 0 means 1.
   float light = 5;
   // 0 is midnight, 0.25 sunrise, 0.5 noon and 0.75 sunset.
   optional float day = 6;
-  // Days a second of the film, with 1/60 for a day in a minute.
+  // Days per second of film time.
   float days = 7;
   // RAIN, STORM, MIST, ASH or FIRE.
   string weather = 8;
-  // From the shot's start to its end.
+  // At the start and the end of the shot.
   float strength = 9;
   optional float strength_to = 10;
-  // At the start, or else as wet as the weather makes it.
+  // At the start. Unset, follows from the weather.
   optional float wetness = 11;
-  // In meters a second. Unset, a light breeze, or a gale in a storm.
+  // m/s. Unset, a light breeze, or a gale in a storm.
   optional float wind_x = 12;
   optional float wind_z = 13;
 }
 
-// Over a player's shoulder, drifting in towards them.
+// Over-the-shoulder camera that drifts toward the player.
 message Shoulder {
-  // By their id in the shot.
+  // Id in the shot.
   uint32 player = 1;
   Point look = 2;
-  // In meters, with `side` to their right, or to their left below 0.
+  // Meters. A positive side is to the player's right.
   float back = 3;
   float back_end = 4;
   float up = 5;
   float side = 6;
-  // In degrees, top to bottom.
+  // Vertical, in degrees.
   float fov = 7;
   float tall_fov = 8;
 }
@@ -158,16 +158,16 @@ message Shot {
   string id = 1;
   // Meadows, Ashlands or Crypt.
   string land = 2;
-  // Of the film.
+  // Film time.
   float seconds = 3;
-  // Where the game's clock starts.
+  // Game time at the start of the shot.
   float from = 4;
   repeated Key camera = 5;
   Orbit orbit = 6;
-  // For a tall picture, when it needs a different camera.
+  // For portrait video, if it needs another camera.
   repeated Key tall = 7;
   Orbit tall_orbit = 8;
-  // From 0 to 1, how much the camera eases in and out.
+  // 0 to 1. Easing at both ends of the camera path.
   float ease = 9;
   repeated Pace pace = 10;
   repeated Player players = 11;
@@ -175,16 +175,16 @@ message Shot {
   Sky sky = 13;
   repeated Pack packs = 14;
   Shoulder shoulder = 15;
-  // From 0 to 1, as loud as the game's, and in seconds into the track.
+  // Volume from 0 to 1, and the offset into the track in seconds.
   float music = 16;
   float music_from = 17;
-  // A file's name in the music folder, or the first in name order.
+  // File name in the music folder. The first by name if unset.
   string song = 18;
 }
 
 message Film {
   repeated Shot shots = 1;
-  // Cel shading's, which older films set.
+  // Cel shading, still set by older films.
   reserved 2;
   reserved "cel_shading";
 }

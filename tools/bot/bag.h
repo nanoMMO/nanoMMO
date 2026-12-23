@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// Drinks at half health or less, or else wears what goes in a free slot.
+/// Drinks a potion below half health, else equips an item with a free slot.
 std::optional<protocol::ItemAction> Tend(const ItemTable& items,
                                          const protocol::Inventory& bag,
                                          int health, int max_health,

@@ -1,4 +1,4 @@
-// Trains the spider's policy with HNE's PPO, and writes it as JSON.
+// Trains the spider's policy with HNE's PPO and writes it as JSON.
 //   nanommo_rl_train <folder> [steps]
 
 #include <chrono>

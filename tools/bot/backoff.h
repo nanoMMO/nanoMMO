@@ -6,7 +6,8 @@
 
 namespace nanommo {
 
-/// Doubles from a second up to thirty, and takes a random half to all of it.
+/// Exponential backoff from 1 s to 30 s, with jitter between half and all of
+/// it.
 std::chrono::milliseconds Backoff(int failed, std::mt19937& random);
 
 }  // namespace nanommo

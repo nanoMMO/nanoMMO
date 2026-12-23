@@ -23,32 +23,32 @@ struct Trip {
   float to_z = 0.0f;
   float closest = std::numeric_limits<float>::infinity();
   int stuck = 0;
-  /// In meters from the end, how close counts as there.
+  /// Meters. Arrival radius.
   float there = 3.0f;
 };
 
 Place RandomGate(std::mt19937& random, int land);
 
-/// Within 170 meters of the middle, or one time in five, through the gate.
+/// Within 170 m of the center, or through the gate with a probability of 1/5.
 Trip RandomTrip(std::mt19937& random, const Place& gate);
 
-/// In meters, inside the Meadows' wall.
+/// Meters. Inside the wall of the Meadows' town.
 inline constexpr float kTownStroll = 14.0f;
 
-/// Within `reach` meters of the middle, spread evenly.
+/// Uniform over a disk of `reach` meters around the center.
 Trip NearTrip(std::mt19937& random, float reach);
 
 inline Trip TownTrip(std::mt19937& random) {
   return NearTrip(random, kTownStroll);
 }
 
-/// std::nullopt once it's there, or has stopped getting closer.
+/// nullopt on arrival, or once it stops getting closer.
 std::optional<protocol::Input> Travel(Trip& trip, float x, float z);
 
-/// In meters past the edge of a monster's skill.
+/// Meters. Safety margin around a monster's skill.
 inline constexpr float kClear = 1.0f;
 
-/// The way out of a monster's coming skill, if the bot's in one.
+/// Direction out of a telegraphed skill, nullopt outside of one.
 std::optional<protocol::Input> StepOut(
     const MonsterTable& table,
     const std::map<uint32_t, protocol::Monster>& monsters, float x, float z);

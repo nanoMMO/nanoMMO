@@ -9,7 +9,6 @@
 
 namespace nanommo {
 
-/// A trip to a monster, an NPC or a herald.
 struct Errand {
   enum class Kind { kHunt, kTake, kTurnIn, kSwear, kMarch };
   Kind kind = Kind::kHunt;
@@ -17,20 +16,19 @@ struct Errand {
   float z = 0.0f;
   uint32_t monster = 0;
   protocol::Quest quest;
-  /// 0 until the bot sees them.
   uint32_t herald = 0;
 };
 
-/// In meters, how near a living boss draws a bot.
+/// Meters. Range at which a living boss attracts bots.
 inline constexpr float kJoinTheFight = 60.0f;
 
-/// `roll` picks among the monsters its quests ask for, to spread the bots out.
+/// roll picks among the suitable monsters, to spread the bots.
 std::optional<Errand> NextErrand(const Content& content,
                                  const protocol::Quests& quests,
                                  const protocol::World& seen, float x, float z,
                                  uint32_t roll = 0);
 
-/// False for one out of sight.
+/// False if it's out of sight.
 bool Dead(const protocol::World& seen, uint32_t monster);
 
 }  // namespace nanommo

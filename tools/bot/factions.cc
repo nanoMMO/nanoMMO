@@ -45,7 +45,7 @@ std::optional<Errand> Oath(const Content& content, uint32_t faction,
                   .z = herald->drawn_z(),
                   .herald = herald->id()};
   }
-  // NPCs come once a second, and the near ones alone.
+  // The snapshot has nearby NPCs alone, so fall back to the spawn table.
   for (const npcs::Spawn& spawn : content.npcs.spawns) {
     if (spawn.kind() == kind && LandNamed(spawn.land()) == land) {
       return Errand{

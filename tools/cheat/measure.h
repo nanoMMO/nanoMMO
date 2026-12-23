@@ -6,13 +6,13 @@
 
 namespace nanommo {
 
-/// How fast the server moves a player, from where its worlds put them.
+/// Speed of a player on the server, measured from snapshots.
 class Speedometer {
  public:
-  /// `sent` is in seconds on the server's clock, and older worlds are left out.
+  /// sent is in seconds of server time. Older snapshots are ignored.
   void Add(double sent, float x, float z);
 
-  /// Along its way over the last second, or 0 before two worlds.
+  /// Path length over the last second. 0 before two snapshots.
   float MetresASecond() const;
 
  private:
@@ -24,13 +24,13 @@ class Speedometer {
   std::deque<Place> places_;
 };
 
-/// The hits a player lands, from the server's events.
+/// Rate of a player's hits, from EVENT_HIT.
 class Hits {
  public:
-  /// `at` is in seconds on our clock.
+  /// at is in seconds of local time.
   void Add(double at, uint32_t amount);
 
-  /// Over the last five seconds.
+  /// Mean over the last 5 s.
   float PerSecond(double now) const;
   float DamagePerSecond(double now) const;
 

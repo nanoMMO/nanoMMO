@@ -19,24 +19,24 @@
 #include "server/world/npcs.h"
 #include "server/world/walking.h"
 
-// Plays with a client's inputs, and checks what the world has to keep true.
+// Drives World with random inputs and checks its invariants.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
   static const absl::NoDestructor<std::shared_ptr<const nanommo::Content>>
       loaded(std::make_shared<const nanommo::Content>(
           *nanommo::ReadContent(NANOMMO_CONTENT_FOLDER)));
   const std::shared_ptr<const nanommo::Content>& content = *loaded;
-  // Made once, as making the island takes a while.
+  // Built once, since terrain generation is slow.
   static const nanommo::Terrain* const island =
       new nanommo::Terrain(1, nanommo::PlainShape(content->world));
   static const absl::NoDestructor<std::shared_ptr<nanommo::Paths>> found(
       std::make_shared<nanommo::Paths>(*island));
   const std::shared_ptr<nanommo::Paths>& paths = *found;
   FuzzedDataProvider input(data, size);
-  // NaNs and infinities too.
+  // Includes NaN and infinity.
   const auto any_float = [&input] {
     return std::bit_cast<float>(input.ConsumeIntegral<uint32_t>());
   };
-  // Past the ends and in slots that don't exist too.
+  // Includes slots out of range.
   const auto any_place = [&input] {
     return input.ConsumeBool()
                ? nanommo::InBag(input.ConsumeIntegralInRange<uint32_t>(0, 30))
@@ -51,7 +51,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     const bool playing = world.players().contains(id);
     switch (input.ConsumeIntegralInRange(0, 13)) {
       case 0:
-        // Up to level four, where the last skill is.
+        // Up to level 4, which unlocks the last skill.
         if (!playing) {
           world.Join(id,
                      {.name = "bot",

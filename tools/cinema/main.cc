@@ -1,4 +1,4 @@
-// Films shots through the game's renderer, as docs/cinema.md explains.
+// Renders films with the game's renderer, see docs/cinema.md.
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -49,27 +49,28 @@ struct Options {
   int height = 1080;
   float fps = 30.0f;
   bool tall = false;
-  /// One frame, at this second of each shot, or -1 for the film.
+  /// Seconds into each shot for a single frame, or -1 for the film.
   float still = -1.0f;
 };
 
 struct Sound {
   nanommo::Samples samples;
   float at = 0.0f;
-  /// The game's speed then, which slows the sound too.
+  /// Pace at that moment, which also slows the sound down.
   float speed = 1.0f;
   float level = 1.0f;
   nanommo::Heard heard;
 };
 
-// A sound to play once the game's clock gets to `game`.
+// Sound to start at game time `game`.
 struct Pending {
   float game = 0.0f;
   nanommo::Samples samples;
   Vector3 at;
 };
 
-// Less than the picture slows, or a quarter speed would drop two octaves.
+// Playback rate in slow motion. sqrt, or quarter speed would drop the pitch by
+// two octaves.
 float Rate(float speed) { return std::clamp(std::sqrt(speed), 0.4f, 1.0f); }
 
 void WriteWave(const std::string& path, const std::vector<float>& left,
@@ -121,7 +122,7 @@ void Mix(const std::vector<Sound>& sounds, float seconds,
       right[start + i] += s * to_right;
     }
   }
-  // Sounds at once can add up past one.
+  // Overlapping sounds can sum to more than 1.
   nanommo::Limit(left);
   nanommo::Limit(right);
   WriteWave(path, left, right);
@@ -223,7 +224,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   };
   const nanommo::Showing showing = {.day_night = shot.sky().has_day(),
                                     .weather = true};
-  // The same lightning each time the shot is filmed.
+  // Same lightning in each render of the shot.
   const uint32_t shot_seed =
       static_cast<uint32_t>(std::hash<std::string>()(shot.id()));
   renderer.weather().set_seed(shot_seed);
@@ -249,7 +250,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
         " -i - -vf vflip -c:v libx264 -preset fast -crf 14 -pix_fmt yuv420p ",
         name, ".video.mp4");
 #if defined(_WIN32)
-    // In text mode, Windows would turn each 10 in the frames into 13 10.
+    // Text mode on Windows would expand \n in the frames to \r\n.
     video = _popen(encode.c_str(), "wb");
 #else
     video = popen(encode.c_str(), "w");
@@ -295,7 +296,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     }
     renderer.Animate(moved);
 
-    // Heard where the camera looks, with its right to the right.
+    // The listener is at the camera's target.
     const Vector3 right = Vector3Normalize(Vector3CrossProduct(
         Vector3Subtract(camera.target, camera.position), camera.up));
     const float speed = nanommo::cinema::SpeedAt(shot, now);
@@ -329,7 +330,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
                      ? nanommo::ArmOf(held->second.look())
                      : nanommo::Arm::kSword,
           .target = figure.target != 0};
-      // Each at its own moment of the game, however slowly it runs by then.
+      // Scheduled in game time, since the pace can change.
       for (nanommo::Phrase& phrase :
            nanommo::Phrases(skill->second, manner, seed++)) {
         const float at = std::exchange(phrase.at, 0.0f);
@@ -425,7 +426,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   return 0;
 }
 
-// A dozen of the highest places, or the shore's, to look out from.
+// Prints up to 12 of the highest places, or places at the shore, for a camera.
 int Heights(const std::string& name, bool shore) {
   if (!nanommo::IsLand(name)) {
     std::cerr << "nanommo_cinema: no land called " << name << '\n';
@@ -450,7 +451,7 @@ int Heights(const std::string& name, bool shore) {
       if (!terrain.Walkable(x, z)) {
         continue;
       }
-      // Dry, with the sea a few steps out on some side.
+      // Dry ground with water within 6 m.
       const bool by_sea =
           height > 0.4f && height < 2.5f &&
           std::ranges::any_of(
@@ -485,7 +486,7 @@ int Heights(const std::string& name, bool shore) {
   return 0;
 }
 
-// The flattest open places for a fight, best first.
+// Prints the flattest open places for a fight, best first.
 int Scout(const std::string& name, float radius) {
   if (!nanommo::IsLand(name)) {
     std::cerr << "nanommo_cinema: no land called " << name << '\n';
@@ -595,7 +596,6 @@ int main(int argc, char** argv) {
     options.height = 1920;
   }
 
-  // The content's world file has the lands that a film names.
   const auto content = nanommo::ReadContent(nanommo::ContentFolder());
   if (!content.ok()) {
     std::cerr << "nanommo_cinema: " << content.status().message() << '\n';
@@ -607,7 +607,7 @@ int main(int argc, char** argv) {
     std::cerr << "nanommo_cinema: " << film.status().message() << '\n';
     return 1;
   }
-  // The window is for its GL context, as the frames go to render textures.
+  // Hidden window for the GL context. Frames go to render textures.
   SetTraceLogLevel(LOG_WARNING);
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(320, 180, "nanoMMO cinema");

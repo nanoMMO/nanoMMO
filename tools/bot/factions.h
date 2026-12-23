@@ -11,18 +11,18 @@
 
 namespace nanommo {
 
-/// Each faction in turn by the seed, or 0 for content without one.
+/// Round robin by seed. 0 if the content has no factions.
 uint32_t FactionFor(const Content& content, uint32_t seed);
 
-/// The faction `turns` after this one, for a town's guilds to be rivals.
+/// The faction `turns` places after this one.
 uint32_t RivalFaction(const Content& content, uint32_t faction,
                       std::size_t turns);
 
-/// To its herald, in sight or where the NPCs file has them, if in this land.
+/// Errand to the faction's herald. nullopt if there is none in this land.
 std::optional<Errand> Oath(const Content& content, uint32_t faction,
                            const protocol::World& seen, int land);
 
-/// The world says once a second, with the names.
+/// Sent once per second, with the names.
 bool Sworn(const protocol::World& seen);
 
 }  // namespace nanommo

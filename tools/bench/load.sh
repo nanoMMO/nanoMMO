@@ -3,7 +3,7 @@ set -euo pipefail
 
 per_step=${1:-250}
 steps=${2:-8}
-# Or campus, once scripts/campus.sh Ember 30 has opened Campus Martius.
+# campus needs an open Campus Martius, from scripts/campus.sh Ember 30.
 mode=${3:-}
 ramp=20
 hold=30
@@ -21,7 +21,7 @@ trap stop EXIT
 docker compose --progress quiet build bots
 
 window="$((hold - 5))s"
-# The bots play in Ember, whose Campus Martius has campus="1" in its metrics.
+# Campus Martius has the same world label, plus campus="1".
 ember='world="Ember"'
 bots=()
 if [[ $mode == campus ]]; then
@@ -32,12 +32,12 @@ quantile="sum by (le) (rate(nanommo_tick_duration_seconds_bucket{$ember}[$window
 saves="sum by (le) (rate(nanommo_save_duration_seconds_bucket{$ember}[$window]))"
 monsters="rate(nanommo_monsters_duration_seconds_sum{$ember}[$window])
   / rate(nanommo_monsters_duration_seconds_count{$ember}[$window])"
-# The mean time a tick to build and send the worlds, and delta's part of it.
+# Mean seconds per tick for all snapshots, and the delta compression's part.
 broadcast="rate(nanommo_broadcast_duration_seconds_sum{$ember}[$window])
   / rate(nanommo_broadcast_duration_seconds_count{$ember}[$window])"
 delta="rate(nanommo_delta_duration_seconds_sum{$ember}[$window])
   / rate(nanommo_delta_duration_seconds_count{$ember}[$window])"
-# Each client's world in bytes a tick, and the share its budget held back.
+# Bytes per client and tick, and the fraction held back by the budget.
 worlds="sum by (le) (rate(nanommo_world_bytes_bucket{$ember}[$window]))"
 world="rate(nanommo_world_bytes_sum{$ember}[$window])
   / rate(nanommo_world_bytes_count{$ember}[$window])"
@@ -45,7 +45,7 @@ client="sum(rate(nanommo_world_bytes_sum{$ember}[$window]))
   / sum(nanommo_players_online{$ember})"
 held="sum(rate(nanommo_world_pieces_total{$ember,how=\"held\"}[$window]))
   / sum(rate(nanommo_world_pieces_total{$ember}[$window]))"
-# Campus Martius's alone, with the counts by the minute.
+# Exported by Campus Martius alone. Counts are per minute.
 field="(sum(rate(nanommo_field_duration_seconds_sum{$ember}[$window]))
   / sum(rate(nanommo_field_duration_seconds_count{$ember}[$window])) > 0) or vector(0)"
 kills="(60 * sum(rate(nanommo_battle_kills_total{$ember}[$window]))) or vector(0)"
@@ -57,7 +57,7 @@ for step in $(seq 1 "$steps"); do
   docker compose --progress quiet run -d --rm --label nanommo.bench=true bots \
     login server "$per_step" "$ramp" "$first" ${bots[@]+"${bots[@]}"} > /dev/null
   sleep "$ramp"
-  # Waits up to two minutes, as the bots swear at their heralds first.
+  # Up to two minutes, since the bots join a faction first.
   if [[ $mode == campus ]]; then
     for _ in $(seq 1 60); do
       (( $(query "sum(nanommo_players_online{$ember}) or vector(0)") >= step * per_step * 95 / 100 )) && break
