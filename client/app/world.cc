@@ -34,8 +34,8 @@ Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
   for (const uint32_t id : player.wearing()) {
     const auto item = items.by_id.find(id);
     if (item != items.by_id.end() && item->second.has_mount()) {
-      return {.walk = item->second.mount().walk(),
-              .run = item->second.mount().run()};
+      const items::Mount& mount = item->second.mount();
+      return {.walk = mount.walk(), .run = mount.run(), .leap = LeapOf(mount)};
     }
   }
   return {};
@@ -64,19 +64,38 @@ void App::Restart() {
 void App::LetGo() {
   target_ = 0;
   target_player_ = 0;
+  attack_due_ = click_attacks_ = false;
 }
 
 void App::SendKeys(Link& connection) {
   const Vector3 direction = camera_.Relative(Movement());
   const bool run = Running();
-  const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
+  click_attacks_ = click_attacks_ && ClickHeld();
+  // The disc that attacks on land dives.
+  const bool attack = (attack_due_ || click_attacks_ || hotbar_.HoldsAttack() ||
+                       (AttackDiscHeld() && !swims_)) &&
+                      (target_ != 0 || target_player_ != 0);
   const float rise = swims_ ? Rising() : 0.0f;
+  // A key held on the way out of the water doesn't jump on the bank.
+  const bool jump = Jumping();
+  if (jump && !std::exchange(jump_held_, jump) && !swims_) {
+    ++keys_.jumps;
+  }
+  jump_held_ = jump;
+  const bool steered = connection.world().steered();
+  keys_.x = steered ? 0.0f : direction.x;
+  keys_.z = steered ? 0.0f : direction.z;
+  keys_.run = run;
+  keys_.rise = rise;
+  keys_.jump = jump;
+  keys_.may_jump = !steered && !sits_;
   sent_.set_x(direction.x);
   sent_.set_z(direction.z);
   sent_.set_run(run);
-  // The disc that attacks on land dives.
-  sent_.set_attack(attack && rise >= 0.0f);
+  sent_.set_attack(attack);
   sent_.set_rise(rise);
+  sent_.set_jumps(keys_.jumps);
+  sent_.set_jump(jump);
   sent_.set_target(target_);
   sent_.set_target_player(target_player_);
   // At most kMostBehind inputs in one frame, see server/world/inputs.h.
@@ -89,15 +108,11 @@ void App::SendKeys(Link& connection) {
     numbered.set_drawn(interpolation_.Drawn(GetTime()));
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
+    attack_due_ = false;
     if (terrain_) {
-      const bool steered = connection.world().steered();
-      prediction_.Walk(*terrain_, sequence_, steered ? 0.0f : direction.x,
-                       steered ? 0.0f : direction.z, run, kInputTick, rise);
+      prediction_.Walk(*terrain_, sequence_, keys_, kInputTick);
     }
   }
-  keys_ = direction;
-  keys_run_ = run;
-  keys_rise_ = rise;
   round_trip_.Acked(connection.world().acked(), GetTime());
   if (direction.x != 0.0f || direction.z != 0.0f || attack) {
     destination_.reset();
@@ -155,10 +170,10 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     for (const protocol::Player& player : world.players()) {
       if (player.id() == world.you()) {
         prediction_.set_pace(PaceOf(player, content_.items));
-        prediction_.Correct(terrain, PositionOf(player), world.acked(),
-                            kInputTick);
+        sits_ = Sits(content_.emotes, player.emote());
+        const auto [at, air] = OwnIn(world, player);
+        prediction_.Correct(terrain, at, world.acked(), kInputTick, air);
         // The server turns players to the center of a crossing as they arrive.
-        const Position at = PositionOf(player);
         if (std::exchange(turn_due_, false) &&
             terrain.AtCrossing(at.x.metres(), at.z.metres())) {
           camera_.Face(player.yaw());
@@ -168,13 +183,11 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   prediction_.Settle(GetFrameTime());
   // Extrapolate within the tick, or the camera would move in 20 Hz steps.
-  const bool steered = world.steered();
-  prediction_.Lead(terrain, steered ? 0.0f : keys_.x, steered ? 0.0f : keys_.z,
-                   keys_run_, input_clock_, keys_rise_);
-  std::vector<Figure> figures =
-      animator_.Update(Predicted(interpolation_.Shown(world, GetTime()),
-                                 prediction_, keys_.x, keys_.z, keys_run_),
-                       GetFrameTime(), &terrain);
+  prediction_.Lead(terrain, keys_, input_clock_);
+  std::vector<Figure> figures = animator_.Update(
+      Predicted(interpolation_.Shown(world, GetTime(), &terrain), prediction_,
+                keys_.x, keys_.z, keys_.run),
+      GetFrameTime(), &terrain);
   for (Figure& figure : figures) {
     if (figure.you && prediction_.placed()) {
       figure.position.x = prediction_.shown_x();
@@ -182,14 +195,18 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   for (Figure& figure : figures) {
+    const float up = std::max(figure.elevation, 0.0f);
     figure.position.y =
         lobby_ && lobby_->Inside(figure.position.x, figure.position.z)
-            ? lobby_->floor()
-        : figure.swim != Swim::kNone
-            ? Terrain::kSeaLevel - figure.depth
-            : footing_.HeightOf(Who(figure), figure.position.x,
-                                figure.position.z, figure.storey, terrain,
-                                GetFrameTime());
+            ? lobby_->floor() + up
+        : figure.swim != Swim::kNone ? Terrain::kSeaLevel - figure.depth
+        : up > 0.0f                  ? terrain.Rest({.x = figure.position.x,
+                                                     .z = figure.position.z,
+                                                     .storey = figure.storey}) +
+                          up
+                    : footing_.HeightOf(Who(figure), figure.position.x,
+                                        figure.position.z, figure.storey,
+                                        terrain, GetFrameTime());
   }
   footing_.Tidy();
   windows_.land_map.Follow(terrain, figures);
@@ -200,8 +217,13 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     now_.rival_of = you->faction;
   }
   if (you != figures.end()) {
-    camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
-                   CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
+    const Vector3 at = you->position;
+    foothold_ = you->leap.aloft
+                    ? std::min(at.y, std::max(foothold_, at.y - you->elevation))
+                    : at.y;
+    camera_.Update({at.x, foothold_, at.z}, CameraTurn(GetFrameTime()),
+                   CameraTilt(), CameraZoom(), terrain, renderer_.bulks(),
+                   GetFrameTime());
     renderer_.set_camera(camera_.camera(), true);
   }
   now_.here = you != figures.end() ? you->position : Vector3{0.0f, 0.0f, 0.0f};
@@ -323,6 +345,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
         const bool player = monster != nullptr && !monster->monster;
         target_ = monster != nullptr && !player ? monster->id : 0;
         target_player_ = player ? monster->id : 0;
+        // One swing for a click, and more while the button is down.
+        attack_due_ = click_attacks_ = monster != nullptr && InReach(*monster);
       }
     } else {
       windows_.Open(*npc);
@@ -342,6 +366,23 @@ void App::Click(Link& connection, const Terrain& terrain) {
       }
     }
   }
+}
+
+bool App::InReach(const Figure& target) const {
+  const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
+  if (you == renderer_.figures().end()) {
+    return false;
+  }
+  const auto weapon = content_.items.by_id.find(you->weapon);
+  const auto attack = content_.skills.by_id.find(content_.skills.attack);
+  const float reach =
+      weapon != content_.items.by_id.end() && weapon->second.has_weapon()
+          ? weapon->second.weapon().reach()
+      : attack != content_.skills.by_id.end() ? attack->second.effect().reach()
+                                              : 0.0f;
+  return you->storey == target.storey &&
+         std::hypot(target.position.x - you->position.x,
+                    target.position.z - you->position.z) <= reach;
 }
 
 void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
