@@ -212,6 +212,9 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
+    if (swims_) {
+      DrawSwimDiscs(TouchFingers(), layout.controls);
+    }
   }
   looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
@@ -287,11 +290,15 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                 layout.touch || free ? 0.0f : bar);
   }
   Learn(world);
-  if (const std::optional<uint32_t> skill =
-          layout.touch ? hotbar_.BuildArcs(renderer_.figures(), world, target_,
-                                           target_player_, layout.controls)
-                       : hotbar_.Build(renderer_.figures(), world, target_,
-                                       target_player_, layout.hotbar)) {
+  std::optional<uint32_t> skill;
+  if (!layout.touch) {
+    skill = hotbar_.Build(renderer_.figures(), world, target_, target_player_,
+                          layout.hotbar);
+  } else if (!swims_) {
+    skill = hotbar_.BuildArcs(renderer_.figures(), world, target_,
+                              target_player_, layout.controls);
+  }
+  if (skill) {
     protocol::Input use = sent_;
     if (const uint32_t emote = EmoteOf(*skill); emote != 0) {
       use.set_emote(emote);

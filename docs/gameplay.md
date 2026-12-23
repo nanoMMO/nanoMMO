@@ -18,6 +18,79 @@ New looks start from one of the `presets` in `data/figures.txtpb`, which the cre
 row, and Random mixes them. Characters made before 0.94.0, and the bots, take their looks from their id,
 while those made with 0.94.0 take the shirt alone from it.
 
+## Swimming
+
+Players walk into rivers, moats, lakes and the sea, and swim where the bed is deeper than the `floats`
+of the land's `liquid` in `data/world.txtpb` ([World](world.md#water-and-lava)). The surface of the water
+or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
+
+| Where | Depth in the Meadows | Movement | Fighting |
+|---|---|---|---|
+| Wading | up to 1.3 m | From the full speed at the shore down to 0.7 of it (`pace`), in proportion to the depth | As on land |
+| Swimming | over 1.3 m | 0.7 of the full speed, 1.26 m/s and 2.17 m/s with Shift | Refused |
+| Diving | down to the bed | The same, with 1.2 m/s down (`dive`) and 1.4 m/s up (`rise`) | Refused |
+
+V held down dives, and Space, which attacks on land, rises. Without either, a diver floats up at 0.4 m/s
+(`buoyancy`). A touch screen shows two discs for them in place of the skills while its player swims.
+
+A player has a height over the place where they would stand or float (`Position::height` in
+`common/terrain/coordinate.h`). It is 0 on foot and at the surface, and below 0 for a diver.
+
+```
+                 on foot             afloat              diving
+  surface  0  ---+------------------ soles at -1.3 ----- + ----------
+                 |  height 0         height 0            |
+  ground   ------+                                       |  height < 0
+                  \                                      v  soles
+                   \_____________________________________________ bed
+```
+
+- `Terrain::Rest` is where the soles are at a height of 0, on the ground or 1.3 m under the surface.
+  `Terrain::Clamped` keeps the height between the bed and 0, which lifts a diver who swims ashore.
+- The server and the client's prediction move swimmers with one function, `WalkAlong` in
+  `server/world/walking.h`, which takes the vertical input in [-1, 1].
+- The height isn't saved. A player who logs out in the sea floats there on their return
+  (`Terrain::Placed`).
+- Attacks, skills, crafting, a cast of the fishing line and emotes are refused while swimming, and those
+  under way end. A swimmer could otherwise shoot at monsters that can't come to them, and the skills
+  have moves for feet on the ground. The mount is put away, and weapons go on the back.
+- The reach of blows, trades and talks counts the difference in height (`World::Reaches`). A diver more
+  than 1 m down (`Terrain::kSunk`) is out of reach from the bank and the surface, for monsters, duels and
+  wars alike, and lag compensation goes by the height they had.
+- A swimmer passes under a bridge while others walk over it. The bridge of Candlemere has piers, which
+  are in the way.
+- Click-to-move goes round water unless swimming saves two thirds of the way or more
+  (`Paths::kSwimCost`), and doesn't cross lava.
+
+#### The current at sea
+
+A land ends 255.5 m from its middle along each axis. In the last 40 m (`current.from`) a current carries
+swimmers back, at a speed that grows with the distance to 1.25 times the fastest swim
+(`current.strongest`) at the edge. A player swimming out with Shift comes to a stop about 8 m before the
+edge, and a player without input drifts back to where the current starts. The speed of the current is a
+multiple of the swimmer's own, which keeps a faster player inside too.
+
+#### Lava
+
+The liquid of the Ashlands has a `burn`, which makes it lava. A player burns while their soles are under
+its surface, from the first tick, and for 3 s (`lasts`) after they leave it. The rates are shares of
+the player's full health a second, which gives all levels the same time.
+
+| | Rate | Dead from full health in |
+|---|---|---|
+| At the surface or wading | 0.12 | 8 s |
+| Diving | 0.24 | 4 s |
+| On land, for 3 s | the last rate | |
+
+Movement in lava is half as fast as in water (`pace: 0.35`). The damage shows as an ordinary hurt event
+and the burning affliction, and the death names no monster.
+
+#### Monsters and water
+
+Monsters walk as deep as a player can stand, and those with `swims` in their `fight` go deeper. A
+monster whose attackers all swim out of its reach evades. It walks home, heals to full and can't be
+hit on its way, as past its leash. On a land of lava, monsters keep to `wading`.
+
 ## Monsters, health and levels
 
 Monsters are skeletons on the player rig, which walk, run, stand and fall as the players do. Their
@@ -457,6 +530,7 @@ website shop sells them at the same prices.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
   (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly
   different places on two screens.
+- In water a pet floats at the surface, and waits there over a diver.
 - A pet sets off with its player in their gait, stands within 1.1 m of them, walks up once they're
   2 m away, runs from 5 m, and is back behind them at once from more than 15 m, as after a teleport.
 - It walks in a straight line, through trees and walls, and stands on the ground or on the floor its
@@ -496,8 +570,8 @@ gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player d
 
 - The client sends `Input`'s `ride`, and `World::Ride` answers it. The speeds come from the item, and
   the client's prediction reads them from its own copy of the item, which keeps the two in step.
-- Riding is refused in towns and in Campus Martius, and entering one ends the ride. A blow, a swing or
-  a skill ends it too.
+- Riding is refused in towns, in Campus Martius and while swimming, and entering one of them ends the
+  ride. A blow, a swing or a skill ends it too.
 - The mount is among what its player is `wearing` for as long as they ride, and the clients draw the
   body with the player on its back.
 - The body leans with the slope under it while the rider stays upright.
@@ -546,6 +620,7 @@ off.
 | It is gone | 3 minutes after the kill, or 5 minutes after a player dropped it from their bag | `kLootTime`, `kGroundTime` |
 | Drops in a land | 500, where one more removes the oldest | `Drops::kMost` |
 | Reach of a click | 4 m, on the same floor | `kTalkReach` |
+| In water | It floats at the surface, up from a diver who drops it | `World::DropItem`, `client/figures/lying_drops.cc` |
 | Reach of the key | 3 m on the server, and 2.5 m in the client, which leaves room for a player who still runs | `kGatherReach`, `kPromptReach` |
 
 - The client names a drop (`ItemAction.pick_up`) or asks for all in reach (`pick_up_all`), and
@@ -854,7 +929,7 @@ these.
 
 | Command | Effect |
 |---|---|
-| `/tp x z` | Teleports them to x metres east and z south, as the map corner shows. `World::Teleport` refuses an unwalkable place, such as the sea or a tree, and a dead player, and cancels a walk under way |
+| `/tp x z` | Teleports them to x metres east and z south, as the map corner shows. `World::Teleport` refuses an unwalkable place, such as lava or a tree, and a dead player, and cancels a walk under way |
 | `/summon bob`, `/summon bob to carol` | Brings the player of that name to 1.5 m east of the game master, or of the player named after `to`, both playing on this instance. A player in another land goes there as through a gate (`Copies::Summon`), and lands on the spot of the other player when the place beside them is unwalkable. The server refuses a dead player, and tells the game master alone that it worked |
 | `/side bob with carol` | Swears the player of that name to the faction of the player named after `with`, both playing on this instance, whether the first was sworn to another or not (`World::Swear`). The first player hears that they joined it, and the server turns the command down when the second is sworn to no faction |
 | `/invisible` | Toggles hiding from monsters and players until they leave. A monster fighting them forgets them, as `Spot` skips hidden players, and the server leaves them out of what other players get, though other game masters still see them |
@@ -1099,7 +1174,7 @@ The catches are entries of a biome in `data/world.txtpb` (see [World](world.md#b
 Campus Martius has fish to see and none to catch. The Minnows go into Health Potions, the Ember Eel
 into a Strength Potion and the Golden Eel into a Greater Health Potion, as the recipes above say.
 
-`World::Cast` refuses a cast from a dead player or one using a skill, a second line, a player
+`World::Cast` refuses a cast from a dead player, a swimmer or one using a skill, a second line, a player
 without a rod, a place beyond the rod's reach, dry land and a biome without catches, and the chat
 line from nobody says which. `World::Reel` refuses before the bite, which also ends the try, and
 a catch with the bag full, which lets the fish go. A caught item is a `catch` analytics event, with

@@ -28,6 +28,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
             "Tap the ground, or a place on the map, and you walk there, round "
             "what's in the way."));
         add(
+            Tr("In deep water you swim, and two buttons on the right dive and "
+               "rise."));
+        add(
             Tr("Drag across the world to turn the camera, and pinch to zoom in "
                "and out."));
         add(
@@ -39,6 +42,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(Tr(
           "Double-click the ground, or click a place on the map (M), and you "
           "walk there, round what's in the way."));
+      add(Tr("In deep water you swim. F held down dives, and R rises."));
       add(
           Tr("Q and E, or the right button held down, turn the camera, and the "
              "mouse wheel zooms in and out."));

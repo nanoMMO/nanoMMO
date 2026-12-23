@@ -197,6 +197,9 @@ class App {
   int64_t corrected_at_ = 0;
   Vector3 keys_{0.0f, 0.0f, 0.0f};
   bool keys_run_ = false;
+  float keys_rise_ = 0.0f;
+  // The own player is alive and too deep to stand.
+  bool swims_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
   NerdFrame frame_;

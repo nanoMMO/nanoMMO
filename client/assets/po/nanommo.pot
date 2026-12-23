@@ -793,6 +793,10 @@ msgid "Tap the ground, or a place on the map, and you walk there, round what's i
 msgstr ""
 
 #: client/ui/help.cc
+msgid "In deep water you swim, and two buttons on the right dive and rise."
+msgstr ""
+
+#: client/ui/help.cc
 msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr ""
 
@@ -806,6 +810,10 @@ msgstr ""
 
 #: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "In deep water you swim. F held down dives, and R rises."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1234,7 +1242,15 @@ msgid "Run"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Dive, in deep water"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Space"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Rise, in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1427,6 +1443,14 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Skills, and the next page of them"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The arrows there, in deep water"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Dive and rise"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2775,6 +2799,10 @@ msgstr ""
 
 #: server/world/world.cc
 msgid "You can't, while it's offered in your trade."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't, while you're swimming."
 msgstr ""
 
 #. The last two of a list, such as what a monster dropped.

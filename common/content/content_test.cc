@@ -743,6 +743,15 @@ TEST(Content, RefusesLegsThatDontAddUp) {
             "the leg from LeftUpLeg bends its knee no way at all");
 }
 
+TEST(Content, RefusesSwimsThatJumpAsTheyLoop) {
+  nanommo::rig::Rig rig = nanommo::ReadContent(NANOMMO_CONTENT)->rig;
+  ASSERT_GT(rig.swim().keys_size(), 1);
+  ASSERT_TRUE(nanommo::CheckRig(rig).ok());
+  rig.mutable_swim()->mutable_keys()->RemoveLast();
+  EXPECT_EQ(nanommo::CheckRig(rig).message(),
+            "the swim doesn't end as it begins");
+}
+
 TEST(Content, ReadsTheCatsRig) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
 

@@ -61,6 +61,7 @@ class Interpolation {
   struct Place {
     float x = 0.0f;
     float z = 0.0f;
+    float height = 0.0f;
     int storey = 0;
     /// Extrapolated past the last snapshot with the unit.
     bool guessed = false;
@@ -76,9 +77,11 @@ class Interpolation {
     /// m/s.
     float speed_x = 0.0f;
     float speed_z = 0.0f;
+    float speed_height = 0.0f;
     /// Remaining error in meters, added to the interpolated position.
     float off_x = 0.0f;
     float off_z = 0.0f;
+    float off_height = 0.0f;
   };
   /// Seconds.
   struct Arrival {

@@ -239,7 +239,10 @@ class Characters {
   static const Garment* ShieldOf(const Character& character,
                                  const Figure& figure);
 
-  static Matrix Placed(const Character& character, const Figure& figure);
+  /// Weight of the swimming pose. 0 for a rig without the moves.
+  float Afloat(const Figure& figure) const;
+
+  Matrix Placed(const Character& character, const Figure& figure) const;
 
   static Matrix InHand(const Character& character, int hand_bone,
                        const Matrix& grip);
@@ -299,6 +302,8 @@ class Characters {
   std::map<uint32_t, skills::Move> moves_;
   std::map<uint32_t, skills::Emote> emotes_;
   skills::Move ride_;
+  skills::Move tread_;
+  skills::Move swim_;
   Shader shader_;
   /// For what is drawn at once.
   mutable Instances alone_;

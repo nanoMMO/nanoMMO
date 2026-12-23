@@ -2079,8 +2079,8 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   0.7 m a second and lasts up to 7 s, less when it's weaker. The 96 newest within 60 m go to the
   sea's shader, which draws a line of foam round all of them together and a fainter one inside it,
   with each ring barely showing between. Whoever walks outruns the rings, and trails the two arms of a
-  wake for about 12 m. On lava or ooze it draws them as molten cracks through the crust, though the
-  Ashlands and the Crypt keep all out of theirs, with a `wading` depth of 0.
+  wake for about 12 m, while a diver leaves none. On lava or ooze it draws them as molten cracks through
+  the crust.
 - A lake with `lilies` in the world file has lily pads (`client/scenery/lilies.h`), placed from the seed
   in patches where the water is 0.3 to 1.5 m deep, some of them in bloom. `WaterAt` works out the height
   and the slope of the water under each as the shader does, which keeps them on the waves. A wader
