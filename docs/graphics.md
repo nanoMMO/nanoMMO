@@ -1166,7 +1166,7 @@ contacts ------------> impact or hit sound -+
 | `RING` | a rush of air outward, with a thump where there's no blow at the time |
 | `GLOW` | a soft chord |
 | `MOTES` | notes from a scale whose notes don't clash |
-| `SHARDS`, `SPIKES` | cracks and knocks (ice rings like glass, earth rumbles) |
+| `SHARDS`, `SPIKES` | ice cracks and rings like glass, and earth rumbles under falling debris (`Debris`) |
 | `BOLT` | five cracks within a tenth of a second, a buzz, and thunder at the target |
 | `WAVE` | a roar that flutters and crackles for fire, and a hum of air for other colors |
 | `GLYPH` | the hiss of the point along the letter, under a cut per blow |
@@ -1254,6 +1254,11 @@ toward its last blow.
 - The blow at a skill's `SHAKE` is its main one, and the size of the shake sets how heavy it is. Up to 0.4
   seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
   out of the silence.
+- A skill breaks the ground when its shake is 0.3 m or more and it has `SPIKES` or `SHARDS` of earth, as
+  Earthsplitter, Skyrend, Scorched Earth and Heart of Stone do. Its main blow is `Quake`
+  (`client/sound/quake.h`), which is noise in nine bands from 62 Hz to 13 kHz with a decay per band, repeated
+  after 75 and 160 ms, under a crack and a cloud of 95 grains. The clang and the shimmer of the blade are
+  left out of that blow.
 - The reverb is a feedback delay network of four lines, in stereo, which takes 0.35 to 0.9 seconds to go
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to

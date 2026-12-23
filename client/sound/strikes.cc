@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "client/sound/layers.h"
+#include "client/sound/quake.h"
 
 namespace nanommo {
 
@@ -123,6 +124,9 @@ constexpr float kClimb = 5.0f;
 // The size in meters of the hardest shake.
 constexpr float kHardest = 0.3f;
 
+// Spikes and shards with a higher Coldness() are ice.
+constexpr float kIce = 0.2f;
+
 struct Cut {
   float at = 0.0f;
   /// From 0 to 1 through its run.
@@ -147,6 +151,11 @@ std::vector<float> BeatTimes(const skills::Skill& skill) {
 
 bool Hurts(const skills::Skill& skill) {
   return skill.effect().weapon() || skill.effect().damage() > 0;
+}
+
+bool OfEarth(const Fx& fx) {
+  return (fx.kind() == Fx::SPIKES || fx.kind() == Fx::SHARDS) &&
+         Coldness(fx.color()) <= kIce;
 }
 
 bool StartsSharp(Fx::Kind kind) {
@@ -193,6 +202,8 @@ class Composer {
         heft_ = std::clamp(fx.size() / kHardest, 0.0f, 1.0f);
       }
     }
+    quakes_ = main_ && heft_ >= 1.0f &&
+              std::ranges::any_of(skill.look().fx(), OfEarth);
     if (main_) {
       opens_ = *main_;
       for (const Fx& fx : skill.look().fx()) {
@@ -295,6 +306,8 @@ class Composer {
   /// When the first of that blow's sharp fx starts.
   float opens_ = 0.0f;
   float heft_ = 0.0f;
+  /// Whether that blow breaks the ground.
+  bool quakes_ = false;
 };
 
 // A SLASH is a cut, and so is a blow or the shake where there's none close by.
@@ -477,6 +490,10 @@ void Composer::AddCut(const Cut& cut) {
   }
   Both(at, Hiss(noise_, 0.012f, 2200.0f, 0.7f, Pass::kHigh, 0.0002f, 0.0016f),
        0.6f * weight, sent);
+  if (quakes_ && cut.last) {
+    Both(at, Slice(noise_, 0.13f, 2900.0f, 550.0f), 0.5f, 0.2f);
+    return;
+  }
   if (make_.clang > 0.0f) {
     Both(at, Clang(noise_, make_.steel_hertz * high, ring),
          make_.clang * weight * (cut.last ? 1.2f : 0.9f), sent);
@@ -528,6 +545,12 @@ void Composer::AddMain() {
   }
   // A skill that shakes the ground does so on a miss as well.
   layer_ = skill_.effect().weapon() ? LayerAt(at) : &cast_;
+  if (quakes_) {
+    At(at).room = 0.55f;
+    Both(at, Quake(noise_), 1.0f, 0.2f);
+    layer_ = &cast_;
+    return;
+  }
   At(at).room = 0.5f + 0.4f * heft_;
   Dry(at, Thump(make_.thump_hertz, 38.0f, 0.2f, 0.06f + 0.1f * heft_, 2.5f),
       (0.4f + 0.4f * heft_) * make_.thump);
@@ -660,37 +683,34 @@ void Composer::AddMotes(const Fx& fx) {
 void Composer::AddShards(const Fx& fx) {
   const float at = Time(fx.from_ms());
   const float span = Time(fx.for_ms());
-  const bool ice = Coldness(fx.color()) > 0.2f;
+  if (OfEarth(fx)) {
+    Both(at, Debris(noise_, span, 6 * static_cast<int>(fx.count())), 0.4f,
+         0.3f);
+    return;
+  }
   Samples shards;
   for (uint32_t i = 0; i < std::min(fx.count(), 32u); ++i) {
     const float lands = span * noise_.Between(0.05f, 0.9f);
     // Those that land late come from higher up, and are smaller.
     const float gain = noise_.Between(0.4f, 1.0f) * (1.2f - lands / span);
-    if (ice) {
-      const float hertz = noise_.Between(4200.0f, 9500.0f);
-      AddNote(shards, lands, {.hertz = hertz, .decay = 0.04f, .gain = gain});
-    } else {
-      const float hertz = noise_.Between(240.0f, 780.0f);
-      AddNote(shards, lands, {.hertz = hertz, .decay = 0.014f, .gain = gain});
-      AddNote(shards, lands,
-              {.hertz = 2.3f * hertz, .decay = 0.006f, .gain = 0.6f * gain});
-    }
+    const float hertz = noise_.Between(4200.0f, 9500.0f);
+    AddNote(shards, lands, {.hertz = hertz, .decay = 0.04f, .gain = gain});
   }
-  Both(at, shards, ice ? 0.12f : 0.4f, 0.5f);
-  if (!ice) {
-    Dry(at, Crackle(noise_, span, 500.0f, 1700.0f, 1.2f, 0.01f, 0.25f * span),
-        0.4f);
-  }
+  Both(at, shards, 0.12f, 0.5f);
 }
 
 void Composer::AddSpikes(const Fx& fx) {
   const float at = Time(fx.from_ms());
   const float span = Time(fx.for_ms());
-  const bool ice = Coldness(fx.color()) > 0.2f;
   Dry(at,
       Hiss(noise_, std::min(span, 1.2f), 95.0f, 0.7f, Pass::kLow, 0.05f,
            0.25f * span),
-      1.6f);
+      quakes_ ? 0.6f : 1.6f);
+  if (OfEarth(fx)) {
+    Both(at, Debris(noise_, 0.7f * span, 8 * static_cast<int>(fx.count())),
+         0.4f, 0.3f);
+    return;
+  }
   Samples cracks;
   Samples glass;
   const uint32_t spikes = std::clamp(fx.count(), 1u, 24u);
@@ -704,14 +724,12 @@ void Composer::AddSpikes(const Fx& fx) {
     AddNote(cracks, up,
             {.hertz = 3.1f * knock, .decay = 0.007f, .gain = 0.7f * gain});
     Mix(cracks, Click(noise_, 1900.0f), up, 0.5f * gain);
-    if (ice) {
-      const float hertz = noise_.Between(1700.0f, 2600.0f);
-      for (const float ratio : {1.0f, 2.76f, 4.1f}) {
-        AddNote(glass, up,
-                {.hertz = hertz * ratio,
-                 .decay = 0.09f / ratio,
-                 .gain = 0.5f * gain});
-      }
+    const float hertz = noise_.Between(1700.0f, 2600.0f);
+    for (const float ratio : {1.0f, 2.76f, 4.1f}) {
+      AddNote(glass, up,
+              {.hertz = hertz * ratio,
+               .decay = 0.09f / ratio,
+               .gain = 0.5f * gain});
     }
   }
   Both(at, cracks, 0.38f, 0.4f);
