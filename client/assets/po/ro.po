@@ -372,7 +372,7 @@ msgstr "Breaslă"
 msgid "Whispers"
 msgstr "Șoapte"
 
-#: client/ui/chat_window.cc
+#: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
 msgstr "Server"
 
@@ -1027,10 +1027,6 @@ msgid "nanoMMO is played with the phone on its side."
 msgstr "nanoMMO se joacă cu telefonul ținut pe o parte."
 
 #: client/ui/login_screen.cc
-msgid "Connecting…"
-msgstr "Se conectează…"
-
-#: client/ui/login_screen.cc
 msgid "Username"
 msgstr "Utilizator"
 
@@ -1038,21 +1034,38 @@ msgstr "Utilizator"
 msgid "Password"
 msgstr "Parolă"
 
+#. $0 is a world.
+#: client/ui/login_screen.cc
+msgid "Connecting…"
+msgstr "Se conectează…"
+
+#: client/ui/login_screen.cc
+msgid "Create account"
+msgstr "Creare cont"
+
 #: client/ui/login_screen.cc
 msgid "Log in"
 msgstr "Conectare"
 
 #: client/ui/login_screen.cc
-msgid "Register"
-msgstr "Înregistrare"
+msgid "Existing account"
+msgstr "Cont existent"
 
 #: client/ui/login_screen.cc
-msgid "Server host"
-msgstr "Gazda serverului"
+msgid "New account"
+msgstr "Cont nou"
 
 #: client/ui/login_screen.cc
 msgid "Play offline"
 msgstr "Joc offline"
+
+#: client/ui/login_screen.cc
+msgid "Another authority"
+msgstr "Altă autoritate"
+
+#: client/ui/login_screen.cc
+msgid "A new server"
+msgstr "Server nou"
 
 #: client/ui/login_screen.cc
 msgid "The server at $0 sent a certificate from an authority other than the one trusted for it."
@@ -1090,6 +1103,30 @@ msgstr "Amprentă SHA-256"
 msgid "Trust it if the fingerprint is the one the server's owner gave you."
 msgstr "Încrederea se acordă doar dacă amprenta este cea primită de la proprietarul serverului."
 
+#: client/ui/login_screen.cc
+msgid "Cancel"
+msgstr "Anulare"
+
+#: client/ui/login_screen.cc
+msgid "Trust"
+msgstr "Încredere"
+
+#: client/ui/login_screen.cc
+msgid "Continue"
+msgstr "Continuare"
+
+#: client/ui/login_screen.cc
+msgid "No worlds are up."
+msgstr "Nu e pornită nicio lume."
+
+#: client/ui/login_screen.cc
+msgid "Start nanommo_server, and it shows here."
+msgstr "Odată pornit, nanommo_server apare aici."
+
+#: client/ui/login_screen.cc
+msgid "Choose a world"
+msgstr "Alegerea lumii"
+
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1107,24 +1144,12 @@ msgid "$0 of your characters"
 msgstr "$0 dintre personajele contului"
 
 #: client/ui/login_screen.cc
-msgid "Choose a world"
-msgstr "Alegerea lumii"
-
-#: client/ui/login_screen.cc
-msgid "No worlds are up."
-msgstr "Nu e pornită nicio lume."
-
-#: client/ui/login_screen.cc
-msgid "Start nanommo_server, and it shows here."
-msgstr "Odată pornit, nanommo_server apare aici."
+msgid "Back"
+msgstr "Înapoi"
 
 #: client/ui/login_screen.cc client/ui/settings_page.cc
 msgid "Log out"
 msgstr "Deconectare"
-
-#: client/ui/login_screen.cc
-msgid "Continue"
-msgstr "Continuare"
 
 #: client/ui/login_screen.cc
 msgid "$0 is offline."
@@ -1135,12 +1160,16 @@ msgid "$0 has other content than this client, so they can't play together."
 msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreună."
 
 #: client/ui/login_screen.cc
+msgid "Delete $0 for good?"
+msgstr "Se șterge personajul $0 pentru totdeauna?"
+
+#: client/ui/login_screen.cc
 msgid "Delete"
 msgstr "Ștergere"
 
 #: client/ui/login_screen.cc
-msgid "«  Worlds"
-msgstr "«  Lumi"
+msgid "Keep"
+msgstr "Păstrare"
 
 #. $0 is their level, and $1 the land they're in.
 #: client/ui/login_screen.cc
@@ -1148,32 +1177,20 @@ msgid "Level $0, $1"
 msgstr "Nivelul $0, $1"
 
 #: client/ui/login_screen.cc
-msgid "Nobody yet."
-msgstr "Nimeni încă."
+msgid "Enter $0"
+msgstr "Intrare în $0"
 
 #: client/ui/login_screen.cc
-msgid "Create adventurer"
-msgstr "Creare aventurier"
+msgid "New character"
+msgstr "Personaj nou"
 
 #: client/ui/login_screen.cc
-msgid "Delete $0 for good?"
-msgstr "Se șterge personajul $0 pentru totdeauna?"
-
-#: client/ui/login_screen.cc
-msgid "Keep"
-msgstr "Păstrare"
-
-#: client/ui/login_screen.cc
-msgid "Enter the world"
-msgstr "Intrare în lume"
+msgid "Change world"
+msgstr "Altă lume"
 
 #: client/ui/login_screen.cc
 msgid "$0 is the most a world has room for."
 msgstr "Într-o lume încap cel mult $0."
-
-#: client/ui/login_screen.cc
-msgid "«  Characters"
-msgstr "«  Personaje"
 
 #: client/ui/login_screen.cc
 msgid "Their name"
@@ -1200,12 +1217,12 @@ msgid "Shirt"
 msgstr "Cămașă"
 
 #: client/ui/login_screen.cc
-msgid "Random"
-msgstr "La întâmplare"
-
-#: client/ui/login_screen.cc
 msgid "Create"
 msgstr "Creare"
+
+#: client/ui/login_screen.cc
+msgid "Random"
+msgstr "La întâmplare"
 
 #: client/ui/looks/fight.cc
 msgid "of $0"
@@ -5027,6 +5044,27 @@ msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
 
+#~ msgid "Register"
+#~ msgstr "Înregistrare"
+
+#~ msgid "Server host"
+#~ msgstr "Gazda serverului"
+
+#~ msgid "«  Worlds"
+#~ msgstr "«  Lumi"
+
+#~ msgid "Nobody yet."
+#~ msgstr "Nimeni încă."
+
+#~ msgid "Create adventurer"
+#~ msgstr "Creare aventurier"
+
+#~ msgid "Enter the world"
+#~ msgstr "Intrare în lume"
+
+#~ msgid "«  Characters"
+#~ msgstr "«  Personaje"
+
 #~ msgid "Go through the gate beside you"
 #~ msgstr "Trecere prin poarta din apropiere"
 
@@ -5055,18 +5093,6 @@ msgstr "Masiv"
 
 #~ msgid "Level"
 #~ msgstr "Nivel"
-
-#~ msgid "Another authority"
-#~ msgstr "Altă autoritate"
-
-#~ msgid "A new server"
-#~ msgstr "Server nou"
-
-#~ msgid "Cancel"
-#~ msgstr "Anulare"
-
-#~ msgid "Trust"
-#~ msgstr "Încredere"
 
 #~ msgid "Wine and gold"
 #~ msgstr "Vin și auriu"
@@ -5165,17 +5191,11 @@ msgstr "Masiv"
 #~ msgid "Level $0, in the $1"
 #~ msgstr "Nivelul $0, $1"
 
-#~ msgid "New character"
-#~ msgstr "Personaj nou"
-
 #~ msgid "A new character"
 #~ msgstr "Un personaj nou"
 
 #~ msgid "Level 1, new to $0"
 #~ msgstr "Nivelul 1, nou în $0"
-
-#~ msgid "Your account"
-#~ msgstr "Cont"
 
 # Where it's worn: the slot's name, as main hand.
 #~ msgid "Worn: $0"

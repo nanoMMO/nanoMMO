@@ -12,7 +12,6 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
-#include "client/render/login_scene.h"
 #include "client/render/renderer.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
@@ -50,7 +49,9 @@ class Sounds {
             const Camera3D& eye, protocol::Sky sky,
             const GraphicsSettings& graphics);
 
-  void HearLogin(LoginScene& scene);
+  /// Hear() behind the login screens, at a fixed time without weather.
+  void HearLogin(Renderer& renderer, const Terrain& terrain, int land,
+                 Vector3 here, const GraphicsSettings& graphics);
 
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);

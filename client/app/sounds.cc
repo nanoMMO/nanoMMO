@@ -134,22 +134,11 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
 }
 
-void Sounds::HearLogin(LoginScene& scene) {
-  constexpr float kLava = 0.6f;
-  constexpr float kFire = 0.55f;
-  constexpr float kWind = 0.2f;
-  hearing_ = {.wind = kWind,
-              .fire = kFire * scene.by_fire(),
-              .lava = kLava * scene.by_lava()};
+void Sounds::HearLogin(Renderer& renderer, const Terrain& terrain, int land,
+                       Vector3 here, const GraphicsSettings& graphics) {
+  Hear(renderer, terrain, land, here, renderer.camera(), renderer.shown_sky(),
+       graphics);
   at_login_ = true;
-  for (const LoginScene::Thunder& thunder : scene.TakeThunder()) {
-    if (ambience_) {
-      ambience_->Thunder(thunder.away, thunder.pan);
-    }
-  }
-  if (scene.TakePassed() && soundboard_) {
-    soundboard_->Departure();
-  }
 }
 
 void Sounds::PlaySong(size_t index) {

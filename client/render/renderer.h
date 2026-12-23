@@ -63,20 +63,6 @@ namespace nanommo {
 
 class Movers;
 
-/// External model, lit like the world and casting a shadow.
-struct Prop {
-  /// Not owned. Its material has to use world_shader().
-  const Model* model = nullptr;
-  Vector3 at{0.0f, 0.0f, 0.0f};
-  /// Radians about the y axis.
-  float yaw = 0.0f;
-  Color color = WHITE;
-  /// Emission. 0 for none.
-  float glow = 0.0f;
-  /// Radius in meters for culling in the shadow pass.
-  float reach = 4.0f;
-};
-
 /// Draws the world. Draw() runs these passes in order.
 ///
 /// ```
@@ -134,11 +120,6 @@ class Renderer {
     adjust_ = std::move(adjust);
   }
 
-  /// Like set_adjust(), but runs last, after the biome's glow and color grade.
-  void set_finish(std::function<void(Atmosphere&)> finish) {
-    finish_ = std::move(finish);
-  }
-
   /// Atmosphere of the last frame.
   const Atmosphere& atmosphere() const { return atmosphere_; }
 
@@ -147,8 +128,6 @@ class Renderer {
   const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
   const std::vector<Vector3>& campfires() const { return campfires_; }
-  /// Replaces the land's campfires until the next set_terrain().
-  void set_campfires(std::vector<Vector3> campfires, float shine = 1.0f);
   const std::vector<Plunge>& plunges() const;
 
   const Camera3D& camera() const { return camera_; }
@@ -204,6 +183,9 @@ class Renderer {
   void set_terrain(const Terrain& terrain, int land);
   /// Overrides the colors of the land.
   void set_terrain(const Terrain& terrain, int land, const Look& look);
+  /// Removes the figures, the knots and the traces of the weather, as
+  /// set_terrain() does, and keeps the land.
+  void Empty();
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
   /// Sets the cubes and the knots of the land's gates, until set_terrain().
@@ -218,15 +200,6 @@ class Renderer {
   void set_drops(std::vector<LyingDrop> drops) { drops_ = std::move(drops); }
   const DropModels& drop_models() const { return *drop_models_; }
 
-  /// Scales the emission of the lava until the next set_terrain().
-  void set_lava_glow(float share) {
-    if (sea_) {
-      sea_->set_glow(share);
-    }
-  }
-
-  Shader world_shader() const { return cube_shader_; }
-  void set_props(std::vector<Prop> props) { props_ = std::move(props); }
   /// Point lights in addition to the land's.
   void set_lamps(std::vector<PointLight> lamps) { lamps_ = std::move(lamps); }
 
@@ -320,7 +293,6 @@ class Renderer {
                    const Matrix& transform) const;
   void DrawDrifting(const Model& model, const Cube& cube) const;
   void DrawCube(const Cube& cube) const;
-  void DrawProp(const Prop& prop) const;
   void DrawFigure(const Figure& figure) const;
   /// Draws the figures that pass the filter. Returns their number.
   int DrawFigures(const std::function<bool(const Figure&)>& shown) const;
@@ -364,14 +336,12 @@ class Renderer {
   SkyBlend blend_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
-  std::function<void(Atmosphere&)> finish_;
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
   std::vector<Cube> cubes_;
   std::unique_ptr<Knots> knots_;
   std::vector<LyingDrop> drops_;
   std::vector<Vector3> campfires_;
-  float fire_shine_ = 1.0f;
   std::vector<Lantern> lanterns_;
   struct Lamp {
     Vector3 at{};
@@ -387,7 +357,6 @@ class Renderer {
   std::vector<Bulk> bulks_;
   std::vector<PointLight> window_lights_;
   std::vector<Cube> stones_;
-  std::vector<Prop> props_;
   std::vector<PointLight> lamps_;
   protocol::Sky shown_;
   std::vector<Figure> figures_;

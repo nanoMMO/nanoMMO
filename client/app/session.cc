@@ -177,7 +177,8 @@ void Session::LogIn(ServerSettings& settings) {
           if (!asked.met->ok()) {
             login_screen_.ShowError(
                 absl::Substitute(Tr("Couldn't reach the server: $0"),
-                                 asked.met->status().message()));
+                                 asked.met->status().message()),
+                LoginScreen::About::kServer);
             return;
           }
           if (asked.trusted) {
@@ -195,20 +196,26 @@ void Session::LogIn(ServerSettings& settings) {
               absl::IsInvalidArgument(asked.made)
                   ? std::string(asked.made.message())
                   : absl::Substitute(Tr("Couldn't reach the server: $0"),
-                                     asked.made.message()));
+                                     asked.made.message()),
+              LoginScreen::About::kServer);
         } else if (!asked.reply.ok()) {
           login_screen_.ShowError(
               absl::Substitute(Tr("Couldn't reach the server: $0"),
-                               asked.reply.status().message()));
+                               asked.reply.status().message()),
+              LoginScreen::About::kServer);
         } else {
           if (!request.username().empty() && asked.reply->ok()) {
             settings->last = servers_at_;
+            settings->username = request.username();
           }
           const std::optional<protocol::WorldListing>& world =
               login_screen_.world();
           if (request.enter() && asked.reply->ok() && world) {
             entering_ = asked.reply->token();
             world_name_ = world->name();
+            settings->world = world_name_;
+            settings->character = request.character();
+            login_screen_.Remember(*settings);
             loading_.Cover();
           } else {
             login_screen_.Show(*asked.reply);

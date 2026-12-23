@@ -112,6 +112,9 @@ class App {
   // True while the login UI is visible, also as the loading screen fades in.
   bool LoggingIn() const;
   void MoveLogin();
+  // Builds the terrain and its models, unless they're of this seed and land
+  // already. Blocks for tenths of a second.
+  void Settle(uint32_t seed, int land);
   void Draw();
   void DrawLoading();
   void KeepSettings();
@@ -177,13 +180,16 @@ class App {
   bool turn_due_ = false;
   Session session_;
 
-  // Draws on renderer_, hence reset before a world uses it.
+  // Draws on renderer_ and terrain_, hence reset before a world uses them.
   std::unique_ptr<LoginScene> login_scene_;
   float login_shown_ = 0.0f;
   bool login_drawn_ = false;
 
+  // The land of the world, or of the login before the player arrives.
   std::optional<Terrain> terrain_;
   int land_ = 0;
+  // The own player has arrived in terrain_.
+  bool arrived_ = false;
   std::optional<Lobby> lobby_;
   FollowCamera camera_;
   protocol::Input sent_;

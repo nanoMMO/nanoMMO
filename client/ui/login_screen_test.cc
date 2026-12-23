@@ -106,48 +106,27 @@ class Frames {
     return last;
   }
 
-  Built ClickThrough(
-      const std::function<Built()>& build,
-      const std::function<bool()>& done = [] { return false; }) {
-    for (float y = 300.0f; y < 720.0f; y += 6.0f) {
-      for (const bool down : {false, true, false}) {
-        if (Built built = Frame(build, {600.0f, y}, down)) {
-          return built;
-        }
-        if (done()) {
-          return std::nullopt;
+  Built Click(const std::function<Built()>& build, const char* id) {
+    for (const float across : {0.12f, 0.4f, 0.65f, 0.88f}) {
+      const ImGuiWindow* column = ImGui::FindWindowByName("##login");
+      const ImGuiID wanted = ImGui::GetIDWithSeed(id, nullptr, column->ID);
+      for (float y = 4.0f; y < column->Size.y; y += 8.0f) {
+        const ImVec2 at{column->Pos.x + across * column->Size.x,
+                        column->Pos.y + y};
+        Frame(build, at);
+        Frame(build, at);
+        if (ImGui::GetHoveredID() == wanted) {
+          return Click(build, at);
         }
       }
     }
+    ADD_FAILURE() << "nothing to click at " << id;
     return std::nullopt;
   }
 
  private:
   absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
 };
-
-bool Drawn(const char* name) {
-  const ImGuiWindow* window = ImGui::FindWindowByName(name);
-  return window != nullptr && window->Active;
-}
-
-void FillTheLogin(Frames& frames, const std::function<Built()>& build) {
-  for (int frame = 0; frame < 3; ++frame) {
-    frames.Frame(build);
-  }
-  frames.Type(build, "adrian");
-  frames.Press(build, ImGuiKey_Tab);
-  frames.Type(build, "secret");
-}
-
-ImVec2 ButtonIn(const char* name, float across) {
-  const ImGuiWindow* window = ImGui::FindWindowByName(name);
-  if (window == nullptr) {
-    return {0.0f, 0.0f};
-  }
-  return {window->Pos.x + across * window->Size.x,
-          window->Pos.y + window->Size.y - 30.0f};
-}
 
 constexpr uint64_t kContent = 7;
 
@@ -192,21 +171,33 @@ nanommo::figures::Figures TwoPresets() {
 
 class LoginScreens : public testing::Test {
  protected:
+  using Step = nanommo::LoginScreen::Step;
+
   void SetUp() override {
     ASSERT_TRUE(frames_.open());
-    frames_.Frame(build_);
-    screen_.Show(LoggedIn());
     Wait();
   }
 
   void Wait() {
-    for (int frame = 0; frame < 40; ++frame) {
+    for (int frame = 0; frame < 4; ++frame) {
       frames_.Frame(build_);
     }
   }
 
+  void Show(const nanommo::protocol::LoginReply& reply) {
+    screen_.Show(reply);
+    Wait();
+  }
+
   Built Press(ImGuiKey key) { return frames_.Press(build_, key); }
-  Built Click(ImVec2 at) { return frames_.Click(build_, at); }
+  Built Click(const char* id) { return frames_.Click(build_, id); }
+  void Type(const char* text) { frames_.Type(build_, text); }
+
+  void FillTheLogin() {
+    Type("adrian");
+    Press(ImGuiKey_Tab);
+    Type("secret");
+  }
 
   Frames frames_;
   const nanommo::ItemTable items_ = Kit();
@@ -215,8 +206,6 @@ class LoginScreens : public testing::Test {
   nanommo::LoginScreen screen_{kContent, items_, figures_, rig_};
   const std::function<Built()> build_ = [this] { return screen_.Build(); };
 };
-
-using Place = nanommo::LoginView::Place;
 
 constexpr char kLost[] = "The connection to the world was lost.";
 
@@ -243,235 +232,299 @@ TEST(LoginScreen, DrawsACharacterThatsPlayedInWhatItWears) {
   EXPECT_EQ(figure.wearing, std::vector<uint32_t>{2});
 }
 
-TEST(LoginScreen, AsksTheLoginServerNothingWhileTheLostPanelIsUp) {
-  Frames frames;
-  ASSERT_TRUE(frames.open());
-  const nanommo::ItemTable items = Kit();
-  const nanommo::figures::Figures figures;
-  const nanommo::rig::Rig rig;
-  nanommo::LoginScreen screen(0, items, figures, rig);
-  const auto build = [&] { return screen.Build(); };
-  FillTheLogin(frames, build);
-
-  screen.ShowLost(kLost);
-  EXPECT_FALSE(frames.Press(build, ImGuiKey_Enter));
-  EXPECT_TRUE(Drawn("##lost"));
-  EXPECT_FALSE(Drawn("##account"));
-}
-
-TEST(LoginScreen, ShowsTheLoginAgainOnceContinueTakesTheLostPanelAway) {
-  Frames frames;
-  ASSERT_TRUE(frames.open());
-  const nanommo::ItemTable items = Kit();
-  const nanommo::figures::Figures figures;
-  const nanommo::rig::Rig rig;
-  nanommo::LoginScreen screen(0, items, figures, rig);
-  const auto build = [&] { return screen.Build(); };
-  FillTheLogin(frames, build);
-  screen.ShowLost(kLost);
-
-  EXPECT_FALSE(frames.ClickThrough(build, [] { return !Drawn("##lost"); }));
-  const Built asked = frames.ClickThrough(build);
+TEST_F(LoginScreens, AskNothingUntilTheLostNoticeIsRead) {
+  FillTheLogin();
+  screen_.ShowLost(kLost);
+  Wait();
+  EXPECT_FALSE(Press(ImGuiKey_Enter).has_value());
+  const Built asked = Click("##submit");
   ASSERT_TRUE(asked.has_value());
   EXPECT_EQ(asked->username(), "adrian");
+  EXPECT_FALSE(asked->new_account());
 }
 
-TEST(LoginScreen, TakesThePasswordAgainAfterAWrongOne) {
-  Frames frames;
-  ASSERT_TRUE(frames.open());
-  const nanommo::ItemTable items = Kit();
-  const nanommo::figures::Figures figures;
-  const nanommo::rig::Rig rig;
-  nanommo::LoginScreen screen(0, items, figures, rig);
-  const auto build = [&] { return screen.Build(); };
-  FillTheLogin(frames, build);
-  const Built asked = frames.ClickThrough(build);
+TEST_F(LoginScreens, GoFromTheUsernameToThePasswordOnEnter) {
+  Type("adrian");
+  EXPECT_FALSE(Press(ImGuiKey_Enter).has_value());
+  Wait();
+  Type("secret");
+  const Built asked = Press(ImGuiKey_Enter);
   ASSERT_TRUE(asked.has_value());
+  EXPECT_EQ(asked->username(), "adrian");
+  EXPECT_EQ(asked->password(), "secret");
+}
+
+TEST_F(LoginScreens, StartAtThePasswordOfTheLastUsername) {
+  Frames frames;
+  nanommo::LoginScreen screen(kContent, items_, figures_, rig_);
+  screen.Remember({.username = "adrian"});
+  const auto build = [&] { return screen.Build(); };
+  for (int frame = 0; frame < 4; ++frame) {
+    frames.Frame(build);
+  }
+  frames.Type(build, "secret");
+  const Built asked = frames.Press(build, ImGuiKey_Enter);
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_EQ(asked->username(), "adrian");
+  EXPECT_EQ(asked->password(), "secret");
+}
+
+TEST_F(LoginScreens, TakeThePasswordAgainAfterAWrongOne) {
+  FillTheLogin();
+  ASSERT_TRUE(Press(ImGuiKey_Enter).has_value());
   nanommo::protocol::LoginReply reply;
-  reply.set_error("Wrong username or password.");
-  screen.Show(reply);
-  frames.Frame(build);
-  frames.Frame(build);
-  frames.Type(build, "again");
-  const Built again = frames.Press(build, ImGuiKey_Enter);
+  reply.set_error("Wrong name or password.");
+  Show(reply);
+  Type("again");
+  const Built again = Press(ImGuiKey_Enter);
   ASSERT_TRUE(again.has_value());
-  EXPECT_EQ(again->username(), asked->username());
+  EXPECT_EQ(again->username(), "adrian");
   EXPECT_EQ(again->password(), "again");
 }
 
-TEST_F(LoginScreens, GoIntoTheWorldOnTwoPressesOfEnter) {
-  EXPECT_EQ(screen_.View().place, Place::kGates);
-  Press(ImGuiKey_Enter);
-  EXPECT_EQ(screen_.View().place, Place::kCamp);
+TEST_F(LoginScreens, MakeAnAccountOverTheSameForm) {
+  FillTheLogin();
+  Click("##account");
+  const Built asked = Click("##submit");
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->new_account());
+  EXPECT_EQ(asked->username(), "adrian");
+}
+
+TEST_F(LoginScreens, TakeTheAddressOfAnotherServerUnderItsLink) {
+  screen_.set_server("", "localhost:7780");
+  Click("##server-link");
+  Wait();
+  Type("play.example.com");
+  EXPECT_EQ(screen_.server(), "play.example.com");
+  Press(ImGuiKey_Escape);
+  Click("##offline");
+  EXPECT_TRUE(screen_.TakeOffline());
+}
+
+TEST_F(LoginScreens, OpenTheAddressThatCouldntBeReached) {
+  screen_.set_server("play.example.co", "localhost:7780");
+  screen_.ShowError("Couldn't reach the server.",
+                    nanommo::LoginScreen::About::kServer);
+  Wait();
+  frames_.Click(build_, "##server");
+  Wait();
+  Press(ImGuiKey_End);
+  Type("m");
+  EXPECT_EQ(screen_.server(), "play.example.com");
+}
+
+TEST_F(LoginScreens, AnswerTheQuestionAboutACertificate) {
+  screen_.AskTrust("play.example.com", "AA:BB");
+  Wait();
+  Click("Trust");
+  EXPECT_EQ(screen_.TakeAnswer(), nanommo::LoginScreen::Answer::kTrust);
+  screen_.ShowChanged("play.example.com", "2026-12-01", "AA:BB", "CC:DD");
+  Wait();
+  screen_.GoBack();
+  EXPECT_EQ(screen_.TakeAnswer(), nanommo::LoginScreen::Answer::kCancel);
+}
+
+TEST_F(LoginScreens, EnterAsTheLastCharacterOnOnePressOfEnter) {
+  screen_.Remember({.world = "Ember", .character = 12});
+  Show(LoggedIn());
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
   const Built asked = Press(ImGuiKey_Enter);
   ASSERT_TRUE(asked.has_value());
   EXPECT_TRUE(asked->enter());
-  EXPECT_EQ(asked->character(), 11u);
+  EXPECT_EQ(asked->character(), 12u);
+  EXPECT_EQ(screen_.world()->name(), "Ember");
+  EXPECT_EQ(screen_.character_name(), "Hero 12");
 }
 
-TEST_F(LoginScreens, ListAWorldThatsDownAfterTheRestWhenACharacterIsInIt) {
-  const nanommo::LoginView view = screen_.View();
-  ASSERT_EQ(view.worlds.size(), 4u);
-  EXPECT_TRUE(view.worlds[0].open);
-  EXPECT_FALSE(view.worlds[2].open);
-  EXPECT_EQ(view.worlds[3].name, "Umbra");
-  EXPECT_FALSE(view.worlds[3].open);
+TEST_F(LoginScreens, PickTheFirstCharacterOnceTheLastIsGone) {
+  screen_.Remember({.world = "Ember", .character = 99});
+  Show(LoggedIn());
+  EXPECT_EQ(screen_.View().picked, 11u);
 }
 
-TEST_F(LoginScreens, StayAtTheGatesForAWorldThatCantBeEntered) {
-  for (int world = 1; world < 4; ++world) {
-    Press(ImGuiKey_RightArrow);
-    EXPECT_EQ(screen_.View().world, world);
+TEST_F(LoginScreens, SkipTheWorldsWhenTheCharactersAreInOne) {
+  Show(LoggedIn());
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
+  EXPECT_EQ(screen_.world()->name(), "Ember");
+}
+
+TEST_F(LoginScreens, ListTheWorldsWhenTheCharactersAreInTwo) {
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  reply.mutable_characters(2)->set_world("Frost");
+  Show(reply);
+  EXPECT_EQ(screen_.step(), Step::kWorlds);
+  Press(ImGuiKey_DownArrow);
+  Press(ImGuiKey_Enter);
+  EXPECT_EQ(screen_.world()->name(), "Frost");
+  EXPECT_EQ(screen_.View().picked, 13u);
+}
+
+TEST_F(LoginScreens, CreateAtOnceForAnAccountWithoutCharacters) {
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  reply.clear_characters();
+  reply.mutable_worlds(1)->set_players(20);
+  Show(reply);
+  EXPECT_EQ(screen_.step(), Step::kCreate);
+  EXPECT_EQ(screen_.world()->name(), "Frost");
+  EXPECT_TRUE(screen_.View().draft.has_value());
+}
+
+TEST_F(LoginScreens, StayAtTheWorldsForOneThatCantBeEntered) {
+  Show(LoggedIn());
+  Click("##worlds");
+  Wait();
+  for (const char* world : {"##world-Gale", "##world-Umbra"}) {
+    Click(world);
+    EXPECT_EQ(screen_.step(), Step::kWorlds) << world;
   }
-  Press(ImGuiKey_RightArrow);
-  EXPECT_EQ(screen_.View().world, 3);
-  Press(ImGuiKey_Enter);
-  EXPECT_EQ(screen_.View().place, Place::kGates);
-  Press(ImGuiKey_LeftArrow);
-  Press(ImGuiKey_Enter);
-  EXPECT_EQ(screen_.View().place, Place::kGates);
-  Press(ImGuiKey_LeftArrow);
-  Press(ImGuiKey_Enter);
-  EXPECT_NE(screen_.View().place, Place::kGates);
-}
-
-TEST_F(LoginScreens, TakeTheWorldWhoseGateIsClicked) {
-  nanommo::LoginSpots spots;
-  for (int i = 0; i < 4; ++i) {
-    const float x = 160.0f + 320.0f * static_cast<float>(i);
-    spots.worlds.push_back({.top = {x, 250.0f},
-                            .foot = {x, 480.0f},
-                            .half = 90.0f,
-                            .shown = 1.0f});
-  }
-  screen_.set_scene(spots, 1.0f);
-  Click({480.0f, 400.0f});
-  EXPECT_EQ(screen_.View().world, 1);
-  Click({320.0f, 400.0f});
-  EXPECT_EQ(screen_.View().world, 1);
+  Click("##world-Frost");
+  EXPECT_EQ(screen_.step(), Step::kCreate);
+  EXPECT_EQ(screen_.world()->name(), "Frost");
 }
 
 TEST_F(LoginScreens, KeepTheWorldPickedAsOthersComeUp) {
-  Press(ImGuiKey_RightArrow);
+  Show(LoggedIn());
+  Click("##worlds");
+  Wait();
+  Press(ImGuiKey_DownArrow);
   nanommo::protocol::LoginReply reply = LoggedIn();
-  nanommo::protocol::WorldListing& early = *reply.add_worlds();
-  early.set_name("Aurora");
+  reply.add_worlds()->set_name("Aurora");
   reply.mutable_worlds()->SwapElements(0, reply.worlds_size() - 1);
   reply.mutable_worlds()->SwapElements(1, reply.worlds_size() - 1);
-  screen_.Show(reply);
-  const nanommo::LoginView view = screen_.View();
-  EXPECT_EQ(view.worlds[view.world].name, "Frost");
-}
-
-TEST_F(LoginScreens, TakeClicksOnTheButtonsOverTheScene) {
-  Click(ButtonIn("##worlds", 0.75f));
-  EXPECT_EQ(screen_.View().place, Place::kCamp);
-  Wait();
-  Click(ButtonIn("##enter", 0.25f));
-  EXPECT_EQ(screen_.View().place, Place::kNew);
-  EXPECT_TRUE(screen_.View().draft.has_value());
-  Wait();
-  frames_.Type(build_, "Vesper");
-  const Built asked = Click(ButtonIn("##create", 0.75f));
-  ASSERT_TRUE(asked.has_value());
-  EXPECT_TRUE(asked->create_character());
-  EXPECT_EQ(asked->name(), "Vesper");
-  EXPECT_EQ(asked->world(), "Ember");
-  Click(ButtonIn("##back", 0.5f));
-  EXPECT_EQ(screen_.View().place, Place::kCamp);
-}
-
-TEST_F(LoginScreens, TurnTheNewCharacterOnADragAndNotTheOthers) {
-  Press(ImGuiKey_RightArrow);
+  Show(reply);
   Press(ImGuiKey_Enter);
-  Wait();
+  EXPECT_EQ(screen_.world()->name(), "Frost");
+}
+
+TEST_F(LoginScreens, GoOnOnceTheFirstWorldIsUp) {
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  reply.clear_worlds();
+  Show(reply);
+  EXPECT_EQ(screen_.step(), Step::kWorlds);
+  Show(LoggedIn());
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
+}
+
+TEST_F(LoginScreens, PickAndTurnTheCharactersInTheScene) {
+  Show(LoggedIn());
+  EXPECT_EQ(screen_.View().picked, 11u);
+  screen_.set_scene({{.top = {800.0f, 250.0f},
+                      .foot = {800.0f, 600.0f},
+                      .half = 70.0f,
+                      .shown = 1.0f},
+                     {.top = {1000.0f, 300.0f},
+                      .foot = {1000.0f, 560.0f},
+                      .half = 50.0f,
+                      .shown = 1.0f}},
+                    1.0f);
+  frames_.Click(build_, ImVec2{1000.0f, 400.0f});
+  EXPECT_EQ(screen_.View().picked, 12u);
   EXPECT_FLOAT_EQ(screen_.View().turn, 0.0f);
-  frames_.Frame(build_, {300.0f, 400.0f});
-  frames_.Frame(build_, {300.0f, 400.0f}, true);
-  frames_.Frame(build_, {380.0f, 400.0f}, true);
-  frames_.Frame(build_, {380.0f, 400.0f});
+  frames_.Frame(build_, {1000.0f, 400.0f});
+  frames_.Frame(build_, {1000.0f, 400.0f}, true);
+  frames_.Frame(build_, {1080.0f, 400.0f}, true);
+  frames_.Frame(build_, {1080.0f, 400.0f});
   EXPECT_GT(screen_.View().turn, 0.5f);
-  Click(ButtonIn("##back", 0.5f));
-  EXPECT_EQ(screen_.View().place, Place::kCamp);
-  EXPECT_FLOAT_EQ(screen_.View().turn, 0.0f);
+  EXPECT_EQ(screen_.View().picked, 12u);
 }
 
 TEST_F(LoginScreens, GoThroughTheCharactersWithTheArrowKeys) {
-  Press(ImGuiKey_Enter);
+  Show(LoggedIn());
   EXPECT_EQ(screen_.View().characters.size(), 2u);
   EXPECT_EQ(screen_.View().picked, 11u);
-  Press(ImGuiKey_RightArrow);
+  Press(ImGuiKey_DownArrow);
   EXPECT_EQ(screen_.View().picked, 12u);
-  Press(ImGuiKey_RightArrow);
+  Press(ImGuiKey_DownArrow);
   EXPECT_EQ(screen_.View().picked, 12u);
+  Click("##character-11");
+  EXPECT_EQ(screen_.View().picked, 11u);
 }
 
-TEST_F(LoginScreens, GoBackAStepAtATimeAsFarAsTheGates) {
-  Press(ImGuiKey_Enter);
+TEST_F(LoginScreens, CreateACharacterAndPickIt) {
+  Show(LoggedIn());
+  Click("##new");
+  EXPECT_EQ(screen_.step(), Step::kCreate);
   Wait();
-  Click(ButtonIn("##enter", 0.25f));
+  EXPECT_FALSE(Click("##create").has_value());
+  Wait();
+  Type("Tamsel");
+  const Built asked = Click("##create");
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->create_character());
+  EXPECT_EQ(asked->name(), "Tamsel");
+  EXPECT_EQ(asked->world(), "Ember");
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  nanommo::protocol::CharacterListing& made = *reply.add_characters();
+  made.set_id(20);
+  made.set_name("Tamsel");
+  made.set_world("Ember");
+  Show(reply);
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
+  EXPECT_EQ(screen_.View().picked, 20u);
+}
+
+TEST_F(LoginScreens, CreateNoneInAWorldWithFourOfThem) {
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  for (const uint32_t id : {21u, 22u}) {
+    nanommo::protocol::CharacterListing& more = *reply.add_characters();
+    more.set_id(id);
+    more.set_world("Ember");
+  }
+  Show(reply);
+  Click("##new");
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
+}
+
+TEST_F(LoginScreens, DeleteACharacterOnTheSecondAnswer) {
+  Show(LoggedIn());
+  EXPECT_FALSE(Click("##delete").has_value());
+  EXPECT_FALSE(Click("Keep").has_value());
+  EXPECT_FALSE(Click("##delete").has_value());
+  const Built asked = Click("Delete");
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->delete_character());
+  EXPECT_EQ(asked->character(), 11u);
+}
+
+TEST_F(LoginScreens, GoBackAStepAtATime) {
+  Show(LoggedIn());
+  Click("##new");
   Wait();
   screen_.GoBack();
-  EXPECT_EQ(screen_.View().place, Place::kNew);
+  EXPECT_EQ(screen_.step(), Step::kCreate);
   Press(ImGuiKey_Escape);
   frames_.Frame(build_);
   screen_.GoBack();
-  EXPECT_EQ(screen_.View().place, Place::kCamp);
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
+  Click("##worlds");
   screen_.GoBack();
-  EXPECT_EQ(screen_.View().place, Place::kGates);
+  EXPECT_EQ(screen_.step(), Step::kCharacters);
   screen_.GoBack();
-  EXPECT_EQ(screen_.View().place, Place::kGates);
+  EXPECT_EQ(screen_.step(), Step::kAccount);
 }
 
-TEST_F(LoginScreens, DimTheLavaOncePerRefusal) {
-  EXPECT_EQ(screen_.View().refused, 0);
-  screen_.ShowError("Couldn't reach the server.");
-  EXPECT_EQ(screen_.View().refused, 1);
-  screen_.ShowError("Couldn't reach the server.");
-  EXPECT_EQ(screen_.View().refused, 1);
-  screen_.Show(LoggedIn());
-  EXPECT_EQ(screen_.View().refused, 1);
-  screen_.ShowError("Couldn't reach the server.");
-  EXPECT_EQ(screen_.View().refused, 2);
-}
-
-TEST_F(LoginScreens, StirTheLavaForWhatThePlayerAsksAlone) {
-  Press(ImGuiKey_Enter);
-  screen_.set_connecting(true);
-  EXPECT_FALSE(screen_.View().asking);
-  screen_.set_connecting(false);
-  ASSERT_TRUE(Press(ImGuiKey_Enter).has_value());
-  screen_.set_connecting(true);
-  EXPECT_TRUE(screen_.View().asking);
-}
-
-TEST_F(LoginScreens, LeanTheCameraTowardThePointer) {
-  frames_.Frame(build_, {640.0f, 360.0f});
-  EXPECT_NEAR(screen_.View().pointer.x, 0.0f, 1e-3f);
-  frames_.Frame(build_, {1280.0f, 180.0f});
-  EXPECT_NEAR(screen_.View().pointer.x, 1.0f, 1e-3f);
-  EXPECT_NEAR(screen_.View().pointer.y, -0.5f, 1e-3f);
+TEST_F(LoginScreens, LogOutOnceTheSessionIsOver) {
+  Show(LoggedIn());
+  nanommo::protocol::LoginReply reply;
+  reply.set_error("You've been away a while. Log in again.");
+  Show(reply);
+  EXPECT_EQ(screen_.step(), Step::kAccount);
+  EXPECT_TRUE(screen_.View().characters.empty());
 }
 
 TEST_F(LoginScreens, TakeTheLooksOfThePresetThatIsClicked) {
-  Press(ImGuiKey_RightArrow);
-  Press(ImGuiKey_Enter);
+  Show(LoggedIn());
+  Click("##new");
   Wait();
+  const ImGuiWindow* column = ImGui::FindWindowByName("##login");
+  ASSERT_NE(column, nullptr);
   std::set<int> skins;
-  const ImGuiWindow* window = ImGui::FindWindowByName("##create");
-  ASSERT_NE(window, nullptr);
-  const ImVec2 corner = window->Pos;
-  for (const float x : {40.0f, 100.0f}) {
-    for (float y = 40.0f; y < 180.0f; y += 12.0f) {
-      Click({corner.x + x, corner.y + y});
+  for (const float x : {56.0f, 124.0f}) {
+    for (float y = 40.0f; y < 200.0f; y += 12.0f) {
+      frames_.Click(build_, ImVec2{column->Pos.x + x, column->Pos.y + y});
       skins.insert(screen_.View().draft->features->skin);
     }
   }
   EXPECT_EQ(skins.size(), 2u);
-}
-
-TEST_F(LoginScreens, CreateACharacterAtOnceInAWorldWithoutOne) {
-  Press(ImGuiKey_RightArrow);
-  Press(ImGuiKey_Enter);
-  EXPECT_EQ(screen_.View().place, Place::kNew);
 }
