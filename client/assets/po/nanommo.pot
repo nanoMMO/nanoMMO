@@ -3850,6 +3850,62 @@ msgid_plural "$0 pairs of Black Leather Boots"
 msgstr[0] ""
 msgstr[1] ""
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 50"
+msgid "Black Hooded Jacket"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 50"
+msgid "a Black Hooded Jacket"
+msgid_plural "$0 Black Hooded Jackets"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 51"
+msgid "Black Hood"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 51"
+msgid "a Black Hood"
+msgid_plural "$0 Black Hoods"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 52"
+msgid "Black Trousers"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 52"
+msgid "a pair of Black Trousers"
+msgid_plural "$0 pairs of Black Trousers"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 53"
+msgid "Black Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 53"
+msgid "a pair of Black Boots"
+msgid_plural "$0 pairs of Black Boots"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
