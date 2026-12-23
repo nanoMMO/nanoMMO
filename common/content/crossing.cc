@@ -187,6 +187,8 @@ std::vector<Footprint> FootprintsOf(const world::Land& land) {
       round(0.0f, kMarkOut + 0.4f, 2.4f);
       round(-3.1f, kMarkOut - 0.3f, 1.5f);
       round(3.2f, kMarkOut, 1.5f);
+      round(-4.7f, kMarkOut - 1.4f, 0.8f);
+      round(4.9f, kMarkOut - 1.2f, 0.8f);
     } else if (gate.has_ruin()) {
       const Place at = axes.At(0.0f, kMarkOut - 0.4f);
       footprints.push_back({.x = at.x,

@@ -347,6 +347,8 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
         nanommo::world::Gate& gate = *Meadows(world).mutable_gates(0);
         gate.set_x(0.0f);
         gate.set_z(-10.0f);
+        gate.clear_basalt();
+        gate.clear_inlay();
       }),
       "Meadows's town wall, from 12.6 to 15.4 m out, runs across its gate "
       "at 0, -10");
