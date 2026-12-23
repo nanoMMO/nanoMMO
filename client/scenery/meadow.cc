@@ -14,6 +14,7 @@
 #include "client/scenery/ground.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
+#include "common/content/crossing.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 
@@ -230,6 +231,11 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
     Around(0.0f, 0.0f, town, [&](Spot& spot, float x, float z) {
       spot.cover *= Ramp(-paved.Inside(x, z), 0.1f, 1.1f);
     });
+  }
+  if (own.has_crossing()) {
+    const world::Crossing& crossing = own.crossing();
+    const float steps = crossing.across() / 2.0f + kCrossingSteps;
+    Clear(crossing.x(), crossing.z(), steps - 0.1f, steps + 0.6f);
   }
   for (const Vector3& fire : CampfireSpots(terrain, own.town())) {
     Clear(fire.x, fire.z, kFireBare, kFireBare + 1.5f);

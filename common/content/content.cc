@@ -457,7 +457,10 @@ absl::Status CheckContent(const Content& content) {
 
 uint64_t ClientHash(const Content& content) {
   uint64_t hash = kOffsetBasis;
-  Add(hash, content.figures);
+  // Clear the presets, which don't affect the simulation.
+  figures::Figures figures = content.figures;
+  figures.clear_presets();
+  Add(hash, figures);
   // Clear the idles, which don't affect the simulation.
   const auto add_rig = [&hash](rig::Rig rig) {
     rig.clear_idle();

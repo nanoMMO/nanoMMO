@@ -100,7 +100,7 @@ a joint the rig lacks.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
-- Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
+- Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
 - A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
@@ -854,7 +854,8 @@ events have windows over the world as well.
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
   lose theirs, which `Sight` tests against the land's shapes.
 - Words over the world have a dark edge, and `looks::Dusk` lays still smoke behind the party, the chat, the
-  quests, the events and the target, which keeps them readable over snow and grass at noon.
+  quests, the events and the target, which keeps them readable over snow and grass at noon. It
+  fills their box and fades out within 24 points of it.
   `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
   worked out once into a texture of 256 pixels a side.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
@@ -865,7 +866,7 @@ events have windows over the world as well.
   the interface scale. The top left stays free for announcements.
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
-  walking in after at least 20 s outside (`TownGate::kAway`), a level, a finished quest and a new
+  walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new
   skill. One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
   - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
@@ -935,7 +936,7 @@ a click on the Map walks to the storey it shows.
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land, which a drag moves and the wheel zooms |
 | Gates, NPCs, quest marks, walk target, party, you | yes | yes |
 | Monsters and other players | the picked monster | all |
-| Names of the town and of the lands its gates lead to | | where they have room |
+| Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |
 | Past the edge | the picked monster and quests wait on the rim | |
 | Up | north, or the camera heading (Interface page) | north |
 
@@ -1277,6 +1278,23 @@ of the camera. In the Meadows a road goes on from the end of the lane at each of
 A lane that ends in the open goes on for 8 m (`Paved::kFrays`), where it narrows to 40% of its width
 (`Paved::Frayed`). The bed stops, the ground comes back up over the first third, more and more cobbles are
 missing, and the ones left are smaller, mossier and further apart.
+
+### A crossing
+
+`RaiseCrossing` (`client/scenery/crossing.cc`) builds the platform a land gathers its gates on
+([Crossings](world.md#crossings)) once, as the land loads, in the pieces that carry the town's buildings to the
+chunks of the land.
+
+- Stones lie in rings round a medallion, a row at a time. `Outside` cuts them where a path or the yard of a gate
+  crosses them, into convex pieces, which `Slab` insets for the joints.
+- `Growth` puts moss and tufts in the joints, more of them toward the edge.
+- A taper is a six-sided stone in six courses, which leans a little and thins to half its width at the top, where an
+  iron bowl holds the fire.
+- `DrawFlames` draws the fires of the tapers and the ruin as two layers of a flame shape that turns to the
+  camera, in one batch. By night each one is a point light, whose reach comes from the height of its flame.
+- `CrossingScene::bulks` has the boxes of the basalt, which the follow camera stays in front of.
+- A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
+  `client/scenery/gate.cc`).
 
 ### Lamplight
 
@@ -2018,8 +2036,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 - The glowing crystals on a gate's pillars light its platform and the ground round it in their own
   colour, the sky's where the gate goes, from one point light per gate 1.8 m under the middle of its
   crystals, which reaches 9 m and shines 1.1 by day and up to 3.1 by night, with a slow pulse
-  (`CrystalLights`). Crystals within 8 m of each other count as one gate's, which gives a gate one
-  light.
+  (`CrystalLights`).
 - Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
   reflects the way to the camera off four small waves that it adds, which lean different ways, and
   raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
@@ -2032,8 +2049,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
   Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
-  browser or on a phone). It covers 44 m across the sun's view, centred 14 m ahead of what the camera
-  looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
+  browser or on a phone). It covers 48 m across the sun's view, or up to 96 m with the camera far out,
+  and `SpanOf` centers it ahead of what the camera looks at by as much as keeps the ground at the lower edge
+  of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves. The world's
   own shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
   shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
   through a shadow sampler, whose linear filter compares a depth with the four texels round a point and

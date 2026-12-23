@@ -109,7 +109,7 @@ float Blocked(vec3 face, float lift, float towards, vec3 across, vec3 along) {
   vec4 seen = lightSpace * vec4(lifted, 1.0);
   vec3 at = seen.xyz / seen.w * 0.5 + 0.5;
   vec2 edge = abs(at.xy - 0.5) * 2.0;
-  float fade = 1.0 - smoothstep(0.8, 1.0, max(edge.x, edge.y));
+  float fade = 1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y));
   if (fade <= 0.0 || at.z >= 1.0) {
     return 1.0;
   }

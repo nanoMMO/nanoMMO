@@ -122,6 +122,7 @@ void App::Arrive(Link& connection) {
     windows_.land_map.Build(*terrain_, land_, content_.world.lands(land_));
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
+    turn_due_ = true;
     LetGo();
     destination_.reset();
     if (!glass_.idle()) {
@@ -157,6 +158,12 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
         prediction_.set_pace(PaceOf(player, content_.items));
         prediction_.Correct(terrain, PositionOf(player), world.acked(),
                             kInputTick);
+        // The server turns players to the center of a crossing as they arrive.
+        const Position at = PositionOf(player);
+        if (std::exchange(turn_due_, false) &&
+            terrain.AtCrossing(at.x.metres(), at.z.metres())) {
+          camera_.Face(player.yaw());
+        }
       }
     }
   }

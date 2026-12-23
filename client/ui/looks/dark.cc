@@ -35,7 +35,6 @@ float stirred = 1.0f;
 struct Smoke {
   ImVec2 min;
   ImVec2 max;
-  ImVec2 anchor;
 };
 
 // Value noise that tiles, `cells` to a side.
@@ -95,7 +94,6 @@ void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   static const int noise_place = GetShaderLocation(shader, "noise");
   static const int screen_place = GetShaderLocation(shader, "screen");
   static const int box_place = GetShaderLocation(shader, "box");
-  static const int anchor_place = GetShaderLocation(shader, "anchor");
   const Smoke& smoke = *static_cast<const Smoke*>(command->UserCallbackData);
   // ImGui works in units of the display, gl_FragCoord in pixels.
   const float point = Ui(1.0f);
@@ -109,7 +107,6 @@ void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   BeginShaderMode(shader);
   SetShaderValue(shader, screen_place, screen.data(), SHADER_UNIFORM_VEC2);
   SetShaderValue(shader, box_place, box.data(), SHADER_UNIFORM_VEC4);
-  SetShaderValue(shader, anchor_place, &smoke.anchor, SHADER_UNIFORM_VEC2);
   // GuiRenderer empties the batch after a callback, which would drop a texture
   // set through SetShaderValueTexture.
   constexpr int kSlot = 1;
@@ -227,15 +224,16 @@ void GlyphOver(ImDrawList* draw, uint32_t code, ImVec2 centre, float size,
             color, text);
 }
 
-void Dusk(ImVec2 min, ImVec2 max, ImVec2 anchor, float strength) {
+void Dusk(ImVec2 min, ImVec2 max, float strength) {
   if (max.x <= min.x || max.y <= min.y) {
     return;
   }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  Smoke smoke{.min = min, .max = max, .anchor = anchor};
+  const float out = Ui(24.0f);
+  Smoke smoke{.min = {min.x - out, min.y - out},
+              .max = {max.x + out, max.y + out}};
   draw->AddCallback(BeginSmoke, &smoke, sizeof(smoke));
-  draw->AddRectFilled(min, max,
-                      Faded(IM_COL32_WHITE, std::min(1.45f * strength, 1.0f)));
+  draw->AddRectFilled(smoke.min, smoke.max, Faded(IM_COL32_WHITE, strength));
   draw->AddCallback(EndSmoke);
 }
 
@@ -333,17 +331,41 @@ void Stir(bool busy, float seconds) {
 
 float Stirred() { return stirred * stirred * (3.0f - 2.0f * stirred); }
 
-void FadeTopEdge() {
-  if (ImGui::GetScrollY() <= 0.0f) {
+void ShowMore() {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const ImVec2 min = ImGui::GetWindowPos();
+  const ImVec2 size = ImGui::GetWindowSize();
+  const float reach = ImGui::GetTextLineHeight() * 1.4f;
+  // The arrow's height, which the text is fully clear of.
+  const float clear = Ui(11.0f);
+  const bool above = ImGui::GetScrollY() > 1.0f;
+  const bool below = ImGui::GetScrollY() < ImGui::GetScrollMaxY() - 1.0f;
+  if (!above && !below) {
     return;
   }
-  const float top = ImGui::GetWindowPos().y;
-  const float reach = ImGui::GetTextLineHeight() * 1.2f;
-  for (ImDrawVert& vertex : ImGui::GetWindowDrawList()->VtxBuffer) {
-    if (vertex.pos.y < top + reach) {
-      const float share = std::clamp((vertex.pos.y - top) / reach, 0.0f, 1.0f);
-      vertex.col = Faded(vertex.col, share);
+  const float bottom = min.y + size.y;
+  for (ImDrawVert& vertex : draw->VtxBuffer) {
+    const float top_share =
+        above ? (vertex.pos.y - min.y - clear) / reach : 1.0f;
+    const float low_share =
+        below ? (bottom - vertex.pos.y - clear) / reach : 1.0f;
+    if (const float share = std::min(top_share, low_share); share < 1.0f) {
+      vertex.col = Faded(vertex.col, std::max(share, 0.0f));
     }
+  }
+  const auto arrow = [&](float y, float way) {
+    const ImVec2 tip{min.x + size.x / 2.0f, y};
+    const Path line{{tip.x - Ui(8.0f), tip.y - way * Ui(5.0f)},
+                    tip,
+                    {tip.x + Ui(8.0f), tip.y - way * Ui(5.0f)}};
+    Stroke(draw, line, Even(Ui(5.0f)), Faded(kSoot, 0.8f));
+    Stroke(draw, line, Even(Ui(2.4f)), kChalk);
+  };
+  if (above) {
+    arrow(min.y + Ui(3.0f), -1.0f);
+  }
+  if (below) {
+    arrow(bottom - Ui(3.0f), 1.0f);
   }
 }
 

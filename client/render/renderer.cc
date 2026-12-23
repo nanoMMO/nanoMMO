@@ -103,7 +103,7 @@ constexpr float kCrystalShine = 1.1f;
 constexpr float kCrystalNight = 1.1f;
 constexpr float kCrystalReach = 9.0f;
 constexpr float kCrystalsDown = 1.8f;
-constexpr float kCrystalsApart = 8.0f;
+constexpr float kCrystalsOut = 5.0f;
 // Draw distance of fine town details in meters.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 constexpr float kFineFar = 24.0f;
@@ -282,37 +282,25 @@ Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   return atmosphere;
 }
 
+// One per gate, below the middle of its crystals and in their color.
 std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
-    const std::vector<Cube>& cubes) {
-  struct Gathered {
-    Vector3 first;
-    Vector3 sum;
-    std::array<float, 3> color;
-    int count;
-  };
-  std::vector<Gathered> gates;
-  for (const Cube& cube : cubes) {
-    if (cube.shape != Shape::kCrystal || cube.glow <= 0.0f) {
+    const std::vector<Cube>& cubes, int land) {
+  std::vector<std::pair<Vector3, std::array<float, 3>>> lights;
+  for (const Gate& gate : Gates()) {
+    if (gate.land != land) {
       continue;
     }
-    const auto gate = std::ranges::find_if(gates, [&](const Gathered& g) {
-      return Vector3Distance(g.first, cube.position) < kCrystalsApart;
+    const auto crystal = std::ranges::find_if(cubes, [&gate](const Cube& cube) {
+      return cube.shape == Shape::kCrystal && cube.glow > 0.0f &&
+             std::hypot(cube.position.x - gate.place.x,
+                        cube.position.z - gate.place.z) < kCrystalsOut;
     });
-    const std::array<float, 3> color = {
-        cube.color.r / 255.0f, cube.color.g / 255.0f, cube.color.b / 255.0f};
-    if (gate == gates.end()) {
-      gates.push_back({cube.position, cube.position, color, 1});
-    } else {
-      gate->sum = Vector3Add(gate->sum, cube.position);
-      ++gate->count;
+    if (crystal != cubes.end()) {
+      const Vector4 color = ColorNormalize(crystal->color);
+      lights.push_back(
+          {{gate.place.x, crystal->position.y - kCrystalsDown, gate.place.z},
+           {color.x, color.y, color.z}});
     }
-  }
-  std::vector<std::pair<Vector3, std::array<float, 3>>> lights;
-  for (const Gathered& gate : gates) {
-    const Vector3 middle =
-        Vector3Scale(gate.sum, 1.0f / static_cast<float>(gate.count));
-    lights.emplace_back(Vector3{middle.x, middle.y - kCrystalsDown, middle.z},
-                        gate.color);
   }
   return lights;
 }
@@ -621,6 +609,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     std::ranges::copy(piece.parts.lights, std::back_inserter(still));
   }
   const Lamplight lamplight(town.pieces, still);
+  CrossingScene crossing = RaiseCrossing(terrain, own);
+  std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
+  flames_ = std::move(crossing.flames);
+  flame_lights_ = FlameLights(flames_);
   chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
                        placed, town.pieces, lamplight, cube_shader_);
   panes_ = std::make_unique<Panes>(terrain, own);
@@ -675,6 +667,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   stones_ = CampfireCubes(campfires_);
   bulks_ = BulksOf(placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
+  std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
   std::vector<Sight> sights;
   town_lights_.clear();
   for (const StillLight& light : still) {
@@ -1588,6 +1581,15 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       }
       lights.push_back(light);
     }
+    for (std::size_t i = 0; i < flame_lights_.size(); ++i) {
+      const float flicker =
+          atmosphere.lamplight *
+          (1.0f +
+           0.08f * std::sin(clock_ * 7.0f + 2.4f * static_cast<float>(i)));
+      for (float& channel : lights.emplace_back(flame_lights_[i]).color) {
+        channel *= flicker;
+      }
+    }
     const float flame = 1.7f * atmosphere.lamplight;
     for (const Lantern& lantern : lanterns_) {
       lights.push_back({.at = lantern.flame,
@@ -1617,7 +1619,7 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       lights.push_back(light);
     }
   }
-  for (const auto& [at, color] : CrystalLights(cubes_)) {
+  for (const auto& [at, color] : CrystalLights(cubes_, land_)) {
     const float shine = (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
                         (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
     lights.push_back(
@@ -2027,6 +2029,7 @@ void Renderer::Draw() const {
   if (terrain_ && parts_.effects) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
                   weather_->wetness(), clock_);
+    DrawFlames(flames_, camera, atmosphere, clock_);
     DrawChimneys(chimneys_, camera, atmosphere, shown_, clock_);
     DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }

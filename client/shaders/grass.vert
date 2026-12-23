@@ -109,7 +109,7 @@ float Shadow(vec3 at) {
   vec4 seen = lightSpace * vec4(at + 0.06 * shadowSun, 1.0);
   vec3 map = seen.xyz / seen.w * 0.5 + 0.5;
   vec2 edge = abs(map.xy - 0.5) * 2.0;
-  float fade = 1.0 - smoothstep(0.8, 1.0, max(edge.x, edge.y));
+  float fade = 1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y));
   if (fade <= 0.0 || map.z >= 1.0) {
     return 1.0;
   }

@@ -163,6 +163,17 @@ message Hair {
   Locks locks = 3;
 }
 
+// A look to start a new character from.
+message Preset {
+  // Index into the rig's builds.
+  uint32 build = 1;
+  // Indexes into Figures.
+  uint32 skin = 2;
+  uint32 hair_color = 3;
+  uint32 hair = 4;
+  uint32 shirt = 5;
+}
+
 message Figures {
   repeated Part body = 1;
   // 0xRRGGBBAA.
@@ -171,4 +182,5 @@ message Figures {
   repeated Hair hairs = 4;
   // The id picks from this many of the first skins. 0 for all.
   uint32 skins_by_id = 5;
+  repeated Preset presets = 6;
 }

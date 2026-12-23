@@ -135,6 +135,10 @@ std::string TownName(std::string_view town) {
   return Tr("town", std::string(town).c_str());
 }
 
+std::string CrossingName(std::string_view crossing) {
+  return Tr("crossing", std::string(crossing).c_str());
+}
+
 std::string LandTitle(const Land& land) {
   const std::string name = LandName(land.name);
   // Translators: $0 is the land's name, which this makes a title.

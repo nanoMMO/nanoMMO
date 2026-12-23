@@ -108,6 +108,12 @@ bool Blights::Fits(const Terrain& terrain, Place at, float radius) const {
           terrain.TownEdge(at.x, at.z) + clear.town() + radius) {
     return false;
   }
+  if (const Crossing& crossing = terrain.shape().crossing;
+      crossing.radius > 0.0f &&
+      Distance(at, {.x = crossing.x, .z = crossing.z}) <
+          crossing.radius + clear.town() + radius) {
+    return false;
+  }
   if (terrain.FromCrag(at.x, at.z) < clear.buildings() + radius) {
     return false;
   }

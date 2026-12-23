@@ -1137,8 +1137,7 @@ std::optional<std::string> ChatWindow::Build(
   Tabs(lines);
   ImGui::PopStyleVar();
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()},
-                    ImGuiChildFlags_None,
-                    bare ? ImGuiWindowFlags_NoScrollbar : 0);
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
   lines_draw->ChannelsSplit(2);
   lines_draw->ChannelsSetCurrent(1);
@@ -1186,16 +1185,18 @@ std::optional<std::string> ChatWindow::Build(
   }
   strips.End();
   if (bare && ImGui::GetCursorPosY() > Ui(20.0f)) {
-    looks::Dusk({0.0f, place.min.y - Ui(110.0f)},
-                {place.max.x + Ui(170.0f), ImGui::GetIO().DisplaySize.y},
-                {0.0f, 0.72f}, 0.7f);
+    const float top = ImGui::GetWindowPos().y;
+    looks::Dusk({place.min.x, top},
+                {place.max.x, top + std::min(ImGui::GetCursorPosY(),
+                                             ImGui::GetWindowHeight())},
+                0.8f);
   }
   NameMenu();
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
   lines_draw->ChannelsMerge();
-  looks::FadeTopEdge();
+  looks::ShowMore();
   ImGui::EndChild();
 
   if (enter || focus_) {

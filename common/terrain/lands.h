@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_TERRAIN_LANDS_H_
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,6 +29,9 @@ struct Gate {
   int land = 0;
   Place place;
   int to = 0;
+  /// Direction of the crossing's center as a player's yaw, in radians. Unset
+  /// for a gate without a crossing.
+  std::optional<float> facing = std::nullopt;
 };
 
 /// In the order of data/world.txtpb. New players start in the first.
@@ -64,7 +68,10 @@ const Gate& Twin(const Gate& gate);
 /// First gate of the dungeon.
 const Gate& WayOut(int dungeon);
 
-/// Arrival point behind the twin gate, in the direction the player faces.
+/// Yaw of a player after the gate. The twin's facing, or else unchanged.
+float ArrivalYaw(const Gate& gate, float yaw);
+
+/// Arrival point in front of the twin gate, in the direction of ArrivalYaw().
 Place Arrival(const Gate& gate, float yaw);
 
 }  // namespace nanommo

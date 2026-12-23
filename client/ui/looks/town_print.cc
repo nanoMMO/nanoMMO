@@ -15,6 +15,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/woodblock.h"
 #include "common/content/buildings.h"
+#include "common/content/crossing.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -285,6 +286,29 @@ void CutTown(Woodblock& block, const Terrain& land, const world::Land& entry) {
   });
   for (const world::Building& building : buildings) {
     CutBuilding(block, building);
+  }
+}
+
+void CutCrossing(Woodblock& block, const world::Land& entry) {
+  if (!entry.has_crossing()) {
+    return;
+  }
+  const world::Crossing& crossing = entry.crossing();
+  const ImVec2 middle = block.At(crossing.x(), crossing.z());
+  const float half = crossing.across() / 2.0f;
+  Outline(block, Round(middle, block.Wide(half + kCrossingSteps)), kSheet);
+  Stroke(block.list(), Round(middle, block.Wide(half)), Even(block.Wide(0.35f)),
+         kInk, true);
+  for (const world::Gate& gate : entry.gates()) {
+    if (AtCrossing(crossing, gate)) {
+      Stroke(block.list(), Between(middle, block.At(gate.x(), gate.z()), 2),
+             Even(block.Wide(0.9f)), kInk);
+    }
+  }
+  Outline(block, Round(middle, block.Wide(1.9f), 16), kOchre);
+  for (const Taper& taper : TapersOf(entry)) {
+    Fill(block.list(), Round(block.At(taper.x, taper.z), block.Wide(0.8f), 10),
+         kInk);
   }
 }
 

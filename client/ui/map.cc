@@ -72,6 +72,8 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
           .level = level_,
           .town = town_.empty() ? "" : TownName(town_),
           .town_radius = town_radius_,
+          .crossing = crossing_.empty() ? "" : CrossingName(crossing_),
+          .crossing_at = crossing_at_,
           .all = all};
 }
 
@@ -79,6 +81,8 @@ void LandMap::Build(const Terrain& terrain, int land,
                     const world::Land& entry) {
   town_ = entry.town().name();
   town_radius_ = terrain.town();
+  crossing_ = entry.crossing().name();
+  crossing_at_ = terrain.shape().crossing;
   land_ = land;
   half_ = terrain.half_size();
   wide_ = 1.0f;
@@ -183,13 +187,19 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                      .turn = turn == MinimapTurn::kWithCamera ? heading : 0.0f};
   const ImVec2 max{corner.x + size.x, corner.y + size.y};
   draw->PushClipRectFullScreen();
-  looks::DrawMapSheet(draw, corner, max);
-  DrawSheets(draw, view, corner, max);
-  draw->PushClipRect(corner, max, true);
-  looks::DrawChartMarks(draw, ChartOf(view, corner, max), figures,
-                        MarksOf(target, destination, standards, false));
-  draw->PopClipRect();
-  looks::DrawNorth(draw, corner, max, -view.turn);
+  looks::Dusk(corner, max, 0.8f);
+  {
+    const looks::Chalked chalked(draw, true);
+    DrawSheets(draw, view, corner, max);
+  }
+  {
+    const looks::Chalked chalked(draw, false);
+    draw->PushClipRect(corner, max, true);
+    looks::DrawChartMarks(draw, ChartOf(view, corner, max), figures,
+                          MarksOf(target, destination, standards, false));
+    draw->PopClipRect();
+    looks::DrawNorth(draw, corner, max, -view.turn);
+  }
   draw->PopClipRect();
 
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
@@ -267,14 +277,19 @@ void LandMap::BuildPage(const MenuPage& page,
                   .z = middle_.z + (mouse.y - origin.y) / scale};
   }
   const MapView view{.centre = middle_, .origin = origin, .scale = scale};
-  looks::DrawMapSheet(draw, min, max);
-  DrawSheets(draw, view, min, max);
-  draw->PushClipRect(min, max, true);
-  looks::DrawChartMarks(
-      draw, ChartOf(view, min, max), figures,
-      MarksOf(marked_.target, marked_.destination, marked_.standards, true));
-  draw->PopClipRect();
-  looks::DrawNorth(draw, min, max, 0.0f);
+  {
+    const looks::Chalked chalked(draw, true);
+    DrawSheets(draw, view, min, max);
+  }
+  {
+    const looks::Chalked chalked(draw, false);
+    draw->PushClipRect(min, max, true);
+    looks::DrawChartMarks(
+        draw, ChartOf(view, min, max), figures,
+        MarksOf(marked_.target, marked_.destination, marked_.standards, true));
+    draw->PopClipRect();
+    looks::DrawNorth(draw, min, max, 0.0f);
+  }
 
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f),

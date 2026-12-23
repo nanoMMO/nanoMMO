@@ -45,6 +45,11 @@ removing one changes the looks of all characters who chose a later entry. Charac
 looks could be chosen, and the NPCs' builds, are picked by id from the first `skins_by_id` skins
 and `builds_by_id` builds, which keeps them as they were when entries are added.
 
+The `presets` of the figures file are whole looks offered at the top of the character creation as small
+busts. Each names an entry in the lists above, a new character starts from one of them, and all of its
+choices can still be changed. A preset isn't stored, and `ClientHash` leaves the list out, which means it
+can change without a new server.
+
 ## Idles
 
 The `idle` of a rig is a short loop, such as breathing, and its `idles` are played over it. A body in

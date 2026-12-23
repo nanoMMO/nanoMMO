@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -111,6 +112,8 @@ class LandMap {
   std::optional<float> level_;
   std::string town_;
   float town_radius_ = 0.0f;
+  std::string crossing_;
+  Crossing crossing_at_;
   std::vector<uint32_t> party_;
   float half_ = 0.0f;
   int land_ = 0;
