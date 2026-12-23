@@ -21,7 +21,7 @@ Quaternius's skeleton in 0.116.8.
 | Polearms, axes, maces and staffs | `client/figures/weapons.cc` | An item's look in `data/items.txtpb` ([Weapons](#weapons)) |
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](#fx)) |
-| Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
 | A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
@@ -1439,10 +1439,10 @@ saves sorting them. An art style with drawn lines would put one round each dot, 
 into the frame as a blade of grass does, which tells it to leave them out.
 
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](#crowds).
-`parting.frag` is `world.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
+`parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
 the mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`).
-For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` leaves them out of
-their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
+For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` and `DrawBark` leave
+them out of their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
 hides some of them. The shadow map and the mirror in the water draw the whole chunk, so a tree that dissolves
 keeps its shadow. On an M4 Pro at 2560 by 1440 this takes from 0 to 0.35 ms of the GPU in the woods and in
 the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a part of it goes to the land that
@@ -1616,6 +1616,48 @@ ground's square, which adds no draw call and no work per frame on the CPU.
 
 On an M4 Pro at 1600 by 900 this adds 1 to 5% to the median time of a frame in the woods, or 0.05 to
 0.25 ms, and 4 to 11% to the triangles in sight. A land takes 85 to 235 ms longer to load.
+
+### Bark
+
+`bark.glsl` draws the bark of trunks, boughs, roots and logs in the fragment shader, from a place on the
+limb that the mesh carries, without a texture. The place comes from `BarkGrain` (`client/scenery/bark.h`) in
+the texture coordinates.
+
+| Coordinate | What it holds |
+|---|---|
+| `x` | The kind of bark times 64, and the grooves counted around the limb from 1 on |
+| `y` | Meters along the limb, from the ground for a trunk and from the trunk outward for a root |
+
+- `GroovesOf` gives a limb a whole number of grooves about 16 cm apart, which it keeps from end to end. The
+  grooves lie closer together toward the thin end and further apart on the flare of the foot, and they stay
+  on the wood as the camera moves.
+- `GROOVED` has long cuts that run along the limb, fork, break off and part around knots. `SCALED` has columns
+  of ragged plates in uneven rows, and `BANDED` has dashes across a smooth trunk. A species names one of them
+  as its `bark` ([Trees and decorations](world.md#trees-and-decorations)), or a fir is scaled and a
+  broad-leaved tree grooved.
+- `BarkAt` returns how far a cut covers the pixel, how far the lit edge beside a cut does, and a
+  tone for each ridge or plate. The side away from the sun has more and wider cuts, and all of them widen
+  toward the foot of the trunk.
+- As a pixel grows with distance, the cuts blend into ones twice as far apart and twice as wide, up to 16
+  times, before they'd be narrower than about two pixels. A cut under a pixel in width covers a share of it,
+  and the last ones fade out where a pixel covers 10 to 25 cm of the trunk. This keeps a trunk from shimmering
+  under a moving camera.
+- `BarkGrowth` adds moss on the north side of the lowest meters and faint spots of lichen above it.
+
+| Style | What it makes of the bark |
+|---|---|
+| Woodblock print | Fewer and bolder cuts in the key ink, and an edge of the shade that follows the ridges |
+| Original | Darker cuts and ridges that differ in value, under the light of the game |
+| Flat color, inked | Cuts in the color of the trunk's shade |
+| Painted | Cuts and lit edges in the paint, which the style's light then colors |
+
+Logs and stumps are plants, which `plants.vert` lights at their corners, and `StyledLog` lays the same cuts
+over the color that it gives.
+
+The bark has separate shaders, `bark.vert` and `bark.frag`, which are those of the world with `BARK` defined.
+In the common shader it cost 0.5 ms a frame at 1920 by 1028 on an M4 Pro, half of it for passing two more
+numbers from the corners of 1.1 million triangles, few of which are wood. `LoadChunks` puts the bark at the
+front of the mesh of a chunk, `DrawBark` draws it for the chunks in view, and `DrawWhole` draws the rest.
 
 ## Flocks
 
@@ -1849,7 +1891,7 @@ draw the world for it.
 | Shader | Calls | For |
 |---|---|---|
 | `world.frag` | `StyleFacing`, `Styled`, `StyledFog`, `StyledMark` | The normal to light by, the surface's color, the fog in layers, and the alpha that marks leaves for the lines |
-| `grass.frag`, which `plants.vert` shares | `StyledGrass`, `StyledGrassMark` | A blade's or a plant's color, and the alpha that keeps the lines off them |
+| `grass.frag`, which `plants.vert` shares | `StyledGrass`, `StyledLog`, `StyledGrassMark` | A blade's or a plant's color, the bark of a log over it, and the alpha that keeps the lines off them |
 | `sea.frag` | `StyledWater`, `StyledWaterMark` | The water's color, and the alpha that keeps folds off its waves |
 | `sky.frag` | `StyledSky` | The sky's steps and its banks of cumulus |
 | `clouds.frag` | `StyledCloud` | A cloud over the land |
@@ -1951,8 +1993,8 @@ than the land (`inks`), which keeps players, monsters and items readable. What g
 window or a bulb, stays as the game lights it.
 
 `PrintCut` cuts the edge of a shade into tapered strokes. On a figure the strokes are placed by the
-height of the corner before the bones move it, on a trunk and a crown by the place in the world,
-and on the land they sit on the edge of a cast shadow, which keeps them still on the surface from
+height of the corner before the bones move it, on a crown by the place in the world, on a trunk by
+its [bark](#bark), and on the land they sit on the edge of a cast shadow, which keeps them still on the surface from
 frame to frame. `PrintSky` wipes the sky from its deep ink at the top of the picture down to pale
 at the horizon, with the grain of the block in it, a band of the accent while the sun is low and a
 wide moon by night. `StyledAir` turns the fog's color to the paper's, and the far land lies in four

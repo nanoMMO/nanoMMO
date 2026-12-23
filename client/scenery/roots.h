@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/bark.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -59,7 +60,8 @@ struct Root {
 std::vector<Root> RootsOf(const Butt& butt);
 
 /// On flat ground at y = 0, half buried.
-void AddRoots(std::vector<Face>& faces, const Butt& butt, Color bark);
+void AddRoots(std::vector<Face>& faces, const Butt& butt, Color bark,
+              Rind rind = Rind::kGrooved);
 
 /// Lays what's bark on the ground round a place, from its height at the place,
 /// less and less up the trunk.

@@ -20,7 +20,7 @@ import diagrams as drawings  # noqa: E402
 log = logging.getLogger("mkdocs.hooks.api")
 API = None
 
-GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
+GITHUB = "https://github.com/nanoMMO/nanoMMO/blob/main/"
 
 # Target of a Markdown link or image, up to the bracket or title.
 LINK = re.compile(r"(\]\()([^)\s]+)")

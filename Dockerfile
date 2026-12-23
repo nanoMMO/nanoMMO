@@ -145,7 +145,7 @@ COPY scripts/certificates.sh /scripts/
 FROM ubuntu:24.04 AS client-package-build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      g++-14 cmake ninja-build ccache ca-certificates pkg-config patch \
+      g++-14 cmake ninja-build ccache ca-certificates pkg-config patch git \
       xorg-dev libgl1-mesa-dev libmysqlclient-dev libsodium-dev libssl-dev \
  && rm -rf /var/lib/apt/lists/*
 ENV CC=gcc-14 CXX=g++-14 CCACHE_DIR=/root/.cache/ccache \

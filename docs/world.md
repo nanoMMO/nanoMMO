@@ -339,7 +339,9 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
 | | `bare` | 0.7 | how high the tips of its lowest boughs are over its foot, on its bare trunk, below its height. A wild fir whose lowest boughs would hang under 10 m stands higher on a longer bare trunk, out of the camera's view of a player, as a broad-leaved tree's leaves do |
 | | `needles`, `trunk` | dark green, brown | its colours |
+| | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED` or `BANDED` ([Bark](graphics.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
+| | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
 building wears one by its name, with the parts it gives in their place, as

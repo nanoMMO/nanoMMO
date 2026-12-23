@@ -31,7 +31,7 @@ add_library(nanommo_client_core
   figures/animator.cc figures/drop_models.cc figures/lying_drops.cc figures/held_poses.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/legs.cc figures/rigged.cc figures/idles.cc figures/fx.cc figures/blows.cc figures/arts.cc figures/showpieces.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/shells.cc figures/hair.cc figures/head.cc figures/outfits.cc figures/cloaks.cc figures/corruption.cc render/spread.cc render/cells.cc render/triangles.cc scenery/ground.cc scenery/roots.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/crystals.cc figures/weapons.cc figures/slings.cc scenery/chunks.cc
   scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/blight.cc scenery/terminals.cc scenery/grass.cc scenery/roads.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc render/shadows.cc render/reflections.cc render/plan.cc render/glow.cc scenery/ground_map.cc
   physics/physics.cc figures/limbs.cc
-  scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/wall_line.cc scenery/creepers.cc scenery/stone_wall.cc
+  scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/wall_line.cc scenery/bark.cc scenery/creepers.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/castle/castle.cc scenery/castle/courts.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/model.cc
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/towers.cc scenery/castle/walls.cc
@@ -202,25 +202,69 @@ if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
+# Windows would open a console window beside the game.
+if(NANOMMO_PACKAGE AND MSVC)
+  target_sources(nanommo_client PRIVATE ports/windows/nanommo.rc)
+  target_link_options(nanommo_client PRIVATE
+    /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+endif()
+
+# nanoMMO.app/Contents on macOS, and one folder elsewhere.
+set(programs .)
+set(files .)
+set(readme client-README.md)
+if(APPLE)
+  set(programs nanoMMO.app/Contents/MacOS)
+  set(files nanoMMO.app/Contents/Resources)
+  set(readme client-macos-README.md)
+elseif(WIN32)
+  set(readme client-windows-README.md)
+endif()
 # Listed by name to leave out the licensed weather recordings.
-install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
+install(TARGETS nanommo_client RUNTIME_DEPENDENCY_SET nanommo_client_libraries
+  RUNTIME DESTINATION ${programs} COMPONENT client)
 foreach(folder ${shipped} music)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
-    DESTINATION . COMPONENT client)
+    DESTINATION ${files} COMPONENT client)
 endforeach()
 if(NANOMMO_PACK_CONTENT)
-  install(FILES ${content_pack} DESTINATION . COMPONENT client)
+  install(FILES ${content_pack} DESTINATION ${files} COMPONENT client)
 endif()
-install(FILES ${PROJECT_SOURCE_DIR}/deploy/client-README.md
+install(FILES ${PROJECT_SOURCE_DIR}/deploy/${readme}
   DESTINATION . RENAME README.md COMPONENT client)
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION . COMPONENT client)
+if(APPLE)
+  configure_file(ports/macos/Info.plist.in Info.plist @ONLY)
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/Info.plist
+    DESTINATION nanoMMO.app/Contents COMPONENT client)
+  install(FILES ports/macos/nanoMMO.icns
+    DESTINATION ${files} COMPONENT client)
+  # Ad hoc, since macOS on Apple silicon refuses an app without a signature.
+  install(CODE [[execute_process(
+    COMMAND codesign --force --sign - "${CMAKE_INSTALL_PREFIX}/nanoMMO.app"
+    COMMAND_ERROR_IS_FATAL ANY)]] COMPONENT client)
+elseif(WIN32)
+  # OpenSSL from vcpkg, and Microsoft's C++ runtime.
+  install(RUNTIME_DEPENDENCY_SET nanommo_client_libraries
+    PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
+    POST_EXCLUDE_REGEXES "[Ss]ystem32"
+    DIRECTORIES $<TARGET_FILE_DIR:nanommo_client>
+    RUNTIME DESTINATION . COMPONENT client)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT client)
+  include(InstallRequiredSystemLibraries)
+endif()
 # Default "linux-x86_64". Releases set "linux-amd64".
 if(NOT CPACK_SYSTEM_NAME)
   string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}"
     CPACK_SYSTEM_NAME)
 endif()
 set(CPACK_PACKAGE_NAME nanommo)
-set(CPACK_GENERATOR TGZ)
+if(APPLE OR WIN32)
+  set(CPACK_GENERATOR ZIP)
+else()
+  set(CPACK_GENERATOR TGZ)
+endif()
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_ALL client)
 set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)

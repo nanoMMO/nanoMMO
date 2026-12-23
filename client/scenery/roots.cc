@@ -185,13 +185,26 @@ std::vector<Root> RootsOf(const Butt& butt) {
   return roots;
 }
 
-void AddRoots(std::vector<Face>& faces, const Butt& butt, Color bark) {
+void AddRoots(std::vector<Face>& faces, const Butt& butt, Color bark,
+              Rind rind) {
   int nth = 0;
   for (const Root& root : RootsOf(butt)) {
     // From one side under the ground over the back to the other.
     std::vector<std::array<Vector3, 4>> rings;
+    // The bark's lines go on from the trunk out.
+    std::vector<float> alongs;
+    const float grooves =
+        0.75f * static_cast<float>(GroovesOf(root.knots.front().half));
+    constexpr std::array<float, 4> kAcross = {0.0f, 0.36f, 0.64f, 1.0f};
+    const auto grain = [&](std::size_t j, std::size_t s) {
+      return BarkGrain(rind, grooves * kAcross[s], alongs[j]);
+    };
     for (std::size_t j = 0; j < root.knots.size(); ++j) {
       const Root::Knot& knot = root.knots[j];
+      alongs.push_back(
+          j == 0
+              ? 0.2f
+              : alongs.back() + Vector2Distance(root.knots[j - 1].at, knot.at));
       const Vector2 along = Vector2Normalize(
           Vector2Subtract(root.knots[std::min(j + 1, root.knots.size() - 1)].at,
                           root.knots[j == 0 ? 0 : j - 1].at));
@@ -219,11 +232,13 @@ void AddRoots(std::vector<Face>& faces, const Butt& butt, Color bark) {
         const bool back = s == 1;
         if (!back || root.knots[j].half >= kRidge) {
           AddFacing(faces, rings[j][s], rings[j][s + 1], rings[j + 1][s + 1],
-                    under, color);
+                    under, color,
+                    {grain(j, s), grain(j, s + 1), grain(j + 1, s + 1)});
         }
         if (!back || root.knots[j + 1].half >= kRidge) {
           AddFacing(faces, rings[j][s], rings[j + 1][s + 1], rings[j + 1][s],
-                    under, color);
+                    under, color,
+                    {grain(j, s), grain(j + 1, s + 1), grain(j + 1, s)});
         }
       }
     }
