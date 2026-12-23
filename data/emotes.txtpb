@@ -1,7 +1,7 @@
 # proto-file: common/content/skills.proto
 # proto-message: nanommo.skills.Emotes
 
-# Struck by /name in the chat, with moves over the human rig's stance.
+# Played by /name in the chat. Moves over the stance of the human rig.
 
 emotes {
   id: 1

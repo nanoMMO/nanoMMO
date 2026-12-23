@@ -1,7 +1,7 @@
 # proto-file: common/content/npcs.proto
 # proto-message: nanommo.npcs.Npcs
 
-# The ids are in items.txtpb, and hair counts figures.txtpb's from 0.
+# Item ids from items.txtpb. hair is an index into the hairs of figures.txtpb, from 0.
 kinds {
   id: 1
   name: "Guard"
@@ -26,7 +26,7 @@ kinds {
 kinds {
   id: 2
   name: "Merchant"
-  # The webshop's prices, as in web/config/shop.php.
+  # Same prices as in web/config/shop.php.
   sells { item: 31 price: 150 }
   sells { item: 32 price: 250 }
   sells { item: 33 price: 500 }
@@ -178,18 +178,18 @@ kinds {
 
 # --8<-- [start:meadows]
 spawns { kind: 1 land: "Meadows" x: -3.2 z: -5.6 yaw: 0 }
-# At the bookshop.
+# Bookshop.
 spawns { kind: 5 land: "Meadows" x: 6.3 z: -9.6 yaw: -0.49 }
-# Behind the stall of the general store, facing over its counter.
+# Behind the counter of the general store.
 spawns { kind: 2 land: "Meadows" x: -10 z: 8.05 yaw: 2.13 }
-# At the apothecary and at the armory.
+# Apothecary and armory.
 spawns { kind: 3 land: "Meadows" x: 10.7 z: 6.6 yaw: -2.13 }
 spawns { kind: 6 land: "Meadows" x: 11.6 z: -6.5 yaw: -1.22 }
-# In front of their hall, facing the square.
+# In front of the heralds' hall, facing the square.
 spawns { kind: 7 land: "Meadows" x: -12.2 z: -3.9 yaw: 1.4 }
 spawns { kind: 8 land: "Meadows" x: -11.4 z: -5.5 yaw: 1.19 }
 spawns { kind: 9 land: "Meadows" x: -10.9 z: -7.1 yaw: 0.98 }
-# Two at each way in, outside the wall.
+# Two at each gate, outside the wall.
 spawns { kind: 10 land: "Meadows" way: NORTH x: -4 z: 1.5 }
 spawns { kind: 10 land: "Meadows" way: NORTH x: 4 z: 1.5 }
 spawns { kind: 10 land: "Meadows" way: EAST x: -4 z: 1.5 }
@@ -204,7 +204,7 @@ spawns { kind: 5 land: "Ashlands" x: -3.2 z: -5.6 yaw: 0 }
 spawns { kind: 2 land: "Ashlands" x: -6 z: -4 yaw: 1.57 }
 spawns { kind: 3 land: "Ashlands" x: 6 z: -4.5 yaw: -1.57 }
 spawns { kind: 6 land: "Ashlands" x: -2.5 z: -3 yaw: 0.69 }
-# Outside the castle's gate, in its hall and in its library.
+# Gate, hall and library of the castle.
 spawns { kind: 10 land: "Candlemere" x: -3.9 z: -87.4 yaw: 0 }
 spawns { kind: 10 land: "Candlemere" x: 3.9 z: -87.4 yaw: 0 }
 spawns { kind: 12 land: "Candlemere" x: -26.5 z: -170 yaw: 1.57 }

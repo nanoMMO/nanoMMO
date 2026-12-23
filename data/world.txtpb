@@ -1,7 +1,7 @@
 # proto-file: common/content/world.proto
 # proto-message: nanommo.world.World
 
-# For a tree of the usual size, which each tree's own size multiplies.
+# For a tree of average size. Each tree scales it.
 species {
   name: "broadleaf"
   broadleaf { height: 5 }
@@ -39,9 +39,9 @@ decorations {
   }
 }
 
-# A part that a land gives takes the place of all of the default's.
+# A message field set in a land replaces the whole default message.
 defaults {
-  # No tree grows within the clearing, where players start.
+  # Meters around the spawn point without trees.
   wading: 0.4
   clearing: 16
   clearing_fade: 24
@@ -81,7 +81,7 @@ defaults {
   }
 }
 
-# A river, a lake, an old wood and a town round the middle.
+# River, lake, old wood, and a town at the center.
 lands {
   name: "Meadows"
   seed: 0
@@ -123,7 +123,7 @@ lands {
       petals: 0xFFF4E6FF petals: 0xF7C6DAFF petals: 0xE98DB4FF
     }
   }
-  # A stream off the river's west bank, into a pool that runs into the river.
+  # Stream from the river's west bank, with a pool that drains into the river.
   falls { x: -33 z: -117 facing: 90 height: 10 width: 4 pool: 10 }
   old_wood {
     across: 120 out: 95 tall: 0.35 giants: 0.04
@@ -132,7 +132,7 @@ lands {
   }
   wild { species: "broadleaf" weight: 6 }
   wild { species: "fir" weight: 1 }
-  # No tree grows inside the town, which reaches 33 m out where its wall bulges.
+  # Meters. The town wall bulges out to 33 m.
   clearing: 33
   town {
     name: "Kindlewick"
@@ -141,7 +141,7 @@ lands {
     bank_low: 0.5
     bank_rise: 1.1
     way_in: 6
-    # Tall, old and mossy, with the roofs over it.
+    # Tall and mossy. The roofs of the houses show above it.
     stone_wall {
       height: 5.7
       thickness: 1.4
@@ -154,7 +154,7 @@ lands {
       moss: 0x5F7442FF
       moss_share: 0.4
     }
-    # How much snow lies on the roofs this month.
+    # Snow cover of the roofs, [0, 1]. Seasonal.
     snow: 0.56
     paving {
       cobble: 0.36
@@ -283,7 +283,7 @@ lands {
     campfires { x: -8.2 z: -3.4 }
     campfires { x: 12.8 z: -15.4 }
     campfires { x: -13.6 z: 19.8 }
-    # Clear of the ways in, the gates and the NPCs.
+    # Clear of the gates, the streets and the NPCs.
     buildings {
       x: 3.25 z: 3.25
       tree { species: "fir" }
@@ -302,14 +302,14 @@ lands {
       facing: 58
       stall {}
     }
-    # Over the lane to the north, where the streets from the other ways in look.
+    # Over the northern lane, in view of the streets from the other gates.
     buildings {
       x: 0 z: -19.3
       facing: 180
       clock_tower {}
       decorations { name: "gold star" star { size: 0.7 } }
     }
-    # The inn, the tallest of the houses round the square.
+    # Inn, the tallest house on the square.
     buildings {
       x: -8.6 z: -13.6
       facing: 150
@@ -334,7 +334,7 @@ lands {
         sign: TRADE_TANKARD
       }
     }
-    # A bookshop.
+    # Bookshop.
     buildings {
       x: 8.4 z: -13.4
       facing: 208
@@ -358,7 +358,7 @@ lands {
         sign: TRADE_BOOK
       }
     }
-    # The armory, all of stone below.
+    # Armory, with a stone ground floor.
     buildings {
       x: 15.3 z: -7.8
       facing: 250
@@ -382,7 +382,7 @@ lands {
         sign: TRADE_SWORD
       }
     }
-    # An apothecary.
+    # Apothecary.
     buildings {
       x: 13.9 z: 8.6
       facing: 302
@@ -405,7 +405,7 @@ lands {
         sign: TRADE_POTION
       }
     }
-    # The general store.
+    # General store.
     buildings {
       x: -13.9 z: 8.6
       facing: 58
@@ -428,7 +428,7 @@ lands {
         sign: TRADE_SACK
       }
     }
-    # The heralds' hall.
+    # Hall of the heralds.
     buildings {
       x: -15.2 z: -7.0
       facing: 112
@@ -451,7 +451,7 @@ lands {
         chimneys: 1
       }
     }
-    # Down the high street, on its west side.
+    # High street, west side.
     buildings {
       x: -3.7 z: 17.0
       facing: 84
@@ -495,7 +495,7 @@ lands {
         flowers: 0xF0E4C8FF
       }
     }
-    # And on its east side.
+    # High street, east side.
     buildings {
       x: 8.5 z: 16.8
       facing: 264
@@ -540,7 +540,7 @@ lands {
         sign: TRADE_BOOT
       }
     }
-    # Over the lane behind the high street.
+    # Lane behind the high street.
     buildings {
       x: -9.95 z: 16.75
       facing: 8
@@ -561,7 +561,7 @@ lands {
         chimneys: 1
       }
     }
-    # Along the lane to the west.
+    # Western lane.
     buildings {
       x: -21.6 z: -5.4
       facing: 172
@@ -603,7 +603,7 @@ lands {
         chimneys: 1
       }
     }
-    # Along the lane to the east.
+    # Eastern lane.
     buildings {
       x: 21.8 z: -5.6
       facing: 190
@@ -645,7 +645,7 @@ lands {
         sign: TRADE_HAMMER
       }
     }
-    # By the lane to the north.
+    # Northern lane.
     buildings {
       x: -7.0 z: -21.0
       facing: 94
@@ -685,7 +685,7 @@ lands {
         smoke: 0xC8C4BEFF
       }
     }
-    # In the corners by the wall.
+    # Corners by the wall.
     buildings {
       x: -17.8 z: 15.7
       facing: 84
@@ -744,13 +744,13 @@ lands {
         smoke: 0xC8C4BEFF
       }
     }
-    # An old watchtower, for whoever comes from the east.
+    # Old watchtower, northeast of the square.
     buildings {
       x: 18.2 z: -14.2
       tower { radius: 1.6 height: 8.5 roof_color: 0x5E4458FF }
       decorations { name: "gold star" star { size: 0.8 } }
     }
-    # Lanterns along the streets and round the square.
+    # Lanterns along the streets and around the square.
     buildings { x: -5.2 z: -9.2 lamp {} }
     buildings { x: 5.0 z: -8.8 lamp {} }
     buildings { x: -10.6 z: -0.8 lamp {} }
@@ -869,7 +869,7 @@ lands {
     foot: 0x625848FF
     foot_share: 0.35
   }
-  # Roads from the four ways in, past what there is to see.
+  # Roads from the four gates past the landmarks.
   roads {
     width: 2.6
     earth: 0xA98A5CFF
@@ -978,7 +978,7 @@ lands {
     through { x: -28 z: 100 }
     through { x: -19 z: 105 }
   }
-  # It stands on a skerry off the east coast, where the road ends.
+  # On a skerry off the east coast, at the end of the road.
   landmarks {
     x: 155.5 z: 42 facing: 270 size: 15
     lighthouse { walls: 0xF2EADAFF bands: 0xC23A30FF roof: 0x8E2C28FF light: 0xFFD98AFF }
@@ -995,7 +995,7 @@ lands {
   coast { warp: 90 }
   ridges: 9
   volcano { x: 70 z: -120 height: 42 crater: 24 }
-  # On the volcano's flank, 40 m out from its middle.
+  # Flank of the volcano, 40 m from its center.
   falls { x: 50 z: -85.4 facing: 210 height: 12 width: 4 pool: 10 }
   stones {
     color: 0x1E1B1EFF
@@ -1004,23 +1004,7 @@ lands {
     foot: 0x962A12FF
     foot_share: 0.45
   }
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
-  # Trails of trodden cinders to the coast, the hills in the west and the volcano.
+  # Cinder trails to the coast, the western hills and the volcano.
   roads {
     width: 2.2
     earth: 0x3A3032FF
@@ -1080,7 +1064,7 @@ lands {
     through { x: 40 z: -64 }
     through { x: 40 z: -72 }
   }
-  # Out in the lava. The first lies where the southern trail ends.
+  # In the lava. The first is at the end of the southern trail.
   landmarks {
     x: 1 z: 167 facing: 32 size: 36
     carcass { bones: 0xDCCDB0FF ribs: 9 }
@@ -1116,23 +1100,7 @@ lands {
     foot: 0x46424AFF
     foot_share: 0.35
   }
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
-  # Old paths of pale flagstones.
+  # Old flagstone paths.
   roads {
     width: 2.2
     earth: 0x8E889AFF
@@ -1190,15 +1158,15 @@ lands {
 lands {
   name: "Campus Martius"
   seed: 3000
-  # Without gates, since players come in from their faction's herald.
+  # Without gates, since players enter through the herald of their faction.
   battle: true
-  # It would give the other side away.
+  # It would reveal the enemy's positions.
   minimap: false
   biome: "campus"
   clearing: 56
   coast { warp: 25 }
   ring: 120
-  # Trodden round the standards and in the bases.
+  # Trodden ground around the standards and in the bases.
   pastures { x: 0 z: 0 across: 13 grass: BARE }
   pastures { x: 24.2 z: -14 across: 13 grass: BARE }
   pastures { x: 0 z: 28 across: 13 grass: BARE }
@@ -1206,7 +1174,7 @@ lands {
   pastures { x: 0 z: -40 across: 24 grass: BARE }
   pastures { x: 34.6 z: 20 across: 24 grass: BARE }
   pastures { x: -34.6 z: 20 across: 24 grass: BARE }
-  # Low where they fight, while tall patches grow by the woods.
+  # Low grass in the fighting area, tall patches near the woods.
   pastures { x: 0 z: 0 across: 100 grass: LOW }
   stones {
     color: 0x8E765EFF
@@ -1217,14 +1185,14 @@ lands {
   }
 }
 
-# A castle on a crag over a lake, across a bridge from the middle.
+# Castle on a crag by a lake, reached over a bridge.
 # --8<-- [start:candlemere]
 lands {
   name: "Candlemere"
   proper: true
   seed: 4000
   biome: "highlands"
-  # Where the bridge lands, to come out with the castle ahead.
+  # At the end of the bridge, facing the castle.
   gates { to: "Meadows" x: 0 z: -19 }
   coast { warp: 60 skerries: 5 }
   ridges: 5
@@ -1249,7 +1217,7 @@ lands {
   }
   wild { species: "fir" weight: 4 }
   wild { species: "broadleaf" weight: 1 }
-  # From where the fallen wake, round the gate and to the bridge.
+  # From the respawn point around the gate to the bridge.
   roads {
     width: 3
     earth: 0x7E6C54FF
@@ -1340,7 +1308,7 @@ lands {
       x: 12.5 z: 46 radius: 4.8 wall: 1.1
       floors: 3 roof: 9.5 slits: 4 overhang: 0.5
     }
-    # Open at the top, over the court and the lake.
+    # Open at the top, above the court and the lake.
     towers {
       name: "watch tower"
       x: -54.5 z: 44.1 radius: 6.6 wall: 1.3
@@ -1387,7 +1355,7 @@ lands {
     cloisters { in { x0: -43 z0: -18.4 x1: -37.4 z1: 30 } open: EAST every: 4.4 height: 4.2 rise: 2 }
     cloisters { in { x0: 15.9 z0: -18.4 x1: 21.5 z1: 30 } open: WEST every: 4.4 height: 4.2 rise: 2 }
 
-    # The way in.
+    # Gatehouse.
     doors { x: 0 z: 48.3 width: 4.6 height: 5.2 kind: PORTCULLIS }
     doors { x: 0 z: 36.7 width: 4.6 height: 5.2 }
     doors { x: -3.3 z: 40 along_x: true width: 1.6 height: 2.7 kind: WOOD }
@@ -1407,14 +1375,14 @@ lands {
     doors { x: 57 z: -25.4 storey: 1 width: 1.6 height: 2.7 }
     doors { x: 52.4 z: -31 storey: 1 along_x: true width: 1.6 height: 2.7 }
     doors { x: 30 z: 44.2 storey: 1 width: 1.8 height: 2.7 kind: WOOD }
-    # The watch tower.
+    # Watch tower.
     doors { x: -49.2 z: 41 along_x: true width: 1.6 height: 2.7 kind: WOOD }
     doors { x: -54.5 z: 38.2 storey: -1 width: 1.6 height: 2.7 }
     doors { x: -54.5 z: 38.2 storey: 0 width: 1.6 height: 2.7 kind: WOOD }
     doors { x: -54.5 z: 38.2 storey: 1 width: 1.6 height: 2.7 kind: WOOD }
     doors { x: -54.5 z: 38.2 storey: 2 width: 1.6 height: 2.7 kind: WOOD }
     doors { x: -54.5 z: 38.2 storey: 3 width: 1.6 height: 2.7 kind: WOOD }
-    # The star tower.
+    # Star tower.
     doors { x: -52 z: -24.8 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -52 z: -24.8 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -52 z: -24.8 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
@@ -1422,39 +1390,39 @@ lands {
     doors { x: -45.9 z: -32 storey: 0 along_x: true width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -45.9 z: -32 storey: 1 along_x: true width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -45.9 z: -32 storey: 2 along_x: true width: 1.8 height: 2.8 kind: WOOD }
-    # The hall, its porch and the entrance.
+    # Hall, porch and entrance.
     doors { x: -31.1 z: -34 along_x: true width: 3 height: 4.6 kind: WOOD }
     doors { x: -31.1 z: -34 storey: 1 along_x: true width: 1.8 height: 2.8 kind: WOOD }
     doors { x: -38.8 z: -24.7 width: 2.6 height: 3.4 kind: WOOD }
     doors { x: -5 z: -24.4 width: 4 height: 5.6 }
     doors { x: -5 z: -12.2 width: 4.4 height: 6 kind: WOOD }
     doors { x: 19.6 z: -36 along_x: true width: 3 height: 4.6 kind: WOOD }
-    # The great tower to the east range.
+    # Great tower to the east range.
     doors { x: 28.4 z: -27.4 storey: 0 width: 1.8 height: 2.8 kind: WOOD }
     doors { x: 28.4 z: -27.4 storey: 1 width: 1.8 height: 2.8 kind: WOOD }
     doors { x: 28.4 z: -27.4 storey: 2 width: 1.8 height: 2.8 kind: WOOD }
     doors { x: 28.4 z: -27.4 storey: 3 width: 1.8 height: 2.8 kind: WOOD }
-    # The ranges to the courts.
+    # Ranges to the courts.
     doors { x: 22.1 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
     doors { x: 38.9 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
     doors { x: -43.6 z: 6 along_x: true width: 2.4 height: 3.2 kind: WOOD }
     doors { x: 50.4 z: 41 along_x: true width: 1.6 height: 2.7 kind: WOOD }
     doors { x: 52.6 z: -28 along_x: true width: 1.6 height: 2.7 kind: WOOD }
 
-    # Guard rooms either side of the way in.
+    # Guard rooms on both sides of the gatehouse passage.
     partitions { x0: -3.3 z0: 37.4 x1: -3.3 z1: 47.6 thickness: 0.6 }
     partitions { x0: 3.3 z0: 37.4 x1: 3.3 z1: 47.6 thickness: 0.6 }
-    # Up from the entrance to the hall's gallery.
+    # From the entrance up to the gallery of the hall.
     steps { in { x0: -40.6 z0: -38.3 x1: -37 z1: -28.3 } storey: 1 up: NORTH }
 
-    # Under the west range.
+    # Cellar under the west range.
     partitions { x0: -51.8 z0: -23.4 x1: -51.8 z1: 37.3 thickness: 0.6 storey: -1 }
     partitions { x0: -51.5 z0: -4 x1: -44.3 z1: -4 thickness: 0.6 storey: -1 }
     partitions { x0: -51.5 z0: 17 x1: -44.3 z1: 17 thickness: 0.6 storey: -1 }
     doors { x: -51.8 z: -14 storey: -1 along_x: true width: 1.8 height: 2.7 }
     doors { x: -51.8 z: 6 storey: -1 along_x: true width: 1.8 height: 2.7 }
     doors { x: -51.8 z: 27 storey: -1 along_x: true width: 1.8 height: 2.7 }
-    # Its rooms, with the corridors on the court's side.
+    # Rooms of the west range. The corridors are on the court's side.
     partitions { x0: -48.2 z0: -23.4 x1: -48.2 z1: 37.3 thickness: 0.6 }
     partitions { x0: -59.7 z0: -6.85 x1: -48.5 z1: -6.85 thickness: 0.6 }
     partitions { x0: -59.7 z0: 16.15 x1: -48.5 z1: 16.15 thickness: 0.6 }
@@ -1471,10 +1439,10 @@ lands {
     doors { x: -48.2 z: 26 storey: 2 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: -12 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: -48.2 z: 22 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
-    # The library, two floors tall round a gallery.
+    # Library, two floors high with a gallery.
     slabs { in { x0: -57 z0: -21.5 x1: -47.4 z1: 8.6 } storey: 2 hole: true rails: [NORTH, EAST, SOUTH, WEST] }
 
-    # The east range's rooms, with the corridors on the court's side.
+    # Rooms of the east range. The corridors are on the court's side.
     partitions { x0: 26.3 z0: -26.3 x1: 26.3 z1: 43.2 thickness: 0.6 floors: 4 }
     partitions { x0: 26.6 z0: -5.35 x1: 38.2 z1: -5.35 thickness: 0.6 floors: 4 }
     partitions { x0: 26.6 z0: 22.25 x1: 38.2 z1: 22.25 thickness: 0.6 floors: 4 }
@@ -1491,11 +1459,11 @@ lands {
     doors { x: 26.3 z: 8 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: 26.3 z: 32 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
 
-    # The hall's gallery over its west door, and the dais at its east end.
+    # Gallery over the hall's west door, and the dais at its east end.
     slabs { in { x0: -31.2 z0: -42.4 x1: -25.4 z1: -25.6 } storey: 1 rails: EAST }
     slabs { in { x0: 8.6 z0: -42.4 x1: 18.6 z1: -25.6 } storey: 2 raised: 0.45 }
 
-    # The great court, with paths to its doors between four lawns.
+    # Great court, with paths to the doors between four lawns.
     fittings { kind: FOUNTAIN x: -10.7 z: 12 width: 7.6 height: 4.2 }
     fittings { kind: LAWN x: -24.6 z: -0.5 width: 20 depth: 15 along: 2 every_x: 32.8 down: 2 every_z: 25 }
     fittings { kind: TREE x: -29 z: -1 height: 8.5 }
@@ -1509,7 +1477,7 @@ lands {
     fittings { kind: BENCH x: -18.3 z: 8.2 facing: 90 width: 0.5 depth: 2.2 along: 1 down: 2 every_z: 7.6 }
     fittings { kind: BENCH x: 9 z: 7.6 facing: 90 width: 0.5 depth: 2.4 down: 2 every_z: 8.8 }
 
-    # The way in, with torches at both arches.
+    # Torches at both arches of the gatehouse.
     fittings { kind: TORCH x: -3.4 z: 49.1 facing: 180 up: 3.4 along: 2 every_x: 6.8 }
     fittings { kind: TORCH x: -3.4 z: 35.9 up: 3.4 along: 2 every_x: 6.8 }
     fittings { kind: TORCH x: -2.95 z: 43.6 facing: 90 up: 2.8 }
@@ -1527,7 +1495,7 @@ lands {
     fittings { kind: TORCH x: -29 z: -23.9 facing: 180 up: 2.5 along: 2 every_x: 12 }
     fittings { kind: TORCH x: 8 z: -23.9 facing: 180 up: 2.5 along: 2 every_x: 9 }
 
-    # The porch.
+    # Porch.
     fittings { kind: TORCH x: -8.6 z: -11.4 facing: 180 up: 3.2 along: 2 every_x: 7.2 }
     fittings { kind: STATUE x: -9.3 z: -21.6 facing: 90 height: 3.6 }
     fittings { kind: STATUE x: -0.7 z: -21.6 facing: 270 height: 3.6 }
@@ -1536,7 +1504,7 @@ lands {
     fittings { kind: CANDLES x: -5 z: -18.6 up: 7 width: 2.4 depth: 7 }
     fittings { kind: CARPET x: -5 z: -18.6 width: 2.6 depth: 11 }
 
-    # The great hall's four long tables, and one across the dais.
+    # Four long tables in the great hall, and one across the dais.
     fittings { kind: TABLE x: -15.8 z: -39.5 facing: 90 width: 1.3 depth: 14.5 down: 2 every_z: 11 }
     fittings { kind: TABLE x: -15.8 z: -36.6 facing: 90 width: 1.3 depth: 14.5 down: 2 every_z: 5.2 }
     fittings { kind: TABLE x: 1.6 z: -39.5 facing: 90 width: 1.3 depth: 10 down: 2 every_z: 11 }
@@ -1570,7 +1538,7 @@ lands {
     fittings { kind: ARMOR x: 9.8 z: -41.6 facing: 180 storey: 2 }
     fittings { kind: ARMOR x: 9.8 z: -26.4 storey: 2 }
 
-    # The entrance and its stair.
+    # Entrance and stairs.
     fittings { kind: CANDLES x: -34.6 z: -34 up: 4 width: 2 depth: 1.4 }
     fittings { kind: TORCH x: -44.7 z: -38 facing: 90 up: 2.6 down: 2 every_z: 9 }
     fittings { kind: TORCH x: -38.8 z: -40.5 facing: 180 up: 2.6 storey: 1 }
@@ -1579,7 +1547,7 @@ lands {
     fittings { kind: STATUE x: -43.4 z: -40 facing: 90 height: 3.2 }
     fittings { kind: CARPET x: -34 z: -33.6 width: 2.2 depth: 11 }
 
-    # The west range's ground floor, a kitchen, a store and a guard room.
+    # Ground floor of the west range, with a kitchen, a store and a guard room.
     fittings { kind: FIREPLACE x: -54.4 z: -6 facing: 180 width: 4 depth: 1.1 height: 4.4 }
     fittings { kind: TABLE x: -54 z: 5 facing: 90 width: 1.6 depth: 6 }
     fittings { kind: TABLE x: -54 z: 11 facing: 90 width: 1.2 depth: 5 }
@@ -1597,7 +1565,7 @@ lands {
     fittings { kind: TORCH x: -47.85 z: -19 facing: 90 up: 2.5 down: 5 every_z: 11.6 }
     fittings { kind: ARMOR x: -47.4 z: -10 facing: 90 down: 4 every_z: 11.6 }
 
-    # The cellar, with three cells behind bars.
+    # Cellar, with three cells.
     fittings { kind: PILLAR x: -55.8 z: -18 storey: -1 down: 8 every_z: 7 width: 0.9 height: 3.5 }
     fittings { kind: CELL x: -49 z: -17.5 facing: 180 storey: -1 width: 5.2 height: 5.4 }
     fittings { kind: BARREL x: -58.9 z: -21 storey: -1 down: 12 every_z: 0.95 }
@@ -1608,7 +1576,7 @@ lands {
     fittings { kind: TORCH x: -52.15 z: -18 storey: -1 facing: 270 up: 2.5 down: 5 every_z: 12 }
     fittings { kind: TORCH x: -44.4 z: -9 storey: -1 facing: 270 up: 2.5 down: 3 every_z: 18 }
 
-    # The library.
+    # Library.
     fittings { kind: SHELF x: -57.9 z: -19.6 facing: 180 storey: 1 height: 2.8 down: 6 every_z: 4.6 along: 2 every_x: 2.5 }
     fittings { kind: SHELF x: -59.35 z: -20.65 storey: 2 facing: 90 width: 2.1 height: 2.8 down: 7 every_z: 4.6 }
     fittings { kind: SHELF x: -44.65 z: -20.65 storey: 2 facing: 270 width: 2.1 height: 2.8 down: 7 every_z: 4.6 }
@@ -1621,7 +1589,7 @@ lands {
     fittings { kind: TORCH x: -44.4 z: -11.45 storey: 1 facing: 270 up: 2.6 down: 3 every_z: 9.2 }
     fittings { kind: TORCH x: -58 z: 11.1 storey: 1 up: 2.6 along: 2 every_x: 7 }
     fittings { kind: TORCH x: -58 z: 11.1 storey: 2 up: 2.6 along: 2 every_x: 7 }
-    # The reading room and a study over it.
+    # Reading room, and a study above.
     fittings { kind: FIREPLACE x: -59 z: 25.35 storey: 1 facing: 90 width: 3.4 depth: 1.1 height: 4 }
     fittings { kind: CARPET x: -54 z: 25.35 storey: 1 facing: 90 width: 5 depth: 7 }
     fittings { kind: THRONE x: -55.4 z: 23 storey: 1 facing: 270 down: 2 every_z: 4.6 width: 1.1 height: 1.9 }
@@ -1633,7 +1601,7 @@ lands {
     fittings { kind: BENCH x: -54 z: 17 storey: 2 facing: 90 depth: 1.4 along: 2 every_x: 3 down: 5 every_z: 3.6 }
     fittings { kind: TORCH x: -48.55 z: 20 storey: 2 facing: 270 up: 2.5 down: 2 every_z: 12 }
     fittings { kind: TORCH x: -47.85 z: 18 storey: 2 facing: 90 up: 2.5 down: 2 every_z: 12 }
-    # Under the roof, where they sleep.
+    # Dormitory under the roof.
     fittings { kind: BED x: -58.3 z: -20.65 storey: 3 facing: 90 down: 6 every_z: 4.6 }
     fittings { kind: BED x: -58.3 z: 11.55 storey: 3 facing: 90 down: 6 every_z: 4.6 }
     fittings { kind: CARPET x: -53 z: -8 storey: 3 width: 2.4 depth: 26 down: 2 every_z: 31 }
@@ -1641,7 +1609,7 @@ lands {
     fittings { kind: TORCH x: -47.85 z: -17 storey: 3 facing: 90 up: 2.5 down: 5 every_z: 12 }
     fittings { kind: CANDLES x: -54 z: -14 storey: 3 up: 4.6 width: 2.2 depth: 3.4 down: 3 every_z: 16 }
 
-    # The east range, an armory and workshops under classrooms and dormitories.
+    # East range, with an armory and workshops under classrooms and dormitories.
     fittings { kind: ARMOR x: 37.4 z: -23.75 facing: 270 down: 4 every_z: 4.6 }
     fittings { kind: ARMOR x: 28 z: -23.75 facing: 90 down: 2 every_z: 4.6 }
     fittings { kind: TABLE x: 32.6 z: -15 facing: 180 width: 1.4 depth: 6 }
@@ -1683,7 +1651,7 @@ lands {
     fittings { kind: CANDLES x: 32.4 z: 32 storey: 2 up: 3.7 width: 1.9 depth: 1.8 }
     fittings { kind: CANDLES x: 32.4 z: 32 storey: 3 up: 4.4 width: 1.9 depth: 3 }
 
-    # At the towers' tops.
+    # Tower tops.
     fittings { kind: CARPET x: 28.4 z: -36 storey: 8 width: 5 depth: 5 }
     fittings { kind: DESK x: 28.4 z: -36.6 facing: 180 storey: 8 width: 2.6 depth: 1.1 }
     fittings { kind: THRONE x: 28.4 z: -38 facing: 180 storey: 8 height: 2.8 }
@@ -1702,7 +1670,7 @@ lands {
 }
 # --8<-- [end:candlemere]
 
-# A climate is code in the client, which a new biome picks from.
+# A climate is client code, selected by a biome.
 
 biomes {
   name: "meadows"
@@ -1836,7 +1804,7 @@ biomes {
   weather { weather: WEATHER_MIST weight: 2 }
   ambience { wind: 0.12 }
   floor { soil: 0x5E9C3CFF soil_share: 0.5 woods: 0x6E6A34FF woods_share: 0.6 mud: 0x7C6444FF mud_share: 0.75 patches: 0x9DB04AFF patches_share: 0.5 patch: 38 }
-  # Drifts of flowers in the open.
+  # Flower drifts in the open.
   plants {
     name: "poppy"
     flower { petals: 4 across: 0.13 colors: [0xD8342CFF, 0xE4482EFF, 0xC82A2AFF] heart: 0x2A1C22FF stem: 0x5E8E3AFF stalks: 3 }
@@ -1891,7 +1859,7 @@ biomes {
     size { smallest: 0.55 spread: 0.45 }
     spacing: 3.6 share: 0.35 drift: 26 drifts: 0.18 lowest: 1.4 highest: 11 nearest: 4 seen: 60
   }
-  # Under the trees.
+  # Under trees.
   plants {
     name: "fern"
     fern { color: 0x4C9038FF fronds: 8 }
@@ -1959,7 +1927,7 @@ biomes {
     size { smallest: 0.36 spread: 0.24 }
     spacing: 0.9 share: 0.55 drift: 11 drifts: 0.4 lowest: 0.5 highest: 2.2 inland: true
   }
-  # On the beach.
+  # Beach.
   plants {
     name: "beach grass"
     reeds { color: 0xB4B668FF blades: 13 }
@@ -1978,7 +1946,7 @@ biomes {
     size { smallest: 1.3 spread: 1.5 }
     spacing: 9 share: 0.3 lowest: 0.1 highest: 0.8 nearest: 3 seen: 60
   }
-  # Life in the air. Each client moves its own.
+  # Ambient animals. Each client simulates its own, unsynchronized.
   flyers { name: "finches" colors: [0xB08050FF, 0x8C6A4AFF, 0xD08A5AFF] span: 0.42 body: 0.62 groups: 26 count: 7 startle: 7 circle: 9 high: 6.5 pace: 7 beat: 6 hours: DAY lowest: 1 highest: 8 }
   flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.85 body: 0.55 groups: 9 count: 4 startle: 9 circle: 13 high: 9 pace: 7.5 beat: 3 hours: DAY lowest: 1 highest: 9 }
   flyers { name: "gulls" colors: [0xF4F6F8FF, 0xDCE2E8FF] span: 1.3 body: 0.45 groups: 11 count: 4 circle: 15 high: 11 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }
@@ -2050,7 +2018,7 @@ biomes {
   night_grade { lift: [0.014, 0.009, 0.016] gain: [1, 0.98, 0.98] vibrance: 0.12 contrast: 0.06 }
   motes { colors: [0xFFB040FF, 0xFF7A2EFF, 0xFFD080FF] count: 110 size: 0.05 rise: 0.6 wander: 0.4 glow: 2.4 night_colors: [0xFF9A30FF, 0xFF6A1EFF] night_glow: 2.8 }
   discs { swell: 2.4 sun_low: [1.8, 0.62, 0.2] sky_glow: 0.8 patches: 0.3 }
-  # Burnt, with embers still in a few of the tips.
+  # Burnt grass, with embers at some of the tips.
   turf {
     cover: 0.35
     tall: 0.15
@@ -2093,7 +2061,7 @@ biomes {
   weather { weather: WEATHER_FIRE weight: 7 }
   ambience { wind: 0.2 lava: 0.55 }
   floor { soil: 0x625F64FF soil_share: 0.6 woods: 0x282629FF woods_share: 0.7 patches: 0x949197FF patches_share: 0.75 patch: 24 }
-  # Fire under the crust, which shows in seams.
+  # Lava seams in the crust.
   plants {
     name: "ember seam"
     crack { color: 0xFF7A22FF rim: 0x1C1412FF }
@@ -2118,7 +2086,7 @@ biomes {
     size { smallest: 0.13 spread: 0.08 }
     spacing: 1.3 share: 0.6 drift: 19 drifts: 0.12 lowest: 0.8 highest: 20 blush: 0.3
   }
-  # What grows on it.
+  # Plants on the crust.
   plants {
     name: "fire lily"
     flower { petals: 6 across: 0.2 colors: [0xFF5A24FF, 0xFF8232FF, 0xF03A2EFF] heart: 0xFFE070FF stem: 0x4A3A30FF stalks: 3 }
@@ -2155,14 +2123,14 @@ biomes {
     size { smallest: 0.4 spread: 0.4 }
     spacing: 7 share: 0.4 lowest: 0.8 highest: 13 nearest: 2 furthest: 10 glow: 0.6 light: 3.6 seen: 55
   }
-  # Glass from the volcano, cool against the embers.
+  # Volcanic glass, in a cool color for contrast to the embers.
   plants {
     name: "obsidian"
     crystals { colors: [0x5A4EC0FF, 0x4452A8FF, 0x7E58D8FF] count: 6 }
     size { smallest: 0.6 spread: 1.1 }
     spacing: 4.6 share: 0.4 drift: 26 drifts: 0.3 lowest: 0.6 highest: 40 glow: 0.4 seen: 75
   }
-  # Out in the lava.
+  # In the lava.
   plants {
     name: "obsidian spire"
     crystals { colors: [0x4A4498FF, 0x3C3C78FF, 0x5A4AB0FF] count: 5 }
@@ -2180,7 +2148,7 @@ biomes {
 }
 # --8<-- [end:ashlands-biome]
 
-# Its day is a night with a pale moon.
+# Permanent night with a pale moon.
 biomes {
   name: "crypt"
   climate: CLIMATE_UNDERGROUND
@@ -2261,7 +2229,6 @@ biomes {
     size { smallest: 0.65 spread: 0.6 }
     spacing: 5 share: 0.35 drift: 24 drifts: 0.4 lowest: 0.6 highest: 30 nearest: 0.6 furthest: 8 glow: 0.8 seen: 70
   }
-  # Somebody still lights these.
   plants {
     name: "candles"
     candles { wax: 0xEADEC2FF flame: 0xFFAE4CFF count: 7 }
@@ -2298,7 +2265,7 @@ biomes {
     size { smallest: 0.5 spread: 0.9 }
     spacing: 5 share: 0.45 drift: 16 drifts: 0.45 lowest: 6 highest: 36 glow: 0.45 seen: 75
   }
-  # Out in the ooze.
+  # In the ooze.
   plants {
     name: "crystal spire"
     crystals { colors: [0x7C5CE8FF, 0x4C7CE0FF] count: 5 }
@@ -2373,7 +2340,7 @@ biomes {
   night_grade { lift: [0.002, 0.008, 0.026] gain: [1, 1, 1.04] vibrance: 0.05 contrast: 0.08 }
   motes { colors: [0xFFE0A0FF, 0xE8C890FF] count: 100 size: 0.05 rise: 0.02 wander: 0.6 glow: 0.1 shine: 1.4 night_colors: [0xFFCC6CFF, 0xFFDC70FF] night_glow: 2.6 }
   discs { swell: 2 sun_low: [4, 2, 0.8] rays: 12 ray_glow: 0.05 patches: 0.45 }
-  # Dry, with ears on the tall stalks.
+  # Dry grass, with ears on the tall stalks.
   turf {
     cover: 0.7
     tall: 0.16
@@ -2537,7 +2504,7 @@ biomes {
   weather { weather: WEATHER_STORM weight: 2 }
   weather { weather: WEATHER_MIST weight: 3 }
   floor { soil: 0x5C7238FF soil_share: 0.35 woods: 0x5A4C30FF woods_share: 0.7 mud: 0x54483AFF mud_share: 0.7 patches: 0x8E8648FF patches_share: 0.45 patch: 44 }
-  # The moor, in drifts of heather with grass gone to straw between.
+  # Moor, with heather drifts and dry grass in between.
   plants {
     name: "heather"
     flower { head: SPIKE petals: 3 across: 0.08 colors: [0xA24E92FF, 0xBC66AEFF, 0x84428AFF] stem: 0x5E6040FF stalks: 9 }
@@ -2605,7 +2572,7 @@ biomes {
     size { smallest: 2 spread: 1.8 }
     spacing: 8 share: 0.4 lowest: 1 highest: 26 nearest: 1.6 furthest: 8 seen: 60
   }
-  # By the lakes, the one round the crag too.
+  # By the lakes, including the one around the crag.
   plants {
     name: "bulrush"
     reeds { color: 0x74903EFF blades: 11 heads: 0x64402AFF }

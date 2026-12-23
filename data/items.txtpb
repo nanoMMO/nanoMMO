@@ -1,7 +1,7 @@
 # proto-file: common/content/items.proto
 # proto-message: nanommo.items.Items
 
-# Worn if the slot is free, and in the bag if not.
+# Equipped if the slot is free, else in the bag.
 starting { item: 1 }
 starting { item: 8 }
 starting { item: 9 }
@@ -747,7 +747,7 @@ items {
   }
 }
 
-# Each follows its player as a smaller copy of a monster's body.
+# Pets, small copies of monster bodies.
 items {
   id: 31
   name: "Kitten"
