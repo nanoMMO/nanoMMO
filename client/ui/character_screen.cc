@@ -228,7 +228,8 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   ImGui::SetCursorScreenPos({left, y});
   const float gap = Ui(6.0f);
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {gap, gap});
-  ImGui::BeginChild("##to wear", {wide + Ui(10.0f), page.max.y - y});
+  ImGui::BeginChild("##to wear", {wide + Ui(10.0f), page.max.y - y},
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   const std::map<uint32_t, items::Stack> ordered(bag.bag().begin(),
                                                  bag.bag().end());
   const int across = std::max(1, static_cast<int>((wide + gap) / (side + gap)));
@@ -251,6 +252,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
                ImGui::GetCursorScreenPos(), looks::kDust,
                Tr("What can be worn shows here."));
   }
+  looks::ShowMore();
   ImGui::EndChild();
   ImGui::PopStyleVar();
   return action;

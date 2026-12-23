@@ -298,7 +298,8 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   const float nick = Ui(24.0f);
   const float row = Ui(page.small ? 34.0f : 40.0f);
   ImGui::SetCursorScreenPos({page.min.x - nick, page.min.y});
-  ImGui::BeginChild("##list", {wide + nick, page.tall()});
+  ImGui::BeginChild("##list", {wide + nick, page.tall()}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   ImVec2 at = ImGui::GetCursorScreenPos();
   at.x += nick;
   const auto listed = [&](const char* name, bool picked) {
@@ -338,6 +339,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   }
   ImGui::SetCursorScreenPos(at);
   ImGui::Dummy({1.0f, 1.0f});
+  looks::ShowMore();
   ImGui::EndChild();
 
   const float left = page.min.x + page.wide() * (page.small ? 0.36f : 0.32f);
@@ -352,7 +354,8 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
   const float across = page.max.x - left;
   ImGui::PushID(title);
   ImGui::SetCursorScreenPos({left, y});
-  ImGui::BeginChild("##page", {across, page.max.y - y});
+  ImGui::BeginChild("##page", {across, page.max.y - y}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   const ImVec2 from = ImGui::GetCursorScreenPos();
   const float gap = Ui(72.0f);
   const float column =
@@ -394,6 +397,7 @@ Menu::Choice Menu::BuildTab(const MenuPage& page, Settings& settings,
     ImGui::SetCursorScreenPos({from.x, std::max(bottom, rows.bottom())});
     ImGui::Dummy({1.0f, 1.0f});
   }
+  looks::ShowMore();
   ImGui::EndChild();
   ImGui::PopID();
   return choice;
