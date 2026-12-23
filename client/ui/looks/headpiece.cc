@@ -330,6 +330,11 @@ ImVec2 CutHouse(ImDrawList* draw, const Frame& in, float middle, Lot& lot) {
        Rect(in(middle - half * 0.2f, eaves + 0.04f),
             in(middle + half * 0.2f, floor - 0.04f)),
        kOchre);
+  const float door = middle + half * lot(-0.5f, 0.5f);
+  Fill(
+      draw,
+      Rect(in(door - half * 0.2f, floor + 0.05f), in(door + half * 0.2f, 0.9f)),
+      kInk);
   const Path roof =
       Knifed({in(middle - half - 0.014f, eaves + 0.02f), in(middle, ridge),
               in(middle + half + 0.014f, eaves + 0.02f)},
