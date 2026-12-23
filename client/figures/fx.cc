@@ -525,16 +525,17 @@ void Fx::set_light(const Style& style, const Atmosphere& atmosphere) {
       lights.shade[i] *= kDeep[i];
     }
   }
-  const Shader shader = billows_.shader();
-  SetShaderValue(shader, GetShaderLocation(shader, "styleLight"),
-                 lights.light.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "styleShade"),
-                 lights.shade.data(), SHADER_UNIFORM_VEC3);
+  for (const Shader& shader : billows_.shaders()) {
+    SetShaderValue(shader, GetShaderLocation(shader, "styleLight"),
+                   lights.light.data(), SHADER_UNIFORM_VEC3);
+    SetShaderValue(shader, GetShaderLocation(shader, "styleShade"),
+                   lights.shade.data(), SHADER_UNIFORM_VEC3);
+  }
 }
 
-void Fx::DrawSolid(bool coarse) const {
+void Fx::DrawSolid(Billows::Pass pass) const {
   pieces_.Draw();
-  billows_.Draw(coarse);
+  billows_.Draw(pass);
 }
 
 void Fx::DrawLight(const Atmosphere& atmosphere) {

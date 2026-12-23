@@ -1391,7 +1391,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
             .draws;
   }
   if (parts_.effects) {
-    fx_->DrawSolid(true);
+    fx_->DrawSolid(Billows::Pass::kShadow);
   }
   if (parts_.figures) {
     work_.shadow_draws +=
@@ -1476,7 +1476,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
         });
   }
   if (parts_.effects) {
-    fx_->DrawSolid(true);
+    fx_->DrawSolid(Billows::Pass::kReflection);
   }
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();

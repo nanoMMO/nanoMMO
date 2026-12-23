@@ -107,8 +107,9 @@ std::array<Vector4, kBumps> Bumps() {
 }  // namespace
 
 Billows::Billows()
-    : shader_(LoadGlslFiles("billows.vert", "billows.frag")),
-      mvp_(GetShaderLocation(shader_, "mvp")) {
+    : whole_(LoadGlslFiles("billows.vert", "billows.frag")),
+      torn_(LoadGlslFiles("billows.vert", "billows_torn.frag")),
+      shadow_(LoadGlslFiles("billows.vert", "billows_shadow.frag")) {
   Sphere sphere;
   sphere.Split();
   sphere.Split();
@@ -125,61 +126,74 @@ Billows::Billows()
   indices_ = rlLoadVertexBufferElement(
       indices.data(), static_cast<int>(indices.size() * sizeof(uint16_t)),
       false);
-  attributes_ = {GetShaderLocationAttrib(shader_, "place"),
-                 GetShaderLocationAttrib(shader_, "turn"),
-                 GetShaderLocationAttrib(shader_, "state"),
-                 GetShaderLocationAttrib(shader_, "core"),
-                 GetShaderLocationAttrib(shader_, "smoke")};
   const std::array<Vector4, kBumps> bumps = Bumps();
-  SetShaderValueV(shader_, GetShaderLocation(shader_, "bumps"), bumps.data(),
-                  SHADER_UNIFORM_VEC4, kBumps);
+  for (const Shader& shader : {whole_, torn_, shadow_}) {
+    SetShaderValueV(shader, GetShaderLocation(shader, "bumps"), bumps.data(),
+                    SHADER_UNIFORM_VEC4, kBumps);
+  }
 }
 
 Billows::~Billows() {
-  for (int i = 0; i < kBuffers; ++i) {
-    if (arrays_[i] != 0) {
-      rlUnloadVertexArray(arrays_[i]);
-      rlUnloadVertexBuffer(buffers_[i]);
+  for (const Batch& batch : batches_) {
+    for (int i = 0; i < kBuffers; ++i) {
+      if (batch.arrays[i] != 0) {
+        rlUnloadVertexArray(batch.arrays[i]);
+        rlUnloadVertexBuffer(batch.buffers[i]);
+      }
     }
   }
   rlUnloadVertexBuffer(corners_);
   rlUnloadVertexBuffer(indices_);
-  UnloadShader(shader_);
+  for (const Shader& shader : {whole_, torn_, shadow_}) {
+    UnloadShader(shader);
+  }
+}
+
+void Billows::Clear() {
+  for (Batch& batch : batches_) {
+    batch.lobes.clear();
+  }
 }
 
 void Billows::Add(const Lobe& lobe) {
   if (lobe.radius <= 0.01f || lobe.left <= 0.0f) {
     return;
   }
-  lobes_.push_back({.place = {lobe.at.x, lobe.at.y, lobe.at.z, lobe.radius},
-                    .turn = lobe.turn,
-                    .state = {lobe.heat, lobe.left, lobe.lumps, lobe.seed},
-                    .core = {lobe.core.x, lobe.core.y, lobe.core.z, lobe.lit},
-                    .smoke = lobe.smoke});
+  // Below it, billows.frag opens the first hole.
+  constexpr float kWhole = 0.998f;
+  batches_[lobe.left < kWhole ? 1 : 0].lobes.push_back(
+      {.place = {lobe.at.x, lobe.at.y, lobe.at.z, lobe.radius},
+       .turn = lobe.turn,
+       .state = {lobe.heat, lobe.left, lobe.lumps, lobe.seed},
+       .core = {lobe.core.x, lobe.core.y, lobe.core.z, lobe.lit},
+       .smoke = lobe.smoke});
+}
+
+int Billows::lobes() const {
+  return static_cast<int>(batches_[0].lobes.size() + batches_[1].lobes.size());
 }
 
 int Billows::triangles() const { return lobes() * fine_.count / 3; }
 
-void Billows::Bind(int buffer) {
-  arrays_[buffer] = rlLoadVertexArray();
-  rlEnableVertexArray(arrays_[buffer]);
+void Billows::Bind(Batch& batch) const {
+  batch.arrays[sent_] = rlLoadVertexArray();
+  rlEnableVertexArray(batch.arrays[sent_]);
   rlEnableVertexBuffer(corners_);
   rlSetVertexAttribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 3, RL_FLOAT,
                        false, sizeof(Vector3), 0);
   rlEnableVertexAttribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION);
   rlEnableVertexBufferElement(indices_);
-  buffers_[buffer] = rlLoadVertexBuffer(
-      nullptr, rooms_[buffer] * static_cast<int>(sizeof(Instance)), true);
+  batch.buffers[sent_] = rlLoadVertexBuffer(
+      nullptr, batch.rooms[sent_] * static_cast<int>(sizeof(Instance)), true);
+  // As in billows.vert.
+  constexpr unsigned int kFirst = 10;
   constexpr std::array<int, 5> kOffsets = {
       offsetof(Instance, place), offsetof(Instance, turn),
       offsetof(Instance, state), offsetof(Instance, core),
       offsetof(Instance, smoke)};
-  for (std::size_t i = 0; i < attributes_.size(); ++i) {
-    const int place = attributes_[i];
-    if (place < 0) {
-      continue;
-    }
-    const bool color = i + 1 == attributes_.size();
+  for (std::size_t i = 0; i < kOffsets.size(); ++i) {
+    const unsigned int place = kFirst + static_cast<unsigned int>(i);
+    const bool color = i + 1 == kOffsets.size();
     rlSetVertexAttribute(place, 4, color ? RL_UNSIGNED_BYTE : RL_FLOAT, color,
                          sizeof(Instance), kOffsets[i]);
     rlEnableVertexAttribute(place);
@@ -189,42 +203,58 @@ void Billows::Bind(int buffer) {
 }
 
 void Billows::Send(Vector3 eye) {
-  if (lobes_.empty()) {
-    return;
-  }
-  std::ranges::sort(lobes_, {}, [&](const Instance& lobe) {
-    const Vector4& at = lobe.place;
-    return Vector3Distance({at.x, at.y, at.z}, eye) - at.w;
-  });
   sent_ = (sent_ + 1) % kBuffers;
-  if (lobes() > rooms_[sent_]) {
-    if (arrays_[sent_] != 0) {
-      rlUnloadVertexArray(arrays_[sent_]);
-      rlUnloadVertexBuffer(buffers_[sent_]);
+  for (Batch& batch : batches_) {
+    if (batch.lobes.empty()) {
+      continue;
     }
-    constexpr int kLeast = 64;
-    rooms_[sent_] = std::max(2 * lobes(), kLeast);
-    Bind(sent_);
+    std::ranges::sort(batch.lobes, {}, [&](const Instance& lobe) {
+      const Vector4& at = lobe.place;
+      return Vector3Distance({at.x, at.y, at.z}, eye) - at.w;
+    });
+    const int count = static_cast<int>(batch.lobes.size());
+    if (count > batch.rooms[sent_]) {
+      if (batch.arrays[sent_] != 0) {
+        rlUnloadVertexArray(batch.arrays[sent_]);
+        rlUnloadVertexBuffer(batch.buffers[sent_]);
+      }
+      constexpr int kLeast = 64;
+      batch.rooms[sent_] = std::max(2 * count, kLeast);
+      Bind(batch);
+    }
+    rlUpdateVertexBuffer(batch.buffers[sent_], batch.lobes.data(),
+                         count * static_cast<int>(sizeof(Instance)), 0);
   }
-  rlUpdateVertexBuffer(buffers_[sent_], lobes_.data(),
-                       lobes() * static_cast<int>(sizeof(Instance)), 0);
 }
 
-void Billows::Draw(bool coarse) const {
-  if (lobes_.empty()) {
+void Billows::Draw(Pass pass) const {
+  if (lobes() == 0) {
     return;
   }
   // With more, a lobe is a few pixels, or the frame is short of time.
   constexpr int kMostFine = 160;
-  const Ball& ball = coarse || lobes() > kMostFine ? coarse_ : fine_;
+  const Ball& ball =
+      pass != Pass::kFrame || lobes() > kMostFine ? coarse_ : fine_;
+  const bool shadow = pass == Pass::kShadow;
   rlDrawRenderBatchActive();
-  rlEnableShader(shader_.id);
-  rlSetUniformMatrix(
-      mvp_, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-  rlEnableVertexArray(arrays_[sent_]);
-  rlDrawVertexArrayElementsInstanced(ball.first, ball.count, nullptr, lobes());
+  Draw(batches_[0], shadow ? shadow_ : whole_, ball);
+  Draw(batches_[1], shadow ? shadow_ : torn_, ball);
   rlDisableVertexArray();
   rlDisableShader();
+}
+
+void Billows::Draw(const Batch& batch, const Shader& shader,
+                   const Ball& ball) const {
+  if (batch.lobes.empty()) {
+    return;
+  }
+  rlEnableShader(shader.id);
+  rlSetUniformMatrix(
+      shader.locs[SHADER_LOC_MATRIX_MVP],
+      MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+  rlEnableVertexArray(batch.arrays[sent_]);
+  rlDrawVertexArrayElementsInstanced(ball.first, ball.count, nullptr,
+                                     static_cast<int>(batch.lobes.size()));
 }
 
 }  // namespace nanommo

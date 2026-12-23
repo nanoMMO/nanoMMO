@@ -2,14 +2,14 @@
 // Swells a ball into a lobe of a cloud, once per instance.
 in vec3 vertexPosition;
 // Middle and radius.
-in vec4 place;
+layout(location = 10) in vec4 place;
 // Quaternion.
-in vec4 turn;
+layout(location = 11) in vec4 turn;
 // Heat, what's left, the height of the bumps and the seed.
-in vec4 state;
+layout(location = 12) in vec4 state;
 // Middle of the fire, and its light on the smoke.
-in vec4 core;
-in vec4 smoke;
+layout(location = 13) in vec4 core;
+layout(location = 14) in vec4 smoke;
 uniform mat4 mvp;
 out vec3 way;
 out vec3 world;

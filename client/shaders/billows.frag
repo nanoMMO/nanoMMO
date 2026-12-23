@@ -1,5 +1,6 @@
 #version 330
 // Fire and smoke in flat tones with ink round the lobes, as a print has them.
+// TORN opens holes, SHADOW draws those alone.
 
 in vec3 way;
 in vec3 world;
@@ -53,25 +54,31 @@ float Over(float from, float value) {
 
 void main() {
   vec3 toward = normalize(way);
+  vec3 at = toward + 13.0 * lobe.w;
+  float grain = Noise3(at * 3.2);
+#ifdef SHADOW
+  if (0.66 * grain + 0.22 < 1.16 - 1.32 * lobe.y) {
+    discard;
+  }
+  pixel = vec4(1.0);
+#else
   vec3 own;
   Bulge(toward, lobe.z, own);
   vec3 view = normalize(eye - world);
   vec3 ball = Turned(turning, toward);
   // The tones follow the lobe more than its bumps, which keeps them broad.
   vec3 normal = normalize(mix(ball, Turned(turning, own), 0.6));
-  vec3 at = toward + 13.0 * lobe.w;
-  float grain = Noise3(at * 3.2);
   float inner = dot(normal, normalize(fire.xyz - world + 1e-4));
   float hem = 0.0;
-  if (lobe.y < 0.998) {
-    // Holes open on the side of the fire first.
-    float torn = 0.66 * grain + 0.24 * Noise3(at * 8.5) + 0.1 -
-                 0.16 * inner - (1.16 - 1.32 * lobe.y);
-    if (torn < 0.0) {
-      discard;
-    }
-    hem = 1.0 - smoothstep(0.02, 0.045, torn);
+#ifdef TORN
+  // Holes open on the side of the fire first.
+  float torn = 0.66 * grain + 0.24 * Noise3(at * 8.5) + 0.1 - 0.16 * inner -
+               (1.16 - 1.32 * lobe.y);
+  if (torn < 0.0) {
+    discard;
   }
+  hem = 1.0 - smoothstep(0.02, 0.045, torn);
+#endif
   float facing = dot(normal, view);
   float heat = lobe.x;
   float burns = smoothstep(0.35, 0.7, heat);
@@ -95,12 +102,18 @@ void main() {
   color = mix(color, kWhite, Over(0.88, hot));
 
   // Ink round the outline of a lobe, wide in one place and gone in the next.
-  float swell = 1.5 * smoothstep(0.25, 0.8, Noise3(at * 1.7 + 5.0));
-  float line = max(1.0 - Over(0.24 * swell, dot(ball, view)), hem);
+  float edge = dot(ball, view);
+  float soft = clamp(fwidth(edge), 0.004, 0.12);
+  float line = hem;
+  if (edge < 0.5) {
+    float wide = 0.36 * smoothstep(0.25, 0.8, Noise3(at * 1.7 + 5.0));
+    line = max(line, 1.0 - smoothstep(wide - soft, wide + soft, edge));
+  }
   vec3 ink = mix(kInk, vec3(0.62, 0.13, 0.03), Over(0.62, hot));
   color = mix(color, ink, line * (1.0 - 0.75 * Over(0.95, hot)));
 
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   // The styles draw a line at the breaks of the depth and none at its folds.
   pixel = vec4(mix(color, fogColor, fog), 0.96);
+#endif
 }

@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_BILLOWS_H_
 
 #include <array>
+#include <cstddef>
 #include <vector>
 
 #include <raylib.h>
@@ -12,8 +13,12 @@ namespace nanommo {
 ///
 /// All lobes are instances of one ball. billows.glsl has its bumps as a union
 /// of balls, which billows.vert moves the corners by and billows.frag shades.
+/// Whole lobes have a shader without discard, which lets the GPU skip the ones
+/// behind them.
 class Billows {
  public:
+  enum class Pass { kFrame, kReflection, kShadow };
+
   struct Lobe {
     Vector3 at{};
     /// Meters.
@@ -42,19 +47,18 @@ class Billows {
 
   /// Takes the uniforms of world.frag for the light and the fog, and styleLight
   /// and styleShade.
-  Shader shader() const { return shader_; }
+  std::array<Shader, 2> shaders() const { return {whole_, torn_}; }
 
-  void Clear() { lobes_.clear(); }
+  void Clear();
   void Add(const Lobe& lobe);
 
-  int lobes() const { return static_cast<int>(lobes_.size()); }
+  int lobes() const;
   int triangles() const;
 
   /// Once per frame, before the first Draw. The nearest to `eye` are drawn
-  /// first, which hides most of the others from the fragment shader.
+  /// first.
   void Send(Vector3 eye);
-  /// Once per pass. `coarse` is for the shadow map and the reflections.
-  void Draw(bool coarse) const;
+  void Draw(Pass pass) const;
 
  private:
   /// The GPU may still read the buffers of the last frames.
@@ -74,20 +78,27 @@ class Billows {
     int count = 0;
   };
 
-  void Bind(int buffer);
+  struct Batch {
+    std::vector<Instance> lobes;
+    std::array<unsigned int, kBuffers> arrays{};
+    std::array<unsigned int, kBuffers> buffers{};
+    /// In instances.
+    std::array<int, kBuffers> rooms{};
+  };
 
-  Shader shader_;
-  int mvp_ = -1;
-  std::array<int, 5> attributes_{};
+  void Bind(Batch& batch) const;
+  void Draw(const Batch& batch, const Shader& shader, const Ball& ball) const;
+
+  Shader whole_;
+  Shader torn_;
+  Shader shadow_;
   unsigned int corners_ = 0;
   unsigned int indices_ = 0;
-  std::array<unsigned int, kBuffers> arrays_{};
-  std::array<unsigned int, kBuffers> buffers_{};
-  std::array<int, kBuffers> rooms_{};
-  int sent_ = 0;
+  std::size_t sent_ = 0;
   Ball fine_;
   Ball coarse_;
-  std::vector<Instance> lobes_;
+  /// Whole lobes, and those with holes.
+  std::array<Batch, 2> batches_;
 };
 
 }  // namespace nanommo

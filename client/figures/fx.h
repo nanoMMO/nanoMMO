@@ -69,8 +69,9 @@ class Fx {
   void Gather(const Scene& scene, const Camera3D& camera);
 
   /// By the names that world.frag gives the light and the fog.
-  std::array<Shader, 2> shaders() const {
-    return {pieces_.shader(), billows_.shader()};
+  std::array<Shader, 3> shaders() const {
+    const auto [whole, torn] = billows_.shaders();
+    return {pieces_.shader(), whole, torn};
   }
 
   /// Light and shade of the smoke.
@@ -79,8 +80,7 @@ class Fx {
   /// Held poses per second, 0 for a new one on each frame.
   void set_poses(float poses) { poses_ = poses; }
 
-  /// `coarse` is for the shadow map and the reflections.
-  void DrawSolid(bool coarse = false) const;
+  void DrawSolid(Billows::Pass pass = Billows::Pass::kFrame) const;
 
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
