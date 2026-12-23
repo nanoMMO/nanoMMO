@@ -16,7 +16,7 @@ namespace nanommo {
 struct NameplateSettings {
   /// Always visible if true, otherwise on hover or as the target.
   bool monsters = false;
-  bool players = false;
+  bool players = true;
   bool npcs = false;
   bool yours = false;
   bool health = true;
@@ -28,9 +28,9 @@ struct NameplateSettings {
 
 struct InterfaceSettings {
   /// [0.5, 2].
-  float scale = 1.0f;
+  float scale = 0.95f;
   bool minimap = true;
-  bool minimap_turns = false;
+  bool minimap_turns = true;
   bool events = true;
   bool bubbles = true;
   /// Points at scale 1. 0 uses the default size.
