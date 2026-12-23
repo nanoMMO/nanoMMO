@@ -66,7 +66,7 @@ bool Roomy(Position at) {
 }
 
 Position Under(int storey) {
-  const Storeys::Bounds in = Candlemere().storeys()->BoundsOf(storey + 1);
+  const Storeys::Bounds in = Candlemere().castle()->BoundsOf(storey + 1);
   for (float z = in.z0; z < in.z1; z += 0.5f) {
     for (float x = in.x0; x < in.x1; x += 0.5f) {
       const Position at{.x = x, .z = z, .storey = storey};
@@ -86,7 +86,7 @@ Position Over(Position at) {
 
 Position TowerTop() {
   const int top = Candlemere().storeys()->storeys().back();
-  const Storeys::Bounds in = Candlemere().storeys()->BoundsOf(top);
+  const Storeys::Bounds in = Candlemere().castle()->BoundsOf(top);
   Position best;
   float farthest = 0.0f;
   for (float z = in.z0; z < in.z1; z += 0.5f) {
@@ -134,7 +134,7 @@ TEST(CastleWorld, KeepsWhoeverWalksItOnAFloorAndOutOfItsWalls) {
   int walked = 0;
   int climbed = 0;
   for (const int storey : storeys.storeys()) {
-    const Storeys::Bounds in = storeys.BoundsOf(storey);
+    const Storeys::Bounds in = Candlemere().castle()->BoundsOf(storey);
     for (int tries = 0; tries < 400; ++tries) {
       Position at{.x = std::lerp(in.x0, in.x1, unit(random)),
                   .z = std::lerp(in.z0, in.z1, unit(random)),

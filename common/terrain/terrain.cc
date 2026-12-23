@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <numbers>
 #include <numeric>
 #include <optional>
@@ -485,6 +486,9 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
             kBuildingRoom);
     footprints_.push_back(placed);
   }
+  if (!shape.storeys.empty()) {
+    storeys_ = std::make_shared<const Storeys>(shape.storeys);
+  }
   Plant();
   Scatter();
 }
@@ -848,7 +852,7 @@ std::optional<int> Terrain::Step(Position from, Coordinate to_x,
                                  Coordinate to_z) const {
   const float x = to_x.metres();
   const float z = to_z.metres();
-  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+  if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return from.storey == 0 && Walkable(x, z) ? std::optional<int>(0)
                                               : std::nullopt;
   }
@@ -871,7 +875,7 @@ bool Terrain::Meets(Position a, Position b) const {
   const float az = a.z.metres();
   const float bx = b.x.metres();
   const float bz = b.z.metres();
-  if (!storeys()->bounds().Has(ax, az) && !storeys()->bounds().Has(bx, bz)) {
+  if (!storeys()->Has(ax, az) && !storeys()->Has(bx, bz)) {
     return true;
   }
   const float over = Height(a);
@@ -887,7 +891,7 @@ bool Terrain::Meets(Position a, Position b) const {
 
 float Terrain::HeightUnder(float x, float y, float z) const {
   const float ground = Height(x, z);
-  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+  if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return ground;
   }
   return storeys()->Under(y, x, z, ground).height;
@@ -895,7 +899,7 @@ float Terrain::HeightUnder(float x, float y, float z) const {
 
 Position Terrain::Under(float x, float y, float z) const {
   Position under{.x = x, .z = z};
-  if (storeys() != nullptr && storeys()->bounds().Has(x, z)) {
+  if (storeys() != nullptr && storeys()->Has(x, z)) {
     under.storey = storeys()->Under(y, x, z, Height(x, z)).storey;
   }
   return under;

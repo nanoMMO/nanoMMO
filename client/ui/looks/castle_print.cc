@@ -44,15 +44,15 @@ struct Mass {
 };
 
 float GroundOf(const Terrain& land) {
-  const Storeys::Bounds& all = land.storeys()->bounds();
+  const Storeys::Bounds& all = land.castle()->bounds();
   return land.Height((all.x0 + all.x1) / 2.0f, (all.z0 + all.z1) / 2.0f);
 }
 
 std::vector<Mass> MassesOf(const Terrain& land) {
-  const Storeys& storeys = *land.storeys();
+  const Storeys::Site& castle = *land.castle();
   const float ground = GroundOf(land);
   std::vector<Mass> masses;
-  for (const Cover& cover : storeys.plan().covers) {
+  for (const Cover& cover : castle.plan().covers) {
     if (cover.eaves < ground + 1.0f) {
       continue;
     }
@@ -82,12 +82,12 @@ std::vector<Mass> MassesOf(const Terrain& land) {
     }
     masses.push_back(mass);
   }
-  for (const Floor& floor : storeys.plan().floors) {
+  for (const Floor& floor : castle.plan().floors) {
     if (floor.hole || floor.inner > 0.0f) {
       continue;
     }
     float outer = floor.outer;
-    for (const Floor& other : storeys.plan().floors) {
+    for (const Floor& other : castle.plan().floors) {
       if (floor.round && other.round && other.middle_x == floor.middle_x &&
           other.middle_z == floor.middle_z && other.storey == floor.storey) {
         outer = std::max(outer, other.outer);
@@ -101,7 +101,7 @@ std::vector<Mass> MassesOf(const Terrain& land) {
               .eaves = std::max(floor.high, floor.low) - ground};
     const float x = (mass.x0 + mass.x1) / 2.0f;
     const float z = (mass.z0 + mass.z1) / 2.0f;
-    if (storeys.Top(x, z).value_or(0.0f) >
+    if (land.storeys()->Top(x, z).value_or(0.0f) >
         std::max(floor.high, floor.low) + 0.5f) {
       continue;
     }
@@ -416,14 +416,14 @@ void CutLevel(Woodblock& block, const StoreyPlan& plan, float level) {
 }  // namespace
 
 std::optional<float> LevelAt(const Terrain& land, Vector3 at) {
-  const Storeys* storeys = land.storeys();
-  if (storeys == nullptr ||
-      storeys->Top(at.x, at.z).value_or(at.y) < at.y + 1.5f) {
+  const Storeys::Site* castle = land.castle();
+  if (castle == nullptr ||
+      land.storeys()->Top(at.x, at.z).value_or(at.y) < at.y + 1.5f) {
     return std::nullopt;
   }
   const float ground = GroundOf(land);
   float level = ground;
-  for (const Floor& floor : storeys->plan().floors) {
+  for (const Floor& floor : castle->plan().floors) {
     // Skips low platforms, which belong to the ground floor.
     if (!floor.hole && floor.rise == Floor::Rise::kNone &&
         std::abs(floor.low - ground) > 1.5f &&
@@ -438,8 +438,8 @@ std::optional<float> LevelAt(const Terrain& land, Vector3 at) {
 }
 
 CastlePrint CutCastle(const Terrain& land, std::optional<float> level) {
-  const Storeys& storeys = *land.storeys();
-  const Storeys::Bounds& all = storeys.bounds();
+  const Storeys::Site& castle = *land.castle();
+  const Storeys::Bounds& all = castle.bounds();
   // Margin in meters, for the tallest tower at the north edge.
   constexpr float kRoom = 28.0f;
   CastlePrint print{
@@ -448,7 +448,7 @@ CastlePrint CutCastle(const Terrain& land, std::optional<float> level) {
       .level = level};
   Woodblock block(print.middle, print.half, kPixelsAMeter, false);
   if (level) {
-    CutLevel(block, storeys.plan(), *level);
+    CutLevel(block, castle.plan(), *level);
   } else {
     for (const Mass& mass : MassesOf(land)) {
       CutMass(block, mass);

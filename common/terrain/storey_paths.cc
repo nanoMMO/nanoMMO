@@ -63,8 +63,9 @@ bool StraightWalk(const Terrain& terrain, Position from, Position to) {
   return at.storey == to.storey;
 }
 
-StoreyPaths::StoreyPaths(const Terrain& terrain) {
-  const Storeys& storeys = *terrain.storeys();
+StoreyPaths::StoreyPaths(const Terrain& terrain, int index) {
+  const Storeys::Site& site = terrain.storeys()->sites()[index];
+  bounds_ = site.bounds();
   const auto add = [&](int storey, const Storeys::Bounds& in) {
     Layer layer{
         .storey = storey,
@@ -90,10 +91,12 @@ StoreyPaths::StoreyPaths(const Terrain& terrain) {
     }
     layers_.push_back(std::move(layer));
   };
-  add(0, storeys.bounds());
-  for (const int storey : storeys.storeys()) {
+  if (!site.plan().ways_in.empty()) {
+    add(0, bounds_);
+  }
+  for (const int storey : site.storeys()) {
     if (storey != 0) {
-      add(storey, storeys.BoundsOf(storey));
+      add(storey, site.BoundsOf(storey));
     }
   }
   steps_.resize(spots_.size());

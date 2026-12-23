@@ -657,6 +657,10 @@ IslandShape ShapeFrom(const world::Land& land) {
   for (const world::Fall& fall : land.falls()) {
     falls.push_back(FallOf(fall));
   }
+  std::vector<StoreyPlan> storeys;
+  if (land.has_castle()) {
+    storeys.push_back(PlanOf(land.castle()).walk);
+  }
   const auto weights =
       [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
         std::vector<uint32_t> weights;
@@ -739,9 +743,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .falls = std::move(falls),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
       .pads = land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>(),
-      .storeys = land.has_castle() ? std::make_shared<const Storeys>(
-                                         PlanOf(land.castle()).walk)
-                                   : nullptr,
+      .storeys = std::move(storeys),
       .buildings = std::move(buildings),
       .wild = weights(land.wild()),
   };

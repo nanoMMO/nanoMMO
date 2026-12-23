@@ -45,23 +45,30 @@ The server keeps a place as x and z, with the ground's height at each. In a cast
 storey, a small integer that is 0 on the ground, for the reasons in
 [decision 67](decisions/0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md).
 
-- `Storeys` (`common/terrain/storeys.h`) holds a castle's floors and walls in a grid of 4 m cells, and a
-  land without a castle has none, which leaves its walking as it was.
+- `Storeys` (`common/terrain/storeys.h`) holds the floors and walls of a land's structures. Each comes
+  from a `StoreyPlan` and gets a site with bounds and a grid of 4 m cells. A castle is one of them, and
+  [decision 70](decisions/0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) has the
+  reasons. The rules below hold within a site's bounds or close to them, and the rest of the land walks
+  as one with the ground alone.
 - `Terrain::Step` takes a place and the place a step leads to, and finds the floor there nearest in
   height to the walker's feet, up to 0.6 m up or down. The storey changes where that floor belongs to
   another one, which happens at the ends of a stair. A stair is a floor like the others whose height goes
-  by its place, sloping for a flight and winding for a spiral.
+  by its place, sloping for a flight and winding for a spiral. A floor is a rectangle, part of a ring or a
+  polygon, and `Rise::kAlong` slopes it in a direction through evenly spaced heights.
 - A step in a castle goes in parts of at most 25 cm (`Walk` in `server/world/walking.cc`), which keeps a
   runner from stepping over a wall or past a floor's edge.
-- A player's place is rounded to a whole centimeter after each tick on both sides (`RoundOff`), since
-  places are sent in centimeters. The client's prediction then starts from the server's own place and
-  ends up in the same one, storey included.
+- Within 4 m of a site (`kRounded`) a player's place is rounded to a whole centimeter after each tick on
+  both sides (`RoundOff`), since places are sent in centimeters. The client's prediction then starts from
+  the server's own place and ends up in the same one, storey included. The 4 m take a rider over half
+  a second, in which the client hears of a rounded place before a stair or a rail comes up.
 - `World::Reaches` asks `Terrain::Meets` for blows, skills, monsters' sight, talk, trades, picking up and
   duels. Two places meet on one storey or within 2 m in height, with no wall and no floor between them at
   the height of a chest. A swing on the first floor stops at the ceiling of the ground floor.
 - `Route` (`common/terrain/paths.h`) finds a way over the ground in squares of 1 m and through a castle in
   squares of half a meter (`common/terrain/storey_paths.h`), whose neighbors on another storey are those
-  a step leads to. A monster that hunts takes the same way, which leads it up a stair after a player.
+  a step leads to. A structure with several ways in from the ground is also a crossing, whose ways from one
+  to another are worked out once and join the search over the ground. A monster that hunts within 40 m of
+  a structure takes the same way, which leads it up a stair after a player.
 - NPCs and monsters have a `storey` in their spawns, and a monster goes home to the storey it came from.
 - The storey isn't saved. A player who comes back stands on the ground at their x and z where it's open,
   or on the lowest floor there that is (`Terrain::Standing`).
@@ -144,6 +151,8 @@ out in some games instead, which shows a room from above and hides what makes it
 | `Prediction.GoesUpAndDownACastlesStairsWithTheServer` | The client's place and storey against the server's, equal to the millimeter for 120 walks of five seconds, half of them on stairs, with the server's word four ticks late |
 | `Walking.RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey` | A walk into a wall that ends on a centimeter outside of it |
 | `Paths.GoUpACastlesStairsFromTheLandAroundItAndDownAgain` | Ways between the land and the floors |
+| `Storeys` (`common/terrain/storeys_test.cc`) | Floors of each shape and slope, turned rails, sites one over the other |
+| `Paths.CrossARiverOverADeck`, `Paths.FarFromADeckAreThoseOfTheLandWithoutIt` | A structure on the way, and one that isn't |
 | `Budget`, `Parts` | A storey that travels with a place, whole or on its own, though worlds are lost |
 | `Footing`, `FollowCamera` | Figures without a jump where storeys meet, and a camera on the player's side of walls and ceilings |
 | `CastleScenery` | Meshes with doorways that are open and floors where players walk |

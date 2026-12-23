@@ -25,6 +25,7 @@ constexpr float kStride = 0.1f;
 constexpr float kSlab = 0.35f;
 
 constexpr float kNone = std::numeric_limits<float>::quiet_NaN();
+constexpr float kFar = std::numeric_limits<float>::max();
 
 // Overlap between the parts of a ring, in turns.
 constexpr float kLap = 1e-4f;
@@ -44,12 +45,24 @@ Box BoxOf(const Floor& floor) {
     return {floor.middle_x - floor.outer, floor.middle_z - floor.outer,
             floor.middle_x + floor.outer, floor.middle_z + floor.outer};
   }
+  if (!floor.outline.empty()) {
+    Box box{kFar, kFar, -kFar, -kFar};
+    for (const auto& [x, z] : floor.outline) {
+      box = {std::min(box.x0, x), std::min(box.z0, z), std::max(box.x1, x),
+             std::max(box.z1, z)};
+    }
+    return box;
+  }
   return {floor.x0, floor.z0, floor.x1, floor.z1};
 }
 
 Box BoxOf(const Obstacle& solid) {
-  const float half_x = solid.round ? solid.outer : solid.half_x;
-  const float half_z = solid.round ? solid.outer : solid.half_z;
+  const float across = std::abs(solid.along[0]);
+  const float down = std::abs(solid.along[1]);
+  const float half_x =
+      solid.round ? solid.outer : across * solid.half_x + down * solid.half_z;
+  const float half_z =
+      solid.round ? solid.outer : down * solid.half_x + across * solid.half_z;
   return {solid.x - half_x, solid.z - half_z, solid.x + half_x,
           solid.z + half_z};
 }
@@ -96,6 +109,19 @@ float TurnOf(float x, float z) {
 }
 
 bool Floor::Has(float x, float z) const {
+  if (!outline.empty()) {
+    // Even-odd rule.
+    bool inside = false;
+    for (std::size_t k = 0, last = outline.size() - 1; k < outline.size();
+         last = k++) {
+      const auto& [ax, az] = outline[k];
+      const auto& [bx, bz] = outline[last];
+      if ((az > z) != (bz > z) && x < ax + (bx - ax) * (z - az) / (bz - az)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
   if (!round) {
     return x >= x0 && x <= x1 && z >= z0 && z <= z1;
   }
@@ -130,6 +156,16 @@ float Floor::Height(float x, float z) const {
       share = turn >= 1.0f - kLap ? 0.0f : turn / sweep;
       break;
     }
+    case Rise::kAlong: {
+      const float dx = x1 - x0;
+      const float dz = z1 - z0;
+      share = ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz);
+      const std::size_t last = profile.size() - 1;
+      const float at = std::clamp(share, 0.0f, 1.0f) * static_cast<float>(last);
+      const std::size_t k = std::min(static_cast<std::size_t>(at), last - 1);
+      return profile[k] +
+             (profile[k + 1] - profile[k]) * (at - static_cast<float>(k));
+    }
   }
   return low + (high - low) * std::clamp(share, 0.0f, 1.0f);
 }
@@ -155,8 +191,10 @@ float Obstacle::Away(float at_x, float at_z) const {
         arc * (1.0f - arc * arc / 6.0f + arc * arc * arc * arc / 120.0f);
     return Length(off, out * sine);
   }
-  return Length(std::max(std::abs(dx) - half_x, 0.0f),
-                std::max(std::abs(dz) - half_z, 0.0f));
+  const float ahead = dx * along[0] + dz * along[1];
+  const float aside = dz * along[0] - dx * along[1];
+  return Length(std::max(std::abs(ahead) - half_x, 0.0f),
+                std::max(std::abs(aside) - half_z, 0.0f));
 }
 
 std::optional<float> Cover::Height(float at_x, float at_z) const {
@@ -193,8 +231,7 @@ std::optional<float> Cover::Height(float at_x, float at_z) const {
   return eaves + (ridge - eaves) * share;
 }
 
-Storeys::Storeys(StoreyPlan plan) : plan_(std::move(plan)) {
-  constexpr float kFar = std::numeric_limits<float>::max();
+Storeys::Site::Site(StoreyPlan plan) : plan_(std::move(plan)) {
   bounds_ = {kFar, kFar, -kFar, -kFar};
   const auto grow = [this](const Box& box) {
     bounds_.x0 = std::min(bounds_.x0, box.x0 - 1.0f);
@@ -207,6 +244,8 @@ Storeys::Storeys(StoreyPlan plan) : plan_(std::move(plan)) {
     CHECK(floor.storey >= kLowest && floor.storey < kLowest + kMost)
         << "storey " << floor.storey << " is outside the " << kMost << " from "
         << kLowest;
+    CHECK(floor.rise != Floor::Rise::kAlong || floor.profile.size() > 1)
+        << "a rise along a floor goes from one height to another";
     grow(BoxOf(floor));
     if (!floor.hole) {
       storeys.insert(floor.storey);
@@ -214,6 +253,10 @@ Storeys::Storeys(StoreyPlan plan) : plan_(std::move(plan)) {
   }
   for (const Obstacle& solid : plan_.solids) {
     grow(BoxOf(solid));
+  }
+  // Paths start at a way in, on the squares within the bounds.
+  for (const auto& [x, z] : plan_.ways_in) {
+    grow({x, z, x, z});
   }
   if (plan_.floors.empty() && plan_.solids.empty()) {
     bounds_ = {};
@@ -253,7 +296,7 @@ Storeys::Storeys(StoreyPlan plan) : plan_(std::move(plan)) {
   place(plan_.covers, covers_in_);
 }
 
-int Storeys::CellOf(float x, float z) const {
+int Storeys::Site::CellOf(float x, float z) const {
   if (!bounds_.Has(x, z)) {
     return -1;
   }
@@ -261,18 +304,42 @@ int Storeys::CellOf(float x, float z) const {
          static_cast<int>((x - bounds_.x0) / kCell);
 }
 
+Storeys::Storeys(std::vector<StoreyPlan> plans) {
+  sites_.reserve(plans.size());
+  std::set<int> storeys;
+  for (StoreyPlan& plan : plans) {
+    const Site& site = sites_.emplace_back(std::move(plan));
+    storeys.insert(site.storeys().begin(), site.storeys().end());
+  }
+  storeys_.assign(storeys.begin(), storeys.end());
+}
+
+bool Storeys::Near(float from_x, float from_z, float to_x, float to_z,
+                   float room) const {
+  return std::ranges::any_of(sites_, [&](const Site& site) {
+    const Bounds& in = site.bounds_;
+    return std::min(from_x, to_x) <= in.x1 + room &&
+           std::max(from_x, to_x) >= in.x0 - room &&
+           std::min(from_z, to_z) <= in.z1 + room &&
+           std::max(from_z, to_z) >= in.z0 - room;
+  });
+}
+
 Storeys::Heights Storeys::At(float x, float z) const {
   Heights heights;
   heights.fill(kNone);
   heights[-kLowest] = 0.0f;
-  const int cell = CellOf(x, z);
-  if (cell < 0) {
-    return heights;
-  }
-  for (const uint16_t k : floors_in_[cell]) {
-    const Floor& floor = plan_.floors[k];
-    if (floor.Has(x, z)) {
-      heights[floor.storey - kLowest] = floor.hole ? kNone : floor.Height(x, z);
+  for (const Site& site : sites_) {
+    const int cell = site.CellOf(x, z);
+    if (cell < 0) {
+      continue;
+    }
+    for (const uint16_t k : site.floors_in_[cell]) {
+      const Floor& floor = site.plan_.floors[k];
+      if (floor.Has(x, z)) {
+        heights[floor.storey - kLowest] =
+            floor.hole ? kNone : floor.Height(x, z);
+      }
     }
   }
   return heights;
@@ -345,11 +412,8 @@ Storeys::Footing Storeys::Under(float height, float x, float z,
   return under;
 }
 
-bool Storeys::Through(float x, float z, float height, float room) const {
-  const int cell = CellOf(x, z);
-  if (cell < 0) {
-    return false;
-  }
+bool Storeys::Site::Through(int cell, float x, float z, float height,
+                            float room) const {
   return std::ranges::any_of(doorways_in_[cell], [&](uint16_t k) {
     const Doorway& door = plan_.doorways[k];
     const float dx = std::abs(x - door.x);
@@ -362,43 +426,53 @@ bool Storeys::Through(float x, float z, float height, float room) const {
 }
 
 bool Storeys::Blocked(float x, float z, float height) const {
-  const int cell = CellOf(x, z);
-  if (cell < 0) {
-    return false;
-  }
-  bool walled = false;
-  for (const uint16_t k : solids_in_[cell]) {
-    const Obstacle& solid = plan_.solids[k];
-    if (solid.low >= height + kHead || solid.high <= height + kKnee ||
-        solid.Away(x, z) >= kBody) {
+  for (const Site& site : sites_) {
+    const int cell = site.CellOf(x, z);
+    if (cell < 0) {
       continue;
     }
-    if (solid.whole) {
+    bool walled = false;
+    for (const uint16_t k : site.solids_in_[cell]) {
+      const Obstacle& solid = site.plan_.solids[k];
+      if (solid.low >= height + kHead || solid.high <= height + kKnee ||
+          solid.Away(x, z) >= kBody) {
+        continue;
+      }
+      if (solid.whole) {
+        return true;
+      }
+      walled = true;
+    }
+    if (walled && !site.Through(cell, x, z, height, kBody)) {
       return true;
     }
-    walled = true;
   }
-  return walled && !Through(x, z, height, kBody);
+  return false;
 }
 
 bool Storeys::Inside(float x, float y, float z, float room) const {
-  const int cell = CellOf(x, z);
-  if (cell < 0) {
-    return false;
-  }
-  const bool walled = std::ranges::any_of(solids_in_[cell], [&](uint16_t k) {
-    const Obstacle& solid = plan_.solids[k];
-    return !solid.open && solid.low < y + room && solid.high > y - room &&
-           solid.Away(x, z) <= room;
+  return std::ranges::any_of(sites_, [&](const Site& site) {
+    const int cell = site.CellOf(x, z);
+    if (cell < 0) {
+      return false;
+    }
+    const StoreyPlan& plan = site.plan_;
+    const bool walled =
+        std::ranges::any_of(site.solids_in_[cell], [&](uint16_t k) {
+          const Obstacle& solid = plan.solids[k];
+          return !solid.open && solid.low < y + room && solid.high > y - room &&
+                 solid.Away(x, z) <= room;
+        });
+    return walled &&
+           std::ranges::none_of(site.doorways_in_[cell], [&](uint16_t k) {
+             const Doorway& door = plan.doorways[k];
+             const float dx = std::abs(x - door.x);
+             const float dz = std::abs(z - door.z);
+             return (door.along_x ? dx : dz) <= door.reach &&
+                    (door.along_x ? dz : dx) <= door.half - room &&
+                    door.sill <= y && door.top >= y + room;
+           });
   });
-  return walled && std::ranges::none_of(doorways_in_[cell], [&](uint16_t k) {
-           const Doorway& door = plan_.doorways[k];
-           const float dx = std::abs(x - door.x);
-           const float dz = std::abs(z - door.z);
-           return (door.along_x ? dx : dz) <= door.reach &&
-                  (door.along_x ? dz : dx) <= door.half - room &&
-                  door.sill <= y && door.top >= y + room;
-         });
 }
 
 bool Storeys::Crosses(const std::array<float, 3>& from,
@@ -416,27 +490,30 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
       return true;
     }
   }
-  const int cell = CellOf(to[0], to[2]);
-  if (cell < 0) {
-    return false;
-  }
-  return std::ranges::any_of(covers_in_[cell], [&](uint16_t k) {
-    const Cover& cover = plan_.covers[k];
-    const std::optional<float> was = cover.Height(from[0], from[2]);
-    const std::optional<float> is = cover.Height(to[0], to[2]);
-    if (!is) {
-      return false;
-    }
-    // Enters over the edge of the roof. Blocked within the slab.
-    if (!was) {
-      return to[1] > cover.eaves - kSlab && to[1] < *is + kSlab;
-    }
-    return (from[1] > *was) != (to[1] > *is);
+  return std::ranges::any_of(sites_, [&](const Site& site) {
+    const int cell = site.CellOf(to[0], to[2]);
+    return cell >= 0 &&
+           std::ranges::any_of(site.covers_in_[cell], [&](uint16_t k) {
+             const Cover& cover = site.plan_.covers[k];
+             const std::optional<float> was = cover.Height(from[0], from[2]);
+             const std::optional<float> is = cover.Height(to[0], to[2]);
+             if (!is) {
+               return false;
+             }
+             // Enters over the edge of the roof. Blocked within the slab.
+             if (!was) {
+               return to[1] > cover.eaves - kSlab && to[1] < *is + kSlab;
+             }
+             return (from[1] > *was) != (to[1] > *is);
+           });
   });
 }
 
 float Storeys::Clear(const std::array<float, 3>& from,
                      const std::array<float, 3>& to, float room) const {
+  if (!Near(from[0], from[2], to[0], to[2], 0.0f)) {
+    return 1.0f;
+  }
   const float dx = to[0] - from[0];
   const float dy = to[1] - from[1];
   const float dz = to[2] - from[2];
@@ -447,7 +524,7 @@ float Storeys::Clear(const std::array<float, 3>& from,
     const float share = static_cast<float>(step) / static_cast<float>(steps);
     const std::array<float, 3> next = {
         from[0] + dx * share, from[1] + dy * share, from[2] + dz * share};
-    if ((bounds_.Has(next[0], next[2]) || bounds_.Has(at[0], at[2])) &&
+    if ((Has(next[0], next[2]) || Has(at[0], at[2])) &&
         (Inside(next[0], next[1], next[2], room) || Crosses(at, next))) {
       return static_cast<float>(step - 1) / static_cast<float>(steps);
     }
@@ -457,8 +534,7 @@ float Storeys::Clear(const std::array<float, 3>& from,
 }
 
 std::optional<float> Storeys::Top(float x, float z) const {
-  const int cell = CellOf(x, z);
-  if (cell < 0) {
+  if (!Has(x, z)) {
     return std::nullopt;
   }
   std::optional<float> top;
@@ -468,16 +544,22 @@ std::optional<float> Storeys::Top(float x, float z) const {
       top = std::max(top.value_or(heights[k]), heights[k]);
     }
   }
-  for (const uint16_t k : covers_in_[cell]) {
-    if (const std::optional<float> cover = plan_.covers[k].Height(x, z)) {
-      top = std::max(top.value_or(*cover), *cover);
+  for (const Site& site : sites_) {
+    const int cell = site.CellOf(x, z);
+    if (cell < 0) {
+      continue;
+    }
+    for (const uint16_t k : site.covers_in_[cell]) {
+      if (const std::optional<float> cover =
+              site.plan_.covers[k].Height(x, z)) {
+        top = std::max(top.value_or(*cover), *cover);
+      }
     }
   }
   return top;
 }
 
-Storeys::Bounds Storeys::BoundsOf(int storey) const {
-  constexpr float kFar = std::numeric_limits<float>::max();
+Storeys::Bounds Storeys::Site::BoundsOf(int storey) const {
   Bounds bounds{kFar, kFar, -kFar, -kFar};
   for (const Floor& floor : plan_.floors) {
     if (floor.storey == storey && !floor.hole) {

@@ -41,8 +41,7 @@ bool Blocks(const Built& built, float x, float z);
 
 Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
 
-/// Moves with collision, sliding along obstacles. In a castle it updates the
-/// storey.
+/// Moves with collision, sliding along obstacles. Updates the storey.
 void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built = nullptr);
 
@@ -55,8 +54,13 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
                float direction_z, bool run, float seconds,
                const Built* built = nullptr, const Pace& pace = {});
 
-/// Rounds to centimeters in lands with storeys, as in snapshots. Prediction
-/// then starts from the server's exact position.
+/// Distance from a site of the land's storeys within which RoundOff() rounds.
+/// A horse takes over half a second, longer than the client waits for a
+/// correction. Meters.
+constexpr float kRounded = 4.0f;
+
+/// Rounds to centimeters near a site, as in snapshots. Prediction then starts
+/// from the server's exact position.
 void RoundOff(const Terrain& terrain, Position& at,
               const Built* built = nullptr);
 

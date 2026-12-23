@@ -277,8 +277,9 @@ struct IslandShape {
   std::vector<Fall> falls;
   Crag crag;
   std::vector<Pad> pads;
-  /// Floors and walls of the castle, or nullptr.
-  std::shared_ptr<const Storeys> storeys;
+  /// Floors and walls above the ground, a plan for each structure. The castle's
+  /// is the first if there's a crag.
+  std::vector<StoreyPlan> storeys;
   std::vector<Footprint> buildings;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
@@ -319,8 +320,15 @@ class Terrain {
 
   bool Walkable(float x, float z) const;
 
-  /// nullptr without a castle.
-  const Storeys* storeys() const { return shape_.storeys.get(); }
+  /// nullptr if the land has the ground alone.
+  const Storeys* storeys() const { return storeys_.get(); }
+
+  /// The castle's part of storeys(), or nullptr.
+  const Storeys::Site* castle() const {
+    return shape_.crag.top > 0.0f && storeys_ != nullptr
+               ? &storeys_->sites().front()
+               : nullptr;
+  }
 
   /// Height of the storey's floor, or of the ground if it has none there.
   float Height(Position at) const;
@@ -407,6 +415,8 @@ class Terrain {
 
   uint32_t seed_ = 0;
   IslandShape shape_;
+  // Shared by copies of the terrain.
+  std::shared_ptr<const Storeys> storeys_;
   /// Center and radius of the old wood. Radius 0 for none.
   float wood_x_ = 0.0f;
   float wood_z_ = 0.0f;

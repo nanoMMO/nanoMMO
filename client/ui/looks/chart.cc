@@ -96,7 +96,7 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   constexpr float kDeep = 1.6f;
   const float half = land.half_size() - 1.0f;
   // A moat is deep right at the bank, so measure the distance to the shore.
-  const Storeys* castle = land.storeys();
+  const Storeys::Site* castle = land.castle();
   const auto by_a_cliff = [&](float x, float z, float reach) {
     constexpr float kMoat = 40.0f;
     if (castle == nullptr || x < castle->bounds().x0 - kMoat ||

@@ -156,7 +156,7 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
   const int land = nanommo::LandNamed("Candlemere");
   const nanommo::Terrain castle(1 + nanommo::Lands()[land].seed,
                                 nanommo::ShapeOf(world, land));
-  const nanommo::Storeys::Bounds in = castle.storeys()->bounds();
+  const nanommo::Storeys::Bounds in = castle.castle()->bounds();
   std::mt19937 random(9);
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   constexpr uint32_t kLate = 4;
@@ -172,6 +172,7 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
                    height(0.0f, 0.2f) - height(0.0f, -0.2f)};
   };
   int climbed = 0;
+  int exact = 0;
   int walks = 0;
   while (walks < 120) {
     nanommo::Position server{
@@ -197,6 +198,7 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
     std::deque<nanommo::Position> late;
     std::deque<nanommo::Position> predicted;
     float turn = 6.28f * unit(random);
+    uint32_t rounded = kLate;
     for (uint32_t tick = 1; tick <= 100; ++tick) {
       turn += 0.3f * (unit(random) - 0.5f);
       const Vector2 up = slope(server);
@@ -214,9 +216,18 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
       nanommo::RoundOff(castle, server);
       climbed += server.storey != before ? 1 : 0;
       late.push_back(server);
-      ASSERT_EQ(predicted.back(), server)
-          << walks << " at " << tick << " by " << predicted.back().x << ", "
-          << predicted.back().z << " and " << server.x << ", " << server.z;
+      const float at_x = server.x.metres();
+      const float at_z = server.z.metres();
+      rounded = castle.storeys()->Near(at_x, at_z, at_x, at_z,
+                                       nanommo::kRounded - 0.5f)
+                    ? rounded + 1
+                    : 0;
+      if (rounded > kLate) {
+        ++exact;
+        ASSERT_EQ(predicted.back(), server)
+            << walks << " at " << tick << " by " << predicted.back().x << ", "
+            << predicted.back().z << " and " << server.x << ", " << server.z;
+      }
       if (late.size() > kLate) {
         prediction.Correct(castle, sent(late.front()), tick - kLate, kTick);
         late.pop_front();
@@ -224,4 +235,5 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
     }
   }
   EXPECT_GT(climbed, 15);
+  EXPECT_GT(exact, 60 * walks);
 }

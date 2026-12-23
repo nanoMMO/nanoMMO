@@ -2,7 +2,6 @@
 #define NANOMMO_COMMON_TERRAIN_PATHS_H_
 
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 #include "common/terrain/coordinate.h"
@@ -22,8 +21,15 @@ namespace nanommo {
 ///   . . * o o T      estimate  octile distance to T
 /// ```
 ///
-/// On a land with a castle, Route() joins such a path on the ground with one of
-/// StoreyPaths on the castle's floors.
+/// On a land with storeys, Route() joins such a path on the ground with those
+/// of StoreyPaths on the floors. The ways in of a site are linked by its
+/// floors, which leads a path over a bridge.
+///
+/// ```
+///   ground squares          site of a bridge          ground squares
+///   F o o o o o way in ==== StoreyPaths ==== way in o o o o T
+///               (Link, its length is the cost)
+/// ```
 class Paths {
  public:
   /// Side of a square in meters.
@@ -52,10 +58,35 @@ class Paths {
   int searched() const { return searched_; }
 
  private:
+  /// Path between two ways in of a site.
+  struct Link {
+    int from = 0;
+    int to = 0;
+    Place start;
+    float length = 0.0f;
+    std::vector<Position> way;
+  };
+  /// Position on the ground where a search starts or ends, and the path between
+  /// it and a position on a floor.
+  struct End {
+    Place at;
+    int square = -1;
+    float length = 0.0f;
+    std::vector<Position> way;
+  };
+
   /// Row-major index, or -1 outside the land.
   int SquareOf(Place place) const;
   Place Middle(int square) const;
   float Estimate(int square, int goal) const;
+  /// Estimate() of the closest end, with the length left from there.
+  float Estimate(int square, const std::vector<End>& goals) const;
+  /// Find() from the closest of several starts to the closest of several goals.
+  /// Sets arrived_.
+  std::vector<Position> Search(std::vector<End> starts, std::vector<End> goals,
+                               const std::vector<Link>& links);
+  /// `at` on the ground and the ways in of the sites that lead to it.
+  std::vector<End> EndsOf(const Terrain& terrain, Position at, bool leaving);
   /// String pulling. Drops the squares between two that see each other.
   std::vector<Place> Straighten(Place from,
                                 const std::vector<Place>& squares) const;
@@ -76,8 +107,10 @@ class Paths {
   std::vector<uint32_t> stamp_;
   uint32_t search_ = 0;
   int searched_ = 0;
-  /// nullptr on a land without a castle.
-  std::unique_ptr<StoreyPaths> storeys_;
+  bool arrived_ = false;
+  // By site.
+  std::vector<StoreyPaths> storeys_;
+  std::vector<Link> links_;
 };
 
 }  // namespace nanommo

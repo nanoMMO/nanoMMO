@@ -324,7 +324,7 @@ TEST(FollowCamera, StaysOnThePlayersSideOfWallsAndCeilings) {
   int looked = 0;
   float nearest = FollowCamera::kFarthest;
   for (const int storey : storeys.storeys()) {
-    const Storeys::Bounds in = storeys.BoundsOf(storey);
+    const Storeys::Bounds in = castle.castle()->BoundsOf(storey);
     for (float z = in.z0 + 1.0f; z < in.z1; z += 7.3f) {
       for (float x = in.x0 + 1.0f; x < in.x1; x += 7.3f) {
         const Position at{.x = x, .z = z, .storey = storey};
@@ -358,7 +358,7 @@ TEST(FollowCamera, GoesBackOutOnceThereIsRoom) {
   outside.Update({0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f, flat, {}, 1.0f);
   const float wanted = outside.distance();
 
-  const Storeys::Bounds in = castle.storeys()->BoundsOf(-1);
+  const Storeys::Bounds in = castle.castle()->BoundsOf(-1);
   FollowCamera camera;
   float inside = wanted;
   for (float x = in.x0; x < in.x1; x += 0.5f) {
