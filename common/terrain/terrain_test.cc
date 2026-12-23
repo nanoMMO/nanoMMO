@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -17,6 +18,7 @@
 
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/storeys.h"
 
 namespace {
 const nanommo::world::World& World() {
@@ -108,18 +110,18 @@ TEST(Terrain, SwimsWhereTheBedIsDeeperThanAPlayerFloats) {
   EXPECT_FALSE(nanommo::Terrain().Swims({.x = 0.0f, .z = 0.0f}));
 }
 
-TEST(Terrain, ClampsAHeightBetweenTheBedAndTheSurface) {
+TEST(Terrain, ClampsAHeightToTheBedAndTheGround) {
   const nanommo::Terrain island = Island(1, 0);
   const auto level = [&island](float x, float height) {
     return island.Level(island.Clamped({.x = x, .z = 20.0f, .height = height}));
   };
   const float bed = island.Height(-53.0f, 20.0f);
   EXPECT_NEAR(level(-53.0f, -20.0f), bed, 0.001f);
-  EXPECT_NEAR(level(-53.0f, 5.0f), -island.shape().liquid.floats, 0.001f);
+  EXPECT_NEAR(level(-53.0f, 5.0f), 5.0f - island.shape().liquid.floats, 0.001f);
   EXPECT_NEAR(level(-53.0f, -0.6f), -island.shape().liquid.floats - 0.6f,
               0.001f);
   EXPECT_FLOAT_EQ(level(0.0f, -3.0f), island.Height(0.0f, 20.0f));
-  EXPECT_FLOAT_EQ(level(0.0f, 3.0f), island.Height(0.0f, 20.0f));
+  EXPECT_FLOAT_EQ(level(0.0f, 3.0f), island.Height(0.0f, 20.0f) + 3.0f);
 }
 
 TEST(Terrain, KeepsAPlaceInTheSeaAndPutsOneOnTheGroundOnIts) {
@@ -195,6 +197,28 @@ TEST(Terrain, GrowsEachLandsWildSpeciesByTheirWeights) {
   const nanommo::Terrain bare(1, plain);
   EXPECT_TRUE(std::ranges::all_of(
       bare.trees(), [](const nanommo::Tree& tree) { return tree.wild == -1; }));
+}
+
+TEST(Terrain, HasRoomOverATreeFromItsTipOn) {
+  nanommo::IslandShape shape = Shape(nanommo::LandNamed("Meadows"));
+  shape.wild_heights = {6.0f, 4.0f};
+  shape.old_wood.wild_heights = {9.0f, 7.0f};
+  const std::array<float, 4> heights = {6.0f, 4.0f, 9.0f, 7.0f};
+  const nanommo::Terrain meadows(1, shape);
+  for (const nanommo::Tree& tree : meadows.trees()) {
+    ASSERT_GE(tree.wild, 0);
+    const float tall =
+        tree.scale * heights[static_cast<std::size_t>(tree.wild)];
+    const float tip = meadows.Height(tree.x, tree.z) + tall;
+    EXPECT_FLOAT_EQ(meadows.TreeHeight(tree), tall);
+    EXPECT_FALSE(meadows.RoomAt(0, tree.x, tree.z, tip - 0.2f));
+    const std::optional<nanommo::Room> over =
+        meadows.RoomAt(0, tree.x + 0.1f, tree.z, tip + 0.2f);
+    ASSERT_TRUE(over);
+    EXPECT_FALSE(over->carries);
+    EXPECT_NEAR(over->under, tip, 0.01f);
+    EXPECT_NEAR(over->off_x, 1.0f, 0.1f);
+  }
 }
 
 TEST(Terrain, GrowsNoTreeInTheClearing) {

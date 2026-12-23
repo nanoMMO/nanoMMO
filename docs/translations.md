@@ -58,7 +58,7 @@ The code is in English and translates strings at display time with these calls.
 | `point 1` | a standard in Campus Martius |
 | `hair`, `build`, `land` | kinds without ids |
 
-Grenze Gotisch and Commissioner have the Romanian letters. Cinzel, which the login uses, lacks ș, ț and
+Grenze Gotisch and Commissioner have the Romanian letters. Cinzel, which the loading screen uses, lacks ș, ț and
 ă, and the client merges Alegreya Sans Bold into it as a fallback (`LoadFonts` in
 `client/ui/gilded.cc`).
 

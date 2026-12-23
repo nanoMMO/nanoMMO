@@ -1013,8 +1013,8 @@ TEST(Content, ChecksTheMovesOfTheMonstersSkills) {
         look.mutable_casts(0)->mutable_move()->mutable_tracks(0)->set_joint(
             "LeftFoot");
       }),
-      "the Crypt Skeleton swings with the Bone Cleave, where the move's "
-      "LeftFoot goes to the target, which takes a blade");
+      "the Skeleton swings with the Bone Cleave, where the move's LeftFoot "
+      "goes to the target, which takes a blade");
 }
 
 TEST(Content, RefusesItemsThatDontAddUp) {

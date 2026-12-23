@@ -37,8 +37,10 @@ struct InterfaceSettings {
   float chat_width = 0.0f;
   float chat_height = 0.0f;
   bool chat_times = false;
-  /// Skill ids in slot order after the basic attack. Empty sorts by level.
+  /// Skill ids in slot order. Empty for the attack and the rest by level.
   std::vector<uint32_t> hotbar;
+  /// From an older file, see Hotbar::FromNine().
+  std::vector<uint32_t> hotbar_of_nine;
   NameplateSettings nameplates;
   /// A code in kLanguages, i18n/translations.h. Empty for English.
   std::string language;
@@ -47,7 +49,12 @@ struct InterfaceSettings {
 };
 
 struct ServerSettings {
+  /// Address and username of the last successful login.
   std::string last;
+  std::string username;
+  /// Name and id last played, or empty and 0.
+  std::string world;
+  uint32_t character = 0;
 
   bool operator==(const ServerSettings&) const = default;
 };

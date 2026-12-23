@@ -23,7 +23,6 @@
 #include "client/platform/input.h"
 #include "client/platform/text_field.h"
 #include "client/scenery/atmosphere.h"
-#include "client/ui/gilded.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -64,11 +63,16 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   if (args_.watch) {
     hot_reload_.emplace(*args_.watch);
   }
+  if (settings_.ui.hotbar.empty()) {
+    settings_.ui.hotbar =
+        hotbar_.FromNine(std::exchange(settings_.ui.hotbar_of_nine, {}));
+  }
   hotbar_.Arrange(settings_.ui.hotbar);
   if (const std::optional<ServerRow> row =
           FirstServerRow(args_.host, settings_.servers.last)) {
     login_screen_.set_server(row->address, row->hint);
   }
+  login_screen_.Remember(settings_.servers);
 }
 
 void App::Frame() {
@@ -97,7 +101,6 @@ void App::Frame() {
       Reload(*std::move(reloaded));
     }
     if (hot.ShadersSaved(GetFrameTime())) {
-      login_scene_.reset();
       renderer_.Reshade(content_);
       post_.Reshade();
     }
@@ -178,16 +181,20 @@ bool App::LoggingIn() const {
 }
 
 void App::MoveLogin() {
-  login_screen_.set_jolts(settings_.graphics.heavy_blows);
   if (now_.escape) {
     login_screen_.GoBack();
   }
   // Seconds. Fade-in time of the scene, and the longest step per frame.
-  constexpr float kShown = 1.4f;
+  constexpr float kShown = 1.2f;
   constexpr float kLongest = 0.05f;
-  // Building the scene blocks, so the login UI is drawn once first.
+  // Building the terrain blocks, so the login UI is drawn once first.
   if (!login_scene_ && login_drawn_ && !session_.entering()) {
-    login_scene_ = std::make_unique<LoginScene>(renderer_, content_);
+    // The land that the player left will do with another seed too.
+    const bool left = terrain_ && land_ == LoginScene::kLand;
+    Settle(left ? terrain_->seed()
+                : LoginScene::kSeed + Lands()[LoginScene::kLand].seed,
+           LoginScene::kLand);
+    login_scene_ = std::make_unique<LoginScene>(renderer_, content_, *terrain_);
   }
   login_drawn_ = true;
   if (!login_scene_) {
@@ -196,33 +203,18 @@ void App::MoveLogin() {
   }
   const float seconds = std::min(GetFrameTime(), kLongest);
   login_shown_ = std::min(login_shown_ + seconds / kShown, 1.0f);
-  LoginView view = login_screen_.View();
-  view.entering = session_.entering();
-  login_scene_->Update(view, seconds, static_cast<float>(GetScreenWidth()),
+  login_scene_->Update(login_screen_.View(), seconds,
+                       static_cast<float>(GetScreenWidth()),
                        static_cast<float>(GetScreenHeight()));
   login_screen_.set_scene(login_scene_->spots(), login_shown_);
-  sounds_.HearLogin(*login_scene_);
+  sounds_.HearLogin(renderer_, *terrain_, land_, login_scene_->here(),
+                    settings_.graphics);
 }
 
 void App::Draw() {
   const double began = GetTime();
   ResetTally();
-  if (login_scene_ && !now_.in_world) {
-    renderer_.set_shadows(settings_.graphics.shadows);
-    renderer_.set_soft_light(settings_.graphics.soft_light);
-    renderer_.set_style(settings_.graphics.style);
-    post_.Begin(settings_.graphics);
-    post_.set_sun(renderer_.camera(), login_scene_->ShaftLight());
-    post_.set_wires(renderer_.wires());
-    post_.set_jolt(0.0f);
-    post_.set_flash(WHITE, BLACK, 0.0f);
-    // Heat distortion would also bend the gates in front of the lava.
-    renderer_.set_heat(0);
-    renderer_.Draw();
-    login_scene_->Draw();
-    post_.End();
-  }
-  if (now_.in_world) {
+  if (now_.in_world || login_scene_) {
     const GraphicsSettings graphics = nerd_.Applied(settings_.graphics);
     renderer_.set_shadows(graphics.shadows);
     renderer_.set_soft_light(graphics.soft_light);
@@ -230,7 +222,7 @@ void App::Draw() {
     renderer_.set_grass(graphics.grass);
     renderer_.set_poses(graphics.poses);
     renderer_.set_style(graphics.style);
-    renderer_.set_clear(loading_.clear());
+    renderer_.set_clear(now_.in_world ? loading_.clear() : 1.0f);
     post_.Begin(graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
     post_.set_aloft(renderer_.Aloft());
@@ -281,7 +273,6 @@ void App::Draw() {
     }
     nerd_.Build();
   } else if (LoggingIn()) {
-    const gilded::Dressed dressed;
     session_.LogIn(settings_.servers);
   }
   if (session_.offline() && session_.connection() == nullptr &&
@@ -328,6 +319,7 @@ void App::Reload(Reloaded reloaded) {
   if (std::ranges::find(reloaded.saved, "world.txtpb") !=
       reloaded.saved.end()) {
     terrain_.reset();
+    arrived_ = false;
   }
 }
 

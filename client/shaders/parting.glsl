@@ -11,6 +11,38 @@ uniform vec3 upward;
 uniform vec4 leavesGive;
 uniform vec4 woodGives;
 
+// Opacity of the trunk that covers the player, 1 for what doesn't fade.
+uniform float trunkLeft;
+// Depth of the faded trunks alone.
+uniform highp sampler2D layerDepth;
+
+float LayerDepth(ivec2 at) {
+  return texelFetch(layerDepth, at, 0).r;
+}
+
+// Whether a nearer part of a faded trunk is in front.
+bool Covered(vec3 at) {
+  // Over a step of 16 bits, which some phones give a depth texture.
+  return at.z > LayerDepth(ivec2(at.xy)) + 2e-5;
+}
+
+// Coverage by the outline of a faded trunk. It leaves no depth in the frame for
+// finish.glsl to draw one from.
+float LayerEdge(vec3 at) {
+  ivec2 middle = ivec2(at.xy);
+  ivec2 most = textureSize(layerDepth, 0) - 1;
+  float edge = 0.0;
+  for (int wide = 1; wide < 3; ++wide) {
+    for (int side = 0; side < 4; ++side) {
+      ivec2 way = side < 2 ? ivec2(2 * side - 1, 0) : ivec2(0, 2 * side - 5);
+      float there = LayerDepth(clamp(middle + wide * way, ivec2(0), most));
+      // 1 - depth is about the near plane over the distance.
+      edge = max(edge, 1.0 - at.z > 1.05 * (1.0 - there) ? 1.0 : 0.0);
+    }
+  }
+  return edge;
+}
+
 // From 0, gone, to 1, whole.
 float LeftBy(vec3 at, vec4 gives) {
   vec3 apart = at - lens;

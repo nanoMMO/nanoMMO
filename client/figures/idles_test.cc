@@ -17,6 +17,7 @@
 #include "gtest/gtest.h"
 
 #include "client/figures/rig.h"
+#include "client/render/login_scene.h"
 #include "common/content/content.h"
 #include "common/content/rig.h"
 
@@ -263,6 +264,16 @@ TEST(Idles, StampsTheFeetInTheColdAlone) {
   };
   EXPECT_TRUE(stamps(1.0f));
   EXPECT_FALSE(stamps(0.0f));
+}
+
+TEST(Idles, HoldsTheOneThatIsNamed) {
+  const Stage stage(Game().rig, Game().rig.idles());
+  const std::vector<Idles::Playing> held =
+      stage.idles.Held(nanommo::LoginScene::kPose);
+  ASSERT_EQ(held.size(), 1u);
+  EXPECT_EQ(stage.list[held[0].idle].name(), nanommo::LoginScene::kPose);
+  EXPECT_GT(held[0].ms, 0.0f);
+  EXPECT_TRUE(stage.idles.Held("no such pose").empty());
 }
 
 TEST(Idles, MovesWithoutAJump) {

@@ -66,6 +66,8 @@ struct Obstacle {
   bool whole = false;
   /// Doesn't block sight, attacks or the camera, as with a rail.
   bool open = false;
+  /// Whether a body can stand on the top. It slides off others.
+  bool carries = true;
   /// Unit vector of a box's x axis.
   std::array<float, 2> along = {1.0f, 0.0f};
 
@@ -113,6 +115,30 @@ struct StoreyPlan {
   std::vector<std::array<float, 2>> ways_in;
 };
 
+/// Levels of the soles that a body in the air can have at a place. Meters above
+/// the sea.
+///
+/// ```
+///   over   - - -   the head touches a ceiling
+///            o
+///   level   /|\   anywhere in between
+///           / \
+///   under  =====   top of a crate or a tree, else rest
+///   rest   _____   floor of the storey, or the depth of a floating body
+/// ```
+struct Room {
+  int storey = 0;
+  float rest = 0.0f;
+  float under = 0.0f;
+  float over = std::numeric_limits<float>::infinity();
+  /// Whether a body can stand at `under`.
+  bool carries = true;
+  /// Unit vector off the solid at `under`, if it doesn't carry or the middle of
+  /// the body is past its edge. Else 0.
+  float off_x = 0.0f;
+  float off_z = 0.0f;
+};
+
 /// Floors, walls and roofs of a land's structures, on top of the terrain's
 /// height field. Each structure is a site with a grid. Sites can overlap if
 /// their storeys differ.
@@ -133,6 +159,10 @@ class Storeys {
   static constexpr float kHead = 1.8f;
   /// Obstacles below this height are stepped over. Meters.
   static constexpr float kKnee = 0.3f;
+  /// A body in the air lands on a top this far above its soles. Meters.
+  static constexpr float kLip = 0.1f;
+  /// Part of a body's radius that can hang over an edge. Meters.
+  static constexpr float kPerch = 0.12f;
 
   static constexpr int kLowest = -1;
   static constexpr int kMost = 16;
@@ -170,7 +200,9 @@ class Storeys {
     friend class Storeys;
 
     int CellOf(float x, float z) const;
-    bool Through(int cell, float x, float z, float height, float room) const;
+    /// Top of the doorway that opens the walls at a place, or nullopt.
+    std::optional<float> Through(int cell, float x, float z, float height,
+                                 float room) const;
 
     StoreyPlan plan_;
     Bounds bounds_;
@@ -220,6 +252,11 @@ class Storeys {
 
   /// Whether an obstacle blocks a character standing at `height`.
   bool Blocked(float x, float z, float height) const;
+
+  /// See Terrain::RoomAt(). `ground` is the level that carries a body on the
+  /// ground or afloat.
+  std::optional<Room> RoomAt(int storey, float level, float x, float z,
+                             float ground, bool swims) const;
 
   /// Fraction of the segment before the first solid within `room` meters.
   float Clear(const std::array<float, 3>& from, const std::array<float, 3>& to,

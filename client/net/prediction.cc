@@ -2,7 +2,11 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <utility>
 
+#include "common/protocol/positions.h"
+#include "server/world/air.h"
 #include "server/world/walking.h"
 
 namespace nanommo {
@@ -21,42 +25,62 @@ constexpr std::size_t kMostPending = 100;
 }  // namespace
 
 void Prediction::Walk(const Terrain& terrain, uint32_t sequence,
-                      float direction_x, float direction_z, bool run,
-                      float seconds, float rise) {
-  pending_.push_back({sequence, direction_x, direction_z, run, rise});
+                      const Keys& keys, float seconds) {
+  pending_.push_back({sequence, keys});
   if (pending_.size() > kMostPending) {
     pending_.pop_front();
   }
   if (placed_) {
-    WalkAlong(terrain, at_, direction_x, direction_z, run, seconds, &built_,
-              pace_, rise);
-    RoundOff(terrain, at_, &built_);
+    Move(terrain, at_, air_, keys, seconds, &built_, pace_);
   }
 }
 
 void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
-                         float seconds) {
+                         float seconds, const Air& air) {
   while (!pending_.empty() && pending_.front().sequence <= acked) {
     pending_.pop_front();
   }
   const Position was = at_;
+  const bool flew = Aloft(at_, air_);
   at_ = at;
-  for (const Keys& keys : pending_) {
-    WalkAlong(terrain, at_, keys.x, keys.z, keys.run, seconds, &built_, pace_,
-              keys.rise);
-    RoundOff(terrain, at_, &built_);
+  air_ = air;
+  for (const Sent& sent : pending_) {
+    Move(terrain, at_, air_, sent.keys, seconds, &built_, pace_);
   }
   // Keep the drawn position and blend out the difference.
   if (placed_ && std::hypot(was.x - at_.x, was.z - at_.z) < kJump) {
     error_x_ += was.x - at_.x;
     error_z_ += was.z - at_.z;
-    error_height_ += was.height - at_.height;
+    error_height_ += flew || Aloft(at_, air_)
+                         ? terrain.Level(was) - terrain.Level(at_)
+                         : was.height - at_.height;
   } else {
     error_x_ = error_z_ = error_height_ = 0.0f;
     lead_x_ = lead_z_ = lead_height_ = 0.0f;
+    lead_storey_ = 0;
   }
   closing_ = std::hypot(error_x_, error_z_, error_height_) / kClose;
   placed_ = true;
+}
+
+std::pair<Position, Air> OwnIn(const protocol::World& world,
+                               const protocol::Player& you) {
+  Position at = PositionOf(you);
+  Air air{.presses = world.jumps()};
+  if (world.has_air()) {
+    const protocol::Air& sent = world.air();
+    at.x = Coordinate::FromMillimetres(sent.x_mm());
+    at.z = Coordinate::FromMillimetres(sent.z_mm());
+    at.height = Coordinate::FromMillimetres(sent.height_mm());
+    air = {.climb = sent.climb(),
+           .drift_x = sent.drift_x(),
+           .drift_z = sent.drift_z(),
+           .early = sent.early(),
+           .late = sent.late(),
+           .held = sent.held(),
+           .presses = world.jumps()};
+  }
+  return {at, air};
 }
 
 protocol::World Predicted(const protocol::World& world,
@@ -73,7 +97,7 @@ protocol::World Predicted(const protocol::World& world,
     player.set_drawn_x(prediction.shown_x());
     player.set_drawn_z(prediction.shown_z());
     player.set_drawn_height(prediction.shown_height());
-    player.set_storey(prediction.storey());
+    player.set_storey(prediction.shown_storey());
     if (shown.steered()) {
       continue;
     }
@@ -104,19 +128,36 @@ void Prediction::Settle(float seconds) {
   error_height_ *= left;
 }
 
-void Prediction::Lead(const Terrain& terrain, float direction_x,
-                      float direction_z, bool run, float seconds, float rise) {
+void Prediction::Lead(const Terrain& terrain, const Keys& keys, float seconds) {
   lead_x_ = lead_z_ = lead_height_ = 0.0f;
-  if (!placed_ ||
-      (direction_x == 0.0f && direction_z == 0.0f && !terrain.Swims(at_))) {
+  lead_storey_ = 0;
+  const bool pressed = std::exchange(led_, keys.jumps) != keys.jumps;
+  aloft_ = Aloft(at_, air_);
+  if (!placed_ || (keys.x == 0.0f && keys.z == 0.0f && !aloft_ &&
+                   keys.jumps == air_.presses && !terrain.Swims(at_))) {
     return;
   }
   Position ahead = at_;
-  WalkAlong(terrain, ahead, direction_x, direction_z, run, seconds, &built_,
-            pace_, rise);
+  Air air = air_;
+  Move(terrain, ahead, air, keys, seconds, &built_, pace_);
   lead_x_ = ahead.x - at_.x;
   lead_z_ = ahead.z - at_.z;
   lead_height_ = ahead.height - at_.height;
+  if (!aloft_ && !Aloft(ahead, air)) {
+    return;
+  }
+  lead_storey_ = ahead.storey - at_.storey;
+  if (!std::exchange(aloft_, true) && pressed) {
+    // The press came within the tick. Rises from the ground without a leap.
+    error_height_ -= lead_height_;
+    closing_ = std::hypot(error_x_, error_z_, error_height_) / kClose;
+  }
+  // Level at the shown place.
+  const float level = terrain.Level(ahead) + error_height_;
+  const float rest = terrain.Rest({.x = ahead.x + error_x_,
+                                   .z = ahead.z + error_z_,
+                                   .storey = ahead.storey});
+  lead_height_ = level - rest - error_height_ - at_.height.metres();
 }
 
 }  // namespace nanommo

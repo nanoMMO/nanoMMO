@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -32,6 +33,17 @@ constexpr float kFloating = 0.15f;
 
 // Per second, how fast `climb` follows.
 constexpr float kClimbRate = 6.0f;
+
+// Meters above the ground or a top, below which the soles are on it.
+constexpr float kClear = 0.03f;
+
+// Of Leap::climb. Per second, and m/s.
+constexpr float kLeapRate = 30.0f;
+constexpr float kFastest = 8.0f;
+
+// Radians per m/s of the climb, and per second.
+constexpr float kTilts = 0.055f;
+constexpr float kTiltRate = 10.0f;
 
 // Meters per second, at which a vertical stroke is at full speed.
 constexpr float kFullClimb = 1.0f;
@@ -207,7 +219,7 @@ void Aim(Figure& monster, const std::map<uint32_t, Figure>& players,
   const float swing = casts ? 0.0f : monster.swing;
   const float into =
       swing > 0.0f ? std::fmod(monster.to_time, swing) : monster.to_time;
-  if (into < seconds || monster.to_time <= 0.0f) {
+  if (into <= seconds || monster.to_time <= 0.0f) {
     monster.prey =
         PreyOf(monster, players, casts ? cast->range() : kind.fight().reach());
     monster.aim.reset();
@@ -438,6 +450,42 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
   figure.strokes += Lerp(kTreads, hertz, StrokeOf(figure).share) * seconds;
 }
 
+void Soar(Figure& figure, const Terrain& terrain, float seconds) {
+  const Position at{.x = figure.position.x,
+                    .z = figure.position.z,
+                    .storey = figure.storey,
+                    .height = figure.elevation};
+  Leap& leap = figure.leap;
+  const float was = std::exchange(figure.soles, terrain.Level(at));
+  bool aloft = false;
+  if (figure.elevation > kClear) {
+    const std::optional<Room> room =
+        terrain.RoomAt(at.storey, at.x, at.z, figure.soles);
+    aloft = !room || figure.soles > room->under + kClear;
+  }
+  leap.up += seconds;
+  leap.down += seconds;
+  if (seconds <= 0.0f) {
+    return;
+  }
+  const float speed = (figure.soles - was) / seconds;
+  if (aloft && !leap.aloft) {
+    leap.climb = std::clamp(speed, -kFastest, kFastest);
+    leap.up = leap.climb > 0.0f ? 0.0f : Leap::kFell;
+    leap.ran = Going(figure.to);
+    ++leap.count;
+  } else if (!aloft && leap.aloft) {
+    leap.down = 0.0f;
+    leap.impact = std::clamp(-leap.climb / kFastest, 0.0f, 1.0f);
+  } else if (aloft) {
+    leap.climb = Lerp(leap.climb, std::clamp(speed, -kFastest, kFastest),
+                      1.0f - std::exp(-kLeapRate * seconds));
+  }
+  leap.aloft = aloft;
+  leap.tilt = Lerp(leap.tilt, aloft ? kTilts * leap.climb : 0.0f,
+                   1.0f - std::exp(-kTiltRate * seconds));
+}
+
 Stroke StrokeOf(const Figure& figure) {
   const float to = Going(figure.to) ? 1.0f : 0.0f;
   const float from = Going(figure.from) ? 1.0f : 0.0f;
@@ -512,6 +560,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     }
     if (terrain != nullptr) {
       Immerse(figure, *terrain, player.drawn_height(), seconds);
+      Soar(figure, *terrain, seconds);
     }
     const auto was = players_.find(player.id());
     Handle(figure,

@@ -111,7 +111,7 @@ talking reach. The first of several players keeps it.
 | One of the two guards at each gate, Meadows and Candlemere | 8 m along the wall and back |
 | Ash Warden, Ashlands | the camp, 60 m |
 | Steward, Candlemere | the hall, beside the tables |
-| Librarian, Candlemere | the shelves of the gallery |
+| Librarian, Candlemere | the library, along the reading desks |
 
 ## Checks
 

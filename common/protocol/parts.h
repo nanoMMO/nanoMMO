@@ -65,10 +65,10 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin);
 ///   bit 10 and up        9 to 2             1 to 0
 ///   +-------------------+------------------+-------------------------+
 ///   | storey, zigzag,   | yaw, 256 steps   | 0 idle, 1 walk, 2 run,  |
-///   | or 32 + a diver's | of 1.4 degrees   | 3 other                 |
-///   | height, zigzag cm |                  |                         |
+///   | or 32 + height,   | of 1.4 degrees   | 3 other                 |
+///   | zigzag cm         |                  |                         |
 ///   +-------------------+------------------+-------------------------+
-///     2 bytes, and 3 for a diver down to 5 m
+///     2 bytes, 3 for a height within 5 m, and 4 for one over a storey
 /// ```
 int32_t PackGait(float yaw, protocol::Motion motion, int storey = 0,
                  int32_t height_cm = 0);
@@ -158,6 +158,8 @@ class Parts {
   uint32_t respawn_ = 0;
   uint32_t acked_ = 0;
   bool steered_ = false;
+  std::optional<protocol::Air> air_;
+  uint32_t jumps_ = 0;
   protocol::Sky sky_;
   protocol::Crafting crafting_;
   protocol::Battle battle_;

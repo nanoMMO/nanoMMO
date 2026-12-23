@@ -132,7 +132,8 @@ int64_t Interpolation::Drawn(double now) const {
 
 std::optional<Interpolation::Place> Interpolation::At(
     bool monster, uint32_t id, double then,
-    const std::deque<Snapshot>::const_iterator& after, double most) const {
+    const std::deque<Snapshot>::const_iterator& after, double most,
+    const Terrain* terrain) const {
   const auto places =
       [monster](
           const Snapshot& snapshot) -> const std::map<uint32_t, Position>& {
@@ -179,12 +180,17 @@ std::optional<Interpolation::Place> Interpolation::At(
   if (distance > kMostWrong && distance > kLeap * static_cast<float>(gap)) {
     share = share < 1.0f ? 0.0f : 1.0f;
   }
-  return Place{.x = Mix(a.x, b.x, share),
-               .z = Mix(a.z, b.z, share),
-               .height = Mix(a.height, b.height, share),
-               .storey = share < 0.5f ? a.storey : b.storey,
-               .guessed = share > 1.0f,
-               .sent = to->sent};
+  const bool aloft =
+      terrain != nullptr && (Terrain::Aloft(a) || Terrain::Aloft(b));
+  return Place{
+      .x = Mix(a.x, b.x, share),
+      .z = Mix(a.z, b.z, share),
+      .height = aloft ? std::lerp(terrain->Level(a), terrain->Level(b), share)
+                      : Mix(a.height, b.height, share),
+      .storey = share < 0.5f ? a.storey : b.storey,
+      .aloft = aloft,
+      .guessed = share > 1.0f,
+      .sent = to->sent};
 }
 
 Interpolation::Place Interpolation::Eased(Last& last, Place place,
@@ -194,11 +200,18 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
     last = {.place = place, .at = now};
     return place;
   }
+  if (place.aloft != last.place.aloft) {
+    // The heights of the two aren't comparable.
+    last.place.height = place.height;
+    last.off_height = 0.0f;
+    last.speed_height = 0.0f;
+  }
   if (seconds <= 0.0f) {
     return {.x = place.x + last.off_x,
             .z = place.z + last.off_z,
             .height = place.height + last.off_height,
-            .storey = place.storey};
+            .storey = place.storey,
+            .aloft = place.aloft};
   }
   float x = 0.0f;
   float z = 0.0f;
@@ -228,7 +241,8 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
   return {.x = place.x + last.off_x,
           .z = place.z + last.off_z,
           .height = place.height + last.off_height,
-          .storey = place.storey};
+          .storey = place.storey,
+          .aloft = place.aloft};
 }
 
 std::optional<Interpolation::Place> Interpolation::Draw(
@@ -248,8 +262,8 @@ std::optional<Interpolation::Place> Interpolation::Draw(
   return Eased(units[id], *place, now);
 }
 
-protocol::World Interpolation::Shown(const protocol::World& newest,
-                                     double now) {
+protocol::World Interpolation::Shown(const protocol::World& newest, double now,
+                                     const Terrain* terrain) {
   protocol::World shown = newest;
   strolls_.Show(shown, now);
   if (snapshots_.size() < 2) {
@@ -271,13 +285,19 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
     const std::optional<Place> place =
         Draw(players_, player.id(),
              At(false, player.id(), then, after,
-                held.contains(player.id()) ? kMostHeld : kMostAhead),
+                held.contains(player.id()) ? kMostHeld : kMostAhead, terrain),
              now);
     if (place) {
       player.set_drawn_x(place->x);
       player.set_drawn_z(place->z);
-      player.set_drawn_height(place->height);
       player.set_storey(place->storey);
+      player.set_drawn_height(
+          place->aloft ? std::max(place->height -
+                                      terrain->Rest({.x = place->x,
+                                                     .z = place->z,
+                                                     .storey = place->storey}),
+                                  0.0f)
+                       : place->height);
     }
   }
   const std::set<uint32_t> held_monsters(newest.held_monsters().begin(),
@@ -286,7 +306,8 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
     const std::optional<Place> place =
         Draw(monsters_, monster.id(),
              At(true, monster.id(), then, after,
-                held_monsters.contains(monster.id()) ? kMostHeld : kMostAhead),
+                held_monsters.contains(monster.id()) ? kMostHeld : kMostAhead,
+                nullptr),
              now);
     if (place) {
       monster.set_drawn_x(place->x);

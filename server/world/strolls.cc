@@ -122,7 +122,13 @@ absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,
   const auto go = [&](const NpcPlace& place, std::optional<float> yaw,
                       uint32_t rest_ms) {
     const Position to{.x = place.x, .z = place.z, .storey = place.storey};
-    if (!paths.Straight(terrain, from, to)) {
+    if (!terrain.Walkable(to)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ground isn't walkable at ", place.x, ", ", place.z));
+    }
+    // Near a wall, the samples of a line can miss it one way alone.
+    if (!paths.Straight(terrain, from, to) &&
+        !paths.Straight(terrain, to, from)) {
       const std::vector<Position> way = paths.Route(terrain, from, to);
       if (way.empty() || way.back().storey != to.storey ||
           std::hypot(way.back().x - to.x, way.back().z - to.z) > kMissed) {

@@ -9,6 +9,7 @@
 #include "client/net/strolls.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -47,7 +48,10 @@ class Interpolation {
   /// now is local time in seconds.
   void Add(const protocol::World& world, double now);
 
-  protocol::World Shown(const protocol::World& newest, double now);
+  /// The terrain keeps the curve of a jump while the ground rises or falls away
+  /// under it.
+  protocol::World Shown(const protocol::World& newest, double now,
+                        const Terrain* terrain = nullptr);
 
   /// Drawn time on the server clock, in microseconds. 0 before a snapshot.
   int64_t Drawn(double now) const;
@@ -64,6 +68,8 @@ class Interpolation {
     float z = 0.0f;
     float height = 0.0f;
     int storey = 0;
+    /// `height` is the level of the soles above the sea, for one in the air.
+    bool aloft = false;
     /// Extrapolated past the last snapshot with the unit.
     bool guessed = false;
     /// From a single snapshot, without a velocity.
@@ -106,7 +112,7 @@ class Interpolation {
   /// Extrapolates up to `most` seconds. nullopt if no snapshot has the unit.
   std::optional<Place> At(bool monster, uint32_t id, double then,
                           const std::deque<Snapshot>::const_iterator& after,
-                          double most) const;
+                          double most, const Terrain* terrain) const;
 
   Place Eased(Last& last, Place place, double now) const;
   /// nullopt draws the unit at its position in the newest snapshot.

@@ -16,15 +16,14 @@ namespace nanommo {
 
 namespace {
 
-// Clamped to kMostRewind. 0 for clients that don't send drawn, such as bots.
-std::chrono::nanoseconds Behind(const protocol::Input& input) {
-  if (input.drawn() == 0) {
+// Clamped to kMostRewind. 0 for clients that don't send it, such as bots.
+std::chrono::nanoseconds Since(int64_t then) {
+  if (then == 0) {
     return std::chrono::nanoseconds::zero();
   }
   const int64_t now = NowMicros();
-  const int64_t most = std::chrono::microseconds(Inputs::kMostRewind).count();
-  const int64_t drawn = std::clamp(input.drawn(), now - most, now);
-  return std::chrono::microseconds(now - drawn);
+  const int64_t most = std::chrono::microseconds(kMostRewind).count();
+  return std::chrono::microseconds(now - std::clamp(then, now - most, now));
 }
 
 }  // namespace
@@ -38,11 +37,12 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
     }
   } else if (!queued_.contains(id)) {
     land.SetInput(id, input.x(), input.z(), input.run(), input.attack(),
-                  input.rise());
+                  input.rise(), input.jumps(), input.jump());
     land.Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
       land.Attend(id, input.talks_to());
     }
+    land.SetSaw(id, std::chrono::nanoseconds::zero());
   }
 }
 
@@ -53,24 +53,34 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
     bool drain = false;
     if (++steady.ticks == kSteadyTicks) {
       drain = steady.fewest >= kMostSteady;
-      steady = {};
+      steady = {.dry = steady.dry};
     }
     World* land = land_of(id);
-    if (queued.empty() || land == nullptr) {
+    if (land == nullptr) {
       continue;
     }
-    // A skipped input is acked too. Reconciliation corrects the client.
-    if (queued.size() > kMostBehind || drain) {
+    if (queued.empty()) {
+      if (++steady.dry <= kMostDry) {
+        land->Wait(id);
+      }
+      continue;
+    }
+    steady.dry = 0;
+    // A skipped input is acked too. Reconciliation corrects the client, which
+    // is best seen on the ground.
+    if ((queued.size() > kMostBehind || drain) &&
+        (!land->InTheAir(id) || queued.size() >= kMostQueued)) {
       queued.pop_front();
     }
     const protocol::Input& input = queued.front();
     land->SetInput(id, input.x(), input.z(), input.run(), input.attack(),
-                   input.rise());
+                   input.rise(), input.jumps(), input.jump());
     land->Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
       land->Attend(id, input.talks_to());
     }
-    land->SetBehind(id, Behind(input));
+    land->SetBehind(id, Since(input.drawn()));
+    land->SetSaw(id, Since(input.seen()));
     acked_[id] = input.sequence();
     queued.pop_front();
   }

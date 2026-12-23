@@ -149,7 +149,10 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (ui.has_chat_times()) {
     loaded.ui.chat_times = ui.chat_times();
   }
-  loaded.ui.hotbar = {ui.hotbar().begin(), ui.hotbar().end()};
+  loaded.ui.hotbar = {ui.slots().begin(), ui.slots().end()};
+  if (loaded.ui.hotbar.empty()) {
+    loaded.ui.hotbar_of_nine = {ui.hotbar().begin(), ui.hotbar().end()};
+  }
   if (ui.has_language()) {
     loaded.ui.language = ui.language();
   }
@@ -165,6 +168,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
+  loaded.servers.username = file.servers().username();
+  loaded.servers.world = file.servers().world();
+  loaded.servers.character = file.servers().character();
   return loaded;
 }
 
@@ -197,6 +203,9 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_ui()->set_chat_height(player.ui.chat_height);
   file.mutable_ui()->set_chat_times(player.ui.chat_times);
   for (const uint32_t skill : player.ui.hotbar) {
+    file.mutable_ui()->add_slots(skill);
+  }
+  for (const uint32_t skill : player.ui.hotbar_of_nine) {
     file.mutable_ui()->add_hotbar(skill);
   }
   file.mutable_ui()->set_language(player.ui.language);
@@ -211,6 +220,13 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   plates.set_guilds(shown.guilds);
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
+  }
+  if (!player.servers.username.empty()) {
+    file.mutable_servers()->set_username(player.servers.username);
+  }
+  if (!player.servers.world.empty()) {
+    file.mutable_servers()->set_world(player.servers.world);
+    file.mutable_servers()->set_character(player.servers.character);
   }
   std::string text;
   if (!google::protobuf::TextFormat::PrintToString(file, &text)) {

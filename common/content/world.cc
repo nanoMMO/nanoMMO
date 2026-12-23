@@ -210,6 +210,28 @@ absl::Status CheckLiquid(const world::Land& land) {
   return absl::OkStatus();
 }
 
+absl::Status CheckJump(const world::Land& land) {
+  const world::Jump& jump = land.jump();
+  const auto wrong = [&land](const auto&... parts) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(land.name(), " has a jump.", parts...));
+  };
+  // Higher ones clear the parapets and walls that close places off.
+  constexpr float kHighest = 2.0f;
+  if (jump.height() <= 0.0f || jump.height() > kHighest) {
+    return wrong("height of ", jump.height(),
+                 " m, which needs to be above 0 and at most ", kHighest);
+  }
+  if (jump.rising() <= 0.0f || jump.falling() <= 0.0f ||
+      jump.fastest_fall() <= 0.0f) {
+    return wrong("rising, falling or fastest_fall of 0, which would never end");
+  }
+  if (jump.let_go() < 1.0f) {
+    return wrong("let_go of ", jump.let_go(), ", which needs to be at least 1");
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckLand(const world::Land& land) {
   const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
@@ -229,6 +251,11 @@ absl::Status CheckLand(const world::Land& land) {
   if (land.has_liquid()) {
     if (absl::Status liquid = CheckLiquid(land); !liquid.ok()) {
       return liquid;
+    }
+  }
+  if (land.has_jump()) {
+    if (absl::Status jump = CheckJump(land); !jump.ok()) {
+      return jump;
     }
   }
   if (absl::Status lilies = CheckLilies(land.lake().lilies(), name);
@@ -694,6 +721,7 @@ IslandShape ShapeFrom(const world::Land& land) {
   const world::Rocks& rocks = land.rocks();
   const world::Relief& relief = land.relief();
   const world::Liquid& liquid = land.liquid();
+  const world::Jump& jump = land.jump();
   std::vector<Footprint> buildings;
   for (const world::Building& building : town.buildings()) {
     for (const Footprint& footprint : FootprintsOf(Filled(building), town)) {
@@ -771,6 +799,16 @@ IslandShape ShapeFrom(const world::Land& land) {
         }
         return weights;
       };
+  const auto heights =
+      [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
+        std::vector<float> heights;
+        for (const world::Wild& grows : wild) {
+          const world::Wild filled = Filled(grows);
+          heights.push_back(filled.has_fir() ? filled.fir().height()
+                                             : filled.broadleaf().height());
+        }
+        return heights;
+      };
   // Defaults for tests whose world lacks these fields.
   const IslandShape plain;
   return {
@@ -785,6 +823,15 @@ IslandShape ShapeFrom(const world::Land& land) {
                  .burn = liquid.burn().afloat(),
                  .burn_dived = liquid.burn().dived(),
                  .burn_lasts = liquid.burn().lasts()},
+      .jump = {.height = jump.height(),
+               .rising = land.has_jump() ? jump.rising() : plain.jump.rising,
+               .falling = land.has_jump() ? jump.falling() : plain.jump.falling,
+               .let_go = jump.let_go(),
+               .fastest_fall = jump.fastest_fall(),
+               .steering = jump.steering(),
+               .coasting = jump.coasting(),
+               .early = jump.early(),
+               .late = jump.late()},
       .clearing = land.clearing(),
       .clearing_fade =
           land.has_clearing_fade() ? land.clearing_fade() : plain.clearing_fade,
@@ -814,7 +861,8 @@ IslandShape ShapeFrom(const world::Land& land) {
                    .out = wood.out(),
                    .tall = wood.tall(),
                    .giants = wood.giants(),
-                   .wild = weights(wood.wild())},
+                   .wild = weights(wood.wild()),
+                   .wild_heights = heights(wood.wild())},
       .town = {.radius = town.radius(),
                .bulge = town.bulge(),
                .bank_low = town.bank_low(),
@@ -862,6 +910,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .buildings = std::move(buildings),
       .terminals = std::move(terminals),
       .wild = weights(land.wild()),
+      .wild_heights = heights(land.wild()),
   };
 }
 

@@ -321,7 +321,7 @@ spawns {
   # Up and down the hall, beside the tables.
   route {
     stops { x: 0.8 z: -7 rest_ms: 9000 yaw: -1.57 }
-    stops { x: 0.8 z: 6 rest_ms: 7000 yaw: -1.57 }
+    stops { x: 0.8 z: 4.2 rest_ms: 7000 yaw: -1.57 }
     rest_ms: 20000
     pace: 1.1
   }
@@ -333,7 +333,7 @@ spawns {
   z: -134.6
   storey: 1
   yaw: 0
-  # Along the shelves.
+  # Along the reading desks.
   route {
     stops { x: 0.3 z: -6 rest_ms: 14000 yaw: -1.57 }
     stops { x: 0.3 z: -12 rest_ms: 12000 yaw: 1.57 }

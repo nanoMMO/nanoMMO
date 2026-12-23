@@ -178,7 +178,7 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
           nanommo::InterfaceScale(desktop.size.y, desktop.player, 1.0f);
       const nanommo::Layout layout =
           nanommo::LayOut(desktop.size, {}, false, scale, battle);
-      const float half = 372.0f * scale;
+      const float half = 358.0f * scale;
       std::vector<std::pair<std::string, nanommo::Box>> pieces = {
           {"the hotbar",
            {{layout.hotbar.x - half, layout.hotbar.y - 150.0f * scale},

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 #include <raylib.h>
@@ -191,6 +192,27 @@ TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   EXPECT_LE(hidden, places / 20);
 }
 
+TEST(FollowCamera, StaysOutOfRoofsThatEndUnderTheTopsOfTheirFootprints) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
+  std::vector<nanommo::Bulk> bulks =
+      nanommo::BulksOf(nanommo::PlaceBuildings(terrain, town));
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
+  constexpr float kHigh = 1000.0f;
+  int closed = 0;
+  for (const nanommo::Bulk& bulk : bulks) {
+    const auto room = terrain.RoomAt(0, bulk.at.x, bulk.at.z, kHigh);
+    ASSERT_TRUE(room);
+    if (!room->carries) {
+      EXPECT_GE(room->under, bulk.high - 0.01f)
+          << bulk.at.x << " " << bulk.at.z;
+      ++closed;
+    }
+  }
+  EXPECT_GT(closed, 40);
+}
+
 TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
@@ -349,6 +371,26 @@ TEST(FollowCamera, StaysOnThePlayersSideOfWallsAndCeilings) {
   }
   EXPECT_GT(looked, 2000);
   EXPECT_LT(nearest, 3.0f);
+}
+
+TEST(FollowCamera, StaysLevelOverAJumpAndFollowsAFall) {
+  const nanommo::Terrain flat;
+  nanommo::FollowCamera camera;
+  constexpr float kStep = 1.0f / 60.0f;
+  const auto target = [&](float y, std::optional<float> aloft) {
+    camera.set_aloft(aloft);
+    camera.Update({0.0f, y, 0.0f}, 0.0f, 0.0f, 0.0f, flat, {}, kStep);
+    return camera.camera().target.y;
+  };
+  const float level = target(3.0f, std::nullopt);
+  for (float t = 0.0f; t < 0.7f; t += kStep) {
+    const float up = 9.4f * t * (0.7f - t);
+    EXPECT_NEAR(target(3.0f + up, up), level, 0.001f);
+  }
+  for (float t = 0.0f; t < 1.0f; t += kStep) {
+    target(3.0f - 2.0f * t, 2.0f - 2.0f * t);
+  }
+  EXPECT_LT(target(1.0f, std::nullopt), level - 1.0f);
 }
 
 TEST(FollowCamera, GoesBackOutOnceThereIsRoom) {
