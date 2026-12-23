@@ -92,9 +92,14 @@ weather change during play ([Graphics](graphics.md#day-and-night)).
 
 The client grows trees in code (`GrowTree` in `client/scenery/trees.cc`) from seeds derived from their place,
 which gives the same trees on all machines. Their look follows a low-poly autumn tree by Quaternius
-(public domain). A tree has a seven-sided trunk that leans and bends slightly and flares at its foot
-over three to five roots, which arch out and dive into the ground, while its bark is a plain brown,
-flat shaded. It grows in one of three habits. A forked tree's trunk splits at its top into two or
+(public domain). A tree has a seven-sided trunk that leans and bends slightly, while its bark is a
+plain brown, flat shaded. At its foot the trunk flares over four to six roots (`client/scenery/roots.h`),
+which run out along the ground half buried, curl, thin out and end under it. Six in ten part in two,
+and three in ten go under for a stretch and come up again. The foot takes the shape of its ground,
+because `LayDown` moves the bark near the ground up or down by the slope, less and less up the trunk.
+Past the circle that holds players off a trunk, the back of a root lies 15 cm over the ground at most.
+[Graphics](graphics.md#where-wood-and-stone-meet-the-ground) has how bark and ground blend. A tree
+grows in one of three habits. A forked tree's trunk splits at its top into two or
 three leaders, with a bough or two lower down, a spreading tree is short, with three or four boughs
 that reach out wide, and a tall tree splits near its top into leaders that keep close together.
 Boughs bend upward as they grow and often fork into a twig. Clouds of leaves sit on the ends of the
@@ -110,9 +115,10 @@ Poly by Google, whose shape and colours the grown ones kept until they took the 
 A land's `wild` species say which kind of tree a square grows, a broad-leaved tree or a fir
 ([Trees and decorations](world.md#trees-and-decorations)), from a separate die roll, which leaves
 each tree's place, facing and size as they were. An old wood can grow different species. A wild fir
-(`AddWildFir`) takes its species' numbers times its size and stands on a bare trunk lifted until
+(`AddWildTree`) takes its species' numbers times its size and stands on a bare trunk lifted until
 its lowest boughs are 10 m up, out of the camera's view of a player, with its trunk thicker for its
-height. The server goes by the tree's place and size alone, which keep players a trunk's width
+height. Its five to seven roots are thinner than those of a broad-leaved tree, reach farther out and
+part less often. The server goes by the tree's place and size alone, which keep players a trunk's width
 from a fir as from a broad-leaved tree.
 
 ## Channels and fords
