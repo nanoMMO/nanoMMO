@@ -157,6 +157,8 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
 float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
   constexpr float kScore = 46.0f;
   constexpr float kName = 22.0f;
+  constexpr ImU32 kFriends = IM_COL32(190, 222, 122, 255);
+  constexpr ImU32 kFoes = IM_COL32(255, 122, 92, 255);
   const protocol::GuildWar& war = yours.war();
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
@@ -191,9 +193,9 @@ float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
                {middle + Ui(2.0f), line + Ui(17.0f)}, 571, looks::kWaiting);
   write(fonts.title, kScore, middle - Ui(12.0f), -1.0f, looks::kBone, ours);
   write(fonts.title, kScore, middle + Ui(12.0f), 1.0f, looks::kBone, theirs);
-  write(fonts.bold, kName, middle - Ui(24.0f) - score, -1.0f, looks::kGreen,
+  write(fonts.bold, kName, middle - Ui(24.0f) - score, -1.0f, kFriends,
         yours.name());
-  write(fonts.bold, kName, middle + Ui(24.0f) + score, 1.0f, looks::kRed,
+  write(fonts.bold, kName, middle + Ui(24.0f) + score, 1.0f, kFoes,
         war.enemy());
   return max.y + Ui(10.0f);
 }

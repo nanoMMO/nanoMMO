@@ -7,6 +7,68 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.63 (2026-12-23)
+
+The game looks like a woodblock print, and its players jump, dash, swim and fly. Kindlewick is a larger
+town with crooked houses, a fountain and clockwork figures, islands float over the Meadows, and a
+strange corruption marks some creatures and patches of ground. The clients and the servers have to be
+updated together, since the messages and the content of the two have changed.
+
+Controls
+
+- Space jumps ([Jumping](docs/gameplay.md#jumping)), and the normal attack moved to the first slot of
+  the hotbar. Skills moved one key along, which puts the old slots 1 to 9 on the keys 2 to 0, while the
+  row with Shift is as it was.
+- V dashes on land, as does a double tap on a movement key ([Dashing](docs/gameplay.md#dashing)), and it
+  dives in deep water ([Swimming](docs/gameplay.md#swimming)). A swimmer in lava burns.
+- The Merchant sells the White Crane, a mount that flies ([Mounts](docs/gameplay.md#mounts)). On its
+  wings Space climbs and V sinks. Campus Martius, duels and the 10 seconds after a blow between players
+  refuse mounts.
+- F picks up what monsters drop, which lies on the ground until then
+  ([Drops on the ground](docs/graphics.md#drops-on-the-ground)).
+- The gates to other lands stand outside the town, and a key or a click takes a player through.
+
+World
+
+- The village has houses, lanes, shops and a clock tower built from data
+  ([Buildings](docs/graphics.md#buildings)), with walls three times as high and three wooden bridges over
+  the river. Guards and townspeople walk rounds, and a clockwork violinist plays in the square.
+- Candlemere is a new land with a castle, whose floors and stairs players walk and fight on. A position
+  on the wire has a storey for this.
+- Islands to land on float over the Meadows ([Floating islands](docs/graphics.md#floating-islands)).
+- Corrupted creatures are stronger, corrupted ground hurts, and a few standing glasses show the world as
+  wireframes for ten seconds ([Corruption](docs/graphics.md#corruption)).
+- New players start with a quest that has them meet the people of the town.
+- Monsters stand in larger camps, chase whoever hurt them, and drop pieces of their bodies as their
+  health falls, which Jolt Physics moves.
+
+Look and sound
+
+- The Settings have a choice of art styles, with the woodblock print as the default and the look from
+  before as Original ([Art styles](docs/graphics.md#art-styles)).
+- Skills, the interface, the maps and the logo are drawn anew. One full-screen menu with tabs holds the
+  windows, and items show as their models.
+- Characters come from presets, and wear hooded suits, sets of armor, cloaks and pets. Weapons not in
+  use go on the back or the hip.
+- Blows, steps, swimming, dashes and the violin sound from code
+  ([Sound effects](docs/graphics.md#sound-effects)).
+- N shows stats for nerds ([Stats for nerds](docs/graphics.md#stats-for-nerds)).
+
+Guilds and bots
+
+- A leader answers an ask for a guild war in a window, and the score of the war shows at the top of the
+  screen ([Guild wars](docs/gameplay.md#guild-wars)).
+- The bots of a town stand in uneven groups, go about the Meadows in turns, fight guild wars on a field
+  west of the town and join faction battles ([Monitoring and load](docs/monitoring.md)).
+
+Network and builds
+
+- Worlds go out as their changes alone, with a place sent apart from the rest of a unit
+  ([Networking](docs/networking.md)). With 106 bots round a player, a client gets 18 KB a second where
+  it got 45 to 55.
+- The client draws everyone else 60 to 150 ms in the past, by what the link needs.
+- Releases have clients for Windows and for Macs with Apple silicon, beside Linux and the server.
+
 ## 0.118.62 (2026-12-21)
 
 The Merchant sells cloaks, which hang from the shoulders as cloth and blow with the wind

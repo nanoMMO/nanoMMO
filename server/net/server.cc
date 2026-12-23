@@ -1798,8 +1798,10 @@ void Server::Deliver(const Delivery& delivery) {
     return;
   }
   const bool waits = absl::IsResourceExhausted(handed);
-  if (!waits || waiting_.insert(delivery.id).second) {
+  if (!waits) {
     Refuse(id, SentenceOf(handed));
+  } else if (waiting_.insert(delivery.id).second) {
+    Notify(id, SentenceOf(handed));
   }
   deliveries_->Return(delivery.id, !waits);
 }
