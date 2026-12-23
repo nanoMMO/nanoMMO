@@ -61,7 +61,8 @@ vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   float away = distance(at, styleEye);
   // The face as it's built, which the rounded normal leans from at the edges
   // of a stone.
-  vec3 built = normalize(cross(dFdx(at), dFdy(at)));
+  vec3 crossed = cross(dFdx(at), dFdy(at));
+  vec3 built = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
   if (kind == kLeaves) {
     return PaintCrown(own, lamps, at, facing, built, view, sun, away);
   }

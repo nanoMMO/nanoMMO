@@ -200,7 +200,9 @@ void main() {
     return;
   }
   // Both ways lie in the triangle's face, which makes this its normal.
-  vec3 surface = normalize(cross(dFdx(world), dFdy(world)));
+  vec3 crossed = cross(dFdx(world), dFdy(world));
+  vec3 surface =
+      dot(crossed, crossed) > 1e-20 ? normalize(crossed) : vec3(0.0, 1.0, 0.0);
   if (surface.y < 0.0) {
     surface = -surface;
   }
@@ -343,7 +345,9 @@ void main() {
 
   // How far the shore is along the ground, by its slope.
   vec3 bed = vec3(world.x, -under, world.z);
-  vec3 slope = normalize(cross(dFdx(bed), dFdy(bed)));
+  vec3 across_bed = cross(dFdx(bed), dFdy(bed));
+  vec3 slope = dot(across_bed, across_bed) > 1e-20 ? normalize(across_bed)
+                                                   : vec3(0.0, 1.0, 0.0);
   float shore = max(gap, 0.0) * abs(slope.y) / max(length(slope.xz), 0.01);
   float blur = max(fwidth(shore), 0.02);
   float swell = sin(world.x * 1.9 + moment * 1.1) *

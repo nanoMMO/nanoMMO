@@ -29,6 +29,7 @@ void main() {
       break;
     }
     vec3 color = texture(texture0, at).rgb;
+    color = dot(color, vec3(1.0)) < 1e4 ? color : vec3(0.0);
     // Near the sun alone, which leaves out snow and white walls.
     float bright = smoothstep(0.4, 1.1, dot(color, luma));
     vec2 apart = (at - sun) * vec2(aspect, 1.0);

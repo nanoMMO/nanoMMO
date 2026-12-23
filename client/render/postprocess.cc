@@ -55,11 +55,19 @@ void DrawOver(const Texture2D& texture, float width, float height,
                  {0.0f, 0.0f, width, height}, {0.0f, 0.0f}, 0.0f, tint);
 }
 
-void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
+void AddInto(const RenderTexture2D& target, const Texture2D& texture) {
   BeginTextureMode(target);
   DrawOver(texture, static_cast<float>(target.texture.width),
            static_cast<float>(target.texture.height));
   EndTextureMode();
+}
+
+// Blending over what was there would keep a NaN for good.
+void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
+  BeginTextureMode(target);
+  ClearBackground(BLANK);
+  EndTextureMode();
+  AddInto(target, texture);
 }
 
 }  // namespace
@@ -226,7 +234,7 @@ void PostProcess::Bloom() {
                            bloom_reach_ / static_cast<float>(texture.height)};
     SetShaderValue(spread_, GetShaderLocation(spread_, "pixel"), &pixel,
                    SHADER_UNIFORM_VEC2);
-    DrawInto(halves_[i - 1], texture);
+    AddInto(halves_[i - 1], texture);
   }
   EndShaderMode();
   EndBlendMode();
