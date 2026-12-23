@@ -57,6 +57,13 @@ class PostProcess {
   /// Strength of a heavy hit, [0, 1].
   void set_jolt(float jolt) { jolt_ = jolt; }
 
+  /// Impact frame in two tones. `strength` is in [0, 1].
+  void set_flash(Color light, Color dark, float strength) {
+    flash_light_ = light;
+    flash_dark_ = dark;
+    flash_ = strength;
+  }
+
   /// Wireframe mode. The style is skipped where wires stand alone.
   void set_wires(const Wires& wires) { wires_ = wires; }
 
@@ -110,6 +117,9 @@ class PostProcess {
   float vibrance_ = 0.0f;
   float contrast_ = 0.0f;
   float jolt_ = 0.0f;
+  float flash_ = 0.0f;
+  Color flash_light_ = WHITE;
+  Color flash_dark_ = BLACK;
   Wires wires_;
   Camera3D camera_{};
   /// Whether frame_ has a depth texture, needed by Style::finishes().

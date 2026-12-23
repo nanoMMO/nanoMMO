@@ -878,6 +878,7 @@ void Renderer::set_poses(Poses poses) {
   constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
   const float rate = kRates[static_cast<std::size_t>(poses)];
   held_poses_.set_rate(rate);
+  fx_->set_poses(rate);
   knots_->set_rate(rate);
 }
 
@@ -1499,7 +1500,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     }
   }
   if (parts_.effects) {
-    fx_->DrawSolid();
+    fx_->DrawSolid(Billows::Pass::kShadow);
   }
   if (parts_.figures) {
     work_.shadow_draws +=
@@ -1588,7 +1589,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
         });
   }
   if (parts_.effects) {
-    fx_->DrawSolid();
+    fx_->DrawSolid(Billows::Pass::kReflection);
   }
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
@@ -1822,9 +1823,12 @@ void Renderer::Draw() const {
                  .look = LookOf(land_),
                  .wind = {shown_.wind_x(), shown_.wind_z()}},
                 camera_);
-    SetAtmosphere(fx_->shader(), atmosphere);
-    SetShaderValue(fx_->shader(), GetShaderLocation(fx_->shader(), "eye"),
-                   &camera_.position, SHADER_UNIFORM_VEC3);
+    for (const Shader& shader : fx_->shaders()) {
+      SetAtmosphere(shader, atmosphere);
+      SetShaderValue(shader, GetShaderLocation(shader, "eye"),
+                     &camera_.position, SHADER_UNIFORM_VEC3);
+    }
+    fx_->set_light(StyleAt(style_), atmosphere);
   }
   Camera3D camera = camera_;
   const Vector3 toward = Vector3Subtract(camera_.target, camera_.position);

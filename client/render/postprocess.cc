@@ -370,6 +370,13 @@ void PostProcess::Combine(float width, float height) {
                  SHADER_UNIFORM_FLOAT);
   SetShaderValue(combine_, GetShaderLocation(combine_, "jolt"), &jolt_,
                  SHADER_UNIFORM_FLOAT);
+  Vector4 flash = ColorNormalize(flash_light_);
+  flash.w = flash_;
+  const Vector4 dark = ColorNormalize(flash_dark_);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "flash_light"), &flash,
+                 SHADER_UNIFORM_VEC4);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "flash_dark"), &dark,
+                 SHADER_UNIFORM_VEC3);
   const float aspect = static_cast<float>(frame_.texture.width) /
                        static_cast<float>(std::max(frame_.texture.height, 1));
   SetShaderValue(combine_, GetShaderLocation(combine_, "aspect"), &aspect,

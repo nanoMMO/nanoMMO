@@ -65,6 +65,10 @@ float Distance(const Player& a, const Player& b) {
   return std::hypot(b.x - a.x, b.z - a.z);
 }
 
+float Distance(Position a, Position b) {
+  return std::hypot(b.x - a.x, b.z - a.z);
+}
+
 float Distance(const Player& player, Position place) {
   return std::hypot(place.x - player.x, place.z - player.z);
 }
@@ -2096,6 +2100,7 @@ void World::Start(Player& player, const skills::Skill& skill) {
   Aim(player, player.effect.reach());
   player.cast_x = player.x;
   player.cast_z = player.z;
+  player.blast.reset();
 }
 
 void World::Stride(Player& player, const skills::Effect& effect) {
@@ -2121,6 +2126,21 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   if (effect.damage() == 0) {
     return;
   }
+  const float blast = effect.blast();
+  if (blast > 0.0f) {
+    if (index == 0) {
+      player.blast = Target(player, effect.reach());
+    }
+    if (!player.blast) {
+      return;
+    }
+  }
+  const Position middle = player.blast.value_or(At(player));
+  const float reach = blast > 0.0f ? blast : effect.reach();
+  const auto strikes = [&](uint32_t aimed, uint32_t other, Position at) {
+    return blast > 0.0f || ((effect.all() || other == aimed) &&
+                            InArc(player, at, effect.arc()));
+  };
   // The last blow takes the remainder.
   const float pace =
       effect.weapon() && effect.pace() > 0.0f ? effect.pace() : 1.0f;
@@ -2131,13 +2151,14 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
   // Skip evading monsters, or they could be killed from outside their leash.
   for (auto& [monster_id, monster] : monsters_) {
-    if ((effect.all() || monster_id == player.target) &&
+    if (strikes(player.target, monster_id, At(monster)) &&
         monster.motion != Motion::kDead && !monster.evading &&
-        Reaches(At(player), At(monster), effect.reach()) &&
-        InArc(player, monster, effect.arc())) {
+        Reaches(middle, At(monster), reach)) {
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
-        Push(player, monster, blow.push());
+        // The target stands in the middle of its blast, and goes back.
+        const bool aimed = monster_id == player.target;
+        Push(aimed ? At(player) : middle, monster, blow.push());
         Throw(monster, blow.lift());
         monster.chilled = std::max<std::chrono::nanoseconds>(
             monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
@@ -2154,11 +2175,10 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     field_->units().view<const Unit, Monster, const Side, Contest>().each(
         [&](const Unit& unit, Monster& boss, const Side& side,
             Contest& contest) {
-          if ((effect.all() || unit.id == player.target) &&
+          if (strikes(player.target, unit.id, At(boss)) &&
               Fights(side.faction, player.faction) &&
               boss.motion != Motion::kDead && !boss.evading &&
-              Distance(player, boss) <= effect.reach() &&
-              InArc(player, boss, effect.arc())) {
+              Distance(middle, At(boss)) <= reach) {
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
@@ -2167,10 +2187,9 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
           const Position at{.x = tower.x, .z = tower.z};
-          if ((effect.all() || unit.id == player.target) &&
+          if (strikes(player.target, unit.id, at) &&
               Fights(side.faction, player.faction) && tower.health > 0 &&
-              Distance(player, at) <= effect.reach() &&
-              InArc(player, at, effect.arc())) {
+              Distance(middle, at) <= reach) {
             Wound(id, player, unit.id, tower, contest, damage);
           }
         });
@@ -2181,13 +2200,12 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     return;
   }
   for (auto& [other, them] : players_) {
-    if ((!effect.all() && other != player.target_player) ||
-        them.motion == Motion::kDead || !Hostile(id, other)) {
+    if (them.motion == Motion::kDead || !Hostile(id, other)) {
       continue;
     }
     const Position seen = Seen(player, other);
-    if (Reaches(At(player), seen, effect.reach()) &&
-        InArc(player, seen, effect.arc())) {
+    if (strikes(player.target_player, other, seen) &&
+        Reaches(middle, seen, reach)) {
       Hurt(id, other, them, damage);
     }
   }
@@ -2209,15 +2227,15 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
   }
 }
 
-void World::Push(const Player& player, Monster& monster, float metres) {
-  const float distance = Distance(player, monster);
+void World::Push(Position from, Monster& monster, float metres) {
+  const float distance = Distance(from, At(monster));
   if (metres == 0.0f || distance == 0.0f) {
     return;
   }
   monster.pushed_from_x = monster.x;
   monster.pushed_from_z = monster.z;
-  monster.push_x = (monster.x - player.x) / distance * metres;
-  monster.push_z = (monster.z - player.z) / distance * metres;
+  monster.push_x = (monster.x - from.x) / distance * metres;
+  monster.push_z = (monster.z - from.z) / distance * metres;
   monster.pushed = std::chrono::nanoseconds::zero();
 }
 

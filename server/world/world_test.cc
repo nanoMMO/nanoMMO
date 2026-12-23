@@ -401,6 +401,77 @@ TEST(World, BlowsThatLiftThrowAMonsterUpAndBlowsInTheAirKeepItThere) {
   EXPECT_EQ(world.monsters().at(skeleton).rise, 0.0f);
 }
 
+constexpr std::string_view kBlast = R"pb(
+  skills {
+    id: 1
+    name: "Blast"
+    level: 1
+    effect {
+      cast_ms: 1000
+      reach: 10
+      damage: 20
+      blast: 3
+      blows { at_ms: 100 }
+      blows { at_ms: 500 push: 2 }
+    }
+  }
+)pb";
+
+TEST(World, ABlastHitsWhatStandsAroundTheTargetAndPushesItOutward) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword(),
+                                              *nanommo::ParseSkills(kBlast)));
+  world.Join(1, {.skills = {1}});
+  const auto spawn = [&](float x, float z) {
+    return world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), x, z));
+  };
+  const uint32_t target = spawn(0.0f, 8.0f);
+  const uint32_t beside = spawn(2.0f, 8.0f);
+  const uint32_t nearer = spawn(0.0f, 2.0f);
+  world.Pick(1, target);
+
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 4; ++tick) {
+    world.Step(kTick);
+  }
+  EXPECT_EQ(world.monsters().at(target).health, 50 - 10);
+  EXPECT_EQ(world.monsters().at(beside).health, 50 - 10);
+  EXPECT_EQ(world.monsters().at(nearer).health, 50);
+  while (world.monsters().at(beside).health == 50 - 10) {
+    world.Step(kTick);
+  }
+
+  EXPECT_FLOAT_EQ(world.monsters().at(beside).push_x, 2.0f);
+  EXPECT_FLOAT_EQ(world.monsters().at(beside).push_z, 0.0f);
+  EXPECT_FLOAT_EQ(world.monsters().at(target).push_x, 0.0f);
+  EXPECT_FLOAT_EQ(world.monsters().at(target).push_z, 2.0f);
+}
+
+TEST(World, ABlastStaysWhereItsFirstBlowWas) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Sword(),
+                                              *nanommo::ParseSkills(kBlast)));
+  world.Join(1, {.skills = {1}});
+  nanommo::Monster weak =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 8.0f);
+  weak.health = 5;
+  const uint32_t target = world.Spawn(weak);
+  const uint32_t beside =
+      world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 2.0f, 8.0f));
+  world.Pick(1, target);
+
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 4; ++tick) {
+    world.Step(kTick);
+  }
+  ASSERT_EQ(world.monsters().at(target).motion, nanommo::Motion::kDead);
+  for (int tick = 0; tick < 10; ++tick) {
+    world.Step(kTick);
+  }
+
+  EXPECT_EQ(world.monsters().at(beside).health, 50 - 20);
+}
+
 TEST(World, PlayersTakingTurnsCantKeepAMonsterInTheAirForGood) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Sword(),

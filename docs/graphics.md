@@ -364,7 +364,7 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 
 | Kind in `fx` | What it does besides its [sound](#sound-effects) |
 |---|---|
-| `SHAKE` | camera shake for players within 15 m, fading out to 40 m |
+| `SHAKE` | camera shake for players within 15 m of the caster or the target, by its place, fading out to 40 m |
 | `ZOOM` | the caster's camera in by `size` metres and back, stopping short of what it looks at |
 | `SPLASH` | a ring spreading `size` metres over the water and `count` drops thrown up that fall back, for a line landing and a fish biting |
 
@@ -393,7 +393,13 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 | `LETTER`, `VOID`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
 | `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
 | `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
-| `LIGHT` | A point light on the ground and the people near it, dimmer by day | `fx.cc` |
+| `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
+| `INRUSH` | `count` lines of light that spiral in from `size` away, and a glint that grows where they meet | `blasts.cc` |
+| `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, and a `SCRAP` burns with a tail | `blasts.cc` |
+| `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
+| `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
+| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
+| `FLASH` | An impact frame for the caster alone, the whole picture in `color` and the first of the `shades` for `for_ms`, as strong as the Heavy blows setting, and left out at 0% | `combine.frag` |
 
 - An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
   last art is over, also when the player has gone on to something else.

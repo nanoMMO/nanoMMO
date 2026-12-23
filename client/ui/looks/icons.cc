@@ -195,6 +195,34 @@ const std::vector<Named>& Drawings() {
         {kOtherOver, "M 98 16 C 74 36 44 56 6 72 C 42 66 78 48 98 16 Z"},
         {kFlick, "M 72 62 L 92 50", 4.5f}}},
       // Windows.
+      {"scorched earth",
+       {{kOther,
+         "M 50 1 L 59 25 L 80 8 L 77 33 L 99 31 L 82 51 L 98 66 L 74 74 L 26 "
+         "74 L 2 66 L 18 51 L 1 31 L 23 33 L 20 8 L 41 25 Z"},
+        {kOver,
+         "M 5 97 C -4 84 5 69 19 73 C 23 60 40 60 45 72 L 55 72 C 60 60 77 60 "
+         "81 73 C 95 69 104 84 95 97 Z"},
+        {kScore, "M 15 88 C 14 80 21 77 27 82", 4.0f},
+        {kScore, "M 73 82 C 79 77 86 80 85 88", 4.0f},
+        {kOver,
+         "M 44 6 L 56 6 L 57 14 L 53 17 L 53 31 L 69 29 L 70 38 L 57 40 L 56 "
+         "78 L 50 93 L 44 78 L 43 40 L 30 38 L 31 29 L 47 31 L 47 17 L 43 14 "
+         "Z"},
+        {kNick, "M 50 46 L 50 76", 3.5f}}},
+      {"heart of stone",
+       {{kOther, "M 3 33 L 14 34 L 27 58 L 12 58 Z"},
+        {kOther, "M 97 35 L 90 58 L 75 58 L 86 36 Z"},
+        {kOtherOver, "M 20 12 L 33 20 L 43 58 L 27 58 L 14 27 Z"},
+        {kOtherOver, "M 81 10 L 87 25 L 74 58 L 58 58 L 68 19 Z"},
+        {kOtherOver, "M 49 1 L 61 16 L 58 58 L 42 58 L 38 17 Z"},
+        {kNick, "M 50 9 L 50 52", 4.0f},
+        {kNick, "M 23 20 L 34 52", 4.0f},
+        {kNick, "M 79 18 L 67 52", 4.0f},
+        {kOver,
+         "M 5 60 L 25 55 L 50 60 L 74 54 L 95 59 C 96 82 77 99 51 98 C 24 99 "
+         "4 83 5 60 Z"},
+        {kScore, "M 16 69 C 22 82 34 88 50 88 C 66 88 79 82 84 68", 4.5f},
+        {kScore, "M 30 69 C 36 76 43 78 51 78 C 59 78 66 75 70 68", 3.5f}}},
       {"sigma cut",
        {{kFlick, "M 2 62 L 24 30", 4.0f},
         {kFlick, "M 66 58 L 97 40", 4.0f},
