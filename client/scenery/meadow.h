@@ -24,7 +24,8 @@ class Meadow {
     float tall = 0.0f;
     /// The share of their height that feet have left them.
     float vigor = 1.0f;
-    /// In meters from the bark of the nearest tree, up to kNear.
+    /// In meters from the bark of the nearest tree or from a stone wall, up to
+    /// kNear.
     float wood = kNear;
   };
 
