@@ -185,18 +185,18 @@ kinds {
 # --8<-- [end:candlemere]
 
 # --8<-- [start:meadows]
-spawns { kind: 1 land: "Meadows" x: -3.2 z: -5.6 yaw: 0 where: "by the road to the gate" }
+spawns { kind: 1 land: "Meadows" x: 13.4 z: -3.4 yaw: -1.3 where: "by the road to the gate" }
 # Bookshop.
-spawns { kind: 5 land: "Meadows" x: 6.3 z: -9.6 yaw: -0.49 where: "by the bookshop" }
+spawns { kind: 5 land: "Meadows" x: 5.2 z: -21.28 yaw: -0.35 where: "by the bookshop" }
 # Behind the counter of the general store.
-spawns { kind: 2 land: "Meadows" x: -10 z: 8.05 yaw: 2.13 where: "at the market stall" }
+spawns { kind: 2 land: "Meadows" x: -12.2 z: 1.67 yaw: 1.99 where: "at the market stall" }
 # Apothecary and armory.
-spawns { kind: 3 land: "Meadows" x: 10.7 z: 6.6 yaw: -2.13 where: "by the apothecary" }
-spawns { kind: 6 land: "Meadows" x: 11.6 z: -6.5 yaw: -1.22 }
+spawns { kind: 3 land: "Meadows" x: 12.86 z: 0.73 yaw: -2.11 where: "by the apothecary" }
+spawns { kind: 6 land: "Meadows" x: 10.28 z: -17.65 yaw: -0.77 }
 # In front of the heralds' hall, facing the square.
-spawns { kind: 7 land: "Meadows" x: -12.2 z: -3.9 yaw: 1.4 }
-spawns { kind: 8 land: "Meadows" x: -11.4 z: -5.5 yaw: 1.19 }
-spawns { kind: 9 land: "Meadows" x: -10.9 z: -7.1 yaw: 0.98 }
+spawns { kind: 7 land: "Meadows" x: -14.58 z: -7.76 yaw: 1.52 }
+spawns { kind: 8 land: "Meadows" x: -13.98 z: -9.47 yaw: 1.4 }
+spawns { kind: 9 land: "Meadows" x: -13.96 z: -11.27 yaw: 1.27 }
 # Two at each gate, outside the wall.
 spawns { kind: 10 land: "Meadows" way: NORTH x: -4 z: 1.5 }
 spawns { kind: 10 land: "Meadows" way: NORTH x: 4 z: 1.5 }

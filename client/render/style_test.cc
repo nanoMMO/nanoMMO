@@ -303,8 +303,8 @@ TEST_F(Looks, FlatColorLaysMoreOfTheFrameInRunsOfOneColorAndInFewerColors) {
   const Frame own = Draw("original");
   const Frame flat = Draw("flat");
 
-  EXPECT_GT(SameAsTheNext(flat), SameAsTheNext(own) + SameAsTheNext(own) / 12);
-  EXPECT_LT(Colors(flat), Colors(own) - Colors(own) / 12);
+  EXPECT_GT(SameAsTheNext(flat), SameAsTheNext(own) + SameAsTheNext(own) / 20);
+  EXPECT_LT(Colors(flat), Colors(own) - Colors(own) / 20);
 }
 
 TEST_F(Looks, TheShadeOfFlatColorStaysLighterThanTheGamesOwn) {

@@ -39,6 +39,7 @@
 #include "client/render/tally.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/automatons.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/castle.h"
@@ -55,6 +56,7 @@
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
+#include "client/scenery/spills.h"
 #include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
@@ -154,6 +156,11 @@ class Renderer {
   /// Replaces the land's campfires until the next set_terrain().
   void set_campfires(std::vector<Vector3> campfires, float shine = 1.0f);
   const std::vector<Plunge>& plunges() const;
+  /// Loops of the clockwork figures and the fountains.
+  std::vector<Playing> playing() const;
+  /// Seconds since the Unix epoch, which keep the clockwork figures of all
+  /// clients in step. Without it they start with the land.
+  void set_wall_clock(double seconds) { wall_clock_ = seconds; }
 
   const Camera3D& camera() const { return camera_; }
   /// `follows` enables Parting between the camera and its target.
@@ -501,6 +508,8 @@ class Renderer {
   std::unique_ptr<Panes> panes_;
   std::vector<Blighted> blighted_;
   std::unique_ptr<Falls> falls_;
+  /// Null in a land without fountains.
+  std::unique_ptr<Spills> spills_;
   float splashed_ = 0.0f;
   uint32_t splashes_ = 0;
   std::optional<std::array<float, 3>> fall_light_;
@@ -513,6 +522,10 @@ class Renderer {
   GrassDetail grass_detail_ = GraphicsSettings().grass;
   int style_ = 0;
   std::unique_ptr<Movers> movers_;
+  std::unique_ptr<Automatons> automatons_;
+  std::optional<double> wall_clock_;
+  /// Middle of the falling water of each.
+  std::vector<Vector3> fountains_;
   std::unique_ptr<Castle> castle_;
   float indoors_ = 0.0f;
   /// Lowest and highest y of the player's current storey.
@@ -542,6 +555,8 @@ class Renderer {
   std::unique_ptr<GlowMap> glow_map_;
   std::unique_ptr<GroundMap> ground_map_;
   world::World world_;
+  automatons::Automatons clockwork_;
+  rig::Rig rig_;
   campus::TowerLook tower_look_;
 };
 

@@ -24,7 +24,7 @@ Quaternius's skeleton in 0.116.8.
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
-| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `fountain.cc`, `spills.cc`, `automatons.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
@@ -1246,6 +1246,37 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
   fade (`DrawChimneys`).
 
+### Fountains
+
+`BuildFountain` (`client/scenery/fountain.cc`) builds a town's fountain into the chunk it stands in, with a basin of
+coursed blocks, a coping, a tiled bottom with coins on it, a turned stem, scalloped bowls and moss, which grows thickest
+where the water runs. The heron's lantern is lit at night with the windows.
+
+- `WaterOf` gives the surfaces (`Pool`) and the sheets of falling water (`Spill`), which `Spills`
+  (`client/scenery/spills.h`) draws as one mesh with `spill.frag`.
+- A sheet leaves the lip at `kSpillSpeed` in the curve of a falling stream, narrows on its way down and is torn into
+  strands. A pool takes rings from where the sheets land, and is clear enough elsewhere to show its tiles and coins.
+- The print style draws the water in two tones of the ink that the sea takes at that hour, with long strokes of bare paper
+  that move down with the water and thin arcs that spread over the pools. Lamps and lit windows color the strokes at
+  night. The sheets are opaque there and write depth, while the other styles blend them over what is behind.
+- `Spills::Draw` lowers the frame's alpha by how much the water hides, which keeps the outlines of a style off it.
+
+### Clockwork figures
+
+`Automatons` (`client/scenery/automatons.h`) draws the figures of `data/automatons.txtpb` that a town places
+([Automatons](world.md#automatons)), through the same `Instances` calls as the players and monsters.
+
+- `CueAt` turns the time since the program started into an act, a clockwork time that runs at the rate of the act in
+  steps, and the weight of the act before while the two blend.
+- `Rigging::Pose` poses the players' rig with the moves of the act, the same as for a skill, and turns the joints that spin.
+  The hands are held on the bow, the broom or a pawn by the inverse kinematics of the skills' `tracks`.
+- A figure is one mesh, in which a piece is rigid on a single joint and what stands still, such as the plinth and the chess
+  table, is on bone 0. The matrices are uploaded when the clockwork has moved, which it does up to 70 m from the camera, and
+  a figure is drawn up to 140 m away.
+- The programs start and repeat by the time since the Unix epoch, which the client passes to `Renderer::set_wall_clock`. All
+  clients show the same bow stroke at the same time, as far as their clocks agree.
+- `Renderer::playing` tells the sounds which loops play, where and how far into them the figures are.
+
 ### The town's wall
 
 `StoneWall` (`client/scenery/stone_wall.cc`) builds a town's wall from the numbers in its entry as the land
@@ -1863,6 +1894,18 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   redistribution, which keeps them out of git like the music, and a browser synthesises its own.
 - The level follows the Effects setting, and the ambience is silent outside the world.
 
+### Loops at a place
+
+`Loops` (`client/sound/loops.h`) plays loops that come from a place, such as a fountain and the violinist, into the stream of the
+ambience.
+
+- A loop is at full volume up to 5 m from the player, at half at 12 m and silent from 30 m on (`Carries`), and pans by the angle
+  to the camera's right.
+- `Renderer::playing` gives the position in a loop with each frame. A loop that is more than 0.15 s away from it, as after a
+  stall, fades out for a moment and goes on from there, which keeps the violin in step with the bow.
+- `Loops::Use` sets the samples of a name. `fountain` is synthesized at startup (`FountainSound`) from two bands of noise for the
+  sheets of water and about 230 bubbles a second that ring with a rising pitch. `violin` is silent until it has samples.
+
 ## Art styles
 
 "Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
@@ -1914,6 +1957,7 @@ draw the world for it.
 | `world.frag` | `StyleFacing`, `Styled`, `StyledFog`, `StyledMark` | The normal to light by, the surface's color, the fog in layers, and the alpha that marks leaves for the lines |
 | `grass.frag`, which `plants.vert` shares | `StyledGrass`, `StyledLog`, `StyledGrassMark` | A blade's or a plant's color, the bark of a log over it, and the alpha that keeps the lines off them |
 | `sea.frag` | `StyledWater`, `StyledWaterMark` | The water's color, and the alpha that keeps folds off its waves |
+| `spill.frag` | `PrintDice` and the inks | The strokes and rings of a fountain's water in the print style |
 | `sky.frag` | `StyledSky` | The sky's steps and its banks of cumulus |
 | `clouds.frag` | `StyledCloud` | A cloud over the land |
 | `combine.frag` | `Finished` | The lines and the grade |

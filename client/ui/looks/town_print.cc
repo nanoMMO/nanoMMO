@@ -225,9 +225,20 @@ void CutBuilding(Woodblock& block, const world::Building& building) {
       Outline(block, ring, kSheet);
       return;
     }
+    case world::Building::kFountain: {
+      const float radius = full.fountain().radius();
+      Outline(block, Round(block.At(x, z), block.Wide(radius), 20), kSheet);
+      Stroke(block.list(),
+             Round(block.At(x, z), block.Wide(0.62f * radius), 16),
+             Even(block.Wide(0.35f)), kInk, true);
+      Fill(block.list(), Round(block.At(x, z), block.Wide(0.26f * radius), 10),
+           kInk);
+      return;
+    }
     case world::Building::kTree:
       CutTree(block, block.At(x, z), block.Wide(2.6f));
       return;
+    case world::Building::kAutomaton:
     case world::Building::kGatehouse:
     case world::Building::kFlag:
     case world::Building::kLamp:

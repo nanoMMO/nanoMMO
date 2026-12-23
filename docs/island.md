@@ -8,7 +8,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 |---|---|
 | Ground | 256 × 256 cells of 2 m, 512 m a side, two triangles per cell |
 | Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains, at the heights and sizes of the land's `relief`. The edge sinks into the sea, and the middle, where players start, is gentle and above it. Past the middle, each land's shape in the [world file](world.md) sets it apart (below). |
-| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 33 m in the Meadows, which keeps them out of its town, and 56 m in Campus Martius) |
+| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 42 m in the Meadows, which keeps them out of its town, and 56 m in Campus Martius) |
 | Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
 | Wading | Up to the knees, 40 cm |
 
