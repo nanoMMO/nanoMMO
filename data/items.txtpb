@@ -835,3 +835,26 @@ items {
   mount { body: "horse" height: 2.1 walk: 1.8 run: 6.2 }
   look { tint: 0xB5713FFF }
 }
+
+# --8<-- [start:crystal-sword]
+items {
+  id: 38
+  name: "Crystal Sword"
+  weapon {
+    reach: 2.2
+    swing_ms: 2000
+    hit_ms: 900
+    damage: 21
+  }
+  equip { slot: SLOT_MAIN_HAND }
+  rolls { stat: STAT_DAMAGE min: 0 max: 5 }
+  look {
+    sword {
+      glow: 1.1
+      crystal {}
+    }
+    length: 1.6
+    grip: 0.15
+  }
+}
+# --8<-- [end:crystal-sword]

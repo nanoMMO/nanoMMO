@@ -15,6 +15,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/crystals.h"
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
 #include "client/figures/solids.h"
@@ -361,6 +362,8 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
   std::optional<Model> picture;
   if (look.has_pole()) {
     picture = upload(ForgeRodAndLine(look.pole()));
+  } else if (look.sword().has_crystal()) {
+    picture = upload(GrowSwordForPicture(look.sword()));
   }
   const float height = box.max.y - box.min.y;
   const float scale = look.length() / height;
@@ -1112,7 +1115,10 @@ void Characters::DrawItem(uint32_t item) const {
                                            (box.max.x - box.min.x),
                                        1.0f, kThickest);
   Weapon pictured = held->second;
-  pictured.model = held->second.picture.value_or(held->second.model);
+  if (pictured.picture) {
+    pictured.model = *pictured.picture;
+    pictured.glow.reset();
+  }
   DrawWeapon(
       pictured,
       MatrixMultiply(
