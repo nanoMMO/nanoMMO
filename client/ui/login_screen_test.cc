@@ -4,6 +4,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -174,6 +175,21 @@ nanommo::protocol::LoginReply LoggedIn() {
   return reply;
 }
 
+nanommo::figures::Figures TwoPresets() {
+  nanommo::figures::Figures figures;
+  for (const uint32_t color : {0xFFFFFFFFu, 0x808080FFu}) {
+    figures.add_skins(color);
+    figures.add_hair_colors(color);
+  }
+  figures.add_hairs()->set_name("Bald");
+  figures.add_presets();
+  nanommo::figures::Preset& other = *figures.add_presets();
+  other.set_skin(1);
+  other.set_hair_color(1);
+  other.set_shirt(3);
+  return figures;
+}
+
 class LoginScreens : public testing::Test {
  protected:
   void SetUp() override {
@@ -194,7 +210,7 @@ class LoginScreens : public testing::Test {
 
   Frames frames_;
   const nanommo::ItemTable items_ = Kit();
-  const nanommo::figures::Figures figures_;
+  const nanommo::figures::Figures figures_ = TwoPresets();
   const nanommo::rig::Rig rig_;
   nanommo::LoginScreen screen_{kContent, items_, figures_, rig_};
   const std::function<Built()> build_ = [this] { return screen_.Build(); };
@@ -435,6 +451,23 @@ TEST_F(LoginScreens, LeanTheCameraTowardThePointer) {
   frames_.Frame(build_, {1280.0f, 180.0f});
   EXPECT_NEAR(screen_.View().pointer.x, 1.0f, 1e-3f);
   EXPECT_NEAR(screen_.View().pointer.y, -0.5f, 1e-3f);
+}
+
+TEST_F(LoginScreens, TakeTheLooksOfThePresetThatIsClicked) {
+  Press(ImGuiKey_RightArrow);
+  Press(ImGuiKey_Enter);
+  Wait();
+  std::set<int> skins;
+  const ImGuiWindow* window = ImGui::FindWindowByName("##create");
+  ASSERT_NE(window, nullptr);
+  const ImVec2 corner = window->Pos;
+  for (const float x : {40.0f, 100.0f}) {
+    for (float y = 40.0f; y < 180.0f; y += 12.0f) {
+      Click({corner.x + x, corner.y + y});
+      skins.insert(screen_.View().draft->features->skin);
+    }
+  }
+  EXPECT_EQ(skins.size(), 2u);
 }
 
 TEST_F(LoginScreens, CreateACharacterAtOnceInAWorldWithoutOne) {
