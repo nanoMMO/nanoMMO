@@ -273,6 +273,7 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
   CutShore(block, land);
   CutSlopes(block, land);
   CutRoads(block, entry);
+  CutBridges(block, land);
   CutTrees(block, land);
   CutTown(block, land, entry);
   CutCrossing(block, entry);

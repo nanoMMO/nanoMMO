@@ -68,6 +68,8 @@ message Player {
   uint32 face = 10;
   // Derived from the id if unset.
   nanommo.protocol.Looks looks = 11;
+  // Goes under bridges on the ground, in place of over them.
+  bool wades = 12;
 }
 
 message Monster {

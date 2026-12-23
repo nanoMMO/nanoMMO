@@ -23,6 +23,7 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/footbridge.h"
 #include "client/scenery/gate.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
@@ -607,6 +608,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     return lamplight.Touches({light.at, light.at});
   });
   sea_ = std::make_unique<Sea>(terrain, look);
+  shadow_map_->Shade(sea_->shader(), 0.0f);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
   fall_light_.reset();
@@ -625,6 +627,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                                        cube_shader_);
   }
   lanterns_ = RoadLanterns(terrain, own);
+  std::ranges::copy(BridgeLanterns(terrain, own),
+                    std::back_inserter(lanterns_));
   lighthouses_.clear();
   for (const world::Landmark& landmark : own.landmarks()) {
     if (landmark.has_lighthouse()) {
@@ -1982,6 +1986,7 @@ void Renderer::Draw() const {
   mark(true);
   if (sea_ && parts_.water) {
     glow_map_->Shade(sea_->shader());
+    shadow_map_->Shade(sea_->shader(), strength);
     sea_->Draw(camera_, seen, clock_, heat_, wake_.ripples(),
                reflected ? reflections_->texture() : 0);
     ++work_.draws;
