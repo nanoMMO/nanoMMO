@@ -71,7 +71,7 @@ struct Return {
 ///  +----------------------------------------------------------+
 ///  | ApplyInputs    one queued input per player               |
 ///  | ReadWars       MySQL, every 5 s                          |
-///  | Copies::Step   World::Step() per copy, then Travel()     |
+///  | Copies::Step   World::Step() per copy                    |
 ///  | RecordEvents   XADD events ------------> Redis, recorder |
 ///  | SaveChanged    HSET player:<world>:<id> -> Redis, saver  |
 ///  | RenewLeases    EVAL, every 1 s --------> Redis           |
