@@ -252,7 +252,7 @@ numbers are medians, and other jobs on the computer make the same frame vary by 
 
 | Drops in view | Place | GPU | CPU | Draws |
 |---|---|---|---|---|
-| 50 | Tall grass | 9.2 → 9.9 ms | 3.9 → 4.1 ms | 127 → 186 |
+| 50 | Tall grass | 9.9 → 10.6 ms | 4.0 → 4.2 ms | 127 → 189 |
 | 200 | Tall grass | 9.2 → 12.1 ms | 3.8 → 4.5 ms | 127 → 381 |
 | 200 | Cobbles in the town | 10.9 → 12.0 ms | 4.5 → 5.3 ms | 71 → 325 |
 
