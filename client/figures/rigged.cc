@@ -118,7 +118,9 @@ Span<Key> Around(const std::vector<Key>& keys, float ms) {
 
 Rigging::Rigging(const rig::Rig& rig, const std::optional<rig::Build>& build,
                  const Model& model)
-    : joints_(FindJoints(model)), legs_(FindLegs(rig, model)) {
+    : joints_(FindJoints(model)),
+      hinges_(FindHinges(rig, model)),
+      legs_(FindLegs(rig, model)) {
   const int count = static_cast<int>(model.skeleton.boneCount);
   for (int bone = 0; bone < count; ++bone) {
     names_.emplace_back(model.skeleton.bones[bone].name);
@@ -395,7 +397,7 @@ void Rigging::Pose(std::span<const PlayedMove> moves, const Bend& sway,
     }
   }
   slides[0] = Vector3Add(slides[0], shift);
-  Turn(turns, slides, model.skeleton, pose);
+  Turn(turns, slides, model.skeleton, pose, hinges_);
 
   const auto elbow_of =
       [&](const RiggedMove::Spot* spot) -> std::optional<Vector3> {

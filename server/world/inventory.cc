@@ -81,6 +81,17 @@ absl::Status CheckFits(const ItemTable& table, const items::Stack& stack,
 
 }  // namespace
 
+Pace PaceOf(const items::Mount& mount) {
+  const items::Mount::Wings& wings = mount.wings();
+  return {.walk = mount.walk(),
+          .run = mount.run(),
+          .leap = LeapOf(mount),
+          .wings = {.ahead = wings.ahead(),
+                    .climb = wings.climb(),
+                    .sink = wings.sink()},
+          .dash = 0.0f};
+}
+
 float RodReach(const ItemTable& table, const protocol::Inventory& carried) {
   float reach = 0.0f;
   for (const auto* slots : {&carried.bag(), &carried.worn()}) {

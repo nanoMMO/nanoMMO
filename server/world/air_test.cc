@@ -534,6 +534,252 @@ TEST_P(ClosedTops, LetAFallingBodySlideToTheGround) {
 INSTANTIATE_TEST_SUITE_P(Lands, ClosedTops,
                          testing::Values("Meadows", "Ashlands"));
 
+constexpr Pace kWinged = {
+    .walk = 1.8f,
+    .run = 5.4f,
+    .leap = 0.85f,
+    .wings = {.ahead = 9.0f, .climb = 4.0f, .sink = 6.0f}};
+
+class Flyer {
+ public:
+  Flyer(const Terrain& terrain, Position at) : terrain_(terrain), at_(at) {}
+
+  void Tick(float x, float z, float rise, const Pace& pace = kWinged) {
+    if (rise > 0.0f && !held_) {
+      ++jumps_;
+    }
+    held_ = rise > 0.0f;
+    Move(terrain_, at_, air_,
+         {.x = x,
+          .z = z,
+          .run = true,
+          .rise = rise,
+          .jumps = jumps_,
+          .jump = held_},
+         kTick, nullptr, pace);
+  }
+
+  void For(int ticks, float x, float z, float rise) {
+    for (int tick = 0; tick < ticks; ++tick) {
+      Tick(x, z, rise);
+    }
+  }
+
+  float level() const { return terrain_.Level(at_); }
+  float over() const {
+    return level() - terrain_.Rest({.x = at_.x, .z = at_.z});
+  }
+  bool flying() const { return InTheAir(terrain_, at_, air_); }
+  Position& at() { return at_; }
+  Air& air() { return air_; }
+
+ private:
+  const Terrain& terrain_;
+  Position at_;
+  Air air_;
+  uint32_t jumps_ = 0;
+  bool held_ = false;
+};
+
+const Terrain& Plain(float ceiling) {
+  static auto* const kLands = new std::map<float, Terrain>();
+  if (const auto found = kLands->find(ceiling); found != kLands->end()) {
+    return found->second;
+  }
+  IslandShape shape = PlainShape(*ReadWorld(NANOMMO_CONTENT));
+  shape.flight.ceiling = ceiling;
+  return kLands->emplace(ceiling, Terrain(1, shape)).first->second;
+}
+
+TEST(Wings, OpenAtTheTopOfAJumpWithTheKeyHeld) {
+  const Terrain& terrain = Plain(80.0f);
+  Flyer tapped(terrain, {});
+  tapped.For(3, 0.0f, 0.0f, 1.0f);
+  tapped.For(17, 0.0f, 0.0f, 0.0f);
+  EXPECT_FALSE(tapped.flying());
+  Flyer held(terrain, {});
+  held.For(5, 0.0f, 0.0f, 1.0f);
+  EXPECT_FALSE(held.air().wings);
+  held.For(35, 0.0f, 0.0f, 1.0f);
+  EXPECT_TRUE(held.air().wings);
+  EXPECT_NEAR(held.air().climb, 4.0f, 0.01f);
+  EXPECT_GT(held.over(), 5.0f);
+}
+
+TEST(Wings, StayClosedWithoutAMountOrACeiling) {
+  for (const float ceiling : {80.0f, 0.0f}) {
+    const Terrain& terrain = Plain(ceiling);
+    Flyer flyer(terrain, {});
+    float highest = 0.0f;
+    for (int tick = 0; tick < 40; ++tick) {
+      flyer.Tick(0.0f, 0.0f, 1.0f, ceiling > 0.0f ? Pace() : kWinged);
+      highest = std::max(highest, flyer.over());
+    }
+    EXPECT_FALSE(flyer.flying());
+    EXPECT_LT(highest, 1.2f);
+  }
+}
+
+TEST(Wings, KeepTheirHeightAndGlideToAStop) {
+  Flyer flyer(Plain(80.0f), {});
+  flyer.For(120, 0.0f, 0.0f, 1.0f);
+  flyer.For(40, 1.0f, 0.0f, 0.0f);
+  const float level = flyer.level();
+  EXPECT_NEAR(flyer.air().drift_x, 9.0f, 0.01f);
+  const Coordinate from = flyer.at().x;
+  flyer.For(20, 1.0f, 0.0f, 0.0f);
+  EXPECT_NEAR(flyer.at().x - from, 9.0f, 0.05f);
+  EXPECT_NEAR(flyer.level(), level, 0.01f);
+  flyer.For(40, 0.0f, 0.0f, 0.0f);
+  EXPECT_FLOAT_EQ(flyer.air().drift_x, 0.0f);
+  EXPECT_NEAR(flyer.level(), level, 0.01f);
+  EXPECT_TRUE(flyer.flying());
+}
+
+TEST(Wings, LandSoftlyWithTheKeyDownAlone) {
+  const Terrain& terrain = Plain(80.0f);
+  Flyer flyer(terrain, {});
+  flyer.For(60, 0.0f, 0.0f, 1.0f);
+  int tick = 0;
+  float fastest = 0.0f;
+  float last = 0.0f;
+  while (flyer.flying() && tick++ < 200) {
+    const float before = flyer.level();
+    flyer.Tick(0.0f, 0.0f, -1.0f);
+    last = flyer.flying() ? (before - flyer.level()) / kTick : last;
+    fastest = std::max(fastest, last);
+  }
+  EXPECT_LT(tick, 80);
+  EXPECT_NEAR(fastest, 6.0f, 0.1f);
+  EXPECT_LT(last, 2.5f);
+  EXPECT_EQ(flyer.at().height, Coordinate());
+  EXPECT_FALSE(flyer.air().wings);
+}
+
+TEST(Wings, ClimbUpToTheCeilingAndSlowDownBelowIt) {
+  Flyer flyer(Plain(50.0f), {});
+  float fading = 0.0f;
+  for (int tick = 0; tick < 900; ++tick) {
+    flyer.Tick(0.0f, 0.0f, 1.0f);
+    if (flyer.level() > 43.0f && fading == 0.0f) {
+      fading = flyer.air().climb;
+    }
+    ASSERT_LE(flyer.level(), 50.0f);
+  }
+  EXPECT_NEAR(fading, 2.0f, 0.3f);
+  EXPECT_GT(flyer.level(), 47.0f);
+}
+
+TEST(Wings, LandOnAFloatingIslandAndStopUnderItsRock) {
+  IslandShape shape = PlainShape(*ReadWorld(NANOMMO_CONTENT));
+  shape.flight.ceiling = 90.0f;
+  shape.sky_islands = {{.x = 90.0f,
+                        .z = 20.0f,
+                        .height = 40.0f,
+                        .across = 40.0f,
+                        .deep = 12.0f,
+                        .open = 20.0f,
+                        .seed = 4}};
+  const Terrain land(1, shape);
+  const float top =
+      land.Level({.x = 90.0f, .z = 20.0f, .storey = SkyIslands::kStorey});
+  Flyer rider(land, {.x = 30.0f, .z = 20.0f});
+  for (int tick = 0; tick < 400 && rider.level() < top + 4.0f; ++tick) {
+    rider.Tick(0.0f, 0.0f, 1.0f);
+  }
+  for (int tick = 0; tick < 400 && rider.at().x.metres() < 88.0f; ++tick) {
+    rider.Tick(1.0f, 0.0f, 0.0f);
+  }
+  EXPECT_EQ(rider.at().storey, SkyIslands::kStorey);
+  EXPECT_TRUE(rider.flying());
+  rider.For(60, 0.0f, 0.0f, -1.0f);
+  EXPECT_FALSE(rider.flying());
+  EXPECT_EQ(rider.at().storey, SkyIslands::kStorey);
+  EXPECT_EQ(rider.at().height, Coordinate());
+  EXPECT_NEAR(rider.level(), top, 1.0f);
+  rider.For(40, 0.0f, 0.0f, 1.0f);
+  EXPECT_TRUE(rider.air().wings);
+  EXPECT_GT(rider.level(), top + 3.0f);
+
+  Flyer below(land, {.x = 90.0f, .z = 20.0f});
+  below.For(600, 0.0f, 0.0f, 1.0f);
+  EXPECT_TRUE(below.air().wings);
+  EXPECT_EQ(below.at().storey, 0);
+  EXPECT_GT(below.level(), 10.0f);
+  EXPECT_LT(below.level(), top - 1.0f);
+}
+
+TEST(Wings, DropWhoeverLosesTheMount) {
+  const Terrain& terrain = Plain(80.0f);
+  Flyer flyer(terrain, {});
+  flyer.For(200, 1.0f, 0.0f, 1.0f);
+  ASSERT_GT(flyer.over(), 25.0f);
+  float fastest = 0.0f;
+  int tick = 0;
+  while (flyer.flying() && tick++ < 200) {
+    flyer.Tick(0.0f, 0.0f, 0.0f, Pace());
+    fastest = std::max(fastest, -flyer.air().climb);
+  }
+  EXPECT_LT(tick, 60);
+  EXPECT_FLOAT_EQ(fastest, terrain.shape().jump.fastest_fall);
+}
+
+TEST(Wings, StayOverTheTownAndClearOfSolids) {
+  const Terrain& meadows = Named("Meadows");
+  const FlightRules& rules = meadows.shape().flight;
+  std::mt19937 random(11);
+  std::uniform_real_distribution<float> turn(-0.5f, 0.5f);
+  std::uniform_int_distribution<int> key(0, 9);
+  constexpr float kBehind = 3.5f;
+  int over_town = 0;
+  int landings = 0;
+  for (int flight = 0; flight < 60; ++flight) {
+    float way = std::numbers::pi_v<float> * static_cast<float>(flight) / 30.0f;
+    const float out = meadows.TownEdge(std::cos(way), std::sin(way)) + 26.0f;
+    const std::optional<Position> start =
+        meadows.Placed({.x = out * std::cos(way), .z = out * std::sin(way)});
+    if (!start) {
+      continue;
+    }
+    Flyer flyer(meadows, *start);
+    flyer.For(20, 0.0f, 0.0f, 1.0f);
+    way += std::numbers::pi_v<float>;
+    float rise = 0.0f;
+    for (int tick = 0; tick < 500; ++tick) {
+      if (tick % 20 == 0) {
+        way += turn(random);
+        const int pressed = key(random);
+        rise = pressed < 2 ? 1.0f : pressed < 5 ? -1.0f : 0.0f;
+      }
+      const bool flew = flyer.air().wings;
+      flyer.Tick(std::cos(way), std::sin(way), rise);
+      const Position at = flyer.at();
+      const float x = at.x.metres();
+      const float z = at.z.metres();
+      const auto room = meadows.RoomAt(at.storey, at.x, at.z, flyer.level());
+      ASSERT_TRUE(room || !Terrain::Aloft(at)) << x << " " << z;
+      if (!flyer.air().wings) {
+        landings += flew ? 1 : 0;
+        ASSERT_FALSE(flew && meadows.InTown(x, z)) << x << " " << z;
+        ASSERT_FALSE(flew && meadows.Swims(at)) << x << " " << z;
+        if (meadows.InTown(x, z)) {
+          break;
+        }
+        continue;
+      }
+      ASSERT_GE(flyer.level(), room->under);
+      ASSERT_LE(flyer.level(), rules.ceiling);
+      if (meadows.InTown(x, z)) {
+        ++over_town;
+        ASSERT_GE(flyer.level(), meadows.LowestFlight(x, z) - kBehind)
+            << x << " " << z;
+      }
+    }
+  }
+  EXPECT_GT(over_town, 500);
+  EXPECT_GT(landings, 10);
+}
+
 struct Case {
   std::string land;
   float reach;

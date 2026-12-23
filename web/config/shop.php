@@ -20,4 +20,5 @@ return [
     51 => ['name' => 'Black Hood', 'price' => 120],
     52 => ['name' => 'Black Trousers', 'price' => 180],
     53 => ['name' => 'Black Boots', 'price' => 150],
+    54 => ['name' => 'Paper Crane', 'price' => 2400],
 ];

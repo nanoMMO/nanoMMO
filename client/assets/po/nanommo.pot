@@ -820,6 +820,10 @@ msgid "In deep water you swim, and two buttons on the right dive and rise."
 msgstr ""
 
 #: client/ui/help.cc
+msgid "A mount with wings takes off when you hold the jump button. The same two buttons then climb, and sink to land."
+msgstr ""
+
+#: client/ui/help.cc
 msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr ""
 
@@ -845,6 +849,10 @@ msgstr ""
 
 #: client/ui/help.cc
 msgid "In deep water you swim. V held down dives, and Space rises."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "A mount with wings takes off when you hold Space. Space then climbs, and V sinks to land."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1294,11 +1302,11 @@ msgid "Space"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Jump, and rise in deep water"
+msgid "Jump, and rise in deep water or on wings"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Dash, and dive in deep water"
+msgid "Dash, dive in deep water, and sink on wings"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1514,11 +1522,11 @@ msgid "Skills, and the next page of them"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "The arrows there, in deep water"
+msgid "The arrows there, in deep water or on wings"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Dive and rise"
+msgid "Go down and up"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2885,6 +2893,10 @@ msgstr ""
 msgid "You can't, while you're swimming."
 msgstr ""
 
+#: server/world/world.cc
+msgid "You can't, while you're flying."
+msgstr ""
+
 #. The last two of a list, such as what a monster dropped.
 #: server/world/world.cc
 msgid "$0 and $1"
@@ -3388,11 +3400,23 @@ msgid "You aren't playing."
 msgstr ""
 
 #: server/world/world.cc
+msgid "You can't get off in the air."
+msgstr ""
+
+#: server/world/world.cc
 msgid "You have no mount to ride."
 msgstr ""
 
 #: server/world/world.cc
 msgid "You can't ride here."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't get on in a fight with another player."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't get on in the air."
 msgstr ""
 
 #: server/world/world.cc
@@ -4265,6 +4289,20 @@ msgstr ""
 msgctxt "item 53"
 msgid "a pair of Black Boots"
 msgid_plural "$0 pairs of Black Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 54"
+msgid "Paper Crane"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 54"
+msgid "a Paper Crane"
+msgid_plural "$0 Paper Cranes"
 msgstr[0] ""
 msgstr[1] ""
 

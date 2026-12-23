@@ -340,6 +340,20 @@ struct JumpRules {
   float late = 0.0f;
 };
 
+/// See Flight in common/content/world.proto.
+struct FlightRules {
+  /// Level over the sea. 0 for a land where wings don't carry.
+  float ceiling = 0.0f;
+  float steering = 0.0f;
+  float coasting = 0.0f;
+  float lifting = 0.0f;
+  float clearance = 0.0f;
+  float lift = 0.0f;
+  float thins = 1.0f;
+  float over_town = 0.0f;
+  float town_slope = 1.0f;
+};
+
 /// See Dash in common/content/world.proto. Meters and seconds.
 struct DashRules {
   /// 0 for no dashes.
@@ -362,6 +376,7 @@ struct IslandShape {
   float wading = 0.0f;
   SwimRules liquid;
   JumpRules jump;
+  FlightRules flight;
   DashRules dash;
   float clearing = 0.0f;
   /// Radius of the clearing, blend width, and the fraction of hills it keeps.
@@ -556,11 +571,22 @@ class Terrain {
   /// Whether the soles are above the floor, in the air or on top of a solid.
   static bool Aloft(Position at) { return at.height > Coordinate(); }
 
-  /// `at` at the height that melee counts, which ignores jumps.
-  static Position Within(Position at) {
+  /// `at` with the soles down on the floor. A dive stays.
+  static Position Grounded(Position at) {
     at.height = std::min(at.height, Coordinate());
     return at;
   }
+
+  /// Meters above the floor, or above the solid under a body, that melee
+  /// reaches.
+  static constexpr float kOverhead = 2.0f;
+
+  /// `at` at the height that melee counts. 0 up to kOverhead, which ignores
+  /// jumps, then the meters above it.
+  Position Within(Position at) const;
+
+  /// Whether the storeys leave a line from one chest to the other.
+  bool Sees(Position a, Position b) const;
 
   /// Meters from a place over a boulder to its edge, which is as near as a body
   /// on foot gets. 0 elsewhere.
@@ -605,6 +631,10 @@ class Terrain {
   /// False in the four gates.
   bool InTheWall(float x, float z) const;
   float wall_height() const { return shape_.town.wall_height; }
+
+  /// Lowest level of a flyer at x, z over and around the town. -infinity
+  /// elsewhere.
+  float LowestFlight(float x, float z) const;
 
   bool InTown(float x, float z) const {
     return town() > 0.0f && std::hypot(x, z) < TownEdge(x, z);
@@ -721,6 +751,8 @@ class Terrain {
   std::vector<Footprint> footprints_;
   // Levels of their tops. Infinity for one that's closed at all heights.
   std::vector<float> tops_;
+  // Highest top in the town.
+  float town_top_ = 0.0f;
   // Largest |x| or |z| of a footprint, for an early out.
   float footprints_reach_ = 0.0f;
   std::vector<Rock> rocks_;

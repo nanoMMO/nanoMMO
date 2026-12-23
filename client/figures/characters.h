@@ -175,6 +175,14 @@ class Characters {
     RiggedMove land;
   };
 
+  /// The moves of rig::Flight.
+  struct Flight {
+    RiggedMove glide;
+    RiggedMove sink;
+    RiggedMove beat;
+    float beat_ms = 0.0f;
+  };
+
   /// The move of rig::Rig.dash, with the times of its last two keys.
   struct Darting {
     RiggedMove move;
@@ -211,6 +219,7 @@ class Characters {
     Rigging rigging;
     Idles idles;
     std::optional<Leaps> leaps;
+    std::optional<Flight> flight;
     std::optional<Darting> dash;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;

@@ -130,6 +130,8 @@ struct Player {
   Air air;
   /// No input came for this tick.
   bool waits = false;
+  /// Time left of World::kNoMount.
+  std::chrono::nanoseconds no_mount{0};
   /// Server time of the monsters that the player saw at the last input, and of
   /// that input.
   std::chrono::nanoseconds saw{0};
@@ -415,6 +417,8 @@ class World {
 
   /// Automatic for monsters. Players have to request it.
   static constexpr std::chrono::seconds kRespawnTime{10};
+  /// After a blow to or from another player, in which neither can mount.
+  static constexpr std::chrono::seconds kNoMount{10};
 
   /// Meters.
   static constexpr float kAddsAround = 3.0f;

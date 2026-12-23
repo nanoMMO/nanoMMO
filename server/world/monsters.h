@@ -38,8 +38,13 @@ float DeepestFor(const Monster& monster, const Terrain& terrain);
 
 /// Whether the player is in water that the monster can't enter, and out of its
 /// reach.
-bool OutOfDepth(const Monster& monster, const Player& player,
+bool OutOfReach(const Monster& monster, const Player& player,
                 const Terrain& terrain);
+
+/// Whether a skill gets to a player over the heads of melee, from up to `reach`
+/// meters away. Those with a `low` stay near the ground.
+bool Shoots(const monsters::Skill& skill, float reach, Position from,
+            Position at, const Terrain& terrain);
 
 void Wander(Monster& monster, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random);

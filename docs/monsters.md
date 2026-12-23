@@ -117,6 +117,10 @@ their sores glowing.
 --8<-- "data/monsters.txtpb:scorpion-rig"
 ```
 
+The `crane` is the body of a mount, the Paper Crane, and no monster has it. Its parts are sheets of folded paper,
+and its rig has a `flight` ([Flight](characters.md#flight)). The joints of the wings lie on their creases, and each is
+a `hinge`, which folds the wing into pleats in the stance and spreads it in the air.
+
 A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the
 others show each limb and ball. The stag, the boar, the mammoth and the horse have one. The client
 adds up how close a point is to all the parts, finds where the sum crosses the surface on a grid,

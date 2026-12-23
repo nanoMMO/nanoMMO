@@ -2757,3 +2757,19 @@ items {
     }
   }
 }
+# --8<-- [start:paper-crane]
+items {
+  id: 54
+  name: "Paper Crane"
+  equip { slot: SLOT_MOUNT }
+  mount {
+    body: "crane"
+    height: 2.6
+    walk: 1.8
+    run: 5.4
+    jump: 0.85
+    wings { ahead: 9 climb: 4 sink: 6 }
+  }
+  look { tint: 0xE8D3AAFF }
+}
+# --8<-- [end:paper-crane]

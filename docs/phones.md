@@ -42,8 +42,9 @@ stick and a skill act together.
 - The disc over the attack button jumps, higher while it is held ([Jumping](gameplay.md#jumping)), and the
   one left of it dashes the way the stick leads ([Dashing](gameplay.md#dashing)). The others round it are the
   page button and five skills a page, without Strike, which the attack button has.
-- While the player swims, the attack button and the skills make way for arrows on those two discs. The disc of
-  the dash dives and that of the jump rises (`kDashButton`, `kJumpButton`), for as long as they are held.
+- While the player swims or flies, two discs with arrows replace the attack button and the skills. The one where
+  the dash button is goes down and the one where the jump button is goes up (`kDiveButton`, `kRiseButton`), for as
+  long as they are held.
 - The GUI keeps the first finger as its mouse, for windows, sliders and bag drags. Before rlImGui
   passes it on, the client marks ImGui's mouse as a touch screen (no hover before a press), with a
   12-point drag threshold and a double tap allowed 24 points from the first. After a lift the mouse

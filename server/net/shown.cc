@@ -171,6 +171,7 @@ protocol::World YouIn(uint32_t id, const Player& player, uint32_t seed,
     sent.set_early(air.early);
     sent.set_late(air.late);
     sent.set_held(air.held);
+    sent.set_wings(air.wings);
   }
   if (air.dash.presses != 0) {
     protocol::Dash& sent = *you.mutable_dash();

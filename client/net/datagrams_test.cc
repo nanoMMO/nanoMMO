@@ -24,13 +24,13 @@ class Datagrams : public testing::Test {
   }
 
   void Send(const std::vector<std::string>& datagrams) {
-    std::size_t bytes = 0;
     for (const std::string& datagram : datagrams) {
+      const std::size_t before = receiver_.available();
       sender_.send(asio::buffer(datagram));
-      bytes += datagram.size();
-    }
-    for (int tries = 0; tries < 200 && receiver_.available() < bytes; ++tries) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      for (int tries = 0; tries < 100 && receiver_.available() == before;
+           ++tries) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
     }
   }
 

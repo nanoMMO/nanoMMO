@@ -22,11 +22,11 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 
 | File | Part | Holds |
 |---|---|---|
-| figures | `body` | Round-ended limbs between joints of the rig, balls at a joint and shells through rings on joints, which can be mirrored left to right |
+| figures | `body` | Round-ended limbs between joints of the rig, balls at a joint, shells through rings on joints and folded sheets, which can be mirrored left to right |
 | figures | `skins`, `hair_colors` | Colours as 0xRRGGBBAA |
 | figures | `hairs` | Ways to wear the hair, each with a `name`, the `locks` grown on load and `parts` |
 | figures | `skins_by_id` | How many skins a character from before the choice picks from by its id |
-| rig | `joints` | Each with a parent and a position in metres, arms out to the sides |
+| rig | `joints` | Each with a parent and a position in metres, arms out to the sides, and with `hinge` for a joint that moves turn about its axes in the standing pose, such as the crease of a folded wing |
 | rig | `legs` | The joints a leg bends at, from the `hip`, `knee` and `ankle` to the `ball` of the foot and the `tip` of the toes, `mirrored` for a twin on the right, `backward` for an elbow that bends back, as a front leg of a cat does, and `bend`, the way a knee points, such as up and out on a scorpion's legs |
 | rig | `height`, `name` | How tall a figure on it stands, 1.8 m when unset, and the name a monster body uses for it |
 | rig | `stance`, `idle`, `death` | Moves of keys over time, with keys turning joints, or bones by name |
@@ -36,6 +36,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `tread`, `swim`, `crawl`, `dive` | Loops over the standing pose for treading water, the slow stroke, the fast one at the surface and the fast one under it. Their keys stand upright, since the client tips the body forward by the way it swims |
 | rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
 | rig | `dash` | The pose of a dash, as a move from its start over the standing pose, which the figure leaves over the time between its last two keys ([A dash](graphics.md#a-dash)) |
+| rig | `flight` | The poses of a mount on its wings ([Flight](#flight)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 
 ## The choices
@@ -75,6 +76,18 @@ the skills file. The client works out from the height it draws whether a figure 
 A figure in the air takes no steps, which stops the sound of its footsteps, and a landing plays one step.
 The own player leaves the ground in the frame of the key, which puts the crouch into the first moments
 in the air.
+
+## Flight
+
+The `flight` of a rig is for a mount with wings, which play over its leaps once the wings carry.
+
+| Field | Played |
+|---|---|
+| `glide` | Held, for most of a flight |
+| `sink` | Held, blended in by the speed down |
+| `beat` | Over and over on the way up, and twice every 5 s of a glide |
+
+The client works out from the height it draws when the wings beat (`Beat` in `client/figures/animator.cc`).
 
 ## Idles
 
@@ -150,7 +163,7 @@ radii of the body.
 
 | File | Rule | Error |
 |---|---|---|
-| figures | A part has a bone, a shape, an end and a radius at each end for a limb, a size each way for a ball, and for a shell two or more rings with a width, on joints of the rig, with straps that end within them | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way`, `a shell on the <bone> needs two rings`, `a shell on the <bone> has a ring without a width`, `a shell on the <bone> shares a ring with no joint, or by more than all of it`, `a shell on the <bone> has a strap past its rings`, `a shell on the <bone> has a strap without a width` |
+| figures | A part has a bone, a shape, an end and a radius at each end for a limb, a size each way for a ball, for a shell two or more rings with a width, on joints of the rig, with straps that end within them, and for a sheet facets of three or more corners | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way`, `a shell on the <bone> needs two rings`, `a shell on the <bone> has a ring without a width`, `a shell on the <bone> shares a ring with no joint, or by more than all of it`, `a shell on the <bone> has a strap past its rings`, `a shell on the <bone> has a strap without a width`, `a sheet on the <bone> has no facets`, `a sheet on the <bone> has a facet with fewer than three corners`, `a sheet on the <bone> has lines without a width, or wider than their spacing` |
 | figures | A hair's locks are well formed | `a way to wear the hair: <what is wrong>` |
 | figures | The `head` has all of its sizes above 0 and exponents of at least 1 | `the head needs each of its sizes, and exponents from 1` |
 | rig | Each joint has a unique name and hangs from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |

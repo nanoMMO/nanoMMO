@@ -217,7 +217,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
   if (layout.touch) {
     DrawStick(TouchFingers(), layout.controls);
-    if (swims_) {
+    if (swims_ || prediction_.flies()) {
       DrawSwimDiscs(TouchFingers(), layout.controls);
     } else {
       DrawMoveDiscs(TouchFingers(), layout.controls, dash_cooling);
@@ -318,7 +318,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (!layout.touch) {
     skill = hotbar_.Build(renderer_.figures(), world, target_, target_player_,
                           layout.hotbar);
-  } else if (!swims_) {
+  } else if (!swims_ && !prediction_.flies()) {
     skill = hotbar_.BuildArcs(renderer_.figures(), world, target_,
                               target_player_, layout.controls);
   }

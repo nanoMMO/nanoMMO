@@ -84,8 +84,9 @@ vec3 StyleFacing(vec3 facing, vec3 rounded) {
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it was lit by, `sunny` is what the shadows
-// leave of the sun there, `sheen` is 1 on hair, and `shut` is how shut in from
-// the sky a place that stands still is, from 0 to 1.
+// leave of the sun there, `sheen` is 1 on hair and under 0 on paper, by the
+// light it lets through, and `shut` is how shut in from the sky a place that
+// stands still is, from 0 to 1.
 vec3 Styled(vec3 lit, vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
             vec3 facing, float sunny, float sheen, float shut, float kind) {
   if (style == kFlat) {
