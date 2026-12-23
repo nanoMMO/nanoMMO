@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_TERRAIN_COORDINATE_H_
 
 #include <algorithm>
+#include <cmath>
 #include <compare>
 #include <cstdint>
 #include <limits>
@@ -98,9 +99,17 @@ struct Position {
   Coordinate z;
   /// 0 is the ground, 1 and up the floors above, -1 a cellar.
   int storey = 0;
+  /// Above the resting height, Terrain::Rest(). 0 on foot and afloat, negative
+  /// for a diver.
+  Coordinate height;
 
   friend constexpr bool operator==(Position a, Position b) = default;
 };
+
+/// Meters. The height counts, the slope of the ground doesn't.
+inline float DistanceBetween(Position a, Position b) {
+  return std::hypot(b.x - a.x, b.z - a.z, b.height - a.height);
+}
 
 }  // namespace nanommo
 

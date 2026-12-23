@@ -784,12 +784,58 @@ bool Terrain::Walkable(float x, float z) const {
 }
 
 bool Terrain::GroundFree(float x, float z) const {
-  return std::abs(x) <= edge() && std::abs(z) <= edge() &&
-         Height(x, z) >= kSeaLevel - shape_.wading && !InATree(x, z) &&
-         !OnABoulder(x, z) && !InABuilding(x, z) && !OnTheCliff(x, z) &&
-         !AtATerminal(x, z) &&
-         (storeys() == nullptr || (storeys()->GroundOpen(x, z) &&
-                                   !storeys()->Blocked(x, z, Height(x, z))));
+  const float ground = Height(x, z);
+  return Free(x, z, ground, shape_.wading, ground);
+}
+
+bool Terrain::Passable(float x, float z, float deepest, float level) const {
+  return Free(x, z, Height(x, z), deepest, level) && !InTheWall(x, z);
+}
+
+bool Terrain::Free(float x, float z, float ground, float deepest,
+                   float level) const {
+  if (std::abs(x) > edge() || std::abs(z) > edge() ||
+      ground < kSeaLevel - deepest || InATree(x, z) || OnABoulder(x, z) ||
+      InABuilding(x, z) || AtATerminal(x, z)) {
+    return false;
+  }
+  // The foot of the cliff is under water, which a swimmer reaches.
+  const bool deep = ground < kSeaLevel - shape_.wading;
+  return (deep || !OnTheCliff(x, z)) &&
+         (storeys() == nullptr || (storeys()->GroundOpen(x, z, deep) &&
+                                   !storeys()->Blocked(x, z, level)));
+}
+
+bool Terrain::Swimmable(float x, float z) const {
+  const Position at{.x = x, .z = z};
+  return Swims(at) && Passable(x, z, kAnyDepth, Rest(at));
+}
+
+float Terrain::Rest(Position at) const {
+  const float under = Height(at);
+  return at.storey != 0 || shape_.liquid.floats <= 0.0f
+             ? under
+             : std::max(under, kSeaLevel - shape_.liquid.floats);
+}
+
+float Terrain::Depth(Position at) const {
+  return at.storey != 0 ? 0.0f : std::max(kSeaLevel - Level(at), 0.0f);
+}
+
+bool Terrain::Swims(Position at) const {
+  return at.storey == 0 && shape_.liquid.floats > 0.0f &&
+         Height(at.x.metres(), at.z.metres()) <
+             kSeaLevel - shape_.liquid.floats;
+}
+
+Position Terrain::Clamped(Position at) const {
+  if (at.height == Coordinate()) {
+    return at;
+  }
+  const float bed = Height(at) - Rest(at);
+  at.height =
+      std::clamp(at.height, Coordinate(std::min(bed, 0.0f)), Coordinate());
+  return at;
 }
 
 float Terrain::FromCrag(float x, float z) const {
@@ -845,26 +891,52 @@ std::optional<Position> Terrain::Standing(Position at) const {
   return std::nullopt;
 }
 
+std::optional<Position> Terrain::Placed(Position at) const {
+  const float x = at.x.metres();
+  const float z = at.z.metres();
+  if (at.storey == 0 && shape_.liquid.floats > 0.0f &&
+      Passable(x, z, kAnyDepth, Rest(at))) {
+    return Clamped(at);
+  }
+  at.height = {};
+  return Standing(at);
+}
+
 std::optional<int> Terrain::Step(Position from, Coordinate to_x,
-                                 Coordinate to_z) const {
+                                 Coordinate to_z, float deepest) const {
   const float x = to_x.metres();
   const float z = to_z.metres();
-  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
-    return from.storey == 0 && Walkable(x, z) ? std::optional<int>(0)
-                                              : std::nullopt;
+  if (shape_.liquid.floats <= 0.0f) {
+    deepest = std::min(deepest, shape_.wading);
   }
+  const float ground = Height(x, z);
+  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+    return from.storey == 0 && Free(x, z, ground, deepest, ground) &&
+                   !InTheWall(x, z)
+               ? std::optional<int>(0)
+               : std::nullopt;
+  }
+  // The water carries a swimmer at the same level over a deeper bed.
+  const bool deep = ground < kSeaLevel - shape_.wading;
+  const float level = Level(from);
+  const float under =
+      deep ? std::max(ground, std::min(level, kSeaLevel - shape_.liquid.floats))
+           : ground;
   const std::optional<Storeys::Footing> found =
-      storeys()->Find(from.storey, Height(from), x, z, Height(x, z));
+      storeys()->Find(from.storey, level, x, z, under, deep);
   if (!found) {
     return std::nullopt;
   }
   const bool open = found->storey == 0
-                        ? Walkable(x, z)
+                        ? Free(x, z, ground, deepest, under) && !InTheWall(x, z)
                         : !storeys()->Blocked(x, z, found->height);
   return open ? std::optional<int>(found->storey) : std::nullopt;
 }
 
 bool Terrain::Meets(Position a, Position b) const {
+  if (std::abs(a.height - b.height) > kSunk) {
+    return false;
+  }
   if (storeys() == nullptr) {
     return true;
   }
@@ -875,8 +947,8 @@ bool Terrain::Meets(Position a, Position b) const {
   if (!storeys()->bounds().Has(ax, az) && !storeys()->bounds().Has(bx, bz)) {
     return true;
   }
-  const float over = Height(a);
-  const float other = Height(b);
+  const float over = Level(a);
+  const float other = Level(b);
   if (a.storey != b.storey && std::abs(over - other) > kLevel) {
     return false;
   }

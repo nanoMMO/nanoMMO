@@ -81,6 +81,9 @@ constexpr float kDip = 0.12f;
 // Fog distance multiplier in the reflection.
 constexpr float kMistier = 0.7f;
 
+// Meters of a swimming pet under the surface.
+constexpr float kPetAfloat = 0.18f;
+
 // Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
 
@@ -741,7 +744,10 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   for (const Figure& figure : figures) {
     if (!figure.tower) {
       wake_.Stir(Who(figure), figure.position.x, figure.position.z,
-                 Terrain::kSeaLevel - figure.position.y, clock_);
+                 figure.swim == Swim::kUnder
+                     ? 0.0f
+                     : Terrain::kSeaLevel - figure.position.y,
+                 clock_);
     }
   }
   if (falls_ && clock_ - splashed_ >= kSplashing) {
@@ -1005,6 +1011,12 @@ void Renderer::Animate(float seconds) {
                                   kOnTheGround)) {
       pet.figure.position.y = terrain_->HeightUnder(
           pet.figure.position.x, figure.position.y, pet.figure.position.z);
+    }
+    if (terrain_ && terrain_->Depth({.x = pet.figure.position.x,
+                                     .z = pet.figure.position.z,
+                                     .storey = figure.storey}) > 0.0f) {
+      pet.figure.position.y =
+          std::max(pet.figure.position.y, Terrain::kSeaLevel - kPetAfloat);
     }
     pets.emplace(Who(figure), std::move(pet));
   }

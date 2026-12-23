@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <random>
 #include <string>
@@ -253,7 +254,15 @@ TEST(Corruption, PatchesKeepTheirDistances) {
       const auto from = [&patch](float x, float z) {
         return std::hypot(patch.x - x, patch.z - z) - patch.radius;
       };
-      EXPECT_GT(terrain.Height(patch.x, patch.z), nanommo::Terrain::kSeaLevel);
+      float lowest = std::numeric_limits<float>::infinity();
+      for (float x = -patch.radius; x <= patch.radius; x += 0.5f) {
+        for (float z = -patch.radius; z <= patch.radius; z += 0.5f) {
+          if (std::hypot(x, z) <= patch.radius) {
+            lowest = std::min(lowest, terrain.Height(patch.x + x, patch.z + z));
+          }
+        }
+      }
+      EXPECT_GT(lowest, nanommo::Terrain::kSeaLevel);
       EXPECT_GE(from(0.0f, 0.0f), clear.spawns() - 0.1f);
       if (terrain.town() > 0.0f) {
         EXPECT_GE(from(0.0f, 0.0f),

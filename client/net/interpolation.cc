@@ -152,6 +152,7 @@ std::optional<Interpolation::Place> Interpolation::At(
     const Position& at = places(*to).at(id);
     return Place{.x = at.x.metres(),
                  .z = at.z.metres(),
+                 .height = at.height.metres(),
                  .storey = at.storey,
                  .sent = to->sent};
   }
@@ -162,6 +163,7 @@ std::optional<Interpolation::Place> Interpolation::At(
       const Position& at = places(*from).at(id);
       return Place{.x = at.x.metres(),
                    .z = at.z.metres(),
+                   .height = at.height.metres(),
                    .storey = at.storey,
                    .alone = true,
                    .sent = from->sent};
@@ -179,6 +181,7 @@ std::optional<Interpolation::Place> Interpolation::At(
   }
   return Place{.x = Mix(a.x, b.x, share),
                .z = Mix(a.z, b.z, share),
+               .height = Mix(a.height, b.height, share),
                .storey = share < 0.5f ? a.storey : b.storey,
                .guessed = share > 1.0f,
                .sent = to->sent};
@@ -194,30 +197,37 @@ Interpolation::Place Interpolation::Eased(Last& last, Place place,
   if (seconds <= 0.0f) {
     return {.x = place.x + last.off_x,
             .z = place.z + last.off_z,
+            .height = place.height + last.off_height,
             .storey = place.storey};
   }
   float x = 0.0f;
   float z = 0.0f;
+  float height = 0.0f;
   if (last.place.guessed && place.sent != last.place.sent) {
     x = last.place.x + last.speed_x * seconds - place.x;
     z = last.place.z + last.speed_z * seconds - place.z;
+    height = last.place.height + last.speed_height * seconds - place.height;
     if (std::hypot(last.off_x + x, last.off_z + z) < kMostWrong) {
       last.off_x += x;
       last.off_z += z;
+      last.off_height += height;
     } else {
-      last.off_x = last.off_z = 0.0f;
+      last.off_x = last.off_z = last.off_height = 0.0f;
     }
   }
   const float left = std::exp(-kPuttingRight * seconds);
   last.off_x *= left;
   last.off_z *= left;
+  last.off_height *= left;
   // Velocity without the error correction.
   last.speed_x = (place.x - last.place.x + x) / seconds;
   last.speed_z = (place.z - last.place.z + z) / seconds;
+  last.speed_height = (place.height - last.place.height + height) / seconds;
   last.place = place;
   last.at = now;
   return {.x = place.x + last.off_x,
           .z = place.z + last.off_z,
+          .height = place.height + last.off_height,
           .storey = place.storey};
 }
 
@@ -265,6 +275,7 @@ protocol::World Interpolation::Shown(const protocol::World& newest,
     if (place) {
       player.set_drawn_x(place->x);
       player.set_drawn_z(place->z);
+      player.set_drawn_height(place->height);
       player.set_storey(place->storey);
     }
   }

@@ -139,9 +139,10 @@ coast to its head 70 m from the middle (`FromFjord`), as the Meadows' two fjords
 
 The Meadows' river runs along 17 places from the north coast at (−24, −235) to the south coast at
 (44, 235), bent round the west of the town, with its bed 2.5 m down from 3 m either side of its
-middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Players wade to 0.4 m
-(`wading`), which takes them over at the fords, where the river crosses the west way at about
-(−50, 0) and the south way at about (0, 66), and stops them on the 2.5 m bed elsewhere. The river
+middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Monsters' camps and paths go to
+0.4 m (`wading`), which takes paths over at the fords, where the river crosses the west way at about
+(−50, 0) and the south way at about (0, 66). Players swim over the 2.5 m bed elsewhere
+([Swimming](gameplay.md#swimming)). The river
 passes within 50 m of the middle, so the terrain test that compares each land's middle with the
 round island's gives the round island the land's channels as well.
 

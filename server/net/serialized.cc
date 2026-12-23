@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -20,12 +21,17 @@ Serialized Serialize(Unit& unit, const Unit& name, Position at) {
   Serialized serialized;
   serialized.id = unit.id();
   serialized.at = at;
-  serialized.gait = PackGait(unit.yaw(), unit.motion(), unit.storey());
+  serialized.gait = PackGait(unit.yaw(), unit.motion(), unit.storey(),
+                             at.height.centimetres());
   Unit stance;
   stance.set_yaw(unit.yaw());
   unit.clear_yaw();
   stance.set_storey(unit.storey());
   unit.clear_storey();
+  if constexpr (std::is_same_v<Unit, protocol::Player>) {
+    stance.set_height_cm(at.height.centimetres());
+    unit.clear_height_cm();
+  }
   if (unit.motion() == protocol::MOTION_WALK ||
       unit.motion() == protocol::MOTION_RUN) {
     stance.set_motion(unit.motion());

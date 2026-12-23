@@ -89,12 +89,14 @@ bool Blights::Fits(const Terrain& terrain, Place at, float radius) const {
   }
   float low = terrain.Height(at.x, at.z);
   float high = low;
-  constexpr int kRound = 8;
-  for (int i = 0; i < kRound; ++i) {
+  constexpr int kRound = 12;
+  constexpr int kRings = 3;
+  for (int i = 0; i < kRound * kRings; ++i) {
     const float turn = 2.0f * std::numbers::pi_v<float> *
                        static_cast<float>(i) / static_cast<float>(kRound);
-    const float height = terrain.Height(at.x + radius * std::cos(turn),
-                                        at.z + radius * std::sin(turn));
+    const float out = radius * static_cast<float>(1 + i / kRound) / kRings;
+    const float height = terrain.Height(at.x + out * std::cos(turn),
+                                        at.z + out * std::sin(turn));
     low = std::min(low, height);
     high = std::max(high, height);
   }

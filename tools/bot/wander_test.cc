@@ -13,7 +13,9 @@
 
 #include "gtest/gtest.h"
 
+#include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 TEST(Wander, HoldsDirectionsLikeTheKeysWould) {
   std::mt19937 random(1);
@@ -48,6 +50,28 @@ TEST(Wander, HoldsForHalfASecondToThreeSeconds) {
     EXPECT_GE(hold, std::chrono::milliseconds(500));
     EXPECT_LE(hold, std::chrono::milliseconds(3000));
   }
+}
+
+TEST(Wander, StopsBeforeDeepWaterAndLavaAndLeavesThem) {
+  const auto content = nanommo::ReadWorld(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok());
+  const auto kept = [&](const char* name, float x, float z, float to_x,
+                        float to_z) {
+    const int land = nanommo::LandNamed(name);
+    const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
+                                   nanommo::ShapeOf(*content, land));
+    nanommo::protocol::Input keys;
+    keys.set_x(to_x);
+    keys.set_z(to_z);
+    nanommo::StayAshore(terrain, {.x = x, .z = z}, keys);
+    return keys.x() != 0.0f || keys.z() != 0.0f;
+  };
+  EXPECT_FALSE(kept("Meadows", -39.0f, 20.0f, -1.0f, 0.0f));
+  EXPECT_TRUE(kept("Meadows", -39.0f, 20.0f, 1.0f, 0.0f));
+  EXPECT_TRUE(kept("Meadows", -48.0f, 20.0f, -1.0f, 0.0f));
+  EXPECT_FALSE(kept("Ashlands", 6.0f, 149.8f, 0.0f, 1.0f));
+  EXPECT_TRUE(kept("Ashlands", 6.0f, 149.8f, 0.0f, -1.0f));
+  EXPECT_TRUE(kept("Ashlands", 6.0f, 160.0f, 0.0f, -1.0f));
 }
 
 TEST(Wander, TravelsUntilItArrivesOrStopsGettingCloser) {

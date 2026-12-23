@@ -71,7 +71,7 @@ inline constexpr float kLongPress = 0.5f;
 ///  Fingers::Update(points, zones)
 ///    |
 ///    +-- kWindow --> ImGui, long_press() -> right click
-///    +-- kButton --> Attacking(), Hotbar::BuildArcs()
+///    +-- kButton --> Attacking(), Hotbar::BuildArcs(), Rising()
 ///    +-- kStick  --> Movement(), Running()
 ///    +-- kWorld  --> one finger   tap()   -> ClickedWorld(), WalkHere()
 ///                                 drag()  -> CameraTurn(), CameraTilt()
@@ -145,9 +145,16 @@ inline constexpr int kAttackButton = 0;
 inline constexpr int kPageButton = 1;
 inline constexpr int SkillButton(int skill) { return 2 + skill; }
 
+/// While swimming, when skills are refused. The attack disc and the one above.
+inline constexpr int kDiveButton = kAttackButton;
+inline constexpr int kRiseButton = SkillButton(2);
+
 TouchControls TouchControlsIn(Box screen);
 
 void DrawStick(const Fingers& fingers, const TouchControls& controls);
+
+/// In place of Hotbar::BuildArcs() while swimming.
+void DrawSwimDiscs(const Fingers& fingers, const TouchControls& controls);
 
 }  // namespace nanommo
 

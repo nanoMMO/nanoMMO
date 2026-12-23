@@ -158,6 +158,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 |---|---|
 | W A S D, or the arrows | Walk |
 | Shift | Run |
+| V and Space, in deep water | Dive and rise ([Swimming](gameplay.md#swimming)) |
 | Space | Swing what you hold at the monster picked, running up to it first |
 | 1 to 9, and with Shift | The skills on the hotbar's two rows |
 | A click on a monster | Picks it, to fight |

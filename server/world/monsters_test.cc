@@ -203,11 +203,11 @@ TEST(Monsters, KeepOffTheCrossing) {
   const auto [x, z] = camp;
   nanommo::Position at{.x = x + 20.0f, .z = z};
   for (float out = 20.0f; out > 0.0f; out -= 0.1f) {
-    nanommo::Prowl(island, at, x + out, z);
+    nanommo::Prowl(island, at, x + out, z, 0.0f);
   }
   EXPECT_GT(std::hypot(at.x - x, at.z - z), 11.9f);
   nanommo::Position leaving{.x = x, .z = z};
-  nanommo::Prowl(island, leaving, x + 0.1f, z);
+  nanommo::Prowl(island, leaving, x + 0.1f, z, 0.0f);
   EXPECT_NE(leaving.x, x);
 }
 

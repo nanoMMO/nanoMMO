@@ -28,6 +28,7 @@ struct Shunned {
 ///   . . o # . .
 ///   . . o # . .      cost      1 straight, sqrt(2) diagonal
 ///   . . * o o T      estimate  octile distance to T
+///                    water     kSwimCost times as much, for swimmers
 /// ```
 ///
 /// On a land with a castle, Route() joins such a path on the ground with one of
@@ -42,11 +43,19 @@ class Paths {
 
   static constexpr float kShunned = 8.0f;
 
+  /// Cost of a meter of water. A path swims where the way on land is longer by
+  /// more than that.
+  static constexpr float kSwimCost = 3.0f;
+
+  /// kYes also crosses water, except where the current is. Lava is crossed on
+  /// the way out alone.
+  enum class Swims { kNo, kYes };
+
   explicit Paths(const Terrain& terrain);
 
   /// Corners of the path without `from`, up to the closest square if `to` is
   /// out of reach. Empty if `to` is blocked.
-  std::vector<Place> Find(Place from, Place to,
+  std::vector<Place> Find(Place from, Place to, Swims swims = Swims::kNo,
                           std::span<const Shunned> shunned = {});
 
   /// Line of sight over open squares, outside of the shunned ground.
@@ -54,9 +63,12 @@ class Paths {
 
   bool Open(Place place) const;
 
+  /// Whether a path can swim there.
+  bool Wet(Place place) const;
+
   /// Find(), Clear() and Open() for positions with a storey.
   std::vector<Position> Route(const Terrain& terrain, Position from,
-                              Position to,
+                              Position to, Swims swims = Swims::kNo,
                               std::span<const Shunned> shunned = {});
   bool Straight(const Terrain& terrain, Position from, Position to) const;
   bool Stands(const Terrain& terrain, Position at) const;
@@ -68,7 +80,10 @@ class Paths {
   int SquareOf(Place place) const;
   Place Middle(int square) const;
   float Estimate(int square, int goal) const;
-  /// String pulling. Drops the squares between two that see each other.
+  /// Clear() over water too.
+  bool ClearAfloat(Place from, Place to) const;
+  /// String pulling. Drops the squares between two that see each other, within
+  /// a stretch of land or water.
   std::vector<Place> Straighten(Place from, const std::vector<Place>& squares,
                                 std::span<const Shunned> shunned) const;
   /// Steps from a gap too narrow for a square to the middle of an open square.
@@ -79,6 +94,9 @@ class Paths {
   int size_ = 0;
   float half_ = 0.0f;
   std::vector<bool> open_;
+  /// Squares that aren't open_ and can be swum.
+  std::vector<bool> water_;
+  bool lava_ = false;
   /// Walkable points half a square apart, points_ to a row.
   int points_ = 0;
   std::vector<bool> walkable_;

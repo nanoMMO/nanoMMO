@@ -261,7 +261,7 @@ int Storeys::CellOf(float x, float z) const {
          static_cast<int>((x - bounds_.x0) / kCell);
 }
 
-Storeys::Heights Storeys::At(float x, float z) const {
+Storeys::Heights Storeys::At(float x, float z, bool swims) const {
   Heights heights;
   heights.fill(kNone);
   heights[-kLowest] = 0.0f;
@@ -271,7 +271,7 @@ Storeys::Heights Storeys::At(float x, float z) const {
   }
   for (const uint16_t k : floors_in_[cell]) {
     const Floor& floor = plan_.floors[k];
-    if (floor.Has(x, z)) {
+    if (floor.Has(x, z) && !(swims && floor.spans)) {
       heights[floor.storey - kLowest] = floor.hole ? kNone : floor.Height(x, z);
     }
   }
@@ -304,13 +304,14 @@ std::optional<float> Storeys::Height(int storey, float x, float z) const {
   return std::nullopt;
 }
 
-bool Storeys::GroundOpen(float x, float z) const {
-  return !std::isnan(At(x, z)[-kLowest]);
+bool Storeys::GroundOpen(float x, float z, bool swims) const {
+  return !std::isnan(At(x, z, swims)[-kLowest]);
 }
 
 std::optional<Storeys::Footing> Storeys::Find(int storey, float height, float x,
-                                              float z, float ground) const {
-  Heights heights = At(x, z);
+                                              float z, float ground,
+                                              bool swims) const {
+  Heights heights = At(x, z, swims);
   if (!std::isnan(heights[-kLowest])) {
     heights[-kLowest] = ground;
   }
