@@ -22,9 +22,23 @@ std::string TimeLeft(uint32_t seconds);
 const protocol::Chat* WarAsk(const std::deque<protocol::Chat>& chat,
                              const protocol::Guild& yours, int64_t now);
 
+/// Counts a war down between the server's messages.
+class WarClock {
+ public:
+  /// Seconds left at now, in seconds of the client's clock.
+  uint32_t Left(const protocol::GuildWar& war, double now);
+
+ private:
+  uint32_t told_ = 0;
+  double told_at_ = 0.0;
+};
+
 class GuildWindow {
  public:
   void Invited(protocol::GuildInvite invite);
+
+  /// Seconds.
+  uint32_t WarLeft(const protocol::GuildWar& war);
 
   std::optional<protocol::GuildAction> BuildQuestion();
 
@@ -45,8 +59,7 @@ class GuildWindow {
   bool disbanding_ = false;
   // Time of the last ask answered.
   int64_t war_answered_ = 0;
-  uint32_t war_left_ = 0;
-  double war_news_at_ = 0.0;
+  WarClock war_clock_;
 };
 
 }  // namespace nanommo

@@ -44,6 +44,15 @@ std::string TimeLeft(uint32_t seconds) {
   return absl::StrCat(seconds / 60, past < 10 ? ":0" : ":", past);
 }
 
+uint32_t WarClock::Left(const protocol::GuildWar& war, double now) {
+  if (war.left() != told_) {
+    told_ = war.left();
+    told_at_ = now;
+  }
+  const auto since = static_cast<uint32_t>(std::max(0.0, now - told_at_));
+  return told_ > since ? told_ - since : 0;
+}
+
 const protocol::Chat* WarAsk(const std::deque<protocol::Chat>& chat,
                              const protocol::Guild& yours, int64_t now) {
   if (yours.rank() != protocol::RANK_LEADER || !yours.war().enemy().empty()) {
@@ -61,6 +70,10 @@ const protocol::Chat* WarAsk(const std::deque<protocol::Chat>& chat,
 void GuildWindow::Invited(protocol::GuildInvite invite) {
   invite_ = std::move(invite);
   invited_at_ = ImGui::GetTime();
+}
+
+uint32_t GuildWindow::WarLeft(const protocol::GuildWar& war) {
+  return war_clock_.Left(war, ImGui::GetTime());
 }
 
 std::optional<protocol::GuildAction> GuildWindow::BuildDisband(

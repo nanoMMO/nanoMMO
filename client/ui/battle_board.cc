@@ -154,7 +154,8 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   return max.y + Ui(10.0f);
 }
 
-float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
+float DrawWarBoard(const protocol::Guild& yours, uint32_t left,
+                   const Box& place) {
   constexpr float kScore = 46.0f;
   constexpr float kName = 22.0f;
   constexpr ImU32 kFriends = IM_COL32(190, 222, 122, 255);
@@ -175,8 +176,7 @@ float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
   const ImVec2 min{middle - half, place.min.y};
   const ImVec2 max{middle + half, place.min.y + Ui(88.0f)};
   looks::Dusk(min, max, 0.7f);
-  const std::string title =
-      absl::StrCat(Tr("Guild war"), "  ", TimeLeft(war.left()));
+  const std::string title = absl::StrCat(Tr("Guild war"), "  ", TimeLeft(left));
   const ImVec2 titled = looks::Extent(fonts.title, Ui(24.0f), title);
   looks::Write(draw, fonts.title, Ui(24.0f),
                {middle - titled.x / 2.0f, min.y + Ui(2.0f)}, looks::kOchre,

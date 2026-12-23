@@ -34,8 +34,9 @@ std::vector<std::pair<uint32_t, uint32_t>> Standards(
 float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
                       const Box& place);
 
-/// Score of a guild war. Returns the bottom edge.
-float DrawWarBoard(const protocol::Guild& yours, const Box& place);
+/// Score of a guild war with left seconds to go. Returns the bottom edge.
+float DrawWarBoard(const protocol::Guild& yours, uint32_t left,
+                   const Box& place);
 
 }  // namespace nanommo
 

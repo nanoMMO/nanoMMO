@@ -13,6 +13,18 @@ TEST(GuildWindow, SaysHowLongAWarHasLeftInMinutesAndSeconds) {
   EXPECT_EQ(nanommo::TimeLeft(0), "0:00");
 }
 
+TEST(GuildWindow, CountsAWarDownBetweenTheServersMessages) {
+  nanommo::WarClock clock;
+  nanommo::protocol::GuildWar war;
+  war.set_left(1800);
+  EXPECT_EQ(clock.Left(war, 100.0), 1800);
+  EXPECT_EQ(clock.Left(war, 112.5), 1788);
+  war.set_left(1779);
+  EXPECT_EQ(clock.Left(war, 121.0), 1779);
+  EXPECT_EQ(clock.Left(war, 122.0), 1778);
+  EXPECT_EQ(clock.Left(war, 9000.0), 0);
+}
+
 TEST(GuildWindow, ShowsTheLeaderAnAskForAWarForAMinute) {
   std::deque<nanommo::protocol::Chat> chat(3);
   chat[0].set_at(1000);

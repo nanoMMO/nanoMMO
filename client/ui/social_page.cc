@@ -142,7 +142,6 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
       Ui(page.small ? 8.0f : 20.0f);
   if (yours.has_war()) {
     const protocol::GuildWar& war = yours.war();
-    const auto since = static_cast<uint32_t>(ImGui::GetTime() - war_news_at_);
     y += looks::Say(draw, fonts.bold, Ui(21.0f), {left, y}, looks::kVermilion,
                     absl::Substitute(Tr("At war with $0"), war.enemy()));
     y += looks::Say(
@@ -151,9 +150,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                  absl::Substitute(Tr("Kills: $0 to $1"), war.kills(),
                                   war.enemy_kills()),
                  "    ",
-                 absl::Substitute(
-                     Tr("$0 left"),
-                     TimeLeft(war.left() > since ? war.left() - since : 0)))) +
+                 absl::Substitute(Tr("$0 left"), TimeLeft(WarLeft(war))))) +
          Ui(18.0f);
   }
   const bool leads = yours.rank() == protocol::RANK_LEADER;
