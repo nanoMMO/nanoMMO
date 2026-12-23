@@ -1287,8 +1287,8 @@ ground's square, which adds no draw call and no work per frame on the CPU.
 - Marks are drawn over the ground with their edges broken up by noise, in the land's earth mixed with a
   darker shade of the ground below them.
 
-On an M4 Pro at 1600 by 900 this adds 1 to 2% to the median time of a frame in the woods, about 4% to
-the fastest frames, and 4 to 11% to the triangles in sight. A land takes 80 to 240 ms longer to load.
+On an M4 Pro at 1600 by 900 this adds 1 to 5% to the median time of a frame in the woods, or 0.05 to
+0.25 ms, and 4 to 11% to the triangles in sight. A land takes 85 to 235 ms longer to load.
 
 ## Flocks
 
