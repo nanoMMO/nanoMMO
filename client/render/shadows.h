@@ -13,6 +13,20 @@ std::array<float, 3> ShadowSun(const std::array<float, 3>& sun);
 /// Radians, 27 degrees.
 inline constexpr float kShadowSunLowest = 0.4712389f;
 
+/// Meters. Half the width of the shadow map, and how far its middle is ahead of
+/// the camera's target.
+struct ShadowSpan {
+  float reach = 0.0f;
+  float ahead = 0.0f;
+};
+
+/// Share of the map from its middle where shadows are whole, as in world.frag.
+inline constexpr float kShadowWhole = 0.88f;
+
+/// Places the map with the ground at the lower edge of the screen in its whole
+/// part, and the rest of it ahead. aspect is the width by the height.
+ShadowSpan SpanOf(const Camera3D& camera, float aspect);
+
 /// Directional shadow map around the camera's target, after raylib's example.
 class ShadowMap {
  public:
@@ -45,6 +59,7 @@ class ShadowMap {
 
  private:
   int size_ = 0;
+  float reach_ = 0.0f;
   unsigned int framebuffer_ = 0;
   unsigned int depth_ = 0;
   Matrix light_;

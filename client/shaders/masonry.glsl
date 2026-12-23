@@ -328,5 +328,5 @@ float Indoors(Stonework work, vec3 world, mat4 lightSpace, float strength) {
   }
   vec4 seen = lightSpace * vec4(world, 1.0);
   vec2 edge = abs(seen.xy / seen.w);
-  return strength * (1.0 - smoothstep(0.8, 1.0, max(edge.x, edge.y)));
+  return strength * (1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y)));
 }

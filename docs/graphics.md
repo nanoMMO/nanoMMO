@@ -1978,8 +1978,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
   Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
-  browser or on a phone). It covers 44 m across the sun's view, centred 14 m ahead of what the camera
-  looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
+  browser or on a phone). It covers 48 m across the sun's view, or up to 96 m with the camera far out,
+  and `SpanOf` centers it ahead of what the camera looks at by as much as keeps the ground at the lower edge
+  of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves. The world's
   own shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
   shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
   through a shadow sampler, whose linear filter compares a depth with the four texels round a point and
