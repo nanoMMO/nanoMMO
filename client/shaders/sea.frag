@@ -26,6 +26,8 @@ uniform float pace;
 uniform float seconds;
 uniform vec3 eye;
 uniform float reach;
+// From 0 to 1, the share of the view from above.
+uniform float above;
 uniform float wavelength;
 uniform vec4 crust;
 uniform float plate;
@@ -158,6 +160,23 @@ uint Square(vec2 square) {
               uint(int(square.y)) * 19349663u);
 }
 
+// From 0 to 1, long strokes of light along the waves, for the view from above.
+// More of them on the way to the sun, `path` of 1.
+float Strokes(vec2 at, float path) {
+  vec2 cells = at * vec2(0.055, 0.2);
+  cells.y += 0.35 * sin(cells.x * 1.7);
+  vec2 cell = floor(cells);
+  float dice = Unit(Square(cell + 512.0));
+  vec2 inside = fract(cells) - 0.5;
+  float reach = 0.12 + 0.3 * fract(dice * 37.0);
+  float taper = max(1.0 - abs(inside.x) / reach, 0.0);
+  float pixel = fwidth(cells.y);
+  float wide = clamp(0.055 * taper, 0.6 * pixel, 1.8 * pixel);
+  float glows = 0.5 + 0.5 * sin(0.45 * seconds + 40.0 * dice);
+  return step(0.74 - 0.4 * path, dice) * step(0.001, taper) * glows *
+         (1.0 - smoothstep(0.6 * wide, wide, abs(inside.y)));
+}
+
 vec2 Point(vec2 cell) {
   uint h = Square(cell);
   return cell + 0.15 + 0.7 * vec2(Unit(Hash(h, 1u)), Unit(Hash(h, 2u)));
@@ -215,6 +234,14 @@ void main() {
                0.6 * Glowing(world.xz);
   vec3 added = color.rgb * light * color.a;
   float hidden = color.a;
+  if (above > 0.0) {
+    // Pale over the shoals and darker over the deep, in uneven bands.
+    float level = under + 0.6 * sin(world.x * 0.11 + 1.3 * sin(world.z * 0.07)) +
+                  0.4 * sin(world.z * 0.23 - world.x * 0.05);
+    float band = mix(mix(2.0, 1.0, smoothstep(2.2, 3.0, level)), 0.62,
+                     smoothstep(7.5, 9.5, level));
+    added *= mix(1.0, band, above * step(plate, 0.0));
+  }
 
   // In the shallows, waves gather the sun into wandering lines on the ground.
   vec2 spot = world.xz * 0.8;
@@ -416,6 +443,15 @@ void main() {
 
   hidden = max(hidden, 0.001);
   added = StyledWater(added, hidden, world);
+  if (above > 0.0 && glint > 0.0) {
+    float path = max(dot(reflect(-eyeward, vec3(0.0, 1.0, 0.0)),
+                         normalize(sun)), 0.0);
+    float strokes = Strokes(world.xz, path * path * path * path) *
+                    smoothstep(1.0, 3.0, under) *
+                    (1.0 - smoothstep(300.0, 700.0, depth));
+    added = mix(added, edge.rgb * min(light, 1.0) * hidden,
+                0.7 * above * strokes);
+  }
   vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
   // Alone, the wires of the bed show through the water's.
