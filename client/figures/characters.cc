@@ -4,7 +4,9 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -78,6 +80,11 @@ constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
 
+// In radians, which keeps what's on the back off the horse.
+constexpr float kRidingSlant = 55.0f * DEG2RAD;
+// In meters, between two blades where they cross on a back.
+constexpr float kApart = 0.005f;
+
 // Takes all a bone's corners to one point.
 constexpr Matrix kShrunk = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                             0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
@@ -133,6 +140,23 @@ std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
 std::vector<figures::Part> BodyOf(const figures::Figures& figures,
                                   const rig::Build* build) {
   return Thickened(Unfold(figures.body()), build);
+}
+
+std::vector<Vector3> Corners(const Model& weapon,
+                             const std::optional<Model>& glow,
+                             const Matrix& sized) {
+  std::vector<Vector3> corners;
+  const auto add = [&](const Mesh& mesh) {
+    const auto* at = reinterpret_cast<const Vector3*>(mesh.vertices);
+    for (const Vector3& corner : std::span(at, mesh.vertexCount)) {
+      corners.push_back(Vector3Transform(corner, sized));
+    }
+  };
+  add(weapon.meshes[0]);
+  if (glow) {
+    add(glow->meshes[0]);
+  }
+  return corners;
 }
 
 }  // namespace
@@ -217,9 +241,9 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
        ++i) {
     const std::string_view bone = character.model.skeleton.bones[i].name;
     if (bone == kRightHand) {
-      character.hand = i;
+      character.arms[0].hand = i;
     } else if (bone == kLeftHand) {
-      character.off_hand = i;
+      character.arms[1].hand = i;
     }
     if (!legs.empty() && bone == legs[0].ankle()) {
       left_foot = i;
@@ -235,6 +259,19 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
         character.clips[character.clip_for[motion]], left_foot, right_foot);
   }
   character.joints = FindJoints(character.model);
+  character.chest = character.joints[skills::CHEST];
+  character.arms[0].upper = character.joints[skills::RIGHT_ARM];
+  character.arms[0].lower = character.joints[skills::RIGHT_FOREARM];
+  character.arms[1].upper = character.joints[skills::LEFT_ARM];
+  character.arms[1].lower = character.joints[skills::LEFT_FOREARM];
+  if (character.dressed) {
+    character.rear = RearOf(character.model.meshes[0]);
+  }
+  if (character.arms[1].upper >= 0) {
+    character.rear.shoulder =
+        character.model.skeleton.bindPose[character.arms[1].upper]
+            .translation.x;
+  }
 }
 
 void Characters::Dress(Character& character, const figures::Figures& figures,
@@ -256,6 +293,7 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
         style.has_locks()
             ? GrowHair(character.model, hair_body, style.locks(), metre)
             : Parts(character.model, Unfold(style.parts()), metre);
+    hair.rear = RearOf(hair.model.meshes[0]);
     character.hairs[i] = hair;
   }
   character.dressed = true;
@@ -331,14 +369,11 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       MatrixScale(scale, scale, scale));
   // At rest the palm is down, with the fingers right and the thumb ahead.
   const float raise = RaiseOf(look) * DEG2RAD;
-  const Matrix along =
-      MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD), MatrixRotateY(raise));
-  const Matrix in_hand =
-      MatrixMultiply(along, MatrixTranslate(kFist.x, kFist.y, kFist.z));
-  const Matrix off_along =
-      MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD), MatrixRotateY(-raise));
-  const Matrix off_hand =
-      MatrixMultiply(off_along, MatrixTranslate(-kFist.x, kFist.y, kFist.z));
+  const auto gripped = [&](float side) {
+    return MatrixMultiply(MatrixMultiply(MatrixRotateX(90.0f * DEG2RAD),
+                                         MatrixRotateY(-side * raise)),
+                          MatrixTranslate(-side * kFist.x, kFist.y, kFist.z));
+  };
   const float middle_x = (box.min.x + box.max.x) / 2.0f;
   const float middle_z = (box.min.z + box.max.z) / 2.0f;
   if (const auto old = weapons_.find(id); old != weapons_.end()) {
@@ -356,8 +391,11 @@ void Characters::Hold(uint32_t id, const items::Look& look, Shader shader) {
       .picture = picture,
       .light = GlowOf(look),
       .emission = GetShaderLocation(shader, "emission"),
-      .grip = MatrixMultiply(sized, in_hand),
-      .off_grip = MatrixMultiply(sized, off_hand),
+      .sized = sized,
+      .grips = {gripped(-1.0f), gripped(1.0f)},
+      .sling =
+          SlingOf(Corners(weapon, glow, sized),
+                  look.has_polearm() || look.has_staff() || look.has_pole()),
       .hilt = {middle_x, box.min.y + 1.5f * look.grip() * height, middle_z},
       .tip = {middle_x, box.max.y, middle_z},
       .lean = look.has_flask()  ? 0.0f
@@ -408,6 +446,15 @@ uint32_t Characters::WeaponOf(const Figure& figure) const {
   return figure.weapon != 0 ? figure.weapon : armed_;
 }
 
+const Characters::Weapon* Characters::HeldIn(std::size_t hand,
+                                             const Figure& figure) const {
+  if (hand == 1) {
+    return SecondOf(figure);
+  }
+  const auto held = weapons_.find(WeaponOf(figure));
+  return held != weapons_.end() ? &held->second : nullptr;
+}
+
 const Characters::Weapon* Characters::SecondOf(const Figure& figure) const {
   for (const uint32_t item : figure.wearing) {
     if (const auto held = weapons_.find(item); held != weapons_.end()) {
@@ -430,6 +477,11 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
         .model = character.model, .dyed = look.dyed(), .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
     garment.model.meshes[0] = Parts(character.model, parts, metre);
+    garment.rear = RearOf(garment.model.meshes[0]);
+    garment.cloak = look.has_cloak();
+    if (slot == items::SLOT_OFF_HAND) {
+      garment.plate = PlateOf(garment.model.meshes[0]);
+    }
     character.garments[id] = garment;
   }
 }
@@ -607,6 +659,108 @@ const Characters::Character& Characters::For(const Figure& figure) const {
 
 void Characters::PoseAs(const Character& character,
                         const Figure& figure) const {
+  PoseBody(character, figure);
+  Carry(character, figure);
+}
+
+Rear Characters::RearUnder(const Character& character, const Figure& figure) {
+  Rear rear = character.rear;
+  if (figure.features) {
+    const auto hair = character.hairs.find(figure.features->hair);
+    if (hair != character.hairs.end()) {
+      // It falls over what's on the back.
+      rear.head = std::max(rear.head, hair->second.rear.head);
+    }
+  }
+  bool cloaked = false;
+  for (const uint32_t item : figure.wearing) {
+    const auto worn = character.garments.find(item);
+    if (worn != character.garments.end()) {
+      rear.Cover(worn->second.rear);
+      cloaked = cloaked || worn->second.cloak;
+    }
+  }
+  if (cloaked) {
+    rear.Cloak();
+  }
+  return rear;
+}
+
+const Characters::Garment* Characters::ShieldOf(const Character& character,
+                                                const Figure& figure) {
+  for (const uint32_t item : figure.wearing) {
+    const auto worn = character.garments.find(item);
+    if (worn != character.garments.end() &&
+        worn->second.slot == items::SLOT_OFF_HAND) {
+      return &worn->second;
+    }
+  }
+  return nullptr;
+}
+
+void Characters::Carry(const Character& character, const Figure& figure) const {
+  const Weapon* main = HeldIn(0, figure);
+  const Weapon* second = HeldIn(1, figure);
+  const Garment* shield =
+      second == nullptr ? ShieldOf(character, figure) : nullptr;
+  const bool away =
+      figure.stows[0].share > 0.0f || figure.stows[1].share > 0.0f;
+  const Rear rear = away ? RearUnder(character, figure) : Rear();
+  for (std::size_t hand = 0; hand < carried_.size(); ++hand) {
+    const ArmBones& arm = character.arms[hand];
+    const Weapon* weapon = hand == 0 ? main : second;
+    const bool flat = hand == 1 && shield != nullptr;
+    if (arm.hand < 0 || (weapon == nullptr && !flat)) {
+      continue;
+    }
+    const float side = hand == 0 ? -1.0f : 1.0f;
+    const Matrix* bones = character.model.boneMatrices;
+    Load load{.held = flat ? bones[arm.lower]
+                           : InHand(character, arm.hand, weapon->grips[hand])};
+    const Stow& stow = figure.stows[hand];
+    carried_[hand] = load.held;
+    if (stow.share <= 0.0f) {
+      continue;
+    }
+    const Matrix& chest = bones[character.chest];
+    Rear under = rear;
+    if (flat) {
+      const Transform& wrist = character.model.skeleton.bindPose[arm.hand];
+      load.grip = Vector3Subtract(wrist.translation, kFist);
+      load.take = Vector3Add(shield->plate.middle, {0.1f, 0.0f, 0.12f});
+      load.hung = MatrixMultiply(OnBack(shield->plate, under), chest);
+    } else {
+      const float below = hand == 1 && main != nullptr
+                              ? 2.0f * main->sling.slim + kApart
+                          : shield != nullptr ? shield->plate.thick
+                                              : 0.0f;
+      under.high += below;
+      under.low += below;
+      load.take.y = weapon->sling.take;
+      Sling sling = weapon->sling;
+      if (figure.riding) {
+        sling.slant = std::max(sling.slant, kRidingSlant);
+      }
+      load.hung = MatrixMultiply(OnBack(sling, under, side), chest);
+    }
+    carried_[hand] = load.hung;
+    if (stow.share >= 1.0f) {
+      continue;
+    }
+    const float climb = stow.Climb();
+    const Way way = flat ? FlatWayOf(load, chest, side)
+                         : WayOf(load, chest, side, weapon->sling.upright);
+    if (!stow.hung()) {
+      carried_[hand] = CarriedAt(load, way, climb);
+    }
+    Model model = character.model;
+    Reach(arm, HandAt(load, way, 0.0f), HandAt(load, way, climb), way.elbow,
+          climb, model);
+  }
+}
+
+void Characters::PoseBody(const Character& character,
+                          const Figure& figure) const {
   if (figure.riding) {
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
     UpdateModelAnimation(character.model, *rest.clip, rest.frame);
@@ -692,24 +846,49 @@ Matrix Characters::InHand(const Character& character, int hand_bone,
 
 std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
     const Figure& figure) const {
-  const auto held = weapons_.find(WeaponOf(figure));
-  if (characters_.empty() || held == weapons_.end()) {
+  const Weapon* held = HeldIn(0, figure);
+  if (characters_.empty() || held == nullptr) {
     return std::nullopt;
   }
   const Character& character = For(figure);
-  if (character.hand < 0) {
+  if (character.arms[0].hand < 0) {
     return std::nullopt;
   }
   PoseAs(character, figure);
-  const Matrix world =
-      MatrixMultiply(InHand(character, character.hand, held->second.grip),
-                     Placed(character, figure));
-  return std::pair{Vector3Transform(held->second.hilt, world),
-                   Vector3Transform(held->second.tip, world)};
+  const Matrix world = MatrixMultiply(MatrixMultiply(held->sized, carried_[0]),
+                                      Placed(character, figure));
+  return std::pair{Vector3Transform(held->hilt, world),
+                   Vector3Transform(held->tip, world)};
 }
 
 // In meters round a fist, as far as the grip of a sword sticks out.
 constexpr float kGrip = 0.13f;
+
+// How far up its way a hand is behind the shoulder.
+constexpr float kOver = 0.6f;
+
+std::optional<Slung> Characters::SlungIn(const Character& character,
+                                         const Figure& figure, std::size_t hand,
+                                         const Matrix& placed) const {
+  const Stow& stow = figure.stows[hand];
+  if (character.arms[hand].hand < 0 || (!stow.hung() && stow.Climb() < kOver)) {
+    return std::nullopt;
+  }
+  const Matrix world = MatrixMultiply(carried_[hand], placed);
+  if (const Weapon* held = HeldIn(hand, figure); held != nullptr) {
+    return Slung{.from = Vector3Transform({0, held->sling.foot, 0}, world),
+                 .to = Vector3Transform({0, held->sling.tip, 0}, world),
+                 .wide = held->sling.wide,
+                 .thick = std::max(held->sling.slim, held->sling.thick)};
+  }
+  const Garment* shield = hand == 1 ? ShieldOf(character, figure) : nullptr;
+  if (shield == nullptr) {
+    return std::nullopt;
+  }
+  const Vector3 middle = Vector3Transform(shield->plate.middle, world);
+  return Slung{
+      .from = middle, .to = middle, .wide = shield->plate.reach, .thick = 0.0f};
+}
 
 Torso Characters::TorsoOf(const Figure& figure) const {
   const Character& character = For(figure);
@@ -738,6 +917,10 @@ Torso Characters::TorsoOf(const Figure& figure) const {
       {hips, waist, 0.155f * belly},
       {waist, Vector3Lerp(hips, neck, 0.6f), 0.15f * girth}};
   const float shoulder = 0.095f * thick;
+  std::array<std::optional<Slung>, 2> slung;
+  for (std::size_t hand = 0; hand < slung.size(); ++hand) {
+    slung[hand] = SlungIn(character, figure, hand, placed);
+  }
   for (const std::string side : {"Left", "Right"}) {
     const Vector3 knee = at(side + "Leg");
     const Vector3 ankle = at(side + "Foot");
@@ -750,8 +933,13 @@ Torso Characters::TorsoOf(const Figure& figure) const {
     // From a little below the joint, which leaves the shoulder to the cloak.
     limbs.push_back(
         {Vector3Lerp(at(side + "Arm"), elbow, 0.2f), elbow, shoulder});
+    const Stow& stow = figure.stows[side == "Left" ? 1 : 0];
+    // Over the shoulder, an arm goes outside of the cloak.
+    if (stow.Climb() > kOver) {
+      continue;
+    }
     limbs.push_back({elbow, fist, 0.07f * thick});
-    if (figure.weapon != 0) {
+    if (figure.weapon != 0 && !stow.hung()) {
       limbs.push_back({fist, fist, kGrip});
     }
   }
@@ -761,7 +949,8 @@ Torso Characters::TorsoOf(const Figure& figure) const {
           .hips = hips,
           .floor = figure.position.y,
           .shoulder = shoulder,
-          .limbs = std::move(limbs)};
+          .limbs = std::move(limbs),
+          .slung = slung};
 }
 
 void Characters::Draw(const Figure& figure, Color color) const {
@@ -778,8 +967,8 @@ void Characters::Draw(const Figure& figure, Color color) const {
     }
     for (const int bone : piece->second.bones) {
       character.model.boneMatrices[bone] = kShrunk;
-      right_hand = right_hand && bone != character.hand;
-      left_hand = left_hand && bone != character.off_hand;
+      right_hand = right_hand && bone != character.arms[0].hand;
+      left_hand = left_hand && bone != character.arms[1].hand;
     }
   }
   const float flash = figure.flash * kFlash;
@@ -801,9 +990,12 @@ void Characters::Draw(const Figure& figure, Color color) const {
   }
   bool body = false;
   bool legs = false;
+  // Off the arm, it's drawn apart.
+  const Garment* shield =
+      figure.stows[1].share > 0.0f ? ShieldOf(character, figure) : nullptr;
   for (const uint32_t item : figure.wearing) {
     const auto worn = character.garments.find(item);
-    if (worn != character.garments.end()) {
+    if (worn != character.garments.end() && &worn->second != shield) {
       draw(worn->second.model, worn->second.dyed ? color : WHITE);
       body = body || worn->second.slot == items::SLOT_BODY;
       legs = legs || worn->second.slot == items::SLOT_LEGS;
@@ -832,17 +1024,21 @@ void Characters::Draw(const Figure& figure, Color color) const {
     DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, tint);
   }
 
-  auto hold = [&](const Weapon& item, int hand, const Matrix& grip) {
-    DrawWeapon(item, MatrixMultiply(InHand(character, hand, grip), placed),
-               WHITE, true);
-  };
-  const auto held = weapons_.find(WeaponOf(figure));
-  if (held != weapons_.end() && character.hand >= 0 && right_hand) {
-    hold(held->second, character.hand, held->second.grip);
+  if (shield != nullptr) {
+    Model model = shield->model;
+    model.transform = MatrixMultiply(model.transform, placed);
+    model.boneMatrices[character.arms[1].lower] = carried_[1];
+    DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, shield->dyed ? color : WHITE);
   }
-  const Weapon* second = SecondOf(figure);
-  if (second != nullptr && character.off_hand >= 0 && left_hand) {
-    hold(*second, character.off_hand, second->off_grip);
+  for (const auto& [hand, there] :
+       {std::pair{0uz, right_hand}, std::pair{1uz, left_hand}}) {
+    const Weapon* held = HeldIn(hand, figure);
+    if (held != nullptr && character.arms[hand].hand >= 0 && there) {
+      DrawWeapon(
+          *held,
+          MatrixMultiply(MatrixMultiply(held->sized, carried_[hand]), placed),
+          WHITE, true);
+    }
   }
   constexpr float kNone = 0.0f;
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);
@@ -879,21 +1075,14 @@ void Characters::DrawGhost(const Figure& figure, Color color) const {
   Model body = character.model;
   body.transform = MatrixMultiply(body.transform, placed);
   DrawModel(body, {0.0f, 0.0f, 0.0f}, 1.0f, color);
-  const auto held = weapons_.find(WeaponOf(figure));
-  if (held != weapons_.end() && character.hand >= 0) {
-    DrawWeapon(
-        held->second,
-        MatrixMultiply(InHand(character, character.hand, held->second.grip),
-                       placed),
-        color, false);
-  }
-  const Weapon* second = SecondOf(figure);
-  if (second != nullptr && character.off_hand >= 0) {
-    DrawWeapon(
-        *second,
-        MatrixMultiply(InHand(character, character.off_hand, second->off_grip),
-                       placed),
-        color, false);
+  for (std::size_t hand = 0; hand < carried_.size(); ++hand) {
+    const Weapon* held = HeldIn(hand, figure);
+    if (held != nullptr && character.arms[hand].hand >= 0) {
+      DrawWeapon(
+          *held,
+          MatrixMultiply(MatrixMultiply(held->sized, carried_[hand]), placed),
+          color, false);
+    }
   }
   constexpr float kNone = 0.0f;
   SetShaderValue(shader_, emission_, &kNone, SHADER_UNIFORM_FLOAT);

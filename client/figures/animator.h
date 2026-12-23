@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_ANIMATOR_H_
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -13,6 +14,7 @@
 
 #include <raylib.h>
 
+#include "client/figures/slings.h"
 #include "client/physics/physics.h"
 #include "common/content/content.h"
 #include "common/content/figures.h"
@@ -68,6 +70,8 @@ struct Figure {
   bool spider = false;
   uint32_t weapon = 0;
   std::vector<uint32_t> wearing;
+  /// What's in the main hand, and in the other.
+  std::array<Stow, 2> stows;
   bool body = true;
   /// A monster's id, or in a duel, a player's.
   uint32_t target = 0;

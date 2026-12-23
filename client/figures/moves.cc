@@ -1,5 +1,7 @@
 #include "client/figures/moves.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <map>
 #include <string>
@@ -40,6 +42,17 @@ Matrix ToMatrix(const Transform& t) {
       MatrixMultiply(MatrixScale(t.scale.x, t.scale.y, t.scale.z),
                      QuaternionToMatrix(t.rotation)),
       MatrixTranslate(t.translation.x, t.translation.y, t.translation.z));
+}
+
+void Skin(Model& model, int bone) {
+  model.boneMatrices[bone] =
+      MatrixMultiply(MatrixInvert(ToMatrix(model.skeleton.bindPose[bone])),
+                     ToMatrix(model.currentPose[bone]));
+}
+
+Vector3 Beside(Vector3 way, Vector3 axis) {
+  return Vector3Normalize(
+      Vector3Subtract(way, Vector3Scale(axis, Vector3DotProduct(way, axis))));
 }
 
 }  // namespace
@@ -155,9 +168,51 @@ void Apply(const Bend& bend, const Joints& joints, float metre, Model& model) {
   Turn(bend, joints, metre, model.skeleton, model.currentPose);
   for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
        ++bone) {
-    model.boneMatrices[bone] =
-        MatrixMultiply(MatrixInvert(ToMatrix(model.skeleton.bindPose[bone])),
-                       ToMatrix(model.currentPose[bone]));
+    Skin(model, bone);
+  }
+}
+
+void Reach(const ArmBones& arm, Vector3 held, Vector3 to,
+           const std::array<Vector3, 2>& elbow, float share, Model& model) {
+  Transform& upper = model.currentPose[arm.upper];
+  Transform& lower = model.currentPose[arm.lower];
+  Transform& hand = model.currentPose[arm.hand];
+  const Vector3 shoulder = upper.translation;
+  const Vector3 bone = Vector3Subtract(lower.translation, shoulder);
+  const Vector3 rest = Vector3Subtract(held, lower.translation);
+  const float a = Vector3Length(bone);
+  const float b = Vector3Length(rest);
+  const Vector3 toward = Vector3Subtract(to, shoulder);
+  const Vector3 axis = Vector3Normalize(toward);
+  const float gap = std::clamp(Vector3Length(toward),
+                               std::abs(a - b) + 0.01f * a, 0.999f * (a + b));
+  const float along = (a * a - b * b + gap * gap) / (2.0f * gap);
+  const float out = std::sqrt(std::max(a * a - along * along, 0.0f));
+  const Vector3 now = Vector3Subtract(held, shoulder);
+  const Vector3 pointing = Beside(bone, Vector3Normalize(now));
+  const Vector3 side =
+      Beside(Vector3Lerp(Vector3Lerp(pointing, elbow[0], share),
+                         Vector3Lerp(elbow[0], elbow[1], share), share),
+             axis);
+  const Vector3 bent =
+      Vector3Add(Vector3Scale(axis, along), Vector3Scale(side, out));
+  const Quaternion first = QuaternionFromVector3ToVector3(
+      Vector3Normalize(bone), Vector3Normalize(bent));
+  const Vector3 left = Vector3Subtract(Vector3Scale(axis, gap), bent);
+  const Quaternion second = QuaternionMultiply(
+      QuaternionFromVector3ToVector3(
+          Vector3Normalize(Vector3RotateByQuaternion(rest, first)),
+          Vector3Normalize(left)),
+      first);
+  const Vector3 wrist = Vector3RotateByQuaternion(
+      Vector3Subtract(hand.translation, lower.translation), second);
+  lower.translation = Vector3Add(shoulder, bent);
+  hand.translation = Vector3Add(lower.translation, wrist);
+  upper.rotation = QuaternionMultiply(first, upper.rotation);
+  lower.rotation = QuaternionMultiply(second, lower.rotation);
+  hand.rotation = QuaternionMultiply(second, hand.rotation);
+  for (const int moved : {arm.upper, arm.lower, arm.hand}) {
+    Skin(model, moved);
   }
 }
 

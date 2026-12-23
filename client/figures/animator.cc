@@ -36,6 +36,24 @@ float Turn(float from, float to, float step) {
   return from + std::clamp(gap, -step, step);
 }
 
+bool Fishing(const skills::Fishing& fishing, uint32_t skill) {
+  return skill != 0 && (skill == fishing.cast() || skill == fishing.wait() ||
+                        skill == fishing.bite() || skill == fishing.reel());
+}
+
+// Fishing takes the rod in the main hand alone.
+void Handle(Figure& figure, bool hurt, const skills::Fishing& fishing,
+            float seconds) {
+  if (figure.to == protocol::MOTION_DEAD) {
+    return;
+  }
+  const bool fishes = figure.fishing || Fishing(fishing, figure.to_skill);
+  const bool fights = figure.to == protocol::MOTION_ATTACK ||
+                      (figure.to == protocol::MOTION_SKILL && !fishes);
+  figure.stows[0].Update(fights || fishes, hurt, seconds);
+  figure.stows[1].Update(fights, hurt, seconds);
+}
+
 template <typename Unit>
 Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
               uint32_t skill, uint32_t casts, float seconds) {
@@ -54,6 +72,11 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
                                .to_skill = skill};
   if (back) {
     figure.rise = 0.0f;
+  }
+  if constexpr (std::is_same_v<Unit, protocol::Player>) {
+    if (found == figures.end() || back) {
+      figure.stows.fill(kStowed);
+    }
   }
   figure.rise = std::min(figure.rise + seconds / Animator::kRise, 1.0f);
   figure.id = unit.id();
@@ -249,6 +272,11 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
                                Metres(player.fishing().z_cm())};
       figure.stance = content_.skills.fishing.wait();
     }
+    const auto was = players_.find(player.id());
+    Handle(figure,
+           was != players_.end() && figure.health < was->second.health &&
+               figure.max_health == was->second.max_health,
+           content_.skills.fishing, seconds);
     figure.features =
         player.has_looks()
             ? std::optional(FeaturesOf(content_.figures, player.looks()))
