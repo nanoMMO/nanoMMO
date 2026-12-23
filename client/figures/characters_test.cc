@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 
+#include <raymath.h>
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
@@ -79,6 +81,48 @@ TEST(Characters, BuildsTheCatOnItsOwnRigAtItsOwnPace) {
   const float loops = cats.GaitOf(walking)->loops;
   cats.MoveAt(3.0f * rig.walk().speed(), rig.run().speed());
   EXPECT_NEAR(cats.GaitOf(walking)->loops, 3.0f * loops, 1e-4f);
+}
+
+TEST(Characters, LeavesAnIdleForAnAttackWithoutAJump) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  nanommo::Characters people(content.rig, shader, content.figures);
+  people.Learn(5, content.skills.by_id.at(5).look());
+  const int hand = people.BoneOf("RightHand");
+
+  nanommo::Figure stands{.id = 0, .to_time = 8.0f};
+  stands.stows.fill(nanommo::kStowed);
+  nanommo::Figure plain = stands;
+  float moved = 0.0f;
+  for (uint32_t id = 4; id < 200; id += 4) {
+    stands.id = id;
+    plain.id = id;
+    plain.to_time = 0.0f;
+    nanommo::Figure attacks = stands;
+    attacks.from_time = stands.to_time;
+    attacks.to = nanommo::protocol::MOTION_SKILL;
+    attacks.to_skill = 5;
+    attacks.to_time = 0.0f;
+    attacks.blend = 0.0f;
+    const Vector3 at = people.BoneAt(stands, hand).at;
+    moved = std::max(moved, Vector3Distance(at, people.BoneAt(plain, hand).at));
+    EXPECT_LT(Vector3Distance(people.BoneAt(attacks, hand).at, at), 0.02f)
+        << id;
+
+    attacks.to_time = 0.4f;
+    attacks.blend = 1.0f;
+    nanommo::Figure ran = attacks;
+    ran.from = nanommo::protocol::MOTION_RUN;
+    EXPECT_LT(Vector3Distance(people.BoneAt(attacks, hand).at,
+                              people.BoneAt(ran, hand).at),
+              1e-4f)
+        << id;
+  }
+  EXPECT_GT(moved, 0.4f);
 }
 
 TEST(Characters, DrawsTheWildcatOnFourLegs) {
@@ -155,6 +199,7 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   nanommo::Offscreen target(256, 256);
   nanommo::Content content;
   content.rig = GamesContent().rig;
+  content.rig.clear_idles();
   content.figures = *nanommo::ParseFigures(R"pb(
     body {
       shape: SHAPE_LIMB
@@ -216,6 +261,7 @@ TEST(Characters, DrawsWhatAPlayerWearsOverTheirFigure) {
   EXPECT_GT(orange.r, orange.g);
   EXPECT_GT(orange.g, orange.b);
   renderer.set_figures({{.id = 2, .wearing = {8}}});
+  renderer.Animate(5.0f);
   target.Render(renderer);
   const nanommo::Pixel blue = target.ReadPixel(chest.x, chest.y);
   EXPECT_GT(blue.b, blue.g);

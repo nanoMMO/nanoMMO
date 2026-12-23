@@ -71,6 +71,8 @@ message Body {
   bool falls_apart = 6;
   // Read by the client only.
   Material material = 7;
+  // Replace the rig's.
+  repeated rig.Idle idles = 8;
 }
 
 // `item` is an Items.items id, `chance` is in [0, 1].

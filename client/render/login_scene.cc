@@ -679,6 +679,7 @@ void LoginScene::Stand(Figure figure, const Stance& stance, float seconds) {
   const auto [entry, added] = standing_.try_emplace(figure.id);
   Standing& there = entry->second;
   figure.riding = Rides(figure);
+  figure.stows.fill(kKept);
   const bool sits = stance.sits && sit_ != 0 && !figure.riding;
   if (added) {
     there.at = to;
@@ -714,6 +715,7 @@ void LoginScene::Stand(Figure figure, const Stance& stance, float seconds) {
   const auto begin = [&](float time) {
     figure.from = figure.to;
     figure.from_time = figure.to_time;
+    figure.from_emote = was.emote;
     figure.to = motion;
     figure.to_time = time;
     figure.blend = 0.0f;

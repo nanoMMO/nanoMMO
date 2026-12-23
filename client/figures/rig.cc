@@ -4,13 +4,12 @@
 #include <cmath>
 #include <cstring>
 #include <numbers>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
 #include <raymath.h>
 
+#include "client/figures/legs.h"
 #include "client/figures/moves.h"
 #include "common/content/rig.h"
 
@@ -21,19 +20,11 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kFramesPerSecond = 60.0f;
 
-// In meters behind the ankle.
-constexpr float kHeel = 0.04f;
-
-constexpr float kToesOut = 6.0f * DEG2RAD;
-
 // The share of the body's lean the head takes back, to look ahead.
 constexpr float kLookUp = 0.6f;
 
 // As a share of the elbow's bend.
 constexpr float kWrist = 0.8f;
-
-// The share of its length past which a leg straightens more slowly.
-constexpr float kStraight = 0.97f;
 
 // As shares of a foot's time on the ground.
 constexpr float kFlat = 0.15f;
@@ -46,38 +37,8 @@ float Smooth(float t) {
   return t * t * (3.0f - 2.0f * t);
 }
 
-int BoneNamed(const ModelSkeleton& skeleton, std::string_view name) {
-  for (int i = 0; i < static_cast<int>(skeleton.boneCount); ++i) {
-    if (name == skeleton.bones[i].name) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-Quaternion Aim(Vector3 from, Vector3 from_front, Vector3 to, Vector3 to_front) {
-  auto frame = [](Vector3 along, Vector3 front) {
-    const Vector3 y = Vector3Normalize(along);
-    const Vector3 z = Vector3Normalize(
-        Vector3Subtract(front, Vector3Scale(y, Vector3DotProduct(front, y))));
-    const Vector3 x = Vector3CrossProduct(y, z);
-    return QuaternionFromMatrix(Matrix{x.x, y.x, z.x, 0.0f, x.y, y.y, z.y, 0.0f,
-                                       x.z, y.z, z.z, 0.0f, 0.0f, 0.0f, 0.0f,
-                                       1.0f});
-  };
-  return QuaternionNormalize(QuaternionMultiply(
-      frame(to, to_front), QuaternionInvert(frame(from, from_front))));
-}
-
-// 1 is left and -1 right, and the landings are shares of the cycle.
-struct Leg {
-  int hip = -1;
-  int knee = -1;
-  int ankle = -1;
-  int ball = -1;
-  int tip = -1;
-  float side = 1.0f;
-  Vector3 bend{0.0f, 0.0f, 1.0f};
+// Landings as shares of the cycle.
+struct Leg : LegBones {
   float walk_lands = 0.0f;
   float run_lands = 0.0f;
 };
@@ -90,11 +51,6 @@ float Lands(const rig::Gait& gait, std::size_t leg) {
   return leg % 2 == 0 ? 0.0f : 0.5f;
 }
 
-struct Step {
-  Vector3 ankle;
-  float pitch = 0.0f;
-};
-
 class Poser {
  public:
   Poser(const rig::Rig& rig, const Model& model)
@@ -102,25 +58,9 @@ class Poser {
         rest_(model.skeleton.bindPose,
               model.skeleton.bindPose + model.skeleton.boneCount),
         joints_(FindJoints(model)) {
-    const std::vector<rig::Leg> legs = Legs(rig);
+    const std::vector<LegBones> legs = FindLegs(rig, model);
     for (std::size_t i = 0; i < legs.size(); ++i) {
-      const rig::Leg& leg = legs[i];
-      const int hip = Bone(leg.hip());
-      const float side =
-          hip >= 0 && rest_[hip].translation.x < 0.0f ? -1.0f : 1.0f;
-      const Vector3 bend =
-          leg.has_bend() ? Vector3Normalize({side * leg.bend().x(),
-                                             leg.bend().y(), leg.bend().z()})
-                         : Vector3{0.0f, 0.0f, leg.backward() ? -1.0f : 1.0f};
-      legs_.push_back({.hip = hip,
-                       .knee = Bone(leg.knee()),
-                       .ankle = Bone(leg.ankle()),
-                       .ball = leg.ball().empty() ? -1 : Bone(leg.ball()),
-                       .tip = leg.tip().empty() ? -1 : Bone(leg.tip()),
-                       .side = side,
-                       .bend = bend,
-                       .walk_lands = Lands(rig.walk(), i),
-                       .run_lands = Lands(rig.run(), i)});
+      legs_.push_back({legs[i], Lands(rig.walk(), i), Lands(rig.run(), i)});
     }
     skills::Move stance;
     *stance.add_keys() = rig.stance();
@@ -147,98 +87,15 @@ class Poser {
     return {ankle.x, 0.0f, ankle.z};
   }
 
-  // ground is the point under the ankle, as it would be with the foot flat.
   Step Place(const Leg& leg, Vector3 ground, float pitch) const {
-    const Vector3 rest_ankle = rest_[leg.ankle].translation;
-    const Vector3 under = {rest_ankle.x, 0.0f, rest_ankle.z};
-    const Vector3 end = pitch > 0.0f && leg.tip >= 0
-                            ? Vector3{rest_[leg.tip].translation.x, 0.0f,
-                                      rest_[leg.tip].translation.z}
-                            : Vector3{under.x, 0.0f, under.z - kHeel};
-    const Vector3 touch = Vector3Add(
-        ground,
-        Vector3RotateByQuaternion(Vector3Subtract(end, under), Yaw(leg)));
-    return {.ankle = Vector3Add(
-                touch, Vector3RotateByQuaternion(
-                           Vector3Subtract(rest_ankle, end), Foot(leg, pitch))),
-            .pitch = pitch};
+    return PlaceFoot(leg, rest_.data(), ground, pitch);
   }
 
   void Reach(Pose& pose, const Leg& leg, const Step& step) const {
-    const Vector3 rest_ankle = rest_[leg.ankle].translation;
-    const Quaternion yaw = Yaw(leg);
-    const Quaternion foot = Foot(leg, step.pitch);
-    const Vector3 ankle = step.ankle;
-    const Vector3 hip = pose[leg.hip].translation;
-    const Vector3 rest_hip = rest_[leg.hip].translation;
-    const Vector3 rest_knee = rest_[leg.knee].translation;
-    const float thigh = Vector3Distance(rest_hip, rest_knee);
-    const float shin = Vector3Distance(rest_knee, rest_ankle);
-    const Vector3 front = Vector3RotateByQuaternion({0.0f, 0.0f, 1.0f}, yaw);
-    const Vector3 bends = Vector3RotateByQuaternion(leg.bend, yaw);
-    const Vector3 gap = Vector3Subtract(ankle, hip);
-    const float length = thigh + shin;
-    const float soft = kStraight * length;
-    float reach = std::max(Vector3Length(gap), std::fabs(thigh - shin));
-    if (reach > soft) {
-      const float rest = length - soft;
-      reach = soft + rest * (1.0f - std::exp(-(reach - soft) / rest));
-    }
-    const Vector3 along = Vector3Normalize(gap);
-    const Vector3 out = Vector3Normalize(Vector3Subtract(
-        bends, Vector3Scale(along, Vector3DotProduct(bends, along))));
-    const float cosine =
-        (thigh * thigh + reach * reach - shin * shin) / (2.0f * thigh * reach);
-    const float sine = std::sqrt(std::max(0.0f, 1.0f - cosine * cosine));
-    const Vector3 knee =
-        Vector3Add(hip, Vector3Add(Vector3Scale(along, thigh * cosine),
-                                   Vector3Scale(out, thigh * sine)));
-    const Vector3 placed = Vector3Add(hip, Vector3Scale(along, reach));
-
-    const Vector3 ahead{0.0f, 0.0f, 1.0f};
-    pose[leg.hip].rotation = Aim(Vector3Subtract(rest_knee, rest_hip), ahead,
-                                 Vector3Subtract(knee, hip), front);
-    pose[leg.knee] = {
-        .translation = knee,
-        .rotation = Aim(Vector3Subtract(rest_ankle, rest_knee), ahead,
-                        Vector3Subtract(placed, knee), front),
-        .scale = {1.0f, 1.0f, 1.0f}};
-    pose[leg.ankle] = {
-        .translation = placed, .rotation = foot, .scale = {1.0f, 1.0f, 1.0f}};
-    if (leg.ball >= 0) {
-      pose[leg.ball] = {
-          .translation = Vector3Add(
-              placed,
-              Vector3RotateByQuaternion(
-                  Vector3Subtract(rest_[leg.ball].translation, rest_ankle),
-                  foot)),
-          .rotation = foot,
-          .scale = {1.0f, 1.0f, 1.0f}};
-    }
-    if (leg.ball >= 0 && leg.tip >= 0) {
-      pose[leg.tip] = {.translation = Vector3Add(
-                           pose[leg.ball].translation,
-                           Vector3RotateByQuaternion(
-                               Vector3Subtract(rest_[leg.tip].translation,
-                                               rest_[leg.ball].translation),
-                               foot)),
-                       .rotation = foot,
-                       .scale = {1.0f, 1.0f, 1.0f}};
-    }
+    ReachFoot(leg, rest_.data(), step, pose.data());
   }
 
  private:
-  int Bone(const std::string& name) const { return BoneNamed(skeleton_, name); }
-
-  static Quaternion Yaw(const Leg& leg) {
-    return QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, leg.side * kToesOut);
-  }
-
-  static Quaternion Foot(const Leg& leg, float pitch) {
-    return QuaternionMultiply(
-        Yaw(leg), QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, pitch));
-  }
-
   ModelSkeleton skeleton_;
   Pose rest_;
   Pose standing_;
