@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// grid[j, i] is the i-th cell of row j, and stops the program out of range.
+/// 2D view of row-major cells, indexed [row, column]. CHECK-fails out of range.
 template <typename T>
 class Grid {
  public:
@@ -35,13 +35,13 @@ class Grid {
   int columns_;
 };
 
-/// In meters, for a trunk of the usual size. TrunkReach() has the others.
+/// Meters from the land's center, +x east, +z south.
 struct Place {
   float x = 0.0f;
   float z = 0.0f;
 };
 
-/// To the nearest millimeter.
+/// Rounds to millimeters.
 constexpr Position PositionOf(Place place) {
   return {.x = place.x, .z = place.z};
 }
@@ -50,26 +50,26 @@ constexpr Place PlaceOf(Position at) {
   return {.x = at.x.metres(), .z = at.z.metres()};
 }
 
-/// In meters, before the tree's own scale.
+/// Height of the tree model at scale 1. Meters.
 constexpr float kTreeHeight = 5.0f;
 
 struct Tree {
   float x = 0.0f;
   float z = 0.0f;
   float yaw = 0.0f;
-  /// A share of the usual size, up to six for a giant.
+  /// 1 is the usual size, a giant is up to 6.
   float scale = 1.0f;
-  /// Its place in the land's wild species, and then its old wood's, or -1.
+  /// Index into the wild species of the land, then of the old wood, or -1.
   int wild = -1;
 };
 
 struct Rock {
   float x = 0.0f;
   float z = 0.0f;
-  /// In meters across.
+  /// Diameter in meters.
   float size = 1.0f;
   float yaw = 0.0f;
-  /// What the client grows the rock from.
+  /// Seed of the client's rock mesh.
   uint32_t seed = 0;
 };
 
@@ -78,7 +78,7 @@ struct Size {
   float spread = 0.0f;
 };
 
-/// As world.proto's Lake.
+/// See Lake in common/content/world.proto.
 struct Lake {
   float across = 0.0f;
   float out = 0.0f;
@@ -87,33 +87,33 @@ struct Lake {
   float dry = 0.0f;
 };
 
-/// Its x and z, at the angle the world's seed picks.
+/// Center of the lake. The seed picks the direction.
 std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake);
 
-/// As world.proto's OldWood.
+/// See OldWood in common/content/world.proto.
 struct OldWood {
   float across = 0.0f;
   float out = 0.0f;
   float tall = 0.0f;
   float giants = 0.0f;
-  /// The weights of its species, or none for the land's.
+  /// Weights of the wild species. Empty uses the land's.
   std::vector<uint32_t> wild;
 };
 
-/// As world.proto's Town.
+/// See Town in common/content/world.proto.
 struct Town {
   float radius = 0.0f;
   float bulge = 0.0f;
   float bank_low = 0.0f;
   float bank_rise = 0.0f;
   float way_in = 0.0f;
-  /// In meters, how far in and out of its line the wall blocks players.
+  /// Collision of the wall inside and outside its center line. Meters.
   float wall_in = 0.0f;
   float wall_out = 0.0f;
   float wall_height = 0.0f;
 };
 
-/// As world.proto's Trees.
+/// See Trees in common/content/world.proto.
 struct TreeSizes {
   float tall = 0.0f;
   float giants = 0.0f;
@@ -124,9 +124,9 @@ struct TreeSizes {
   float highest = 11.0f;
 };
 
-/// As world.proto's Rocks.
+/// See Rocks in common/content/world.proto.
 struct RockScatter {
-  /// 0 for no rocks.
+  /// Cell size of the scatter grid in meters. 0 disables rocks.
   float spacing = 0.0f;
   float out = 0.0f;
   float boulders_out = 0.0f;
@@ -139,68 +139,68 @@ struct RockScatter {
   float rocky_boulders = 0.0f;
 };
 
-/// In meters unless said.
+/// See Relief in common/content/world.proto. Meters unless noted.
 struct Relief {
-  /// The base height, and how far the noise of hills and peaks moves it.
+  /// Base height, and amplitudes of the hill and peak noise.
   float height = 3.0f;
   float hills = 7.0f;
   float peaks = 60.0f;
-  /// The size of a hill and of a mountain in the noise, above 0.
+  /// Wavelengths of the noise. Above 0.
   float hill_scale = 90.0f;
   float peak_scale = 140.0f;
-  /// Where the land starts sinking, as a share of half the island.
+  /// Where the coast starts, as a fraction of half the island's size.
   float coast_falls = 0.55f;
   float sea_floor = -12.0f;
-  /// The lowest terrace starts here.
+  /// Base height of the terraces.
   float beach_top = 1.5f;
 };
 
-/// In meters.
+/// Meters.
 struct Causeway {
   float width = 6.0f;
   float height = 1.2f;
 };
 
-/// A fjord or a river, in meters.
+/// River or fjord. Meters.
 struct Channel {
-  /// Half the bed's width, at the head and 160 m along.
+  /// Half width of the bed at the head and from 160 m on.
   float narrowest = 3.0f;
   float widest = 15.0f;
-  /// Above 0.
+  /// Width of the banks. Above 0.
   float banks = 14.0f;
-  /// Below the sea.
+  /// Height of the bed, negative below the sea.
   float bed = -2.5f;
-  /// From its head, or none for a fjord that the seed winds in from the coast.
+  /// Center line from the head. Empty for a fjord generated from the seed.
   std::vector<Place> route;
-  /// The bed's depth where the town's ways cross it, or 0 for no fords.
+  /// Depth of the bed at the town's gates. 0 for no fords.
   float ford = 0.0f;
 };
 
-/// In meters.
+/// Waterfall. Meters.
 struct Fall {
-  /// How far the notch is cut back into the cliff.
+  /// Depth of the notch in the cliff.
   static constexpr float kNotch = 2.5f;
 
-  /// The cliff's edge, with the way it falls in radians clockwise from north.
+  /// Edge of the cliff. facing is in radians, clockwise from north.
   float x = 0.0f;
   float z = 0.0f;
   float facing = 0.0f;
-  /// The lip's height over the sea.
+  /// Height of the lip above the sea.
   float height = 0.0f;
   float width = 0.0f;
-  /// From the foot of the cliff out.
+  /// Diameter of the pool.
   float pool = 0.0f;
 
-  /// How far the hill's flat top goes back, and to each side.
+  /// Extent of the hill behind the lip and to each side.
   float back() const;
   float side() const;
-  /// How far a place is out in front of the lip and to the right of its middle.
+  /// Converts a position to distances in front of the lip and to its right.
   std::pair<float, float> Out(float px, float pz) const;
-  /// The place at that distance out and across.
+  /// Inverse of Out().
   std::pair<float, float> At(float out, float across) const;
 };
 
-/// What a building blocks. A round one's radius is `half_x`.
+/// Collision shape of a building. A round one uses half_x as its radius.
 struct Footprint {
   float x = 0.0f;
   float z = 0.0f;
@@ -208,64 +208,64 @@ struct Footprint {
   float half_z = 0.0f;
   float yaw = 0.0f;
   bool round = false;
-  /// The way in that x and z are from, or -1 for the land's middle.
+  /// Town gate the position is relative to, or -1 for the land's center.
   int way = -1;
 };
 
-/// A flat-topped rock in a lake, for a castle, in meters.
+/// Flat-topped rock in a lake, the base of a castle. Meters.
 struct Crag {
   float x = 0.0f;
   float z = 0.0f;
   float half_x = 0.0f;
   float half_z = 0.0f;
   float corner = 0.0f;
-  /// Over the sea, or 0 for no crag.
+  /// Height above the sea. 0 for no crag.
   float top = 0.0f;
-  /// How far noise pushes its edge out, and how far out its foot is.
+  /// Noise amplitude of the edge, and width of the cliff.
   float ragged = 0.0f;
   float cliff = 0.0f;
-  /// How wide the water round it is, and its bed under the sea.
+  /// Width of the surrounding water, and height of its bed.
   float lake = 0.0f;
   float bed = 0.0f;
   float shore = 0.0f;
 };
 
-/// Ground leveled at a height, which fades back into the land, in meters.
+/// Circle leveled to a height, blended into the terrain over `fade`. Meters.
 struct Pad {
   float x = 0.0f;
   float z = 0.0f;
   float radius = 0.0f;
   float height = 0.0f;
   float fade = 0.0f;
-  /// How far from it the trees start.
+  /// Radius without trees.
   float open = 0.0f;
 };
 
-/// What makes a land's island its own, in meters. ShapeOf() fills it in.
+/// Generator parameters of a land. Filled by ShapeOf(). Meters unless noted.
 struct IslandShape {
   float wading = 0.0f;
   float clearing = 0.0f;
-  /// The fade starts 4 m inside, and `flat` is the share of the hills it keeps.
+  /// Radius of the clearing, blend width, and the fraction of hills it keeps.
   float clearing_fade = 24.0f;
   float clearing_flat = 0.15f;
-  /// 0 for none.
+  /// Diameter. 0 for no islet.
   float islet = 0.0f;
   Causeway causeway;
-  /// How far noise pushes the coast in and out.
+  /// Noise amplitude of the coastline.
   float warp = 0.0f;
-  /// Its length from north-west to south-east over its width.
+  /// Aspect ratio along the north-west to south-east diagonal.
   float stretch = 1.0f;
   float skerries = 0.0f;
-  /// Over the hills.
+  /// Height of the ridges.
   float ridges = 0.0f;
-  /// A cone of 0 for none.
+  /// Volcano. Position, height and crater radius. Height 0 for none.
   float cone_x = 0.0f;
   float cone_z = 0.0f;
   float cone = 0.0f;
   float crater = 0.0f;
-  /// The height of a step, or 0 for slopes.
+  /// Height of a terrace. 0 for smooth slopes.
   float terraces = 0.0f;
-  /// The radius of a ring of ridges with gaps, or 0 for none.
+  /// Radius of a ring of ridges. 0 for none.
   float ring = 0.0f;
   Lake lake;
   OldWood old_wood;
@@ -277,95 +277,94 @@ struct IslandShape {
   std::vector<Fall> falls;
   Crag crag;
   std::vector<Pad> pads;
-  /// A castle's floors and walls, or none.
+  /// Floors and walls of the castle, or nullptr.
   std::shared_ptr<const Storeys> storeys;
   std::vector<Footprint> buildings;
-  /// The weights of the wild species, or none for broad-leaved trees.
+  /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
 };
 
-/// The ground, which the server and the clients make alike from a seed.
+/// Height field and static collision of a land. Deterministic, which lets the
+/// server and the clients generate it from the seed instead of sending it.
 class Terrain {
  public:
-  /// In meters. A cell is two triangles.
+  /// Meters. A cell is two triangles.
   static constexpr float kCell = 2.0f;
 
   static constexpr float kSeaLevel = 0.0f;
 
-  /// In meters, for a grid with one tree at most in a square.
+  /// Meters. Grid with at most one tree per square.
   static constexpr float kTreeSpacing = 4.0f;
 
-  /// In meters, for a trunk of the usual size. TrunkReach() has the others.
+  /// Collision radius of a trunk at scale 1. Meters. See TrunkReach().
   static constexpr float kTrunk = 0.5f;
 
-  /// In meters across. Players step over smaller rocks.
+  /// Diameter in meters above which a rock blocks movement.
   static constexpr float kBoulder = 1.2f;
 
-  /// In meters.
+  /// Clearance around buildings. Meters.
   static constexpr float kBuildingRoom = 0.3f;
 
-  /// In meters up or down, how far a blow reaches from storey to storey.
+  /// Maximum height difference of a melee hit between storeys. Meters.
   static constexpr float kLevel = 2.0f;
 
-  /// A flat board twelve meters across, for tests.
+  /// Flat square of 12 m, for tests.
   Terrain();
 
-  /// An island 512 m across.
+  /// Island of 512 m.
   Terrain(uint32_t seed, const IslandShape& shape);
 
-  /// On the triangles, as the client draws them.
+  /// Interpolated on the triangles of the rendered mesh.
   float Height(float x, float z) const;
 
   bool Walkable(float x, float z) const;
 
-  /// None in a land with the ground alone.
+  /// nullptr without a castle.
   const Storeys* storeys() const { return shape_.storeys.get(); }
 
-  /// Of the storey's floor, or of the ground where it has none.
+  /// Height of the storey's floor, or of the ground if it has none there.
   float Height(Position at) const;
 
   bool Walkable(Position at) const;
 
-  /// The place, or the same x and z on the ground or on the lowest floor that
-  /// can be walked on, or none.
+  /// `at` if walkable, else the ground, else the lowest walkable floor.
   std::optional<Position> Standing(Position at) const;
 
-  /// The storey a step from one place to another ends on, or none if it can't.
+  /// Storey at the end of a step, or nullopt if blocked.
   std::optional<int> Step(Position from, Coordinate x, Coordinate z) const;
 
-  /// For places within reach by x and z, whether no floor or wall is between.
+  /// Whether no floor or wall separates two positions within melee range.
   bool Meets(Position a, Position b) const;
 
-  /// Of the floor or the ground that something at a height is over.
+  /// Highest surface at or below y, with a tolerance of one step.
   float HeightUnder(float x, float y, float z) const;
   Position Under(float x, float y, float z) const;
 
-  /// Of the ground or the highest roof over it, for the rain.
+  /// Height of the ground or the highest roof, for rain.
   float Top(float x, float z) const;
 
-  /// As Walkable, but for the town's wall.
+  /// Walkable() without the town wall.
   bool GroundFree(float x, float z) const;
 
-  /// False in its four ways in.
+  /// False in the four gates.
   bool InTheWall(float x, float z) const;
   float wall_height() const { return shape_.town.wall_height; }
 
   bool InTown(float x, float z) const {
     return town() > 0.0f && std::hypot(x, z) < TownEdge(x, z);
   }
-  /// Before the wall's bulges, or 0 for no town.
+  /// Mean radius of the town wall. 0 for no town.
   float town() const { return shape_.town.radius; }
-  /// The wall's distance on the way out to x, z, or 0 for no town.
+  /// Radius of the wall in the direction of x, z. 0 for no town.
   float TownEdge(float x, float z) const;
 
-  /// Where the wall crosses a way in, clockwise from 0 for the north one.
+  /// Center of a gate in the wall. 0 is north, then clockwise.
   Place WayIn(int way) const;
 
-  /// From the land's middle, those at a way in too.
+  /// In land coordinates, including those defined relative to a gate.
   const std::vector<Footprint>& footprints() const { return footprints_; }
 
-  /// In meters out of the crag's edge, below 0 on its top, or infinity on a
-  /// land without one.
+  /// Meters to the crag's edge, negative on top. Infinity without a crag.
   float FromCrag(float x, float z) const;
 
   bool OnTheCliff(float x, float z) const;
@@ -375,13 +374,13 @@ class Terrain {
 
   static float TrunkReach(const Tree& tree);
 
-  /// From the biggest down, and then the stones beside the boulders.
+  /// Boulders by descending size, then the stones around them.
   const std::vector<Rock>& rocks() const { return rocks_; }
 
-  /// A little inside its widest, since its sides slope in towards the ground.
+  /// Collision radius. Smaller than half the size, since the sides slope.
   static float RockReach(const Rock& rock);
 
-  /// From 0 to cells() along each side.
+  /// Height at a grid corner. i and j are in [0, cells()].
   float Corner(int i, int j) const {
     return Grid<const float>(corners_.data(), cells_ + 1, cells_ + 1)[j, i];
   }
@@ -390,39 +389,39 @@ class Terrain {
 
   const IslandShape& shape() const { return shape_; }
 
-  /// Along each side.
+  /// Cells per side.
   int cells() const { return cells_; }
 
   float half_size() const { return cells_ * kCell / 2.0f; }
 
-  /// Half a meter short, to keep players on the grid.
+  /// Half extent of the walkable area, which keeps players on the grid.
   float edge() const { return half_size() - 0.5f; }
 
  private:
   void Plant();
   bool InATree(float x, float z) const;
-  /// After the trees, which the rocks keep clear of.
+  /// Runs after Plant(), since rocks avoid trees.
   void Scatter();
   bool OnABoulder(float x, float z) const;
   bool NearATrunk(float x, float z, float room) const;
 
   uint32_t seed_ = 0;
   IslandShape shape_;
-  /// A reach of 0 for no wood.
+  /// Center and radius of the old wood. Radius 0 for none.
   float wood_x_ = 0.0f;
   float wood_z_ = 0.0f;
   float wood_reach_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
   std::vector<Tree> trees_;
-  // For each square, its tree or -1.
+  // Tree index by square, or -1.
   std::vector<int> tree_in_;
   int tree_squares_ = 0;
   std::vector<Footprint> footprints_;
-  // The furthest a footprint reaches from the middle along x or z.
+  // Largest |x| or |z| of a footprint, for an early out.
   float footprints_reach_ = 0.0f;
   std::vector<Rock> rocks_;
-  // For each square, its boulder or -1.
+  // Boulder index by square, or -1.
   std::vector<int> boulder_in_;
   int rock_squares_ = 0;
 };

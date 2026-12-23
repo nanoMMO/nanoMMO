@@ -5,13 +5,14 @@
 
 namespace nanommo {
 
-/// The same for a seed and a point on all machines.
+/// Deterministic across machines.
 uint32_t Hash(uint32_t seed, int32_t x, int32_t z);
 
-/// Value noise, from -1 to 1.
+/// Value noise in [-1, 1].
 float Noise(uint32_t seed, float x, float z);
 
-/// Octaves of noise, each twice as fine and half as strong, from -1 to 1.
+/// Fractal noise in [-1, 1]. Per octave, frequency doubles and amplitude
+/// halves.
 float Fractal(uint32_t seed, float x, float z, int octaves);
 
 }  // namespace nanommo

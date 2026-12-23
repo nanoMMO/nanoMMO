@@ -9,10 +9,10 @@
 
 namespace nanommo {
 
-/// Of a full turn, from 0 at east through south, the same on all machines.
+/// Angle in turns, [0, 1). 0 is east, 0.25 south. The same on all machines.
 float TurnOf(float x, float z);
 
-/// Part of a storey to stand on, a rectangle or part of a ring, in meters.
+/// Walkable surface of a storey, a rectangle or a ring sector. Meters.
 struct Floor {
   enum class Rise { kNone, kEast, kSouth, kTurn };
 
@@ -26,21 +26,21 @@ struct Floor {
   float middle_z = 0.0f;
   float inner = 0.0f;
   float outer = 0.0f;
-  /// In turns.
+  /// Turns, as in TurnOf().
   float from = 0.0f;
   float sweep = 1.0f;
-  /// Over the sea, where the rise starts and where it ends.
+  /// Meters above the sea at the start and the end of the rise.
   float low = 0.0f;
   float high = 0.0f;
   Rise rise = Rise::kNone;
-  /// Takes away the storey's floors before it, or on storey 0 the ground.
+  /// Removes the storey's earlier floors, or the ground on storey 0.
   bool hole = false;
 
   bool Has(float x, float z) const;
   float Height(float x, float z) const;
 };
 
-/// A wall or a thing in the way, a box or a ring, from low up to high.
+/// Collider, a box or a ring sector, from `low` to `high`.
 struct Obstacle {
   bool round = false;
   float x = 0.0f;
@@ -49,39 +49,39 @@ struct Obstacle {
   float half_z = 0.0f;
   float inner = 0.0f;
   float outer = 0.0f;
-  /// A ring's part, in turns.
+  /// Ring sector in turns.
   float from = 0.0f;
   float sweep = 1.0f;
   float low = 0.0f;
   float high = 0.0f;
-  /// No doorway cuts through it, as through a table.
+  /// Doorways don't cut through it, as with a table.
   bool whole = false;
-  /// Sight and blows go over it or through it, as with a rail.
+  /// Doesn't block sight, attacks or the camera, as with a rail.
   bool open = false;
 
-  /// In meters from its side, or 0 inside it.
+  /// Horizontal distance in meters, 0 inside.
   float Away(float at_x, float at_z) const;
 };
 
-/// A way through the walls it crosses.
+/// Opening in the walls it overlaps.
 struct Doorway {
   float x = 0.0f;
   float z = 0.0f;
-  /// People go through it along x, or else along z.
+  /// Direction of passage, x or z.
   bool along_x = false;
   float half = 0.0f;
-  /// How far it goes either side of its middle.
+  /// Half the depth, along the direction of passage.
   float reach = 0.0f;
   float sill = 0.0f;
   float top = 0.0f;
 };
 
-/// A roof or a vault, for the camera to stay on one side of.
+/// Roof surface, which Clear() treats as solid.
 struct Cover {
   enum class Kind { kFlat, kGableX, kGableZ, kHipped, kCone };
 
   Kind kind = Kind::kFlat;
-  /// A cone's middle and its radius, twice.
+  /// For a cone, half_x and half_z are both the radius.
   float x = 0.0f;
   float z = 0.0f;
   float half_x = 0.0f;
@@ -97,19 +97,19 @@ struct StoreyPlan {
   std::vector<Obstacle> solids;
   std::vector<Doorway> doorways;
   std::vector<Cover> covers;
-  /// On the ground, from the land around it.
+  /// Entrances at ground level, used by Paths::Route().
   std::vector<std::array<float, 2>> ways_in;
 };
 
-/// Places over each other on one land, such as a castle's.
+/// Floors, walls and roofs of a castle, on top of the terrain's height field.
 class Storeys {
  public:
-  /// In meters up or down, for a step onto another floor.
+  /// Maximum height difference of a step onto another floor. Meters.
   static constexpr float kStep = 0.6f;
-  /// The radius and the height of a walker.
+  /// Collision radius and height of a character. Meters.
   static constexpr float kBody = 0.4f;
   static constexpr float kHead = 1.8f;
-  /// What a walker steps over.
+  /// Obstacles below this height are stepped over. Meters.
   static constexpr float kKnee = 0.3f;
 
   static constexpr int kLowest = -1;
@@ -136,39 +136,37 @@ class Storeys {
   const StoreyPlan& plan() const { return plan_; }
   const Bounds& bounds() const { return bounds_; }
 
-  /// Of the storey's floor there or a centimeter or two away, or none.
+  /// Height of the floor at the position with a tolerance of 2 cm, or nullopt.
   std::optional<float> Height(int storey, float x, float z) const;
 
-  /// False under a stair or over a cellar's.
+  /// False where a hole removes the ground, such as over a cellar stair.
   bool GroundOpen(float x, float z) const;
 
-  /// The floor nearest in height within a step, where ground is the terrain's.
+  /// Closest floor within kStep of `height`. `ground` is the terrain height.
   std::optional<Footing> Find(int storey, float height, float x, float z,
                               float ground) const;
 
-  /// The highest floor or ground up to a step over the height.
+  /// Highest floor or ground up to kStep above `height`.
   Footing Under(float height, float x, float z, float ground) const;
 
-  /// Whether a wall is in the way of a walker with their feet at the height.
+  /// Whether an obstacle blocks a character standing at `height`.
   bool Blocked(float x, float z, float height) const;
 
-  /// The share of the straight way that's clear of walls, floors and roofs by
-  /// `room` meters.
+  /// Fraction of the segment before the first solid within `room` meters.
   float Clear(const std::array<float, 3>& from, const std::array<float, 3>& to,
               float room) const;
 
-  /// Of the highest roof or floor over the place, or none in the open.
+  /// Height of the highest roof or floor, or nullopt in the open.
   std::optional<float> Top(float x, float z) const;
 
-  /// The storeys that have floors, from the lowest.
+  /// Storeys with floors, ascending.
   const std::vector<int>& storeys() const { return storeys_; }
 
-  /// Of one storey's floors.
+  /// Extent of the storey's floors.
   Bounds BoundsOf(int storey) const;
 
  private:
-  /// By storey from kLowest, NaN where there's no floor. The ground is open
-  /// where its own isn't NaN.
+  /// Heights by storey from kLowest. NaN without a floor or ground.
   using Heights = std::array<float, kMost>;
 
   int CellOf(float x, float z) const;
@@ -183,7 +181,7 @@ class Storeys {
   std::vector<int> storeys_;
   int across_ = 0;
   int down_ = 0;
-  // By cell, what's in it or near it.
+  // Uniform grid of cells with the indexes of the overlapping parts.
   std::vector<std::vector<uint16_t>> floors_in_;
   std::vector<std::vector<uint16_t>> solids_in_;
   std::vector<std::vector<uint16_t>> doorways_in_;

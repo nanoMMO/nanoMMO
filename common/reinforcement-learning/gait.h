@@ -7,16 +7,16 @@
 
 namespace nanommo {
 
-/// An alternating tetrapod, as most spiders walk.
+/// Alternating tetrapod gait. Indexes into kSpiderLegs.
 inline constexpr double kGaitHz = 2.0;
 inline constexpr std::array<int, 4> kGaitFirst = {0, 5, 2, 7};
 inline constexpr std::array<int, 4> kGaitSecond = {4, 1, 6, 3};
-/// In meters, at the middle of the swing.
+/// Peak height of a foot in the swing phase. Meters.
 inline constexpr double kGaitSwingHeight = 0.035;
 
 bool Moving(const SpiderCommand& command);
 
-/// The feet's heights over the ground at this phase.
+/// Target foot heights above the ground at `phase`, in [0, 1).
 std::array<double, 8> PlannedHeights(double phase, bool moving);
 
 std::array<bool, 8> PlannedDown(double phase, bool moving);

@@ -16,10 +16,10 @@ namespace nanommo {
 
 namespace {
 
-// A square is open when a player can stand on these shares of it.
+// A square is open if these nine sample points are walkable.
 constexpr std::array<float, 3> kOver = {-0.5f, 0.0f, 0.5f};
 
-// In meters, between the points checked along a straight walk.
+// Sampling distance along a straight line. Meters.
 constexpr float kLook = 0.25f;
 
 constexpr float kDiagonal = std::numbers::sqrt2_v<float>;
@@ -64,7 +64,7 @@ Paths::Paths(const Terrain& terrain)
 }
 
 int Paths::SquareOf(Place place) const {
-  // Compared as floats, since a far place or a NaN doesn't fit in an int.
+  // Compare as floats, since a far position or NaN doesn't fit in an int.
   const float i = std::floor((place.x + half_) / kSquare);
   const float j = std::floor((place.z + half_) / kSquare);
   const auto size = static_cast<float>(size_);
@@ -122,7 +122,7 @@ std::vector<Place> Paths::Find(Place from, Place to) {
     return {to};
   }
   ++search_;
-  // A square can be in the queue twice, and its longer ways are skipped later.
+  // No decrease-key. Outdated entries are skipped when popped.
   using Entry = std::pair<float, int>;
   std::priority_queue<Entry, std::vector<Entry>, std::greater<>> frontier;
   stamp_[start] = search_;
@@ -157,7 +157,7 @@ std::vector<Place> Paths::Find(Place from, Place to) {
           continue;
         }
         const int next = nj * size_ + ni;
-        // Not past a square that's blocked, which would cut its corner.
+        // A diagonal step needs both adjacent squares open.
         const bool diagonal = di != 0 && dj != 0;
         if (!open_[next] ||
             (diagonal && (!open_[j * size_ + ni] || !open_[nj * size_ + i]))) {
@@ -206,7 +206,7 @@ std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
       return ground;
     }
   }
-  // Over the bridge, or by whichever way in is the shortest.
+  // One end is in the castle. Join two paths at the gate with the shortest sum.
   float shortest = std::numeric_limits<float>::max();
   for (const auto& [x, z] : terrain.storeys()->plan().ways_in) {
     const Place gate{.x = x, .z = z};

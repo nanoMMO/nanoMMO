@@ -2,7 +2,7 @@ add_library(nanommo_terrain noise.cc terrain.cc lands.cc paths.cc storeys.cc
   storey_paths.cc)
 target_include_directories(nanommo_terrain PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_terrain PUBLIC absl::check absl::no_destructor)
-# Heights match between machines since the top CMakeLists.txt turns off FMA.
+# The top-level CMakeLists.txt disables FMA, which keeps heights identical across machines.
 
 add_executable(nanommo_terrain_tests terrain_test.cc paths_test.cc coordinate_test.cc storeys_test.cc
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc)

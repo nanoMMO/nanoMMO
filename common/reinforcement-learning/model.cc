@@ -6,7 +6,7 @@
 namespace nanommo {
 namespace {
 
-/// The angle is in degrees from straight ahead.
+/// Hip position in meters and yaw in degrees from straight ahead.
 struct Mount {
   std::string_view x;
   std::string_view y;
@@ -24,7 +24,7 @@ constexpr std::array<Mount, 8> kMounts = {{
     {"-0.0460", "-0.0321", -140},
 }};
 
-/// A femur of 16 cm rising at 40 degrees, and a tibia of 24 cm falling at 70.
+/// Femur of 16 cm rising at 40 degrees, tibia of 24 cm falling at 70 degrees.
 std::string Leg(std::string_view name, const Mount& mount) {
   return std::format(R"(
       <body name="{0}_coxa" pos="{1} {2} 0" euler="0 0 {3}">
@@ -52,7 +52,7 @@ std::string SpiderXml() {
   for (size_t i = 0; i < kSpiderLegs.size(); i++) {
     const std::string_view leg = kSpiderLegs[i];
     legs += Leg(leg, kMounts[i]);
-    // A spring of 15 N m a radian with a damper, up to 3 N m.
+    // PD position control, 15 N m/rad, clamped to 3 N m.
     for (std::string_view joint : {"yaw", "lift", "knee"}) {
       actuators += std::format(
           R"(<position joint="{}_{}" kp="15" kv="0.3" forcerange="-3 3" ctrlrange="-1.2 1.2"/>)",

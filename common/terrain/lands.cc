@@ -13,7 +13,7 @@ namespace nanommo {
 
 namespace {
 
-// Set once, as the content is read, before the threads that read them start.
+// Written once while the content loads, before other threads start.
 std::vector<Land>& StoredLands() {
   static absl::NoDestructor<std::vector<Land>> lands;
   return *lands;
@@ -65,7 +65,7 @@ bool InGate(const Gate& gate, float x, float z) {
 }
 
 const Gate& Twin(const Gate& gate) {
-  // The content checks that there's one.
+  // The content checks guarantee a twin.
   return *std::ranges::find_if(Gates(), [&gate](const Gate& other) {
     return other.land == gate.to && other.to == gate.land;
   });

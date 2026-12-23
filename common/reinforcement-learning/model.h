@@ -7,18 +7,18 @@
 
 namespace nanommo {
 
-/// In the order of the joints, the actuators and the touch sensors.
+/// Order of the joints, the actuators and the touch sensors.
 inline constexpr std::array<std::string_view, 8> kSpiderLegs = {
     "L1", "L2", "L3", "L4", "R1", "R2", "R3", "R4"};
 
-/// A hip, a femur and a knee per leg.
+/// Hip, femur and knee per leg.
 inline constexpr int kSpiderJoints = 3 * kSpiderLegs.size();
 
-/// Samples a side of the height field, and meters from its middle to an edge.
+/// Samples per side of the height field, and its half extent in meters.
 inline constexpr int kSpiderGroundSamples = 160;
 inline constexpr double kSpiderGroundSize = 8.0;
 
-/// The spider as MuJoCo's XML, in meters and kilograms.
+/// MuJoCo XML of the spider, in meters and kilograms.
 std::string SpiderXml();
 
 }  // namespace nanommo

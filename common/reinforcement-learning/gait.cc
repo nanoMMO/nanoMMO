@@ -7,7 +7,7 @@
 namespace nanommo {
 namespace {
 
-/// The swinging legs and how far through it they are, or null for none.
+/// Legs in the swing phase and its progress in [0, 1), or nullptr in stance.
 const std::array<int, 4>* Swinging(double phase, double& through) {
   if (phase < 0.45) {
     through = phase / 0.45;
