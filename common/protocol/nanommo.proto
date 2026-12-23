@@ -132,6 +132,8 @@ message Input {
   // Acks for up to three older snapshots, in microseconds before `seen`. The
   // server resends what the missing snapshots carried.
   repeated uint32 seen_before = 54;
+  // Vertical input of a swimmer, from -1 to dive to 1 to rise.
+  float rise = 55;
 }
 
 // Clamped to 1 to 1440 minutes.
@@ -249,6 +251,11 @@ message Player {
   repeated Affliction afflictions = 23;
   // See Position.storey.
   sint32 storey = 24;
+  // Centimeters above the resting height, which Terrain::Rest() gives. 0 on
+  // foot and afloat, negative for a diver.
+  sint32 height_cm = 25;
+  // Meters. See drawn_x.
+  float drawn_height = 26;
 }
 
 // Indexes into the lists of data/figures.txtpb and data/rig.txtpb.

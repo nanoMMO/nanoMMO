@@ -160,6 +160,9 @@ void FromOrigin(Unit& unit, const protocol::Position& origin) {
   unit.set_z_cm(AddCentimetres(unit.z_cm(), origin.z_cm()));
   unit.set_drawn_x(Metres(unit.x_cm()));
   unit.set_drawn_z(Metres(unit.z_cm()));
+  if constexpr (std::is_same_v<Unit, protocol::Player>) {
+    unit.set_drawn_height(Metres(unit.height_cm()));
+  }
 }
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
@@ -167,6 +170,10 @@ constexpr int32_t kYaws = 256;
 // Values of motion in the gait. kElse is a motion other than these three.
 constexpr int32_t kGaits = 4;
 constexpr int32_t kElse = 3;
+// Zigzag storeys are below it, heights start at it. A unit with a height is on
+// storey 0.
+constexpr uint32_t kHeights = 32;
+constexpr int32_t kMostHeight = 1'000'000;
 
 template <typename Unit>
 void TakeGait(Unit& unit, int32_t gait) {
@@ -176,7 +183,12 @@ void TakeGait(Unit& unit, int32_t gait) {
   const bool on_foot = unit.motion() == protocol::MOTION_IDLE ||
                        unit.motion() == protocol::MOTION_WALK ||
                        unit.motion() == protocol::MOTION_RUN;
-  unit.set_storey(UnZigZag(static_cast<uint32_t>(gait / kGaits / kYaws)));
+  const auto level = static_cast<uint32_t>(gait / kGaits / kYaws);
+  unit.set_storey(level < kHeights ? UnZigZag(level) : 0);
+  if constexpr (std::is_same_v<Unit, protocol::Player>) {
+    unit.set_height_cm(level < kHeights ? 0 : UnZigZag(level - kHeights));
+    unit.set_drawn_height(Metres(unit.height_cm()));
+  }
   const int32_t motion = gait % kGaits;
   if (motion != kElse) {
     unit.set_motion(static_cast<protocol::Motion>(motion));
@@ -208,7 +220,8 @@ void Move(std::map<uint32_t, Unit>& units, const Numbers& moved,
 
 }  // namespace
 
-int32_t PackGait(float yaw, protocol::Motion motion, int storey) {
+int32_t PackGait(float yaw, protocol::Motion motion, int storey,
+                 int32_t height_cm) {
   const auto step = static_cast<int32_t>(
       std::lround(std::remainder(yaw, kTurn) / kTurn * kYaws));
   const int32_t gait = motion == protocol::MOTION_IDLE ||
@@ -216,8 +229,11 @@ int32_t PackGait(float yaw, protocol::Motion motion, int storey) {
                                motion == protocol::MOTION_RUN
                            ? static_cast<int32_t>(motion)
                            : kElse;
-  return (static_cast<int32_t>(ZigZag(storey)) * kYaws +
-          (step + kYaws) % kYaws) *
+  const uint32_t level =
+      height_cm == 0
+          ? ZigZag(storey)
+          : kHeights + ZigZag(std::clamp(height_cm, -kMostHeight, kMostHeight));
+  return (static_cast<int32_t>(level) * kYaws + (step + kYaws) % kYaws) *
              kGaits +
          gait;
 }
