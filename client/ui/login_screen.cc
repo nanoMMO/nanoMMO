@@ -163,14 +163,14 @@ void Space(float points) {
   ImGui::Dummy({1.0f, Ui(Tight() ? 0.55f * points : points)});
 }
 
-float Room() { return ImGui::GetContentRegionAvail().x; }
+float WidthLeft() { return ImGui::GetContentRegionAvail().x; }
 
 // Text wrapped at the column's width.
 void Line(ImFont* font, float size, ImU32 color, const std::string& text) {
   const float tall =
       looks::Say(ImGui::GetWindowDrawList(), font, Ui(size),
-                 ImGui::GetCursorScreenPos(), color, text, Room());
-  ImGui::Dummy({Room(), tall});
+                 ImGui::GetCursorScreenPos(), color, text, WidthLeft());
+  ImGui::Dummy({WidthLeft(), tall});
 }
 
 void Heading(const std::string& text) {
@@ -219,7 +219,7 @@ bool Field(const char* id, const char* hint, std::span<char> text, bool wrong,
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                       {Ui(2.0f), Ui(Tight() ? 7.0f : 10.0f)});
   ImGui::PushFont(GetFonts().text, kText);
-  ImGui::SetNextItemWidth(Room());
+  ImGui::SetNextItemWidth(WidthLeft());
   const bool done =
       TextField(id, hint, text, flags | ImGuiInputTextFlags_EnterReturnsTrue);
   const bool lit = ImGui::IsItemActive() || Focused();
@@ -235,7 +235,7 @@ bool Field(const char* id, const char* hint, std::span<char> text, bool wrong,
 
 // The one main button of a step. `id` is stable, `text` is translated.
 bool MainButton(const char* id, const std::string& text, bool enabled = true) {
-  const ImVec2 size{Room(), Ui(Tight() ? 46.0f : 54.0f)};
+  const ImVec2 size{WidthLeft(), Ui(Tight() ? 46.0f : 54.0f)};
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
   const bool clicked =
       ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav) && enabled;
@@ -259,7 +259,7 @@ bool MainButton(const char* id, const std::string& text, bool enabled = true) {
 // Quiet text buttons on one line, or on more where they don't fit.
 class Links {
  public:
-  Links() : wide_(Room()) {}
+  Links() : wide_(WidthLeft()) {}
 
   bool Add(const char* id, const std::string& text) {
     constexpr float kApart = 26.0f;
@@ -313,14 +313,14 @@ LabelRow BeginRow(const char* label) {
       GetFonts().text->CalcTextSizeA(size, FLT_MAX, 0.0f, label).y;
   looks::Say(ImGui::GetWindowDrawList(), GetFonts().text, size,
              {row.at.x, row.at.y + (row.tall - tall) / 2.0f}, kLink, label);
-  row.room = Room() - Ui(kLead);
+  row.room = WidthLeft() - Ui(kLead);
   ImGui::SetCursorScreenPos({row.at.x + Ui(kLead), row.at.y});
   return row;
 }
 
 void EndRow(const LabelRow& row) {
   ImGui::SetCursorScreenPos(row.at);
-  ImGui::Dummy({Room(), row.tall});
+  ImGui::Dummy({WidthLeft(), row.tall});
 }
 
 bool Arrow(const char* id, ImVec2 size, float way) {
@@ -400,7 +400,7 @@ void Swatches(const char* label,
   if (TouchScreen() &&
       row.room < Ui(kFinger) * static_cast<float>(palette.size())) {
     ImGui::SetCursorScreenPos(row.at);
-    row.room = Room();
+    row.room = WidthLeft();
   }
   const float step = std::min(Ui(TouchScreen() ? 44.0f : 32.0f),
                               row.room / static_cast<float>(palette.size()));
@@ -492,8 +492,9 @@ const figures::Preset* Presets(const figures::Figures& figures,
   }
   const figures::Preset* clicked = nullptr;
   const float gap = Ui(8.0f);
-  const float size = std::min(Ui(Tight() ? 50.0f : 60.0f),
-                              (Room() + gap) / static_cast<float>(count) - gap);
+  const float size =
+      std::min(Ui(Tight() ? 50.0f : 60.0f),
+               (WidthLeft() + gap) / static_cast<float>(count) - gap);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImGui::PushID("presets");
   for (int i = 0; i < count; ++i) {
@@ -1079,7 +1080,7 @@ void LoginScreen::BuildQuestion() {
                  "server's owner gave you."));
   }
   Space(20.0f);
-  const float half = (Room() - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
+  const float half = (WidthLeft() - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
   const bool cancel =
       GameButton("Cancel", half, false, true, ImGuiButtonFlags_EnableNav);
   ImGui::SameLine();
@@ -1148,7 +1149,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     const Entry& world = entries[i];
     const bool open = world.listed && world.matches;
     const ImVec2 at = ImGui::GetCursorScreenPos();
-    const ImVec2 size{Room(), Ui(Tight() ? 48.0f : 62.0f)};
+    const ImVec2 size{WidthLeft(), Ui(Tight() ? 48.0f : 62.0f)};
     const looks::PageRow row =
         looks::Row(absl::StrCat("##world-", world.name).c_str(), at, size,
                    i == selected_world_);
@@ -1278,7 +1279,7 @@ bool LoginScreen::BuildDeletion(const protocol::CharacterListing& character) {
   Line(GetFonts().text, kText, kChalk,
        absl::Substitute(Tr("Delete $0 for good?"), character.name()));
   Space(14.0f);
-  const float half = (Room() - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
+  const float half = (WidthLeft() - ImGui::GetStyle().ItemSpacing.x) / 2.0f;
   const bool deletes =
       GameButton("Delete", half, false, true, ImGuiButtonFlags_EnableNav);
   ImGui::SameLine();
@@ -1311,8 +1312,8 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
   for (const protocol::CharacterListing* each : here) {
     const bool picked = each->id() == picked_;
     const ImVec2 from = ImGui::GetCursorScreenPos();
-    const ImVec2 size{Room(), Ui(picked ? (Tight() ? 66.0f : 90.0f)
-                                        : (Tight() ? 36.0f : 42.0f))};
+    const ImVec2 size{WidthLeft(), Ui(picked ? (Tight() ? 66.0f : 90.0f)
+                                             : (Tight() ? 36.0f : 42.0f))};
     const looks::PageRow row = looks::Row(
         absl::StrCat("##character-", each->id()).c_str(), from, size, picked);
     if (row.clicked) {

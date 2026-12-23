@@ -24,9 +24,13 @@ constexpr float kGap = 6.0f;
 constexpr float kWidest = 820.0f;
 constexpr float kSides = 24.0f;
 
-constexpr std::array<Tip, 17> kLoading = {{
-    {N_("Hold Space to chain three cuts. The third knocks a monster back."),
+constexpr std::array<Tip, 19> kLoading = {{
+    {N_("Hold the key of Strike (1) to chain three cuts. The third knocks a "
+        "monster back."),
      true},
+    {N_("Hold Space to jump higher, and let go early for a low jump."), true},
+    {N_("A sweep or a stomp along the ground misses whoever is in the air as "
+        "it lands.")},
     {N_("A monster stands still and glows before it uses its skill. Step away "
         "before it lands.")},
     {N_("What a monster drops lies on the ground around it. Press F beside "
@@ -59,12 +63,13 @@ constexpr std::array<Tip, 17> kLoading = {{
      true},
 }};
 
-constexpr std::array<Tip, 7> kDeath = {{
+constexpr std::array<Tip, 8> kDeath = {{
     {N_("A monster stands still and glows before it uses its skill. Step away "
         "before it lands.")},
-    {N_("A swing holds you in place until it ends. Let go of Space as a "
-        "monster starts to glow."),
-     true},
+    {N_("A swing holds you in place until it ends. Let go of Strike as a "
+        "monster starts to glow.")},
+    {N_("A sweep or a stomp along the ground misses whoever is in the air as "
+        "it lands.")},
     {N_("Monsters give up when you run far enough from their home.")},
     {N_("The armor you wear comes off the blows monsters land.")},
     {N_("Second Wind heals you in a fight, and a trainer can teach it to "

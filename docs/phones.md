@@ -39,6 +39,8 @@ stick and a skill act together.
   one, but the animator gaits and the client prediction have two speeds.
 - Touch controls are sized in screen points (CSS pixels in a page), independent of the interface
   scale. A skill disc is 52 across and the attack button 72, above Apple's guideline of 44.
+- The disc over the attack button jumps, higher while it is held ([Jumping](gameplay.md#jumping)). The
+  others round it are the page button and the skills, without Strike, which the attack button has.
 - While the player swims, two discs with arrows replace the attack button and the skills. The attack
   button's dives and the one above it rises (`kDiveButton`, `kRiseButton`), for as long as they are held.
 - The GUI keeps the first finger as its mouse, for windows, sliders and bag drags. Before rlImGui

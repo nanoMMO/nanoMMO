@@ -32,8 +32,8 @@ class Inputs {
   static constexpr std::size_t kMostSteady = 2;
   static constexpr int kSteadyTicks = 20;
 
-  /// Lag compensation limit. Covers the interpolation delay and the round trip.
-  static constexpr std::chrono::milliseconds kMostRewind{200};
+  /// Ticks without an input for which a player hangs in the air.
+  static constexpr int kMostDry = 4;
 
   /// Queues a numbered input. Others apply at once, unless there is a queue.
   void Take(World& land, uint32_t id, const protocol::Input& input);
@@ -49,6 +49,7 @@ class Inputs {
   struct Steady {
     std::size_t fewest = std::numeric_limits<std::size_t>::max();
     int ticks = 0;
+    int dry = 0;
   };
 
   std::map<uint32_t, std::deque<protocol::Input>> queued_;

@@ -63,6 +63,10 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   if (args_.watch) {
     hot_reload_.emplace(*args_.watch);
   }
+  if (settings_.ui.hotbar.empty()) {
+    settings_.ui.hotbar =
+        hotbar_.FromNine(std::exchange(settings_.ui.hotbar_of_nine, {}));
+  }
   hotbar_.Arrange(settings_.ui.hotbar);
   if (const std::optional<ServerRow> row =
           FirstServerRow(args_.host, settings_.servers.last)) {

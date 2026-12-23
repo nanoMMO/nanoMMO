@@ -1,0 +1,91 @@
+#ifndef NANOMMO_SERVER_WORLD_AIR_H_
+#define NANOMMO_SERVER_WORLD_AIR_H_
+
+#include <cstdint>
+
+#include "common/terrain/coordinate.h"
+#include "common/terrain/terrain.h"
+#include "server/world/walking.h"
+
+namespace nanommo {
+
+/// Movement input of one tick.
+struct Keys {
+  float x = 0.0f;
+  float z = 0.0f;
+  bool run = false;
+  /// A swimmer's vertical input, from -1 to 1.
+  float rise = 0.0f;
+  /// Presses of the jump key so far, which survives a skipped input.
+  uint32_t jumps = 0;
+  /// The key is held.
+  bool jump = false;
+  /// False for one who can't take off, such as the dead.
+  bool may_jump = true;
+};
+
+/// What a body in the air has besides its Position. All zero on foot, apart
+/// from `presses`.
+struct Air {
+  /// m/s, up.
+  float climb = 0.0f;
+  /// m/s along x and z.
+  float drift_x = 0.0f;
+  float drift_z = 0.0f;
+  /// Seconds left in which a press before the landing counts, and one after
+  /// stepping off an edge.
+  float early = 0.0f;
+  float late = 0.0f;
+  /// The key has been held since the take-off.
+  bool held = false;
+  /// Keys::jumps of the last input.
+  uint32_t presses = 0;
+
+  friend bool operator==(const Air&, const Air&) = default;
+};
+
+/// Forces on a body in the air.
+struct Flight {
+  /// Horizontal velocity to steer to in m/s, and the acceleration toward it.
+  float wish_x = 0.0f;
+  float wish_z = 0.0f;
+  float steering = 0.0f;
+  /// Downward acceleration while it climbs and while it falls. Above 0.
+  float rising = 0.0f;
+  float falling = 0.0f;
+  float fastest_fall = 0.0f;
+  /// Value of Air::late on stepping off an edge.
+  float late = 0.0f;
+};
+
+/// In the air or on top of a solid, where Fly() moves the body.
+inline bool Aloft(Position at, const Air& air) {
+  return Terrain::Aloft(at) || air.climb != 0.0f;
+}
+
+/// Aloft() without a solid underfoot.
+bool InTheAir(const Terrain& terrain, Position at, const Air& air);
+
+/// Moves a body that's Aloft(). Returns the seconds left once it's back on
+/// foot or afloat, else 0. The curve is exact, which lets the client draw a
+/// part of a tick.
+///
+/// ```
+///   per slice of 25 ms
+///     RoomAt() --> across, with the soles at their level
+///              --> up or down, from Room::under to Room::over
+///                    |
+///                    +-- on a top    walks, until past the edge
+///                    +-- on the rest height 0, WalkAlong() takes over
+/// ```
+float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
+          float seconds, const Built* built = nullptr);
+
+/// One tick of a player's input, on foot, afloat or in the air. Shared with the
+/// client's prediction.
+void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
+          float seconds, const Built* built = nullptr, const Pace& pace = {});
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_SERVER_WORLD_AIR_H_

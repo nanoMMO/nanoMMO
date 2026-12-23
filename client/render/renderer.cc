@@ -44,6 +44,9 @@ namespace {
 // Seconds.
 constexpr float kSplashing = 0.3f;
 
+// Splash of the softest landing in water, as a share of the hardest.
+constexpr float kSmallSplash = 0.3f;
+
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
 // Meters.
@@ -89,6 +92,11 @@ constexpr float kPetAfloat = 0.18f;
 
 // Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
+
+// A pet's hop after its owner's take-off, in seconds and meters.
+constexpr float kHopsAfter = 0.12f;
+constexpr float kHopLasts = 0.42f;
+constexpr float kHopHigh = 0.4f;
 
 // Seconds. Particles gather first, then the figure fades in.
 constexpr float kGathering = 0.35f;
@@ -401,11 +409,17 @@ std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   return ablaze;
 }
 
+float HopAfter(const Leap& leap) {
+  const float t = std::clamp((leap.up - kHopsAfter) / kHopLasts, 0.0f, 1.0f);
+  return leap.count > 0 ? 4.0f * kHopHigh * t * (1.0f - t) : 0.0f;
+}
+
 float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   const float x = kHalfBody * std::sin(figure.yaw);
   const float z = kHalfBody * std::cos(figure.yaw);
   const Vector3& at = figure.position;
-  if (at.y > terrain.HeightUnder(at.x, at.y, at.z) + kOnTheGround) {
+  if (!figure.leap.aloft &&
+      at.y > terrain.HeightUnder(at.x, at.y, at.z) + kOnTheGround) {
     return 0.0f;
   }
   // Steeper than a walk, at the edge of a bridge or a floating island.
@@ -449,7 +463,8 @@ Renderer::Renderer(const Content& content)
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items)),
-      fx_(std::make_unique<Fx>(content.skills, content.items)),
+      fx_(std::make_unique<Fx>(content.skills, content.items,
+                               content.rig.leaps().dust())),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
@@ -485,7 +500,8 @@ void Renderer::Reload(const Content& content) {
   characters_ = std::make_unique<Characters>(content.rig, character_shader_,
                                              content.figures);
   cloaks_ = std::make_unique<Cloaks>(content.items);
-  fx_ = std::make_unique<Fx>(content.skills, content.items);
+  fx_ = std::make_unique<Fx>(content.skills, content.items,
+                             content.rig.leaps().dust());
   monsters_.clear();
   limbs_.Forget();
   pet_looks_.clear();
@@ -831,6 +847,10 @@ void Renderer::set_figures(std::vector<Figure> figures) {
                      ? 0.0f
                      : Terrain::kSeaLevel - figure.position.y,
                  clock_);
+      if (figure.leap.down <= 0.0f && figure.position.y < Terrain::kSeaLevel) {
+        wake_.Splash(figure.position.x, figure.position.z,
+                     std::lerp(kSmallSplash, 1.0f, figure.leap.impact), clock_);
+      }
     }
   }
   if (falls_ && clock_ - splashed_ >= kSplashing) {
@@ -848,7 +868,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
   if (terrain_) {
     for (Figure& figure : figures) {
-      figure.slope = SlopeUnder(figure, *terrain_);
+      figure.slope = SlopeUnder(figure, *terrain_) + figure.leap.tilt;
       figure.position.y += LiftUnder(figure.position);
     }
   }
@@ -1094,7 +1114,7 @@ void Renderer::Animate(float seconds) {
     pet.figure.position.y = figure.position.y;
     pet.figure.dissolve = figure.dissolve;
     if (terrain_ &&
-        (figure.riding ||
+        (figure.riding || figure.elevation > 0.0f ||
          figure.position.y <= terrain_->HeightUnder(figure.position.x,
                                                     figure.position.y,
                                                     figure.position.z) +
@@ -1107,6 +1127,8 @@ void Renderer::Animate(float seconds) {
                                      .storey = figure.storey}) > 0.0f) {
       pet.figure.position.y =
           std::max(pet.figure.position.y, Terrain::kSeaLevel - kPetAfloat);
+    } else {
+      pet.figure.position.y += HopAfter(figure.leap);
     }
     pets.emplace(Who(figure), std::move(pet));
   }
@@ -1755,7 +1777,7 @@ std::vector<Foot> Renderer::Feet() const {
   std::vector<Foot> feet;
   for (const Figure& figure : figures_) {
     const Vector2 at{figure.position.x, figure.position.z};
-    if (figure.dissolve >= 1.0f || figure.lift > 0.5f) {
+    if (figure.dissolve >= 1.0f || figure.lift > 0.5f || figure.leap.aloft) {
       continue;
     }
     if (Picked(figure, target_, target_player_)) {
@@ -1768,6 +1790,9 @@ std::vector<Foot> Renderer::Feet() const {
     }
   }
   for (const auto& [item, mount] : mounts_) {
+    if (mount.leap.aloft) {
+      continue;
+    }
     const Vector2 ahead{std::sin(mount.yaw), std::cos(mount.yaw)};
     for (const float along : {-0.7f, 0.0f, 0.7f}) {
       feet.push_back({.at = {mount.position.x + along * ahead.x,

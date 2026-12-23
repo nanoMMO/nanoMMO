@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 #include <span>
 
 #include <raylib.h>
@@ -67,6 +68,10 @@ class FollowCamera {
               const Terrain& terrain, std::span<const Bulk> bulks,
               float seconds);
 
+  /// Meters over the ground for a player in the air, whose height the view then
+  /// leaves alone. nullopt on foot.
+  void set_aloft(std::optional<float> aloft) { aloft_ = aloft; }
+
   /// Puts the camera behind a player with this yaw. Radians.
   void Face(float yaw) { yaw_ = yaw + PI; }
 
@@ -102,6 +107,9 @@ class FollowCamera {
   /// Share of the distance clear of houses, and the added pitch in radians.
   Yielding open_{.at = 1.0f, .goal = 1.0f};
   Yielding raised_;
+  std::optional<float> aloft_;
+  /// Height that the player took off from, or the ground under them if lower.
+  float foothold_ = 0.0f;
   /// Height of the target, which smooths steps and bumps.
   float height_ = std::numeric_limits<float>::quiet_NaN();
   float climb_ = 0.0f;
