@@ -2268,7 +2268,7 @@ int Renderer::DrawFigures(
         if (figure.dissolve >= 1.0f || !shown(figure)) {
           continue;
         }
-        ++drawn;
+        drawn += figure.corrupted ? 2 : 1;
         if (Crumbles(figure)) {
           crumbling.push_back(&figure);
         } else {

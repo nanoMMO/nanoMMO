@@ -44,16 +44,18 @@ void main() {
   line = (edges & 2) != 0 ? min(line, low.x) : line;
   line = (edges & 4) != 0 ? min(line, high.y) : line;
   line = (edges & 8) != 0 ? min(line, low.y) : line;
-  // Fainter far off, where a pixel covers more than the line.
+  // None on a face of a few pixels, which the lines would fill.
   float drawn = 1.0 - smoothstep(kPixels - 0.5, kPixels + 0.5, line);
-  if (kind == kFrame && line > kPixels) {
+  float across = min(extent.x / wide.x, extent.y / wide.y);
+  drawn *= smoothstep(3.0, 7.0, across);
+  if (kind == kFrame && (line > kPixels || drawn < 0.5)) {
     discard;
   }
   // Near black, in three values with a cold tint in the lit ones.
   float shift = 0.8 + 0.2 * floor(dice * 3.0);
-  vec3 tone = facing.y > 0.7                         ? vec3(0.086, 0.094, 0.122)
-              : dot(facing.xz, sun.xz) > 0.0 ? vec3(0.052, 0.06, 0.086)
-                                                     : vec3(0.012, 0.012, 0.018);
+  vec3 tone = dot(facing.xz, sun.xz) > 0.0 ? vec3(0.058, 0.066, 0.096)
+                                           : vec3(0.012, 0.012, 0.018);
+  tone = facing.y > 0.7 ? vec3(0.112, 0.124, 0.164) : tone;
   // As dark as the night round it.
   vec3 shown = tone * shift *
                clamp(dot(ambient + sunlight, vec3(0.5)), 0.35, 1.0);
@@ -74,7 +76,6 @@ void main() {
     }
   }
   // An ink line round the larger faces, in the pixels where they have room.
-  float across = min(extent.x / wide.x, extent.y / wide.y);
   float ink = min(min(high.x, low.x), min(high.y, low.y));
   float inked = kind <= kCut ? smoothstep(6.0, 11.0, across) : 0.0;
   shown *= 1.0 - inked * (1.0 - smoothstep(0.7, 1.7, ink));

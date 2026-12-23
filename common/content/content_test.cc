@@ -1384,9 +1384,10 @@ TEST(Content, RefusesPetsThatDontAddUp) {
 
 TEST(Content, RefusesACorruptionThatDoesntAddUp) {
   const auto creatures = [](std::string_view fields) {
-    return nanommo::ParseCorruption(absl::StrCat("creatures { ", fields, " }"))
-        .status()
-        .message();
+    return std::string(
+        nanommo::ParseCorruption(absl::StrCat("creatures { ", fields, " }"))
+            .status()
+            .message());
   };
   EXPECT_EQ(creatures("chance: 0.05 health: 2.5 damage: 1.6 reward: 2"), "");
   EXPECT_EQ(creatures("chance: 1.5 health: 2 damage: 2 reward: 2"),

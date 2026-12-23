@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <ranges>
 #include <span>
 #include <tuple>
 #include <utility>
@@ -99,21 +100,25 @@ struct Region {
   float radius;
 };
 
+// Sideways counts for more, which keeps a region from reaching through to the
+// other side.
+float Away(const Region& region, Vector3 at) {
+  Vector3 off = Vector3Subtract(at, region.middle);
+  off.x *= 1.6f;
+  return Vector3Length(off);
+}
+
 // 1 in the middle of the region, 0 at its edge and negative outside.
 float StrengthAt(const Region& region, Vector3 at) {
   // Bays in the outline.
   const float bay = 0.35f * region.radius;
   const float ragged = 0.5f * (Noise(71, (at.x + at.z) / bay, at.y / bay) +
                                Noise(72, (at.x - at.z) / bay, at.y / bay));
-  Vector3 off = Vector3Subtract(at, region.middle);
-  // Keeps the region from reaching through to the other side.
-  off.x *= 1.6f;
-  return 1.0f - Vector3Length(off) / region.radius + 0.4f * ragged;
+  return 1.0f - Away(region, at) / region.radius + 0.4f * ragged;
 }
 
 // On one side, round a shoulder, on the head or down a leg.
-Region RegionOn(std::span<const SkinPoint> points, float reach, uint32_t seed,
-                Dice& dice) {
+Region RegionOn(std::span<const SkinPoint> points, uint32_t seed, Dice& dice) {
   Vector3 low = points.front().at;
   Vector3 high = low;
   for (const SkinPoint& point : points) {
@@ -144,17 +149,17 @@ Region RegionOn(std::span<const SkinPoint> points, float reach, uint32_t seed,
     float behind;
     // Share of the half width that it's off the middle.
     float aside;
-    // Share of the reach.
-    float radius;
+    // Share of the surface.
+    float covers;
   };
   constexpr std::array<Place, 3> kUpright = {
-      {{0.88f, 0.97f, 0.0f, 0.05f, 0.27f},
-       {0.6f, 0.8f, 0.0f, 0.4f, 0.36f},
-       {0.3f, 0.45f, 0.0f, 0.35f, 0.4f}}};
+      {{0.88f, 0.97f, 0.0f, 0.05f, 0.18f},
+       {0.6f, 0.8f, 0.0f, 0.4f, 0.3f},
+       {0.3f, 0.45f, 0.0f, 0.35f, 0.3f}}};
   constexpr std::array<Place, 3> kOnFours = {
-      {{0.6f, 0.9f, 0.82f, 0.05f, 0.27f},
-       {0.5f, 0.75f, 0.55f, 0.4f, 0.34f},
-       {0.25f, 0.5f, 0.0f, 0.35f, 0.34f}}};
+      {{0.6f, 0.9f, 0.82f, 0.05f, 0.2f},
+       {0.5f, 0.75f, 0.55f, 0.4f, 0.3f},
+       {0.25f, 0.5f, 0.0f, 0.35f, 0.28f}}};
   const std::array<Place, 3>& places = lengthways ? kOnFours : kUpright;
   const Place& place = places[seed % places.size()];
   const float side = dice.Next() < 0.5f ? -1.0f : 1.0f;
@@ -167,9 +172,19 @@ Region RegionOn(std::span<const SkinPoint> points, float reach, uint32_t seed,
       found.push_back(point.at);
     }
   }
-  return {.middle = found.empty() ? points[dice.Below(points.size())].at
-                                  : found[dice.Below(found.size())],
-          .radius = place.radius * reach};
+  Region region{.middle = found.empty() ? points[dice.Below(points.size())].at
+                                        : found[dice.Below(found.size())]};
+  std::vector<float> away;
+  away.reserve(points.size());
+  for (const SkinPoint& point : points) {
+    away.push_back(Away(region, point.at));
+  }
+  const auto last =
+      away.begin() + static_cast<std::ptrdiff_t>(
+                         place.covers * static_cast<float>(away.size() - 1));
+  std::ranges::nth_element(away, last);
+  region.radius = std::max(*last, 1e-3f);
+  return region;
 }
 
 // Long axis of the bones too thin for more than bands, by bone.
@@ -192,6 +207,50 @@ std::map<int, int> ThinBones(std::span<const SkinPoint> points, float thin) {
   }
   return found;
 }
+
+// Outward axis of a normal, and its sign.
+std::pair<int, int> Outward(const Vector3& n) {
+  const int axis =
+      std::abs(n.x) >= std::abs(n.y) && std::abs(n.x) >= std::abs(n.z) ? 0
+      : std::abs(n.y) >= std::abs(n.z)                                 ? 1
+                                                                       : 2;
+  return {axis, Axis(n, axis) < 0.0f ? -1 : 1};
+}
+
+// Depths of the surface along each axis, by square of one pitch. Tells the
+// parts too thin for a cell, such as antlers.
+class Depths {
+ public:
+  Depths(std::span<const SkinPoint> points, float pitch) : pitch_(pitch) {
+    for (const SkinPoint& point : points) {
+      const auto [axis, side] = Outward(point.normal);
+      depths_[Square(axis, side, point.at)].push_back(Axis(point.at, axis));
+    }
+  }
+
+  bool Thin(int axis, int side, const Vector3& at) const {
+    const auto found = depths_.find(Square(axis, -side, at));
+    return found != depths_.end() &&
+           std::ranges::any_of(found->second, [&](float depth) {
+             const float thick =
+                 static_cast<float>(side) * (Axis(at, axis) - depth);
+             return thick > 0.0f && thick < kThin * pitch_;
+           });
+  }
+
+ private:
+  static constexpr float kThin = 2.5f;
+
+  std::tuple<int, int, int, int> Square(int axis, int side,
+                                        const Vector3& at) const {
+    return {axis, side,
+            static_cast<int>(std::floor(Axis(at, (axis + 1) % 3) / pitch_)),
+            static_cast<int>(std::floor(Axis(at, (axis + 2) % 3) / pitch_))};
+  }
+
+  float pitch_;
+  std::map<std::tuple<int, int, int, int>, std::vector<float>> depths_;
+};
 
 // Points with the same outward axis in one square of the grid.
 struct Group {
@@ -270,15 +329,9 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
     return cells;
   }
   Dice dice(seed);
-  Vector3 low = points.front().at;
-  Vector3 high = low;
-  for (const SkinPoint& point : points) {
-    low = Vector3Min(low, point.at);
-    high = Vector3Max(high, point.at);
-  }
-  const float reach = Vector3Distance(low, high) * 0.8f;
-  const Region region = RegionOn(points, reach, seed, dice);
+  const Region region = RegionOn(points, seed, dice);
   const std::map<int, int> thin = ThinBones(points, 5.0f * pitch);
+  const Depths depths(points, pitch);
   const Vector3 slip = Vector3Scale({1.0f, -1.0f, 1.0f}, 0.5f * pitch);
 
   std::vector<bool> covered(points.size());
@@ -289,12 +342,8 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
       if (covered[i] || StrengthAt(region, points[i].at) < level.least - 0.2f) {
         continue;
       }
-      const Vector3& n = points[i].normal;
-      const int axis =
-          std::abs(n.x) >= std::abs(n.y) && std::abs(n.x) >= std::abs(n.z) ? 0
-          : std::abs(n.y) >= std::abs(n.z)                                 ? 1
-                                                                           : 2;
-      squares[{axis, Axis(n, axis) < 0.0f ? -1 : 1,
+      const auto [axis, side] = Outward(points[i].normal);
+      squares[{axis, side,
                static_cast<int>(
                    std::floor(Axis(points[i].at, (axis + 1) % 3) / size)),
                static_cast<int>(
@@ -320,6 +369,7 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
         // Thins out toward the edge.
         float often = level.often * std::min(0.3f + 2.2f * strength, 1.0f);
         const auto limb = thin.find(bone);
+        bool thinly = limb != thin.end();
         if (limb != thin.end()) {
           // Bands two pitches wide across the limb.
           const int band = static_cast<int>(
@@ -327,6 +377,9 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
           const bool banded =
               static_cast<float>(Hash(seed, bone, band) & 0xff) < 128.0f;
           often = level.pitches == 1 && banded ? 0.9f : 0.0f;
+        } else if (depths.Thin(axis, side, points[group.points.front()].at)) {
+          thinly = true;
+          often = level.pitches == 1 ? 0.15f : 0.0f;
         }
         if (filled < 0.5f || strength < level.least || roll >= often ||
             group.high - group.low > 1.1f * size ||
@@ -343,11 +396,11 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
             way * group.mean, side > 0 ? group.high : -group.low, 0.6f);
         const float under = side > 0 ? group.low : -group.high;
         const float height = dice.Next();
-        const float raised = limb != thin.end() ? 0.0f
-                             : height > 0.97f   ? 4.0f
-                             : height > 0.9f    ? 2.0f
-                             : height > 0.75f   ? 1.0f
-                                                : 0.0f;
+        const float raised = thinly           ? 0.0f
+                             : height > 0.97f ? 4.0f
+                             : height > 0.9f  ? 2.0f
+                             : height > 0.75f ? 1.0f
+                                              : 0.0f;
         const float notch = 0.5f * step;
         float top =
             std::ceil((surface + 0.5f * notch) / notch) * notch + raised * step;
@@ -362,6 +415,21 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
         for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
           Axis(cell.half, across) = 0.5f * size;
         }
+        if (limb != thin.end()) {
+          // A band is as wide as the limb.
+          for (const int across : {(axis + 1) % 3, (axis + 2) % 3}) {
+            if (across == limb->second) {
+              continue;
+            }
+            const auto [least, most] = std::ranges::minmax(
+                group.points | std::views::transform([&](std::size_t p) {
+                  return Axis(points[p].at, across);
+                }));
+            Axis(middle, across) = 0.5f * (least + most);
+            Axis(cell.half, across) =
+                std::min(0.5f * (most - least) + 0.15f * pitch, 0.5f * size);
+          }
+        }
         const auto put = [&](Cuboid placed, float from, float to) {
           Axis(placed.half, axis) = 0.5f * (to - from);
           placed.middle = middle;
@@ -370,8 +438,7 @@ std::vector<Cuboid> Infest(const Mesh& mesh, float pitch, uint32_t seed) {
         };
         const float border = 1.0f - std::clamp(strength / 0.4f, 0.0f, 1.0f);
         const float which = dice.Next();
-        if (which < 0.45f * border && level.pitches <= 2 &&
-            limb == thin.end()) {
+        if (which < 0.25f * border && level.pitches <= 2 && !thinly) {
           // Lifted off, with a black square where it was.
           cells.push_back(put(cell, foot, surface + 0.2f * step));
           Cuboid plate = put(cell, top + step, top + 1.6f * step);

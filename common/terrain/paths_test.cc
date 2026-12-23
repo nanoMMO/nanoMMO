@@ -44,21 +44,22 @@ TEST(Paths, GoesRoundShunnedGroundUnlessItLeadsThere) {
   nanommo::Paths paths{nanommo::Terrain()};
   const std::vector<nanommo::Shunned> shunned = {{.reach = 2.0f}};
   const std::vector<nanommo::Place> round =
-      paths.Find({-5, 0}, {5, 0}, shunned);
+      paths.Find({-4, 0}, {4, 0}, shunned);
+  EXPECT_EQ(paths.Find({-4, 0}, {4, 0}).size(), 1u);
   ASSERT_GT(round.size(), 1u);
-  nanommo::Place at{-5, 0};
+  nanommo::Place at{-4, 0};
   for (const nanommo::Place& next : round) {
     EXPECT_TRUE(paths.Clear(at, next, shunned));
     at = next;
   }
-  EXPECT_EQ(at.x, 5.0f);
+  EXPECT_EQ(at.x, 4.0f);
 
-  const std::vector<nanommo::Place> into = paths.Find({-5, 0}, {0, 0}, shunned);
+  const std::vector<nanommo::Place> into = paths.Find({-4, 0}, {0, 0}, shunned);
   ASSERT_FALSE(into.empty());
   EXPECT_EQ(into.back().x, 0.0f);
-  const std::vector<nanommo::Place> out = paths.Find({0, 0}, {5, 0}, shunned);
+  const std::vector<nanommo::Place> out = paths.Find({0, 0}, {4, 0}, shunned);
   ASSERT_FALSE(out.empty());
-  EXPECT_EQ(out.back().x, 5.0f);
+  EXPECT_EQ(out.back().x, 4.0f);
 }
 
 TEST(Paths, GoesNowhereItCantStand) {

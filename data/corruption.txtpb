@@ -14,7 +14,7 @@ grounds {
   lands: "Ashlands"
   lands: "Candlemere"
   most: 2
-  radius { least: 5.5 most: 8 }
+  radius { least: 5.5 most: 7 }
   rests_s { least: 60 most: 240 }
   rises_s: 9
   stays_s { least: 120 most: 300 }

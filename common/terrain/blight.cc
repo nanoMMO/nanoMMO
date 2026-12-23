@@ -17,12 +17,13 @@ constexpr float kOldest = -0.5f;
 constexpr float kBehind = 0.42f;
 constexpr float kAhead = 1.4f;
 constexpr float kWide = 0.74f;
-constexpr float kNarrow = 0.42f;
+constexpr float kNarrow = 0.3f;
 
 // Depths of the bays and the teeth in the border, and their wavelengths in
-// meters. The bays are deepest ahead.
-constexpr float kBays = 0.75f;
-constexpr float kBay = 1.7f;
+// meters. The bays are deepest ahead, long and narrow along the way.
+constexpr float kBays = 1.1f;
+constexpr float kBayAlong = 3.4f;
+constexpr float kBayAcross = 1.1f;
 constexpr float kTeeth = 0.14f;
 constexpr float kTooth = 0.6f;
 
@@ -44,7 +45,9 @@ float StrengthAt(const Blighted& patch, float x, float z) {
   const float u = (along - kOldest) / (along < kOldest ? kBehind : kAhead);
   const float v = across / std::lerp(kWide, kNarrow, went);
   const float out = std::hypot(u, v);
-  const float bay = 0.5f + 0.5f * Noise(patch.id + 311, x / kBay, z / kBay);
+  const float bay =
+      0.5f + 0.5f * Noise(patch.id + 311, along * patch.radius / kBayAlong,
+                          across * patch.radius / kBayAcross);
   const float tooth =
       0.5f + 0.5f * Noise(patch.id + 77, x / kTooth, z / kTooth);
   return 1.0f -

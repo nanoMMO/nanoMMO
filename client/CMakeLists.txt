@@ -246,7 +246,7 @@ add_executable(nanommo_client_tests
   scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc
-  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/undergrowth_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/terminals_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
+  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/undergrowth_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/terminals_test.cc scenery/blight_test.cc figures/corruption_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

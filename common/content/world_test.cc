@@ -425,6 +425,13 @@ TEST(World, RefusesATerminalInItsTownOrOnItsSide) {
   EXPECT_EQ(
       Refusal([](auto& world) { Meadows(world).add_terminals()->set_x(5.0f); }),
       "Meadows's terminal at 5, 0 is in its town");
+  EXPECT_EQ(Refusal([](auto& world) {
+              nanommo::world::Terminal& terminal =
+                  *Meadows(world).add_terminals();
+              terminal.set_x(50.0f);
+              terminal.set_z(41.0f);
+            }),
+            "Meadows's terminal at 50, 41 is at its crossing");
 }
 
 TEST(World, StandsItsTerminalsInTheWildWithinReach) {

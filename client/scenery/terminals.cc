@@ -22,9 +22,9 @@ namespace nanommo {
 
 namespace {
 
-constexpr Color kCase{176, 178, 172, 255};
-constexpr Color kPlate{158, 161, 157, 255};
-constexpr Color kInside{34, 34, 40, 255};
+constexpr Color kCase{50, 52, 72, 255};
+constexpr Color kPlate{44, 46, 64, 255};
+constexpr Color kInside{22, 22, 30, 255};
 constexpr Color kGlass{13, 13, 18, 255};
 constexpr Color kCrack{112, 118, 122, 255};
 constexpr std::array<Color, 4> kStrands = {
@@ -94,17 +94,18 @@ Shape ShapeOf(const world::Terminal& own) {
 Seat SeatOf(const world::Terminal& own) {
   switch (ShapeOf(own)) {
     case Shape::kSlab:
-      return {.y = 1.52f, .z = 0.13f, .wide = 0.6f, .high = 0.45f};
+      return {.y = 1.2f, .z = 0.09f, .wide = 0.66f, .high = 1.12f};
     case Shape::kDesk:
-      return {.y = 1.38f,
-              .z = 0.19f,
-              .wide = 0.7f,
-              .high = 0.45f,
-              .tilt = 38.0f * DEG2RAD};
+      // On the slope of the head.
+      return {.y = 1.389f,
+              .z = 0.252f,
+              .wide = 0.76f,
+              .high = 0.56f,
+              .tilt = 37.6f * DEG2RAD};
     case Shape::kPosts:
       break;
   }
-  return {.y = 1.45f, .z = 0.05f, .wide = 0.75f, .high = 0.55f};
+  return {.y = 1.29f, .z = 0.05f, .wide = 0.76f, .high = 1.0f};
 }
 
 void AddBlock(std::vector<Face>& faces, const Leaning& leaning, Vector3 low,
@@ -237,7 +238,7 @@ struct Growth {
   /// Meters it hangs down from an edge.
   float hangs = 0.1f;
   float thick = 0.03f;
-  /// Meters of the heap round the foot.
+  /// Meters of the heap round the foot, 0 for none.
   float heap = 0.12f;
 };
 
@@ -248,7 +249,7 @@ std::optional<Growth> GrowthOf(world::Cover cover) {
       return Growth{.color = {98, 124, 58, 255},
                     .hangs = 0.28f,
                     .thick = 0.035f,
-                    .heap = 0.14f};
+                    .heap = 0.0f};
     case world::COVER_ASH:
       return Growth{.color = {116, 110, 112, 255},
                     .hangs = 0.05f,
@@ -434,10 +435,16 @@ std::vector<Face> BuildTerminal(const Terrain& terrain,
              -0.12f, 0.02f, kCase);
       block({-0.42f, -0.1f, 0.02f}, {-0.34f, 1.95f, 0.12f}, kCase);
       block({0.34f, -0.1f, 0.02f}, {0.42f, 1.95f - cut, 0.12f}, kCase);
-      block({-0.34f, 1.18f, 0.02f}, {0.34f, 1.26f, 0.12f}, kCase);
-      block({-0.34f, 1.78f, 0.02f}, {0.2f, 1.95f, 0.12f}, kCase);
-      block({-0.34f, 1.26f, 0.02f}, {0.34f, 1.78f, 0.05f}, kInside);
-      plates(-0.34f, 0.34f, 0.1f, 1.18f, 0.12f, 2, 3);
+      block({-0.34f, 0.56f, 0.02f}, {0.34f, 0.64f, 0.12f}, kCase);
+      block({-0.34f, 1.76f, 0.02f}, {0.2f, 1.95f, 0.12f}, kCase);
+      block({-0.34f, 0.64f, 0.02f}, {0.34f, 1.76f, 0.05f}, kInside);
+      plates(-0.34f, 0.34f, 0.06f, 0.56f, 0.12f, 2, 2);
+      // An opening in the back.
+      block({-0.3f, 0.3f, -0.13f}, {0.3f, 1.1f, -0.12f}, kInside);
+      for (int rib = 0; rib < 4; ++rib) {
+        const float y = 0.42f + 0.17f * static_cast<float>(rib);
+        block({-0.3f, y, -0.15f}, {0.3f, y + 0.05f, -0.13f}, kPlate);
+      }
       lay({-0.42f, 1.95f, -0.12f}, {0.18f, 1.95f, 0.12f}, 1);
       break;
     }
@@ -452,12 +459,16 @@ std::vector<Face> BuildTerminal(const Terrain& terrain,
       // The head is a wedge that carries the pane.
       const auto rim = [&](float x) {
         return std::vector<Vector3>{
-            leaning.At(x, 1.08f, 0.38f), leaning.At(x, 1.2f, 0.4f),
-            leaning.At(x, 1.62f, 0.07f), leaning.At(x, 1.62f, -0.14f),
-            leaning.At(x, 1.08f, -0.2f)};
+            leaning.At(x, 1.06f, 0.42f), leaning.At(x, 1.12f, 0.44f),
+            leaning.At(x, 1.64f, 0.04f), leaning.At(x, 1.64f, -0.14f),
+            leaning.At(x, 1.06f, -0.2f)};
       };
       AddSolid(faces, rim(-0.44f), rim(0.44f), Shade(kCase, 0.96f), kCase);
-      lay({-0.44f, 1.62f, -0.14f}, {0.44f, 1.62f, 0.05f}, 1);
+      for (int rib = 0; rib < 4; ++rib) {
+        const float y = 1.16f + 0.11f * static_cast<float>(rib);
+        block({-0.3f, y, -0.24f}, {0.3f, y + 0.045f, -0.1f}, kInside);
+      }
+      lay({-0.44f, 1.64f, -0.14f}, {0.44f, 1.64f, 0.02f}, 1);
       break;
     }
     case Shape::kPosts: {
@@ -465,14 +476,14 @@ std::vector<Face> BuildTerminal(const Terrain& terrain,
       front = 0.1f;
       // The right post has broken off under the pane's upper edge.
       block({-0.52f, -0.1f, -0.1f}, {-0.4f, 2.05f, 0.1f}, kCase);
-      block({0.4f, -0.1f, -0.1f}, {0.52f, 1.58f, 0.1f}, kCase);
-      block({0.42f, 1.58f, -0.06f}, {0.48f, 1.67f, 0.04f}, Shade(kCase, 0.7f));
-      block({-0.4f, 1.13f, -0.06f}, {0.4f, 1.77f, 0.03f}, kCase);
-      block({-0.4f, 0.2f, -0.1f}, {0.4f, 0.78f, 0.03f}, kCase);
-      plates(-0.4f, 0.4f, 0.2f, 0.78f, 0.12f, 3, 1);
+      block({0.4f, -0.1f, -0.1f}, {0.52f, 1.5f, 0.1f}, kCase);
+      block({0.42f, 1.5f, -0.06f}, {0.48f, 1.6f, 0.04f}, Shade(kCase, 0.7f));
+      block({-0.4f, 0.74f, -0.06f}, {0.4f, 1.84f, 0.03f}, kCase);
+      block({-0.4f, 0.1f, -0.1f}, {0.4f, 0.56f, 0.03f}, kCase);
+      plates(-0.4f, 0.4f, 0.1f, 0.56f, 0.12f, 3, 1);
       lay({-0.52f, 2.05f, -0.1f}, {-0.4f, 2.05f, 0.1f}, 1);
-      lay({-0.4f, 1.77f, -0.06f}, {0.4f, 1.77f, 0.03f}, 2);
-      lay({-0.4f, 0.78f, -0.1f}, {0.4f, 0.78f, 0.12f}, 3);
+      lay({-0.4f, 1.84f, -0.06f}, {0.4f, 1.84f, 0.03f}, 2);
+      lay({-0.4f, 0.56f, -0.1f}, {0.4f, 0.56f, 0.12f}, 3);
       break;
     }
   }
@@ -490,7 +501,7 @@ std::vector<Face> BuildTerminal(const Terrain& terrain,
   };
   AddSolid(faces, sheet(-0.07f), sheet(0.0f), kInside, kGlass);
   AddCracks(faces, pane, seed);
-  if (growth) {
+  if (growth && growth->heap > 0.0f) {
     AddHeap(faces, terrain, terminal, *growth);
   }
   if (terminal.cover() == world::COVER_IVY) {

@@ -56,8 +56,9 @@ TEST(Terminals, HaveThePaneAtTheHeightOfAFace) {
     const nanommo::world::Terminal terminal = Standing(seed);
     const Pane pane = nanommo::PaneOf(terrain, terminal);
     const float over = pane.middle.y - terrain.Height(70.0f, 20.0f);
-    EXPECT_GT(over, 1.0f) << seed;
-    EXPECT_LT(over, 1.7f) << seed;
+    const float half = 0.5f * pane.high * pane.up.y;
+    EXPECT_GT(over + half, 1.35f) << seed;
+    EXPECT_LT(over - half, 1.35f) << seed;
     const float yaw = terminal.facing() * DEG2RAD;
     EXPECT_GT(pane.out.x * std::sin(yaw) - pane.out.z * std::cos(yaw), 0.7f)
         << seed;

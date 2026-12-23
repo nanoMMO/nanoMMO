@@ -535,7 +535,7 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
   `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
 - A road without a width or with fewer than two places, or with lanterns closer than its width.
-- A terminal in its land's town, leaning over 25 degrees or more than 0.8 m in the ground.
+- A terminal in its land's town or at its crossing, leaning over 25 degrees or more than 0.8 m in the ground.
 - A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
   ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a

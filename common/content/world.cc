@@ -112,8 +112,9 @@ absl::Status NoneBelowZero(const google::protobuf::Message& message,
   reflection->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
     if (field->name() == "x" || field->name() == "z" ||
-        field->name() == "facing" || field->name() == "bed" ||
-        field->name() == "sea_floor" || field->name() == "castle") {
+        field->name() == "facing" || field->name() == "lean" ||
+        field->name() == "bed" || field->name() == "sea_floor" ||
+        field->name() == "castle") {
       continue;
     }
     const std::string name = path.empty()
@@ -259,6 +260,12 @@ absl::Status CheckLand(const world::Land& land) {
     if (town.radius() > 0.0f &&
         std::hypot(terminal.x(), terminal.z()) < outside) {
       return absl::InvalidArgumentError(absl::StrCat(where, " is in its town"));
+    }
+    if (land.has_crossing() && std::hypot(terminal.x() - land.crossing().x(),
+                                          terminal.z() - land.crossing().z()) <
+                                   GuardedBy(land.crossing()).radius) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(where, " is at its crossing"));
     }
   }
   if (const absl::Status falls = CheckFalls(land); !falls.ok()) {

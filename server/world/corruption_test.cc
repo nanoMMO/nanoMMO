@@ -256,6 +256,11 @@ TEST(Corruption, PatchesKeepTheirDistances) {
         EXPECT_GE(from(0.0f, 0.0f),
                   terrain.TownEdge(patch.x, patch.z) + clear.town() - 0.1f);
       }
+      if (const nanommo::Crossing& crossing = terrain.shape().crossing;
+          crossing.radius > 0.0f) {
+        EXPECT_GE(from(crossing.x, crossing.z),
+                  crossing.radius + clear.town() - 0.1f);
+      }
       for (const nanommo::Gate& gate : nanommo::Gates()) {
         if (gate.land == land) {
           EXPECT_GE(from(gate.place.x, gate.place.z), clear.gates() - 0.1f);

@@ -102,11 +102,11 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
 | Field | Meadows, Ashlands, Candlemere | Crypt | Meaning |
 |---|---|---|---|
 | `most` | 2 | 1 | patches at once in a copy of the land |
-| `radius` | 5.5 to 8 m | 4 to 5.5 m | from the middle to the furthest that the edge can be |
+| `radius` | 5.5 to 7 m | 4 to 5.5 m | from the middle to the furthest that the edge can be |
 | `rests_s` | 60 to 240 s | 90 to 300 s | the wait before the next one, while fewer than `most` are up |
 | `rises_s` | 9 s | 9 s | to its full size, and back |
 | `stays_s` | 120 to 300 s | 90 to 200 s | at its full size |
-| `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | roads 2 m, gates 12 m, buildings 4 m, spawns 8 m | the distance that its edge keeps, where `gates` counts for the middle of the land and NPCs as well |
+| `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | roads 2 m, gates 12 m, buildings 4 m, spawns 8 m | the distance that its edge keeps, where `gates` counts for the middle of the land and NPCs as well, and `town` for the crossing |
 | `near_roads` | 45 m | | the furthest that its edge is from a road, or 0 for anywhere |
 | `hurts`, `hurts_ms` | 0.07, 1000 ms | 0.07, 1000 ms | the share of a player's maximum health that it takes, and how often |
 | `fog` | 0.35 | 0 | the chance of fog over a patch, on one patch of a land at a time |

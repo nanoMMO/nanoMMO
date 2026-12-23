@@ -1444,11 +1444,12 @@ round them. Some of the cells that stand out have a hairline of one cold color a
   one row in fourteen sinks by a pitch, while the rows of the change before come back up, and one cell
   in 170 slides out.
 - The hairlines are measured in pixels with `fwidth`, which keeps them 1.6 pixels wide at each
-  distance.
+  distance, and faces under 7 pixels across are drawn without them.
 - `Infest` (`client/figures/corruption.h`) covers a skinned body. It lays a grid over the bind pose with
   a pitch of about a fiftieth of the size of the body, and puts cells of one, two and four pitches where
   the surface passes through. They start from one place on one side, which is the head, a shoulder or a
-  leg, and thin out from there. A bone thinner than five pitches gets bands two pitches wide. A cell
+  leg, and thin out from there over a fifth to a third of the surface. A bone thinner than five pitches
+  gets bands two pitches wide that are as wide as the limb. A cell
   follows the bone that most of the surface under it follows. A kind has three variants, which the id
   of the monster picks. Spiders have no skin, and `PartCells` covers the parts of their bodies and legs.
 - `Overrun` (`client/scenery/blight.h`) covers a patch of ground, in cells of 100, 50 and 25 cm that
