@@ -54,6 +54,8 @@ constexpr float kOthersHit = 0.5f;
 
 // Gain for the swings and skills of others.
 constexpr float kOthers = 0.6f;
+// Gain of a skill over a swing of the basic attack.
+constexpr float kSkillLevel = 1.45f;
 constexpr float kStruckLevel = 0.8f;
 constexpr float kStepLevel = 0.6f;
 // Against a step, for a landing at the full impact.
@@ -183,6 +185,10 @@ const Soundboard::Held& Soundboard::HeldBy(const Figure& figure) const {
   static const Held* const none = new Held();
   const auto found = held_.find(figure.weapon);
   return found != held_.end() ? found->second : *none;
+}
+
+float Soundboard::LevelOf(uint32_t skill) const {
+  return runs_.contains(skill) ? 1.0f : kSkillLevel;
 }
 
 const skills::Skill* Soundboard::SkillOf(uint32_t id) const {
@@ -356,8 +362,8 @@ void Soundboard::Cast(const Scene& scene, const Figure& figure) {
           first.at - figure.to_time);
     return;
   }
-  const float volume =
-      heard.volume * (figure.you ? 1.0f : kOthers * ShareOf(figure));
+  const float volume = heard.volume * LevelOf(figure.to_skill) *
+                       (figure.you ? 1.0f : kOthers * ShareOf(figure));
   if (volume < kFaintest) {
     return;
   }
@@ -443,7 +449,7 @@ void Soundboard::Hit(const Figure& attacker, const Contact& contact,
     mixer_.Play(
         {.take = takes_.Now(WantHit(VoicingOf(skill, attacker), contact.beat)),
          .role = role,
-         .volume = volume * dice_.Between(0.9f, 1.0f),
+         .volume = volume * LevelOf(contact.skill) * dice_.Between(0.9f, 1.0f),
          .pan = heard.pan,
          .pitch = dice_.Between(0.98f, 1.02f),
          .dry = true});

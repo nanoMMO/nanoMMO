@@ -21,11 +21,9 @@ constexpr ImU32 kNamed = IM_COL32(164, 52, 26, 235);
 
 }  // namespace
 
-Strips::Strips(ImDrawList* draw, Behind behind) : draw_(draw), behind_(behind) {
-  if (behind_ != Behind::kNone) {
-    splitter_.Split(draw_, 2);
-    splitter_.SetCurrentChannel(draw_, 1);
-  }
+Strips::Strips(ImDrawList* draw) : draw_(draw) {
+  splitter_.Split(draw_, 2);
+  splitter_.SetCurrentChannel(draw_, 1);
 }
 
 void Strips::Next(bool named) {
@@ -35,43 +33,15 @@ void Strips::Next(bool named) {
   named_ = named;
 }
 
-void Strips::Skip() { first_ = draw_->VtxBuffer.Size; }
-
 void Strips::End() {
   Lay();
-  if (behind_ != Behind::kNone) {
-    splitter_.Merge(draw_);
-  }
-}
-
-void Strips::Shade(int first, int last) {
-  constexpr int kAround = 8;
-  const int quads = (last - first) / 4;
-  for (const auto& [reach, dark] :
-       {std::pair{1.2f, 0.5f}, std::pair{3.0f, 0.17f}}) {
-    draw_->PrimReserve(6 * kAround * quads, 4 * kAround * quads);
-    const ImU32 shade = Faded(kSoot, dark);
-    for (int turn = 0; turn < kAround; ++turn) {
-      const float angle = 6.2831853f * (static_cast<float>(turn) + 0.5f) /
-                          static_cast<float>(kAround);
-      const ImVec2 off{Ui(reach) * std::cos(angle),
-                       Ui(reach) * std::sin(angle) + Ui(0.8f)};
-      for (int i = first; i + 3 < last; i += 4) {
-        const ImDrawVert low = draw_->VtxBuffer[i];
-        const ImDrawVert high = draw_->VtxBuffer[i + 2];
-        draw_->PrimRectUV({low.pos.x + off.x, low.pos.y + off.y},
-                          {high.pos.x + off.x, high.pos.y + off.y}, low.uv,
-                          high.uv, shade);
-      }
-    }
-  }
+  splitter_.Merge(draw_);
 }
 
 void Strips::Lay() {
   const int last = draw_->VtxBuffer.Size;
   const int first = std::exchange(first_, last);
-  if (first < 0 || behind_ == Behind::kNone ||
-      (behind_ == Behind::kNamed && !named_)) {
+  if (first < 0 || !named_) {
     return;
   }
   std::map<int, ImVec2> rows;
@@ -86,12 +56,6 @@ void Strips::Lay() {
                      std::max(found->second.y, max.x)};
   }
   splitter_.SetCurrentChannel(draw_, 0);
-  if (!named_) {
-    Shade(first, last);
-    splitter_.SetCurrentChannel(draw_, 1);
-    first_ = draw_->VtxBuffer.Size;
-    return;
-  }
   const ImVec2 low = draw_->GetClipRectMin();
   const ImVec2 high = draw_->GetClipRectMax();
   draw_->PushClipRect({low.x - Ui(12.0f), low.y}, {high.x + Ui(12.0f), high.y});

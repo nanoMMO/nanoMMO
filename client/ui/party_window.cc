@@ -103,10 +103,7 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings |
                  ImGuiWindowFlags_NoBringToFrontOnFocus,
-             hovered_ ? 0.94f : 0.0f);
-  hovered_ =
-      ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows |
-                             ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+             0.0f);
   const ImGuiStyle& style = ImGui::GetStyle();
   const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
   const float tall = small ? looks::kMemberSmall : looks::kMember;

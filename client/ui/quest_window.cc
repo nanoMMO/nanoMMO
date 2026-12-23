@@ -309,7 +309,8 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
-  const float top = at.y + Ui(10.0f);
+  // Clear of the smoke around the minimap.
+  const float top = at.y + Ui(touch ? 10.0f : 34.0f);
   float y = top;
   float widest = 0.0f;
   if (const ImGuiWindow* last = ImGui::FindWindowByName("##tracker");
@@ -323,8 +324,8 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
     size = Ui(1.0f) + size;
     const ImVec2 extent = looks::RibbonSize(font, size, text);
     const float left = touch ? at.x : at.x + Ui(14.0f) - extent.x;
-    looks::Ribbon(draw, font, size, {left, y}, text,
-                  looks::InkFor(color, looks::Ground::kInk));
+    looks::Write(draw, font, size, {left + Ui(8.0f), y + Ui(2.0f)},
+                 looks::InkFor(color, looks::Ground::kInk), text);
     widest = std::max(widest, extent.x);
     y += extent.y + Ui(2.0f);
   };

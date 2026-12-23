@@ -1299,7 +1299,8 @@ toward its last blow.
 - The reverb is a feedback delay network of four lines, in stereo, which takes 0.35 to 0.9 seconds to go
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
-  between -13.3 and -10.8 over its run, since we hear far more of them.
+  between -13.3 and -10.8 over its run, since we hear far more of them. The soundboard plays a skill another
+  3.2 dB louder than a swing (`kSkillLevel`), and the limiter of the mix holds its peaks.
 - A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells. A sword longer
   than 1.5 m whose blade is wider than 10 cm is a greatsword.
 
