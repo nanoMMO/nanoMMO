@@ -15,6 +15,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/corruption.h"
 #include "client/figures/crystals.h"
 #include "client/figures/figures.h"
 #include "client/figures/rig.h"
@@ -24,6 +25,7 @@
 #include "client/render/triangles.h"
 #include "common/content/figures.h"
 #include "common/content/rig.h"
+#include "common/content/skills.h"
 
 namespace nanommo {
 
@@ -32,6 +34,9 @@ namespace {
 // The Linen Shirt and the Cloth Trousers of items.txtpb.
 constexpr uint32_t kPlainShirt = 8;
 constexpr uint32_t kPlainTrousers = 9;
+
+// Die of Chance() that picks a monster's swing. Those of the idles are lower.
+constexpr uint32_t kSwingDie = 300;
 
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
@@ -387,6 +392,9 @@ void Characters::Unload(Character& character) {
   for (auto& [bone, piece] : character.pieces) {
     UnloadModel(piece.model);
   }
+  for (auto& [variant, cells] : character.cells) {
+    UnloadMesh(cells);
+  }
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
     MemFree(garment.model.meshes);
@@ -511,12 +519,64 @@ void Characters::SwingWith(const skills::Skill& skill,
       weapon.hit_ms() > 0) {
     move_hit_ms = std::min(
         skill.effect().pace() * static_cast<float>(weapon.hit_ms()), move_ms);
+  } else if (!skill.effect().weapon() && skill.effect().hit_ms() > 0) {
+    move_hit_ms =
+        std::min(static_cast<float>(skill.effect().hit_ms()), move_ms);
   }
-  swing_ = Swing{.move = characters_.front().rigging.Stepping(move),
+  const Character& character = characters_.front();
+  const std::optional<Mark> mark = MarkOf(character, Figure());
+  const auto measured = [&](RiggedMove rigged) {
+    if (mark) {
+      const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
+      Model model = character.model;
+      Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, model);
+      character.rigging.Measure(rigged, mark->tip, model);
+    }
+    return rigged;
+  };
+  const bool handed = character.arms[0].hand >= 0;
+  std::vector<RiggedMove> moves;
+  const auto learn = [&](const skills::Move& variant) {
+    moves.push_back(measured(character.rigging.Stepping(variant)));
+    if (!handed) {
+      moves.push_back(character.rigging.Stepping(variant, true));
+    }
+  };
+  learn(move);
+  for (const skills::Move& variant : skill.look().variants()) {
+    learn(variant);
+  }
+  std::vector<RiggedMove> casts;
+  for (const skills::Cast& cast : skill.look().casts()) {
+    casts.push_back(measured(character.rigging.Stepping(cast.move())));
+  }
+  swing_ = Swing{.moves = std::move(moves),
                  .move_hit_ms = move_hit_ms,
                  .move_ms = move_ms,
                  .hit_ms = hit_ms,
-                 .swing_ms = swing_ms};
+                 .swing_ms = swing_ms,
+                 .casts = std::move(casts)};
+}
+
+std::optional<Mark> Characters::MarkOf(const Character& character,
+                                       const Figure& figure) const {
+  const Weapon* weapon = HeldIn(0, figure);
+  if (weapon == nullptr || character.arms[0].hand < 0) {
+    return std::nullopt;
+  }
+  const float metre = 1.0f / character.scale;
+  Mark mark{.tip = Vector3Transform(
+                weapon->tip, MatrixMultiply(weapon->sized, weapon->grips[0])),
+            .metre = metre};
+  if (figure.aim) {
+    const float x = figure.aim->x - figure.position.x;
+    const float z = figure.aim->z - figure.position.z;
+    const float sine = std::sin(figure.yaw);
+    const float cosine = std::cos(figure.yaw);
+    mark.at = Vector3{metre * (x * cosine - z * sine), metre * figure.aim->y,
+                      metre * (x * sine + z * cosine)};
+  }
+  return mark;
 }
 
 uint32_t Characters::WeaponOf(const Figure& figure) const {
@@ -913,23 +973,65 @@ void Characters::PoseBody(const Character& character,
     PoseIdle(character, figure, true, 1.0f - figure.blend);
   }
   const auto move = moves_.find(figure.to_skill);
-  if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
+  if (swing_) {
+    PoseFight(character, figure);
+  } else if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
     Turn(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
          metre, model.skeleton, model.currentPose);
-  } else if (figure.to == protocol::MOTION_ATTACK && swing_) {
-    const Swing& swing = *swing_;
-    const float into = std::fmod(figure.to_time * 1000.0f, swing.swing_ms);
-    const float at =
-        into < swing.hit_ms
-            ? into * swing.move_hit_ms / swing.hit_ms
-            : swing.move_hit_ms + (into - swing.hit_ms) *
-                                      (swing.move_ms - swing.move_hit_ms) /
-                                      (swing.swing_ms - swing.hit_ms);
-    character.rigging.Pose({{{.move = &swing.move, .ms = at}}}, Bend(), model);
-  } else if (figure.to == protocol::MOTION_IDLE) {
+  }
+  if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);
   }
   SkinBones(model);
+}
+
+PlayedMove Characters::SwingAt(const Figure& figure) const {
+  const Swing& swing = *swing_;
+  const float ms = figure.to_time * 1000.0f;
+  const float into = std::fmod(ms, swing.swing_ms);
+  const float die =
+      Chance(figure.id, static_cast<uint32_t>(ms / swing.swing_ms), kSwingDie);
+  const float at =
+      into < swing.hit_ms
+          ? into * swing.move_hit_ms / swing.hit_ms
+          : swing.move_hit_ms + (into - swing.hit_ms) *
+                                    (swing.move_ms - swing.move_hit_ms) /
+                                    (swing.swing_ms - swing.hit_ms);
+  return {.move = &swing.moves[static_cast<std::size_t>(
+              die * static_cast<float>(swing.moves.size()))],
+          .ms = at};
+}
+
+void Characters::PoseFight(const Character& character,
+                           const Figure& figure) const {
+  const auto cast = [&](protocol::Motion motion, uint32_t skill) {
+    return motion == protocol::MOTION_SKILL && skill > 0 &&
+                   skill <= swing_->casts.size()
+               ? &swing_->casts[skill - 1]
+               : nullptr;
+  };
+  // A skill lands as the figure leaves it, and its move ends in the blend.
+  const float left = figure.to == protocol::MOTION_DEAD
+                         ? 1.0f - figure.blend
+                         : 1.0f - Eased(skills::GATHER, figure.blend);
+  std::vector<PlayedMove> moves;
+  const RiggedMove* leaving = cast(figure.from, figure.from_skill);
+  if (leaving != nullptr && left > 0.0f) {
+    moves.push_back(
+        {.move = leaving, .ms = figure.from_time * 1000.0f, .share = left});
+  }
+  if (const RiggedMove* casts = cast(figure.to, figure.to_skill);
+      casts != nullptr) {
+    moves.push_back({.move = casts, .ms = figure.to_time * 1000.0f});
+  } else if (figure.to == protocol::MOTION_ATTACK) {
+    PlayedMove& swing = moves.emplace_back(SwingAt(figure));
+    swing.share = moves.size() > 1 ? 1.0f - left : 1.0f;
+  }
+  if (!moves.empty()) {
+    Model model = character.model;
+    const std::optional<Mark> mark = MarkOf(character, figure);
+    character.rigging.Pose(moves, Bend(), model, mark ? &*mark : nullptr);
+  }
 }
 
 void Characters::PoseIdle(const Character& character, const Figure& figure,
@@ -1173,8 +1275,8 @@ void Characters::Draw(const Figure& figure, Color color) const {
   alone_.Draw(shader_);
 }
 
-void Characters::Draw(const Figure& figure, Color color,
-                      Instances& into) const {
+void Characters::Draw(const Figure& figure, Color color, Instances& into,
+                      Instances* cells) const {
   const Character& character = For(figure);
   PoseAs(character, figure);
   const Matrix placed = Placed(character, figure);
@@ -1273,6 +1375,59 @@ void Characters::Draw(const Figure& figure, Color color,
     }
   }
   DrawLoose(character, figure, color, into);
+  if (figure.corrupted && cells != nullptr) {
+    AddCells(character, figure, placed, color, *cells);
+  }
+}
+
+const Mesh& Characters::CellsOf(const Character& character,
+                                const Figure& figure) {
+  const uint32_t variant = figure.id % kCellVariants;
+  auto found = character.cells.find(variant);
+  if (found == character.cells.end()) {
+    const Mesh& body = character.model.meshes[0];
+    const BoundingBox box = GetMeshBoundingBox(body);
+    const Vector3 size = Vector3Subtract(box.max, box.min);
+    const float pitch =
+        PitchFor(character.scale * std::max(size.y, 0.7f * size.z)) /
+        character.scale;
+    found = character.cells
+                .emplace(variant, MeshOf(Infest(body, pitch, variant + 1)))
+                .first;
+  }
+  return found->second;
+}
+
+void Characters::AddCells(const Character& character, const Figure& figure,
+                          const Matrix& placed, Color color, Instances& cells) {
+  if (!figure.body) {
+    return;
+  }
+  const Mesh& mesh = CellsOf(character, figure);
+  const Model& whole = character.model;
+  cells.Add(mesh, {whole.boneMatrices, whole.skeleton.boneCount}, placed,
+            CellLook(figure.id, figure.dissolve, color));
+  for (const Loose& loose : figure.loose) {
+    const auto piece = character.pieces.find(loose.bone);
+    const float dissolve = std::max(figure.dissolve, loose.dissolve);
+    if (piece == character.pieces.end() || dissolve >= 1.0f) {
+      continue;
+    }
+    // The other bones shrink to a point, as in Loosened().
+    const Vector3 joint = whole.skeleton.bindPose[loose.bone].translation;
+    const Matrix apart = MatrixMultiply(
+        MatrixTranslate(-joint.x, -joint.y, -joint.z),
+        MatrixScale(character.scale, character.scale, character.scale));
+    std::vector<Matrix> bones(whole.skeleton.boneCount, kShrunk);
+    for (const int bone : piece->second.bones) {
+      bones[bone] = apart;
+    }
+    const Vector3& at = loose.where.at;
+    cells.Add(mesh, bones,
+              MatrixMultiply(QuaternionToMatrix(loose.where.turn),
+                             MatrixTranslate(at.x, at.y, at.z)),
+              CellLook(figure.id, dissolve, color));
+  }
 }
 
 void Characters::DrawLoose(const Character& character, const Figure& figure,

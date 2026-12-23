@@ -95,7 +95,10 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
     for (int i = 0; i < side_; ++i) {
       const float x = Middle(i);
       const float z = Middle(j);
-      const float height = terrain.Height(x, z);
+      if (!terrain.HasGround(x, z)) {
+        continue;
+      }
+      const float height = BeltHeight(terrain, terrain.Height(x, z));
       if (height <= turf.lowest() || height >= turf.highest()) {
         continue;
       }
@@ -221,6 +224,18 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
       });
     }
   }
+  if (terrain.hovering()) {
+    for (const Channel& stream : terrain.shape().channels) {
+      const Place& from = stream.route.front();
+      const Place& to = stream.route.back();
+      Around((from.x + to.x) / 2.0f, (from.z + to.z) / 2.0f,
+             std::hypot(to.x - from.x, to.z - from.z) + stream.widest + 2.0f,
+             [&](Spot& spot, float x, float z) {
+               const float away = FromRoute(stream.route, x, z).first;
+               spot.cover *= Ramp(away - stream.widest, 0.0f, 0.9f);
+             });
+    }
+  }
   for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       Clear(gate.place.x, gate.place.z, kGateBare, kGateBare + 1.5f);
@@ -281,6 +296,13 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
                 std::min(spot.tall, Ramp(away, half + 0.6f, half + 2.2f));
           });
     }
+  }
+  for (const Bridge& bridge : terrain.bridges()) {
+    const auto [x, z] = bridge.At(bridge.length() / 2.0f, 0.0f);
+    Around(x, z, bridge.length() / 2.0f + 2.0f,
+           [&](Spot& spot, float at_x, float at_z) {
+             spot.cover *= Ramp(bridge.Away(at_x, at_z, 0.3f), 0.2f, 1.0f);
+           });
   }
   if (own.has_castle()) {
     const Courts courts(own.castle());

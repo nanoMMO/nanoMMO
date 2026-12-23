@@ -37,6 +37,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | `cast_ms`, `hit_ms` | How long the skill holds the player, and when within that it lands |
 | `reach`, `damage`, `heal` | How far it reaches in metres, its damage, and what it heals the player |
 | `all`, `arc` | Whether it lands on each monster in reach or the nearest, and the width of the slice in front of the player, in degrees, which is a full circle when unset |
+| `blast` | Lands on each monster within this many metres of the target, in place of the target alone. The middle is where the target stands at the first blow, and the later blows land there too, also once the target has died. It pushes them away from the middle, and the target away from the player |
 | `weapon`, `pace` | A swing of the weapon held, with its reach, damage and timing in place of the skill's, and `pace`, the share of the weapon's swing it takes in time and damage, which makes a chain of quick swings hurt as much a second as one slow one |
 | `push` | How far each target is knocked away from the player, in metres |
 | `blows` | Several landings, each with its `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
@@ -47,7 +48,9 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 
 | Field | Meaning |
 |---|---|
-| `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift` and `ahead` |
+| `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for its feet as well ([Swings](monsters.md#swings)) |
+| `variants` | Other moves of a monster's swing |
+| `casts` | Moves for the skills of the monsters that swing with this one, by the `name` of the skill ([The blade of a skeleton](monsters.md#the-blade-of-a-skeleton)) |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
 | `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws and how far `ahead` it is. An art without a color takes the player's own. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
@@ -79,15 +82,17 @@ The servers and the client refuse a file whose skills break these rules (`common
 | A skill has a `level` | Without one it would be everyone's from the start |
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
+| A variant is as long as the `move`, and a `repeat` plays entries there are | The blow of a variant lands with that of the move |
+| A `blast` goes with neither `all` nor `weapon` | It has a target to be around, and a reach apart from the weapon's |
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
 | An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |
 | A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
 
-A skill without its `effect` and its `art` goes into the content hash, which makes a new move or name a client
-rebuild, while damage, reach and timing change with a restart of the world servers
-([Content](content.md#client-hash)). A server takes a client whose art differs from its own, since the
-art changes the picture alone. The parts go into it the same way, and since 0.118.23 the
+A skill without its `effect`, its `move`, its `variants`, its `casts` and its `art` goes into the content hash, which
+makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of
+the world servers ([Content](content.md#client-hash)). A server takes a client whose moves or art
+differ from its own, since they change the picture alone. The parts go into it the same way, and since 0.118.23 the
 `fishing` poses go in whole, which makes a pose moved to another skill a client rebuild too.
 
 ## Designed skills

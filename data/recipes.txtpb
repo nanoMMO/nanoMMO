@@ -262,3 +262,39 @@ recipes {
   profession: WEAPONSMITHING
   experience: 200
 }
+
+recipes {
+  id: 23
+  name: "Quilt a Gambeson"
+  inputs { item: 8 count: 1 }
+  inputs { item: 3 count: 10 }
+  output { item: 49 count: 1 }
+  seconds: 6
+  level: 1
+  profession: ARMOURSMITHING
+  experience: 50
+}
+
+recipes {
+  id: 24
+  name: "Rivet a Jerkin"
+  inputs { item: 5 count: 1 }
+  inputs { item: 3 count: 20 }
+  output { item: 43 count: 1 }
+  seconds: 10
+  level: 2
+  profession: ARMOURSMITHING
+  experience: 100
+}
+
+recipes {
+  id: 25
+  name: "Link Mail Leggings"
+  inputs { item: 9 count: 1 }
+  inputs { item: 3 count: 20 }
+  output { item: 44 count: 1 }
+  seconds: 10
+  level: 2
+  profession: ARMOURSMITHING
+  experience: 100
+}

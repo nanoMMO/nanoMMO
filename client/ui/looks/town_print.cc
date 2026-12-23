@@ -225,9 +225,20 @@ void CutBuilding(Woodblock& block, const world::Building& building) {
       Outline(block, ring, kSheet);
       return;
     }
+    case world::Building::kFountain: {
+      const float radius = full.fountain().radius();
+      Outline(block, Round(block.At(x, z), block.Wide(radius), 20), kSheet);
+      Stroke(block.list(),
+             Round(block.At(x, z), block.Wide(0.62f * radius), 16),
+             Even(block.Wide(0.35f)), kInk, true);
+      Fill(block.list(), Round(block.At(x, z), block.Wide(0.26f * radius), 10),
+           kInk);
+      return;
+    }
     case world::Building::kTree:
       CutTree(block, block.At(x, z), block.Wide(2.6f));
       return;
+    case world::Building::kAutomaton:
     case world::Building::kGatehouse:
     case world::Building::kFlag:
     case world::Building::kLamp:
@@ -269,6 +280,34 @@ void CutRoads(Woodblock& block, const world::Land& entry) {
     for (std::size_t i = 0; i + 1 < way.size(); i += 2) {
       Stroke(block.list(), Between(way[i], way[i + 1], 3),
              Even(block.Wide(0.65f)), kInk);
+    }
+  }
+}
+
+void CutBridges(Woodblock& block, const Terrain& land) {
+  // Wider than the bridge, to be legible on the minimap.
+  constexpr float kHalf = 1.9f;
+  constexpr float kPlank = 1.5f;
+  for (const Bridge& bridge : land.bridges()) {
+    const auto at = [&](float along, float across) {
+      const auto [x, z] = bridge.At(along, across);
+      return block.At(x, z);
+    };
+    const float length = bridge.length();
+    Fill(block.list(),
+         Clockwise({at(0.0f, -kHalf), at(length, -kHalf), at(length, kHalf),
+                    at(0.0f, kHalf)}),
+         kSheet);
+    for (float along = 0.5f * kPlank; along < length; along += kPlank) {
+      Stroke(block.list(), {at(along, -kHalf), at(along, kHalf)},
+             Even(block.Wide(0.4f)), kInk);
+    }
+    for (const float side : {-1.0f, 1.0f}) {
+      Stroke(block.list(),
+             {at(-0.8f, side * (kHalf + 0.7f)), at(0.6f, side * kHalf),
+              at(length - 0.6f, side * kHalf),
+              at(length + 0.8f, side * (kHalf + 0.7f))},
+             Even(block.Wide(0.75f)), kInk);
     }
   }
 }

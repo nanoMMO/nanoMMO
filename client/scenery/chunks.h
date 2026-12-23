@@ -33,10 +33,23 @@ struct Chunk {
     /// Has places on limbs, for bark.vert.
     bool bark = false;
   };
+  /// What FarLand keeps of a tree or a boulder.
+  struct Sketch {
+    /// Leaves without a trunk, or a whole boulder.
+    std::vector<Face> faces;
+    Vector3 foot{};
+    /// Radius of the trunk. 0 without one.
+    float girth = 0.0f;
+    Color bark = BROWN;
+  };
   Model model;
   /// How many triangles at the front are bark, for bark.vert.
   int bark = 0;
   BoundingBox box;
+  /// Empty in a land without floating islands.
+  std::vector<Sketch> sketches;
+  /// Has buildings, a wall or a landmark on it.
+  bool built = false;
   /// In the order that the model has them.
   std::vector<Stand> stands;
   std::optional<Model> marks;

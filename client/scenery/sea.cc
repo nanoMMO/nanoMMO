@@ -11,8 +11,10 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/shadows.h"
 #include "client/render/triangles.h"
 #include "client/scenery/chunks.h"
+#include "client/scenery/far_land.h"
 
 namespace nanommo {
 
@@ -20,6 +22,8 @@ namespace {
 
 // In meters to each side of the camera, a little past the fog.
 constexpr float kReach = 160.0f;
+// From above, where the fog ends further away.
+constexpr float kWideReach = 1120.0f;
 
 // One of a material's units that the water's own doesn't use, since the shadow
 // map, the clouds and the lights have those past them.
@@ -78,6 +82,36 @@ float SwellAt(const Terrain& terrain, const Liquid& liquid, int i, int j,
   const float deep = std::clamp(under / 2.5f, 0.0f, 1.0f);
   return liquid.height *
          std::lerp(0.25f, 1.0f, deep * deep * (3.0f - 2.0f * deep)) * wave;
+}
+
+// Flat squares from kReach to kWideReach, larger further out.
+Mesh RimMesh() {
+  struct Band {
+    float from;
+    float to;
+    float cell;
+  };
+  constexpr std::array<Band, 2> kBands = {
+      {{kReach, 320.0f, 8.0f}, {320.0f, kWideReach, 40.0f}}};
+  Triangles grid;
+  for (const Band& band : kBands) {
+    const int half = static_cast<int>(band.to / band.cell);
+    const int hole = static_cast<int>(band.from / band.cell);
+    const auto inside = [hole](int i) { return i >= -hole && i < hole; };
+    const auto corner = [&band](int i, int j) {
+      return Vector3{i * band.cell, 0.0f, j * band.cell};
+    };
+    for (int j = -half; j < half; ++j) {
+      for (int i = -half; i < half; ++i) {
+        if (inside(i) && inside(j)) {
+          continue;
+        }
+        grid.Add(corner(i, j), corner(i + 1, j + 1), corner(i + 1, j), WHITE);
+        grid.Add(corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), WHITE);
+      }
+    }
+  }
+  return grid.Upload();
 }
 
 }  // namespace
@@ -184,7 +218,12 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   }
   model_ = LoadModelFromMesh(grid.Upload());
   model_.materials[0].shader = shader_;
-  Set(shader_, "reach", &kReach, SHADER_UNIFORM_FLOAT);
+  constexpr int kShadows = ShadowMap::kSlot;
+  Set(shader_, "shadowMap", &kShadows, SHADER_UNIFORM_INT);
+  if (terrain.sky() != nullptr) {
+    rim_ = LoadModelFromMesh(RimMesh());
+    rim_->materials[0].shader = shader_;
+  }
 
   const Liquid& liquid = look.sea;
   SetColor(shader_, "deep", liquid.deep);
@@ -218,6 +257,9 @@ Sea::Sea(const Terrain& terrain, const Look& look)
                                   .mipmaps = 1,
                                   .format = PIXELFORMAT_UNCOMPRESSED_R32});
   model_.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
+  if (rim_) {
+    rim_->materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
+  }
   shader_.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader_, "ground");
   const float half_size = terrain.half_size();
   Set(shader_, "halfSize", &half_size, SHADER_UNIFORM_FLOAT);
@@ -227,6 +269,9 @@ Sea::Sea(const Terrain& terrain, const Look& look)
 // UnloadModel leaves the model's shader and textures alone.
 Sea::~Sea() {
   UnloadModel(model_);
+  if (rim_) {
+    UnloadModel(*rim_);
+  }
   UnloadTexture(ground_);
   UnloadShader(shader_);
 }
@@ -248,6 +293,10 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
   Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
+  const bool wide = rim_ && atmosphere.fog_far > kReach;
+  const float above = rim_ ? AloftAt(camera.position.y) : 0.0f;
+  Set(shader_, "above", &above, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "reach", wide ? &kWideReach : &kReach, SHADER_UNIFORM_FLOAT);
   std::vector<Vector4> rings;
   for (const Ripple& ripple :
        ripples.last(std::min<std::size_t>(ripples.size(), Wake::kMost))) {
@@ -292,11 +341,17 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     rlActiveTextureSlot(0);
   }
   if (underwater) {
+    // Its alpha is a mark for finish.glsl.
+    rlDisableColorBlend();
     rlDisableBackfaceCulling();
   }
   DrawMesh(model_.meshes[0], model_.materials[0], place);
+  if (wide) {
+    DrawMesh(rim_->meshes[0], rim_->materials[0], place);
+  }
   if (underwater) {
     rlEnableBackfaceCulling();
+    rlEnableColorBlend();
   }
   if (reflection != 0) {
     // WebGL refuses to draw into a texture that's still bound.

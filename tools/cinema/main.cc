@@ -153,6 +153,28 @@ void AddMusic(const Shot& shot, std::vector<float>& left,
   UnloadWave(wave);
 }
 
+int DeckAt(const nanommo::Terrain& terrain, float x, float z) {
+  return std::ranges::any_of(terrain.bridges(),
+                             [&](const nanommo::Bridge& bridge) {
+                               return bridge.Away(x, z, 0.0f) == 0.0f;
+                             })
+             ? nanommo::Bridge::kStorey
+             : 0;
+}
+
+void PutOnDecks(const Shot& shot, const nanommo::Terrain& terrain,
+                nanommo::protocol::World& world) {
+  for (int k = 0; k < world.players_size(); ++k) {
+    nanommo::protocol::Player& player = *world.mutable_players(k);
+    if (!shot.players(k).wades()) {
+      player.set_storey(DeckAt(terrain, player.drawn_x(), player.drawn_z()));
+    }
+  }
+  for (nanommo::protocol::Monster& monster : *world.mutable_monsters()) {
+    monster.set_storey(DeckAt(terrain, monster.drawn_x(), monster.drawn_z()));
+  }
+}
+
 int Shoot(const Shot& shot, const nanommo::Content& content,
           const Options& options) {
   const auto started = std::chrono::steady_clock::now();
@@ -270,8 +292,9 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
        ++frame) {
     const float now = clock.film();
     const float game = clock.game();
-    std::vector<nanommo::Figure> figures =
-        animator.Update(stage.At(game), moved);
+    nanommo::protocol::World world = stage.At(game);
+    PutOnDecks(shot, terrain, world);
+    std::vector<nanommo::Figure> figures = animator.Update(world, moved);
     for (nanommo::Figure& figure : figures) {
       figure.position.y =
           terrain.Height(nanommo::Position{.x = figure.position.x,
@@ -320,6 +343,10 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     if (still < 0 || frame == still) {
       post.Begin(graphics, options.width, options.height);
       post.set_sun(renderer.camera(), renderer.atmosphere());
+      const auto flash = renderer.flash();
+      post.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,
+                     flash ? 1.0f : 0.0f);
+      post.set_aloft(renderer.Aloft());
       renderer.set_heat(post.heat());
       renderer.Draw();
       post.End();

@@ -300,6 +300,28 @@ TEST(Parts, KeepsEachNpcByItsIdWhereItStands) {
   }
 }
 
+TEST(Parts, KeepsTheCorruptedGroundUntilAFullWorldReplacesIt) {
+  constexpr int64_t kSecond = 1'000'000;
+  nanommo::protocol::World full = MakeWorld(1, kSecond);
+  full.add_blights()->set_id(1);
+  full.add_blights()->set_id(2);
+  nanommo::Parts assembled;
+  assembled.Add(full);
+  assembled.Add(MakeWorld(1, kSecond + 50'000));
+  EXPECT_EQ(assembled.world().blights_size(), 2);
+
+  full = MakeWorld(1, 2 * kSecond);
+  full.add_blights()->set_id(2);
+  full.mutable_blights(0)->set_grown(40);
+  assembled.Add(full);
+  ASSERT_EQ(assembled.blights().size(), 1u);
+  EXPECT_EQ(assembled.blights()[0].id(), 2u);
+  EXPECT_EQ(assembled.blights()[0].grown(), 40u);
+
+  assembled.Add(MakeWorld(1, 6 * kSecond));
+  EXPECT_EQ(assembled.world().blights_size(), 0);
+}
+
 TEST(Parts, KeepsTheStillAsTheyWereAndSaysWhichWorldCameWhole) {
   nanommo::Parts assembled;
   nanommo::protocol::World first = MakeWorld(3, 1);

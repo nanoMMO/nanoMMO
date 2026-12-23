@@ -14,6 +14,7 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_replace.h"
+#include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
 #include "common/content/figures.h"
@@ -184,7 +185,7 @@ TEST(Content, HashesWhatTheClientsRead) {
   EXPECT_NE(nanommo::ClientHash(campus), hash);
 }
 
-TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
+TEST(Content, LeavesTheSkillsMovesAndArtOutOfTheHash) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);
   ASSERT_FALSE(content.skills.by_id.at(5).look().art().empty());
@@ -192,6 +193,10 @@ TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
 
   content.skills.by_id.at(5).mutable_look()->clear_art();
   content.skills.parts.at(1).mutable_look()->clear_art();
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+  ASSERT_FALSE(content.skills.by_id.at(24).look().variants().empty());
+  content.skills.by_id.at(24).mutable_look()->clear_move();
+  content.skills.by_id.at(24).mutable_look()->clear_variants();
   EXPECT_EQ(nanommo::ClientHash(content), hash);
   content.skills.by_id.at(5).mutable_look()->clear_fx();
   EXPECT_NE(nanommo::ClientHash(content), hash);
@@ -954,8 +959,70 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.monsters.kinds.at(1).mutable_look()->set_swing(24);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the Skeleton swings with the Pounce, which turns a bone "
-            "LeftFrontLeg its rig doesn't have");
+            "the Skeleton swings with the Pounce, which turns a bone Tail1 its "
+            "rig doesn't have");
+
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::skills::Look& pounce = *content.skills.by_id.at(24).mutable_look();
+  nanommo::skills::Track& track = *pounce.mutable_variants(0)->add_tracks();
+  track.set_joint("LeftHindFoot");
+  track.add_places()->set_at_ms(100);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  track.set_joint("LeftWing");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Wildcat swings with the Pounce, where the move has a track of "
+            "the joint \"LeftWing\", which is no hand and no ankle of the rig");
+}
+
+TEST(Content, ChecksTheMovesOfTheMonstersSkills) {
+  const nanommo::Content game = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint32_t swing = game.monsters.kinds.at(4).look().swing();
+  const auto refused = [&](const auto& change) {
+    nanommo::Content content = game;
+    nanommo::skills::Look& look =
+        *content.skills.by_id.at(swing).mutable_look();
+    change(look);
+    return std::string(nanommo::CheckContent(content).message());
+  };
+  nanommo::skills::Cast slam;
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(
+      R"pb(
+        name: "Colossal Slam"
+        move {
+          keys { at_ms: 2000 }
+          tracks {
+            joint: "Blade"
+            places { at_ms: 2000 target: true }
+          }
+        }
+      )pb",
+      &slam));
+
+  EXPECT_EQ(refused([&](auto& look) { *look.mutable_casts(0) = slam; }), "");
+  EXPECT_EQ(refused([&](auto& look) {
+              slam.set_name("Colossal Slap");
+              *look.mutable_casts(0) = slam;
+              slam.set_name("Colossal Slam");
+            }),
+            "the Bone Cleave has a move for a Colossal Slap, which its "
+            "monsters don't have");
+  EXPECT_EQ(refused([&](auto& look) {
+              *look.mutable_casts(0) = slam;
+              nanommo::skills::Move& move =
+                  *look.mutable_casts(0)->mutable_move();
+              move.mutable_keys(0)->set_at_ms(1900);
+              move.mutable_tracks(0)->mutable_places(0)->set_at_ms(1900);
+            }),
+            "the Bone Colossus's Colossal Slam lands at 2000 ms, where its "
+            "move has no key");
+  EXPECT_EQ(
+      refused([&](auto& look) {
+        *look.mutable_casts(0) = slam;
+        look.mutable_casts(0)->mutable_move()->mutable_tracks(0)->set_joint(
+            "LeftFoot");
+      }),
+      "the Skeleton swings with the Bone Cleave, where the move's LeftFoot "
+      "goes to the target, which takes a blade");
 }
 
 TEST(Content, RefusesItemsThatDontAddUp) {
@@ -1414,6 +1481,55 @@ TEST(Content, RefusesPetsThatDontAddUp) {
             "the Kitten has a pet in its look, but doesn't go in the pet slot");
 }
 
+TEST(Content, RefusesACorruptionThatDoesntAddUp) {
+  const auto creatures = [](std::string_view fields) {
+    return std::string(
+        nanommo::ParseCorruption(absl::StrCat("creatures { ", fields, " }"))
+            .status()
+            .message());
+  };
+  EXPECT_EQ(creatures("chance: 0.05 health: 2.5 damage: 1.6 reward: 2"), "");
+  EXPECT_EQ(creatures("chance: 1.5 health: 2 damage: 2 reward: 2"),
+            "a creature is corrupted with a chance of 1.5, which isn't from 0 "
+            "to 1");
+  EXPECT_EQ(creatures("chance: 0.05 health: 2.5 damage: 0.5 reward: 2"),
+            "the damage of a corrupted creature is times 0.5, which is less "
+            "than 1");
+
+  const auto ground = [](std::string_view fields) {
+    return std::string(
+        nanommo::ParseCorruption(
+            absl::StrCat("grounds { most: 1 rests_s { least: 1 most: 1 } "
+                         "stays_s { least: 1 most: 1 } ",
+                         fields, " }"))
+            .status()
+            .message());
+  };
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 3 most: 4 } rises_s: 9 "
+                   "hurts: 0.1 hurts_ms: 1000"),
+            "");
+  EXPECT_EQ(ground("radius { least: 3 most: 4 } rises_s: 9"),
+            "a ground is for no land");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 5 most: 4 } rises_s: 9"),
+            "the radius of the ground goes from 5 to 4");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 5 most: 9 } rises_s: 9"),
+            "a patch of ground is 9 meters in radius, over 7");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 3 most: 4 }"),
+            "the ground comes up in no time, where rises_s needs seconds");
+  EXPECT_EQ(ground("lands: 'Crypt' radius { least: 3 most: 4 } rises_s: 9 "
+                   "hurts: 0.5 hurts_ms: 1000"),
+            "the ground takes 0.5 of the health at a time, which isn't from 0 "
+            "to 0.2");
+  EXPECT_EQ(ground("lands: 'Crypt' lands: 'Crypt' rises_s: 9 "
+                   "radius { least: 3 most: 4 }"),
+            "two grounds are for Crypt");
+
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.corruption.mutable_grounds(0)->add_lands("Atlantis");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "there's no land called Atlantis");
+}
+
 TEST(Content, RefusesFactionsThatDontAddUp) {
   const auto factions = [](std::string_view fields) {
     return nanommo::ParseFactions(
@@ -1795,6 +1911,26 @@ TEST(Content, RefusesMovesThatDontAddUp) {
                 .status()
                 .message(),
             "the Kick's move runs on after it's over");
+
+  const auto kick = [](const std::string& look) {
+    return nanommo::ParseSkills(
+        absl::StrCat("skills { id: 1 name: \"Kick\" level: 1 "
+                     "effect { cast_ms: 900 hit_ms: 300 } look { ",
+                     look, " } }"));
+  };
+  const std::string twice =
+      "move { keys { at_ms: 200 } "
+      "keys { at_ms: 300 repeat { last: 2 times: 1 every_ms: 600 } } } ";
+  const auto repeated = kick(twice);
+  ASSERT_TRUE(repeated.ok()) << repeated.status();
+  EXPECT_EQ(repeated->by_id.at(1).look().move().keys_size(), 4);
+  EXPECT_EQ(kick(absl::StrReplaceAll(twice, {{"last: 2", "last: 3"}}))
+                .status()
+                .message(),
+            "the Kick's move repeats more than it has");
+  EXPECT_TRUE(kick(twice + "variants { keys { at_ms: 900 } }").ok());
+  EXPECT_EQ(kick(twice + "variants { keys { at_ms: 800 } }").status().message(),
+            "the Kick has a move of 900 ms and a variant of 800 ms");
 }
 
 TEST(Content, GivesEveryoneTheSwing) {

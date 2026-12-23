@@ -96,7 +96,7 @@ bool Picked(const Figure& figure, uint32_t target, uint32_t target_player) {
   return !figure.npc && target_player != 0 && figure.id == target_player;
 }
 
-// First castle floor that the ray crosses downward.
+// First floor above the ground that the ray crosses downward.
 std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
   const Storeys* storeys = terrain.storeys();
   if (storeys == nullptr || ray.direction.y >= 0.0f) {
@@ -108,7 +108,7 @@ std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
   for (float along = kFine; along < kFar; along += kFine) {
     const Vector3 at =
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
-    if (storeys->bounds().Has(at.x, at.z)) {
+    if (storeys->Has(at.x, at.z)) {
       const float ground = terrain.Height(at.x, at.z);
       // Cancels the step tolerance of Under().
       const Storeys::Footing under =

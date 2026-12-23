@@ -394,6 +394,93 @@ TEST(Animator, MeetsPlayersWithTheirWeaponsAwayAndMonstersWithThemDrawn) {
   EXPECT_EQ(figures.at(1).stows[0].share, 0.0f);
 }
 
+TEST(Animator, AimsAMonsterAtThePlayerItFacesUntilTheHit) {
+  nanommo::Content content;
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Skeleton"
+      fight { swing_ms: 1000 hit_ms: 500 reach: 2 }
+    }
+  )pb");
+  nanommo::Animator animator(content);
+  nanommo::protocol::World world =
+      WorldWith(0, 1.5f, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Player* other = world.add_players();
+  other->set_id(2);
+  other->set_drawn_x(1.0f);
+  other->set_drawn_z(0.5f);
+  nanommo::protocol::Monster* monster = world.add_monsters();
+  monster->set_id(1);
+  monster->set_kind(1);
+  monster->set_motion(nanommo::protocol::MOTION_ATTACK);
+  const auto aim = [&](float seconds) {
+    return animator.Update(world, seconds).back().aim;
+  };
+
+  ASSERT_TRUE(aim(0.0f).has_value());
+  EXPECT_FLOAT_EQ(aim(0.1f)->z, 1.5f);
+  world.mutable_players(0)->set_drawn_z(1.8f);
+  EXPECT_FLOAT_EQ(aim(0.2f)->z, 1.8f);
+  world.mutable_players(0)->set_drawn_z(2.5f);
+  EXPECT_FLOAT_EQ(aim(0.3f)->z, 1.8f);
+  EXPECT_FLOAT_EQ(aim(0.5f)->z, 2.5f);
+
+  world.mutable_players(0)->set_drawn_z(9.0f);
+  EXPECT_FLOAT_EQ(aim(0.2f)->z, 9.0f);
+  EXPECT_FLOAT_EQ(aim(0.8f)->x, 1.0f);
+  world.mutable_players(1)->set_motion(nanommo::protocol::MOTION_DEAD);
+  EXPECT_FALSE(aim(1.0f).has_value());
+}
+
+TEST(Animator, PlaysTheMoveOfAMonstersSkillAndLeavesItSlowly) {
+  nanommo::Content content;
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Skeleton"
+      look { swing: 1 }
+      skills {
+        id: 4
+        name: "Sweep"
+        shape: CIRCLE
+        size: 3
+        telegraph_ms: 1000
+        range: 2
+        cooldown_ms: 9000
+      }
+      skills {
+        id: 9
+        name: "Slam"
+        shape: CIRCLE
+        size: 3
+        telegraph_ms: 1000
+        range: 2
+        cooldown_ms: 9000
+      }
+    }
+  )pb");
+  content.skills.by_id[1].mutable_look()->add_casts()->set_name("Roar");
+  content.skills.by_id[1].mutable_look()->add_casts()->set_name("Slam");
+  nanommo::Animator animator(content);
+  nanommo::protocol::World world;
+  nanommo::protocol::Monster* monster = world.add_monsters();
+  monster->set_id(1);
+  monster->set_kind(1);
+  monster->set_motion(nanommo::protocol::MOTION_SKILL);
+  monster->set_skill(9);
+  EXPECT_EQ(animator.Update(world, 0.1f).at(0).to_skill, 2u);
+  monster->set_skill(4);
+  EXPECT_EQ(animator.Update(world, 0.1f).at(0).to_skill, 0u);
+  monster->set_skill(9);
+  animator.Update(world, 0.1f);
+
+  monster->set_motion(nanommo::protocol::MOTION_IDLE);
+  const nanommo::Figure leaves = animator.Update(world, 0.3f).at(0);
+  EXPECT_EQ(leaves.from_skill, 2u);
+  EXPECT_FLOAT_EQ(leaves.blend, 0.5f);
+}
+
 namespace {
 
 const nanommo::Terrain& Meadows() {
@@ -416,6 +503,45 @@ nanommo::Figure Swum(nanommo::Animator& animator, float x, float height,
 
 }  // namespace
 
+TEST(Animator, AimsAMonsterUpAndDownASlope) {
+  const nanommo::Terrain& terrain = Meadows();
+  const auto rises = [&](float x) {
+    return terrain.Height(x, 61.5f) - terrain.Height(x, 60.0f);
+  };
+  float up = -90.0f;
+  while (up < 90.0f && rises(up) < 0.2f) {
+    up += 1.0f;
+  }
+  float down = -90.0f;
+  while (down < 90.0f && rises(down) > -0.2f) {
+    down += 1.0f;
+  }
+  for (const float x : {up, down}) {
+    ASSERT_LT(x, 90.0f);
+    nanommo::Content content;
+    content.monsters = *nanommo::ParseMonsters(R"pb(
+      kinds {
+        id: 1
+        name: "Skeleton"
+        fight { swing_ms: 1000 hit_ms: 500 reach: 2 }
+      }
+    )pb");
+    nanommo::Animator animator(content);
+    nanommo::protocol::World world =
+        WorldWith(x, 61.5f, 0, nanommo::protocol::MOTION_IDLE);
+    nanommo::protocol::Monster* monster = world.add_monsters();
+    monster->set_id(1);
+    monster->set_kind(1);
+    monster->set_drawn_x(x);
+    monster->set_drawn_z(60.0f);
+    monster->set_motion(nanommo::protocol::MOTION_ATTACK);
+    const nanommo::Figure figure =
+        animator.Update(world, 0.05f, &terrain).back();
+    ASSERT_TRUE(figure.aim.has_value());
+    EXPECT_FLOAT_EQ(figure.aim->y, rises(x));
+  }
+}
+
 TEST(Animator, TellsWadingSwimmingAndDivingApart) {
   using nanommo::Swim;
   nanommo::Animator animator;
@@ -424,15 +550,15 @@ TEST(Animator, TellsWadingSwimmingAndDivingApart) {
   EXPECT_EQ(figure.depth, 0.0f);
   EXPECT_EQ(figure.swim, Swim::kNone);
   EXPECT_EQ(figure.afloat, 0.0f);
-  figure = Swum(animator, -38.5f, 0.0f, idle, 0.05f);
+  figure = Swum(animator, -43.5f, 0.0f, idle, 0.05f);
   EXPECT_GT(figure.depth, 0.0f);
   EXPECT_EQ(figure.swim, Swim::kNone);
-  figure = Swum(animator, -48.0f, 0.0f, idle, 0.05f);
+  figure = Swum(animator, -53.0f, 0.0f, idle, 0.05f);
   EXPECT_FLOAT_EQ(figure.depth, 1.3f);
   EXPECT_EQ(figure.swim, Swim::kSurface);
   EXPECT_EQ(figure.afloat, 1.0f);
   EXPECT_FALSE(figure.lava);
-  figure = Swum(animator, -48.0f, -0.9f, idle, 0.05f);
+  figure = Swum(animator, -53.0f, -0.9f, idle, 0.05f);
   EXPECT_FLOAT_EQ(figure.depth, 2.2f);
   EXPECT_FLOAT_EQ(figure.elevation, -0.9f);
   EXPECT_EQ(figure.swim, Swim::kUnder);
@@ -444,19 +570,19 @@ TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
     return nanommo::StrokeOf(figure).pitch * 180.0f / std::numbers::pi_v<float>;
   };
   const nanommo::Figure still =
-      Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_IDLE, 1.0f);
+      Swum(animator, -53.0f, 0.0f, nanommo::protocol::MOTION_IDLE, 1.0f);
   EXPECT_LT(pitch(still), 20.0f);
   const nanommo::Figure ahead =
-      Swum(animator, -48.0f, 0.0f, nanommo::protocol::MOTION_RUN, 1.0f);
+      Swum(animator, -53.0f, 0.0f, nanommo::protocol::MOTION_RUN, 1.0f);
   EXPECT_NEAR(pitch(ahead), 83.0f, 1.0f);
   EXPECT_GT(ahead.strokes, still.strokes);
   const nanommo::Figure under =
-      Swum(animator, -48.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
+      Swum(animator, -53.0f, -0.6f, nanommo::protocol::MOTION_RUN, 2.0f);
   EXPECT_NEAR(pitch(under), 90.0f, 5.0f);
   nanommo::Figure down;
   for (float height = 0.0f; height > -1.1f; height -= 0.06f) {
     down =
-        Swum(animator, -48.0f, height, nanommo::protocol::MOTION_IDLE, 0.04f);
+        Swum(animator, -53.0f, height, nanommo::protocol::MOTION_IDLE, 0.04f);
   }
   EXPECT_LT(down.climb, -0.9f);
   EXPECT_GT(pitch(down), 130.0f);
@@ -465,7 +591,7 @@ TEST(Animator, TipsASwimmerForwardAndADiverHeadFirst) {
 TEST(Animator, CrawlsFastAtTheSurfaceAndKicksUnderIt) {
   nanommo::Animator animator;
   const auto stroke = [&animator](float height, nanommo::protocol::Motion to) {
-    return nanommo::StrokeOf(Swum(animator, -48.0f, height, to, 2.0f));
+    return nanommo::StrokeOf(Swum(animator, -53.0f, height, to, 2.0f));
   };
   const nanommo::Stroke slow = stroke(0.0f, nanommo::protocol::MOTION_WALK);
   EXPECT_NEAR(slow.share, 1.0f, 0.01f);
@@ -484,10 +610,10 @@ TEST(Animator, DriesFromTheWaterlineOfTheWade) {
   nanommo::Animator animator;
   const auto idle = nanommo::protocol::MOTION_IDLE;
   EXPECT_EQ(Swum(animator, 0.0f, 0.0f, idle, 0.05f).wet, 0.0f);
-  const nanommo::Figure wading = Swum(animator, -38.5f, 0.0f, idle, 0.05f);
+  const nanommo::Figure wading = Swum(animator, -43.5f, 0.0f, idle, 0.05f);
   EXPECT_EQ(wading.wet, 1.0f);
   EXPECT_FLOAT_EQ(wading.soaked, wading.depth);
-  EXPECT_GT(Swum(animator, -48.0f, 0.0f, idle, 0.05f).soaked, 1.8f);
+  EXPECT_GT(Swum(animator, -53.0f, 0.0f, idle, 0.05f).soaked, 1.8f);
   const nanommo::Figure ashore = Swum(animator, 0.0f, 0.0f, idle, 5.0f);
   EXPECT_NEAR(ashore.wet, 0.75f, 0.02f);
   EXPECT_GT(ashore.soaked, 1.8f);
@@ -502,5 +628,5 @@ TEST(Animator, PutsTheWeaponsOnTheBackInDeepWater) {
   const auto idle = nanommo::protocol::MOTION_IDLE;
   Swum(animator, 0.0f, 0.0f, nanommo::protocol::MOTION_ATTACK, 1.0f);
   EXPECT_FALSE(Swum(animator, 0.0f, 0.0f, idle, 1.0f).stows[0].hung());
-  EXPECT_TRUE(Swum(animator, -48.0f, 0.0f, idle, 1.0f).stows[0].hung());
+  EXPECT_TRUE(Swum(animator, -53.0f, 0.0f, idle, 1.0f).stows[0].hung());
 }

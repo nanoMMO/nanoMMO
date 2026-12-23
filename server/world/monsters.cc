@@ -40,6 +40,9 @@ constexpr float kShortestChase = 14.0f;
 // Meters. A path corner this close counts as reached.
 constexpr float kTurnReach = 0.35f;
 
+// Meters. Within this of a castle or a bridge a monster looks for a path.
+constexpr float kDetour = 40.0f;
+
 Position HomeOf(const Monster& monster) {
   return {
       .x = monster.home_x, .z = monster.home_z, .storey = monster.home_storey};
@@ -57,10 +60,13 @@ void PickTarget(Monster& monster, const Terrain& terrain,
       InsideEdge(terrain, monster.home_z + distance * std::cos(angle));
 }
 
-// The target, or in a castle the next corner of the path to it.
+// The target, or near floors above the ground the next corner of the path to
+// it.
 Position Ahead(Monster& monster, Position to, const Terrain& terrain,
                Paths* paths, std::chrono::nanoseconds time) {
   if (paths == nullptr || terrain.storeys() == nullptr ||
+      !terrain.storeys()->Near(monster.x.metres(), monster.z.metres(),
+                               to.x.metres(), to.z.metres(), kDetour) ||
       paths->Straight(terrain, At(monster), to)) {
     monster.way.clear();
     monster.way_left = std::chrono::nanoseconds::zero();

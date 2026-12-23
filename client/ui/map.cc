@@ -93,7 +93,7 @@ void LandMap::Build(const Terrain& terrain, int land,
   sheet_ = looks::CutLand(terrain, entry, LookOf(land).sea.emission > 0.0f);
   DropCastles(0);
   level_.reset();
-  if (terrain.storeys() != nullptr) {
+  if (terrain.castle() != nullptr) {
     ShowCastle(terrain, level_);
   }
 }

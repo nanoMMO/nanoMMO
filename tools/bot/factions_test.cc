@@ -63,8 +63,8 @@ TEST(Factions, GoesToWhereAHeraldStandsBeforeItSeesThem) {
   ASSERT_TRUE(oath);
   EXPECT_EQ(oath->kind, Errand::Kind::kSwear);
   EXPECT_EQ(oath->herald, 0u);
-  EXPECT_FLOAT_EQ(oath->x, -12.2f);
-  EXPECT_FLOAT_EQ(oath->z, -3.9f);
+  EXPECT_FLOAT_EQ(oath->x, -14.58f);
+  EXPECT_FLOAT_EQ(oath->z, -7.76f);
   EXPECT_FALSE(nanommo::Oath(Content(), kConcordia, {}, kAshlands));
 }
 

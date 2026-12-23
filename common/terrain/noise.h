@@ -15,6 +15,10 @@ float Noise(uint32_t seed, float x, float z);
 /// halves.
 float Fractal(uint32_t seed, float x, float z, int octaves);
 
+/// Sine of a fraction of a full turn. A Taylor series, since std::sin can
+/// differ between machines.
+float SineOfTurn(float turn);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_COMMON_TERRAIN_NOISE_H_

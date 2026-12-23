@@ -35,6 +35,8 @@ static_assert(static_cast<int>(world::GROUND_STONE) ==
               static_cast<int>(Ground::kStone));
 static_assert(static_cast<int>(world::GROUND_WATER) ==
               static_cast<int>(Ground::kWater));
+static_assert(static_cast<int>(world::GROUND_WOOD) ==
+              static_cast<int>(Ground::kWood));
 
 LandSound SoundOf(int land) {
   const world::Biome& biome = BiomeOf(land);
@@ -53,8 +55,15 @@ LandSound SoundOf(int land) {
 Ground GroundAt(const Terrain& terrain, int land, Position at) {
   const float x = at.x.metres();
   const float z = at.z.metres();
-  if (at.storey != 0 || (terrain.storeys() != nullptr &&
-                         terrain.storeys()->Top(x, z).has_value())) {
+  const bool at_a_bridge = std::ranges::any_of(
+      terrain.bridges(),
+      [x, z](const Bridge& bridge) { return bridge.Away(x, z, 0.0f) < 0.2f; });
+  if (at_a_bridge && at.storey == Bridge::kStorey) {
+    return Ground::kWood;
+  }
+  if (!at_a_bridge &&
+      (at.storey != 0 || (terrain.storeys() != nullptr &&
+                          terrain.storeys()->Top(x, z).has_value()))) {
     return Ground::kStone;
   }
   const float height = terrain.Height(x, z);
@@ -174,6 +183,33 @@ Samples Step(Ground ground, uint32_t seed) {
       Echo(step, 0.06f, 0.35f);
       Echo(step, 0.13f, 0.15f);
       break;
+    case Ground::kWood: {
+      // The board gives way under the heel, and the hollow under it answers.
+      const float board = noise.Between(150.0f, 200.0f);
+      Mix(step,
+          Hiss(noise, 0.05f, noise.Between(700.0f, 1000.0f), 1.2f, Pass::kLow,
+               0.001f, 0.012f),
+          0.0f, 0.9f);
+      Mix(step, Tone(0.22f, board * 1.12f, board, 0.002f, 0.045f), 0.0f, 0.9f);
+      Mix(step, Tone(0.14f, board * 2.7f, board * 2.6f, 0.001f, 0.022f), 0.0f,
+          0.32f);
+      Mix(step,
+          Hiss(noise, 0.22f, board * 1.6f, 6.0f, Pass::kBand, 0.003f, 0.06f),
+          0.004f, 0.7f);
+      Mix(step,
+          Hiss(noise, 0.12f, noise.Between(900.0f, 1300.0f), 2.0f, Pass::kBand,
+               0.001f, 0.012f),
+          toe, 0.35f);
+      Mix(step, Tone(0.12f, board * 1.3f, board * 1.22f, 0.002f, 0.03f), toe,
+          0.4f);
+      if (noise.Between(0.0f, 1.0f) < 0.3f) {
+        Mix(step,
+            Crackle(noise, 0.16f, 160.0f, noise.Between(700.0f, 1100.0f), 12.0f,
+                    0.02f, 0.05f),
+            toe, 0.22f);
+      }
+      break;
+    }
     case Ground::kWater:
       Mix(step,
           Hiss(noise, 0.3f, noise.Between(1200.0f, 2000.0f), 0.6f, Pass::kBand,

@@ -111,8 +111,10 @@ class Characters {
 
   /// Dyed clothes take the color, and so does a monster.
   void Draw(const Figure& figure, Color color) const;
-  /// Poses the figure and adds its meshes, to draw with others.
-  void Draw(const Figure& figure, Color color, Instances& into) const;
+  /// Poses the figure and adds its meshes, to draw with others. `cells` gets
+  /// those of a corrupted figure, for cells_instanced.vert.
+  void Draw(const Figure& figure, Color color, Instances& into,
+            Instances* cells = nullptr) const;
 
   /// One of the copies a fast move leaves, for blending.
   void DrawGhost(const Figure& figure, Color color, Instances& into) const;
@@ -195,6 +197,8 @@ class Characters {
     Idles idles;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
+    /// Corruption cells by variant, built when first drawn.
+    mutable std::map<uint32_t, Mesh> cells;
   };
 
   struct Pose {
@@ -218,6 +222,11 @@ class Characters {
   void PoseAs(const Character& character, const Figure& figure) const;
 
   void PoseBody(const Character& character, const Figure& figure) const;
+
+  PlayedMove SwingAt(const Figure& figure) const;
+
+  /// Adds the swing or the skill of a monster to the current pose.
+  void PoseFight(const Character& character, const Figure& figure) const;
 
   /// Adds what an idle figure does to the current pose, without the matrices.
   /// `leaving` is for the figure's `from`.
@@ -279,6 +288,11 @@ class Characters {
   static void DrawLoose(const Character& character, const Figure& figure,
                         Color color, Instances& into);
 
+  /// In the pose of the last PoseAs(). Cells on a detached piece lie with it.
+  static const Mesh& CellsOf(const Character& character, const Figure& figure);
+  static void AddCells(const Character& character, const Figure& figure,
+                       const Matrix& placed, Color color, Instances& cells);
+
   const Character& For(const Figure& figure) const;
 
   uint32_t WeaponOf(const Figure& figure) const;
@@ -289,12 +303,19 @@ class Characters {
   const Weapon* HeldIn(std::size_t hand, const Figure& figure) const;
 
   struct Swing {
-    RiggedMove move;
+    /// Variants, each followed by its mirror image where the hands are empty.
+    std::vector<RiggedMove> moves;
     float move_hit_ms = 0.0f;
     float move_ms = 0.0f;
     float hit_ms = 0.0f;
     float swing_ms = 0.0f;
+    /// For the skills of the monster, by Figure.to_skill less one.
+    std::vector<RiggedMove> casts;
   };
+
+  /// What the weapon in the right hand is to reach.
+  std::optional<Mark> MarkOf(const Character& character,
+                             const Figure& figure) const;
 
   figures::Figures figures_;
   uint32_t builds_by_id_ = 0;
@@ -313,6 +334,7 @@ class Characters {
   skills::Move crawl_;
   skills::Move dive_;
   Shader shader_;
+  static constexpr uint32_t kCellVariants = 3;
   /// For what is drawn at once.
   mutable Instances alone_;
 };

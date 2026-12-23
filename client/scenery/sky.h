@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_SKY_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -9,6 +10,7 @@
 
 #include "client/render/plan.h"
 #include "client/scenery/atmosphere.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -25,6 +27,8 @@ class Sky {
   static constexpr float kShade = 0.45f;
   /// In meters across. A cloud that leaves comes back in at the other side.
   static constexpr float kSpread = 900.0f;
+  /// The most islands of a land that shade it. shade.frag has the same.
+  static constexpr std::size_t kIslands = 12;
 
   Sky();
   ~Sky();
@@ -34,8 +38,9 @@ class Sky {
 
   void Reshade();
 
-  /// The same clouds for the same seed.
-  void Gather(uint32_t seed);
+  /// The same clouds for the same seed, over the floating islands, which shade
+  /// the land as well.
+  void Gather(uint32_t seed, std::vector<SkyIsland> islands = {});
 
   /// Call it first in BeginMode3D.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
@@ -75,6 +80,9 @@ class Sky {
   bool Shades(const Atmosphere& atmosphere) const;
 
   std::vector<Cloud> clouds_;
+  std::vector<SkyIsland> islands_;
+  /// In meters over the sea, under which the islands shade.
+  float shaded_ = 0.0f;
   Shader dome_shader_;
   Shader cloud_shader_;
   Shader shade_shader_;

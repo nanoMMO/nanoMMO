@@ -82,7 +82,7 @@ look at a land.
 | `town.paving` | | none | client | the cobbled lanes and squares, about `cobble` long a stone, in the colors `stone` and `joint` ([Streets](#streets)) |
 | `town.garlands` | | none | client | strings of lights over the streets ([Streets](#streets)) |
 | `town.snow` | share | 0 | client | how much of the roofs, the sills and the tops of the walls lies under snow |
-| `town.buildings` | | none | terrain, client | houses, clock towers, watchtowers, wells, gatehouses, windmills, market stalls, flags, trees, street lamps and what stands about in the streets, inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
+| `town.buildings` | | none | terrain, client | houses, clock towers, watchtowers, wells, fountains, gatehouses, windmills, market stalls, flags, trees, automatons, street lamps and what stands about in the streets, inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
@@ -94,11 +94,13 @@ look at a land.
 | `stones` (`color`, `top`, `top_share`, `foot`, `foot_share`) | colour, share | none | client | the colours `GrowRock` gives a land's rocks, boulders and campfire stones |
 | `channels` | | none | terrain | channels of sea cut through the island, below |
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
-| `roads` | | none | client | trodden ground between places, below |
+| `roads` | | none | terrain, client | trodden ground between places, below, and bridges where it crosses a river |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
+| `terminals` | | none | terrain, client | broken apparatus that stands in the wild, below |
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
+| `sky_islands` | | none | terrain, client | islands that hang in the sky over the land, below |
 
 A land's `channels` are fjords and rivers ([Channels and fords](island.md#channels-and-fords)). A
 channel sets all of its numbers, as protobuf reads one left out as 0, and a channel's numbers are
@@ -112,6 +114,20 @@ the same for each seed.
 | `route` | places | the line the channel follows from its head, its first place, or none for a fjord that the seed winds in from the coast to its head 70 m from the middle, about evenly round the island with the land's other fjords |
 | `ford` | m | the depth under the sea that the bed rises to where the town's four ways in, continued out across the island, cross the channel, or 0 for none, in a land with a town |
 
+A land's `terminals` are frames of dark metal about 1.8 m high around a pane of black glass, cracked
+across, with thick cords that go into the ground. They are solid and stay off the minimap. The
+client calls one a "Standing glass", and the F key, a click or a tap from up to 4 m away shows the world as its
+wires for ten seconds ([The standing glass](graphics.md#the-standing-glass)).
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | where it stands, outside the town |
+| `facing` | degrees | the way its pane faces, clockwise from north |
+| `seed` | | picks one of three shapes by its remainder by 3 (a slab, a desk or two posts), the cracks, the missing panels and the cords |
+| `lean` | degrees | how far it leans to its right, from −25 to 25 |
+| `sunk` | m | how much of it is in the ground, from 0 to 0.8 |
+| `cover` | | what has settled or grown on it, `COVER_MOSS`, `COVER_IVY`, `COVER_ASH`, `COVER_SNOW` or `COVER_DUST` |
+
 A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has it
 ([Falls](island.md#falls)). A fall sets all of its numbers.
 
@@ -122,6 +138,25 @@ A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has
 | `height` | m | how high its lip is over the sea, which its hill is lifted to where the ground is lower |
 | `width` | m | how wide the falling stream is |
 | `pool` | m | how far across the pool at its foot is, from the cliff out, wider than the stream |
+
+A land's `sky_islands` hang over it ([Floating islands](island.md#floating-islands)). Their shape
+comes from the numbers and the `seed` of their own entry, which keeps it the same in worlds of
+different seeds. A field that is left out is 0, apart from `wide`.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | the middle of the island over the land |
+| `height` | m | the mean height of the top over the sea |
+| `across`, `wide` | m, share | the length of the island along `facing`, and its width as a share of that, which is 1 when left out |
+| `facing` | degrees | the direction of its length, clockwise from north |
+| `deep` | m | from the top down to the lowest tip of the rock |
+| `ragged` | share | how far the outline swings in and out, as a share of the radius |
+| `hills` | m | how high the hills on top are |
+| `open` | m | the diameter of a level circle in the middle that is kept free of trees and rocks, for a building |
+| `trees`, `rocks` | share | the chance of a tree or a rock on a square of 4 m |
+| `bob` | m | how far the island moves up and down, which the client draws and the server leaves out |
+| `seed` | | picks the outline, the hills, the trees and the rock below |
+| `falls` (`facing`, `width`) | degrees, m | waterfalls over the edge on that side, from a spring on top |
 
 ### Water and lava
 
@@ -167,7 +202,7 @@ buildings {
 ```
 
 `ShapeOf` gives the terrain each building's footprint (`IslandShape::buildings`), a circle for a
-watchtower, a well, a windmill, a flag's pole, a lamp's post, a heap of barrels, crates or sacks, and a tree,
+watchtower, a well, a fountain, a windmill, a flag's pole, a lamp's post, a heap of barrels, crates or sacks, and a tree,
 under the tips of a fir's lowest boughs or round a broad-leaved tree's trunk. A stall, a cart, a bench and the
 like block a rectangle, and a gatehouse its two towers with its passage open. A house blocks its walls, the
 steps up to its door and the bay of its shop window (`FrontOf`), while a house or a clock tower with a `passage`
@@ -218,6 +253,14 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `count`, `wood`, `color` | 3, brown, by its kind | how many barrels, crates or sacks, from 1 to 6, its wood, and the color of its goods, its flowers or its roof |
 | `well` | `radius`, `height`, `roof` | 0.9, 0.8, 2.3 | the ring of stones, its height, and how high the ridge of the roof on two posts is over it, 0 for no roof, posts or winch |
 | | `stone`, `roof_color`, `wood`, `water`, `bucket` | | its colours |
+| `fountain` | `radius`, `rim` | 3.6, 0.5 | the basin to the outside of its rim, and the rim's height, low enough to sit on |
+| | `bowls` | 1.7 at 1.75, 0.9 at 2.9 | the bowls over the basin, from the lowest up, up to 4, by `radius` and `height` of the lip, each less than 0.8 times as wide as what the water falls into and over 0.4 m higher |
+| | `ornament` | `HERON` | a bronze heron with a lantern in its beak on top, lit at night, or `NONE` |
+| | `coins`, `moss_share` | 60, 0.5 | the coins on the bottom, up to 200, and how much moss grows on the stones, from 0 to 1 |
+| | `stone`, `moss`, `tiles`, `metal` | | its colors, the tiles' being the bottom of the basin seen through the water |
+| `automaton` | `name` | | a clockwork figure of `automatons.txtpb` ([Automatons](#automatons)) |
+| | `lift` | 0 | the height of its feet above the ground, where one above 0 hangs on a wall and has no footprint |
+| | `across`, `deep` | 1.6, 0 | its footprint, a circle without `deep` |
 | `gatehouse` | `way` | `NONE` | `NORTH`, `EAST`, `SOUTH` or `WEST` for one of the town's ways in, or `NONE` to stand at its building's place, as an arch over a street |
 | | `span`, `height`, `arch` | 3.5, 5.2, 3.4 | the passage's width away from a way in, the towers' height, and the arch's height at its top, lower than the towers |
 | | `tower`, `depth`, `roof` | 2.4, 3.2, 2.2 | each tower's width, the depth from front to back, and the pyramid roofs on the towers, 0 for merlons |
@@ -234,14 +277,16 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 A building of any kind can wear `decorations`, a star on its top, presents round its foot, and on a
 fir its lights and baubles ([Trees and decorations](#trees-and-decorations)).
 
-The Meadows town is a village of twenty houses inside an old wall with ivy and moss on it. Its high street comes in from
-the south, bends between two rows of shops and opens on a cobbled square, where players start beside a
-fir with fairy lights, baubles, a gold star and presents. The arch under the clock tower ends the view
-across the square and leads out to the north, and the tower's star shows the way back from the woods.
+The Meadows town is a village of 32 houses inside an old wall with ivy and moss on it, which is 39 m from the
+middle and bulges out to 41.7 m. Its high street comes in from the south, bends between two rows of shops and
+opens on a cobbled square 34 m across, where players start by a fountain with two bowls and a bronze heron. The
+arch under the clock tower ends the view across the square and leads out to the north, and the tower's star shows
+the way back from the woods. A fir with fairy lights, baubles, a gold star and presents fills the northwest corner.
 The merchant stands behind the market stall, the healer by the apothecary, the trainer by the armory,
-the storyteller by the bookshop and the heralds by their hall, all facing the square. Narrow lanes run
-behind the houses, one of them under a house with a passage. The square stays open for a hundred
-players and more, which a test counts, as it checks the way on foot to each NPC, gate, campfire and door
+the storyteller by the bookshop and the heralds by their hall, all facing the square. A ring of narrow lanes runs
+behind the houses, past a small court with a well and a second row of houses by the wall, and one of the lanes goes
+under a house with a passage. Five clockwork figures stand about the square ([Automatons](#automatons)). The square
+stays open for a hundred players and more, which a test counts, as it checks the way on foot to each NPC, gate, campfire and door
 from the middle and from each way in.
 
 ```protobuf
@@ -260,6 +305,54 @@ buildings {
   prop { kind: NOTICE_BOARD }
 }
 ```
+
+### Automatons
+
+An automaton is a clockwork figure that repeats a program, such as a violinist or a street sweeper.
+[data/automatons.txtpb](../data/automatons.txtpb) (`common/content/automatons.proto`) has the figures, and a town places
+them as buildings of the kind `automaton`. The client alone draws and plays them
+([Clockwork figures](graphics.md#clockwork-figures)), while their footprints are in the terrain as those of other
+buildings are. Players don't fight or talk to them.
+
+```protobuf
+--8<-- "data/automatons.txtpb:sweeper"
+```
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `scale` | | the figure's size as a multiple of the rig's, 0 for 1 |
+| `joints` | m | joints added to the players' rig, such as a key in the back or a violin, each on a `parent` listed earlier, or on the ground without one |
+| `sets`, `pieces` | | the shared sets of pieces it has, and the pieces that are its alone |
+| `spins` | turns | joints that turn at a steady rate `per_minute` while the clockwork runs, or `per_day` of the game, as the hands of a clock do |
+| `moves` | | moves in the schema of a skill's `move`, with `turns` of joints and `tracks` that hold a hand or a foot on a joint |
+| `acts` | ms | the program, each act playing `moves` at once for `ms`, or for the length of the longest move |
+| `acts.starts`, `acts.ends` | rate | the speed of the clockwork at the start and at the end of an act, 1 when left out, which winds a figure down and lets it stand still at 0 |
+| `acts.blend_ms` | ms | the cross-fade from the act before |
+| `acts.sound` | | a loop that starts and stops with the act ([Loops at a place](graphics.md#loops-at-a-place)) |
+| `ticks`, `snap` | per second, share | the steps the clockwork moves in, and the part of a step in which it moves, 0 `ticks` for smooth motion |
+| `stand` | | height of the plinth or box it stands on, as a multiple of the scale, up to 3 |
+| `hourly` | | plays the acts once at each full hour of the game, and rests at the end of the last one between |
+
+A piece is rigid and moves with one `joint`. It is a `TURNED` shape with rings of `radii`, a `BALL`, a `BOX`, a `GEAR` with
+`teeth` or a `PLATE` cut to an `outline`, in the frame of the rig's T-pose, with `worn` for how much the
+brightness differs from face to face. A `mirrored` piece or joint gets a copy on the right.
+
+| Figure | Where | Program |
+|---|---|---|
+| `violinist` | on a plinth by the fountain | the waltz twice, a wind-down, 13 s of rest |
+| `dancer` | on a musical box across from the violinist | turns in step with the violinist's program |
+| `sweeper` | at the end of the high street | sweeps, leans on the broom, sweeps slower and stops |
+| `chess player` | at a table with an empty chair by the clockmaker's house | plays a pawn, waits, takes the move back, ponders, dozes off |
+| `hour keeper` | in a clock on the clockmaker's house | comes out at each full hour, bows and waves |
+
+The violinist's moves follow the notes of the tune, which has 32 bars of 3/4 at 66 beats a minute and holds a note
+longer in bars 15 and 31. The bow changes its direction with the slurs and its angle with the string, the left hand
+moves up the neck for the high notes, and the body stands still while a note is held.
+
+`CheckAutomatons` refuses a figure without a name or acts, one with the name of another, a piece, a spin or a joint on a
+joint that isn't there or comes later in the file, a piece without a size, an act with a move the figure doesn't have, of
+no length or faster than 4 times the clockwork's speed, a `stand` outside 0 to 3, and a town that places a figure the
+file doesn't have.
 
 ### Streets
 
@@ -375,9 +468,9 @@ back where an earlier one is bare. The client hash leaves them out, since the cl
 | `grass` | | `BARE` for none, `LOW` for short grass or `TALL` for tall |
 
 A land's `roads` are trodden ground that the grass and the plants keep off
-([Undergrowth](graphics.md#undergrowth)). They change how the ground looks and leave its height and
-its walking alone. Their places fit the island of the usual seed, 1, whose trunks and boulders they
-go round, which a test checks.
+([Undergrowth](graphics.md#undergrowth)). Apart from their bridges they change how the ground looks and
+leave its height and its walking alone. Their places fit the island of the usual seed, 1, whose trunks
+and boulders they go round, which a test checks.
 
 | Field | Unit | Meaning |
 |---|---|---|
@@ -385,6 +478,22 @@ go round, which a test checks.
 | `earth` | color | the color of the ground on it |
 | `through` | places | where it bends, two or more, joined by a smooth curve |
 | `lanterns` | m | how far apart lanterns on posts stand beside it, on alternate sides, or 0 for none. They light up at night |
+| `bridge` | | a footbridge at each place where the road crosses a channel with a `route`, below |
+
+A road's `bridge` lies where the road's curve crosses the line of the channel (`BridgesOf` in
+`common/content/roads.h`), which moves the bridge along when the road or the river moves. Its deck is the
+straight line between two points of the road, one half a length before the crossing and the other half a
+length after it. The road has to run straight there to within a meter. [Bridges](island.md#bridges)
+describes what the terrain makes of it.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `width` | m | between the rails, 1.6 at least |
+| `rise` | m | how far the middle is over the line between the ends |
+| `style` | | `ARCH`, or `RAMPS` for a slope up, a level middle and a slope down |
+| `length` | m | from 6 to 48, or 0 for twice the channel's `widest` and seven tenths of its `banks` |
+| `wood` | color | the color of its wood, or 0 for a plain brown |
+| `lanterns` | | whether a lantern hangs from a post at each end |
 
 A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
 servers leave them out of their walking. A test walks each island from its middle and checks that
@@ -546,6 +655,11 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
   `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
 - A road without a width or with fewer than two places, or with lanterns closer than its width.
+- A road with a `bridge` that crosses no channel with a route, ends on the way over or bends by more
+  than a meter there. The same goes for a bridge that is too narrow, too short, too long or steeper than
+  0.6 m a meter, that ends less than 0.4 m over the sea or has its middle less than 1.5 m over it, that
+  reaches the wall of the town or that runs into another. The heights are those of the usual seed, 1.
+- A terminal in its land's town or at its crossing, leaning over 25 degrees or more than 0.8 m in the ground.
 - A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
   ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a
@@ -564,6 +678,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   an overhang, a chimney or a taper can be 0), a count outside its kind's range, a house's `pitch`
   outside 10 to 70 degrees, a house `crooked` over 1.5 or with a `sweep` over 1, a taper of 1 or more,
   or a gatehouse's arch as tall as its towers.
+- A fountain with a bowl of 0.8 times the radius of the one below or more, or within 0.4 m of its height, and one
+  without a bowl or with more than 4 bowls or 200 coins.
 - A passage that leaves less than 0.6 m of wall at either side, or one through a house of one storey
   or with a shopfront.
 - A town's `snow` over 1, cobbles under 0.2 m, a lane without a width or with one place, or a string of
@@ -589,6 +705,13 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A fall whose hill and pool reach into the clearing or the town's wall at its furthest, over a gate
   with the 3 m where players arrive, or to where the lake can be, counting as far out from the lip
   as the corners of its hill's flat top or the width of its pool, whichever is further.
+- A floating island without an `across` or a `deep`, with a `wide` outside 0 to 1, a `ragged` of 1 or
+  more, `trees` or `rocks` over 1, a tip lower than 24 m over the sea, or an `open` circle that comes
+  within 3 m of the edge at its nearest.
+- A floating island that can reach within 4 m of another one, as the crow flies over the land, or
+  further than 240 m from the middle of the land.
+- A fall off a floating island that is narrower than 2.5 m or wider than a fifth of the island, or one
+  off an island with a `bob`, whose water would stay behind as the island moves.
 
 The checks hold for each seed, since the lake's angle is the one part that a seed moves. A campfire
 that a seed's island puts in the sea or in a tree isn't drawn (`CampfireSpots`).

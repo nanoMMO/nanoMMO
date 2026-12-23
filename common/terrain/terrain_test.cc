@@ -113,10 +113,10 @@ TEST(Terrain, ClampsAHeightBetweenTheBedAndTheSurface) {
   const auto level = [&island](float x, float height) {
     return island.Level(island.Clamped({.x = x, .z = 20.0f, .height = height}));
   };
-  const float bed = island.Height(-48.0f, 20.0f);
-  EXPECT_NEAR(level(-48.0f, -20.0f), bed, 0.001f);
-  EXPECT_NEAR(level(-48.0f, 5.0f), -island.shape().liquid.floats, 0.001f);
-  EXPECT_NEAR(level(-48.0f, -0.6f), -island.shape().liquid.floats - 0.6f,
+  const float bed = island.Height(-53.0f, 20.0f);
+  EXPECT_NEAR(level(-53.0f, -20.0f), bed, 0.001f);
+  EXPECT_NEAR(level(-53.0f, 5.0f), -island.shape().liquid.floats, 0.001f);
+  EXPECT_NEAR(level(-53.0f, -0.6f), -island.shape().liquid.floats - 0.6f,
               0.001f);
   EXPECT_FLOAT_EQ(level(0.0f, -3.0f), island.Height(0.0f, 20.0f));
   EXPECT_FLOAT_EQ(level(0.0f, 3.0f), island.Height(0.0f, 20.0f));
@@ -287,7 +287,8 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                   .relief = own.relief,
                                   .channels = own.channels,
                                   .crag = own.crag,
-                                  .pads = own.pads});
+                                  .pads = own.pads,
+                                  .bridges = own.bridges});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
     for (int i = -16; i <= 16; ++i) {
@@ -314,13 +315,13 @@ TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
   const nanommo::Terrain meadows = Island(1, 0);
   const float wading = Shape(0).wading;
   constexpr std::array<std::pair<float, float>, 3> kDeep = {
-      {{-27.0f, -89.0f}, {-42.0f, -51.0f}, {-36.0f, 43.0f}}};
+      {{-27.0f, -89.0f}, {-42.0f, -51.0f}, {-39.5f, 46.0f}}};
   for (const auto& [x, z] : kDeep) {
     EXPECT_NEAR(meadows.Height(x, z), -2.5f, 0.01f) << x << ", " << z;
     EXPECT_FALSE(meadows.Walkable(x, z)) << x << ", " << z;
   }
   constexpr std::array<std::pair<float, float>, 2> kFords = {
-      {{-50.5f, 0.0f}, {0.0f, 66.0f}}};
+      {{-55.2f, 0.0f}, {0.0f, 66.0f}}};
   for (const auto& [x, z] : kFords) {
     EXPECT_LT(meadows.Height(x, z), nanommo::Terrain::kSeaLevel)
         << x << ", " << z;

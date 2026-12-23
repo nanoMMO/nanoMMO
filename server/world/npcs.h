@@ -23,6 +23,10 @@ void LightFires(World& land, int index, const world::World& world);
 /// index is into Lands().
 void SpawnNpcs(World& land, int index, const NpcTable& table);
 
+/// After the monsters and the NPCs, whose homes stay clear of the corrupted
+/// ground.
+void SetBlights(World& land, int index, const Content& content);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_SERVER_WORLD_NPCS_H_

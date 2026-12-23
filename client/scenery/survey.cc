@@ -87,6 +87,18 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
   for (const Rock& rock : terrain.rocks()) {
     Take(rock.x, rock.z, 0.5f * rock.size);
   }
+  if (terrain.hovering()) {
+    for (std::size_t k = 0; k < squares; ++k) {
+      const float x = static_cast<float>(k % side_) + 0.5f - half_size_;
+      const float z = static_cast<float>(k / side_) + 0.5f - half_size_;
+      const auto ground = [&](float right, float down) {
+        return terrain.HasGround(x + right, z + down);
+      };
+      taken_[k] = taken_[k] != 0 || !ground(-1.0f, -1.0f) ||
+                  !ground(1.0f, -1.0f) || !ground(-1.0f, 1.0f) ||
+                  !ground(1.0f, 1.0f);
+    }
+  }
   for (const Gate& gate : Gates()) {
     if (gate.land == land) {
       Take(gate.place.x, gate.place.z, kGateRoom);
@@ -97,6 +109,9 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
   }
   for (const Lantern& lantern : RoadLanterns(terrain, own)) {
     Take(lantern.foot.x, lantern.foot.z, kPostRoom);
+  }
+  for (const Terminal& terminal : terrain.shape().terminals) {
+    Take(terminal.x, terminal.z, Terminal::kReach);
   }
   for (const Footprint& footprint : terrain.footprints()) {
     Take(footprint.x, footprint.z,
@@ -109,6 +124,16 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
            [&](std::size_t k, float x, float z, float) {
              const auto [out, right] = fall.Out(x, z);
              if (out < 3.0f && std::abs(right) < fall.width / 2.0f + 1.5f) {
+               taken_[k] = 1;
+             }
+           });
+  }
+  for (const Bridge& bridge : terrain.bridges()) {
+    constexpr float kBeside = 0.8f;
+    const auto [x, z] = bridge.At(bridge.length() / 2.0f, 0.0f);
+    Around(x, z, bridge.length() / 2.0f + 2.0f,
+           [&](std::size_t k, float at_x, float at_z, float) {
+             if (bridge.Away(at_x, at_z, 0.0f) < kBeside) {
                taken_[k] = 1;
              }
            });
@@ -182,6 +207,9 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
       Around(path[s].at.x, path[s].at.y, half + kFar,
              [&](std::size_t k, float, float, float away) {
                Nearer(water_[k], away - half);
+               if (terrain.hovering() && away < half + 0.7f) {
+                 taken_[k] = 1;
+               }
              });
     }
   }

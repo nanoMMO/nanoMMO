@@ -160,6 +160,49 @@ picks, which spreads the far monsters over the twenty ticks
   of Game Programming Patterns. The method is one of the world (`World::Act`), where the chapter gives
   one to the objects, and a far monster gets a second at once.
 
+#### Corrupted ground
+
+Patches of corrupted ground come up in the open country, stay a few minutes and go away again. A
+player who stands on one loses a share of their health per second, which stops with the next step off
+it. The server decides where they are (`Blights`, `server/world/blights.h`), per copy of a land and
+with the random generator of its world.
+
+```
+  rests_s ----> rises_s ------> stays_s ------> rises_s ----> gone
+  no patch      grown 0 to 1    grown 1         grown 1 to 0
+```
+
+The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
+
+| Field | Meadows, Ashlands, Candlemere | Crypt | Meaning |
+|---|---|---|---|
+| `most` | 2 | 1 | patches at once in a copy of the land |
+| `radius` | 5.5 to 7 m | 4 to 5.5 m | from the middle to the furthest that the edge can be |
+| `rests_s` | 60 to 240 s | 90 to 300 s | the wait before the next one, while fewer than `most` are up |
+| `rises_s` | 9 s | 9 s | to its full size, and back |
+| `stays_s` | 120 to 300 s | 90 to 200 s | at its full size |
+| `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | roads 2 m, gates 12 m, buildings 4 m, spawns 8 m | the distance that its edge keeps, where `gates` counts for the middle of the land and NPCs as well, and `town` for the crossing |
+| `near_roads` | 45 m | | the furthest that its edge is from a road, or 0 for anywhere |
+| `hurts`, `hurts_ms` | 0.07, 1000 ms | 0.07, 1000 ms | the share of a player's maximum health that it takes, and how often |
+| `fog` | 0.35 | 0 | the chance of fog over a patch, on one patch of a land at a time |
+
+- `Blights::Fits` tries one random place per tick until one fits. It has to be walkable and
+  fairly level, to lie at least 0.6 m above the water over its whole width, which keeps patches away
+  from swimmers, and to keep the distances above from what stands in the land and from other patches.
+- `StrengthAt` (`common/terrain/blight.h`) gives the outline of a patch from its id. A patch creeps in
+  from one side, wide and full where it is oldest and narrower with deep bays where it is youngest. The
+  server hurts by it and the client draws by it, which makes the ground that hurts the ground that
+  shows.
+- `World::Sicken` takes the health. The first loss comes `hurts_ms` after the player steps on it,
+  which leaves a second for walking across an edge, and a player on the floor of a building is out of
+  its reach.
+- Paths go round a patch where they can. `Paths::Route` takes circles to shun, in which a step costs
+  eight times as much (`kShunned`), as the paths of a land are shared by its copies while the patches
+  are not. A player who walks with the keys goes where they like.
+- `World.blights` lists the patches of the land once a second, with the place and the radius in
+  centimeters and `grown` in percent. A client drops a patch that it hasn't heard of for three seconds.
+- The bots step out of a patch before they do anything else (`StepOut`, `tools/bot/wander.h`).
+
 ## Fighting
 
 Clicking a monster picks it, which draws a target frame with its name, level and health, and
@@ -283,7 +326,7 @@ file (see [Content](content.md)).
 
 ## The world boss
 
-The Bone Colossus stands in the Meadows at 8, -44, 45 m from the middle on open ground past the gate
+The Bone Colossus stands in the Meadows at 11, -53, 54 m from the middle on open ground past the gate
 to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tall, and its numbers are in the table under [Monsters, health and levels](#monsters-health-and-levels).
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
@@ -360,7 +403,7 @@ heavier, while its strike follows its kind's swing, the front legs stabbing down
 
 A skill is a move with a cooldown. All players know Strike, the swings it chains into on Space, and
 Thrust from the start, and learn the others from a trainer (see [Learning skills](#learning-skills)).
-For now, while they're tried out, all nineteen in `data/skills.txtpb` are from level one.
+For now, while they're tried out, all twenty-one in `data/skills.txtpb` are from level one.
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
@@ -383,6 +426,8 @@ For now, while they're tried out, all nineteen in `data/skills.txtpb` are from l
 | Sigma Cut | 1 | 12 s | 40 damage over four blows to each monster in a 120° slice, 2.6 m out, the last knocking them 0.6 m back, while it cuts a gold Σ in the air |
 | Omega Cut | 1 | 15 s | 56 damage over four blows to each monster in a 180° slice, 3 m out, the last knocking them 1.2 m back, while it cuts a violet Ω |
 | Psi Cut | 1 | 16 s | 70 damage over three blows to the target, within 2.6 m, the last a cut straight down with a 0.6 m step in, while it cuts a cyan Ψ |
+| Scorched Earth | 1 | 35 s | 90 damage to each monster within 4.2 m, which throws them 1.8 m up and 2.4 m back and leaves them burning for 5 a second over 4 s |
+| Heart of Stone | 1 | 40 s | 100 damage over two blows to each monster within 4 m of the target, which can be 12 m away. The first shuts a shell of stone round the target and holds it in the air, and the second bursts the shell 0.38 s later, throwing them 2.6 m up and 2.6 m out |
 
 Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
 skill tree, and a trainer teaches its skills to players who have reached their level.
@@ -499,13 +544,21 @@ those of another.
 | Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
 | Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Quilted Gambeson, in the color of its player | Body | 1 | 15 | [Crafting](#crafting) |
+| Riveted Jerkin | Body | 2 | 10 | Crypt Skeletons, or [crafting](#crafting) |
+| Mail Leggings | Legs | 1 | 5 | Crypt Skeletons, or [crafting](#crafting) |
+| Steel Breastplate | Body | 3 | 10 | The Living Armor of Candlemere and the Bone Colossus |
+| Steel Leg Plates | Legs | 1 | 5 | The Living Armor |
+| Steel Boots | Feet | 1 | 5 | The Living Armor |
+| Steel Helm | Head | 1 | 5 | The Living Armor and the Bone Colossus |
 | Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 gold |
 | Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 gold |
 | Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
 
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
-  cap.
+  cap. The jerkin includes the mail of the sleeves and the skirt.
+- A helm is worn in place of the hair (`covers_hair` in the items file), while a cap is worn over it.
 - The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
   up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
@@ -601,9 +654,10 @@ off.
 |---|---|
 | Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
 | Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1, Battle Axe 0.05, Sabre 0.05 |
-| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05 |
-| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05, Riveted Jerkin 0.05, Mail Leggings 0.05 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05, Steel Breastplate 0.05, Steel Helm 0.05 |
 | Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
+| Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Buckler 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
 | Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
@@ -1083,6 +1137,9 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 |---|---|---|---|---|---|---|
 | Carve a Bone Buckler | Armorsmithing | 12 bones | A Bone Buckler, for the off hand, with an armour of 1 | 1 | 50 | 5 s |
 | Stud Leather Boots | Armorsmithing | The Plain Shoes and 8 bones | Leather Boots, with an armour of 1 | 2 | 100 | 6 s |
+| Quilt a Gambeson | Armorsmithing | The Linen Shirt and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
+| Rivet a Jerkin | Armorsmithing | A Leather Tunic and 20 bones | A Riveted Jerkin, with an armour of 2 and 10 health | 2 | 100 | 10 s |
+| Link Mail Leggings | Armorsmithing | The Cloth Trousers and 20 bones | Mail Leggings, with an armour of 1 and 5 health | 2 | 100 | 10 s |
 | Temper an Ash Buckler | Armorsmithing | A Bone Buckler and 20 bones | An Ash Buckler, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
 | Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
 | Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
@@ -1104,10 +1161,11 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Render a Golden Eel | Alchemy | A Golden Eel and a Health Potion | A Greater Health Potion | 3 | 150 | 8 s |
 | Bind a Fishing Rod | Fishing | 8 bones | A Fishing Rod, for the main hand, which casts 12 m | 1 | 25 | 5 s |
 
-The sword and the shoes are the starting ones, bones drop from all skeletons, fifty to a slot, and
-the Ash Blade and Ash Buckler also drop in the Ashlands and the Crypt. The Spear, the Sabre, the
-Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the Crystal Sword and the Morning Star
-each drop now and then too, from the monsters the loot table gives them.
+The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from all
+skeletons, fifty to a slot, and the Ash Blade and Ash Buckler also drop in the Ashlands and the
+Crypt. The Spear, the Sabre, the Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the
+Crystal Sword, the Morning Star, the Riveted Jerkin and the Mail Leggings each drop now and then too,
+from the monsters the loot table gives them.
 
 - A recipe takes from the bag, a stack at a time from the first slot, and leaves worn items alone,
   which means the sword in hand has to go into the bag first. Items offered in a trade are held by

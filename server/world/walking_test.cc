@@ -1,7 +1,6 @@
 #include "server/world/walking.h"
 
 #include <cmath>
-#include <memory>
 
 #include "gtest/gtest.h"
 
@@ -84,7 +83,7 @@ TEST(Walking, RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey) {
                          .low = 30.0f,
                          .high = 33.0f});
   nanommo::IslandShape shape;
-  shape.storeys = std::make_shared<nanommo::Storeys>(plan);
+  shape.storeys = {plan};
   const nanommo::Terrain walled(1, shape);
   nanommo::Position at{.x = 45.0f, .z = 0.0f, .storey = 1};
   for (int tick = 0; tick < 60; ++tick) {
@@ -100,4 +99,38 @@ TEST(Walking, RoundsOffToWholeCentimetersOutOfTheWallsOfAStorey) {
   nanommo::Position exact{.x = 1.234f};
   nanommo::RoundOff(flat, exact);
   EXPECT_EQ(exact.x, 1.234f);
+}
+
+TEST(Walking, KeepsToMillimetersAwayFromAStorey) {
+  nanommo::StoreyPlan plan;
+  plan.floors.push_back(
+      {.storey = 1, .x0 = 40.0f, .x1 = 60.0f, .z1 = 5.0f, .low = 30.0f});
+  nanommo::IslandShape shape;
+  const nanommo::Terrain bare(1, shape);
+  shape.storeys = {plan};
+  const nanommo::Terrain floored(1, shape);
+  nanommo::Position at;
+  for (float x = -60.0f; x < 0.0f; x += 2.0f) {
+    const nanommo::Position start{.x = x, .z = 3.0f};
+    nanommo::Position end = start;
+    for (int tick = 0; tick < 60; ++tick) {
+      nanommo::WalkAlong(bare, end, 0.7f, 0.3f, true, 0.05f);
+    }
+    if (bare.Walkable(start) && end.x - start.x > 6.0f) {
+      at = start;
+      break;
+    }
+  }
+  ASSERT_NE(at, nanommo::Position());
+  nanommo::Position same = at;
+  int between_centimeters = 0;
+  for (int tick = 0; tick < 60; ++tick) {
+    nanommo::WalkAlong(floored, at, 0.7f, 0.3f, true, 0.05f);
+    nanommo::RoundOff(floored, at);
+    nanommo::WalkAlong(bare, same, 0.7f, 0.3f, true, 0.05f);
+    nanommo::RoundOff(bare, same);
+    ASSERT_EQ(at, same) << tick;
+    between_centimeters += at.x.millimetres() % 10 != 0 ? 1 : 0;
+  }
+  EXPECT_GT(between_centimeters, 30);
 }
