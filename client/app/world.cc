@@ -80,7 +80,7 @@ void App::SendKeys(Link& connection) {
   const float rise = swims_ ? Rising() : 0.0f;
   // A key held on the way out of the water doesn't jump on the bank.
   const bool jump = Jumping();
-  if (jump && !std::exchange(jump_held_, jump) && !swims_) {
+  if (jump && !jump_held_ && !swims_) {
     ++keys_.jumps;
   }
   jump_held_ = jump;
