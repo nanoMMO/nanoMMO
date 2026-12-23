@@ -10,11 +10,11 @@ namespace nanommo::looks {
 
 /// Illustration of a quest.
 struct Scene {
-  enum class Land : uint8_t { kHills, kVolcano, kVault, kColonnade };
+  enum class Land : uint8_t { kHills, kVolcano, kVault, kColonnade, kTown };
 
   uint32_t seed = 0;
   Land land = Land::kHills;
-  /// Name in icons.cc and number of the monsters to kill.
+  /// Name in icons.cc and number of the monsters to kill or people to meet.
   std::string_view quarry = "skull";
   uint32_t count = 1;
 };

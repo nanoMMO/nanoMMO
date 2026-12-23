@@ -29,7 +29,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-REPOSITORY = "https://github.com/nenuadrian/nanoMMO"
+REPOSITORY = "https://github.com/nanoMMO/nanoMMO"
 KINDS = ("lines", "functions", "branches", "regions")
 NAMES = {"lines": "Lines", "functions": "Functions", "branches": "Branches",
          "regions": "Regions"}

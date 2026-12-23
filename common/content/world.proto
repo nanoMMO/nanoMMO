@@ -379,6 +379,20 @@ message Flag {
   optional uint32 pole = 7;
 }
 
+// The pattern of a trunk's bark.
+message Bark {
+  enum Kind {
+    // As its species has it, SCALED for a fir and GROOVED for the others.
+    USUAL = 0;
+    // Long grooves that fork around knots, such as on an oak.
+    GROOVED = 1;
+    // Plates, such as on a pine.
+    SCALED = 2;
+    // Dashes across a smooth trunk, such as on a birch.
+    BANDED = 3;
+  }
+}
+
 message Fir {
   optional float height = 1;
   optional float radius = 2;
@@ -389,11 +403,15 @@ message Fir {
   optional float bare = 5;
   optional uint32 needles = 6;
   optional uint32 trunk = 7;
+  optional Bark.Kind bark = 8;
 }
 
 message Broadleaf {
   // For a planted tree, or a wild one at scale 1.
   optional float height = 1;
+  // Color of the bark. Brown if unset.
+  optional uint32 trunk = 2;
+  optional Bark.Kind bark = 3;
 }
 
 message Species {

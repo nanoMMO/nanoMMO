@@ -110,6 +110,41 @@ TEST(Quests, TurnsInAQuestItsDone) {
   EXPECT_EQ(errand->quest.quest(), kBones);
 }
 
+TEST(Quests, GoesToThePeopleAQuestAsksItToMeet) {
+  constexpr uint32_t kFirst = 4;
+  nanommo::protocol::World seen = Seen();
+  const auto npc = [&](uint32_t id, uint32_t kind, float x) {
+    nanommo::protocol::Npc* added = seen.add_npcs();
+    added->set_id(id);
+    added->set_kind(kind);
+    added->set_drawn_x(x);
+  };
+  npc(8, 5, 4.0f);
+  npc(9, 3, -6.0f);
+  nanommo::protocol::Quests quests;
+  (*quests.mutable_on())[kFirst] = 0b0000;
+  std::optional<Errand> errand =
+      nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f);
+  ASSERT_TRUE(errand);
+  EXPECT_EQ(errand->kind, Errand::Kind::kHear);
+  EXPECT_EQ(errand->quest.npc(), 8u);
+  EXPECT_EQ(errand->quest.quest(), kFirst);
+
+  (*quests.mutable_on())[kFirst] = 0b0001;
+  EXPECT_EQ(
+      nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->quest.npc(),
+      7u);
+  EXPECT_EQ(
+      nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f, 1)->quest.npc(),
+      9u);
+
+  (*quests.mutable_on())[kFirst] = 0b1111;
+  errand = nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f);
+  ASSERT_TRUE(errand);
+  EXPECT_EQ(errand->kind, Errand::Kind::kTurnIn);
+  EXPECT_EQ(errand->quest.npc(), 8u);
+}
+
 TEST(Quests, LeavesAQuestItsDone) {
   nanommo::protocol::Quests quests;
   quests.add_done(kBones);

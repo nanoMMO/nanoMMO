@@ -49,11 +49,11 @@ ImU32 SkyOf(int land) {
 }
 
 void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at) {
-  const auto carved = [&](std::string_view icon, float size) {
-    looks::CarvedOver(
-        draw, icon, at, Ui(size),
-        {.body = looks::kBone, .other = looks::kRed, .cut = looks::kInk},
-        Ui(2.6f));
+  const auto carved = [&](std::string_view icon, float size,
+                          ImU32 body = looks::kBone) {
+    looks::CarvedOver(draw, icon, at, Ui(size),
+                      {.body = body, .other = looks::kRed, .cut = looks::kInk},
+                      Ui(2.6f));
   };
   const auto written = [&](ImFont* font, float size, ImU32 color,
                            const char* text) {
@@ -69,6 +69,8 @@ void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at) {
       return written(GetFonts().title, 27.0f, looks::kOchre, "!");
     case CompassMark::Kind::kTurnIn:
       return written(GetFonts().title, 27.0f, looks::kOchre, "?");
+    case CompassMark::Kind::kMeet:
+      return carved("chat", 21.0f, looks::kOchre);
     case CompassMark::Kind::kGate:
       return carved("gate", 23.0f);
     case CompassMark::Kind::kPin:
@@ -130,6 +132,8 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
       add(CompassMark::Kind::kQuest, figure.position, colors::kGold);
     } else if (figure.npc && figure.mark == '?') {
       add(CompassMark::Kind::kTurnIn, figure.position, colors::kGold);
+    } else if (figure.npc && figure.mark == kToMeet) {
+      add(CompassMark::Kind::kMeet, figure.position, colors::kGold);
     }
   }
   if (destination) {

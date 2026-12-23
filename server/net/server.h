@@ -168,6 +168,7 @@ class Server {
   void Learn(uint32_t id, const protocol::Learn& learn);
   void Buy(uint32_t id, const protocol::Buy& buy);
   void TakeQuest(uint32_t id, const protocol::Quest& quest);
+  void Hear(uint32_t id, const protocol::Quest& quest);
   void TurnIn(uint32_t id, const protocol::Quest& quest);
   void GiveUp(uint32_t id, uint32_t quest);
   bool GameMaster(uint32_t id);

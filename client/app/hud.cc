@@ -324,13 +324,13 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   const float under = minimap ? land_map.minimap_bottom() : 0.0f;
   const float right = layout.minimap.max.x - Ui(6.0f);
   if (!layout.touch) {
-    if (DrawQuestTracker(content_, connection.quests(), {right, under},
+    if (DrawQuestTracker(content_, connection.quests(), land_, {right, under},
                          false)) {
       windows_.game_menu.Open(MenuTab::kQuests);
     }
   } else if (!windows_.chat.open() &&
-             DrawQuestTracker(content_, connection.quests(), layout.quests,
-                              true)) {
+             DrawQuestTracker(content_, connection.quests(), land_,
+                              layout.quests, true)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
   if (windows_.chat.TakeMarkAsked()) {
