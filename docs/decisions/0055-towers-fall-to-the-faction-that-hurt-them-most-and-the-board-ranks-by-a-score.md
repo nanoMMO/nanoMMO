@@ -66,7 +66,7 @@ wire
   for the field's objectives pays more than fighting in the middle, and the board's order changes as
   they're taken.
 - The field has a second kind of entity, made of some of the same components as the bosses and one
-  of its own, and its systems ask for what they use, so the bosses' and the towers' don't meet.
+  more, and its systems ask for what they use, so the bosses' and the towers' don't meet.
 - Bots whose faction holds two standards storm the nearest rival tower, so a load test has crowds
   at the bases as well as at the standards.
 - A deploy of Campus Martius, or a crash, loses the score and the towers taken, as it loses the

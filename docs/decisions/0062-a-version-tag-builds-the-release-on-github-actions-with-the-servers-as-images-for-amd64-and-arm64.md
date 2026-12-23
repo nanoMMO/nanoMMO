@@ -15,7 +15,7 @@ GitHub to go with it. Running the game meant building it, as
 kept none of them.
 
 Episode 115 starts the episodes that make downloads of the game, with the servers first, for
-someone who wants a server of their own without the toolchain, on a machine with either an Intel or
+someone who wants to run a server without the toolchain, on a machine with either an Intel or
 an Arm processor.
 
 ## Decision
@@ -63,8 +63,8 @@ an Arm processor.
 
 - A release is a push of the tag and a wait for the runners, and the deploy to our own server stays
   as it was.
-- GitHub starts no workflow for a push of more than three tags, so a version's tag goes in a push of
-  its own, after the episode's steps.
+- GitHub starts no workflow for a push of more than three tags, so a version's tag goes in another
+  push, after the episode's steps.
 - GitHub stores attestations for public repositories and for private ones on Enterprise Cloud
   alone, which leaves the private repository's rehearsals without them.
 - GHCR starts a user's packages private, and each image is made public once, after the first

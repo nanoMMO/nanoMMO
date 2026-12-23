@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Episode 98 opened Campus Martius, each world's field for the factions, on a server of its own, for
+Episode 98 opened Campus Martius, each world's field for the factions, on another server, for
 half an hour a day
 ([0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md)), and
 episode 99 sent the sworn there by their heralds

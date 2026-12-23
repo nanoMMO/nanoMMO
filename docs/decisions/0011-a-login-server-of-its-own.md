@@ -1,4 +1,4 @@
-# 11. A login server of its own, with Argon2id and one-time tokens
+# 11. A separate login server, with Argon2id and one-time tokens
 
 ## Status
 
@@ -15,7 +15,7 @@ none away. Episode 6 let them log in, to a game server that does everything on o
 - Passwords are hashed with Argon2id, through libsodium's `crypto_pwhash_str`, at its interactive
   limits, which are 64 MiB and two passes, about 60 ms a hash. The string it gives carries the
   algorithm, its settings and a random salt, and is all the database keeps.
-- Logins have a server of their own, `nanommo_login`, on TCP port 7778. It makes accounts, checks
+- Logins go to another server, `nanommo_login`, on TCP port 7778. It makes accounts, checks
   passwords, and gives the same answer for a wrong name as for a wrong password. Since episode 58
   it opens a session in Redis, which lasts 30 minutes after the last request, and makes, lists and
   deletes characters with it.

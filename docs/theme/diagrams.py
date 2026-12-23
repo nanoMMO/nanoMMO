@@ -4,7 +4,7 @@ the same boxes and lines here.
 
 A diagram is drawn left to right in columns, like a CI run's graph, with each box a link to the page
 that explains it. A line leaves a box at its side and turns on a track in the gap before the next
-column, with a track of its own for each box the lines run to, which keeps a shared stretch meaning
+column, with one track for each box the lines run to, which keeps a shared stretch meaning
 "these go to the same box". The SVG carries classes alone, which the docs' theme.css and the website
 style in their own looks, and the hover that lights a box's lines reads its data-id, data-group,
 data-a and data-b.
@@ -92,7 +92,7 @@ SERVERS = {
         {"id": "players", "col": 3, "y": 130, "title": "Players", "sub": "loaded and saved", "page": "saving.md"},
         {"id": "leases", "col": 3, "y": 196, "title": "Leases", "sub": "one instance at a time", "page": "saving.md#one-instance-at-a-time"},
         {"id": "events", "col": 3, "y": 262, "title": "Events", "sub": "a Redis stream", "page": "monitoring.md#analytics"},
-        {"id": "heartbeat", "col": 3, "y": 328, "title": "Heartbeat", "sub": "on a thread of its own", "page": "worlds.md"},
+        {"id": "heartbeat", "col": 3, "y": 328, "title": "Heartbeat", "sub": "on another thread", "page": "worlds.md"},
         {"id": "metrics", "col": 3, "y": 394, "title": "Metrics", "sub": "Prometheus, Tempo", "page": "monitoring.md"},
         {"id": "mysql", "col": 4, "y": 112, "title": "MySQL", "sub": "the source of truth", "page": "saving.md"},
         {"id": "redis", "col": 4, "y": 196, "title": "Redis", "sub": "tokens, saves, events", "page": "saving.md"},

@@ -108,8 +108,8 @@ grows up to twice its size and stands on a bare trunk for the rest of the way, w
 Poly by Google, whose shape and colours the grown ones kept until they took the autumn tree's look.
 
 A land's `wild` species say which kind of tree a square grows, a broad-leaved tree or a fir
-([Trees and decorations](world.md#trees-and-decorations)), from a die of its own, which leaves each
-tree's place, facing and size as they were. An old wood can grow species of its own. A wild fir
+([Trees and decorations](world.md#trees-and-decorations)), from a separate die roll, which leaves
+each tree's place, facing and size as they were. An old wood can grow different species. A wild fir
 (`AddWildFir`) takes its species' numbers times its size and stands on a bare trunk lifted until
 its lowest boughs are 10 m up, out of the camera's view of a player, with its trunk thicker for its
 height. The server goes by the tree's place and size alone, which keep players a trunk's width

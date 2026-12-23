@@ -1,4 +1,4 @@
-# 56. Debug with gdb in Linux containers, on a debug build of its own
+# 56. Debug with gdb in Linux containers, on a separate debug build
 
 ## Status
 
@@ -43,13 +43,13 @@ gdb doesn't run, and LLDB is Apple's debugger.
 - An IDE's debugger, such as VS Code's or CLion's. Each is a front end with gdb or lldb underneath,
   set up its own way, and the commands are the same ones the IDE sends.
 - Docker's own seccomp profile, with `set disable-randomization off` in `.gdbinit`. It keeps the
-  profile, at the cost of addresses that change from one run to the next. The override is for a
-  machine of our own, and stays out of production, so seccomp goes off there alone.
+  profile, at the cost of addresses that change from one run to the next. The override is for our
+  own machines, and stays out of production, so seccomp goes off there alone.
 
 ## Consequences
 
 - The debug image is about 6.4 GB, a second build of the game, which CI builds with the slow
-  checks, at night in a private repository. Its objects have a ccache of their own.
+  checks, at night in a private repository. Its objects have a second ccache.
 - At `-O0`, the debug server is slower than the release one, so it runs with a few dozen bots.
 - A breakpoint in a live world stops all of it. Past ten seconds, its players' leases run out and
   Consul's check goes critical, which [Debugging](../debugging.md#what-a-stop-does-to-the-world)

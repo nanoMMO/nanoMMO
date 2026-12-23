@@ -35,7 +35,7 @@ look at a land.
 | Field | Meaning |
 |---|---|
 | `name` | What saves, spawns, the metrics and the logs call it, and its title in the client, translated as `land` |
-| `seed` | Added to the world's seed, which gives each land an island of its own |
+| `seed` | Added to the world's seed, which gives each land a different island |
 | `dungeon` | Each player who goes in gets a copy of the land, made at its gate (see [Worlds and lands](worlds.md#lands)) |
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
@@ -85,7 +85,7 @@ look at a land.
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
-| `wild` (`species`, `weight`) | weights | `broadleaf` | terrain, client | the species that grow wild on the island, which each tree rolls a die of its own for, by its `weight` out of the sum, with parts of the species' shape of its own ([Trees and decorations](#trees-and-decorations)). A land without them grows the first broad-leaved tree |
+| `wild` (`species`, `weight`) | weights | `broadleaf` | terrain, client | the species that grow wild on the island, picked for each tree by a separate die roll, by their `weight` out of the sum, with parts that take the place of the species' ([Trees and decorations](#trees-and-decorations)). A land without them grows the first broad-leaved tree |
 | `rocks.spacing` | m | 4 | terrain | the grid squares, at most one rock in each, or 0 for no rocks |
 | `rocks.out`, `rocks.boulders_out` | m | 8, 14 | terrain | how far past the clearing or the town wall rocks and boulders start |
 | `rocks.chance`, `steep`, `high`, `coast`, `most` | share | 0.03, 0.35, 0.2, 0.22, 0.85 | terrain | a square's chance of a rock, and how much more it is on steep, high or coastal ground, up to `most` |
@@ -110,7 +110,7 @@ the same for each seed.
 | `route` | places | the line the channel follows from its head, its first place, or none for a fjord that the seed winds in from the coast to its head 70 m from the middle, about evenly round the island with the land's other fjords |
 | `ford` | m | the depth under the sea that the bed rises to where the town's four ways in, continued out across the island, cross the channel, or 0 for none, in a land with a town |
 
-A land's `falls` are waterfalls of its own sea, water, lava or ooze as its biome has it
+A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has it
 ([Falls](island.md#falls)). A fall sets all of its numbers.
 
 | Field | Unit | Meaning |
@@ -175,7 +175,7 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `sweep`, `sag` | 0.5, 0.26 | how far the eaves sweep out, from 0 for a straight slope to 1, and how far the middle of the ridge hangs down |
 | | `crooked`, `seed` | 0.8, 0 | how far the house leans, bends and twists as it rises, from 0 to 1.5, and what its lean, its timbers, the side its door is on and its other quirks roll from, 0 for its place |
 | | `timbered`, `windows` | true, 2 | timbers over the walls of the upper floors in one of six patterns, or plaster with quoins, and the windows on the front of a floor, as many on the back and one on each end |
-| | `dormers`, `oriel`, `turret` | 0, false, false | the windows in little roofs of their own on each long slope of the roof, from 0 to 4, a bay window that hangs from the first floor, and a round corner room under a pointed roof |
+| | `dormers`, `oriel`, `turret` | 0, false, false | the windows under little roofs on each long slope of the roof, from 0 to 4, a bay window that hangs from the first floor, and a round corner room under a pointed roof |
 | | `shopfront`, `sign` | false, `TRADE_NONE` | a bay of small panes beside the door, and the shape on the board that hangs over the street, a sword, a potion, a boot, a loaf, a fish, a book, a tankard, a sack or a hammer |
 | | `passage` | 0 | the width of an arch through the ground floor in place of a door, for a house with a floor over it |
 | | `chimneys`, `chimney` | 1, 1.3 | its stacks, from 0 to 4, and how far they rise past the ridge |
@@ -263,8 +263,8 @@ garlands {
 
 The world's `species` are the kinds of trees, each with a `name` and a shape, a `fir` or a
 `broadleaf`, which towns plant as buildings (`tree { species: "fir" }`) and lands grow wild
-(`wild { species: "fir" weight: 1 }`), each by its name. A tree or a wild one can give parts of its
-species' shape of its own, which take the place of the species', such as `fir { height: 3 }` for a
+(`wild { species: "fir" weight: 1 }`), each by its name. A tree or a wild one can give parts
+of a shape, which take the place of the species', such as `fir { height: 3 }` for a
 smaller fir, and a part neither gives comes from the first fir or broad-leaved tree. A wild tree's
 numbers are for a tree of the usual size, which its own size multiplies, and the land's biome
 multiplies its colours. `LandOf` fills each land's trees, wild ones and buildings' decorations in
@@ -279,10 +279,10 @@ from the names, so that the terrain, the server and the client read the filled o
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
-building wears one by its name, with the parts it gives of its own in their place, as
-`decorations { name: "gold star" star { size: 0.8 } }` does, or one of its own without a name, and a
+building wears one by its name, with the parts it gives in their place, as
+`decorations { name: "gold star" star { size: 0.8 } }` does, or describes one without a name, and a
 part neither gives comes from the first decoration of its kind. A building wears one of each kind
-at most, and lights and baubles hang on a fir alone. Colours of its own, such as a list of
+at most, and lights and baubles hang on a fir alone. Colors that it gives, such as a list of
 `colors`, take the place of all of the named one's.
 
 | Kind | Field | Default | Meaning |
@@ -350,7 +350,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `flakes` | client | The burst a body throws off as it crumbles away, as `ASH`, `LEAF` or `DUST` (`shape`), of `count` flakes `size` metres from their middle to their edge, in colours picked at random from `colors` as 0xRRGGBBAA. They start hot in the `edge` colour, which also lights the crumbling edge of the body. A biome without colours throws no flakes ([Crumbling away](graphics.md#crumbling-away)) |
 | `glow` | client | How its light glows ([Post-processing](graphics.md#post-processing)), with the strength of the `rim` of light along figures, monsters and trees, the `bloom`'s share of the frame (0.25 unset), how far short of white a colour still blooms (`soft_bloom`), how wide the bloom spreads (`bloom_reach`, 1 unset), the `haze` in hollows, which thins to a third at `haze_height` metres over the sea (4 unset), and the color that lights the clouds from below at all hours (`under`), such as lava's. The client hash leaves it out, since the servers draw nothing |
 | `grade`, `night_grade` | client | The colour grade of the whole frame by day and by night ([Post-processing](graphics.md#post-processing)), each a `lift` that raises the shadows towards a colour, a `gamma` that bends the middle tones and a `gain` that scales the whole, as red, green and blue, leaving the frame as it is where unset, with a `vibrance` that takes dull colors further from grey and a `contrast` that parts the lights from the shadows, both from 0 to 1. The day turns between them, and a biome without a night keeps its day grade. The client hash leaves them out |
-| `motes` | client | Specks drifting in the air round the camera, `count` of them in clear weather, `size` metres wide, in `colors` as 0xRRGGBBAA, which `rise` in metres a second (sinking below 0), `wander` metres from side to side, give off a `glow` of their own and catch the sun as much as `shine` says ([The weather](graphics.md#the-weather)). At night fireflies in `night_colors`, with a glow of `night_glow`, take their place and light the ground under them. A biome without colours has none, and the client hash leaves them out |
+| `motes` | client | Specks drifting in the air round the camera, `count` of them in clear weather, `size` metres wide, in `colors` as 0xRRGGBBAA, which `rise` in metres a second (sinking below 0), `wander` metres from side to side, give off a `glow` and catch the sun as much as `shine` says ([The weather](graphics.md#the-weather)). At night fireflies in `night_colors`, with a glow of `night_glow`, take their place and light the ground under them. A biome without colours has none, and the client hash leaves them out |
 | `aurora` | client | Curtains of light in the sky while the stars are out ([The sky](graphics.md#the-sky)), from the color `low` on them to the one `high` up, as red, green and blue from 0 to 1, at a `strength` above 0. A biome without it has none, and the client hash leaves it out |
 | `discs` | client | How the sun and the moon look ([The sky](graphics.md#the-sky)), how many times as wide they `swell` on the horizon (2 unset), the colours they warm to there (`sun_low`, `moon_low`), how strongly the sky round a low sun takes its colour (`sky_glow`, 1 unset), the sun's `rays` and `ray_glow`, the darker `patches` on the moon's face, and whether the disc of a biome without a night is the `moon`. The client hash leaves them out |
 | `turf` | client | The grass ([Grass](graphics.md#grass)), below. A biome without it has none, and the client hash leaves it out |
@@ -372,7 +372,7 @@ A biome's `turf` grows on the ground that has its `grass` color.
 | `lowest`, `highest` | m | the heights over the sea that it grows between |
 | `shine` | share | how much of the sun shines through a blade |
 | `shade` | share | how much thinner and lower it grows within about 5 m of a trunk |
-| `heads` | | what a `share` of the blades end in, such as flowers, ears or embers, in 1 to 3 `colors`, `size` m across, with a `glow` of their own that blooms past 1 |
+| `heads` | | what a `share` of the blades end in, such as flowers, ears or embers, in 1 to 3 `colors`, `size` m across, with a `glow` that blooms past 1 |
 
 A biome's `plants` are kinds of flowers, ferns, bushes, logs, crystals and the like, too small or too
 soft to be in the way ([Undergrowth](graphics.md#undergrowth)). A kind takes one of the shapes below,
@@ -499,7 +499,7 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   middle, where players start, within 4 m of a gate's middle, within 1.2 m of a campfire, or in
   another building. A gatehouse at a way in counts as covering the way from the wall's nearest to
   its furthest, wherever a seed puts the wall.
-- An NPC that stands in a building (`CheckContent`, as the NPCs are in a file of their own).
+- An NPC that stands in a building (`CheckContent`, as the NPCs are in another file).
 - A town whose wall bulges in to the middle, or a palisade without logs in its bundles or a gap
   between them.
 - A town whose wall reaches the lake's beach, wherever a seed puts the lake.

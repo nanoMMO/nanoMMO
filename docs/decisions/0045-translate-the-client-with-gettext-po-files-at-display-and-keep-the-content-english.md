@@ -25,7 +25,7 @@ error, or what a world says in the chat, are English glued together on the serve
 
 - Translations are gettext's PO files, in `po/` (now `client/assets/po/`), which holds
   `nanommo.pot`, the template, and a file for each language, `ro.po` for Romanian. The client reads
-  them with a reader of its own (`Catalog`, in `client/i18n/translations.h`), with contexts,
+  them with a custom reader (`Catalog`, in `client/i18n/translations.h`), with contexts,
   plurals, strings over several lines, escapes and comments, and leaves out what's fuzzy or
   untranslated. The build copies `po/` next to the client, and the web build preloads it into the
   page.
@@ -73,7 +73,7 @@ error, or what a world says in the chat, are English glued together on the serve
 - Mozilla's Fluent. A translator can say more in it than in a PO file, as each language's grammar
   needs, but its libraries are Rust's, JavaScript's and Python's, and few editors know it.
 - Keys, such as `settings.sound`, in place of the English. The code would read less plainly, and
-  English would need a file of its own, where now an untranslated string shows its English.
+  English would need its own file, where now an untranslated string shows its English.
 - Translating the content files, a name for each language in each entry. `ClientHash` would hash
   the language, and a client in Romanian couldn't play in a world with one in English, and the
   lands' names are keys.

@@ -18,7 +18,7 @@ cmake --preset release && cmake --build --preset release
 ```
 
 Training needs LibTorch, which HNE finds through a Python that has PyTorch, so build it with that
-Python first on the path, in a build folder of its own.
+Python first on the path, in a separate build folder.
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install torch
@@ -74,7 +74,7 @@ episode lasts 20 seconds, or until the spider falls. The trainer runs ten of the
 an actor and a critic of two layers each, 256 and 128 wide, observations and rewards scaled by their
 running averages, and the critic's guess standing in for what's left of an episode the clock ended.
 
-The reward is where the work was. Each of these was a run of its own, kept at the step it was made in
+The reward is where the work was. Each of these was a training run, kept at the step it was made in
 (`ep117/step-2` to `ep117/step-5`), with its policy and its progress in `tools/spider/`, the folder's
 name at those tags.
 

@@ -9,10 +9,10 @@ Accepted
 Episode 100 had the factions fight in Campus Martius, where their kills counted for nothing yet
 ([0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md)).
 Episode 104 gives them something to fight over, four standards on the field. Adrian set how a
-standard is taken on 21 November. It starts with a boss of the field's own, beating that boss takes
-it, and then a boss fights for the faction that took it, which another faction beats to take it in
-turn. He turned down taking one by standing in a circle round it. That left who beats a boss, as a
-boss takes a crowd, and the crowd round a standard is three factions' at once, and what happens
+standard is taken on 21 November. It starts with a boss that belongs to the field, beating that boss
+takes it, and then a boss fights for the faction that took it, which another faction beats to take
+it in turn. He turned down taking one by standing in a circle round it. That left who beats a boss,
+as a boss takes a crowd, and the crowd round a standard is three factions' at once, and what happens
 between one boss and the next, and to the standards between one opening and the next.
 
 A boss's death was already everyone's who took 5% of its health, and it already kept a threat table
@@ -29,7 +29,7 @@ of what each player's blows had taken from it
 - As Campus Martius opens, a Warden of Mars holds each standard, the field's own, which fights
   anyone. The faction that beats it takes the standard, which everyone there hears, and five seconds
   later, once its fall has played out, a Guardian rises there for that faction, at full health, with
-  an id of its own. Another faction takes it by beating the guardian the same way, and its own
+  a new id. Another faction takes it by beating the guardian the same way, and its own
   guardian rises.
 - A guardian fights its faction's rivals and spares its own. Its skills don't land on them, and
   their blows don't hurt it, nor count.

@@ -2,7 +2,7 @@
 
 These are the programs of nanoMMO's servers, built on Ubuntu 26.04 for a Linux machine that runs
 them without Docker. The release's `compose.yaml` runs the same programs from its images, with
-MySQL, Redis and Consul beside them, which is the easier way to run a server of your own.
+MySQL, Redis and Consul beside them, which is the easier way to run your own server.
 
 The programs need Ubuntu 26.04's libraries, or those of a Linux as new, with `openssl` for the
 certificates, and a MySQL, a Redis and a Consul of yours, which they look for at 127.0.0.1 unless
@@ -20,7 +20,7 @@ sudo apt install libmysqlclient24 libsodium23 libssl3t64 openssl
 | `bin/nanommo_gateway` | Takes browsers' pages to the servers over WebSocket, on port 8090 |
 | `content/` | The game's content, which a world reads from `content` in the folder it starts in, or from `NANOMMO_CONTENT` |
 | `db/` | The database's migrations, for Flyway, into a database and a user both named `nanommo` |
-| `scripts/certificates.sh` | Makes an authority of your own and the servers' certificate, for the address players reach them at |
+| `scripts/certificates.sh` | Makes your own authority and the servers' certificate, for the address players reach them at |
 
 From this folder, with the address players reach the machine at in place of 203.0.113.7, and the
 password of MySQL's `nanommo` user in `NANOMMO_MYSQL_PASSWORD`, the servers start with

@@ -24,8 +24,8 @@ body in `data/monsters.txtpb` has a bone for each human one plus ribs, hips and 
 head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
-Quaternius's skeleton, a model with clips of its own. The Meadows have spiders too, whose eight legs
-the client walks with a gait and inverse kinematics of its own ([Spiders](spiders.md)).
+Quaternius's skeleton, a model with its own clips. The Meadows have spiders too, whose eight legs
+the client walks with a custom gait and inverse kinematics ([Spiders](spiders.md)).
 
 | Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -209,7 +209,7 @@ to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tal
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
-It fights in three phases by health, each with skills of its own, which it tries in file order,
+It fights in three phases by health, each with a list of skills, which it tries in file order,
 Bone Storm first.
 
 | Phase | Its health | Its skills | It calls up |
@@ -240,7 +240,7 @@ Bone Storm first.
   again.
 - Its death goes to all who took at least 5% of its health (`World::kEnoughHelp`, 300 of 6000),
   whoever landed the last blow, those who died in the fight included. Each gets the 800 experience,
-  a roll of its loot of their own and a kill for their quests. Players under 5% get none of it.
+  a personal roll of its loot and a kill for their quests. Players under 5% get none of it.
 - Its fall is a `CHANNEL_LAND` line from nobody to its whole land, bold in a title's light gold,
   naming the top damage dealer, how many others shared it and when it rises. It lies dead for its
   `respawn_ms`, two minutes, with a line to the land 30 s before it rises (`World::kRisesSoon`) and
@@ -346,7 +346,7 @@ starts again from where the monster is.
 
 A blow with a `lift` throws a monster up to that height in metres, and the server flies it under a
 gravity of 14 m/s² (`kGravity`), a bit above Earth's, which keeps it from floating. Thrown, a monster
-drops its swing and stops acting until it lands. A blow without a lift of its own sends a monster
+drops its swing and stops acting until it lands. A blow without a lift sends a monster
 already in the air up at 2.5 m/s (`kPop`), and a negative lift dashes it down. A monster stays in the
 air for 2 s at most (`kMostInAir`), however many players take turns at it, and can't be thrown again
 for 2 s after it lands (`kSteady`), which gives it the chance to fight back. Its height goes to the
@@ -497,7 +497,7 @@ their kind in the monsters file.
 | Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Morning Star 0.1 |
 
 - Bones are what recipes are made from (see [Crafting](#crafting)).
-- Items that stack drop as a stack, the others one at a time, each with rolls of its own, which makes
+- Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
   two Ash Blades seldom alike, and a serial unique to it.
 - A chat line names the drops, and what didn't fit in a full bag, which is left behind. The world
   collects those lines as it steps and the server sends them after the tick.
@@ -884,7 +884,7 @@ puts a question on the screen of another player, as a duel does. After the tick,
 `Server::SendParties` serializes a party once and sends it over TCP to its players when it changed,
 and to a player new to it, on ticks with news and on one tick in four otherwise (`kPartyEvery`), which
 sends health five times a second at most. A player who left, was asked or whose invitation ran out
-gets a `Party` of their own, empty apart from `invited_by`. Offline, a party action gets a notice that
+gets a separate `Party`, empty apart from `invited_by`. Offline, a party action gets a notice that
 a party takes another player.
 
 `NANOMMO_LIVE_PARTY` names a character whose party the world server keeps for a stream. Players join
@@ -1122,9 +1122,9 @@ and an ask is a Redis key, `war_ask:<world>:<guild>:<enemy>`, for a minute, as a
 acceptance is a transaction that locks both guild rows, the lower id first, before the leader's own.
 The server reads the wars of the world again in the tick at five-second intervals, which picks up a war
 accepted on the other instance during a handover, or one whose time is up, and lets a war run up to
-five seconds past its half hour. Each scoring kill goes to the saver with the tick save, as a row of
-its own for the war score ([Saving players](saving.md#guild-wars)). Why wars take two guilds, last
-half an hour and kill is
+five seconds past its half hour. Each scoring kill goes to the saver with the tick save, as a
+row for the war score ([Saving players](saving.md#guild-wars)). Why wars take two guilds,
+last half an hour and kill is
 [decision 41](decisions/0041-guilds-at-war-hurt-each-other-anywhere.md), and why a kill counts once,
 a victim scores once per five minutes, and nobody leaves a war is
 [decision 42](decisions/0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md).
@@ -1159,7 +1159,7 @@ Why a faction is sworn once, at a herald, and why guilds have none, is
 
 ### Campus Martius
 
-Campus Martius is a battlefield where the factions fight, run by a world instance of its own.
+Campus Martius is a battlefield where the factions fight, run by another instance of the world.
 
 | | |
 |---|---|
@@ -1171,8 +1171,8 @@ Campus Martius is a battlefield where the factions fight, run by a world instanc
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
-Campus Martius opens with its lobbies, which hold the players of each faction in a room of their
-own, apart from the field and the other factions, while they gather. A herald sends its own sworn
+Campus Martius opens with its lobbies, which hold the players of each faction in a separate room,
+away from the field and the other factions, while they gather. A herald sends its own sworn
 players to their lobby while more than a minute of the lobbies is left, and its window shows the
 minutes left of them. As the lobbies close, the fight starts, which takes the players of all lobbies
 to their faction's bases on the field (`Copies::Muster`), and from then until the close the heralds

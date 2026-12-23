@@ -20,7 +20,7 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
 ## Decision
 
 - Each World keeps where each of its players is after each step, for the last second
-  (`server/world/history.h`), by a clock of its own, which goes on a step at a time.
+  (`server/world/history.h`), by its own clock, which goes on a step at a time.
 - Each numbered input says when, on the server's clock, its client was drawing everyone else
   (`Input.drawn`, 21, from `Interpolation::Drawn`). As the input is applied, `Inputs` takes how far
   behind the server's clock that is, and the World keeps it for the player.

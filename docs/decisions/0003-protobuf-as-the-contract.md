@@ -26,7 +26,7 @@ from the server. Every message the game sends since goes the same way.
 - JSON. It's text, with each field's name in quotes, so a message with one number field set to 150
   is nine bytes, where protobuf's is three, and the receiver has to parse the text back into a
   number (episode 1).
-- A binary protocol of our own, small and fast, with the encoding and the decoding written by hand
+- A custom binary protocol, small and fast, with the encoding and the decoding written by hand
   on both sides and kept in step by hand, where adding a field would break older clients
   (episode 1).
 - Protobuf's editions, its newer way to choose its features. Most code and examples use proto3, and

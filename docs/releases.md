@@ -67,7 +67,7 @@ The release holds these files, beside the source archives GitHub adds.
 
 | File | What it holds |
 |---|---|
-| `compose.yaml`, `env.example` | The game from the release's images, on a machine of your own ([From a release](deployment.md#from-a-release)) |
+| `compose.yaml`, `env.example` | The game from the release's images, on your own machine ([From a release](deployment.md#from-a-release)) |
 | `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
 | `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, its content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
 | `nanommo-0.116.0-web.zip` | The client for a browser, with `index.html` and a README ([The release zip](web.md#the-release-zip)) |
@@ -102,8 +102,8 @@ gh workflow run release.yml --ref ep115/end -R nenuadrian/nanoMMO-dev
 ```
 
 GitHub starts no workflow for a push of more than three tags, and releasing an episode pushes its
-step tags with `--follow-tags`. The version tag is made after the episode is pushed, in a push of
-its own.
+step tags with `--follow-tags`. The version tag is made after the episode is pushed, in a separate
+push.
 
 ```bash
 git push --follow-tags public
@@ -147,5 +147,5 @@ These run weekly in the public repository.
   workflows, which is why it starts CI on the branch by hand. It needs the repository's Actions
   settings to allow GitHub Actions to create pull requests.
 
-CI checks these pull requests like others. Updates that pass go into the next episode as a commit of
-their own, and the pull request is closed.
+CI checks these pull requests like others. Updates that pass go into the next episode with a commit
+each, and the pull request is closed.

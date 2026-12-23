@@ -45,7 +45,7 @@ where an item mustn't be duplicated or lost halfway through a trade.
 - The website reads the same tables for its rankings, and hashes passwords the way the login server
   does, so an account made on either works on both (episode 12).
 - Data read and written whole with its player, and never looked up apart, goes in a column as
-  JSON, not a table of its own. That's a player's quests (episode 45), and an item's own state,
+  JSON, not in another table. That's a player's quests (episode 45), and an item's own state,
   such as its rolls (episode 40).
 - MySQL waits fifty seconds for a lock by default, which a tick can't, so our connections wait two
   ([0021](0021-guilds-in-mysql-transactions.md)).

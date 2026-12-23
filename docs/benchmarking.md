@@ -167,8 +167,8 @@ episode 102's code, where a client got all changed things near it whole, the sec
 | 1,200, spread | 12.4 → 15.6 | 69 → 57 ms | 192 → 75 ms | 147 → 50 KB | 70% | 177 → 61 MB |
 
 - Decision 17 measured 94 KB a second per client at 500 bots in episode 20, counting all traffic,
-  before clients had worlds of their own. Counted that way it is 63 now, since a world is nearly all
-  of it.
+  before the server sent each client a different world. Counted that way it is 63 now, since a world
+  is nearly all of it.
 - At 1,200 bots a world is 3.2 KB a tick (three or four datagrams) against 11.9 KB (ten or more).
   From 400 bots up the p99 falls at each step except 1,000, at 73.2 ms against 71.9.
 - 20 ticks a second hold to 900 bots before and after, since choosing what goes costs nearly what

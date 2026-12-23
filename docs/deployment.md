@@ -22,7 +22,7 @@ both.
   from the address it deploys to when missing.
 - Services restart after a crash or a reboot (`restart: unless-stopped`).
 
-The certificates come from an authority of your own, made on your machine with the server's address
+The certificates come from your own authority, made on your machine with the server's address
 on them. `scripts/deploy.sh` sends the servers their certificate and key, the authority's key stays
 with you, and the clients and bots trust the authority's certificate.
 
@@ -93,7 +93,7 @@ players over to its next instance instead.
   with. Tokens are one-time and the hello token is spent, which makes the world issue one per move, in
   Redis like the login server's. It then waits up to ten seconds for its clients to leave and stops.
 - Without a next instance a world stops as before.
-- The client connects to the next instance on a thread of its own when it gets the `Move`, covers the
+- The client connects to the next instance on another thread when it gets the `Move`, covers the
   world with the loading screen until the next instance sends one, then switches and closes the old
   connection, which lets the old instance stop (see
   [The loading screen](graphics.md#the-loading-screen)). A next instance it can't reach, or one that
@@ -214,7 +214,7 @@ The job unpacks the commit into `nanommo.next` as `scripts/deploy.sh` does and s
 
 The runner can do on the server what Docker can, which is what root can, and runs our deploy alone.
 The repository is public, and a pull request from a fork runs the workflow as the pull request has it,
-which could send a job of its own to the runner by its labels, and is why GitHub recommends
+which could add a job and send it to the runner by its labels, and is why GitHub recommends
 self-hosted runners for private repositories. Before each job the runner therefore runs
 `tools/runner/job-started.sh` from its image, out of reach of pull requests. It refuses jobs other
 than pushes to `main`, and a refused job fails before its first step, which limits the runner to
@@ -242,7 +242,7 @@ cp env.example .env
 ```
 
 `.env` names the release and its images as `NANOMMO_VERSION` and `NANOMMO_IMAGES`, which the release's
-`env.example` already holds, plus two settings of your own that Compose requires.
+`env.example` already holds, plus two settings that you fill in and Compose requires.
 
 | Setting | What it is |
 |---|---|

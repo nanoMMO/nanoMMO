@@ -66,7 +66,7 @@ The model of an item comes from the first of these that its look has.
 The interface shows an item as a print of its model, in the bag, on the Character page, in the shop, a
 trade, crafting, a quest's rewards, the loot lines and the tooltips. `ItemPreviews`
 (`client/figures/item_previews.cc`) makes the print once from the look above, so a new item gets one
-without a drawing of its own, and keeps it as a texture of 512 pixels until the content is read again.
+without needing a drawing, and keeps it as a texture of 512 pixels until the content is read again.
 
 | Step | What it does |
 |---|---|

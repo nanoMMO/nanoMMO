@@ -37,7 +37,7 @@ alerts, and episode 35 the logs.
 
 ## Consequences
 
-- Each world serves its metrics on a port of its own, which it registers with Consul, as two
+- Each world serves its metrics on a different port, which it registers with Consul, as two
   worlds on one machine can't share one (episode 21).
 - A world that stops leaves Consul, and Prometheus stops scraping it, so `up == 0` misses it.
   Episode 30's first `WorldDown` resolved with the world still down, and the rule now looks for a
@@ -48,5 +48,5 @@ alerts, and episode 35 the logs.
 - On a server, Prometheus, Grafana, Loki and Alertmanager listen on its localhost, and we reach
   them through SSH ([Deployment](../deployment.md)).
 - The same stack took more in later, with the version, as `nanommo_build_info` (0.59.0), and
-  Pyroscope's profiles all the time (episode 46). The game's analytics went to ClickHouse, a store
-  of their own (episode 47).
+  Pyroscope's profiles all the time (episode 46). The game's analytics went to a separate store,
+  ClickHouse (episode 47).

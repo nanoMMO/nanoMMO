@@ -6,8 +6,8 @@ Accepted
 
 ## Context
 
-Episode 19 took the game onto a server of its own, a VPS with 2 vCPUs. Each deploy then restarted
-the worlds, and threw everyone playing out to the login screen, so episode 36 deployed without
+Episode 19 took the game onto a server, a VPS with 2 vCPUs. Each deploy then restarted the
+worlds, and threw everyone playing out to the login screen, so episode 36 deployed without
 that, and episode 37 deployed each push to `main`.
 
 ## Decision
@@ -17,11 +17,11 @@ that, and episode 37 deployed each push to `main`.
 - `deploy.sh` sends a commit with `git archive`, with the servers' certificates, over one SSH
   connection. The server builds the images from the source, tests and all, before anything
   restarts, and keeps the release before next to the new one, to go back to.
-- A world restarts through its next instance (`handover.sh`). The next instance starts on a port of
-  its own and registers with Consul. On `SIGTERM`, the world saves its players into Redis, and
+- A world restarts through its next instance (`handover.sh`). The next instance starts on another
+  port and registers with Consul. On `SIGTERM`, the world saves its players into Redis, and
   sends each client a `Move`, with the next instance's address and a fresh token, and the client
   goes over without losing the world on its screen.
-- A GitHub Actions runner on the server, in a Compose project of its own, deploys each push to
+- A GitHub Actions runner on the server, in a separate Compose project, deploys each push to
   `main` once CI passes, and refuses any other job (`runner/job-started.sh`).
 
 ## Alternatives considered

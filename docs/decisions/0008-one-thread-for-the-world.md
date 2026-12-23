@@ -16,7 +16,7 @@ them touch the world, and something had to decide which runs when.
   too, with standalone Asio, which needs nothing more than a compiler. Its acceptor, its sessions,
   the tick's timer and the signals are handlers on that thread, which run one after another, so
   two of them never touch the world at once, and the world needs no locks.
-- Work that would block the thread, and doesn't touch the world, goes to threads of its own.
+- Work that would block the thread, and doesn't touch the world, goes to other threads.
   That's Consul's heartbeat, on a pool of one (episode 21), and the storyteller's requests
   (episode 25).
 - Work that would make a tick late goes to another program. Checking passwords goes to the login
@@ -27,7 +27,7 @@ them touch the world, and something had to decide which runs when.
 
 - A thread for each client, or a world shared between threads behind locks. These are the obvious
   alternatives, and neither was weighed here.
-- A server for each of a world's lands, each on a machine of its own, with a trip through a gate
+- A server for each of a world's lands, each on a different machine, with a trip through a gate
   handed over like a login. Episode 38 runs a world's lands as copies in its one tick loop
   instead, so a trip is a move from one `World` to another within a tick
   ([Worlds and lands](../worlds.md)).

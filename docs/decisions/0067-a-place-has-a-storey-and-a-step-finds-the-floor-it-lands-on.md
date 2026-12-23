@@ -77,7 +77,7 @@ file from before it should go on working where a land has the ground alone.
 - Terrain, storage and the wire keep x and z as they were, and code that ignores storeys is right in the
   lands without them. In a castle such code means the ground, which is why `Walk` takes the storey as a
   parameter.
-- A storey can't have two floors at one place. A mezzanine is a storey of its own, and a storey's number
+- A storey can't have two floors at one place. A mezzanine is another storey, and a storey's number
   names a floor more than it counts them.
 - A walker stands on a floor at all times. Falling off a wall, jumping and flying between floors would need
   the height that this leaves out.

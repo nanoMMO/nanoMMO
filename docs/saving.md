@@ -33,7 +33,7 @@ the item through moves and trades into the row's `state` in MySQL, a field that 
 and tells a copy from its original.
 
 A completed trade also writes a record to the Redis stream `trades`, in the same script as both bags,
-with an id of its own (`RandomHex`), the two characters, and what each gave as protobuf JSON for a
+with a unique id (`RandomHex`), the two characters, and what each gave as protobuf JSON for a
 `TradeSide`, serials included.
 
 `nanommo_saver` takes the unsaved players once per five seconds and writes them to `players`, 500 per
@@ -68,7 +68,7 @@ transaction, player rows first since the bag rows need them.
 | Column or table | From | Holds |
 |---|---|---|
 | `player_skills` | V6 | A row per known skill |
-| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what that item has of its own such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
+| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what's particular to that item such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
 | `players.items_revision` | V8 | The bag revision, which keeps a player who emptied their bag from getting the kit again |
 | `players.quests` | V9 | Protobuf JSON for `Quests`, with the player's flags and their experience in the crafting professions, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
 | `players.gold` | V12 | Gold from the bag message, written with the bag rows, so an unchanged bag keeps the stored gold |
@@ -256,8 +256,8 @@ that took the gold would see the world write it back, which is why the website a
 | `refused_at` | When a world server refused it, as the gold fell short of the price |
 
 - A world server claims the deliveries of the players it holds as they join and at ten-second
-  intervals, on a MySQL connection and a thread of their own (`Deliveries`,
-  `server/storage/deliveries.h`), as the storyteller has threads of its own, which keeps MySQL out of
+  intervals, on a dedicated MySQL connection and thread (`Deliveries`,
+  `server/storage/deliveries.h`), as the storyteller has its own threads, which keeps MySQL out of
   the tick. A claim is an `UPDATE` of the row `WHERE delivered_at IS NULL`, which one instance wins.
 - The claimed rows come back to the tick's thread between ticks, where `World::Deliver` takes the
   price from a copy of the bag, puts the items in the copy and swaps it in once both worked. The gold

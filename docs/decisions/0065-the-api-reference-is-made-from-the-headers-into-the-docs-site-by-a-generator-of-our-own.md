@@ -1,4 +1,4 @@
-# 65. The API reference is made from the headers into the docs site, by a generator of our own
+# 65. The API reference is made from the headers into the docs site, by a custom generator
 
 ## Status
 
@@ -8,7 +8,7 @@ Accepted
 
 From its first patch of API docs, the game had two sites. The guide was MkDocs with Material, at
 the docs site's root, while Doxygen's HTML, restyled with doxygen-awesome, sat under `api/` with a
-navigation, a search and a look of its own. A search on the docs site didn't find a class, the
+different navigation, search and look. A search on the docs site didn't find a class, the
 guide's pages named functions such as `World::Hurt` in backticks without linking them, and
 `EXTRACT_ALL` put each symbol in the reference, with or without a comment, which made it long and
 hard to read. Doxygen also needed a stage of the C++ build image to run in.

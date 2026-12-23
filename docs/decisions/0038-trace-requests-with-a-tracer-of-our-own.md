@@ -1,4 +1,4 @@
-# 38. Trace requests with a tracer of our own, which speaks OpenTelemetry
+# 38. Trace requests with a custom tracer, which speaks OpenTelemetry
 
 ## Status
 
@@ -30,7 +30,7 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
   handing its players over to the world the player says hello to, and in a trade's record on the
   trades stream, to the saver.
 - Spans go to the collector that `NANOMMO_OTLP_ENDPOINT` names, in OpenTelemetry's protocol, as
-  JSON over HTTP, from a thread of the tracer's own, through a queue that drops what it can't hold
+  JSON over HTTP, from the tracer's thread, through a queue that drops what it can't hold
   and counts it. Unset, a server traces nothing.
 - Alloy takes the spans, keeps every trace with an error, every one over 100 milliseconds and a
   tenth of the rest, deciding once a trace is whole, and sends them to Tempo, which Grafana reads,
@@ -57,7 +57,7 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
   token's record in Redis is ours, and goes from the login server to the world already.
 - The session carrying the trace, from logging in to every request after it. A session lasts half
   an hour, through every request a player makes with it, which would make a trace with no end, so
-  logging in is a trace of its own, and entering a world another.
+  logging in is one trace, and entering a world another.
 - Sampling at the head, as a trace starts, which the SDK can do. It decides before anything's
   happened, so it keeps the slow and failed traces no more often than the rest, and they're the
   ones worth reading.

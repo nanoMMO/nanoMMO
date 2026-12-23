@@ -4,8 +4,8 @@ What changed in each version of nanoMMO, the newest first.
 
 A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the major version is
 0, each episode's code is a minor version, 0.59.0 for episode 59's, and a patch fixes one without
-changing what the client and the servers say to each other. The login server lets in a client of
-its own major and minor version, and turns any other away.
+changing what the client and the servers say to each other. The login server lets in a client with
+the same major and minor version, and turns the others away.
 
 ## 0.118.62 (2026-12-21)
 
@@ -48,7 +48,7 @@ the client and the servers say to each other stays as it was.
 
 ## 0.118.59 (2026-12-21)
 
-The game has music of its own, nine orchestral and chamber songs in place of the track from Pixabay,
+The game has new music, nine orchestral and chamber songs in place of the track from Pixabay,
 which it plays in a shuffled order ([Music](docs/graphics.md#music)). What the client and the servers
 say to each other stays as it was.
 
@@ -61,7 +61,7 @@ say to each other stays as it was.
 
 ## 0.118.58 (2026-12-21)
 
-Players can have a pet, a Kitten, a Bone Pup or a Drakeling, which is worn in a slot of its own and
+Players can have a pet, a Kitten, a Bone Pup or a Drakeling, which is worn in a pet slot and
 follows its player where everyone sees it, and the Merchant in town sells them
 ([Pets](docs/gameplay.md#pets)). The clients and the servers have to be updated together, since a
 client of 0.118.57 has no pets in its content and stays out of a world that has them.
@@ -136,7 +136,7 @@ each other stays as it was.
   `absl::NoDestructor`, which leaves them standing while the program exits, as the guide asks, and
   clang-tidy turns the warning on for new ones.
 - `.clang-format` sorts includes in the guide's blocks, putting other libraries' headers, such as
-  `<imgui.h>` and absl's, in a block of their own between the standard library and the project's,
+  `<imgui.h>` and absl's, in a separate block between the standard library and the project's,
   and cpplint checks that order. `scripts/format.sh` lays out the C++ files changed since the last
   commit.
 - The translations live in `client/assets/po`, and the web, iPhone and Android ports in
@@ -213,12 +213,13 @@ in the Meadows and fill their old wood, and the Crypt grows firs alone. The worl
 the client hash covers, so the client and the servers need this version together.
 
 - `species` give each kind of tree its shape, a `fir` of tiers of boughs or a `broadleaf` that the
-  seed grows, and a town plants one as a `tree` building, with parts of the species' shape of its
-  own in their place. The `christmas_tree` building is gone.
+  seed grows, and a town plants one as a `tree` building, with parts that take the place of the
+  species'. The `christmas_tree` building is gone.
 - `decorations` are stars, strings of lights, baubles and presents. A building of any kind wears
-  them by name, or one of its own, with parts of its own in their place, and the Meadows' roofed
-  watchtower wears a gold star bigger than the fir's. Lights and baubles hang on a fir alone.
-- A land's `wild` species, and its old wood's, are weights that each tree rolls a die of its own for,
+  them by name, with the parts it gives in their place, or describes one without a name, and the
+  Meadows' roofed watchtower wears a gold star bigger than the fir's. Lights and baubles hang on a
+  fir alone.
+- A land's `wild` species, and its old wood's, are weights that each tree rolls a separate die for,
   which leaves the trees' places and sizes as they were. A wild fir takes its species' numbers times
   its size and stands on a bare trunk lifted until its lowest boughs are 10 m up, out of the
   camera's view of a player, as a broad-leaved tree's leaves are.
@@ -361,7 +362,7 @@ them alone, so this client plays with servers of 0.118.45.
 
 ## 0.118.45 (2026-12-18)
 
-Eleven more creatures roam the lands, each made in the content on a rig of its own, which brings the
+Eleven more creatures roam the lands, each made in the content on its own rig, which brings the
 monsters to 24 kinds ([Monsters](docs/monsters.md#creatures-on-their-own-rigs)). The content hash
 covers them, so this client and servers of 0.118.45 play together.
 
@@ -375,13 +376,13 @@ covers them, so this client and servers of 0.118.45 play together.
 - The Crypt has Grave Spiders on eight long legs with a glowing skull on their backs, Tomb Centipedes
   that ripple along on eighteen legs in waves from their tails to their heads, and Plague Rats with
   glowing sores.
-- Each swings with a skill of its own, which turns its bones by name, a drake's wings or a mantis's
+- Each swings with a different skill, which turns its bones by name, a drake's wings or a mantis's
   scythes among them, and the client's tests walk all fifteen rigs.
 - The new creatures and their swings have Romanian names.
 
 ## 0.118.44 (2026-12-18)
 
-Each land with monsters has creatures of its own now, made in the content on rigs of their own, with
+Each land with monsters now has different creatures, made in the content on their own rigs, with
 the Cinder Scorpion and the Ember Salamander in the Ashlands and the Bone Hound in the Crypt beside
 the Meadows' Wildcat ([Monsters](docs/monsters.md#creatures-on-their-own-rigs)). The content hash
 covers their rigs and bodies, so this client and servers of 0.118.44 play together.
@@ -402,7 +403,7 @@ covers their rigs and bodies, so this client and servers of 0.118.44 play togeth
 
 ## 0.118.43 (2026-12-18)
 
-A monster can stand on a rig of its own shape, with its own legs, gaits, idle and death, all in the
+A monster can stand on a rig shaped for it, with its own legs, gaits, idle and death, all in the
 monsters file, which lets the content make a creature without a change to the code. The Wildcat is
 the first, a tabby on four legs that walks the way a cat does, gallops faster than a player runs and
 pounces, and twelve of them roam the Meadows
@@ -418,7 +419,7 @@ covers the new rigs and the monsters' bodies, so this client and servers of 0.11
   before.
 - A key of a move can turn a bone by its name, such as a cat's tail or its front legs, beside the 13
   joints of a person, and a figure without that bone stands as it is.
-- A monster kind can walk and run at speeds of its own, which the world servers move it at as it
+- A monster kind can have its own walk and run speeds, which the world servers move it at as it
   wanders, chases and goes home, while the client plays its clips faster or slower to keep its feet
   still on the ground. A rig has a height, from which a monster's look scales its body.
 - The content checks refuse a rig without legs, a leg on joints that don't hang from one another, a
@@ -598,7 +599,7 @@ client and servers of 0.118.34 play together.
   "Heals 40" where it read "Use: heals 40", with how many stack left to the slot. Sliders run the
   width of their page as a line of brass with a diamond to drag.
 - The quests window leaves out its "On" heading and the hint about people with a "!".
-- The gates' crystals glow a little of their own, which shows by night.
+- The gates' crystals give off a little light, which shows by night.
 - Cel shading is gone, with its setting, its outlines, the hulls drawn for them, the bands in the
   world's and the sea's shaders and the cinema's `cel=`. `cel_shading` is reserved in
   `settings.proto` and `film.proto`, so older files still read, and `flush` stays in
@@ -620,7 +621,7 @@ build passes on Windows and clang-tidy once more. This client and servers of 0.1
 ## 0.118.33 (2026-12-17)
 
 The look of the world, with weapons that leave glowing trails, motes drifting in the air, a colour
-grade for each land, a jolt on a heavy blow, and a sun and a moon drawn in a style of their own. This
+grade for each land, a jolt on a heavy blow, and a sun and a moon drawn in a new style. This
 client and servers of 0.118.32 play together, since the content hash leaves the new looks out.
 
 - Swings and skills leave a glowing ribbon behind the tip of the weapon in the hand, added onto the
@@ -764,7 +765,7 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
   as when the server turns it, with what falls from the old one thinning out before the new one
   starts while the clouds, the fog, the light and the wind drift across (`SkyBlend` in
   `client/scenery/weather.h`, [The weather](docs/graphics.md#the-weather)). The server already
-  ramped the strength of its own spells over 90 s.
+  ramped its own spells over 90 s.
 - A player or an NPC whose body or legs are bare wears the Linen Shirt in their colour and
   the Cloth Trousers, drawn by the client, where they used to show bare skin
   ([Figures](docs/graphics.md#figures)).
@@ -787,12 +788,12 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
 ## 0.118.27 (2026-12-16)
 
 More of the live stream of 16 December (https://www.youtube.com/watch?v=F3595hiEM8s), with the
-client's shaders moved into files of their own and the minimap hidden in Campus Martius. The world
+client's shaders moved into separate files and the minimap hidden in Campus Martius. The world
 file gives Campus Martius `minimap: false`, which changes the content hash and needs clients and
 servers built together, while the protocol stays as it was and MySQL stays at V22.
 
-- The client's GLSL is in 22 `.vert` and `.frag` files of its own in `client/shaders`, where it
-  used to sit in string literals in the renderer, the sky, the sea, the weather, the fx, the
+- The client's GLSL is in 22 `.vert` and `.frag` files in `client/shaders`, where it used to sit in
+  string literals in the renderer, the sky, the sea, the weather, the fx, the
   post-processing and the spider viewer. CMake embeds the files into the client as it builds,
   through `cmake/embed_shaders.cmake`, and `LoadGlslFiles` loads a pair by their names
   ([Shaders](docs/graphics.md#shaders)).
@@ -817,7 +818,7 @@ viewers' characters follow the streamer from land to land. The protocol gains `I
 (43) and `side` (44), which an older server skips as unknown fields, letting clients and servers of
 0.118.25 and 0.118.26 play together, while the content hash stays as it was and MySQL stays at V22.
 
-- Characters following a player each walk to a place of their own in a ring round them, 2.5, 3.75
+- Characters following a player each walk to a different place in a ring round them, 2.5, 3.75
   or 5 m out at a turn of the golden angle per bot number, where they used to bunch up on one spot
   ([Monitoring and load](docs/monitoring.md#monitoring-and-load)).
 - A game master's `/summon bob` brings the player of that name to 1.5 m east of them, and
@@ -929,7 +930,7 @@ stays at V22.
 
 - Work from other threads goes back to the client's main loop through a queue
   (`client/platform/main_loop_queue.h`), which the loop empties once a frame, in the order the work
-  was posted, and which counts the calls it started on threads of their own until their results are
+  was posted, and which counts the calls it started on other threads until their results are
   back ([Logging in from the client](docs/accounts.md#logging-in-from-the-client)).
 - The login screen asks the login server from another thread, which also makes the servers for the
   address and learns the authority of a server the player hasn't met, while the screen keeps drawing
@@ -970,7 +971,7 @@ together, while MySQL stays at V22.
   their fish from its `shoals`, which the lava and the ooze go without.
 - Players with a Fishing Rod, bound from 8 bones, cast into water within 12 m of them, wait 3 to
   15 s for a bite and reel it in within 3 s, which the server checks and draws from the catches of
-  the land's biome by weight and level, for experience in Fishing, a profession of its own. The
+  the land's biome by weight and level, for experience in Fishing, a separate profession. The
   Meadows give Minnows, Herrings and Golden Eels, the Ashlands Ember Eels and the Crypt Pale Eels,
   and Minnows and the eels go into three recipes of alchemy ([Fishing](docs/gameplay.md#fishing)).
 - Fishing shows a rod in the hand, a line to a float that bobs on a bite, a splash, and the cast,
@@ -1023,8 +1024,8 @@ V19 to V22.
 - The bag holds 36 items in six rows of six, with a margin round each picture in its slot.
 - The character selection screen shows the whole character and its sword on a square stage, without
   the name and level the list beside it has.
-- The game's events (loot, skills learnt, gifts, refusals, guild and land news) have a window of
-  their own above the menu buttons, apart from the chat, which the settings open again once closed.
+- The game's events (loot, skills learnt, gifts, refusals, guild and land news) have a window above
+  the menu buttons, apart from the chat, which the settings open again once closed.
 - Quests set flags on a player when turned in, and quests and NPC dialogue lines can ask for a flag
   or its absence. The Guard's line changes once "Bones by the Gate" is done.
 - A second sword goes in the off hand, drawn in the left hand, and adds half its damage to each
@@ -1034,7 +1035,7 @@ V19 to V22.
   `accounts.admin`).
 - Armoursmithing, weaponsmithing and alchemy earn their own experience and levels, which their
   recipes need and the crafting window shows.
-- Players design skills of their own with `/design`, from a shape, an element and a modifier, whose
+- Players design their own skills with `/design`, from a shape, an element and a modifier, whose
   numbers the server works out from the parts, with burns and chills on monsters (V21 the designs'
   names).
 - A webshop on the website sells items for a character's gold, which the world server takes as it
@@ -1053,7 +1054,7 @@ V19 to V22.
 
 - The terrain tests parse the world file without putting its lands in `Lands()` and `Gates()` a
   second time, since the environment of the test binary has already done that. ctest runs a test
-  in a process of its own, where `HasRoomAtEachGate` read the world for the first time inside its
+  in a separate process, where `HasRoomAtEachGate` read the world for the first time inside its
   loop over the gates, which replaced their vector while the loop went on through the freed one,
   and that crashed in CI on Linux after 0.118.18. A test of the rocks, which held a land's name
   across that first read, had the same fault without crashing.
@@ -1124,7 +1125,7 @@ V19 to V22.
   beside its code and the programs' `main` files at the top. The includes, the header guards, the
   CMake lists, the translations' references and the docs follow the new paths, the decision records
   and postmortems among them, whose paths change without changing what they say. The API reference
-  has a page for each folder, with Scenery and Figures and fx on pages of their own.
+  has a page for each folder, with Scenery and Figures and fx on separate pages.
 - A branch from before this moves its files, which git follows for most changes. A file changed a
   lot on both sides needs its conflict resolved by hand, and a build folder needs configuring again.
 
@@ -1195,7 +1196,7 @@ client before 0.118.3 doesn't share with a server of this version.
 - The sun casts shadows from a shadow map round the camera, which Settings can turn off, and climbs a
   little lower at noon, while bare earth shows where things meet the ground.
 - Trees grow taller, from about seven to eleven metres, with trunks that bend as trees do and bark
-  drawn in flat tones with furrows and moss. Cut stone has a shader of its own, with edges that stay
+  drawn in flat tones with furrows and moss. Cut stone has a dedicated shader, with edges that stay
   crisp lines far off, and the ground's faces and colours blend into each other.
 - The sea is coloured by its depth, reflects the sky, glints, and has a foam line and ripples in the
   shallows. Rain leans with the wind as it gusts.
@@ -1222,7 +1223,7 @@ client before 0.118.3 doesn't share with a server of this version.
 
 ## 0.118.1 (2026-12-14)
 
-- Each land's island has a shape of its own past 50 m from its middle (`IslandShape` in
+- Each land's island has a different shape past 50 m from its middle (`IslandShape` in
   `common/terrain/terrain.h`, per land in `lands.h`), which leaves the middle, with its people,
   monsters, spiders and gates, as it was to the bit. The Meadows have bays, headlands, two fjords and
   skerries, the Ashlands a volcano with a crater of lava and sharp ridges, the Crypt a long island in
@@ -1312,8 +1313,8 @@ client before 0.118.3 doesn't share with a server of this version.
   knuckle at each end, drawn in the bag in 3D as swords are, from a `flask` and a `bone` in an
   item's look (`ForgeFlask` and `ForgeBone` in `client/swords.cc`). The bag's picture of a flask
   stands upright.
-- The Bone Sword is bone white, with a paler edge, an ivory hilt and a leather grip, from colours of
-  its own. Its tint, which darkened the first sword's steel, is gone.
+- The Bone Sword is bone white, with a paler edge, an ivory hilt and a leather grip, from its own
+  colors. Its tint, which darkened the first sword's steel, is gone.
 - The docs have pages for items and skills, with their protos, an example of each from the content
   files and the rules the content is checked against.
 
@@ -1326,12 +1327,12 @@ client before 0.118.3 doesn't share with a server of this version.
 ## 0.116.10 (2026-12-13)
 
 - The API docs under `api/` hold the C++ code alone, with a short main page that links to the docs
-  site, now that the pages in `docs/` have a site of their own. `docs/doxygen/filter.sh` and
+  site, now that the pages in `docs/` have a separate site. `docs/doxygen/filter.sh` and
   `decisions.awk`, which made those pages for Doxygen, are gone.
 
 ## 0.116.9 (2026-12-13)
 
-- The docs are a site of their own, which MkDocs makes from `docs/` with Material for its theme,
+- The docs have a website, which MkDocs makes from `docs/` with Material for its theme,
   laid out as GradientHound's docs and dressed in the game's colours and fonts, with a home page,
   light and dark themes and a search. The API docs from Doxygen move under `api/`, while the
   coverage stays at `coverage/`.
@@ -1358,7 +1359,7 @@ client before 0.118.3 doesn't share with a server of this version.
 - The swords are forged in code, in the proportions of Quaternius's model, which they were measured
   on and which is gone from the repository with its credit. An item's look gives its sword's blade,
   guard, grip and colours in place of a model's file, and the Ash Blade and the Bone Sword have
-  shapes of their own, a broad leaf of a blade and a narrow one under a curved guard. The Android
+  different shapes, a broad leaf of a blade and a narrow one under a curved guard. The Android
   package leaves out the folders of the sword and the trees, which are gone.
 
 ## 0.116.6 (2026-12-13)
@@ -1378,7 +1379,7 @@ client before 0.118.3 doesn't share with a server of this version.
 ## 0.116.5 (2026-12-13)
 
 - The login screen's labels sit on the left of its fields, which are taller, and its panel is in
-  the middle of the screen, without the game's name over it or a title of its own. The Server row
+  the middle of the screen, without the game's name over it or a title. The Server row
   opens from Server host, beside Play offline.
 - Buttons are flat, with square corners, on a block of a deeper shade down and to the right, and
   they sink onto it while held. The button for what a screen is there for, such as Log in or Enter
@@ -1525,7 +1526,7 @@ Written on the first live stream, on top of episode 116's code.
   password as plain text, which the login screen says.
 - Tests of the Server row's addresses, the trusted authorities' files and `LearnAuthority`.
 - [Getting started](docs/getting-started.md#binaries) has the downloads, the Server row and the
-  fingerprint, as [a release of your own](docs/deployment.md#from-a-release),
+  fingerprint, as [running a release](docs/deployment.md#from-a-release),
   [the release zip](docs/web.md#the-release-zip) and [the client on Android](docs/android.md) do,
   with decision 63.
 
@@ -1538,7 +1539,7 @@ Written on the first live stream, on top of episode 116's code.
   built for amd64 and arm64 on GitHub's runners and joined in a manifest list per version at
   `ghcr.io/nenuadrian/nanommo/<name>`.
 - `deploy/compose.yaml` and `deploy/env.example`, which a release carries, run the game from its
-  images on a machine of your own, with the certificates signed for `NANOMMO_PUBLIC_HOST`. The
+  images on your own machine, with the certificates signed for `NANOMMO_PUBLIC_HOST`. The
   migrations are Flyway with `db/` in it (`db/Dockerfile`).
 - A release holds the servers' programs for Linux on both processors, from the Dockerfile's
   `server-package` stage, with `SHA256SUMS`, and in the public repository the attestations of the
@@ -1558,14 +1559,15 @@ Written on the first live stream, on top of episode 116's code.
   sanitizers, 90 for clang-tidy and 150 for Windows. The sanitizers' job makes room on the disk
   first, as `build` and `debug` do.
 - [GitHub releases](docs/releases.md#github-releases) and running
-  [a release of your own](docs/deployment.md#from-a-release) are in the docs, with decision 62.
+  [your own server from a release](docs/deployment.md#from-a-release) are in the docs, with decision
+  62.
 
 ## 0.114.0 (2026-12-11)
 
 - An iPhone app plays the browser's client in a `WKWebView` over the whole screen
   (`client/ios/App.swift`). `client/ios/build.sh` builds it for the simulator from a web build,
   with `swiftc` and a bundle made by hand, without an Xcode project, and signs it ad hoc.
-- The app serves its page, module and data from `nanommo://game/` with a scheme handler of its own,
+- The app serves its page, module and data from `nanommo://game/` with a custom scheme handler,
   as a page from a file URL stopped at its loading line.
 - The gateway comes from the launch arguments, as `-gateway ws://localhost:8090`, and App Transport
   Security allows a gateway on the local network without TLS. The page's console goes to the app's
@@ -1585,7 +1587,7 @@ Written on the first live stream, on top of episode 116's code.
   `--es transport` and `--ez offline`, with 10.0.2.2 as the host from an emulator.
 - On Android the touch controls and a phone's layout are on, sized by the display's density
   (`PixelsPerPoint()`).
-- A tap on a text field opens a bar of the client's own (`client/text_bar.h`) with Android's
+- A tap on a text field opens a bar that the client draws (`client/text_bar.h`) with Android's
   keyboard, which `InputMethodManager` shows when asked over JNI, and the keys become characters
   through Android's `KeyCharacterMap` (`client/android/keyboard.h`).
 - Back does what Escape does, and the safe area is the display inside Android's insets
@@ -1624,7 +1626,7 @@ Written on the first live stream, on top of episode 116's code.
   bag's and the menu's buttons are in a row under you, with the chat under them and the first quest
   there while it's closed. A phone held upright gets a card asking for it on its side, and the
   screens before the world fit a phone on its side.
-- On a touch screen the text fields type through a bar of the page's own, which a tap on a field
+- On a touch screen the text fields type through a bar in the page, which a tap on a field
   focuses there and then, so a phone's keyboard comes up (`client/text_field.h`,
   `client/web/library_nanommo.js`).
 - The keys' table and the help have the touch controls on a touch screen, in English and Romanian.
@@ -1670,7 +1672,7 @@ Written on the first live stream, on top of episode 116's code.
 - A `debug` preset builds the server and its tests for a debugger, in `build-debug/`, at `-O0`
   with `-g3` and `-gz`. Its server is 75 MB, where the release one is 8.5 MB.
 - The Dockerfile's `debug` stage builds it on top of the `build` stage, with gdb, gdbserver and
-  `libc6-dbg`, through a ccache of its own. CI builds it with the slow checks.
+  `libc6-dbg`, through a second ccache. CI builds it with the slow checks.
 - `.gdbinit` has gdb's settings for the game, which the debug image lets it read, and
   `scripts/gdb/nanommo.py` prints a player, a monster and a world as a line each, and a protobuf
   message as its name. `pb` prints a message as text, and `$monster` and `$player` find one in a
@@ -1681,7 +1683,7 @@ Written on the first live stream, on top of episode 116's code.
 - The server names its threads, `consul`, `tracer` and the storyteller's sixteen `storyteller`,
   which gdb, `top -H` and perf show.
 - [Debugging](docs/debugging.md) is a new page, and decision 56 says why we debug with gdb in Linux
-  containers, on a debug build of its own.
+  containers, on a separate debug build.
 
 ## 0.106.0 (2026-11-28)
 
@@ -1883,7 +1885,7 @@ Written on the first live stream, on top of episode 116's code.
   land, from the world's seed and 3000, with a clearing of 56 metres, a base for each faction forty
   metres out from its middle, and no gate. Its look is a dusty field under a bronze light, and it
   greets a player in D minor.
-- Each world's Campus Martius is another instance of it, on a server of its own, two ports above
+- Each world's Campus Martius is another instance of it, on a separate server, two ports above
   the world's: `campus` on 7779 and `frost-campus` on 7789 in Compose, the world's server with
   `NANOMMO_CAMPUS=1`, which runs the field alone, while the world's instances run the other lands.
   It registers with Consul as `Ember-7779`, with `campus` and `closes` in its Meta; the login
@@ -1897,7 +1899,7 @@ Written on the first live stream, on top of episode 116's code.
   ticks' error budget keep it apart from its world, which its ticks would otherwise hide.
 - The Romanian has the land, Câmpul lui Marte. The template has 526 strings, and `ro.po`
   translates them all.
-- Decision record 48 says why Campus Martius is its world's instance, on a server of its own, open
+- Decision record 48 says why Campus Martius is its world's instance, on another server, open
   on a schedule.
 
 ## 0.97.11 (2026-12-07)
@@ -1919,8 +1921,8 @@ Written on the first live stream, on top of episode 116's code.
 
 - A world server on port 0, as the tests start them, listens on a TCP port the system picks and
   binds UDP on the same number, which could be one taken for UDP already. In Docker, the network's
-  DNS holds a UDP port of its own, at random, so now and then a test's server didn't start, as in
-  CI for Dependabot's pull request #18. On port 0, it now closes both and asks for another, up to
+  DNS holds a random UDP port, so now and then a test's server didn't start, as in CI for
+  Dependabot's pull request #18. On port 0, it now closes both and asks for another, up to
   eight times. A port it's given is tried once, as before.
 - The coverage report is in the API docs' look, light and dark. Its first page has the totals, a
   trend across versions of the share of lines run and of the lines there are, and each folder with
@@ -1990,7 +1992,7 @@ Written on the first live stream, on top of episode 116's code.
 ## 0.97.3 (2026-11-25)
 
 - nanoMMO builds on Windows, with Visual Studio 2026's MSVC, and its tests pass there. CMake gives
-  MSVC warning flags of its own, UTF-8 sources and big object files, and builds protobuf with the C
+  MSVC its own warning flags, UTF-8 sources and big object files, and builds protobuf with the C
   runtime as a DLL, as the rest of the game links it. asio's headers come from its `include`, since
   `asio/include` is a symbolic link, which Windows makes only in developer mode. Whatever brings in
   `windows.h` through asio goes without its `min`, `max`, `Rectangle`, `CloseWindow` and the other
@@ -2001,7 +2003,7 @@ Written on the first live stream, on top of episode 116's code.
   its tests or `nanommo_graph`.
 - `.gitattributes` checks text files out with LF, Windows included. Git for Windows checked them out
   with CRLF, and in a Linux container `#!/bin/sh` with a CR after it isn't found, so `docker build`
-  stopped at `scripts/certificates.sh` there. A clone from before, with no changes of its own, gets
+  stopped at `scripts/certificates.sh` there. A clone from before, without changes, gets
   LF with `git rm --cached -r -q . && git reset --hard`.
 - On Windows, the libraries come from vcpkg: `vcpkg install openssl libsodium libmysql pkgconf`.
   vcpkg's libmysql has no `mysqlclient.pc`, so pkg-config needs one beside vcpkg's `libsodium.pc`.
@@ -2067,7 +2069,7 @@ Written on the first live stream, on top of episode 116's code.
   duel's and a war's news, a guild's, what a monster dropped, a quest's progress and prizes, and a
   boss's fall, and the offline world's. Each goes as a `Message`: its English, with `$0` to `$9`,
   which is its key, as a client string's English is, and its args, numbers, names players gave,
-  which stay as they are, the content's, by id, and sentences of their own, such as so much gold.
+  which stay as they are, the content's, by id, and phrases inside it, such as so much gold.
   The client translates it as it shows it, with the content's names in the player's language
   (`client/messages.h`).
 - `Chat` has `message`, 4, in place of `text` for a line from nobody, and `npc`, 5, for an NPC who
@@ -2079,7 +2081,7 @@ Written on the first live stream, on top of episode 116's code.
   (`protocol/messages.h`), and a refusal is a `Refusal`, a status with the English as its message
   and the sentence as its payload, so the logs and the tests read the English as before. A list is
   a sentence of "$0 and $1" and "$0, $1", so a language joins it its own way, and so many of an
-  item is a plural of each item's own, "a Bone" and "$0 Bones", in place of an s on the end.
+  item takes that item's plural, "a Bone" and "$0 Bones", in place of an s on the end.
 - `scripts/po.py extract` takes the servers' sentences from `protocol/` and `server/`, with their
   translators' comments, and a plural for each item from the items file. The template has 512
   strings, and `ro.po` translates them all, without addressing the player. The quest window's "$0
@@ -2149,8 +2151,8 @@ Written on the first live stream, on top of episode 116's code.
   then charge. Before, each fought as soon as it was in, where it came into the world, so a war of
   bots was one heap of them. `bench/chaos.sh war-replay`'s kills start once the guilds are full.
 - How many characters an account can have in a world is one number now, `kCharactersPerWorld` in
-  `protocol/limits.h`, which the login server and the client both read. Each had a four of its
-  own before, so changing one would have left the client offering a character the server turns
+  `protocol/limits.h`, which the login server and the client both read. Each had its own four
+  before, so changing one would have left the client offering a character the server turns
   away, or hiding one it would make.
 
 ## 0.94.0 (2026-11-22)
@@ -2217,7 +2219,7 @@ Written on the first live stream, on top of episode 116's code.
 
 ## 0.92.0 (2026-11-21)
 
-- A war's score counts each kill once. Each kill has an id of its own, and the saver inserts it as
+- A war's score counts each kill once. Each kill has a unique id, and the saver inserts it as
   a row of `war_kills`, from V15, with `INSERT IGNORE`, so a batch it reads again, as one MySQL
   committed while Redis hung, adds nothing. A war's score is how many of its rows each side has.
   `guild_wars`' `challenger_kills` and `challenged_kills` aren't written any more, and stay for
@@ -2298,7 +2300,7 @@ Written on the first live stream, on top of episode 116's code.
   budget burns, over an hour and six hours, as a page, and over three days, as a ticket:
   `TicksBurningBudget`, `TicksDrainingBudget`, `LoginsBurningBudget`, `SavesBurningBudget`. A
   dashboard, nanoMMO reliability, shows each budget left this month and how fast it's going.
-  Prometheus keeps 31 days, on a volume of its own.
+  Prometheus keeps 31 days, on a separate volume.
 - The login server serves metrics on port 9467: how long it took to answer each request, by what
   came of it, `nanommo_login_duration_seconds`. The saver's `nanommo_saver_flushed_timestamp_seconds`
   is when its last good flush ended, and `nanommo_unsaved_players` how many wait. The worlds count
@@ -2316,8 +2318,8 @@ Written on the first live stream, on top of episode 116's code.
   `NANOMMO_OTLP_ENDPOINT` names: Alloy, in Compose, which keeps the traces worth keeping and sends
   them to Tempo, at http://localhost:3200. Without it, a server traces nothing. The tracer is the
   servers' own, `server/tracing.h`, with W3C Trace Context's `traceparent`.
-- A request to the login server is a trace, with checking or hashing the password a span of its
-  own. Entering a world is one trace across the login server and the world, as the token's record
+- A request to the login server is a trace, with checking or hashing the password as one of its
+  spans. Entering a world is one trace across the login server and the world, as the token's record
   in Redis carries it, and so is a handover across the two instances of a world. A trade is one
   trace from the world, through the trades stream, which carries it too, to the saver. Each call to
   Redis, statement to MySQL and request to Consul made for a request is a span, which names what it
@@ -2341,7 +2343,7 @@ Written on the first live stream, on top of episode 116's code.
   than a `for` loop over a `float`. They sound the same as before.
 - The gateway's tests no longer race. The echo server they stand in for a world with closed its
   acceptor from the test's thread while its own thread waited in `accept`, which ThreadSanitizer
-  caught; now a connection of its own lets that thread go.
+  caught. A separate connection now lets that thread go.
 
 ## 0.86.0 (2026-11-17)
 
@@ -2350,9 +2352,9 @@ Written on the first live stream, on top of episode 116's code.
   light on the lava, while the fire lights the smoke red.
 - Fireflies over the Meadows' grass at night, wisps in the Crypt, and sparks rising off the
   Ashlands' lava.
-- The weather and the time of day have sounds of their own, made as the game starts: rain, on the
-  ground and on the water, wind, fire, lava, crickets, birds, owls, drips, and thunder that comes
-  as long after its flash as sound takes to come that far. Where there are recordings in
+- The weather and the time of day have their own sounds, made as the game starts, which are rain, on
+  the ground and on the water, wind, fire, lava, crickets, birds, owls, drips, and thunder that
+  comes as long after its flash as sound takes to come that far. Where there are recordings in
   `assets/sounds/`, the rain, the fire and gusts of wind are real, and going through a gate
   sounds like a teleport.
 - `nanommo_cinema` films the time of day and the weather, over a player's shoulder, with the game's
@@ -2376,7 +2378,7 @@ Written on the first live stream, on top of episode 116's code.
 - A world boss: the Bone Colossus, in the Meadows at 8, -44, four and a half metres tall, level
   10, with 6000 health and a leash of twenty metres. A kind of monster with `phases` in the
   monsters file is a boss, and each phase starts as its health falls to a share of its most, with
-  skills of its own and adds it calls up. The Colossus slams and sweeps from full health, throws a
+  a list of skills and adds it calls up. The Colossus slams and sweeps from full health, throws a
   Bone Lance too from 60%, calling up three Skeletons, and a Bone Storm from 30%, calling up three
   Ash Skeletons. The content refuses phases that don't go down its health from 100%, a skill the
   kind doesn't have, and adds of a kind that isn't there, or none.
@@ -2386,7 +2388,7 @@ Written on the first live stream, on top of episode 116's code.
   its way. Its adds go then, and fall with it as it dies.
 - A boss's death is everyone's who took at least 5% of its health: each gets its experience, a
   roll of its loot and a kill for their quests. Its land hears that it's fallen, and to whom,
-  thirty seconds before it's back, and as it is, on a channel of their own, `CHANNEL_LAND`, which
+  thirty seconds before it's back, and as it is, on a new channel, `CHANNEL_LAND`, which
   the chat shows in bold. A kind's `respawn_ms` is how long it lies dead, and the Colossus's is two
   minutes.
 - A bar across the top of the screen follows the boss you've picked, or one within thirty metres
@@ -2442,7 +2444,7 @@ Written on the first live stream, on top of episode 116's code.
   the game.
 - `nanommo_gateway` takes browsers' pages' WebSockets on port 8090 and connects each to the login
   server (`/login`) or to a world Consul lists (`/world/<host>/<port>`) over TLS, carrying the
-  game's messages as they are. It asks Consul for the worlds on a thread of its own, and logs each
+  game's messages as they are. It asks Consul for the worlds on another thread, and logs each
   page's connection. Compose runs it, and CI builds its image.
 - A page opened with `?gateway=ws://localhost:8090` logs in and plays online, with the world over
   the WebSocket; opened without, it plays offline. `Inbox` files a world server's messages for
@@ -2456,7 +2458,7 @@ Written on the first live stream, on top of episode 116's code.
   other turns them away. A handover hands each lease to the next instance first.
 - An instance that loses a player's lease, as one that stalls for ten seconds does, can't save them
   any more, and drops them.
-- Each item that doesn't stack has a serial of its own, and each trade is on record, in MySQL's
+- Each item that doesn't stack has a unique serial, and each trade is on record, in MySQL's
   `trades` table, with what each side gave. The saver counts the serials that more than one item
   has, as `nanommo_duplicate_items`, and `ItemsDuplicated` fires when there are any.
 
@@ -2472,7 +2474,7 @@ Written on the first live stream, on top of episode 116's code.
 
 ## 0.77.0 (2026-11-16)
 
-- The world's rules are a library of their own, `nanommo_world`, without the database or the
+- The world's rules are a separate library, `nanommo_world`, without the database or the
   network: the world, its trades, what each player is shown of it, and what their inputs do. The
   server runs its worlds with it, as before.
 
@@ -2598,7 +2600,7 @@ Written on the first live stream, on top of episode 116's code.
 
 ## 0.63.0 (2026-11-03)
 
-- The interface has a look of its own, in the game's colours and two fonts, Cinzel and Alegreya
+- The interface has a custom look, in the game's colours and two fonts, Cinzel and Alegreya
   Sans, at a scale that follows the window's height, which can be dragged to any size, and a size
   the player sets, from 75 to 150 percent.
 - Every window is a panel with its corners cut and its title in gold, and buttons are drawn to
@@ -2632,16 +2634,16 @@ Written on the first live stream, on top of episode 116's code.
 - A blow that lands holds the player and what it hit still for a moment, from 50 to 90 milliseconds
   and longer for one that pushes further, and they catch up after it. The monster lights up, and
   rocks back away from whoever hit it.
-- Two more kinds of fx: the blade lit along its edge, and cuts that hang in the air, each with a sound
-  of its own. Thrust, Whirlwind and Earthsplitter light their blades, and Thrust and Earthsplitter
-  cut the air.
+- Two more kinds of fx are the blade lit along its edge and cuts that hang in the air, each with a
+  different sound. Thrust, Whirlwind and Earthsplitter light their blades, and Thrust and
+  Earthsplitter cut the air.
 - Space goes round a chain of three swings, Strike, Return Cut and Overhead Cut, each taking a share
   of the weapon's swing and of its damage, so that holding Space hurts as much over a second as
   before.
 
 ## 0.60.0 (2026-11-03)
 
-- The people are built on a rig of our own, in `content/rig.txtpb`: a skeleton of 24 joints, with an
+- The people are built on a custom rig, in `content/rig.txtpb`, a skeleton of 24 joints, with an
   adult's proportions, in two builds, the second broader at the shoulders, and how a person stands,
   idles, walks, runs and dies. The client works out the motions as it loads, so there's nothing to
   download, and a fresh clone draws everyone as a person, never as a cube.

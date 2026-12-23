@@ -20,7 +20,7 @@ the renderer puts on the screen, while the keys go back to the server once a tic
 | Figures | Poses the people, monsters and spiders on their rigs, with their moves, their hair and the fx over a fight | `client/figures/` |
 | Interface | Draws the screens before the world and the HUD and windows in it with ImGui, in the theme of the game, over the finished frame | `client/ui/` |
 | Sound | Makes the sound effects and the weather loops in code as the client starts, which it plays from where they happen, while the music streams from a file | `client/sound/` |
-| Renderer | Draws the scene from the camera, with the shadow map of the sun, into a frame of its own | `client/render/`, `client/shaders/` |
+| Renderer | Draws the scene from the camera, with the shadow map of the sun, into an offscreen frame | `client/render/`, `client/shaders/` |
 | Post-processing | Runs shaders over the whole frame before it goes to the screen | `client/render/postprocess.h` |
 | Tips | Shows a tip on the game on the loading screen, and on staying alive on the death screen, the next in its list each time from a random start | `client/ui/tips.h` |
 | Translations | Shows the words of the client in the language in use, from the PO files, with the servers' sentences translated as they arrive | `client/i18n/`, `client/assets/po/` |

@@ -49,7 +49,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 |---|---|
 | `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP` or `GATHER`), turns of joints in degrees, and the body's `lift` and `ahead` |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
-| `art` | What the skill looks like, in the same message as `fx` with kinds of its own (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws and how far `ahead` it is. An art without a color takes the player's own. The client hash leaves it out |
+| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, a list of `shades`, the `piece` it throws and how far `ahead` it is. An art without a color takes the player's own. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
@@ -92,7 +92,7 @@ art changes the picture alone. The parts go into it the same way, and since 0.11
 
 ## Designed skills
 
-Players design skills of their own from the file's `parts`. A designed skill is one shape, one
+Players design their own skills from the file's `parts`. A designed skill is one shape, one
 element and at most one modifier, and it starts from its shape's effect and look. The parts'
 `cooldown_ms`, `damage`, `reach`, `burn`, `burn_ms` and `chill_ms` add up, and the parts' `times`
 multiply the sums, with the damage's factor on the burn as well.

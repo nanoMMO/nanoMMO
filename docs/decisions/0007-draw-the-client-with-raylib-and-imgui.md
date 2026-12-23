@@ -27,9 +27,8 @@ deployment.
 - Vulkan, the modern, cross-platform API, which is a lot more explicit and gives more control over
   performance, and takes a few hundred lines of setup before the most basic shape is drawn. It
   was the first version ([0006](0006-draw-the-client-with-vulkan.md)).
-- An engine, such as Unity, Unreal or Godot. They give a lot, with an editor and a way of working
-  of their own, and the engineering we want to look at would end up hidden inside them
-  (episode 2).
+- An engine, such as Unity, Unreal or Godot. They give a lot, with an editor and a set way of
+  working, and the engineering we want to look at would end up hidden inside them (episode 2).
 
 ## Consequences
 

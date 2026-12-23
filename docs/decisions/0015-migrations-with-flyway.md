@@ -30,7 +30,7 @@ and not something we can do to players.
 
 - An `ALTER TABLE` by hand, on each database. Nothing would record which databases had had it, so
   a laptop, CI and a server would slowly drift apart (episode 18).
-- A tool of our own, a loop over files and a table, with a lock. The edge cases, such as a file
+- A custom tool, a loop over files and a table, with a lock. The edge cases, such as a file
   that fails halfway, are where the work is, and that's code we'd look after (episode 18).
 - Laravel's migrations, from the website. The website would then own the tables our C++ servers
   depend on, which is the wrong way round (episode 18).
@@ -40,7 +40,7 @@ and not something we can do to players.
 ## Consequences
 
 - Changing a migration that ran is refused, with a checksum mismatch. `ep018/step-2` adds a
-  column to V1 on purpose, and step 3 moves it into a V2 of its own.
+  column to V1 on purpose, and step 3 moves it into a new V2.
 - Defaults keep the servers from before saving while a deploy migrates. The world is Ember for
   the players from before worlds (V3), their land the Meadows (V4), and their weapon `NULL` (V5).
 - Going back a release leaves the database as the newer one left it, as Flyway skips migrations it

@@ -44,7 +44,7 @@ drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
 ## Creatures on their own rigs
 
 The Wildcat is a monster on four legs, made in the content alone. Its kind runs faster than a player
-and pounces with a skill of its own, and the Meadows have twelve.
+and pounces with a skill made for it, and the Meadows have twelve.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:wildcat"
@@ -76,8 +76,8 @@ teaches it.
 --8<-- "data/skills.txtpb:pounce"
 ```
 
-Each land with monsters has creatures of its own on rigs of their own. Cinder Scorpions scuttle over
-the Ashlands on eight legs, their knees up and out, and strike with the sting over their backs.
+Each land with monsters has different creatures, on rigs made for them. Cinder Scorpions scuttle
+over the Ashlands on eight legs, their knees up and out, and strike with the sting over their backs.
 Ember Salamanders trot through the Ashlands too, low on legs out to the sides, swinging their bodies
 and tails in a wave as they go, with lava glowing through the cracks of their backs. In the Crypt,
 Bone Hounds prowl as old bones with a cold light in their skulls, and gallop after a player faster
@@ -123,7 +123,7 @@ bones by how near they are, which bends a knee without a crease. Its color fades
 distance, which keeps the edges of the patches.
 
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
-to put it in a land, while a skill of its own gives it a swing that suits its shape. The client
+to put it in a land, while a new skill gives it a swing that suits its shape. The client
 loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).
 
 ## Skills
@@ -235,8 +235,8 @@ The servers and the client refuse a file whose monsters break these rules
 | A phase uses skills of its kind and calls up a positive count of a kind in the file | `uses a skill <id> it doesn't have`, `calls up a kind <id> that isn't in the file`, `calls up no <name>s` |
 | Drop chances are above 0 and at most 1, and drop counts and gold go from less to more | `drops item <id> with a chance of <chance>`, `drops from <min> to <max>` |
 | A fixed home leashes the monster short of the middle of its land, where players respawn | `could chase players in the middle of the <land>` |
-| A body has a name of its own, and a look names a body in the file | `a body has the name "<name>", which is empty or another's`, `has a body "<name>" that isn't in the file` |
-| A rig has a name of its own and adds up as the players' rig does ([Checks](characters.md#checks)), and a body names a rig in the file | `a rig has the name "<name>", which is empty or another's`, `in the rig "<name>", <what is wrong>`, `the body "<name>" is on a rig "<rig>" that isn't in the file` |
+| A body has a unique name, and a look names a body in the file | `a body has the name "<name>", which is empty or another's`, `has a body "<name>" that isn't in the file` |
+| A rig has a unique name and adds up as the players' rig does ([Checks](characters.md#checks)), and a body names a rig in the file | `a rig has the name "<name>", which is empty or another's`, `in the rig "<name>", <what is wrong>`, `the body "<name>" is on a rig "<rig>" that isn't in the file` |
 | A kind walks and runs at speeds of 0 or more | `the <kind> walks at <speed> m/s and runs at <speed> m/s` |
 
 Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones
@@ -246,7 +246,7 @@ have`). A body's pieces are checked against its rig as well (`CheckPieces`).
 | Rule | Error |
 |---|---|
 | A piece is on a joint of the body's rig, other than the one that carries the rest | `the body "<name>"'s piece "<bone>" is on a joint its rig doesn't have`, `is the joint that carries the rest` |
-| A part of the body comes off with the piece, on its joint or on one that hangs from it short of the next piece | `has no part of the body of its own` |
+| A part of the body comes off with the piece, on its joint or on one that hangs from it short of the next piece | `takes no part of the body with it` |
 | A piece comes off before the piece it hangs from, which would take it along | `comes off at <health>%, after "<bone>" has taken it along at <health>%` |
 | A piece comes off at 1% to 99% of the health, and a joint has one piece | `comes off at <health>% of its health, which has to be from 1 to 99`, `the body "<name>" has two pieces on "<bone>"` |
 | The parts of a body with pieces are apart, where a `blend` would put one skin over them | `the body "<name>" has one skin over its parts, which no piece comes off` |

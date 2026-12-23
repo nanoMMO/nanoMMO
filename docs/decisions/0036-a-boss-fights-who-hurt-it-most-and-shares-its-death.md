@@ -29,7 +29,7 @@ player on a skeleton, that's fair. With twenty on a boss, it isn't.
   then, back at full health and in its first phase, and nothing hurts it on its way, until it's
   there (`Monster.evading`).
 - A boss's death is everyone's who took at least 5% of its health (`World::kEnoughHelp`). Each
-  gets all of its experience, a roll of its loot of their own, and a kill for their quests, those
+  gets all of its experience, their own roll of its loot, and a kill for their quests, those
   who died in the fight too. A monster that isn't a boss is still its killer's alone.
 
 ## Alternatives considered

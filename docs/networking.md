@@ -201,7 +201,7 @@ answer corrects it.
 An input is a request kept as data. The client sends it, the server queues it until its tick, and the
 client replays it over the worlds from before it was applied. The
 [Command](https://gameprogrammingpatterns.com/command.html) chapter of Game Programming Patterns
-describes networked games that way. Where the chapter gives a command an `execute()` of its own,
+describes networked games that way. Where the chapter gives a command an `execute()` method,
 `protocol::Input` is a message and the server has the code that carries it out (`Inputs::Apply`).
 
 - The client walks you with each tick's keys as it sends them, using `WalkAlong` from
@@ -329,8 +329,8 @@ client's world now works to a budget, as Ryzom Core's frontend does
   Lists of ids, the client's own part in each datagram and the NPCs (once a second) don't count.
 - For each tick a part of a unit waits, because the client lacks it as it is, its priority grows by
   `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend. With `d` the distance from the player
-  in millimetres, that is `10000 / max(d, 100)`. The place has a priority of its own, apart from the
-  one of the name and the rest. Whatever goes starts again from zero. A unit twice as near goes twice
+  in millimetres, that is `10000 / max(d, 100)`. The place has one priority, and the name and the
+  rest share another. Whatever goes starts again from zero. A unit twice as near goes twice
   as often, up to once a tick.
 - With room for all, all go. Otherwise the places most owed go first, for three quarters of what the
   fight leaves, and then the units whose name or rest is most owed go whole until the budget is spent.
@@ -482,8 +482,8 @@ as for a boss, with their faction as their one addition to the protocol. A tower
 its kind, the Tower, at its place with its health, and as dead once it has fallen, which makes the
 client draw its stump and stop picking it. It fights and reaches no one, which keeps it out of all
 fights but that of whoever picked it. Their EnTT entities stay on the server, since EnTT gives a
-destroyed entity's index to the next it makes, and a guardian that rises in a warden's place has an id
-of its own.
+destroyed entity's index to the next it makes, and a guardian that rises in a warden's place has a
+new id.
 
 A refusal (wrong faction, closed, a minute or less left, a minute or less of lobbies left, or a
 fight under way after lobbies) is a line from nobody. A modified client
@@ -567,8 +567,8 @@ a few bytes per arg, and goes over TCP as the lines did.
 
 The client runs on the player's machine, which lets a modified one send whatever it likes.
 `nanommo_cheat` (`tools/cheat/main.cc`) is the server's red-team client, a windowless player that
-breaks one client rule at a time and prints what it gets. It runs beside the servers with an account
-of its own, as `nanommo_cheat <name> <password> <cheat>`. For a trade, a duel or a war it also names a
+breaks one client rule at a time and prints what it gets. It runs beside the servers with its own
+account, as `nanommo_cheat <name> <password> <cheat>`. For a trade, a duel or a war it also names a
 partner, as `nanommo_cheat <name> <password> <cheat> <partner>`, and the partner runs `take` for a
 trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a war.
 

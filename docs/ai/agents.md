@@ -8,7 +8,7 @@ would stand on and what stands in its way.
 
 ## A harness as an MCP server
 
-The harness would be a server of its own that speaks the
+The harness would be a separate server that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP), through which an agent such as
 Claude, or one built on an open model, finds the tools a server offers and calls them. It would run
 beside the world servers, as the storyteller and the recorder do, read the world through Redis and
@@ -18,7 +18,7 @@ ClickHouse, and act in it with the rights of a game master in the lands it is gi
 |---|---|---|
 | `describe` | The lands, their biomes, NPCs, monster camps, quests, items and recipes | `ReadContent` over `data/*.txtpb` |
 | `players` | Who plays in a land, where, at what level and in which faction | A new request to the world server |
-| `events` | The newest kills, drops, quests, levels and deaths, as the recorder reads them | The Redis stream `events`, in a consumer group of its own ([Analytics](../monitoring.md#analytics)) |
+| `events` | The newest kills, drops, quests, levels and deaths, as the recorder reads them | The Redis stream `events`, in a second consumer group ([Analytics](../monitoring.md#analytics)) |
 | `history` | Counts over days, such as the quests that players take and rarely finish | The `events` table in ClickHouse |
 | `weather`, `time` | Pins the weather or the time of day over a land, or hands it back | `/weather` and `/time` ([Game masters](../gameplay.md#game-masters)) |
 | `battle` | Opens Campus Martius | The Redis key `campus:<world>`, as `scripts/campus.sh` sets it |
@@ -36,7 +36,7 @@ land at once.
 - A client and a world agree on their content through the client hash. A quest or an item that a world
   adds while it runs would change the hash of that world, after which the clients built with the old
   content can't log in to it ([Client hash](../content.md#client-hash)). Content made on the fly would need the world to
-  send a client the entries it lacks, as messages of their own, with the hash kept over the content
+  send a client the entries it lacks, in extra messages, with the hash kept over the content
   that ships with the client.
 - The client looks up an item, skill, quest or NPC kind by id, and taking one away that a player holds
   or has open can crash it ([Editing with the game open](../content.md#editing-with-the-game-open)). The

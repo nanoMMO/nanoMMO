@@ -51,7 +51,7 @@ A land's island grows from the world's seed plus the land's offset, in the shape
 world file gives (`Terrain(seed, ShapeOf(world, land))`, see [The island](island.md)). The server
 tells a client its land by its place in the file, and the content checks that each gate has a gate
 back and each dungeon a gate ([The world file](world.md#checks)). A new land takes an entry in the
-world file, with a biome of its own or one that another land has, its gates and a gate back from
+world file, with a new biome or one that another land has, its gates and a gate back from
 each land they lead to, the monsters and NPCs that stand in it, and its name translated in
 `client/assets/po/ro.po`. Clients need the new world file, as it is in the content hash.
 
