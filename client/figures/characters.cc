@@ -335,7 +335,9 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
     return;
   }
   const float metre = 1.0f / character.scale;
-  nanommo::Dress(character.model, body, metre);
+  character.head =
+      HeadShape(figures.head(), HeadBallOf(character.model, body, metre));
+  nanommo::Dress(character.model, body, metre, 0.0f, character.head);
   for (int i = 0; i < figures.hairs_size(); ++i) {
     const figures::Hair& style = figures.hairs(i);
     if (style.parts().empty() && !style.has_locks()) {
@@ -343,10 +345,11 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
     }
     Garment hair{.model = character.model};
     hair.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    hair.model.meshes[0] =
-        style.has_locks()
-            ? GrowHair(character.model, hair_body, style.locks(), metre)
-            : Parts(character.model, Unfold(style.parts()), metre);
+    hair.model.meshes[0] = style.has_locks()
+                               ? GrowHair(character.model, hair_body,
+                                          style.locks(), metre, character.head)
+                               : Parts(character.model, Unfold(style.parts()),
+                                       metre, character.head);
     hair.rear = RearOf(hair.model.meshes[0]);
     character.hairs[i] = hair;
   }
@@ -532,7 +535,8 @@ void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
     Garment garment{
         .model = character.model, .dyed = look.dyed(), .slot = slot};
     garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    garment.model.meshes[0] = Parts(character.model, parts, metre);
+    garment.model.meshes[0] =
+        Parts(character.model, parts, metre, character.head);
     garment.rear = RearOf(garment.model.meshes[0]);
     garment.cloak = look.has_cloak();
     if (slot == items::SLOT_OFF_HAND) {

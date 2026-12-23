@@ -14,6 +14,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/head.h"
 #include "client/figures/idles.h"
 #include "client/figures/moves.h"
 #include "client/figures/outfits.h"
@@ -152,6 +153,7 @@ class Characters {
   struct Character {
     Model model;
     bool dressed = false;
+    HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
     std::map<int, Garment> hairs;

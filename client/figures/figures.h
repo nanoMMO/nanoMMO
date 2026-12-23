@@ -6,26 +6,28 @@
 
 #include <raylib.h>
 
+#include "client/figures/head.h"
 #include "common/content/figures.pb.h"
 
 namespace nanommo {
 
 /// Replaces the model's meshes. `metre` is a meter in model units.
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
-           float blend = 0.0f);
+           float blend = 0.0f, const HeadShape& head = {});
 
 /// The parts' mesh, for what goes over the model's own.
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
-           float metre);
+           float metre, const HeadShape& head = {});
 
 /// The parts as they come off at a bone, without bones. `scale` makes model
 /// units meters, which the mesh is in from the bone's joint.
 Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
               float metre, int bone, float scale);
 
-/// On the biggest ball of the "Head" bone (see hair.h).
+/// Grown on HeadBallOf() the body (see hair.h).
 Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
-              const figures::Locks& style, float metre);
+              const figures::Locks& style, float metre,
+              const HeadShape& head = {});
 
 }  // namespace nanommo
 

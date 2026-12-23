@@ -108,6 +108,14 @@ body {
   color: 0xFFFFFFFF
 }
 
+# Taller than wide, with a flat top and face, and narrower at the jaw.
+head {
+  width: 0.86 jaw: 0.64
+  top: 1.2 chin: 1.08
+  face: 0.86 back: 1 nape: 0.62
+  flat_top: 3 flat_face: 2.9
+}
+
 # Light to dark.
 skins: 0xFAD6B4FF
 skins: 0xF1C49CFF
