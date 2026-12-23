@@ -1130,8 +1130,14 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
 
 `LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
 a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
-(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. In the
-Meadows a road goes on from the end of the lane at each of the four ways in.
+(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. A cobble has a
+flat top with sides that slope down to the joint. One in seven stands about 2 cm higher and is lighter in
+color, and nearly one in five has settled lower and is darker, which makes the relief readable from the height
+of the camera. In the Meadows a road goes on from the end of the lane at each of the four ways in.
+
+A lane that ends in the open goes on for 8 m (`Paved::kFrays`), where it narrows to 40% of its width
+(`Paved::Frayed`). The bed stops, the ground comes back up over the first third, more and more cobbles are
+missing, and the ones left are smaller, mossier and further apart.
 
 ### Lamplight
 

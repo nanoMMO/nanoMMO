@@ -21,6 +21,9 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr uint32_t kSeed = 7300;
 
+// Share of its width that a lane has lost where it ends.
+constexpr float kNarrows = 0.6f;
+
 Vector2 Bent(Vector2 before, Vector2 from, Vector2 to, Vector2 after,
              float share) {
   const float t = share;
@@ -99,19 +102,28 @@ class Mason {
         (corners[0].x + corners[1].x + corners[2].x + corners[3].x) / 4.0f,
         (corners[0].y + corners[1].y + corners[2].y + corners[3].y) / 4.0f};
     const float edge = paved_.Inside(middle.x, middle.y);
-    if (edge < 0.45f && Roll(kSeed, i, 1) > 0.55f + edge) {
+    const float frayed = paved_.Frayed(middle.x, middle.y);
+    if ((edge < 0.45f && Roll(kSeed, i, 1) > 0.55f + edge) ||
+        Roll(kSeed, i, 30) < 0.95f * frayed) {
       return;
     }
     if (Covered(middle)) {
       return;
     }
     constexpr int kCorners = 6;
+    std::array<Vector3, kCorners> foot;
     std::array<Vector3, kCorners> rim;
-    constexpr float kGap = 0.9f;
-    const float tilt_x = 0.05f * (Roll(kSeed, i, 2) - 0.5f);
-    const float tilt_z = 0.05f * (Roll(kSeed, i, 3) - 0.5f);
-    const float sunk =
-        -0.024f * Roll(kSeed, i, 4) - (edge < 0.4f ? 0.02f : 0.0f);
+    const float gap = 0.93f - 0.25f * frayed * Roll(kSeed, i, 31);
+    // Of the worn top, whose sides slope down to the joints.
+    constexpr float kTop = 0.72f;
+    const float tilt_x = 0.07f * (Roll(kSeed, i, 2) - 0.5f);
+    const float tilt_z = 0.07f * (Roll(kSeed, i, 3) - 0.5f);
+    // Meters. Some stones stand proud and some have settled.
+    const float roll = Roll(kSeed, i, 4);
+    const float high = roll > 0.86f   ? 0.024f
+                       : roll < 0.18f ? -0.036f
+                                      : -0.018f + 0.022f * roll;
+    const float sunk = high - (edge < 0.4f ? 0.015f : 0.0f) + 0.02f * frayed;
     constexpr std::array<Vector2, kCorners> kShape = {
         Vector2{0.0f, 0.5f}, {0.13f, 0.0f}, {0.87f, 0.0f},
         {1.0f, 0.5f},        {0.87f, 1.0f}, {0.13f, 1.0f}};
@@ -122,9 +134,11 @@ class Mason {
                              : 0.12f * (Roll(kSeed, i, 10 + k) - 0.5f));
       const float v = kShape[k].y;
       const Vector2 low = Vector2Lerp(corners[0], corners[1], u);
-      const Vector2 high = Vector2Lerp(corners[3], corners[2], u);
-      const Vector2 at = Vector2Lerp(middle, Vector2Lerp(low, high, v), kGap);
-      rim[k] = Over(at, sunk + tilt_x * (u - 0.5f) + tilt_z * (v - 0.5f));
+      const Vector2 far = Vector2Lerp(corners[3], corners[2], u);
+      const Vector2 at = Vector2Lerp(low, far, v);
+      const float lean = tilt_x * (u - 0.5f) + tilt_z * (v - 0.5f);
+      foot[k] = Over(Vector2Lerp(middle, at, gap), sunk - 0.045f);
+      rim[k] = Over(Vector2Lerp(middle, at, kTop * gap), sunk + lean);
     }
     Color own = Shade(stone_, shade * (0.8f + 0.36f * Roll(kSeed, i, 5)));
     const float tint = Roll(kSeed, i, 6);
@@ -134,8 +148,8 @@ class Mason {
       own = ColorLerp(own, {96, 104, 122, 255}, 0.45f);
     }
     // Feet polish the middle of a street, and moss takes its edges.
-    own = Shade(own, 1.0f + 0.1f * worn);
-    if (Roll(kSeed, i, 7) < 0.5f - 0.6f * edge) {
+    own = Shade(own, (1.0f + 0.1f * worn) * (1.0f + 3.0f * high));
+    if (Roll(kSeed, i, 7) < 0.5f - 0.6f * edge + 0.3f * frayed) {
       own = ColorLerp(own, {104, 122, 74, 255}, 0.45f);
     }
     if (snow_ > 0.0f &&
@@ -155,12 +169,25 @@ class Mason {
       }
       parts.fine.push_back({a, b, c, own});
     }
+    const Color side = Shade(own, 0.84f);
+    for (int k = 0; k < kCorners; ++k) {
+      const int next = (k + 1) % kCorners;
+      Vector3 a = foot[k];
+      Vector3 b = foot[next];
+      if (Vector3DotProduct(FaceNormal(a, b, rim[k]), up) < 0.0f) {
+        parts.fine.push_back({b, a, rim[k], side});
+        parts.fine.push_back({b, rim[k], rim[next], side});
+      } else {
+        parts.fine.push_back({a, b, rim[k], side});
+        parts.fine.push_back({b, rim[next], rim[k], side});
+      }
+    }
   }
 
   void Bed(const std::array<Vector2, 4>& corners, int i) {
     const Vector2 middle = {(corners[0].x + corners[2].x) / 2.0f,
                             (corners[0].y + corners[2].y) / 2.0f};
-    if (Covered(middle)) {
+    if (Covered(middle) || paved_.Frayed(middle.x, middle.y) > 0.0f) {
       return;
     }
     const Color own = Shade(joint_, 0.95f + 0.1f * Roll(kSeed, i, 20));
@@ -365,16 +392,54 @@ Paved::Paved(const world::Paving& paving) {
       }
     }
     way.route.push_back(place(places - 1));
+    way.wide.assign(way.route.size(), way.half);
+    lanes_.push_back(std::move(way));
+  }
+  for (Way& way : lanes_) {
+    Fray(way);
     for (const Vector2& at : way.route) {
       least_ = Vector2Min(least_, Vector2SubtractValue(at, way.half));
       most_ = Vector2Max(most_, Vector2AddValue(at, way.half));
     }
-    lanes_.push_back(std::move(way));
   }
 }
 
+bool Paved::OnAnother(const Way& way, Vector2 at) const {
+  return std::ranges::any_of(squares_,
+                             [&](const Round& square) {
+                               return Vector2Distance(at, square.at) <
+                                      square.radius + way.half;
+                             }) ||
+         std::ranges::any_of(lanes_, [&](const Way& other) {
+           return &other != &way && InLane(other, at) > 0.0f;
+         });
+}
+
+void Paved::Fray(Way& way) const {
+  const auto go_on = [&] {
+    const Vector2 end = way.route.back();
+    if (way.route.size() < 2 || OnAnother(way, end)) {
+      return;
+    }
+    const Vector2 ahead =
+        Vector2Normalize(Vector2Subtract(end, way.route[way.route.size() - 2]));
+    constexpr int kSteps = 8;
+    for (int step = 1; step <= kSteps; ++step) {
+      const float share = static_cast<float>(step) / kSteps;
+      way.route.push_back(Vector2Add(end, Vector2Scale(ahead, share * kFrays)));
+      way.wide.push_back(way.half * (1.0f - kNarrows * share));
+    }
+  };
+  go_on();
+  std::ranges::reverse(way.route);
+  std::ranges::reverse(way.wide);
+  go_on();
+  std::ranges::reverse(way.route);
+  std::ranges::reverse(way.wide);
+}
+
 float Paved::InLane(const Way& way, Vector2 at) {
-  float nearest = 1e9f;
+  float inside = -1e9f;
   for (std::size_t k = 0; k + 1 < way.route.size(); ++k) {
     const Vector2 leg = Vector2Subtract(way.route[k + 1], way.route[k]);
     const Vector2 to = Vector2Subtract(at, way.route[k]);
@@ -382,9 +447,40 @@ float Paved::InLane(const Way& way, Vector2 at) {
         std::clamp(Vector2DotProduct(to, leg) /
                        std::max(Vector2DotProduct(leg, leg), 1e-6f),
                    0.0f, 1.0f);
-    nearest = std::min(nearest, Vector2Distance(to, Vector2Scale(leg, share)));
+    inside =
+        std::max(inside, std::lerp(way.wide[k], way.wide[k + 1], share) -
+                             Vector2Distance(to, Vector2Scale(leg, share)));
   }
-  return way.half - nearest;
+  return inside;
+}
+
+float Paved::Frayed(float x, float z) const {
+  const Vector2 at{x, z};
+  if (std::ranges::any_of(squares_, [&](const Round& square) {
+        return Vector2Distance(at, square.at) < square.radius;
+      })) {
+    return 0.0f;
+  }
+  float nearest = 1e9f;
+  float frayed = 0.0f;
+  for (const Way& way : lanes_) {
+    for (std::size_t k = 0; k + 1 < way.route.size(); ++k) {
+      const Vector2 leg = Vector2Subtract(way.route[k + 1], way.route[k]);
+      const Vector2 to = Vector2Subtract(at, way.route[k]);
+      const float share =
+          std::clamp(Vector2DotProduct(to, leg) /
+                         std::max(Vector2DotProduct(leg, leg), 1e-6f),
+                     0.0f, 1.0f);
+      const float away = Vector2Distance(to, Vector2Scale(leg, share));
+      if (away < nearest) {
+        nearest = away;
+        frayed =
+            (1.0f - std::lerp(way.wide[k], way.wide[k + 1], share) / way.half) /
+            kNarrows;
+      }
+    }
+  }
+  return std::clamp(frayed, 0.0f, 1.0f);
 }
 
 float Paved::Inside(float x, float z) const {
@@ -407,7 +503,10 @@ float Paved::Inside(float x, float z) const {
 float SunkFor(const Paved& paved, float x, float z) {
   // The cells of the ground are 2 m, whose far corners are up to a cell away.
   constexpr float kNear = 2.9f;
-  return paved.Inside(x, z) > -kNear ? kBedDepth : 0.0f;
+  // Fully up a third of the way into the frayed part.
+  return paved.Inside(x, z) > -kNear
+             ? kBedDepth * std::max(1.0f - 3.0f * paved.Frayed(x, z), 0.0f)
+             : 0.0f;
 }
 
 std::vector<Raised> LayCobbles(const Terrain& terrain,
