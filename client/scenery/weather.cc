@@ -13,6 +13,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/style.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/sea.h"
 #include "common/content/world.h"
@@ -189,6 +190,26 @@ void Streak(Vector3 head, Vector3 tail, float width, Vector3 eye,
   Corner(a, head_color, glow);
   Corner(c, tail_color, glow * 0.6f);
   Corner(d, tail_color, glow * 0.6f);
+}
+
+struct RainLook {
+  /// Meters.
+  float length;
+  float width;
+  float alpha;
+  /// Alpha of the upper end relative to the lower.
+  float tail;
+};
+
+RainLook LookOf(RainStrokes strokes) {
+  switch (strokes) {
+    case RainStrokes::kFine:
+      return {.length = 0.7f, .width = 0.03f, .alpha = 0.42f, .tail = 0.0f};
+    case RainStrokes::kFlat:
+      return {.length = 1.1f, .width = 0.034f, .alpha = 0.7f, .tail = 0.35f};
+    case RainStrokes::kCarved:
+      return {.length = 1.8f, .width = 0.026f, .alpha = 0.8f, .tail = 1.0f};
+  }
 }
 
 // What falls past the lens fades away between 4 and 1.5 m.
@@ -470,7 +491,8 @@ Vector3 Weather::StruckFrom(Vector3 at) const {
 
 std::vector<Bolt> Weather::TakeBolts() { return std::exchange(bolts_, {}); }
 
-void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
+void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
+                   RainStrokes strokes) const {
   DrawFlakes(camera, atmosphere);
   DrawMotes(camera, atmosphere);
   if (!terrain_ || (!on_ && plunges_.empty())) {
@@ -492,7 +514,7 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
       Vector3Add(camera.position, Vector3Scale(level, kAhead));
   rlBegin(RL_TRIANGLES);
   if (on_) {
-    DrawFalling(camera, atmosphere, terrain, middle);
+    DrawFalling(camera, atmosphere, terrain, middle, strokes);
     DrawSpouts(camera, atmosphere);
   }
   DrawSpray(camera, false);
@@ -522,7 +544,8 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere) const {
 }
 
 void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
-                          const Terrain& terrain, Vector3 middle) const {
+                          const Terrain& terrain, Vector3 middle,
+                          RainStrokes strokes) const {
   const Vector2 wind = {sky_.wind_x(), sky_.wind_z()};
   const float strength = std::clamp(sky_.strength(), 0.0f, 1.0f);
   const Vector3 forward =
@@ -544,7 +567,12 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
        sky_.weather() == protocol::WEATHER_STORM)) {
     const bool storm = sky_.weather() == protocol::WEATHER_STORM;
     const int drops = static_cast<int>(kRain.count * strength);
-    const Color drop = tinted({1.0f, 1.05f, 1.18f}, storm ? 0.42f : 0.34f);
+    const RainLook look = LookOf(strokes);
+    const Color drop =
+        tinted({1.0f, 1.05f, 1.18f}, look.alpha * (storm ? 1.0f : 0.8f));
+    const bool carved = strokes == RainStrokes::kCarved;
+    const Color dark = Shade(InkOf(atmosphere, Ink::kKey), look.alpha);
+    const Color pale = Shade(InkOf(atmosphere, Ink::kPaper), look.alpha);
     for (int i = 0; i < drops; ++i) {
       const Spot spot = Falling(kRain, i, clock_, middle, wind, terrain);
       if (spot.lands.y > snow_line_) {
@@ -552,16 +580,20 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       }
       const Vector2 gust = Gust(wind, clock_, spot.lands);
       const Vector3 down = Vector3Normalize({gust.x, -kRain.speed, gust.y});
-      const Vector3 tail = Vector3Subtract(spot.at, Vector3Scale(down, 0.7f));
-      const Color seen = Faded(drop, AwayFromTheEye(spot.at, camera.position));
-      Streak(spot.at, tail, 0.03f, camera.position, seen,
-             {seen.r, seen.g, seen.b, 0}, 1.0f);
+      const Vector3 tail =
+          Vector3Subtract(spot.at, Vector3Scale(down, look.length));
+      const Color own = !carved ? drop : i % 3 == 0 ? pale : dark;
+      const Color seen = Faded(own, AwayFromTheEye(spot.at, camera.position));
+      Streak(spot.at, tail, look.width, camera.position, seen,
+             Faded(seen, look.tail), 1.0f);
       if (spot.since < kSplash && spot.landed.y <= snow_line_) {
         const float t = spot.since / kSplash;
         const bool water = spot.landed.y <= Terrain::kSeaLevel + 0.001f;
         const float r = (water ? 0.08f : 0.04f) + (water ? 0.32f : 0.16f) * t;
+        const float alpha = (water ? 0.5f : 0.32f) * (1.0f - t);
         Ring(spot.landed, r * 0.75f, r,
-             tinted({1.1f, 1.15f, 1.25f}, (water ? 0.5f : 0.32f) * (1.0f - t)));
+             carved ? Faded(pale, 1.6f * alpha)
+                    : tinted({1.1f, 1.15f, 1.25f}, alpha));
       }
     }
     const int flakes = static_cast<int>(kSnow.count * strength);

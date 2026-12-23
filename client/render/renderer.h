@@ -285,6 +285,10 @@ class Renderer {
   void UnloadTerrain();
   /// Shaders with the lighting of world.frag.
   std::vector<Shader> WorldShaders() const;
+  /// Whether a bolt lights the scene from its side. In flat color a moved light
+  /// would redraw all shades for a moment, and the flash brightens evenly.
+  bool BoltCasts() const;
+
   /// Adds the light of a lightning flash to the atmosphere.
   void Strike();
   /// Disables shadows, cloud shadows and point lights, for previews.

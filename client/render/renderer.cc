@@ -1049,19 +1049,26 @@ void Renderer::Animate(float seconds) {
   }
 }
 
+bool Renderer::BoltCasts() const {
+  return StyleAt(style_).surface == Style::Surface::kOwn;
+}
+
 void Renderer::Strike() {
   const float flash = weather_->flash();
   if (flash <= 0.0f) {
     return;
   }
-  // Directional light from the bolt, with shadows.
   constexpr std::array<float, 3> kBolt = {1.0f, 1.15f, 1.45f};
   const Vector3 from = weather_->StruckFrom(camera_.target);
   atmosphere_.flash = flash;
   atmosphere_.strike = {from.x, from.y, from.z};
-  atmosphere_.light_from = ShadowSun(atmosphere_.strike);
+  if (BoltCasts()) {
+    // Directional light from the bolt, with shadows.
+    atmosphere_.light_from = ShadowSun(atmosphere_.strike);
+  }
+  const float direct = BoltCasts() ? 1.0f : 0.3f;
   for (int c = 0; c < 3; ++c) {
-    atmosphere_.sunlight[c] += flash * kBolt[c];
+    atmosphere_.sunlight[c] += direct * flash * kBolt[c];
     atmosphere_.sky[c] += flash * 0.28f * kBolt[c];
     atmosphere_.zenith[c] += flash * 0.16f * kBolt[c];
     atmosphere_.ambient[c] += flash * 0.14f * kBolt[c];
@@ -1216,7 +1223,7 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
       (sun[1] / length - kShadowsFrom) / (kShadowsFull - kShadowsFrom), 0.0f,
       1.0f);
   return std::max(rise * rise * (3.0f - 2.0f * rise),
-                  std::min(2.0f * atmosphere.flash, 1.0f));
+                  BoltCasts() ? std::min(2.0f * atmosphere.flash, 1.0f) : 0.0f);
 }
 
 void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
@@ -1916,7 +1923,11 @@ void Renderer::Draw() const {
     work_.triangles += falls_->triangles();
   }
   if (parts_.weather) {
-    weather_->Draw(camera, atmosphere);
+    const Style& style = StyleAt(style_);
+    weather_->Draw(camera, atmosphere,
+                   style.surface == Style::Surface::kOwn  ? RainStrokes::kFine
+                   : style.inks * atmosphere.inked > 0.5f ? RainStrokes::kCarved
+                                                          : RainStrokes::kFlat);
   }
   if (terrain_ && parts_.effects) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
