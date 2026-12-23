@@ -131,9 +131,9 @@ class SlingsTest : public testing::Test {
 
   static Figure Stowed(uint32_t weapon, std::vector<uint32_t> wearing = {}) {
     Figure figure{.id = 1,
-                  .to = nanommo::protocol::MOTION_IDLE,
                   .weapon = weapon,
-                  .wearing = std::move(wearing)};
+                  .wearing = std::move(wearing),
+                  .to = nanommo::protocol::MOTION_IDLE};
     figure.features.emplace();
     figure.stows.fill(nanommo::kStowed);
     return figure;

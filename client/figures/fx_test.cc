@@ -42,8 +42,8 @@ class FxTest : public testing::Test {
   static Figure Casting(uint32_t id, float time) {
     return {.id = id,
             .to = nanommo::protocol::MOTION_SKILL,
-            .to_time = time,
-            .to_skill = 1};
+            .to_skill = 1,
+            .to_time = time};
   }
 
  private:

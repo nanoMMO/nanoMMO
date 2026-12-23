@@ -23,13 +23,18 @@ const world::World& TheWorld() {
   return *world;
 }
 
-int CastleLand() { return LandNamed("Candlemere"); }
+int CastleLand() {
+  TheWorld();
+  return LandNamed("Candlemere");
+}
 
 castle::Castle Castle() { return LandOf(TheWorld(), CastleLand()).castle(); }
 
 const Terrain& Land() {
-  static const auto* const land = new Terrain(
-      1 + Lands()[CastleLand()].seed, ShapeOf(TheWorld(), CastleLand()));
+  static const auto* const land = [] {
+    const int castle = CastleLand();
+    return new Terrain(1 + Lands()[castle].seed, ShapeOf(TheWorld(), castle));
+  }();
   return *land;
 }
 
