@@ -69,7 +69,6 @@ Box At(Vector2 min, Vector2 size) {
   return {.min = min, .max = {min.x + size.x, min.y + size.y}};
 }
 
-// Two buttons side by side.
 Vector2 ButtonRow() {
   return {2.0f * kRoundButton + kRoundGap + 2.0f * kRim,
           kRoundButton + 2.0f * kRim};
