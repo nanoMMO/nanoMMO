@@ -198,8 +198,8 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
     looks::DrawChartMarks(draw, ChartOf(view, corner, max), figures,
                           MarksOf(target, destination, standards, false));
     draw->PopClipRect();
-    looks::DrawNorth(draw, corner, max, -view.turn);
   }
+  looks::DrawNorth(draw, corner, max, -view.turn);
   draw->PopClipRect();
 
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
@@ -288,8 +288,8 @@ void LandMap::BuildPage(const MenuPage& page,
         draw, ChartOf(view, min, max), figures,
         MarksOf(marked_.target, marked_.destination, marked_.standards, true));
     draw->PopClipRect();
-    looks::DrawNorth(draw, min, max, 0.0f);
   }
+  looks::DrawNorth(draw, min, max, 0.0f);
 
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f),

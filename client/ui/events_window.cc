@@ -96,7 +96,7 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
-             0.0f);
+             0.25f);
   ImGui::BeginChild("Lines", {0.0f, 0.0f}, ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoScrollbar);
   for (const protocol::Chat& line : lines) {
