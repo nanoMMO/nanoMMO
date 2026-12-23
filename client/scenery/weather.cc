@@ -729,7 +729,7 @@ void Weather::DrawGlows(const Camera3D& camera, const Terrain& terrain,
         }
         const float x = (static_cast<float>(cx) + Unit(Hash(h, 1))) * s.cell;
         const float z = (static_cast<float>(cz) + Unit(Hash(h, 2))) * s.cell;
-        draw(h, x, z, terrain.Height(x, z));
+        draw(h, x, z, terrain.HeightUnder(x, middle.y + 1.0f, z));
       }
     }
   };

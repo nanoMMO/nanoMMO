@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_FALLS_H_
 #define NANOMMO_CLIENT_SCENERY_FALLS_H_
 
+#include <optional>
 #include <vector>
 
 #include <raylib.h>
@@ -32,6 +33,9 @@ class Falls {
   /// Draw them after the sea, whose depth hides what falls under it.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
             float seconds) const;
+  /// Streams and falls of the floating islands.
+  void DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
+               float seconds) const;
 
   const std::vector<Plunge>& plunges() const { return plunges_; }
   int triangles() const;
@@ -39,9 +43,13 @@ class Falls {
   Shader shader() const { return shader_; }
 
  private:
+  /// `streaks` is how many of them pass a point in a second.
+  void Draw(const Model& sheet, float streaks, const Camera3D& camera,
+            const Atmosphere& atmosphere, float seconds) const;
+
   Shader shader_;
-  Model model_{};
-  bool built_ = false;
+  std::optional<Model> land_;
+  std::optional<Model> sky_;
   std::vector<Plunge> plunges_;
 };
 

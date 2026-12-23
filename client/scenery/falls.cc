@@ -3,12 +3,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "common/terrain/sky_islands.h"
 
 namespace nanommo {
 
@@ -113,17 +116,185 @@ T* Copied(const std::vector<T>& from) {
   return to;
 }
 
+// Mesh of sheets, each a grid of rows along the water and columns across it.
+class Sheets {
+ public:
+  // Point of a row, in the order of the columns.
+  struct Drop {
+    Vector3 at{};
+    // From the middle, in meters.
+    float across = 0.0f;
+    // From the middle at 0 to the edge at 1.
+    float side = 0.0f;
+  };
+  struct Row {
+    std::vector<Drop> drops;
+    float since = 0.0f;
+    float fallen = 0.0f;
+    float thinned = 0.0f;
+    float spring = 1.0f;
+  };
+
+  void Add(const std::vector<Row>& rows) {
+    const int first = static_cast<int>(positions_.size() / 3);
+    const int across = static_cast<int>(rows.front().drops.size());
+    for (std::size_t k = 0; k < rows.size(); ++k) {
+      const std::vector<Drop>& before = rows[k > 0 ? k - 1 : 0].drops;
+      const std::vector<Drop>& after =
+          rows[std::min(k + 1, rows.size() - 1)].drops;
+      for (int j = 0; j < across; ++j) {
+        const Drop& drop = rows[k].drops[j];
+        const Vector3 right =
+            Vector3Subtract(rows[k].drops.back().at, rows[k].drops.front().at);
+        const Vector3 up = Vector3Normalize(Vector3CrossProduct(
+            right, Vector3Subtract(after[j].at, before[j].at)));
+        positions_.insert(positions_.end(), {drop.at.x, drop.at.y, drop.at.z});
+        uvs_.insert(uvs_.end(), {rows[k].since, drop.across});
+        normals_.insert(normals_.end(), {up.x, up.y, up.z});
+        const int nth = (static_cast<int>(k) % 3 + 3 - j % 3) % 3;
+        corners_.insert(corners_.end(),
+                        {nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
+                         nth == 2 ? 1.0f : 0.0f, 1.0f});
+        for (const float value :
+             {rows[k].fallen, drop.side, rows[k].thinned, rows[k].spring}) {
+          colors_.push_back(static_cast<unsigned char>(255.0f * value));
+        }
+      }
+    }
+    for (int k = 0; k + 1 < static_cast<int>(rows.size()); ++k) {
+      for (int j = 0; j + 1 < across; ++j) {
+        const int a = first + k * across + j;
+        const int b = a + across;
+        for (const int i : {a, b, a + 1, a + 1, b, b + 1}) {
+          indices_.push_back(static_cast<uint16_t>(i));
+        }
+      }
+    }
+  }
+
+  std::optional<Model> Load(Shader shader) const {
+    if (indices_.empty()) {
+      return std::nullopt;
+    }
+    Mesh mesh{};
+    mesh.vertexCount = static_cast<int>(positions_.size() / 3);
+    mesh.triangleCount = static_cast<int>(indices_.size() / 3);
+    mesh.vertices = Copied(positions_);
+    mesh.texcoords = Copied(uvs_);
+    mesh.normals = Copied(normals_);
+    mesh.colors = Copied(colors_);
+    mesh.tangents = Copied(corners_);
+    mesh.indices = Copied(indices_);
+    UploadMesh(&mesh, false);
+    Model model = LoadModelFromMesh(mesh);
+    model.materials[0].shader = shader;
+    return model;
+  }
+
+ private:
+  std::vector<float> positions_;
+  std::vector<float> uvs_;
+  std::vector<float> normals_;
+  std::vector<unsigned char> colors_;
+  // 1 at one corner of each triangle, for the view for nerds.
+  std::vector<float> corners_;
+  std::vector<uint16_t> indices_;
+};
+
+// A stream on a floating island, and its fall, which thins out in the air.
+std::vector<Sheets::Row> SkySheet(const Terrain& terrain,
+                                  const SkyStream& stream) {
+  constexpr int kColumns = 10;
+  constexpr float kFastest = 15.0f;
+  // Meters over the still water, and past the banks, which hide its sides.
+  constexpr float kFilm = 0.03f;
+  constexpr float kPastBanks = 0.5f;
+  // How far down a fall goes of the way to the ground.
+  constexpr float kShare = 0.74f;
+  std::vector<Sheets::Row> rows;
+  const auto row = [&](Vector3 middle, Vector2 way, float wide, float sided) {
+    Sheets::Row next;
+    for (int j = 0; j <= kColumns; ++j) {
+      const float side = 2.0f * static_cast<float>(j) / kColumns - 1.0f;
+      const float across = side * wide / 2.0f;
+      next.drops.push_back({.at = {middle.x - across * way.y, middle.y,
+                                   middle.z + across * way.x},
+                            .across = side * stream.width / 2.0f,
+                            .side = sided * std::abs(side)});
+    }
+    return next;
+  };
+  const float level = stream.level + kFilm;
+  const Place& spring = stream.route.front();
+  const Vector2 first = Vector2Normalize(
+      {stream.route[1].x - spring.x, stream.route[1].z - spring.z});
+  float since = 0.0f;
+  float gone = 0.0f;
+  const float pool = stream.pool + kPastBanks;
+  const float brook = stream.width + 2.0f * kPastBanks;
+  // The pool, as wide as a circle.
+  for (float along = -pool; along < 0.5f * pool; along += kAlong) {
+    const float round = 2.0f * std::sqrt(pool * pool - along * along);
+    rows.push_back(
+        row({spring.x + along * first.x, level, spring.z + along * first.y},
+            first, along > 0.0f ? std::max(round, brook) : round, 0.0f));
+    rows.back().since = since;
+    rows.back().spring = 1.0f;
+    since += kAlong / kRunning;
+    gone = std::max(along, 0.0f);
+  }
+  // Along the route, to where it meets the edge.
+  const Vector2 out{std::sin(2.0f * PI * stream.facing),
+                    -std::cos(2.0f * PI * stream.facing)};
+  const float all = FromRoute(stream.route, stream.lip.x, stream.lip.z).second;
+  const auto at = [&](float along) {
+    for (std::size_t k = 1; k < stream.route.size(); ++k) {
+      const Vector2 from{stream.route[k - 1].x, stream.route[k - 1].z};
+      const Vector2 to{stream.route[k].x, stream.route[k].z};
+      const float length = Vector2Distance(from, to);
+      if (along <= length || k + 1 == stream.route.size()) {
+        return Vector2Lerp(from, to, along / length);
+      }
+      along -= length;
+    }
+    return Vector2{spring.x, spring.z};
+  };
+  for (float along = gone + kAlong; along < all; along += kAlong) {
+    const Vector2 here = at(along);
+    const Vector2 way = Vector2Normalize(
+        Vector2Subtract(at(along + 0.8f), at(std::max(along - 0.8f, 0.0f))));
+    const float narrow = std::clamp((all - along) / 2.0f, 0.0f, 1.0f);
+    rows.push_back(row({here.x, level, here.y}, way,
+                       std::lerp(stream.width, brook, narrow), 0.0f));
+    rows.back().since = since;
+    since += kAlong / kRunning;
+  }
+  const float ground =
+      std::max(terrain.Height(stream.lip.x, stream.lip.z), Terrain::kSeaLevel);
+  const float drop = kShare * (level - ground);
+  for (float t = 0.0f;; t += t < 0.5f ? kTick : 3.0f * kTick) {
+    // Free fall with drag, up to the fastest.
+    const float down =
+        kFastest * kFastest / kPull * std::log(std::cosh(kPull * t / kFastest));
+    const float share = std::min(down / drop, 1.0f);
+    const float ahead = Falls::kLeaving * t / (1.0f + 0.35f * t);
+    rows.push_back(row({stream.lip.x + ahead * out.x, level - down,
+                        stream.lip.z + ahead * out.y},
+                       out, stream.width * (1.0f + 0.8f * share), 1.0f));
+    rows.back().since = since + t;
+    rows.back().fallen = std::min(down, 1.0f);
+    rows.back().thinned = share;
+    if (share >= 1.0f) {
+      return rows;
+    }
+  }
+}
+
 }  // namespace
 
 Falls::Falls(const Terrain& terrain, const Look& look)
     : shader_(LoadGlslFiles("fall.vert", "fall.frag")) {
-  std::vector<float> positions;
-  std::vector<float> uvs;
-  std::vector<float> normals;
-  std::vector<unsigned char> colors;
-  // 1 at one corner of each triangle, for the view for nerds.
-  std::vector<float> corners;
-  std::vector<uint16_t> indices;
+  Sheets land;
   for (const Fall& fall : terrain.shape().falls) {
     const int columns =
         std::max(2, static_cast<int>(std::ceil(fall.width / kAcross)));
@@ -137,61 +308,36 @@ Falls::Falls(const Terrain& terrain, const Look& look)
       const auto [x, z] = fall.At(step.out, across);
       return Vector3{x, step.y, z};
     };
-    const int first = static_cast<int>(positions.size() / 3);
+    std::vector<Sheets::Row> rows;
     float along = 0.0f;
     for (std::size_t k = 0; k < course.size(); ++k) {
       if (k > 0) {
         along += Vector3Distance(at(course[k], 0.0f), at(course[k - 1], 0.0f));
       }
-      const Vector3 ahead =
-          Vector3Subtract(at(course[std::min(k + 1, course.size() - 1)], 0.0f),
-                          at(course[k > 0 ? k - 1 : 0], 0.0f));
-      const Vector3 up = Vector3Normalize(Vector3CrossProduct(right, ahead));
-      const float spring = std::clamp(along / 3.0f, 0.0f, 1.0f);
-      for (int j = 0; j <= columns; ++j) {
-        const Vector3 p = at(course[k], acrosses[j]);
-        positions.insert(positions.end(), {p.x, p.y, p.z});
-        uvs.insert(uvs.end(), {course[k].since, acrosses[j]});
-        normals.insert(normals.end(), {up.x, up.y, up.z});
-        const int nth = (static_cast<int>(k) % 3 + 3 - j % 3) % 3;
-        corners.insert(corners.end(),
-                       {nth == 0 ? 1.0f : 0.0f, nth == 1 ? 1.0f : 0.0f,
-                        nth == 2 ? 1.0f : 0.0f, 1.0f});
-        const float side = std::abs(acrosses[j]) / (fall.width / 2.0f);
-        colors.insert(colors.end(),
-                      {static_cast<unsigned char>(255.0f * course[k].fallen),
-                       static_cast<unsigned char>(255.0f * side), 0,
-                       static_cast<unsigned char>(255.0f * spring)});
+      Sheets::Row row{.drops = {},
+                      .since = course[k].since,
+                      .fallen = course[k].fallen,
+                      .spring = std::clamp(along / 3.0f, 0.0f, 1.0f)};
+      for (const float across : acrosses) {
+        row.drops.push_back({.at = at(course[k], across),
+                             .across = across,
+                             .side = std::abs(across) / (fall.width / 2.0f)});
       }
+      rows.push_back(std::move(row));
     }
-    for (std::size_t k = 0; k + 1 < course.size(); ++k) {
-      for (int j = 0; j < columns; ++j) {
-        const int a = first + static_cast<int>(k) * (columns + 1) + j;
-        const int b = a + columns + 1;
-        for (const int i : {a, b, a + 1, a + 1, b, b + 1}) {
-          indices.push_back(static_cast<uint16_t>(i));
-        }
-      }
-    }
+    land.Add(rows);
     const Vector3 in =
         at(course[course.size() >= 2 ? course.size() - 2 : 0], 0.0f);
     plunges_.push_back({.at = {in.x, Terrain::kSeaLevel, in.z},
                         .across = Vector3Scale(right, fall.width / 2.0f)});
   }
-  if (!indices.empty()) {
-    Mesh mesh{};
-    mesh.vertexCount = static_cast<int>(positions.size() / 3);
-    mesh.triangleCount = static_cast<int>(indices.size() / 3);
-    mesh.vertices = Copied(positions);
-    mesh.texcoords = Copied(uvs);
-    mesh.normals = Copied(normals);
-    mesh.colors = Copied(colors);
-    mesh.tangents = Copied(corners);
-    mesh.indices = Copied(indices);
-    UploadMesh(&mesh, false);
-    model_ = LoadModelFromMesh(mesh);
-    model_.materials[0].shader = shader_;
-    built_ = true;
+  land_ = land.Load(shader_);
+  if (terrain.sky() != nullptr) {
+    Sheets sky;
+    for (const SkyStream& stream : terrain.sky()->streams()) {
+      sky.Add(SkySheet(terrain, stream));
+    }
+    sky_ = sky.Load(shader_);
   }
   const Liquid& liquid = look.sea;
   SetColor(shader_, "deep", liquid.deep);
@@ -207,21 +353,38 @@ Falls::Falls(const Terrain& terrain, const Look& look)
 
 // UnloadModel leaves the model's shader alone.
 Falls::~Falls() {
-  if (built_) {
-    UnloadModel(model_);
+  for (const std::optional<Model>* sheet : {&land_, &sky_}) {
+    if (*sheet) {
+      UnloadModel(**sheet);
+    }
   }
   UnloadShader(shader_);
 }
 
 int Falls::triangles() const {
-  return built_ ? model_.meshes[0].triangleCount : 0;
+  return (land_ ? land_->meshes[0].triangleCount : 0) +
+         (sky_ ? sky_->meshes[0].triangleCount : 0);
 }
 
 void Falls::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                  float seconds) const {
-  if (!built_) {
-    return;
+  constexpr float kStreaks = 1.4f;
+  if (land_) {
+    Draw(*land_, kStreaks, camera, atmosphere, seconds);
   }
+}
+
+void Falls::DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
+                    float seconds) const {
+  constexpr float kStreaks = 2.3f;
+  if (sky_) {
+    Draw(*sky_, kStreaks, camera, atmosphere, seconds);
+  }
+}
+
+void Falls::Draw(const Model& sheet, float streaks, const Camera3D& camera,
+                 const Atmosphere& atmosphere, float seconds) const {
+  Set(shader_, "streaks", &streaks, SHADER_UNIFORM_FLOAT);
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -234,7 +397,7 @@ void Falls::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   BeginBlendMode(BLEND_ALPHA);
-  DrawModel(model_, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+  DrawModel(sheet, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
   EndBlendMode();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();

@@ -185,7 +185,7 @@ lands {
   }
   # The highest.
   sky_islands {
-    x: 96 z: 92 height: 118 across: 46 wide: 0.7 facing: 40 deep: 38
+    x: 78 z: 112 height: 118 across: 46 wide: 0.7 facing: 40 deep: 38
     ragged: 0.26 hills: 4 open: 12 trees: 0.26 rocks: 0.14 seed: 34
     falls { facing: 318 width: 3.5 }
   }

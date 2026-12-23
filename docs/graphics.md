@@ -22,6 +22,7 @@ Quaternius's skeleton in 0.116.8.
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](#fx)) |
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Floating islands, their falls and the land seen from them | `client/scenery/sky_land.cc`, `falls.cc`, `far_land.cc`, `low_clouds.cc` | A land's `sky_islands` in `data/world.txtpb` ([Floating islands](#floating-islands)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
 | A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
@@ -1482,6 +1483,61 @@ ground's square, which adds no draw call and no work per frame on the CPU.
 On an M4 Pro at 1600 by 900 this adds 1 to 5% to the median time of a frame in the woods, or 0.05 to
 0.25 ms, and 4 to 11% to the triangles in sight. A land takes 85 to 235 ms longer to load.
 
+## Floating islands
+
+`SkyLand` (`client/scenery/sky_land.h`) draws the islands that hang over a land from the shape that
+the server and the client share ([Floating islands](island.md#floating-islands)). An island is one
+mesh in the world shader, with these parts.
+
+| Part | Built by | How |
+|---|---|---|
+| Top | `AddSkyTop` | The cells of the ground, with the triangles that cross the edge cut along it, in the colors `Soil` gives the ground of a land |
+| Rim | `SkyUnderside` | A lip of turf that hangs over the edge, a layer of earth and a first ledge of rock, in rings of uneven steps |
+| Rock below | `SkyUnderside` | Eleven rings from the edge in to the lowest tip, with ribs from noise and ledges that dip to one side. Rings have different numbers of corners and are joined as a zipper, which keeps the faces uneven. The rock is half as bright below an uneven border, from about a third of the way down |
+| Crags | `AddCrag` | A leaning, tapered rock with seven sides under each spur |
+| Roots and loose rocks | `AddRoot`, `GrowRock` | Roots out of the earth about every 4.5 m along the edge, one in four of them thick and up to 40% as long as the island is deep, and a few boulders that hang beside the island |
+| Trees and rocks | `AddWildTree`, `GrowRock` | The species that grow wild on the land |
+
+`Terrain::hovering()` marks the ground of the islands, which `Grass` and `Undergrowth` take in place
+of a land for a second set of tiles. They keep off the edge and the streams, and follow the grass
+setting. An island with a `bob` moves its mesh by a matrix and its grass and plants by an offset per
+tile (`lifts` in `grass.vert`), and figures on it move along (`Renderer::LiftUnder`).
+
+- The islands are drawn in fog that starts and ends 3.2 times as far away as the land's, which keeps
+  their outlines clear from the ground.
+- `Falls` draws a stream with its fall as one sheet of water, from the pool at the spring to the end
+  of the fall 74% of the way down to the ground. The water falls with drag up to 15 m/s and leaves
+  the edge at 2 m/s. A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands
+  and those into drops, until it is gone.
+- `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
+  an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
+  it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
+  walks the sun over the Meadows and checks that the shade stays off the squares of the town.
+- An island throws a sharp shadow from the shadow map once the camera looks at a place over its
+  lowest point, for its trees on its own top. On the ground it stays out of the map.
+
+### The view from above
+
+The fog hides a land from 90 to 170 m on, since the ground has too much detail to draw it whole.
+`AloftAt` (`client/scenery/far_land.h`) turns the height of the camera over the ground into a share
+from 0 at 14 m to 1 at 55 m, and the frame changes with it. A hill counts as ground up to 10 m, which
+keeps the fog steady for a camera that flies over the land.
+
+| What | From above |
+|---|---|
+| Fog | Starts up to 2.7 times and ends up to 5 times as far away, and the haze thins to a quarter (`AirAloft`) |
+| Land further than 125 m | `FarLand`, one mesh for a square of 64 m, with the ground, the leaves on plain trunks and the boulders. Faces share their corners, those that look down are left out, and the ground is darker under the trees, which the shadow map is too short for |
+| Chunks with buildings, a wall or a landmark | Drawn as they are, at all distances |
+| Sea | A ring of flat water around the grid of waves, out to 1,120 m. `sea.frag` paints the shoals paler and the deep darker, in uneven bands by the depth, and lays long strokes of light along the waves that come and go, with more of them on the way to the sun |
+| Low clouds | `LowClouds`, nine rows of domes with flat feet between 26 and 40 m up. They drift 14 m back and forth more than 150 m from the middle of the land, which keeps the view of the town clear, and shrink around the camera as it passes their height |
+| Outlines | Reach up to 3 times as far |
+| Reflections | Off above a share of 0.5, since the waves hide them from there |
+| Near plane | Moves from 5 to 25 cm, which gives the depth buffer five times finer steps far away |
+
+A land without floating islands keeps the frame it had, as `FarLand`, `LowClouds` and the ring of
+water are built for one that has them. Figures, grass and plants end where their settings end them,
+which is far above the land for a camera on an island.
+
 ## Flocks
 
 `Flocks` (`client/scenery/flocks.h`) moves the biome's `flyers` on the client, without the servers, and
@@ -1540,7 +1596,8 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   disc is the moon at all hours (`discs.moon`).
 - The light shafts start from where the sun or the moon is on screen ([Post-processing](#post-processing)).
 
-- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed. The
+- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed, at 80
+  to 130 m or 22 m over the highest floating island. The
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
   into the horizon and wraps to the other side. `cloudiness` sets how many of a land's 40 are out,
   changed by the time of day and weather (see [The weather](#the-weather)).

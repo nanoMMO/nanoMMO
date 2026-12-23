@@ -7,6 +7,7 @@ in vec2 flow;
 in float fallen;
 in float side;
 in float spring;
+in float thinned;
 in float depth;
 in vec3 corner;
 uniform vec4 deep;
@@ -30,8 +31,8 @@ out vec4 pixel;
 
 #include "wires.glsl"
 
-// How many streaks pass a point a second.
-const float kStreaks = 1.4;
+// How many pass a point a second.
+uniform float streaks;
 
 // sea.frag's hash.
 uint Hash(uint x) {
@@ -63,12 +64,20 @@ void main() {
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   // When this pixel's water left the source, which the streaks move by.
   float carried = flow.x - seconds;
-  vec2 at = vec2(flow.y * 4.0, carried * kStreaks);
+  vec2 at = vec2(flow.y * 4.0, carried * streaks);
   float streak = 0.65 * Noise(at) + 0.35 * Noise(at * 2.3 + 7.0);
   float ragged =
       0.9 - 0.3 * fallen * Noise(vec2(flow.y * 1.7, carried * 2.0) + 3.0);
   float soft = max(fwidth(side), 0.02);
   float body = (1.0 - smoothstep(ragged - soft, ragged + soft, side)) * spring;
+  if (thinned > 0.0) {
+    // It parts into strands, and those into drops.
+    float strands = Noise(vec2(flow.y * 2.1 + 11.0, carried * 0.5));
+    float drops = Noise(vec2(flow.y * 5.0, carried * 9.0) + 5.0);
+    float left = mix(strands, drops, 0.25 + 0.4 * thinned);
+    float bar = mix(-0.15, 0.88, thinned * sqrt(thinned));
+    body *= smoothstep(bar, bar + 0.1, left);
+  }
 
   vec3 facing = normalize(normal);
   if (!gl_FrontFacing) {

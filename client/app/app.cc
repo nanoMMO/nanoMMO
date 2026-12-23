@@ -228,6 +228,7 @@ void App::Draw() {
     renderer_.set_clear(loading_.clear());
     post_.Begin(graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
+    post_.set_aloft(renderer_.Aloft());
     post_.set_wires(renderer_.wires());
     post_.set_jolt(renderer_.jolt() * settings_.graphics.heavy_blows);
     renderer_.set_heat(post_.heat());

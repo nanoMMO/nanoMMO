@@ -80,6 +80,23 @@ void Stand(const Triangles& triangles, int first,
   }
 }
 
+Chunk::Sketch SketchOf(const std::vector<Face>& tree, Vector3 foot, float girth,
+                       Color tint) {
+  constexpr unsigned char kLeafy = 252;
+  Chunk::Sketch sketch{.faces = {}, .foot = foot, .girth = girth};
+  bool barked = false;
+  for (Face face : tree) {
+    face.color = ColorTint(face.color, tint);
+    if (face.color.a == kLeafy) {
+      sketch.faces.push_back(face);
+    } else if (!barked) {
+      sketch.bark = face.color;
+      barked = true;
+    }
+  }
+  return sketch;
+}
+
 void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
            const std::vector<Face>& faces, const Matrix& transform, Color tint,
            bool built = false) {
@@ -151,6 +168,12 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
   }
   std::vector<std::vector<Chunk::Stand>> standing(across * across);
   const Grid<std::vector<Chunk::Stand>> stands(standing.data(), across, across);
+  std::vector<std::vector<Chunk::Sketch>> sketched(across * across);
+  const Grid<std::vector<Chunk::Sketch>> sketches(sketched.data(), across,
+                                                  across);
+  const bool far = terrain.sky() != nullptr;
+  std::vector<unsigned char> raised(across * across);
+  const Grid<unsigned char> built(raised.data(), across, across);
   const world::Wild plain = Filled(world::Wild());
   std::vector<Face> grown;
   for (const Tree& planted : terrain.trees()) {
@@ -169,6 +192,9 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const int first = grid[j, i].size();
     Stand(grid[j, i], stands[j, i], grown, MatrixIdentity(), look.trees);
     Blend(grid[j, i], first, at, butt, bed, soil);
+    if (far) {
+      sketches[j, i].push_back(SketchOf(grown, at, butt.girth, look.trees));
+    }
   }
   const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
   const std::vector<Rock> stones = CampfireStones(campfires);
@@ -193,8 +219,18 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
           std::clamp(static_cast<int>((rock.z + terrain.half_size()) / size), 0,
                      across - 1);
       const int first = grid[j, i].size();
-      AddFaces(grid[j, i], GrowRock(rock.seed, rock.size, colours),
-               RockTransform(rock, terrain), WHITE);
+      const std::vector<Face> stone = GrowRock(rock.seed, rock.size, colours);
+      const Matrix lies = RockTransform(rock, terrain);
+      AddFaces(grid[j, i], stone, lies, WHITE);
+      if (far && rock.size >= Terrain::kBoulder) {
+        Chunk::Sketch& sketch = sketches[j, i].emplace_back();
+        for (const Face& face : stone) {
+          sketch.faces.push_back({.a = Vector3Transform(face.a, lies),
+                                  .b = Vector3Transform(face.b, lies),
+                                  .c = Vector3Transform(face.c, lies),
+                                  .color = face.color});
+        }
+      }
       BlendRock(grid[j, i], first, rock.size, worn, soil);
     }
   }
@@ -208,6 +244,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     tread(piece.at);
     const auto [j, i] = square(piece.at.x, piece.at.z);
     Stand(grid[j, i], stands[j, i], piece.faces, MatrixIdentity(), WHITE, true);
+    built[j, i] = 1;
   }
   for (const WallPiece& piece : StoneWall(terrain, own.town())) {
     tread(piece.at);
@@ -217,6 +254,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
           true);
     BlendWall(grid[j, i], first, own.town().stone_wall(), soil);
     AddLeaves(grid[j, i], stands[j, i], piece.leaves);
+    built[j, i] = 1;
   }
   for (const Placed& building : placed) {
     const Vector3& at = building.frame.origin;
@@ -253,6 +291,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       }
     };
     add(grid[j, i], stands[j, i], parts.solid);
+    built[j, i] = 1;
     add(trim[j, i], trims_of[j, i], parts.trim);
     add(patch.triangles, patch.stands, parts.fine);
     for (const HungLine& line : parts.lines) {
@@ -264,6 +303,7 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const auto [j, i] = square(landmark.x(), landmark.z());
     AddFaces(grid[j, i], BuildLandmark(terrain, own.stones(), landmark),
              MatrixIdentity(), WHITE);
+    built[j, i] = 1;
   }
 
   // What's too big to stand on the ground without a trace.
@@ -316,6 +356,8 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       const Mesh mesh = grid[j, i].Upload();
       Chunk chunk{.model = model(mesh),
                   .box = GetMeshBoundingBox(mesh),
+                  .sketches = std::move(sketches[j, i]),
+                  .built = built[j, i] != 0,
                   .stands = std::move(stands[j, i])};
       if (marks[j, i].size() > 0) {
         chunk.marks = model(marks[j, i].Upload());

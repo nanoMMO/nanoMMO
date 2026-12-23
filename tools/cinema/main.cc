@@ -320,6 +320,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     if (still < 0 || frame == still) {
       post.Begin(graphics, options.width, options.height);
       post.set_sun(renderer.camera(), renderer.atmosphere());
+      post.set_aloft(renderer.Aloft());
       renderer.set_heat(post.heat());
       renderer.Draw();
       post.End();

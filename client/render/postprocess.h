@@ -53,6 +53,8 @@ class PostProcess {
 
   /// Projects the sun for the shafts. Also takes bloom and grade parameters.
   void set_sun(const Camera3D& camera, const Atmosphere& atmosphere);
+  /// Renderer::Aloft(). Outlines reach further from above.
+  void set_aloft(float aloft) { aloft_ = aloft; }
 
   /// Strength of a heavy hit, [0, 1].
   void set_jolt(float jolt) { jolt_ = jolt; }
@@ -98,6 +100,7 @@ class PostProcess {
   RenderTexture2D shafts_{};
   /// Screen position in [0, 1], y up. A black shaft_light_ disables the shafts.
   Vector2 sun_{0.5f, 0.5f};
+  float aloft_ = 0.0f;
   std::array<float, 3> shaft_light_{};
   float bloom_ = 0.25f;
   float soft_bloom_ = 0.0f;
