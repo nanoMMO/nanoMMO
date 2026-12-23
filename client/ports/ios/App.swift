@@ -1,4 +1,4 @@
-// A WKWebView that plays the web build's page, from the app's web/ folder.
+// Shell app with a WKWebView that runs the web build bundled in web/.
 import UIKit
 import WebKit
 
@@ -34,9 +34,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
   private lazy var webView: WKWebView = {
     let configuration = WKWebViewConfiguration()
     configuration.setURLSchemeHandler(GameFiles(), forURLScheme: GameFiles.scheme)
-    // Lets the sound start before the player's first tap.
+    // Allow audio without a user gesture.
     configuration.mediaTypesRequiringUserActionForPlayback = []
-    // For xcrun simctl launch --console to show the page's console.
+    // Forwards the page's console to stdout, for simctl launch --console.
     configuration.userContentController.addUserScript(
       WKUserScript(
         source: """
@@ -51,7 +51,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
     configuration.userContentController.add(ConsoleLines(), name: "console")
     let webView = WKWebView(frame: .zero, configuration: configuration)
-    // The page keeps clear of the cutout by its own safe area.
+    // The page handles the safe area with env(safe-area-inset-*).
     webView.scrollView.contentInsetAdjustmentBehavior = .never
     webView.scrollView.isScrollEnabled = false
     webView.scrollView.bounces = false
@@ -59,7 +59,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     webView.isOpaque = false
     webView.backgroundColor = .black
     webView.scrollView.backgroundColor = .black
-    // For Safari's Web Inspector.
+    // Enables Safari's Web Inspector.
     webView.isInspectable = true
     return webView
   }()
@@ -71,7 +71,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    // iOS keeps the launch argument -gateway in the defaults.
+    // The launch argument -gateway is available through UserDefaults.
     var page = URLComponents()
     page.scheme = GameFiles.scheme
     page.host = "game"
@@ -82,7 +82,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     webView.load(URLRequest(url: page.url!))
   }
 
-  // iOS shows a keyboard for the first responder alone.
+  // The keyboard needs the web view as first responder.
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     webView.becomeFirstResponder()
   }
@@ -92,7 +92,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
   override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
-// A file URL has no type, and no origin to fetch from.
+// Serves the bundle over a custom scheme. file:// URLs have no MIME type and no
+// origin for fetch().
 final class GameFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "nanommo"
 
@@ -128,11 +129,11 @@ final class GameFiles: NSObject, WKURLSchemeHandler {
     task.didFinish()
   }
 
-  // A file is sent whole in start, which leaves none to stop.
+  // start() completes synchronously, so there's nothing to cancel.
   func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
 }
 
-// Flushed a line at a time, for them to show as they come.
+// Writes unbuffered, line by line.
 final class ConsoleLines: NSObject, WKScriptMessageHandler {
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage

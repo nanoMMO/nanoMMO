@@ -3,7 +3,7 @@
 
 namespace nanommo {
 
-/// std::cout and std::cerr go to Android's log, under the tag nanommo.
+/// Redirects std::cout and std::cerr to logcat, tag "nanommo".
 void LogToLogcat();
 
 }  // namespace nanommo

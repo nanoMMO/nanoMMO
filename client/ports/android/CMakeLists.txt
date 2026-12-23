@@ -1,4 +1,4 @@
-# The SDK's build tools make the APK, without Gradle.
+# Builds the APK with the SDK's build tools, without Gradle.
 set(NANOMMO_ANDROID_SDK "$ENV{ANDROID_HOME}" CACHE PATH "The Android SDK")
 set(NANOMMO_ANDROID_BUILD_TOOLS 36.0.0 CACHE STRING
   "The SDK's build tools the APK is made with")
@@ -14,13 +14,13 @@ if(NOT EXISTS ${tools}/aapt2 OR NOT EXISTS ${android_jar})
     "\"${NANOMMO_ANDROID_SDK}\"")
 endif()
 
-# Android wants a whole number that goes up with each version.
+# versionCode has to increase with each release.
 math(EXPR version_code "${PROJECT_VERSION_MAJOR} * 1000000
   + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
 set(apk ${CMAKE_BINARY_DIR}/apk)
 configure_file(AndroidManifest.xml.in ${apk}/AndroidManifest.xml @ONLY)
 
-# The debug key Android Studio makes, or one made here.
+# The debug key of Android Studio, created if missing.
 set(keystore $ENV{HOME}/.android/debug.keystore)
 if(NOT EXISTS ${keystore})
   file(MAKE_DIRECTORY $ENV{HOME}/.android)
@@ -32,8 +32,8 @@ if(NOT EXISTS ${keystore})
   )
 endif()
 
-# Made on each build, for the current certificate to be in it. The licensed
-# sounds and the library's debug info stay out.
+# Runs on each build, to pick up the current CA certificate. The licensed
+# recordings and the debug symbols are left out.
 set(assets "")
 foreach(folder ${shipped})
   list(APPEND assets
@@ -59,7 +59,7 @@ add_custom_target(nanommo_apk ALL
     ${apk}/res.zip
   COMMAND ${CMAKE_COMMAND} -E chdir ${apk} zip -q -r unaligned.apk lib
   COMMAND ${tools}/zipalign -f 4 ${apk}/unaligned.apk ${apk}/aligned.apk
-  # Keeps Java from warning that apksigner loads native code.
+  # Silences Java's warning about native code in apksigner.
   COMMAND ${tools}/apksigner -J-enable-native-access=ALL-UNNAMED sign
     --ks ${keystore} --ks-pass pass:android
     --out ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/nanommo.apk ${apk}/aligned.apk

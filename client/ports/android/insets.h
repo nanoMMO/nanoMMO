@@ -5,7 +5,7 @@
 
 namespace nanommo::android {
 
-/// In pixels, in to the system's bars and the camera's cutout.
+/// Pixels covered by the system bars and the display cutout.
 SafeArea Insets();
 
 }  // namespace nanommo::android

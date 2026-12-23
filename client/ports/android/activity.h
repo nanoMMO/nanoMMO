@@ -9,15 +9,16 @@ struct android_app;
 
 namespace nanommo::android {
 
-/// raylib keeps it from android_main on.
+/// The android_app that raylib's android_main received.
 android_app* App();
 
 jobject Activity();
 
-/// Where the app can write.
+/// Internal storage of the app, writable.
 std::string DataFolder();
 
-/// Attaches the thread to Java while it lives, as raylib detaches it.
+/// JNI environment of the current thread, which stays attached while this
+/// lives.
 class Java {
  public:
   Java();
@@ -28,7 +29,7 @@ class Java {
 
   JNIEnv* operator->() const { return env_; }
 
-  /// The signature is as javap -s prints one.
+  /// signature in JNI form, as printed by `javap -s`.
   jmethodID Method(jobject object, const char* name,
                    const char* signature) const;
 
@@ -36,12 +37,13 @@ class Java {
 
   jobject WindowsView() const;
 
-  /// Forgets the exception too, as a call made with one waiting ends the app.
+  /// Returns true and clears the exception if one is pending. A JNI call with a
+  /// pending exception aborts the app.
   bool Threw() const;
 
  private:
   JNIEnv* env_ = nullptr;
-  // Whether this one attached the thread, and has to detach it.
+  // This object attached the thread and must detach it.
   bool joined_ = false;
 };
 

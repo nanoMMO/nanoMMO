@@ -14,7 +14,8 @@ int Pixels(const Java& java, jobject object, const char* name) {
   return java->CallIntMethod(object, java.Method(object, name, "()I"));
 }
 
-// The lesser, as one counts the keyboard and the other a hidden bar.
+// Minimum of both, since the system inset includes the keyboard and the stable
+// one hidden bars.
 float Bar(const Java& java, jobject insets, const char* system,
           const char* stable) {
   return static_cast<float>(
@@ -30,7 +31,7 @@ float Cutout(const Java& java, jobject cutout, const char* side) {
 
 SafeArea Insets() {
   const Java java;
-  // None until the window is on the screen.
+  // null until the window is attached.
   const jobject insets = java.Get(java.WindowsView(), "getRootWindowInsets",
                                   "()Landroid/view/WindowInsets;");
   if (java.Threw() || insets == nullptr) {

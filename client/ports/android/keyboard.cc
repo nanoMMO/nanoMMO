@@ -15,7 +15,7 @@ namespace nanommo::android {
 
 namespace {
 
-// KeyCharacterMap.VIRTUAL_KEYBOARD and KeyCharacterMap.COMBINING_ACCENT.
+// From android.view.KeyCharacterMap.
 constexpr jint kVirtualKeyboard = -1;
 constexpr jint kCombiningAccent = INT32_MIN;
 
@@ -23,10 +23,11 @@ bool typing = false;
 std::u32string typed;
 bool cancelled = false;
 bool back = false;
-// raylib's handler, which ours stands in front of.
+// raylib's input handler, called by OnInput().
 int32_t (*raylibs)(android_app*, AInputEvent*) = nullptr;
 
-// Or 0 for none. The NDK leaves this to Java's KeyCharacterMap.
+// Code point of a key, 0 if none. The NDK has no API for this, so call
+// KeyCharacterMap.
 char32_t Character(int32_t device, int32_t key, int32_t meta) {
   const Java java;
   const jclass maps = java->FindClass("android/view/KeyCharacterMap");
@@ -41,7 +42,7 @@ char32_t Character(int32_t device, int32_t key, int32_t meta) {
   }
   const jint character =
       java->CallIntMethod(map, java.Method(map, "get", "(II)I"), key, meta);
-  // An accent waits for its letter.
+  // Dead key. Composition isn't supported.
   if (java.Threw() || (character & kCombiningAccent) != 0) {
     return 0;
   }
@@ -50,7 +51,7 @@ char32_t Character(int32_t device, int32_t key, int32_t meta) {
 
 int32_t OnInput(android_app* app, AInputEvent* event) {
   if (AInputEvent_getType(event) != AINPUT_EVENT_TYPE_KEY) {
-    // raylib counts a finger Android takes for a gesture as lifting.
+    // raylib reports a cancelled touch as a lifted finger.
     cancelled = cancelled ||
                 (AInputEvent_getType(event) == AINPUT_EVENT_TYPE_MOTION &&
                  (AMotionEvent_getAction(event) & AMOTION_EVENT_ACTION_MASK) ==
@@ -63,7 +64,7 @@ int32_t OnInput(android_app* app, AInputEvent* event) {
                     AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN);
     return raylibs(app, event);
   }
-  // The volume is the phone's.
+  // The system handles the volume keys.
   if (key == AKEYCODE_VOLUME_UP || key == AKEYCODE_VOLUME_DOWN ||
       key == AKEYCODE_VOLUME_MUTE) {
     return 0;
@@ -102,7 +103,7 @@ jobject Keyboards(const Java& java) {
       java->NewStringUTF("input_method"));
 }
 
-// raylib's is set as the window opens.
+// raylib installs its handler when the window opens.
 void Listen() {
   if (raylibs == nullptr) {
     raylibs = App()->onInputEvent;
@@ -112,7 +113,7 @@ void Listen() {
 
 }  // namespace
 
-// ANativeActivity_showSoftInput asks on a view that isn't the focused one.
+// ANativeActivity_showSoftInput fails if its view doesn't have the focus.
 void ShowKeyboard() {
   const Java java;
   const jobject manager = Keyboards(java);

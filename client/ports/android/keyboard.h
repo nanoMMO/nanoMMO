@@ -8,16 +8,17 @@ namespace nanommo::android {
 void ShowKeyboard();
 void HideKeyboard();
 
-/// While a text field has the keys, they go to TakeTyped and not to raylib.
+/// While true, key events go to TakeTyped() instead of raylib.
 void TypeWithKeys(bool typing);
 
-/// In Unicode, with backspace, Enter and Escape (Android's Back) as ASCII.
+/// Code points typed since the last call, with backspace, Enter and Escape
+/// (Back) as ASCII control characters.
 std::u32string TakeTyped();
 
-/// Since this was last asked, as Android does for a swipe for Back.
+/// True if a touch was cancelled since the last call, as for the Back swipe.
 bool TakeCancelled();
 
-/// Since this was last asked, outside a text field.
+/// True if Back was pressed since the last call, outside a text field.
 bool TakeBack();
 
 }  // namespace nanommo::android

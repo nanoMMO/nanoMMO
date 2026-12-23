@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- In place of Emscripten's page. client/ui/safe_area.cc reads #safe-area, and
-     library_nanommo.js #text-bar. -->
+<!-- Replaces Emscripten's default shell. #safe-area is read by
+     client/ui/safe_area.cc, #text-bar is used by library_nanommo.js. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -48,7 +48,7 @@
         background: #1e0e11;
         color: #f3e9dc;
         caret-color: #ffd34d;
-        /* 16 pixels, or a phone zooms the page in as it's focused. */
+        /* Phones zoom in on a focused input below 16 px. */
         font: 16px system-ui, -apple-system, sans-serif;
       }
       #text-bar::placeholder {

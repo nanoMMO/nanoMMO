@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13 would otherwise leave a black band by the camera cutout. -->
+<!-- Draws into the display cutout. Android 13 letterboxes it by default. -->
 <resources>
   <style name="Game" parent="@android:style/Theme.NoTitleBar.Fullscreen">
     <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>

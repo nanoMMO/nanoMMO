@@ -59,15 +59,16 @@ target_link_libraries(nanommo_client_core PUBLIC
   nanommo_world asio
   absl::any_invocable absl::hash absl::memory absl::no_destructor absl::status absl::statusor absl::strings
 )
-# Jolt's compiler flags stay with the files that include it.
+# PRIVATE keeps Jolt's compile flags from the dependents.
 target_link_libraries(nanommo_client_core PRIVATE Jolt)
-# A browser gives a page no sockets, which leaves it the gateway's WebSocket.
+# Browsers have no raw sockets, so the web build connects to the gateway over
+# WebSocket.
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
 else()
   target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/datagrams.cc net/servers.cc)
 endif()
-# raylib compiles in the NDK glue, whose header is in the NDK.
+# raylib compiles the native app glue. This adds its header from the NDK.
 if(ANDROID)
   target_sources(nanommo_client_core PRIVATE
     ports/android/activity.cc ports/android/insets.cc ports/android/intent.cc
@@ -142,12 +143,13 @@ add_library(nanommo_client_app
 )
 target_link_libraries(nanommo_client_app PUBLIC nanommo_client_core)
 
-# On Android the client is libmain.so, whose entry point our code doesn't call.
+# NativeActivity loads libmain.so. -u keeps its entry point, which nothing
+# references.
 if(ANDROID)
   add_library(nanommo_client SHARED main.cc)
   set_target_properties(nanommo_client PROPERTIES OUTPUT_NAME main)
   target_link_options(nanommo_client PRIVATE -u ANativeActivity_onCreate)
-  # raylib links OpenGL ES 2.0's library, and its 3.0 calls are in GLESv3.
+  # raylib links only GLESv2, but uses GLES 3.0 functions.
   target_link_libraries(nanommo_client PRIVATE GLESv3)
 else()
   add_executable(nanommo_client main.cc)
@@ -164,8 +166,8 @@ if(NANOMMO_PACK_CONTENT)
   add_dependencies(nanommo_client nanommo_client_pack)
 endif()
 
-# The music stays out for its size. SHELL: keeps CMake from dropping a repeated
-# --preload-file, and Asyncify lets raylib's wait hand back to the browser.
+# No music, for the download size. SHELL: stops CMake from deduplicating
+# --preload-file. Asyncify lets raylib's blocking wait yield to the browser.
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")
   set(preloads "")
@@ -188,7 +190,7 @@ if(EMSCRIPTEN)
   set_property(TARGET nanommo_client APPEND PROPERTY
     LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/shell.html
     ${CMAKE_CURRENT_SOURCE_DIR}/ports/web/library_nanommo.js)
-  # The sound player, the benchmark and the tests run on this machine.
+  # Tools and tests are built for the host only.
   return()
 endif()
 
@@ -197,12 +199,12 @@ if(ANDROID)
   return()
 endif()
 
-# The system's C++ runtime may be older than the compiler's.
+# The target's libstdc++ may be older than the compiler's.
 if(NANOMMO_PACKAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_link_options(nanommo_client PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-# Named one by one to leave out the weather's sounds, which are licensed.
+# Listed by name to leave out the licensed weather recordings.
 install(TARGETS nanommo_client RUNTIME DESTINATION . COMPONENT client)
 foreach(folder ${shipped} music)
   install(DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${folder}
@@ -214,14 +216,14 @@ endif()
 install(FILES ${PROJECT_SOURCE_DIR}/deploy/client-README.md
   DESTINATION . RENAME README.md COMPONENT client)
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE DESTINATION . COMPONENT client)
-# As linux-x86_64, unless it's given one, such as the release's linux-amd64.
+# Default "linux-x86_64". Releases set "linux-amd64".
 if(NOT CPACK_SYSTEM_NAME)
   string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}"
     CPACK_SYSTEM_NAME)
 endif()
 set(CPACK_PACKAGE_NAME nanommo)
 set(CPACK_GENERATOR TGZ)
-# Leaves out the install rules of the libraries we fetch.
+# Excludes the install rules of the fetched dependencies.
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_ALL client)
 set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
@@ -260,7 +262,7 @@ target_compile_definitions(nanommo_client_tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(nanommo_client_tests)
 
-# The printers' check of the client's interpolation, in a debug build.
+# Tests the GDB pretty-printers against the client's interpolation.
 if(GDB AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   add_test(NAME GdbPrinters.Client
     COMMAND ${GDB} -batch -nx -x ${PROJECT_SOURCE_DIR}/scripts/gdb/check.py
