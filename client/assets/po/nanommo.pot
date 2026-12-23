@@ -1431,6 +1431,18 @@ msgstr ""
 msgid "High"
 msgstr ""
 
+#: client/ui/menu.h
+msgid "Smooth"
+msgstr ""
+
+#: client/ui/menu.h
+msgid "On twos"
+msgstr ""
+
+#: client/ui/menu.h
+msgid "On threes"
+msgstr ""
+
 #: client/ui/merchant_window.cc
 msgid "Take your time, and tell me what you like."
 msgstr ""
@@ -1824,6 +1836,10 @@ msgstr ""
 
 #: client/ui/settings_page.cc
 msgid "Art style"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Animation"
 msgstr ""
 
 #: client/ui/settings_page.cc

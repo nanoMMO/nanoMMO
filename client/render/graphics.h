@@ -6,6 +6,10 @@ namespace nanommo {
 /// Density and draw distance of the grass.
 enum class GrassDetail { kOff, kLow, kMedium, kHigh };
 
+/// Poses a second of the figures. On twos and threes are terms of drawn
+/// animation for 12 and 8, with two or three frames of film to a drawing.
+enum class Poses { kSmooth, kOnTwos, kOnThrees };
+
 /// Graphics options of the settings window.
 struct GraphicsSettings {
   bool bloom = true;
@@ -39,6 +43,8 @@ struct GraphicsSettings {
 
   /// Index into Styles().
   int style = 0;
+
+  Poses poses = Poses::kSmooth;
 
   bool operator==(const GraphicsSettings&) const = default;
 };

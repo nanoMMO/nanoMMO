@@ -18,6 +18,7 @@
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
 #include "client/figures/fx.h"
+#include "client/figures/held_poses.h"
 #include "client/figures/limbs.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
@@ -162,6 +163,8 @@ class Renderer {
   const std::vector<Bulk>& bulks() const { return bulks_; }
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
+
+  void set_poses(Poses poses);
   /// Index into Styles().
   void set_style(int style) { style_ = style; }
 
@@ -242,6 +245,7 @@ class Renderer {
 
   void Struck(uint32_t monster, uint32_t player) {
     reactions_.Hit(monster, player);
+    held_poses_.Hit(monster, player);
   }
 
   /// Strength of a heavy hit, [0, 1]. Fades out over kJoltTime seconds.
@@ -431,6 +435,7 @@ class Renderer {
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
+  HeldPoses held_poses_;
   Limbs limbs_;
   Spiders spiders_;
   std::unique_ptr<Sky> sky_dome_;

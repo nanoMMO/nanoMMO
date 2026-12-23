@@ -223,6 +223,7 @@ void App::Draw() {
     renderer_.set_soft_light(graphics.soft_light);
     renderer_.set_reflections(graphics.reflections);
     renderer_.set_grass(graphics.grass);
+    renderer_.set_poses(graphics.poses);
     renderer_.set_style(graphics.style);
     renderer_.set_clear(loading_.clear());
     post_.Begin(graphics);

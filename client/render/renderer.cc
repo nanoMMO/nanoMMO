@@ -816,6 +816,11 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
   }
 }
 
+void Renderer::set_poses(Poses poses) {
+  constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
+  held_poses_.set_rate(kRates[static_cast<std::size_t>(poses)]);
+}
+
 void Renderer::Jolt(float strength) {
   if (strength >= jolt()) {
     jolt_ = std::clamp(strength, 0.0f, 1.0f);
@@ -890,6 +895,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
+  held_poses_.Apply(figures_, seconds);
   for (const auto& [at, reach] : fx_->TakeShocks()) {
     // Ripples on water, particles on land.
     if (terrain_ && terrain_->Height(at.x, at.z) < Terrain::kSeaLevel + 0.3f) {

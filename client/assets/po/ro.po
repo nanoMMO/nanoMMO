@@ -1449,6 +1449,18 @@ msgstr "Medie"
 msgid "High"
 msgstr "Ridicată"
 
+#: client/ui/menu.h
+msgid "Smooth"
+msgstr "Fluidă"
+
+#: client/ui/menu.h
+msgid "On twos"
+msgstr "12 poziții pe secundă"
+
+#: client/ui/menu.h
+msgid "On threes"
+msgstr "8 poziții pe secundă"
+
 #: client/ui/merchant_window.cc
 msgid "Take your time, and tell me what you like."
 msgstr "Fără grabă, marfa e la vedere."
@@ -1849,6 +1861,10 @@ msgstr "Breasla"
 #: client/ui/settings_page.cc
 msgid "Art style"
 msgstr "Stil grafic"
+
+#: client/ui/settings_page.cc
+msgid "Animation"
+msgstr "Animație"
 
 #: client/ui/settings_page.cc
 msgid "Heavy blows"
