@@ -83,10 +83,19 @@ in the repo.
 #### Figures
 
 A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
-are round-ended limbs between rig joints and low-poly balls at a joint, mirrorable left to right.
-The client builds them at the rest pose with all corners of a part bound to its bone, which poses
-parts rigidly, like a jointed doll. The content checks refuse a part on a joint the rig lacks.
+are round-ended limbs between rig joints, low-poly balls at a joint and shells through rings,
+mirrorable left to right. The client builds them at the rest pose with all corners of a limb or a ball
+bound to its bone, which poses them rigidly, like a jointed doll. The content checks refuse a part on
+a joint the rig lacks.
 
+- A shell is a surface through elliptical rings, which draws what limbs and balls are too round for,
+  such as the plates, sleeves, collars, skirts and boots of armor (`client/figures/shells.cc`). It
+  covers a sweep of degrees around the way it faces, or closes into a tube, and can be split into
+  overlapping lames with a rim, a ridge, pleats and straps with buckles and studs, all from fields of
+  the part.
+- A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
+  a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
+  one, which has the skirt of a coat follow both thighs.
 - Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
@@ -286,6 +295,8 @@ that three damped springs bend.
   shrinks slowly, which keeps the cloth still while an arm swings under it.
 - On a mount the cloth follows the animal's back and hangs over its sides.
 - The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
+- A cloak is shaded as a figure (`rimmed` in `world.frag`), which has the woodblock print keep the color
+  of its cloth as it keeps the colors of clothes.
 
 ## Moves and fx
 

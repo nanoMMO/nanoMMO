@@ -106,27 +106,68 @@ float GirthOf(const rig::Build& build) {
   return std::max({build.girth(), build.limbs(), build.belly()});
 }
 
+// Factor on the width of a part on a bone, or 0 to keep it. `round` is set for
+// the belly.
+float GirthAt(const rig::Build& build, std::string_view bone, bool* round) {
+  *round = bone == "Hips" || bone == "Spine";
+  if (bone == "Head") {
+    return 0.0f;
+  }
+  if (*round && build.belly() > 0.0f) {
+    return build.belly();
+  }
+  *round = false;
+  return bone == "Hips" || bone.starts_with("Spine") || bone == "Neck"
+             ? build.girth()
+             : build.limbs();
+}
+
+void Thicken(const rig::Build& build, std::string_view bone,
+             figures::Shell& shell) {
+  for (figures::Ring& ring : *shell.mutable_rings()) {
+    bool round = false;
+    const auto by = [&](std::string_view joint, bool* rounded) {
+      const float girth = GirthAt(build, joint, rounded);
+      return girth > 0.0f ? girth : 1.0f;
+    };
+    const std::string_view on = ring.bone().empty() ? bone : ring.bone();
+    const bool trunk = on == "Hips" || on.starts_with("Spine");
+    float girth = by(on, &round);
+    float deep = round ? girth * std::sqrt(girth) : girth;
+    if (ring.share() > 0.0f) {
+      bool other = false;
+      const float with = by(ring.with(), &other);
+      girth = std::lerp(girth, with, ring.share());
+      deep = std::lerp(deep, with, ring.share());
+    }
+    const float depth = ring.depth() > 0.0f ? ring.depth() : ring.width();
+    ring.set_depth(
+        depth * std::min(deep, std::max(ring.width() / depth, 1.0f) * girth));
+    ring.set_width(ring.width() * girth);
+    if (trunk) {
+      ring.mutable_at()->set_x(ring.at().x() * girth);
+      ring.mutable_at()->set_z(ring.at().z() * girth);
+    }
+  }
+}
+
 std::vector<figures::Part> Thickened(std::vector<figures::Part> body,
                                      const rig::Build* build) {
   if (build == nullptr) {
     return body;
   }
   for (figures::Part& part : body) {
-    const std::string_view bone = part.bone();
-    if (bone == "Head") {
+    if (part.has_shell()) {
+      Thicken(*build, part.bone(), *part.mutable_shell());
       continue;
     }
-    const bool round = bone == "Hips" || bone == "Spine";
-    const bool trunk = round || bone.starts_with("Spine") || bone == "Neck";
-    float by = trunk ? build->girth() : build->limbs();
-    if (round && build->belly() > 0.0f) {
-      by = build->belly();
-      if (part.flatten() > 0.0f) {
-        part.set_flatten(std::min(1.0f, part.flatten() * std::sqrt(by)));
-      }
-    }
+    bool round = false;
+    const float by = GirthAt(*build, part.bone(), &round);
     if (by <= 0.0f) {
       continue;
+    }
+    if (round && part.flatten() > 0.0f) {
+      part.set_flatten(std::min(1.0f, part.flatten() * std::sqrt(by)));
     }
     part.set_start_radius(part.start_radius() * by);
     part.set_end_radius(part.end_radius() * by);
