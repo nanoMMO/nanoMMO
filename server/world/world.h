@@ -28,6 +28,7 @@
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
 #include "server/world/air.h"
+#include "server/world/blights.h"
 #include "server/world/drops.h"
 #include "server/world/duels.h"
 #include "server/world/history.h"
@@ -143,6 +144,8 @@ struct Player {
   std::chrono::nanoseconds burning{0};
   int burn = 0;
   std::chrono::nanoseconds burnt{0};
+  /// Time on corrupted ground since it last hurt.
+  std::chrono::nanoseconds sickened{0};
 };
 
 /// Meters.
@@ -201,6 +204,9 @@ struct Monster {
   std::size_t phase = 0;
   /// Id of the boss that summoned this add, or 0. Adds don't respawn.
   uint32_t called_by = 0;
+  bool corrupted = false;
+  /// max_health without the corruption.
+  int sound_health = 0;
   Coordinate home_x;
   Coordinate home_z;
   int home_storey = 0;
@@ -420,6 +426,9 @@ class World {
 
   void SetFires(std::vector<Position> fires) { fires_ = std::move(fires); }
 
+  void SetBlights(Blights blights) { blights_ = std::move(blights); }
+  const Blights& blights() const { return blights_; }
+
   /// burn is damage per second. Overlapping fires keep the higher values.
   void Ignite(uint32_t id, Player& player, int burn,
               std::chrono::nanoseconds lasting);
@@ -574,6 +583,7 @@ class World {
 
   std::vector<Razing> TakeRazings();
 
+  /// By chance the monster is corrupted, and again each time it respawns.
   uint32_t Spawn(Monster monster);
 
   uint32_t Spawn(Npc npc);
@@ -688,6 +698,8 @@ class World {
   void Spread();
   void Shift(Monster& monster, float dx, float dz);
   void CallAdds(uint32_t id, std::size_t phase);
+  /// Rolls the corruption of a monster that spawns, at full health.
+  void Corrupt(Monster& monster);
   /// Shared with the field units, which clients see as monsters.
   uint32_t NextId();
   void Announce(const Monster& boss,
@@ -715,6 +727,8 @@ class World {
   /// Bypasses armor. monster is a kind, or 0 for none.
   void Suffer(uint32_t id, Player& player, int damage, uint32_t monster);
   void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Takes a share of the health of a player on corrupted ground.
+  void Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Hits players at their current position.
   void LandSkill(const Monster& monster, uint32_t side = 0);
   /// Gives the quests with `starts`, each once per character.
@@ -727,6 +741,7 @@ class World {
   Terrain terrain_;
   std::shared_ptr<const Content> content_;
   std::vector<Position> fires_;
+  Blights blights_;
   std::shared_ptr<Paths> paths_;
   IdMap<Player> players_;
   IdMap<Monster> monsters_;

@@ -6,19 +6,26 @@
 #include <vector>
 
 #include "common/terrain/coordinate.h"
+#include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
-/// A* over the floors and stairs of a castle and the ground around it. The
-/// graph is built once from the walkable squares of each storey.
+/// A* over the floors and stairs of a site of Storeys and the ground around it.
+/// The graph is built once from the walkable squares of each storey. The ground
+/// is left out if the site has no way in.
 class StoreyPaths {
  public:
   /// Side of a square in meters.
   static constexpr float kSquare = 0.5f;
 
-  /// The terrain must have storeys().
-  explicit StoreyPaths(const Terrain& terrain);
+  /// `site` is an index into the sites of the terrain's storeys().
+  StoreyPaths(const Terrain& terrain, int site);
+
+  /// Whether the site covers the position.
+  bool Has(Position at) const {
+    return bounds_.Has(at.x.metres(), at.z.metres());
+  }
 
   /// As Paths::Find().
   std::vector<Position> Find(const Terrain& terrain, Position from,
@@ -56,6 +63,7 @@ class StoreyPaths {
   int SpotNear(const Terrain& terrain, Position at) const;
   float Estimate(int spot, int goal) const;
 
+  Storeys::Bounds bounds_;
   std::vector<Layer> layers_;
   std::vector<Spot> spots_;
   // Neighbor by spot and direction (kWays), or -1.

@@ -28,8 +28,8 @@ add_library(nanommo_client_core
   net/interpolation.cc
   ui/character_screen.cc
   ui/chat_window.cc ui/events_window.cc ui/talk_window.cc ui/trainer_window.cc ui/merchant_window.cc ui/design_window.cc ui/quest_window.cc ui/herald_window.cc render/picking.cc
-  figures/animator.cc figures/drop_models.cc figures/lying_drops.cc figures/held_poses.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/legs.cc figures/rigged.cc figures/idles.cc figures/fx.cc figures/blows.cc figures/arts.cc figures/showpieces.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/shells.cc figures/hair.cc figures/head.cc figures/outfits.cc figures/cloaks.cc render/spread.cc render/triangles.cc scenery/ground.cc scenery/roots.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/crystals.cc figures/weapons.cc figures/slings.cc scenery/chunks.cc
-  scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/grass.cc scenery/roads.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc render/shadows.cc render/reflections.cc render/plan.cc render/glow.cc scenery/ground_map.cc
+  figures/animator.cc figures/drop_models.cc figures/lying_drops.cc figures/held_poses.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/legs.cc figures/rigged.cc figures/idles.cc figures/fx.cc figures/blows.cc figures/arts.cc figures/showpieces.cc figures/growth.cc figures/pieces.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/solids.cc figures/skin.cc figures/shells.cc figures/hair.cc figures/head.cc figures/outfits.cc figures/cloaks.cc figures/corruption.cc render/spread.cc render/cells.cc render/triangles.cc scenery/ground.cc scenery/roots.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/crystals.cc figures/weapons.cc figures/slings.cc scenery/chunks.cc
+  scenery/sea.cc scenery/wake.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/blight.cc scenery/terminals.cc scenery/grass.cc scenery/roads.cc scenery/footbridge.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc render/shadows.cc render/reflections.cc render/plan.cc render/glow.cc scenery/ground_map.cc
   physics/physics.cc figures/limbs.cc
   scenery/gate.cc scenery/standards.cc scenery/towers.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/wall_line.cc scenery/bark.cc scenery/creepers.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
@@ -37,7 +37,7 @@ add_library(nanommo_client_core
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/towers.cc scenery/castle/walls.cc
   scenery/carpentry.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
-  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
+  render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/standing_glass.cc render/tally.cc render/cursor.cc ui/map.cc scenery/eruption.cc scenery/vista.cc
   render/style.cc render/instances.cc
   ui/looks/carve.cc ui/looks/castle_print.cc ui/looks/chart.cc ui/looks/dark.cc ui/looks/fight.cc ui/looks/grounds.cc ui/looks/hand.cc ui/looks/town_print.cc ui/looks/woodblock.cc
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/sight.cc
@@ -273,7 +273,7 @@ include(CPack)
 
 add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
-  render/glsl_test.cc render/wires_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/drop_models_test.cc figures/lying_drops_test.cc ui/drop_names_test.cc figures/footing_test.cc figures/characters_test.cc
+  render/glsl_test.cc render/wires_test.cc render/standing_glass_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/drop_models_test.cc figures/lying_drops_test.cc ui/drop_names_test.cc figures/footing_test.cc figures/characters_test.cc
   physics/physics_test.cc figures/limbs_test.cc figures/moves_test.cc figures/idles_test.cc figures/rig_test.cc figures/fx_test.cc figures/blows_test.cc figures/telegraphs_test.cc figures/growth_test.cc
   render/triangles_test.cc render/style_test.cc
   figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
@@ -290,7 +290,7 @@ add_executable(nanommo_client_tests
   scenery/daylight_test.cc sound/ambience_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc
-  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/knots_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/instances_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/undergrowth_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
+  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/knots_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/instances_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/footbridge_test.cc scenery/undergrowth_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/terminals_test.cc scenery/blight_test.cc figures/corruption_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

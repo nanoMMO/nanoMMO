@@ -14,6 +14,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/world/walking.h"
@@ -281,7 +282,7 @@ TEST(Air, StaysLowUnderACeilingAndInADoorway) {
       {.x = 2.0f, .half_x = 0.1f, .half_z = 4.0f, .low = -1.0f, .high = 2.6f}};
   plan.doorways = {
       {.x = 2.0f, .along_x = true, .half = 0.8f, .reach = 0.6f, .top = 2.1f}};
-  const Storeys storeys(plan);
+  const Storeys storeys({plan});
   const auto room = [&storeys](float x, float z, float level) {
     return storeys.RoomAt(1, level, x, z, -5.0f, false);
   };
@@ -303,7 +304,7 @@ TEST(Air, LandsOnFloorsAndRailsAndFallsPastThem) {
                   .low = 0.0f,
                   .high = 1.9f,
                   .open = true}};
-  const Storeys storeys(plan);
+  const Storeys storeys({plan});
   const auto room = [&storeys](float x, float level) {
     return storeys.RoomAt(0, level, x, 0.0f, 0.0f, false);
   };
@@ -316,6 +317,43 @@ TEST(Air, LandsOnFloorsAndRailsAndFallsPastThem) {
   EXPECT_FLOAT_EQ(room(1.8f, 1.85f)->rest, 0.9f);
   EXPECT_FLOAT_EQ(room(2.3f, 1.85f)->rest, 0.0f);
   EXPECT_GT(room(2.3f, 1.85f)->off_x, 0.9f);
+}
+
+TEST(Air, LandsOnTheDeckOfABridgeAndFallsOverItsRail) {
+  const Terrain& meadows = Named("Meadows");
+  ASSERT_FALSE(meadows.bridges().empty());
+  for (const Bridge& bridge : meadows.bridges()) {
+    const float middle = bridge.length() / 2.0f;
+    const auto [x, z] = bridge.At(middle, 0.0f);
+    const auto [ahead_x, ahead_z] = bridge.At(middle + 1.0f, 0.0f);
+    const auto [side_x, side_z] = bridge.At(middle, 1.0f);
+    const Position deck{.x = x, .z = z, .storey = Bridge::kStorey};
+    ASSERT_TRUE(meadows.Walkable(deck));
+
+    Jumper standing(meadows, deck);
+    EXPECT_NEAR(standing.Jump(0.0f, 0.0f, 100), meadows.shape().jump.height,
+                0.05f);
+    EXPECT_EQ(standing.at().storey, Bridge::kStorey);
+    EXPECT_EQ(standing.at().height, Coordinate());
+
+    Jumper running(meadows, deck);
+    running.Jump(ahead_x - x, ahead_z - z, 100);
+    EXPECT_EQ(running.at().storey, Bridge::kStorey);
+    EXPECT_EQ(running.at().height, Coordinate());
+    EXPECT_TRUE(meadows.Walkable(running.at()));
+    EXPECT_GT(
+        bridge.Along(running.at().x.metres(), running.at().z.metres()).first,
+        middle + 1.5f);
+
+    Jumper over(meadows, deck);
+    for (int jump = 0; jump < 6 && over.at().storey != 0; ++jump) {
+      over.Jump(side_x - x, side_z - z, 100);
+    }
+    EXPECT_EQ(over.at().storey, 0);
+    EXPECT_FALSE(over.flying());
+    EXPECT_TRUE(meadows.Walkable(over.at()) || meadows.Swims(over.at()) ||
+                meadows.Depth(over.at()) > 0.0f);
+  }
 }
 
 struct Case {

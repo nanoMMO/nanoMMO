@@ -136,6 +136,8 @@ class Parts {
     return players_;
   }
 
+  const std::vector<protocol::Blight>& blights() const { return blights_; }
+
   /// World.sent of the newest snapshot received in full, or 0.
   int64_t whole() const { return wholes_.empty() ? 0 : wholes_.front(); }
 
@@ -171,6 +173,8 @@ class Parts {
   std::map<uint32_t, protocol::Player> players_;
   std::map<uint32_t, protocol::Monster> monsters_;
   std::map<uint32_t, HeardNpc> npcs_;
+  std::vector<protocol::Blight> blights_;
+  int64_t blights_sent_ = 0;
   std::set<uint32_t> arrived_;
   /// World.changes of the newest snapshot.
   bool changes_ = false;

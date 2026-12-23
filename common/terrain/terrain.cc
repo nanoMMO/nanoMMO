@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <numbers>
 #include <numeric>
 #include <optional>
@@ -405,8 +406,15 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
              : land;
 }
 
-// Areas without trees and rocks, on the crag and the pads.
+// Areas without trees and rocks, on the crag, the pads and at the bridges.
 bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
+  constexpr float kBeforeBridge = 4.0f;
+  constexpr float kBesideBridge = 2.0f;
+  if (std::ranges::any_of(shape.bridges, [x, z](const Bridge& bridge) {
+        return bridge.Away(x, z, kBeforeBridge) < kBesideBridge;
+      })) {
+    return true;
+  }
   if (shape.crag.top > 0.0f &&
       OutOfCrag(seed, shape.crag, x, z) < shape.crag.cliff) {
     return true;
@@ -513,6 +521,11 @@ std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake) {
   return {lake.out * std::cos(angle), lake.out * std::sin(angle)};
 }
 
+float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z) {
+  constexpr float kHalf = kIslandCells * Terrain::kCell / 2.0f;
+  return IslandHeight(seed, x, z, kHalf, shape);
+}
+
 Terrain::Terrain()
     : cells_(kBoardCells), corners_((kBoardCells + 1) * (kBoardCells + 1)) {}
 
@@ -558,8 +571,46 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
       tops_.back() = placed.top + HighestUnder(*this, placed);
     }
   }
+  std::vector<StoreyPlan> plans = shape.storeys;
+  const GroundHeight ground = [this](float x, float z) { return Height(x, z); };
+  for (Bridge bridge : shape.bridges) {
+    Resolve(bridge);
+    bridge.piles = PilesOf(bridge, ground);
+    plans.push_back(PlanOf(bridge, ground));
+    bridges_.push_back(std::move(bridge));
+  }
+  if (!plans.empty()) {
+    storeys_ = std::make_shared<const Storeys>(std::move(plans));
+  }
   Plant();
   Scatter();
+}
+
+void Terrain::Resolve(Bridge& bridge) {
+  // Covers the corners of all cells that the end of the deck crosses.
+  constexpr float kLevelReach = 1.5f * kCell;
+  constexpr float kFade = 3.0f;
+  constexpr float kDryEnd = 0.4f;
+  bridge.from_height = std::max(Height(bridge.from_x, bridge.from_z), kDryEnd);
+  bridge.to_height = std::max(Height(bridge.to_x, bridge.to_z), kDryEnd);
+  const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
+  const float length = bridge.length();
+  for (int j = 0; j <= cells_; ++j) {
+    for (int i = 0; i <= cells_; ++i) {
+      const auto [along, across] =
+          bridge.Along(i * kCell - half_size(), j * kCell - half_size());
+      const float aside =
+          std::max(std::abs(across) - bridge.width / 2.0f, 0.0f);
+      for (const auto& [before, height] :
+           {std::pair{along, bridge.from_height},
+            std::pair{length - along, bridge.to_height}}) {
+        const float out = std::max({before, -before - Bridge::kApproach, 0.0f});
+        const float away = std::sqrt(out * out + aside * aside);
+        float& land = corners[j, i];
+        land = height + (land - height) * Smooth((away - kLevelReach) / kFade);
+      }
+    }
+  }
 }
 
 void Terrain::Plant() {
@@ -902,7 +953,7 @@ bool Terrain::Free(float x, float z, float ground, float deepest,
                    float level) const {
   if (std::abs(x) > edge() || std::abs(z) > edge() ||
       ground < kSeaLevel - deepest || InATree(x, z) || OnABoulder(x, z) ||
-      InABuilding(x, z)) {
+      InABuilding(x, z) || AtATerminal(x, z)) {
     return false;
   }
   // The foot of the cliff is under water, which a swimmer reaches.
@@ -1006,7 +1057,7 @@ std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
                          : ground;
   const bool deep = ground < kSeaLevel - shape_.wading;
   Room room{.rest = rest, .under = rest};
-  if (storeys() != nullptr && storeys()->bounds().Has(x, z)) {
+  if (storeys() != nullptr && storeys()->Has(x, z)) {
     const std::optional<Room> found =
         storeys()->RoomAt(storey, level, x, z, rest, deep);
     if (!found || found->storey != 0) {
@@ -1103,7 +1154,7 @@ std::optional<int> Terrain::Step(Position from, Coordinate to_x,
     deepest = std::min(deepest, shape_.wading);
   }
   const float ground = Height(x, z);
-  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+  if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return from.storey == 0 && Free(x, z, ground, deepest, ground) &&
                    !InTheWall(x, z)
                ? std::optional<int>(0)
@@ -1139,7 +1190,7 @@ bool Terrain::Meets(Position a, Position b) const {
   const float az = a.z.metres();
   const float bx = b.x.metres();
   const float bz = b.z.metres();
-  if (!storeys()->bounds().Has(ax, az) && !storeys()->bounds().Has(bx, bz)) {
+  if (!storeys()->Has(ax, az) && !storeys()->Has(bx, bz)) {
     return true;
   }
   const float over = Level(a);
@@ -1155,7 +1206,7 @@ bool Terrain::Meets(Position a, Position b) const {
 
 float Terrain::HeightUnder(float x, float y, float z) const {
   const float ground = Height(x, z);
-  if (storeys() == nullptr || !storeys()->bounds().Has(x, z)) {
+  if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return ground;
   }
   return storeys()->Under(y, x, z, ground).height;
@@ -1163,7 +1214,7 @@ float Terrain::HeightUnder(float x, float y, float z) const {
 
 Position Terrain::Under(float x, float y, float z) const {
   Position under{.x = x, .z = z};
-  if (storeys() != nullptr && storeys()->bounds().Has(x, z)) {
+  if (storeys() != nullptr && storeys()->Has(x, z)) {
     under.storey = storeys()->Under(y, x, z, Height(x, z)).storey;
   }
   return under;
@@ -1208,6 +1259,12 @@ bool Terrain::InABuilding(float x, float z) const {
   }
   return std::ranges::any_of(footprints_, [x, z](const Footprint& footprint) {
     return PastOf(footprint, x, z).inside;
+  });
+}
+
+bool Terrain::AtATerminal(float x, float z) const {
+  return std::ranges::any_of(shape_.terminals, [&](const Terminal& terminal) {
+    return std::hypot(x - terminal.x, z - terminal.z) < Terminal::kReach;
   });
 }
 

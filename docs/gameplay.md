@@ -215,6 +215,49 @@ picks, which spreads the far monsters over the twenty ticks
   of Game Programming Patterns. The method is one of the world (`World::Act`), where the chapter gives
   one to the objects, and a far monster gets a second at once.
 
+#### Corrupted ground
+
+Patches of corrupted ground come up in the open country, stay a few minutes and go away again. A
+player who stands on one loses a share of their health per second, which stops with the next step off
+it. The server decides where they are (`Blights`, `server/world/blights.h`), per copy of a land and
+with the random generator of its world.
+
+```
+  rests_s ----> rises_s ------> stays_s ------> rises_s ----> gone
+  no patch      grown 0 to 1    grown 1         grown 1 to 0
+```
+
+The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
+
+| Field | Meadows, Ashlands, Candlemere | Crypt | Meaning |
+|---|---|---|---|
+| `most` | 2 | 1 | patches at once in a copy of the land |
+| `radius` | 5.5 to 7 m | 4 to 5.5 m | from the middle to the furthest that the edge can be |
+| `rests_s` | 60 to 240 s | 90 to 300 s | the wait before the next one, while fewer than `most` are up |
+| `rises_s` | 9 s | 9 s | to its full size, and back |
+| `stays_s` | 120 to 300 s | 90 to 200 s | at its full size |
+| `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | roads 2 m, gates 12 m, buildings 4 m, spawns 8 m | the distance that its edge keeps, where `gates` counts for the middle of the land and NPCs as well, and `town` for the crossing |
+| `near_roads` | 45 m | | the furthest that its edge is from a road, or 0 for anywhere |
+| `hurts`, `hurts_ms` | 0.07, 1000 ms | 0.07, 1000 ms | the share of a player's maximum health that it takes, and how often |
+| `fog` | 0.35 | 0 | the chance of fog over a patch, on one patch of a land at a time |
+
+- `Blights::Fits` tries one random place per tick until one fits. It has to be walkable and
+  fairly level, to lie at least 0.6 m above the water over its whole width, which keeps patches away
+  from swimmers, and to keep the distances above from what stands in the land and from other patches.
+- `StrengthAt` (`common/terrain/blight.h`) gives the outline of a patch from its id. A patch creeps in
+  from one side, wide and full where it is oldest and narrower with deep bays where it is youngest. The
+  server hurts by it and the client draws by it, which makes the ground that hurts the ground that
+  shows.
+- `World::Sicken` takes the health. The first loss comes `hurts_ms` after the player steps on it,
+  which leaves a second for walking across an edge, and a player on the floor of a building is out of
+  its reach.
+- Paths go round a patch where they can. `Paths::Route` takes circles to shun, in which a step costs
+  eight times as much (`kShunned`), as the paths of a land are shared by its copies while the patches
+  are not. A player who walks with the keys goes where they like.
+- `World.blights` lists the patches of the land once a second, with the place and the radius in
+  centimeters and `grown` in percent. A client drops a patch that it hasn't heard of for three seconds.
+- The bots step out of a patch before they do anything else (`StepOut`, `tools/bot/wander.h`).
+
 ## Fighting
 
 Clicking a monster picks it, which draws a target frame with its name, level and health, and

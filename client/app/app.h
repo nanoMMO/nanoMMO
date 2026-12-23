@@ -30,6 +30,7 @@
 #include "client/render/login_scene.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
+#include "client/render/standing_glass.h"
 #include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/ui/announcements.h"
@@ -97,6 +98,8 @@ class App {
     Pointing pointing = Pointing::kNothing;
     // Who() of the figure under the pointer, for its nameplate.
     std::optional<uint64_t> pointed;
+    // Index of the terminal under the pointer.
+    int terminal = 0;
     std::optional<LyingDrop> pointed_drop;
     std::vector<LyingDrop> reached;
     std::optional<protocol::ItemAction> pick_up;
@@ -122,6 +125,8 @@ class App {
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
+  /// Starts the wave at a terminal of the land, by index.
+  void Touch(int terminal);
   void PickUp(bool clicked);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
@@ -210,6 +215,7 @@ class App {
   bool sits_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
+  StandingGlass glass_;
   NerdFrame frame_;
   // Monster id, or player id of the opponent. 0 if none.
   uint32_t target_ = 0;

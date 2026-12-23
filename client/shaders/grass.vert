@@ -68,6 +68,12 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float wetness;
+// Corrupted ground. The low corner of a map, its squares per meter and the
+// growth, 0 for none. Red is the height left and green the growth at which a
+// square is cut.
+uniform vec4 cutPlaces[2];
+uniform sampler2D cutMap0;
+uniform sampler2D cutMap1;
 
 out vec3 shown;
 // These are for wires.glsl.
@@ -132,6 +138,17 @@ vec3 Nearby(vec3 at, vec3 facing) {
          (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
 }
 
+// Height left of a blade, from 0 to 1.
+float Cut(vec4 place, sampler2D map, vec2 at) {
+  ivec2 square = ivec2(floor((at - place.xy) * place.z));
+  if (place.w <= 0.0 || square.x < 0 || square.y < 0 || square.x > 63 ||
+      square.y > 63) {
+    return 1.0;
+  }
+  vec4 cut = texelFetch(map, square, 0);
+  return place.w > cut.g ? cut.r : 1.0;
+}
+
 void main() {
   shown = vec3(0.0);
   ink = vec3(0.0);
@@ -178,7 +195,11 @@ void main() {
   // None in the wood of a trunk, and taller beside it, where no feet come.
   float wood = 2.0 * spot.a;
   grown *= smoothstep(0.12, 0.3, wood);
-  if (grown < 0.03) {
+  float left = 1.0;
+  if (cutPlaces[0].w > 0.0) {
+    left = Cut(cutPlaces[0], cutMap0, at) * Cut(cutPlaces[1], cutMap1, at);
+  }
+  if (grown < 0.03 || left < 0.03) {
     return;
   }
 
@@ -206,7 +227,7 @@ void main() {
   float size = Dice(dice, 1.0);
   float height = mix(sizes.x + sizes.y * size, sizes.z + sizes.w * size, tall);
   height *= spot.b * grown * (0.8 + 0.4 * clump) *
-            (1.0 + 0.7 * (1.0 - smoothstep(0.3, 1.3, wood)));
+            (1.0 + 0.7 * (1.0 - smoothstep(0.3, 1.3, wood))) * left;
 
   float facing = 6.2831853 * own.z + quarter * 1.5707963;
   vec2 way = vec2(cos(facing), sin(facing));

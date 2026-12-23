@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package nanommo.corruption;
+
+// A monster is corrupted by chance each time it spawns.
+message Creatures {
+  // [0, 1]. Bosses, their adds, guardians and towers are left out.
+  float chance = 1;
+  // Factors of at least 1, of the maximum health and of the damage.
+  float health = 2;
+  float damage = 3;
+  // Of the experience and the gold.
+  float reward = 4;
+}
+
+message Range {
+  float least = 1;
+  float most = 2;
+}
+
+// Meters that the border of a patch keeps away.
+message Distances {
+  float town = 1;
+  float roads = 2;
+  float gates = 3;
+  // Also the castle and its crag.
+  float buildings = 4;
+  // Homes of monsters and NPCs, and the place where players come back to life.
+  float spawns = 5;
+}
+
+// Patches of corrupted ground in the lands. Each has one entry at most.
+message Ground {
+  repeated string lands = 1;
+  // At a time in a land.
+  uint32 most = 2;
+  // Meters.
+  Range radius = 3;
+  // Seconds between two patches, to come up or go, and fully grown.
+  Range rests_s = 4;
+  float rises_s = 5;
+  Range stays_s = 6;
+  Distances clear = 7;
+  // The farthest from a road, in meters. 0 for no limit.
+  float near_roads = 8;
+  // Share of the maximum health that a player in it loses each `hurts_ms`.
+  float hurts = 9;
+  uint32 hurts_ms = 10;
+  // Chance of fog over a patch. One in a land has it at a time.
+  float fog = 11;
+}
+
+// data/corruption.txtpb. Read by the server only.
+message Corruption {
+  Creatures creatures = 1;
+  repeated Ground grounds = 2;
+}

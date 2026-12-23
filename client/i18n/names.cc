@@ -145,6 +145,12 @@ std::string NameOf(const monsters::Kind& kind, uint32_t count) {
                           count);
 }
 
+std::string CorruptedNameOf(const monsters::Kind& kind) {
+  // Translators: $0 is a monster of each gender. Use words that don't change
+  // with it.
+  return absl::Substitute(Tr("Corrupted $0"), NameOf(kind));
+}
+
 std::string NameOf(const items::Item& item, uint32_t count) {
   const auto [one, many] = Counted(item);
   return absl::Substitute(

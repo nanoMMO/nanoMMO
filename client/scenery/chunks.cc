@@ -16,6 +16,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/firs.h"
+#include "client/scenery/footbridge.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
@@ -25,6 +26,7 @@
 #include "client/scenery/rocks.h"
 #include "client/scenery/roots.h"
 #include "client/scenery/stone_wall.h"
+#include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -298,10 +300,27 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     }
   }
 
+  for (const Footbridge& bridge : BuildFootbridges(terrain, own)) {
+    const auto [j, i] = square(bridge.at.x, bridge.at.z);
+    AddFaces(grid[j, i], bridge.parts.solid, MatrixIdentity(), WHITE);
+    AddFaces(trim[j, i], bridge.parts.trim, MatrixIdentity(), WHITE);
+    AddFaces(patches[{static_cast<int>(std::floor(bridge.at.z / kPatch)),
+                      static_cast<int>(std::floor(bridge.at.x / kPatch))}]
+                 .triangles,
+             bridge.parts.fine, MatrixIdentity(), WHITE);
+    AddLeaves(grid[j, i], stands[j, i], bridge.leaves);
+  }
+
   for (const world::Landmark& landmark : own.landmarks()) {
     const auto [j, i] = square(landmark.x(), landmark.z());
     AddFaces(grid[j, i], BuildLandmark(terrain, own.stones(), landmark),
              MatrixIdentity(), WHITE);
+  }
+  for (const world::Terminal& terminal : own.terminals()) {
+    const auto [j, i] = square(terminal.x(), terminal.z());
+    AddFaces(grid[j, i], BuildTerminal(terrain, terminal), MatrixIdentity(),
+             WHITE);
+    mark({terminal.x(), terminal.z()}, {1.0f, 0.0f}, 2.6f, 2.6f, 0.6f);
   }
 
   // What's too big to stand on the ground without a trace.

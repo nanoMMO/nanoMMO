@@ -8,6 +8,7 @@
 #include "absl/status/statusor.h"
 
 #include "common/content/campus.h"
+#include "common/content/corruption.h"
 #include "common/content/factions.h"
 #include "common/content/figures.h"
 #include "common/content/items.h"
@@ -42,6 +43,7 @@ namespace nanommo {
 /// ```
 struct Content {
   campus::Campus campus;
+  corruption::Corruption corruption;
   std::map<uint32_t, skills::Emote> emotes;
   std::map<uint32_t, factions::Faction> factions;
   figures::Figures figures;

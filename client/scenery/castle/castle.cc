@@ -89,7 +89,7 @@ Castle::Castle(const castle::Castle& castle, const Terrain& terrain,
       material_(LoadMaterialDefault()) {
   material_.shader = shader_;
   material_.maps[MATERIAL_MAP_METALNESS].texture = noise_;
-  const Storeys& storeys = *terrain.storeys();
+  const Storeys storeys({PlanOf(castle).walk});
   const float courts = castle.crag().height();
   SetShaderValue(shader_, GetShaderLocation(shader_, "courts"), &courts,
                  SHADER_UNIFORM_FLOAT);

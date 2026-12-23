@@ -635,6 +635,23 @@ which a triangle is dark with its edges in the color it would have had.
   seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
   wave ends.
 
+### The standing glass
+
+The terminals of a land ([Fields of an island](world.md#fields-of-an-island)) set off the same view
+without its window (`StandingGlass`, `client/render/standing_glass.h`).
+
+- Within 4 m the F key, a click or a tap starts a wave at the terminal, which leaves the picture with
+  the wires over it behind. A line over the hotbar offers it (`DrawKeyPrompt`), after loot and gates in
+  reach, and the pointer turns into a hand over the terminal.
+- Ten seconds after the click the wave runs back from 320 m to the terminal (`Wires::Recall`), in the
+  three seconds or so that it took on the way out, and leaves the picture. The terminal can be used
+  again from then on.
+- With the view on by N, the terminal leaves the look as the player has it.
+- The cells of its pane light up faintly behind the cracks meanwhile (`Panes`,
+  `client/scenery/terminals.h`), and a low hum from `Ambience` fades over 18 m. At rest a pane is
+  dark, apart from one cell that lights for 0.7 s once in about three minutes.
+- The view belongs to the client that clicked. The server and the other players get no message.
+
 ### Parts of a frame
 
 The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), and those under
@@ -946,7 +963,8 @@ The coast, the hills, the trees and the roads are cut in ink on a texture of 6 p
 512 m across, or 4 on a phone, and both maps lay that over a sheet of paper (`LandMap`,
 `client/ui/map.h`). A town comes from its entry in the world file (`CutTown` in `town_print.cc`), with its
 streets and squares as one shape, its wall as stakes or stones, and a small shape to a building, which goes
-by the building's kind. Lamps, flags and props are left out.
+by the building's kind. Lamps, flags and props are left out. A bridge is drawn over the river with its
+planks and rails, a little wider than it is (`CutBridges`).
 
 A castle is on a second texture over the land's (`CutCastle` in `castle_print.cc`), at 6 pixels a
 meter, and it comes from the floors, walls and roofs that players walk in
@@ -1025,7 +1043,7 @@ contacts ------------> impact or hit sound -+
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
   (`SurfaceAt` in `client/scenery/ground.h`), mapped per biome (`underfoot` in the
   [world file](world.md#biomes), `SoundOf`). On a [castle's](castles.md) floors and under its roofs it's
-  stone.
+  stone, and on a [bridge](#bridges) wood.
 
 | Ground | Step |
 |---|---|
@@ -1356,6 +1374,25 @@ off the camera and is gone at 0.7 m. A click goes through a knot that stands bet
 A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
 (`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
 
+### Bridges
+
+`BuildFootbridges` (`client/scenery/footbridge.cc`) builds the mesh of each of the land's
+[bridges](island.md#bridges) from the deck that players walk on, with rolls from a seed that its place
+gives. The whole of it goes into the meshes of the chunk that its middle is in.
+
+| Part | How it's made |
+|---|---|
+| Deck | Planks 17 to 33 cm wide laid across, with gaps of 1 to 6 cm, ends that stick out by 5 to 27 cm, and a slight skew and tilt. Two are newer wood |
+| Beams | Two under the planks, hewn, with a thickness that changes along them |
+| Rails | Posts about every 1.9 m that lean a little, a handrail that dips between them and lies on their inside, a thinner rail at half the height, and one or two braces in most bays |
+| Piles | Round logs, darker and green up to 16 to 26 cm over the water, with a beam across their heads, a cross between the two of a pair and struts up to the beams |
+| Ends | Stones along the bank at both sides, and a taller post with a lantern of the town's kind on opposite sides |
+| Growth | Moss from the ends of some planks inward, in some seams and on some posts, more of it in damp stretches, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
+
+The planks, rails, piles and posts cast shadows and show in the river's mirror. The nails, cracks and moss
+are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with
+those of the roads (`BridgeLanterns`).
+
 ### Lamplight
 
 A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
@@ -1450,7 +1487,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 | Drawing | `Grass`, `client/scenery/grass.h` with `grass.vert` and `grass.frag` | Picks the tiles in sight, and places, bends and lights their blades |
 
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
-  boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
+  boulders, gates, campfires, falls, bridges, roads, buildings, the town with its wall and the trodden ways in.
   The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
   nearest trunk or stone wall is, up to 2 m, by which blades keep out of it and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
@@ -1488,6 +1525,47 @@ The Grass setting has Off, Low, Medium and High.
 | Medium | 70% | 11 m | 58 m |
 | High, the default on computers | 100% | 12 m | 78 m |
 
+## Corruption
+
+Corrupted monsters and corrupted ground are covered in cells, which are square, near black and set on a
+strict grid. The cells are drawn alike in all of the art styles. A face has one of three dark values, for
+the top, the side toward the sun and the side away from it, and the larger faces have an ink line
+round them. Some of the cells that stand out have a hairline of one cold color along an edge.
+
+- `Cuboid` (`client/render/cells.h`) is a cell, and `MeshOf` packs a list of them into a mesh with the
+  state of a cell in the attributes that the mesh leaves free. `cells.glsl` places the cells in the
+  vertex shader. A patch is one draw call with its life in the uniforms `grown`, `clock` and `phase`,
+  while the cells of figures go through a second `Instances`, where the monsters of a kind that share
+  a variant are one instanced call.
+- Four kinds of cell share the grid. A black one is the usual, a cut one keeps the color of the surface
+  that it lifts, a bare one is the paper of the print, and a frame is the outline alone.
+- The cells hold still for 5.5 s and change within a sixth of a second, in two steps. In a change about
+  one row in fourteen sinks by a pitch, while the rows of the change before come back up, and one cell
+  in 170 slides out.
+- The hairlines are measured in pixels with `fwidth`, which keeps them 1.6 pixels wide at each
+  distance, and faces under 7 pixels across are drawn without them.
+- `Infest` (`client/figures/corruption.h`) covers a skinned body. It lays a grid over the bind pose with
+  a pitch of about a fiftieth of the size of the body, and puts cells of one, two and four pitches where
+  the surface passes through, with the larger ones on the flat parts, where they don't stick out. They
+  start from one place on one side, which is the head, a shoulder or a leg, and thin out from there over
+  an eighth to a third of the surface. A bone thinner than five pitches gets bands two pitches wide that
+  are as wide as the limb, and the cells on an antler are as wide as its branch. A cell follows the bone
+  that most of the surface under it follows. A kind has three variants, which the id of the monster
+  picks. Spiders have no skin, and `PartCells` covers the parts of their bodies and legs.
+- `Overrun` (`client/scenery/blight.h`) covers a patch of ground, in cells of 100, 50 and 25 cm that
+  follow the terrain. Their heights come in steps of 5 cm, and groups a meter wide stand higher where
+  the patch is oldest, up to the knee or the hip. The outline is the one that hurts
+  ([Corrupted ground](gameplay.md#corrupted-ground)), apart from a few single cells that lie loose in
+  the grass round it.
+- The grass under a patch is cut to the height of the ground, by two maps of 64 × 64 texels that say
+  where a patch has grown over it (`cutPlaces` in `grass.vert`), and the plants of the undergrowth are
+  left out. Both are back once the patch has gone.
+- The fog over a patch is 15 upright slats that turn to the camera (`FogOver`, `slats.vert`), blended
+  without depth writes. Their ends break up into squares of 12.5 cm and they shift along the grid by a
+  quarter of a meter at a time.
+- When a corrupted monster dies, its cells go with the pieces that come off it and crumble in the order
+  of their random numbers.
+
 ## Undergrowth
 
 What grows, lies and glows between the grass comes from the `plants` of a land's biome
@@ -1495,7 +1573,7 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 
 | Part | Where | What it does |
 |---|---|---|
-| What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
+| What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, bridges, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
 | Where a kind grows | `Habitat` and `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
 | What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows three meshes of a kind from its shape in the world file, and a plainer one for afar |
 | Drawing | `Undergrowth`, `client/scenery/undergrowth.h` with `plants.vert` | Picks the plants in sight and draws those of a mesh together, as instances |
@@ -1896,6 +1974,7 @@ which Original leaves unread.
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
+| Wood | a low knock of the board that the hollow under it answers, and now and then a creak |
 | Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
 | Clouds over the land | A ball in two tones |
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
@@ -2132,7 +2211,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   there too, while the light's colour follows the real sun. The shadows fade out towards the map's edge
   and, smoothly, as the sun goes down from about 6° to about 1° above the horizon, and they
   multiply with the clouds' shadows. A figure keeps a lighter dark patch at its feet, which is as
-  dark as before when shadows are off.
+  dark as before when shadows are off. Water takes the shadows of what stands over it from the same map
+  with four reads (`Sunned` in `sea.frag`), at a place that the slope of its waves moves, which gives the
+  shadow a wavering edge. A shadow leaves 55% of the light on the water.
 - Water mirrors what stands round it. After the shadow map, `Renderer::DrawReflections` draws the
   world from the camera turned upside down under the water (`Mirrored`,
   `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which

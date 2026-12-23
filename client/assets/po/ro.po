@@ -22,6 +22,16 @@ msgstr "Nivelul $0"
 msgid "New skill"
 msgstr "Abilitate nouă"
 
+#. The F key with a hand laid on something, which "Standing glass" follows.
+#: client/app/hud.cc
+msgid "Touch"
+msgstr "Atingere"
+
+#. The name of a frame of dark metal around a pane of black glass, which stands in the wild.
+#: client/app/hud.cc
+msgid "Standing glass"
+msgstr "Sticlă stătătoare"
+
 #: client/app/session.cc
 msgid "Traveller"
 msgstr "Călător"
@@ -109,6 +119,11 @@ msgstr "Pescuit"
 #: client/i18n/names.cc server/world/world.cc
 msgid "Armorsmithing"
 msgstr "Făurirea armurilor"
+
+#. $0 is a monster of each gender. Use words that don't change with it.
+#: client/i18n/names.cc
+msgid "Corrupted $0"
+msgstr "$0 pradă corupției"
 
 # The lands' names are titles already, with their articles.
 #. $0 is the land's name, which this makes a title.

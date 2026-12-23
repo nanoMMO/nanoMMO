@@ -168,6 +168,11 @@ Part List(std::vector<Part> things) {
   return list;
 }
 
+template <typename Number>
+Number Times(Number number, float factor) {
+  return static_cast<Number>(std::lround(static_cast<double>(number) * factor));
+}
+
 Part Gold(uint32_t gold) { return Of(MsgN("$0 gold", "$0 gold", gold, gold)); }
 
 absl::Status NoPurse() {
@@ -1061,12 +1066,27 @@ uint32_t World::Spawn(Monster monster) {
   monster.home_x = monster.x;
   monster.home_z = monster.z;
   monster.home_storey = monster.storey;
-  monster.health = monster.max_health;
+  Corrupt(monster);
   // Random rest, to desynchronize the monsters of a camp.
   monster.rest = RandomRest(random_);
   const uint32_t id = NextId();
   monsters_.insert_or_assign(id, std::move(monster));
   return id;
+}
+
+void World::Corrupt(Monster& monster) {
+  if (monster.corrupted) {
+    monster.corrupted = false;
+    monster.max_health = monster.sound_health;
+  }
+  const corruption::Creatures& creatures = content_->corruption.creatures();
+  if (creatures.chance() > 0.0f && !monster.boss() && monster.called_by == 0 &&
+      std::bernoulli_distribution(creatures.chance())(random_)) {
+    monster.corrupted = true;
+    monster.sound_health = monster.max_health;
+    monster.max_health = Times(monster.max_health, creatures.health());
+  }
+  monster.health = monster.max_health;
 }
 
 uint32_t World::NextId() { return next_monster_++; }
@@ -1220,8 +1240,8 @@ void World::WalkTo(uint32_t id, Position to) {
     return;
   }
   Player& player = found->second;
-  const std::vector<Position> way =
-      paths_->Route(terrain_, At(player), to, Paths::Swims::kYes);
+  const std::vector<Position> way = paths_->Route(
+      terrain_, At(player), to, Paths::Swims::kYes, blights_.Around());
   player.way.assign(way.begin(), way.end());
 }
 
@@ -1701,6 +1721,7 @@ void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
   clock_ += time;
   drops_.Step(clock_);
+  blights_.Step(time, terrain_, random_);
   for (auto& [id, player] : players_) {
     Act(id, player, time);
     player.waits = false;
@@ -1789,6 +1810,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (player.motion != Motion::kDead) {
     Scorch(id, player, time);
+    Sicken(id, player, time);
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
@@ -1986,8 +2008,8 @@ void World::Approach(Player& player, float reach,
   if (!paths_->Straight(terrain_, At(player), *to)) {
     player.chase_left -= time;
     if (player.chase_left <= std::chrono::nanoseconds::zero()) {
-      const std::vector<Position> way =
-          paths_->Route(terrain_, At(player), *to);
+      const std::vector<Position> way = paths_->Route(
+          terrain_, At(player), *to, Paths::Swims::kNo, blights_.Around());
       player.chase.assign(way.begin(), way.end());
       player.chase_left = kChaseAgain;
     }
@@ -2561,7 +2583,11 @@ void World::Mend(std::chrono::nanoseconds time) {
 void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
                    const Monster& monster) {
   Record(Event::Kind::kKill, id, player).monster = monster.kind;
-  if (Gain(player, monster.experience)) {
+  const uint32_t experience =
+      monster.corrupted
+          ? Times(monster.experience, content_->corruption.creatures().reward())
+          : monster.experience;
+  if (Gain(player, experience)) {
     Record(Event::Kind::kLevel, id, player).level =
         static_cast<uint32_t>(LevelFor(player.experience).number);
   }
@@ -2671,8 +2697,11 @@ void World::Loot(uint32_t id, const Player& player, uint32_t monster_id,
     fell.push_back(Of(item->second, count));
   }
   if (const monsters::Gold& gold = kind->second.gold(); gold.max() > 0) {
-    const uint32_t coins =
+    uint32_t coins =
         std::uniform_int_distribution(gold.min(), gold.max())(random_);
+    if (monster.corrupted) {
+      coins = Times(coins, content_->corruption.creatures().reward());
+    }
     if (coins > 0) {
       leave({.gold = coins});
       fell.push_back(Gold(coins));
@@ -3041,6 +3070,9 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
     }
     const std::chrono::nanoseconds before = monster.respawn;
     Revive(monster, time, random_);
+    if (monster.motion != Motion::kDead) {
+      Corrupt(monster);
+    }
     if (monster.boss() && monster.motion != Motion::kDead) {
       Announce(monster, [](Part boss) {
         return Msg("The $0 has risen.", std::move(boss));
@@ -3198,6 +3230,9 @@ void World::Hit(Monster& monster) {
 
 void World::Strike(uint32_t id, Player& player, const Monster& monster,
                    int blow, float low) {
+  if (monster.corrupted) {
+    blow = Times(blow, content_->corruption.creatures().damage());
+  }
   if (low <= 0.0f) {
     Hit(id, player, monster.kind, blow);
     return;
@@ -3306,6 +3341,29 @@ void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (player.burning <= std::chrono::nanoseconds::zero()) {
     player.burning = std::chrono::nanoseconds::zero();
+  }
+}
+
+void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
+  const corruption::Ground& ground = blights_.ground();
+  const Position at = At(player);
+  if (player.invincible || player.motion == Motion::kDead ||
+      ground.hurts() <= 0.0f || at.storey != 0 ||
+      std::ranges::none_of(blights_.patches(), [&at](const Blighted& patch) {
+        return Covers(patch, at.x.metres(), at.z.metres());
+      })) {
+    player.sickened = std::chrono::nanoseconds::zero();
+    return;
+  }
+  if (nanommo::InTheAir(terrain_, at, player.air)) {
+    return;
+  }
+  player.sickened += time;
+  const std::chrono::milliseconds each(ground.hurts_ms());
+  if (player.sickened >= each) {
+    player.sickened -= each;
+    Suffer(id, player, std::max(Times(MaxHealthOf(player), ground.hurts()), 1),
+           0);
   }
 }
 
