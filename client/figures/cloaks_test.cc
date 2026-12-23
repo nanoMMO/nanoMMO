@@ -91,3 +91,25 @@ TEST(Cloth, LiesOverTheBackOfAMount) {
   }
   EXPECT_GT(points[points.size() - nanommo::Cloth::kAcross + middle].y, 0.9f);
 }
+
+TEST(Cloth, LiesUnderABladeOnTheBackInTheWind) {
+  const nanommo::Limb trunk{{0, 1, 0}, {0, 1.48f, 0}, 0.155f};
+  nanommo::Torso torso = Standing({trunk});
+  const Vector3 grip{-0.2f, 1.55f, -0.24f};
+  const Vector3 tip{0.35f, 0.75f, -0.24f};
+  torso.slung[0] = {.from = grip, .to = tip, .wide = 0.05f, .thick = 0.01f};
+  for (const float wind : {0.0f, -4.0f, 4.0f}) {
+    const std::vector<Vector3> points = Hung(torso, {0, 0, wind});
+    int under = 0;
+    for (size_t i = nanommo::Cloth::kMantle * nanommo::Cloth::kAcross;
+         i < points.size(); ++i) {
+      const float share = Clamp((1.55f - points[i].y) / 0.8f, 0.0f, 1.0f);
+      const Vector3 at = Vector3Lerp(grip, tip, share);
+      if (std::abs(points[i].x - at.x) < 0.05f && points[i].y > tip.y) {
+        ++under;
+        EXPECT_GT(points[i].z, at.z) << i << " in a wind of " << wind;
+      }
+    }
+    EXPECT_GT(under, 3);
+  }
+}

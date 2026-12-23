@@ -5,6 +5,7 @@
 #include <cmath>
 #include <map>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -64,6 +65,14 @@ constexpr float kFastest = 12.0f;
 constexpr float kBehind = 0.04f;
 constexpr float kLoose = 0.025f;
 constexpr float kSpread = 0.6f;
+// In meters, how far under a weapon the cloth lies and how far to its sides,
+// from where it swells out this much a meter.
+constexpr float kUnder = 0.012f;
+constexpr float kBeside = 0.03f;
+constexpr float kSwell = 2.5f;
+constexpr float kFree = 10.0f;
+// In meters, to each side of the spine.
+constexpr float kBroad = 0.25f;
 
 // The cloth that is drawn, finer than the points that move, with a face for
 // the lining. Two columns and rows lie close together beside the trim.
@@ -163,7 +172,23 @@ class Back {
   /// In meters, how far back a point has to go to be `loose` off the limbs.
   float Push(Vector3 point, float loose) const;
 
+  /// In meters, how far in a point has to go to be under what's slung over it.
+  /// Beside that it stays off the limbs, which an elbow in a run needs. On a
+  /// mount there's no room below, and the cloth that hangs lower in still air,
+  /// by its height over the neck, streams out from under it.
+  float Pull(Vector3 point, float hangs) const;
+
  private:
+  struct Strap {
+    Vector2 from;
+    Vector2 along;
+    float length;
+    float depth;
+    float slope;
+    float wide;
+    float low;
+  };
+
   struct Shade {
     Vector2 from;
     Vector2 along;
@@ -175,12 +200,26 @@ class Back {
     Vector2 high;
   };
 
+  /// How far back the limbs reach at a place, or `depth` when that's farther.
+  float Farthest(Vector2 at, float loose, float depth) const;
+
   Vector3 middle_;
   Vector3 rear_;
   Vector3 side_;
   Vector3 up_;
   std::vector<Shade> shades_;
+  std::array<Strap, 2> straps_;
+  int strapped_ = 0;
 };
+
+// How low a line reaches on the back, and not beside it.
+float LowOf(Vector2 from, Vector2 to) {
+  const auto [low, high] =
+      std::minmax(from, to, [](Vector2 a, Vector2 b) { return a.y < b.y; });
+  const float past = std::abs(low.x) - kBroad;
+  const float across = std::max(std::abs(low.x - high.x), 0.0001f);
+  return std::lerp(low.y, high.y, std::clamp(past / across, 0.0f, 1.0f));
+}
 
 Back::Back(const Torso& torso) : middle_(torso.neck) {
   const Vector3 back =
@@ -207,6 +246,57 @@ Back::Back(const Torso& torso) : middle_(torso.neck) {
                        .low = Vector2Min(start, end),
                        .high = Vector2Max(start, end)});
   }
+  for (const std::optional<Slung>& slung : torso.slung) {
+    if (!slung) {
+      continue;
+    }
+    const Vector3 from = slung->from - middle_;
+    const Vector3 way = slung->to - slung->from;
+    const Vector2 across{Vector3DotProduct(way, side_),
+                         Vector3DotProduct(way, up_)};
+    const float length = std::max(Vector2Length(across), 0.0001f);
+    const Vector2 start{Vector3DotProduct(from, side_),
+                        Vector3DotProduct(from, up_)};
+    straps_[strapped_++] = {
+        .from = start,
+        .along = Vector2Scale(across, 1.0f / length),
+        .length = length,
+        .depth = Vector3DotProduct(from, rear_) - slung->thick - kUnder,
+        .slope = Vector3DotProduct(way, rear_) / length,
+        .wide = slung->wide + kBeside,
+        .low = torso.mount
+                   ? LowOf(start, Vector2Add(start, across)) - slung->wide
+                   : -kFree};
+  }
+}
+
+float Back::Pull(Vector3 point, float hangs) const {
+  if (strapped_ == 0) {
+    return 0.0f;
+  }
+  const Vector3 from = point - middle_;
+  const Vector2 at{Vector3DotProduct(from, side_),
+                   Vector3DotProduct(from, up_)};
+  const float depth = Vector3DotProduct(from, rear_);
+  float pull = 0.0f;
+  for (int i = 0; i < strapped_; ++i) {
+    const Strap& strap = straps_[i];
+    const Vector2 off = Vector2Subtract(at, strap.from);
+    const float along =
+        std::clamp(Vector2DotProduct(off, strap.along), 0.0f, strap.length);
+    const float beside =
+        Vector2Length(Vector2Subtract(off, Vector2Scale(strap.along, along)));
+    const float swell =
+        kSwell * std::max({beside - strap.wide, strap.low - hangs, 0.0f});
+    const float over = depth - strap.depth - strap.slope * along - swell;
+    if (over > pull) {
+      pull = std::max(pull,
+                      swell > 0.0f
+                          ? std::min(over, depth - Farthest(at, kLoose, 0.0f))
+                          : over);
+    }
+  }
+  return pull;
 }
 
 float Back::Push(Vector3 point, float loose) const {
@@ -214,6 +304,10 @@ float Back::Push(Vector3 point, float loose) const {
   const Vector2 at{Vector3DotProduct(from, side_),
                    Vector3DotProduct(from, up_)};
   const float depth = Vector3DotProduct(from, rear_);
+  return Farthest(at, loose, depth) - depth;
+}
+
+float Back::Farthest(Vector2 at, float loose, float depth) const {
   float farthest = depth;
   for (const Shade& shade : shades_) {
     const float radius = shade.radius + loose;
@@ -239,7 +333,7 @@ float Back::Push(Vector3 point, float loose) const {
                           shade.depth + shade.slope * along + std::sqrt(left));
     }
   }
-  return farthest - depth;
+  return farthest;
 }
 
 void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
@@ -276,8 +370,8 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
           Along(line.data(), kAcross, 1, across[column]);
     }
   }
+  const Back back(torso);
   if (close) {
-    const Back back(torso);
     std::array<float, kFace> pushed{};
     for (int i = kColumns; i < kFace; ++i) {
       const bool carried = down[i / kColumns] <= mantle;
@@ -300,6 +394,10 @@ void Fill(const Mesh& mesh, const std::vector<Vector3>& points,
     const float deep = std::sqrt(std::clamp(
         (down[i / kColumns] - mantle) / (1.0f - mantle), 0.0f, 1.0f));
     at[i] = at[i] + flat[i] * (kFoldDeep * deep * wave);
+    const float hangs = std::lerp(
+        kRings.back().high, -cloak.length(),
+        std::max(down[i / kColumns] - mantle, 0.0f) / (1.0f - mantle));
+    at[i] = at[i] - back.rear() * back.Pull(at[i], hangs);
     lit[i] = std::lerp(1.0f, 0.62f + 0.38f * wave, deep);
   }
   const std::vector<Vector3> normals = NormalsOf(at);
@@ -502,7 +600,9 @@ void Cloth::Update(const Torso& torso, Vector3 wind, float seconds, bool fine) {
       }
       const float push = behind.Push(points_[i], i < kCarried ? 0.0f : kLoose);
       points_[i] += rear * push;
-      rubs = rubs || push > 0.0f;
+      const float pull = behind.Pull(points_[i], shape_[i].y);
+      points_[i] -= rear * pull;
+      rubs = rubs || push > 0.0f || pull > 0.0f;
       points_[i].y = std::max(points_[i].y, torso.floor + 0.02f);
       speeds_[i] = Vector3ClampValue(
           (points_[i] - before[i]) * ((rubs ? kRub : 1.0f) / step), 0.0f,
