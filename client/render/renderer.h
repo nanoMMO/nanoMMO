@@ -366,6 +366,7 @@ class Renderer {
 
   Shader cube_shader_;
   int stone_at_ = -1;
+  int ragged_at_ = -1;
   Shader character_shader_;
   /// Of world.frag with a discard in it, for what gives way.
   Shader parting_shader_;

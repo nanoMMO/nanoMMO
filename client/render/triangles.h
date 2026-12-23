@@ -29,6 +29,11 @@ void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
 /// what else takes a band of light under the looks of style.h.
 void PackRounded(Vector3 normal, Color color, bool sheen, float* packed);
 
+/// Packs the same two numbers for a corner that stands in the ground, with the
+/// ground's color there, to 5 or 6 bits a channel, and how high over it the
+/// corner is. The second is below 0, which tells the two apart.
+void PackGrounded(Vector3 normal, Color ground, float over, float* packed);
+
 /// A color as PackRounded packs it, tinted as raylib's ColorTint would.
 float TintRounded(float packed, Color tint);
 
@@ -48,6 +53,15 @@ class Triangles {
     Color color = WHITE;
   };
 
+  /// The ground under a corner of what stands in it, which world.frag blends
+  /// it into. The height over it is in meters for a trunk of the usual girth,
+  /// and is held between -0.5 and 5.8.
+  struct Ground {
+    Color color = WHITE;
+    Vector3 up{0.0f, 1.0f, 0.0f};
+    float over = 0.0f;
+  };
+
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color);
 
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color, const Ball& ball);
@@ -60,6 +74,12 @@ class Triangles {
   int size() const { return static_cast<int>(colors_.size() / 12); }
 
   std::array<Vector3, 3> Corners(int triangle) const;
+
+  /// Of its first corner.
+  Color ColorOf(int triangle) const;
+
+  /// Has a triangle in one color blend into the ground.
+  void Bury(int triangle, const std::array<Ground, 3>& grounds);
 
   /// Round so many triangles from `first` on.
   BoundingBox Box(int first, int count) const;
@@ -84,6 +104,7 @@ class Triangles {
   std::vector<float> extras_;
   /// By the first corner of a triangle that's a part of one.
   std::vector<std::pair<int, Ball>> balls_;
+  std::vector<std::pair<int, std::array<Ground, 3>>> grounds_;
 };
 
 }  // namespace nanommo

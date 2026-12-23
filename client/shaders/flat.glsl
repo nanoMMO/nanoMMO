@@ -120,7 +120,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   if (Printed()) {
     // Strokes cut across the edge of the shade, which stay where they are on
     // what stands still, and at their height on what walks.
-    if (kind == kLand) {
+    if (kind == kLand || kind == kClimbed) {
       // The edge of a shadow that's cast, cut along the way the sun shines.
       float along = dot(at.xz, normalize(vec2(-sun.z, sun.x) + 1e-4)) * 1.5 +
                     at.y * 0.9;
