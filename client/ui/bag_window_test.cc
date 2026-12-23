@@ -192,7 +192,8 @@ TEST(BagWindow, DragsAnItemToAnotherSlot) {
 
 TEST(BagWindow, DragsAnItemIntoATrade) {
   Drag drag;
-  drag.Go(drag.Slot(1), drag.trade());
+  const ImVec2 from = drag.Slot(1);
+  drag.Go(from, drag.trade());
   ASSERT_TRUE(drag.offered().has_value());
   EXPECT_EQ(drag.offered()->bag(), 1u);
   EXPECT_FALSE(drag.asked());
