@@ -69,7 +69,7 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
   outage for every player in it. The Principles of Chaos Engineering say to run experiments in
   production; we take their other advice, a hypothesis about the steady state, real faults, a small
   blast radius, and automation, and run them in staging.
-- Pumba, which pauses, kills and delays containers from a container of its own. It does what
+- Pumba, which pauses, kills and delays containers from another container. It does what
   `docker pause`, `docker kill` and netem do already, with one more image.
 - Toxiproxy, a proxy that adds latency and faults between a service and what it calls. It changes
   the network it tests, as each server would talk to a proxy rather than to Redis or MySQL.

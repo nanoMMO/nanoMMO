@@ -135,7 +135,7 @@ TEST_F(CastleScenery, HasAFloorUnderWalkersFeetWhereTheyWalk) {
       const float z =
           std::lerp(bounds.z0, bounds.z1, nanommo::Dice(71, k, storey + 2));
       const std::optional<float> height = storeys_->Height(storey, x, z);
-      // The bridge's paving is cambered, and has a test of its own.
+      // The bridge's paving is cambered, and has a separate test.
       if (storey == 0 || !height || storeys_->Blocked(x, z, *height)) {
         continue;
       }

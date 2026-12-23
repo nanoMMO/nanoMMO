@@ -13,8 +13,8 @@ and starts it, on http://localhost:8080.
 docker compose up -d --build web
 ```
 
-[Pico CSS](https://picocss.com), from a CDN, styles the plain HTML, which leaves the site without CSS
-of its own or an npm build.
+[Pico CSS](https://picocss.com), from a CDN, styles the plain HTML, which leaves the site without
+custom CSS or an npm build.
 
 - The rankings list the hundred players with the most experience, from accounts that have played. The
   saver refreshes them at five-second intervals.
@@ -32,7 +32,7 @@ of its own or an npm build.
 - An address gets ten tries a minute at creating an account or logging in, since a try hashes a
   password, which takes 64 MiB and tens of milliseconds.
 - The tables come from the Flyway migrations in `db/` (see [Migrations](saving.md#migrations)), and
-  the website has none of its own, which keeps the tables described in one place.
+  the website has none, which keeps the tables described in one place.
 - `APP_KEY` in `compose.yaml` encrypts the website's cookies and, like the MySQL password beside it,
   is for your own machine. On a server, `scripts/deploy.sh` makes a new one (see
   [Deployment](deployment.md)). To make one yourself, run

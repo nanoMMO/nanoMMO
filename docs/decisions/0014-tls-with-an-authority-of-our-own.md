@@ -1,4 +1,4 @@
-# 14. TLS 1.3 between the clients and the servers, with an authority of our own
+# 14. TLS 1.3 between the clients and the servers, with a private certificate authority
 
 ## Status
 
@@ -14,11 +14,11 @@ and the token on its way back. Anyone between a player and our servers could rea
 - Everything the clients and the bots send the servers over TCP goes through TLS 1.3, and nothing
   older, as both ends are ours. TLS covers logins on port 7778, and the game's connection on 7777,
   with the token, the input and, over TCP, the world. It's OpenSSL, through Asio's `ssl::stream`.
-- The certificates come from a certificate authority of our own, which `tls/certificates.sh`
+- The certificates come from our private certificate authority, which `tls/certificates.sh`
   makes, with ECDSA keys on P-256. It signs one certificate for the servers, with the names
   they're reached by. The clients and the bots trust that authority and no other, and check the
   server's name is on the certificate.
-- Git ignores the keys, so each copy of the repository has an authority of its own, and the
+- Git ignores the keys, so each copy of the repository makes a different authority, and the
   authority's key stays off the servers.
 - The world over UDP isn't encrypted.
 

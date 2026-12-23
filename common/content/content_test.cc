@@ -265,8 +265,8 @@ TEST(Content, RefusesAPieceWhosePartsAllComeOffWithAnother) {
                     Skeleton(content, {{"LeftForeArm", 70}, {"LeftArm", 40}})),
                 content.rig)
                 .message(),
-            "the body \"skeleton\"'s piece \"LeftArm\" has no part of the body "
-            "of its own");
+            "the body \"skeleton\"'s piece \"LeftArm\" takes no part of the "
+            "body with it");
 }
 
 TEST(Content, RefusesAPieceThatComesOffAtFullHealthOrAtNone) {

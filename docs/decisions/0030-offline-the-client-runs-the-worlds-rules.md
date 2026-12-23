@@ -20,7 +20,7 @@ player's inputs do and what they're shown were in `server/net/server.cc`.
   `World` and what it needs, `server/net/shown.h` for what each player is shown, and `server/world/inputs.h`
   for what their numbered inputs do and when. The world server links it, and so does the client.
 - `LocalConnection` (`client/net/local_connection.h`) is a `Link`, as `Connection` is, that runs a
-  world of the client's own with that library. That world is the first land, its monsters and
+  world inside the client with that library. That world is the first land, its monsters and
   NPCs, and one player, at the server's 50-millisecond tick. Its inputs go through `Inputs` and
   `DoItem`, and its worlds through `ToProtocol`, `YouIn`, `BagOf` and `QuestsOf`, the server's own,
   so nothing is copied.

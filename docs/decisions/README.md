@@ -55,9 +55,9 @@ The records by what they're about, each group in the order they were written.
 | [0005](0005-the-history-is-the-curriculum.md) | The repository's history is the curriculum | Accepted | 1 |
 | [0020](0020-one-version-for-the-whole-game.md) | One version for the whole game, and the login server's rule | Accepted | 59 |
 | [0026](0026-cpp23-for-the-servers-and-the-client.md) | C++23 for the servers and the client, with each build named in a preset | Accepted | 73 |
-| [0056](0056-debug-with-gdb-in-linux-containers-on-a-debug-build-of-its-own.md) | Debug with gdb in Linux containers, on a debug build of its own | Accepted | 107 |
+| [0056](0056-debug-with-gdb-in-linux-containers-on-a-debug-build-of-its-own.md) | Debug with gdb in Linux containers, on a separate debug build | Accepted | 107 |
 | [0062](0062-a-version-tag-builds-the-release-on-github-actions-with-the-servers-as-images-for-amd64-and-arm64.md) | A version tag builds the release on GitHub Actions, with the servers as images for amd64 and arm64 | Accepted | 115 |
-| [0065](0065-the-api-reference-is-made-from-the-headers-into-the-docs-site-by-a-generator-of-our-own.md) | The API reference is made from the headers into the docs site, by a generator of our own | Accepted | 0.118.9 |
+| [0065](0065-the-api-reference-is-made-from-the-headers-into-the-docs-site-by-a-generator-of-our-own.md) | The API reference is made from the headers into the docs site, by a custom generator | Accepted | 0.118.9 |
 
 ### The servers
 
@@ -102,8 +102,8 @@ The records by what they're about, each group in the order they were written.
 
 | Number | Title | Status | Episode |
 |---|---|---|---|
-| [0011](0011-a-login-server-of-its-own.md) | A login server of its own, with Argon2id and one-time tokens | Accepted | 5, 6 |
-| [0014](0014-tls-with-an-authority-of-our-own.md) | TLS 1.3 between the clients and the servers, with an authority of our own | Accepted, amended by [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | 14 |
+| [0011](0011-a-login-server-of-its-own.md) | A separate login server, with Argon2id and one-time tokens | Accepted | 5, 6 |
+| [0014](0014-tls-with-an-authority-of-our-own.md) | TLS 1.3 between the clients and the servers, with a private certificate authority | Accepted, amended by [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | 14 |
 | [0025](0025-the-server-checks-what-a-client-asks-for.md) | The server checks what a client asks for, and a red-team client tries it | Accepted | 72 |
 | [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | A downloaded client asks for its server, and trusts a server's authority once its player has compared its fingerprint | Accepted | 116 |
 
@@ -121,7 +121,7 @@ The records by what they're about, each group in the order they were written.
 | [0058](0058-phones-lay-the-hud-out-in-landscape-and-type-through-the-pages-own-text-field.md) | Phones lay the HUD out in landscape, and type through the page's own text field | Accepted | 111 |
 | [0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md) | The Android client is the desktop client built with the NDK, in an APK made without Gradle | Accepted | 112 |
 | [0060](0060-on-android-text-fields-type-through-a-bar-the-client-draws-with-the-keyboard-asked-for-over-jni.md) | On Android, text fields type through a bar the client draws, with the keyboard asked for over JNI | Accepted | 113 |
-| [0061](0061-the-iphone-app-is-the-browsers-client-in-a-wkwebview-from-a-scheme-of-the-apps-own.md) | The iPhone app is the browser's client in a WKWebView, from a scheme of the app's own | Accepted | 114 |
+| [0061](0061-the-iphone-app-is-the-browsers-client-in-a-wkwebview-from-a-scheme-of-the-apps-own.md) | The iPhone app is the browser's client in a WKWebView, from a custom URL scheme | Accepted | 114 |
 | [0064](0064-the-spider-walks-with-a-policy-trained-by-ppo-in-mujoco-with-hne-and-run-without-libtorch.md) | The spider walks with a policy trained by PPO in MuJoCo, with HNE, and run without LibTorch | Accepted | 117 |
 | [0068](0068-pieces-that-fall-off-monsters-are-rigid-bodies-in-jolt-physics-which-the-client-runs-for-show.md) | Pieces that fall off monsters are rigid bodies in Jolt Physics, which the client runs for show | Accepted | 0.118.63 |
 
@@ -151,5 +151,5 @@ The records by what they're about, each group in the order they were written.
 |---|---|---|---|
 | [0009](0009-prometheus-grafana-and-loki.md) | Metrics, logs and alerts with Prometheus, Grafana and Loki | Accepted | 4, 30, 35 |
 | [0016](0016-deploy-with-compose-to-one-server.md) | Deploy with Compose to one server, and hand the players over | Accepted | 19, 36, 37 |
-| [0038](0038-trace-requests-with-a-tracer-of-our-own.md) | Trace requests with a tracer of our own, which speaks OpenTelemetry | Accepted | 87 |
+| [0038](0038-trace-requests-with-a-tracer-of-our-own.md) | Trace requests with a custom tracer, which speaks OpenTelemetry | Accepted | 87 |
 | [0039](0039-objectives-with-error-budgets-and-chaos-in-staging.md) | Objectives with error budgets, and chaos experiments in staging, never in production | Accepted | 88 |

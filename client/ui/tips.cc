@@ -38,7 +38,7 @@ constexpr std::array<Tip, 15> kLoading = {{
         "click again when the float dips."),
      true},
     {N_("Fish bite sooner as your level in Fishing goes up.")},
-    {N_("Everyone who hurts the world boss enough gets loot of their own, even "
+    {N_("Everyone who hurts the world boss enough gets their own loot, even "
         "those who fell in the fight.")},
     {N_("Type /loc in the chat to show others where you stand. A click on it "
         "pins the place on their map.")},

@@ -29,11 +29,11 @@
 
 ## Logging in from the client
 
-The client makes its calls to the servers on a thread of its own, which keeps the login screen
+The client makes its calls to the servers on a separate thread, which keeps the login screen
 drawing while a server takes its time, up to the five seconds of `kLoginDeadline`. The answers come
 back to the main loop through `MainLoopQueue` (`client/platform/main_loop_queue.h`), which the loop
 empties once a frame before it draws, since the login screen and the game state belong to the
-main loop's thread. A queue that some threads add to and another empties at a time of its own is the
+main loop's thread. A queue that some threads add to and another empties later is the
 [Event Queue](https://gameprogrammingpatterns.com/event-queue.html) pattern of Game Programming
 Patterns, and ours holds functions to call in place of events.
 
@@ -91,7 +91,7 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 
 - The login server reads no content, which leaves it unable to count those lists. It keeps a place
   that fits its column, up to 255 (`Characters::kMostLook`), and refuses one past that.
-- Clients wrap each place round to the length of their own lists. Clients in a world share the same
+- Clients wrap each place round to the length of their lists. Clients in a world share the same
   lists, since the figures and the rig are in `ClientHash` (see [Content](content.md)), which makes an
   out-of-range place draw as a real look, identical on all screens
   ([decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).

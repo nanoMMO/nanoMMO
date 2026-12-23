@@ -20,7 +20,7 @@ Everyone else was drawn 100 ms in the past
 
 ## Decision
 
-- A unit has three parts, each with a hash of its own, which are its place, its name with what rarely
+- A unit has three parts that are hashed separately, which are its place, its name with what rarely
   changes, and the rest. A unit whose place alone changed goes as four packed numbers in
   `World.moved_players` or `World.moved_monsters`.
 - Once the client has a world from its copy of the land, the server sends changes alone

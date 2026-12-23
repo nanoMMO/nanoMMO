@@ -9,7 +9,7 @@
 
 namespace nanommo::looks {
 
-/// A castle on a clear square of its own, to lay over the land's map.
+/// A castle on a clear square, to lay over the land's map.
 struct CastlePrint {
   RenderTexture2D sheet{};
   Place middle;

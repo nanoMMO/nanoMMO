@@ -31,8 +31,8 @@ became a library another project can fetch in its episode 20.
 
 ## Alternatives considered
 
-- A walk of our own over the content, in C++. It's a breadth-first search over a dozen kinds of
-  link, written once, and a few hundred lines to keep. smollerGraph has the search, and its explorer
+- A walk over the content, in C++. It's a breadth-first search over a dozen kinds of link, written
+  once, and a few hundred lines to keep. smollerGraph has the search, and its explorer
   shows the graph, and the checks read as queries.
 - The check in `ReadContent`, as the servers start. A world would refuse content with something out
   of reach, and the game would link a graph database it doesn't otherwise need. A test stops the

@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// Where a player makes a skill of their own out of parts, on /design.
+/// Where a player makes a skill out of parts, on /design.
 class DesignWindow {
  public:
   explicit DesignWindow(SkillTable skills) : skills_(std::move(skills)) {}

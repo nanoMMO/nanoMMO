@@ -227,7 +227,7 @@ void Lilies::Add(const Pad& pad, float now, const Terrain& terrain) {
   const float rock = 0.16f * pad.rocked * std::sin(5.0f * now + pad.phase);
   const float lean_x = water.x + rock * std::cos(pad.phase);
   const float lean_z = water.z + rock * std::sin(pad.phase);
-  // Overlapping pads lie at heights of their own.
+  // Overlapping pads lie at different heights.
   const float y = Terrain::kSeaLevel + water.y + kAfloat +
                   0.012f * (0.5f + 0.5f * std::sin(3.0f * pad.phase));
   const auto place = [&](Vector3 p) {

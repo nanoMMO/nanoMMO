@@ -1,4 +1,4 @@
-# 61. The iPhone app is the browser's client in a WKWebView, from a scheme of the app's own
+# 61. The iPhone app is the browser's client in a WKWebView, from a custom URL scheme
 
 ## Status
 
@@ -24,7 +24,7 @@ simulator.
 - **No Xcode project.** `client/ports/ios/build.sh` compiles the Swift with `xcrun -sdk iphonesimulator
   swiftc`, makes `Nanommo.app` by hand from the program, `client/ports/ios/Info.plist.in` and the web
   build's four files, and signs it ad hoc, which is what the simulator asks for.
-- **A scheme of the app's own.** A `WKURLSchemeHandler` serves the app's `web/` folder at
+- **A custom URL scheme.** A `WKURLSchemeHandler` serves the app's `web/` folder at
   `nanommo://game/`, with the type of each file, `application/wasm` for the module. A page loaded by a
   file URL stopped at its loading line, as WebKit fetched neither its module nor its data.
 - **The gateway from the launch arguments.** `-gateway ws://localhost:8090` goes in the page's

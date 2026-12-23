@@ -65,7 +65,7 @@ throw an item away, and the map's line on clicking to walk.
 - Keeping the looks the id picks. There's nothing to send or save, but nobody chooses, and two
   players who'd like to look alike, or apart, can't.
 - The login server checking each place against the content's lists. It reads no content, and each
-  world can run content of its own, with a `ClientHash` of its own. The world server has the
+  world can run different content, with a different `ClientHash`. The world server has the
   content, and could check as a character enters, but a look it found out of range would have to
   become one there is, which wrapping does anyway, the same on every client.
 - Colours as values, the skin and the hair colour as 0xRRGGBBAA, as the figures file has them (not

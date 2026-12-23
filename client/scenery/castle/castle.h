@@ -61,7 +61,7 @@ class Castle {
   std::optional<Vector2> StoreyAt(Vector3 at) const;
 
   /// Adds the lights near the place to those of the land, all seen from above.
-  /// Someone indoors has those of their own storey, and who's outside has the
+  /// Someone indoors has those on their storey, and who's outside has the
   /// lanterns once it's dark.
   void Lights(Vector3 at, float indoors, Vector2 storey, float lamplight,
               float clock, std::vector<PointLight>& lights) const;

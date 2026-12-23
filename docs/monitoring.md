@@ -98,14 +98,14 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 (`tools/bot/main.cc`).
 
 - A bot follows the player that `NANOMMO_TOWN_FOLLOW` names from its login, while it can see them,
-  to a place of its own in a ring round them, 2.5, 3.75 or 5 m out at a turn of the golden angle
+  to its own place in a ring round them, 2.5, 3.75 or 5 m out at a turn of the golden angle
   (137.5°) per bot number, which spreads the followers round the player and stays on the same side
   of them as they move (`tools/bot/follow.h`). More than 8 m from its place, it asks the world to
   walk it to them once a second, which goes round trees, rocks and walls, and within 6 m it takes
   the keys, slowing as it arrives, and stands once within half a metre until the place is a metre
   and a half off. It runs while they run or while it's more than 4 m behind.
 - While the player it follows fights a monster, the bot fights it too, with its swing and, one look
-  in four, a skill of its own, which the server runs it up to. It takes the monster they swing at or
+  in four, one of its skills, which the server runs it up to. It takes the monster they swing at or
   hit, or after a blow on them the nearest within 6 m of them, and follows again once it's dead, 20
   m from them, or 8 s have passed without a swing, a hit or a blow. `follow` sets it after them
   again, and `stroll` sends it back round the town until its next login.

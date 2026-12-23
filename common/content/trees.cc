@@ -317,7 +317,7 @@ absl::Status CheckLandNames(const Names& names, const world::Land& land,
       if (decoration.name().empty()) {
         if (decoration.kind_case() == world::Decoration::KIND_NOT_SET) {
           return absl::InvalidArgumentError(absl::StrCat(
-              what, " wears a decoration without a name or a kind of its own"));
+              what, " wears a decoration without a name or a kind"));
         }
         continue;
       }

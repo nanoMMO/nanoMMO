@@ -150,7 +150,7 @@ void SpawnMonsters(World& land, int index, const MonsterTable& table) {
                            spawn.storey()));
     }
   }
-  // Dealt out in turn from one spread, as places of their own come out the same
+  // Dealt out in turn from one spread, as separate places come out the same
   // for each kind, from the same seed.
   std::vector<std::pair<float, std::uint32_t>> deal;
   for (const monsters::Camps& camps : table.camps) {

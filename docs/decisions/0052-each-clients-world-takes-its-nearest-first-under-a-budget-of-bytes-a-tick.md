@@ -57,7 +57,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
   the time it expects until the next, the 80th percentile of its last 25 (`network_connection.cpp`),
   so far things are drawn further in the past, smoothly and without going past where they turned.
   That changes [decision 23](0023-draw-everyone-else-in-the-past.md) for some units, a unit's delay
-  shrinks as it comes nearer, so it would speed up to catch up, and each needs a history of its own.
+  shrinks as it comes nearer, so it would speed up to catch up, and each unit needs a history.
   Carrying one on is decision 23's own rule for a world that's lost, with a longer limit.
 - Putting what's held back in the still lists. The client keeps both alike, but it has to tell one
   that stands where it is from one that's moved and not been sent, to draw it.

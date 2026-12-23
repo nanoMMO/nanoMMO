@@ -65,7 +65,7 @@ struct Prop {
   /// In radians, about the up axis.
   float yaw = 0.0f;
   Color color = WHITE;
-  /// Light of its own, or 0 for none.
+  /// The light it gives off, or 0 for none.
   float glow = 0.0f;
   /// In meters, which the shadows look for it within.
   float reach = 4.0f;
@@ -181,7 +181,7 @@ class Renderer {
   const std::vector<Cube>& ground() const { return ground_; }
   void set_ground(std::vector<Cube> ground) { ground_ = std::move(ground); }
 
-  /// The share of its own that the land's lava glows with, until the next
+  /// The share of its usual glow that the land's lava gives off, until the next
   /// set_terrain.
   void set_lava_glow(float share) {
     if (sea_) {

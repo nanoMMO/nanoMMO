@@ -67,7 +67,7 @@ radii of the body.
 |---|---|---|
 | figures | A part has a bone, a shape, an end and a radius at each end for a limb, and a size each way for a ball | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way` |
 | figures | A hair's locks are well formed | `a way to wear the hair: <what is wrong>` |
-| rig | Joints have names of their own, each hanging from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |
+| rig | Each joint has a unique name and hangs from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |
 | rig | The walk and the run have a speed and a cycle, with the feet down for part of it | `the <gait> needs a speed and a cycle`, `the <gait>'s feet are down for none of its cycle, or all of it` |
 | rig | Moves go forward in time, and builds shift joints the rig has | `the <move> goes back in time`, `a build moves a joint <joint> the rig doesn't have` |
 | rig | A rig has legs, whose hip, knee and ankle are joints of the rig, each hanging from the one before, with a ball for the tip of the toes | `the rig has no legs to walk on`, `the leg from <hip> needs a hip, a knee and an ankle`, `a leg is on a joint <joint> the rig doesn't have`, `the leg from <hip> has a joint <joint> the rig doesn't have`, `the leg from <hip> has the <joint>, which doesn't hang from the <joint>`, `the leg from <hip> has the tip of its toes without a ball`, `the leg from <hip> bends its knee no way at all` |

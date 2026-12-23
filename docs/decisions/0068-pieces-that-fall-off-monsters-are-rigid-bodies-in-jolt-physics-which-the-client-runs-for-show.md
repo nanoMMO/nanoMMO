@@ -53,7 +53,7 @@ about twice as long.
 - **Bullet or PhysX.** Neither was built here, since the question named Jolt. Jolt documents a
   build from one CMake file for the five platforms of the client, and lets the game pick its job
   system, which matters on a page whose threads may be turned off.
-- **A few lines of our own.** A point that falls and bounces is easy, and looks like one. A bone
+- **A few handwritten lines.** A point that falls and bounces is easy, and looks like one. A bone
   that lands on its end, tips over and comes to rest along a slope needs the contacts and the
   stacking that an engine has.
 - **Bodies on the servers.** Each client would then see the same forearm in the same place, for a

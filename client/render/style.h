@@ -12,7 +12,7 @@
 namespace nanommo {
 
 /// A look of the world, which the player picks in the settings. One is a row of
-/// Styles() and, for its surfaces, functions of its own in style.glsl.
+/// Styles() and, for its surfaces, functions in style.glsl.
 struct Style {
   /// Which of style.glsl's surfaces draws the world.
   enum class Surface { kOwn, kFlat };

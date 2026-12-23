@@ -121,7 +121,7 @@ else
 fi
 
 openssl ecparam -name prime256v1 -genkey -noout -out server.key
-# The servers read it as a user of their own, in their containers.
+# The servers read it as another user, in their containers.
 chmod 644 server.key
 openssl req -new -key server.key -subj "/CN=nanoMMO servers" \
   -config openssl.cnf -out server.csr

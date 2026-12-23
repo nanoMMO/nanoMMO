@@ -147,7 +147,7 @@ scripts/certificates.sh
 ./build/bin/nanommo_login
 ```
 
-Then start the world and the game, each in a terminal of its own.
+Then start the world and the game, each in a new terminal.
 
 ```bash
 ./build/bin/nanommo_server
@@ -179,10 +179,11 @@ players into Redis, and a saver takes them on to MySQL (see [Saving players](doc
 Each game server is a world, which registers with Consul, and the login server lists the worlds
 from there (see [Worlds](docs/worlds.md)). Docker Compose runs MySQL, Redis, Consul and the saver, and
 before them Flyway, which makes the tables from the migrations in `db/` (see
-[Migrations](docs/saving.md#migrations)). The clients talk to the servers over TLS, with certificates from an
-authority of our own, which `scripts/certificates.sh` makes the first time (see [TLS](docs/accounts.md#tls)).
-The client asks the login server on `localhost`, or on the host you give it, and how to play from
-another computer is in [Getting started](docs/getting-started.md#6-play-from-another-computer).
+[Migrations](docs/saving.md#migrations)). The clients talk to the servers over TLS, with
+certificates from a private authority, which `scripts/certificates.sh` makes the first time (see
+[TLS](docs/accounts.md#tls)). The client asks the login server on `localhost`, or on the host you
+give it, and how to play from another computer is in
+[Getting started](docs/getting-started.md#6-play-from-another-computer).
 
 `common/protocol/nanommo.proto` is the contract between the client and the servers. The build runs protoc on
 it, and all sides use the C++ it generates. Items, monsters and NPCs are data (see

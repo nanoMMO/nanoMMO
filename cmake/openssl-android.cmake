@@ -3,7 +3,7 @@ include(ExternalProject)
 include(ProcessorCount)
 ProcessorCount(cores)
 
-# OpenSSL's Configure has names of its own for Android's ABIs.
+# OpenSSL's Configure has different names for Android's ABIs.
 if(ANDROID_ABI STREQUAL "arm64-v8a")
   set(openssl_target android-arm64)
 elseif(ANDROID_ABI STREQUAL "x86_64")

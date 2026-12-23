@@ -7,7 +7,7 @@ flat in int style;
 // How bright, how much of what's behind it hides, and its seed.
 flat in vec3 how;
 in float depth;
-// The land's, for what has none of its own.
+// The land's light, for what gives off none.
 uniform vec3 light;
 uniform float fogNear;
 uniform float fogFar;

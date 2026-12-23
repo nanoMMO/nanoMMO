@@ -17,7 +17,7 @@ struct SpiderSense {
   std::array<double, 3> down{};
 };
 
-/// A spider in a MuJoCo world of its own.
+/// A spider in a separate MuJoCo world.
 class SpiderBody {
  public:
   /// Four of MuJoCo's steps of 5 ms, 50 a second.

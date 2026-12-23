@@ -231,7 +231,7 @@ class LoginScene {
   float jolts_ = 1.0f;
   /// From 0 to 1, after each key.
   float stirred_ = 0.0f;
-  /// The share of its own that the lava glows with.
+  /// The share of its usual glow that the lava gives off.
   float glow_ = 1.0f;
   float dimmed_ = 0.0f;
   /// From 1 as someone's picked, down to 0.

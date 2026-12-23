@@ -234,7 +234,7 @@ void AddFitting(Works& works, const Quarry& quarry,
       break;
     }
     case castle::Fitting::LANTERN: {
-      // On a post of its own, for a court.
+      // On a post, for a court.
       lathe(0, 0, 0,
             {{0.24f, 0.0f},
              {0.2f, 0.25f},

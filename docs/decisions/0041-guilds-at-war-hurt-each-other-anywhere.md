@@ -42,7 +42,7 @@ counted.
 - The server reads the world's wars from MySQL every five seconds (`kReadWarsEvery`), in the tick,
   as it reads a roster, so that a war accepted on the other instance during a handover, or one
   whose time is up, takes effect.
-- Each kill goes into Redis, in a stream of its own, `war_kills`, in the same fenced script as the
+- Each kill goes into Redis, in a separate stream, `war_kills`, in the same fenced script as the
   tick's save (`Players::Save`), as a trade's record goes into `trades`. The saver adds each batch's
   kills to their wars' counts, in the batch's transaction, and then takes them out of the stream
   (`Players::Flush`).
@@ -50,7 +50,7 @@ counted.
 ## Alternatives considered
 
 - Players hurting anyone, anywhere, or in some lands, as decision 33 put it (not weighed in an
-  episode). It needs rules of its own to stop a player hunting the newest, such as levels, safe
+  episode). It needs more rules to stop a player hunting the newest, such as levels, safe
   places, and a cost to killing. A war takes two guilds that both said yes.
 - A war's blows ending at one health, as a duel's do. Nobody would die, so a guild would have
   nothing to win, and a fight between two crowds would go on until one side walked off.

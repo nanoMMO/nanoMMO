@@ -250,7 +250,7 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
           return comes_off_at(part.bone()) == piece.bone();
         })) {
       return absl::InvalidArgumentError(
-          absl::StrCat(which, " has no part of the body of its own"));
+          absl::StrCat(which, " takes no part of the body with it"));
     }
     if (piece.health() < 1 || piece.health() > 99) {
       return absl::InvalidArgumentError(

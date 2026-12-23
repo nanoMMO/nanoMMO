@@ -27,13 +27,13 @@ the login server's English to hear which version to get.
 - A server's sentence goes as a `Message` (`protocol/nanommo.proto`). It holds its English, with
   `$0` to `$9`, which is its id, as a client string's English is its key, a plural's English for
   more than one, with its count, and its args. An arg is a number, a name a player gave or a
-  version, which stays as it is, a sentence of its own inside the other, or the content's, by its
+  version, which stays as it is, a phrase inside the sentence, or the content's, by its
   id, which names an item, or so many of one, a kind of monster, or so many, an NPC, a quest, a
   skill or a slot of the bag.
 - The client translates it as it shows it (`Translated`, in `client/i18n/messages.h`), with the English
   through `Tr`, or `TrN` for a plural, the content's names through `NameOf`, in their contexts, such
-  as `item 8`, and the args filled in where the translation puts them. So many of an item is a
-  plural of the item's own, "a Bone" and "$0 Bones", in its context.
+  as `item 8`, and the args filled in where the translation puts them. So many of an item takes the
+  plural of that item, "a Bone" and "$0 Bones", in its context.
 - On the servers, `Msg` and `MsgN` make a `Sentence`, the message and its English, from a part for
   each placeholder, whether a number, a `Name`, `Of` the content, or another sentence
   (`protocol/messages.h`). They mark the English for the template, as `N_` does the client's, and
@@ -73,8 +73,8 @@ the login server's English to hear which version to get.
   changes none of them.
 - Articles in each language, such as "a" or "an" before an item and "The" before a monster, as the
   English had. Romanian puts its article after the noun, as "Scheletul", in a form that depends on
-  the noun's gender, which the content doesn't say. So many of an item is a plural of each item's
-  own, which a translator writes, and a name that would need an article goes in quotes, or after a
+  the noun's gender, which the content doesn't say. So many of an item takes the plural of that
+  item, which a translator writes, and a name that would need an article goes in quotes, or after a
   word that takes none, as `De la $0:`, as the client's own sentences do.
 - ICU's MessageFormat, with plurals and selects inside each sentence. It's as large for the servers'
   sentences as [0045](0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md)

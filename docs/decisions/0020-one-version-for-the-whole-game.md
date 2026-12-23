@@ -44,5 +44,5 @@ they're playing.
   away the load test.
 - While a deploy hands the worlds over, `nanommo_build_info` shows which instances run the new
   version ([0016](0016-deploy-with-compose-to-one-server.md)).
-- Each episode that changes code moves the minor version, in a step of its own or with its first
+- Each episode that changes code moves the minor version, in its own step or with its first
   change, and adds what changed to the changelog before its end.

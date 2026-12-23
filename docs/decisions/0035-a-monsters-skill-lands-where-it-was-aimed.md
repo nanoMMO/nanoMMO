@@ -63,7 +63,7 @@ and the world that says it's landed reaches them half a round trip after it has.
   (`World.StepOutOfTheCircleAndItMisses`, `World.StayInTheCircleAndItHits`).
 - A player has to be out a round trip before the fill ends on their screen. The round trip is 50 to
   200 milliseconds of the two seconds the slam shows, and of the second and a half the sweep does.
-- A monster knocked out of its own shape still hits whoever stayed in it
+- A monster knocked out of its skill's shape still hits whoever stayed in it
   (`World.ASkillLandsWhereItWasAimed`).
 - A monster under way is sent again each tick, as one that moves is.
 - A client that first sees a monster partway through a skill, after a push, draws the shape where

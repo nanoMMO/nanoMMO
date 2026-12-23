@@ -39,7 +39,7 @@ carries, the game's own [music](#music), and Pixabay's recordings of
 
 ## Characters
 
-Players are drawn on a skeleton of our own, with an idle, walk, run, death and the skill moves (see
+Players are drawn on a custom skeleton, with an idle, walk, run, death and the skill moves (see
 [Moves and fx](#moves-and-fx)), stored as numbers in
 [data/rig.txtpb](../data/rig.txtpb), which keeps all that's needed to draw them
 in the repo.
@@ -151,7 +151,7 @@ shafts are bars of rings, as the sword's grip is.
 | `mace` | A haft with a pommel, `wraps` and a collar, and a head, a `HEAD_BLOCK` with flaring faces, a beak behind it with one or two `points` and a spike on top past two, a `HEAD_FLANGED` core with `points` flanges, or a `HEAD_SPIKED` ball with one spike up and the rest spread by the golden angle | A 20 cm block, a 10 cm flanged core with six flanges, a 12 cm ball with fourteen spikes |
 | `staff` | One to six `strands` twisted `twist` times round each other, one strand wandering a little when it doesn't twist, `knots` bulging along them, a cup, and `prongs` curling up round a `GEM_ORB` or a six-sided `GEM_CRYSTAL` | An 11 cm orb, one strand, two knots, three brass prongs, a glow of 1.5 |
 
-- A staff's gem is a model of its own, drawn with the cube shader's emission at the staff's
+- A staff's gem is a separate model, drawn with the cube shader's emission at the staff's
   `glow`, which lights it past white in its own colour for the bloom to spread, by day or night. A
   copy that a fast move leaves behind draws it in the copy's colour alone.
 - The look's `grip` places the hand, a third of the way up a spear and near the foot of an axe or a
@@ -271,8 +271,8 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 - In a crowd the casts further from the camera draw fewer pieces and burn less brightly, except for the
   player's own, and at most four casts light the ground.
 - Swings and skills also leave a thin ribbon of air behind the tip of the weapon while it moves faster
-  than 5 m/s, in full from 12 m/s, in the color of the skill's `element` ([Skills](skills.md)) or a pale
-  shade of the player's own.
+  than 5 m/s, in full from 12 m/s, in the color of the skill's `element` ([Skills](skills.md)) or a
+  pale shade of the player's color.
 - The strokes of a letter are polylines in a box a unit tall, from `common/content/glyphs.cc`, which has
   Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. A letter turns sharply where the pen is lifted, and a straight stroke
   bows a little, as a wrist does. `ParseSkills` refuses a letter that the table hasn't got.
@@ -338,7 +338,7 @@ A monster whose body names pieces ([Monsters](monsters.md#pieces-that-come-off))
 health falls, and a lost piece falls as a rigid body in Jolt Physics (`client/physics/physics.h`,
 [decision 0068](decisions/0068-pieces-that-fall-off-monsters-are-rigid-bodies-in-jolt-physics-which-the-client-runs-for-show.md)).
 The bodies are for show, which keeps them on the client and out of the messages between it and the
-servers. `Limbs` (`client/figures/limbs.h`) keeps track of them, under a name of its own because
+servers. `Limbs` (`client/figures/limbs.h`) keeps track of them, under a different name because
 `Pieces` are the low-poly shapes of the skills' art.
 
 `Physics` is a [Facade](https://www.geeksforgeeks.org/system-design/facade-design-pattern-introduction/)
@@ -403,7 +403,7 @@ with variable rendering that the chapter ends on.
 | Connection | `Session` | Enters the world behind the loading screen, polls it, moves to the next instance a `Move` names and goes back to the login screen when the connection is lost |
 | World | `world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
 | Windows | `Windows` | Closes the window on top at Escape, opens the others by their keys and draws the previews of the character and the items before the frame |
-| Drawing | `App::Draw` | Draws the world into a frame of its own for the post-processing, or the scene of the login screens ([The login scene](#the-login-scene)), then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
+| Drawing | `App::Draw` | Draws the world into an offscreen frame for the post-processing, or the scene of the login screens ([The login scene](#the-login-scene)), then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
 | Sound | `Sounds` | Plays the music, the ambience and the gates once the frame is drawn |
 
 The app's files are the library `nanommo_client_app`, which the client links on computers, in
@@ -506,9 +506,9 @@ the grass spent writing its tread into a texture that the last frame still drew 
 
 ## Shaders
 
-The client's shaders are GLSL 3.30 in files of their own in `client/shaders`, a `.vert` or a
-`.frag` each, named after what draws with them, such as `world.frag` for the ground, the trees and
-the figures, `sea.vert` with `sea.frag` for the sea, and `fxaa.frag` for the last pass of the
+The client's shaders are GLSL 3.30 files in `client/shaders`, a `.vert` or a `.frag` each, named
+after what draws with them, such as `world.frag` for the ground, the trees and the figures,
+`sea.vert` with `sea.frag` for the sea, and `fxaa.frag` for the last pass of the
 post-processing. Until 0.118.27 they were string literals in the C++ files that load them.
 
 - As the client builds, CMake runs `cmake/embed_shaders.cmake` over the folder, which writes the
@@ -556,15 +556,15 @@ land mid-frame.
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
 - A long frame counts as 1/30 s, which stops the fade and fog jumping.
 - A `Move` to another instance, in a handover or to and from Campus Martius, covers the world from
-  when it arrives until the next instance has sent the player's world. The client connects on a
-  thread of its own (see [Logging in from the client](accounts.md#logging-in-from-the-client)),
+  when it arrives until the next instance has sent the player's world. The client connects on
+  another thread (see [Logging in from the client](accounts.md#logging-in-from-the-client)),
   which leaves the frame free to draw the cover, and builds a land that differs behind it, as on
   entry. Until 0.118.22 it connected within the frame and kept drawing the world it was leaving
   until the next one came.
 - What `Loading` does in a frame depends on the stage it is in (`Loading::Stage`), which goes from
   covering to covered and from there to lifting. An enum and a switch on it are what the
   [State](https://gameprogrammingpatterns.com/state.html) chapter of Game Programming Patterns starts
-  from, before it gives the states classes of their own.
+  from, before it gives each state a class.
 - `Loading` is kept apart from raylib and ImGui, which lets its tests run without a window.
   `DrawLoadingScreen` draws on ImGui's foreground list, over the interface.
 
@@ -593,7 +593,7 @@ from the shore, the worlds are gates that rise out of it, the characters stand b
 side of the gates, and a new one is made beside a brazier a few steps from them.
 
 - The scene is drawn by the world's own `Renderer`, with the sea, the ash, the figures, the campfires,
-  the shadows and the post-processing of the game. The land is an island of its own in the colors of
+  the shadows and the post-processing of the game. The land is another island, in the colors of
   the Ashlands, and `Renderer::set_finish` sets the light of the dusk after the biome's.
 - `BasaltColumns` and `VolcanoSlopes` (`client/scenery/basalt.h`) work out the cliffs and the volcano
   from a seed, and `ArchStones` (`client/scenery/arch.h`) the stones of a gate. The renderer draws
@@ -608,7 +608,7 @@ side of the gates, and a new one is made beside a brazier a few steps from them.
 - The lava glows with what the player does. It stirs a little with each key, swells while the login
   server is asked something, and dims for 1.3 s when the server says no (`Renderer::set_lava_glow`).
 - The land behind a gate goes by a hash of its world's name (`VistaOf` in `client/scenery/vista.h`),
-  one of eight with a sky, a sun, hills and something on the air of its own, and it keeps a world's
+  one of eight that differ in their sky, sun, hills and what's on the air, and it keeps a world's
   color from one login to the next. The hills are planes at three distances behind the arch, which
   the shader meets with a ray from the camera, and that moves them against the stones as the camera
   moves.
@@ -638,7 +638,7 @@ side of the gates, and a new one is made beside a brazier a few steps from them.
 
 ## The interface
 
-The interface is ImGui with shapes of our own, drawn as if cut in wood. The land's name, the tabs and
+The interface is ImGui with custom shapes, drawn as if cut in wood. The land's name, the tabs and
 the other headings are in Grenze Gotisch, and the rest is in Commissioner, whose FlairBold cut is for
 large numbers. Letters they lack, such as Greek and Cyrillic ones, come from Alegreya Sans, which is
 merged into each (see [Translations](translations.md)). The fonts are in `client/assets/fonts` with
@@ -685,7 +685,7 @@ their licenses, and the build copies them next to the client.
 
 ### Windows over the world
 
-The bag, on I, is a window of its own, from which items are dragged onto another slot, into a trade or
+The bag, on I, is a separate window, from which items are dragged onto another slot, into a trade or
 onto the ground. Talking, teachers, merchants, quest givers, heralds, trades, duels, the chat and the
 events have windows over the world as well.
 
@@ -717,7 +717,7 @@ events have windows over the world as well.
   others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
   lose theirs, which `Sight` tests against the land's shapes.
-- Words over the world have a dark edge of their own, and `looks::Dusk` darkens the world softly behind
+- Words over the world have a dark edge, and `looks::Dusk` darkens the world softly behind
   the chat, the quests and the events, which keeps them readable over snow and grass at noon.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
@@ -785,7 +785,7 @@ The coast, the hills, the trees and the roads are cut in ink on a texture of 6 p
 streets and squares as one shape, its wall as stakes or stones, and a small shape to a building, which goes
 by the building's kind. Lamps, flags and props are left out.
 
-A castle is on a texture of its own over the land's (`CutCastle` in `castle_print.cc`), at 6 pixels a
+A castle is on a second texture over the land's (`CutCastle` in `castle_print.cc`), at 6 pixels a
 meter, and it comes from the floors, walls and roofs that players walk in
 ([Storeys](castles.md#storeys)). In the open it shows the roofs and the towers from the south. Under a
 roof it shows the storey you're on, cut at 1.4 m over the floor, with its walls, doorways, stairs and
@@ -1012,7 +1012,7 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
   and `DriftSnow` heaps it on the ground along the walls that face away from the sun.
 - `BuiltParts` keeps what a building is made of in three lists. The `solid` ones, such as walls, roofs
   and chimneys, are closed, which a test checks edge by edge, and cast shadows. The `trim`, such as
-  the fronts of timbers, shows from afar without a shadow of its own. The `fine` ones, such as tiles,
+  the fronts of timbers, shows from afar without casting a shadow. The `fine` ones, such as tiles,
   panes, stones, cobbles and the sides of timbers, are drawn in squares of 16 m within 46 m of the
   camera, or 24 m on a phone and in a browser.
 - `Renderer::Draw` goes through the pieces from the nearest on, with what lies on a wall before the wall,
@@ -1043,7 +1043,7 @@ soft light is on. The map keeps the share of its light that the land is painted 
 colors, which `world.frag` leaves out where it draws the land. `Lamplight::SightFrom` walks the grid from each
 light on 48 ways round it, and a row of a small texture holds how far it gets before a wall on each, which
 stops the light in the map there as well. A town's campfires, which flicker and burn by day too, are in the
-map alone, with a sight of their own and a reach of 6.5 m where a fire in the wild has 15 m.
+map alone, with their own sight and a reach of 6.5 m where a fire in the wild has 15 m.
 
 The windows glow in colors a little apart, since panes differ from each other, and some rooms are dark.
 
@@ -1303,7 +1303,7 @@ the atmosphere from it each frame.
 ## The weather
 
 The server also sends the weather's kind, its strength (0 to 1 as it comes and goes) and the wind.
-The server ramps the strength of its own spells up and down over 90 s, while a game master's
+The server ramps its own spells up and down in strength over 90 s, while a game master's
 `/weather` sets one at once, and the client eases both across over 8 s with `SkyBlend`
 (`client/scenery/weather.h`). It keeps the weather it shows apart from the one it was sent, and the
 going weather's clouds, fog and light fade into the coming one's over the whole ease, while what
@@ -1353,7 +1353,7 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 | Loop | Made of |
 |---|---|
-| Rain | hundreds of drops a second, short ticks of their own pitch, over a soft low bed |
+| Rain | hundreds of drops a second, short ticks that differ in pitch, over a soft low bed |
 | Downpour | thousands of drops a second |
 | Drops on water | ticks rising in pitch, as each traps a bubble |
 | Wind | noise through a band that wanders and swells |
@@ -1366,11 +1366,11 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   Loops glide to their level over 1.5 s.
 - Bird calls, an owl's hoo, hoo-hoo, and echoing drips are made one at a time, now and then. Thunder
   follows its flash by the distance at 343 m/s, a crack when near, then a long low swelling roll.
-- Where `client/assets/sounds/` has a sound effect (see its README), the client plays it in place of its
-  own. These are a minute of rain, with other parts of it for a downpour and for rain on the sea, a
-  minute of fire, and a wind gust that plays more often the windier it is. They are crossfaded like
-  the loops and as loud as what they replace. Pixabay's licence allows use but not redistribution,
-  which keeps them out of git like the music, and a browser synthesises its own.
+- Where `client/assets/sounds/` has a sound effect (see its README), the client plays it in place of
+  the one it makes. These are a minute of rain, with other parts of it for a downpour and for rain
+  on the sea, a minute of fire, and a wind gust that plays more often the windier it is. They are
+  crossfaded like the loops and as loud as what they replace. Pixabay's licence allows use but not
+  redistribution, which keeps them out of git like the music, and a browser synthesises its own.
 - The level follows the Effects setting, and the ambience is silent outside the world.
 
 ## Art styles
@@ -1407,7 +1407,7 @@ draw the world for it.
   names start with `style`.
 - These shaders pull in `style.glsl` and call its functions near their end, which give back what
   they were handed for Original. The table below has which shader calls what.
-- A look's surfaces are in a file of their own, which is `flat.glsl` for flat color, and the two flat
+- A look's surfaces are in one file, which is `flat.glsl` for flat color, and the two flat
   styles share it.
 - What a look does to the whole frame is in `finish.glsl`, which `combine.frag` calls as `Finished`
   after the bloom and the land's grade. `PostProcess` keeps the frame's depth as a texture while the
@@ -1429,11 +1429,11 @@ draw the world for it.
 | `combine.frag` | `Finished` | The lines and the grade |
 
 `world.frag` hands `Styled` three things it keeps on the way to its own lighting. `lamps` is the
-light of the fires, the lamps and a glow of the surface's own, `aglow` is what a window, a bulb, a star
+light of the fires, the lamps and the glow of the surface, `aglow` is what a window, a bulb, a star
 or an ember shines with, and the wet of the rain darkens the color.
 
 A later look is a row in `Styles()`, a value of `Style::Surface` with its constant in `style.glsl`,
-a file of its own beside `flat.glsl`, a branch in the functions of `style.glsl` it draws differently,
+a file beside `flat.glsl`, a branch in the functions of `style.glsl` it draws differently,
 and its name in the translations ([Translations](translations.md)).
 
 ### Light and shade
@@ -1479,7 +1479,7 @@ which Original leaves unread.
 | Part | How it's drawn |
 |---|---|
 | Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker |
-| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its own hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun, and hair has a ragged band of light |
+| Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. A thin edge of light is on the sun's side and wider against the sun, and hair has a ragged band of light |
 | Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. The shadow map's shadows fall from trees and stay off them |
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
@@ -1514,10 +1514,10 @@ which Original leaves unread.
 
 ### A woodblock print
 
-The print is flat color with lines and four parts of its own, in `print.glsl`. A land that has
+The print is flat color with lines and four more parts, in `print.glsl`. A land that has
 `inks` in its biome (`docs/world.md`) hands them to the atmosphere, which carries them through the
 day as it does the sky, and `PrintInks` pulls a surface's color to the ink whose hue by day is
-nearest, as that ink is at this hour. A color with little hue of its own, such as stone, plaster and
+nearest, as that ink is at this hour. A color with little hue, such as stone, plaster and
 snow, is printed from the shadow's block, thinned to bare paper for white, and a color much darker
 than its ink has a little of the key ink over it. Figures take less of the pull (`figure_inks`)
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
@@ -1585,7 +1585,7 @@ color alone and can move to the vertex shaders.
 Tests check that the settings keep a style by its key and take Original for a key they don't know
 (`client/ui/settings_test.cc`), what the light and the shade are at noon, under a ceiling of cloud
 and under a moon, that Original is the same frame once the other styles have been and gone, that
-each style draws a frame of its own, that flat color lays more of the frame in runs of one color and
+each style draws a different frame, that flat color lays more of the frame in runs of one color and
 keeps its shade lighter than Original's, that the lines darken edges, and that the wires alone look
 the same under each style (`client/render/style_test.cc`). `client/render/triangles_test.cc` checks
 what a corner packs and which faces round together.
@@ -1618,8 +1618,8 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   them.
 - The world shader lights a pixel with a fill from the sky above and the ground below, blended by its
   normal, where it used to have one flat ambient colour. The sky's share is cool and turns blue at
-  night, and the ground's is warm with the sunlight it bounces up, which gives shadows a colour of
-  their own. `Paint` in `client/scenery/daylight.h` warms the sunlight as the sun gets low, and the
+  night, and the ground's is warm with the sunlight it bounces up, which colors the shadows.
+  `Paint` in `client/scenery/daylight.h` warms the sunlight as the sun gets low, and the
   sun's light wraps a little past the side turned to it, which softens where light turns to shade.
 - Figures, monsters and trees have a rim of light along their edges, in the colour of the sun and the
   sky, strongest with the sun behind them, at the strength of the biome's `glow.rim`. A low sun and the
@@ -1692,9 +1692,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   (`CrystalLights`). Crystals within 8 m of each other count as one gate's, which gives a gate one
   light.
 - Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
-  reflects the way to the camera off four small waves of its own, which lean different ways, and raises
-  how closely it meets the light to a high power, which breaks the path into sparks. Foam runs along the shore in a
-  laced line that comes and goes.
+  reflects the way to the camera off four small waves that it adds, which lean different ways, and
+  raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
+  runs along the shore in a laced line that comes and goes.
 - Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,

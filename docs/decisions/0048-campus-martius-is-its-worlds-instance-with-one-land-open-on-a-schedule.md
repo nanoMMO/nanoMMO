@@ -26,7 +26,7 @@ world's name, so a server with another name holds other characters.
 - Campus Martius is a fourth land in `terrain/lands.h`, with `battle` set, which makes it a field
   from the world's seed and 3000, with a clearing of 56 metres (`Land`'s `clearing`, which the `Terrain` takes), no
   gates, and a base for each faction forty metres out, a third of the way round from each other.
-- It runs on a server of its own, which is another instance of its world, running the world's
+- It runs on a separate server, which is another instance of its world, running the world's
   `nanommo_server` with its `NANOMMO_WORLD` and seed, on a port two above the world's, and
   `NANOMMO_CAMPUS=1`, which runs the battle land alone (`Copies`' `battle`), while the world's
   instances run every other land. Compose has `campus`, on 7779, and `frost-campus`, on 7789.
@@ -51,8 +51,8 @@ world's name, so a server with another name holds other characters.
   ([0008](0008-one-thread-for-the-world.md)), so a battle would slow the Meadows and the Ashlands
   for everyone not in it, and a battle's load test would be the world's. A server for each land was
   the road not taken for every land; Campus Martius is the one land where it pays.
-- A world of its own, with a name of its own, as Frost is. Each world's characters are its own, by
-  its name, in the rows, the hashes and the leases, so a player would arrive there as a character
+- A new world under another name, as Frost is. Each world's characters are its own, by its name,
+  in the rows, the hashes and the leases, so a player would arrive there as a character
   they don't have, and taking theirs across would be a transfer between worlds, which nothing does.
   Another instance of the world is a handover, which the servers, the client and the bots already
   do.

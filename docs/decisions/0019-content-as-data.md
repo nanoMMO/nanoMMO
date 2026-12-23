@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 In episode 26, the sword lived in two places. The server had its reach and its timing in code,
-and the client its model and its grip in code of its own. Episode 27 found the monsters and the
+and the client had its model and its grip in other code. Episode 27 found the monsters and the
 NPCs the same, and more content was coming, with items, skills, quests and, later, people.
 
 ## Decision
@@ -35,7 +35,7 @@ NPCs the same, and more content was coming, with items, skills, quests and, late
 - JSON or YAML, which are easy to edit, and have no schema our C++ knows, so we'd read each field
   by hand, and a misspelt one would quietly fall back to its default (episode 26).
 - A table in MySQL, as TrinityCore keeps its items, which suits the server, while the client
-  still needs a copy of its own, which is two places again (episode 26).
+  still needs a copy, which is two places again (episode 26).
 
 ## Consequences
 
@@ -46,7 +46,7 @@ NPCs the same, and more content was coming, with items, skills, quests and, late
   didn't have it, and the server stopped in Compose. The image copies `content/*.txtpb` since.
 - Monsters and NPCs go to the clients by kind, and the fields that carried their names and looks
   are reserved in the protocol (episode 27).
-- The people moved in too, as data, with figures (episode 44) and a rig of our own (episode 60),
+- The people moved in too, as data, with figures (episode 44) and a custom rig (episode 60),
   whose motions the client works out as it loads. They replaced Mixamo's files, whose terms kept
   them out of git, so a fresh clone draws everyone as a person, never as a cube.
 - The text format costs no new dependency, as protobuf has been in the build since episode 3.

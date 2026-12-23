@@ -18,8 +18,8 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre);
 
-/// The parts as they come off at a bone, without bones of their own. `scale`
-/// makes model units meters, which the mesh is in from the bone's joint.
+/// The parts as they come off at a bone, without bones. `scale` makes model
+/// units meters, which the mesh is in from the bone's joint.
 Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
               float metre, int bone, float scale);
 

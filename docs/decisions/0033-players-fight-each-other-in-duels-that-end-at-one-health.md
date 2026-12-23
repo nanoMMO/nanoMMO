@@ -45,7 +45,7 @@ so the same number can be both.
 - Giving both sides their health back at the end, as many games do. A duel would then be a full
   heal for anyone a friend will duel and yield to, after a fight with monsters.
 - One target for both, with players and monsters told apart by a flag or a range of ids. It would
-  be a rule about numbers that both sides of the wire have to keep, where a field of its own says
+  be a rule about numbers that both sides of the wire have to keep, where a second field says
   what it is, and costs nothing while it's zero, as protobuf leaves it out.
 - Players hurting each other anywhere, or in some lands, with the rules that go with it, on who may
   attack whom, what a death costs, and what stops a player hunting the newest (not weighed, as it's

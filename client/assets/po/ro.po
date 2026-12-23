@@ -377,7 +377,7 @@ msgid "Server"
 msgstr "Server"
 
 #: client/ui/chat_window.cc
-msgid "/design opens a window to design a skill of your own."
+msgid "/design opens a window to design your own skill."
 msgstr "/design deschide o fereastră în care se creează o abilitate proprie."
 
 #: client/ui/chat_window.cc
@@ -1795,7 +1795,7 @@ msgid "Turn the minimap with the camera"
 msgstr "Harta mică se rotește odată cu camera"
 
 #: client/ui/settings_page.cc
-msgid "Show events in a window of their own"
+msgid "Show events in a separate window"
 msgstr "Evenimentele într-o fereastră separată"
 
 #: client/ui/settings_page.cc
@@ -2020,7 +2020,7 @@ msgid "Fish bite sooner as your level in Fishing goes up."
 msgstr "Peștii mușcă mai repede pe măsură ce crește nivelul la Pescuit."
 
 #: client/ui/tips.cc
-msgid "Everyone who hurts the world boss enough gets loot of their own, even those who fell in the fight."
+msgid "Everyone who hurts the world boss enough gets their own loot, even those who fell in the fight."
 msgstr "Cine îl rănește destul pe boss primește prada lui, chiar dacă a căzut în luptă."
 
 #: client/ui/tips.cc
@@ -3163,7 +3163,7 @@ msgstr "$0: $1 din $2."
 msgid "You need $0 in your bag to make $1."
 msgstr "Pentru $1 e nevoie în rucsac de $0."
 
-#. $1 is why, a sentence of its own.
+#. $1 is why, a whole sentence.
 #: server/world/world.cc
 msgid "You couldn't make $0. $1"
 msgstr "Nu s-a putut face $0. $1"

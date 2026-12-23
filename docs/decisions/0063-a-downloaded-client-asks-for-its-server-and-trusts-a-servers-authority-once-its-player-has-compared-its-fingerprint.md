@@ -12,7 +12,7 @@ other, from `tls/ca.crt` in the repository they were built from, or from the fil
 makes the client a download, built on Ubuntu 24.04, and there it fails both ways. Unpacked, it
 stopped before its window opened, on `/src/tls/ca.crt`, the folder of the Docker build that made
 it, and a server run from a release ([0062](0062-a-version-tag-builds-the-release-on-github-actions-with-the-servers-as-images-for-amd64-and-arm64.md))
-makes an authority of its own the first time it starts, which no download can carry.
+makes a new authority the first time it starts, which no download can carry.
 
 ## Decision
 

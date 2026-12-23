@@ -23,7 +23,7 @@ void DrawNothing(ImDrawList* draw, ImVec2 min, ImVec2 max);
 void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
               float alpha = 1.0f, uint32_t count = 1);
 
-/// The same on a place of its own.
+/// The same, with its place drawn under it.
 void DrawItemTile(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
                   uint32_t count = 1);
 

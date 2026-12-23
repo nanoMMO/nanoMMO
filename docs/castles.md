@@ -19,7 +19,7 @@ courts, up from 1 and down from -1.
 
 | Part | What it is |
 |---|---|
-| `crag` | The rock it stands on, whose top is leveled for the courts, with a cliff down into a lake of its own. The terrain takes it from `CragOf` and puts outcrops on the cliff |
+| `crag` | The rock it stands on, whose top is leveled for the courts, with a cliff down into a lake. The terrain takes it from `CragOf` and puts outcrops on the cliff |
 | `wings` | Rectangles of rooms under a roof each, with floors, windows, buttresses, dormers and chimneys. A wing with a `hall` is one room up to its roof |
 | `towers` | Round, under a cone or behind battlements, with a spiral stair along the wall between the storeys `from` and `to`. With `rooms` each storey has a floor inside the stair, and without them the stair turns round an open well with a rail |
 | `ramparts` | Thick walls with a walk along their tops |
@@ -74,7 +74,7 @@ A unit's storey goes with its place ([Only what's changed](networking.md#only-wh
 towers, walls, cloisters, ivy, the bridge and the courts are each a part that's seen from afar, with a
 second mesh of fine work, such as corbels, tracery and quoins, that's drawn from nearby. The cellar is
 groined in stone from the heads of its pillars, a bay to each (`AddVault`). The rooms of
-each floor are parts of their own, drawn from 26 m, or from 48 m where a door leads outside. Further
+each floor are separate parts, drawn from 26 m, or from 48 m where a door leads outside. Further
 off, a dark pane stands in each doorway in their place.
 
 - Openings are cut into the faces of the walls (`AddFace` in `client/scenery/castle/masonry.h`), with
@@ -114,7 +114,7 @@ into the mean of the blocks, which keeps far walls from shimmering.
 
 The counts below are for one frame in Candlemere with a hundred characters round the player at the
 highest settings, with the Meadows for comparison. A figure counts as one draw, and shadows and the
-mirror in the lake have draws of their own. The castle takes 11 to 19 ms to lay out and about 780 ms to
+mirror in the lake take further draws. The castle takes 11 to 19 ms to lay out and about 780 ms to
 build its meshes when the land loads on an M4 Pro. A frame of 2560 by 1440 takes 6 to 8 ms of processor
 time to draw there, as in the Meadows, and 8 to 14 ms of the GPU while other programs draw on it too.
 

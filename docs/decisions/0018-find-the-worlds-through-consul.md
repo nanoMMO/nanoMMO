@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Episode 21 gave the game more than one world, each a game server with players of its own. The
+Episode 21 gave the game more than one world, each a game server with its own players. The
 client had to find the worlds, and the login server list them, including after one crashed or a
 new one started.
 
@@ -15,7 +15,7 @@ new one started.
 - Each world registers with Consul, HashiCorp's service registry, and gives Consul its name, its
   address, the host and port players reach it at, its metrics port, how many players it has, when
   it started, and, from episode 27, the hash of its content ([0019](0019-content-as-data.md)).
-- Its check is a TTL. Every two seconds, the tick loop sends a heartbeat, which a thread of its own
+- Its check is a TTL. Every two seconds, the tick loop sends a heartbeat, which another thread
   takes to Consul, and ten seconds without one turns the world critical, so it drops out of the
   list. A world that stops deregisters, and Consul forgets one that stays critical for a minute.
 - The login server asks Consul for the worlds whose checks pass, and Prometheus finds what to

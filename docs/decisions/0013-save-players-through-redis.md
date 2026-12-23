@@ -31,7 +31,7 @@ crash, and took the tick past its 50 ms at about fifty players.
 - One `INSERT` a tick, with every player who changed. Quicker, but the tick would still wait for
   MySQL, which the login server and the website share, so a slow query there, or a table locked
   for a migration, would make the tick late (episode 13).
-- Saving on a thread of its own, so the tick doesn't wait. What's waiting in its queue is in the
+- Saving on another thread, so the tick doesn't wait. What's waiting in its queue is in the
   game server's memory, and a crash loses it, which is the problem we started with (episode 13).
 
 ## Consequences

@@ -1,6 +1,6 @@
 // Flat color, as a film drawn by hand has it. A surface is its own color in the
 // light or in the shade, with a crisp edge between the two that follows the
-// shape's rounded normal, and the shade is a color of its own. The light takes
+// shape's rounded normal, and the shade is a separate color. The light takes
 // most of a figure from where the camera stands.
 
 // What the sun leaves of its light at a place, by one read of the shadow map,
@@ -172,7 +172,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     }
   }
   if (Printed()) {
-    // What glows of its own, such as a lit window, a bulb or a star, is left
+    // What gives off light, such as a lit window, a bulb or a star, is left
     // as the game has it, since it's light and none of the inks.
     shown = mix(shown, own * styleLight,
                 smoothstep(0.03, 0.15, StyleLuma(aglow)));

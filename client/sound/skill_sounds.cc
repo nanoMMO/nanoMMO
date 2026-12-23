@@ -95,7 +95,7 @@ void SkillSounds::Add(const SkillTable& skills, const skills::Skill& skill) {
     for (const Arm arm : kArms) {
       Add(skill, {.arm = arm, .run = run}, kTakes, true);
       if (skill.id() == skills.attack) {
-        // A monster's swing, as we see no target of its own.
+        // A monster's swing, as we don't see its target.
         Add(skill, {.arm = arm, .target = false, .run = run}, 0, true);
       }
     }

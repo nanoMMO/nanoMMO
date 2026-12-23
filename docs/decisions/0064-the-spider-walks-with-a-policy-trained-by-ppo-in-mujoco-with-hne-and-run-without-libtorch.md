@@ -28,8 +28,8 @@ Hades Neural Engine (`tools/spider/train.cc`), on ten spiders at a time, and kep
 `tools/spider/policy.json`. The game runs it with HNE's `PolicyNet`, in plain C++.
 
 The reward follows the command, with the gait we want, an alternating tetrapod, scored foot by foot,
-and worth more once the spider walks (`tools/spider/environment.cc`). Each change to the reward is a
-step of its own, with the policy it trained.
+and worth more once the spider walks (`tools/spider/environment.cc`). Each change to the reward is
+one step, with the policy it trained.
 
 MuJoCo is a static library on each platform (`tools/patches/mujoco-static.patch`) and without its
 threads. HNE's training, which needs LibTorch, builds when `NANOMMO_SPIDER_TRAINING` is on.
@@ -57,8 +57,8 @@ threads. HNE's training, which needs LibTorch, builds when `NANOMMO_SPIDER_TRAIN
 - The client links MuJoCo and HNE's core, about 3.7 MB of WebAssembly in the browser's build before
   compression.
 - The reward is the design. Each of its first three versions trained a spider that did what it was
-  rewarded for and not what we meant, on four legs, stepping in place, or on four legs again, which the
-  episode keeps as steps of their own.
+  rewarded for and not what we meant, on four legs, stepping in place, or on four legs again, with a
+  step of the episode for each version.
 - A policy belongs to its observation. A change to what the spider sees, or to the model, means
   training again, 21 minutes on an M4 Pro.
 - Two runs can find different shortcuts. The proof's first run, with the first reward, walked on

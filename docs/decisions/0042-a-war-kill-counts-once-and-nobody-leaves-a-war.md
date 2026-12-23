@@ -11,8 +11,8 @@ tick's save, and the saver added each batch's kills to two counts in `guild_wars
 ([0041](0041-guilds-at-war-hurt-each-other-anywhere.md)). The saver is at least once, as a batch
 stays in Redis until MySQL has it, and one that MySQL committed without the saver hearing so, or
 whose kills it couldn't take out of the stream after, is read again by the next flush
-([Saving players](../saving.md)). A trade's record was safe from that from the start, as it has an
-id of its own, which `INSERT IGNORE` skips. A war's counts weren't. Episode 92 measured it with a
+([Saving players](../saving.md)). A trade's record was safe from that from the start, as it has a
+unique id, which `INSERT IGNORE` skips. A war's counts weren't. Episode 92 measured it with a
 chaos experiment, `bench/chaos.sh war-replay`, with 100 bots at war, MySQL slowed so that a flush
 waits on it, the bots gone, and Redis frozen as soon as the saver had taken a batch with kills.
 Three runs out of three, the scores came to more than the kills the worlds counted, with 200 for
@@ -27,7 +27,7 @@ all.
 
 ## Decision
 
-- Each kill has an id of its own, from `RandomHex`, which the world server gives it as it takes it
+- Each kill has a unique id, from `RandomHex`, which the world server gives it as it takes it
   from the world, and which goes into the stream with it. The saver inserts each kill as a row of
   `war_kills`, from V15, with `INSERT IGNORE`, in the batch's transaction. A row holds the id, the
   war, the world, the killer, the victim, the killer's guild, and the millisecond Redis took it. A

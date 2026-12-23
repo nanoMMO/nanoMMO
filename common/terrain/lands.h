@@ -14,9 +14,9 @@ struct Land {
   std::string name;
   /// Added to the world's seed.
   uint32_t seed = 0;
-  /// Each player who goes in gets a copy of their own.
+  /// Each player who goes in gets their own copy.
   bool dungeon = false;
-  /// Campus Martius, on a server of its own.
+  /// Campus Martius, on a separate server.
   bool battle = false;
   bool minimap = true;
   /// Goes without a "the" before its name.

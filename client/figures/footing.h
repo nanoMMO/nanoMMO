@@ -10,7 +10,7 @@ namespace nanommo {
 
 /// The heights figures are drawn at, which on a stair go on from where they
 /// were. A figure is drawn between two places the server sent, and there the
-/// storey of either can have a floor of its own overhead.
+/// storey of either can have a floor overhead.
 class Footing {
  public:
   /// In seconds, how long a figure stays by its last height when the server

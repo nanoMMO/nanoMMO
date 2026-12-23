@@ -10,7 +10,8 @@ Episode 112 built the client as an Android app
 ([0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md)),
 which played offline with a computer's layout. Logging in takes a name and a password, and a
 `NativeActivity` has a window to draw in and a queue of input events, while the keyboard, the
-launching intent and the window's insets belong to Android's Java. The APK has no Java of our own.
+launching intent and the window's insets belong to Android's Java. None of the Java in the APK is
+ours.
 
 Episode 111 had already met a phone's keyboard in a page
 ([0058](0058-phones-lay-the-hud-out-in-landscape-and-type-through-the-pages-own-text-field.md)),
@@ -21,7 +22,7 @@ where the text fields tell the page their places and a bar across the top takes 
 - **JNI where the NDK has no call.** `client/ports/android/` calls Java from the game's thread, with the
   thread joined to Java's for the length of a call, since raylib joins and leaves around its own
   calls. The launching intent's extras, the keyboard, a key's character and the insets come this
-  way, which keeps the APK free of Java of our own.
+  way, which keeps our own Java out of the APK.
 - **Episode 111's text fields, with a bar the client draws.** A tap on a field opens a bar across
   the top (`client/platform/text_bar.h`), above Android's keyboard, with the field's text, its hint and
   stars for a password. The fields are told what's typed as they are in a page.

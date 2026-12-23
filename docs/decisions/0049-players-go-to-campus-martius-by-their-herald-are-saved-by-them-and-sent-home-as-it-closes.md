@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 Episode 98 opened Campus Martius, each world's field for the factions, as another instance of the
-world, on a server of its own, open on a schedule
+world, on a separate server, open on a schedule
 ([0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md)), with
 nothing to send players there. Episode 99 sends them. It had to settle how a player goes in and
 comes out, who may go, what's saved of them while they're there, and what happens to them as it
@@ -65,7 +65,8 @@ it outside it, where they went in.
 - A deploy of Campus Martius sends those in it home early, by their herald, as they're handed over
   to their world, and a world's own deploy leaves it alone. Sending players back to a world that's
   in the middle of a handover can drop them to the login screen, saved by their herald.
-- A modified client that says hello to Campus Martius with a token of its own is turned away
-  unless it's sworn, and then it's at its base, as a march would have it, and saved by its herald.
+- A modified client that says hello to Campus Martius with a token from the login server is turned
+  away unless it's sworn, and then it's at its base, as a march would have it, and saved by its
+  herald.
 - A crash of Campus Martius loses what an instance's crash loses elsewhere. Its players' leases run
   out in ten seconds, and Redis has them by their herald, from its last tick.

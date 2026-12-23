@@ -44,7 +44,7 @@ round, which makes items from nothing.
   stop it, and nothing's lost, as nothing's taken until it's made.
 - Once the time's up, `World::Made` checks the bag again, the same check as at the start, in a copy
   of it, where what the recipe takes is taken, and what it makes is given by `World::Give`, as loot
-  is, so each one of what doesn't stack gets a serial and rolls of its own, and what was taken goes,
+  is, so each one of what doesn't stack gets its own serial and rolls, and what was taken goes,
   serial and all. The copy goes into the bag whole, as one change, which the tick saves once. Each
   thing made is an event for the analytics, `craft`.
 - The client sends `Input`'s `craft`, a `CraftAction`, to start or to stop, three at once and then
@@ -86,7 +86,7 @@ round, which makes items from nothing.
   builder that adds the rest.
 - The cycle as one query, `MATCH (i:Item)-[:INTO|MAKES*]->(i)`. smollerGraph refuses one variable
   on two nodes, and a shortest path from a node to itself is the node alone, so it's a path from
-  each recipe back to what went into it. A walk of our own over the recipes, in C++, would be about
+  each recipe back to what went into it. A walk over the recipes, in C++, would be about
   as long, and wouldn't say the way round in the graph's own words.
 
 ## Consequences
