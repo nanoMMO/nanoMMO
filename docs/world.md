@@ -39,7 +39,7 @@ look at a land.
 | `dungeon` | Each player who goes in gets a copy of the land, made at its gate (see [Worlds and lands](worlds.md#lands)) |
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
-| `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back |
+| `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |
 | `minimap` | Whether the client's minimap and map show the land, which they do unless it says `false`, as Campus Martius does, where they would give away the other side in the lobbies and on the field ([The map and the minimap](graphics.md#the-map-and-the-minimap)) |
 
 ## Fields of an island
@@ -71,7 +71,7 @@ look at a land.
 | `old_wood.tall`, `old_wood.giants` | share | none | terrain | its shares of tall trees and giants, in place of the land's |
 | `old_wood.wild` | weights | the land's | terrain, client | the species that grow wild in the wood, in place of the land's |
 | `town.name` | text | none | client | told to a player who walks in, and left untold when empty |
-| `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters keep inside of (`Terrain::InTown`) |
+| `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters stay outside of (`Terrain::Guarded`) |
 | `town.bulge` | share of radius | none | terrain | how far the wall bulges out and dips in |
 | `town.bank_low`, `town.bank_rise` | m | none | terrain | the bank under the wall, low where noise is low, rising by about `bank_rise` where it is high |
 | `town.way_in` | m | none | terrain, client | the width of each of the four ways in, at the quarters |
@@ -95,6 +95,7 @@ look at a land.
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
 | `roads` | | none | client | trodden ground between places, below |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
+| `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 
@@ -258,6 +259,42 @@ garlands {
 | | `lanes` | streets `width` meters wide along a `route` of two places or more, whose bends are rounded |
 | `garlands` | `from`, `to`, `height`, `sag` | the two ends of a string of lights, their height over the ground, and how far its middle hangs under them, which has to leave 2.5 m for a rider |
 | | `bulbs`, `colors` | its bulbs, from 1 to 60, in their colors in turn, from 1 to 16 |
+
+## Crossings
+
+A land can gather its gates on a `crossing`, a round platform of worn stone on a knoll outside the town. The
+Meadows have theirs at (50, 41), 65 m south-east of the middle, called The Tapers after the tall stones with fires
+on top that stand round its edge. A road with lanterns leads there from the town's east way in.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `name` | text | told to a player who walks up to it and written on the map, translated as `crossing` |
+| `x`, `z` | m | the center |
+| `facing` | degrees | the side of the way in, clockwise from north, where no gate or taper stands |
+| `across` | m | the diameter of the platform, without the 1.8 m of steps round it (`kCrossingSteps`) |
+| `height` | m | how high the platform is above the sea, 0.5 m over the ground at the foot of its steps (`kCrossingRise`) |
+| `slope` | m | how far the knoll takes to fall to the land around it |
+| `seed` | | the sizes and places of the tapers, and the stones and plants of the paving |
+| `stone`, `joint`, `moss` | color | the paving, what lies between its stones, and what grows there |
+| `tapers` (`count`, `height`, `stone`, `flame`) | m, color | standing stones spread over the edge between the gates and the way in, `smallest` to `smallest` plus `spread` tall |
+| `signposts` (`x`, `z`, `facing`, `wood`) | m, degrees, color | posts beside the roads, with an arm that points to `facing` |
+
+A gate within the platform stands on it and turns to its center. Its `inlay` colors the paving from the
+center to the gate, and one of three marks behind it shows something of the land it leads to.
+
+| Mark | What it is | Fields |
+|---|---|---|
+| `basalt` | columns of basalt, of which the lower ones have molten tops | `sides`, `tops`, `embers`, `height` |
+| `ruin` | a broken wall round a pointed arch, with a lantern of cold light in it | `stone`, `moss`, `light`, `height` |
+| `banners` | an outcrop with three banners on poles | `stone`, `wood`, `cloth`, `band`, `height` |
+
+- `PadsOf` (`common/content/crossing.h`) gives the terrain the knoll and the platform as pads, and `FootprintsOf`
+  the tapers, the posts and the marks, which players walk round as they do round a building.
+- Monsters stay off the platform and 4.8 m round it, and their camps too (`Terrain::Guarded`), as they do in a town.
+- Players who arrive through a gate of a crossing come out facing its center (`ArrivalYaw`), 3 m in from the gate,
+  and the camera turns behind them.
+- `TapersOf` spreads the tapers by the angles that are left between the gates and the way in, in proportion to the
+  room in each gap, which lets a crossing with other gates use the same numbers.
 
 ## Trees and decorations
 
@@ -458,7 +495,7 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 `ParseWorld` refuses the following, with the land's or the biome's name in the message.
 
 - A world without lands, two lands or two biomes with one name, defaults with a name, a seed, a
-  kind, a biome, gates or a `minimap`, or a land whose biome isn't in the file.
+  kind, a biome, gates, a `crossing` or a `minimap`, or a land whose biome isn't in the file.
 - A first land that is a dungeon or the battle land, or a world without one battle land.
 - A gate to a land that isn't in the file, a gate without a gate back from the land it leads to, or
   a dungeon without a gate, which is its way out.
@@ -505,6 +542,11 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - A town whose wall reaches the lake's beach, wherever a seed puts the lake.
 - A town whose wall runs across a gate of the land, counting the 3 m past a gate's middle where
   players arrive (`kArrival`).
+- A crossing without a name, an `across`, a `height` or a `slope`, with tapers of no height, without a gate on
+  it, or whose slope reaches the town's wall at its furthest.
+- A gate on a crossing that stands in the quarter of its way in, within 8.8 m of another gate, within 7.4 m of the
+  center, which leaves room to arrive, or within 4 m of the edge.
+- A gate off a crossing with an `inlay` or a mark.
 - A fall with a `height` or a `width` of 0, or a `pool` no wider than its stream, which would fall
   past the pool's sides.
 - A fall whose hill and pool reach into the clearing or the town's wall at its furthest, over a gate
