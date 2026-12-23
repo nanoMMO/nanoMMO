@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "client/sound/layers.h"
+#include "common/content/weapons.h"
 
 namespace nanommo {
 
@@ -793,8 +794,9 @@ void MixIn(Stereo& mix, const Stereo& sound) {
 }  // namespace
 
 Arm ArmOf(const items::Look& look) {
-  // In meters, past which a sword takes both hands.
+  // Meters. Minimum length and blade width of a two-handed sword.
   constexpr float kGreat = 1.5f;
+  constexpr float kBroad = 0.1f;
   if (look.has_polearm()) {
     return Arm::kSpear;
   }
@@ -807,8 +809,9 @@ Arm ArmOf(const items::Look& look) {
   if (look.has_staff()) {
     return Arm::kStaff;
   }
-  return look.has_sword() && look.length() > kGreat ? Arm::kGreatsword
-                                                    : Arm::kSword;
+  const bool great = look.has_sword() && look.length() > kGreat &&
+                     Filled(look.sword()).width() * look.length() > kBroad;
+  return great ? Arm::kGreatsword : Arm::kSword;
 }
 
 Substance SubstanceOf(const monsters::Look& look) {

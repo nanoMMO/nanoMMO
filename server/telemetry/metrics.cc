@@ -48,6 +48,10 @@ Metrics::Metrics()
                   .Name("nanommo_copies")
                   .Help("Copies of each land the server runs, by land")
                   .Register(*registry_)),
+      monsters_(prometheus::BuildGauge()
+                    .Name("nanommo_monsters")
+                    .Help("Living monsters in all copies of a land, by land")
+                    .Register(*registry_)),
       tick_seconds_(prometheus::BuildHistogram()
                         .Name("nanommo_tick_duration_seconds")
                         .Help("Time spent in each tick")
@@ -171,6 +175,10 @@ void Metrics::SetPlayers(std::string_view land, std::size_t count) {
 
 void Metrics::SetCopies(std::string_view land, std::size_t count) {
   copies_.Add({{"land", std::string(land)}}).Set(static_cast<double>(count));
+}
+
+void Metrics::SetMonsters(std::string_view land, std::size_t count) {
+  monsters_.Add({{"land", std::string(land)}}).Set(static_cast<double>(count));
 }
 
 void Metrics::ObserveTick(std::chrono::nanoseconds time) {

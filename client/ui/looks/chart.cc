@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <numbers>
 #include <string>
 #include <utility>
@@ -13,7 +12,6 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <raylib.h>
-#include "absl/strings/substitute.h"
 #include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/names.h"
@@ -430,43 +428,6 @@ void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing) {
            {middle.x + way.x * out - extent.x / 2.0f,
             middle.y + way.y * out - extent.y / 2.0f},
            kInk, kSheet, Ui(4.0f), north);
-}
-
-float DrawPlace(ImDrawList* draw, ImVec2 min, ImVec2 max,
-                const std::string& name) {
-  ImFont* font = GetFonts().title;
-  float size = Ui(36.0f);
-  if (const float wide = Extent(font, size, name).x; wide > max.x - min.x) {
-    size = std::floor(size * (max.x - min.x) / wide);
-  }
-  const ImVec2 extent = Extent(font, size, name);
-  WriteCut(draw, font, size,
-           {max.x - extent.x - Ui(4.0f), max.y - extent.y * 0.45f}, kBone, kInk,
-           Ui(4.5f), name);
-  return max.y + extent.y * 0.5f + Ui(8.0f);
-}
-
-float RightRibbon(ImDrawList* draw, ImFont* font, float size, float right,
-                  float y, const std::string& text, ImU32 color) {
-  right -= Ui(8.0f);
-  const float wide = Extent(font, size, text).x + Ui(16.0f);
-  return Ribbon(draw, font, size, {right - wide, y}, text, color).y;
-}
-
-std::string CrowdLine(const std::vector<Figure>& figures) {
-  constexpr int kCrowd = 5;
-  std::map<std::string, int> guilds;
-  for (const Figure& figure : figures) {
-    if (!figure.guild.empty()) {
-      ++guilds[figure.guild];
-    }
-  }
-  const auto most = std::ranges::max_element(
-      guilds, {}, [](const auto& guild) { return guild.second; });
-  return most == guilds.end() || most->second < kCrowd
-             ? std::string()
-             // Translators: $0 is a count, and $1 a guild's name.
-             : absl::Substitute(Tr("$0 of $1 here"), most->second, most->first);
 }
 
 }  // namespace nanommo::looks

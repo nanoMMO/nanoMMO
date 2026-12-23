@@ -19,6 +19,8 @@ constexpr float kAboveGround = 1.0f;
 // Pitch limits, which avoid a flip at the pole and views from below the ground.
 constexpr float kLowest = 5.0f * DEG2RAD;
 constexpr float kHighest = 80.0f * DEG2RAD;
+// Limit of the pitch raised behind houses.
+constexpr float kSteepest = 58.0f * DEG2RAD;
 
 // Exponential rates per second.
 constexpr float kGlide = 15.0f;
@@ -30,6 +32,8 @@ constexpr float kRecover = 2.5f;
 // the rate per second to move back out.
 constexpr float kShortOf = 0.45f;
 constexpr float kRoomy = 3.0f;
+// Meters. Minimum distance with a wall right behind the player.
+constexpr float kPressed = 1.0f;
 constexpr float kLetOut = 4.0f;
 
 // Meters. Clearance to a castle's walls, and minimum distance to the chest.
@@ -115,21 +119,20 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   };
   float pitch = pitch_;
   float roomiest = clear(pitch);
+  const float steepest = std::max(pitch_, kSteepest);
   for (float at = pitch_; at < kHighest && roomiest < kRoomy;) {
     at = std::min(at + 4.0f * DEG2RAD, kHighest);
-    pitch = clear(pitch) < kCornered ? at : pitch;
+    pitch = clear(pitch) < kCornered ? std::min(at, steepest) : pitch;
     roomiest = std::max(roomiest, clear(at));
   }
-  // Enclosed, as in an archway. Keep the pitch, Parting removes the obstacle.
-  const bool under = roomiest < kRoomy;
-  if (under) {
+  // Enclosed, as in an archway. Keep the pitch and come in close.
+  if (roomiest < kRoomy) {
     pitch = pitch_;
   }
   raised_ += (pitch - pitch_ - raised_) * (1.0f - std::exp(-kRise * seconds));
   const Vector3 way = back(std::min(pitch_ + raised_, kHighest));
   const float open =
-      under ? kFarthest
-            : std::max(clear(std::min(pitch_ + raised_, kHighest)), kCornered);
+      std::max(clear(std::min(pitch_ + raised_, kHighest)), kPressed);
   // In fast and out slowly, which avoids oscillation along a row of houses.
   open_ += (open - open_) *
            (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));

@@ -52,6 +52,10 @@ class SkyBlend {
   protocol::Sky falling_;
 };
 
+/// Drawing of raindrops. Faint for lit surfaces, solid for flat color, and long
+/// lines in the print's key and paper inks.
+enum class RainStrokes { kFine, kFlat, kCarved };
+
 /// What falls and glows round the camera, worked out from the clock.
 class Weather {
  public:
@@ -86,7 +90,8 @@ class Weather {
               std::optional<Color> theme = std::nullopt);
 
   /// Draw it after what's solid and the sea, inside BeginMode3D.
-  void Draw(const Camera3D& camera, const Atmosphere& atmosphere) const;
+  void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
+            RainStrokes strokes = RainStrokes::kFine) const;
 
   /// From 0 to 1.
   float wetness() const { return wetness_.value_or(0.0f); }
@@ -123,7 +128,8 @@ class Weather {
   };
 
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
-                   const Terrain& terrain, Vector3 middle) const;
+                   const Terrain& terrain, Vector3 middle,
+                   RainStrokes strokes) const;
   void DrawGlows(const Camera3D& camera, const Terrain& terrain,
                  Vector3 middle) const;
   void DrawSpits(const Camera3D& camera, const Terrain& terrain,

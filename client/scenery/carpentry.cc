@@ -585,6 +585,25 @@ void Carpenter::Lantern(Vector3 at, float size, Color iron, Color glass,
              0.07f * size, iron);
     }
   }
+  // Glazing bars: a cross on each pane, a little off center and out of square.
+  for (int pane = 0; pane < 4; ++pane) {
+    const auto off = [&](int die, float most) {
+      return most * (2.0f * Dice(4 * rolls_ + pane, die) - 1.0f);
+    };
+    const auto on = [&](float across, float up) {
+      const float out = std::lerp(0.74f, 1.02f, up) * half;
+      const float along = across * out;
+      const std::array<Vector2, 4> plan = {
+          Vector2{along, out}, {out, -along}, {-along, -out}, {-out, along}};
+      return At(at.x + plan.at(pane).x, std::lerp(low, high, up),
+                at.z + plan.at(pane).y);
+    };
+    AddBar(parts_.fine, on(off(31, 0.14f), 0.0f), on(off(32, 0.14f), 1.0f),
+           0.032f * size, iron);
+    const float bar = 0.56f + off(33, 0.05f);
+    AddBar(parts_.fine, on(-1.0f, bar + off(34, 0.035f)),
+           on(1.0f, bar + off(35, 0.035f)), 0.032f * size, iron);
+  }
   AddSolid(parts_.trim, ring(1.35f * half, high),
            ring(0.35f * half, high + 0.55f * size), iron, iron);
   AddKnob(parts_.fine, At(at.x, high + 0.7f * size, at.z), 0.14f * size, iron);

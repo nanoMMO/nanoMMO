@@ -18,6 +18,8 @@ constexpr uint32_t kMostPoints = 48;
 constexpr uint32_t kMostStrands = 6;
 constexpr uint32_t kMostKnots = 16;
 constexpr uint32_t kMostProngs = 12;
+constexpr uint32_t kMostShards = 24;
+constexpr uint32_t kMostRoots = 12;
 constexpr float kMostTwist = 24.0f;
 constexpr float kMostGlow = 10.0f;
 
@@ -76,6 +78,24 @@ absl::Status Glows(std::string_view weapon, float glow) {
   return absl::OkStatus();
 }
 
+absl::Status CheckCrystal(const items::Crystal& crystal) {
+  if (absl::Status checked = Positive("crystal", "depth", crystal.depth());
+      !checked.ok()) {
+    return checked;
+  }
+  if (!(crystal.uneven() >= 0.0f && crystal.uneven() <= 1.0f)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a crystal is uneven by ", crystal.uneven(),
+                     ", where it is uneven by 0 to 1"));
+  }
+  if (absl::Status checked =
+          AtMost("crystal", "shards", crystal.shards(), kMostShards);
+      !checked.ok()) {
+    return checked;
+  }
+  return AtMost("crystal", "roots", crystal.roots(), kMostRoots);
+}
+
 absl::Status CheckSword(const items::Sword& sword) {
   if (absl::Status checked = Glows("sword", sword.glow()); !checked.ok()) {
     return checked;
@@ -106,6 +126,12 @@ absl::Status CheckSword(const items::Sword& sword) {
     return absl::InvalidArgumentError(
         absl::StrCat("a sword's curve is ", sword.curve(),
                      ", where it bows from -0.5 to 0.5 of its length"));
+  }
+  if (sword.has_crystal()) {
+    if (absl::Status checked = CheckCrystal(Filled(sword).crystal());
+        !checked.ok()) {
+      return checked;
+    }
   }
   return AtMost("sword", "turns of wrapping", sword.wraps(), kMostWraps);
 }
@@ -247,6 +273,32 @@ absl::Status CheckStaff(const items::Staff& given, float length) {
 }
 
 }  // namespace
+
+items::Sword Filled(const items::Sword& sword) {
+  const bool grown = sword.has_crystal();
+  items::Sword filled = sword;
+  // The forged shape is measured on Quaternius's model.
+  if (!sword.has_blade()) filled.set_blade(grown ? 0.76f : 0.718f);
+  if (!sword.has_width()) filled.set_width(grown ? 0.046f : 0.112f);
+  if (!sword.has_swell()) filled.set_swell(0.0f);
+  if (!sword.has_point()) filled.set_point(grown ? 0.12f : 0.315f);
+  if (!sword.has_guard()) filled.set_guard(grown ? 0.13f : 0.158f);
+  if (!sword.has_droop()) filled.set_droop(grown ? -0.03f : 0.006f);
+  if (!sword.has_wraps()) filled.set_wraps(7);
+  if (!sword.has_steel()) filled.set_steel(grown ? 0x8CF2C2FF : 0x5D6375FF);
+  if (!sword.has_edge()) filled.set_edge(grown ? 0xCCFFEAFF : 0x8F8E90FF);
+  if (!sword.has_hilt()) filled.set_hilt(grown ? 0x5A4030FF : 0x7E7E74FF);
+  if (!sword.has_wrap()) filled.set_wrap(grown ? 0xB89850FF : 0x63484BFF);
+  if (grown) {
+    items::Crystal& crystal = *filled.mutable_crystal();
+    if (!crystal.has_depth()) crystal.set_depth(0.45f);
+    if (!crystal.has_uneven()) crystal.set_uneven(0.5f);
+    if (!crystal.has_shards()) crystal.set_shards(6);
+    if (!crystal.has_roots()) crystal.set_roots(4);
+    if (!crystal.has_tip()) crystal.set_tip(0xA4D8FFFF);
+  }
+  return filled;
+}
 
 items::Polearm Filled(const items::Polearm& polearm) {
   float head_length = 0.34f;

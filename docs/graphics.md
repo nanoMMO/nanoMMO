@@ -83,10 +83,19 @@ in the repo.
 #### Figures
 
 A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
-are round-ended limbs between rig joints and low-poly balls at a joint, mirrorable left to right.
-The client builds them at the rest pose with all corners of a part bound to its bone, which poses
-parts rigidly, like a jointed doll. The content checks refuse a part on a joint the rig lacks.
+are round-ended limbs between rig joints, low-poly balls at a joint and shells through rings,
+mirrorable left to right. The client builds them at the rest pose with all corners of a limb or a ball
+bound to its bone, which poses them rigidly, like a jointed doll. The content checks refuse a part on
+a joint the rig lacks.
 
+- A shell is a surface through elliptical rings, which draws what limbs and balls are too round for,
+  such as the plates, sleeves, collars, skirts and boots of armor (`client/figures/shells.cc`). It
+  covers a sweep of degrees around the way it faces, or closes into a tube, and can be split into
+  overlapping lames with a rim, a ridge, pleats and straps with buckles and studs, all from fields of
+  the part.
+- A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
+  a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
+  one, which has the skirt of a coat follow both thighs.
 - Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
@@ -124,6 +133,8 @@ to a point.
 - A `curve` bows the blade back toward its spine by that share of the length at its point, as a
   sabre's, with a thick back in the steel's colour and the edge's colour on the outer bevel alone,
   which shapes the Sabre.
+- A `crystal` replaces the forged blade and hilt (`GrowSword`, `client/figures/crystals.cc`), which
+  shapes the Crystal Sword. The [next section](#crystal-swords) describes it.
 - The same file turns a potion's flask (`ForgeFlask`) and makes a bone (`ForgeBone`) for the bag's
   pictures, from an item's `flask` or `bone` ([Items](items.md#how-an-item-looks)).
 - The sword is scaled to its length in the file (a metre for the first) and held at its grip point
@@ -132,6 +143,29 @@ to a point.
 - A second sword, worn in the off hand, sits in the left hand bone as the mirror image of the first,
   which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
   as well.
+
+#### Crystal swords
+
+`GrowSword` builds a sword whose look has a `crystal` from two primitives. A shard is a flattened
+crystal with six sides and an oblique tip, and a root is a bar that thins to a point.
+
+| Part | Made from | Fields |
+|---|---|---|
+| Blade | A shard with five growth steps, where the outline steps in on one side and then on the other | `blade`, `width`, `point`, `crystal.depth`, `crystal.uneven` |
+| Core line | A narrow facet along the front and the back ridge of the blade, in the color of `edge` | `edge`, `glow` |
+| Cluster | Smaller shards at the foot of the blade, the longest nearly parallel to it and the shortest leaning out by about 50 degrees | `crystal.shards` |
+| Hilt | Three twisted strands round a crystal pommel, two branches for the guard, and roots that climb the foot of the blade | `guard`, `droop`, `wraps`, `hilt`, `wrap`, `crystal.roots` |
+
+- The color runs from `steel` at the guard to `crystal.tip` at the tip. Each facet has a tone of the
+  color, dark on the broad facets and light on the narrow ones, with a random offset per triangle.
+- `crystal.seed` seeds the random numbers, which come from `Hash` in `common/terrain/noise.h`, so that
+  all clients build the same mesh. Another seed gives another sword with the same proportions.
+- The core line glows as an edge does (see [Weapons](#weapons)). The other facets take the light of the
+  scene, which leaves the blade dark at night around its line.
+- The item picture has a mesh for itself (`GrowSwordForPicture`), 1.8 times as thick, with at most four
+  shards and less contrast between the facets, since `print.frag` inks a line wherever the color changes
+  by more than about a quarter.
+- A crystal sword has about 1,500 triangles, where a forged one has 600 to 800.
 
 #### Weapons
 
@@ -242,6 +276,27 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
 - A weapon lies over a cloak, and the cloth is held under it (`Back::Pull` in
   `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
   On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
+
+## Cloaks
+
+A cloak is a sheet of 9 by 11 points (`Cloth`, `client/figures/cloaks.h`), worked out in closed form
+once per frame. The shoulders carry the top three rows, and the rest hangs from them along a curve
+that three damped springs bend.
+
+| Spring | Follows | What it does |
+|---|---|---|
+| Lift | The air from the front, which is the wind less the wearer's velocity | Raises the cloth behind a runner, up to about 65 degrees |
+| Trail | The lift | Bends the hem later than the top, which makes it swing after a stop |
+| Sway | The air from the side and the turning of the wearer | Swings the cloth to the side, up to 20 degrees |
+
+- A ripple runs down the cloth, 2 degrees high in still air and up to 7 in a gale.
+- A stiffer cloak lifts and ripples less, and so does one under a weapon.
+- Points that would enter a limb move back to its surface, with their neighbors. The room they gain
+  shrinks slowly, which keeps the cloth still while an arm swings under it.
+- On a mount the cloth follows the animal's back and hangs over its sides.
+- The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
+- A cloak is shaded as a figure (`rimmed` in `world.frag`), which has the woodblock print keep the color
+  of its cloth as it keeps the colors of clothes.
 
 ## Moves and fx
 
@@ -484,9 +539,8 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
   a forest, this halved the time of a frame. The parts of trees and buildings that give way to the camera
   are the exception ([What gives way to the camera](#what-gives-way-to-the-camera)).
-- The 14 cloaks nearest the camera are worked out each frame, those up to the 34th each second frame
-  and the rest each third. With more than six to work out, `Cloaks::Update` spreads them over up to
-  eight threads and sends the vertices to the GPU from the main thread afterwards.
+- `Cloaks::Update` works out the cloaks in sight once per frame. With more than six of them it spreads
+  them over up to eight threads, and it sends the vertices to the GPU from the main thread afterwards.
 - `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
   waited for the GPU at each flush, which took over half of the main thread's time.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
@@ -990,7 +1044,8 @@ toward its last blow.
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
   between -13.3 and -10.8 over its run, since we hear far more of them.
-- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells.
+- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells. A sword longer
+  than 1.5 m whose blade is wider than 10 cm is a greatsword.
 
 | Weapon | Swing | Hit |
 |---|---|---|
@@ -1086,8 +1141,14 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
 
 `LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
 a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
-(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. In the
-Meadows a road goes on from the end of the lane at each of the four ways in.
+(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. A cobble has a
+flat top with sides that slope down to the joint. One in seven stands about 2 cm higher and is lighter in
+color, and nearly one in five has settled lower and is darker, which makes the relief readable from the height
+of the camera. In the Meadows a road goes on from the end of the lane at each of the four ways in.
+
+A lane that ends in the open goes on for 8 m (`Paved::kFrays`), where it narrows to 40% of its width
+(`Paved::Frayed`). The bed stops, the ground comes back up over the first third, more and more cobbles are
+missing, and the ones left are smaller, mossier and further apart.
 
 ### A crossing
 
@@ -1132,9 +1193,10 @@ The windows glow in colors a little apart, since panes differ from each other, a
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
 open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once,
-backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 2.4 m
-away at its nearest (`kCornered`). Chimneys and dormers have no box, since the camera would jump in and out as
-the player walks past them, and they dissolve as described below. A sign that hangs between the two isn't drawn
+backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 1.6 m
+away at its nearest (`kCornered`). In an archway it comes in as close as 1 m. Chimneys and dormers have no box,
+since the camera would jump in and out as the player walks past them, and they can hide the player for a moment.
+A sign that hangs between the two isn't drawn
 (`Hides`).
 
 The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
@@ -1147,20 +1209,21 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 `parting.glsl` has the same sum for the GPU.
 
 - Near the lens a surface thins out and is gone before the camera reaches it, which keeps the camera from
-  showing the inside of a crown. At 15 m from the player, leaves start to thin 6 m from the lens and are gone
-  at 2.1 m, trunks from 3 m to 0.9 m, and walls from 1.2 m to 0.35 m.
-- Between the lens and the chest of the player is a hole with a soft edge, which narrows toward the lens and
-  looks as large from start to end. It is wider through leaves than through trunks and walls, and it grows with
-  the distance of the camera. What stands beside the player or behind them stays whole.
+  showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
+  at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
+- Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
+  soft edge that narrows toward the lens and grows with the distance of the camera. Trunks and walls stay
+  solid there, since a hole that follows the camera through a wall draws more attention than the player behind
+  it. What stands beside the player or behind them stays whole.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
 | Left | Leaves | Trunks and boughs | Buildings and the town's wall |
 |---|---|---|---|
-| Whole from the lens, at a distance of d meters | 1.5 + 0.3 d, from 3 to 10 m | 1.2 + 0.12 d, from 2 to 5 m | 1.2 m |
-| Gone, as a share of that | 0.35 | 0.3 | 0.29 |
-| Half the width of the hole at the player | 1 + 0.13 d | 0.75 + 0.025 d | 0.75 + 0.025 d |
-| Half its height | 1.4 + 0.13 d | 1.4 + 0.06 d | 1.4 + 0.06 d |
+| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 0.6 m |
+| Gone | 0.35 of that | 0.3 m | 0.25 m |
+| Half the width of the thinned part at the player | 1 + 0.13 d | | |
+| Half its height | 1.4 + 0.13 d | | |
 
 A surface that is partly there is drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
@@ -1172,7 +1235,7 @@ into the frame as a blade of grass does, which tells it to leave them out.
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](#crowds).
 `parting.frag` is `world.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
 the mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`).
-For each frame `Renderer::Part` picks the runs that reach the lens or the hole, `DrawWhole` leaves them out of
+For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` leaves them out of
 their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
 hides some of them. The shadow map and the mirror in the water draw the whole chunk, so a tree that dissolves
 keeps its shadow. On an M4 Pro at 2560 by 1440 this takes from 0 to 0.35 ms of the GPU in the woods and in
@@ -1180,7 +1243,7 @@ the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a pa
 the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. A name shows through a tree or a house that has dissolved in front of it (`Sight` in
+cinema don't. A name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.
 
@@ -1430,6 +1493,9 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   round. Frames keep no state, and the box follows the camera by wrapping.
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
+- The art styles with flat color draw a drop longer and more solid, and the woodblock print cuts it as
+  a thin line of 1.5 m, two in the key ink for one in the color of the paper, which shows on dark
+  ground and on light, with seven drops drawn for ten of the other styles (`RainStrokes`, `client/scenery/weather.h`).
 - Rain soaks the ground over about a minute and the sun dries it over about three. The world shader
   darkens wet upward faces and adds a specular highlight.
 - Puddles gather on wet, flat ground, in hollows and in patches of noise that the
@@ -1440,6 +1506,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   blooming line with a fork, flickering. For as long as it lasts the land is lit from the bolt
   (`Renderer::Strike`), which throws the shadows of trees and figures away from it, and the clouds
   light up from within round it.
+- In the styles with flat color a flash brightens the land evenly and the shadows stay where the sun
+  puts them, since a light that moves for a tenth of a second would redraw each shade twice.
 - The Ashlands get ash (grey tumbling flakes) and fire (trailing embers that burst into sparks and
   spread a ring of light on lava).
 - Glows are round additive lights fading to zero at the edge. Wisps drift in the Crypt, and sparks rise
@@ -1489,8 +1557,8 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 "Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
 world changes with it while the menu is open, since the renderer takes the setting once per frame.
-Original is the game as the rest of this page describes it and stays the default, while the others
-keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
+Woodblock print is the default. Original is the game as the rest of this page describes it, while the
+others keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
 the settings file keeps it by the style's key, and a key the client doesn't know loads as Original.
 
 `world.frag` hands a style its inputs under `style != kOwn`, where the moon's dimming beside a lamp

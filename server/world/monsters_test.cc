@@ -134,6 +134,46 @@ TEST(Monsters, SpotsOnlyThePlayersAroundIt) {
   EXPECT_EQ(nanommo::Spot(monster, players, {}, board), 1u);
 }
 
+TEST(Monsters, GoesForWhoHurtItPastItsLeash) {
+  const nanommo::Terrain board;
+  std::mt19937 random(1);
+  nanommo::Monster monster =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  monster.leash = 5.0f;
+  monster.wander = 12.0f;
+  monster.home_x = -12.0f;
+  monster.motion = nanommo::Motion::kWalk;
+  monster.target_x = -2.0f;
+  nanommo::IdMap<nanommo::Player> players = {{1, {.x = 2.0f}}};
+
+  EXPECT_EQ(nanommo::Spot(monster, players, {1}, board), 0u);
+  monster.threat[1] = 10;
+  EXPECT_EQ(nanommo::Spot(monster, players, {1}, board), 1u);
+  nanommo::Hunt(monster, players, {1}, board, kTick, random);
+  EXPECT_EQ(monster.motion, nanommo::Motion::kRun);
+  EXPECT_GT(monster.x, 0.0f);
+
+  players.at(1).x = 5.5f;
+  EXPECT_EQ(nanommo::Spot(monster, players, {1}, board), 0u);
+}
+
+TEST(Monsters, StopsWalkingWhenHurtFromTooFarAway) {
+  const nanommo::Terrain board;
+  std::mt19937 random(1);
+  nanommo::Monster monster =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  monster.motion = nanommo::Motion::kWalk;
+  monster.target_x = 3.0f;
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 25.0f}}};
+
+  nanommo::Hunt(monster, players, {1}, board, kTick, random);
+  EXPECT_EQ(monster.motion, nanommo::Motion::kWalk);
+  monster.threat[1] = 10;
+  nanommo::Hunt(monster, players, {1}, board, kTick, random);
+  EXPECT_EQ(monster.motion, nanommo::Motion::kIdle);
+  EXPECT_GT(monster.rest.count(), 0);
+}
+
 TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {
   const nanommo::Terrain island(
       1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));

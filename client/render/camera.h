@@ -50,8 +50,8 @@ class FollowCamera {
  public:
   static constexpr float kNearest = 4.0f;
   static constexpr float kFarthest = 40.0f;
-  /// Minimum distance if a wall is close behind the player. Meters.
-  static constexpr float kCornered = 2.4f;
+  /// Clear distance in meters that makes a pitch acceptable.
+  static constexpr float kCornered = 1.6f;
 
   /// Angles in radians. zoom is a relative change of the target distance.
   /// Smoothing is exponential and independent of the frame rate.
@@ -73,7 +73,7 @@ class FollowCamera {
  private:
   float yaw_ = 0.0f;
   /// Radians.
-  float pitch_ = 30.0f * DEG2RAD;
+  float pitch_ = 22.0f * DEG2RAD;
   /// Meters, current and target distance set by zoom.
   float distance_ = 15.0f;
   float wanted_ = 15.0f;
