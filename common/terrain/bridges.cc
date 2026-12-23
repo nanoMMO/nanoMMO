@@ -155,10 +155,13 @@ StoreyPlan PlanOf(const Bridge& bridge, const GroundHeight& ground) {
     last -= kPiece / 2.0f;
   }
   if (first >= last) {
-    plan.floors.push_back({.hole = true, .outline = outline(0.0f, length)});
+    plan.floors.push_back(
+        {.hole = true, .spans = true, .outline = outline(0.0f, length)});
   } else {
-    plan.floors.push_back({.hole = true, .outline = outline(0.0f, first)});
-    plan.floors.push_back({.hole = true, .outline = outline(last, length)});
+    plan.floors.push_back(
+        {.hole = true, .spans = true, .outline = outline(0.0f, first)});
+    plan.floors.push_back(
+        {.hole = true, .spans = true, .outline = outline(last, length)});
   }
   plan.floors.push_back({.storey = Bridge::kStorey,
                          .x0 = bridge.from_x,

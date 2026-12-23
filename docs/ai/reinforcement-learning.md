@@ -95,7 +95,7 @@ Why it took four runs is in [decision 64](../decisions/0064-the-spider-walks-wit
 
 ## Monsters that learn
 
-Another of the questions the [README](https://github.com/nenuadrian/nanoMMO#readme) asks is whether
+Another of the questions the [README](https://github.com/nanoMMO/nanoMMO#readme) asks is whether
 reinforcement learning can train monsters to act in the world, with a process for it that others can
 learn from and repeat, and this part is a plan that isn't built yet. A monster's environment would wrap
 `World::Step` (`server/world/world.h`), which the offline client already runs without a server, with

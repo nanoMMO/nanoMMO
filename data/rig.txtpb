@@ -204,6 +204,101 @@ ride {
     turns { joint: LEFT_FOREARM pitch: -38 yaw: -24 }
   }
 }
+tread {
+  keys {
+    turns { joint: RIGHT_ARM pitch: -38 yaw: -34 }
+    turns { joint: LEFT_ARM pitch: -38 yaw: 34 }
+    turns { joint: RIGHT_FOREARM pitch: -30 }
+    turns { joint: LEFT_FOREARM pitch: -30 }
+    turns { joint: RIGHT_LEG pitch: -44 yaw: -12 }
+    turns { joint: LEFT_LEG pitch: -8 yaw: 12 }
+    turns { joint: RIGHT_KNEE pitch: 62 }
+    turns { joint: LEFT_KNEE pitch: 24 }
+  }
+  keys {
+    at_ms: 1000
+    turns { joint: RIGHT_ARM pitch: -42 yaw: 6 }
+    turns { joint: LEFT_ARM pitch: -42 yaw: -6 }
+    turns { joint: RIGHT_FOREARM pitch: -46 }
+    turns { joint: LEFT_FOREARM pitch: -46 }
+    turns { joint: RIGHT_LEG pitch: -8 yaw: -12 }
+    turns { joint: LEFT_LEG pitch: -44 yaw: 12 }
+    turns { joint: RIGHT_KNEE pitch: 24 }
+    turns { joint: LEFT_KNEE pitch: 62 }
+    lift: 0.04
+  }
+  keys {
+    at_ms: 2000
+    turns { joint: RIGHT_ARM pitch: -38 yaw: -34 }
+    turns { joint: LEFT_ARM pitch: -38 yaw: 34 }
+    turns { joint: RIGHT_FOREARM pitch: -30 }
+    turns { joint: LEFT_FOREARM pitch: -30 }
+    turns { joint: RIGHT_LEG pitch: -44 yaw: -12 }
+    turns { joint: LEFT_LEG pitch: -8 yaw: 12 }
+    turns { joint: RIGHT_KNEE pitch: 62 }
+    turns { joint: LEFT_KNEE pitch: 24 }
+  }
+}
+
+swim {
+  keys {
+    turns { joint: HEAD pitch: -48 }
+    turns { joint: RIGHT_ARM pitch: -168 }
+    turns { joint: LEFT_ARM pitch: -168 }
+    turns { joint: RIGHT_LEG pitch: 6 }
+    turns { joint: LEFT_LEG pitch: 6 }
+    turns { joint: RIGHT_KNEE pitch: 6 }
+    turns { joint: LEFT_KNEE pitch: 6 }
+  }
+  keys {
+    at_ms: 550
+    turns { joint: HEAD pitch: -56 }
+    turns { joint: RIGHT_ARM pitch: -96 yaw: -58 }
+    turns { joint: LEFT_ARM pitch: -96 yaw: 58 }
+    turns { joint: RIGHT_FOREARM pitch: -34 }
+    turns { joint: LEFT_FOREARM pitch: -34 }
+    turns { joint: RIGHT_LEG pitch: -16 yaw: -14 }
+    turns { joint: LEFT_LEG pitch: -16 yaw: 14 }
+    turns { joint: RIGHT_KNEE pitch: 48 }
+    turns { joint: LEFT_KNEE pitch: 48 }
+  }
+  keys {
+    at_ms: 850
+    turns { joint: HEAD pitch: -58 }
+    turns { joint: RIGHT_ARM pitch: -52 yaw: -8 }
+    turns { joint: LEFT_ARM pitch: -52 yaw: 8 }
+    turns { joint: RIGHT_FOREARM pitch: -108 }
+    turns { joint: LEFT_FOREARM pitch: -108 }
+    turns { joint: RIGHT_LEG pitch: -48 yaw: -26 }
+    turns { joint: LEFT_LEG pitch: -48 yaw: 26 }
+    turns { joint: RIGHT_KNEE pitch: 104 }
+    turns { joint: LEFT_KNEE pitch: 104 }
+  }
+  keys {
+    at_ms: 1200
+    ease: SNAP
+    turns { joint: HEAD pitch: -50 }
+    turns { joint: RIGHT_ARM pitch: -150 }
+    turns { joint: LEFT_ARM pitch: -150 }
+    turns { joint: RIGHT_FOREARM pitch: -16 }
+    turns { joint: LEFT_FOREARM pitch: -16 }
+    turns { joint: RIGHT_LEG pitch: -6 yaw: -24 }
+    turns { joint: LEFT_LEG pitch: -6 yaw: 24 }
+    turns { joint: RIGHT_KNEE pitch: 14 }
+    turns { joint: LEFT_KNEE pitch: 14 }
+  }
+  keys {
+    at_ms: 1700
+    turns { joint: HEAD pitch: -48 }
+    turns { joint: RIGHT_ARM pitch: -168 }
+    turns { joint: LEFT_ARM pitch: -168 }
+    turns { joint: RIGHT_LEG pitch: 6 }
+    turns { joint: LEFT_LEG pitch: 6 }
+    turns { joint: RIGHT_KNEE pitch: 6 }
+    turns { joint: LEFT_KNEE pitch: 6 }
+  }
+}
+
 walk {
   speed: 1.8
   cycle_ms: 980

@@ -28,6 +28,21 @@ bool Among(const Terrain& terrain, Position at) {
   return terrain.storeys()->Has(at.x.metres(), at.z.metres());
 }
 
+// Whether the points of a straight line pass, without the first.
+template <typename Passes>
+bool Along(Place from, Place to, const Passes& passes) {
+  const float length = std::hypot(to.x - from.x, to.z - from.z);
+  const int points = static_cast<int>(std::ceil(length / kLook));
+  for (int point = 1; point <= points; ++point) {
+    const float share = static_cast<float>(point) / static_cast<float>(points);
+    if (!passes(Place{.x = from.x + (to.x - from.x) * share,
+                      .z = from.z + (to.z - from.z) * share})) {
+      return false;
+    }
+  }
+  return true;
+}
+
 std::vector<Position> Positions(const std::vector<Place>& places) {
   std::vector<Position> positions;
   positions.reserve(places.size());
@@ -41,7 +56,8 @@ std::vector<Position> Positions(const std::vector<Place>& places) {
 
 Paths::Paths(const Terrain& terrain)
     : size_(static_cast<int>(std::ceil(2.0f * terrain.half_size() / kSquare))),
-      half_(terrain.half_size()) {
+      half_(terrain.half_size()),
+      lava_(terrain.shape().liquid.lava()) {
   const int squares = size_ * size_;
   points_ = 2 * size_ + 1;
   walkable_.resize(points_ * points_);
@@ -51,15 +67,31 @@ Paths::Paths(const Terrain& terrain)
   }
   // A square is open if the nine points on it are walkable.
   open_.resize(squares);
+  water_.resize(squares);
+  const SwimRules& liquid = terrain.shape().liquid;
+  const float calm = terrain.edge() - liquid.current_from;
   for (int square = 0; square < squares; ++square) {
     const int corner = 2 * (square / size_) * points_ + 2 * (square % size_);
-    bool open = true;
-    for (int down = 0; down < 3; ++down) {
-      for (int across = 0; across < 3; ++across) {
-        open = open && walkable_[corner + down * points_ + across];
+    const auto all = [&](const auto& passes) {
+      for (int down = 0; down < 3; ++down) {
+        for (int across = 0; across < 3; ++across) {
+          if (!passes(corner + down * points_ + across)) {
+            return false;
+          }
+        }
       }
+      return true;
+    };
+    open_[square] = all([&](int point) { return walkable_[point]; });
+    const Place middle = Middle(square);
+    if (!open_[square] && liquid.floats > 0.0f && std::abs(middle.x) < calm &&
+        std::abs(middle.z) < calm) {
+      water_[square] = all([&](int point) {
+        const Place at = Point(point);
+        return terrain.Passable(at.x, at.z, Terrain::kAnyDepth,
+                                terrain.Rest({.x = at.x, .z = at.z}));
+      });
     }
-    open_[square] = open;
   }
   cost_.resize(squares);
   came_from_.resize(squares);
@@ -170,17 +202,17 @@ bool Paths::Open(Place place) const {
   return square >= 0 && open_[square];
 }
 
+bool Paths::Wet(Place place) const {
+  const int square = SquareOf(place);
+  return square >= 0 && water_[square];
+}
+
 bool Paths::Clear(Place from, Place to) const {
-  const float length = std::hypot(to.x - from.x, to.z - from.z);
-  const int points = static_cast<int>(std::ceil(length / kLook));
-  for (int point = 1; point <= points; ++point) {
-    const float share = static_cast<float>(point) / static_cast<float>(points);
-    if (!Open({.x = from.x + (to.x - from.x) * share,
-               .z = from.z + (to.z - from.z) * share})) {
-      return false;
-    }
-  }
-  return true;
+  return Along(from, to, [this](Place at) { return Open(at); });
+}
+
+bool Paths::ClearAfloat(Place from, Place to) const {
+  return Along(from, to, [this](Place at) { return Open(at) || Wet(at); });
 }
 
 // Octile distance.
@@ -203,8 +235,9 @@ float Paths::Estimate(int square, const std::vector<End>& goals) const {
   return least;
 }
 
-std::vector<Place> Paths::Find(Place from, Place to) {
-  const std::vector<Position> way = Search({{.at = from}}, {{.at = to}}, {});
+std::vector<Place> Paths::Find(Place from, Place to, Swims swims) {
+  const std::vector<Position> way =
+      Search({{.at = from}}, {{.at = to}}, {}, swims);
   std::vector<Place> places;
   places.reserve(way.size());
   for (const Position next : way) {
@@ -219,7 +252,9 @@ std::vector<Place> Paths::Find(Place from, Place to) {
 
 std::vector<Position> Paths::Search(std::vector<End> starts,
                                     std::vector<End> goals,
-                                    const std::vector<Link>& links) {
+                                    const std::vector<Link>& links,
+                                    Swims swims) {
+  const bool swum = swims == Swims::kYes;
   searched_ = 0;
   arrived_ = false;
   for (End& start : starts) {
@@ -229,20 +264,26 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
     end.square = SquareOf(end.at);
   }
   std::erase_if(starts, [](const End& start) { return start.square < 0; });
-  std::erase_if(goals, [this](const End& end) {
-    return end.square < 0 || !open_[end.square];
+  std::erase_if(goals, [&](const End& end) {
+    return end.square < 0 ||
+           !(open_[end.square] || (swum && !lava_ && water_[end.square]));
   });
   if (starts.empty() || goals.empty()) {
     return {};
   }
   if (starts.size() == 1 && goals.size() == 1 &&
-      Clear(starts[0].at, goals[0].at)) {
+      (Clear(starts[0].at, goals[0].at) ||
+       (swum && water_[starts[0].square] && water_[goals[0].square] &&
+        ClearAfloat(starts[0].at, goals[0].at)))) {
     arrived_ = true;
     std::vector<Position> way = std::move(starts[0].way);
     way.push_back(PositionOf(goals[0].at));
     way.insert(way.end(), goals[0].way.begin(), goals[0].way.end());
     return way;
   }
+  const auto passes = [&](int square, int next) {
+    return open_[next] || (swum && water_[next] && (!lava_ || water_[square]));
+  };
   ++search_;
   // No decrease-key. Outdated entries are skipped when popped.
   using Entry = std::pair<float, int>;
@@ -250,7 +291,7 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
   int nearest = -1;
   float nearest_left = std::numeric_limits<float>::max();
   for (End& start : starts) {
-    if (!open_[start.square]) {
+    if (!open_[start.square] && !(swum && water_[start.square])) {
       for (const Place step : OutOf(start.at)) {
         start.way.push_back(PositionOf(step));
         start.at = step;
@@ -318,11 +359,13 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
         const int next = nj * size_ + ni;
         // A diagonal step needs both adjacent squares open.
         const bool diagonal = di != 0 && dj != 0;
-        if (!open_[next] ||
-            (diagonal && (!open_[j * size_ + ni] || !open_[nj * size_ + i]))) {
+        if (!passes(square, next) ||
+            (diagonal && (!passes(square, j * size_ + ni) ||
+                          !passes(square, nj * size_ + i)))) {
           continue;
         }
-        reach(next, cost_[square] + (diagonal ? kDiagonal : 1.0f) * kSquare);
+        reach(next, cost_[square] + (diagonal ? kDiagonal : 1.0f) * kSquare *
+                                        (open_[next] ? 1.0f : kSwimCost));
       }
     }
     for (const Link& link : links) {
@@ -379,9 +422,10 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
 }
 
 std::vector<Paths::End> Paths::EndsOf(const Terrain& terrain, Position at,
-                                      bool leaving) {
+                                      bool leaving, Swims swims) {
   std::vector<End> ends;
-  if (at.storey == 0 && (leaving || Open(PlaceOf(at)))) {
+  const bool afloat = swims == Swims::kYes && !lava_ && Wet(PlaceOf(at));
+  if (at.storey == 0 && (leaving || afloat || Open(PlaceOf(at)))) {
     ends.push_back({.at = PlaceOf(at)});
   }
   for (std::size_t k = 0; k < storeys_.size(); ++k) {
@@ -407,13 +451,15 @@ std::vector<Paths::End> Paths::EndsOf(const Terrain& terrain, Position at,
 }
 
 std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
-                                   Position to) {
+                                   Position to, Swims swims) {
   if (storeys_.empty()) {
-    return Positions(Find(PlaceOf(from), PlaceOf(to)));
+    return Positions(Find(PlaceOf(from), PlaceOf(to), swims));
   }
+  const bool afloat = (from.storey == 0 && Wet(PlaceOf(from))) ||
+                      (to.storey == 0 && Wet(PlaceOf(to)));
   std::vector<Position> closest;
   for (StoreyPaths& site : storeys_) {
-    if (site.Has(from) && site.Has(to)) {
+    if (!afloat && site.Has(from) && site.Has(to)) {
       std::vector<Position> way = site.Find(terrain, from, to);
       if (site.arrived()) {
         return way;
@@ -426,7 +472,7 @@ std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
   const bool among = Among(terrain, from) || Among(terrain, to);
   if (from.storey == 0 && to.storey == 0) {
     std::vector<Position> way =
-        Search({{.at = PlaceOf(from)}}, {{.at = PlaceOf(to)}}, links_);
+        Search({{.at = PlaceOf(from)}}, {{.at = PlaceOf(to)}}, links_, swims);
     if (arrived_ || !among) {
       return way;
     }
@@ -435,7 +481,8 @@ std::vector<Position> Paths::Route(const Terrain& terrain, Position from,
     }
   }
   std::vector<Position> way =
-      Search(EndsOf(terrain, from, true), EndsOf(terrain, to, false), links_);
+      Search(EndsOf(terrain, from, true, swims),
+             EndsOf(terrain, to, false, swims), links_, swims);
   return arrived_ ? way : closest;
 }
 
@@ -460,7 +507,12 @@ std::vector<Place> Paths::Straighten(Place from,
   std::size_t next = 0;
   while (next < squares.size()) {
     std::size_t farthest = next;
-    while (farthest + 1 < squares.size() && Clear(at, squares[farthest + 1])) {
+    const bool wet = Wet(squares[next]);
+    const auto sees = [&](Place place) {
+      return Wet(place) == wet &&
+             (wet ? ClearAfloat(at, place) : Clear(at, place));
+    };
+    while (farthest + 1 < squares.size() && sees(squares[farthest + 1])) {
       ++farthest;
     }
     way.push_back(squares[farthest]);

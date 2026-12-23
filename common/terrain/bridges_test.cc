@@ -160,6 +160,35 @@ TEST_P(Bridges, LetAWaderPassUnderneath) {
   }
 }
 
+TEST_P(Bridges, LetASwimmerPassUnderneath) {
+  IslandShape deep = River(GetParam());
+  deep.liquid.floats = 1.1f;
+  const Terrain terrain(5, deep);
+  const Bridge& bridge = terrain.bridges().front();
+  int passed = 0;
+  for (float along = 0.5f; along < bridge.length(); along += 0.5f) {
+    const auto place = [&](float across) {
+      const auto [x, z] = bridge.At(along, across);
+      return Position{.x = x, .z = z};
+    };
+    if (!terrain.Swims(place(0.0f)) ||
+        std::ranges::any_of(bridge.piles, [along](float pile) {
+          return std::abs(pile - along) < 0.7f;
+        })) {
+      continue;
+    }
+    ++passed;
+    Position at = place(-4.0f);
+    for (float across = -3.9f; across < 4.0f; across += 0.1f) {
+      const Position next = place(across);
+      ASSERT_EQ(terrain.Step(at, next.x, next.z, Terrain::kAnyDepth), 0)
+          << along << ", " << across;
+      at = next;
+    }
+  }
+  EXPECT_GT(passed, 3);
+}
+
 TEST_P(Bridges, KeepTreesAndRocksAway) {
   for (const nanommo::Tree& tree : terrain_.trees()) {
     EXPECT_GE(bridge_.Away(tree.x, tree.z, 4.0f), 2.0f);

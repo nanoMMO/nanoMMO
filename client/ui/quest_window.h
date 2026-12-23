@@ -21,7 +21,7 @@ class QuestWindow {
   explicit QuestWindow(const Content& content) : content_(content) {}
 
   void Open(uint32_t npc, uint32_t kind, std::string name,
-            std::vector<uint32_t> quests);
+            std::vector<uint32_t> quests, bool trades);
 
   bool open() const { return npc_.has_value(); }
   void Close() { npc_.reset(); }
@@ -29,9 +29,16 @@ class QuestWindow {
   std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
                                        const protocol::Quests& yours);
 
+  /// The NPC, once the player has asked for its other window.
+  std::optional<uint32_t> TakeMore() {
+    return std::exchange(more_, std::nullopt);
+  }
+
  private:
   const Content& content_;
   std::optional<uint32_t> npc_;
+  std::optional<uint32_t> more_;
+  bool trades_ = false;
   uint32_t kind_ = 0;
   std::string name_;
   std::vector<uint32_t> quests_;
@@ -55,13 +62,32 @@ class QuestLog {
   bool giving_up_ = false;
 };
 
-/// Sets the marker of NPCs, '?' to turn in, else '!' if a quest is available.
+/// Text of what a quest asks for, such as "Kill 3 Skeletons".
+std::string GoalText(const Content& content, const quests::Quest& quest);
+
+struct TrackerLine {
+  enum class Kind { kTitle, kLeft, kPerson, kDone };
+  Kind kind = Kind::kTitle;
+  std::string text;
+
+  friend bool operator==(const TrackerLine&, const TrackerLine&) = default;
+};
+
+/// Lines of the tracker, quests that players start with first. A quest with
+/// people to meet lists those left in its current stage, or its land from
+/// another one. `land` indexes Lands().
+std::vector<TrackerLine> TrackerLines(const Content& content,
+                                      const protocol::Quests& yours, int land,
+                                      bool single);
+
+/// Sets the marker of NPCs, '?' to turn in, else kToMeet if one of the quests
+/// waits for the NPC, else '!' if a quest is available.
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours);
 
 /// Shows a single quest on touch. Returns true on a click.
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
-                      Vector2 at, bool touch);
+                      int land, Vector2 at, bool touch);
 
 }  // namespace nanommo
 

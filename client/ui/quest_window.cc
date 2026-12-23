@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cfloat>
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -26,6 +25,8 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
+#include "common/content/quests.h"
+#include "common/terrain/lands.h"
 
 namespace nanommo {
 
@@ -54,6 +55,10 @@ std::string PrizeName(const items::Item& item, uint32_t count) {
 }
 
 void DrawPrizes(const Content& content, const quests::Quest& quest) {
+  if (quest.gold() > 0) {
+    looks::DrawCoin();
+    ImGui::TextUnformatted(absl::StrCat(quest.gold()).c_str());
+  }
   const float side = Ui(48.0f);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImFont* font = GetFonts().text;
@@ -75,33 +80,40 @@ void DrawPrizes(const Content& content, const quests::Quest& quest) {
   }
 }
 
-void DrawQuest(const Content& content, const quests::Quest& quest,
-               std::optional<uint32_t> kills) {
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  const float width = ImGui::GetContentRegionAvail().x;
-  const auto here = [] { return ImGui::GetCursorScreenPos(); };
-  ImGui::PushFont(GetFonts().title, 30.0f);
-  ImGui::TextWrapped("%s", NameOf(quest));
-  ImGui::PopFont();
-  ImGui::Spacing();
-  ImGui::Dummy({width, looks::DrawStory(draw, here(), width, TextOf(quest))});
-  ImGui::Spacing();
-  ImGui::PushFont(GetFonts().text, 20.0f);
-  const uint32_t wanted = std::max(quest.kill().count(), 1u);
-  const ImVec2 at = here();
+void DrawGoal(const Content& content, const quests::Quest& quest,
+              std::optional<uint32_t> saved) {
+  const uint32_t wanted = std::max(GoalOf(quest), 1u);
+  const uint32_t reached =
+      saved ? std::min(ReachedOf(quest, *saved), wanted) : 0;
   const float tally =
-      kills ? looks::DrawTally(draw, at, std::min(*kills, wanted), wanted)
+      saved ? looks::DrawTally(ImGui::GetWindowDrawList(),
+                               ImGui::GetCursorScreenPos(), reached, wanted)
             : 0.0f;
   if (tally > 0.0f) {
     ImGui::Dummy({tally, Ui(28.0f)});
     ImGui::SameLine();
   }
-  const std::string ask =
-      absl::Substitute(Tr("Kill $0"), Monsters(content, quest.kill()));
+  const std::string ask = GoalText(content, quest);
   ImGui::TextUnformatted(
-      kills ? absl::StrCat(ask, "  ", std::min(*kills, wanted), " / ", wanted)
-                  .c_str()
+      saved ? absl::StrCat(ask, "  ", reached, " / ", wanted).c_str()
             : ask.c_str());
+}
+
+void DrawQuest(const Content& content, const quests::Quest& quest,
+               std::optional<uint32_t> saved) {
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const float width = ImGui::GetContentRegionAvail().x;
+  ImGui::PushFont(GetFonts().title, 30.0f);
+  ImGui::TextWrapped("%s", NameOf(quest));
+  ImGui::PopFont();
+  ImGui::Spacing();
+  const char* words =
+      saved && Finished(quest, *saved) ? ThanksOf(quest) : TextOf(quest);
+  ImGui::Dummy({width, looks::DrawStory(draw, ImGui::GetCursorScreenPos(),
+                                        width, words)});
+  ImGui::Spacing();
+  ImGui::PushFont(GetFonts().text, 20.0f);
+  DrawGoal(content, quest, saved);
   ImGui::TextUnformatted(Experience(quest).c_str());
   DrawPrizes(content, quest);
   ImGui::PopFont();
@@ -110,11 +122,12 @@ void DrawQuest(const Content& content, const quests::Quest& quest,
 }  // namespace
 
 void QuestWindow::Open(uint32_t npc, uint32_t kind, std::string name,
-                       std::vector<uint32_t> quests) {
+                       std::vector<uint32_t> quests, bool trades) {
   npc_ = npc;
   kind_ = kind;
   name_ = std::move(name);
   quests_ = std::move(quests);
+  trades_ = trades;
 }
 
 std::optional<protocol::Input> QuestWindow::Build(
@@ -142,6 +155,7 @@ std::optional<protocol::Input> QuestWindow::Build(
       ImGui::Spacing();
     }
   }
+  bool button = false;
   for (const uint32_t id : quests_) {
     const quests::Quest& quest = content_.quests.at(id);
     const auto on = yours.on().find(id);
@@ -149,6 +163,9 @@ std::optional<protocol::Input> QuestWindow::Build(
     if (on == yours.on().end() && !done &&
         !Meets(flags, quest.needs(), quest.unless())) {
       continue;
+    }
+    if (id != quests_.front()) {
+      ImGui::Spacing();
     }
     ImGui::PushID(static_cast<int>(id));
     DrawQuest(
@@ -163,18 +180,28 @@ std::optional<protocol::Input> QuestWindow::Build(
         ask->mutable_take()->set_npc(*npc_);
         ask->mutable_take()->set_quest(id);
       }
-    } else if (on->second < quest.kill().count()) {
-      ImGui::TextDisabled("%s",
-                          absl::Substitute(Tr("$0 of $1 killed"), on->second,
-                                           quest.kill().count())
-                              .c_str());
+    } else if (!Finished(quest, on->second)) {
+      ImGui::TextDisabled(
+          "%s", absl::Substitute(quest.meet().empty() ? Tr("$0 of $1 killed")
+                                                      : Tr("$0 of $1 met"),
+                                 ReachedOf(quest, on->second), GoalOf(quest))
+                    .c_str());
     } else if (GameButton("Turn it in", 0.0f, true)) {
       ask.emplace();
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
     }
+    button = !done && (on == yours.on().end() || Finished(quest, on->second));
     ImGui::PopID();
-    ImGui::Spacing();
+  }
+  if (trades_) {
+    if (button) {
+      ImGui::SameLine();
+    }
+    if (GameButton("What else?")) {
+      more_ = npc_;
+      open = false;
+    }
   }
   EndPanel();
   if (!open) {
@@ -183,31 +210,100 @@ std::optional<protocol::Input> QuestWindow::Build(
   return ask;
 }
 
+std::string GoalText(const Content& content, const quests::Quest& quest) {
+  if (quest.meet().empty()) {
+    return absl::Substitute(Tr("Kill $0"), Monsters(content, quest.kill()));
+  }
+  return absl::Substitute(
+      TrN("Meet $0 person", "Meet $0 people", quest.meet_size()),
+      quest.meet_size());
+}
+
+std::vector<TrackerLine> TrackerLines(const Content& content,
+                                      const protocol::Quests& yours, int land,
+                                      bool single) {
+  using Kind = TrackerLine::Kind;
+  std::vector<std::pair<const quests::Quest*, uint32_t>> on;
+  for (const auto& [id, saved] : yours.on()) {
+    if (const auto quest = content.quests.find(id);
+        quest != content.quests.end()) {
+      on.emplace_back(&quest->second, saved);
+    }
+  }
+  std::ranges::sort(on, {}, [](const auto& one) {
+    return std::pair(!one.first->starts(), one.first->id());
+  });
+  if (single && on.size() > 1) {
+    on.resize(1);
+  }
+  std::vector<TrackerLine> lines;
+  for (const auto& [quest, saved] : on) {
+    lines.push_back({Kind::kTitle, NameOf(*quest)});
+    if (quest->meet().empty()) {
+      const std::string wanted = Monsters(content, quest->kill());
+      if (Finished(*quest, saved)) {
+        // Translators: How many they've killed, of so many of a kind of
+        // monster, such as 3 Skeletons.
+        lines.push_back({Kind::kDone,
+                         absl::Substitute(Tr("$0 / $1, done"), saved, wanted)});
+      } else {
+        lines.push_back({Kind::kLeft, absl::StrCat(saved, " / ", wanted)});
+      }
+    } else if (!TakesPlaceIn(*quest, Lands()[land].name)) {
+      lines.push_back(
+          {Kind::kLeft, absl::Substitute(Tr("In the $0"),
+                                         Tr("land", quest->land().c_str()))});
+    } else if (Finished(*quest, saved)) {
+      const auto giver = content.npcs.kinds.find(quest->giver());
+      lines.push_back(
+          {Kind::kDone, absl::Substitute(Tr("Go back to the $0"),
+                                         giver != content.npcs.kinds.end()
+                                             ? NameOf(giver->second)
+                                             : Tr("someone"))});
+    } else {
+      for (const int meet : Waiting(*quest, saved)) {
+        lines.push_back(
+            {Kind::kPerson, PersonOf(content, *quest, quest->meet(meet))});
+      }
+    }
+  }
+  return lines;
+}
+
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours) {
   const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
   for (Figure& figure : figures) {
     figure.mark = 0;
     for (const uint32_t id : figure.quests) {
+      const quests::Quest& quest = content.quests.at(id);
       const auto on = yours.on().find(id);
       if (on != yours.on().end()) {
-        const auto quest = content.quests.find(id);
-        if (quest != content.quests.end() &&
-            on->second >= quest->second.kill().count()) {
+        if (Finished(quest, on->second)) {
           figure.mark = '?';
         }
-      } else if (figure.mark == 0 &&
-                 std::ranges::find(yours.done(), id) == yours.done().end() &&
-                 Meets(flags, content.quests.at(id).needs(),
-                       content.quests.at(id).unless())) {
+      } else if (figure.mark == 0 && !std::ranges::contains(yours.done(), id) &&
+                 Meets(flags, quest.needs(), quest.unless())) {
         figure.mark = '!';
+      }
+    }
+    for (const uint32_t id : figure.meets) {
+      const auto on = yours.on().find(id);
+      if (on == yours.on().end() || figure.mark == '?') {
+        continue;
+      }
+      const quests::Quest& quest = content.quests.at(id);
+      if (std::ranges::any_of(Waiting(quest, on->second), [&](int meet) {
+            return quest.meet(meet).npc() == figure.kind;
+          })) {
+        figure.mark = kToMeet;
       }
     }
   }
 }
 
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
-                      Vector2 at, bool touch) {
+                      int land, Vector2 at, bool touch) {
   if (yours.on().empty()) {
     return false;
   }
@@ -233,29 +329,28 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
     y += extent.y + Ui(2.0f);
   };
 
-  const std::map<uint32_t, uint32_t> on(yours.on().begin(), yours.on().end());
-  for (const auto& [id, kills] : on) {
-    const auto quest = content.quests.find(id);
-    if (quest == content.quests.end()) {
-      continue;
+  bool first = true;
+  for (const TrackerLine& shown : TrackerLines(content, yours, land, touch)) {
+    switch (shown.kind) {
+      case TrackerLine::Kind::kTitle:
+        y += first ? 0.0f : Ui(6.0f);
+        line(fonts.bold, Ui(17.0f), colors::kGoldLight, shown.text);
+        break;
+      case TrackerLine::Kind::kLeft:
+        line(fonts.text, Ui(16.0f), colors::kPaper, shown.text);
+        break;
+      case TrackerLine::Kind::kPerson:
+        line(fonts.text, Ui(16.0f), colors::kPaper,
+             absl::StrCat(ICON_FA_COMMENT " ", shown.text));
+        break;
+      case TrackerLine::Kind::kDone:
+        line(fonts.text, Ui(16.0f), colors::kPaper,
+             absl::StrCat(ICON_FA_CHECK " ", shown.text));
+        break;
     }
-    line(fonts.bold, Ui(17.0f), colors::kGoldLight, NameOf(quest->second));
-    const std::string wanted = Monsters(content, quest->second.kill());
-    if (kills >= quest->second.kill().count()) {
-      // Translators: How many they've killed, of so many of a kind of
-      // monster, such as 3 Skeletons.
-      line(fonts.text, Ui(16.0f), colors::kPaper,
-           absl::StrCat(ICON_FA_CHECK " ",
-                        absl::Substitute(Tr("$0 / $1, done"), kills, wanted)));
-    } else {
-      line(fonts.text, Ui(16.0f), colors::kPaper,
-           absl::StrCat(kills, " / ", wanted));
-    }
-    y += Ui(6.0f);
-    if (touch) {
-      break;
-    }
+    first = false;
   }
+  y += Ui(6.0f);
   ImGui::SetNextWindowPos({touch ? at.x : at.x - widest, top});
   ImGui::SetNextWindowSize({widest, y - top});
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});

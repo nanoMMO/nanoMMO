@@ -67,6 +67,13 @@ nanommo::StoreyPlan Deck() {
   return plan;
 }
 
+nanommo::Terrain Land(const char* name) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const int land = nanommo::LandNamed(name);
+  return nanommo::Terrain(1 + nanommo::Lands()[land].seed,
+                          nanommo::ShapeOf(world, land));
+}
+
 void ExpectWalkable(const nanommo::Paths& paths, nanommo::Place from,
                     const std::vector<nanommo::Place>& way) {
   nanommo::Place at = from;
@@ -202,6 +209,54 @@ TEST(Paths, PutsGroundUnderEveryStep) {
     }
   }
   EXPECT_GT(ways, 50);
+}
+
+TEST(Paths, SwimsWhereItSavesTwoThirdsOfTheWayAndWalksRoundWithout) {
+  const nanommo::Terrain island = Land("Meadows");
+  nanommo::Paths paths(island);
+  const nanommo::Position from{.x = 22.0f, .z = 106.0f};
+  const nanommo::Position to{.x = 42.0f, .z = 106.0f};
+  const auto wet = [&](nanommo::Paths::Swims swims) {
+    float swum = 0.0f;
+    float whole = 0.0f;
+    nanommo::Position at = from;
+    for (const nanommo::Position& next : paths.Route(island, from, to, swims)) {
+      const float dx = next.x - at.x;
+      const float dz = next.z - at.z;
+      const float length = std::hypot(dx, dz);
+      const int steps = static_cast<int>(length / 0.25f) + 1;
+      for (int step = 0; step < steps; ++step) {
+        const float share =
+            static_cast<float>(step) / static_cast<float>(steps);
+        swum += island.Swims({.x = at.x + dx * share, .z = at.z + dz * share})
+                    ? length / static_cast<float>(steps)
+                    : 0.0f;
+      }
+      whole += length;
+      at = next;
+    }
+    EXPECT_NEAR(std::hypot(at.x - to.x, at.z - to.z), 0.0f, 0.5f);
+    return std::pair(swum, whole);
+  };
+  const auto [swum, short_way] = wet(nanommo::Paths::Swims::kYes);
+  const auto [dry, long_way] = wet(nanommo::Paths::Swims::kNo);
+  EXPECT_GT(swum, 8.0f);
+  EXPECT_EQ(dry, 0.0f);
+  EXPECT_GT(long_way, short_way + 2.0f * swum);
+}
+
+TEST(Paths, DontCrossLavaButLeaveIt) {
+  const nanommo::Terrain island = Land("Ashlands");
+  nanommo::Paths paths(island);
+  const nanommo::Position shore{.x = 6.0f, .z = 149.0f};
+  const nanommo::Position lava{.x = 6.0f, .z = 162.0f};
+  ASSERT_TRUE(island.Swims(lava));
+  EXPECT_TRUE(
+      paths.Route(island, shore, lava, nanommo::Paths::Swims::kYes).empty());
+  const std::vector<nanommo::Position> out =
+      paths.Route(island, lava, shore, nanommo::Paths::Swims::kYes);
+  ASSERT_FALSE(out.empty());
+  EXPECT_TRUE(island.Walkable(out.back()));
 }
 
 TEST(Paths, GoUpACastlesStairsFromTheLandAroundItAndDownAgain) {

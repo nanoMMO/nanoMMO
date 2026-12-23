@@ -139,9 +139,10 @@ coast to its head 70 m from the middle (`FromFjord`), as the Meadows' two fjords
 
 The Meadows' river runs along 17 places from the north coast at (−24, −235) to the south coast at
 (44, 235), bent round the west of the town, with its bed 2.5 m down from 3 m either side of its
-middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Players wade to 0.4 m
-(`wading`), which takes them over at the fords, where the river crosses the west way at about
-(−50, 0) and the south way at about (0, 66), and stops them on the 2.5 m bed elsewhere. The river
+middle line at the head to 4 m, banks of 8 m, and fords 0.3 m deep. Monsters' camps and paths go to
+0.4 m (`wading`), which takes paths over at the fords, where the river crosses the west way at about
+(−50, 0) and the south way at about (0, 66). Players swim over the 2.5 m bed elsewhere
+([Swimming](gameplay.md#swimming)). The river
 passes within 50 m of the middle, so the terrain test that compares each land's middle with the
 round island's gives the round island the land's channels as well.
 
@@ -150,7 +151,8 @@ round island's gives the round island the land's channels as well.
 A road with a `bridge` ([The world file](world.md#fields-of-an-island)) crosses the river on an arched
 footbridge (`Bridge`, `common/terrain/bridges.h`). The deck is a floor of storey 1
 ([Storeys](castles.md#storeys)), and the ground under it stays the ground, which lets one player walk
-over while another wades through the ford below.
+over while another wades through the ford below or swims where the river is deep. A diver who comes up
+under a deck stays in the water.
 
 | Part | What the terrain does |
 |---|---|
@@ -158,7 +160,7 @@ over while another wades through the ford below.
 | The deck | Follows evenly spaced heights, half a meter apart or less, along a parabola or between two ramps with rounded corners |
 | The rails | Turned boxes along both sides, 1 m over the deck. They stop a walker and let sight and blows pass |
 | The piles | Pairs about 3.5 m apart where the deck is 0.9 m over the ground or more. Walkers in the water go round them |
-| Under a low deck | The ground is closed where a walker has less than 1.9 m of headroom |
+| Under a low deck | The ground is closed where a walker has less than 1.9 m of headroom. A swimmer passes (`Floor::spans`) |
 | Around it | Trees and rocks keep 2 m from the deck and from the 4 m of ground in front of its ends |
 
 The Meadows have three. The western and the southern road cross the river at its fords, and a footpath from

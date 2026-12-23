@@ -5,6 +5,8 @@
 in vec4 vertexPosition;
 in vec3 vertexNormal;
 in vec4 vertexColor;
+// The place on a log, for bark.glsl.
+in vec2 vertexTexCoord;
 // Where it stands and its scale.
 in vec4 place;
 // Its yaw, its dice and its color.
@@ -61,6 +63,7 @@ out float lightly;
 out vec3 lamped;
 // How high over the sea it is and how far from the camera, in meters.
 out vec2 placed;
+out vec2 grain;
 
 vec3 Unpacked(float color) {
   return vec3(floor(color / 65536.0), mod(floor(color / 256.0), 256.0),
@@ -188,6 +191,7 @@ void main() {
       near * 0.35 * (1.0 - fog);
   shown = mix(lit, misted, fog);
   ink = albedo;
+  grain = vertexTexCoord;
   int nth = gl_VertexID % 3;
   which = vec3(nth == 0, nth == 1, nth == 2);
   where = at.xz;

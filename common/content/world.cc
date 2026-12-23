@@ -173,6 +173,41 @@ absl::Status CheckLilies(const world::Lilies& lilies, std::string_view land) {
   return absl::OkStatus();
 }
 
+absl::Status CheckLiquid(const world::Land& land) {
+  const world::Liquid& liquid = land.liquid();
+  const auto wrong = [&land](const auto&... parts) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(land.name(), " has a liquid.", parts...));
+  };
+  if (liquid.floats() <= land.wading()) {
+    return wrong("floats of ", liquid.floats(),
+                 ", which needs to be deeper than its wading of ",
+                 land.wading());
+  }
+  if (liquid.pace() <= 0.0f || liquid.pace() > 1.0f) {
+    return wrong("pace of ", liquid.pace(),
+                 ", which needs to be above 0 and at most 1");
+  }
+  if (liquid.dive() <= 0.0f || liquid.rise() <= 0.0f ||
+      liquid.buoyancy() <= 0.0f) {
+    return wrong("dive, rise or buoyancy of 0, which would hold a swimmer");
+  }
+  if (liquid.current().strongest() <= 1.0f || liquid.current().from() <= 0.0f) {
+    return wrong("current of ", liquid.current().strongest(), " from ",
+                 liquid.current().from(),
+                 " m, which needs to be above 1 and to start inside the edge");
+  }
+  const world::Burn& burn = liquid.burn();
+  if (liquid.has_burn() &&
+      (burn.afloat() <= 0.0f || burn.dived() < burn.afloat() ||
+       burn.dived() > 1.0f || burn.lasts() <= 0.0f)) {
+    return wrong(
+        "burn that needs lasts above 0, afloat above 0, and dived "
+        "from there up to 1");
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckLand(const world::Land& land) {
   const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
@@ -188,6 +223,11 @@ absl::Status CheckLand(const world::Land& land) {
       land.relief().peak_scale() <= 0.0f) {
     return absl::InvalidArgumentError(
         absl::StrCat(name, "'s hills and peaks need noise scales above 0"));
+  }
+  if (land.has_liquid()) {
+    if (absl::Status liquid = CheckLiquid(land); !liquid.ok()) {
+      return liquid;
+    }
   }
   if (absl::Status lilies = CheckLilies(land.lake().lilies(), name);
       !lilies.ok()) {
@@ -625,6 +665,7 @@ IslandShape ShapeFrom(const world::Land& land) {
   const world::Trees& trees = land.trees();
   const world::Rocks& rocks = land.rocks();
   const world::Relief& relief = land.relief();
+  const world::Liquid& liquid = land.liquid();
   std::vector<Footprint> buildings;
   for (const world::Building& building : town.buildings()) {
     for (const Footprint& footprint : FootprintsOf(Filled(building), town)) {
@@ -702,6 +743,16 @@ IslandShape ShapeFrom(const world::Land& land) {
   const IslandShape plain;
   return {
       .wading = land.wading(),
+      .liquid = {.floats = liquid.floats(),
+                 .pace = land.has_liquid() ? liquid.pace() : plain.liquid.pace,
+                 .dive = liquid.dive(),
+                 .rise = liquid.rise(),
+                 .buoyancy = liquid.buoyancy(),
+                 .current = liquid.current().strongest(),
+                 .current_from = liquid.current().from(),
+                 .burn = liquid.burn().afloat(),
+                 .burn_dived = liquid.burn().dived(),
+                 .burn_lasts = liquid.burn().lasts()},
       .clearing = land.clearing(),
       .clearing_fade =
           land.has_clearing_fade() ? land.clearing_fade() : plain.clearing_fade,

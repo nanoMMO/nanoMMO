@@ -71,7 +71,8 @@ if(EMSCRIPTEN)
 endif()
 
 add_executable(nanommo_content_tests content_test.cc campus_test.cc world_test.cc
-  skills_test.cc buildings_test.cc castle_test.cc crossing_test.cc trees_test.cc plants_test.cc
+  skills_test.cc quests_test.cc buildings_test.cc castle_test.cc crossing_test.cc trees_test.cc
+  plants_test.cc
 )
 target_link_libraries(nanommo_content_tests PRIVATE nanommo_content GTest::gtest_main)
 target_compile_definitions(nanommo_content_tests PRIVATE

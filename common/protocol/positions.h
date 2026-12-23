@@ -30,12 +30,23 @@ inline Position FromProtocol(const protocol::Position& sent) {
           .storey = sent.storey()};
 }
 
+/// Players alone have one.
+template <typename Unit>
+int32_t HeightIn(const Unit& unit) {
+  if constexpr (requires { unit.height_cm(); }) {
+    return unit.height_cm();
+  } else {
+    return 0;
+  }
+}
+
 /// For units from Parts::world(), relative to the land's center.
 template <typename Unit>
 Position PositionOf(const Unit& unit) {
   return {.x = Coordinate::FromCentimetres(unit.x_cm()),
           .z = Coordinate::FromCentimetres(unit.z_cm()),
-          .storey = unit.storey()};
+          .storey = unit.storey(),
+          .height = Coordinate::FromCentimetres(HeightIn(unit))};
 }
 
 /// Saturates at the limits of int32.
@@ -52,7 +63,8 @@ Position PositionIn(const protocol::World& world, const Unit& unit) {
               AddCentimetres(world.origin().x_cm(), unit.x_cm())),
           .z = Coordinate::FromCentimetres(
               AddCentimetres(world.origin().z_cm(), unit.z_cm())),
-          .storey = unit.storey()};
+          .storey = unit.storey(),
+          .height = Coordinate::FromCentimetres(HeightIn(unit))};
 }
 
 template <typename Unit>
@@ -60,6 +72,9 @@ void Put(Unit& unit, Position at) {
   unit.set_x_cm(at.x.centimetres());
   unit.set_z_cm(at.z.centimetres());
   unit.set_storey(at.storey);
+  if constexpr (requires { unit.height_cm(); }) {
+    unit.set_height_cm(at.height.centimetres());
+  }
 }
 
 }  // namespace nanommo

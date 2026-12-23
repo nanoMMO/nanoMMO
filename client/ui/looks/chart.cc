@@ -189,13 +189,13 @@ void CutTrees(Woodblock& block, const Terrain& land) {
   }
 }
 
-void DrawIconOn(ImDrawList* draw, std::string_view icon, ImVec2 at,
-                float size) {
+void DrawIconOn(ImDrawList* draw, std::string_view icon, ImVec2 at, float size,
+                ImU32 color = kInk) {
   Stamped(draw, {std::round(at.x), std::round(at.y)},
-          StampKey(icon, 340, kInk, size), [&](ImVec2 to) {
+          StampKey(icon, 340, color, size), [&](ImVec2 to) {
             DrawSilhouette(draw, IconNamed(icon), to, size, kSheet, Ui(2.4f));
             DrawIcon(draw, IconNamed(icon), to, size,
-                     {.body = kInk, .other = kRed, .cut = kSheet});
+                     {.body = color, .other = kRed, .cut = kSheet});
           });
 }
 
@@ -220,7 +220,7 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
 }
 
 void DrawNames(ImDrawList* draw, const ChartView& view,
-               const ChartMarks& marks) {
+               const std::vector<Figure>& figures, const ChartMarks& marks) {
   // Points per meter. Below this scale the gates in a town or at a crossing
   // have no names.
   constexpr float kClose = 5.0f;
@@ -255,6 +255,12 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
       const ImVec2 at = view.on(gate.place.x, gate.place.z);
       name(std::string(LandName(Lands()[gate.to].name)),
            {at.x, at.y + Ui(11.0f)}, Ui(24.0f));
+    }
+  }
+  for (const Figure& figure : figures) {
+    if (figure.npc && figure.mark == kToMeet) {
+      const ImVec2 at = view.on(figure.position.x, figure.position.z);
+      name(figure.name, {at.x, at.y + Ui(10.0f)}, Ui(21.0f));
     }
   }
 }
@@ -322,7 +328,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     }
   }
   if (marks.all) {
-    DrawNames(draw, view, marks);
+    DrawNames(draw, view, figures, marks);
   }
   const auto beside = [&](const Figure& figure) {
     return !marks.level || std::abs(figure.position.y - *marks.level) < 3.0f;
@@ -375,6 +381,10 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
       continue;
     }
     const ImVec2 at = kept(view.on(figure.position.x, figure.position.z));
+    if (figure.mark == kToMeet) {
+      DrawIconOn(draw, "chat", at, Ui(17.0f), kRed);
+      continue;
+    }
     const std::string mark(1, figure.mark);
     ImFont* font = GetFonts().title;
     const float tall = Ui(24.0f);

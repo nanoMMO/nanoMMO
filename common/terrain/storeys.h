@@ -36,6 +36,8 @@ struct Floor {
   Rise rise = Rise::kNone;
   /// Removes the storey's earlier floors, or the ground on storey 0.
   bool hole = false;
+  /// Leaves a hole in the ground open to swimmers, as under a bridge.
+  bool spans = false;
   /// Corners of a polygon in order, which replaces the rectangle.
   std::vector<std::array<float, 2>> outline;
   /// Rise::kAlong. Evenly spaced from (x0, z0) to (x1, z1), linear in between
@@ -205,11 +207,13 @@ class Storeys {
   std::optional<float> Height(int storey, float x, float z) const;
 
   /// False where a hole removes the ground, such as over a cellar stair.
-  bool GroundOpen(float x, float z) const;
+  /// Swimmers pass the holes that span water.
+  bool GroundOpen(float x, float z, bool swims = false) const;
 
-  /// Closest floor within kStep of `height`. `ground` is the terrain height.
+  /// Closest floor within kStep of `height`. `ground` is the terrain height, or
+  /// the level of a swimmer's soles.
   std::optional<Footing> Find(int storey, float height, float x, float z,
-                              float ground) const;
+                              float ground, bool swims = false) const;
 
   /// Highest floor or ground up to kStep above `height`.
   Footing Under(float height, float x, float z, float ground) const;
@@ -231,7 +235,7 @@ class Storeys {
   /// Heights by storey from kLowest. NaN without a floor or ground.
   using Heights = std::array<float, kMost>;
 
-  Heights At(float x, float z) const;
+  Heights At(float x, float z, bool swims = false) const;
   bool Inside(float x, float y, float z, float room) const;
   bool Crosses(const std::array<float, 3>& from,
                const std::array<float, 3>& to) const;

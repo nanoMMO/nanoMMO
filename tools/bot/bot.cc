@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <iostream>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <random>
 #include <string>
@@ -21,9 +22,11 @@
 #include "asio/ssl/stream_base.hpp"
 #include "asio/write.hpp"
 
+#include "common/content/world.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 #include "tools/bot/bag.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/factions.h"
@@ -82,6 +85,15 @@ std::string RandomWords(std::mt19937& random) {
   std::vector<const char*> words;
   std::ranges::sample(kWords, std::back_inserter(words), 3, random);
   return absl::StrJoin(words, " ");
+}
+
+// Built once per land and kept, for all bots of the process.
+const Terrain& TerrainFor(const world::World& world, uint32_t land,
+                          uint32_t seed) {
+  static auto* const kTerrains = new std::map<uint32_t, Terrain>();
+  return kTerrains
+      ->try_emplace(land, seed, ShapeOf(world, static_cast<int>(land)))
+      .first->second;
 }
 
 }  // namespace
@@ -334,6 +346,10 @@ void Bot::Receive(std::string_view bytes) {
     asking_ = false;
     errand_.reset();
   }
+  if ((terrain_ == nullptr || terrain_->seed() != world.seed()) &&
+      world.seed() != 0 && world.land() < Lands().size()) {
+    terrain_ = &TerrainFor(content_.world, world.land(), world.seed());
+  }
   for (const protocol::Npc& npc : world.npcs()) {
     const auto kind = content_.npcs.kinds.find(npc.kind());
     if (kind != content_.npcs.kinds.end() && kind->second.talks()) {
@@ -493,6 +509,8 @@ void Bot::Wander() {
           UseASkill(*input);
         } else if (errand_->kind == Errand::Kind::kTake) {
           *input->mutable_take() = errand_->quest;
+        } else if (errand_->kind == Errand::Kind::kHear) {
+          *input->mutable_hear() = errand_->quest;
         } else if (errand_->kind == Errand::Kind::kSwear) {
           // The herald may have come into view on the way.
           const std::optional<Errand> oath =
@@ -766,8 +784,15 @@ void Bot::Send(const protocol::Input& input) {
   keys_.set_target(input.target());
   keys_.set_target_player(input.target_player());
   protocol::Input with = input;
+  KeepDry(with);
   parts_.TellSeen(with);
   Write(Frame(with));
+}
+
+void Bot::KeepDry(protocol::Input& keys) const {
+  if (terrain_ != nullptr) {
+    StayAshore(*terrain_, {.x = x_, .z = z_, .storey = storey_}, keys);
+  }
 }
 
 void Bot::Tick() {
@@ -783,6 +808,7 @@ void Bot::Tick() {
   }
   // Movement and target alone. Actions must not repeat.
   protocol::Input keys = keys_;
+  KeepDry(keys);
   if (!dead_ && gathering_.Reaches(you_, {.x = x_, .z = z_, .storey = storey_},
                                    std::chrono::steady_clock::now())) {
     keys.mutable_item()->set_pick_up_all(true);
