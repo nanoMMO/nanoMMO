@@ -384,7 +384,6 @@ void Parts::Add(const protocol::World& part) {
   // Ids are unique per land.
   if (part.land() != land_) {
     npcs_.clear();
-    ground_.clear();
   }
   you_ = part.you();
   experience_ = part.experience();
@@ -443,17 +442,6 @@ void Parts::Add(const protocol::World& part) {
   std::erase_if(npcs_, [this](const auto& npc) {
     return std::chrono::microseconds(sent_ - npc.second.sent) > kNpcTimeout;
   });
-  if (part.ground_size() > 0 && part.sent() != ground_sent_) {
-    ground_.clear();
-    ground_sent_ = part.sent();
-  }
-  for (protocol::GroundItem item : part.ground()) {
-    FromOrigin(item, part.origin());
-    ground_[item.id()] = std::move(item);
-  }
-  if (std::chrono::microseconds(sent_ - ground_sent_) > kNpcTimeout) {
-    ground_.clear();
-  }
   if (arrived_.size() == std::max(part.parts(), 1u)) {
     if (whole() != sent_) {
       wholes_.push_front(sent_);
@@ -510,9 +498,6 @@ protocol::World Parts::world() const {
   }
   for (const auto& [id, heard] : npcs_) {
     *world.add_npcs() = heard.npc;
-  }
-  for (const auto& [id, item] : ground_) {
-    *world.add_ground() = item;
   }
   world.mutable_held_players()->Add(held_.begin(), held_.end());
   world.mutable_held_monsters()->Add(held_monsters_.begin(),

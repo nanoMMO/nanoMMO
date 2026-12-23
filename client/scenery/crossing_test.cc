@@ -72,7 +72,8 @@ TEST(CrossingScene, StandsWherePlayersCannotWalk) {
             footprints, [&at](const nanommo::Footprint& foot) {
               return Outside(foot, at.x, at.z) < 0.45f;
             });
-        ASSERT_TRUE(covered) << at.x << ", " << at.y << ", " << at.z;
+        EXPECT_TRUE(covered)
+            << at.x << ", " << at.y << ", " << at.z << ", up " << up;
       }
     }
   }

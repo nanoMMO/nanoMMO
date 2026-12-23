@@ -30,6 +30,9 @@ constexpr uint32_t kAshBlade = 6;
 constexpr uint32_t kBuckler = 7;
 constexpr uint32_t kGreatsword = 23;
 constexpr uint32_t kNightCloak = 36;
+constexpr uint32_t kPlatedCoat = 40;
+constexpr uint32_t kJacket = 50;
+constexpr uint32_t kHood = 51;
 
 void Wait(Stow& stow, float seconds) {
   for (float t = 0.0f; t < seconds; t += kFrame) {
@@ -225,6 +228,20 @@ TEST_F(SlingsTest, GoesFartherBackOverACloak) {
     const nanommo::Slung cloaked = OnTheBack(Stowed(weapon, {kNightCloak}));
     EXPECT_LT(cloaked.from.z, bare.from.z - 0.02f) << weapon;
   }
+}
+
+TEST_F(SlingsTest, GoesFartherBackOverAHoodThatIsDown) {
+  const nanommo::Slung down = OnTheBack(Stowed(kSword, {kJacket}));
+  const nanommo::Slung coat = OnTheBack(Stowed(kSword, {kPlatedCoat}));
+  EXPECT_LT(down.from.z, coat.from.z - 0.05f);
+}
+
+TEST_F(SlingsTest, TellsHowFarTheShouldersOfAGarmentStandOff) {
+  const float jacket = people_->TorsoOf(Stowed(kSword, {kJacket})).shoulder;
+  const float coat = people_->TorsoOf(Stowed(kSword, {kPlatedCoat})).shoulder;
+  EXPECT_GT(jacket, 0.06f);
+  EXPECT_GT(coat, jacket + 0.01f);
+  EXPECT_LT(coat, 0.12f);
 }
 
 TEST_F(SlingsTest, CarriesEachWeaponThereWithoutAJump) {

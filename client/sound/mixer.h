@@ -17,7 +17,7 @@ namespace nanommo {
 /// same or a lower class.
 enum class Role {
   kYourHit,
-  /// Portal and chat mention.
+  /// Portal, chat mention and loot.
   kCall,
   /// Swing and spell layers of the local player.
   kYourSkill,

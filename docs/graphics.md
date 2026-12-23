@@ -103,6 +103,12 @@ a joint the rig lacks.
 - Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
+- `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
+  distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
+  bone, and exponents that flatten the top and the face. `HeadShape` in `client/figures/head.cc` is a
+  map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
+  and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
+  hats are therefore made for a ball and fit all outlines.
 - A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
   radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
   tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
@@ -281,6 +287,26 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
   `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
   On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
 
+## Drops on the ground
+
+What a monster dropped is drawn with the models of the items, one mesh per kind of drop, with the shader
+of the land (`DropModels`, `client/figures/drop_models.h`). [Items](items.md#on-the-ground) has how each
+kind lies. `LyingDrops` (`client/figures/lying_drops.h`) moves them.
+
+| Moment | What it does |
+|---|---|
+| The kill | They hop out of the monster one by one, 0.07 s apart, in an arc of 0.5 s with a turn and a half, and bounce once by 9 cm (`kHop`, `kBounce`) |
+| At rest | They lie along the slope of the ground or of the floor of their storey. On earth a weapon sticks in the ground by its head, and on paving and floors it lies flat |
+| A glint | A star of four points runs along the item in 0.7 s, once in 3.5 to 6.5 s, at a different time for each |
+| Taken | They fly to the chest of the player who took them in 0.34 s and shrink on the way (`kFlight`) |
+
+- A drop of an older server message, or one that fell more than a second ago, lies at rest at once.
+- The places come from the server, and the hop is worked out by the client from the monster's figure,
+  without rigid bodies, since the end of the hop is known at its start.
+- Drops are drawn up to 45 m away, and those within 9 m of the camera's target cast shadows
+  (`kDropsFar`, `kDropShades`). A frame binds the shader once and sets three matrices per drop.
+- [Benchmarking](benchmarking.md#drops-on-the-ground) has what they cost.
+
 ## Cloaks
 
 A cloak is a sheet of 9 by 11 points (`Cloth`, `client/figures/cloaks.h`), worked out in closed form
@@ -430,7 +456,8 @@ smoothing of positions still has it where it fell.
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays
   where it was last drawn and crumbles away over a second (`Animator::kCrumble`, `leaving_` in
-  `client/render/renderer.h`). A dead player whose body has crumbled away leaves without a trace,
+  `client/render/renderer.h`), or goes into the magic if they stood at a gate
+  ([The magic of a gate](#the-magic-of-a-gate)). A dead player whose body has crumbled away leaves without a trace,
   as when they respawn in town out of range, and one caught partway goes on crumbling without a
   second burst. Monsters and NPCs that drop out vanish at once, and a new land clears the players
   still crumbling.
@@ -619,7 +646,7 @@ The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), a
 | Land | The ground, the trees and the buildings |
 | Grass | The blades |
 | Water | The sea, the falls, the fish, the lilies and the mirror pass |
-| Props | Gates, campfires, loot and what else stands on the land |
+| Props | Gates, campfires, drops and what else stands on the land |
 | Characters | Players, monsters, pets and mounts |
 | Cloaks | The cloth of the cloaks |
 | Effects | Skills, fires and marks on the ground |
@@ -835,6 +862,12 @@ events have windows over the world as well.
 
 ### The HUD
 
+- Drops show the names of the items over them (`client/ui/drop_names.cc`), for the player's own within
+  6 m and for the one under the mouse, up to eight. Names that would overlap move up, with a thin line
+  down to their item.
+- With drops in reach, a line over the player's health shows F, "Pick up" and what it takes, up to three
+  kinds with equal ones added up. A click on the line does what the key does. On a phone it is a plate
+  over the player's health to tap.
 - Your health is over the hotbar, with its number large at the left, and your experience is a thin line
   along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
   its bar, with marks where its phases change. A party member has a cloak in the color of theirs.
@@ -1004,6 +1037,8 @@ contacts ------------> impact or hit sound -+
 | Crypt stone | knock with an echo |
 | Sea | splash and bubbles |
 
+- `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
+  coins for gold. It plays once for all that is taken together.
 - `Slide` is the leather of a weapon that goes onto a [back](#weapons-on-the-back), with a little steel
   when it's drawn. It plays at a quarter of a sound's volume.
 - A skill's sound comes from its `fx` (see [Moves and fx](#moves-and-fx)), a layer per kind at the
@@ -1288,6 +1323,39 @@ chunks of the land.
 - A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
   `client/scenery/gate.cc`).
 
+### The magic of a gate
+
+A knot of strands hangs 2 m over the platform of a gate, in the `magic` of the biome it leads to
+([Biomes](world.md#biomes)). `Knots` (`client/scenery/knots.cc`) builds one mesh of about 7,000 triangles for all
+gates and draws it once per gate in view. The vertices hold which part they belong to and where on it they lie,
+and `knot.vert` works out their places on each frame from three numbers.
+
+| Uniform | Range | Meaning |
+|---|---|---|
+| `phase` | s | how long the knot has moved, which runs at 0.8 of the clock at rest and at 1.7 near a player |
+| `anger` | 0 to 1 | how close the player is, from 11 m down to 2.5 m, eased over about a third of a second |
+| `gulp` | 0 to 1 | how far the knot is into swallowing a figure |
+
+| Part | How it moves |
+|---|---|
+| 10 tongues | Two follow each other round each of five closed loops, tilted at different angles. A stretch of a loop leaves the knot at irregular times and returns |
+| 5 whips | Shoot out of the core, come loose at the foot and return. All five reach for a figure that goes in |
+| Core | A ball whose spikes change places nine times a second |
+| 14 shards | Fly off and shrink |
+| 3 bolts | Reach one of the crystals over the pillars for a tenth of a beat, two times out of three |
+
+`knot.frag` gives them three flat tones, with an edge of ink where a surface turns away from the camera and cracks
+of light in the dark core. The tones don't depend on the time of day. Between two poses of a figure the knot keeps
+its shape too when the game holds poses (`Knots::set_rate`).
+
+A player who arrives stands with the gate behind them, where the camera looks through its knot. The strands keep
+1.4 m off the line from the camera to the chest of the player there, the core shrinks to nothing and what still
+crosses the line is discarded, which leaves the player in the middle of a wreath. A strand also thins from 2.6 m
+off the camera and is gone at 0.7 m. A click goes through a knot that stands between the camera and the player.
+
+A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
+(`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
+
 ### Lamplight
 
 A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
@@ -1364,7 +1432,8 @@ the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a pa
 the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. A name shows through leaves that have thinned in front of it (`Sight` in
+cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
+name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.
 
@@ -1408,7 +1477,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
   of a frame on a busy GPU.
 
 `Renderer::Feet` gives what leans it and by how much. It leans round monsters by their size and 1.5 m round
-the player's target. Loot presses it lower within 1 m, a monster's blow blows it half down over its reach as
+the player's target. A drop presses it lower within 1 m, a monster's blow blows it half down over its reach as
 it lands, and the ring of a duel's flag lays it flat within 16 m of the player.
 
 The Grass setting has Off, Low, Medium and High.
@@ -1931,7 +2000,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   gathering with distance, and the fog and the haze take the sunlight's colour where the eye looks
   towards the sun, which gives distance layers of depth. The haze is up to two and a half times as thick
   in the bottom of a hollow, and it glows near fires and windows.
-- Campfires, lit windows, a town's lanterns, a gate's crystals, fireflies, the glows of skills and a sea of
+- Campfires, lit windows, a town's lanterns, a gate's magic, fireflies, the glows of skills and a sea of
   lava light the ground, the grass, the water and the figures near them. `GlowMap`
   (`client/render/glow.h`) draws the lights within 64 m of a point 24 m ahead of what the camera looks at
   into two half-float pictures of 256 pixels square seen from above, one square per light, adding them
@@ -1987,10 +2056,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
   12 m, and the rush of a fall is heard within 36 m of where it lands, as splashing and rain on
   water, or as louder lava with crackling.
-- The glowing crystals on a gate's pillars light its platform and the ground round it in their own
-  colour, the sky's where the gate goes, from one point light per gate 1.8 m under the middle of its
-  crystals, which reaches 9 m and shines 1.1 by day and up to 3.1 by night, with a slow pulse
-  (`CrystalLights`).
+- The magic of a gate lights its platform and the ground round it in the color of its strands, from
+  one point light per gate in the middle of the knot, which reaches 9 m, flickers and shines from
+  0.7 by day to 2.6 beside an angry one by night (`Knots::Lights`).
 - Water glitters on the way to the sun or the moon, and to the fires by the shore. `sea.frag`
   reflects the way to the camera off four small waves that it adds, which lean different ways, and
   raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
@@ -2028,7 +2096,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which
   comes out turned left to right and so keeps the fronts of its triangles. The near side of the
   projection lies along the water (`CutBelow`), which leaves out what's more than 12 cm under it. The picture holds the sky, the hills with their
-  trees and buildings, a fall, and within 40 m the cubes, the campfires, the figures, their pets and
+  trees and buildings, a fall, and within 40 m the campfires, the figures, their pets and
   mounts, while the rain and the glow of skills stay out. `Sea::Shows` skips what would be mirrored
   where the ground is dry, and the pass is skipped where the camera has no water in its view, or the
   land has lava or ooze, whose crust hides a mirror. The fog in the picture starts and ends at 0.7 of
@@ -2060,7 +2128,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Anti-aliasing | on |
 | Shadows | on |
 | Light shafts | on, and off on phones and in the browser |
-| Soft light (the haze and the lights of fires, windows, crystals and fireflies) | on, and off on phones and in the browser |
+| Soft light (the haze and the lights of fires, windows, gates and fireflies) | on, and off on phones and in the browser |
 | Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
 | [Grass](#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
 | Heavy blows (the dark edges and split colours of a heavy blow) | 100% |
