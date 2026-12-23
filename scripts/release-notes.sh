@@ -8,7 +8,7 @@ if [ $# -ne 1 ]; then
   exit 1
 fi
 version=${1#v}
-repository=${GITHUB_REPOSITORY:-nenuadrian/nanoMMO}
+repository=${GITHUB_REPOSITORY:-nanoMMO/nanoMMO}
 at="https://github.com/$repository/blob/v$version"
 cd "$(dirname "$0")/.."
 

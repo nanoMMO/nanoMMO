@@ -2,7 +2,7 @@ site_name: nanoMMO
 site_description: An MMO built from scratch in C++, with its servers, its client and the engineering around them
 site_url: https://nanommo.github.io/nanoMMO/
 repo_name: nanoMMO
-repo_url: https://github.com/nenuadrian/nanoMMO
+repo_url: https://github.com/nanoMMO/nanoMMO
 edit_uri: edit/main/docs/
 
 # docs/theme/hooks.py adds the postmortems, the decisions and the API reference.
@@ -128,7 +128,7 @@ extra:
       summary: The C++ code's classes and functions, from the comments in their headers, by the part of the game they make.
   links:
     - label: GitHub
-      url: https://github.com/nenuadrian/nanoMMO
+      url: https://github.com/nanoMMO/nanoMMO
     - label: The series on YouTube
       url: https://www.youtube.com/playlist?list=PLJcOiy0pkaG4
     - label: The series' website

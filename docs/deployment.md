@@ -181,8 +181,8 @@ using a registration token that lasts an hour, and the container keeps the regis
 restarts and reboots. This starts it on a server the game runs on.
 
 ```bash
-token=$(gh api -X POST repos/nenuadrian/nanoMMO/actions/runners/registration-token --jq .token)
-ssh debian@203.0.113.7 "nanommo/tools/runner/start.sh https://github.com/nenuadrian/nanoMMO $token"
+token=$(gh api -X POST repos/nanoMMO/nanoMMO/actions/runners/registration-token --jq .token)
+ssh debian@203.0.113.7 "nanommo/tools/runner/start.sh https://github.com/nanoMMO/nanoMMO $token"
 ```
 
 The repository settings list it under Actions, Runners. A change to its image or to
@@ -195,7 +195,7 @@ is why it runs in a repository whose `NANOMMO_DEPLOY` variable is `true`, leavin
 runner. This sets it.
 
 ```bash
-gh variable set NANOMMO_DEPLOY --body true --repo nenuadrian/nanoMMO
+gh variable set NANOMMO_DEPLOY --body true --repo nanoMMO/nanoMMO
 ```
 
 The job unpacks the commit into `nanommo.next` as `scripts/deploy.sh` does and starts it with
@@ -236,8 +236,8 @@ file.
 
 ```bash
 mkdir nanommo && cd nanommo
-curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.116.0/compose.yaml
-curl -fLO https://github.com/nenuadrian/nanoMMO/releases/download/v0.116.0/env.example
+curl -fLO https://github.com/nanoMMO/nanoMMO/releases/download/v0.116.0/compose.yaml
+curl -fLO https://github.com/nanoMMO/nanoMMO/releases/download/v0.116.0/env.example
 cp env.example .env
 ```
 

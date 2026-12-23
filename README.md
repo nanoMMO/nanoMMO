@@ -16,14 +16,14 @@ To accomplish this, A.I. is used extensively throughout the development project,
 
 <div align="center">
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4"><img src="https://img.shields.io/badge/YouTube-watch%20the%20series-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
-  <a href="https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml"><img src="https://github.com/nenuadrian/nanommo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/nenuadrian/nanommo/actions/workflows/dependencies.yml"><img src="https://github.com/nenuadrian/nanommo/actions/workflows/dependencies.yml/badge.svg" alt="Dependencies"></a>
-  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=build&amp;label=Linux" alt="Linux"></a>
-  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=windows&amp;label=Windows" alt="Windows"></a>
-  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=tidy&amp;label=clang-tidy" alt="clang-tidy"></a>
-  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28asan%29&amp;label=ASan%20%2B%20UBSan" alt="AddressSanitizer and UBSan"></a>
-  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=sanitize%20%28tsan%29&amp;label=TSan" alt="ThreadSanitizer"></a>
-  <a href="https://github.com/nenuadrian/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nenuadrian/nanoMMO/main?nameFilter=fuzz&amp;label=fuzzing" alt="Fuzzing"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/dependencies.yml"><img src="https://github.com/nanoMMO/nanoMMO/actions/workflows/dependencies.yml/badge.svg" alt="Dependencies"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=build&amp;label=Linux" alt="Linux"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=windows&amp;label=Windows" alt="Windows"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=tidy&amp;label=clang-tidy" alt="clang-tidy"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=sanitize%20%28asan%29&amp;label=ASan%20%2B%20UBSan" alt="AddressSanitizer and UBSan"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=sanitize%20%28tsan%29&amp;label=TSan" alt="ThreadSanitizer"></a>
+  <a href="https://github.com/nanoMMO/nanoMMO/actions/workflows/ci.yml"><img src="https://img.shields.io/github/check-runs/nanoMMO/nanoMMO/main?nameFilter=fuzz&amp;label=fuzzing" alt="Fuzzing"></a>
   <a href="https://nanommo.github.io/nanoMMO/coverage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fnanommo.github.io%2FnanoMMO%2Fcoverage%2Fbadge.json" alt="Coverage"></a>
 </div>
 
@@ -134,7 +134,7 @@ and Ubuntu 24.04, with what each error means. The short version takes you as far
 server.
 
 ```bash
-git clone https://github.com/nenuadrian/nanoMMO.git
+git clone https://github.com/nanoMMO/nanoMMO.git
 cd nanoMMO
 # What this machine is missing, and the command that installs it.
 scripts/doctor.sh

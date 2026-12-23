@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-GITHUB = "https://github.com/nenuadrian/nanoMMO/blob/main/"
+GITHUB = "https://github.com/nanoMMO/nanoMMO/blob/main/"
 SOURCES = ["common", "server", "gateway", "client", "tools/bot", "tools/cheat", "tools/cinema"]
 
 DOXYFILE = """\

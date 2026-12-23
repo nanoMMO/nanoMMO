@@ -1,6 +1,6 @@
 # Agents in the world
 
-A long-term goal, and one of the questions the [README](https://github.com/nenuadrian/nanoMMO#readme)
+A long-term goal, and one of the questions the [README](https://github.com/nanoMMO/nanoMMO#readme)
 asks, is a harness through which an AI agent, or a swarm of them, can follow what happens in a world
 and change it while it runs, adding quests, items, NPCs and events on the fly and streaming what the
 players need to them. It isn't built yet, and this page is the plan, with the parts of the game it
