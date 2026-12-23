@@ -78,7 +78,7 @@ picks, which spreads the far monsters over the twenty ticks
   trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
 - A thinking monster looks for a target among the players in its cell and the eight round it
   (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
-  hurt it is chased from its threat table wherever they are within its leash.
+  hurt it is chased from its threat table wherever they are within its chase.
 - `World::Step` goes through the players and then the monsters and has them act for the time that has
   passed, which is the [Update Method](https://gameprogrammingpatterns.com/update-method.html) pattern
   of Game Programming Patterns. The method is one of the world (`World::Act`), where the chapter gives
@@ -129,10 +129,13 @@ names as its `attack`, or the next in its chain, as if its key had gone down.
 
 A monster goes for the nearest living player within its `sight`, if that player is within its `leash`
 of the monster's home. The content checks keep fixed homes further than the leash from the middle
-of the island, which keeps the place where players start and respawn safe. A hurt monster goes for
+of the island, which keeps monsters that nobody has hurt away from the place where players start and
+respawn. A hurt monster goes for
 whoever has taken the most of its health (`Monster.threat`), seen or not, while they're within its
-leash, which stops a kick that knocks it out of sight from making it forget them. On a tie it keeps
-its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
+chase (`ChaseOf`). That is the leash counted from the edge of its wandering and at least 14 m from its
+home, or the leash alone for a boss. A kick that knocks it out of sight therefore doesn't make it
+forget them, and a horse that has roamed 12 m from home still turns on whoever hits it there. Hurt from
+further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
 Wildcat runs at 3.6 m/s, faster than a player. It swings once within its `reach`, for its
 `damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
 reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
