@@ -103,6 +103,12 @@ a joint the rig lacks.
 - Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
+- `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
+  distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
+  bone, and exponents that flatten the top and the face. `HeadShape` in `client/figures/head.cc` is a
+  map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
+  and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
+  hats are therefore made for a ball and fit all outlines.
 - A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
   radius. It is a cap clipped at a hairline, smoothly joined with locks rooted above it, flattened
   tubes whose paths lie on the head until it faces down, then fall, kept out of the face and of the
