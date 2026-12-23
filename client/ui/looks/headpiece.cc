@@ -1,6 +1,7 @@
 #include "client/ui/looks/headpiece.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -303,6 +304,92 @@ void CutQuarry(ImDrawList* draw, const Frame& in, const Scene& scene, bool left,
   }
 }
 
+ImVec2 CutHouse(ImDrawList* draw, const Frame& in, float middle, Lot& lot) {
+  const float half = lot(0.05f, 0.062f);
+  const float eaves = lot(0.56f, 0.64f);
+  const float ridge = eaves - lot(0.18f, 0.26f);
+  const Path wall = Rect(in(middle - half, eaves), in(middle + half, 0.9f));
+  Stroke(draw, wall, Even(Ui(5.0f)), kInk, true);
+  Fill(draw, wall, kBone);
+  const float beam = Ui(3.0f);
+  const float floor = eaves + 0.13f;
+  Stroke(draw, Between(in(middle - half, floor), in(middle + half, floor), 2),
+         Even(beam), kInk);
+  for (const float side : {-1.0f, 1.0f}) {
+    const float post = middle + side * half * 0.42f;
+    Stroke(draw, Between(in(post, eaves), in(post, floor), 2), Even(beam),
+           kInk);
+    Stroke(draw, Between(in(post, floor), in(middle + side * half, eaves), 2),
+           Even(beam), kInk);
+  }
+  Fill(draw,
+       Rect(in(middle - half * 0.3f, eaves + 0.025f),
+            in(middle + half * 0.3f, floor - 0.025f)),
+       kInk);
+  Fill(draw,
+       Rect(in(middle - half * 0.2f, eaves + 0.04f),
+            in(middle + half * 0.2f, floor - 0.04f)),
+       kOchre);
+  const Path roof =
+      Knifed({in(middle - half - 0.014f, eaves + 0.02f), in(middle, ridge),
+              in(middle + half + 0.014f, eaves + 0.02f)},
+             lot.seed(), Ui(14.0f), Ui(1.6f));
+  Stroke(draw, roof, Even(Ui(8.0f)), kInk, true);
+  Fill(draw, roof, kInk);
+  Hatch(draw, roof, 1.2f, Ui(7.0f), in.tall(0.16f), Ui(3.4f), lot.seed(),
+        kBone);
+  Stroke(draw, roof, Even(Ui(2.6f)), kBone, true);
+  return in(middle, ridge);
+}
+
+void CutClockTower(ImDrawList* draw, const Frame& in, float middle, Lot& lot) {
+  const float half = 0.032f;
+  const Path wall =
+      Knifed(Rect(in(middle - half, 0.34f), in(middle + half, 0.9f)),
+             lot.seed(), Ui(16.0f), Ui(1.4f));
+  Stroke(draw, wall, Even(Ui(6.0f)), kInk, true);
+  Fill(draw, wall, kBone);
+  Hatch(draw, wall, 0.0f, Ui(8.0f), in.tall(0.1f), Ui(2.6f), lot.seed(), kInk);
+  const Path roof =
+      Clockwise({in(middle - half - 0.012f, 0.35f), in(middle, 0.07f),
+                 in(middle + half + 0.012f, 0.35f)});
+  Stroke(draw, roof, Even(Ui(7.0f)), kInk, true);
+  Fill(draw, roof, kRed);
+  const ImVec2 dial = in(middle, 0.46f);
+  const float round = in.size.x * half * 0.72f;
+  Fill(draw, Round(dial, round + Ui(3.0f), 22), kInk);
+  Fill(draw, Round(dial, round, 22), kOchre);
+  Stroke(draw, Between(dial, {dial.x, dial.y - round * 0.8f}, 2),
+         Even(Ui(2.6f)), kInk);
+  Stroke(draw,
+         Between(dial, {dial.x + round * 0.55f, dial.y + round * 0.2f}, 2),
+         Even(Ui(2.6f)), kInk);
+}
+
+void CutTown(ImDrawList* draw, const Frame& in, const Scene& scene, bool left,
+             Lot& lot) {
+  constexpr uint32_t kHouses = 6;
+  CutRays(draw, in, in(0.5f, 0.75f), 0.3f, 44, lot);
+  std::array<ImVec2, kHouses> ridges;
+  for (uint32_t i = 0; i < kHouses; ++i) {
+    // Leaves a gap for the tower in the middle.
+    const float x = (static_cast<float>(i) + (i < kHouses / 2 ? 0.5f : 1.5f)) /
+                    (kHouses + 1);
+    ridges[i] = CutHouse(draw, in, x + lot(-0.008f, 0.008f), lot);
+  }
+  CutClockTower(draw, in, left ? 0.494f : 0.506f, lot);
+  const uint32_t count = std::clamp(scene.count, 1u, kHouses);
+  for (uint32_t i = 0; i < count; ++i) {
+    const ImVec2 ridge = ridges[(i * kHouses + kHouses / 2) / count];
+    const float side = in.tall(lot(0.24f, 0.3f));
+    const ImVec2 at{ridge.x + side * 0.2f, ridge.y - side * 0.62f};
+    const float lean = lot(-0.1f, 0.1f);
+    const Icon& icon = IconNamed(scene.quarry);
+    DrawSilhouette(draw, icon, at, side, kInk, Ui(4.0f), lean);
+    DrawIcon(draw, icon, at, side, OnInk(11.0f), lean);
+  }
+}
+
 void CutScene(ImDrawList* draw, const Frame& in, const Scene& scene) {
   Lot lot(scene.seed);
   const bool left = Chance(scene.seed * 7u + 3u) < 0.5f;
@@ -316,10 +403,15 @@ void CutScene(ImDrawList* draw, const Frame& in, const Scene& scene) {
     case Scene::Land::kColonnade:
       CutColonnade(draw, in, left, lot);
       break;
+    case Scene::Land::kTown:
+      CutTown(draw, in, scene, left, lot);
+      break;
     default:
       CutHills(draw, in, left, lot);
   }
-  CutQuarry(draw, in, scene, left, lot);
+  if (scene.land != Scene::Land::kTown) {
+    CutQuarry(draw, in, scene, left, lot);
+  }
   CutGround(draw, in, 0.84f, 0.85f, 0.04f, 7.0f, lot);
 }
 

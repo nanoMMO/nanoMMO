@@ -37,7 +37,7 @@ looks::Scene SceneOf(const Content& content, uint32_t id,
                      const quests::Quest& quest) {
   looks::Scene scene{.seed = id, .count = GoalOf(quest)};
   if (!quest.meet().empty()) {
-    scene.land = looks::Scene::Land::kHills;
+    scene.land = looks::Scene::Land::kTown;
     scene.quarry = "chat";
     return scene;
   }
