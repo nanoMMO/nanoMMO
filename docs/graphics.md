@@ -1356,12 +1356,12 @@ gives. The whole of it goes into the meshes of the chunk that its middle is in.
 
 | Part | How it's made |
 |---|---|
-| Deck | Planks 17 to 33 cm wide laid across, with gaps of 1 to 6 cm, ends that stick out by 5 to 27 cm and a slight skew. One in fourteen is newer wood, and in a damp stretch some are green |
+| Deck | Planks 17 to 33 cm wide laid across, with gaps of 1 to 6 cm, ends that stick out by 5 to 27 cm, and a slight skew and tilt. Two are newer wood |
 | Beams | Two under the planks, hewn, with a thickness that changes along them |
 | Rails | Posts about every 1.9 m that lean a little, a handrail that dips between them and lies on their inside, a thinner rail at half the height, and one or two braces in most bays |
 | Piles | Round logs, darker and green up to 16 to 26 cm over the water, with a beam across their heads, a cross between the two of a pair and struts up to the beams |
 | Ends | Stones along the bank at both sides, and a taller post with a lantern of the town's kind on opposite sides |
-| Growth | Moss in the seams by the rails and on some posts, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
+| Growth | Moss from the ends of some planks inward, in some seams and on some posts, more of it in damp stretches, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
 
 The planks, rails, piles and posts cast shadows and show in the river's mirror. The nails, cracks and moss
 are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with

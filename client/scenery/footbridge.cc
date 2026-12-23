@@ -170,6 +170,9 @@ class Builder {
   }
 
   void Planks() {
+    Rolls picks(seed_ + 3, 0);
+    const std::array<float, 2> newer = {length_ * picks.Between(0.18f, 0.45f),
+                                        length_ * picks.Between(0.55f, 0.88f)};
     int nth = 0;
     for (float along = 0.02f; along < length_ - 0.1f; ++nth) {
       Rolls rolls(seed_ + 1, nth);
@@ -182,28 +185,62 @@ class Builder {
       const float right = half_ + rolls.Between(0.05f, 0.27f);
       const float slew = rolls.Between(-0.016f, 0.016f);
       const float up = rolls.Between(-0.004f, 0.012f);
-      const float tip = rolls.Between(-0.008f, 0.008f);
+      const float tip = rolls.Between(-0.014f, 0.014f);
+      const float lean = rolls.Between(-0.008f, 0.008f);
       const float narrow = rolls.Between(-0.012f, 0.012f);
       const auto corners = [&](float over) {
-        return Ring{At(along - slew, left, over - tip),
-                    At(along + slew, right, over + tip),
-                    At(along + wide + slew + narrow, right, over + tip),
-                    At(along + wide - slew - narrow, left, over - tip)};
+        return Ring{At(along - slew, left, over - tip - lean),
+                    At(along + slew, right, over + tip - lean),
+                    At(along + wide + slew + narrow, right, over + tip + lean),
+                    At(along + wide - slew - narrow, left, over - tip + lean)};
       };
       Color color = Shade(wood_, rolls.Between(0.86f, 1.16f));
-      const bool patched = rolls.Chance(0.07f);
-      if (patched) {
-        color = Between(color, kNewWood, 0.75f);
-      }
-      // Damp stretches, where some of the planks are green.
-      const float damp = Fractal(seed_ + 3, along / 2.3f, 0.5f, 2);
-      if (!patched && rolls.Chance(2.0f * damp)) {
-        color = Between(color, kMossy, rolls.Between(0.12f, 0.45f));
+      const bool fresh = std::ranges::any_of(newer, [&](float at) {
+        return at >= along && at < along + wide + gap;
+      });
+      if (fresh) {
+        color = Between(color, kNewWood, 0.8f);
       }
       AddSolid(built_.parts.solid, corners(up - kPlankThick), corners(up),
                Shade(color, 0.82f), color);
       Detail(rolls, along, wide, up + 0.004f, color);
+      if (!fresh) {
+        Overgrow(rolls, along, wide, gap, corners(up + 0.004f));
+      }
       along += wide + gap;
+    }
+  }
+
+  // Moss that creeps in from the ends of a plank and along its seam, more in a
+  // damp stretch. `top` is from Planks().
+  void Overgrow(Rolls& rolls, float along, float wide, float gap,
+                const Ring& top) {
+    const float damp = Fractal(seed_ + 3, along / 2.3f, 0.5f, 2);
+    const float length = Vector3Distance(top[0], top[1]);
+    for (const bool right : {false, true}) {
+      if (!rolls.Chance(0.16f + 1.1f * damp)) {
+        continue;
+      }
+      const Vector3 near = right ? top[1] : top[0];
+      const Vector3 far = right ? top[2] : top[3];
+      const Vector3 near_way = right ? top[0] : top[1];
+      const Vector3 far_way = right ? top[3] : top[2];
+      const float in = rolls.Between(0.3f, 0.62f) / length;
+      const float further = in * rolls.Between(0.45f, 1.0f);
+      AddPanel(built_.parts.fine, near, far, Vector3Lerp(far, far_way, further),
+               Vector3Lerp(near, near_way, in), {0.0f, 1.0f, 0.0f},
+               Shade(kMossy, rolls.Between(0.86f, 1.1f)));
+    }
+    if (!rolls.Chance(0.12f + 0.9f * damp)) {
+      return;
+    }
+    const float side = rolls.Chance(0.5f) ? -1.0f : 1.0f;
+    float across = half_ - rolls.Between(0.0f, 0.2f);
+    const int tufts = static_cast<int>(rolls.Between(2.0f, 5.99f));
+    for (int k = 0; k < tufts; ++k) {
+      Moss(At(along + wide + gap / 2.0f, side * across, -0.004f),
+           rolls.Between(0.05f, 0.11f), rolls);
+      across -= rolls.Between(0.1f, 0.24f);
     }
   }
 
@@ -227,12 +264,6 @@ class Builder {
       const float from = rolls.Between(-half_, 0.4f * half_);
       patch(at, at + rolls.Between(0.006f, 0.014f), from,
             from + rolls.Between(0.3f, 1.1f), Shade(color, 0.6f));
-    }
-    // Moss in the seams by the rails.
-    if (rolls.Chance(0.3f)) {
-      const float side = rolls.Chance(0.65f) ? -1.0f : 1.0f;
-      Moss(At(along + wide, side * (half_ - rolls.Between(0.02f, 0.3f)), 0.0f),
-           rolls.Between(0.07f, 0.17f), rolls);
     }
   }
 
