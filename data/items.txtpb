@@ -1537,7 +1537,7 @@ items {
       bone: "Hips"
       from_offset { y: 0.005 }
       size { x: 0.132 y: 0.092 z: 0.092 }
-      color: 0x4A3A2EFF
+      color: 0x5E6057FF
     }
     parts {
       shape: SHAPE_LIMB
@@ -1566,9 +1566,10 @@ items {
     parts {
       shape: SHAPE_SHELL
       bone: "Hips"
-      color: 0x4A3A2EFF
+      color: 0x5E6057FF
       shell {
         sides: 12
+        mottle: 0.12
         rings { at { y: 0.06 } width: 0.142 depth: 0.106 }
         rings { at { y: -0.02 } width: 0.156 depth: 0.114 }
         rings { at { y: -0.08 } width: 0.15 depth: 0.108 }
