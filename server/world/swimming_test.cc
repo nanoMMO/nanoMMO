@@ -31,13 +31,11 @@ namespace {
 constexpr std::chrono::milliseconds kTick(50);
 constexpr float kSeconds = 0.05f;
 
-// The Meadows' river runs from north to south across this line.
 constexpr float kRiverZ = 20.0f;
 constexpr float kWestBank = -57.0f;
 constexpr float kMidRiver = -48.0f;
 constexpr float kEastBank = -36.0f;
 
-// The shore of the Ashlands' lava, which gets deeper to the south.
 constexpr float kLavaX = 6.0f;
 constexpr float kShoreZ = 149.0f;
 constexpr float kInLavaZ = 162.0f;
