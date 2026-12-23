@@ -164,7 +164,8 @@ jobs:
           set "VCPKG_BINARY_SOURCES=clear;files,%RUNNER_TEMP%\vcpkg,readwrite"
           cmake --preset windows -DNANOMMO_PACKAGE=ON -DCPACK_SYSTEM_NAME=windows-amd64 || exit /b 1
           cmake --build --preset windows --target nanommo_client || exit /b 1
-          cpack --config build/CPackConfig.cmake -B dist || exit /b 1
+          rem CMake's cpack, since Chocolatey may have a program of that name.
+          for %%i in (cmake.exe) do "%%~dp$PATH:icpack.exe" --config build/CPackConfig.cmake -B dist || exit /b 1
       # A missing library ends the program with another code, or holds it in a message box.
       - name: Start the packed client
         timeout-minutes: 3
