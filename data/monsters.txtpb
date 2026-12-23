@@ -21,7 +21,7 @@ kinds {
     body: "skeleton"
     height: 2.05
     holds: 1
-    swing: 5
+    swing: 42
   }
   loot { item: 3 chance: 0.6 min: 1 max: 3 }
   loot { item: 2 chance: 0.2 }
@@ -53,7 +53,7 @@ kinds {
     height: 2.05
     tint: 0xF06A46FF
     holds: 6
-    swing: 5
+    swing: 42
   }
   loot { item: 3 chance: 0.6 min: 1 max: 3 }
   loot { item: 2 chance: 0.3 }
@@ -72,6 +72,7 @@ kinds {
     damage: 30
     cooldown_ms: 10000
     range: 1.5
+    low: 0.5
     color: 0xFF6A2AFF
   }
 }
@@ -95,7 +96,7 @@ kinds {
     height: 2.1
     tint: 0x8C7AE6FF
     holds: 13
-    swing: 5
+    swing: 42
   }
   loot { item: 3 chance: 0.8 min: 2 max: 4 }
   loot { item: 2 chance: 0.5 min: 1 max: 2 }
@@ -103,6 +104,8 @@ kinds {
   loot { item: 6 chance: 0.25 }
   loot { item: 7 chance: 0.25 }
   loot { item: 26 chance: 0.05 }
+  loot { item: 43 chance: 0.05 }
+  loot { item: 44 chance: 0.05 }
   gold { min: 6 max: 14 }
   skills {
     id: 1
@@ -114,6 +117,7 @@ kinds {
     damage: 35
     cooldown_ms: 8000
     range: 2.5
+    low: 0.5
     color: 0xB48CFFFF
   }
 }
@@ -138,7 +142,7 @@ kinds {
     height: 4.5
     tint: 0xE6CF9AFF
     holds: 13
-    swing: 5
+    swing: 42
   }
   loot { item: 3 chance: 1 min: 3 max: 6 }
   loot { item: 2 chance: 0.8 min: 1 max: 3 }
@@ -150,6 +154,8 @@ kinds {
   loot { item: 11 chance: 0.3 }
   loot { item: 23 chance: 0.05 }
   loot { item: 29 chance: 0.05 }
+  loot { item: 45 chance: 0.05 }
+  loot { item: 48 chance: 0.05 }
   gold { min: 40 max: 90 }
   # Uses the first skill of its phase that is ready.
   skills {
@@ -172,6 +178,7 @@ kinds {
     damage: 40
     cooldown_ms: 9000
     range: 3
+    low: 0.5
     color: 0xFF6A2AFF
   }
   skills {
@@ -184,6 +191,7 @@ kinds {
     damage: 35
     cooldown_ms: 7000
     range: 4
+    low: 0.5
     color: 0xB48CFFFF
   }
   skills {
@@ -234,7 +242,7 @@ kinds {
     height: 3.6
     tint: 0xC8924EFF
     holds: 1
-    swing: 5
+    swing: 42
   }
   # No storm, since its area would cover all players at a standard.
   skills {
@@ -246,6 +254,7 @@ kinds {
     damage: 40
     cooldown_ms: 9000
     range: 3
+    low: 0.5
     color: 0xFF6A2AFF
   }
   skills {
@@ -258,6 +267,7 @@ kinds {
     damage: 35
     cooldown_ms: 7000
     range: 4
+    low: 0.5
     color: 0xB48CFFFF
   }
   phases { health: 100 skills: [ 1 ] }
@@ -282,7 +292,7 @@ kinds {
     body: "skeleton"
     height: 3.6
     holds: 1
-    swing: 5
+    swing: 42
   }
   skills {
     id: 1
@@ -293,6 +303,7 @@ kinds {
     damage: 40
     cooldown_ms: 9000
     range: 3
+    low: 0.5
     color: 0xFF6A2AFF
   }
   skills {
@@ -305,6 +316,7 @@ kinds {
     damage: 35
     cooldown_ms: 7000
     range: 4
+    low: 0.5
     color: 0xB48CFFFF
   }
   skills {
@@ -413,6 +425,7 @@ kinds {
     damage: 40
     cooldown_ms: 10000
     range: 3.5
+    low: 0.5
     color: 0xE6E6F0FF
   }
   phases { health: 100 skills: [ 1 ] }
@@ -589,7 +602,7 @@ kinds {
   look {
     body: "horse"
     height: 2.1
-    swing: 28
+    swing: 41
   }
   loot { item: 14 chance: 0.2 }
   gold { min: 1 max: 5 }
@@ -695,6 +708,7 @@ kinds {
     wander: 6
     walk_speed: 1.2
     run_speed: 3.4
+    low: 0.5
   }
   look {
     body: "mammoth"
@@ -898,11 +912,15 @@ kinds {
     height: 2.1
     tint: 0x77828FFF
     holds: 29
-    swing: 5
+    swing: 42
   }
   loot { item: 15 chance: 0.25 }
   loot { item: 3 chance: 0.5 min: 1 max: 3 }
   loot { item: 7 chance: 0.15 }
+  loot { item: 45 chance: 0.04 }
+  loot { item: 46 chance: 0.06 }
+  loot { item: 47 chance: 0.06 }
+  loot { item: 48 chance: 0.06 }
   gold { min: 8 max: 20 }
   skills {
     id: 1
@@ -914,6 +932,7 @@ kinds {
     damage: 40
     cooldown_ms: 9000
     range: 3
+    low: 0.5
     color: 0xFFC46AFF
   }
 }
@@ -949,7 +968,7 @@ spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
 # Open ground with room for a crowd.
-spawns { kind: 4 land: "Meadows" x: 8 z: -44 }
+spawns { kind: 4 land: "Meadows" x: 11 z: -53 }
 # Open ground, clear of the town, the lake and the Bone Colossus.
 spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
 # Armory of the castle's east range, and the corridors above.
@@ -4232,6 +4251,82 @@ rigs {
     keys { at_ms: 0 }
     keys { at_ms: 900 turns { joint: HIPS roll: 86 } turns { bone: "Neck" pitch: 24 } lift: -1 }
   }
+  leaps {
+    run {
+      keys {
+        lift: -0.08
+        turns { joint: HIPS pitch: -6 }
+        turns { bone: "Neck" pitch: -4 }
+      }
+      keys {
+        at_ms: 120 ease: SNAP
+        turns { bone: "Neck" pitch: 10 }
+        turns { bone: "Tail1" pitch: 34 }
+      }
+      keys {
+        at_ms: 340
+        turns { bone: "Neck" pitch: 24 }
+        turns { joint: HEAD pitch: -10 }
+        turns { bone: "Tail1" pitch: 52 }
+        turns { bone: "Tail2" pitch: 14 }
+      }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.16 z: 0.06 } pitch: 60 }
+        places { at_ms: 120 at { y: 0.4 z: 0.12 } pitch: 80 }
+        places { at_ms: 340 at { y: 0.46 z: 0.16 } pitch: 84 }
+      }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places { at { z: -0.1 } pitch: 10 }
+        places { at_ms: 120 at { y: 0.04 z: -0.4 } pitch: 50 }
+        places { at_ms: 340 at { y: 0.3 z: -0.24 } pitch: 60 }
+      }
+    }
+    stand {
+      keys {
+        lift: -0.1
+        turns { bone: "Neck" pitch: -6 }
+      }
+      keys { at_ms: 120 ease: SNAP turns { bone: "Neck" pitch: 8 } }
+      keys {
+        at_ms: 340
+        turns { bone: "Neck" pitch: 20 }
+        turns { bone: "Tail1" pitch: 40 }
+      }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.12 z: 0.04 } pitch: 50 }
+        places { at_ms: 120 at { y: 0.36 z: 0.08 } pitch: 76 }
+        places { at_ms: 340 at { y: 0.42 z: 0.1 } pitch: 80 }
+      }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places {}
+        places { at_ms: 120 at { y: 0.03 z: -0.2 } pitch: 44 }
+        places { at_ms: 340 at { y: 0.26 z: -0.1 } pitch: 56 }
+      }
+    }
+    fall {
+      keys {
+        turns { bone: "Neck" pitch: 6 }
+        turns { bone: "Tail1" pitch: 58 }
+      }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.1 z: 0.26 } pitch: 12 }
+      }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places { at { y: 0.3 z: 0.1 } pitch: 50 }
+      }
+    }
+    land {
+      keys { lift: -0.06 turns { bone: "Neck" pitch: 10 } }
+      keys { at_ms: 100 lift: -0.13 turns { bone: "Neck" pitch: 22 } }
+      keys { at_ms: 360 }
+    }
+  }
   idles {
     name: "stand"
     kind: STANCE
@@ -5007,7 +5102,9 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: 0.08 } size { x: 0.42 y: 0.34 z: 0.54 } color: 0x4F4A32FF }
   parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.06 } size { x: 0.45 y: 0.08 z: 0.57 } color: 0x3B3826FF }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.02 } to: "Neck" start_radius: 0.1 end_radius: 0.085 color: 0x6E6A48FF }
-  parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.085 end_radius: 0.075 color: 0x6E6A48FF }
+  # Reach back into the shell and the neck, which covers the gap as the neck shoots out.
+  parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: 0.02 z: -0.2 } to: "Head" start_radius: 0.085 end_radius: 0.075 color: 0x6E6A48FF }
+  parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.04 z: -0.2 } to: "Head" start_radius: 0.072 end_radius: 0.072 color: 0x6E6A48FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.04 } size { x: 0.1 y: 0.085 z: 0.13 } color: 0x6E6A48FF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.03 z: 0.1 } to: "Head" to_offset { y: -0.06 z: 0.2 } start_radius: 0.06 end_radius: 0.03 color: 0x4E4A32FF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.075 y: 0.03 z: 0.1 } size { x: 0.02 y: 0.02 z: 0.02 } color: 0x1A1A12FF mirrored: true }

@@ -14,6 +14,7 @@
 #include <rlgl.h>
 
 #include "client/scenery/firs.h"
+#include "client/scenery/fountain.h"
 #include "client/scenery/houses.h"
 #include "client/scenery/palisade.h"
 #include "client/scenery/paving.h"
@@ -34,20 +35,6 @@ constexpr Color kIron = {58, 54, 52, 255};
 
 float YawOf(const Placed& placed) {
   return std::atan2(placed.frame.right.z, placed.frame.right.x);
-}
-
-// In radians from and to, and in meters from the middle and up.
-void AddSector(std::vector<Face>& faces, const Frame& frame, float from,
-               float to, float inner, float outer, float low, float high,
-               Color sides, Color top) {
-  const auto ring = [&](float y) {
-    return std::vector<Vector3>{
-        frame.At(inner * std::cos(from), y, inner * std::sin(from)),
-        frame.At(outer * std::cos(from), y, outer * std::sin(from)),
-        frame.At(outer * std::cos(to), y, outer * std::sin(to)),
-        frame.At(inner * std::cos(to), y, inner * std::sin(to))};
-  };
-  AddSolid(faces, ring(low), ring(high), sides, top);
 }
 
 void AddSheet(std::vector<Face>& faces, const std::vector<Vector3>& corners,
@@ -674,7 +661,8 @@ Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
   const Matrix transform =
       TreeTransformAt(placed.frame.origin, YawOf(placed), metres);
   const std::size_t from = faces.size();
-  for (const Face& face : GrowTree(seed, metres, tree.broadleaf()).faces) {
+  const GrownTree grown = GrowTree(seed, metres, tree.broadleaf());
+  for (const Face& face : grown.faces) {
     faces.push_back({.a = Vector3Transform(face.a, transform),
                      .b = Vector3Transform(face.b, transform),
                      .c = Vector3Transform(face.c, transform),
@@ -687,7 +675,8 @@ Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
   const float reach = Terrain::TrunkReach({.scale = metres / kTreeHeight});
   return {.top = {at.x, HighestOver(own, at.x, at.z, at.y + metres), at.z},
           .presents = reach + 0.25f,
-          .spread = 0.5f};
+          .spread = 0.5f,
+          .butt = grown.butt};
 }
 
 void AddFlag(std::vector<Face>& faces, std::vector<Mover>& movers,
@@ -765,6 +754,9 @@ BuiltParts Build(const Placed& placed, float span, float snow,
     case world::Building::kWell:
       AddWell(parts, placed, snow);
       break;
+    case world::Building::kFountain:
+      parts = BuildFountain(placed, snow);
+      break;
     case world::Building::kGatehouse:
       AddGatehouse(faces, movers, placed, span);
       break;
@@ -779,11 +771,13 @@ BuiltParts Build(const Placed& placed, float span, float snow,
       break;
     case world::Building::kTree:
       dressing = AddTree(faces, placed);
+      parts.girth = dressing.butt.girth;
       for (const Vector3& lit : TreeLights({placed})) {
         parts.lights.push_back({.at = lit, .reach = 9.5f, .strength = 0.9f});
         parts.open = true;
       }
       break;
+    case world::Building::kAutomaton:
     case world::Building::KIND_NOT_SET:
       break;
   }
@@ -792,7 +786,8 @@ BuiltParts Build(const Placed& placed, float span, float snow,
   }
   if (!placed.building.has_tree()) {
     const Vector3& at = placed.frame.origin;
-    dressing.top = {at.x, HighestOver(faces, at.x, at.z, at.y), at.z};
+    dressing.top = parts.tip.value_or(
+        Vector3{at.x, HighestOver(faces, at.x, at.z, at.y), at.z});
     dressing.presents = std::hypot(placed.half_x, placed.half_z) + 0.35f;
     dressing.spread = 0.5f;
   }
@@ -943,6 +938,15 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
         break;
       case world::Building::kWell:
         building.half_x = building.half_z = filled.well().radius();
+        break;
+      case world::Building::kFountain:
+        building.half_x = building.half_z = filled.fountain().radius();
+        break;
+      case world::Building::kAutomaton:
+        building.half_x = filled.automaton().across() / 2.0f;
+        building.half_z = filled.automaton().deep() > 0.0f
+                              ? filled.automaton().deep() / 2.0f
+                              : building.half_x;
         break;
       case world::Building::kWindmill:
         building.half_x = building.half_z = filled.windmill().radius();

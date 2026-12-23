@@ -35,6 +35,8 @@ class Strokes {
     kDust,
     /// Bends what's behind it, the way its red and green say.
     kBend,
+    /// Burnt ground, by u and v from -1 to 1 across the star.
+    kSoot,
   };
 
   struct How {

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package nanommo.pack;
 
+import "common/content/automatons.proto";
 import "common/content/campus.proto";
 import "common/content/corruption.proto";
 import "common/content/factions.proto";
@@ -31,4 +32,5 @@ message Pack {
   world.World world = 12;
   skills.Emotes emotes = 13;
   corruption.Corruption corruption = 14;
+  automatons.Automatons automatons = 15;
 }

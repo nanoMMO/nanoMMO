@@ -22,6 +22,8 @@ class Plan {
   /// False if the GPU doesn't support the format as a render target.
   bool ready() const { return framebuffer_ != 0; }
   float across() const { return across_; }
+  /// From the next Begin().
+  void set_across(float across) { across_ = across; }
   int pixels() const { return pixels_; }
   unsigned int texture(int picture) const { return textures_[picture]; }
 

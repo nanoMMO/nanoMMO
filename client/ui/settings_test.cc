@@ -43,6 +43,21 @@ TEST(Settings, KeepsThemBetweenRuns) {
   EXPECT_EQ(*loaded, settings);
 }
 
+TEST(Settings, KeepsAnOlderHotbarApartUntilItIsConverted) {
+  const std::string path = TestPath("nine.txtpb");
+  MakeDirectory(GetDirectoryPath(path.c_str()));
+  std::ofstream(path) << "ui { hotbar: [4, 0, 5] }";
+  absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  EXPECT_TRUE(loaded->ui.hotbar.empty());
+  EXPECT_EQ(loaded->ui.hotbar_of_nine, (std::vector<uint32_t>{4, 0, 5}));
+
+  loaded->ui.hotbar = {1, 4, 0, 5};
+  loaded->ui.hotbar_of_nine.clear();
+  ASSERT_TRUE(nanommo::SaveSettings(path, *loaded).ok());
+  EXPECT_EQ(*nanommo::LoadSettings(path), *loaded);
+}
+
 TEST(Settings, TakesTheDefaultsForWhatTheFileLeavesOut) {
   EXPECT_EQ(*nanommo::LoadSettings(TestPath("missing.txtpb")),
             nanommo::Settings());
@@ -138,4 +153,16 @@ TEST(Settings, KeepsTheLastAddressALoginSucceededAt) {
   const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
   ASSERT_TRUE(loaded.ok()) << loaded.status();
   EXPECT_EQ(loaded->servers.last, "play.example.com:7800");
+}
+
+TEST(Settings, KeepsWhoPlayedLastAndWhere) {
+  const std::string path = TestPath("played.txtpb");
+  nanommo::Settings settings;
+  settings.servers.username = "adrian";
+  settings.servers.world = "Ember";
+  settings.servers.character = 11;
+  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
+  const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
+  ASSERT_TRUE(loaded.ok()) << loaded.status();
+  EXPECT_EQ(loaded->servers, settings.servers);
 }

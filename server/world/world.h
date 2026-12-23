@@ -27,6 +27,7 @@
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 #include "server/net/interest.h"
+#include "server/world/air.h"
 #include "server/world/blights.h"
 #include "server/world/drops.h"
 #include "server/world/duels.h"
@@ -94,6 +95,8 @@ struct Player {
   const items::Weapon* cast_weapon = nullptr;
   Coordinate cast_x;
   Coordinate cast_z;
+  /// Middle of Effect.blast. Set by the first hit.
+  std::optional<Position> blast;
   /// Incremented per cast, so clients detect a repeat.
   uint32_t casts = 0;
   /// Next skill of the combo, or 0 for the first.
@@ -117,6 +120,18 @@ struct Player {
   /// Dives at -1 and rises at 1. Used while swimming.
   float input_rise = 0.0f;
   bool input_attack = false;
+  /// See Keys in air.h. The first count of a connection is a start, not a
+  /// press.
+  uint32_t input_jumps = 0;
+  bool input_jump = false;
+  bool counts_jumps = false;
+  Air air;
+  /// No input came for this tick.
+  bool waits = false;
+  /// Server time of the monsters that the player saw at the last input, and of
+  /// that input.
+  std::chrono::nanoseconds saw{0};
+  std::chrono::nanoseconds heard{0};
   /// Queued until the current skill ends.
   uint32_t input_skill = 0;
   uint32_t crafting = 0;
@@ -137,6 +152,8 @@ struct Player {
 
 /// Meters.
 inline constexpr float kFireReach = 0.8f;
+/// A jump over this height clears the fire.
+inline constexpr float kFireTall = 0.6f;
 /// Damage per second, and how long it lasts outside the fire.
 inline constexpr int kFireBurn = 5;
 inline constexpr std::chrono::seconds kFireBurning{3};
@@ -152,6 +169,10 @@ inline constexpr float kPop = 2.5f;
 /// Air time cap, then the launch immunity that follows.
 inline constexpr std::chrono::milliseconds kMostInAir{2000};
 inline constexpr std::chrono::milliseconds kSteady{2000};
+
+/// Limit of the lag compensation. Covers the interpolation delay and the round
+/// trip.
+inline constexpr std::chrono::milliseconds kMostRewind{200};
 
 struct Monster {
   uint32_t kind = 0;
@@ -169,6 +190,8 @@ struct Monster {
   std::chrono::nanoseconds hit_time{0};
   /// Meters.
   float reach = 0.0f;
+  /// See monsters::Fight.
+  float low = 0.0f;
   float sight = 0.0f;
   float leash = 0.0f;
   float wander = 0.0f;
@@ -416,13 +439,22 @@ class World {
 
   /// The attack is refused while swimming, once per press.
   void SetInput(uint32_t id, float x, float z, bool run, bool attack = false,
-                float rise = 0.0f);
+                float rise = 0.0f, uint32_t jumps = 0, bool jump = false);
+
+  /// Holds a player in the air for a tick without an input, which keeps the
+  /// curve that their client predicted.
+  void Wait(uint32_t id);
+
+  bool InTheAir(uint32_t id) const;
 
   /// Sets the target of attacks and skills, 0 for none.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
 
   /// Not clamped here, Inputs caps it.
   void SetBehind(uint32_t id, std::chrono::nanoseconds behind);
+
+  /// Age of the snapshot that the last input was a response to. Inputs caps it.
+  void SetSaw(uint32_t id, std::chrono::nanoseconds ago);
 
   void Respawn(uint32_t id);
 
@@ -594,6 +626,7 @@ class World {
           std::chrono::nanoseconds time);
   /// Moves a dead swimmer with the current and up to the surface.
   void Drift(Player& player, std::chrono::nanoseconds time);
+
   void Approach(Player& player, float reach, std::chrono::nanoseconds time);
   void Follow(Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
@@ -612,7 +645,7 @@ class World {
             const skills::Blow& blow, int index, int blows);
   void Stride(Player& player, const skills::Effect& effect);
   void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
-  void Push(const Player& player, Monster& monster, float metres);
+  void Push(Position from, Monster& monster, float metres);
   /// Returns true while the push lasts.
   bool Slide(Monster& monster, std::chrono::nanoseconds time);
   /// lift is in meters. Negative slams the monster down.
@@ -678,7 +711,21 @@ class World {
   void Refuse(uint32_t player, Sentence why);
   void Hit(Monster& monster);
   /// Applies armor, at least 1 damage.
-  void Hit(uint32_t id, Player& player, const Monster& monster, int blow);
+  void Hit(uint32_t id, Player& player, uint32_t kind, int blow);
+
+  /// Hits at once, or once Judge() knows whether the player jumped over a low
+  /// blow.
+  void Strike(uint32_t id, Player& player, const Monster& monster, int blow,
+              float low);
+
+  /// Decides the blows by where the players were as they saw them land.
+  ///
+  /// ```
+  ///   server    blow ----- snapshot --+        +-- input --> Judge()
+  ///   player                          +- sees -+             in the air:
+  ///   missed
+  /// ```
+  void Judge();
   /// Bypasses armor. monster is a kind, or 0 for none.
   void Suffer(uint32_t id, Player& player, int damage, uint32_t monster);
   void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
@@ -720,6 +767,15 @@ class World {
   std::vector<Capture> captures_;
   std::vector<Razing> razings_;
   std::chrono::nanoseconds clock_{0};
+  /// A low blow by a monster of that kind.
+  struct Blow {
+    uint32_t player = 0;
+    uint32_t kind = 0;
+    int damage = 0;
+    float low = 0.0f;
+    std::chrono::nanoseconds at{0};
+  };
+  std::vector<Blow> blows_;
   History history_;
   /// Spreads the AI updates of far monsters over the ticks.
   uint64_t steps_ = 0;

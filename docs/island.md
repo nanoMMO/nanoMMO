@@ -8,7 +8,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 |---|---|
 | Ground | 256 × 256 cells of 2 m, 512 m a side, two triangles per cell |
 | Heights | Value noise at the corners, a hashed random number at each integer point of the seed, smoothed between them. Five octaves, each twice as fine and half as strong as the last, make the hills, and four larger ones the mountains, at the heights and sizes of the land's `relief`. The edge sinks into the sea, and the middle, where players start, is gentle and above it. Past the middle, each land's shape in the [world file](world.md) sets it apart (below). |
-| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 33 m in the Meadows, which keeps them out of its town, and 56 m in Campus Martius) |
+| Tree grid | 4 m squares, one tree at most, between beach and rock, outside the clearing (16 m from the middle, 42 m in the Meadows, which keeps them out of its town, and 56 m in Campus Martius) |
 | Tree sizes | Mostly 4 to 7 m, about one in twelve 8 to 12 m, one in a hundred a giant of 17.5 to 30 m, which clears trees in its trunk or within 1.5 m of it |
 | Wading | Up to the knees, 40 cm |
 
@@ -204,6 +204,37 @@ the ground more than 60 m from a lip is the same as without the fall.
 The Meadows' fall drops 10 m east, from a hill on the river's west bank at (−33, −117), into a pool
 that runs into the river. The Ashlands' fall drops 12 m from the volcano's flank, 40 m out from its
 middle, towards the land's middle, and the Crypt's drops 8 m off the edge of a terrace.
+
+## Floating islands
+
+A land's `sky_islands` ([The world file](world.md#fields-of-an-island)) are built by `SkyIslands`
+(`common/terrain/sky_islands.h`), which `Terrain::sky()` returns for a land that has them. The
+Meadows have six between 58 and 118 m over the sea, three of them in a group north-west of the town.
+
+    Top ______/\__,---.___      ground()
+        \   |        |   /      Depth()
+         \_/ \   /\_/ \_/
+     Underside \/
+
+| Part | Shape |
+|---|---|
+| Outline | An ellipse whose radius swings in and out by `ragged` with noise around the middle, which leaves one crossing with the edge in each direction |
+| Top | `height` plus hills of noise, level inside `open`, and falling by 0.9 m over the last 3 m to the edge |
+| Streams | From a spring with a pool to the edge, in a bed dug under the still water at `SkyStream::level`, with banks that keep it in |
+| Rock below | A body that thins towards the edge, and three to nine spurs of different lengths, of which the longest hangs near the middle and ends at `deep` |
+
+The tops are one height field on the land's grid of 2 m, since the islands stay apart in plan, and
+`ground()` returns it as a `Terrain` with the trees and rocks of the islands. Grass, plants, trees and
+rocks are placed on it by the code that places them on a land. `HasGround` says whether a point is
+inside an edge, and `Walkable` is false past it and in trunks and boulders. The server and the client
+work the same heights out from the numbers in the file, with noise and a sine made of additions and
+multiplications (`SineOfTurn`, `common/terrain/noise.h`), as `std::sin` can differ in its last bit
+from one platform to the next. A test pins the fingerprint of the heights, the trees and the rocks.
+
+`Terrain::HeightUnder(x, y, z)` returns the top of an island for a point at or over it, and the land
+for a point below. `SkyIslands::Top`, `Underside` and `At` give the top, the rock below and the index
+of the island at a place, without a value where the sky is open. The bob of a small island is left to
+the client and is at most half a meter in the game's lands.
 
 ## Fish
 

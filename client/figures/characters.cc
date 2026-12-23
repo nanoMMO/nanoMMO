@@ -25,6 +25,7 @@
 #include "client/render/triangles.h"
 #include "common/content/figures.h"
 #include "common/content/rig.h"
+#include "common/content/skills.h"
 
 namespace nanommo {
 
@@ -34,8 +35,23 @@ namespace {
 constexpr uint32_t kPlainShirt = 8;
 constexpr uint32_t kPlainTrousers = 9;
 
+// Die of Chance() that picks a monster's swing. Those of the idles are lower.
+constexpr uint32_t kSwingDie = 300;
+
 // Meters above the soles, the pivot of a swimmer's body.
 constexpr float kWaist = 1.1f;
+
+// Seconds from the pose in the air to the one on the ground, and back for a
+// step off an edge.
+constexpr float kTouchdown = 0.07f;
+constexpr float kStepsOff = 0.12f;
+
+// m/s, up and down, between which the pose of the rise gives way to the fall's.
+constexpr float kHangs = 1.0f;
+constexpr float kFalls = 4.5f;
+
+// Of the give of a landing, for one who runs on.
+constexpr float kRunsOn = 0.6f;
 
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
@@ -318,6 +334,16 @@ void Characters::Ready(Character& character, const rig::Rig& rig) {
   }
   character.rigging = Rigging(rig, character.build, character.model);
   character.idles = Idles(rig.idles(), character.rigging);
+  if (rig.has_leaps()) {
+    const rig::Leaps& leaps = rig.leaps();
+    const auto both = [&character](const skills::Move& move) {
+      return std::array{character.rigging.Of(move),
+                        character.rigging.Of(move, true)};
+    };
+    character.leaps = Leaps{.up = {both(leaps.stand()), both(leaps.run())},
+                            .fall = character.rigging.Of(leaps.fall()),
+                            .land = character.rigging.Stepping(leaps.land())};
+  }
   character.joints = FindJoints(character.model);
   character.chest = character.joints[skills::CHEST];
   character.arms[0].upper = character.joints[skills::RIGHT_ARM];
@@ -516,12 +542,64 @@ void Characters::SwingWith(const skills::Skill& skill,
       weapon.hit_ms() > 0) {
     move_hit_ms = std::min(
         skill.effect().pace() * static_cast<float>(weapon.hit_ms()), move_ms);
+  } else if (!skill.effect().weapon() && skill.effect().hit_ms() > 0) {
+    move_hit_ms =
+        std::min(static_cast<float>(skill.effect().hit_ms()), move_ms);
   }
-  swing_ = Swing{.move = characters_.front().rigging.Stepping(move),
+  const Character& character = characters_.front();
+  const std::optional<Mark> mark = MarkOf(character, Figure());
+  const auto measured = [&](RiggedMove rigged) {
+    if (mark) {
+      const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
+      Model model = character.model;
+      Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, model);
+      character.rigging.Measure(rigged, mark->tip, model);
+    }
+    return rigged;
+  };
+  const bool handed = character.arms[0].hand >= 0;
+  std::vector<RiggedMove> moves;
+  const auto learn = [&](const skills::Move& variant) {
+    moves.push_back(measured(character.rigging.Stepping(variant)));
+    if (!handed) {
+      moves.push_back(character.rigging.Stepping(variant, true));
+    }
+  };
+  learn(move);
+  for (const skills::Move& variant : skill.look().variants()) {
+    learn(variant);
+  }
+  std::vector<RiggedMove> casts;
+  for (const skills::Cast& cast : skill.look().casts()) {
+    casts.push_back(measured(character.rigging.Stepping(cast.move())));
+  }
+  swing_ = Swing{.moves = std::move(moves),
                  .move_hit_ms = move_hit_ms,
                  .move_ms = move_ms,
                  .hit_ms = hit_ms,
-                 .swing_ms = swing_ms};
+                 .swing_ms = swing_ms,
+                 .casts = std::move(casts)};
+}
+
+std::optional<Mark> Characters::MarkOf(const Character& character,
+                                       const Figure& figure) const {
+  const Weapon* weapon = HeldIn(0, figure);
+  if (weapon == nullptr || character.arms[0].hand < 0) {
+    return std::nullopt;
+  }
+  const float metre = 1.0f / character.scale;
+  Mark mark{.tip = Vector3Transform(
+                weapon->tip, MatrixMultiply(weapon->sized, weapon->grips[0])),
+            .metre = metre};
+  if (figure.aim) {
+    const float x = figure.aim->x - figure.position.x;
+    const float z = figure.aim->z - figure.position.z;
+    const float sine = std::sin(figure.yaw);
+    const float cosine = std::cos(figure.yaw);
+    mark.at = Vector3{metre * (x * cosine - z * sine), metre * figure.aim->y,
+                      metre * (x * sine + z * cosine)};
+  }
+  return mark;
 }
 
 uint32_t Characters::WeaponOf(const Figure& figure) const {
@@ -747,7 +825,7 @@ Characters::Pose Characters::PoseFor(const Character& character,
 }
 
 std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
-  if (characters_.empty() || figure.swim != Swim::kNone ||
+  if (characters_.empty() || figure.swim != Swim::kNone || figure.leap.aloft ||
       (figure.to != protocol::MOTION_WALK &&
        figure.to != protocol::MOTION_RUN)) {
     return std::nullopt;
@@ -913,6 +991,16 @@ void Characters::PoseBody(const Character& character,
           character.joints, 1.0f / character.scale, floating);
     return;
   }
+  const float airborne = Airborne(character, figure);
+  if (airborne > 0.0f) {
+    const Pose gait = PoseFor(character, figure.to, figure.to_time);
+    const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
+    Model leaping = character.model;
+    Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne, leaping);
+    PoseLeap(character, figure, airborne);
+    SkinBones(leaping);
+    return;
+  }
   const Pose from = PoseFor(character, figure.from,
                             Offbeat(figure.from, figure.from_time, figure.id));
   const Pose to = PoseFor(character, figure.to,
@@ -925,23 +1013,113 @@ void Characters::PoseBody(const Character& character,
     PoseIdle(character, figure, true, 1.0f - figure.blend);
   }
   const auto move = moves_.find(figure.to_skill);
-  if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
+  if (swing_) {
+    PoseFight(character, figure);
+  } else if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
     Turn(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
          metre, model.skeleton, model.currentPose);
-  } else if (figure.to == protocol::MOTION_ATTACK && swing_) {
-    const Swing& swing = *swing_;
-    const float into = std::fmod(figure.to_time * 1000.0f, swing.swing_ms);
-    const float at =
-        into < swing.hit_ms
-            ? into * swing.move_hit_ms / swing.hit_ms
-            : swing.move_hit_ms + (into - swing.hit_ms) *
-                                      (swing.move_ms - swing.move_hit_ms) /
-                                      (swing.swing_ms - swing.hit_ms);
-    character.rigging.Pose({{{.move = &swing.move, .ms = at}}}, Bend(), model);
-  } else if (figure.to == protocol::MOTION_IDLE) {
+  }
+  if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);
   }
+  PoseLeap(character, figure, 0.0f);
   SkinBones(model);
+}
+
+float Characters::Airborne(const Character& character, const Figure& figure) {
+  const bool leaps = figure.to == protocol::MOTION_IDLE ||
+                     figure.to == protocol::MOTION_WALK ||
+                     figure.to == protocol::MOTION_RUN;
+  if (!character.leaps || !leaps) {
+    return 0.0f;
+  }
+  const Leap& leap = figure.leap;
+  if (!leap.aloft) {
+    return std::clamp(1.0f - leap.down / kTouchdown, 0.0f, 1.0f);
+  }
+  // A push from the ground shows at once.
+  return leap.up < Leap::kFell
+             ? 1.0f
+             : std::clamp((leap.up - Leap::kFell) / kStepsOff, 0.0f, 1.0f);
+}
+
+void Characters::PoseLeap(const Character& character, const Figure& figure,
+                          float airborne) {
+  if (!character.leaps) {
+    return;
+  }
+  const Leap& leap = figure.leap;
+  Model model = character.model;
+  std::vector<PlayedMove> moves;
+  if (airborne > 0.0f) {
+    const float falls =
+        std::clamp((kHangs - leap.climb) / (kHangs + kFalls), 0.0f, 1.0f);
+    moves.push_back(
+        {.move = &character.leaps->up[leap.ran ? 1 : 0][leap.count % 2],
+         .ms = 1000.0f * leap.up,
+         .share = airborne * (1.0f - falls)});
+    moves.push_back(
+        {.move = &character.leaps->fall, .share = airborne * falls});
+  }
+  if (!leap.aloft && leap.impact > 0.0f) {
+    const bool goes = figure.to != protocol::MOTION_IDLE;
+    moves.push_back(
+        {.move = &character.leaps->land,
+         .ms = 1000.0f * leap.down,
+         .share = (1.0f - airborne) * leap.impact * (goes ? kRunsOn : 1.0f)});
+  }
+  if (!moves.empty()) {
+    character.rigging.Pose(moves, Bend(), model);
+  }
+}
+
+PlayedMove Characters::SwingAt(const Figure& figure) const {
+  const Swing& swing = *swing_;
+  const float ms = figure.to_time * 1000.0f;
+  const float into = std::fmod(ms, swing.swing_ms);
+  const float die =
+      Chance(figure.id, static_cast<uint32_t>(ms / swing.swing_ms), kSwingDie);
+  const float at =
+      into < swing.hit_ms
+          ? into * swing.move_hit_ms / swing.hit_ms
+          : swing.move_hit_ms + (into - swing.hit_ms) *
+                                    (swing.move_ms - swing.move_hit_ms) /
+                                    (swing.swing_ms - swing.hit_ms);
+  return {.move = &swing.moves[static_cast<std::size_t>(
+              die * static_cast<float>(swing.moves.size()))],
+          .ms = at};
+}
+
+void Characters::PoseFight(const Character& character,
+                           const Figure& figure) const {
+  const auto cast = [&](protocol::Motion motion, uint32_t skill) {
+    return motion == protocol::MOTION_SKILL && skill > 0 &&
+                   skill <= swing_->casts.size()
+               ? &swing_->casts[skill - 1]
+               : nullptr;
+  };
+  // A skill lands as the figure leaves it, and its move ends in the blend.
+  const float left = figure.to == protocol::MOTION_DEAD
+                         ? 1.0f - figure.blend
+                         : 1.0f - Eased(skills::GATHER, figure.blend);
+  std::vector<PlayedMove> moves;
+  const RiggedMove* leaving = cast(figure.from, figure.from_skill);
+  if (leaving != nullptr && left > 0.0f) {
+    moves.push_back(
+        {.move = leaving, .ms = figure.from_time * 1000.0f, .share = left});
+  }
+  if (const RiggedMove* casts = cast(figure.to, figure.to_skill);
+      casts != nullptr) {
+    moves.push_back({.move = casts, .ms = figure.to_time * 1000.0f});
+  } else if (figure.to == protocol::MOTION_ATTACK) {
+    PlayedMove& swing = moves.emplace_back(SwingAt(figure));
+    swing.share = moves.size() > 1 ? 1.0f - left : 1.0f;
+  }
+  if (!moves.empty()) {
+    Model model = character.model;
+    const std::optional<Mark> mark = MarkOf(character, figure);
+    character.rigging.Pose(moves, Bend(), model, mark ? &*mark : nullptr);
+  }
 }
 
 void Characters::PoseIdle(const Character& character, const Figure& figure,
@@ -971,7 +1149,9 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
   }
   const Idles& idles = character.idles;
   std::vector<Idles::Playing> playing;
-  if (!idles.empty()) {
+  if (!figure.pose.empty()) {
+    playing = idles.Held(figure.pose);
+  } else if (!idles.empty()) {
     const bool weapon = HeldIn(0, figure) != nullptr;
     const bool off_hand =
         HeldIn(1, figure) != nullptr || ShieldOf(character, figure) != nullptr;

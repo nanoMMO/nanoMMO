@@ -71,7 +71,8 @@ class Session {
   /// Returns true in the frame that switches to another instance.
   bool Poll();
 
-  /// Draws the login screen. Stores the address in settings after a login.
+  /// Draws the login screen. Stores the address and the username in settings
+  /// after a login, and the world and the character on entering.
   void LogIn(ServerSettings& settings);
 
   void StartOffline();

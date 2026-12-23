@@ -307,6 +307,54 @@ message Well {
   optional uint32 bucket = 8;
 }
 
+// Stone basin with bowls over it on a stem. The water falls from each bowl into
+// the one below.
+//
+//        |  ornament
+//      \_|_/      bowls[1]
+//    \___|___/    bowls[0]
+//   |____|____|   rim, `radius` out
+message Fountain {
+  message Bowl {
+    // From the middle to the lip.
+    float radius = 1;
+    // Of the lip above the ground.
+    float height = 2;
+  }
+  enum Ornament {
+    NONE = 0;
+    // Bronze heron with a lantern in its beak, lit at night.
+    HERON = 1;
+  }
+  // To the outside of the basin's rim.
+  optional float radius = 1;
+  // Of the rim above the ground.
+  optional float rim = 2;
+  // From the lowest up, up to 4. Two if empty.
+  repeated Bowl bowls = 3;
+  optional Ornament ornament = 4;
+  // Number of coins on the bottom, up to 200.
+  optional uint32 coins = 5;
+  // Moss on the stones, [0, 1].
+  optional float moss_share = 6;
+  optional uint32 stone = 7;
+  optional uint32 moss = 8;
+  // Bottom of the basin, seen through the water.
+  optional uint32 tiles = 9;
+  optional uint32 metal = 10;
+}
+
+// Clockwork figure of automatons.txtpb.
+message Automaton {
+  string name = 1;
+  // Of its feet above the ground. Above 0 it hangs on a wall, and has no
+  // footprint.
+  optional float lift = 2;
+  // Size of the footprint. Round without `deep`.
+  optional float across = 3;
+  optional float deep = 4;
+}
+
 // At a town gate it takes the width of the gate and faces out.
 message Gatehouse {
   enum Way {
@@ -498,6 +546,8 @@ message Building {
     ClockTower clock_tower = 14;
     Lamp lamp = 15;
     Prop prop = 16;
+    Fountain fountain = 17;
+    Automaton automaton = 18;
   }
   reserved 11;
   reserved "christmas_tree";
@@ -727,6 +777,42 @@ message Fall {
   float pool = 6;
 }
 
+// Island of terrain in the sky. The same for each seed of the world.
+message SkyIsland {
+  float x = 1;
+  float z = 2;
+  // Mean height of the top above the sea.
+  float height = 3;
+  // Length along `facing`, and the width as a fraction of it. 1 if absent.
+  float across = 4;
+  optional float wide = 5;
+  // Degrees clockwise from north.
+  float facing = 6;
+  // From the top to the lowest tip.
+  float deep = 7;
+  // Amplitude of the bays and points of the outline, as a fraction of its
+  // radius.
+  float ragged = 8;
+  // Amplitude of the hills on top.
+  float hills = 9;
+  // Diameter of a level circle without trees and rocks at the center.
+  float open = 10;
+  // Probability per square of 4 m.
+  float trees = 11;
+  float rocks = 12;
+  // Amplitude of the slow vertical motion. Client-side.
+  float bob = 13;
+  uint32 seed = 14;
+  repeated SkyFall falls = 15;
+}
+
+// Waterfall over the edge of a sky island, from a stream on its top.
+message SkyFall {
+  // Side of the island. Degrees clockwise from north.
+  float facing = 1;
+  float width = 2;
+}
+
 // Circle with a fixed kind of grass, which overrides the biome's noise.
 message Pasture {
   enum Grass {
@@ -877,6 +963,26 @@ message Liquid {
   Burn burn = 7;
 }
 
+// Jumps of the players. Meters, seconds and m/s.
+message Jump {
+  // Height reached with the key held.
+  float height = 1;
+  // Downward acceleration on the way up and on the way down. m/s^2.
+  float rising = 2;
+  float falling = 3;
+  // Multiplies `rising` after the key is let go. At least 1.
+  float let_go = 4;
+  float fastest_fall = 5;
+  // Horizontal acceleration toward the held direction, and to a stop without
+  // one. m/s^2.
+  float steering = 6;
+  float coasting = 7;
+  // A press counts this long before the landing, and after stepping off an
+  // edge.
+  float early = 8;
+  float late = 9;
+}
+
 // Unset fields take the whole message from World.defaults.
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
@@ -895,6 +1001,8 @@ message Land {
   optional float wading = 2;
   // Unset in the land and in World.defaults, players stop at the wading depth.
   Liquid liquid = 50;
+  // Unset in the land and in World.defaults, nobody jumps.
+  Jump jump = 51;
   // Radius of the center without trees.
   optional float clearing = 3;
   // Diameter of the islet to the south-east. 0 for none.
@@ -927,6 +1035,7 @@ message Land {
   repeated Landmark landmarks = 41;
   Crossing crossing = 42;
   repeated Terminal terminals = 43;
+  repeated SkyIsland sky_islands = 44;
   // On a crag. Adds storeys to the land.
   castle.Castle castle = 30;
   // The name is used without "the".

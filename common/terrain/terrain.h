@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_TERRAIN_TERRAIN_H_
 #define NANOMMO_COMMON_TERRAIN_TERRAIN_H_
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -13,6 +14,7 @@
 
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/rock_shape.h"
 #include "common/terrain/storeys.h"
 
 namespace nanommo {
@@ -210,8 +212,15 @@ struct Footprint {
   float half_z = 0.0f;
   float yaw = 0.0f;
   bool round = false;
+  /// The ground shows under what stands there.
+  bool clear = false;
   /// Town gate the position is relative to, or -1 for the land's center.
   int way = -1;
+  /// Top above the highest ground under it, which carries whoever jumps onto
+  /// it. 0 for one that's closed at all heights.
+  float top = 0.0f;
+  /// Clearance to a body's middle.
+  float room = 0.3f;
 };
 
 /// Flat-topped rock in a lake, the base of a castle. Meters.
@@ -230,6 +239,42 @@ struct Crag {
   float lake = 0.0f;
   float bed = 0.0f;
   float shore = 0.0f;
+};
+
+/// See SkyIsland in common/content/world.proto. Meters unless noted.
+struct SkyIsland {
+  /// Over the edge of the island. facing is in turns, clockwise from north.
+  struct Fall {
+    float facing = 0.0f;
+    float width = 0.0f;
+  };
+
+  float x = 0.0f;
+  float z = 0.0f;
+  /// Mean height of the top above the sea.
+  float height = 0.0f;
+  /// Length, and the width as a fraction of it.
+  float across = 0.0f;
+  float wide = 1.0f;
+  /// Direction of the length. Turns, clockwise from north.
+  float facing = 0.0f;
+  /// From the top to the lowest tip.
+  float deep = 0.0f;
+  /// Noise amplitude of the outline, as a fraction of its radius.
+  float ragged = 0.0f;
+  float hills = 0.0f;
+  /// Diameter of the level circle at the center.
+  float open = 0.0f;
+  /// Probability of a tree and of a rock per square of 4 m.
+  float trees = 0.0f;
+  float rocks = 0.0f;
+  /// Amplitude of the vertical motion. Client-side.
+  float bob = 0.0f;
+  uint32_t seed = 0;
+  std::vector<Fall> falls;
+
+  /// Largest distance from the center to the edge.
+  float reach() const { return 0.5f * across * (1.0f + ragged); }
 };
 
 /// Circle leveled to a height, blended into the terrain over `fade`. Meters.
@@ -276,6 +321,20 @@ struct SwimRules {
   bool lava() const { return burn > 0.0f; }
 };
 
+/// See Jump in common/content/world.proto. Meters and seconds.
+struct JumpRules {
+  /// With the key held. 0 for no jumps.
+  float height = 0.0f;
+  float rising = 1.0f;
+  float falling = 1.0f;
+  float let_go = 1.0f;
+  float fastest_fall = 0.0f;
+  float steering = 0.0f;
+  float coasting = 0.0f;
+  float early = 0.0f;
+  float late = 0.0f;
+};
+
 /// See Crossing in common/content/world.proto. Radius 0 for none. Meters.
 struct Crossing {
   float x = 0.0f;
@@ -289,6 +348,7 @@ struct IslandShape {
   /// Water depth that monsters, NPCs and paths on land go into.
   float wading = 0.0f;
   SwimRules liquid;
+  JumpRules jump;
   float clearing = 0.0f;
   /// Radius of the clearing, blend width, and the fraction of hills it keeps.
   float clearing_fade = 24.0f;
@@ -320,6 +380,7 @@ struct IslandShape {
   Relief relief;
   std::vector<Channel> channels;
   std::vector<Fall> falls;
+  std::vector<SkyIsland> sky_islands;
   Crag crag;
   std::vector<Pad> pads;
   Crossing crossing;
@@ -334,6 +395,15 @@ struct IslandShape {
   std::vector<uint32_t> wild;
 };
 
+/// Distance to a route, and position along it from its first place.
+std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
+                                  float z);
+
+/// Index picked in proportion to the weights by a roll in [0, 1), or -1 without
+/// weights.
+int PickWild(const std::vector<uint32_t>& weights, float roll);
+
+class SkyIslands;
 /// Height of the land before the bridges level it.
 float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z);
 
@@ -353,10 +423,10 @@ class Terrain {
   static constexpr float kTrunk = 0.5f;
 
   /// Diameter in meters above which a rock blocks movement.
-  static constexpr float kBoulder = 1.2f;
+  static constexpr float kBoulder = kBoulderSize;
 
   /// Clearance around buildings. Meters.
-  static constexpr float kBuildingRoom = 0.3f;
+  static constexpr float kBuildingRoom = Footprint().room;
 
   /// Maximum height difference of a melee hit between storeys. Meters.
   static constexpr float kLevel = 2.0f;
@@ -374,11 +444,38 @@ class Terrain {
   /// Island of 512 m.
   Terrain(uint32_t seed, const IslandShape& shape);
 
+  /// Tops of floating islands, on the same grid. See SkyIslands::ground().
+  /// `out` is the signed distance to the edge at each corner, negative inside.
+  /// Trees and rocks are at most one per square of kTreeSpacing. `streams` are
+  /// in shape().channels.
+  Terrain(uint32_t seed, std::vector<Channel> streams,
+          std::vector<float> corners, std::vector<float> out,
+          std::vector<Tree> trees, std::vector<Rock> rocks);
+
   /// Interpolated on the triangles of the rendered mesh.
   float Height(float x, float z) const;
 
   /// On foot, in water up to the wading depth.
   bool Walkable(float x, float z) const;
+
+  /// True for SkyIslands::ground().
+  bool hovering() const { return !out_.empty(); }
+
+  /// False past the edges of floating islands. Exact to the rendered triangles.
+  bool HasGround(float x, float z) const {
+    return out_.empty() || Between(out_, x, z) <= 0.0f;
+  }
+
+  /// Meters to the edge of the nearest floating island at a grid corner,
+  /// negative inside. Negative infinity on a land's own ground.
+  float OutAt(int i, int j) const {
+    return out_.empty()
+               ? -std::numeric_limits<float>::infinity()
+               : Grid<const float>(out_.data(), cells_ + 1, cells_ + 1)[j, i];
+  }
+
+  /// nullptr without floating islands.
+  const SkyIslands* sky() const { return sky_.get(); }
 
   /// Depth without a limit, for swimmers.
   static constexpr float kAnyDepth = std::numeric_limits<float>::infinity();
@@ -431,15 +528,35 @@ class Terrain {
     return at.height.metres() < -kUnder && Swims(at);
   }
 
-  /// `at` with its height between the bed and the surface.
+  /// `at` with a diver no deeper than the bed.
   Position Clamped(Position at) const;
+
+  /// Vertical room at a place for a body in the air with its soles at `level`,
+  /// or nullopt where it can't be. It opens above places to stand or swim, and
+  /// above the tops of low solids.
+  std::optional<Room> RoomAt(int storey, Coordinate x, Coordinate z,
+                             float level) const;
+
+  /// Whether the soles are above the floor, in the air or on top of a solid.
+  static bool Aloft(Position at) { return at.height > Coordinate(); }
+
+  /// `at` at the height that melee counts, which ignores jumps.
+  static Position Within(Position at) {
+    at.height = std::min(at.height, Coordinate());
+    return at;
+  }
+
+  /// Meters from a place over a boulder to its edge, which is as near as a body
+  /// on foot gets. 0 elsewhere.
+  float Inset(Position at) const;
 
   bool Walkable(Position at) const;
 
   /// `at` if walkable, else the ground, else the lowest walkable floor.
   std::optional<Position> Standing(Position at) const;
 
-  /// `at` afloat where only a swimmer can be, else Standing().
+  /// `at` afloat where only a swimmer can be, on top of the solid under it,
+  /// else Standing().
   std::optional<Position> Placed(Position at) const;
 
   /// Storey at the end of a step, or nullopt if blocked. Without `deepest`, up
@@ -454,7 +571,8 @@ class Terrain {
   /// melee range.
   bool Meets(Position a, Position b) const;
 
-  /// Highest surface at or below y, with a tolerance of one step.
+  /// Highest surface at or below y, with a tolerance of one step. Includes the
+  /// tops of floating islands.
   float HeightUnder(float x, float y, float z) const;
   Position Under(float x, float y, float z) const;
 
@@ -507,6 +625,14 @@ class Terrain {
   /// Collision radius. Smaller than half the size, since the sides slope.
   static float RockReach(const Rock& rock);
 
+  /// Lowest ground round a rock's foot, which keeps it from floating.
+  float RockFoot(const Rock& rock) const;
+
+  /// Slope of the ground across a rock, up along x and z. A rock on a slope
+  /// above kLeaning leans with it.
+  static constexpr float kLeaning = 1.0f;
+  Place RockSlope(const Rock& rock) const;
+
   /// Height at a grid corner. i and j are in [0, cells()].
   float Corner(int i, int j) const {
     return Grid<const float>(corners_.data(), cells_ + 1, cells_ + 1)[j, i];
@@ -525,16 +651,23 @@ class Terrain {
   float edge() const { return half_size() - 0.5f; }
 
  private:
+  /// Interpolates a value per corner on the triangles of the rendered mesh.
+  float Between(const std::vector<float>& corners, float x, float z) const;
   /// Levels the ground at both ends of a bridge and sets its heights.
   void Resolve(Bridge& bridge);
   void Plant();
+  void IndexBoulders();
   bool InATree(float x, float z) const;
   /// Passable() without the town wall. `ground` is Height(x, z).
   bool Free(float x, float z, float ground, float deepest, float level) const;
   /// Runs after Plant(), since rocks avoid trees.
   void Scatter();
-  bool OnABoulder(float x, float z) const;
+  bool OnABoulder(float x, float z) const { return BoulderAt(x, z) != nullptr; }
+  const Rock* BoulderAt(float x, float z) const;
   bool NearATrunk(float x, float z, float room) const;
+  /// Puts the tops of the footprints and boulders at x, z into the room. False
+  /// if one of them is in the way at that level.
+  bool Carry(float x, float z, float level, Room& room) const;
 
   uint32_t seed_ = 0;
   IslandShape shape_;
@@ -547,14 +680,22 @@ class Terrain {
   float wood_reach_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
+  // Signed distances to the edge of a floating island, or empty.
+  std::vector<float> out_;
+  std::shared_ptr<const SkyIslands> sky_;
   std::vector<Tree> trees_;
   // Tree index by square, or -1.
   std::vector<int> tree_in_;
   int tree_squares_ = 0;
   std::vector<Footprint> footprints_;
+  // Levels of their tops. Infinity for the closed ones.
+  std::vector<float> tops_;
   // Largest |x| or |z| of a footprint, for an early out.
   float footprints_reach_ = 0.0f;
   std::vector<Rock> rocks_;
+  // Tops of the boulders as levels, with their slopes along the land's axes.
+  // Infinity for one that leans.
+  std::vector<RockTop> rock_tops_;
   // Boulder index by square, or -1.
   std::vector<int> boulder_in_;
   int rock_squares_ = 0;

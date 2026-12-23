@@ -19,6 +19,9 @@ namespace nanommo {
 /// Meters. Default for a rig without a height.
 inline constexpr float kPersonHeight = 1.8f;
 
+/// Track.joint for the tip of the weapon in the right hand.
+inline constexpr std::string_view kBlade = "Blade";
+
 absl::StatusOr<rig::Rig> ParseRig(std::string_view text);
 
 /// Unrolls the repeats of their moves.

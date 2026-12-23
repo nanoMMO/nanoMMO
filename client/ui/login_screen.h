@@ -10,6 +10,7 @@
 
 #include "client/figures/animator.h"
 #include "client/render/login_scene.h"
+#include "client/ui/settings.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.h"
 #include "common/content/rig.pb.h"
@@ -17,23 +18,31 @@
 
 namespace nanommo {
 
-/// The login UI for the account, world, character selection and creation.
-/// Build() returns the LoginRequest, Session sends it, and Show() takes the
-/// reply.
+/// The login UI for the account, character, world and creation, as steps in one
+/// column. Build() returns the LoginRequest, Session sends it, and Show() takes
+/// the reply.
 ///
 /// ```
-///  kAccount --session token--> kWorlds --pick--> kCharacters <--> kCreate
-///     ^                           ^                  |    |
-///     +-- reply without session   +---- GoBack() ----+    +-- enter --> world
+///             session token
+///  kAccount ------+-------> kCharacters --enter--> world
+///     ^           |          |      ^
+///     |           +----> kWorlds    +------- kCreate
+///     |           |                             ^
+///     |           +-- no characters there ------+
+///     +-- GoBack(), reply without session
 /// ```
 ///
-/// kWorlds repeats its request periodically to refresh the list.
+/// Choose() picks the step after the token, by ServerSettings and the lists.
+/// Each step repeats its request periodically to refresh them.
 class LoginScreen {
  public:
   /// content is the ClientHash() of this client, to flag mismatched worlds.
   LoginScreen(uint64_t content, const ItemTable& items,
               const figures::Figures& figures, const rig::Rig& rig)
       : content_(content), items_(items), figures_(figures), rig_(rig) {}
+
+  /// The username, world and character to start with.
+  void Remember(const ServerSettings& last);
 
   std::optional<protocol::LoginRequest> Build();
 
@@ -45,15 +54,15 @@ class LoginScreen {
   }
 
   void Show(const protocol::LoginReply& reply);
-  void ShowError(std::string error);
+  /// What an error is about, which places it in the form.
+  enum class About { kForm, kUsername, kPassword, kServer };
+  void ShowError(std::string error, About about = About::kForm);
   void ShowLost(std::string lost) { lost_ = std::move(lost); }
 
   void set_server(const std::string& address, std::string hint);
   std::string server() const { return server_.data(); }
   void set_server_note(std::string note) { server_note_ = std::move(note); }
   void set_connecting(bool connecting) { connecting_ = connecting; }
-  /// Strength of the camera shake, [0, 1], from GraphicsSettings::heavy_blows.
-  void set_jolts(float jolts) { jolts_ = jolts; }
 
   /// One step back, on Escape or Android's Back. Ignored while typing.
   void GoBack();
@@ -68,6 +77,9 @@ class LoginScreen {
   enum class Answer { kNone, kTrust, kCancel };
   Answer TakeAnswer() { return std::exchange(answer_, Answer::kNone); }
 
+  enum class Step { kAccount, kWorlds, kCharacters, kCreate };
+  Step step() const { return step_; }
+
   const std::optional<protocol::WorldListing>& world() const { return world_; }
   std::string character_name() const;
 
@@ -77,8 +89,6 @@ class LoginScreen {
       const figures::Figures& figures = figures::Figures::default_instance());
 
  private:
-  enum class Step { kAccount, kWorlds, kCharacters, kCreate };
-
   struct Entry {
     std::string name;
     int players = 0;
@@ -86,23 +96,41 @@ class LoginScreen {
     bool matches = false;
   };
 
-  std::optional<protocol::LoginRequest> BuildAccount();
+  struct Question {
+    bool changed = false;
+    std::string address;
+    std::string fingerprint;
+    std::string day;
+    std::string trusted;
+  };
+
+  using Request = std::optional<protocol::LoginRequest>;
+
+  Request BuildAccount();
   void BuildQuestion();
   void BuildLost();
-  std::optional<protocol::LoginRequest> BuildWorlds();
-  std::optional<protocol::LoginRequest> BuildCharacters();
-  std::optional<protocol::LoginRequest> BuildCreate();
+  Request BuildWorlds();
+  Request BuildCharacters();
+  Request BuildCreate();
+  /// Clicks and drags on the characters in the scene. True for a double click
+  /// on the one in front.
+  bool BuildStage(const std::vector<const protocol::CharacterListing*>& here);
+  /// The error about `about`, or a gap of `room` points.
+  void BuildError(About about, float room);
+  /// The buttons that answer the question whether to delete a character.
+  bool BuildDeletion(const protocol::CharacterListing& character);
+
   std::vector<Entry> Entries() const;
-  LoginSpot SpotOf(const std::vector<LoginSpot>& spots, int i, int count) const;
-  /// -1 or 1 to scroll to spots off screen, 0 if none was pressed.
-  int SideArrows(const std::vector<LoginSpot>& spots, int at, int count) const;
-  std::optional<int> BuildGates(const std::vector<Entry>& entries);
-  bool BuildCamp(const std::vector<const protocol::CharacterListing*>& here);
-  bool BuildBack(const char* label);
-  float Since() const;
-  float Appeared() const;
-  /// Decays from 1 to 0 after an error reply.
-  float Refusal() const;
+  /// Worlds this client can join.
+  std::vector<const protocol::WorldListing*> Open() const;
+  /// Goes to the characters or their creation in the world that fits best, or
+  /// to the list of worlds.
+  void Choose();
+  void GoTo(Step step);
+  void GoIn(const protocol::WorldListing& world);
+  void Pick(uint32_t character);
+  void LogOut();
+  bool Refresh();
   bool Busy() const { return connecting_ && !quiet_; }
   void StartCreating();
   void Take(const figures::Preset& preset);
@@ -117,15 +145,19 @@ class LoginScreen {
   const figures::Figures& figures_;
   const rig::Rig& rig_;
   Step step_ = Step::kAccount;
+  ServerSettings last_;
   std::string session_;
   std::vector<protocol::WorldListing> worlds_;
   std::vector<protocol::CharacterListing> characters_;
+  /// Index into Entries() for the arrow keys.
   int selected_world_ = 0;
   double listed_at_ = 0.0;
   std::optional<protocol::WorldListing> world_;
   uint32_t picked_ = 0;
   float turn_ = 0.0f;
   bool deleting_ = false;
+  /// The form makes an account instead of logging in.
+  bool registering_ = false;
   // Longer than a valid address, for the parser to report overlong input.
   std::array<char, 300> server_{};
   std::optional<std::string> server_hint_;
@@ -134,38 +166,21 @@ class LoginScreen {
   bool offline_ = false;
   bool connecting_ = false;
   bool quiet_ = false;
-  float jolts_ = 1.0f;
-  int refused_ = 0;
-  int shown_refused_ = 0;
-  double refused_at_ = -10.0;
-  bool retype_ = false;
-  struct Question {
-    bool changed = false;
-    std::string address;
-    std::string fingerprint;
-    std::string day;
-    std::string trusted;
-  };
   std::optional<Question> question_;
   Answer answer_ = Answer::kNone;
   std::array<char, 17> username_{};
   std::array<char, 129> password_{};
   std::array<char, 17> new_name_{};
   protocol::Looks looks_;
-  std::string shown_looks_;
-  int restyled_ = 0;
   std::string error_;
+  About about_ = About::kForm;
   std::string lost_;
   LoginSpots spots_;
   float scene_ = 0.0f;
+  /// Moves the keyboard to the form's first empty field.
+  bool refocus_ = true;
   Step shown_step_ = Step::kAccount;
   double shown_since_ = 0.0;
-  int pointed_world_ = -1;
-  /// Points. Height of the login form without and with its optional rows.
-  float form_height_ = 0.0f;
-  float whole_height_ = 0.0f;
-  uint32_t named_ = 0;
-  double named_at_ = 0.0;
 };
 
 }  // namespace nanommo

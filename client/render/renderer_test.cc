@@ -1,6 +1,9 @@
 #include "client/render/renderer.h"
 
+#include <algorithm>
+#include <array>
 #include <memory>
+#include <set>
 
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
@@ -14,6 +17,8 @@
 #include "client/scenery/atmosphere.h"
 #include "common/content/content.h"
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 
 TEST(Renderer, ClearsToTheBackgroundColor) {
@@ -234,6 +239,92 @@ TEST_F(Wired, APartThatIsTurnedOffIsntDrawn) {
   EXPECT_GT(whole.triangles, 0);
   EXPECT_LT(without.draws, whole.draws);
   EXPECT_LT(without.triangles, whole.triangles);
+}
+
+class Above : public testing::Test {
+ protected:
+  static constexpr int kSide = 96;
+
+  Above()
+      : window_(nanommo::Window::Create("test", kSide, kSide,
+                                        nanommo::Window::Visibility::kHidden)),
+        target_(kSide, kSide) {
+    content_.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+    renderer_ = std::make_unique<nanommo::Renderer>(content_);
+  }
+
+  void Load(bool islands) {
+    nanommo::IslandShape shape = nanommo::ShapeOf(content_.world, 0);
+    if (!islands) {
+      shape.sky_islands.clear();
+    }
+    terrain_ =
+        std::make_unique<nanommo::Terrain>(1 + nanommo::Lands()[0].seed, shape);
+    renderer_->set_terrain(*terrain_, 0);
+  }
+
+  void Draw(Vector3 from, Vector3 to) {
+    renderer_->set_camera({.position = from,
+                           .target = to,
+                           .up = {0.0f, 1.0f, 0.0f},
+                           .fovy = 50.0f,
+                           .projection = CAMERA_PERSPECTIVE});
+    renderer_->Animate(0.1f);
+    nanommo::ResetTally();
+    target_.Render(*renderer_);
+  }
+
+  int Colors() {
+    std::set<std::array<int, 3>> seen;
+    for (int y = 0; y < kSide; ++y) {
+      for (int x = 0; x < kSide; ++x) {
+        const nanommo::Pixel pixel = target_.ReadPixel(x, y);
+        seen.insert({pixel.r / 16, pixel.g / 16, pixel.b / 16});
+      }
+    }
+    return static_cast<int>(seen.size());
+  }
+
+  absl::StatusOr<std::unique_ptr<nanommo::Window>> window_;
+  nanommo::Offscreen target_;
+  nanommo::Content content_;
+  std::unique_ptr<nanommo::Renderer> renderer_;
+  std::unique_ptr<nanommo::Terrain> terrain_;
+};
+
+TEST_F(Above, TheTownIsInSightFromTheHighestIsland) {
+  const Vector3 from{100.0f, 125.0f, 96.0f};
+  const Vector3 town{0.0f, 5.0f, 0.0f};
+  Load(false);
+  Draw(from, town);
+  const int fogged = Colors();
+
+  Load(true);
+  Draw(from, town);
+
+  EXPECT_GT(Colors(), 3 * fogged);
+}
+
+TEST_F(Above, FiguresRideAnIslandThatMoves) {
+  Load(true);
+  const auto& islands = terrain_->sky()->islands();
+  const auto moving = std::ranges::find_if(
+      islands, [](const nanommo::SkyIsland& island) { return island.bob > 0; });
+  ASSERT_NE(moving, islands.end());
+  nanommo::Figure figure;
+  figure.id = 1;
+  figure.position = {moving->x, *terrain_->sky()->Top(moving->x, moving->z),
+                     moving->z};
+  float lowest = 1000.0f;
+  float highest = 0.0f;
+  for (float t = 0.0f; t < 25.0f; t += 0.5f) {
+    renderer_->set_figures({figure});
+    renderer_->Animate(0.5f);
+    const float y = renderer_->figures()[0].position.y;
+    lowest = std::min(lowest, y);
+    highest = std::max(highest, y);
+  }
+  EXPECT_NEAR(highest - lowest, 2.0f * moving->bob, 0.1f);
 }
 
 class Hurt : public testing::Test {

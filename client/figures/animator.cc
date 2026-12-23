@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 #include <numbers>
+#include <optional>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -32,6 +33,17 @@ constexpr float kFloating = 0.15f;
 
 // Per second, how fast `climb` follows.
 constexpr float kClimbRate = 6.0f;
+
+// Meters above the ground or a top, below which the soles are on it.
+constexpr float kClear = 0.03f;
+
+// Of Leap::climb. Per second, and m/s.
+constexpr float kLeapRate = 30.0f;
+constexpr float kFastest = 8.0f;
+
+// Radians per m/s of the climb, and per second.
+constexpr float kTilts = 0.055f;
+constexpr float kTiltRate = 10.0f;
 
 // Meters per second, at which a vertical stroke is at full speed.
 constexpr float kFullClimb = 1.0f;
@@ -134,7 +146,13 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
     figure.blend = 0.0f;
   }
   figure.casts = casts;
-  figure.blend = std::min(figure.blend + seconds / Animator::kBlendTime, 1.0f);
+  const bool recovers = std::is_same_v<Unit, protocol::Monster> &&
+                        figure.from == protocol::MOTION_SKILL &&
+                        figure.to != protocol::MOTION_DEAD;
+  figure.blend =
+      std::min(figure.blend + seconds / (recovers ? Animator::kRecoverTime
+                                                  : Animator::kBlendTime),
+               1.0f);
 
   // The interpolation has smoothed it already.
   figure.position = target;
@@ -144,6 +162,75 @@ Figure Follow(const std::map<uint32_t, Figure>& figures, const Unit& unit,
   }
   figure.yaw = Turn(figure.yaw, unit.yaw(), Animator::kTurnRate * seconds);
   return figure;
+}
+
+const monsters::Skill* SkillOf(const monsters::Kind& kind, uint32_t id) {
+  const auto skill = std::ranges::find(kind.skills(), id, &monsters::Skill::id);
+  return skill != kind.skills().end() ? &*skill : nullptr;
+}
+
+uint32_t CastOf(const Content& content, const monsters::Kind& kind,
+                uint32_t skill) {
+  const monsters::Skill* used = SkillOf(kind, skill);
+  const auto swing = content.skills.by_id.find(kind.look().swing());
+  if (used == nullptr || swing == content.skills.by_id.end()) {
+    return 0;
+  }
+  const auto& casts = swing->second.look().casts();
+  const auto cast = std::ranges::find(casts, used->name(), &skills::Cast::name);
+  return cast != casts.end() ? static_cast<uint32_t>(cast - casts.begin()) + 1
+                             : 0;
+}
+
+// The server sends whom a monster faces as its yaw alone. That is the player
+// closest to the line ahead of it.
+uint32_t PreyOf(const Figure& monster,
+                const std::map<uint32_t, Figure>& players, float reach) {
+  // Meters.
+  constexpr float kAside = 1.2f;
+  constexpr float kBeyond = 1.5f;
+  uint32_t prey = 0;
+  float nearest = kAside;
+  for (const auto& [id, player] : players) {
+    const float x = player.position.x - monster.position.x;
+    const float z = player.position.z - monster.position.z;
+    const float ahead = x * std::sin(monster.yaw) + z * std::cos(monster.yaw);
+    const float aside =
+        std::abs(x * std::cos(monster.yaw) - z * std::sin(monster.yaw));
+    if (player.to != protocol::MOTION_DEAD && player.storey == monster.storey &&
+        ahead > 0.0f && ahead < reach + kBeyond && aside < nearest) {
+      nearest = aside;
+      prey = id;
+    }
+  }
+  return prey;
+}
+
+void Aim(Figure& monster, const std::map<uint32_t, Figure>& players,
+         const monsters::Kind& kind, uint32_t skill, float seconds) {
+  const monsters::Skill* cast = SkillOf(kind, skill);
+  const bool casts = monster.to == protocol::MOTION_SKILL && cast != nullptr;
+  const bool recovers =
+      monster.from == protocol::MOTION_SKILL && monster.blend < 1.0f;
+  if ((!casts && monster.to != protocol::MOTION_ATTACK) ||
+      (recovers && !casts)) {
+    return;
+  }
+  const float swing = casts ? 0.0f : monster.swing;
+  const float into =
+      swing > 0.0f ? std::fmod(monster.to_time, swing) : monster.to_time;
+  if (into <= seconds || monster.to_time <= 0.0f) {
+    monster.prey =
+        PreyOf(monster, players, casts ? cast->range() : kind.fight().reach());
+    monster.aim.reset();
+  }
+  const float hit =
+      casts ? static_cast<float>(cast->telegraph_ms()) / 1000.0f : monster.hit;
+  const auto prey = players.find(monster.prey);
+  if (prey != players.end() && prey->second.to != protocol::MOTION_DEAD &&
+      (into < hit || !monster.aim)) {
+    monster.aim = prey->second.position;
+  }
 }
 
 Color ColorOf(const std::map<uint32_t, factions::Faction>& factions,
@@ -304,6 +391,42 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
   figure.strokes += Lerp(kTreads, hertz, StrokeOf(figure).share) * seconds;
 }
 
+void Soar(Figure& figure, const Terrain& terrain, float seconds) {
+  const Position at{.x = figure.position.x,
+                    .z = figure.position.z,
+                    .storey = figure.storey,
+                    .height = figure.elevation};
+  Leap& leap = figure.leap;
+  const float was = std::exchange(figure.soles, terrain.Level(at));
+  bool aloft = false;
+  if (figure.elevation > kClear) {
+    const std::optional<Room> room =
+        terrain.RoomAt(at.storey, at.x, at.z, figure.soles);
+    aloft = !room || figure.soles > room->under + kClear;
+  }
+  leap.up += seconds;
+  leap.down += seconds;
+  if (seconds <= 0.0f) {
+    return;
+  }
+  const float speed = (figure.soles - was) / seconds;
+  if (aloft && !leap.aloft) {
+    leap.climb = std::clamp(speed, -kFastest, kFastest);
+    leap.up = leap.climb > 0.0f ? 0.0f : Leap::kFell;
+    leap.ran = Going(figure.to);
+    ++leap.count;
+  } else if (!aloft && leap.aloft) {
+    leap.down = 0.0f;
+    leap.impact = std::clamp(-leap.climb / kFastest, 0.0f, 1.0f);
+  } else if (aloft) {
+    leap.climb = Lerp(leap.climb, std::clamp(speed, -kFastest, kFastest),
+                      1.0f - std::exp(-kLeapRate * seconds));
+  }
+  leap.aloft = aloft;
+  leap.tilt = Lerp(leap.tilt, aloft ? kTilts * leap.climb : 0.0f,
+                   1.0f - std::exp(-kTiltRate * seconds));
+}
+
 Stroke StrokeOf(const Figure& figure) {
   const float to = Going(figure.to) ? 1.0f : 0.0f;
   const float from = Going(figure.from) ? 1.0f : 0.0f;
@@ -378,6 +501,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     }
     if (terrain != nullptr) {
       Immerse(figure, *terrain, player.drawn_height(), seconds);
+      Soar(figure, *terrain, seconds);
     }
     const auto was = players_.find(player.id());
     Handle(figure,
@@ -393,7 +517,12 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figures.push_back(std::move(figure));
   }
   for (const protocol::Monster& monster : world.monsters()) {
-    Figure figure = Follow(monsters_, monster, 0, 0, seconds);
+    const auto kind = content_.monsters.kinds.find(monster.kind());
+    const bool known = kind != content_.monsters.kinds.end();
+    const uint32_t cast = known && monster.motion() == protocol::MOTION_SKILL
+                              ? CastOf(content_, kind->second, monster.skill())
+                              : 0;
+    Figure figure = Follow(monsters_, monster, cast, 0, seconds);
     if (terrain != nullptr) {
       Immerse(figure, *terrain, 0.0f, seconds);
     }
@@ -405,8 +534,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figure.corrupted = monster.corrupted();
     figure.faction = monster.faction();
     figure.faction_color = ColorOf(content_.factions, monster.faction());
-    const auto kind = content_.monsters.kinds.find(monster.kind());
-    if (kind != content_.monsters.kinds.end()) {
+    if (known) {
       figure.name = figure.corrupted ? CorruptedNameOf(kind->second)
                                      : NameOf(kind->second);
       const monsters::Look& look = kind->second.look();
@@ -417,6 +545,14 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
       figure.tower = look.tower();
       figure.spider = look.spider();
+      Aim(figure, players, kind->second, monster.skill(), seconds);
+      if (figure.aim && terrain != nullptr) {
+        const auto ground = [&](const Vector3& at) {
+          return terrain->Height(
+              {.x = at.x, .z = at.z, .storey = figure.storey});
+        };
+        figure.aim->y = ground(*figure.aim) - ground(figure.position);
+      }
     }
     if (figure.faction_color.a != 0) {
       figure.color = figure.faction_color;

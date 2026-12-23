@@ -1,0 +1,115 @@
+syntax = "proto3";
+
+package nanommo.automatons;
+
+import "common/content/figures.proto";
+import "common/content/rig.proto";
+import "common/content/skills.proto";
+
+// Rigid part of a clockwork figure. Meters in the frame of the players' rig, a
+// T-pose 1.8 m tall with +x left, +y up and +z forward.
+//
+//   TURNED  rings of `radii` spread evenly from `from` to `to`
+//   BALL    ellipsoid around `from`, half extents in `size`
+//   BOX     from `from` to `to`, `size.x` by `size.y` across
+//   GEAR    disc from `from` to `to` with `teeth` out to `radii`[0]
+//   PLATE   `outline` in meters, x across and y along the way from `from` to
+//           `to`, `size.y` thick
+message Piece {
+  enum Shape {
+    TURNED = 0;
+    BALL = 1;
+    BOX = 2;
+    GEAR = 3;
+    PLATE = 4;
+  }
+  Shape shape = 1;
+  // Joint that it moves with. Empty for a part that stands still.
+  string joint = 2;
+  figures.Offset from = 3;
+  figures.Offset to = 4;
+  repeated float radii = 5;
+  figures.Offset size = 6;
+  // Direction of the height of a BOX and of the thickness of a PLATE. Up if
+  // unset, or forward for an upright one.
+  figures.Offset up = 7;
+  // Depth along `up` as a fraction of the width, for TURNED. 0 for round.
+  float flatten = 8;
+  // Corners round a TURNED piece. 0 for eight.
+  uint32 sides = 9;
+  uint32 teeth = 10;
+  repeated figures.Offset outline = 11;
+  // 0xRRGGBBAA.
+  uint32 color = 12;
+  // Variation of the brightness from face to face, [0, 1].
+  float worn = 13;
+  // Adds a mirrored copy, with Right for Left in the joint's name.
+  bool mirrored = 14;
+}
+
+// Pieces that figures share, such as a jointed body.
+message Set {
+  string name = 1;
+  repeated Piece pieces = 2;
+}
+
+// Constant rotation of a joint, on top of the moves.
+message Spin {
+  string joint = 1;
+  figures.Offset axis = 2;
+  // Turns per minute while the clockwork runs.
+  float per_minute = 3;
+  // Turns per day of the game, such as 2 for the hour hand of a clock.
+  float per_day = 4;
+}
+
+message Move {
+  string name = 1;
+  // Repeats while an act lasts longer.
+  skills.Move move = 2;
+}
+
+// Part of a figure's program. The acts play in order and then from the first.
+message Act {
+  // Names of moves that play at once. Empty for the pose at rest.
+  repeated string moves = 1;
+  // 0 for the length of the longest move.
+  uint32 ms = 2;
+  // Rate of the clockwork at the start and at the end of the act, 1 if unset.
+  optional float starts = 3;
+  optional float ends = 4;
+  // Cross-fade from the act before.
+  uint32 blend_ms = 5;
+  // Loop of client/sound/loops.h that starts and stops with the act.
+  string sound = 6;
+}
+
+// Clockwork figure that repeats its program. World.Town places it.
+message Automaton {
+  string name = 1;
+  // As a multiple of the rig's size. 0 for 1.
+  float scale = 2;
+  // Added to the joints of the players' rig. A parent has to be listed earlier,
+  // and is empty for a joint of the stand.
+  repeated rig.Joint joints = 3;
+  // Names of sets.
+  repeated string sets = 4;
+  repeated Piece pieces = 5;
+  repeated Spin spins = 6;
+  repeated Move moves = 7;
+  repeated Act acts = 8;
+  // Steps of the clockwork per second. 0 for smooth motion.
+  float ticks = 9;
+  // Fraction of a step in which the parts move. They stand still for the rest.
+  float snap = 10;
+  // Plays the acts once at each full hour of the game, and rests between.
+  bool hourly = 11;
+  // Height of the plinth or box it stands on over the ground, as a multiple of
+  // the scale.
+  float stand = 12;
+}
+
+message Automatons {
+  repeated Set sets = 1;
+  repeated Automaton automatons = 2;
+}

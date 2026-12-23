@@ -51,6 +51,18 @@ defaults {
     buoyancy: 0.4
     current { strongest: 1.25 from: 40 }
   }
+  # 0.7 s in the air, which is 2.2 m at a run.
+  jump {
+    height: 1.15
+    rising: 16
+    falling: 21.6
+    let_go: 3
+    fastest_fall: 18
+    steering: 12
+    coasting: 3
+    early: 0.12
+    late: 0.1
+  }
   # Meters around the spawn point without trees.
   clearing: 16
   clearing_fade: 24
@@ -126,7 +138,7 @@ lands {
     x: 50 z: 41
     across: 28
     height: 5.4
-    slope: 9
+    slope: 7
     seed: 11
     stone: 0xA59E90FF
     joint: 0x6A6656FF
@@ -137,8 +149,8 @@ lands {
       stone: 0x8C8880FF
       flame: 0xFFB347FF
     }
-    signposts { x: 35.4 z: 3.6 facing: 158 wood: 0x6A4E36FF }
-    signposts { x: 44.2 z: 15.6 facing: 165 wood: 0x6A4E36FF }
+    signposts { x: 43.2 z: 4.6 facing: 169 wood: 0x6A4E36FF }
+    signposts { x: 48.3 z: 13 facing: 177 wood: 0x6A4E36FF }
   }
   islet: 80
   coast { warp: 70 skerries: 6 }
@@ -153,12 +165,12 @@ lands {
     route { x: -22 z: -115 }
     route { x: -27 z: -89 }
     route { x: -42 z: -51 }
-    route { x: -48 z: -30 }
-    route { x: -51 z: -11 }
-    route { x: -50 z: 11 }
-    route { x: -45 z: 29 }
-    route { x: -36 z: 43 }
-    route { x: -24 z: 53 }
+    route { x: -52 z: -30 }
+    route { x: -55.5 z: -11 }
+    route { x: -55 z: 11 }
+    route { x: -50 z: 30 }
+    route { x: -39.5 z: 46 }
+    route { x: -26 z: 56.5 }
     route { x: -4 z: 63 }
     route { x: 14 z: 76 }
     route { x: 27 z: 94 }
@@ -167,7 +179,7 @@ lands {
     route { x: 44 z: 235 }
   }
   lake {
-    across: 26 out: 52 beach: 0.6 bed: -2.8 dry: 0.7
+    across: 26 out: 57.2 beach: 0.6 bed: -2.8 dry: 0.7
     lilies {
       count: 170 blooming: 0.22 smallest: 0.35 largest: 1.0
       colors: 0x4E8C3AFF colors: 0x63A047FF colors: 0x3F7A3CFF
@@ -176,6 +188,37 @@ lands {
   }
   # Stream from the river's west bank, with a pool that drains into the river.
   falls { x: -33 z: -117 facing: 90 height: 10 width: 4 pool: 10 }
+  # Group of three north-west of the town.
+  sky_islands {
+    x: -58 z: -84 height: 72 across: 62 wide: 0.74 facing: 70 deep: 34
+    ragged: 0.24 hills: 4 open: 18 trees: 0.3 rocks: 0.12 seed: 3
+    falls { facing: 96 width: 4 }
+    falls { facing: 214 width: 3 }
+  }
+  sky_islands {
+    x: -120 z: -46 height: 94 across: 34 wide: 0.8 facing: 20 deep: 26
+    ragged: 0.26 hills: 3 trees: 0.42 rocks: 0.14 seed: 8
+    falls { facing: 150 width: 3 }
+  }
+  sky_islands {
+    x: -30 z: -138 height: 58 across: 22 wide: 0.85 facing: 130 deep: 17
+    ragged: 0.22 hills: 1.5 trees: 0.4 rocks: 0.16 bob: 0.5 seed: 21
+  }
+  # The highest.
+  sky_islands {
+    x: 78 z: 124 height: 118 across: 46 wide: 0.7 facing: 40 deep: 38
+    ragged: 0.26 hills: 4 open: 12 trees: 0.26 rocks: 0.14 seed: 34
+    falls { facing: 318 width: 3.5 }
+  }
+  sky_islands {
+    x: 116 z: -66 height: 66 across: 38 wide: 0.72 facing: 100 deep: 25
+    ragged: 0.25 hills: 3 trees: 0.36 rocks: 0.12 seed: 55
+    falls { facing: 250 width: 3 }
+  }
+  sky_islands {
+    x: -60 z: 104 height: 82 across: 26 wide: 0.8 facing: 160 deep: 21
+    ragged: 0.24 hills: 2 trees: 0.4 rocks: 0.15 bob: 0.45 seed: 89
+  }
   old_wood {
     across: 120 out: 95 tall: 0.35 giants: 0.04
     wild { species: "fir" weight: 3 }
@@ -183,12 +226,12 @@ lands {
   }
   wild { species: "broadleaf" weight: 6 }
   wild { species: "fir" weight: 1 }
-  # Meters. The town wall bulges out to 33 m.
-  clearing: 33
+  # Meters. The town wall bulges out to 41.7 m.
+  clearing: 42
   town {
     name: "Kindlewick"
-    radius: 30
-    bulge: 0.1
+    radius: 39
+    bulge: 0.07
     bank_low: 0.5
     bank_rise: 1.1
     way_in: 6
@@ -218,184 +261,192 @@ lands {
       cobble: 0.36
       stone: 0x9A948AFF
       joint: 0x6E685EFF
-      squares { x: 0 z: 1.5 across: 23.6 }
+      squares { x: 0 z: -7 across: 34 }
+      squares { x: -18.6 z: 17.2 across: 9 }
       lanes {
         width: 5.2
-        route { x: 0 z: 32 }
-        route { x: 0 z: 27 }
-        route { x: 1.6 z: 22.5 }
-        route { x: 2.6 z: 18 }
-        route { x: 1.6 z: 13 }
-        route { x: 0 z: 9 }
+        route { x: 0 z: 41 }
+        route { x: 0 z: 36 }
+        route { x: 1 z: 31 }
+        route { x: 1.8 z: 25.5 }
+        route { x: 1.5 z: 19.5 }
+        route { x: 0.5 z: 14 }
+        route { x: 0 z: 8.5 }
       }
       lanes {
         width: 4.4
-        route { x: 0 z: -32 }
-        route { x: 0 z: -26 }
-        route { x: 0 z: -19.3 }
-        route { x: 0 z: -14 }
-        route { x: 0 z: -9 }
+        route { x: 0 z: -41 }
+        route { x: 0 z: -35 }
+        route { x: 0 z: -27.7 }
+        route { x: 0 z: -23 }
+        route { x: 0 z: -18 }
       }
       lanes {
         width: 4.4
-        route { x: -32 z: 0 }
-        route { x: -26 z: 0 }
-        route { x: -20 z: 0.6 }
-        route { x: -14 z: 1.2 }
-        route { x: -9 z: 1 }
+        route { x: -41 z: 0 }
+        route { x: -35 z: 0 }
+        route { x: -28 z: -0.4 }
+        route { x: -21.5 z: -1.8 }
+        route { x: -15 z: -3.4 }
+        route { x: -10 z: -4.4 }
       }
       lanes {
         width: 4.4
-        route { x: 32 z: 0 }
-        route { x: 26 z: 0 }
-        route { x: 20 z: 0.2 }
-        route { x: 14 z: 0 }
-        route { x: 9 z: 0 }
+        route { x: 41 z: 0 }
+        route { x: 35 z: 0 }
+        route { x: 28 z: -0.5 }
+        route { x: 21.5 z: -1.6 }
+        route { x: 15 z: -3.4 }
+        route { x: 10 z: -4.4 }
       }
       lanes {
         width: 2.4
-        route { x: -8.2 z: 9.5 }
-        route { x: -9.6 z: 13 }
-        route { x: -10.2 z: 17 }
-        route { x: -9.4 z: 21.5 }
-        route { x: -5.5 z: 25.4 }
-        route { x: -1 z: 26.6 }
-      }
-      lanes {
-        width: 2.6
-        route { x: -9 z: -4 }
-        route { x: -12.6 z: -11 }
-        route { x: -12.8 z: -17 }
-        route { x: -9.8 z: -23 }
-        route { x: -4 z: -25.6 }
-        route { x: 0 z: -26 }
-      }
-      lanes {
-        width: 2.6
-        route { x: 9 z: -5 }
-        route { x: 12.4 z: -12 }
-        route { x: 12.6 z: -17 }
-        route { x: 9.6 z: -23 }
-        route { x: 4 z: -25.6 }
-        route { x: 0 z: -26 }
+        route { x: -10.6 z: 2.6 }
+        route { x: -14.9 z: 7.4 }
+        route { x: -17.6 z: 12.4 }
+        route { x: -17 z: 18.6 }
+        route { x: -14.2 z: 23 }
+        route { x: -7.6 z: 23.3 }
+        route { x: 0 z: 23.3 }
       }
       lanes {
         width: 2.4
-        route { x: 9.5 z: 8 }
-        route { x: 11.4 z: 13 }
-        route { x: 12.6 z: 18 }
-        route { x: 9.6 z: 23.4 }
-        route { x: 4.5 z: 26.2 }
-        route { x: 1 z: 26.8 }
+        route { x: -28.4 z: 0 }
+        route { x: -28.9 z: 6 }
+        route { x: -27.4 z: 11.4 }
+        route { x: -21.5 z: 15.6 }
+      }
+      lanes {
+        width: 2.4
+        route { x: 10.6 z: 2.6 }
+        route { x: 15 z: 7.4 }
+        route { x: 18.2 z: 12.6 }
+        route { x: 18.6 z: 18.4 }
+        route { x: 15.4 z: 23 }
+        route { x: 8 z: 23.4 }
+        route { x: 1.5 z: 23.4 }
+      }
+      lanes {
+        width: 2.4
+        route { x: 28.6 z: 0 }
+        route { x: 29.3 z: 5.8 }
+        route { x: 26 z: 10.4 }
+        route { x: 18.4 z: 13.2 }
+      }
+      lanes {
+        width: 2.4
+        route { x: 12.6 z: -14.8 }
+        route { x: 19.6 z: -18.8 }
+        route { x: 24.6 z: -15.6 }
+        route { x: 25.8 z: -8.4 }
+        route { x: 27.2 z: -1 }
+      }
+      lanes {
+        width: 2.6
+        route { x: -13.2 z: -13.6 }
+        route { x: -19.6 z: -17 }
+        route { x: -19.4 z: -23.6 }
+        route { x: -12.6 z: -30.2 }
+        route { x: -5.4 z: -33.2 }
+        route { x: 0 z: -34 }
+      }
+      lanes {
+        width: 2.4
+        route { x: -19.8 z: -17.2 }
+        route { x: -24.6 z: -13.4 }
+        route { x: -25.4 z: -7.4 }
+        route { x: -25.8 z: -1 }
       }
     }
     garlands {
-      from { x: -1.6 z: 15.6 }
-      to { x: 6.4 z: 15.4 }
-      height: 5.0
+      from { x: -2.5 z: 14 }
+      to { x: 4.2 z: 13.8 }
+      height: 5
       sag: 1.1
       bulbs: 18
       colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
     }
     garlands {
-      from { x: -1.6 z: 18.6 }
-      to { x: 6.4 z: 18.2 }
+      from { x: -2.2 z: 19 }
+      to { x: 5.3 z: 19.4 }
       height: 5.2
-      sag: 1.0
+      sag: 1
       bulbs: 18
       colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
     }
     garlands {
-      from { x: -2.7 z: 22.8 }
-      to { x: 4.6 z: 22.9 }
-      height: 4.8
+      from { x: -1.8 z: 26.6 }
+      to { x: 5.6 z: 26.8 }
+      height: 4.9
       sag: 0.9
-      bulbs: 16
+      bulbs: 18
       colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
     }
     garlands {
-      from { x: -18.8 z: -3.6 }
-      to { x: -19.0 z: 4.4 }
-      height: 4.6
+      from { x: -22.6 z: -5.4 }
+      to { x: -22.8 z: 2.8 }
+      height: 4.7
       sag: 0.8
       bulbs: 18
       colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
     }
     garlands {
-      from { x: 18.9 z: -4.0 }
-      to { x: 19.0 z: 4.2 }
-      height: 4.6
+      from { x: 22.6 z: -5.6 }
+      to { x: 22.8 z: 2.6 }
+      height: 4.7
       sag: 0.8
       bulbs: 18
       colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
     }
     garlands {
-      from { x: -5.6 z: -13.0 }
-      to { x: 5.8 z: -12.6 }
+      from { x: -5.6 z: -21.6 }
+      to { x: 5.4 z: -21.6 }
       height: 6.6
       sag: 1.6
       bulbs: 26
       colors: [0xFFB347FF, 0xFF6B5AFF, 0x7FD6A0FF, 0xFFE08AFF, 0x7FB6FFFF]
     }
-    campfires { x: 6.6 z: 9.6 }
-    campfires { x: -8.2 z: -3.4 }
-    campfires { x: 12.8 z: -15.4 }
-    campfires { x: -13.6 z: 19.8 }
-    # Clear of the streets and the NPCs.
+    campfires { x: 9 z: 0.2 }
+    campfires { x: -9.6 z: -10.6 }
+    campfires { x: 22.6 z: -19.6 }
+    campfires { x: -20.6 z: 13.2 }
+    # In the middle of the square.
     buildings {
-      x: 3.25 z: 3.25
-      tree { species: "fir" }
-      decorations { name: "fairy lights" }
-      decorations { name: "baubles" }
-      decorations { name: "gold star" }
-      decorations { name: "presents" }
+      x: 0 z: -7
+      fountain {}
+    }
+    # Clockwork figures, from data/automatons.txtpb.
+    buildings {
+      x: 6.6 z: -3.4
+      facing: 214
+      automaton { name: "violinist" across: 1.7 }
     }
     buildings {
-      x: -4.6 z: 5.4
-      facing: 315
-      well {}
+      x: -6.6 z: -3.6
+      facing: 146
+      automaton { name: "dancer" across: 1.5 }
     }
     buildings {
-      x: -8.6 z: 7.2
-      facing: 58
-      stall {}
+      x: 5.4 z: 7.6
+      facing: 300
+      automaton { name: "sweeper" across: 1.6 }
+    }
+    buildings {
+      x: 12.51 z: -8.54
+      facing: 292
+      automaton { name: "chess player" across: 1.1 deep: 2.2 }
     }
     # Over the northern lane, in view of the streets from the other gates.
     buildings {
-      x: 0 z: -19.3
+      x: 0 z: -27.7
       facing: 180
       clock_tower {}
       decorations { name: "gold star" star { size: 0.7 } }
     }
-    # Inn, the tallest house on the square.
-    buildings {
-      x: -8.6 z: -13.6
-      facing: 150
-      house {
-        width: 6.6
-        depth: 5.0
-        seed: 11
-        storeys: 3
-        pitch: 57
-        crooked: 1.3
-        gabled: true
-        walls: 0xDDBE8AFF
-        beams: 0x4A3324FF
-        roof: 0x8E4A34FF
-        door: 0x2F5A48FF
-        windows: 2
-        oriel: true
-        dormers: 2
-        chimneys: 3
-        smoke: 0xC8C4BEFF
-        flowers: 0xE0566EFF
-        sign: TRADE_TANKARD
-      }
-    }
     # Bookshop.
     buildings {
-      x: 8.4 z: -13.4
-      facing: 208
+      x: 7.52 z: -25.16
+      facing: 202.5
       house {
         width: 5.4
         depth: 4.8
@@ -418,8 +469,8 @@ lands {
     }
     # Armory, with a stone ground floor.
     buildings {
-      x: 15.3 z: -7.8
-      facing: 250
+      x: 13.83 z: -20.83
+      facing: 225
       house {
         width: 5.4
         depth: 4.6
@@ -440,10 +491,37 @@ lands {
         sign: TRADE_SWORD
       }
     }
+    # Clockmaker's, whose clock has a figure that waves at the hour.
+    buildings {
+      x: 19.4 z: -10.77
+      facing: 259
+      house {
+        width: 6.0
+        depth: 5.0
+        seed: 241
+        storeys: 3
+        pitch: 58
+        crooked: 1.3
+        gabled: true
+        walls: 0xE4CFA2FF
+        beams: 0x3E2C20FF
+        roof: 0x46586AFF
+        door: 0x2F4A5AFF
+        windows: 2
+        shopfront: true
+        chimneys: 2
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: 16.06 z: -10.12
+      facing: 259
+      automaton { name: "hour keeper" lift: 3 }
+    }
     # Apothecary.
     buildings {
-      x: 13.9 z: 8.6
-      facing: 302
+      x: 16.94 z: 2.58
+      facing: 299.5
       house {
         width: 4.6
         depth: 4.4
@@ -463,10 +541,52 @@ lands {
         sign: TRADE_POTION
       }
     }
+    buildings {
+      x: 10.94 z: 10.17
+      facing: 327.5
+      house {
+        width: 5.4
+        depth: 4.6
+        seed: 253
+        storeys: 3
+        pitch: 56
+        crooked: 1.3
+        walls: 0xEADFC4FF
+        beams: 0x4A3324FF
+        roof: 0x8E4A34FF
+        door: 0x6A2E3AFF
+        windows: 2
+        oriel: true
+        dormers: 2
+        chimneys: 2
+        smoke: 0xC8C4BEFF
+        flowers: 0xE0566EFF
+      }
+    }
+    buildings {
+      x: -10.79 z: 10.27
+      facing: 32
+      house {
+        width: 5.2
+        depth: 4.6
+        seed: 265
+        storeys: 2
+        pitch: 57
+        crooked: 1.25
+        gabled: true
+        walls: 0xB9C6CFFF
+        beams: 0x33291FFF
+        roof: 0x5A6446FF
+        door: 0x8A4A30FF
+        windows: 2
+        turret: true
+        chimneys: 1
+      }
+    }
     # General store.
     buildings {
-      x: -13.9 z: 8.6
-      facing: 58
+      x: -17.02 z: 2.63
+      facing: 60.5
       house {
         width: 5.4
         depth: 4.6
@@ -488,8 +608,8 @@ lands {
     }
     # Hall of the heralds.
     buildings {
-      x: -15.2 z: -7.0
-      facing: 112
+      x: -19.36 z: -10.41
+      facing: 100
       house {
         width: 5.8
         depth: 4.8
@@ -509,10 +629,56 @@ lands {
         chimneys: 1
       }
     }
+    buildings {
+      x: -15.02 z: -19.38
+      facing: 129.5
+      house {
+        width: 5.0
+        depth: 4.4
+        seed: 277
+        storeys: 3
+        pitch: 57
+        crooked: 1.2
+        gabled: true
+        walls: 0xD9A996FF
+        beams: 0x4A3324FF
+        roof: 0x3D465EFF
+        door: 0x35563EFF
+        windows: 1
+        oriel: true
+        chimneys: 1
+        flowers: 0xF0E4C8FF
+      }
+    }
+    # Inn, the tallest house on the square.
+    buildings {
+      x: -8.19 z: -24.98
+      facing: 155.5
+      house {
+        width: 6.6
+        depth: 5.0
+        seed: 11
+        storeys: 3
+        pitch: 57
+        crooked: 1.3
+        gabled: true
+        walls: 0xDDBE8AFF
+        beams: 0x4A3324FF
+        roof: 0x8E4A34FF
+        door: 0x2F5A48FF
+        windows: 2
+        oriel: true
+        dormers: 2
+        chimneys: 3
+        smoke: 0xC8C4BEFF
+        flowers: 0xE0566EFF
+        sign: TRADE_TANKARD
+      }
+    }
     # High street, west side.
     buildings {
-      x: -3.7 z: 17.0
-      facing: 84
+      x: -5.35 z: 14.4
+      facing: 88
       house {
         width: 5.0
         depth: 4.4
@@ -533,8 +699,8 @@ lands {
       }
     }
     buildings {
-      x: -4.7 z: 22.6
-      facing: 80
+      x: -4.7 z: 20
+      facing: 84
       house {
         width: 4.2
         depth: 4.2
@@ -553,10 +719,50 @@ lands {
         flowers: 0xF0E4C8FF
       }
     }
+    buildings {
+      x: -4.6 z: 26.9
+      facing: 90
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 289
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xDDBE8AFF
+        beams: 0x33291FFF
+        roof: 0x6E4A38FF
+        door: 0x44617AFF
+        windows: 1
+        dormers: 1
+        chimneys: 2
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: -5.6 z: 32.1
+      facing: 95
+      house {
+        width: 4.4
+        depth: 4.2
+        seed: 301
+        storeys: 3
+        pitch: 59
+        crooked: 1.2
+        gabled: true
+        walls: 0xC3CBB0FF
+        beams: 0x4A3324FF
+        roof: 0xA3583AFF
+        door: 0x5A3B6AFF
+        windows: 1
+        chimneys: 1
+        flowers: 0xE8743BFF
+      }
+    }
     # High street, east side.
     buildings {
-      x: 8.5 z: 16.8
-      facing: 264
+      x: 6.3 z: 14.5
+      facing: 268
       house {
         width: 5.2
         depth: 4.4
@@ -578,8 +784,8 @@ lands {
       }
     }
     buildings {
-      x: 6.4 z: 22.6
-      facing: 274
+      x: 7.4 z: 20
+      facing: 272
       house {
         width: 4.2
         depth: 4.0
@@ -598,10 +804,50 @@ lands {
         sign: TRADE_BOOT
       }
     }
-    # Lane behind the high street.
     buildings {
-      x: -9.95 z: 16.75
-      facing: 8
+      x: 7.6 z: 27
+      facing: 271
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 313
+        storeys: 2
+        pitch: 54
+        crooked: 1.2
+        walls: 0xF1EBDCFF
+        beams: 0x6A4A32FF
+        roof: 0x4C5C70FF
+        door: 0x7A2F35FF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: 6.9 z: 32.2
+      facing: 265
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 325
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        timbered: false
+        walls: 0xBDB6A8FF
+        beams: 0x9C968AFF
+        roof: 0x5E4458FF
+        door: 0x3A5E6EFF
+        windows: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    # Over the alley to the well.
+    buildings {
+      x: -11.4 z: 23.2
+      facing: 272
       house {
         width: 5.5
         depth: 3.8
@@ -619,10 +865,70 @@ lands {
         chimneys: 1
       }
     }
+    # Round the well.
+    buildings {
+      x: -24.6 z: 18.4
+      facing: 80
+      house {
+        width: 4.2
+        depth: 3.9
+        seed: 205
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xD9A996FF
+        beams: 0x33291FFF
+        roof: 0x3F6266FF
+        door: 0x7A5A2EFF
+        windows: 1
+        chimneys: 1
+      }
+    }
+    buildings {
+      x: -19.8 z: 25.4
+      facing: 24
+      house {
+        width: 4.8
+        depth: 4.2
+        seed: 337
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xEBD49AFF
+        beams: 0x33291FFF
+        roof: 0x3F6266FF
+        door: 0x9A5B2EFF
+        windows: 2
+        oriel: true
+        chimneys: 1
+      }
+    }
+    buildings {
+      x: -12.2 z: 16.6
+      facing: 264
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 349
+        storeys: 2
+        pitch: 55
+        crooked: 1.2
+        walls: 0xEADFC4FF
+        beams: 0x4A3324FF
+        roof: 0x8E4A34FF
+        door: 0x4A5A3AFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+        flowers: 0xB58BE0FF
+      }
+    }
     # Western lane.
     buildings {
-      x: -21.6 z: -5.4
-      facing: 172
+      x: -30.4 z: -6
+      facing: 176
       house {
         width: 4.4
         depth: 4.0
@@ -642,8 +948,8 @@ lands {
       }
     }
     buildings {
-      x: -21.0 z: 6.4
-      facing: 6
+      x: -24.6 z: 5.4
+      facing: 8
       house {
         width: 4.6
         depth: 4.2
@@ -661,10 +967,29 @@ lands {
         chimneys: 1
       }
     }
+    buildings {
+      x: -32.8 z: 5.3
+      facing: 356
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 361
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xC9C0AEFF
+        beams: 0x33291FFF
+        roof: 0x46586AFF
+        door: 0x7C3440FF
+        windows: 1
+        chimneys: 1
+      }
+    }
     # Eastern lane.
     buildings {
-      x: 21.8 z: -5.6
-      facing: 190
+      x: 30.4 z: -6
+      facing: 184
       house {
         width: 4.2
         depth: 4.0
@@ -684,7 +1009,7 @@ lands {
       }
     }
     buildings {
-      x: 21.0 z: 6.2
+      x: 24.5 z: 5.2
       facing: 354
       house {
         width: 4.8
@@ -703,68 +1028,10 @@ lands {
         sign: TRADE_HAMMER
       }
     }
-    # Northern lane.
+    # Southeastern lane.
     buildings {
-      x: -7.0 z: -21.0
-      facing: 94
-      house {
-        width: 4.2
-        depth: 4.0
-        seed: 181
-        storeys: 3
-        pitch: 58
-        crooked: 1.2
-        gabled: true
-        walls: 0xEADFC4FF
-        beams: 0x4A3324FF
-        roof: 0x5A6446FF
-        door: 0x7A2F35FF
-        windows: 1
-        chimneys: 1
-      }
-    }
-    buildings {
-      x: 6.9 z: -21.0
-      facing: 266
-      house {
-        width: 4.4
-        depth: 4.0
-        seed: 193
-        storeys: 2
-        pitch: 56
-        crooked: 1.2
-        walls: 0xB9C6CFFF
-        beams: 0x6A4A32FF
-        roof: 0x6E4A38FF
-        door: 0x9A6A2EFF
-        windows: 1
-        dormers: 1
-        chimneys: 1
-        smoke: 0xC8C4BEFF
-      }
-    }
-    # Corners by the wall.
-    buildings {
-      x: -17.8 z: 15.7
-      facing: 84
-      house {
-        width: 4.2
-        depth: 3.9
-        seed: 205
-        storeys: 2
-        pitch: 55
-        crooked: 1.2
-        walls: 0xD9A996FF
-        beams: 0x33291FFF
-        roof: 0x3F6266FF
-        door: 0x7A5A2EFF
-        windows: 1
-        chimneys: 1
-      }
-    }
-    buildings {
-      x: 17.4 z: 15.2
-      facing: 280
+      x: 23.6 z: 17
+      facing: 284
       house {
         width: 4.2
         depth: 4.0
@@ -783,8 +1050,68 @@ lands {
       }
     }
     buildings {
-      x: -17.0 z: -15.4
-      facing: 128
+      x: 21.6 z: 24
+      facing: 300
+      house {
+        width: 4.6
+        depth: 4.2
+        seed: 373
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        walls: 0xD9A996FF
+        beams: 0x6A4A32FF
+        roof: 0x5A6446FF
+        door: 0x2E3E6AFF
+        windows: 1
+        dormers: 2
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: 13.6 z: 17.4
+      facing: 84
+      house {
+        width: 4.2
+        depth: 4.0
+        seed: 181
+        storeys: 3
+        pitch: 58
+        crooked: 1.2
+        gabled: true
+        walls: 0xEADFC4FF
+        beams: 0x4A3324FF
+        roof: 0x5A6446FF
+        door: 0x7A2F35FF
+        windows: 1
+        chimneys: 1
+      }
+    }
+    # Northern corners, by the wall.
+    buildings {
+      x: 18.6 z: -26
+      facing: 158
+      house {
+        width: 4.4
+        depth: 4.0
+        seed: 193
+        storeys: 2
+        pitch: 56
+        crooked: 1.2
+        walls: 0xB9C6CFFF
+        beams: 0x6A4A32FF
+        roof: 0x6E4A38FF
+        door: 0x9A6A2EFF
+        windows: 1
+        dormers: 1
+        chimneys: 1
+        smoke: 0xC8C4BEFF
+      }
+    }
+    buildings {
+      x: -24.6 z: -20
+      facing: 122
       house {
         width: 4.2
         depth: 4.0
@@ -804,120 +1131,178 @@ lands {
     }
     # Old watchtower, northeast of the square.
     buildings {
-      x: 18.2 z: -14.2
+      x: 26.8 z: -19.6
       tower { radius: 1.6 height: 8.5 roof_color: 0x5E4458FF }
       decorations { name: "gold star" star { size: 0.8 } }
     }
-    # Lanterns along the streets and around the square.
-    buildings { x: -5.2 z: -9.2 lamp {} }
-    buildings { x: 5.0 z: -8.8 lamp {} }
-    buildings { x: -10.6 z: -0.8 lamp {} }
-    buildings { x: 9.6 z: -6.0 lamp {} }
-    buildings { x: 9.4 z: 6.2 lamp {} }
-    buildings { x: -9.9 z: 3.2 lamp {} }
-    buildings { x: -3.2 z: 12.6 lamp {} }
-    buildings { x: 5.2 z: 12.9 lamp {} }
-    buildings { x: -0.9 z: 20.0 lamp {} }
-    buildings { x: 4.9 z: 20.0 lamp {} }
-    buildings { x: -2.4 z: 25.0 lamp {} }
-    buildings { x: 3.2 z: 25.4 lamp {} }
-    buildings { x: -16.6 z: -1.6 lamp {} }
-    buildings { x: -17.4 z: 3.6 lamp {} }
-    buildings { x: 16.8 z: -2.8 lamp {} }
-    buildings { x: 17.2 z: 2.9 lamp {} }
-    buildings { x: -3.2 z: -14.6 lamp {} }
-    buildings { x: 3.3 z: -14.4 lamp {} }
-    buildings { x: -3.0 z: -24.6 lamp {} }
-    buildings { x: 3.0 z: -24.4 lamp {} }
+    # In a corner of the square, in view of the high street.
     buildings {
-      x: 3.25 z: 7.0
-      facing: 180
+      x: -9.6 z: -14.9
+      tree { species: "fir" }
+      decorations { name: "fairy lights" }
+      decorations { name: "baubles" }
+      decorations { name: "gold star" }
+      decorations { name: "presents" }
+    }
+    buildings {
+      x: -20 z: 18
+      facing: 315
+      well {}
+    }
+    buildings {
+      x: -10.7 z: 1
+      facing: 66
+      stall {}
+    }
+    buildings { x: -3 z: -22.6 lamp {} }
+    buildings { x: 3.1 z: -22.4 lamp {} }
+    buildings { x: 8.6 z: -17.8 lamp {} }
+    buildings { x: 13.4 z: -13 lamp {} }
+    buildings { x: 12.6 z: -1.6 lamp {} }
+    buildings { x: 6.6 z: 5.8 lamp {} }
+    buildings { x: -3.4 z: 9.2 lamp {} }
+    buildings { x: 3.5 z: 10.8 lamp {} }
+    buildings { x: -13.6 z: 5.2 lamp {} }
+    buildings { x: -13 z: -12.2 lamp {} }
+    buildings { x: -7 z: 5.2 lamp {} }
+    buildings { x: -1.7 z: 17.3 lamp {} }
+    buildings { x: 4.5 z: 17.5 lamp {} }
+    buildings { x: -7.3 z: 24.6 lamp {} }
+    buildings { x: 10.9 z: 25 lamp {} }
+    buildings { x: -2.1 z: 29.4 lamp {} }
+    buildings { x: 4.2 z: 29.6 lamp {} }
+    buildings { x: -21.4 z: 1 lamp {} }
+    buildings { x: -27.6 z: -3 lamp {} }
+    buildings { x: -29.9 z: 2.7 lamp {} }
+    buildings { x: 21.6 z: -4.4 lamp {} }
+    buildings { x: 27 z: 1.8 lamp {} }
+    buildings { x: 33.4 z: -2.6 lamp {} }
+    buildings { x: -2.6 z: -31.2 lamp {} }
+    buildings { x: 2.6 z: -31.2 lamp {} }
+    buildings { x: -14.7 z: 11.6 lamp {} }
+    buildings { x: -21.6 z: 20.8 lamp {} }
+    buildings { x: 16.4 z: 11.8 lamp {} }
+    buildings { x: 17.9 z: 22 lamp {} }
+    buildings { x: 23.6 z: -13.8 lamp {} }
+    buildings {
+      x: 4.06 z: -12.2
+      facing: 218
       prop { kind: BENCH }
     }
     buildings {
-      x: 7.2 z: 3.3
+      x: 6.4 z: -7
       facing: 270
       prop { kind: BENCH }
     }
     buildings {
-      x: 0.72 z: 3.4
-      facing: 270
+      x: -6.4 z: -7
+      facing: 90
       prop { kind: BENCH }
     }
     buildings {
-      x: -7.4 z: -7.6
-      facing: 140
+      x: -4.06 z: -12.2
+      facing: 142
+      prop { kind: BENCH }
+    }
+    buildings {
+      x: -5 z: 7.4
+      facing: 28
       prop { kind: NOTICE_BOARD color: 0x8E4A34FF }
     }
     buildings {
-      x: -4.1 z: -16.3
+      x: -3.6 z: -24.6
       facing: 0
-      prop { kind: BARRELS count: 3 }
+      prop { kind: BARRELS count: 2 }
     }
     buildings {
-      x: -15.7 z: 20.6
+      x: -13.6 z: -30.6
+      facing: 230
+      prop { kind: CART }
+    }
+    buildings {
+      x: 14.6 z: 9.6
       facing: 20
       prop { kind: CRATES count: 3 }
     }
     buildings {
-      x: -12.8 z: 4.05
+      x: -11 z: 3.5
       facing: 0
       prop { kind: SACKS count: 3 }
     }
     buildings {
-      x: -5.7 z: 12.9
-      facing: 275
-      prop { kind: CART }
-    }
-    buildings {
-      x: 11.5 z: -10.2
+      x: 16.9 z: -15
       facing: 0
       prop { kind: BARRELS count: 2 }
     }
     buildings {
-      x: 19.0 z: -9.4
-      facing: 100
+      x: 22.9 z: -10
+      facing: 80
       prop { kind: WOODPILE }
     }
     buildings {
-      x: 4.9 z: 13.9
+      x: 14.98 z: -1.99
+      facing: 299
+      prop { kind: PLANTER color: 0xB58BE0FF }
+    }
+    buildings {
+      x: 7.99 z: -20.51
+      facing: 202
+      prop { kind: PLANTER color: 0xF0E4C8FF }
+    }
+    buildings {
+      x: -8.39 z: -19.92
+      facing: 155
+      prop { kind: PLANTER color: 0xE0566EFF }
+    }
+    buildings {
+      x: 4.7 z: 11.4
       facing: 0
       prop { kind: CRATES count: 2 }
     }
     buildings {
-      x: -0.6 z: 14.2
+      x: -7.6 z: 22
       facing: 0
       prop { kind: BARRELS count: 1 }
     }
     buildings {
-      x: 10.6 z: 10.2
-      facing: 302
-      prop { kind: PLANTER color: 0xB58BE0FF }
+      x: 11.6 z: 21.4
+      facing: 0
+      prop { kind: SACKS count: 2 }
     }
     buildings {
-      x: 8.1 z: -9.65
-      facing: 208
-      prop { kind: PLANTER color: 0xF0E4C8FF }
-    }
-    buildings {
-      x: -19.8 z: -9.0
-      facing: 350
+      x: -27.4 z: -17.4
+      facing: 122
       prop { kind: WOODPILE }
     }
     buildings {
-      x: 21.9 z: 10.7
+      x: 19.6 z: 7.4
       facing: 350
       prop { kind: CART color: 0xB5482EFF }
     }
     buildings {
-      x: -21.4 z: 9.5
+      x: -20.8 z: 8.2
       facing: 0
       prop { kind: BARRELS count: 2 }
     }
     buildings {
-      x: 9.4 z: 20.5
+      x: -15.6 z: 26
+      facing: 20
+      prop { kind: CRATES count: 3 }
+    }
+    buildings {
+      x: 21 z: 14.9
+      facing: 284
+      prop { kind: PLANTER color: 0xF2D24AFF }
+    }
+    buildings {
+      x: 17.9 z: 26.8
+      facing: 300
+      prop { kind: WOODPILE }
+    }
+    buildings {
+      x: 23 z: -23.6
       facing: 0
-      prop { kind: SACKS count: 2 }
+      prop { kind: BARRELS count: 3 }
     }
   }
   stones {
@@ -932,8 +1317,8 @@ lands {
     width: 2.6
     earth: 0xA98A5CFF
     lanterns: 24
-    through { x: 0 z: -31 }
-    through { x: 0 z: -42 }
+    through { x: 0 z: -39 }
+    through { x: 0 z: -45 }
     through { x: 0 z: -52 }
     through { x: -2 z: -62 }
     through { x: -4 z: -70 }
@@ -950,11 +1335,10 @@ lands {
     width: 2.6
     earth: 0xA98A5CFF
     lanterns: 24
-    through { x: 31 z: 0 }
-    through { x: 32.5 z: 6 }
-    through { x: 36 z: 12 }
-    through { x: 42 z: 13.5 }
-    through { x: 50 z: 12 }
+    through { x: 39 z: 0 }
+    through { x: 43.5 z: 1.4 }
+    through { x: 47 z: 6 }
+    through { x: 52 z: 9 }
     through { x: 60 z: 8 }
     through { x: 68 z: 6 }
     through { x: 80 z: 6 }
@@ -969,9 +1353,9 @@ lands {
     width: 2.6
     earth: 0xA98A5CFF
     lanterns: 7
-    through { x: 43 z: 13.5 }
-    through { x: 47.5 z: 16.5 }
-    through { x: 49.6 z: 21 }
+    through { x: 47.6 z: 6.8 }
+    through { x: 50.4 z: 12 }
+    through { x: 50.6 z: 19 }
     through { x: 50 z: 26 }
   }
   roads {
@@ -985,8 +1369,8 @@ lands {
       wood: 0x8A6A46FF
       lanterns: true
     }
-    through { x: 0 z: 31 }
-    through { x: 2 z: 42 }
+    through { x: 0 z: 39 }
+    through { x: 2 z: 45 }
     through { x: 0 z: 51 }
     through { x: 0 z: 80 }
     through { x: -5 z: 86 }
@@ -1003,8 +1387,8 @@ lands {
     width: 2.4
     earth: 0xA98A5CFF
     lanterns: 26
-    through { x: 2 z: 46 }
-    through { x: 8 z: 50 }
+    through { x: 1.4 z: 47 }
+    through { x: 8 z: 51 }
     through { x: 18 z: 56 }
     through { x: 24 z: 64 }
     through { x: 30 z: 72 }
@@ -1034,11 +1418,10 @@ lands {
       wood: 0x7D6242FF
       lanterns: true
     }
-    through { x: -31 z: 0 }
-    through { x: -38 z: 0 }
-    through { x: -62 z: 0 }
-    through { x: -64 z: 10 }
-    through { x: -72 z: 14 }
+    through { x: -39 z: 0 }
+    through { x: -66 z: 0 }
+    through { x: -70 z: 5.5 }
+    through { x: -74 z: 13 }
     through { x: -82 z: 16 }
     through { x: -86 z: 24 }
     through { x: -86 z: 34 }

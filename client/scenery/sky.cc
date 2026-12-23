@@ -96,14 +96,25 @@ void Sky::Reshade() {
   puff_.materials[0].shader = cloud_shader_;
 }
 
-void Sky::Gather(uint32_t seed) {
+void Sky::Gather(uint32_t seed, std::vector<SkyIsland> islands) {
+  // In meters over the top of an island, for its trees.
+  constexpr float kRoom = 22.0f;
+  islands_ = std::move(islands);
+  float lowest = kLowest;
+  shaded_ = 0.0f;
+  for (const SkyIsland& island : islands_) {
+    lowest = std::max(lowest, island.height + kRoom);
+    const float under = island.height - island.deep;
+    shaded_ = shaded_ > 0.0f ? std::min(shaded_, under) : under;
+  }
   Random random(seed * 7919u + 17u);
   clouds_.clear();
   for (int i = 0; i < kClouds; ++i) {
     Cloud cloud;
     cloud.at = {random.Between(-kSpread / 2, kSpread / 2),
                 random.Between(-kSpread / 2, kSpread / 2)};
-    cloud.height = random.Between(kLowest, kHighest);
+    cloud.height =
+        random.Between(lowest, std::max(kHighest, lowest + kHighest - kLowest));
     cloud.rank = random.Between(0.0f, 1.0f);
     const float length = random.Between(40.0f, 95.0f);
     const int puffs = static_cast<int>(random.Between(4.0f, 8.0f));
@@ -216,9 +227,10 @@ std::array<Vector4, Sky::kShadows> Sky::Shadows(const Camera3D& camera,
 }
 
 bool Sky::Shades(const Atmosphere& atmosphere) const {
-  return shade_.ready() && std::ranges::any_of(clouds_, [&](const Cloud& c) {
-           return c.rank < Out(atmosphere);
-         });
+  return shade_.ready() && (!islands_.empty() ||
+                            std::ranges::any_of(clouds_, [&](const Cloud& c) {
+                              return c.rank < Out(atmosphere);
+                            }));
 }
 
 void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
@@ -228,6 +240,10 @@ void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
   }
   const Vector2 slant = Slant(atmosphere);
   const Vector3& at = camera.target;
+  // From above, the land is in view much further away.
+  constexpr float kWidest = 900.0f;
+  shade_.set_across(
+      std::clamp(2.0f * atmosphere.fog_far, kShadeAcross, kWidest));
   shade_.Begin({at.x - slant.x * at.y, at.z - slant.y * at.y});
   const std::array<Vector4, kShadows> shadows =
       Shadows(camera, atmosphere, seconds);
@@ -239,6 +255,28 @@ void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
   SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "slant"),
                  &slant, SHADER_UNIFORM_VEC2);
   SetFloat(shade_shader_, "shade", kShade);
+  // About where an island is as wide as it gets.
+  constexpr float kWaist = 0.15f;
+  constexpr float kIslandShade = 0.72f;
+  std::array<Vector4, kIslands> places{};
+  std::array<Vector4, kIslands> ways{};
+  const int count =
+      static_cast<int>(std::min<std::size_t>(islands_.size(), kIslands));
+  for (int k = 0; k < count; ++k) {
+    const SkyIsland& island = islands_[k];
+    const float turn = 2.0f * PI * island.facing;
+    places[k] = {island.x, island.z, island.height - kWaist * island.deep,
+                 0.5f * island.across};
+    ways[k] = {std::sin(turn), -std::cos(turn), island.wide,
+               static_cast<float>(island.seed)};
+  }
+  SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "islandCount"),
+                 &count, SHADER_UNIFORM_INT);
+  SetShaderValueV(shade_shader_, GetShaderLocation(shade_shader_, "islands"),
+                  places.data(), SHADER_UNIFORM_VEC4, kIslands);
+  SetShaderValueV(shade_shader_, GetShaderLocation(shade_shader_, "islandWays"),
+                  ways.data(), SHADER_UNIFORM_VEC4, kIslands);
+  SetFloat(shade_shader_, "islandShade", kIslandShade);
   shade_.Fill(shade_shader_);
   shade_.End();
   shade_.Bind(0, kShadeSlot);
@@ -254,6 +292,7 @@ void Sky::Shade(Shader shader, const Atmosphere& atmosphere) const {
   SetShaderValue(shader, GetShaderLocation(shader, "cloudMap"), &kShadeSlot,
                  SHADER_UNIFORM_INT);
   SetFloat(shader, "cloudShade", Shades(atmosphere) ? kShade : 0.0f);
+  SetFloat(shader, "islandsFrom", shaded_);
 }
 
 }  // namespace nanommo

@@ -34,9 +34,9 @@ constexpr std::chrono::milliseconds kTick(50);
 constexpr float kSeconds = 0.05f;
 
 constexpr float kRiverZ = 20.0f;
-constexpr float kWestBank = -57.0f;
-constexpr float kMidRiver = -48.0f;
-constexpr float kEastBank = -36.0f;
+constexpr float kWestBank = -62.0f;
+constexpr float kMidRiver = -53.0f;
+constexpr float kEastBank = -41.0f;
 
 constexpr float kLavaX = 6.0f;
 constexpr float kShoreZ = 149.0f;
@@ -249,7 +249,7 @@ TEST(Swimming, APlayerWhoLoggedOutInTheWaterFloatsThere) {
 
 TEST(Swimming, APlayerWhoLoggedOutWadingStandsThere) {
   World world = On("Meadows");
-  const Position at{.x = -39.5f, .z = kRiverZ};
+  const Position at{.x = -44.5f, .z = kRiverZ};
   ASSERT_GT(world.terrain().Depth(at), world.terrain().shape().wading);
   world.Join(1, {.name = "alice", .x = at.x, .z = at.z});
   EXPECT_EQ(world.players().at(1).x, at.x);

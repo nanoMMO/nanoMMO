@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <raylib.h>
+#include <raymath.h>
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
@@ -156,6 +157,80 @@ TEST_F(FxTest, PressesTheGrassUnderWhatLiesOnIt) {
   ASSERT_EQ(feet.size(), 1u);
   EXPECT_FLOAT_EQ(feet[0].radius, 3.0f);
   EXPECT_FLOAT_EQ(feet[0].weight, 1.0f);
+}
+
+constexpr std::string_view kBomb = R"pb(
+  skills {
+    id: 1
+    name: "Bomb"
+    level: 1
+    effect {
+      cast_ms: 900
+      damage: 9
+      reach: 9
+      blast: 3
+      blows { at_ms: 200 }
+    }
+    look {
+      fx { kind: SHAKE at: TARGET from_ms: 200 for_ms: 300 size: 1 }
+      art {
+        kind: FLASH
+        from_ms: 200
+        for_ms: 60
+        color: 0xFFF1CFFF
+        shades: [ 0x3A0C12FF ]
+      }
+      art { kind: LIGHT at: TARGET from_ms: 200 for_ms: 500 size: 6 }
+    }
+  }
+)pb";
+
+TEST_F(FxTest, FlashesForTheCasterAlone) {
+  const std::unique_ptr<Fx> fx = Of(kBomb);
+  Figure player = Casting(1, 0.21f);
+
+  fx->Update({player}, 0.0f);
+  EXPECT_FALSE(fx->Flash().has_value());
+
+  player.you = true;
+  fx->Update({player}, 0.0f);
+  ASSERT_TRUE(fx->Flash().has_value());
+  EXPECT_EQ(ColorToInt(fx->Flash()->dark), ColorToInt(GetColor(0x3A0C12FF)));
+
+  player.to_time = 0.27f;
+  fx->Update({player}, 0.06f);
+  EXPECT_FALSE(fx->Flash().has_value());
+}
+
+TEST_F(FxTest, KeepsABlastWhereItsFirstBlowWas) {
+  const std::unique_ptr<Fx> fx = Of(kBomb);
+  Figure player = Casting(1, 0.1f);
+  player.target = 7;
+  Figure wolf = {.id = 7, .monster = true, .position = {4.0f, 0.0f, 0.0f}};
+  fx->Update({player, wolf}, 0.0f);
+  player.to_time = 0.3f;
+  fx->Update({player, wolf}, 0.2f);
+
+  wolf.position.x = 8.0f;
+  player.to_time = 0.4f;
+  fx->Update({player, wolf}, 0.1f);
+
+  std::vector<nanommo::PointLight> lights;
+  fx->Lights({}, nanommo::Terrain(), lights);
+  ASSERT_EQ(lights.size(), 1u);
+  EXPECT_EQ(lights[0].at.x, 4.0f);
+}
+
+TEST_F(FxTest, ShakesTheCameraByTheDistanceToTheBlast) {
+  const std::unique_ptr<Fx> fx = Of(kBomb);
+  Figure player = Casting(1, 0.21f);
+  player.target = 7;
+  const Figure wolf = {
+      .id = 7, .monster = true, .position = {60.0f, 0.0f, 0.0f}};
+  fx->Update({player, wolf}, 0.0f);
+
+  EXPECT_EQ(Vector3Length(fx->Shake({0.0f, 0.0f, 0.0f})), 0.0f);
+  EXPECT_GT(Vector3Length(fx->Shake({60.0f, 0.0f, 0.0f})), 0.0f);
 }
 
 TEST_F(FxTest, LightsTheGroundByAFewOfTheCastsInACrowd) {

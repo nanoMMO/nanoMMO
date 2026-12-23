@@ -384,7 +384,7 @@ msgstr ""
 msgid "Whispers"
 msgstr ""
 
-#: client/ui/chat_window.cc
+#: client/ui/chat_window.cc client/ui/login_screen.cc
 msgid "Server"
 msgstr ""
 
@@ -808,6 +808,10 @@ msgid "Tap the ground, or a place on the map, and you walk there, round what's i
 msgstr ""
 
 #: client/ui/help.cc
+msgid "The button over the big one jumps, higher while you hold it, over low things in your way or onto them."
+msgstr ""
+
+#: client/ui/help.cc
 msgid "In deep water you swim, and two buttons on the right dive and rise."
 msgstr ""
 
@@ -828,7 +832,11 @@ msgid "Double-click the ground, or click a place on the map (M), and you walk th
 msgstr ""
 
 #: client/ui/help.cc
-msgid "In deep water you swim. F held down dives, and R rises."
+msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "In deep water you swim. V held down dives, and Space rises."
 msgstr ""
 
 #: client/ui/help.cc
@@ -852,7 +860,7 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr ""
 
 #: client/ui/help.cc
-msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
+msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
 msgstr ""
 
 #: client/ui/help.cc
@@ -864,11 +872,11 @@ msgid "Click a monster to pick it. Its name and health show over it, and in the 
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Space swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgid "Strike, on 1 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
+msgid "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1045,10 +1053,6 @@ msgid "nanoMMO is played with the phone on its side."
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Connecting…"
-msgstr ""
-
-#: client/ui/login_screen.cc
 msgid "Username"
 msgstr ""
 
@@ -1056,20 +1060,37 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
+#. $0 is a world.
+#: client/ui/login_screen.cc
+msgid "Connecting…"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Create account"
+msgstr ""
+
 #: client/ui/login_screen.cc
 msgid "Log in"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Register"
+msgid "Existing account"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Server host"
+msgid "New account"
 msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "Play offline"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Another authority"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "A new server"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1108,6 +1129,30 @@ msgstr ""
 msgid "Trust it if the fingerprint is the one the server's owner gave you."
 msgstr ""
 
+#: client/ui/login_screen.cc
+msgid "Cancel"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Trust"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Continue"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "No worlds are up."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Start nanommo_server, and it shows here."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Choose a world"
+msgstr ""
+
 #. How many are playing in the world.
 #: client/ui/login_screen.cc
 msgid "$0 playing"
@@ -1124,23 +1169,11 @@ msgid "$0 of your characters"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Choose a world"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "No worlds are up."
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Start nanommo_server, and it shows here."
+msgid "Back"
 msgstr ""
 
 #: client/ui/login_screen.cc client/ui/settings_page.cc
 msgid "Log out"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Continue"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1152,11 +1185,15 @@ msgid "$0 has other content than this client, so they can't play together."
 msgstr ""
 
 #: client/ui/login_screen.cc
+msgid "Delete $0 for good?"
+msgstr ""
+
+#: client/ui/login_screen.cc
 msgid "Delete"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "«  Worlds"
+msgid "Keep"
 msgstr ""
 
 #. $0 is their level, and $1 the land they're in.
@@ -1165,31 +1202,19 @@ msgid "Level $0, $1"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Nobody yet."
+msgid "Enter $0"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Create adventurer"
+msgid "New character"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Delete $0 for good?"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Keep"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Enter the world"
+msgid "Change world"
 msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "$0 is the most a world has room for."
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "«  Characters"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1217,11 +1242,11 @@ msgid "Shirt"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Random"
+msgid "Create"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Create"
+msgid "Random"
 msgstr ""
 
 #: client/ui/looks/fight.cc
@@ -1257,27 +1282,23 @@ msgid "Run"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Dive, in deep water"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Space"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Rise, in deep water"
+msgid "Jump, and rise in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Swing what you hold"
+msgid "Dive, in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "1 to 9, and with Shift"
+msgid "1 to 9 and 0, and with Shift"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "The hotbar's two rows of skills"
+msgid "The hotbar's two rows of skills, with Strike on 1"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1285,7 +1306,7 @@ msgid "Click a monster"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Pick it, to fight"
+msgid "Pick it, and swing at it in reach"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1429,6 +1450,10 @@ msgid "Tap a monster"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Pick it, to fight"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Tap someone"
 msgstr ""
 
@@ -1453,7 +1478,19 @@ msgid "The big button, bottom right"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "The buttons round it"
+msgid "Swing what you hold"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The button over it"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Jump"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The other buttons round it"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2106,7 +2143,15 @@ msgid "Travel to"
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Hold Space to chain three cuts. The third knocks a monster back."
+msgid "Hold the key of Strike (1) to chain three cuts. The third knocks a monster back."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Hold Space to jump higher, and let go early for a low jump."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "A sweep or a stomp along the ground misses whoever is in the air as it lands."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2174,7 +2219,7 @@ msgid "Hold Shift and click an item in your bag to show it in the chat."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "A swing holds you in place until it ends. Let go of Space as a monster starts to glow."
+msgid "A swing holds you in place until it ends. Let go of Strike as a monster starts to glow."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -4051,6 +4096,104 @@ msgstr[1] ""
 
 #. An item's name.
 #: data/items.txtpb
+msgctxt "item 43"
+msgid "Riveted Jerkin"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 43"
+msgid "a Riveted Jerkin"
+msgid_plural "$0 Riveted Jerkins"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 44"
+msgid "Mail Leggings"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 44"
+msgid "a pair of Mail Leggings"
+msgid_plural "$0 pairs of Mail Leggings"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 45"
+msgid "Steel Breastplate"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 45"
+msgid "a Steel Breastplate"
+msgid_plural "$0 Steel Breastplates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 46"
+msgid "Steel Leg Plates"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 46"
+msgid "a pair of Steel Leg Plates"
+msgid_plural "$0 pairs of Steel Leg Plates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 47"
+msgid "Steel Boots"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 47"
+msgid "a pair of Steel Boots"
+msgid_plural "$0 pairs of Steel Boots"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 48"
+msgid "Steel Helm"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 48"
+msgid "a Steel Helm"
+msgid_plural "$0 Steel Helms"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 49"
+msgid "Quilted Gambeson"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 49"
+msgid "a Quilted Gambeson"
+msgid_plural "$0 Quilted Gambesons"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
 msgctxt "item 50"
 msgid "Black Hooded Jacket"
 msgstr ""
@@ -4275,6 +4418,18 @@ msgstr ""
 
 #. A skill's name.
 #: data/skills.txtpb
+msgctxt "skill 41"
+msgid "Hoof Strike"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 42"
+msgid "Bone Cleave"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
 msgctxt "skill 29"
 msgid "Gore"
 msgstr ""
@@ -4331,6 +4486,18 @@ msgstr ""
 #: data/skills.txtpb
 msgctxt "skill 38"
 msgid "Gnaw"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 39"
+msgid "Scorched Earth"
+msgstr ""
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 40"
+msgid "Heart of Stone"
 msgstr ""
 
 #. A part of the skills players design, a shape, an element or a modifier.
@@ -4997,6 +5164,24 @@ msgstr ""
 #: data/recipes.txtpb
 msgctxt "recipe 22"
 msgid "Forge a Crystal Sword"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 23"
+msgid "Quilt a Gambeson"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 24"
+msgid "Rivet a Jerkin"
+msgstr ""
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 25"
+msgid "Link Mail Leggings"
 msgstr ""
 
 #. A faction's name, in Latin, which may stay as it is.

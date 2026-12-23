@@ -32,7 +32,7 @@ scripts/deploy.sh debian@203.0.113.7 tls/vps            # this commit, or name o
 NANOMMO_TLS_CA=tls/vps/ca.crt ./build/bin/nanommo_client 203.0.113.7
 ```
 
-A downloaded client takes the address in its Server row and trusts the authority once its player has
+A downloaded client takes the address in its Server field and trusts the authority once its player has
 compared the fingerprint it shows with the one `scripts/certificates.sh` printed
 ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)).
 

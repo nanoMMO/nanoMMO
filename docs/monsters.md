@@ -18,7 +18,7 @@ in [The world boss](gameplay.md#the-world-boss).
 |---|---|---|
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
-| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, and whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)) |
+| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](gameplay.md#jumping-over-a-blow)) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows, below |
@@ -69,9 +69,10 @@ stripes, a cream chest and paws, green eyes and a pink nose.
 --8<-- "data/monsters.txtpb:cat-body"
 ```
 
-Pounce, the skill its look swings with, gathers the cat down, then leaps it forward with its front
-paws out, turning the cat's bones by name. A player has no Pounce to learn, since no trainer
-teaches it.
+Pounce, the skill its look swings with, gathers the cat down, then springs it forward onto its front
+paws, turning the cat's bones by name and taking its feet along `tracks`. In its other move, one of
+the `variants`, the cat sits back and swipes with a paw. A player has no Pounce to learn, since no
+trainer teaches it.
 
 ```protobuf
 --8<-- "data/skills.txtpb:pounce"
@@ -103,7 +104,7 @@ their sores glowing.
 | Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
 | Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
 | Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
-| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Antler Charge |
+| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Hoof Strike |
 | Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
 | Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
 | Ash Drake | Ashlands | `drake` | 4, under a pair of wings | Flame Snap |
@@ -127,6 +128,57 @@ A new creature needs a rig, a body on it, a kind whose look names the body, and 
 to put it in a land, while a new skill gives it a swing that suits its shape. The client
 loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).
 
+## Swings
+
+A kind swings with the skill its look names in `swing`. The skill's `move` is played at the pace of
+the `fight` of the kind, with the key at the `hit_ms` of the skill as the blow lands. `variants` are
+other moves with the same length and hit, and the client picks one per swing from the id of the
+monster and the number of the swing, half of them mirrored left to right on a rig without a hand for
+a weapon.
+
+The feet stay on the ground while the body moves over them (`Rigging::Stepping` in
+`client/figures/rigged.cc`), by the inverse kinematics of the [idles](characters.md#idles).
+
+| A leg | Does |
+|---|---|
+| with a track in the move | Follows the track, such as the front paws of the cat's spring |
+| turned by the keys of the move | Follows its turns, off the ground |
+| of a body that goes further ahead than a quarter of the length of its legs | Steps after the body as it arrives and back as it leaves, in turn with the leg beside it |
+| of a body that stays closer | Stands where it is, with the body rocking over it |
+
+The moves hold their wind-up and their blow, which shows both at 12 poses a second.
+
+### The blade of a skeleton
+
+The skeletons that hold a weapon, from the Skeleton to the Bone Colossus, swing with Bone Cleave, which
+has a chop into the ground and a low cut from side to side. Its `casts` are moves for their
+[skills](gameplay.md#monsters-skills), by name, with a key at the `telegraph_ms` of the skill, where it
+lands. A track of the joint `Blade` takes the tip of the weapon to a place, and a place with `target`
+is at the feet of the player that the monster strikes, plus `at` in meters.
+
+```
+  world --> Animator --> Figure.aim --> Characters --> Rigging
+            the player    a point on     the frame      body, feet, then the
+            ahead of it   the ground     of the rig     arm and the wrist
+```
+
+- The world sends the yaw of a monster and not its target. `Animator` takes the player closest to the
+  line ahead of the monster as a swing starts, follows them until the hit, then keeps the place.
+- The body and the foot that steps make up 85% of the way between the target and where the move
+  strikes without one, up to 0.5 m further and 0.35 m less at the size of the rig. The arm and the
+  wrist make up the rest, as a triangle of the shoulder, the wrist and the tip
+  (`Rigging::Strike`).
+- `aim.y` is the height of the ground under the target above that under the monster.
+- The move of a skill goes on after it lands, while the monster blends into its next motion over 0.6 s.
+
+| Move | Reaches, at the hit |
+|---|---|
+| Bone Cleave | The ground 0.6 m past the target, with the edge through the target, or 0.7 m over it in the cut |
+| Colossal Slam, Ground Slam | The ground 0.6 m past the target, with both hands on the hilt |
+| Grave Sweep, Bone Sweep, Halberd Sweep | 0.7 m over the ground, 0.6 m past the target, from right to left |
+| Bone Storm | The same, at the end of a full turn on its feet |
+| Bone Lance | 0.9 m over the ground, in a thrust |
+
 ## Skills
 
 A monster's `skills` are telegraphed blows ([Monsters' skills](gameplay.md#monsters-skills)), which
@@ -143,6 +195,7 @@ it uses in place of a swing once one is ready, in the order of the file.
 | `damage` | server | |
 | `cooldown_ms` | server | Counted from the start of the skill |
 | `range` | server | How near its target has to be for the skill to start |
+| `low` | server | In metres. The skill runs along the ground and misses a player in the air above that ([Jumping over a blow](gameplay.md#jumping-over-a-blow)). 0 for one that hits in the air too |
 
 ## Bosses
 
@@ -279,7 +332,11 @@ The servers and the client refuse a file whose monsters break these rules
 
 Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones
 its body's rig has (`the <kind> swings with the <skill>, which turns a bone <bone> its rig doesn't
-have`). A body's pieces are checked against its rig as well (`CheckPieces`).
+have`), in its `move`, its `variants` and its `casts`, whose tracks are of the feet, the hands and the
+blade of the rig (`the <kind> swings with the <skill>, where <what is wrong>`). A cast is for a skill
+of a kind that swings with it (`the <skill> has a move for a <cast>, which its monsters don't have`)
+with a key where the skill lands (`the <kind>'s <cast> lands at <ms> ms, where its move has no key`). A
+body's pieces are checked against its rig as well (`CheckPieces`).
 
 | Rule | Error |
 |---|---|

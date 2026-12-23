@@ -58,14 +58,16 @@ stall.
 --8<-- "data/npcs.txtpb:merchant"
 ```
 
-In the Meadows, the NPCs stand round the square where players start, up to 14 meters from its middle.
-The merchant stands behind the market stall, facing over its counter, the healer by the apothecary, the
-trainer by the armory, the storyteller by the bookshop and the heralds by their hall, while the gate
-guards stand 1.5 m outside the wall, beside the posts 4 m either side of each way in, facing out along the road. A spawn with a `way` stands by where
-the wall crosses that way, which a world's seed moves, with `x` across the way to the right looking
-out, `z` out from the wall and a `yaw` of 0 facing out (`PlaceOf` in `server/world/npcs.cc`). The
-content check leaves those out of its check for buildings, and the server leaves one out where its
-ground isn't walkable, as it does other NPCs.
+In the Meadows, the NPCs stand round the square, up to 22 meters from the point south of its
+fountain where players start. The merchant stands behind the market stall, facing over its counter,
+the guard where the eastern street leaves the square, which is the way to the gates, the healer by
+the apothecary, the trainer by the armory, the storyteller by the bookshop and the heralds by their
+hall. The gate guards stand 1.5 m outside the wall, beside the posts 4 m either side of each way in,
+facing out along the road. A spawn with a `way` stands by where the wall crosses that way, which a
+world's seed moves, with `x` across the way to the right looking out, `z` out from the wall and a
+`yaw` of 0 facing out (`PlaceOf` in `server/world/npcs.cc`). The content check leaves those out of
+its check for buildings, and the server leaves one out where its ground isn't walkable, as it does
+other NPCs.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:meadows"

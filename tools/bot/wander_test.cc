@@ -66,12 +66,40 @@ TEST(Wander, StopsBeforeDeepWaterAndLavaAndLeavesThem) {
     nanommo::StayAshore(terrain, {.x = x, .z = z}, keys);
     return keys.x() != 0.0f || keys.z() != 0.0f;
   };
-  EXPECT_FALSE(kept("Meadows", -39.0f, 20.0f, -1.0f, 0.0f));
-  EXPECT_TRUE(kept("Meadows", -39.0f, 20.0f, 1.0f, 0.0f));
-  EXPECT_TRUE(kept("Meadows", -48.0f, 20.0f, -1.0f, 0.0f));
+  EXPECT_FALSE(kept("Meadows", -44.0f, 20.0f, -1.0f, 0.0f));
+  EXPECT_TRUE(kept("Meadows", -44.0f, 20.0f, 1.0f, 0.0f));
+  EXPECT_TRUE(kept("Meadows", -53.0f, 20.0f, -1.0f, 0.0f));
   EXPECT_FALSE(kept("Ashlands", 6.0f, 149.8f, 0.0f, 1.0f));
   EXPECT_TRUE(kept("Ashlands", 6.0f, 149.8f, 0.0f, -1.0f));
   EXPECT_TRUE(kept("Ashlands", 6.0f, 160.0f, 0.0f, -1.0f));
+}
+
+TEST(Wander, JumpsOverLowThingsAheadAndLeavesWallsAlone) {
+  const auto content = nanommo::ReadWorld(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok());
+  const nanommo::Terrain terrain(1 + nanommo::Lands()[0].seed,
+                                 nanommo::ShapeOf(*content, 0));
+  int helped = 0;
+  int blocked = 0;
+  for (float x = -60.0f; x <= 60.0f; x += 0.7f) {
+    for (float z = -60.0f; z <= 60.0f; z += 0.7f) {
+      const nanommo::Position at{.x = x, .z = z};
+      if (!terrain.Walkable(at) || terrain.Swims(at)) {
+        continue;
+      }
+      nanommo::protocol::Input keys;
+      EXPECT_FALSE(nanommo::JumpHelps(terrain, at, keys));
+      keys.set_x(1.0f);
+      keys.set_run(true);
+      const bool open = terrain.Walkable({.x = x + 0.7f, .z = z});
+      const bool helps = nanommo::JumpHelps(terrain, at, keys);
+      EXPECT_FALSE(helps && open && !terrain.Swims({.x = x + 0.7f, .z = z}));
+      helped += helps ? 1 : 0;
+      blocked += open || helps ? 0 : 1;
+    }
+  }
+  EXPECT_GT(helped, 20);
+  EXPECT_GT(blocked, 20);
 }
 
 TEST(Wander, TravelsUntilItArrivesOrStopsGettingCloser) {

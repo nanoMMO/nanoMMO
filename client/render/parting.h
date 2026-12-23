@@ -1,6 +1,10 @@
 #ifndef NANOMMO_CLIENT_RENDER_PARTING_H_
 #define NANOMMO_CLIENT_RENDER_PARTING_H_
 
+#include <map>
+#include <span>
+#include <vector>
+
 #include <raylib.h>
 
 namespace nanommo {
@@ -43,6 +47,50 @@ class Parting {
   Give leaves_;
   Give wood_;
   Give built_;
+};
+
+/// A cylinder around the trunk of a tree. Meters.
+struct Trunk {
+  Vector3 foot{};
+  float radius = 0.0f;
+  float height = 0.0f;
+};
+
+/// Opacity of the trunks that cover the player.
+///
+/// ```
+///   solid --- covers for kWaits ---> fades to kLeft in kFades
+///     ^                                      |
+///     +------- back in kFades <--- clear ----+
+/// ```
+class TrunkFades {
+ public:
+  /// Trunks that fade at the same time.
+  static constexpr int kMost = 2;
+  /// Seconds.
+  static constexpr float kWaits = 0.5f;
+  static constexpr float kFades = 0.25f;
+  static constexpr float kLeft = 0.33f;
+
+  /// The camera looks at the chest of the player. The indices of `trunks` stay
+  /// the same from call to call.
+  void Update(const Camera3D& camera, std::span<const Trunk> trunks,
+              float seconds);
+  void Clear() { covering_.clear(); }
+
+  /// Opacity of a trunk by its index, 1 for index -1.
+  float Left(int trunk) const;
+
+  /// Indices of the trunks that aren't opaque.
+  std::vector<int> fading() const;
+
+ private:
+  struct Covering {
+    float seconds = 0.0f;
+    /// From opaque to kLeft, [0, 1].
+    float faded = 0.0f;
+  };
+  std::map<int, Covering> covering_;
 };
 
 }  // namespace nanommo

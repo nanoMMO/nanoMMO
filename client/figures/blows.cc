@@ -15,11 +15,31 @@ bool Damages(const skills::Skill& skill) {
   return skill.effect().damage() != 0 || skill.effect().weapon();
 }
 
+// The target, around which Effect.blast hits. nullptr if it's gone.
+const Figure* MiddleOf(const Figure& attacker,
+                       const std::vector<Figure>& figures) {
+  const auto found = std::ranges::find_if(figures, [&](const Figure& other) {
+    return attacker.target_player != 0
+               ? !other.monster && !other.npc &&
+                     other.id == attacker.target_player
+               : other.monster && other.id == attacker.target;
+  });
+  return found != figures.end() ? &*found : nullptr;
+}
+
 bool InReach(const skills::Skill& skill, const items::Weapon* weapon,
-             const Figure& attacker, const Figure& other) {
+             const Figure& attacker, const Figure& other,
+             const std::vector<Figure>& figures) {
   // Tolerance for the interpolation delay of other figures, in meters.
   constexpr float kSlack = 0.5f;
   const skills::Effect& effect = skill.effect();
+  if (effect.blast() > 0.0f) {
+    const Figure* middle = MiddleOf(attacker, figures);
+    return middle != nullptr &&
+           std::hypot(other.position.x - middle->position.x,
+                      other.position.z - middle->position.z) <=
+               effect.blast() + kSlack;
+  }
   const float reach = (effect.weapon() && weapon != nullptr ? weapon->reach()
                                                             : effect.reach()) +
                       kSlack;
@@ -76,8 +96,9 @@ std::vector<uint32_t> StruckBy(const skills::Skill& skill,
   }
   for (const Figure& other : figures) {
     if (other.monster && Strikable(other) &&
-        (skill.effect().all() || other.id == attacker.target) &&
-        InReach(skill, weapon, attacker, other)) {
+        (skill.effect().all() || skill.effect().blast() > 0.0f ||
+         other.id == attacker.target) &&
+        InReach(skill, weapon, attacker, other, figures)) {
       struck.push_back(other.id);
     }
   }
@@ -90,7 +111,7 @@ bool StrikesRival(const skills::Skill& skill, const items::Weapon* weapon,
          std::ranges::any_of(figures, [&](const Figure& other) {
            return !other.monster && !other.npc &&
                   other.id == attacker.target_player && Strikable(other) &&
-                  InReach(skill, weapon, attacker, other);
+                  InReach(skill, weapon, attacker, other, figures);
          });
 }
 

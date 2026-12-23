@@ -7,6 +7,7 @@
 
 #include <raylib.h>
 
+#include "client/render/parting.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/carpentry.h"
@@ -30,15 +31,36 @@ struct Chunk {
     int count = 0;
     BoundingBox box;
     bool built = false;
-    /// Has places on limbs, for bark.vert.
-    bool bark = false;
+    /// Index into Scenery::trunks of the tree that it's the bark of, or -1.
+    int trunk = -1;
+  };
+  /// What FarLand keeps of a tree or a boulder.
+  struct Sketch {
+    /// Leaves without a trunk, or a whole boulder.
+    std::vector<Face> faces;
+    Vector3 foot{};
+    /// Radius of the trunk. 0 without one.
+    float girth = 0.0f;
+    Color bark = BROWN;
   };
   Model model;
   /// How many triangles at the front are bark, for bark.vert.
   int bark = 0;
   BoundingBox box;
+  /// Empty in a land without floating islands.
+  std::vector<Sketch> sketches;
+  /// Has buildings, a wall or a landmark on it.
+  bool built = false;
   /// In the order that the model has them.
   std::vector<Stand> stands;
+  /// Triangles on one face of a town's wall, for BehindWall().
+  struct WallFace {
+    int first = 0;
+    int count = 0;
+    Vector3 at{};
+    Vector3 out{};
+  };
+  std::vector<WallFace> wall;
   std::optional<Model> marks;
   /// Of its buildings, what's too small to cast a shadow.
   std::optional<Model> trim;
@@ -54,14 +76,18 @@ struct Chunk {
   std::vector<Patch> signs;
 };
 
+struct Scenery {
+  std::vector<Chunk> chunks;
+  std::vector<Trunk> trunks;
+};
+
 /// The land's chunks, with what its entry in the world file puts on it.
-std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              const GroundPaint& paint, const world::Land& own,
-                              int land, const world::Biome& biome,
-                              std::span<const Planted> plants,
-                              const std::vector<Placed>& placed,
-                              const std::vector<Raised>& town,
-                              const Lamplight& lamplight, Shader shader);
+Scenery LoadChunks(const Terrain& terrain, const Look& look,
+                   const GroundPaint& paint, const world::Land& own, int land,
+                   const world::Biome& biome, std::span<const Planted> plants,
+                   const std::vector<Placed>& placed,
+                   const std::vector<Raised>& town, const Lamplight& lamplight,
+                   Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 
