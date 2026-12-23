@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_APP_WINDOWS_H_
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "client/figures/animator.h"
@@ -55,8 +56,9 @@ struct Windows {
   /// Sends the actions of the windows, each merged into a copy of sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
-                     const Layout& layout, uint32_t pick_up, Settings& settings,
-                     bool* reset_hotbar, Hotbar& hotbar);
+                     const Layout& layout,
+                     const std::optional<protocol::ItemAction>& pick_up,
+                     Settings& settings, bool* reset_hotbar, Hotbar& hotbar);
 
   Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
                          const std::vector<Figure>& figures,

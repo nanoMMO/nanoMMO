@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+#include "common/protocol/drops.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -57,6 +58,11 @@ class Link {
   virtual const protocol::Trade& trade() const = 0;
   virtual const protocol::Duel& duel() const = 0;
   virtual const protocol::Party& party() const = 0;
+
+  virtual const SeenDrops& drops() const = 0;
+
+  /// Oldest first. Clears the queue.
+  virtual std::vector<SeenDrops::Taken> TakeTaken() = 0;
 
   /// Oldest first. Clears the queue.
   virtual std::vector<protocol::Event> TakeEvents() = 0;

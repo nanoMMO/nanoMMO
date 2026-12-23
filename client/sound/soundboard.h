@@ -44,6 +44,8 @@ class Soundboard {
   /// By the land's place in Lands().
   void Arrival(int land);
 
+  void PickUp(bool gold);
+
   void Mention();
 
  private:
@@ -57,6 +59,8 @@ class Soundboard {
   std::map<Ground, Variety> step_varieties_;
   std::array<Takes, 2> slides_;
   Variety slide_variety_;
+  std::array<Takes, 2> pick_ups_;
+  Variety pick_up_variety_;
   SkillSounds skills_;
   Takes skill_clips_;
   std::vector<Cue> due_;

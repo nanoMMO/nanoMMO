@@ -22,7 +22,9 @@ constexpr int kSkillVoices = 3;
 
 Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
                        std::optional<Samples> departure)
-    : slide_variety_(1, kStepPitch, kStepVolume), skills_(skills) {
+    : slide_variety_(1, kStepPitch, kStepVolume),
+      pick_up_variety_(2, kStepPitch, kStepVolume),
+      skills_(skills) {
   for (const Ground ground : kGrounds) {
     Takes& takes = steps_[ground];
     for (int take = 0; take < kStepTakes; ++take) {
@@ -37,6 +39,12 @@ Soundboard::Soundboard(const AudioDevice& device, const SkillTable& skills,
     for (uint32_t take = 1; take <= kSlideTakes; ++take) {
       slides_[drawn].push_back(
           Clip::Load(device, nanommo::Slide(drawn, take), 2));
+    }
+  }
+  for (const bool gold : {false, true}) {
+    for (uint32_t take = 1; take <= kSlideTakes; ++take) {
+      pick_ups_[gold].push_back(
+          Clip::Load(device, nanommo::PickUp(gold, take), 2));
     }
   }
   for (const Stereo& clip : skills_.TakeClips()) {
@@ -102,6 +110,10 @@ void Soundboard::Update(float seconds) {
 }
 
 void Soundboard::Departure() { departure_->Play(volume_, 0.0f, 1.0f); }
+
+void Soundboard::PickUp(bool gold) {
+  Play(pick_ups_[gold], pick_up_variety_, {.volume = 1.0f});
+}
 
 void Soundboard::Mention() { mention_->Play(volume_, 0.0f, 1.0f); }
 

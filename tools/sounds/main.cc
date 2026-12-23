@@ -36,7 +36,7 @@ nanommo::Stereo Both(const nanommo::Samples& one) {
 
 std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
   std::vector<Entry> entries;
-  entries.reserve(nanommo::kGrounds.size() + skills.by_id.size() + 3 +
+  entries.reserve(nanommo::kGrounds.size() + skills.by_id.size() + 5 +
                   nanommo::Lands().size());
   for (const nanommo::Ground ground : nanommo::kGrounds) {
     entries.push_back(
@@ -49,6 +49,11 @@ std::vector<Entry> Entries(const nanommo::SkillTable& skills) {
     entries.push_back(
         {drawn ? "Drawing a weapon" : "Stowing a weapon",
          [drawn](uint32_t seed) { return Both(nanommo::Slide(drawn, seed)); }});
+  }
+  for (const bool gold : {false, true}) {
+    entries.push_back(
+        {gold ? "Picking up gold" : "Picking up an item",
+         [gold](uint32_t seed) { return Both(nanommo::PickUp(gold, seed)); }});
   }
   for (const auto& [id, skill] : skills.by_id) {
     if (skill.look().fx().empty()) {
