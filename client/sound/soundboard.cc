@@ -54,6 +54,8 @@ constexpr float kOthersHit = 0.5f;
 constexpr float kOthers = 0.6f;
 constexpr float kStruckLevel = 0.8f;
 constexpr float kStepLevel = 0.6f;
+// Against a step, for a landing at the full impact.
+constexpr float kLandingLevel = 1.5f;
 constexpr float kSlideLevel = 0.25f;
 
 // Quieter shots are culled.
@@ -460,7 +462,8 @@ Takes::Key Soundboard::StepKey(Ground ground) {
   return {kStep, Number(ground), 0, 0};
 }
 
-void Soundboard::PlayStep(const Scene& scene, const Figure& figure) {
+void Soundboard::PlayStep(const Scene& scene, const Figure& figure,
+                          float loud) {
   const Heard heard = nanommo::Hear(figure.position, scene.ears, scene.right);
   if (heard.volume <= 0.0f) {
     return;
@@ -471,12 +474,13 @@ void Soundboard::PlayStep(const Scene& scene, const Figure& figure) {
     const uint32_t take = kStepTakes * Number(ground) + seed % kStepTakes + 1;
     return Stereo{.left = Step(ground, take)};
   });
-  mixer_.Play({.take = takes_.Now(key),
-               .role = figure.you ? Role::kYourStep : Role::kStep,
-               .volume = heard.volume * kStepLevel * dice_.Between(0.7f, 1.0f),
-               .pan = heard.pan,
-               .pitch = dice_.Between(0.92f, 1.08f),
-               .dry = true});
+  mixer_.Play(
+      {.take = takes_.Now(key),
+       .role = figure.you ? Role::kYourStep : Role::kStep,
+       .volume = heard.volume * kStepLevel * loud * dice_.Between(0.7f, 1.0f),
+       .pan = heard.pan,
+       .pitch = dice_.Between(0.92f, 1.08f),
+       .dry = true});
 }
 
 void Soundboard::Slide(const Scene& scene, const Figure& figure) {
@@ -501,12 +505,19 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
   std::map<uint64_t, const Figure*> walking;
   std::set<uint64_t> around;
   std::map<uint32_t, Wounds> wounds;
+  std::set<uint64_t> aloft;
   for (const Figure& figure : scene.figures) {
     if (nanommo::Hear(figure.position, scene.ears, scene.right).away > kFar) {
       continue;
     }
     around.insert(Who(figure));
     Expect(figure);
+    if (figure.leap.aloft) {
+      aloft.insert(Who(figure));
+    } else if (aloft_.contains(Who(figure))) {
+      PlayStep(scene, figure,
+               std::lerp(1.0f, kLandingLevel, figure.leap.impact));
+    }
     if (const std::optional<Gait> gait = scene.gait(figure)) {
       gaits[Who(figure)] = *gait;
       walking[Who(figure)] = &figure;
@@ -525,6 +536,7 @@ void Soundboard::Hear(const Scene& scene, float seconds) {
     }
   }
   wounds_ = std::move(wounds);
+  aloft_ = std::move(aloft);
   std::erase_if(expected_, [&](uint64_t who) { return !around.contains(who); });
   for (const uint64_t who : footsteps_.Update(gaits)) {
     PlayStep(scene, *walking.at(who));

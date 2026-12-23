@@ -40,6 +40,9 @@ namespace {
 // Seconds.
 constexpr float kSplashing = 0.3f;
 
+// Splash of the softest landing in water, as a share of the hardest.
+constexpr float kSmallSplash = 0.3f;
+
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
 
 // Meters.
@@ -85,6 +88,11 @@ constexpr float kPetAfloat = 0.18f;
 
 // Meters above the terrain from which a position counts as a floor.
 constexpr float kOnTheGround = 0.01f;
+
+// A pet's hop after its owner's take-off, in seconds and meters.
+constexpr float kHopsAfter = 0.12f;
+constexpr float kHopLasts = 0.42f;
+constexpr float kHopHigh = 0.4f;
 
 // Seconds. Particles gather first, then the figure fades in.
 constexpr float kGathering = 0.35f;
@@ -357,11 +365,17 @@ std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   return ablaze;
 }
 
+float HopAfter(const Leap& leap) {
+  const float t = std::clamp((leap.up - kHopsAfter) / kHopLasts, 0.0f, 1.0f);
+  return leap.count > 0 ? 4.0f * kHopHigh * t * (1.0f - t) : 0.0f;
+}
+
 float SlopeUnder(const Figure& figure, const Terrain& terrain) {
   const float x = kHalfBody * std::sin(figure.yaw);
   const float z = kHalfBody * std::cos(figure.yaw);
   const Vector3& at = figure.position;
-  if (at.y > terrain.HeightUnder(at.x, at.y, at.z) + kOnTheGround) {
+  if (!figure.leap.aloft &&
+      at.y > terrain.HeightUnder(at.x, at.y, at.z) + kOnTheGround) {
     return 0.0f;
   }
   return std::atan2(terrain.HeightUnder(at.x + x, at.y, at.z + z) -
@@ -734,6 +748,10 @@ void Renderer::set_figures(std::vector<Figure> figures) {
                      ? 0.0f
                      : Terrain::kSeaLevel - figure.position.y,
                  clock_);
+      if (figure.leap.down <= 0.0f && figure.position.y < Terrain::kSeaLevel) {
+        wake_.Splash(figure.position.x, figure.position.z,
+                     std::lerp(kSmallSplash, 1.0f, figure.leap.impact), clock_);
+      }
     }
   }
   if (falls_ && clock_ - splashed_ >= kSplashing) {
@@ -990,7 +1008,7 @@ void Renderer::Animate(float seconds) {
     pet.figure.position.y = figure.position.y;
     pet.figure.dissolve = figure.dissolve;
     if (terrain_ &&
-        (figure.riding ||
+        (figure.riding || figure.elevation > 0.0f ||
          figure.position.y <= terrain_->HeightUnder(figure.position.x,
                                                     figure.position.y,
                                                     figure.position.z) +
@@ -1003,6 +1021,8 @@ void Renderer::Animate(float seconds) {
                                      .storey = figure.storey}) > 0.0f) {
       pet.figure.position.y =
           std::max(pet.figure.position.y, Terrain::kSeaLevel - kPetAfloat);
+    } else {
+      pet.figure.position.y += HopAfter(figure.leap);
     }
     pets.emplace(Who(figure), std::move(pet));
   }
