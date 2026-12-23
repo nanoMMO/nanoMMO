@@ -22,7 +22,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 
 | File | Part | Holds |
 |---|---|---|
-| figures | `body` | Round-ended limbs between joints of the rig and balls at a joint, which can be mirrored left to right |
+| figures | `body` | Round-ended limbs between joints of the rig, balls at a joint and shells through rings on joints, which can be mirrored left to right |
 | figures | `skins`, `hair_colors` | Colours as 0xRRGGBBAA |
 | figures | `hairs` | Ways to wear the hair, each with a `name`, the `locks` grown on load and `parts` |
 | figures | `skins_by_id` | How many skins a character from before the choice picks from by its id |
@@ -65,7 +65,7 @@ radii of the body.
 
 | File | Rule | Error |
 |---|---|---|
-| figures | A part has a bone, a shape, an end and a radius at each end for a limb, and a size each way for a ball | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way` |
+| figures | A part has a bone, a shape, an end and a radius at each end for a limb, a size each way for a ball, and for a shell two or more rings with a width, on joints of the rig, with straps that end within them | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way`, `a shell on the <bone> needs two rings`, `a shell on the <bone> has a ring without a width`, `a shell on the <bone> shares a ring with no joint, or by more than all of it`, `a shell on the <bone> has a strap past its rings`, `a shell on the <bone> has a strap without a width` |
 | figures | A hair's locks are well formed | `a way to wear the hair: <what is wrong>` |
 | rig | Each joint has a unique name and hangs from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |
 | rig | The walk and the run have a speed and a cycle, with the feet down for part of it | `the <gait> needs a speed and a cycle`, `the <gait>'s feet are down for none of its cycle, or all of it` |
