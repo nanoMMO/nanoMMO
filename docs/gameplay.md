@@ -582,10 +582,11 @@ needs no code.
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
-An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head,
-and a click opens its quests. An NPC left to meet has an ochre speech bubble instead, over its head,
-on the minimap, on the map with its name, and on the compass. Quests in progress are tracked under
-the minimap, with kill counts or with the people left to meet and where they stand, and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
+An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head, and
+a click opens its quests. An NPC left to meet has a speech bubble instead, over its head, on the
+minimap, on the map with its name, and on the compass. Quests in progress are tracked under the
+minimap, with kill counts or with the people left to meet and where they stand, and T opens the
+Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and

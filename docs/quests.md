@@ -61,8 +61,9 @@ know as they came, along with the progress, which spares the database a migratio
 A quest has a giver, asks for either kills or people, and gives a positive count of each prize
 (`common/content/quests.cc`). It asks for each person once, with at least one page of text. Across
 files, its giver and people are in the NPCs file and stand in its land, the spawns of its people
-have a `where`, its monster is in the monsters file and its prizes are in the items file. The content graph also reports a quest with a
-person out of reach of a new player ([Content](content.md)).
+have a `where`, its monster is in the monsters file and its prizes are in the items file. The
+content graph also reports a quest with a person out of reach of a new player
+([Content](content.md)).
 
 ## Recipes
 
