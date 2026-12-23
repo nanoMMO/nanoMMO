@@ -12,6 +12,7 @@
 
 #include <raymath.h>
 
+#include "common/content/crossing.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -343,11 +344,7 @@ class Mason {
 
 Paved::Paved(const world::Paving& paving) {
   for (const world::Square& square : paving.squares()) {
-    squares_.push_back(
-        {.at = {square.x(), square.z()}, .radius = square.across() / 2.0f});
-    const Round& round = squares_.back();
-    least_ = Vector2Min(least_, Vector2SubtractValue(round.at, round.radius));
-    most_ = Vector2Max(most_, Vector2AddValue(round.at, round.radius));
+    Add({.at = {square.x(), square.z()}, .radius = square.across() / 2.0f});
   }
   for (const world::Lane& lane : paving.lanes()) {
     Way way{.half = lane.width() / 2.0f};
@@ -371,6 +368,20 @@ Paved::Paved(const world::Paving& paving) {
     }
     lanes_.push_back(std::move(way));
   }
+}
+
+Paved::Paved(const world::Land& own) : Paved(own.town().paving()) {
+  if (own.has_crossing()) {
+    const world::Crossing& crossing = own.crossing();
+    Add({.at = {crossing.x(), crossing.z()},
+         .radius = crossing.across() / 2.0f + kCrossingSteps});
+  }
+}
+
+void Paved::Add(const Round& round) {
+  squares_.push_back(round);
+  least_ = Vector2Min(least_, Vector2SubtractValue(round.at, round.radius));
+  most_ = Vector2Max(most_, Vector2AddValue(round.at, round.radius));
 }
 
 float Paved::InLane(const Way& way, Vector2 at) {

@@ -59,6 +59,9 @@ class FollowCamera {
               const Terrain& terrain, std::span<const Bulk> bulks,
               float seconds);
 
+  /// Puts the camera behind a player with this yaw. Radians.
+  void Face(float yaw) { yaw_ = yaw + PI; }
+
   /// Rotates a direction from camera space to world space around the y axis.
   Vector3 Relative(Vector3 direction) const;
 

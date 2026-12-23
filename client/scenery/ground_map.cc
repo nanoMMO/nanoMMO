@@ -151,6 +151,7 @@ std::vector<PointLight> WindowLights(std::span<const Mesh> meshes) {
     Vector3 sum;
     Vector3 out;
     float area;
+    std::array<float, 3> color;
   };
   // In meters, for the panes of one window, and in square meters.
   constexpr float kApart = 1.7f;
@@ -178,7 +179,16 @@ std::vector<PointLight> WindowLights(std::span<const Mesh> meshes) {
                    Vector3DotProduct(window.out, out) > 0.5f;
           });
       if (known == windows.end()) {
-        windows.push_back({at, Vector3Scale(at, area), out, area});
+        // Blue panes shine in their color.
+        const unsigned char* pane = &mesh.colors[4 * corner];
+        const auto cold = [pane](int channel) {
+          const float share = static_cast<float>(pane[channel]) / 255.0f;
+          return 0.6f * share * share;
+        };
+        windows.push_back({at, Vector3Scale(at, area), out, area,
+                           pane[2] > pane[0]
+                               ? std::array{cold(0), cold(1), cold(2)}
+                               : kWindow});
       } else {
         known->sum = known->sum + Vector3Scale(at, area);
         known->area += area;
@@ -196,7 +206,8 @@ std::vector<PointLight> WindowLights(std::span<const Mesh> meshes) {
     lights.push_back(
         {.at = Vector3Scale(window.sum, 1.0f / window.area) +
                Vector3Scale(window.out, kOut),
-         .color = {kWindow[0] * shine, kWindow[1] * shine, kWindow[2] * shine},
+         .color = {window.color[0] * shine, window.color[1] * shine,
+                   window.color[2] * shine},
          .reach = kReach});
   }
   return lights;
