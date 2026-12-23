@@ -59,6 +59,10 @@ in the repo.
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
   lifted out of it.
+- A standing figure plays stances, fidgets and, after a fight, a ready stance over the idle, picked by
+  its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
+  (`Rigging::Pose` in `client/figures/rigged.cc`), in the order of the diagram in
+  `client/figures/rigged.h`, with the feet and the hands placed by inverse kinematics.
 - The walk and the run are parameters, which set the speed, the step time and the share of it a
   foot is down, foot lift, stance width, hip drop, bob and sway, lean, hip and chest turn, arm swing,
   and heel and toe roll.
@@ -231,8 +235,8 @@ skill (`Key` in `common/content/skills.proto`).
 - A key turns some of 13 joints (`Joint`, mapped to bones by `kJointBones` in `client/figures/moves.h`), or
   bones by their `bone` name, such as a cat's `Tail1`, by a pitch, yaw and roll in degrees about the
   player's left, up and forward axes, by the right-hand rule. A figure without a named bone stands
-  as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift` and `ahead`
-  move the whole body in metres, for a jump or a lunge.
+  as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift`, `ahead` and
+  `aside` move the whole body in meters, for a jump or a lunge.
 - Before the first key the move is the clip under it (the idle), and after the last it holds that
   key, usually the clip again, unless a turn is a whole one, as in Whirlwind's two turns.
 - The content checks refuse keys that go back in time or run past the end of the skill.
@@ -242,6 +246,7 @@ skill (`Key` in `common/content/skills.proto`).
 | `SMOOTH` | slowly away, slowly in |
 | `SNAP` | fast away, slowly in, for a strike |
 | `GATHER` | slowly away, then fast, for a wind-up |
+| `SETTLE` | fast away, a tenth past the key and back, for a body that comes to rest |
 
 `client/figures/moves.cc` poses the clips, then turns the bones parent first, each joint taking the bones
 below it along, which makes a chest turn move the arms and the head. Turns are about the axes as the

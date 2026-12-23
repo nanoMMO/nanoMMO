@@ -104,6 +104,9 @@ struct Figure {
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
   uint32_t stance = 0;
   uint32_t emote = 0;
+  /// What the figure held before `to`, if `from` is idle.
+  uint32_t from_stance = 0;
+  uint32_t from_emote = 0;
   /// Each is drawn where it is, and the body without it.
   std::vector<Loose> loose;
 };

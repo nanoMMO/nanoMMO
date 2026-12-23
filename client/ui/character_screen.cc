@@ -62,7 +62,7 @@ void CharacterScreen::Render(const Renderer& renderer) {
   idle.to_time = static_cast<float>(GetTime());
   idle.blend = 1.0f;
   idle.riding = false;
-  idle.stows = {};
+  idle.stows.fill(kKept);
   const int height = std::max(
       static_cast<int>(kPreviewShare * static_cast<float>(GetRenderHeight())),
       1);

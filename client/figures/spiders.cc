@@ -10,6 +10,8 @@
 
 #include <raymath.h>
 
+#include "client/figures/idles.h"
+
 namespace nanommo {
 
 namespace {
@@ -393,6 +395,66 @@ Vector3 Stabbed(int leg) {
           -0.14f};
 }
 
+// Seconds of an idle, and of its start and its end.
+constexpr float kFuss = 3.2f;
+constexpr float kFussEases = 0.4f;
+constexpr uint32_t kFussDie = 200;
+
+// What a standing spider does, by its id and the time. `share` is in [0, 1].
+struct Fuss {
+  enum class What { kClean, kFeel, kBounce };
+  What what = What::kClean;
+  int leg = kStrikingLeft;
+  float seconds = 0.0f;
+  float share = 0.0f;
+};
+
+Fuss FussOf(const Figure& figure) {
+  const bool stands = figure.to == protocol::MOTION_IDLE;
+  if (!stands &&
+      (figure.from != protocol::MOTION_IDLE || figure.blend >= 1.0f)) {
+    return {};
+  }
+  const float seconds = stands ? figure.to_time : figure.from_time;
+  const int slot = FidgetSlot(figure.id, seconds, kFuss);
+  const float into = seconds - FidgetStart(figure.id, slot, kFuss, kFuss);
+  if (into <= 0.0f || into >= kFuss) {
+    return {};
+  }
+  const auto roll = [&](uint32_t die) {
+    return Chance(figure.id, static_cast<uint32_t>(slot), kFussDie + die);
+  };
+  return {.what = static_cast<Fuss::What>(3.0f * roll(0)),
+          .leg = roll(1) < 0.5f ? kStrikingLeft : kStrikingRight,
+          .seconds = into,
+          .share = Ease(std::min(into, kFuss - into) / kFussEases) *
+                   (stands ? 1.0f : 1.0f - figure.blend)};
+}
+
+float Wave(float hertz, float seconds) {
+  return std::sin(2.0f * kPi * hertz * seconds);
+}
+
+void Pose(WalkingSpider& s, const Fuss& fuss) {
+  if (fuss.what == Fuss::What::kBounce) {
+    s.height += 0.35f * kStand * kScale * s.size * fuss.share *
+                Wave(1.6f, fuss.seconds);
+  } else {
+    s.pitch += 0.14f * fuss.share;
+  }
+}
+
+// From the hip. The forelegs rub each other at the fangs, or one feels ahead.
+Vector3 Fussing(int leg, const Fuss& fuss) {
+  const float side = leg == kStrikingLeft ? 1.0f : -1.0f;
+  if (fuss.what == Fuss::What::kClean) {
+    return {0.13f, -0.012f * side,
+            0.03f + 0.055f * side * Wave(2.2f, fuss.seconds)};
+  }
+  return {0.22f, side * 0.05f + 0.11f * Wave(0.7f, fuss.seconds),
+          0.04f + 0.07f * Wave(1.1f, fuss.seconds)};
+}
+
 Vector3 Curled(int leg) {
   const float angle = kMounts[leg].angle;
   return {0.07f * std::cos(angle), 0.07f * std::sin(angle), -0.02f};
@@ -491,10 +553,11 @@ void Spiders::Update(const std::vector<Figure>& figures, float seconds,
 
 std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
   const auto found = spiders_.find(figure.id);
-  const WalkingSpider s =
-      found != spiders_.end()
-          ? found->second
-          : Placed(figure, Ground{.flat = figure.position.y});
+  WalkingSpider s = found != spiders_.end()
+                        ? found->second
+                        : Placed(figure, Ground{.flat = figure.position.y});
+  const Fuss fuss = FussOf(figure);
+  Pose(s, fuss);
   const Frame f = FrameOf(s, figure);
   const Color tint = figure.color;
   std::vector<SpiderPart> parts;
@@ -516,6 +579,10 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
     const Vector3 hip = Into(f, {m.x, m.y, 0.0f});
     Vector3 to = Local(f, Vector3Subtract(s.legs[leg].foot, hip));
     if (leg == kStrikingLeft || leg == kStrikingRight) {
+      if (fuss.what == Fuss::What::kClean ||
+          (fuss.what == Fuss::What::kFeel && fuss.leg == leg)) {
+        to = Vector3Lerp(to, Fussing(leg, fuss), fuss.share);
+      }
       to = Vector3Lerp(to, Raised(leg), s.rear);
       to = Vector3Lerp(to, Stabbed(leg), s.stab);
     }
