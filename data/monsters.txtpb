@@ -103,6 +103,8 @@ kinds {
   loot { item: 6 chance: 0.25 }
   loot { item: 7 chance: 0.25 }
   loot { item: 26 chance: 0.05 }
+  loot { item: 43 chance: 0.05 }
+  loot { item: 44 chance: 0.05 }
   gold { min: 6 max: 14 }
   skills {
     id: 1
@@ -150,6 +152,8 @@ kinds {
   loot { item: 11 chance: 0.3 }
   loot { item: 23 chance: 0.05 }
   loot { item: 29 chance: 0.05 }
+  loot { item: 45 chance: 0.05 }
+  loot { item: 48 chance: 0.05 }
   gold { min: 40 max: 90 }
   # Uses the first skill of its phase that is ready.
   skills {
@@ -903,6 +907,10 @@ kinds {
   loot { item: 15 chance: 0.25 }
   loot { item: 3 chance: 0.5 min: 1 max: 3 }
   loot { item: 7 chance: 0.15 }
+  loot { item: 45 chance: 0.04 }
+  loot { item: 46 chance: 0.06 }
+  loot { item: 47 chance: 0.06 }
+  loot { item: 48 chance: 0.06 }
   gold { min: 8 max: 20 }
   skills {
     id: 1

@@ -1335,6 +1335,989 @@ items {
   }
 }
 items {
+  id: 43
+  name: "Riveted Jerkin"
+  equip {
+    slot: SLOT_BODY
+    modifiers { stat: STAT_ARMOUR amount: 2 }
+    modifiers { stat: STAT_HEALTH amount: 10 }
+  }
+  look {
+    tint: 0x7A4E2CFF
+    # Jerkin.
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine2"
+      from: "Spine1"
+      from_offset { y: 0.02 }
+      to: "Neck"
+      to_offset { y: -0.1 }
+      start_radius: 0.122
+      end_radius: 0.142
+      flatten: 0.68
+      color: 0x6E4526FF
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine"
+      from: "Hips"
+      from_offset { y: 0.04 }
+      to: "Spine1"
+      start_radius: 0.117
+      end_radius: 0.122
+      flatten: 0.72
+      color: 0x6E4526FF
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x6E4526FF
+      shell {
+        sides: 16
+        rings { bone: "Neck" at { y: 0.02 z: 0.005 } width: 0.085 depth: 0.082 }
+        rings { at { y: 0.15 } width: 0.12 depth: 0.096 }
+        rings { at { y: 0.115 } width: 0.154 depth: 0.108 }
+        rings { at { y: 0.07 } width: 0.178 depth: 0.122 }
+        rings { at { y: -0.02 } width: 0.177 depth: 0.13 }
+        rings { bone: "Spine1" width: 0.162 depth: 0.12 }
+        rings { bone: "Spine" width: 0.155 depth: 0.116 }
+        rings { bone: "Hips" at { y: 0.03 } width: 0.16 depth: 0.122 }
+        straps { from_turn: 0 from_ring: 0.9 to_turn: 0 to_ring: 6.9 width: 0.05 height: 0.006 color: 0x4A2D1AFF }
+        straps { from_turn: -13 from_ring: 2.2 to_turn: -13 to_ring: 6.6 studs: 7 height: 0.006 stud: 0.007 }
+        straps { from_turn: 13 from_ring: 2.2 to_turn: 13 to_ring: 6.6 studs: 7 height: 0.006 stud: 0.007 }
+        straps { from_turn: 58 from_ring: 1.3 to_turn: 48 to_ring: 6.9 width: 0.024 height: 0.005 color: 0x55351FFF studs: 6 }
+        straps { from_turn: -58 from_ring: 1.3 to_turn: -48 to_ring: 6.9 width: 0.024 height: 0.005 color: 0x55351FFF studs: 6 }
+        straps { from_turn: 100 from_ring: 4.6 to_turn: 260 to_ring: 4.6 width: 0.03 height: 0.005 color: 0x55351FFF studs: 8 }
+        straps { from_turn: 122 from_ring: 1.3 to_turn: 140 to_ring: 6.9 width: 0.024 height: 0.005 color: 0x55351FFF studs: 6 }
+        straps { from_turn: -122 from_ring: 1.3 to_turn: -140 to_ring: 6.9 width: 0.024 height: 0.005 color: 0x55351FFF studs: 6 }
+      }
+    }
+    # Mail.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Neck"
+      color: 0x5E6057FF
+      shell {
+        sides: 14
+        lames: 2
+        flare: 0.004
+        mottle: 0.12
+        rim: 0.008
+        rim_color: 0x8E9083FF
+        rings { at { y: 0.06 } width: 0.074 depth: 0.074 }
+        rings { at { y: 0.012 } width: 0.098 depth: 0.094 with: "Spine2" share: 0.6 }
+      }
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftArm"
+      size { x: 0.072 y: 0.072 z: 0.072 }
+      color: 0x5E6057FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0x5E6057FF
+      mirrored: true
+      shell {
+        sides: 14
+        lames: 6
+        flare: 0.005
+        mottle: 0.12
+        rim: 0.009
+        rim_color: 0x8E9083FF
+        rings { at { x: -0.03 } width: 0.078 depth: 0.082 with: "Spine2" share: 0.4 }
+        rings { at { x: 0.02 } width: 0.078 depth: 0.08 }
+        rings { at { x: 0.07 } width: 0.078 }
+        rings { at { x: 0.12 } width: 0.077 }
+        rings { at { x: 0.17 } width: 0.077 }
+        rings { at { x: 0.22 } width: 0.078 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x5E6057FF
+      shell {
+        sides: 24
+        lames: 7
+        flare: 0.006
+        mottle: 0.12
+        rim: 0.01
+        rim_color: 0x8E9083FF
+        rings { at { y: 0.05 } width: 0.164 depth: 0.126 }
+        rings { at { y: -0.0 } width: 0.176 depth: 0.136 with: "LeftUpLeg" share: 0.15 split: true }
+        rings { at { y: -0.05 } width: 0.188 depth: 0.146 with: "LeftUpLeg" share: 0.3 split: true }
+        rings { at { y: -0.1 } width: 0.198 depth: 0.153 with: "LeftUpLeg" share: 0.45 split: true }
+        rings { at { y: -0.15 } width: 0.206 depth: 0.159 with: "LeftUpLeg" share: 0.55 split: true }
+        rings { at { y: -0.2 } width: 0.213 depth: 0.164 with: "LeftUpLeg" share: 0.62 split: true }
+        rings { at { y: -0.25 } width: 0.219 depth: 0.168 with: "LeftUpLeg" share: 0.68 split: true }
+      }
+    }
+    # Shoulder caps.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0x55351FFF
+      mirrored: true
+      shell {
+        facing { y: 1 }
+        sweep: 190
+        sides: 8
+        thickness: 0.009
+        rim: 0.012
+        rim_color: 0x7A4E2CFF
+        point: 0.03
+        rings { at { x: -0.075 } width: 0.05 depth: 0.045 }
+        rings { at { x: -0.045 } width: 0.078 depth: 0.077 }
+        rings { at { x: 0.01 } width: 0.091 depth: 0.091 }
+        rings { at { x: 0.08 } width: 0.093 depth: 0.095 }
+        straps { from_turn: -80 from_ring: 2.75 to_turn: 80 to_ring: 2.75 studs: 6 stud: 0.007 }
+        straps { from_turn: -60 from_ring: 1.4 to_turn: 60 to_ring: 1.4 studs: 4 stud: 0.007 }
+      }
+    }
+    # Belt.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x3C2415FF
+      shell {
+        sides: 16
+        thickness: 0.009
+        rings { at { y: 0.105 } width: 0.172 depth: 0.133 }
+        rings { at { y: 0.045 } width: 0.176 depth: 0.137 }
+        straps { from_turn: 40 from_ring: 0.5 to_turn: 320 to_ring: 0.5 studs: 10 stud: 0.008 }
+        straps { from_turn: -30 from_ring: 0.5 to_turn: 30 to_ring: 0.5 width: 0.046 height: 0.004 color: 0x3C2415FF buckles: 0.5 metal: 0xB08A48FF }
+      }
+    }
+    # Bracers.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftForeArm"
+      color: 0x55351FFF
+      mirrored: true
+      shell {
+        facing { y: 1 }
+        sides: 10
+        thickness: 0.007
+        rim: 0.009
+        rim_color: 0x7A4E2CFF
+        rings { at { x: 0.09 } width: 0.063 }
+        rings { at { x: 0.17 } width: 0.06 }
+        rings { at { x: 0.25 } width: 0.056 }
+        straps { from_turn: 0 from_ring: 0.2 to_turn: 0 to_ring: 1.8 studs: 3 stud: 0.008 }
+        straps { from_turn: -180 from_ring: 1 to_turn: 180 to_ring: 1 width: 0.02 height: 0.005 color: 0x3C2415FF buckles: 0.7 }
+      }
+    }
+  }
+}
+items {
+  id: 44
+  name: "Mail Leggings"
+  equip {
+    slot: SLOT_LEGS
+    modifiers { stat: STAT_ARMOUR amount: 1 }
+    modifiers { stat: STAT_HEALTH amount: 5 }
+  }
+  look {
+    tint: 0x5E6057FF
+    parts {
+      shape: SHAPE_BALL
+      bone: "Hips"
+      from_offset { y: 0.005 }
+      size { x: 0.132 y: 0.092 z: 0.092 }
+      color: 0x4A3A2EFF
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftUpLeg"
+      size { x: 0.096 y: 0.096 z: 0.096 }
+      color: 0x5E6057FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftLeg"
+      size { x: 0.077 y: 0.077 z: 0.077 }
+      color: 0x5E6057FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x4A3A2EFF
+      shell {
+        sides: 12
+        rings { at { y: 0.06 } width: 0.142 depth: 0.106 }
+        rings { at { y: -0.02 } width: 0.156 depth: 0.114 }
+        rings { at { y: -0.08 } width: 0.15 depth: 0.108 }
+        rings { at { y: -0.115 } width: 0.03 depth: 0.04 }
+        rings { at { y: -0.12 } width: 0.001 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftUpLeg"
+      color: 0x5E6057FF
+      mirrored: true
+      shell {
+        sides: 12
+        lames: 13
+        flare: 0.004
+        mottle: 0.12
+        rim: 0.009
+        rim_color: 0x8E9083FF
+        rings { at { y: 0.05 } width: 0.07 depth: 0.09 with: "Hips" share: 0.6 }
+        rings { at { y: -0.03 z: 0.001 } width: 0.09 depth: 0.098 with: "Hips" share: 0.2 }
+        rings { at { y: -0.15 z: 0.003 } width: 0.089 }
+        rings { at { y: -0.33 z: 0.007 } width: 0.077 }
+        rings { at { y: -0.402 z: 0.009 } width: 0.075 }
+        rings { bone: "LeftLeg" width: 0.073 with: "LeftUpLeg" share: 0.5 }
+        rings { bone: "LeftLeg" at { y: -0.028 z: -0.003 } width: 0.073 }
+        rings { bone: "LeftLeg" at { y: -0.12 z: -0.011 } width: 0.07 }
+        rings { bone: "LeftLeg" at { y: -0.22 z: -0.02 } width: 0.062 }
+        rings { bone: "LeftLeg" at { y: -0.38 z: -0.035 } width: 0.058 }
+      }
+    }
+    # Knee pads.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftLeg"
+      color: 0x55351FFF
+      mirrored: true
+      shell {
+        sweep: 140
+        sides: 6
+        thickness: 0.009
+        rim: 0.01
+        rim_color: 0x7A4E2CFF
+        rings { at { y: 0.06 } width: 0.08 with: "LeftUpLeg" share: 1 }
+        rings { width: 0.086 with: "LeftUpLeg" share: 1 }
+        rings { at { y: -0.07 } width: 0.08 with: "LeftUpLeg" share: 1 }
+        straps { from_turn: -45 from_ring: 1 to_turn: 45 to_ring: 1 studs: 3 stud: 0.009 }
+        straps { from_turn: 68 from_ring: 1.4 to_turn: 292 to_ring: 1.4 width: 0.02 height: 0.005 color: 0x3C2415FF }
+      }
+    }
+  }
+}
+items {
+  id: 45
+  name: "Steel Breastplate"
+  equip {
+    slot: SLOT_BODY
+    modifiers { stat: STAT_ARMOUR amount: 3 }
+    modifiers { stat: STAT_HEALTH amount: 10 }
+  }
+  look {
+    tint: 0x74766AFF
+    # Arming coat.
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine2"
+      from: "Spine1"
+      from_offset { y: 0.02 }
+      to: "Neck"
+      to_offset { y: -0.1 }
+      start_radius: 0.122
+      end_radius: 0.142
+      flatten: 0.68
+      color: 0x4A3F3AFF
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine"
+      from: "Hips"
+      from_offset { y: 0.04 }
+      to: "Spine1"
+      start_radius: 0.117
+      end_radius: 0.122
+      flatten: 0.72
+      color: 0x4A3F3AFF
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftHand"
+      size { x: 0.056 y: 0.056 z: 0.056 }
+      color: 0x3A2C24FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftForeArm"
+      size { x: 0.0635 y: 0.0635 z: 0.0635 }
+      color: 0x4A3F3AFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x4A3F3AFF
+      shell {
+        sides: 14
+        rings { bone: "Neck" at { y: 0.02 z: 0.005 } width: 0.085 depth: 0.082 }
+        rings { at { y: 0.15 } width: 0.12 depth: 0.096 }
+        rings { at { y: 0.115 } width: 0.152 depth: 0.106 }
+        rings { at { y: 0.07 } width: 0.174 depth: 0.118 }
+        rings { at { y: -0.02 } width: 0.172 depth: 0.126 }
+        rings { bone: "Spine1" width: 0.156 depth: 0.115 }
+        rings { bone: "Spine" width: 0.148 depth: 0.11 }
+        rings { bone: "Hips" width: 0.156 depth: 0.118 }
+        rings { bone: "Hips" at { y: -0.08 } width: 0.162 depth: 0.122 }
+      }
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftArm"
+      size { x: 0.074 y: 0.074 z: 0.074 }
+      color: 0x4A3F3AFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0x4A3F3AFF
+      mirrored: true
+      shell {
+        sides: 10
+        rings { at { x: -0.05 } width: 0.08 depth: 0.084 with: "Spine2" share: 0.5 }
+        rings { at { x: 0.03 } width: 0.077 depth: 0.08 }
+        rings { at { x: 0.15 } width: 0.069 }
+        rings { at { x: 0.262 } width: 0.063 }
+        rings { bone: "LeftForeArm" width: 0.062 with: "LeftArm" share: 0.5 }
+        rings { bone: "LeftForeArm" at { x: 0.028 } width: 0.061 }
+        rings { bone: "LeftForeArm" at { x: 0.2 } width: 0.054 }
+        rings { bone: "LeftForeArm" at { x: 0.265 } width: 0.05 }
+      }
+    }
+    # Breastplate and backplate.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x74766AFF
+      shell {
+        sweep: 184
+        sides: 10
+        thickness: 0.012
+        rim: 0.012
+        rim_color: 0xB0B1A2FF
+        ridge: 0.03
+        mottle: 0.08
+        rings { at { y: 0.12 } width: 0.16 depth: 0.116 }
+        rings { at { y: 0.07 } width: 0.187 depth: 0.134 }
+        rings { at { y: -0.03 } width: 0.188 depth: 0.15 }
+        rings { bone: "Spine1" width: 0.176 depth: 0.142 }
+        rings { bone: "Spine" at { y: 0.02 } width: 0.164 depth: 0.126 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0x68695DFF
+      shell {
+        facing { z: -1 }
+        sweep: 176
+        sides: 8
+        thickness: 0.01
+        rim: 0.012
+        rim_color: 0xB0B1A2FF
+        mottle: 0.08
+        rings { at { y: 0.12 } width: 0.158 depth: 0.112 }
+        rings { at { y: 0.07 } width: 0.184 depth: 0.126 }
+        rings { at { y: -0.03 } width: 0.184 depth: 0.134 }
+        rings { bone: "Spine1" width: 0.17 depth: 0.124 }
+        rings { bone: "Spine" at { y: 0.02 } width: 0.16 depth: 0.118 }
+        straps { from_turn: -60 from_ring: 2.4 to_turn: 60 to_ring: 2.4 width: 0.026 height: 0.005 color: 0x4A2F1EFF buckles: 0.5 }
+      }
+    }
+    # Gorget.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Neck"
+      color: 0x7F8174FF
+      shell {
+        sides: 14
+        thickness: 0.01
+        lames: 2
+        flare: 0.01
+        rim: 0.009
+        rim_color: 0xB0B1A2FF
+        rings { at { y: 0.065 z: 0 } width: 0.12 depth: 0.118 tilt: 0.014 }
+        rings { at { y: 0.03 } width: 0.104 depth: 0.1 with: "Spine2" share: 0.4 }
+        rings { at { y: -0.03 } width: 0.13 depth: 0.112 with: "Spine2" share: 0.9 }
+      }
+    }
+    # Pauldrons.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0x74766AFF
+      mirrored: true
+      shell {
+        facing { y: 1 }
+        sweep: 220
+        sides: 10
+        lames: 4
+        thickness: 0.009
+        flare: 0.012
+        rim: 0.009
+        rim_color: 0xB0B1A2FF
+        mottle: 0.08
+        rings { at { x: -0.09 } width: 0.05 depth: 0.045 }
+        rings { at { x: -0.05 } width: 0.09 depth: 0.088 }
+        rings { at { x: 0.01 } width: 0.103 depth: 0.103 }
+        rings { at { x: 0.08 } width: 0.098 depth: 0.1 }
+        rings { at { x: 0.16 } width: 0.084 depth: 0.085 }
+      }
+    }
+    # Elbows and forearms.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftForeArm"
+      color: 0x7F8174FF
+      mirrored: true
+      shell {
+        facing { y: 1 }
+        sweep: 200
+        sides: 6
+        thickness: 0.008
+        rim: 0.008
+        rim_color: 0xB0B1A2FF
+        ridge: 0.016
+        rings { at { x: -0.05 } width: 0.07 with: "LeftArm" share: 1 }
+        rings { width: 0.08 with: "LeftArm" share: 1 }
+        rings { at { x: 0.05 } width: 0.07 with: "LeftArm" share: 1 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftForeArm"
+      color: 0x74766AFF
+      mirrored: true
+      shell {
+        facing { y: 1 }
+        sides: 10
+        thickness: 0.008
+        rim: 0.009
+        rim_color: 0xB0B1A2FF
+        mottle: 0.08
+        rings { at { x: 0.07 } width: 0.068 }
+        rings { at { x: 0.17 } width: 0.063 }
+        rings { at { x: 0.25 } width: 0.06 }
+        rings { at { x: 0.285 } width: 0.072 }
+      }
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftHand"
+      from_offset { x: 0.05 }
+      size { x: 0.068 y: 0.066 z: 0.067 }
+      color: 0x3A2C24FF
+      mirrored: true
+    }
+    # Faulds.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x68695DFF
+      shell {
+        sides: 16
+        lames: 3
+        thickness: 0.009
+        flare: 0.012
+        rim: 0.009
+        rim_color: 0xB0B1A2FF
+        mottle: 0.08
+        rings { at { y: 0.12 } width: 0.164 depth: 0.126 }
+        rings { at { y: 0.03 } width: 0.176 depth: 0.136 }
+        rings { at { y: -0.09 } width: 0.196 depth: 0.152 with: "LeftUpLeg" share: 0.3 split: true }
+      }
+    }
+    # Belt.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x4A2F1EFF
+      shell {
+        sides: 16
+        thickness: 0.008
+        rings { at { y: 0.125 } width: 0.174 depth: 0.138 }
+        rings { at { y: 0.09 } width: 0.18 depth: 0.143 }
+        straps { from_turn: -24 from_ring: 0.5 to_turn: 24 to_ring: 0.5 width: 0.028 height: 0.004 color: 0x4A2F1EFF buckles: 0.5 metal: 0xB08A48FF }
+      }
+    }
+  }
+}
+items {
+  id: 46
+  name: "Steel Leg Plates"
+  equip {
+    slot: SLOT_LEGS
+    modifiers { stat: STAT_ARMOUR amount: 1 }
+    modifiers { stat: STAT_HEALTH amount: 5 }
+  }
+  look {
+    tint: 0x74766AFF
+    parts {
+      shape: SHAPE_BALL
+      bone: "Hips"
+      from_offset { y: 0.005 }
+      size { x: 0.132 y: 0.092 z: 0.092 }
+      color: 0x4A3F3AFF
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftUpLeg"
+      size { x: 0.093 y: 0.093 z: 0.093 }
+      color: 0x4A3F3AFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftLeg"
+      size { x: 0.075 y: 0.075 z: 0.075 }
+      color: 0x4A3F3AFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x4A3F3AFF
+      shell {
+        sides: 12
+        rings { at { y: 0.06 } width: 0.142 depth: 0.106 }
+        rings { at { y: -0.02 } width: 0.156 depth: 0.114 }
+        rings { at { y: -0.08 } width: 0.15 depth: 0.108 }
+        rings { at { y: -0.115 } width: 0.03 depth: 0.04 }
+        rings { at { y: -0.12 } width: 0.001 }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftUpLeg"
+      color: 0x4A3F3AFF
+      mirrored: true
+      shell {
+        sides: 10
+        rings { at { y: 0.05 } width: 0.07 depth: 0.09 with: "Hips" share: 0.6 }
+        rings { at { y: -0.03 z: 0.001 } width: 0.09 depth: 0.098 with: "Hips" share: 0.2 }
+        rings { at { y: -0.14 z: 0.003 } width: 0.09 }
+        rings { at { y: -0.32 z: 0.007 } width: 0.078 }
+        rings { at { y: -0.402 z: 0.009 } width: 0.075 }
+        rings { bone: "LeftLeg" width: 0.073 with: "LeftUpLeg" share: 0.5 }
+        rings { bone: "LeftLeg" at { y: -0.028 z: -0.003 } width: 0.073 }
+        rings { bone: "LeftLeg" at { y: -0.06 z: -0.005 } width: 0.071 }
+        rings { bone: "LeftLeg" at { y: -0.2 z: -0.018 } width: 0.068 }
+        rings { bone: "LeftLeg" at { y: -0.38 z: -0.035 } width: 0.06 }
+      }
+    }
+    # Tassets.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftUpLeg"
+      color: 0x74766AFF
+      mirrored: true
+      shell {
+        facing { x: 0.4 z: 0.9 }
+        sweep: 190
+        sides: 8
+        thickness: 0.009
+        rim: 0.01
+        rim_color: 0xB0B1A2FF
+        ridge: 0.012
+        mottle: 0.08
+        point: 0.02
+        rings { at { y: -0.06 } width: 0.1 }
+        rings { at { y: -0.2 } width: 0.097 }
+        rings { at { y: -0.33 } width: 0.088 }
+        straps { from_turn: 88 from_ring: 1.2 to_turn: 272 to_ring: 1.2 width: 0.022 height: 0.005 color: 0x4A2F1EFF buckles: 0.4 }
+      }
+    }
+    # Knees.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftLeg"
+      color: 0x7F8174FF
+      mirrored: true
+      shell {
+        sweep: 190
+        sides: 8
+        thickness: 0.009
+        rim: 0.009
+        rim_color: 0xB0B1A2FF
+        peak: 0.012
+        point: 0.02
+        ridge: 0.018
+        rings { at { y: 0.07 } width: 0.08 with: "LeftUpLeg" share: 1 }
+        rings { width: 0.09 with: "LeftUpLeg" share: 1 }
+        rings { at { y: -0.07 } width: 0.08 with: "LeftUpLeg" share: 1 }
+      }
+    }
+  }
+}
+items {
+  id: 47
+  name: "Steel Boots"
+  equip {
+    slot: SLOT_FEET
+    modifiers { stat: STAT_ARMOUR amount: 1 }
+    modifiers { stat: STAT_HEALTH amount: 5 }
+  }
+  look {
+    tint: 0x74766AFF
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftLeg"
+      color: 0x74766AFF
+      mirrored: true
+      shell {
+        sides: 10
+        thickness: 0.009
+        rim: 0.01
+        rim_color: 0xB0B1A2FF
+        ridge: 0.012
+        mottle: 0.08
+        peak: 0.025
+        rings { at { y: -0.12 z: -0.011 } width: 0.09 depth: 0.092 }
+        rings { at { y: -0.2 z: -0.018 } width: 0.086 depth: 0.088 }
+        rings { at { y: -0.34 z: -0.031 } width: 0.072 depth: 0.076 }
+        rings { bone: "LeftFoot" at { y: 0.03 z: 0.002 } width: 0.071 depth: 0.076 with: "LeftLeg" share: 1 }
+        straps { from_turn: 90 from_ring: 0.8 to_turn: 270 to_ring: 0.8 width: 0.022 height: 0.005 color: 0x4A2F1EFF }
+        straps { from_turn: 90 from_ring: 1.8 to_turn: 270 to_ring: 1.8 width: 0.022 height: 0.005 color: 0x4A2F1EFF }
+      }
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftFoot"
+      from_offset { y: 0.01 z: 0.0 }
+      size { x: 0.07 y: 0.07 z: 0.078 }
+      color: 0x4A3F3AFF
+      mirrored: true
+    }
+    # Sabatons.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftFoot"
+      color: 0x68695DFF
+      mirrored: true
+      shell {
+        facing { y: 1 }
+        sides: 10
+        lames: 5
+        flare: 0.008
+        thickness: 0.006
+        rim: 0.006
+        rim_color: 0xB0B1A2FF
+        rings { at { y: -0.022 z: -0.095 } width: 0.045 depth: 0.04 }
+        rings { at { y: -0.01 z: -0.06 } width: 0.066 depth: 0.062 }
+        rings { at { y: -0.01 z: 0.02 } width: 0.07 depth: 0.07 }
+        rings { at { y: -0.03 z: 0.1 } width: 0.075 depth: 0.05 }
+        rings { bone: "LeftToeBase" at { y: 0.036 z: 0.1 } width: 0.066 depth: 0.038 }
+        rings { bone: "LeftToeBase" at { y: 0.026 z: 0.17 } width: 0.02 depth: 0.014 }
+      }
+    }
+    # Heel and tip.
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftFoot"
+      from_offset { y: -0.022 z: -0.085 }
+      size { x: 0.05 y: 0.045 z: 0.026 }
+      color: 0x68695DFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftToeBase"
+      from_offset { y: 0.026 z: 0.165 }
+      size { x: 0.03 y: 0.024 z: 0.022 }
+      color: 0x68695DFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftFoot"
+      from_offset { y: -0.066 z: -0.045 }
+      to: "LeftToe_End"
+      to_offset { y: 0.006 z: -0.005 }
+      start_radius: 0.076
+      end_radius: 0.072
+      flatten: 0.2
+      color: 0x2A211CFF
+      mirrored: true
+    }
+  }
+}
+items {
+  id: 48
+  name: "Steel Helm"
+  equip {
+    slot: SLOT_HEAD
+    modifiers { stat: STAT_ARMOUR amount: 1 }
+    modifiers { stat: STAT_HEALTH amount: 5 }
+  }
+  look {
+    tint: 0x74766AFF
+    covers_hair: true
+    # Skull.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x74766AFF
+      shell {
+        sides: 14
+        mottle: 0.08
+        ridge: 0.012
+        rings { at { y: 0.332 z: 0.01 } width: 0.001 }
+        rings { at { y: 0.32 z: 0.01 } width: 0.07 depth: 0.074 }
+        rings { at { y: 0.285 z: 0.01 } width: 0.134 depth: 0.14 }
+        rings { at { y: 0.23 z: 0.01 } width: 0.178 depth: 0.186 }
+        rings { at { y: 0.175 z: 0.01 } width: 0.196 depth: 0.206 }
+      }
+    }
+    # Brow band.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x55564CFF
+      shell {
+        sides: 14
+        thickness: 0.012
+        rim: 0.007
+        rim_color: 0xB0B1A2FF
+        rings { at { y: 0.212 z: 0.01 } width: 0.198 depth: 0.208 }
+        rings { at { y: 0.158 z: 0.01 } width: 0.21 depth: 0.22 }
+        straps { from_turn: -180 from_ring: 0.5 to_turn: 180 to_ring: 0.5 studs: 12 stud: 0.008 }
+      }
+    }
+    # Face, with a slit for the eyes and holes to breathe through.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x7F8174FF
+      shell {
+        sweep: 196
+        sides: 10
+        thickness: 0.01
+        rim: 0.008
+        rim_color: 0xB0B1A2FF
+        ridge: 0.022
+        point: 0.015
+        mottle: 0.08
+        rings { at { y: 0.18 z: 0.012 } width: 0.202 depth: 0.212 }
+        rings { at { y: 0.12 z: 0.014 } width: 0.203 depth: 0.214 }
+        rings { at { y: 0.04 z: 0.012 } width: 0.194 depth: 0.21 }
+        rings { at { y: -0.04 z: 0.008 } width: 0.168 depth: 0.19 }
+        straps { from_turn: -56 from_ring: 0.85 to_turn: -4 to_ring: 0.95 width: 0.022 height: 0.003 color: 0x0E0D0AFF }
+        straps { from_turn: 4 from_ring: 0.95 to_turn: 56 to_ring: 0.85 width: 0.022 height: 0.003 color: 0x0E0D0AFF }
+        straps { from_turn: 16 from_ring: 1.8 to_turn: 40 to_ring: 1.8 studs: 3 stud: 0.007 metal: 0x1A1915FF }
+        straps { from_turn: 16 from_ring: 2.25 to_turn: 40 to_ring: 2.25 studs: 3 stud: 0.007 metal: 0x1A1915FF }
+        straps { from_turn: -16 from_ring: 1.8 to_turn: -40 to_ring: 1.8 studs: 3 stud: 0.007 metal: 0x1A1915FF }
+        straps { from_turn: -16 from_ring: 2.25 to_turn: -40 to_ring: 2.25 studs: 3 stud: 0.007 metal: 0x1A1915FF }
+      }
+    }
+    # Neck guard.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x68695DFF
+      shell {
+        facing { z: -1 }
+        sweep: 184
+        sides: 10
+        lames: 3
+        flare: 0.012
+        thickness: 0.009
+        rim: 0.008
+        rim_color: 0xB0B1A2FF
+        mottle: 0.08
+        rings { at { y: 0.175 z: 0.01 } width: 0.186 depth: 0.196 }
+        rings { at { y: 0.09 z: 0.005 } width: 0.188 depth: 0.2 }
+        rings { at { y: -0.02 z: -0.005 } width: 0.184 depth: 0.2 }
+      }
+    }
+    # Neck, under the guard.
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Head"
+      color: 0x4A3F3AFF
+      shell {
+        sides: 12
+        rings { at { y: 0.07 } width: 0.155 depth: 0.155 }
+        rings { at { y: -0.02 z: -0.012 } width: 0.122 depth: 0.122 }
+        rings { bone: "Neck" at { y: 0.01 } width: 0.1 depth: 0.095 }
+      }
+    }
+  }
+}
+items {
+  id: 49
+  name: "Quilted Gambeson"
+  equip {
+    slot: SLOT_BODY
+    modifiers { stat: STAT_ARMOUR amount: 1 }
+    modifiers { stat: STAT_HEALTH amount: 15 }
+  }
+  look {
+    tint: 0xD8D2C4FF
+    dyed: true
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine2"
+      from: "Spine1"
+      from_offset { y: 0.02 }
+      to: "Neck"
+      to_offset { y: -0.1 }
+      start_radius: 0.122
+      end_radius: 0.142
+      flatten: 0.68
+      color: 0xF2F2F2FF
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "Spine"
+      from: "Hips"
+      from_offset { y: 0.04 }
+      to: "Spine1"
+      start_radius: 0.117
+      end_radius: 0.122
+      flatten: 0.72
+      color: 0xF2F2F2FF
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftForeArm"
+      size { x: 0.0735 y: 0.0735 z: 0.0735 }
+      color: 0xF2F2F2FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Spine2"
+      color: 0xF2F2F2FF
+      shell {
+        sides: 20
+        rings { bone: "Neck" at { y: 0.02 z: 0.005 } width: 0.09 depth: 0.086 }
+        rings { at { y: 0.15 } width: 0.126 depth: 0.102 }
+        rings { at { y: 0.115 } width: 0.16 depth: 0.114 }
+        rings { at { y: 0.07 } width: 0.184 depth: 0.128 }
+        rings { at { y: -0.02 } width: 0.182 depth: 0.136 }
+        rings { bone: "Spine1" width: 0.166 depth: 0.125 }
+        rings { bone: "Spine" width: 0.16 depth: 0.122 }
+        rings { bone: "Hips" at { y: 0.03 } width: 0.166 depth: 0.128 }
+        straps { from_turn: 22 from_ring: 1.2 to_turn: 22 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -22 from_ring: 1.2 to_turn: -22 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 41 from_ring: 1.2 to_turn: 41 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -41 from_ring: 1.2 to_turn: -41 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 62 from_ring: 1.2 to_turn: 62 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -62 from_ring: 1.2 to_turn: -62 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 85 from_ring: 2.2 to_turn: 85 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -85 from_ring: 2.2 to_turn: -85 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 110 from_ring: 2.2 to_turn: 110 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -110 from_ring: 2.2 to_turn: -110 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 132 from_ring: 1.2 to_turn: 132 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -132 from_ring: 1.2 to_turn: -132 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 154 from_ring: 1.2 to_turn: 154 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -154 from_ring: 1.2 to_turn: -154 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 180 from_ring: 1.2 to_turn: 180 to_ring: 6.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 0 from_ring: 1.4 to_turn: 0 to_ring: 7 width: 0.03 height: 0.004 color: 0xB8B8B8FF studs: 7 metal: 0xFFFFFFFF }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0xF2F2F2FF
+      shell {
+        facing { z: -1 }
+        sweep: 344
+        sides: 20
+        thickness: 0.012
+        rim: 0.014
+        rim_color: 0xB8B8B8FF
+        lining: 0x8C8C8CFF
+        rings { at { y: 0.06 } width: 0.166 depth: 0.128 }
+        rings { at { y: -0.05 } width: 0.196 depth: 0.156 with: "LeftUpLeg" share: 0.45 split: true }
+        rings { at { y: -0.15 } width: 0.216 depth: 0.174 with: "LeftUpLeg" share: 0.75 split: true }
+        rings { at { y: -0.29 } width: 0.232 depth: 0.186 with: "LeftUpLeg" share: 0.85 split: true }
+        straps { from_turn: 22 from_ring: 0.2 to_turn: 22 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -22 from_ring: 0.2 to_turn: -22 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 44 from_ring: 0.2 to_turn: 44 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -44 from_ring: 0.2 to_turn: -44 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 66 from_ring: 0.2 to_turn: 66 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -66 from_ring: 0.2 to_turn: -66 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 90 from_ring: 0.2 to_turn: 90 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -90 from_ring: 0.2 to_turn: -90 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 114 from_ring: 0.2 to_turn: 114 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -114 from_ring: 0.2 to_turn: -114 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 138 from_ring: 0.2 to_turn: 138 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -138 from_ring: 0.2 to_turn: -138 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 0 from_ring: 0.2 to_turn: 0 to_ring: 2.9 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Neck"
+      color: 0xF2F2F2FF
+      shell {
+        facing { z: -1 }
+        sweep: 320
+        sides: 16
+        thickness: 0.012
+        rim: 0.012
+        rim_color: 0xB8B8B8FF
+        rings { at { y: 0.075 z: 0 } width: 0.12 depth: 0.117 tilt: -0.008 }
+        rings { at { y: 0.03 } width: 0.108 depth: 0.104 }
+        rings { at { y: -0.01 } width: 0.104 depth: 0.096 with: "Spine2" share: 0.6 }
+      }
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftArm"
+      size { x: 0.075 y: 0.074 z: 0.075 }
+      color: 0xF2F2F2FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "LeftArm"
+      color: 0xF2F2F2FF
+      mirrored: true
+      shell {
+        sides: 12
+        thickness: 0.008
+        rim: 0.012
+        rim_color: 0xB8B8B8FF
+        rings { at { x: -0.05 } width: 0.08 depth: 0.079 with: "Spine2" share: 0.5 }
+        rings { at { x: 0.03 } width: 0.083 depth: 0.082 }
+        rings { at { x: 0.15 } width: 0.079 }
+        rings { at { x: 0.262 } width: 0.073 }
+        rings { bone: "LeftForeArm" width: 0.072 with: "LeftArm" share: 0.5 }
+        rings { bone: "LeftForeArm" at { x: 0.028 } width: 0.071 }
+        rings { bone: "LeftForeArm" at { x: 0.2 } width: 0.063 }
+        rings { bone: "LeftForeArm" at { x: 0.265 } width: 0.06 }
+        straps { from_turn: -135 from_ring: 0.6 to_turn: -135 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -90 from_ring: 0.6 to_turn: -90 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: -45 from_ring: 0.6 to_turn: -45 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 0 from_ring: 0.6 to_turn: 0 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 45 from_ring: 0.6 to_turn: 45 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 90 from_ring: 0.6 to_turn: 90 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+        straps { from_turn: 135 from_ring: 0.6 to_turn: 135 to_ring: 7 width: 0.007 height: 0.003 color: 0xA8A8A8FF }
+      }
+    }
+    parts {
+      shape: SHAPE_SHELL
+      bone: "Hips"
+      color: 0x7C6A5AFF
+      shell {
+        sides: 16
+        thickness: 0.008
+        rings { at { y: 0.09 } width: 0.172 depth: 0.134 }
+        rings { at { y: 0.05 } width: 0.176 depth: 0.138 }
+        straps { from_turn: -26 from_ring: 0.5 to_turn: 26 to_ring: 0.5 width: 0.03 height: 0.004 color: 0x7C6A5AFF buckles: 0.5 metal: 0xFFFFFFFF }
+      }
+    }
+  }
+}
+items {
   id: 50
   name: "Black Hooded Jacket"
   equip {
