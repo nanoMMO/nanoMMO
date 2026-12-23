@@ -30,6 +30,7 @@ a land, a length and a camera.
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
+| `patches` | corrupted ground, with a place, a `radius`, `fog`, and the times `spreads_at` and `spread_at` between which it grows |
 
 - A `sky` can set a time of day and weather as the server sends them (see
   [Day and night](graphics.md#day-and-night)). `day` is the start time and `days` the rate in days per
@@ -57,6 +58,9 @@ hands the client's animator the world as the server would send it.
 - Players walk or run at the server's speeds and cast skills at given times. A blow lands at the
   skill's `hit_ms` with the server's reach, arc and push, felling monsters in reach at their last hit
   and knocking them back.
+- A leg with an `up` goes through the air, where a mount with wings opens them, and `speed` sets its m/s.
+- `gestures` play emotes by their id in `emotes.txtpb`, for `lasts` seconds or until the next leg or gesture.
+- `corrupted` gives a monster the cells and the glow of a [corrupted one](monsters.md#corrupted-monsters).
 - Players dash at the times in their `dashes`, by the numbers of the land's `dash`, which moves what comes
   after in their `legs` along with them. A film doesn't stop them at obstacles.
 - Monsters can charge a player and swing once in reach. A pack spreads many of a kind round a point

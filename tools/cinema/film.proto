@@ -110,6 +110,7 @@ message Monster {
   float charge_at = 10;
   // 1 if unset.
   uint32 hits = 11;
+  bool corrupted = 12;
 }
 
 message Pack {
@@ -177,6 +178,18 @@ message Shoulder {
   float tall_fov = 8;
 }
 
+// Patch of corrupted ground.
+message Patch {
+  Point at = 1;
+  // Meters.
+  float radius = 2;
+  // Film times at which it starts to spread and has spread. 0 and 0 has it
+  // there from the start.
+  float spreads_at = 3;
+  float spread_at = 4;
+  bool fog = 5;
+}
+
 // Sets off the wireframe wave of a terminal.
 message Touch {
   float at = 1;
@@ -211,6 +224,7 @@ message Shot {
   // File name in the music folder. The first by name if unset.
   string song = 18;
   Touch touch = 19;
+  repeated Patch patches = 20;
 }
 
 message Film {

@@ -630,6 +630,7 @@ protocol::World Stage::At(float game) {
     monster->set_drawn_z(foe.at.y);
     monster->set_height(foe.height);
     monster->set_yaw(foe.yaw);
+    monster->set_corrupted(foe.spec.corrupted());
     monster->set_motion(foe.fallen ? protocol::MOTION_DEAD : foe.motion);
   }
   return world;

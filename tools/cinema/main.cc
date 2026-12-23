@@ -36,6 +36,7 @@
 #include "client/sound/synth.h"
 #include "client/sound/takes.h"
 #include "common/content/content.h"
+#include "common/terrain/blight.h"
 #include "common/terrain/lands.h"
 #include "tools/cinema/film.h"
 
@@ -161,6 +162,24 @@ int DeckAt(const nanommo::Terrain& terrain, float x, float z) {
                              })
              ? nanommo::Bridge::kStorey
              : 0;
+}
+
+std::vector<nanommo::Blighted> PatchesAt(const nanommo::cinema::Shot& shot,
+                                         float now) {
+  std::vector<nanommo::Blighted> patches;
+  for (const nanommo::cinema::Patch& patch : shot.patches()) {
+    const float lasts = patch.spread_at() - patch.spreads_at();
+    patches.push_back(
+        {.id = static_cast<uint32_t>(patches.size()) + 1,
+         .x = patch.at().x(),
+         .z = patch.at().z(),
+         .radius = patch.radius(),
+         .grown = lasts > 0.0f ? std::clamp((now - patch.spreads_at()) / lasts,
+                                            0.0f, 1.0f)
+                               : 1.0f,
+         .fog = patch.fog()});
+  }
+  return patches;
 }
 
 void PutOnDecks(const Shot& shot, const nanommo::Terrain& terrain,
@@ -317,6 +336,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
                               : terrain.Height(at);
     }
     renderer.set_figures(std::move(figures));
+    renderer.set_blighted(PatchesAt(shot, now));
     const Camera3D camera =
         nanommo::cinema::CameraAt(shot, now, options.tall, terrain);
     renderer.set_camera(camera);
