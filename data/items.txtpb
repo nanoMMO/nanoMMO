@@ -1585,16 +1585,16 @@ items {
       color: 0x2B2923FF
       shell {
         facing { z: -1 }
-        sweep: 240
-        sides: 12
+        sweep: 290
+        sides: 16
         thickness: 0.012
         rim: 0.008
-        rim_color: 0x6E6A5EFF
+        rim_color: 0x524F46FF
         lining: 0x0E0D0AFF
-        point: 0.13
-        rings { bone: "Head" at { y: -0.03 z: -0.02 } width: 0.165 depth: 0.15 }
-        rings { bone: "Neck" at { y: 0.03 z: -0.005 } width: 0.178 depth: 0.158 with: "Spine2" share: 0.5 }
-        rings { at { y: 0.17 z: -0.025 } width: 0.19 depth: 0.168 }
+        point: 0.12
+        rings { bone: "Head" at { y: -0.03 z: -0.02 } width: 0.158 depth: 0.145 }
+        rings { bone: "Neck" at { y: 0.03 z: -0.005 } width: 0.165 depth: 0.14 with: "Spine2" share: 0.5 tilt: 0.01 }
+        rings { at { y: 0.17 z: -0.022 } width: 0.178 depth: 0.124 tilt: 0.02 }
         straps { from_turn: 0 from_ring: 0.3 to_turn: 0 to_ring: 1.95 width: 0.01 height: 0.007 color: 0x6E6A5EFF }
         straps { from_turn: -76 from_ring: 1.0 to_turn: 0 to_ring: 1.5 width: 0.006 height: 0.005 color: 0x524F46FF }
         straps { from_turn: 0 from_ring: 1.5 to_turn: 76 to_ring: 1.0 width: 0.006 height: 0.005 color: 0x524F46FF }
