@@ -327,12 +327,17 @@ class Renderer {
   void DrawStill(const Model& model) const;
   /// Collects the trees and buildings that Parting affects.
   void Part(const Camera3D& camera) const;
-  /// Triangles from `from` up to `to` that DrawParting() doesn't draw, as the
-  /// first and the count of each run.
-  std::vector<std::pair<int, int>> Kept(const Model& model, int from,
-                                        int to) const;
-  /// Skips triangles that DrawParting() draws, and those before `from`.
-  void DrawWhole(const Model& model, int from) const;
+  /// First triangle and count.
+  using Run = std::pair<int, int>;
+  /// Triangles from `from` up to `to` that are neither `hidden` nor drawn by
+  /// DrawParting().
+  std::vector<Run> Kept(const Model& model, int from, int to,
+                        std::vector<Run> hidden = {}) const;
+  /// Skips triangles that DrawParting() draws, those before `from` and the
+  /// `hidden` ones.
+  void DrawWhole(const Model& model, int from,
+                 const std::vector<Run>& hidden = {}) const;
+  void DrawRuns(const Model& model, std::span<const Run> runs) const;
   /// The bark at the front of the chunks' meshes.
   void DrawBark(std::span<const std::pair<float, const Chunk*>> standing) const;
   void DrawParting(std::span<const Model* const> models) const;

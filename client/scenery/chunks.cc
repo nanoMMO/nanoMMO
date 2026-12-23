@@ -248,14 +248,28 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     const auto [j, i] = square(piece.at.x, piece.at.z);
     Stand(grid[j, i], stands[j, i], piece.faces, MatrixIdentity(), WHITE, true);
   }
-  for (const WallPiece& piece : StoneWall(terrain, own.town())) {
-    tread(piece.at);
+  std::vector<std::vector<Chunk::WallFace>> walls(across * across);
+  const auto wall_up = [&](const WallPiece& piece) {
     const auto [j, i] = square(piece.at.x, piece.at.z);
     const int first = grid[j, i].size();
     Stand(grid[j, i], stands[j, i], piece.stones, MatrixIdentity(), WHITE,
           true);
     BlendWall(grid[j, i], first, own.town().stone_wall(), soil);
     AddLeaves(grid[j, i], stands[j, i], piece.leaves);
+    return Chunk::WallFace{.first = first,
+                           .count = grid[j, i].size() - first,
+                           .at = piece.at,
+                           .out = piece.out};
+  };
+  std::vector<WallPiece> wall = StoneWall(terrain, own.town());
+  const std::vector<WallPiece> faces = TakeFaces(wall, own.town().stone_wall());
+  for (const WallPiece& piece : wall) {
+    tread(piece.at);
+    wall_up(piece);
+  }
+  for (const WallPiece& face : faces) {
+    const auto [j, i] = square(face.at.x, face.at.z);
+    walls[j * across + i].push_back(wall_up(face));
   }
   for (const Placed& building : placed) {
     const Vector3& at = building.frame.origin;
@@ -374,7 +388,8 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
       Chunk chunk{.model = model(mesh),
                   .bark = barks[j * across + i],
                   .box = GetMeshBoundingBox(mesh),
-                  .stands = std::move(stands[j, i])};
+                  .stands = std::move(stands[j, i]),
+                  .wall = std::move(walls[j * across + i])};
       if (marks[j, i].size() > 0) {
         chunk.marks = model(marks[j, i].Upload());
       }

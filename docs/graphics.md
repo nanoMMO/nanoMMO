@@ -1277,6 +1277,9 @@ and the maps come from the terrain's outline of the wall alone, which the relief
   ink of the foliage, and the styles with lines draw none inside a clump.
 - The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
 - The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
+- The two faces of the wall lie apart in the mesh of a chunk, in pieces 2 m long that `TakeFaces` splits off. The
+  renderer leaves out the pieces that the wall hides from the camera, and in the shadow map those it hides from the
+  sun (`BehindWall`). That is 30 to 45% of the triangles of the wall in view.
 
 ### Houses
 

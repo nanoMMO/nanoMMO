@@ -28,6 +28,7 @@
 #include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
+#include "client/scenery/stone_wall.h"
 #include "client/scenery/towers.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
@@ -345,6 +346,38 @@ class Solid {
   Solid(const Solid&) = delete;
   Solid& operator=(const Solid&) = delete;
 };
+
+// Runs from `from` up to `to` without those that are gone, as the first
+// triangle and the count.
+std::vector<std::pair<int, int>> Without(
+    int from, int to, std::vector<std::pair<int, int>> gone) {
+  std::ranges::sort(gone);
+  std::vector<std::pair<int, int>> kept;
+  for (const auto& [first, count] : gone) {
+    if (first >= to) {
+      break;
+    }
+    if (first > from) {
+      kept.push_back({from, first - from});
+    }
+    from = std::max(from, first + count);
+  }
+  if (from < to) {
+    kept.push_back({from, to - from});
+  }
+  return kept;
+}
+
+// `eye` as BehindWall() has it.
+std::vector<std::pair<int, int>> HiddenFaces(const Chunk& chunk, Vector4 eye) {
+  std::vector<std::pair<int, int>> hidden;
+  for (const Chunk::WallFace& face : chunk.wall) {
+    if (BehindWall(face.at, face.out, eye)) {
+      hidden.push_back({face.first, face.count});
+    }
+  }
+  return hidden;
+}
 
 std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
   constexpr float kPlayerTall = 1.8f;
@@ -1264,38 +1297,32 @@ void Renderer::Part(const Camera3D& camera) const {
   }
 }
 
-std::vector<std::pair<int, int>> Renderer::Kept(const Model& model, int from,
-                                                int to) const {
-  std::vector<std::pair<int, int>> kept;
+std::vector<Renderer::Run> Renderer::Kept(const Model& model, int from, int to,
+                                          std::vector<Run> hidden) const {
   const auto parting = parting_.find(&model);
   if (parting != parting_.end()) {
     for (const Chunk::Stand& stand : parting->second) {
-      if (stand.first >= to) {
-        break;
-      }
-      if (stand.first > from) {
-        kept.push_back({from, stand.first - from});
-      }
-      from = std::max(from, stand.first + stand.count);
+      hidden.push_back({stand.first, stand.count});
     }
   }
-  if (from < to) {
-    kept.push_back({from, to - from});
-  }
-  return kept;
+  return Without(from, to, std::move(hidden));
 }
 
-void Renderer::DrawWhole(const Model& model, int from) const {
-  const int count = model.meshes[0].triangleCount;
-  const std::vector<std::pair<int, int>> kept = Kept(model, from, count);
-  if (kept == std::vector<std::pair<int, int>>{{0, count}}) {
+void Renderer::DrawWhole(const Model& model, int from,
+                         const std::vector<Run>& hidden) const {
+  DrawRuns(model, Kept(model, from, model.meshes[0].triangleCount, hidden));
+}
+
+void Renderer::DrawRuns(const Model& model, std::span<const Run> runs) const {
+  if (runs.size() == 1 &&
+      runs.front() == Run{0, model.meshes[0].triangleCount}) {
     DrawStill(model);
     return;
   }
   Mesh none = model.meshes[0];
   none.vertexCount = 0;
   DrawMesh(none, model.materials[0], MatrixIdentity());
-  DrawRanges(none, cube_shader_, kept);
+  DrawRanges(none, cube_shader_, runs);
   ResetExtras();
 }
 
@@ -1391,11 +1418,15 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
   // The camera without shake, which keeps the shadows stable.
   map.Begin(camera_, atmosphere.light_from.value_or(atmosphere.sun));
+  const std::array<float, 3> toward =
+      ShadowSun(atmosphere.light_from.value_or(atmosphere.sun));
+  const Vector4 sun = {toward[0], toward[1], toward[2], 0.0f};
   // Hills outside the view can cast into it.
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
                                std::numeric_limits<float>::max())) {
-      DrawStill(chunk.model);
+      DrawRuns(chunk.model, Without(0, chunk.model.meshes[0].triangleCount,
+                                    HiddenFaces(chunk, sun)));
       ++work_.shadow_draws;
     }
   }
@@ -1917,13 +1948,17 @@ void Renderer::Draw() const {
                            &std::pair<float, const Chunk*>::first);
   std::vector<const Model*> giving;
   DrawBark(standing);
-  const auto still = [&](const Model& model, int from = 0) {
-    DrawWhole(model, from);
+  const auto still = [&](const Model& model, int from = 0,
+                         const std::vector<Run>& hidden = {}) {
+    DrawWhole(model, from, hidden);
     if (parting_.contains(&model)) {
       giving.push_back(&model);
     }
     ++work_.draws;
     work_.triangles += model.meshes[0].triangleCount;
+    for (const auto& [first, count] : hidden) {
+      work_.triangles -= count;
+    }
   };
   for (const auto& [away, chunk] : standing) {
     for (const Chunk::Patch& patch : chunk->fine) {
@@ -1941,7 +1976,9 @@ void Renderer::Draw() const {
     if (chunk->trim) {
       still(*chunk->trim);
     }
-    still(chunk->model, chunk->bark);
+    still(chunk->model, chunk->bark,
+          HiddenFaces(*chunk, {camera_.position.x, camera_.position.y,
+                               camera_.position.z, 1.0f}));
   }
   if (castle_ && parts_.land) {
     castle_->Draw(

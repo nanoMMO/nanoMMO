@@ -39,6 +39,14 @@ struct Chunk {
   BoundingBox box;
   /// In the order that the model has them.
   std::vector<Stand> stands;
+  /// Triangles on one face of a town's wall, for BehindWall().
+  struct WallFace {
+    int first = 0;
+    int count = 0;
+    Vector3 at{};
+    Vector3 out{};
+  };
+  std::vector<WallFace> wall;
   std::optional<Model> marks;
   /// Of its buildings, what's too small to cast a shadow.
   std::optional<Model> trim;
