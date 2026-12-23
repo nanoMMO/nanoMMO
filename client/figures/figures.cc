@@ -40,9 +40,17 @@ T* Copy(const std::vector<T>& values) {
 
 class Builder {
  public:
+  Builder() = default;
+  explicit Builder(const HeadShape& head) : head_(head) {}
+
   // By the shape's normals, as the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
            Color color, int bone) {
+    for (const auto& [at, normal] :
+         {std::pair{&a, &na}, std::pair{&b, &nb}, std::pair{&c, &nc}}) {
+      *normal = head_.NormalAt(*at, *normal);
+      *at = head_.At(*at);
+    }
     Vector3 face = FaceNormal(a, b, c);
     if (Vector3DotProduct(face, Vector3Add(Vector3Add(na, nb), nc)) < 0.0f) {
       std::swap(b, c);
@@ -61,7 +69,9 @@ class Builder {
   }
 
   void Add(const SkinCorner& corner) {
-    const auto& [at, normal, color, bones, weights] = corner;
+    const auto& [from, was, color, bones, weights] = corner;
+    const Vector3 at = head_.At(from);
+    const Vector3 normal = head_.NormalAt(from, was);
     positions_.insert(positions_.end(), {at.x, at.y, at.z});
     normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
     colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
@@ -77,7 +87,8 @@ class Builder {
       Add(corner);
     }
     const Vector3 face =
-        FaceNormal(corners[0].at, corners[1].at, corners[2].at);
+        FaceNormal(head_.At(corners[0].at), head_.At(corners[1].at),
+                   head_.At(corners[2].at));
     for (std::size_t i = first; i < normals_.size(); i += 3) {
       normals_[i] = face.x;
       normals_[i + 1] = face.y;
@@ -131,6 +142,7 @@ class Builder {
                 &rounded_[rounded_.size() - 2]);
   }
 
+  HeadShape head_;
   std::vector<float> positions_;
   std::vector<float> normals_;
   std::vector<unsigned char> colors_;
@@ -197,8 +209,9 @@ void AddLimb(Builder& out, Vector3 a, Vector3 b, float ra, float rb,
   }
 }
 
-void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
-             int bone) {
+// Each level of detail splits the faces of an icosahedron in four.
+void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color, int bone,
+             int detail) {
   const float t = (1.0f + std::sqrt(5.0f)) / 2.0f;
   std::array<Vector3, 12> corners = {{{-1, t, 0},
                                       {1, t, 0},
@@ -230,25 +243,31 @@ void AddBall(Builder& out, Vector3 middle, Vector3 radii, Color color,
     out.Add(place(a), place(b), place(c), normal(a), normal(b), normal(c),
             color, bone);
   };
+  std::vector<std::array<Vector3, 3>> faces;
   for (const auto& [i, j, k] : kFaces) {
-    const Vector3 a = corners[i];
-    const Vector3 b = corners[j];
-    const Vector3 c = corners[k];
-    const Vector3 ab = Vector3Normalize(Vector3Add(a, b));
-    const Vector3 bc = Vector3Normalize(Vector3Add(b, c));
-    const Vector3 ca = Vector3Normalize(Vector3Add(c, a));
-    add(a, ab, ca);
-    add(b, bc, ab);
-    add(c, ca, bc);
-    add(ab, bc, ca);
+    faces.push_back({corners[i], corners[j], corners[k]});
+  }
+  for (int level = 0; level < detail; ++level) {
+    std::vector<std::array<Vector3, 3>> finer;
+    for (const auto& [a, b, c] : faces) {
+      const Vector3 ab = Vector3Normalize(Vector3Add(a, b));
+      const Vector3 bc = Vector3Normalize(Vector3Add(b, c));
+      const Vector3 ca = Vector3Normalize(Vector3Add(c, a));
+      finer.insert(finer.end(),
+                   {{a, ab, ca}, {b, bc, ab}, {c, ca, bc}, {ab, bc, ca}});
+    }
+    faces = std::move(finer);
+  }
+  for (const auto& [a, b, c] : faces) {
+    add(a, b, c);
   }
 }
 
 constexpr float kThin = 0.6f;
 
 Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
-               float metre, float blend) {
-  Builder out;
+               float metre, float blend, const HeadShape& head) {
+  Builder out(head);
   std::vector<Solid> solids = SolidsOf(model, parts, metre);
   const auto details = std::stable_partition(
       solids.begin(), solids.end(), [blend](const Solid& solid) {
@@ -263,7 +282,8 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
       const Vector3 at = Density(flesh, solid.start, blend) > 1.0f
                              ? OntoSkin(flesh, solid.start, blend)
                              : solid.start;
-      AddBall(out, at, solid.size, solid.color, solid.bone);
+      AddBall(out, at, solid.size, solid.color, solid.bone,
+              head.Shapes(at) ? 2 : 1);
     } else {
       AddLimb(out, solid.start, solid.end, solid.size.x, solid.size.y,
               solid.flatten, solid.color, solid.bone);
@@ -282,30 +302,17 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
 }
 
 Mesh Build(const Model& model, const std::vector<figures::Part>& parts,
-           float metre, float blend) {
-  return Shaped(model, parts, metre, blend).Upload();
+           float metre, float blend, const HeadShape& head) {
+  return Shaped(model, parts, metre, blend, head).Upload();
 }
 
 }  // namespace
 
 Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
-              const figures::Locks& style, float metre) {
-  const Transform* rest = model.skeleton.bindPose;
+              const figures::Locks& style, float metre,
+              const HeadShape& shape) {
   const int head = BoneNamed(model, "Head");
-  if (head < 0) {
-    return {};
-  }
-  Vector3 middle = rest[head].translation;
-  float radius = 0.0f;
-  for (const figures::Part& part : body) {
-    if (part.shape() == figures::Part::SHAPE_BALL && part.bone() == "Head" &&
-        part.from().empty() && part.size().x() * metre > radius) {
-      radius = part.size().x() * metre;
-      const figures::Offset& off = part.from_offset();
-      middle = Vector3Add(rest[head].translation,
-                          {off.x() * metre, off.y() * metre, off.z() * metre});
-    }
-  }
+  const auto [middle, radius] = HeadBallOf(model, body, metre);
   if (radius <= 0.0f) {
     return {};
   }
@@ -327,7 +334,7 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     found = grown_before->emplace(key, Grow(style, inside)).first;
   }
   const Grown& grown = found->second;
-  Builder out;
+  Builder out(shape);
   float shades = 0.0f;
   for (const float shade : grown.shades) {
     shades += shade;
@@ -349,8 +356,8 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
 }
 
 void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
-           float blend) {
-  const Mesh mesh = Build(model, parts, metre, blend);
+           float blend, const HeadShape& head) {
+  const Mesh mesh = Build(model, parts, metre, blend, head);
   for (int i = 0; i < model.meshCount; ++i) {
     UnloadMesh(model.meshes[i]);
   }
@@ -364,13 +371,13 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
 }
 
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
-           float metre) {
-  return Build(model, parts, metre, 0.0f);
+           float metre, const HeadShape& head) {
+  return Build(model, parts, metre, 0.0f, head);
 }
 
 Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
               float metre, int bone, float scale) {
-  Builder out = Shaped(model, parts, metre, 0.0f);
+  Builder out = Shaped(model, parts, metre, 0.0f, {});
   out.Rebase(model.skeleton.bindPose[bone].translation, scale);
   return out.Upload(false);
 }

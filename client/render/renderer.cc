@@ -64,6 +64,10 @@ constexpr float kShadowsFrom = 0.02f;
 constexpr float kShadowsFull = 0.1f;
 // Culling radius in meters, including held items.
 constexpr float kFigureReach = 3.0f;
+constexpr float kDropReach = 0.7f;
+// Meters. The nearest drops alone cast shadows.
+constexpr float kDropsFar = 45.0f;
+constexpr float kDropShades = 9.0f;
 constexpr float kFallReach = 12.0f;
 // Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
@@ -523,6 +527,9 @@ void Renderer::Dress(const Content& content) {
       mount_looks_[id] = std::move(looks);
     }
   }
+  drop_models_ = std::make_unique<DropModels>(
+      content.items, [this](uint32_t item) { return FacesOf(item); },
+      cube_shader_);
 }
 
 std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
@@ -1256,7 +1263,7 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         });
     SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
   }
-  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+  for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
     for (const Cube& cube : *cubes) {
       if (parts_.props && map.Covers(cube.position, Vector3Length(cube.size))) {
         DrawCube(cube);
@@ -1281,6 +1288,16 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
     ++work_.shadow_draws;
+  }
+  if (parts_.props) {
+    work_.shadow_draws +=
+        drop_models_
+            ->Draw(drops_,
+                   [&](Vector3 at) {
+                     return map.Covers(at, kDropReach) &&
+                            Vector3Distance(at, camera_.target) < kDropShades;
+                   })
+            .draws;
   }
   if (parts_.effects) {
     fx_->DrawSolid(true);
@@ -1360,7 +1377,7 @@ bool Renderer::DrawReflections(const Camera3D& camera,
         });
   }
   solid.reset();
-  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+  for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
     for (const Cube& cube : *cubes) {
       if (parts_.props && close(cube.position, Vector3Length(cube.size))) {
         DrawCube(cube);
@@ -1439,10 +1456,12 @@ std::vector<Foot> Renderer::Feet() const {
                     .radius = 0.3f,
                     .weight = 0.5f * kLean});
   }
-  for (const Cube& loot : ground_) {
-    feet.push_back({.at = {loot.position.x, loot.position.z},
-                    .radius = kLoot,
-                    .weight = kUnderLoot});
+  for (const LyingDrop& drop : drops_) {
+    if (drop.lies) {
+      feet.push_back({.at = {drop.at.x, drop.at.z},
+                      .radius = kLoot,
+                      .weight = kUnderLoot});
+    }
   }
   // Detached limbs, once landed. Fractions of the monster's height.
   constexpr float kLimbNest = 0.3f;
@@ -1801,7 +1820,7 @@ void Renderer::Draw() const {
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
   if (parts_.props) {
-    for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
+    for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
       for (const Cube& cube : *cubes) {
         DrawCube(cube);
       }
@@ -1839,6 +1858,21 @@ void Renderer::Draw() const {
                      std::max(kFigureReach, 1.5f * figure.height));
     });
     DrawPets([&](Vector3 at) { return in_view(at, kFigureReach); });
+  }
+  if (parts_.props) {
+    const auto lies_in_view = [&](Vector3 at) {
+      return Vector3Distance(at, camera_.position) < kDropsFar &&
+             InSight({Vector3SubtractValue(at, kDropReach),
+                      Vector3AddValue(at, kDropReach)},
+                     camera.position, view_projection,
+                     std::numeric_limits<float>::max());
+    };
+    for (const DropModels::Work& work :
+         {drop_models_->Draw(drops_, lies_in_view),
+          drop_models_->DrawGlints(drops_, camera, lies_in_view)}) {
+      work_.draws += work.draws;
+      work_.triangles += work.triangles;
+    }
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawSolid();
@@ -2051,6 +2085,15 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
                                    : std::nullopt;
   }
   return characters_->GaitOf(figure);
+}
+
+Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
+  for (const auto* looks : {&pet_looks_, &mount_looks_}) {
+    if (const auto body = looks->find(item); body != looks->end()) {
+      return {.faces = body->second->BodyFaces()};
+    }
+  }
+  return characters_->FacesOf(item);
 }
 
 void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {

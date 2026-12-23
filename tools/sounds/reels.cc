@@ -17,9 +17,11 @@
 #include "absl/strings/str_replace.h"
 
 #include "client/sound/audio.h"
+#include "client/sound/foley.h"
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
 #include "client/sound/swings.h"
+#include "client/sound/synth.h"
 #include "tools/sounds/stage.h"
 
 namespace nanommo::sounds {
@@ -174,6 +176,17 @@ std::vector<Reel> Reels(const Content& content) {
                                             {{" ", "-"}, {"'", ""}})),
            [&content, id = id] { return Cast(content, id); }});
     }
+  }
+  for (const bool gold : {false, true}) {
+    reels.push_back({gold ? "pick-up-gold" : "pick-up-item", [gold] {
+                       Stereo reel;
+                       for (uint32_t take = 1; take <= 3; ++take) {
+                         Mix(reel.left, PickUp(gold, take), 0.8f * (take - 1),
+                             1.0f);
+                       }
+                       reel.right = reel.left;
+                       return reel;
+                     }});
   }
   reels.push_back({"hooves-grass-gallop", [&] { return Gallop(content); }});
   for (const auto& [kind, on] :

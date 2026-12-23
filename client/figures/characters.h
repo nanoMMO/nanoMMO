@@ -14,12 +14,14 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/head.h"
 #include "client/figures/idles.h"
 #include "client/figures/moves.h"
 #include "client/figures/outfits.h"
 #include "client/figures/rigged.h"
 #include "client/figures/slings.h"
 #include "client/physics/physics.h"
+#include "client/render/triangles.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
@@ -111,6 +113,18 @@ class Characters {
 
   void DrawItem(uint32_t item) const;
 
+  /// In meters at rest, with colors as drawn. Empty for an unknown item.
+  struct ItemFaces {
+    std::vector<Face> faces;
+    /// Drawn with `light` as their emission.
+    std::vector<Face> glowing;
+    float light = 0.0f;
+  };
+  ItemFaces FacesOf(uint32_t item) const;
+
+  /// Of the body alone.
+  std::vector<Face> BodyFaces() const;
+
   /// From the hilt to the tip in the world.
   std::optional<std::pair<Vector3, Vector3>> Blade(const Figure& figure) const;
 
@@ -139,6 +153,7 @@ class Characters {
   struct Character {
     Model model;
     bool dressed = false;
+    HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
     std::map<int, Garment> hairs;

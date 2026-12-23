@@ -90,6 +90,15 @@ bool DrawPlayerOnTouch(const std::vector<Figure>& figures,
   return clicked;
 }
 
+float HealthTop(const Box& hotbar) {
+  const float padding = Ui(kHotbarPadding);
+  const float tall = hotbar.max.y - hotbar.min.y;
+  const bool two_rows = tall - 2.0f * padding > Ui(looks::kFirstSlot + 1.0f);
+  const float slots = two_rows ? hotbar.min.y + padding
+                               : hotbar.max.y - padding - Ui(looks::kSkillSlot);
+  return slots - Ui(62.0f);
+}
+
 bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
                           const protocol::World& world, const Box& hotbar) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
@@ -100,13 +109,9 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
   const float left = hotbar.min.x + padding;
   const float right = hotbar.max.x - padding;
   const float bottom = hotbar.max.y - padding;
-  const bool two_rows = hotbar.max.y - hotbar.min.y - 2.0f * padding >
-                        Ui(looks::kFirstSlot + 1.0f);
-  const float slots =
-      two_rows ? hotbar.min.y + padding : bottom - Ui(looks::kSkillSlot);
-  const Box health{
-      {left + Ui(looks::kFirstSlot + looks::kFirstGap), slots - Ui(62.0f)},
-      {right, slots - Ui(14.0f)}};
+  const float top = HealthTop(hotbar);
+  const Box health{{left + Ui(looks::kFirstSlot + looks::kFirstGap), top},
+                   {right, top + Ui(48.0f)}};
   const ImVec2 number{left, bottom - Ui(looks::kFirstSlot + 6.0f)};
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float thin = std::max(1.0f, std::round(Ui(2.0f)));

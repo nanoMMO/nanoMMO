@@ -159,6 +159,20 @@ TEST(Soundboard, PlaysTheAirOfASwingAheadOfItsBlow) {
   }
 }
 
+TEST(Soundboard, PlaysWhatGoesIntoTheBag) {
+  for (const bool gold : {false, true}) {
+    Soundboard board(Data(), Takes::On::kWork);
+    EXPECT_FLOAT_EQ(nanommo::Peak(Heard(board, {})), 0.0f);
+    board.PickUp(gold);
+    float peak = 0.0f;
+    for (int frame = 0; frame < 12; ++frame) {
+      peak = std::max(peak, nanommo::Peak(Heard(board, {})));
+    }
+    EXPECT_EQ(board.mixer().Count(Role::kCall), 1u);
+    EXPECT_GT(peak, 0.1f);
+  }
+}
+
 TEST(Soundboard, PlaysTheStepsOfTheGround) {
   Soundboard board(Data(), Takes::On::kWork);
   Figure you = You();
