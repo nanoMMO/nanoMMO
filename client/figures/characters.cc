@@ -88,6 +88,9 @@ constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 constexpr float kFlash = 2.5f;
 constexpr float kGhostGlow = 1.5f;
 
+// How far hair stands off the head under a hood, in radii of the head.
+constexpr float kTucked = 0.09f;
+
 // In radians, which keeps what's on the back off the horse.
 constexpr float kRidingSlant = 55.0f * DEG2RAD;
 // In meters, between two blades where they cross on a back.
@@ -135,7 +138,9 @@ void Thicken(const rig::Build& build, std::string_view bone,
     bool round = false;
     const auto by = [&](std::string_view joint, bool* rounded) {
       const float girth = GirthAt(build, joint, rounded);
-      return girth > 0.0f ? girth : 1.0f;
+      // The belly reaches this joint too.
+      const float belly = joint == "Spine1" ? build.belly() : 0.0f;
+      return std::max(girth > 0.0f ? girth : 1.0f, 0.9f * belly);
     };
     const std::string_view on = ring.bone().empty() ? bone : ring.bone();
     const bool trunk = on == "Hips" || on.starts_with("Spine");
@@ -343,15 +348,23 @@ void Characters::Dress(Character& character, const figures::Figures& figures,
     if (style.parts().empty() && !style.has_locks()) {
       continue;
     }
-    Garment hair{.model = character.model};
-    hair.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    hair.model.meshes[0] = style.has_locks()
-                               ? GrowHair(character.model, hair_body,
-                                          style.locks(), metre, character.head)
-                               : Parts(character.model, Unfold(style.parts()),
-                                       metre, character.head);
+    auto made = [&](float most) {
+      Model model = character.model;
+      model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
+      model.meshes[0] =
+          style.has_locks()
+              ? GrowHair(character.model, hair_body, style.locks(), metre,
+                         character.head, most)
+              : Parts(character.model, Unfold(style.parts()), metre,
+                      character.head);
+      return model;
+    };
+    Garment hair{.model = made(0.0f)};
     hair.rear = RearOf(hair.model.meshes[0]);
     character.hairs[i] = hair;
+    if (style.has_locks()) {
+      character.tucked[i] = made(kTucked);
+    }
   }
   character.dressed = true;
 }
@@ -378,10 +391,18 @@ void Characters::Unload(Character& character) {
   for (auto& [id, garment] : character.garments) {
     UnloadMesh(garment.model.meshes[0]);
     MemFree(garment.model.meshes);
+    if (garment.hood) {
+      UnloadMesh(garment.hood->meshes[0]);
+      MemFree(garment.hood->meshes);
+    }
   }
   for (auto& [i, hair] : character.hairs) {
     UnloadMesh(hair.model.meshes[0]);
     MemFree(hair.model.meshes);
+  }
+  for (auto& [i, model] : character.tucked) {
+    UnloadMesh(model.meshes[0]);
+    MemFree(model.meshes);
   }
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
@@ -523,22 +544,54 @@ const Characters::Weapon* Characters::SecondOf(const Figure& figure) const {
   return nullptr;
 }
 
+float Characters::ShoulderOf(const Character& character, const Mesh& mesh) {
+  const int arm = character.arms[1].upper;
+  if (arm < 0) {
+    return 0.0f;
+  }
+  // The arms of the rig point to the sides.
+  const Vector3 joint = character.model.skeleton.bindPose[arm].translation;
+  const float near = 0.03f / character.scale;
+  float reach = 0.0f;
+  const auto* corners = reinterpret_cast<const Vector3*>(mesh.vertices);
+  for (const Vector3& corner : std::span(corners, mesh.vertexCount)) {
+    if (std::abs(corner.x - joint.x) < near &&
+        std::abs(corner.z - joint.z) < 2.0f * near) {
+      reach = std::max(reach, corner.y - joint.y);
+    }
+  }
+  return reach * character.scale;
+}
+
 void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
   if (look.parts().empty()) {
     return;
   }
   const std::vector<figures::Part> unfolded = Unfold(look.parts());
+  const std::vector<figures::Part> hood = Unfold(look.hood());
   for (Character& character : characters_) {
-    const std::vector<figures::Part> parts =
-        Thickened(unfolded, character.build ? &*character.build : nullptr);
-    const float metre = 1.0f / character.scale;
-    Garment garment{
-        .model = character.model, .dyed = look.dyed(), .slot = slot};
-    garment.model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-    garment.model.meshes[0] =
-        Parts(character.model, parts, metre, character.head);
+    auto made = [&](const std::vector<figures::Part>& parts) {
+      Model model = character.model;
+      model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
+      model.meshes[0] =
+          Parts(character.model,
+                Thickened(parts, character.build ? &*character.build : nullptr),
+                1.0f / character.scale, character.head);
+      return model;
+    };
+    Garment garment{.model = made(unfolded), .dyed = look.dyed(), .slot = slot};
+    if (!hood.empty()) {
+      garment.hood = made(hood);
+      garment.hood_rear = RearOf(garment.hood->meshes[0]);
+    }
     garment.rear = RearOf(garment.model.meshes[0]);
     garment.cloak = look.has_cloak();
+    if (slot == items::SLOT_BODY) {
+      garment.shoulder = ShoulderOf(character, garment.model.meshes[0]);
+    }
+    garment.covers_hair = look.covers_hair();
+    garment.tucks_hair = look.tucks_hair();
+    garment.covers_hood = look.covers_hood();
     if (slot == items::SLOT_OFF_HAND) {
       garment.plate = PlateOf(garment.model.meshes[0]);
     }
@@ -724,9 +777,17 @@ void Characters::PoseAs(const Character& character,
   Carry(character, figure);
 }
 
+bool Characters::Covered(const Character& character, const Figure& figure,
+                         bool Garment::*covers) {
+  return std::ranges::any_of(figure.wearing, [&](uint32_t item) {
+    const auto worn = character.garments.find(item);
+    return worn != character.garments.end() && worn->second.*covers;
+  });
+}
+
 Rear Characters::RearUnder(const Character& character, const Figure& figure) {
   Rear rear = character.rear;
-  if (figure.features) {
+  if (figure.features && !Covered(character, figure, &Garment::covers_hair)) {
     const auto hair = character.hairs.find(figure.features->hair);
     if (hair != character.hairs.end()) {
       // It falls over what's on the back.
@@ -734,15 +795,20 @@ Rear Characters::RearUnder(const Character& character, const Figure& figure) {
     }
   }
   bool cloaked = false;
+  Rear hood;
   for (const uint32_t item : figure.wearing) {
     const auto worn = character.garments.find(item);
     if (worn != character.garments.end()) {
       rear.Cover(worn->second.rear);
+      hood.Cover(worn->second.hood_rear);
       cloaked = cloaked || worn->second.cloak;
     }
   }
   if (cloaked) {
     rear.Cloak();
+  }
+  if (!Covered(character, figure, &Garment::covers_hood)) {
+    rear.Cover(hood);
   }
   return rear;
 }
@@ -1008,7 +1074,14 @@ Torso Characters::TorsoOf(const Figure& figure) const {
   std::vector<Limb> limbs = {
       {hips, waist, 0.155f * belly},
       {waist, Vector3Lerp(hips, neck, 0.6f), 0.15f * girth}};
-  const float shoulder = 0.095f * thick;
+  float shoulder = 0.0f;
+  for (const uint32_t item : figure.wearing) {
+    if (const auto worn = character.garments.find(item);
+        worn != character.garments.end()) {
+      shoulder = std::max(shoulder, worn->second.shoulder);
+    }
+  }
+  shoulder = shoulder > 0.0f ? shoulder + 0.01f : 0.095f * thick;
   std::array<std::optional<Slung>, 2> slung;
   for (std::size_t hand = 0; hand < slung.size(); ++hand) {
     slung[hand] = SlungIn(character, figure, hand, placed);
@@ -1076,12 +1149,19 @@ void Characters::Draw(const Figure& figure, Color color) const {
         figure.features ? *figure.features : FeaturesOf(figures_, figure.id);
     draw(character.model, GetColor(features.skin));
     const auto hair = character.hairs.find(features.hair);
-    if (hair != character.hairs.end()) {
-      draw(hair->second.model, GetColor(features.hair_color));
+    if (hair != character.hairs.end() &&
+        !Covered(character, figure, &Garment::covers_hair)) {
+      const auto tucked = character.tucked.find(features.hair);
+      draw(tucked != character.tucked.end() &&
+                   Covered(character, figure, &Garment::tucks_hair)
+               ? tucked->second
+               : hair->second.model,
+           GetColor(features.hair_color));
     }
   }
   bool body = false;
   bool legs = false;
+  const bool hooded = Covered(character, figure, &Garment::covers_hood);
   // Off the arm, it's drawn apart.
   const Garment* shield =
       figure.stows[1].share > 0.0f ? ShieldOf(character, figure) : nullptr;
@@ -1089,6 +1169,9 @@ void Characters::Draw(const Figure& figure, Color color) const {
     const auto worn = character.garments.find(item);
     if (worn != character.garments.end() && &worn->second != shield) {
       draw(worn->second.model, worn->second.dyed ? color : WHITE);
+      if (worn->second.hood && !hooded) {
+        draw(*worn->second.hood, worn->second.dyed ? color : WHITE);
+      }
       body = body || worn->second.slot == items::SLOT_BODY;
       legs = legs || worn->second.slot == items::SLOT_LEGS;
     }

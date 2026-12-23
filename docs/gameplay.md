@@ -426,9 +426,15 @@ those of another.
 | Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
 | Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 gold |
+| Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 gold |
+| Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
+| Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
 
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
   cap.
+- The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
+  up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
   [Figures](graphics.md#figures)), which widen with the build of the player.
 - The client joins all pieces a player wears into one mesh, which is drawn at once.
@@ -477,8 +483,8 @@ fight. The Merchant and the website shop sell four.
 - What is drawn is a finer grid of 37 by 23 points through those, 8 mm thick, with folds that deepen
   toward the hem. The inside has the color of the lining, and a band of 3.5 cm along the sides and the
   hem has the color of the trim.
-- The cloth is fitted to the build of the player, and stays behind the back, the arms and the legs in
-  each pose.
+- The cloth is fitted to the build of the player and to the shoulders of what is worn under it, and
+  stays behind the back, the arms and the legs in each pose.
 - The 14 cloaks nearest to the camera move in each frame, in three steps when they are within 18 m.
   The next 20 move in each second frame and the rest in each third, in one step, and go along with
   their players in between. Past 60 m, or behind the camera, a cloak keeps its shape until it's near

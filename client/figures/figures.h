@@ -24,10 +24,11 @@ Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
 Mesh Loosened(const Model& model, const std::vector<figures::Part>& parts,
               float metre, int bone, float scale);
 
-/// Grown on HeadBallOf() the body (see hair.h).
+/// Grown on HeadBallOf() the body (see hair.h). `most` is how far the hair
+/// stands off the ball, in radii. 0 for as it grows.
 Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
               const figures::Locks& style, float metre,
-              const HeadShape& head = {});
+              const HeadShape& head = {}, float most = 0.0f);
 
 }  // namespace nanommo
 
