@@ -784,7 +784,7 @@ the world's own `Renderer` with the graphics settings of the game.
    (client/ui)       (client/render)
 ```
 
-- `LoginStageOf` works out where the characters stand from the terrain, 28 m before the north gate,
+- `LoginStageOf` works out where the characters stand from the terrain, 24 m before the north gate,
   which `Terrain::WayIn` gives, on the road that leads to it. The clock tower is over the lane behind
   that gate. The place moves with the wall of the town when its size changes in `world.txtpb`.
 - `LoginStage::CameraAt` has the camera between two places, one with the town in the picture and one

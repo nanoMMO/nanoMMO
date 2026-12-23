@@ -61,7 +61,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="The Brood Mother and her spiders in the Meadows"></a><br><sub>The Brood Mother and her spiders in the Meadows</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Elaine"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Elaine</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/new-character.webp"><img src="docs/screens/new-character.webp" alt="Choosing a build, skin tone, hairstyle and shirt color for Tamsel"></a><br><sub>Choosing a build, skin tone, hairstyle and shirt color for Tamsel</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/mammoth.webp"><img src="docs/screens/mammoth.webp" alt="A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows"></a><br><sub>A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows</sub></td>
@@ -88,8 +88,8 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/login.webp"><img src="docs/screens/login.webp" alt="The login screen, with the logo in carved gold over a volcano and its lava"></a><br><sub>The login screen, with the logo in carved gold over a volcano and its lava</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Adrian on the character selection screen"></a><br><sub>Adrian on the character selection screen</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/login.webp"><img src="docs/screens/login.webp" alt="The login, in front of the town of the Meadows at dusk"></a><br><sub>The login, in front of the town of the Meadows at dusk</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/character.webp"><img src="docs/screens/character.webp" alt="Choosing who to play, with the last one already picked"></a><br><sub>Choosing who to play, with the last one already picked</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="Adrian’s gear, health and experience"></a><br><sub>Adrian’s gear, health and experience</sub></td>
