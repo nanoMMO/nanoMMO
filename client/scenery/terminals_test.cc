@@ -20,8 +20,7 @@ using nanommo::Pane;
 using nanommo::Terrain;
 
 Terrain Meadows() {
-  return Terrain(1,
-                 nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  return Terrain(1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
 }
 
 nanommo::world::Terminal Standing(uint32_t seed) {

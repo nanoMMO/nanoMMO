@@ -31,6 +31,7 @@
 #include "client/render/cube.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
+#include "client/render/instances.h"
 #include "client/render/parting.h"
 #include "client/render/reflections.h"
 #include "client/render/shadows.h"
@@ -333,22 +334,27 @@ class Renderer {
   Color GroundUnder(float x, float z) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
-  void DrawDrifting(const Model& model, const Cube& cube) const;
-  void DrawCube(const Cube& cube) const;
+  const Model& ModelOf(const Cube& cube) const;
+  Matrix PlaceOf(const Cube& cube) const;
+  void DrawTextured(const Cube& cube) const;
   void DrawProp(const Prop& prop) const;
+  /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;
-  /// Draws the figures that pass the filter. Returns their number.
-  int DrawFigures(const std::function<bool(const Figure&)>& shown) const;
-  /// Dissolve amount of the following draws, [0, 1].
-  void Crumble(float dissolve) const;
-  /// Lowers the following draws by `meters`, in the light's clip space.
-  void Sink(const Matrix& light, float meters) const;
-  void DrawSpiderCells(const Figure& figure,
-                       std::span<const SpiderPart> parts) const;
-  void DrawPosed(const Figure& figure) const;
-  /// Includes mounts. The filter takes the position.
+  void AddCube(const Cube& cube, float dissolve, Instances& into) const;
+  void AddFigure(const Figure& figure, Instances& into,
+                 Instances* cells = nullptr) const;
+  void AddSpiderCells(const Figure& figure, std::span<const SpiderPart> parts,
+                      Instances& into) const;
+  /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
+  void Gather() const;
+  /// Draws the cubes in the view. Returns their number.
+  int DrawCubes(
+      Shader shader,
+      const std::function<bool(Vector3 at, float reach)>& shown) const;
+  /// Draws figures, pets and mounts. Returns the number of figures.
+  int DrawBodies(Shader shader, bool shadows,
+                 const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
-  void DrawPets(const std::function<bool(Vector3)>& shown) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   /// False if no knot is close enough.
@@ -434,15 +440,31 @@ class Renderer {
   mutable Work work_;
   Parts parts_;
   Wires wires_;
-  /// World to clip space of the shadow map. Set during the shadow pass.
-  mutable std::optional<Matrix> casting_;
+  /// A group of bodies_drawn_.
+  struct Body {
+    const Figure* figure = nullptr;
+    bool pet = false;
+    /// The depth pass can't dissolve a figure. One that crumbles has a second
+    /// body for its shadow, whole and lowered into the ground.
+    bool seen = true;
+    bool casts = true;
+  };
+  mutable std::vector<Body> bodies_;
+  mutable Instances bodies_drawn_;
+  /// Corruption cells, in the groups of bodies_drawn_.
+  mutable Instances cells_drawn_;
+  mutable Instances cubes_drawn_;
+  /// By the groups of cubes_drawn_.
+  mutable std::vector<const Cube*> cubes_added_;
+  mutable std::vector<const Cube*> textured_;
+  mutable Instances alone_;
 
   Shader cube_shader_;
-  int stone_at_ = -1;
   int ragged_at_ = -1;
-  int rimmed_at_ = -1;
+  /// For Instances.
   Shader character_shader_;
-  /// cells.frag for skinned and for still cells.
+  Shader depth_shader_;
+  /// For the cells of figures, for still ones and for fog.
   std::array<Shader, 3> cell_shaders_;
   /// By kind and variant, built when first drawn.
   mutable std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<PartCells>>

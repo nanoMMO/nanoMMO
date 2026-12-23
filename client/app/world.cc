@@ -391,7 +391,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
         target_player_ = player ? monster->id : 0;
       }
     } else {
-      windows_.Open(*npc);
+      windows_.Open(*npc, connection.quests());
     }
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&

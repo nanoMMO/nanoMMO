@@ -8,16 +8,16 @@
 #include <raylib.h>
 
 #include "client/render/cells.h"
+#include "client/render/instances.h"
 
 namespace nanommo {
 
 /// Grid pitch for a body of that height or length, in meters.
 float PitchFor(float reach);
 
-/// Offset of a figure's cells in time, for cells.glsl.
-inline float CellPhase(uint32_t figure) {
-  return static_cast<float>(figure % 97) / 97.0f;
-}
+/// The look that cells_instanced.vert reads, with an offset in time as the
+/// emission and the dissolve as `rimmed`, which keeps blending off.
+Instances::Look CellLook(uint32_t figure, float dissolve, Color color);
 
 /// Cells over a part of a body in the bind pose, from one place on one side.
 /// The seed picks the head, a shoulder or a leg. The grid is the same in all
@@ -50,8 +50,8 @@ class PartCells {
   PartCells& operator=(const PartCells&) = delete;
 
   /// As many parts as before, in the same order.
-  void Draw(Shader shader, std::span<const RigidPart> parts, float dissolve,
-            float phase, Color color);
+  void Add(std::span<const RigidPart> parts, const Instances::Look& look,
+           Instances& into);
 
  private:
   Mesh mesh_{};

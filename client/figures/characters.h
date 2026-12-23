@@ -21,6 +21,7 @@
 #include "client/figures/rigged.h"
 #include "client/figures/slings.h"
 #include "client/physics/physics.h"
+#include "client/render/instances.h"
 #include "client/render/triangles.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
@@ -69,10 +70,10 @@ class Characters {
 
   std::size_t size() const { return characters_.size(); }
 
-  void Hold(uint32_t id, const items::Look& look, Shader shader);
+  void Hold(uint32_t id, const items::Look& look);
 
   /// For figures without a weapon, such as a monster.
-  void Arm(uint32_t id, const items::Look& look, Shader shader);
+  void Arm(uint32_t id, const items::Look& look);
 
   /// In m/s, for the strides to keep up with.
   void MoveAt(float walk, float run);
@@ -84,12 +85,8 @@ class Characters {
   void Wear(uint32_t id, const items::Look& look,
             items::Slot slot = items::SLOT_NONE);
 
-  /// Has the body's pieces ready to come off. The shader is one for what has
-  /// no bones.
-  void Loosen(const monsters::Body& body, Shader solid);
-
-  /// Shader for the cells of corrupted figures.
-  void set_cells(Shader shader) { cells_ = shader; }
+  /// Has the body's pieces ready to come off.
+  void Loosen(const monsters::Body& body);
 
   /// A bone by its joint's name, or -1.
   int BoneOf(std::string_view joint) const;
@@ -110,9 +107,13 @@ class Characters {
 
   /// Dyed clothes take the color, and so does a monster.
   void Draw(const Figure& figure, Color color) const;
+  /// Poses the figure and adds its meshes, to draw with others. `cells` gets
+  /// those of a corrupted figure, for cells_instanced.vert.
+  void Draw(const Figure& figure, Color color, Instances& into,
+            Instances* cells = nullptr) const;
 
-  /// One of the copies a fast move leaves. Draw it after what's solid.
-  void DrawGhost(const Figure& figure, Color color) const;
+  /// One of the copies a fast move leaves, for blending.
+  void DrawGhost(const Figure& figure, Color color, Instances& into) const;
 
   void DrawItem(uint32_t item) const;
 
@@ -201,7 +202,7 @@ class Characters {
     float frame;
   };
 
-  static void Ready(Character& character, const rig::Rig& rig, Shader shader);
+  static void Ready(Character& character, const rig::Rig& rig);
 
   static void Dress(Character& character, const figures::Figures& figures,
                     const std::vector<figures::Part>& body,
@@ -254,7 +255,6 @@ class Characters {
     /// What its picture shows in the model's place.
     std::optional<Model> picture;
     float light = 0.0f;
-    int emission = -1;
     /// From the model's own units to meters from its grip, and from there to
     /// each of the hands.
     Matrix sized;
@@ -268,18 +268,16 @@ class Characters {
   };
 
   static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
-                         bool glows);
+                         float dissolve, bool glows, Instances& into);
 
   /// What has come off the figure, each where it lies.
-  void DrawLoose(const Character& character, const Figure& figure,
-                 Color color) const;
+  static void DrawLoose(const Character& character, const Figure& figure,
+                        Color color, Instances& into);
 
   /// In the pose of the last PoseAs(). Cells on a detached piece lie with it.
-  /// Corruption cells of a figure, one of kCellVariants.
-  const Mesh& CellsOf(const Character& character, const Figure& figure) const;
-  /// With the bone matrices of the character's model.
-  void DrawCells(const Character& character, const Figure& figure,
-                 const Matrix& placed, float dissolve, Color color) const;
+  static const Mesh& CellsOf(const Character& character, const Figure& figure);
+  static void AddCells(const Character& character, const Figure& figure,
+                       const Matrix& placed, Color color, Instances& cells);
 
   const Character& For(const Figure& figure) const;
 
@@ -311,11 +309,9 @@ class Characters {
   std::map<uint32_t, skills::Emote> emotes_;
   skills::Move ride_;
   Shader shader_;
-  int emission_ = -1;
-  Shader solid_{};
-  int solid_dissolve_ = -1;
   static constexpr uint32_t kCellVariants = 3;
-  Shader cells_{};
+  /// For what is drawn at once.
+  mutable Instances alone_;
 };
 
 }  // namespace nanommo

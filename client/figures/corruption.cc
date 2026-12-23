@@ -491,6 +491,13 @@ Matrix Turned(const Matrix& m, Vector3 from) {
 
 }  // namespace
 
+Instances::Look CellLook(uint32_t figure, float dissolve, Color color) {
+  constexpr uint32_t kPhases = 97;
+  return {.color = color,
+          .emission = static_cast<float>(figure % kPhases) / kPhases,
+          .rimmed = dissolve};
+}
+
 PartCells::PartCells(std::span<const RigidPart> parts, Vector3 at, float reach,
                      uint32_t seed) {
   std::vector<Vector3> corners;
@@ -535,8 +542,8 @@ PartCells::PartCells(std::span<const RigidPart> parts, Vector3 at, float reach,
 
 PartCells::~PartCells() { UnloadMesh(mesh_); }
 
-void PartCells::Draw(Shader shader, std::span<const RigidPart> parts,
-                     float dissolve, float phase, Color color) {
+void PartCells::Add(std::span<const RigidPart> parts,
+                    const Instances::Look& look, Instances& into) {
   moved_.clear();
   for (std::size_t part = 0; part < inverse_.size(); ++part) {
     moved_.push_back(
@@ -544,27 +551,7 @@ void PartCells::Draw(Shader shader, std::span<const RigidPart> parts,
             ? MatrixMultiply(inverse_[part], Turned(parts[part].transform, {}))
             : MatrixIdentity());
   }
-  constexpr float kGrown = 1.0f;
-  SetShaderValue(shader, GetShaderLocation(shader, "grown"), &kGrown,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "dissolve"), &dissolve,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "phase"), &phase,
-                 SHADER_UNIFORM_FLOAT);
-  Material material = LoadMaterialDefault();
-  material.shader = shader;
-  int first = 0;
-  Model model{};
-  model.transform = MatrixIdentity();
-  model.meshCount = 1;
-  model.meshes = &mesh_;
-  model.materialCount = 1;
-  model.materials = &material;
-  model.meshMaterial = &first;
-  model.boneMatrices = moved_.data();
-  model.skeleton.boneCount = static_cast<int>(moved_.size());
-  DrawModel(model, {0.0f, 0.0f, 0.0f}, 1.0f, color);
-  MemFree(material.maps);
+  into.Add(mesh_, moved_, MatrixIdentity(), look);
 }
 
 }  // namespace nanommo

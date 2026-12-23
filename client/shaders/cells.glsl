@@ -10,20 +10,10 @@ in vec2 vertexTexCoord;
 in vec2 vertexTexCoord2;
 // Middle of the cell and its grid pitch.
 in vec4 vertexTangent;
-in vec4 vertexBoneIndices;
 // Random number, growth at which it appears, the outward axis from 1 to 3 with
 // its sign, and the distance that it comes out as it appears.
-in vec4 vertexBoneWeights;
-uniform mat4 mvp;
-uniform mat4 matModel;
-uniform mat4 matNormal;
-uniform vec4 sink;
+// in vec4 vertexBoneWeights, from the including file.
 uniform float clock;
-// Of the draw call, from 0 to 1, for no two to change at once.
-uniform float phase;
-// Both from 0 to 1.
-uniform float grown;
-uniform float dissolve;
 out vec3 normal;
 out vec3 world;
 out vec2 face;
@@ -47,7 +37,9 @@ float CellOut(float row, float own, float n) {
   return step(CellRoll(own, n), 0.006) - step(CellRoll(row, n), 0.07);
 }
 
-vec3 PlacedCell() {
+// The position in the mesh. `phase` is an offset in time, for no two bodies to
+// change at once. All are from 0 to 1.
+vec3 PlacedCell(float phase, float grown, float dissolve) {
   float own = vertexBoneWeights.x;
   float pitch = vertexTangent.w;
   vec3 middle = vertexTangent.xyz;
@@ -75,15 +67,13 @@ vec3 PlacedCell() {
   return middle + off;
 }
 
-void Cell(mat4 skin) {
-  vec4 at = skin * vec4(PlacedCell(), 1.0);
-  normal = mat3(matNormal) * mat3(skin) * vertexNormal;
-  world = (matModel * at).xyz;
+// After gl_Position is set.
+void Cell(vec3 at, vec3 along, vec3 tint) {
+  normal = along;
+  world = at;
   face = vertexTexCoord;
   extent = vertexTexCoord2;
-  color = vertexColor;
+  color = vec4(vertexColor.rgb * tint, vertexColor.a);
   dice = vertexBoneWeights.x;
-  gl_Position = mvp * at;
   depth = gl_Position.w;
-  gl_Position += sink;
 }

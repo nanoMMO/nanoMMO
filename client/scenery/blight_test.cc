@@ -20,8 +20,7 @@ using nanommo::Cuboid;
 using nanommo::Terrain;
 
 Terrain Meadows() {
-  return Terrain(1,
-                 nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  return Terrain(1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
 }
 
 Blighted Whole(uint32_t id) {

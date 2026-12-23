@@ -13,14 +13,26 @@ in vec4 massed;
 #endif
 // The lamplight and the shade that a town's own walls leave.
 in vec2 still;
+#ifdef INSTANCED
+// From instanced.vert, for each mesh.
+flat in vec4 colDiffuse;
+flat in vec4 traits;
+#define emission traits.x
+#define dissolve traits.y
+#define rimmed traits.z
+#define stone traits.w
+#else
 uniform vec4 colDiffuse;
 // From 0 to 1, for cut stone.
 uniform float stone;
+uniform float dissolve;
+uniform float rimmed;
+uniform float emission;
+#endif
 uniform sampler2D texture0;
 uniform float tile;
 // 1 for the marks on the ground, which end unevenly.
 uniform float ragged;
-uniform float dissolve;
 uniform vec3 ember;
 // What the clouds leave of the sun, by where its light would meet the sea, and
 // how far across the ground it goes for a meter down.
@@ -46,7 +58,6 @@ uniform vec3 groundTint;
 uniform vec3 bounce;
 // The light along the edges of figures, monsters and trees.
 uniform vec3 rim;
-uniform float rimmed;
 // hazeHeight is how far over the sea it thins out to a third.
 uniform float haze;
 uniform float hazeHeight;
@@ -64,7 +75,6 @@ uniform vec3 fogColor;
 uniform vec3 zenith;
 uniform float fogNear;
 uniform float fogFar;
-uniform float emission;
 // From 0 by day to 1 at night, for the town's windows.
 uniform float lamplight;
 // In seconds, for bulbs to twinkle by.

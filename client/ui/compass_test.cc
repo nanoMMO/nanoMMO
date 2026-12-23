@@ -1,5 +1,6 @@
 #include "client/ui/compass.h"
 
+#include <algorithm>
 #include <numbers>
 #include <optional>
 #include <vector>
@@ -84,4 +85,18 @@ TEST(Compass, MarksEachStandardInItsHoldersColour) {
   EXPECT_NEAR(marks[0].distance, 10.0f, 1e-4f);
   EXPECT_EQ(marks[0].color, IM_COL32(74, 144, 226, 255));
   EXPECT_NEAR(marks[1].distance, 10.0f, 1e-4f);
+}
+
+TEST(Compass, MarksWhoIsLeftToMeet) {
+  const nanommo::Figure you{.id = 1, .you = true};
+  const nanommo::Figure healer{.id = 3,
+                               .npc = true,
+                               .mark = nanommo::kToMeet,
+                               .position = {6.0f, 0.0f, 0.0f}};
+  const std::vector<nanommo::CompassMark> marks =
+      nanommo::CompassMarks({you, healer}, 0, 0, std::nullopt);
+  const auto meet = std::ranges::find(marks, nanommo::CompassMark::Kind::kMeet,
+                                      &nanommo::CompassMark::kind);
+  ASSERT_NE(meet, marks.end());
+  EXPECT_NEAR(meet->distance, 6.0f, 1e-4f);
 }

@@ -17,7 +17,6 @@ uniform vec3 ambient;
 uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
-uniform vec4 colDiffuse;
 out vec4 pixel;
 
 #include "style.glsl"
@@ -61,7 +60,7 @@ void main() {
                clamp(dot(ambient + sunlight, vec3(0.5)), 0.35, 1.0);
   float mark = StyledGrassMark();
   if (kind == kCut || kind == kBare) {
-    vec3 own = color.rgb * colDiffuse.rgb;
+    vec3 own = color.rgb;
     float lit = 0.72 + 0.28 * smoothstep(-0.05, 0.05, dot(facing, sun));
     shown = own * (ambient + sunlight * max(dot(facing, normalize(sun)), 0.0));
     if (style != kOwn) {

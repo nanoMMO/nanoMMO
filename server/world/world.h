@@ -72,7 +72,7 @@ struct Player {
   Stats stats;
   std::set<uint32_t> skills;
   std::map<uint32_t, std::string> designs;
-  /// Kill count by quest id.
+  /// Progress by quest id, see ReachedOf() in common/content/quests.h.
   std::map<uint32_t, uint32_t> quests;
   std::set<uint32_t> quests_done;
   /// Set by quests. A change bumps quests_revision.
@@ -438,6 +438,9 @@ class World {
 
   absl::Status TakeQuest(uint32_t id, uint32_t npc, uint32_t quest);
 
+  /// Counts the NPC as met. Fails for a person already met or of a later stage.
+  absl::Status Hear(uint32_t id, uint32_t npc, uint32_t quest);
+
   absl::Status TurnIn(uint32_t id, uint32_t npc, uint32_t quest);
 
   absl::Status Enlist(uint32_t id, uint32_t npc);
@@ -660,6 +663,8 @@ class World {
   void Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Hits players at their current position.
   void LandSkill(const Monster& monster, uint32_t side = 0);
+  /// Gives the quests with `starts`, each once per character.
+  void GiveStarting(uint32_t id, Player& player);
   Event& Record(Event::Kind kind, uint32_t id, const Player& player);
   /// Expires duel requests and countdowns, and checks the distance to the flag.
   void Referee(std::chrono::nanoseconds time);

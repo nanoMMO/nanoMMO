@@ -564,8 +564,17 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   then one draw call for the body and one each for the weapon and the cloak, where the body, the hair
   and each piece of clothing took one each. `Weld` keeps a corner that several faces share once, which
   takes the 75,000 corners of a dressed player to about a fifth. The 256 outfits drawn last are kept.
-- Figures, pets and mounts out of the camera's sight are left out of the frame, and those outside the
-  shadow map's square out of the map (`Renderer::DrawFigures`).
+- `Instances` (`client/render/instances.h`) draws the figures, pets and mounts with what they hold and
+  their cloaks, and the cubes of a land that have a plain color. `Renderer::Gather` poses a figure once
+  per frame and writes the matrices of its bones, its color and its glow into a texture of 32-bit
+  floats, which the shadow map, the reflections and the view all draw from. A vertex fetches its bones
+  from there by `gl_InstanceID` (`client/shaders/instances.glsl`), and the figures and weapons that
+  share a mesh are one instanced call. The passes used to pose the figures again and to send up to 128
+  matrices as uniforms per figure, with a raylib call that bound the shader, the texture and the
+  vertices and unbound them again. With 60 players, 40 pets and 50 monsters in the town, the main
+  thread's part of the drawing went from 7.9 to 3.1 ms and the calls from 1,864 to 614.
+- Figures, pets and mounts out of the camera's sight are left out of the view, and those outside the
+  shadow map's square out of the map (`Renderer::DrawBodies`).
 - What is solid is drawn with blending turned off (`Solid` in `client/render/renderer.cc`), and the
   world's shader has no `discard` in it. A GPU that sorts a frame in tiles, as Apple's and those of
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
@@ -1505,8 +1514,9 @@ round them. Some of the cells that stand out have a hairline of one cold color a
 
 - `Cuboid` (`client/render/cells.h`) is a cell, and `MeshOf` packs a list of them into a mesh with the
   state of a cell in the attributes that the mesh leaves free. `cells.glsl` places the cells in the
-  vertex shader, which makes a patch or a monster one draw call with its life in the uniforms `grown`,
-  `clock` and `phase`.
+  vertex shader. A patch is one draw call with its life in the uniforms `grown`, `clock` and `phase`,
+  while the cells of figures go through a second `Instances`, where the monsters of a kind that share
+  a variant are one instanced call.
 - Four kinds of cell share the grid. A black one is the usual, a cut one keeps the color of the surface
   that it lifts, a bare one is the paper of the print, and a frame is the outline alone.
 - The cells hold still for 5.5 s and change within a sixth of a second, in two steps. In a change about
@@ -1878,7 +1888,7 @@ which Original leaves unread.
   triangle and keeps a striped awning striped.
 - `PackRounded` packs the two as whole numbers under 2^24, which a float holds exactly. The normal
   takes 12 bits each way of an octahedron's unfolding, the color 8 bits a channel, and a negative
-  number marks hair. `round.glsl` unpacks them in `world.vert` and `world_skinned.vert` as `rounded`
+  number marks hair. `round.glsl` unpacks them in `world.vert` and `instanced.vert` as `rounded`
   and `massed`, and a mesh without them gets its own normal and color.
 - A figure's parts take the normals of the shapes they were cut from, a limb's capsule, a ball or the
   skin's own slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the

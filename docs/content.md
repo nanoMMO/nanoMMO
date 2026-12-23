@@ -13,7 +13,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
 | `emotes.txtpb` | `skills.proto` | 5 emotes, their commands, sentences and moves | [Emotes](gameplay.md#emotes) |
-| `quests.txtpb` | `quests.proto` | 3 quests | [Quests and recipes](quests.md) |
+| `quests.txtpb` | `quests.proto` | 4 quests | [Quests and recipes](quests.md) |
 | `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
@@ -82,7 +82,8 @@ entries share (`ById`, `common/content/checks.h`). Spawns and camps name a kind 
   moves turn bones their body's rig has.
 - NPC kinds wear items in the items file, have a hair in the figures file and teach skills in the
   skills file.
-- Quest givers, monsters and prizes exist, and recipe items exist in counts of at most a slot.
+- Quest givers, the people to meet, monsters and prizes exist, givers and people stand in the land of
+  a quest that names one, and recipe items exist in counts of at most a slot.
 - Parts of the body, of hairs, of items and of monster bodies sit on joints of the rig, the rig a
   monster body names for its parts.
 - Faction heralds are in the NPCs file, and each faction has a Campus Martius base.
@@ -236,7 +237,7 @@ gets from one to the next.
 |---|---|
 | Labels | `Player`, `Land`, `Monster`, `Npc`, `Quest`, `Item`, `Skill`, `Recipe`, `Faction` |
 | Ways | `STARTS_IN`, `STARTS_WITH`, `KNOWS`, `GATE`, `SPAWNS`, `STANDS`, `DROPS`, `SUMMONS`, `SWINGS` (monster to the skill it swings with, which a player sees), `GIVES`, `REWARDS`, `TEACHES`, `SELLS`, `NEXT`, `CRAFTS`, `MAKES`, `ENLISTS` (herald to faction), `FIGHTS_IN` (faction with a base to Campus Martius, which has no gate), `FISHES` (new player to a catch), `POSES` (an item with a `rod` to the skills of `fishing`) |
-| Not ways | `ASKS_FOR` (quest to its monster), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives) |
+| Not ways | `ASKS_FOR` (quest to its monster or to the people to meet), `INTO` (item to a recipe that takes it), `CATCHES` (land to an item its biome's water gives) |
 
 - Campus Martius `SPAWNS` the standards' wardens and guardians and the towers' kind, which no spawn
   in the monsters file has.
@@ -246,8 +247,8 @@ gets from one to the next.
   all reached, which reaches what it `MAKES`, and a `FISHES` to each catch of a land reached, once a
   rod is reached too. Rounds repeat until one adds no recipe or catch, since an output or a catch
   can feed another recipe, as the Bone Sword feeds the Ash Blade and Minnows a Health Potion.
-- `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster is out
-  of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
+- `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster or person
+  to meet is out of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
   the game's content expects none. smollerGraph looks for a shortest path by
   [breadth-first search](https://algs4.cs.princeton.edu/42digraph/), from both ends at once.
 - `Cycles` lists items that lead back into themselves through recipes, with the loop, such as
