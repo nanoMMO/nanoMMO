@@ -14,18 +14,18 @@
 
 namespace nanommo {
 
-/// A PO file's Plural-Forms, a C expression of n (see client/assets/po/ro.po).
+/// Plural-Forms of a PO file, a C expression in n. See client/assets/po/ro.po.
 class PluralRule {
  public:
-  /// English's, with one form for 1 and the other for the rest.
+  /// The English rule, n != 1.
   PluralRule() = default;
 
-  /// Refuses a rule that can't be read, or that picks a form past its last.
+  /// InvalidArgument for a syntax error or a form outside nplurals.
   static absl::StatusOr<PluralRule> Parse(std::string_view forms);
 
   int forms() const { return forms_; }
 
-  /// From 0.
+  /// Index of the plural form for n, from 0.
   int Form(uint64_t n) const;
 
  private:
@@ -33,38 +33,39 @@ class PluralRule {
   std::string plural_ = "n != 1";
 };
 
-/// A language's translations, from a gettext PO file.
+/// Translations of one language, read from a gettext PO file.
 class Catalog {
  public:
-  /// Leaves out fuzzy entries, and those with a placeholder the English lacks.
+  /// Skips fuzzy entries and entries with placeholders missing in the English.
   static absl::StatusOr<Catalog> Parse(std::string_view po);
 
-  /// Marks and lengthens the strings, to show what's missed or cut off.
+  /// Pseudolocalization from the POT template, to find
+  /// untranslated or clipped text.
   static absl::StatusOr<Catalog> PseudoFrom(std::string_view pot);
 
-  /// Null for one there isn't.
+  /// nullptr if there's no translation.
   const char* Find(std::string_view context, std::string_view text) const;
 
-  /// The form for the count, or null.
+  /// The plural form for n, nullptr if there's no translation.
   const char* Find(std::string_view context, std::string_view one,
                    uint64_t n) const;
 
  private:
-  // Keyed as gettext does, by the context, an EOT and the English.
+  // Key: context, EOT (\x04) and the English text, like gettext's MO files.
   std::map<std::string, std::vector<std::string>, std::less<>> translations_;
   PluralRule plurals_;
 };
 
-/// Such as "[Șéțțîñgș ~~~]".
+/// "[Șéțțîñgș ~~~]" for "Settings".
 std::string Pseudo(std::string_view english);
 
-/// The code names its PO file, and the name is in that language.
+/// code names the PO file, name is the language's name in that language.
 struct Language {
   const char* code;
   const char* name;
 };
 
-/// Made from the template, nanommo.pot.
+/// Generated from nanommo.pot.
 inline constexpr std::string_view kPseudo = "pseudo";
 
 inline constexpr std::array<Language, 3> kLanguages = {{
@@ -73,26 +74,28 @@ inline constexpr std::array<Language, 3> kLanguages = {{
     {"pseudo", "Pseudo"},
 }};
 
-/// Next to the client.
+/// The po/ folder next to the binary.
 std::string LanguageFolder();
 
-/// From its PO file in the folder. An empty code or an error gives English.
+/// Loads CODE.po from folder. Falls back to English if
+/// code is empty or on error.
 absl::Status UseLanguage(std::string_view code, const std::string& folder);
 
-/// The pointer lasts until the language changes, or as long as text.
+/// The result is valid until the next UseLanguage(), or as long as text.
 const char* Tr(const char* text);
 
-/// The context tells apart two meanings, or names content, such as "item 8".
+/// context disambiguates, or names a content entry, such as "item 8".
 const char* Tr(std::string_view context, const char* text);
 
 const char* TrN(const char* one, const char* many, uint64_t n);
 const char* TrN(std::string_view context, const char* one, const char* many,
                 uint64_t n);
 
-/// With the English as its ImGui ID, which keeps a widget the same.
+/// Appends the English label as the ImGui id, which keeps the id
+/// stable across languages.
 const char* TrLabel(const char* label);
 
-/// Marks a string for the template, as gettext's N_ does.
+/// Marks a string for extraction without translating it, like gettext's N_.
 constexpr const char* N_(const char* text) { return text; }
 constexpr const char* N_(const char* /*context*/, const char* text) {
   return text;

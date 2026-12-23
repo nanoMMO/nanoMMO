@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// Content names, translated as they're shown. ClientHash hashes the English.
+/// Translated content names. ClientHash() hashes the English ones.
 const char* NameOf(const items::Item& item);
 const char* NameOf(const skills::Skill& skill);
 const char* NameOf(const skills::Part& part);
@@ -29,22 +29,22 @@ const char* NameOf(items::Slot slot);
 
 const char* NameOf(recipes::Profession profession);
 
-/// What the quest's giver says.
+/// Text of the quest giver.
 const char* TextOf(const quests::Quest& quest);
 
 const char* TextOf(const npcs::Kind& kind, const npcs::Line& line);
 
-/// Such as "3 Skeletons".
+/// "3 Skeletons".
 std::string NameOf(const monsters::Kind& kind, uint32_t count);
 
-/// Such as "a Bone" or "3 Bones".
+/// "a Bone", "3 Bones".
 std::string NameOf(const items::Item& item, uint32_t count);
 
-/// By its English name. A land this client doesn't know stays as it is.
+/// Looked up by the English name, returned unchanged if unknown.
 std::string LandName(std::string_view land);
 std::string TownName(std::string_view town);
 
-/// As over a map, such as "The Meadows".
+/// With an article where the language needs one, as in "The Meadows".
 std::string LandTitle(const Land& land);
 
 }  // namespace nanommo

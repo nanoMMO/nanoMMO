@@ -27,7 +27,7 @@ namespace nanommo {
 
 namespace {
 
-// Works out a Plural-Forms expression, from the loosest operator inward.
+// Recursive descent evaluator for Plural-Forms, lowest precedence first.
 class Expression {
  public:
   Expression(std::string_view text, uint64_t n) : text_(text), n_(n) {}
@@ -42,7 +42,7 @@ class Expression {
   }
 
  private:
-  // Deeper than a language's rule goes, and far from running out of stack.
+  // Limits recursion for malformed input.
   static constexpr int kDeepest = 32;
 
   uint64_t Ternary() {
@@ -96,7 +96,7 @@ class Expression {
   uint64_t Comparison() {
     uint64_t value = Remainder();
     while (true) {
-      // The two-letter ones first, or "<=" would read as "<".
+      // Two-character operators first, since "<" is a prefix of "<=".
       if (Take("<=")) {
         value = value <= Remainder() ? 1 : 0;
       } else if (Take(">=")) {
@@ -168,7 +168,7 @@ class Expression {
   bool ok_ = true;
 };
 
-// With a translation for each plural form, or one.
+// One msgid with one msgstr, or one per plural form.
 struct Entry {
   std::string context;
   std::string id;
@@ -230,13 +230,13 @@ std::string_view Trimmed(std::string_view line) {
   return line;
 }
 
-// Of the comments, "#, fuzzy" is the one that counts.
+// Ignores all comments except "#, fuzzy".
 absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
   std::vector<Entry> entries;
   Entry entry;
   bool started = false;
   bool has_id = false;
-  // A "#, fuzzy" for the entry to come.
+  // "#, fuzzy" seen, applies to the next entry.
   bool fuzzy = false;
   std::string* last = nullptr;
   const auto finish = [&] {
@@ -269,7 +269,7 @@ absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
     if (line.empty()) {
       continue;
     }
-    // A comment after an entry's strings is the next one's.
+    // A comment after msgstr belongs to the next entry.
     const bool complete = !entry.strings.empty();
     if (line.front() == '#') {
       if (complete) {
@@ -351,7 +351,7 @@ absl::StatusOr<std::vector<Entry>> ReadEntries(std::string_view po) {
   return entries;
 }
 
-// As absl::Substitute reads them, $0 to $9, for which $$ is a dollar.
+// Set of $0 to $9 in an absl::Substitute format, where $$ is an escaped dollar.
 std::bitset<10> Placeholders(std::string_view text) {
   std::bitset<10> found;
   for (std::size_t i = 0; i + 1 < text.size(); ++i) {
@@ -406,7 +406,7 @@ absl::StatusOr<PluralRule> PluralRule::Parse(std::string_view forms) {
   std::string_view expression = forms.substr(plural + 7);
   expression = Trimmed(expression.substr(0, expression.find(';')));
   rule.plural_ = std::string(expression);
-  // Counts go round to one of these, as the rules take n % 100 or n % 10.
+  // Rules depend on n % 10 or n % 100, so 1000 values cover them.
   for (uint64_t n = 0; n < 1000; ++n) {
     const std::optional<uint64_t> form = Expression(expression, n).Evaluate();
     if (!form) {
@@ -435,7 +435,7 @@ absl::StatusOr<Catalog> Catalog::Parse(std::string_view po) {
   }
   Catalog catalog;
   for (const Entry& entry : *entries) {
-    // The header is the translation of the empty string.
+    // The entry with an empty msgid is the PO header.
     if (entry.id.empty() && entry.context.empty()) {
       if (const std::optional<std::string_view> forms =
               HeaderField(entry.strings.front(), "Plural-Forms")) {
@@ -503,7 +503,7 @@ const char* Catalog::Find(std::string_view context, std::string_view one,
 }
 
 std::string Pseudo(std::string_view english) {
-  // Romanian's own marks where it has them, which tests the fonts.
+  // Uses the Romanian letters where they exist, to test the fonts.
   static constexpr std::array<std::pair<char, std::string_view>, 20> kMarked = {
       {{'a', "ă"}, {'c', "ç"}, {'e', "é"}, {'i', "î"}, {'n', "ñ"},
        {'o', "ö"}, {'s', "ș"}, {'t', "ț"}, {'u', "ü"}, {'y', "ý"},
@@ -513,7 +513,7 @@ std::string Pseudo(std::string_view english) {
   std::size_t letters = 0;
   for (std::size_t i = 0; i < english.size(); ++i) {
     const char c = english[i];
-    // A placeholder stays as it is, for absl::Substitute.
+    // Keep $0 to $9 intact.
     if (c == '$' && i + 1 < english.size()) {
       made += english.substr(i, 2);
       ++i;
@@ -530,7 +530,7 @@ std::string Pseudo(std::string_view english) {
       made += c;
     }
   }
-  // A third longer, as many languages are longer than English.
+  // Pads by a third, for languages longer than English.
   absl::StrAppend(&made, " ", std::string((letters + 2) / 3, '~'), "]");
   return made;
 }
