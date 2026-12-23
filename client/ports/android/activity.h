@@ -17,8 +17,8 @@ jobject Activity();
 /// Internal storage of the app, writable.
 std::string DataFolder();
 
-/// JNI environment of the current thread, which stays attached while this
-/// lives.
+/// JNI environment of the current thread, which stays
+/// attached while this lives.
 class Java {
  public:
   Java();

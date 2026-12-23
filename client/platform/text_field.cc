@@ -24,8 +24,8 @@
 #endif
 
 #ifdef __EMSCRIPTEN__
-// Defined in ports/web/library_nanommo.js. Ids cross as int, since JS receives
-// a wasm i32 as signed.
+// Defined in ports/web/library_nanommo.js. Ids cross as int, since JS
+// receives a wasm i32 as signed.
 extern "C" {
 void nanommo_text_fields_begin();
 void nanommo_text_field(int id, float x, float y, float width, float height,

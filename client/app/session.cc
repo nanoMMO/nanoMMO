@@ -151,8 +151,8 @@ void Session::LogIn(ServerSettings& settings) {
               Servers::Create(address, udp);
           if (absl::IsNotFound(created.status()) ||
               absl::IsDataLoss(created.status())) {
-            // No CA saved for this address, or a saved file without a
-            // certificate.
+            // No CA saved for this address, or a saved
+            // file without a certificate.
             asked.met = LearnServerAuthority(address);
             asked.trusted = TrustedFor(address);
             return asked;

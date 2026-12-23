@@ -35,8 +35,8 @@
 
 namespace nanommo {
 
-/// All windows in the world. Keeps references into content, which must outlive
-/// it.
+/// All windows in the world. Keeps references into
+/// content, which must outlive it.
 struct Windows {
   explicit Windows(const Content& content);
 
@@ -54,8 +54,8 @@ struct Windows {
   /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer);
 
-  /// Draws the windows and sends their actions, each merged into a copy of
-  /// sent.
+  /// Draws the windows and sends their actions, each
+  /// merged into a copy of sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
                      const Layout& layout, uint32_t pick_up, Settings& settings,

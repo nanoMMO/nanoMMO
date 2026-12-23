@@ -61,8 +61,8 @@ target_link_libraries(nanommo_client_core PUBLIC
 )
 # PRIVATE keeps Jolt's compile flags from the dependents.
 target_link_libraries(nanommo_client_core PRIVATE Jolt)
-# Browsers have no raw sockets, so the web build connects to the gateway over
-# WebSocket.
+# Browsers have no raw sockets, so the web build connects to
+# the gateway over WebSocket.
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
 else()
@@ -143,8 +143,8 @@ add_library(nanommo_client_app
 )
 target_link_libraries(nanommo_client_app PUBLIC nanommo_client_core)
 
-# NativeActivity loads libmain.so. -u keeps its entry point, which nothing
-# references.
+# NativeActivity loads libmain.so. -u keeps its entry point,
+# which nothing references.
 if(ANDROID)
   add_library(nanommo_client SHARED main.cc)
   set_target_properties(nanommo_client PROPERTIES OUTPUT_NAME main)

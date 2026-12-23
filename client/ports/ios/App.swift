@@ -92,8 +92,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
   override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
-// Serves the bundle over a custom scheme. file:// URLs have no MIME type and no
-// origin for fetch().
+// Serves the bundle over a custom scheme. file:// URLs have no MIME type
+// and no origin for fetch().
 final class GameFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "nanommo"
 

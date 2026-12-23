@@ -17,8 +17,8 @@ fail() {
   exit 1
 }
 
-# start PATTERN SECONDS [ARG...]: launches the app and waits for PATTERN in its
-# log.
+# start PATTERN SECONDS [ARG...]: launches the app and
+# waits for PATTERN in its log.
 start() {
   words=$1
   seconds=$2

@@ -26,8 +26,8 @@ bool back = false;
 // raylib's input handler, called by OnInput().
 int32_t (*raylibs)(android_app*, AInputEvent*) = nullptr;
 
-// Code point of a key, 0 if none. The NDK has no API for this, so call
-// KeyCharacterMap.
+// Code point of a key, 0 if none. The NDK has no API for this,
+// so call KeyCharacterMap.
 char32_t Character(int32_t device, int32_t key, int32_t meta) {
   const Java java;
   const jclass maps = java->FindClass("android/view/KeyCharacterMap");

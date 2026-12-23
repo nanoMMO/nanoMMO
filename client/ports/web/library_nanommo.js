@@ -4,8 +4,8 @@ addToLibrary({
   $nanommoText: {
     fields: [],
     next: [],
-    // Id of the edited field, its new text, and the id of the field ended by
-    // Enter.
+    // Id of the edited field, its new text, and the id of
+    // the field ended by Enter.
     editing: 0,
     changed: null,
     entered: 0,

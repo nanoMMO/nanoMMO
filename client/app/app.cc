@@ -124,8 +124,8 @@ void App::Frame() {
     const Terrain& terrain = *terrain_;
     UpdateWorld(connection, terrain);
     Click(connection, terrain);
-    // Escape closes the top window, else nerd_, else drops the target, else
-    // opens the menu.
+    // Escape closes the top window, else nerd_, else drops the
+    // target, else opens the menu.
     if (now_.escape && !Writing() && !windows_.CloseTop()) {
       if (nerd_.open()) {
         nerd_.Close();

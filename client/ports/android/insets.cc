@@ -14,8 +14,8 @@ int Pixels(const Java& java, jobject object, const char* name) {
   return java->CallIntMethod(object, java.Method(object, name, "()I"));
 }
 
-// Minimum of both, since the system inset includes the keyboard and the stable
-// one hidden bars.
+// Minimum of both, since the system inset includes the keyboard and
+// the stable one hidden bars.
 float Bar(const Java& java, jobject insets, const char* system,
           const char* stable) {
   return static_cast<float>(
