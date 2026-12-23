@@ -34,7 +34,7 @@ constexpr uint32_t kDraft = 0xFFFFFFFFu;
 
 // Meters from the character in front, to the right and toward the town.
 constexpr std::array<Vector2, 5> kPlaces = {
-    {{0.0f, 0.0f}, {-1.9f, 2.0f}, {1.9f, 1.8f}, {3.6f, 3.0f}, {-3.5f, 3.4f}}};
+    {{0.0f, 0.0f}, {-1.9f, 2.0f}, {2.5f, 2.2f}, {4.2f, 3.6f}, {-3.5f, 3.4f}}};
 
 // m/s, slower than in the game.
 constexpr float kStroll = 1.3f;
@@ -102,8 +102,8 @@ Camera3D LoginStage::CameraAt(float close, float aspect) const {
   // The column takes the left of a wide window and the lower half of a tall
   // one.
   constexpr std::array<Shot, 2> kWide = {
-      {{20.0f, 4.0f, 6.0f, 40.0f, 0.30f, 0.0f},
-       {7.4f, 1.35f, 2.0f, 36.0f, 0.30f, 0.0f}}};
+      {{20.0f, 4.0f, 6.0f, 40.0f, 0.26f, 0.0f},
+       {7.4f, 1.35f, 2.0f, 36.0f, 0.26f, 0.0f}}};
   constexpr std::array<Shot, 2> kTall = {
       {{20.0f, 4.0f, 1.0f, 60.0f, 0.0f, 0.17f},
        {9.4f, 1.5f, -0.2f, 36.0f, 0.0f, 0.0f}}};
