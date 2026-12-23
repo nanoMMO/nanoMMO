@@ -250,7 +250,7 @@ class Client {
   absl::flat_hash_map<uint64_t, Drawn> drawn_;
 };
 
-// A leader runs around and the others follow in formation, like a town's bots.
+// A leader runs around and the others follow in formation.
 // One in five fights nearby monsters.
 class Crowd {
  public:

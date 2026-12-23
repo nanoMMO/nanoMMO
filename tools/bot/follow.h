@@ -12,7 +12,8 @@
 
 namespace nanommo {
 
-/// Sunflower spiral, golden angle between places. The hundredth is 15 m out.
+/// Sunflower spiral, golden angle between places, for the even crowd of
+/// tools/bench/network. The hundredth is 15 m out. See SeatOf() for the bots.
 Place FollowPlace(uint32_t number, float x, float z);
 
 struct KeepingUp {
@@ -21,6 +22,21 @@ struct KeepingUp {
   /// m/s.
   float x = 0.0f;
   float z = 0.0f;
+};
+
+/// How a follower moves. Meters from its place, unless noted.
+struct Gait {
+  /// Seconds to close the gap.
+  float closing = 0.6f;
+  /// Stops closer than `there`, and sets off again beyond `set_off`.
+  float there = 0.5f;
+  float set_off = 1.5f;
+  float run_from = 4.0f;
+  float walk_under = 1.5f;
+  /// Fraction of the full speed, up to twice `run_from`.
+  float pace = 1.0f;
+  /// Radians off the straight line while far.
+  float bend = 0.0f;
 };
 
 /// The gate that a player last seen at (x, z) of a land went through, or
@@ -33,7 +49,7 @@ KeepingUp AtARun(Place place, float x, float z);
 /// Movement keys toward the place, with eased speed and direction. Call once
 /// per tick.
 protocol::Input KeepUp(KeepingUp& state, Place place, float x, float z,
-                       bool they_run);
+                       bool they_run, const Gait& gait = {});
 
 /// Finds the monster that the followed player is fighting.
 class Assist {

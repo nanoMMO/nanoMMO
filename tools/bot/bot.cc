@@ -61,14 +61,32 @@ constexpr double kJumpForFun = 0.02;
 constexpr int kLooks = 4;
 constexpr int kAfterAJump = 30;
 
-// Interval to update the place next to a followed player.
+// Interval of the looks at a followed player, and once the bot stands.
 constexpr std::chrono::milliseconds kHeel{200};
+constexpr std::chrono::milliseconds kAtEase{400};
 constexpr auto kWalkAgain = std::chrono::seconds(1);
 // Meters. Hysteresis for walk_to, which finds a path, against direct keys.
-constexpr float kFarBehind = 8.0f;
-constexpr float kNearBehind = 6.0f;
-// Followers with a lower number fight too. All of them would mob one monster.
+constexpr float kFarBehind = 14.0f;
+constexpr float kNearBehind = 8.0f;
+// Time on a path for a bot whose keys lead into something.
+constexpr auto kByPath = std::chrono::seconds(3);
+// This many of those who follow fight the same monster. The others take the
+// ones within kBesides meters.
 constexpr uint32_t kFighters = 12;
+constexpr float kBesides = 10.0f;
+constexpr auto kSitAgain = std::chrono::seconds(10);
+
+// Of a bot that goes about. Meters.
+constexpr float kPrey = 16.0f;
+constexpr float kOnTheGrounds = 25.0f;
+constexpr float kAtTheStop = 0.7f;
+constexpr float kAtTheCorner = 0.9f;
+constexpr float kInSight = 5.0f;
+constexpr int kMostTries = 4;
+constexpr auto kGiveUpOnPrey = std::chrono::seconds(25);
+constexpr auto kWayBack = std::chrono::seconds(50);
+// Outings of a turn never reach the next turn's.
+constexpr uint32_t kMostOutings = 32;
 // Meters. Range of a town bot for enemies in a war.
 constexpr float kWarReach = 18.0f;
 
@@ -103,6 +121,19 @@ const Terrain& TerrainFor(const world::World& world, uint32_t land,
       .first->second;
 }
 
+const Sights& SightsFor(const world::World& world, uint32_t land,
+                        const Terrain& terrain) {
+  static auto* const kSights = new std::map<uint32_t, Sights>();
+  const auto known = kSights->find(land);
+  return known != kSights->end()
+             ? known->second
+             : kSights
+                   ->emplace(
+                       land,
+                       SightsOf(LandOf(world, static_cast<int>(land)), terrain))
+                   .first->second;
+}
+
 }  // namespace
 
 Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
@@ -116,6 +147,8 @@ Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       udp_(udp),
       content_(content),
       side_(std::move(side)),
+      crowd_(seed),
+      gestures_(seed),
       campus_(campus),
       number_(seed),
       faction_(FactionFor(content, seed)) {}
@@ -278,7 +311,11 @@ void Bot::Receive(std::string_view bytes) {
                 (!joins_.empty() && guild == joins_);
     return;
   }
-  if (world.has_duel() || world.has_party()) {
+  if (world.has_duel()) {
+    duel_ = world.duel();
+    return;
+  }
+  if (world.has_party()) {
     return;
   }
   if (world.has_drops()) {
@@ -307,10 +344,8 @@ void Bot::Receive(std::string_view bytes) {
     newest_[world.part()] = std::max(newest_[world.part()], world.sent());
   }
   if (const auto them = parts_.players().find(followed_);
-      place_ && them != parts_.players().end()) {
-    place_ =
-        FollowPlace(number_, them->second.drawn_x(), them->second.drawn_z());
-    they_run_ = them->second.motion() == protocol::MOTION_RUN;
+      beside_ && them != parts_.players().end()) {
+    crowd_.Track(them->second);
   }
   for (const protocol::Player& player : world.players()) {
     if (player.id() == world.you()) {
@@ -358,6 +393,8 @@ void Bot::Receive(std::string_view bytes) {
     storyteller_.reset();
     asking_ = false;
     errand_.reset();
+    crowd_.Leave();
+    outing_.reset();
   }
   if ((terrain_ == nullptr || terrain_->seed() != world.seed()) &&
       world.seed() != 0 && world.land() < Lands().size()) {
@@ -372,7 +409,8 @@ void Bot::Receive(std::string_view bytes) {
 }
 
 void Bot::Wander() {
-  place_.reset();
+  beside_ = false;
+  looks_ = false;
   hunting_ = 0;
   enemy_ = 0;
   std::optional<protocol::GuildAction> action;
@@ -614,13 +652,20 @@ void Bot::Follow(std::string name,
   following_ = std::move(name);
   follow_until_ = until;
   followed_ = 0;
-  keeping_up_ = {};
-  place_.reset();
+  crowd_.Leave();
+  beside_ = false;
   walking_up_ = false;
+  outing_.reset();
+  back_until_.reset();
   assist_ = {};
   lost_since_.reset();
   trip_.reset();
   stay_ = 0;
+}
+
+void Bot::Roam(float share, std::chrono::steady_clock::time_point from) {
+  share_ = share;
+  roams_from_ = from;
 }
 
 uint32_t Bot::SeenFaction(std::string_view name) const {
@@ -658,15 +703,14 @@ void Bot::Challenge(std::string name,
 
 void Bot::Stroll() {
   const auto now = std::chrono::steady_clock::now();
-  const protocol::World seen = parts_.world();
-  const protocol::Duel& duel = seen.duel();
-  if (duel.state() != protocol::DUEL_NONE) {
+  const std::map<uint32_t, protocol::Player>& players = parts_.players();
+  if (duel_.state() != protocol::DUEL_NONE) {
     protocol::Input input;
-    if (duel.state() == protocol::DUEL_ASKED) {
+    if (duel_.state() == protocol::DUEL_ASKED) {
       input.mutable_duel()->set_accept(true);
-    } else if (duel.state() == protocol::DUEL_FIGHTING) {
+    } else if (duel_.state() == protocol::DUEL_FIGHTING) {
       input.set_attack(true);
-      input.set_target_player(duel.opponent_id());
+      input.set_target_player(duel_.opponent_id());
       UseASkill(input);
     }
     challenging_.clear();
@@ -678,7 +722,7 @@ void Bot::Stroll() {
   if (!guild_.war().enemy().empty()) {
     enemy_ =
         NearestEnemy({.guild = guild_.name(), .enemy = guild_.war().enemy()},
-                     seen, x_, z_, kWarReach);
+                     parts_.world(), x_, z_, kWarReach);
     if (enemy_ != 0) {
       protocol::Input input;
       input.set_attack(true);
@@ -691,14 +735,17 @@ void Bot::Stroll() {
       return;
     }
   }
+  const auto named = [&players](const std::string& name) {
+    return std::ranges::find_if(players, [&name](const auto& player) {
+      return player.second.name() == name;
+    });
+  };
   if (!challenging_.empty() && now < challenge_until_) {
-    const auto them = std::ranges::find_if(
-        seen.players(),
-        [this](const protocol::Player& p) { return p.name() == challenging_; });
-    if (them != seen.players().end()) {
-      Trip up{.to_x = them->drawn_x(), .to_z = them->drawn_z(), .there = 3.0f};
+    if (const auto them = named(challenging_); them != players.end()) {
+      const Place at{.x = them->second.drawn_x(), .z = them->second.drawn_z()};
+      Trip up{.to_x = at.x, .to_z = at.z, .there = 3.0f};
       protocol::Input input = Travel(up, x_, z_).value_or(protocol::Input());
-      if (std::hypot(them->drawn_x() - x_, them->drawn_z() - z_) < 4.0f &&
+      if (std::hypot(at.x - x_, at.z - z_) < 4.0f &&
           now - asked_ > std::chrono::seconds(3)) {
         input.mutable_duel()->set_ask(challenging_);
         asked_ = now;
@@ -712,48 +759,30 @@ void Bot::Stroll() {
     challenging_.clear();
   }
   if (!following_.empty() && now < follow_until_) {
-    const auto them = std::ranges::find_if(
-        seen.players(),
-        [this](const protocol::Player& p) { return p.name() == following_; });
-    if (them != seen.players().end()) {
-      followed_ = them->id();
-      last_seen_ = {.x = them->drawn_x(), .z = them->drawn_z()};
-      lost_since_.reset();
-      if (const uint32_t foe = assist_.Foe(*them, parts_.monsters(), now);
-          foe != 0 && number_ <= kFighters) {
-        protocol::Input input;
-        input.set_attack(true);
-        input.set_target(foe);
-        hunting_ = foe;
-        walking_up_ = false;
-        UseASkill(input);
-        Send(input);
+    if (GoesAbout(now)) {
+      GoAbout();
+      return;
+    }
+    if (outing_) {
+      outing_.reset();
+      trip_.reset();
+      tries_ = 0;
+      back_until_ = now + kWayBack;
+    }
+    if (const auto them = named(following_); them != players.end()) {
+      back_until_.reset();
+      Beside(them->second);
+      return;
+    }
+    // On the way back to where they were last.
+    if (back_until_) {
+      if (now < *back_until_ && last_land_ == land_ &&
+          std::hypot(last_seen_.x - x_, last_seen_.z - z_) > kInSight &&
+          WalkUp(last_seen_)) {
         WanderIn(std::chrono::milliseconds(500));
         return;
       }
-      // walk_to from far away, keys nearby.
-      const Place place =
-          FollowPlace(number_, them->drawn_x(), them->drawn_z());
-      const float behind = std::hypot(place.x - x_, place.z - z_);
-      const bool was_walking_up = walking_up_;
-      walking_up_ = walking_up_ ? behind > kNearBehind : behind > kFarBehind;
-      if (walking_up_) {
-        if (!was_walking_up || now - walked_ >= kWalkAgain) {
-          protocol::Input input;
-          *input.mutable_walk_to() = ToProtocol({.x = place.x, .z = place.z});
-          walked_ = now;
-          Send(input);
-        }
-      } else {
-        if (was_walking_up) {
-          keeping_up_ = AtARun(place, x_, z_);
-        }
-        place_ = place;
-        they_run_ = them->motion() == protocol::MOTION_RUN;
-        Send(KeepUp(keeping_up_, place, x_, z_, they_run_));
-      }
-      WanderIn(kHeel);
-      return;
+      back_until_.reset();
     }
     if (!lost_since_) {
       lost_since_ = now;
@@ -792,6 +821,225 @@ void Bot::Stroll() {
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
 }
 
+const protocol::Player* Bot::me() const {
+  const auto found = parts_.players().find(you_);
+  return found != parts_.players().end() ? &found->second : nullptr;
+}
+
+void Bot::Attack(uint32_t monster) {
+  protocol::Input input;
+  input.set_attack(true);
+  input.set_target(monster);
+  hunting_ = monster;
+  walking_up_ = false;
+  UseASkill(input);
+  Send(input);
+  WanderIn(std::chrono::milliseconds(500));
+}
+
+void Bot::Beside(const protocol::Player& them) {
+  const auto now = std::chrono::steady_clock::now();
+  const protocol::Player* self = me();
+  const Place at{.x = them.drawn_x(), .z = them.drawn_z()};
+  followed_ = them.id();
+  last_seen_ = at;
+  last_land_ = land_;
+  lost_since_.reset();
+  Follower::Sight sight{.them = them,
+                        .players = parts_.players(),
+                        .you = you_,
+                        .terrain = terrain_};
+  if (const uint32_t foe = assist_.Foe(them, parts_.monsters(), now);
+      foe != 0) {
+    if (RankOf(number_, share_, now) >= kFighters) {
+      const auto prey = parts_.monsters().find(prey_);
+      if (prey == parts_.monsters().end() ||
+          prey->second.motion() == protocol::MOTION_DEAD ||
+          std::hypot(prey->second.drawn_x() - at.x,
+                     prey->second.drawn_z() - at.z) > 1.5f * kBesides) {
+        prey_ = Prey(parts_.monsters(), at, kBesides,
+                     self != nullptr ? self->level() : 0, number_);
+      }
+    } else {
+      prey_ = foe;
+    }
+    if (prey_ != 0) {
+      Attack(prey_);
+      return;
+    }
+    const protocol::Monster& fought = parts_.monsters().at(foe);
+    sight.foe = Place{.x = fought.drawn_x(), .z = fought.drawn_z()};
+  } else {
+    prey_ = 0;
+  }
+  const uint32_t sit = EmoteNamed(content_, "sit");
+  const float yaw = self != nullptr ? self->yaw() : 0.0f;
+  sight.sitting = self != nullptr && sit != 0 && self->emote() == sit;
+  crowd_.Look(sight, {.x = x_, .z = z_}, yaw, now);
+  const Place place = crowd_.place();
+  const float behind = std::hypot(place.x - x_, place.z - z_);
+  if (crowd_.stuck() && now >= by_path_until_) {
+    by_path_until_ = now + kByPath;
+  }
+  const bool was_walking_up = walking_up_;
+  walking_up_ = behind > (walking_up_ ? kNearBehind : kFarBehind) ||
+                (now < by_path_until_ && !crowd_.settled());
+  if (walking_up_) {
+    if (!was_walking_up || now - walked_ >= kWalkAgain) {
+      const Place to = CanStand(terrain_, place) ? place : at;
+      protocol::Input input;
+      *input.mutable_walk_to() = ToProtocol({.x = to.x, .z = to.z});
+      walked_ = now;
+      Send(input);
+    }
+    WanderIn(kHeel);
+    return;
+  }
+  if (was_walking_up) {
+    crowd_.Arrive({.x = x_, .z = z_});
+  }
+  beside_ = true;
+  protocol::Input gesture;
+  if (crowd_.sits() && !sight.foe) {
+    if (!sight.sitting && now - sat_ > kSitAgain) {
+      gesture.set_emote(sit);
+      sat_ = now;
+    }
+  } else if (crowd_.settled() && !sight.foe) {
+    gesture.set_emote(gestures_.Next(content_, parts_.players().size(), now));
+  }
+  if (gesture.emote() != 0) {
+    Send(gesture);
+  }
+  WanderIn(crowd_.settled() ? kAtEase : kHeel);
+}
+
+bool Bot::GoesAbout(std::chrono::steady_clock::time_point now) const {
+  const Land& land = Lands()[land_];
+  return now >= roams_from_ && !Follows(number_, share_, now) &&
+         guild_.war().enemy().empty() && parts_.battle().left() == 0 &&
+         !parts_.battle().has_lobby() && !land.battle && !land.dungeon;
+}
+
+bool Bot::WalkUp(Place place) {
+  const auto now = std::chrono::steady_clock::now();
+  const protocol::Player* self = me();
+  if (now - walked_ < kWalkAgain ||
+      (self != nullptr && (self->motion() == protocol::MOTION_RUN ||
+                           self->motion() == protocol::MOTION_WALK))) {
+    return true;
+  }
+  if (++tries_ > kMostTries) {
+    return false;
+  }
+  protocol::Input input;
+  *input.mutable_walk_to() = ToProtocol({.x = place.x, .z = place.z});
+  walked_ = now;
+  Send(input);
+  return true;
+}
+
+void Bot::GoAbout() {
+  const auto now = std::chrono::steady_clock::now();
+  const protocol::Player* self = me();
+  if (terrain_ == nullptr || self == nullptr) {
+    WanderIn(std::chrono::seconds(1));
+    return;
+  }
+  const auto next_stop = [this] {
+    ++stop_;
+    arrived_.reset();
+    trip_.reset();
+    tries_ = 0;
+  };
+  if (!outing_) {
+    outings_ = 0;
+    lost_since_.reset();
+    followed_ = 0;
+    prey_ = 0;
+    walking_up_ = false;
+    crowd_.Leave();
+  }
+  if (!outing_ || stop_ >= outing_->stops.size()) {
+    outing_ = PlanOuting(
+        SightsFor(content_.world, land_, *terrain_), *terrain_, number_,
+        kMostOutings * TurnOf(number_, now) + outings_++ % kMostOutings);
+    next_stop();
+    stop_ = 0;
+    if (outing_->stops.empty()) {
+      WanderIn(std::chrono::seconds(1));
+      return;
+    }
+  }
+  Outing::Stop& stop = outing_->stops[stop_];
+  const Place here{.x = x_, .z = z_};
+  const float away = std::hypot(stop.at.x - x_, stop.at.z - z_);
+  if (outing_->kind == Outing::Kind::kHunt &&
+      (stop_ > 0 || away < kOnTheGrounds)) {
+    const auto prey = parts_.monsters().find(prey_);
+    if (prey_ == 0 || prey == parts_.monsters().end() ||
+        prey->second.motion() == protocol::MOTION_DEAD ||
+        std::hypot(prey->second.drawn_x() - x_, prey->second.drawn_z() - z_) >
+            2.0f * kPrey) {
+      prey_ = Prey(parts_.monsters(), here, kPrey, self->level(), number_);
+      prey_until_ = now + kGiveUpOnPrey;
+    }
+    if (prey_ != 0 && now < prey_until_) {
+      Attack(prey_);
+      return;
+    }
+    if (prey_ != 0) {
+      prey_ = 0;
+      next_stop();
+      WanderIn(kRethink);
+      return;
+    }
+  }
+  if (!arrived_ && stop.walks) {
+    if (!trip_) {
+      trip_ = Trip{.to_x = stop.at.x, .to_z = stop.at.z, .there = kAtTheCorner};
+    }
+    std::optional<protocol::Input> input = Travel(*trip_, x_, z_);
+    if (input) {
+      input->set_run(false);
+      Send(*input);
+      WanderIn(std::chrono::milliseconds(500));
+    } else {
+      next_stop();
+      WanderIn(kRethink);
+    }
+    return;
+  }
+  if (!arrived_ && away > kAtTheStop) {
+    if (stop.face && away < 4.0f) {
+      stop.at =
+          Vacant(stop.at, you_, parts_.players(), terrain_).value_or(here);
+    }
+    if (!WalkUp(stop.at)) {
+      next_stop();
+    }
+    WanderIn(std::chrono::milliseconds(500));
+    return;
+  }
+  if (!arrived_) {
+    arrived_ = now;
+  }
+  if (std::chrono::duration<float>(now - *arrived_).count() >= stop.rest) {
+    next_stop();
+    WanderIn(kRethink);
+    return;
+  }
+  protocol::Input gesture;
+  if (stop.face) {
+    looks_ = true;
+    looking_.Face(std::atan2(stop.face->x - x_, stop.face->z - z_), self->yaw(),
+                  now);
+    gesture.set_emote(gestures_.Next(content_, parts_.players().size(), now));
+  }
+  Send(gesture);
+  WanderIn(kAtEase);
+}
+
 void Bot::Send(const protocol::Input& input) {
   keys_.set_x(input.x());
   keys_.set_z(input.z());
@@ -822,12 +1070,16 @@ void Bot::Tick() {
   if (!connected_) {
     return;
   }
-  if (place_) {
+  if (beside_ || looks_) {
+    const auto now = std::chrono::steady_clock::now();
     const protocol::Input walk =
-        KeepUp(keeping_up_, *place_, x_, z_, they_run_);
+        beside_ ? crowd_.Step({.x = x_, .z = z_}, now) : looking_.Step(now);
     keys_.set_x(walk.x());
     keys_.set_z(walk.z());
     keys_.set_run(walk.run());
+    keys_.set_attack(false);
+    keys_.set_target(0);
+    keys_.set_target_player(0);
   }
   if (terrain_ != nullptr && --look_ < 0) {
     const bool helps = JumpHelps(

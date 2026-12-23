@@ -98,18 +98,36 @@ come in after the rest. They take the lines added to `commands.txt` beside the f
 starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat writes
 (`tools/bot/main.cc`).
 
-- A bot follows the player that `NANOMMO_TOWN_FOLLOW` names from its login, while it can see them,
-  to its own place in a ring round them, 2.5, 3.75 or 5 m out at a turn of the golden angle
-  (137.5°) per bot number, which spreads the followers round the player and stays on the same side
-  of them as they move (`tools/bot/follow.h`). More than 8 m from its place, it asks the world to
-  walk it to them once a second, which goes round trees, rocks and walls, and within 6 m it takes
-  the keys, slowing as it arrives, and stands once within half a metre until the place is a metre
-  and a half off. It runs while they run or while it's more than 4 m behind.
-- While the player it follows fights a monster, the bot fights it too, with its swing and, one look
-  in four, one of its skills, which the server runs it up to. It takes the monster they swing at or
-  hit, or after a blow on them the nearest within 6 m of them, and follows again once it's dead, 20
-  m from them, or 8 s have passed without a swing, a hit or a blow. `follow` sets it after them
-  again, and `stroll` sends it back round the town until its next login.
+- Bots follow the player that `NANOMMO_TOWN_FOLLOW` names from their login, in a loose crowd of
+  groups of two to four, a few who stand alone and a few who sit at the edge (`SeatOf`,
+  `tools/bot/crowd.h`). The layout comes from a hash of the bot number, which gives the members of a
+  group the same center without a message between them. Members stand about 1.2 m apart, groups at
+  least 1.9 m, and the crowd reaches 3.6 m plus 1.55 m times the square root of its size. A group
+  whose places are blocked by a wall, a tree or water moves closer or round the player, and a bot
+  steps aside where somebody already stands within 0.8 m.
+- A bot that stands faces the center of its group, one of its members, the player or, if it is
+  alone, somebody near or the view, and picks anew after 7 to 21 s. Since the server faces a player
+  where it moves, a turn is a row of steps of a centimeter (`Turning`). Groups shift by up to half a
+  meter after 45 to 95 s, and the crowd shows one emote in about 20 s, whatever its size.
+- The crowd stays while the player moves within 4.5 m. Past that, bots set off after 0.1 to 2.5 s,
+  each at its own pace between 82% and 100% of the full speed, on a line that bends and sways, and
+  walk until they fall 3 to 7 m behind. They take their places again once the player has stood for
+  0.3 to 1.8 s. More than 14 m from its place, or blocked on the way, a bot asks the world to walk it
+  there, which goes round trees, rocks and walls.
+- `NANOMMO_TOWN_FOLLOW_SHARE` is the share of the bots that follow at a time, 0.6 by default. Groups
+  take turns, about five and a half minutes with the player and three and a half elsewhere, which
+  keeps between 48% and 68% of 25 bots with the player (`Follows`). The others hunt by the lake or in
+  the old wood, watch the clockwork figures or the fountain, go from shop to shop or walk the
+  streets, at places read from the land (`tools/bot/outing.h`). They then run back to where they last
+  saw the player, and count as lost after 50 s. In a guild war, or while Campus Martius is open, all
+  bots follow. A share of 1 keeps them there at all times. Bots whose names come in later, and those
+  told to `follow`, stay for four minutes first.
+- While the player fights a monster, the followers fight too, with their swing and, one look in four,
+  one of their skills, which the server runs them up to. The first twelve who follow take the monster
+  that the player swings at or hits, or after a blow on them the nearest within 6 m of them, and the
+  others take the ones within 10 m, or watch. They follow again once it's dead, 20 m from the player,
+  or 8 s have passed without a swing, a hit or a blow. `stroll` sends a bot back round the town until
+  its next login.
 - A bot picks up what it earned as it goes, without a stop. With the keys it walks by, it asks for all
   drops in reach once a second while one of them is its own, and out of a fight it walks to a drop of
   its own within 12 m, once per drop (`tools/bot/gather.h`). It leaves other players' drops.
@@ -122,8 +140,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   a viewer asks, printing the weather once it changes.
 - With `NANOMMO_TOWN_FOLLOW` set, the keeper swears the characters to the faction of the followed
   player with `/side` as they come in. It summons a follower to their side with `/summon` once the
-  follower has lost sight of them for 5 s while alive and out of a hunt or a duel, at most once in
-  20 s per character, which fetches it from another land as well (`Swarm::Gather`).
+  follower has lost sight of them for 5 s while alive and out of a hunt, a duel or a turn elsewhere,
+  at most once in 20 s per character, which fetches it from another land as well (`Swarm::Gather`).
 - With `NANOMMO_TOWN_GUILD` set, the keeper founds a guild of that name and leads it, then asks the
   characters in as they come, one a second, as the server lets a player act on guilds once a second,
   and again a minute later while one hasn't joined. The characters say yes to that guild alone, and

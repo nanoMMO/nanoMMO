@@ -72,6 +72,8 @@ constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
 
 constexpr auto kHuntFor = std::chrono::minutes(2);
+// Time beside the followed player before a bot takes its turns.
+constexpr auto kStayFor = std::chrono::minutes(4);
 constexpr auto kChallengeFor = std::chrono::seconds(60);
 
 constexpr auto kLostFor = std::chrono::seconds(5);
@@ -116,6 +118,15 @@ struct TownGuild {
   std::string name;
   std::chrono::steady_clock::time_point founded;
 };
+
+// Share of the bots that follow at a time, [0, 1].
+float FollowShare() {
+  float share = 0.0f;
+  return absl::SimpleAtof(nanommo::Setting("NANOMMO_TOWN_FOLLOW_SHARE", "0.6"),
+                          &share)
+             ? std::clamp(share, 0.0f, 1.0f)
+             : 0.6f;
+}
 
 // Comma-separated.
 std::vector<TownGuild> TownGuilds(const std::string& names) {
@@ -264,6 +275,7 @@ class Swarm {
         read_to_ = 0;
       }
       count_ = static_cast<int>(named_.size());
+      at_start_ = count_;
       gap_ = ramp.count() > 0 && count_ > 0 ? ramp / count_ : kTownGap;
     }
     Add();
@@ -327,7 +339,10 @@ class Swarm {
     }
     if (!town_.empty() && !streamer_.empty() &&
         (keeper_.empty() || number != first_)) {
+      const auto now = std::chrono::steady_clock::now();
       bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
+      // Who comes later sees the followed player first.
+      bot->Roam(share_, number < first_ + at_start_ ? now : now + kStayFor);
     }
     return bot;
   }
@@ -486,6 +501,7 @@ class Swarm {
       keeper->Act(back);
     } else if (command == "follow" && bot && !streamer_.empty()) {
       bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
+      bot->Roam(share_, now + kStayFor);
     } else if (command == "stroll" && bot) {
       bot->Follow("", now);
       bot->Hunt(now);
@@ -850,6 +866,8 @@ class Swarm {
   nanommo::protocol::Weather weather_ = nanommo::protocol::WEATHER_CLEAR;
   std::string streamer_ = nanommo::Setting("NANOMMO_TOWN_FOLLOW", "");
   std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
+  float share_ = FollowShare();
+  int at_start_ = 0;
   std::vector<TownGuild> guilds_ =
       TownGuilds(nanommo::Setting("NANOMMO_TOWN_GUILD", ""));
   std::map<std::string, std::chrono::steady_clock::time_point> left_at_;

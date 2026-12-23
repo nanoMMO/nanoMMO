@@ -14,16 +14,10 @@ namespace {
 constexpr float kFirst = 2.4f;
 constexpr float kEach = 2.2f;
 
-// Meters from the place.
-constexpr float kThere = 0.5f;
-constexpr float kSetOff = 1.5f;
+// Meters from the place within which a bent line straightens.
+constexpr float kStraight = 1.0f;
+constexpr float kBends = 6.0f;
 
-// Meters behind the place.
-constexpr float kRunFrom = 4.0f;
-constexpr float kWalkUnder = 1.5f;
-
-// Seconds to close the gap.
-constexpr float kClosing = 0.6f;
 // Fraction of the velocity change applied per tick, and the m/s that count as
 // standing.
 constexpr float kEase = 0.2f;
@@ -69,22 +63,28 @@ KeepingUp AtARun(Place place, float x, float z) {
 }
 
 protocol::Input KeepUp(KeepingUp& state, Place place, float x, float z,
-                       bool they_run) {
-  const float dx = place.x - x;
-  const float dz = place.z - z;
-  const float distance = std::hypot(dx, dz);
-  if (distance > kSetOff) {
+                       bool they_run, const Gait& gait) {
+  const float straight_x = place.x - x;
+  const float straight_z = place.z - z;
+  const float distance = std::hypot(straight_x, straight_z);
+  const float bend =
+      gait.bend * std::clamp((distance - kStraight) / kBends, 0.0f, 1.0f);
+  const float dx = straight_x * std::cos(bend) - straight_z * std::sin(bend);
+  const float dz = straight_x * std::sin(bend) + straight_z * std::cos(bend);
+  if (distance > gait.set_off) {
     state.moving = true;
-  } else if (distance < kThere) {
+  } else if (distance < gait.there) {
     state.moving = false;
   }
-  if (they_run || distance > kRunFrom) {
+  if (they_run || distance > gait.run_from) {
     state.running = true;
-  } else if (distance < kWalkUnder) {
+  } else if (distance < gait.walk_under) {
     state.running = false;
   }
-  const float most = state.running ? kRunSpeed : kWalkSpeed;
-  const float wanted = state.moving ? std::min(distance / kClosing, most) : 0;
+  const float pace = distance < 2.0f * gait.run_from ? gait.pace : 1.0f;
+  const float most = pace * (state.running ? kRunSpeed : kWalkSpeed);
+  const float wanted =
+      state.moving ? std::min(distance / gait.closing, most) : 0;
   const float share = distance > 0.0f ? wanted / distance : 0.0f;
   state.x += kEase * (dx * share - state.x);
   state.z += kEase * (dz * share - state.z);

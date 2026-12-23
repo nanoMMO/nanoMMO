@@ -138,6 +138,8 @@ class Parts {
 
   const std::vector<protocol::Blight>& blights() const { return blights_; }
 
+  const protocol::Battle& battle() const { return battle_; }
+
   /// World.sent of the newest snapshot received in full, or 0.
   int64_t whole() const { return wholes_.empty() ? 0 : wholes_.front(); }
 
