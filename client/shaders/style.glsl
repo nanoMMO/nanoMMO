@@ -35,6 +35,8 @@ const float kLand = 0.0;
 const float kFigure = 1.0;
 const float kLeaves = 2.0;
 const float kBark = 3.0;
+// Ground that has climbed what stands in it, which is drawn as if it lay flat.
+const float kClimbed = 4.0;
 
 float StyleLuma(vec3 color) {
   return dot(color, vec3(0.299, 0.587, 0.114));

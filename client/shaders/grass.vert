@@ -175,6 +175,9 @@ void main() {
   float far = smoothstep(0.25 * thins.z, 0.95 * thins.z, away);
   grown *= 1.0 - smoothstep(0.65 * thins.z, thins.z, away);
   grown *= smoothstep(0.5, 1.8, away);
+  // None in the wood of a trunk, and taller beside it, where no feet come.
+  float wood = 2.0 * spot.a;
+  grown *= smoothstep(0.12, 0.3, wood);
   if (grown < 0.03) {
     return;
   }
@@ -202,7 +205,8 @@ void main() {
       0.0, 1.0, clamp(1.6 * spot.g - 0.6 * fract(5.0 * clump), 0.0, 1.0));
   float size = Dice(dice, 1.0);
   float height = mix(sizes.x + sizes.y * size, sizes.z + sizes.w * size, tall);
-  height *= spot.b * grown * (0.8 + 0.4 * clump);
+  height *= spot.b * grown * (0.8 + 0.4 * clump) *
+            (1.0 + 0.7 * (1.0 - smoothstep(0.3, 1.3, wood)));
 
   float facing = 6.2831853 * own.z + quarter * 1.5707963;
   vec2 way = vec2(cos(facing), sin(facing));
@@ -218,12 +222,13 @@ void main() {
           give * (0.05 + 0.09 * gust);
 
   vec2 off = abs(at - middle);
-  float mapped = 1.0 - smoothstep(14.0, 15.5, max(off.x, off.y));
+  float mapped = 1.0 - smoothstep(11.5, 15.5, max(off.x, off.y));
   vec4 trodden = textureLod(tread, at / kTread, 0.0);
   vec2 push = (trodden.rg * 255.0 - 128.0) / 127.0 * mapped;
   float pushed = min(length(push), 1.0);
   bend = bend * (1.0 - pushed) + push * 0.97;
-  height *= 1.0 - 0.7 * trodden.b * mapped;
+  // Squared, since a foot bends the grass more than it lowers it.
+  height *= 1.0 - 0.7 * trodden.b * trodden.b * mapped;
   float most = length(bend);
   bend *= min(1.0, 0.96 / max(most, 0.001));
   most = min(most, 0.96);

@@ -17,6 +17,12 @@ enum Grass {
   GRASS_HIGH = 3;
 }
 
+enum Poses {
+  POSES_SMOOTH = 0;
+  POSES_ON_TWOS = 1;
+  POSES_ON_THREES = 2;
+}
+
 message Graphics {
   optional bool bloom = 1;
   // Was cel_shading. Older files still have it.
@@ -33,6 +39,7 @@ message Graphics {
   optional Grass grass = 11;
   // Key into the client's Styles().
   optional string style = 12;
+  optional Poses poses = 13;
 }
 
 // Which nameplates are always visible. Hovered and targeted ones always are.

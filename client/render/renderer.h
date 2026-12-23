@@ -18,6 +18,7 @@
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
 #include "client/figures/fx.h"
+#include "client/figures/held_poses.h"
 #include "client/figures/limbs.h"
 #include "client/figures/reactions.h"
 #include "client/figures/spiders.h"
@@ -162,6 +163,8 @@ class Renderer {
   const std::vector<Bulk>& bulks() const { return bulks_; }
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
+
+  void set_poses(Poses poses);
   /// Index into Styles().
   void set_style(int style) { style_ = style; }
 
@@ -242,6 +245,7 @@ class Renderer {
 
   void Struck(uint32_t monster, uint32_t player) {
     reactions_.Hit(monster, player);
+    held_poses_.Hit(monster, player);
   }
 
   /// Strength of a heavy hit, [0, 1]. Fades out over kJoltTime seconds.
@@ -281,6 +285,10 @@ class Renderer {
   void UnloadTerrain();
   /// Shaders with the lighting of world.frag.
   std::vector<Shader> WorldShaders() const;
+  /// Whether a bolt lights the scene from its side. In flat color a moved light
+  /// would redraw all shades for a moment, and the flash brightens evenly.
+  bool BoltCasts() const;
+
   /// Adds the light of a lightning flash to the atmosphere.
   void Strike();
   /// Disables shadows, cloud shadows and point lights, for previews.
@@ -383,6 +391,8 @@ class Renderer {
 
   Shader cube_shader_;
   int stone_at_ = -1;
+  int ragged_at_ = -1;
+  int rimmed_at_ = -1;
   Shader character_shader_;
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
@@ -431,6 +441,7 @@ class Renderer {
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;
+  HeldPoses held_poses_;
   Limbs limbs_;
   Spiders spiders_;
   std::unique_ptr<Sky> sky_dome_;

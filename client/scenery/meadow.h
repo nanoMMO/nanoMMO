@@ -15,6 +15,7 @@ class Meadow {
   /// In meters, a square of the map and a tile that's drawn or left out whole.
   static constexpr float kCell = 1.0f;
   static constexpr float kTile = 8.0f;
+  static constexpr float kNear = 2.0f;
 
   struct Spot {
     /// The share of the blades that grow, from 0 to 1.
@@ -23,6 +24,8 @@ class Meadow {
     float tall = 0.0f;
     /// The share of their height that feet have left them.
     float vigor = 1.0f;
+    /// In meters from the bark of the nearest tree, up to kNear.
+    float wood = kNear;
   };
 
   struct Tile {

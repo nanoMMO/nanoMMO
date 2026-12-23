@@ -395,6 +395,56 @@ TEST(Content, RefusesFiguresThatDontAddUp) {
             "a way to wear the hair: a ball on the Head needs a size each way");
 }
 
+TEST(Content, RefusesAShellThatDoesntAddUp) {
+  const auto message = [](std::string_view shell) {
+    return std::string(
+        nanommo::ParseFigures(
+            absl::StrCat("body { shape: SHAPE_SHELL bone: \"Hips\" shell { ",
+                         shell, " } }"))
+            .status()
+            .message());
+  };
+  constexpr std::string_view kTube =
+      "rings { width: 0.2 } rings { at { y: -0.2 } width: 0.2 } ";
+  EXPECT_EQ(message(kTube), "");
+  EXPECT_EQ(message("rings { width: 0.2 }"),
+            "a shell on the Hips needs two rings");
+  EXPECT_EQ(message("rings { width: 0.2 } rings { depth: 0.2 }"),
+            "a shell on the Hips has a ring without a width");
+  EXPECT_EQ(message("rings { width: 0.2 share: 0.5 with: \"Spine\" } "
+                    "rings { at { y: -0.2 } width: 0.2 }"),
+            "");
+  EXPECT_EQ(message("rings { width: 0.2 share: 0.5 } "
+                    "rings { at { y: -0.2 } width: 0.2 }"),
+            "a shell on the Hips shares a ring with no joint, or by more than "
+            "all of it");
+  EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 1 width: 0.02 }")),
+            "");
+  EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 2 width: 0.02 }")),
+            "a shell on the Hips has a strap past its rings");
+  EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 1 studs: 3 }")), "");
+  EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 1 }")),
+            "a shell on the Hips has a strap without a width");
+}
+
+TEST(Content, UnfoldsAMirroredShellOntoTheRight) {
+  const nanommo::figures::Figures figures = *nanommo::ParseFigures(
+      "body { shape: SHAPE_SHELL bone: \"LeftArm\" mirrored: true shell { "
+      "facing { x: 1 y: 1 } "
+      "rings { at { x: 0.1 } width: 0.1 with: \"LeftForeArm\" share: 0.5 } "
+      "rings { bone: \"LeftHand\" width: 0.1 } } }");
+
+  const nanommo::figures::Shell right =
+      nanommo::Unfold(figures.body()).at(1).shell();
+
+  EXPECT_FLOAT_EQ(right.facing().x(), -1.0f);
+  EXPECT_FLOAT_EQ(right.facing().y(), 1.0f);
+  EXPECT_FLOAT_EQ(right.rings(0).at().x(), -0.1f);
+  EXPECT_EQ(right.rings(0).bone(), "");
+  EXPECT_EQ(right.rings(0).with(), "RightForeArm");
+  EXPECT_EQ(right.rings(1).bone(), "RightHand");
+}
+
 TEST(Content, PicksEachPlayersFeaturesFromTheFigures) {
   const nanommo::figures::Figures figures = *nanommo::ParseFigures(
       "skins: 0xF1C49CFF skins: 0x80543AFF hair_colors: 0x1C181AFF "
@@ -491,6 +541,15 @@ TEST(Content, RefusesRigsThatDontAddUp) {
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Plain Shoes has a part on a joint LeftToes that isn't in the "
             "rig");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  auto& coat = *content.items.by_id.at(40).mutable_look()->mutable_parts();
+  const auto shell =
+      std::ranges::find_if(coat, &nanommo::figures::Part::has_shell);
+  ASSERT_NE(shell, coat.end());
+  shell->mutable_shell()->mutable_rings(0)->set_bone("Collar");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Black Leather Coat has a part on a joint Collar that isn't in "
+            "the rig");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.figures.mutable_body(0)->set_bone("Tail");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
@@ -925,6 +984,21 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
   EXPECT_EQ(LookProblem("sword { wraps: 5000 } length: 1"),
             "the Pike's look: a sword has 5000 turns of wrapping, past the "
             "most, 64");
+
+  EXPECT_EQ(LookProblem("sword { crystal {} } length: 1"), "");
+  EXPECT_EQ(LookProblem("sword { crystal { depth: 0.6 uneven: 1 shards: 24 "
+                        "roots: 12 } } length: 1"),
+            "");
+  EXPECT_EQ(LookProblem("sword { crystal { depth: 0 } } length: 1"),
+            "the Pike's look: a crystal's depth is 0, where it needs more than "
+            "0");
+  EXPECT_EQ(LookProblem("sword { crystal { uneven: 1.5 } } length: 1"),
+            "the Pike's look: a crystal is uneven by 1.5, where it is uneven "
+            "by 0 to 1");
+  EXPECT_EQ(LookProblem("sword { crystal { shards: 25 } } length: 1"),
+            "the Pike's look: a crystal has 25 shards, past the most, 24");
+  EXPECT_EQ(LookProblem("sword { crystal { roots: 13 } } length: 1"),
+            "the Pike's look: a crystal has 13 roots, past the most, 12");
 
   EXPECT_EQ(LookProblem("polearm { head: HEAD_HALBERD head_length: 0.9 "
                         "butt: 0.3 tassel: 0.2 bands: 32 } length: 1.5"),

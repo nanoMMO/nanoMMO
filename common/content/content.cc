@@ -165,8 +165,12 @@ absl::Status CheckContent(const Content& content) {
          const google::protobuf::RepeatedPtrField<figures::Part>& parts,
          std::string_view whose) {
         for (const figures::Part& part : Unfold(parts)) {
-          for (const std::string& joint :
-               {part.bone(), part.from(), part.to()}) {
+          std::vector<std::string> used = {part.bone(), part.from(), part.to()};
+          for (const figures::Ring& ring : part.shell().rings()) {
+            used.push_back(ring.bone());
+            used.push_back(ring.with());
+          }
+          for (const std::string& joint : used) {
             if (!joint.empty() && !joints.contains(joint)) {
               return absl::InvalidArgumentError(
                   absl::StrCat(whose, " has a part on a joint ", joint,

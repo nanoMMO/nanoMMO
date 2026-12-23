@@ -12,4 +12,8 @@ return [
     35 => ['name' => 'Banner Cloak', 'price' => 200],
     36 => ['name' => 'Night Cloak', 'price' => 400],
     37 => ['name' => 'Chestnut Horse', 'price' => 600],
+    39 => ['name' => 'Black Cloak', 'price' => 300],
+    40 => ['name' => 'Black Leather Coat', 'price' => 350],
+    41 => ['name' => 'Black Leather Trousers', 'price' => 180],
+    42 => ['name' => 'Black Leather Boots', 'price' => 150],
 ];

@@ -255,7 +255,7 @@ garlands {
 |---|---|---|
 | `paving` | `cobble`, `stone`, `joint` | about how long a cobble is, from 0.2 m, its color and the color between the cobbles |
 | | `squares` | round places `across` meters wide, paved in rings round `x`, `z` |
-| | `lanes` | streets `width` meters wide along a `route` of two places or more, whose bends are rounded |
+| | `lanes` | streets `width` meters wide along a `route` of two places or more, whose bends are rounded, and which thin out over 8 m past an end in the open |
 | `garlands` | `from`, `to`, `height`, `sag` | the two ends of a string of lights, their height over the ground, and how far its middle hangs under them, which has to leave 2.5 m for a rider |
 | | `bulbs`, `colors` | its bulbs, from 1 to 60, in their colors in turn, from 1 to 16 |
 

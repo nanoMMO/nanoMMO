@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <map>
 #include <numbers>
 #include <span>
@@ -14,6 +15,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/hair.h"
+#include "client/figures/shells.h"
 #include "client/figures/skin.h"
 #include "client/figures/solids.h"
 #include "client/render/triangles.h"
@@ -66,6 +68,21 @@ class Builder {
     bones_.insert(bones_.end(), bones.begin(), bones.end());
     weights_.insert(weights_.end(), weights.begin(), weights.end());
     Round(at, normal, color);
+  }
+
+  // Flat, with the corners' normals for the styles.
+  void Add(std::span<const SkinCorner, 3> corners) {
+    const std::size_t first = normals_.size();
+    for (const SkinCorner& corner : corners) {
+      Add(corner);
+    }
+    const Vector3 face =
+        FaceNormal(corners[0].at, corners[1].at, corners[2].at);
+    for (std::size_t i = first; i < normals_.size(); i += 3) {
+      normals_[i] = face.x;
+      normals_[i + 1] = face.y;
+      normals_[i + 2] = face.z;
+    }
   }
 
   // From here on a corner's rounded normal leans this far, from 0 to 1, to the
@@ -250,6 +267,15 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
     } else {
       AddLimb(out, solid.start, solid.end, solid.size.x, solid.size.y,
               solid.flatten, solid.color, solid.bone);
+    }
+  }
+  for (const figures::Part& part : parts) {
+    if (part.shape() != figures::Part::SHAPE_SHELL) {
+      continue;
+    }
+    const std::vector<SkinCorner> corners = Shell(model, part, metre);
+    for (std::size_t i = 0; i < corners.size(); i += 3) {
+      out.Add(std::span(corners).subspan(i).first<3>());
     }
   }
   return out;

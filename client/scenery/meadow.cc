@@ -203,11 +203,14 @@ void Meadow::Fence(const world::Land& own) {
 
 void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   for (const Tree& tree : terrain.trees()) {
-    const float trunk = Terrain::TrunkReach(tree);
-    Around(tree.x, tree.z, trunk + 1.2f, [&](Spot& spot, float x, float z) {
-      spot.cover *=
-          Ramp(std::hypot(x - tree.x, z - tree.z), 0.7f * trunk, trunk + 1.0f);
-    });
+    // Between the roots up to the bark, where the feet of players don't come.
+    const float bark = 0.75f * Terrain::TrunkReach(tree);
+    Around(tree.x, tree.z, bark + kNear + 1.0f,
+           [&](Spot& spot, float x, float z) {
+             const float away = std::hypot(x - tree.x, z - tree.z) - bark;
+             spot.cover *= Ramp(away, -0.4f, 0.9f);
+             spot.wood = std::clamp(away, 0.0f, spot.wood);
+           });
   }
   for (const Rock& rock : terrain.rocks()) {
     if (rock.size >= Terrain::kBoulder) {
@@ -372,7 +375,8 @@ Meadow::Spot Meadow::At(float x, float z) const {
   };
   return {.cover = mix(&Spot::cover),
           .tall = mix(&Spot::tall),
-          .vigor = mix(&Spot::vigor)};
+          .vigor = mix(&Spot::vigor),
+          .wood = mix(&Spot::wood)};
 }
 
 }  // namespace nanommo

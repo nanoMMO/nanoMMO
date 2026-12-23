@@ -44,8 +44,7 @@ class Announcements {
 
   void Clear();
 
-  /// dark draws in chalk instead of graphite, fixed once the banner appears.
-  void Draw(ImVec2 corner, bool dark);
+  void Draw(ImVec2 corner);
 
  private:
   struct Notice {
@@ -54,7 +53,6 @@ class Announcements {
     Tone tone = Tone::kPlace;
     std::optional<double> since;
     std::optional<double> goes;
-    std::optional<bool> dark;
   };
 
   void Set(const char* name, const void* value, int type);

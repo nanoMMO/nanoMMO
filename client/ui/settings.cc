@@ -113,6 +113,9 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (graphics.has_style()) {
     loaded.graphics.style = StyleOf(graphics.style());
   }
+  if (graphics.has_poses() && settings::Poses_IsValid(graphics.poses())) {
+    loaded.graphics.poses = static_cast<Poses>(graphics.poses());
+  }
   if (graphics.has_heavy_blows() && !std::isnan(graphics.heavy_blows())) {
     loaded.graphics.heavy_blows =
         std::clamp(graphics.heavy_blows(), 0.0f, 1.0f);
@@ -179,6 +182,8 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_graphics()->set_reflections(player.graphics.reflections);
   file.mutable_graphics()->set_grass(
       static_cast<settings::Grass>(player.graphics.grass));
+  file.mutable_graphics()->set_poses(
+      static_cast<settings::Poses>(player.graphics.poses));
   file.mutable_graphics()->set_heavy_blows(player.graphics.heavy_blows);
   file.mutable_graphics()->set_style(StyleAt(player.graphics.style).key);
   file.mutable_ui()->set_scale(player.ui.scale);

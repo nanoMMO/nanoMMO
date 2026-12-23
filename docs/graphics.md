@@ -87,10 +87,19 @@ in the repo.
 #### Figures
 
 A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
-are round-ended limbs between rig joints and low-poly balls at a joint, mirrorable left to right.
-The client builds them at the rest pose with all corners of a part bound to its bone, which poses
-parts rigidly, like a jointed doll. The content checks refuse a part on a joint the rig lacks.
+are round-ended limbs between rig joints, low-poly balls at a joint and shells through rings,
+mirrorable left to right. The client builds them at the rest pose with all corners of a limb or a ball
+bound to its bone, which poses them rigidly, like a jointed doll. The content checks refuse a part on
+a joint the rig lacks.
 
+- A shell is a surface through elliptical rings, which draws what limbs and balls are too round for,
+  such as the plates, sleeves, collars, skirts and boots of armor (`client/figures/shells.cc`). It
+  covers a sweep of degrees around the way it faces, or closes into a tube, and can be split into
+  overlapping lames with a rim, a ridge, pleats and straps with buckles and studs, all from fields of
+  the part.
+- A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
+  a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
+  one, which has the skirt of a coat follow both thighs.
 - Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
@@ -128,6 +137,8 @@ to a point.
 - A `curve` bows the blade back toward its spine by that share of the length at its point, as a
   sabre's, with a thick back in the steel's colour and the edge's colour on the outer bevel alone,
   which shapes the Sabre.
+- A `crystal` replaces the forged blade and hilt (`GrowSword`, `client/figures/crystals.cc`), which
+  shapes the Crystal Sword. The [next section](#crystal-swords) describes it.
 - The same file turns a potion's flask (`ForgeFlask`) and makes a bone (`ForgeBone`) for the bag's
   pictures, from an item's `flask` or `bone` ([Items](items.md#how-an-item-looks)).
 - The sword is scaled to its length in the file (a metre for the first) and held at its grip point
@@ -136,6 +147,29 @@ to a point.
 - A second sword, worn in the off hand, sits in the left hand bone as the mirror image of the first,
   which leans it towards the fingers of that hand, and the copies a fast move leaves behind hold it
   as well.
+
+#### Crystal swords
+
+`GrowSword` builds a sword whose look has a `crystal` from two primitives. A shard is a flattened
+crystal with six sides and an oblique tip, and a root is a bar that thins to a point.
+
+| Part | Made from | Fields |
+|---|---|---|
+| Blade | A shard with five growth steps, where the outline steps in on one side and then on the other | `blade`, `width`, `point`, `crystal.depth`, `crystal.uneven` |
+| Core line | A narrow facet along the front and the back ridge of the blade, in the color of `edge` | `edge`, `glow` |
+| Cluster | Smaller shards at the foot of the blade, the longest nearly parallel to it and the shortest leaning out by about 50 degrees | `crystal.shards` |
+| Hilt | Three twisted strands round a crystal pommel, two branches for the guard, and roots that climb the foot of the blade | `guard`, `droop`, `wraps`, `hilt`, `wrap`, `crystal.roots` |
+
+- The color runs from `steel` at the guard to `crystal.tip` at the tip. Each facet has a tone of the
+  color, dark on the broad facets and light on the narrow ones, with a random offset per triangle.
+- `crystal.seed` seeds the random numbers, which come from `Hash` in `common/terrain/noise.h`, so that
+  all clients build the same mesh. Another seed gives another sword with the same proportions.
+- The core line glows as an edge does (see [Weapons](#weapons)). The other facets take the light of the
+  scene, which leaves the blade dark at night around its line.
+- The item picture has a mesh for itself (`GrowSwordForPicture`), 1.8 times as thick, with at most four
+  shards and less contrast between the facets, since `print.frag` inks a line wherever the color changes
+  by more than about a quarter.
+- A crystal sword has about 1,500 triangles, where a forged one has 600 to 800.
 
 #### Weapons
 
@@ -187,6 +221,26 @@ them, and its clips keep up. The client smooths positions between server ticks.
 | Run | 3.1 m/s |
 | Blend between clips | 0.25 s |
 
+#### Held poses
+
+"Animation" in the graphics part of the Settings tab holds a pose for several frames, which drawn films do
+to save drawings and which gives a game the look of stop motion. Animators call it limited animation, and
+name it by the frames of film a drawing stays for at 24 frames a second.
+
+| In the settings | Poses a second | Frames at 60 fps |
+|---|---|---|
+| Smooth | One per frame | 1 |
+| On twos | 12 | 5 |
+| On threes | 8 | 7 or 8 |
+
+`HeldPoses` (`client/figures/held_poses.h`) keeps the clip times, the blend, the lean and the weapon's
+way to the back of each figure, and hands the same ones to the drawing code until the next pose is due.
+Position and yaw change on each frame, as do the camera, the trails of blades and the cloth of cloaks,
+since a held position would read as lag. A new motion, a new cast and a landed hit start a pose at once.
+The controls answer as fast as with smooth animation, and the pose of the contact is among those shown.
+The figures start at different points of a step by their id, and a crowd doesn't change pose in one
+frame. Sounds follow the smooth times.
+
 #### Weapons on the back
 
 A player who hasn't attacked, used a skill or been hit for 6 seconds puts the weapon on their back, and
@@ -226,6 +280,27 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
 - A weapon lies over a cloak, and the cloth is held under it (`Back::Pull` in
   `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
   On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
+
+## Cloaks
+
+A cloak is a sheet of 9 by 11 points (`Cloth`, `client/figures/cloaks.h`), worked out in closed form
+once per frame. The shoulders carry the top three rows, and the rest hangs from them along a curve
+that three damped springs bend.
+
+| Spring | Follows | What it does |
+|---|---|---|
+| Lift | The air from the front, which is the wind less the wearer's velocity | Raises the cloth behind a runner, up to about 65 degrees |
+| Trail | The lift | Bends the hem later than the top, which makes it swing after a stop |
+| Sway | The air from the side and the turning of the wearer | Swings the cloth to the side, up to 20 degrees |
+
+- A ripple runs down the cloth, 2 degrees high in still air and up to 7 in a gale.
+- A stiffer cloak lifts and ripples less, and so does one under a weapon.
+- Points that would enter a limb move back to its surface, with their neighbors. The room they gain
+  shrinks slowly, which keeps the cloth still while an arm swings under it.
+- On a mount the cloth follows the animal's back and hangs over its sides.
+- The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
+- A cloak is shaded as a figure (`rimmed` in `world.frag`), which has the woodblock print keep the color
+  of its cloth as it keeps the colors of clothes.
 
 ## Moves and fx
 
@@ -469,9 +544,8 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
   a forest, this halved the time of a frame. The parts of trees and buildings that give way to the camera
   are the exception ([What gives way to the camera](#what-gives-way-to-the-camera)).
-- The 14 cloaks nearest the camera are worked out each frame, those up to the 34th each second frame
-  and the rest each third. With more than six to work out, `Cloaks::Update` spreads them over up to
-  eight threads and sends the vertices to the GPU from the main thread afterwards.
+- `Cloaks::Update` works out the cloaks in sight once per frame. With more than six of them it spreads
+  them over up to eight threads, and it sends the vertices to the GPU from the main thread afterwards.
 - `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
   waited for the GPU at each flush, which took over half of the main thread's time.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
@@ -770,21 +844,20 @@ events have windows over the world as well.
   at its ends.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements.
-- Announcements (`client/ui/announcements.cc`) are written in pencil on a mist at the top left, which
+- Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a level, a finished quest and a new
   skill. One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
-  - `client/shaders/pencil.frag` draws both the mist and the words. The mist is noise that drifts and
+  - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
     that is bent by more noise, thickest behind the words, with slanted strokes where it thins out.
-    The strokes keep to the screen and are drawn anew seven times a second, as a pencil film is.
+    The strokes keep to the screen and are drawn anew seven times a second, as a hand-drawn film is.
   - A letter is its outline, found where the font's texture falls off beside it, filled with two
-    layers of strokes and thinned by a noise that stands for the tooth of the paper. A line runs
+    layers of strokes and thinned by a noise that stands for the tooth of a blackboard. A line runs
     across from the left at 620 points a second (`kHand`), behind which first the outlines and then
     the strokes appear.
   - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
-    and off. By day it is graphite on a pale mist, and chalk on a dark one while the horizon is dark,
-    picked as an announcement comes.
+    and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
   Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a rule with a diamond in the middle
@@ -976,7 +1049,8 @@ toward its last blow.
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
   between -13.3 and -10.8 over its run, since we hear far more of them.
-- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells.
+- A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells. A sword longer
+  than 1.5 m whose blade is wider than 10 cm is a greatsword.
 
 | Weapon | Swing | Hit |
 |---|---|---|
@@ -1072,8 +1146,14 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
 
 `LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
 a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
-(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. In the
-Meadows a road goes on from the end of the lane at each of the four ways in.
+(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. A cobble has a
+flat top with sides that slope down to the joint. One in seven stands about 2 cm higher and is lighter in
+color, and nearly one in five has settled lower and is darker, which makes the relief readable from the height
+of the camera. In the Meadows a road goes on from the end of the lane at each of the four ways in.
+
+A lane that ends in the open goes on for 8 m (`Paved::kFrays`), where it narrows to 40% of its width
+(`Paved::Frayed`). The bed stops, the ground comes back up over the first third, more and more cobbles are
+missing, and the ones left are smaller, mossier and further apart.
 
 ### Lamplight
 
@@ -1101,9 +1181,10 @@ The windows glow in colors a little apart, since panes differ from each other, a
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
 open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once,
-backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 2.4 m
-away at its nearest (`kCornered`). Chimneys and dormers have no box, since the camera would jump in and out as
-the player walks past them, and they dissolve as described below. A sign that hangs between the two isn't drawn
+backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 1.6 m
+away at its nearest (`kCornered`). In an archway it comes in as close as 1 m. Chimneys and dormers have no box,
+since the camera would jump in and out as the player walks past them, and they can hide the player for a moment.
+A sign that hangs between the two isn't drawn
 (`Hides`).
 
 The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
@@ -1116,20 +1197,21 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 `parting.glsl` has the same sum for the GPU.
 
 - Near the lens a surface thins out and is gone before the camera reaches it, which keeps the camera from
-  showing the inside of a crown. At 15 m from the player, leaves start to thin 6 m from the lens and are gone
-  at 2.1 m, trunks from 3 m to 0.9 m, and walls from 1.2 m to 0.35 m.
-- Between the lens and the chest of the player is a hole with a soft edge, which narrows toward the lens and
-  looks as large from start to end. It is wider through leaves than through trunks and walls, and it grows with
-  the distance of the camera. What stands beside the player or behind them stays whole.
+  showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
+  at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
+- Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
+  soft edge that narrows toward the lens and grows with the distance of the camera. Trunks and walls stay
+  solid there, since a hole that follows the camera through a wall draws more attention than the player behind
+  it. What stands beside the player or behind them stays whole.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
 | Left | Leaves | Trunks and boughs | Buildings and the town's wall |
 |---|---|---|---|
-| Whole from the lens, at a distance of d meters | 1.5 + 0.3 d, from 3 to 10 m | 1.2 + 0.12 d, from 2 to 5 m | 1.2 m |
-| Gone, as a share of that | 0.35 | 0.3 | 0.29 |
-| Half the width of the hole at the player | 1 + 0.13 d | 0.75 + 0.025 d | 0.75 + 0.025 d |
-| Half its height | 1.4 + 0.13 d | 1.4 + 0.06 d | 1.4 + 0.06 d |
+| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 0.6 m |
+| Gone | 0.35 of that | 0.3 m | 0.25 m |
+| Half the width of the thinned part at the player | 1 + 0.13 d | | |
+| Half its height | 1.4 + 0.13 d | | |
 
 A surface that is partly there is drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
@@ -1141,7 +1223,7 @@ into the frame as a blade of grass does, which tells it to leave them out.
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](#crowds).
 `parting.frag` is `world.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
 the mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`).
-For each frame `Renderer::Part` picks the runs that reach the lens or the hole, `DrawWhole` leaves them out of
+For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` leaves them out of
 their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
 hides some of them. The shadow map and the mirror in the water draw the whole chunk, so a tree that dissolves
 keeps its shadow. On an M4 Pro at 2560 by 1440 this takes from 0 to 0.35 ms of the GPU in the woods and in
@@ -1149,7 +1231,7 @@ the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a pa
 the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. A name shows through a tree or a house that has dissolved in front of it (`Sight` in
+cinema don't. A name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.
 
@@ -1167,7 +1249,8 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
   boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
-  The turf's `shade` thins and lowers it under trees.
+  The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
+  nearest trunk is, up to 2 m, by which blades keep out of the wood and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
   come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
@@ -1184,14 +1267,16 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - The weather's wind bends it, in gusts that roll across the land along the wind. It hardly moves in
   calm air and lies almost flat in a storm. The gusts move by a distance that adds up from frame to
   frame, since a turn of the wind would otherwise throw them across the land.
-- Players, monsters, mounts and pets push it aside, and it rises again behind them over about a second.
+- Players, monsters, mounts and pets lean it aside by about a third of the way to the ground, and it rises
+  again behind them over about a second. Toward the edge of the map that keeps this, 11.5 to 15.5 m from
+  the player, the lean fades out.
   The tread goes to the GPU as a texture, written to four textures in turn. Written to one, the
   upload waited each frame until the GPU had finished the frame that drew with it, which took 23 ms
   of a frame on a busy GPU.
 
-Tall grass would hide what matters in a fight, so `Renderer::Feet` presses it flat there. It lies down
-round monsters by their size, 1.5 m round the player's target, 1 m round loot, over the reach of a
-monster's blow as the blow lands, and along the ring of a duel's flag within 16 m of the player.
+`Renderer::Feet` gives what leans it and by how much. It leans round monsters by their size and 1.5 m round
+the player's target. Loot presses it lower within 1 m, a monster's blow blows it half down over its reach as
+it lands, and the ring of a duel's flag lays it flat within 16 m of the player.
 
 The Grass setting has Off, Low, Medium and High.
 
@@ -1222,16 +1307,16 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
   place, the size, the turn and the color. Sharing them is the
   [Flyweight](https://gameprogrammingpatterns.com/flyweight.html) pattern of Game Programming Patterns,
   which the chapter explains with a forest drawn this way.
-- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last seventh
-  of the distance that they show from.
+- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last two
+  fifths of the distance that they show from.
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
   shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
   color times its `glow`, which the bloom spreads.
 - The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
   lights of the world. The light of the furthest fades as another gets as near.
-- Bushes, logs and crystals darken the ground under them with the same marks as trunks and boulders.
-- Flowers, ferns, reeds and bushes sway in the same gusts as the grass and bend away from the feet that
-  the grass's `Tread` keeps.
+- Bushes, logs and crystals darken the ground under them with the same marks as boulders.
+- Flowers, ferns, reeds and bushes sway in the same gusts as the grass. They lean away from the feet that
+  the grass's `Tread` keeps, by about a tenth of their height, and keep their size.
 - The Grass setting covers plants too. Medium draws 80% of them from 80% of the distance, Low 50% from
   60%, and Off none.
 
@@ -1242,6 +1327,36 @@ heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts 
 `RoadPath` (`client/scenery/roads.h`) turns a road's places into a step about each meter along a curve
 through them, which the survey, the ground, the grass and the lanterns follow. Each
 lantern joins the lights of the world at its flame.
+
+## Where wood and stone meet the ground
+
+A trunk set on a plain ends in a straight line, and on a slope one side of it hangs in the air. The
+client works out where trees and rocks meet their ground as the land loads, into the mesh of the
+ground's square, which adds no draw call and no work per frame on the CPU.
+
+| Part | Where | What it does |
+|---|---|---|
+| The foot of a tree | `RootsOf`, `AddRoots` and `LayDown`, `client/scenery/roots.h` | Grows the roots from the tree's seed and lays them and the foot of the trunk along the terrain |
+| The bare ground round it | `Bed`, `client/scenery/roots.h` | Lays a patch of earth and litter over the ground, which reaches out along the roots |
+| What the ground is like there | `Soil`, `client/scenery/ground.h` | Gives the color and the normal that the ground's mesh has at a place |
+| The blend | `Blend` and `BlendRock`, `client/scenery/roots.h`, with `round.glsl` and `world.frag` | Has the ground climb the bark and the stone unevenly |
+
+- The buried corners of a root go by the lowest ground near them, which keeps its sides in the ground
+  where two slopes meet. The backs of the roots follow the ground within 5 cm.
+- A corner near the ground carries the ground's color there and its height over the ground, in place of
+  the second color of the [rounded normals](#rounded-normals). `PackGrounded` packs the color in 16
+  bits and the height in 8, as a number below 0, which tells the two apart.
+- `world.frag` compares that height with noise. Where the height is less, the pixel takes the ground's
+  color and is lit by the ground's normal, which puts moss, sand, ash or snow on the foot of a trunk by
+  the land it stands in. The styles draw such a pixel as they draw the ground (`kClimbed`).
+- The ground climbs at most 70 cm of a trunk of the usual girth and 1.7 m of a giant's, and mostly
+  about a third of that. It keeps lower on roots, where the bark shows along the back, and on a rock
+  it is a hem of at most 14% of the rock's size.
+- Marks are drawn over the ground with their edges broken up by noise, in the land's earth mixed with a
+  darker shade of the ground below them.
+
+On an M4 Pro at 1600 by 900 this adds 1 to 5% to the median time of a frame in the woods, or 0.05 to
+0.25 ms, and 4 to 11% to the triangles in sight. A land takes 85 to 235 ms longer to load.
 
 ## Flocks
 
@@ -1366,6 +1481,9 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   round. Frames keep no state, and the box follows the camera by wrapping.
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
+- The art styles with flat color draw a drop longer and more solid, and the woodblock print cuts it as
+  a thin line of 1.5 m, two in the key ink for one in the color of the paper, which shows on dark
+  ground and on light, with seven drops drawn for ten of the other styles (`RainStrokes`, `client/scenery/weather.h`).
 - Rain soaks the ground over about a minute and the sun dries it over about three. The world shader
   darkens wet upward faces and adds a specular highlight.
 - Puddles gather on wet, flat ground, in hollows and in patches of noise that the
@@ -1376,6 +1494,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   blooming line with a fork, flickering. For as long as it lasts the land is lit from the bolt
   (`Renderer::Strike`), which throws the shadows of trees and figures away from it, and the clouds
   light up from within round it.
+- In the styles with flat color a flash brightens the land evenly and the shadows stay where the sun
+  puts them, since a light that moves for a tenth of a second would redraw each shade twice.
 - The Ashlands get ash (grey tumbling flakes) and fire (trailing embers that burst into sparks and
   spread a ring of light on lava).
 - Glows are round additive lights fading to zero at the edge. Wisps drift in the Crypt, and sparks rise
@@ -1425,8 +1545,8 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 "Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
 world changes with it while the menu is open, since the renderer takes the setting once per frame.
-Original is the game as the rest of this page describes it and stays the default, while the others
-keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
+Woodblock print is the default. Original is the game as the rest of this page describes it, while the
+others keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
 the settings file keeps it by the style's key, and a key the client doesn't know loads as Original.
 
 `world.frag` hands a style its inputs under `style != kOwn`, where the moon's dimming beside a lamp

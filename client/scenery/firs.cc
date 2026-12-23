@@ -107,6 +107,37 @@ void AddPresents(std::vector<Face>& faces, const world::Presents& presents,
   }
 }
 
+// With its roots, from under the ground to its thin end.
+void AddTrunk(std::vector<Face>& faces, const Frame& frame, const Butt& butt,
+              float under, float top, float thin, Color bark) {
+  constexpr float kSunk = 0.3f;
+  constexpr int kSides = 7;
+  std::vector<std::vector<Vector3>> rings;
+  for (const float height : {-kSunk, 0.5f * butt.girth, 1.7f * butt.girth}) {
+    rings.push_back(Around(frame, {0.0f, height - under, 0.0f},
+                           FlaredAt(butt, height), kSides, 0.0f));
+  }
+  rings.push_back(Around(frame, {0.0f, top, 0.0f}, thin, kSides, 0.0f));
+  for (std::size_t k = 0; k + 1 < rings.size(); ++k) {
+    const Vector3 inside = frame.At(0.0f, rings[k][0].y - frame.origin.y, 0.0f);
+    for (int s = 0; s < kSides; ++s) {
+      const int next = (s + 1) % kSides;
+      AddFacing(faces, rings[k][s], rings[k][next], rings[k + 1][next], inside,
+                bark);
+      AddFacing(faces, rings[k][s], rings[k + 1][next], rings[k + 1][s], inside,
+                bark);
+    }
+  }
+  const std::size_t roots = faces.size();
+  AddRoots(faces, butt, bark);
+  for (std::size_t k = roots; k < faces.size(); ++k) {
+    for (Vector3* at : {&faces[k].a, &faces[k].b, &faces[k].c}) {
+      *at = {at->x + frame.origin.x, at->y + frame.origin.y - under,
+             at->z + frame.origin.z};
+    }
+  }
+}
+
 }  // namespace
 
 void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
@@ -134,7 +165,8 @@ void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
 }
 
 Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
-                const Frame& frame, float foot, uint32_t seed, float lift) {
+                const Frame& frame, float under, float solid, uint32_t seed,
+                float lift) {
   const int tiers = static_cast<int>(fir.tiers());
   const int boughs = static_cast<int>(fir.boughs());
   const float bare = fir.bare() + lift;
@@ -144,11 +176,10 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
   const Color needles = ColorOf(fir.needles(), kNeedles);
   const Color bark = ColorOf(fir.trunk(), kBark);
   const float girth = std::sqrt(std::max(1.0f, height / kFirstFir));
-  AddSolid(faces,
-           Around(frame, {0.0f, -foot - 0.2f, 0.0f}, 0.24f * girth, 7, 0.0f),
-           Around(frame, {0.0f, bare + tier, 0.0f}, 0.16f * girth, 7, 0.0f),
-           bark, bark);
   Dressing dressing;
+  dressing.butt = FirButt(seed, 0.24f * girth, solid);
+  AddTrunk(faces, frame, dressing.butt, under, bare + tier, 0.16f * girth,
+           bark);
   dressing.top = frame.At(0.0f, height, 0.0f);
   dressing.presents = 0.42f * fir.radius();
   dressing.spread = 0.2f * fir.radius();

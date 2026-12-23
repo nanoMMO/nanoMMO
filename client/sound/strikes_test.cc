@@ -168,6 +168,7 @@ TEST(Strikes, KnowWhatAPlayerHoldsAndWhatAMonsterIsMadeOf) {
   EXPECT_EQ(arm(25), Arm::kAxe);
   EXPECT_EQ(arm(26), Arm::kHammer);
   EXPECT_EQ(arm(27), Arm::kStaff);
+  EXPECT_EQ(arm(38), Arm::kSword);
   int bone = 0;
   int shell = 0;
   int stone = 0;

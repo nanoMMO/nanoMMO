@@ -1,5 +1,6 @@
 #include "client/scenery/meadow.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -68,6 +69,24 @@ TEST(Meadow, ThinsUnderTreesAsItsShadeSays) {
     EXPECT_LE(shady.meadow.At(by, tree.z).cover, 0.55f);
     EXPECT_LE(shady.meadow.At(by, tree.z).tall, 0.05f);
   }
+}
+
+TEST(Meadow, KnowsHowFarTheWoodOfTheNearestTreeIs) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const Sown sown = Sow(world, 0);
+  ASSERT_FALSE(sown.terrain.trees().empty());
+  for (const nanommo::Tree& tree : sown.terrain.trees()) {
+    EXPECT_LT(sown.meadow.At(tree.x, tree.z).wood, 0.24f);
+  }
+  Each(sown.meadow, [&](const nanommo::Meadow::Spot& spot, float x, float z) {
+    float nearest = nanommo::Meadow::kNear;
+    for (const nanommo::Tree& tree : sown.terrain.trees()) {
+      nearest =
+          std::min(nearest, std::hypot(x - tree.x, z - tree.z) -
+                                0.75f * nanommo::Terrain::TrunkReach(tree));
+    }
+    ASSERT_NEAR(spot.wood, std::max(nearest, 0.0f), 1e-3f) << x << " " << z;
+  });
 }
 
 TEST(Meadow, KeepsOffRoads) {

@@ -232,6 +232,12 @@ void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
     styles.emplace_back(Tr(style.name));
   }
   graphics.style = rows.Choose(N_("Art style"), styles, graphics.style);
+  std::vector<std::string> poses;
+  for (const char* name : kPoses) {
+    poses.emplace_back(Tr(name));
+  }
+  graphics.poses = static_cast<Poses>(
+      rows.Choose(N_("Animation"), poses, static_cast<int>(graphics.poses)));
   rows.Switch(N_("Bloom"), graphics.bloom);
   rows.Switch(N_("Shadows"), graphics.shadows);
   rows.Switch(N_("Light shafts"), graphics.light_shafts);

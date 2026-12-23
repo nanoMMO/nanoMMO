@@ -36,6 +36,8 @@ namespace nanommo {
 namespace {
 
 constexpr float kRimmed = 1.0f;
+// A cloak, which is shaded as a figure above 0.5, with less gleam.
+constexpr float kClothRimmed = 0.6f;
 // Seconds.
 constexpr float kSplashing = 0.3f;
 
@@ -432,6 +434,8 @@ void Renderer::UseShaders() {
     model->materials[0].shader = cube_shader_;
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
+  ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
+  rimmed_at_ = GetShaderLocation(cube_shader_, "rimmed");
   for (const Shader& shader :
        {cube_shader_, character_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
@@ -816,6 +820,11 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
   }
 }
 
+void Renderer::set_poses(Poses poses) {
+  constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
+  held_poses_.set_rate(kRates[static_cast<std::size_t>(poses)]);
+}
+
 void Renderer::Jolt(float strength) {
   if (strength >= jolt()) {
     jolt_ = std::clamp(strength, 0.0f, 1.0f);
@@ -890,6 +899,7 @@ void Renderer::Animate(float seconds) {
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
+  held_poses_.Apply(figures_, seconds);
   for (const auto& [at, reach] : fx_->TakeShocks()) {
     // Ripples on water, particles on land.
     if (terrain_ && terrain_->Height(at.x, at.z) < Terrain::kSeaLevel + 0.3f) {
@@ -1042,19 +1052,26 @@ void Renderer::Animate(float seconds) {
   }
 }
 
+bool Renderer::BoltCasts() const {
+  return StyleAt(style_).surface == Style::Surface::kOwn;
+}
+
 void Renderer::Strike() {
   const float flash = weather_->flash();
   if (flash <= 0.0f) {
     return;
   }
-  // Directional light from the bolt, with shadows.
   constexpr std::array<float, 3> kBolt = {1.0f, 1.15f, 1.45f};
   const Vector3 from = weather_->StruckFrom(camera_.target);
   atmosphere_.flash = flash;
   atmosphere_.strike = {from.x, from.y, from.z};
-  atmosphere_.light_from = ShadowSun(atmosphere_.strike);
+  if (BoltCasts()) {
+    // Directional light from the bolt, with shadows.
+    atmosphere_.light_from = ShadowSun(atmosphere_.strike);
+  }
+  const float direct = BoltCasts() ? 1.0f : 0.3f;
   for (int c = 0; c < 3; ++c) {
-    atmosphere_.sunlight[c] += flash * kBolt[c];
+    atmosphere_.sunlight[c] += direct * flash * kBolt[c];
     atmosphere_.sky[c] += flash * 0.28f * kBolt[c];
     atmosphere_.zenith[c] += flash * 0.16f * kBolt[c];
     atmosphere_.ambient[c] += flash * 0.14f * kBolt[c];
@@ -1209,7 +1226,7 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
       (sun[1] / length - kShadowsFrom) / (kShadowsFull - kShadowsFrom), 0.0f,
       1.0f);
   return std::max(rise * rise * (3.0f - 2.0f * rise),
-                  std::min(2.0f * atmosphere.flash, 1.0f));
+                  BoltCasts() ? std::min(2.0f * atmosphere.flash, 1.0f) : 0.0f);
 }
 
 void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
@@ -1393,6 +1410,10 @@ std::vector<Foot> Renderer::Feet() const {
   constexpr float kNest = 0.7f;
   constexpr float kPicked = 1.5f;
   constexpr float kLoot = 1.0f;
+  // Weights. 1 lays the grass flat.
+  constexpr float kLean = 0.3f;
+  constexpr float kUnderLoot = 0.7f;
+  constexpr float kBlown = 0.5f;
   std::vector<Foot> feet;
   for (const Figure& figure : figures_) {
     const Vector2 at{figure.position.x, figure.position.z};
@@ -1400,12 +1421,12 @@ std::vector<Foot> Renderer::Feet() const {
       continue;
     }
     if (Picked(figure, target_, target_player_)) {
-      feet.push_back({.at = at, .radius = kPicked, .weight = 0.9f});
+      feet.push_back({.at = at, .radius = kPicked, .weight = kLean});
     } else if (figure.monster) {
       feet.push_back(
-          {.at = at, .radius = kNest + 0.3f * figure.height, .weight = 0.85f});
+          {.at = at, .radius = kNest + 0.3f * figure.height, .weight = kLean});
     } else {
-      feet.push_back({.at = at, .radius = kPlayer, .weight = 0.9f});
+      feet.push_back({.at = at, .radius = kPlayer, .weight = kLean});
     }
   }
   for (const auto& [item, mount] : mounts_) {
@@ -1414,18 +1435,18 @@ std::vector<Foot> Renderer::Feet() const {
       feet.push_back({.at = {mount.position.x + along * ahead.x,
                              mount.position.z + along * ahead.y},
                       .radius = 0.55f,
-                      .weight = 0.85f});
+                      .weight = kLean});
     }
   }
   for (const auto& [owner, pet] : pets_) {
     feet.push_back({.at = {pet.figure.position.x, pet.figure.position.z},
                     .radius = 0.3f,
-                    .weight = 0.6f});
+                    .weight = 0.5f * kLean});
   }
   for (const Cube& loot : ground_) {
     feet.push_back({.at = {loot.position.x, loot.position.z},
                     .radius = kLoot,
-                    .weight = 1.0f});
+                    .weight = kUnderLoot});
   }
   // Detached limbs, once landed. Fractions of the monster's height.
   constexpr float kLimbNest = 0.3f;
@@ -1437,7 +1458,7 @@ std::vector<Foot> Renderer::Feet() const {
           at.y - terrain_->Height(at.x, at.z) < kLimbLies * figure.height) {
         feet.push_back({.at = {at.x, at.z},
                         .radius = kLimbNest * figure.height,
-                        .weight = 1.0f});
+                        .weight = kUnderLoot});
       }
     }
   }
@@ -1448,7 +1469,7 @@ std::vector<Foot> Renderer::Feet() const {
     feet.push_back({.at = {telegraph.at.x + out * std::sin(telegraph.yaw),
                            telegraph.at.z + out * std::cos(telegraph.yaw)},
                     .radius = telegraph.skill.size() - out,
-                    .weight = 1.0f});
+                    .weight = kBlown});
   }
   if (flag_) {
     const Vector2 at{flag_->x, flag_->z};
@@ -1756,6 +1777,10 @@ void Renderer::Draw() const {
   solid.reset();
   // Decals can overlap, without depth writes.
   rlDisableDepthMask();
+  const auto fray = [this](float share) {
+    SetShaderValue(cube_shader_, ragged_at_, &share, SHADER_UNIFORM_FLOAT);
+  };
+  fray(1.0f);
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && chunk.marks &&
         InSight(chunk.box, camera_.position, view_projection,
@@ -1764,6 +1789,7 @@ void Renderer::Draw() const {
                   MatrixIdentity());
     }
   }
+  fray(0.0f);
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
   if (parts_.props) {
@@ -1900,7 +1926,11 @@ void Renderer::Draw() const {
     work_.triangles += falls_->triangles();
   }
   if (parts_.weather) {
-    weather_->Draw(camera, atmosphere);
+    const Style& style = StyleAt(style_);
+    weather_->Draw(camera, atmosphere,
+                   style.surface == Style::Surface::kOwn  ? RainStrokes::kFine
+                   : style.inks * atmosphere.inked > 0.5f ? RainStrokes::kCarved
+                                                          : RainStrokes::kFlat);
   }
   if (terrain_ && parts_.effects) {
     DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
@@ -2201,7 +2231,11 @@ void Renderer::DrawPosed(const Figure& figure) const {
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
     if (parts_.cloaks) {
+      constexpr float kNone = 0.0f;
+      SetShaderValue(cube_shader_, rimmed_at_, &kClothRimmed,
+                     SHADER_UNIFORM_FLOAT);
       cloaks_->Draw(figure, color);
+      SetShaderValue(cube_shader_, rimmed_at_, &kNone, SHADER_UNIFORM_FLOAT);
     }
     return;
   }

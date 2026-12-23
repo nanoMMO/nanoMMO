@@ -63,6 +63,9 @@ vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   // of a stone.
   vec3 crossed = cross(dFdx(at), dFdy(at));
   vec3 built = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
+  if (kind == kClimbed) {
+    built = facing;
+  }
   if (kind == kLeaves) {
     return PaintCrown(own, lamps, at, facing, built, view, sun, away);
   }
