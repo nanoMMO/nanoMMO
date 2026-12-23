@@ -69,9 +69,10 @@ stripes, a cream chest and paws, green eyes and a pink nose.
 --8<-- "data/monsters.txtpb:cat-body"
 ```
 
-Pounce, the skill its look swings with, gathers the cat down, then leaps it forward with its front
-paws out, turning the cat's bones by name. A player has no Pounce to learn, since no trainer
-teaches it.
+Pounce, the skill its look swings with, gathers the cat down, then springs it forward onto its front
+paws, turning the cat's bones by name and taking its feet along `tracks`. In its other move, one of
+the `variants`, the cat sits back and swipes with a paw. A player has no Pounce to learn, since no
+trainer teaches it.
 
 ```protobuf
 --8<-- "data/skills.txtpb:pounce"
@@ -103,7 +104,7 @@ their sores glowing.
 | Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
 | Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
 | Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
-| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Antler Charge |
+| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Hoof Strike |
 | Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
 | Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
 | Ash Drake | Ashlands | `drake` | 4, under a pair of wings | Flame Snap |
@@ -126,6 +127,26 @@ distance, which keeps the edges of the patches.
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
 to put it in a land, while a new skill gives it a swing that suits its shape. The client
 loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).
+
+## Swings
+
+A kind swings with the skill its look names in `swing`. The skill's `move` is played at the pace of
+the `fight` of the kind, with the key at the `hit_ms` of the skill as the blow lands. `variants` are
+other moves with the same length and hit, and the client picks one per swing from the id of the
+monster and the number of the swing, half of them mirrored left to right on a rig without a hand for
+a weapon.
+
+The feet stay on the ground while the body moves over them (`Rigging::Stepping` in
+`client/figures/rigged.cc`), by the inverse kinematics of the [idles](characters.md#idles).
+
+| A leg | Does |
+|---|---|
+| with a track in the move | Follows the track, such as the front paws of the cat's spring |
+| turned by the keys of the move | Follows its turns, off the ground |
+| of a body that goes further ahead than a quarter of the length of its legs | Steps after the body as it arrives and back as it leaves, in turn with the leg beside it |
+| of a body that stays closer | Stands where it is, with the body rocking over it |
+
+The moves hold their wind-up and their blow, which shows both at 12 poses a second.
 
 ## Skills
 
@@ -256,7 +277,8 @@ The servers and the client refuse a file whose monsters break these rules
 
 Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones
 its body's rig has (`the <kind> swings with the <skill>, which turns a bone <bone> its rig doesn't
-have`). A body's pieces are checked against its rig as well (`CheckPieces`).
+have`), in its `move` and in its `variants`, whose tracks are of the feet and the hands of the rig
+(`the <kind> swings with the <skill>, where <what is wrong>`). A body's pieces are checked against its rig as well (`CheckPieces`).
 
 | Rule | Error |
 |---|---|
