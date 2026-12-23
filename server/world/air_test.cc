@@ -257,7 +257,7 @@ TEST(Air, PartsOfATickLieOnItsCurve) {
 
 TEST(Air, FallsIntoDeepWaterAndStaysThereWithTheKeyHeld) {
   const Terrain& meadows = Named("Meadows");
-  const Position river{.x = -48.0f, .z = 20.0f};
+  const Position river{.x = -53.0f, .z = 20.0f};
   ASSERT_TRUE(meadows.Swims(river));
   Position over = river;
   over.height = 3.0f;
@@ -317,6 +317,33 @@ TEST(Air, LandsOnFloorsAndRailsAndFallsPastThem) {
   EXPECT_FLOAT_EQ(room(1.8f, 1.85f)->rest, 0.9f);
   EXPECT_FLOAT_EQ(room(2.3f, 1.85f)->rest, 0.0f);
   EXPECT_GT(room(2.3f, 1.85f)->off_x, 0.9f);
+}
+
+TEST(Air, LandsOnTheRimOfAFountainAndStaysOutOfItsWater) {
+  const Terrain& meadows = Named("Meadows");
+  const Footprint& rim = Low(meadows, 0.5f);
+  ASSERT_TRUE(rim.round);
+  int landed = 0;
+  for (int k = 0; k < 16; ++k) {
+    const float turn = std::numbers::pi_v<float> * static_cast<float>(k) / 8.0f;
+    const float x = std::cos(turn);
+    const float z = std::sin(turn);
+    const float out = rim.half_x + 1.0f;
+    const Position at{.x = rim.x + out * x, .z = rim.z + out * z};
+    if (!meadows.Walkable(at)) {
+      continue;
+    }
+    Jumper jumper(meadows, at);
+    jumper.Jump(-x, -z, 100);
+    for (int tick = 0; tick < 20; ++tick) {
+      jumper.Tick(-x, -z, false);
+    }
+    EXPECT_GT(std::hypot(jumper.at().x.metres() - rim.x,
+                         jumper.at().z.metres() - rim.z),
+              rim.half_x - 0.5f);
+    landed += Terrain::Aloft(jumper.at()) && !jumper.flying() ? 1 : 0;
+  }
+  EXPECT_GT(landed, 8);
 }
 
 TEST(Air, LandsOnTheDeckOfABridgeAndFallsOverItsRail) {

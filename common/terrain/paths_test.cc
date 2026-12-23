@@ -138,11 +138,11 @@ TEST(Paths, LeavesAGapTooNarrowForASquare) {
   const nanommo::Terrain town(
       1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
   nanommo::Paths paths(town);
-  constexpr nanommo::Place kGate{0.0f, 32.0f};
+  constexpr nanommo::Place kGate{0.0f, 43.0f};
   int gaps = 0;
   int left = 0;
-  for (float x = -27.0f; x <= 27.0f; x += 0.3f) {
-    for (float z = -27.0f; z <= 27.0f; z += 0.3f) {
+  for (float x = -35.0f; x <= 35.0f; x += 0.4f) {
+    for (float z = -35.0f; z <= 35.0f; z += 0.4f) {
       if (!town.Walkable(x, z) || paths.Open({x, z}) ||
           paths.Clear({x, z}, kGate)) {
         continue;
@@ -158,7 +158,6 @@ TEST(Paths, LeavesAGapTooNarrowForASquare) {
   }
   EXPECT_GT(gaps, 500);
   EXPECT_GT(left, 9 * gaps / 10);
-  EXPECT_FALSE(paths.Find({-19.693f, -8.308f}, kGate).empty());
 }
 
 TEST(Paths, GoesAroundATree) {

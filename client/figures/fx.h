@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_FIGURES_FX_H_
 #define NANOMMO_CLIENT_FIGURES_FX_H_
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -13,11 +14,13 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/billows.h"
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/pieces.h"
 #include "client/figures/strokes.h"
 #include "client/render/instances.h"
+#include "client/render/style.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/tread.h"
 #include "common/content/items.h"
@@ -68,9 +71,18 @@ class Fx {
   void Gather(const Scene& scene, const Camera3D& camera);
 
   /// By the names that world.frag gives the light and the fog.
-  Shader shader() const { return pieces_.shader(); }
+  std::array<Shader, 3> shaders() const {
+    const auto [whole, torn] = billows_.shaders();
+    return {pieces_.shader(), whole, torn};
+  }
 
-  void DrawSolid() const;
+  /// Light and shade of the smoke.
+  void set_light(const Style& style, const Atmosphere& atmosphere);
+
+  /// Held poses per second, 0 for a new one on each frame.
+  void set_poses(float poses) { poses_ = poses; }
+
+  void DrawSolid(Billows::Pass pass = Billows::Pass::kFrame) const;
 
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
@@ -91,6 +103,13 @@ class Fx {
   /// In meters, for our own camera.
   float Zoom() const;
 
+  /// The two tones of an impact frame, for the caster alone.
+  struct Impact {
+    Color light;
+    Color dark;
+  };
+  std::optional<Impact> Flash() const;
+
   /// Presses the grass flat under what lies on the ground.
   void Press(std::vector<Foot>& feet) const;
 
@@ -108,7 +127,9 @@ class Fx {
 
   std::size_t casts() const { return casts_.size(); }
   /// As of the last Gather.
-  int triangles() const { return pieces_.triangles() + strokes_.triangles(); }
+  int triangles() const {
+    return pieces_.triangles() + strokes_.triangles() + billows_.triangles();
+  }
 
  private:
   struct Cast {
@@ -160,6 +181,8 @@ class Fx {
   std::vector<Landing> landings_;
   Strokes strokes_;
   Pieces pieces_;
+  Billows billows_;
+  float poses_ = 0.0f;
   std::vector<Shock> shocks_;
   std::vector<Contact> contacts_;
   /// How strong the lights are, weaker by day.

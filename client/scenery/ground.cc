@@ -36,6 +36,11 @@ Surface SurfaceAt(float height, float up, const Belts& belts) {
   return Surface::kGrass;
 }
 
+float BeltHeight(const Terrain& terrain, float height) {
+  constexpr float kGrassy = 4.0f;
+  return terrain.hovering() ? kGrassy : height;
+}
+
 namespace {
 
 float Band(float value, float edge, float width) {
@@ -101,7 +106,7 @@ Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
                         float up) {
   const float shade =
       1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f, at.z / 9.0f, 2);
-  return Vary(GroundColor(look, at.y, up), shade);
+  return Vary(GroundColor(look, BeltHeight(terrain, at.y), up), shade);
 }
 
 void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,

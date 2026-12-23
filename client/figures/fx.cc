@@ -105,9 +105,12 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     }
     cast.figure = figure;
     cast.clock = figure.to_time;
-    // The fx still land where a killed monster fell.
+    // The fx still land where a killed monster fell, and a blast stays where
+    // its first hit was.
+    const bool settled =
+        skill->second.effect().blast() > 0.0f && !cast.landed.empty();
     for (const Figure& other : figures) {
-      if (Picked(other, figure.target, figure.target_player)) {
+      if (!settled && Picked(other, figure.target, figure.target_player)) {
         cast.target = other.position;
       }
     }
@@ -427,12 +430,14 @@ void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
 void Fx::Gather(const Scene& scene, const Camera3D& camera) {
   strokes_.Clear();
   pieces_.Clear();
+  billows_.Clear();
   const float daylight = std::clamp(
       scene.atmosphere.sunlight[1] + 0.5f * scene.atmosphere.ambient[1], 0.0f,
       1.0f);
   shine_ = std::lerp(1.6f, 0.7f, daylight);
   Canvas canvas{.strokes = strokes_,
                 .pieces = pieces_,
+                .billows = billows_,
                 .terrain = scene.terrain,
                 .eye = camera.position,
                 .right = {},
@@ -441,7 +446,8 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
                     Vector3Subtract(camera.target, camera.position)),
                 .wind = scene.wind,
                 .daylight = daylight,
-                .look = scene.look};
+                .look = scene.look,
+                .poses = poses_};
   canvas.right =
       Vector3Normalize(Vector3CrossProduct(canvas.forward, camera.up));
   canvas.up = Vector3CrossProduct(canvas.right, canvas.forward);
@@ -533,9 +539,29 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     }
   }
   pieces_.Send();
+  billows_.Send(camera.position);
 }
 
-void Fx::DrawSolid() const { pieces_.Draw(); }
+void Fx::set_light(const Style& style, const Atmosphere& atmosphere) {
+  StyleLight lights = LightOf(style, atmosphere);
+  if (style.surface == Style::Surface::kOwn) {
+    constexpr std::array<float, 3> kDeep = {0.5f, 0.5f, 0.62f};
+    for (std::size_t i = 0; i < kDeep.size(); ++i) {
+      lights.shade[i] *= kDeep[i];
+    }
+  }
+  for (const Shader& shader : billows_.shaders()) {
+    SetShaderValue(shader, GetShaderLocation(shader, "styleLight"),
+                   lights.light.data(), SHADER_UNIFORM_VEC3);
+    SetShaderValue(shader, GetShaderLocation(shader, "styleShade"),
+                   lights.shade.data(), SHADER_UNIFORM_VEC3);
+  }
+}
+
+void Fx::DrawSolid(Billows::Pass pass) const {
+  pieces_.Draw();
+  billows_.Draw(pass);
+}
 
 void Fx::DrawLight(const Atmosphere& atmosphere) {
   strokes_.Draw(atmosphere, static_cast<float>(rlGetFramebufferHeight()));
@@ -578,6 +604,16 @@ void Fx::Press(std::vector<Foot>& feet) const {
                .radius = fx.size() * EaseOut(std::min(age / 0.12f, 1.0f)),
                .weight = std::min(3.0f * (1.0f - age / life), 1.0f)});
           break;
+        case skills::Fx::FIREBALL:
+        case skills::Fx::GEODE: {
+          // The gust leans the grass outward and lets it stand up again.
+          const Vector3 ahead = AheadOf(cast.figure.yaw);
+          feet.push_back(
+              {.at = {at.x + fx.ahead() * ahead.x, at.y + fx.ahead() * ahead.z},
+               .radius = 1.4f * fx.size() * EaseOut(std::min(age / 0.1f, 1.0f)),
+               .weight = 0.4f * std::exp(-2.5f * age)});
+          break;
+        }
         case skills::Fx::WHIRL:
           feet.push_back(
               {.at = at,
@@ -612,7 +648,9 @@ void Fx::Lights(const Camera3D& camera, const Terrain& terrain,
           age < span ? age / span : std::pow(1.0f - (age - span) / stay, 2.0f);
       const Color color =
           fx.color() != 0 ? GetColor(fx.color()) : ColorOf(cast.figure);
-      const float bright = shine_ * left * static_cast<float>(color.a) / 255.0f;
+      const float bright = shine_ * left * static_cast<float>(color.a) /
+                           255.0f *
+                           static_cast<float>(std::max(fx.count(), 1u));
       const auto channel = [bright](unsigned char c) {
         return bright * static_cast<float>(c) / 255.0f;
       };
@@ -641,10 +679,11 @@ Vector3 Fx::Shake(Vector3 camera) const {
       if (fx.kind() != skills::Fx::SHAKE || age < 0.0f || age > span) {
         continue;
       }
+      const Vector3 from = fx.at() == skills::Fx::TARGET && cast.target
+                               ? *cast.target
+                               : cast.figure.position;
       const float near = std::clamp(
-          1.0f -
-              (Vector3Distance(camera, cast.figure.position) - 15.0f) / 25.0f,
-          0.0f, 1.0f);
+          1.0f - (Vector3Distance(camera, from) - 15.0f) / 25.0f, 0.0f, 1.0f);
       const float size = fx.size() * std::pow(1.0f - age / span, 2.0f) * near;
       shake =
           Vector3Add(shake, Vector3{size * std::sin(age * 71.0f),
@@ -653,6 +692,24 @@ Vector3 Fx::Shake(Vector3 camera) const {
     }
   }
   return shake;
+}
+
+std::optional<Fx::Impact> Fx::Flash() const {
+  for (const auto& [id, cast] : casts_) {
+    if (!cast.figure.you) {
+      continue;
+    }
+    for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().art()) {
+      const float age = cast.clock - Seconds(fx.from_ms());
+      if (fx.kind() == skills::Fx::FLASH && age >= 0.0f &&
+          age < Seconds(fx.for_ms())) {
+        return Impact{
+            .light = GetColor(fx.color()),
+            .dark = fx.shades_size() > 0 ? GetColor(fx.shades(0)) : BLACK};
+      }
+    }
+  }
+  return std::nullopt;
 }
 
 float Fx::Zoom() const {

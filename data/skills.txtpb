@@ -3255,6 +3255,346 @@ skills {
 # --8<-- [end:gnaw]
 
 # A designed skill has a shape, an element and an optional modifier.
+skills {
+  id: 39
+  name: "Scorched Earth"
+  level: 1
+  cooldown_ms: 35000
+  effect {
+    cast_ms: 2200
+    reach: 4.2
+    damage: 90
+    all: true
+    blows { at_ms: 860 push: 2.4 lift: 1.8 }
+    burn: 5
+    burn_ms: 4000
+  }
+  look {
+    icon: 0xE4E9
+    # Fire.
+    element: 4
+    stop_ms: 100
+    move {
+      keys {
+        at_ms: 340
+        ease: GATHER
+        lift: 0.04
+        turns { joint: CHEST pitch: -16 }
+        turns { joint: RIGHT_ARM pitch: -165 }
+        turns { joint: RIGHT_FOREARM pitch: -35 }
+        turns { joint: RIGHT_HAND pitch: 100 }
+        turns { joint: LEFT_ARM pitch: -155 }
+        turns { joint: LEFT_FOREARM pitch: -45 }
+        turns { joint: RIGHT_LEG pitch: -30 }
+        turns { joint: RIGHT_KNEE pitch: 40 }
+        turns { joint: LEFT_LEG pitch: 12 }
+      }
+      keys {
+        at_ms: 500
+        ease: SNAP
+        lift: -0.36
+        turns { joint: SPINE pitch: 24 }
+        turns { joint: CHEST pitch: 28 }
+        turns { joint: RIGHT_ARM pitch: -48 }
+        turns { joint: RIGHT_FOREARM pitch: -30 }
+        turns { joint: RIGHT_HAND pitch: 105 }
+        turns { joint: LEFT_ARM pitch: -50 }
+        turns { joint: LEFT_FOREARM pitch: -30 }
+        turns { joint: RIGHT_LEG pitch: -78 }
+        turns { joint: RIGHT_KNEE pitch: 86 }
+        turns { joint: LEFT_LEG pitch: 8 }
+        turns { joint: LEFT_KNEE pitch: 108 }
+      }
+      keys {
+        at_ms: 860
+        lift: -0.4
+        turns { joint: SPINE pitch: 30 }
+        turns { joint: CHEST pitch: 32 }
+        turns { joint: HEAD pitch: 14 }
+        turns { joint: RIGHT_ARM pitch: -46 }
+        turns { joint: RIGHT_FOREARM pitch: -34 }
+        turns { joint: RIGHT_HAND pitch: 105 }
+        turns { joint: LEFT_ARM pitch: -48 }
+        turns { joint: LEFT_FOREARM pitch: -34 }
+        turns { joint: RIGHT_LEG pitch: -82 }
+        turns { joint: RIGHT_KNEE pitch: 92 }
+        turns { joint: LEFT_LEG pitch: 8 }
+        turns { joint: LEFT_KNEE pitch: 112 }
+      }
+      keys {
+        at_ms: 940
+        ease: SNAP
+        lift: -0.3
+        turns { joint: SPINE pitch: 14 }
+        turns { joint: CHEST pitch: 12 }
+        turns { joint: HEAD pitch: -8 }
+        turns { joint: RIGHT_ARM pitch: -56 }
+        turns { joint: RIGHT_FOREARM pitch: -12 }
+        turns { joint: RIGHT_HAND pitch: 85 }
+        turns { joint: LEFT_ARM pitch: 35 roll: 55 }
+        turns { joint: LEFT_FOREARM pitch: -30 }
+        turns { joint: RIGHT_LEG pitch: -72 }
+        turns { joint: RIGHT_KNEE pitch: 78 }
+        turns { joint: LEFT_LEG pitch: 16 }
+        turns { joint: LEFT_KNEE pitch: 96 }
+      }
+      keys {
+        at_ms: 1500
+        lift: -0.27
+        turns { joint: SPINE pitch: 12 }
+        turns { joint: CHEST pitch: 10 }
+        turns { joint: HEAD pitch: -6 }
+        turns { joint: RIGHT_ARM pitch: -54 }
+        turns { joint: RIGHT_FOREARM pitch: -12 }
+        turns { joint: RIGHT_HAND pitch: 85 }
+        turns { joint: LEFT_ARM pitch: 28 roll: 48 }
+        turns { joint: LEFT_FOREARM pitch: -30 }
+        turns { joint: RIGHT_LEG pitch: -68 }
+        turns { joint: RIGHT_KNEE pitch: 74 }
+        turns { joint: LEFT_LEG pitch: 14 }
+        turns { joint: LEFT_KNEE pitch: 90 }
+      }
+      keys { at_ms: 2150 }
+    }
+    fx {
+      kind: TRAIL from_ms: 340 for_ms: 200
+      color: 0xFF8A30FF
+    }
+    fx {
+      kind: ZOOM from_ms: 420 for_ms: 700
+      size: 0.9
+    }
+    fx {
+      kind: SPIKES from_ms: 860 for_ms: 1100
+      color: 0x6A4A34FF size: 4 count: 20
+    }
+    fx {
+      kind: WAVE from_ms: 860 for_ms: 900
+      color: 0xFF6A20FF size: 4
+    }
+    fx {
+      kind: GLOW from_ms: 860 for_ms: 500
+      color: 0xFF8030FF size: 2
+    }
+    fx {
+      kind: SHARDS from_ms: 900 for_ms: 1300
+      color: 0x6E5844FF size: 4 count: 30
+    }
+    fx {
+      kind: SHAKE from_ms: 860 for_ms: 520
+      size: 0.36
+    }
+    art {
+      kind: PULL from_ms: 480 for_ms: 380
+      shades: [0x7FA03AFF, 0xC2963EFF, 0x9A5A2AFF]
+      piece: LEAF size: 4.6 count: 54 up: 0.4 ahead: 1.6
+    }
+    art {
+      kind: INRUSH from_ms: 480 for_ms: 380
+      color: 0xFFE7A6FF shades: [0xF0601EFF]
+      size: 5 count: 44 ahead: 1.6
+    }
+    art {
+      kind: LIGHT from_ms: 500 for_ms: 350
+      color: 0xFF8A30B0
+      size: 6 up: 0.5 count: 2 ahead: 1.6
+    }
+    art {
+      kind: FLASH from_ms: 860 for_ms: 50
+      color: 0xFFF1CFFF shades: [0x3A0C12FF]
+    }
+    art {
+      kind: FIREBALL from_ms: 860 for_ms: 700 stay_ms: 1500
+      color: 0xBC9A80FF
+      size: 3.7 count: 70 ahead: 1.6
+    }
+    art {
+      kind: SCORCH from_ms: 880 for_ms: 1300 stay_ms: 4200
+      color: 0x1C1412FF
+      size: 4.4 ahead: 1.6
+    }
+    art {
+      kind: HURL from_ms: 860 for_ms: 80 stay_ms: 2300
+      piece: CLOD size: 8.5 count: 30 ahead: 1.6 angle: 46
+    }
+    art {
+      kind: HURL from_ms: 860 for_ms: 120 stay_ms: 2100
+      shades: [0x6E6258FF, 0x544A44FF, 0x8A7C6CFF]
+      piece: STONE size: 9.5 count: 22 ahead: 1.6 angle: 40
+    }
+    art {
+      kind: HURL from_ms: 860 for_ms: 140 stay_ms: 1900
+      shades: [0xFFB23AFF, 0x3A1A12FF]
+      piece: SCRAP size: 8 count: 18 ahead: 1.6 angle: 66
+    }
+    art {
+      kind: LIGHT from_ms: 860 for_ms: 30 stay_ms: 1100
+      color: 0xFF7A2AFF
+      size: 20 up: 2.4 count: 8 ahead: 1.6
+    }
+  }
+}
+skills {
+  id: 40
+  name: "Heart of Stone"
+  level: 1
+  cooldown_ms: 40000
+  effect {
+    cast_ms: 2300
+    reach: 12
+    damage: 100
+    # The first blow holds the target in the air until the second.
+    blast: 4
+    blows { at_ms: 860 lift: 1.1 }
+    blows { at_ms: 1240 push: 2.6 lift: 2.6 }
+  }
+  look {
+    icon: 0xF3A5
+    stop_ms: 80
+    move {
+      keys {
+        at_ms: 360
+        ease: GATHER
+        lift: -0.1
+        turns { joint: HIPS yaw: 15 }
+        turns { joint: CHEST yaw: 30 pitch: -6 }
+        turns { joint: RIGHT_ARM pitch: 35 roll: -25 }
+        turns { joint: RIGHT_FOREARM pitch: -70 }
+        turns { joint: LEFT_ARM pitch: -85 }
+        turns { joint: RIGHT_LEG pitch: 20 }
+        turns { joint: LEFT_LEG pitch: -30 }
+        turns { joint: LEFT_KNEE pitch: 40 }
+      }
+      keys {
+        at_ms: 480
+        ease: SNAP
+        lift: -0.14
+        ahead: 0.2
+        turns { joint: HIPS yaw: -15 }
+        turns { joint: CHEST yaw: -35 pitch: 8 }
+        turns { joint: RIGHT_ARM pitch: -88 }
+        turns { joint: RIGHT_FOREARM pitch: -5 }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM pitch: 25 roll: 30 }
+        turns { joint: RIGHT_LEG pitch: -45 }
+        turns { joint: RIGHT_KNEE pitch: 50 }
+        turns { joint: LEFT_LEG pitch: 28 }
+        turns { joint: LEFT_KNEE pitch: 20 }
+      }
+      keys {
+        at_ms: 1160
+        lift: -0.16
+        ahead: 0.2
+        turns { joint: HIPS yaw: -15 }
+        turns { joint: CHEST yaw: -32 pitch: 10 }
+        turns { joint: RIGHT_ARM pitch: -84 }
+        turns { joint: RIGHT_FOREARM pitch: -14 }
+        turns { joint: RIGHT_HAND pitch: 80 }
+        turns { joint: LEFT_ARM pitch: 25 roll: 30 }
+        turns { joint: RIGHT_LEG pitch: -46 }
+        turns { joint: RIGHT_KNEE pitch: 52 }
+        turns { joint: LEFT_LEG pitch: 28 }
+        turns { joint: LEFT_KNEE pitch: 22 }
+      }
+      keys {
+        at_ms: 1240
+        ease: SNAP
+        lift: -0.12
+        ahead: 0.12
+        turns { joint: HIPS yaw: -8 }
+        turns { joint: CHEST yaw: 20 pitch: -8 }
+        turns { joint: RIGHT_ARM pitch: -120 roll: -35 }
+        turns { joint: RIGHT_FOREARM pitch: -20 }
+        turns { joint: RIGHT_HAND pitch: 60 }
+        turns { joint: LEFT_ARM pitch: 10 roll: 45 }
+        turns { joint: RIGHT_LEG pitch: -30 }
+        turns { joint: RIGHT_KNEE pitch: 34 }
+        turns { joint: LEFT_LEG pitch: 20 }
+        turns { joint: LEFT_KNEE pitch: 26 }
+      }
+      keys {
+        at_ms: 1750
+        lift: -0.08
+        ahead: 0.1
+        turns { joint: CHEST yaw: 14 pitch: -5 }
+        turns { joint: RIGHT_ARM pitch: -95 roll: -30 }
+        turns { joint: RIGHT_FOREARM pitch: -20 }
+        turns { joint: RIGHT_HAND pitch: 55 }
+        turns { joint: LEFT_ARM pitch: 8 roll: 32 }
+        turns { joint: RIGHT_LEG pitch: -22 }
+        turns { joint: RIGHT_KNEE pitch: 26 }
+        turns { joint: LEFT_LEG pitch: 14 }
+        turns { joint: LEFT_KNEE pitch: 18 }
+      }
+      keys { at_ms: 2250 }
+    }
+    fx {
+      kind: SPIKES at: TARGET from_ms: 440 for_ms: 600
+      color: 0x7C8088FF size: 1.8 count: 14
+    }
+    fx {
+      kind: MOTES at: TARGET from_ms: 860 for_ms: 380
+      color: 0xB48CFFFF size: 1.5 count: 20
+    }
+    fx {
+      kind: SPIKES at: TARGET from_ms: 1240 for_ms: 1200
+      color: 0x9A6AE0FF size: 3.4 count: 26
+    }
+    fx {
+      kind: RING at: TARGET from_ms: 1240 for_ms: 500
+      color: 0xE4D4FFFF size: 3.5
+    }
+    fx {
+      kind: SHARDS at: TARGET from_ms: 1900 for_ms: 900
+      color: 0xB48CFFFF size: 3 count: 40
+    }
+    fx {
+      kind: SHAKE at: TARGET from_ms: 1240 for_ms: 460
+      size: 0.32
+    }
+    art {
+      kind: SHELL at: TARGET from_ms: 420 for_ms: 430 stay_ms: 390
+      color: 0xB07CFFFF
+      shades: [0xA6A8B2FF, 0x8C909EFF, 0xBCBAC2FF, 0xF2E6CFFF, 0x4E9A9CFF]
+      size: 1.76
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 860 for_ms: 370
+      color: 0x8A4CFFFF
+      size: 6 up: 1.2 count: 2
+    }
+    art {
+      kind: FLASH from_ms: 1240 for_ms: 50
+      color: 0xF4ECFFFF shades: [0x2A0E4AFF]
+    }
+    art {
+      kind: GEODE at: TARGET from_ms: 1240 for_ms: 700 stay_ms: 900
+      color: 0x8A4FD0FF
+      shades: [0x4A2088FF, 0xDCC8FFFF, 0xA6A8B2FF, 0xF2E6CFFF, 0x4E9A9CFF]
+      size: 4.2 count: 38
+    }
+    art {
+      kind: PUFFS at: TARGET from_ms: 1240 for_ms: 120 stay_ms: 900
+      shades: [0xD8CCD6FF, 0xB4A6BEFF]
+      size: 5.4 count: 24
+    }
+    art {
+      kind: HURL at: TARGET from_ms: 1240 for_ms: 60 stay_ms: 1900
+      shades: [0xA6A8B2FF, 0x8C909EFF, 0xBCBAC2FF]
+      piece: STONE size: 8 count: 20 up: 1 angle: 42
+    }
+    art {
+      kind: HURL at: TARGET from_ms: 1240 for_ms: 100 stay_ms: 1900
+      shades: [0x8A4FD0FF, 0xC9A6FFFF, 0x5A2A9CFF]
+      piece: SHARD size: 8.5 count: 30 up: 1 angle: 56
+    }
+    art {
+      kind: LIGHT at: TARGET from_ms: 1240 for_ms: 30 stay_ms: 900
+      color: 0xA06AFFFF
+      size: 18 up: 1.8 count: 6
+    }
+  }
+}
 parts {
   id: 1
   name: "Bolt"

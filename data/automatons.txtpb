@@ -1,0 +1,1576 @@
+# proto-file: common/content/automatons.proto
+# proto-message: nanommo.automatons.Automatons
+
+# Clockwork figures of Kindlewick, which its clockmaker built. World.Town.buildings places them.
+
+# --8<-- [start:sets]
+# Shared by those that are people. The joints are the players' rig's.
+sets {
+  name: "frame"
+  # Window in the chest, with two wheels behind a brass ring.
+  pieces {
+    joint: "Spine2" from { y: 1.335 z: 0.085 } to { y: 1.335 z: 0.112 } radii: [0.064] sides: 12
+    color: 0xC2913FFF worn: 0.15
+  }
+  pieces {
+    joint: "Spine2" from { y: 1.335 z: 0.1 } to { y: 1.335 z: 0.116 } radii: [0.052] sides: 12
+    color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: GEAR joint: "WheelA" from { x: -0.013 y: 1.343 z: 0.114 }
+    to { x: -0.013 y: 1.343 z: 0.122 } radii: [0.034] teeth: 8 color: 0xC2913FFF
+  }
+  pieces {
+    shape: GEAR joint: "WheelB" from { x: 0.027 y: 1.318 z: 0.116 }
+    to { x: 0.027 y: 1.318 z: 0.126 } radii: [0.02] teeth: 6 color: 0xB0683CFF
+  }
+  # Key in the back.
+  pieces {
+    joint: "Key" from { y: 1.33 z: -0.1 } to { y: 1.33 z: -0.25 } radii: [0.022, 0.014, 0.014]
+    sides: 6 color: 0x8E6A32FF
+  }
+  pieces {
+    shape: BALL joint: "Key" from { x: 0.052 y: 1.33 z: -0.26 } size { x: 0.05 y: 0.036 z: 0.011 }
+    color: 0xC2913FFF worn: 0.15
+  }
+  pieces {
+    shape: BALL joint: "Key" from { x: -0.052 y: 1.33 z: -0.26 }
+    size { x: 0.05 y: 0.036 z: 0.011 } color: 0xC2913FFF worn: 0.15
+  }
+  # Brass balls in the joints.
+  pieces {
+    shape: BALL joint: "LeftArm" from { x: 0.165 y: 1.42 z: -0.05 }
+    size { x: 0.052 y: 0.052 z: 0.052 } color: 0xC2913FFF worn: 0.2 mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftForeArm" from { x: 0.45 y: 1.42 z: -0.05 }
+    size { x: 0.038 y: 0.038 z: 0.038 } sides: 6 color: 0xC2913FFF worn: 0.2 mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftHand" from { x: 0.72 y: 1.42 z: -0.05 }
+    size { x: 0.025 y: 0.025 z: 0.025 } sides: 6 color: 0xC2913FFF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftLeg" from { x: 0.09 y: 0.52 z: 0.01 }
+    size { x: 0.045 y: 0.045 z: 0.045 } sides: 6 color: 0xC2913FFF worn: 0.2 mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftFoot" from { x: 0.09 y: 0.085 z: -0.03 }
+    size { x: 0.03 y: 0.03 z: 0.03 } sides: 6 color: 0xC2913FFF mirrored: true
+  }
+  # Porcelain hands, half closed.
+  pieces {
+    joint: "LeftHand" from { x: 0.735 y: 1.42 z: -0.05 } to { x: 0.81 y: 1.413 z: -0.05 }
+    radii: [0.022, 0.036, 0.034] flatten: 0.6 sides: 6 color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "LeftHand" from { x: 0.805 y: 1.408 z: -0.05 }
+    to { x: 0.835 y: 1.378 z: -0.05 } size { x: 0.066 y: 0.022 } up { x: 1 y: 1 }
+    color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "LeftHand" from { x: 0.835 y: 1.382 z: -0.05 }
+    to { x: 0.815 y: 1.35 z: -0.05 } size { x: 0.062 y: 0.02 } up { x: 1 } color: 0xF0E5D3FF
+    mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "LeftHand" from { x: 0.755 y: 1.41 z: -0.02 }
+    to { x: 0.8 y: 1.385 z: -0.002 } size { x: 0.02 y: 0.02 } color: 0xF0E5D3FF mirrored: true
+  }
+  # Shoes.
+  pieces {
+    joint: "LeftFoot" from { x: 0.09 y: 0.045 z: -0.08 } to { x: 0.09 y: 0.035 z: 0.13 }
+    radii: [0.03, 0.045, 0.05, 0.046, 0.02] flatten: 0.75 color: 0x2E2A2CFF mirrored: true
+  }
+}
+sets {
+  name: "forearms"
+  pieces {
+    joint: "LeftForeArm" from { x: 0.48 y: 1.42 z: -0.05 } to { x: 0.69 y: 1.42 z: -0.05 }
+    radii: [0.03, 0.036, 0.022] color: 0x8A5E3AFF worn: 0.1 mirrored: true
+  }
+}
+sets {
+  name: "legs"
+  pieces {
+    joint: "LeftUpLeg" from { x: 0.09 y: 0.8 } to { x: 0.09 y: 0.565 z: 0.008 }
+    radii: [0.06, 0.055, 0.042] color: 0x8A5E3AFF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "LeftLeg" from { x: 0.09 y: 0.48 z: 0.008 } to { x: 0.09 y: 0.115 z: -0.025 }
+    radii: [0.036, 0.048, 0.036, 0.026] color: 0x8A5E3AFF worn: 0.1 mirrored: true
+  }
+}
+sets {
+  name: "head"
+  pieces {
+    joint: "Neck" from { y: 1.465 z: -0.03 } to { y: 1.59 z: -0.012 }
+    radii: [0.045, 0.03, 0.03, 0.042] color: 0xC2913FFF worn: 0.2
+  }
+  # Porcelain head with a painted face.
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.7 z: 0.005 } size { x: 0.112 y: 0.136 z: 0.12 }
+    sides: 12 color: 0xF0E5D3FF
+  }
+  pieces {
+    joint: "Head" from { y: 1.6 z: 0.03 } to { y: 1.66 z: 0.045 } radii: [0.05, 0.085]
+    flatten: 0.95 sides: 10 color: 0xF0E5D3FF
+  }
+  pieces {
+    shape: BALL joint: "Head" from { x: 0.043 y: 1.717 z: 0.112 }
+    size { x: 0.017 y: 0.021 z: 0.012 } sides: 6 color: 0x2E2A2CFF mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "Head" from { x: 0.022 y: 1.752 z: 0.118 } to { x: 0.066 y: 1.757 z: 0.104 }
+    size { x: 0.012 y: 0.008 } color: 0x5A4036FF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Head" from { x: 0.062 y: 1.672 z: 0.1 }
+    size { x: 0.022 y: 0.019 z: 0.012 } sides: 6 color: 0xE0A090FF mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "Head" from { x: 0.026 y: 1.655 z: 0.108 } to { x: 0.022 y: 1.6 z: 0.088 }
+    size { x: 0.005 y: 0.02 } color: 0x6A5648FF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.69 z: 0.128 } size { x: 0.013 y: 0.019 z: 0.016 }
+    sides: 6 color: 0xF0E5D3FF
+  }
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.641 z: 0.112 } size { x: 0.019 y: 0.008 z: 0.011 }
+    sides: 6 color: 0xB24A40FF
+  }
+}
+# --8<-- [end:sets]
+
+# --8<-- [start:sweeper]
+automatons {
+  name: "sweeper"
+  scale: 0.94
+  joints { name: "Key" parent: "Spine2" at { y: 1.33 z: -0.1 } }
+  joints { name: "WheelA" parent: "Spine2" at { x: -0.013 y: 1.343 z: 0.118 } }
+  joints { name: "WheelB" parent: "Spine2" at { x: 0.027 y: 1.318 z: 0.12 } }
+  # Turns and slides where its bristles are on the ground.
+  joints { name: "Broom" at { x: -0.02 z: 0.6 } }
+  sets: ["frame", "forearms", "legs", "head"]
+  # Broom of twigs.
+  pieces {
+    joint: "Broom" from { x: -0.1 y: 1.5 z: 0.2 } to { x: -0.02 y: 0.3 z: 0.545 }
+    radii: [0.017, 0.019] sides: 6 color: 0xA07A4AFF
+  }
+  pieces {
+    joint: "Broom" from { x: -0.022 y: 0.36 z: 0.528 } to { x: -0.02 z: 0.62 }
+    radii: [0.03, 0.05, 0.085, 0.13] flatten: 0.55 sides: 9 color: 0xB08A48FF worn: 0.4
+  }
+  pieces {
+    joint: "Broom" from { x: -0.021 y: 0.31 z: 0.54 } to { x: -0.021 y: 0.27 z: 0.552 }
+    radii: [0.05, 0.056] flatten: 0.7 sides: 8 color: 0xB0683CFF
+  }
+  # Smock, apron and a cap.
+  pieces {
+    joint: "Spine2" from { y: 1.17 z: -0.01 } to { y: 1.47 z: -0.03 }
+    radii: [0.13, 0.158, 0.168, 0.15, 0.075] flatten: 0.76 sides: 10 color: 0x5E7486FF worn: 0.1
+  }
+  pieces {
+    joint: "Hips" from { y: 1.19 z: -0.005 } to { y: 0.62 } radii: [0.128, 0.142, 0.165, 0.19]
+    flatten: 0.84 sides: 10 color: 0x5E7486FF worn: 0.1
+  }
+  pieces {
+    shape: PLATE joint: "Hips" from { y: 1.18 z: 0.108 } to { y: 0.66 z: 0.16 } size { y: 0.016 }
+    up { y: 0.1 z: 1 } outline { x: -0.08 } outline { x: 0.08 } outline { x: 0.13 y: 0.5 }
+    outline { x: -0.13 y: 0.5 } color: 0xD9CDB2FF worn: 0.08
+  }
+  pieces {
+    shape: BOX joint: "Hips" from { x: 0.05 y: 0.93 z: 0.142 } to { x: 0.05 y: 0.83 z: 0.153 }
+    size { x: 0.075 y: 0.012 } up { y: 0.1 z: 1 } color: 0xC0B090FF
+  }
+  pieces {
+    joint: "LeftArm" from { x: 0.17 y: 1.42 z: -0.05 } to { x: 0.4 y: 1.42 z: -0.05 }
+    radii: [0.06, 0.062, 0.056] color: 0x5E7486FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "Spine2" from { x: 0.06 y: 1.18 z: 0.12 } to { x: 0.075 y: 1.45 z: 0.075 }
+    size { x: 0.03 y: 0.012 } up { y: 0.1 z: 1 } color: 0xD9CDB2FF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.735 z: -0.022 } size { x: 0.121 y: 0.122 z: 0.114 }
+    sides: 10 color: 0x8A5A34FF
+  }
+  pieces {
+    joint: "Head" from { y: 1.775 z: -0.005 } to { y: 1.85 z: -0.03 }
+    radii: [0.134, 0.15, 0.1, 0.02] sides: 10 color: 0x7A4A3AFF worn: 0.1
+  }
+  pieces {
+    shape: PLATE joint: "Head" from { y: 1.785 z: 0.08 } to { y: 1.765 z: 0.21 } size { y: 0.014 }
+    outline { x: -0.1 } outline { x: 0.1 } outline { x: 0.07 y: 0.11 }
+    outline { x: -0.07 y: 0.11 } color: 0x5E382CFF
+  }
+  # Leaves it never gets rid of.
+  pieces {
+    shape: PLATE from { x: -0.615 y: 0.036 z: 0.763 } to { x: -0.695 y: 0.032 z: 0.824 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xB5763AFF
+  }
+  pieces {
+    shape: PLATE from { x: -0.508 y: 0.028 z: 0.76 } to { x: -0.421 y: 0.05 z: 0.71 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xA2562EFF
+  }
+  pieces {
+    shape: PLATE from { x: -0.612 y: 0.033 z: 0.655 } to { x: -0.71 y: 0.034 z: 0.633 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xC29A44FF
+  }
+  pieces {
+    shape: PLATE from { x: -0.595 y: 0.036 z: 0.758 } to { x: -0.572 y: 0.063 z: 0.856 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xB5763AFF
+  }
+  pieces {
+    shape: PLATE from { x: -0.518 y: 0.017 z: 0.568 } to { x: -0.487 y: 0.015 z: 0.473 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xA2562EFF
+  }
+  pieces {
+    shape: PLATE from { x: -0.684 y: 0.022 z: 0.85 } to { x: -0.695 y: 0.046 z: 0.75 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xC29A44FF
+  }
+  pieces {
+    shape: PLATE from { x: -0.584 y: 0.036 z: 0.693 } to { x: -0.662 y: 0.053 z: 0.631 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xB5763AFF
+  }
+  pieces {
+    shape: PLATE from { x: -0.691 y: 0.034 z: 0.718 } to { x: -0.789 y: 0.027 z: 0.735 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xA2562EFF
+  }
+  pieces {
+    shape: PLATE from { x: -0.41 y: 0.016 z: 0.646 } to { x: -0.506 y: 0.018 z: 0.617 }
+    size { y: 0.006 } outline { x: -0.012 } outline { x: 0.012 } outline { x: 0.035 y: 0.045 }
+    outline { y: 0.1 } outline { x: -0.035 y: 0.045 } color: 0xC29A44FF
+  }
+  spins { joint: "Key" axis { z: 1 } per_minute: 7 }
+  spins { joint: "WheelA" axis { z: 1 } per_minute: 18 }
+  spins { joint: "WheelB" axis { z: -1 } per_minute: 24 }
+  # From its left to its right, and back over the ground.
+  moves {
+    name: "sweeps"
+    move {
+      keys { at_ms: 0 lift: -0.055 aside: 0.027 turns { bone: "Broom" yaw: 30.6 roll: 9 slide { x: 0.27 z: -0.054 } } turns { joint: HIPS yaw: 7.2 } turns { joint: SPINE pitch: 12 yaw: 5.4 } turns { joint: CHEST pitch: 12 yaw: 9 } turns { joint: HEAD pitch: 4 yaw: -5.4 } }
+      keys { at_ms: 1100 lift: -0.055 aside: -0.03 turns { bone: "Broom" yaw: -34 roll: -10 slide { x: -0.3 z: -0.06 } } turns { joint: HIPS yaw: -8 } turns { joint: SPINE pitch: 12 yaw: -6 } turns { joint: CHEST pitch: 12 yaw: -10 } turns { joint: HEAD pitch: 4 yaw: 6 } }
+      keys { at_ms: 1500 lift: -0.055 aside: -0.018 turns { bone: "Broom" yaw: -20.4 roll: -6 slide { x: -0.18 y: 0.07 z: -0.036 } } turns { joint: HIPS yaw: -4.8 } turns { joint: SPINE pitch: 12 yaw: -3.6 } turns { joint: CHEST pitch: 12 yaw: -6 } turns { joint: HEAD pitch: 4 yaw: 3.6 } }
+      keys { at_ms: 2300 lift: -0.055 aside: 0.022 turns { bone: "Broom" yaw: 25.5 roll: 7.5 slide { x: 0.225 y: 0.06 z: -0.045 } } turns { joint: HIPS yaw: 6 } turns { joint: SPINE pitch: 12 yaw: 4.5 } turns { joint: CHEST pitch: 12 yaw: 7.5 } turns { joint: HEAD pitch: 4 yaw: -4.5 } }
+      keys { at_ms: 2600 lift: -0.055 aside: 0.027 turns { bone: "Broom" yaw: 30.6 roll: 9 slide { x: 0.27 z: -0.054 } } turns { joint: HIPS yaw: 7.2 } turns { joint: SPINE pitch: 12 yaw: 5.4 } turns { joint: CHEST pitch: 12 yaw: 9 } turns { joint: HEAD pitch: 4 yaw: -5.4 } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Broom" at { x: -0.094 y: 1.4 z: 0.232 } bend { x: -0.8 y: -0.4 z: 0.1 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Broom" at { x: -0.063 y: 0.95 z: 0.358 } bend { x: 0.7 y: -0.6 z: -0.1 } }
+      }
+      tracks {
+        joint: "LeftFoot"
+        mirrored: true
+        places { at_ms: 0 }
+      }
+    }
+  }
+  # Leans on the broom, and looks up at the clock.
+  moves {
+    name: "leans"
+    move {
+      keys { at_ms: 0 lift: -0.03 turns { bone: "Broom" pitch: 12 yaw: 10 slide { x: 0.06 z: -0.2 } } turns { joint: SPINE pitch: 5 } turns { joint: CHEST pitch: 4 yaw: -6 } turns { joint: HEAD pitch: 10 yaw: 4 } }
+      keys { at_ms: 1800 lift: -0.02 turns { bone: "Broom" pitch: 12 yaw: 10 slide { x: 0.06 z: -0.2 } } turns { joint: SPINE pitch: 3 } turns { joint: CHEST yaw: -10 } turns { joint: HEAD pitch: -20 yaw: -30 } }
+      keys { at_ms: 5200 lift: -0.02 turns { bone: "Broom" pitch: 12 yaw: 10 slide { x: 0.06 z: -0.2 } } turns { joint: SPINE pitch: 3 } turns { joint: CHEST yaw: -10 } turns { joint: HEAD pitch: -20 yaw: -30 } }
+      keys { at_ms: 6600 lift: -0.03 turns { bone: "Broom" pitch: 12 yaw: 10 slide { x: 0.06 z: -0.2 } } turns { joint: SPINE pitch: 5 } turns { joint: CHEST pitch: 4 yaw: -6 } turns { joint: HEAD pitch: 10 yaw: 4 } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Broom" at { x: -0.094 y: 1.4 z: 0.232 } bend { x: -0.8 y: -0.4 z: 0.1 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Broom" at { x: -0.063 y: 0.95 z: 0.358 } bend { x: 0.7 y: -0.6 z: -0.1 } }
+      }
+      tracks {
+        joint: "LeftFoot"
+        mirrored: true
+        places { at_ms: 0 }
+      }
+    }
+  }
+  moves {
+    name: "stops"
+    move {
+      keys { at_ms: 0 lift: -0.05 turns { bone: "Broom" pitch: 12 yaw: 10 slide { x: 0.06 z: -0.2 } } turns { joint: SPINE pitch: 11 } turns { joint: CHEST pitch: 14 yaw: -6 } turns { joint: HEAD pitch: 26 yaw: 2 roll: 3 } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Broom" at { x: -0.094 y: 1.4 z: 0.232 } bend { x: -0.8 y: -0.4 z: 0.1 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Broom" at { x: -0.063 y: 0.95 z: 0.358 } bend { x: 0.7 y: -0.6 z: -0.1 } }
+      }
+      tracks {
+        joint: "LeftFoot"
+        mirrored: true
+        places { at_ms: 0 }
+      }
+    }
+  }
+  ticks: 6
+  snap: 0.7
+  acts { moves: "sweeps" ms: 23400 blend_ms: 900 }
+  acts { moves: "leans" blend_ms: 1400 }
+  acts { moves: "sweeps" ms: 15600 blend_ms: 900 ends: 0.45 }
+  acts { moves: "stops" ms: 9000 blend_ms: 1800 starts: 0.4 ends: 0 }
+}
+# --8<-- [end:sweeper]
+
+automatons {
+  name: "chess player"
+  scale: 0.96
+  joints { name: "Key" parent: "Spine2" at { y: 1.33 z: -0.1 } }
+  joints { name: "WheelA" parent: "Spine2" at { x: -0.013 y: 1.343 z: 0.118 } }
+  joints { name: "WheelB" parent: "Spine2" at { x: 0.027 y: 1.318 z: 0.12 } }
+  # Middle of the board, and the piece it plays.
+  joints { name: "Board" at { y: 0.74 z: 0.06 } }
+  joints { name: "Pawn" at { x: -0.09 y: 0.76 z: -0.03 } }
+  sets: ["frame", "legs", "head"]
+  # Table and board.
+  pieces {
+    from { z: 0.06 } to { y: 0.69 z: 0.06 } radii: [0.24, 0.2, 0.06, 0.05, 0.08, 0.05, 0.12]
+    sides: 8 color: 0x4A3022FF worn: 0.15
+  }
+  pieces {
+    shape: BOX from { y: 0.72 z: -0.3 } to { y: 0.72 z: 0.42 } size { x: 0.78 y: 0.05 }
+    color: 0x7A5232FF worn: 0.12
+  }
+  pieces {
+    shape: BOX from { y: 0.748 z: -0.24 } to { y: 0.748 z: 0.36 } size { x: 0.6 y: 0.012 }
+    color: 0x4A3022FF
+  }
+  pieces {
+    shape: BOX from { x: -0.225 y: 0.755 z: -0.12 } to { x: -0.225 y: 0.755 z: -0.03 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.225 y: 0.755 z: 0.06 } to { x: -0.225 y: 0.755 z: 0.15 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.225 y: 0.755 z: 0.24 } to { x: -0.225 y: 0.755 z: 0.33 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.135 y: 0.755 z: -0.21 } to { x: -0.135 y: 0.755 z: -0.12 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.135 y: 0.755 z: -0.03 } to { x: -0.135 y: 0.755 z: 0.06 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.135 y: 0.755 z: 0.15 } to { x: -0.135 y: 0.755 z: 0.24 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.045 y: 0.755 z: -0.12 } to { x: -0.045 y: 0.755 z: -0.03 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.045 y: 0.755 z: 0.06 } to { x: -0.045 y: 0.755 z: 0.15 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.045 y: 0.755 z: 0.24 } to { x: -0.045 y: 0.755 z: 0.33 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.045 y: 0.755 z: -0.21 } to { x: 0.045 y: 0.755 z: -0.12 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.045 y: 0.755 z: -0.03 } to { x: 0.045 y: 0.755 z: 0.06 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.045 y: 0.755 z: 0.15 } to { x: 0.045 y: 0.755 z: 0.24 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.135 y: 0.755 z: -0.12 } to { x: 0.135 y: 0.755 z: -0.03 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.135 y: 0.755 z: 0.06 } to { x: 0.135 y: 0.755 z: 0.15 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.135 y: 0.755 z: 0.24 } to { x: 0.135 y: 0.755 z: 0.33 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.225 y: 0.755 z: -0.21 } to { x: 0.225 y: 0.755 z: -0.12 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.225 y: 0.755 z: -0.03 } to { x: 0.225 y: 0.755 z: 0.06 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    shape: BOX from { x: 0.225 y: 0.755 z: 0.15 } to { x: 0.225 y: 0.755 z: 0.24 }
+    size { x: 0.09 y: 0.006 } color: 0xD8C49AFF
+  }
+  pieces {
+    joint: "Pawn" from { x: -0.09 y: 0.758 z: -0.03 } to { x: -0.09 y: 0.858 z: -0.03 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: -0.225 y: 0.758 z: -0.165 } to { x: -0.225 y: 0.878 z: -0.165 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: -0.045 y: 0.758 z: -0.165 } to { x: -0.045 y: 0.908 z: -0.165 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: 0.045 y: 0.758 z: -0.165 } to { x: 0.045 y: 0.898 z: -0.165 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: 0.135 y: 0.758 z: -0.075 } to { x: 0.135 y: 0.848 z: -0.075 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: 0.225 y: 0.758 z: -0.075 } to { x: 0.225 y: 0.848 z: -0.075 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: -0.225 y: 0.758 z: 0.015 } to { x: -0.225 y: 0.848 z: 0.015 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0xEADFC4FF
+  }
+  pieces {
+    from { x: 0.225 y: 0.758 z: 0.285 } to { x: 0.225 y: 0.878 z: 0.285 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
+  }
+  pieces {
+    from { x: 0.045 y: 0.758 z: 0.285 } to { x: 0.045 y: 0.908 z: 0.285 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
+  }
+  pieces {
+    from { x: -0.045 y: 0.758 z: 0.285 } to { x: -0.045 y: 0.898 z: 0.285 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
+  }
+  pieces {
+    from { x: -0.135 y: 0.758 z: 0.195 } to { x: -0.135 y: 0.848 z: 0.195 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
+  }
+  pieces {
+    from { x: 0.135 y: 0.758 z: 0.195 } to { x: 0.135 y: 0.848 z: 0.195 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
+  }
+  pieces {
+    from { x: 0.045 y: 0.758 z: 0.105 } to { x: 0.045 y: 0.848 z: 0.105 }
+    radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
+  }
+  # Its stool, and a chair for whoever sits down to play.
+  pieces {
+    from { z: -0.66 } to { y: 0.45 z: -0.66 } radii: [0.17, 0.14, 0.05, 0.05, 0.15, 0.19] sides: 8
+    color: 0x8A5E3AFF worn: 0.15
+  }
+  pieces {
+    shape: BOX from { x: -0.17 z: 0.72 } to { x: -0.17 y: 0.45 z: 0.72 } size { x: 0.04 y: 0.04 }
+    color: 0x8A5E3AFF worn: 0.1
+  }
+  pieces {
+    shape: BOX from { x: -0.17 z: 1.06 } to { x: -0.17 y: 1 z: 1.11 } size { x: 0.04 y: 0.04 }
+    color: 0x8A5E3AFF worn: 0.1
+  }
+  pieces {
+    shape: BOX from { x: 0.17 z: 0.72 } to { x: 0.17 y: 0.45 z: 0.72 } size { x: 0.04 y: 0.04 }
+    color: 0x8A5E3AFF worn: 0.1
+  }
+  pieces {
+    shape: BOX from { x: 0.17 z: 1.06 } to { x: 0.17 y: 1 z: 1.11 } size { x: 0.04 y: 0.04 }
+    color: 0x8A5E3AFF worn: 0.1
+  }
+  pieces {
+    shape: BOX from { y: 0.46 z: 0.69 } to { y: 0.46 z: 1.09 } size { x: 0.42 y: 0.04 }
+    color: 0x8A5E3AFF worn: 0.12
+  }
+  pieces {
+    shape: BOX from { x: -0.19 y: 0.94 z: 1.105 } to { x: 0.19 y: 0.94 z: 1.105 }
+    size { x: 0.025 y: 0.11 } up { y: 1 } color: 0x8A5E3AFF
+  }
+  pieces {
+    shape: BOX from { x: -0.17 y: 0.72 z: 1.085 } to { x: 0.17 y: 0.72 z: 1.085 }
+    size { x: 0.02 y: 0.06 } up { y: 1 } color: 0x8A5E3AFF
+  }
+  # Jacket, scarf and spectacles, with the hair painted on.
+  pieces {
+    joint: "Spine2" from { y: 1.17 z: -0.01 } to { y: 1.47 z: -0.03 }
+    radii: [0.132, 0.162, 0.174, 0.156, 0.075] flatten: 0.77 sides: 10 color: 0x6A6B45FF worn: 0.1
+  }
+  pieces {
+    joint: "Spine" from { y: 0.94 z: -0.005 } to { y: 1.19 z: -0.008 } radii: [0.15, 0.14, 0.134]
+    flatten: 0.8 sides: 10 color: 0x6A6B45FF worn: 0.1
+  }
+  pieces {
+    joint: "LeftArm" from { x: 0.17 y: 1.42 z: -0.05 } to { x: 0.44 y: 1.42 z: -0.05 }
+    radii: [0.06, 0.058, 0.047, 0.044] color: 0x6A6B45FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "LeftForeArm" from { x: 0.45 y: 1.42 z: -0.05 } to { x: 0.68 y: 1.42 z: -0.05 }
+    radii: [0.044, 0.043, 0.046] color: 0x6A6B45FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "Spine2" from { y: 1.445 z: -0.025 } to { y: 1.525 z: -0.02 }
+    radii: [0.092, 0.1, 0.078] flatten: 0.9 sides: 9 color: 0xA8472EFF worn: 0.12
+  }
+  pieces {
+    shape: BOX joint: "Spine2" from { x: 0.035 y: 1.47 z: 0.07 } to { x: 0.055 y: 1.25 z: 0.128 }
+    size { x: 0.06 y: 0.016 } up { y: 0.2 z: 1 } color: 0xA8472EFF worn: 0.1
+  }
+  pieces {
+    joint: "Hips" from { y: 0.88 } to { y: 1 } radii: [0.13, 0.14] flatten: 0.85 color: 0x5A4636FF
+    worn: 0.1
+  }
+  pieces {
+    joint: "LeftUpLeg" from { x: 0.09 y: 0.93 } to { x: 0.09 y: 0.56 z: 0.008 }
+    radii: [0.074, 0.07, 0.054] color: 0x5A4636FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.728 z: -0.026 } size { x: 0.119 y: 0.128 z: 0.114 }
+    sides: 10 color: 0xB9B2A6FF
+  }
+  pieces {
+    shape: GEAR joint: "Head" from { x: 0.043 y: 1.716 z: 0.126 }
+    to { x: 0.043 y: 1.716 z: 0.132 } radii: [0.03] teeth: 6 color: 0xC2913FFF mirrored: true
+  }
+  pieces {
+    joint: "Head" from { x: 0.043 y: 1.716 z: 0.13 } to { x: 0.043 y: 1.716 z: 0.135 }
+    radii: [0.022] sides: 8 color: 0xCFE0DCFF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Head" from { x: 0.043 y: 1.716 z: 0.136 }
+    size { x: 0.01 y: 0.012 z: 0.004 } sides: 6 color: 0x2E2A2CFF mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "Head" from { x: -0.016 y: 1.72 z: 0.13 } to { x: 0.016 y: 1.72 z: 0.13 }
+    size { x: 0.006 y: 0.006 } color: 0xC2913FFF
+  }
+  spins { joint: "Key" axis { z: 1 } per_minute: 5 }
+  spins { joint: "WheelA" axis { z: 1 } per_minute: 14 }
+  spins { joint: "WheelB" axis { z: -1 } per_minute: 19 }
+  # On its stool.
+  moves {
+    name: "sits"
+    move {
+      keys { at_ms: 0 lift: -0.43 ahead: -0.62 turns { joint: LEFT_LEG pitch: -86 roll: 3 } turns { joint: RIGHT_LEG pitch: -86 roll: -3 } turns { joint: LEFT_KNEE pitch: 84 } turns { joint: RIGHT_KNEE pitch: 88 } }
+    }
+  }
+  # Moves a pawn, waits for an answer, and takes the move back.
+  moves {
+    name: "plays"
+    move {
+      keys { at_ms: 0 turns { joint: SPINE } turns { joint: CHEST pitch: 8 } turns { joint: HEAD pitch: 16 } turns { bone: "Pawn" } }
+      keys { at_ms: 2200 turns { joint: SPINE pitch: 1.8 } turns { joint: CHEST pitch: 10.4 yaw: -1.8 } turns { joint: HEAD pitch: 20 yaw: -6 } turns { bone: "Pawn" } }
+      keys { at_ms: 3000 turns { joint: SPINE pitch: 7.2 } turns { joint: CHEST pitch: 17.6 yaw: -2.4 } turns { joint: HEAD pitch: 22 yaw: -8 } turns { bone: "Pawn" } }
+      keys { at_ms: 3400 turns { joint: SPINE pitch: 7.2 } turns { joint: CHEST pitch: 17.6 yaw: -2.4 } turns { joint: HEAD pitch: 22 yaw: -8 } turns { bone: "Pawn" } }
+      keys { at_ms: 4200 turns { joint: SPINE pitch: 9 } turns { joint: CHEST pitch: 20 yaw: -1.8 } turns { joint: HEAD pitch: 20 yaw: -6 } turns { bone: "Pawn" slide { y: 0.1 z: 0.05 } } }
+      keys { at_ms: 5200 turns { joint: SPINE pitch: 12.6 } turns { joint: CHEST pitch: 24.8 yaw: -1.2 } turns { joint: HEAD pitch: 22 yaw: -4 } turns { bone: "Pawn" slide { y: 0.02 z: 0.09 } } }
+      keys { at_ms: 5500 turns { joint: SPINE pitch: 12.6 } turns { joint: CHEST pitch: 24.8 yaw: -1.2 } turns { joint: HEAD pitch: 22 yaw: -4 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 7000 turns { joint: SPINE pitch: 1.8 } turns { joint: CHEST pitch: 10.4 } turns { joint: HEAD pitch: 16 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 8600 turns { joint: SPINE } turns { joint: CHEST pitch: 8 } turns { joint: HEAD pitch: -10 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 13200 turns { joint: SPINE } turns { joint: CHEST pitch: 8 } turns { joint: HEAD pitch: -10 roll: 4 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 15000 turns { joint: SPINE pitch: 3.6 } turns { joint: CHEST pitch: 12.8 } turns { joint: HEAD pitch: 20 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 17000 turns { joint: SPINE pitch: 12.6 } turns { joint: CHEST pitch: 24.8 yaw: -1.2 } turns { joint: HEAD pitch: 22 yaw: -4 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 17300 turns { joint: SPINE pitch: 12.6 } turns { joint: CHEST pitch: 24.8 yaw: -1.2 } turns { joint: HEAD pitch: 22 yaw: -4 } turns { bone: "Pawn" slide { z: 0.09 } } }
+      keys { at_ms: 18600 turns { joint: SPINE pitch: 9 } turns { joint: CHEST pitch: 20 yaw: -1.8 } turns { joint: HEAD pitch: 20 yaw: -6 } turns { bone: "Pawn" slide { y: 0.1 z: 0.08 } } }
+      keys { at_ms: 19800 turns { joint: SPINE pitch: 7.2 } turns { joint: CHEST pitch: 17.6 yaw: -2.4 } turns { joint: HEAD pitch: 22 yaw: -8 } turns { bone: "Pawn" slide { y: 0.02 } } }
+      keys { at_ms: 20100 turns { joint: SPINE pitch: 7.2 } turns { joint: CHEST pitch: 17.6 yaw: -2.4 } turns { joint: HEAD pitch: 22 yaw: -8 } turns { bone: "Pawn" } }
+      keys { at_ms: 22000 turns { joint: SPINE } turns { joint: CHEST pitch: 8 } turns { joint: HEAD pitch: 16 } turns { bone: "Pawn" } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 1800 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 3000 on: "Pawn" at { x: -0.09 y: 0.825 z: -0.03 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 5500 on: "Pawn" at { x: -0.09 y: 0.825 z: -0.03 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 6600 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 15200 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 17000 on: "Pawn" at { x: -0.09 y: 0.825 z: -0.03 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 20100 on: "Pawn" at { x: -0.09 y: 0.825 z: -0.03 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 21400 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+        places { at_ms: 22000 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Board" at { x: 0.2 y: 0.77 z: -0.21 } bend { x: 0.8 y: -0.5 } }
+      }
+    }
+  }
+  # Chin on its hand.
+  moves {
+    name: "ponders"
+    move {
+      keys { at_ms: 0 turns { joint: CHEST pitch: 20 yaw: -6 } turns { joint: HEAD pitch: 8 yaw: 4 roll: 6 } }
+      keys { at_ms: 3000 turns { joint: CHEST pitch: 21 yaw: -6 } turns { joint: HEAD pitch: 10 yaw: 12 roll: 6 } }
+      keys { at_ms: 6000 turns { joint: CHEST pitch: 20 yaw: -6 } turns { joint: HEAD pitch: 8 yaw: 4 roll: 6 } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Head" at { x: -0.045 y: 1.575 z: 0.1 } bend { x: -0.4 y: -1 z: 0.2 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Board" at { x: 0.2 y: 0.77 z: -0.21 } bend { x: 0.8 y: -0.5 } }
+      }
+    }
+  }
+  moves {
+    name: "dozes"
+    move {
+      keys { at_ms: 0 turns { joint: CHEST pitch: 17 yaw: 3 } turns { joint: HEAD pitch: 30 yaw: 6 roll: 8 } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Board" at { x: -0.22 y: 0.77 z: -0.23 } bend { x: -0.7 y: -0.6 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Board" at { x: 0.2 y: 0.77 z: -0.21 } bend { x: 0.8 y: -0.5 } }
+      }
+    }
+  }
+  ticks: 6
+  snap: 0.7
+  acts { moves: "sits" moves: "plays" blend_ms: 1500 }
+  acts { moves: "sits" moves: "ponders" ms: 12000 blend_ms: 1800 }
+  acts { moves: "sits" moves: "plays" blend_ms: 1500 ends: 0.8 }
+  acts { moves: "sits" moves: "dozes" ms: 11000 blend_ms: 2600 starts: 0.6 ends: 0 }
+}
+
+automatons {
+  name: "hour keeper"
+  scale: 0.5
+  hourly: true
+  joints { name: "LeftDoor" at { x: 0.52 z: 0.5 } mirrored: true }
+  joints { name: "Hours" at { y: 2.82 z: 0.56 } }
+  joints { name: "Minutes" at { y: 2.82 z: 0.58 } }
+  sets: ["frame", "legs", "head"]
+  # Case on the wall, with a ledge, two doors, a dial and a roof.
+  pieces {
+    shape: BOX from { y: -0.1 z: -1.3 } to { y: -0.1 z: 0.62 } size { x: 1.36 y: 0.16 }
+    color: 0x5A3E2AFF worn: 0.1
+  }
+  pieces {
+    shape: BOX from { y: -0.1 z: 0.6 } to { y: -0.1 z: 1.16 } size { x: 1 y: 0.1 }
+    color: 0x5A3E2AFF worn: 0.1
+  }
+  pieces {
+    shape: BOX from { x: 0.5 y: -0.62 } to { x: 0.5 y: -0.1 z: 0.9 } size { x: 0.1 y: 0.12 }
+    color: 0x5A3E2AFF mirrored: true
+  }
+  pieces {
+    shape: BOX from { x: 0.5 y: -0.7 z: -0.3 } to { x: 0.5 y: -0.14 z: -0.2 }
+    size { x: 0.12 y: 0.2 } color: 0x5A3E2AFF mirrored: true
+  }
+  pieces {
+    shape: BOX from { x: 0.6 y: -0.05 z: -0.4 } to { x: 0.6 y: 3.45 z: -0.4 }
+    size { x: 0.12 y: 1.84 } up { z: 1 } color: 0xD8C7A0FF worn: 0.08 mirrored: true
+  }
+  pieces {
+    shape: BOX from { y: -0.05 z: -0.34 } to { y: 3.45 z: -0.34 } size { x: 1.2 y: 0.1 }
+    up { z: 1 } color: 0x3A2A20FF
+  }
+  pieces {
+    shape: BOX from { y: 2.06 z: -0.4 } to { y: 2.2 z: -0.4 } size { x: 1.3 y: 1.92 } up { z: 1 }
+    color: 0x5A3E2AFF
+  }
+  pieces {
+    shape: BOX from { y: 2.2 z: 0.46 } to { y: 3.5 z: 0.46 } size { x: 1.2 y: 0.1 } up { z: 1 }
+    color: 0xD8C7A0FF worn: 0.06
+  }
+  pieces {
+    shape: PLATE from { y: 3.44 z: 0.5 } to { y: 4.4 z: 0.5 } size { y: 0.1 } up { z: 1 }
+    outline { x: -0.62 } outline { x: 0.62 } outline { x: 0.1 y: 0.72 }
+    outline { x: -0.1 y: 0.72 } color: 0xD8C7A0FF
+  }
+  pieces {
+    shape: PLATE from { y: 3.44 z: -0.34 } to { y: 4.4 z: -0.34 } size { y: 0.1 } up { z: 1 }
+    outline { x: -0.62 } outline { x: 0.62 } outline { x: 0.1 y: 0.72 }
+    outline { x: -0.1 y: 0.72 } color: 0xD8C7A0FF
+  }
+  pieces {
+    shape: BOX from { x: 0.84 y: 3.26 z: -0.34 } to { x: -0.03 y: 4.36 z: -0.34 }
+    size { x: 2.16 y: 0.09 } up { x: 0.78 y: 0.62 } color: 0x8E4A34FF worn: 0.2
+  }
+  pieces {
+    shape: BOX from { x: -0.84 y: 3.26 z: -0.34 } to { x: 0.03 y: 4.36 z: -0.34 }
+    size { x: 2.16 y: 0.09 } up { x: -0.78 y: 0.62 } color: 0x8E4A34FF worn: 0.2
+  }
+  pieces {
+    shape: BALL from { y: 4.44 z: 0.66 } size { x: 0.09 y: 0.12 z: 0.09 } sides: 6
+    color: 0xD8B04EFF
+  }
+  pieces {
+    from { y: 2.82 z: 0.48 } to { y: 2.82 z: 0.54 } radii: [0.55, 0.55] sides: 16
+    color: 0xD8B04EFF worn: 0.15
+  }
+  pieces {
+    from { y: 2.82 z: 0.5 } to { y: 2.82 z: 0.55 } radii: [0.48] sides: 16 color: 0xEFE6CCFF
+  }
+  pieces {
+    shape: BOX from { y: 3.18 z: 0.556 } to { y: 3.27 z: 0.556 } size { x: 0.04 y: 0.012 }
+    up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: 0.2 y: 3.166 z: 0.556 } to { x: 0.225 y: 3.21 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: 0.346 y: 3.02 z: 0.556 } to { x: 0.39 y: 3.045 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: 0.36 y: 2.82 z: 0.556 } to { x: 0.45 y: 2.82 z: 0.556 }
+    size { x: 0.04 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: 0.346 y: 2.62 z: 0.556 } to { x: 0.39 y: 2.595 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: 0.2 y: 2.474 z: 0.556 } to { x: 0.225 y: 2.43 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { y: 2.46 z: 0.556 } to { y: 2.37 z: 0.556 } size { x: 0.04 y: 0.012 }
+    up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: -0.2 y: 2.474 z: 0.556 } to { x: -0.225 y: 2.43 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: -0.346 y: 2.62 z: 0.556 } to { x: -0.39 y: 2.595 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: -0.36 y: 2.82 z: 0.556 } to { x: -0.45 y: 2.82 z: 0.556 }
+    size { x: 0.04 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: -0.346 y: 3.02 z: 0.556 } to { x: -0.39 y: 3.045 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX from { x: -0.2 y: 3.166 z: 0.556 } to { x: -0.225 y: 3.21 z: 0.556 }
+    size { x: 0.025 y: 0.012 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX joint: "Hours" from { y: 2.76 z: 0.568 } to { y: 3.08 z: 0.568 }
+    size { x: 0.05 y: 0.014 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX joint: "Minutes" from { y: 2.74 z: 0.586 } to { y: 3.24 z: 0.586 }
+    size { x: 0.032 y: 0.014 } up { z: 1 } color: 0x2E2A2CFF
+  }
+  pieces {
+    joint: "Minutes" from { y: 2.82 z: 0.56 } to { y: 2.82 z: 0.61 } radii: [0.04, 0.03] sides: 8
+    color: 0xD8B04EFF
+  }
+  pieces {
+    shape: BOX joint: "LeftDoor" from { x: 0.265 z: 0.5 } to { x: 0.265 y: 2.04 z: 0.5 }
+    size { x: 0.5 y: 0.06 } up { z: 1 } color: 0x8E3B32FF worn: 0.08 mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "LeftDoor" from { x: 0.265 y: 0.2 z: 0.535 } to { x: 0.265 y: 0.9 z: 0.535 }
+    size { x: 0.3 y: 0.02 } up { z: 1 } color: 0xD8B04EFF worn: 0.1 mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "LeftDoor" from { x: 0.265 y: 1.12 z: 0.535 }
+    to { x: 0.265 y: 1.84 z: 0.535 } size { x: 0.3 y: 0.02 } up { z: 1 } color: 0xD8B04EFF
+    worn: 0.1 mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftDoor" from { x: 0.06 y: 1 z: 0.55 } size { x: 0.03 y: 0.03 z: 0.03 }
+    sides: 6 color: 0x2E2A2CFF mirrored: true
+  }
+  # Watchman with a long coat and a feather in the hat.
+  pieces {
+    joint: "Spine2" from { y: 1.17 z: -0.01 } to { y: 1.47 z: -0.03 }
+    radii: [0.132, 0.164, 0.176, 0.16, 0.078] flatten: 0.77 sides: 10 color: 0x37507AFF worn: 0.1
+  }
+  pieces {
+    joint: "Hips" from { y: 1.19 z: -0.005 } to { y: 0.5 } radii: [0.134, 0.146, 0.17, 0.215]
+    flatten: 0.88 sides: 10 color: 0x37507AFF worn: 0.1
+  }
+  pieces {
+    joint: "LeftArm" from { x: 0.17 y: 1.42 z: -0.05 } to { x: 0.44 y: 1.42 z: -0.05 }
+    radii: [0.062, 0.06, 0.05, 0.046] color: 0x37507AFF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "LeftForeArm" from { x: 0.45 y: 1.42 z: -0.05 } to { x: 0.68 y: 1.42 z: -0.05 }
+    radii: [0.046, 0.046, 0.058] color: 0x37507AFF worn: 0.1 mirrored: true
+  }
+  pieces {
+    shape: BOX joint: "Spine2" from { x: 0.155 y: 1.24 z: 0.1 } to { x: -0.12 y: 1.46 z: 0.06 }
+    size { x: 0.05 y: 0.014 } up { y: 0.2 z: 1 } color: 0xF0E5D3FF
+  }
+  pieces {
+    shape: BALL joint: "Spine2" from { x: -0.055 y: 1.24 z: 0.128 }
+    size { x: 0.014 y: 0.014 z: 0.01 } sides: 6 color: 0xD8B04EFF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Spine2" from { x: -0.055 y: 1.31 z: 0.128 }
+    size { x: 0.014 y: 0.014 z: 0.01 } sides: 6 color: 0xD8B04EFF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Spine2" from { x: -0.055 y: 1.38 z: 0.128 }
+    size { x: 0.014 y: 0.014 z: 0.01 } sides: 6 color: 0xD8B04EFF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.728 z: -0.026 } size { x: 0.119 y: 0.128 z: 0.114 }
+    sides: 10 color: 0xA87C46FF
+  }
+  pieces {
+    joint: "Head" from { y: 1.785 } to { y: 1.81 } radii: [0.2, 0.19] sides: 12 color: 0x37507AFF
+  }
+  pieces {
+    joint: "Head" from { y: 1.8 z: -0.005 } to { y: 1.93 z: -0.02 } radii: [0.12, 0.115, 0.08]
+    sides: 10 color: 0x37507AFF
+  }
+  pieces {
+    joint: "Head" from { x: 0.12 y: 1.82 z: -0.02 } to { x: 0.2 y: 2.06 z: -0.12 }
+    radii: [0.012, 0.035, 0.03, 0.006] flatten: 0.4 sides: 6 color: 0xE8DCC0FF
+  }
+  joints { name: "Key" parent: "Spine2" at { y: 1.33 z: -0.1 } }
+  joints { name: "WheelA" parent: "Spine2" at { x: -0.013 y: 1.343 z: 0.118 } }
+  joints { name: "WheelB" parent: "Spine2" at { x: 0.027 y: 1.318 z: 0.12 } }
+  spins { joint: "Hours" axis { z: -1 } per_day: 2 }
+  spins { joint: "Minutes" axis { z: -1 } per_day: 24 }
+  spins { joint: "Key" axis { z: 1 } per_minute: 10 }
+  # Out of the doors, a bow, a wave to either side, and in again.
+  moves {
+    name: "strikes"
+    move {
+      keys { at_ms: 0 turns { bone: "LeftDoor" } turns { bone: "RightDoor" } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 1500 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 3600 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 4300 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST pitch: 26 } turns { joint: HEAD pitch: 13 } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 5200 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 6200 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -38 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 6620 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: 22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -68 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 7040 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: 22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -8 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 7460 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: 22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -68 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 7880 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: 22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -8 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 8300 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: -22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -68 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 8720 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: -22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -8 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 9140 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: -22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -68 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 9560 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST roll: -3 } turns { joint: HEAD pitch: -6 yaw: -22 } turns { joint: RIGHT_ARM roll: -128 } turns { joint: RIGHT_FOREARM roll: -8 } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 10560 ahead: 0.72 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 12760 turns { bone: "LeftDoor" yaw: -105 } turns { bone: "RightDoor" yaw: 105 } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+      keys { at_ms: 14360 turns { bone: "LeftDoor" } turns { bone: "RightDoor" } turns { joint: CHEST } turns { joint: HEAD } turns { joint: RIGHT_ARM } turns { joint: RIGHT_FOREARM } turns { joint: LEFT_ARM roll: 8 } }
+    }
+  }
+  ticks: 7
+  snap: 0.6
+  acts { moves: "strikes"  }
+}
+
+# The moves follow the notes of the violin's tune, 32 bars of 3/4 at 66 beats a minute, with a note
+# held 0.62 s longer in bar 15 and 0.8 s in bar 31.
+automatons {
+  name: "violinist"
+  scale: 0.96
+  stand: 0.5
+  joints { name: "Key" parent: "Spine2" at { y: 1.33 z: -0.1 } }
+  joints { name: "WheelA" parent: "Spine2" at { x: -0.013 y: 1.343 z: 0.118 } }
+  joints { name: "WheelB" parent: "Spine2" at { x: 0.027 y: 1.318 z: 0.12 } }
+  # Under the chin. The bow turns and slides at the violin's bridge.
+  joints { name: "Violin" parent: "Spine2" at { x: 0.083 y: 1.502 z: 0.062 } }
+  joints { name: "Bow" parent: "Violin" at { x: 0.201 y: 1.537 z: 0.268 } }
+  sets: ["frame", "head"]
+  # Plinth.
+  pieces {
+    from { y: -0.62 } to { y: -0.5 } radii: [0.86, 0.82] sides: 10 color: 0x8E8779FF worn: 0.2
+  }
+  pieces {
+    from { y: -0.5 } to { y: -0.08 } radii: [0.74, 0.72] sides: 10 color: 0x9A9385FF worn: 0.24
+  }
+  pieces {
+    from { y: -0.08 } to {} radii: [0.8, 0.8] sides: 10 color: 0x8E8779FF worn: 0.2
+  }
+  # Violin.
+  pieces {
+    shape: PLATE joint: "Violin" from { x: 0.078 y: 1.519 z: 0.066 }
+    to { x: 0.637 y: 1.469 z: 0.894 } size { y: 0.04 } up { x: -0.264 y: 0.936 z: 0.234 }
+    outline { x: -0.05 } outline { x: 0.05 } outline { x: 0.088 y: 0.04 }
+    outline { x: 0.092 y: 0.09 } outline { x: 0.07 y: 0.135 } outline { x: -0.07 y: 0.135 }
+    outline { x: -0.092 y: 0.09 } outline { x: -0.088 y: 0.04 } color: 0xA4522AFF
+  }
+  pieces {
+    shape: PLATE joint: "Violin" from { x: 0.078 y: 1.519 z: 0.066 }
+    to { x: 0.637 y: 1.469 z: 0.894 } size { y: 0.038 } up { x: -0.264 y: 0.936 z: 0.234 }
+    outline { x: -0.052 y: 0.13 } outline { x: 0.052 y: 0.13 } outline { x: 0.052 y: 0.22 }
+    outline { x: -0.052 y: 0.22 } color: 0xA4522AFF
+  }
+  pieces {
+    shape: PLATE joint: "Violin" from { x: 0.078 y: 1.519 z: 0.066 }
+    to { x: 0.637 y: 1.469 z: 0.894 } size { y: 0.04 } up { x: -0.264 y: 0.936 z: 0.234 }
+    outline { x: -0.06 y: 0.21 } outline { x: 0.06 y: 0.21 } outline { x: 0.077 y: 0.25 }
+    outline { x: 0.074 y: 0.3 } outline { x: 0.045 y: 0.345 } outline { x: -0.045 y: 0.345 }
+    outline { x: -0.074 y: 0.3 } outline { x: -0.077 y: 0.25 } color: 0xA4522AFF
+  }
+  pieces {
+    shape: BOX joint: "Violin" from { x: 0.262 y: 1.504 z: 0.34 } to { x: 0.386 y: 1.49 z: 0.521 }
+    size { x: 0.024 y: 0.022 } up { x: -0.264 y: 0.936 z: 0.234 } color: 0x7A3A20FF
+  }
+  pieces {
+    shape: BOX joint: "Violin" from { x: 0.127 y: 1.539 z: 0.155 }
+    to { x: 0.376 y: 1.505 z: 0.517 } size { x: 0.026 y: 0.007 }
+    up { x: -0.264 y: 0.936 z: 0.234 } color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX joint: "Violin" from { x: 0.201 y: 1.524 z: 0.259 }
+    to { x: 0.208 y: 1.524 z: 0.269 } size { x: 0.05 y: 0.024 } up { x: -0.264 y: 0.936 z: 0.234 }
+    color: 0xD8B070FF
+  }
+  pieces {
+    shape: BALL joint: "Violin" from { x: 0.405 y: 1.492 z: 0.551 }
+    size { x: 0.024 y: 0.024 z: 0.024 } sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    shape: BOX joint: "Violin" from { x: 0.426 y: 1.507 z: 0.507 }
+    to { x: 0.356 y: 1.475 z: 0.553 } size { x: 0.008 y: 0.01 } up { x: -0.264 y: 0.936 z: 0.234 }
+    color: 0x2E2A2CFF
+  }
+  pieces {
+    shape: BOX joint: "Violin" from { x: 0.068 y: 1.518 z: 0.109 }
+    to { x: 0.102 y: 1.515 z: 0.159 } size { x: 0.05 y: 0.024 } up { x: -0.264 y: 0.936 z: 0.234 }
+    color: 0x2E2A2CFF
+  }
+  # Bow, with its frog by the strings.
+  pieces {
+    shape: BOX joint: "Bow" from { x: 0.141 y: 1.514 z: 0.307 } to { x: 0.672 y: 1.75 z: -0.037 }
+    size { x: 0.009 y: 0.004 } up { x: -0.264 y: 0.936 z: 0.234 } color: 0xEDE6D6FF
+  }
+  pieces {
+    joint: "Bow" from { x: 0.081 y: 1.509 z: 0.348 } to { x: 0.393 y: 1.639 z: 0.145 }
+    radii: [0.006, 0.006] sides: 5 color: 0x6A3420FF
+  }
+  pieces {
+    joint: "Bow" from { x: 0.393 y: 1.639 z: 0.145 } to { x: 0.67 y: 1.773 z: -0.034 }
+    radii: [0.006, 0.005] sides: 5 color: 0x6A3420FF
+  }
+  pieces {
+    shape: BOX joint: "Bow" from { x: 0.666 y: 1.771 z: -0.031 }
+    to { x: 0.673 y: 1.747 z: -0.037 } size { x: 0.01 y: 0.012 }
+    up { x: -0.786 y: -0.349 z: 0.509 } color: 0xF0E5D3FF
+  }
+  pieces {
+    shape: BOX joint: "Bow" from { x: 0.143 y: 1.524 z: 0.307 } to { x: 0.104 y: 1.506 z: 0.332 }
+    size { x: 0.012 y: 0.02 } up { x: -0.264 y: 0.936 z: 0.234 } color: 0x2E2A2CFF
+  }
+  # Tailcoat, waistcoat and cravat.
+  pieces {
+    joint: "Spine2" from { y: 1.17 z: -0.01 } to { y: 1.47 z: -0.03 }
+    radii: [0.128, 0.16, 0.172, 0.158, 0.075] flatten: 0.74 sides: 10 color: 0x2F5560FF worn: 0.1
+  }
+  pieces {
+    joint: "Spine" from { y: 1 z: -0.005 } to { y: 1.19 z: -0.008 } radii: [0.142, 0.126, 0.13]
+    flatten: 0.78 sides: 10 color: 0x27464FFF worn: 0.1
+  }
+  pieces {
+    shape: PLATE joint: "Spine2" from { y: 1.18 z: 0.112 } to { y: 1.46 z: 0.075 }
+    size { y: 0.02 } up { y: 0.15 z: 1 } outline { x: -0.05 } outline { x: 0.05 }
+    outline { x: 0.075 y: 0.2 } outline { x: 0.03 y: 0.27 } outline { x: -0.03 y: 0.27 }
+    outline { x: -0.075 y: 0.2 } color: 0x8C3B34FF
+  }
+  pieces {
+    shape: PLATE joint: "Hips" from { x: 0.075 y: 1.03 z: -0.085 } to { x: 0.1 y: 0.52 z: -0.17 }
+    size { y: 0.018 } up { x: 0.1 z: -1 } outline { x: -0.066 } outline { x: 0.066 }
+    outline { x: 0.05 y: 0.5 } outline { x: -0.04 y: 0.44 } color: 0x2F5560FF worn: 0.06
+    mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "Spine2" from { y: 1.49 z: 0.035 } size { x: 0.06 y: 0.03 z: 0.045 }
+    sides: 6 color: 0xF0E5D3FF
+  }
+  pieces {
+    shape: BOX joint: "Spine2" from { y: 1.48 z: 0.075 } to { y: 1.4 z: 0.112 }
+    size { x: 0.05 y: 0.02 } color: 0xF0E5D3FF
+  }
+  pieces {
+    joint: "LeftArm" from { x: 0.17 y: 1.42 z: -0.05 } to { x: 0.44 y: 1.42 z: -0.05 }
+    radii: [0.06, 0.058, 0.046, 0.043] color: 0x2F5560FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "LeftForeArm" from { x: 0.45 y: 1.42 z: -0.05 } to { x: 0.665 y: 1.42 z: -0.05 }
+    radii: [0.043, 0.042, 0.045] color: 0x2F5560FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "LeftForeArm" from { x: 0.655 y: 1.42 z: -0.05 } to { x: 0.7 y: 1.42 z: -0.05 }
+    radii: [0.047, 0.05] color: 0xC2913FFF mirrored: true
+  }
+  # Trousers with the knees left bare.
+  pieces {
+    joint: "Hips" from { y: 0.87 } to { y: 1.05 } radii: [0.1, 0.135, 0.13] flatten: 0.8
+    color: 0x4A4650FF worn: 0.1
+  }
+  pieces {
+    joint: "LeftUpLeg" from { x: 0.09 y: 0.93 } to { x: 0.09 y: 0.575 z: 0.008 }
+    radii: [0.074, 0.07, 0.056] color: 0x4A4650FF worn: 0.1 mirrored: true
+  }
+  pieces {
+    joint: "LeftLeg" from { x: 0.09 y: 0.47 z: 0.005 } to { x: 0.09 y: 0.11 z: -0.026 }
+    radii: [0.05, 0.052, 0.044, 0.05] color: 0x4A4650FF worn: 0.1 mirrored: true
+  }
+  # Hair and a tall hat that sits askew.
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.725 z: -0.03 } size { x: 0.12 y: 0.13 z: 0.112 }
+    sides: 10 color: 0x4A342AFF
+  }
+  pieces {
+    joint: "Head" from { x: 0.012 y: 1.79 } to { x: 0.018 y: 1.803 } radii: [0.165] sides: 12
+    color: 0x2E2A2CFF
+  }
+  pieces {
+    joint: "Head" from { x: 0.014 y: 1.8 } to { x: 0.045 y: 2 z: -0.02 }
+    radii: [0.108, 0.1, 0.104, 0.118] sides: 10 color: 0x2E2A2CFF worn: 0.12
+  }
+  pieces {
+    joint: "Head" from { x: 0.015 y: 1.806 } to { x: 0.021 y: 1.84 z: -0.003 }
+    radii: [0.113, 0.11] sides: 10 color: 0x8C3B34FF
+  }
+  pieces {
+    shape: GEAR joint: "Head" from { x: 0.12 y: 1.83 z: 0.03 } to { x: 0.132 y: 1.832 z: 0.034 }
+    radii: [0.022] teeth: 7 color: 0xC2913FFF
+  }
+  spins { joint: "Key" axis { z: 1 } per_minute: 6 }
+  spins { joint: "WheelA" axis { z: 1 } per_minute: 16.5 }
+  spins { joint: "WheelB" axis { z: -1 } per_minute: 22 }
+  # One stroke of the bow per slur, from the frog, 0, to 0.4 m toward the tip.
+  moves {
+    name: "strokes"
+    move {
+      keys { at_ms: 0 turns { bone: "Bow" slide { x: -0.039 y: -0.017 z: 0.025 } } }
+      keys { at_ms: 2727 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 5455 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 8182 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 10909 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 12727 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 15455 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 16364 turns { bone: "Bow" slide { x: -0.257 y: -0.114 z: 0.166 } } }
+      keys { at_ms: 19091 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 21591 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 24545 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 27273 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 30000 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 32727 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 34545 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 37273 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 38182 turns { bone: "Bow" slide { x: -0.058 y: -0.026 z: 0.037 } } }
+      keys { at_ms: 40909 turns { bone: "Bow" slide { x: -0.268 y: -0.119 z: 0.174 } } }
+      keys { at_ms: 41529 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 43893 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 46075 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 46984 turns { bone: "Bow" slide { x: -0.058 y: -0.026 z: 0.037 } } }
+      keys { at_ms: 49711 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 51529 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 52438 turns { bone: "Bow" slide { x: -0.257 y: -0.114 z: 0.166 } } }
+      keys { at_ms: 55165 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 57893 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 59711 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 60620 turns { bone: "Bow" slide { x: -0.257 y: -0.114 z: 0.166 } } }
+      keys { at_ms: 62438 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 63347 turns { bone: "Bow" slide { x: -0.257 y: -0.114 z: 0.166 } } }
+      keys { at_ms: 66075 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 68802 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 71529 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 74256 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 76984 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 79711 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 82438 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 85165 turns { bone: "Bow" slide { x: -0.262 y: -0.116 z: 0.17 } } }
+      keys { at_ms: 85965 turns { bone: "Bow" slide { x: -0.303 y: -0.135 z: 0.196 } } }
+      keys { at_ms: 88329 turns { bone: "Bow" slide { x: -0.012 y: -0.005 z: 0.008 } } }
+      keys { at_ms: 88693 turns { bone: "Bow" slide { x: -0.039 y: -0.017 z: 0.025 } } }
+    }
+  }
+  # Angle of the bow for the G, D, A and E string.
+  moves {
+    name: "strings"
+    move {
+      keys { at_ms: 0 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 2637 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 2727 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 5365 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 5455 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 6728 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 6818 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 7183 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 7273 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 8092 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 8182 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 12637 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 12727 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 15365 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 15455 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 16274 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 16364 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 19001 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 19091 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 21631 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 21705 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 slide { x: -0.009 y: 0.033 z: 0.008 } } }
+      keys { at_ms: 21818 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 24455 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 24545 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 29910 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 30000 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 32637 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 32727 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 33546 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 33636 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 34001 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 34091 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 34455 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 34545 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 38092 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 38182 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 39001 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 39091 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 43933 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 44075 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 slide { x: -0.009 y: 0.033 z: 0.008 } } }
+      keys { at_ms: 44256 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 45075 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 45165 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 48712 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 48802 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 49621 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 49711 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 59621 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 59711 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 62348 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 62438 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 65075 turns { bone: "Bow" pitch: 8.4 yaw: -0.7 roll: 12.4 } }
+      keys { at_ms: 65165 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 68712 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 68802 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 71439 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 71529 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 72803 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 72893 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 73257 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 73347 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 74166 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 74256 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 75985 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 76075 turns { bone: "Bow" pitch: -8.4 yaw: 0.7 roll: -12.4 } }
+      keys { at_ms: 76894 turns { bone: "Bow" pitch: -8.4 yaw: 0.7 roll: -12.4 } }
+      keys { at_ms: 76984 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 79621 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+      keys { at_ms: 79711 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 84166 turns { bone: "Bow" pitch: -2.8 yaw: 0.2 roll: -4.1 } }
+      keys { at_ms: 84256 turns { bone: "Bow" pitch: -8.4 yaw: 0.7 roll: -12.4 } }
+      keys { at_ms: 88369 turns { bone: "Bow" pitch: -8.4 yaw: 0.7 roll: -12.4 } }
+      keys { at_ms: 88511 turns { bone: "Bow" pitch: -8.4 yaw: 0.7 roll: -12.4 slide { x: -0.009 y: 0.033 z: 0.008 } } }
+      keys { at_ms: 88693 turns { bone: "Bow" pitch: 2.8 yaw: -0.2 roll: 4.1 } }
+    }
+  }
+  # Up the neck for the high notes.
+  moves {
+    name: "fingers"
+    move {
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 1364 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 1818 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 2727 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 4545 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 5455 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 6818 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 7273 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 8182 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 10000 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 10909 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 11818 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 12727 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 13636 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 15000 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 15325 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 15455 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 16234 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 16364 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 17727 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 18182 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 19091 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 21818 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 23182 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 23636 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 24415 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 24545 on: "Violin" at { x: 0.291 y: 1.462 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 26234 on: "Violin" at { x: 0.291 y: 1.462 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 26364 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 27273 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 28636 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 29091 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 29870 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 30000 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 31818 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 32727 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 33636 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 33961 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 34091 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 34415 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 34545 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 35455 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 36818 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 37273 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 38182 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 39091 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 40000 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 41529 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 44256 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 44711 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 45035 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 45165 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 45945 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 46075 on: "Violin" at { x: 0.289 y: 1.455 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 46854 on: "Violin" at { x: 0.289 y: 1.455 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 46984 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 48672 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 48802 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 49581 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 49711 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 50165 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 50490 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 50620 on: "Violin" at { x: 0.291 y: 1.462 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 51399 on: "Violin" at { x: 0.291 y: 1.462 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 51529 on: "Violin" at { x: 0.261 y: 1.458 z: 0.362 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 52438 on: "Violin" at { x: 0.263 y: 1.465 z: 0.361 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 54126 on: "Violin" at { x: 0.263 y: 1.465 z: 0.361 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 54256 on: "Violin" at { x: 0.289 y: 1.455 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 55165 on: "Violin" at { x: 0.291 y: 1.462 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 56399 on: "Violin" at { x: 0.291 y: 1.462 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 56529 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 56984 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 57763 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 57893 on: "Violin" at { x: 0.289 y: 1.455 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 58672 on: "Violin" at { x: 0.289 y: 1.455 z: 0.403 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 58802 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 59581 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 59711 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 60620 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 61529 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 62308 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 62438 on: "Violin" at { x: 0.319 y: 1.46 z: 0.444 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 63347 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 65035 on: "Violin" at { x: 0.317 y: 1.453 z: 0.445 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 65165 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 66075 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 67438 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 67893 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 68802 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 70620 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 71529 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 72893 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 73347 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 74256 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 76075 on: "Violin" at { x: 0.352 y: 1.467 z: 0.452 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 76984 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 78347 on: "Violin" at { x: 0.339 y: 1.461 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 78802 on: "Violin" at { x: 0.337 y: 1.454 z: 0.461 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 79711 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 80620 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 81075 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 81529 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 82438 on: "Violin" at { x: 0.345 y: 1.464 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 83347 on: "Violin" at { x: 0.344 y: 1.457 z: 0.457 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 84256 on: "Violin" at { x: 0.352 y: 1.467 z: 0.452 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 85965 on: "Violin" at { x: 0.35 y: 1.46 z: 0.453 } bend { x: 0.25 y: -1 z: 0.1 } }
+        places { at_ms: 88693 on: "Violin" at { x: 0.342 y: 1.463 z: 0.459 } bend { x: 0.25 y: -1 z: 0.1 } }
+      }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Bow" at { x: 0.111 y: 1.528 z: 0.329 } bend { x: -0.75 y: -0.6 z: 0.15 } }
+      }
+    }
+  }
+  # Leans from one foot to the other bar by bar, and stands still where a note is held.
+  moves {
+    name: "sways"
+    move {
+      keys { at_ms: 0 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 1455 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 2727 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 4182 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 5455 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 6909 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 8182 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 9636 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 10909 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 12364 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 13636 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 15091 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 16364 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 17818 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 19091 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 20545 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 21818 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 23273 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 24545 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 26000 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 27273 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 28727 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 30000 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 31455 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 32727 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 34182 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 35455 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 36909 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 38182 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 39636 lift: -0.045 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 40909 lift: -0.036 aside: 0.015 turns { joint: CHEST pitch: 3.4 yaw: 3.5 roll: -1.8 } turns { joint: HEAD yaw: -2.1 roll: 1.8 } turns { joint: HIPS yaw: -2.8 } }
+      keys { at_ms: 41529 lift: -0.036 aside: 0.015 turns { joint: CHEST pitch: 3.4 yaw: 3.5 roll: -1.8 } turns { joint: HEAD yaw: -2.1 roll: 1.8 } turns { joint: HIPS yaw: -2.8 } }
+      keys { at_ms: 41529 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 42984 lift: -0.045 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 44256 lift: -0.02 aside: 0.004 turns { joint: CHEST pitch: 2.3 yaw: 0.9 roll: -0.5 } turns { joint: HEAD yaw: -0.4 roll: 0.5 } turns { joint: HIPS yaw: -0.8 } }
+      keys { at_ms: 45711 lift: -0.045 aside: 0.027 turns { joint: CHEST pitch: 4 yaw: 6.2 roll: -3.1 } turns { joint: HEAD yaw: -3 roll: 3.1 } turns { joint: HIPS yaw: -5 } }
+      keys { at_ms: 46984 lift: -0.02 aside: -0.004 turns { joint: CHEST pitch: 2.3 yaw: -0.9 roll: 0.5 } turns { joint: HEAD yaw: 0.4 roll: -0.5 } turns { joint: HIPS yaw: 0.8 } }
+      keys { at_ms: 48438 lift: -0.045 aside: -0.027 turns { joint: CHEST pitch: 4 yaw: -6.2 roll: 3.1 } turns { joint: HEAD yaw: 3 roll: -3.1 } turns { joint: HIPS yaw: 5 } }
+      keys { at_ms: 49711 lift: -0.02 aside: 0.004 turns { joint: CHEST pitch: 2.3 yaw: 0.9 roll: -0.5 } turns { joint: HEAD yaw: -0.4 roll: 0.5 } turns { joint: HIPS yaw: -0.8 } }
+      keys { at_ms: 51165 lift: -0.045 aside: 0.027 turns { joint: CHEST pitch: 4 yaw: 6.2 roll: -3.1 } turns { joint: HEAD yaw: -3 roll: 3.1 } turns { joint: HIPS yaw: -5 } }
+      keys { at_ms: 52438 lift: -0.02 aside: -0.004 turns { joint: CHEST pitch: 2.3 yaw: -0.9 roll: 0.5 } turns { joint: HEAD yaw: 0.4 roll: -0.5 } turns { joint: HIPS yaw: 0.8 } }
+      keys { at_ms: 53893 lift: -0.045 aside: -0.027 turns { joint: CHEST pitch: 4 yaw: -6.2 roll: 3.1 } turns { joint: HEAD yaw: 3 roll: -3.1 } turns { joint: HIPS yaw: 5 } }
+      keys { at_ms: 55165 lift: -0.02 aside: 0.004 turns { joint: CHEST pitch: 2.3 yaw: 0.9 roll: -0.5 } turns { joint: HEAD yaw: -0.4 roll: 0.5 } turns { joint: HIPS yaw: -0.8 } }
+      keys { at_ms: 56620 lift: -0.045 aside: 0.027 turns { joint: CHEST pitch: 4 yaw: 6.2 roll: -3.1 } turns { joint: HEAD yaw: -3 roll: 3.1 } turns { joint: HIPS yaw: -5 } }
+      keys { at_ms: 57893 lift: -0.02 aside: -0.004 turns { joint: CHEST pitch: 2.3 yaw: -0.9 roll: 0.5 } turns { joint: HEAD yaw: 0.4 roll: -0.5 } turns { joint: HIPS yaw: 0.8 } }
+      keys { at_ms: 59347 lift: -0.045 aside: -0.027 turns { joint: CHEST pitch: 4 yaw: -6.2 roll: 3.1 } turns { joint: HEAD yaw: 3 roll: -3.1 } turns { joint: HIPS yaw: 5 } }
+      keys { at_ms: 60620 lift: -0.02 aside: 0.004 turns { joint: CHEST pitch: 2.3 yaw: 0.9 roll: -0.5 } turns { joint: HEAD yaw: -0.4 roll: 0.5 } turns { joint: HIPS yaw: -0.8 } }
+      keys { at_ms: 62075 lift: -0.045 aside: 0.027 turns { joint: CHEST pitch: 4 yaw: 6.2 roll: -3.1 } turns { joint: HEAD yaw: -3 roll: 3.1 } turns { joint: HIPS yaw: -5 } }
+      keys { at_ms: 63347 lift: -0.02 aside: -0.004 turns { joint: CHEST pitch: 2.3 yaw: -0.9 roll: 0.5 } turns { joint: HEAD yaw: 0.4 roll: -0.5 } turns { joint: HIPS yaw: 0.8 } }
+      keys { at_ms: 64802 lift: -0.045 aside: -0.027 turns { joint: CHEST pitch: 4 yaw: -6.2 roll: 3.1 } turns { joint: HEAD yaw: 3 roll: -3.1 } turns { joint: HIPS yaw: 5 } }
+      keys { at_ms: 66075 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 67529 lift: -0.036 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 68802 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 70256 lift: -0.036 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 71529 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 72984 lift: -0.036 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 74256 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 75711 lift: -0.036 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 76984 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 78438 lift: -0.036 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 79711 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 81165 lift: -0.036 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 82438 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      keys { at_ms: 83893 lift: -0.036 aside: 0.022 turns { joint: CHEST pitch: 4 yaw: 5 roll: -2.5 } turns { joint: HEAD yaw: -3 roll: 2.5 } turns { joint: HIPS yaw: -4 } }
+      keys { at_ms: 85165 lift: -0.036 aside: 0.015 turns { joint: CHEST pitch: 3.4 yaw: 3.5 roll: -1.8 } turns { joint: HEAD yaw: -2.1 roll: 1.8 } turns { joint: HIPS yaw: -2.8 } }
+      keys { at_ms: 85965 lift: -0.036 aside: 0.015 turns { joint: CHEST pitch: 3.4 yaw: 3.5 roll: -1.8 } turns { joint: HEAD yaw: -2.1 roll: 1.8 } turns { joint: HIPS yaw: -2.8 } }
+      keys { at_ms: 85965 lift: -0.02 aside: -0.003 turns { joint: CHEST pitch: 2.3 yaw: -0.8 roll: 0.4 } turns { joint: HEAD yaw: 0.4 roll: -0.4 } turns { joint: HIPS yaw: 0.6 } }
+      keys { at_ms: 87420 lift: -0.036 aside: -0.022 turns { joint: CHEST pitch: 4 yaw: -5 roll: 2.5 } turns { joint: HEAD yaw: 3 roll: -2.5 } turns { joint: HIPS yaw: 4 } }
+      keys { at_ms: 88693 lift: -0.02 aside: 0.003 turns { joint: CHEST pitch: 2.3 yaw: 0.8 roll: -0.4 } turns { joint: HEAD yaw: -0.4 roll: 0.4 } turns { joint: HIPS yaw: -0.6 } }
+      tracks {
+        joint: "LeftFoot"
+        mirrored: true
+        places { at_ms: 0 }
+      }
+    }
+  }
+  # Chin on the violin.
+  moves {
+    name: "holds"
+    move {
+      keys { at_ms: 0 turns { joint: CHEST pitch: 4 yaw: 14 } turns { joint: HEAD pitch: 14 yaw: 16 roll: -15 } }
+    }
+  }
+  # Bow off the strings, the violin down on the chest, the head forward.
+  moves {
+    name: "rests"
+    move {
+      keys { at_ms: 0 lift: -0.03 turns { bone: "Violin" pitch: 38 yaw: -18 slide { x: -0.01 y: -0.05 z: 0.02 } } turns { bone: "Bow" slide { x: -0.333 y: -0.309 z: 0.16 } } turns { joint: CHEST pitch: 9 yaw: 2 } turns { joint: HEAD pitch: 22 yaw: 4 roll: -4 } }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Violin" at { x: 0.342 y: 1.463 z: 0.459 } bend { x: 0.25 y: -1 z: 0.1 } }
+      }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Bow" at { x: 0.111 y: 1.528 z: 0.329 } bend { x: -0.75 y: -0.6 z: 0.15 } }
+      }
+      tracks {
+        joint: "LeftFoot"
+        mirrored: true
+        places { at_ms: 0 }
+      }
+    }
+  }
+  ticks: 8.8
+  snap: 0.62
+  # Twice through the waltz, then the spring is wound down.
+  acts { moves: "holds" moves: "strokes" moves: "strings" moves: "fingers" moves: "sways" ms: 177386 sound: "violin" blend_ms: 1500 }
+  acts { moves: "rests" ms: 3400 starts: 1 ends: 0.15 blend_ms: 3000 }
+  acts { moves: "rests" ms: 13000 starts: 0 ends: 0 }
+}
+
+automatons {
+  name: "dancer"
+  scale: 0.62
+  stand: 0.86
+  joints { name: "Key" at { y: -0.42 z: -0.62 } }
+  joints { name: "Disc" at {} }
+  sets: "head"
+  # Musical box that she turns on.
+  pieces {
+    from { y: -0.98 } to { y: -0.86 } radii: [0.98, 0.94] sides: 8 color: 0x8E8779FF worn: 0.2
+  }
+  pieces {
+    from { y: -0.86 } to { y: -0.12 } radii: [0.74, 0.78, 0.72, 0.78] sides: 8 color: 0x6E3B32FF
+    worn: 0.12
+  }
+  pieces {
+    from { y: -0.12 } to { y: -0.02 } radii: [0.84, 0.84] sides: 8 color: 0xD8B04EFF worn: 0.18
+  }
+  pieces {
+    joint: "Disc" from { y: -0.03 } to { y: 0.02 } radii: [0.62, 0.6] sides: 16 color: 0xEADFC4FF
+    worn: 0.12
+  }
+  pieces {
+    shape: BALL joint: "Disc" from { x: 0.5 y: 0.03 } size { x: 0.03 y: 0.03 z: 0.03 } sides: 6
+    color: 0xC2913FFF
+  }
+  pieces {
+    shape: BALL joint: "Disc" from { x: 0.25 y: 0.03 z: 0.433 } size { x: 0.03 y: 0.03 z: 0.03 }
+    sides: 6 color: 0xC2913FFF
+  }
+  pieces {
+    shape: BALL joint: "Disc" from { x: -0.25 y: 0.03 z: 0.433 } size { x: 0.03 y: 0.03 z: 0.03 }
+    sides: 6 color: 0xC2913FFF
+  }
+  pieces {
+    shape: BALL joint: "Disc" from { x: -0.5 y: 0.03 } size { x: 0.03 y: 0.03 z: 0.03 } sides: 6
+    color: 0xC2913FFF
+  }
+  pieces {
+    shape: BALL joint: "Disc" from { x: -0.25 y: 0.03 z: -0.433 } size { x: 0.03 y: 0.03 z: 0.03 }
+    sides: 6 color: 0xC2913FFF
+  }
+  pieces {
+    shape: BALL joint: "Disc" from { x: 0.25 y: 0.03 z: -0.433 } size { x: 0.03 y: 0.03 z: 0.03 }
+    sides: 6 color: 0xC2913FFF
+  }
+  pieces {
+    joint: "Key" from { y: -0.42 z: -0.72 } to { y: -0.42 z: -0.98 } radii: [0.05, 0.03, 0.03]
+    sides: 6 color: 0x8E6A32FF
+  }
+  pieces {
+    shape: BALL joint: "Key" from { x: 0.11 y: -0.42 z: -1 } size { x: 0.1 y: 0.07 z: 0.022 }
+    color: 0xC2913FFF worn: 0.15
+  }
+  pieces {
+    shape: BALL joint: "Key" from { x: -0.11 y: -0.42 z: -1 } size { x: 0.1 y: 0.07 z: 0.022 }
+    color: 0xC2913FFF worn: 0.15
+  }
+  # Porcelain arms and legs.
+  pieces {
+    shape: BALL joint: "LeftArm" from { x: 0.15 y: 1.42 z: -0.05 }
+    size { x: 0.038 y: 0.038 z: 0.038 } sides: 6 color: 0xC2913FFF mirrored: true
+  }
+  pieces {
+    joint: "LeftArm" from { x: 0.17 y: 1.42 z: -0.05 } to { x: 0.43 y: 1.42 z: -0.05 }
+    radii: [0.026, 0.032, 0.025] sides: 6 color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftForeArm" from { x: 0.45 y: 1.42 z: -0.05 }
+    size { x: 0.028 y: 0.028 z: 0.028 } sides: 6 color: 0xC2913FFF mirrored: true
+  }
+  pieces {
+    joint: "LeftForeArm" from { x: 0.47 y: 1.42 z: -0.05 } to { x: 0.71 y: 1.42 z: -0.05 }
+    radii: [0.025, 0.027, 0.017] sides: 6 color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    joint: "LeftHand" from { x: 0.71 y: 1.42 z: -0.05 } to { x: 0.84 y: 1.41 z: -0.05 }
+    radii: [0.017, 0.027, 0.022, 0.008] flatten: 0.5 sides: 6 color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    joint: "LeftUpLeg" from { x: 0.08 y: 0.95 } to { x: 0.09 y: 0.55 z: 0.008 }
+    radii: [0.055, 0.05, 0.036] sides: 6 color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    shape: BALL joint: "LeftLeg" from { x: 0.09 y: 0.52 z: 0.01 }
+    size { x: 0.037 y: 0.037 z: 0.037 } sides: 6 color: 0xC2913FFF mirrored: true
+  }
+  pieces {
+    joint: "LeftLeg" from { x: 0.09 y: 0.49 z: 0.008 } to { x: 0.09 y: 0.1 z: -0.027 }
+    radii: [0.034, 0.042, 0.03, 0.022] sides: 6 color: 0xF0E5D3FF mirrored: true
+  }
+  pieces {
+    joint: "LeftFoot" from { x: 0.09 y: 0.1 z: -0.03 } to { x: 0.09 z: 0.08 }
+    radii: [0.027, 0.032, 0.012] sides: 6 color: 0xD9A6A0FF mirrored: true
+  }
+  # Bodice and a skirt of three stiff layers.
+  pieces {
+    joint: "Spine" from { y: 1.02 } to { y: 1.2 z: -0.005 } radii: [0.09, 0.075, 0.085]
+    flatten: 0.82 color: 0xD9A6A0FF worn: 0.06
+  }
+  pieces {
+    joint: "Spine2" from { y: 1.19 z: -0.005 } to { y: 1.46 z: -0.02 }
+    radii: [0.085, 0.11, 0.115, 0.05] flatten: 0.78 color: 0xD9A6A0FF worn: 0.06
+  }
+  pieces {
+    joint: "Spine2" from { y: 1.4 z: -0.015 } to { y: 1.44 z: -0.018 } radii: [0.112, 0.094]
+    flatten: 0.78 color: 0xD8B04EFF
+  }
+  pieces {
+    joint: "Hips" from { y: 1.08 } to { y: 1 } radii: [0.08, 0.36, 0.42] sides: 14
+    color: 0xEBD3C4FF worn: 0.12
+  }
+  pieces {
+    joint: "Hips" from { y: 1.04 } to { y: 0.94 } radii: [0.1, 0.33, 0.38] sides: 14
+    color: 0xD9A6A0FF worn: 0.12
+  }
+  pieces {
+    joint: "Hips" from { y: 1 } to { y: 0.89 } radii: [0.1, 0.26, 0.3] sides: 14 color: 0xEBD3C4FF
+    worn: 0.12
+  }
+  # Hair in a knot, and a small crown.
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.725 z: -0.028 } size { x: 0.119 y: 0.128 z: 0.115 }
+    sides: 10 color: 0x7A4630FF
+  }
+  pieces {
+    shape: BALL joint: "Head" from { y: 1.86 z: -0.06 } size { x: 0.055 y: 0.05 z: 0.055 }
+    sides: 8 color: 0x7A4630FF
+  }
+  pieces {
+    shape: GEAR joint: "Head" from { y: 1.822 z: 0.02 } to { y: 1.852 z: 0.018 } radii: [0.088]
+    teeth: 9 color: 0xD8B04EFF
+  }
+  spins { joint: "Disc" axis { y: 1 } per_minute: 5.5 }
+  spins { joint: "Hips" axis { y: 1 } per_minute: 5.5 }
+  spins { joint: "Key" axis { z: 1 } per_minute: 3 }
+  moves {
+    name: "turns"
+    move {
+      keys { at_ms: 0 lift: 0.052 turns { joint: HIPS pitch: 8 } turns { joint: CHEST pitch: -10 roll: -4 } turns { joint: HEAD pitch: -6 yaw: -10 roll: -8 } turns { joint: LEFT_ARM yaw: -18 roll: 95 } turns { joint: RIGHT_ARM yaw: -10 roll: -60 } turns { joint: LEFT_FOREARM yaw: -26 roll: 20 } turns { joint: RIGHT_FOREARM yaw: 14 roll: -10 } turns { joint: LEFT_LEG pitch: 44 roll: 6 } turns { joint: LEFT_KNEE pitch: 26 } turns { bone: "LeftFoot" pitch: 46 } turns { bone: "RightFoot" pitch: 52 } turns { joint: RIGHT_LEG pitch: -8 roll: 5.6 } }
+      keys { at_ms: 2727 lift: 0.052 turns { joint: HIPS pitch: 12 } turns { joint: CHEST pitch: -13 roll: -1.2 } turns { joint: HEAD pitch: -6 yaw: -3 roll: -2.4 } turns { joint: LEFT_ARM yaw: -18 roll: 111 } turns { joint: RIGHT_ARM yaw: -10 roll: -38 } turns { joint: LEFT_FOREARM yaw: -26 roll: 20 } turns { joint: RIGHT_FOREARM yaw: 14 roll: -10 } turns { joint: LEFT_LEG pitch: 52 roll: 6 } turns { joint: LEFT_KNEE pitch: 16 } turns { bone: "LeftFoot" pitch: 46 } turns { bone: "RightFoot" pitch: 52 } turns { joint: RIGHT_LEG pitch: -12 roll: 5.6 } }
+      keys { at_ms: 5455 lift: 0.052 turns { joint: HIPS pitch: 8 } turns { joint: CHEST pitch: -10 roll: 4 } turns { joint: HEAD pitch: -6 yaw: 10 roll: 8 } turns { joint: LEFT_ARM yaw: -18 roll: 95 } turns { joint: RIGHT_ARM yaw: -10 roll: -60 } turns { joint: LEFT_FOREARM yaw: -26 roll: 20 } turns { joint: RIGHT_FOREARM yaw: 14 roll: -10 } turns { joint: LEFT_LEG pitch: 44 roll: 6 } turns { joint: LEFT_KNEE pitch: 26 } turns { bone: "LeftFoot" pitch: 46 } turns { bone: "RightFoot" pitch: 52 } turns { joint: RIGHT_LEG pitch: -8 roll: 5.6 } }
+      keys { at_ms: 8182 lift: 0.052 turns { joint: HIPS pitch: 12 } turns { joint: CHEST pitch: -13 roll: 1.2 } turns { joint: HEAD pitch: -6 yaw: 3 roll: 2.4 } turns { joint: LEFT_ARM yaw: -18 roll: 111 } turns { joint: RIGHT_ARM yaw: -10 roll: -38 } turns { joint: LEFT_FOREARM yaw: -26 roll: 20 } turns { joint: RIGHT_FOREARM yaw: 14 roll: -10 } turns { joint: LEFT_LEG pitch: 52 roll: 6 } turns { joint: LEFT_KNEE pitch: 16 } turns { bone: "LeftFoot" pitch: 46 } turns { bone: "RightFoot" pitch: 52 } turns { joint: RIGHT_LEG pitch: -12 roll: 5.6 } }
+      keys { at_ms: 10909 lift: 0.052 turns { joint: HIPS pitch: 8 } turns { joint: CHEST pitch: -10 roll: -4 } turns { joint: HEAD pitch: -6 yaw: -10 roll: -8 } turns { joint: LEFT_ARM yaw: -18 roll: 95 } turns { joint: RIGHT_ARM yaw: -10 roll: -60 } turns { joint: LEFT_FOREARM yaw: -26 roll: 20 } turns { joint: RIGHT_FOREARM yaw: 14 roll: -10 } turns { joint: LEFT_LEG pitch: 44 roll: 6 } turns { joint: LEFT_KNEE pitch: 26 } turns { bone: "LeftFoot" pitch: 46 } turns { bone: "RightFoot" pitch: 52 } turns { joint: RIGHT_LEG pitch: -8 roll: 5.6 } }
+    }
+  }
+  moves {
+    name: "sinks"
+    move {
+      keys { at_ms: 0 lift: 0.052 turns { joint: HIPS pitch: 12 } turns { joint: CHEST pitch: 18 roll: 4 } turns { joint: HEAD pitch: 26 yaw: 8 roll: 8 } turns { joint: LEFT_ARM yaw: -26 roll: 22 } turns { joint: RIGHT_ARM yaw: 26 roll: -14 } turns { joint: LEFT_FOREARM yaw: -30 roll: 6 } turns { joint: RIGHT_FOREARM yaw: 30 roll: -6 } turns { joint: LEFT_LEG pitch: 30 roll: 6 } turns { joint: LEFT_KNEE pitch: 30 } turns { bone: "LeftFoot" pitch: 46 } turns { bone: "RightFoot" pitch: 52 } turns { joint: RIGHT_LEG pitch: -12 roll: 5.6 } }
+    }
+  }
+  ticks: 8.8
+  snap: 0.62
+  # In step with the violinist.
+  acts { moves: "turns" ms: 177386 blend_ms: 1500 }
+  acts { moves: "sinks" ms: 3400 starts: 1 ends: 0 blend_ms: 3000 }
+  acts { moves: "sinks" ms: 13000 starts: 0 ends: 0 }
+}

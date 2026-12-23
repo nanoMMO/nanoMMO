@@ -18,6 +18,9 @@ namespace nanommo {
 
 namespace {
 
+// Meters from the edge of a floating island, past the triangles that cross it.
+constexpr float kPastEdge = 4.0f;
+
 float Ramp(float value, float from, float to) {
   const float t = std::clamp((value - from) / (to - from), 0.0f, 1.0f);
   return t * t * (3.0f - 2.0f * t);
@@ -36,6 +39,10 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look)
   colors_.reserve(static_cast<std::size_t>(across_) * across_);
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
+      if (terrain.OutAt(i, j) > kPastEdge) {
+        colors_.push_back(look.grass);
+        continue;
+      }
       const Vector3 at{i * Terrain::kCell - terrain.half_size(),
                        terrain.Corner(i, j),
                        j * Terrain::kCell - terrain.half_size()};
@@ -68,8 +75,8 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
   }
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
-      const float height = terrain.Corner(i, j);
-      if (height < -1.0f) {
+      const float height = BeltHeight(terrain, terrain.Corner(i, j));
+      if (height < -1.0f || terrain.OutAt(i, j) > kPastEdge) {
         continue;
       }
       const float x = i * Terrain::kCell - terrain.half_size();

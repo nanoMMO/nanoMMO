@@ -49,6 +49,7 @@ Sounds::Sounds(const Content& content) {
   ambience_ =
       std::make_unique<Ambience>(static_cast<uint32_t>(std::time(nullptr)));
   UseRecordings(*ambience_);
+  loops_ = std::make_unique<Loops>(static_cast<uint32_t>(std::time(nullptr)));
   ambience_stream_ = Stream::Open(*audio_);
 }
 
@@ -126,6 +127,15 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
     hearing_.water = std::max(hearing_.water, roar);
     hearing_.downpour = std::max(hearing_.downpour, 0.5f * roar);
   }
+  std::vector<HeardLoop> loops;
+  for (const Playing& playing : renderer.playing()) {
+    const Heard heard = nanommo::Hear(playing.at, here, right);
+    loops.push_back({.name = playing.name,
+                     .away = heard.away,
+                     .pan = heard.pan,
+                     .seconds = playing.seconds});
+  }
+  loops_->Hear(loops);
   for (const Bolt& bolt : renderer.weather().TakeBolts()) {
     if (ambience_) {
       ambience_->Thunder(Vector3Distance(bolt.at, here),
@@ -191,11 +201,13 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
   if (ambience_stream_) {
     if (!in_world && !at_login_) {
       hearing_ = Hearing();
+      loops_->Hear({});
     }
     at_login_ = false;
     ambience_stream_->SetVolume(Gain(sound.effects));
     ambience_stream_->Feed([&](std::span<float> left, std::span<float> right) {
       ambience_->Fill(left, right, hearing_);
+      loops_->Fill(left, right);
     });
   }
   if (soundboard_) {

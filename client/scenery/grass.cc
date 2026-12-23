@@ -353,6 +353,7 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
                    const Atmosphere& atmosphere, GrassDetail detail) {
   for (auto& [key, batch] : batches_) {
     batch.places.clear();
+    batch.lifts.clear();
   }
   const float reach = std::min(DetailOf(detail).reach, atmosphere.fog_far);
   const int tiles = meadow_.tiles();
@@ -395,6 +396,8 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
       const uint32_t hash = Hash(seed_ + 6007, i, j);
       Batch& batch = batches_[{shape, -blades}];
       batch.places.push_back({x, z, static_cast<float>(hash & 3), Unit(hash)});
+      constexpr float kHalf = Meadow::kTile / 2.0f;
+      batch.lifts.push_back(lift_ ? lift_(x + kHalf, z + kHalf) : 0.0f);
     }
   }
 }
@@ -408,6 +411,7 @@ void Grass::Flush(int shape, int blades, const Batch& batch) {
     const int count = static_cast<int>(
         std::min<std::size_t>(batch.places.size() - first, kTilesADraw));
     Set("tiles", &batch.places[first], SHADER_UNIFORM_VEC4, count);
+    Set("lifts", &batch.lifts[first], SHADER_UNIFORM_FLOAT, count);
     rlEnableShader(shader_.id);
     rlDrawVertexArrayElementsInstanced(
         kShapes[shape].first, kShapes[shape].count, nullptr, count * blades);

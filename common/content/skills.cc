@@ -158,6 +158,12 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", skill.name(), " lands after it's over"));
     }
+    if (skill.effect().blast() > 0.0f &&
+        (skill.effect().all() || skill.effect().weapon())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(),
+                       " has a blast, which goes with a target alone"));
+    }
     uint32_t blow = 0;
     for (const skills::Blow& each : skill.effect().blows()) {
       if (each.at_ms() < blow) {

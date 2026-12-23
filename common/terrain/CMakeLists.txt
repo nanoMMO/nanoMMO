@@ -1,11 +1,11 @@
 add_library(nanommo_terrain noise.cc blight.cc terrain.cc lands.cc paths.cc
-  rock_shape.cc storeys.cc storey_paths.cc bridges.cc)
+  rock_shape.cc storeys.cc storey_paths.cc bridges.cc sky_islands.cc)
 target_include_directories(nanommo_terrain PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_terrain PUBLIC absl::check absl::no_destructor)
 # The top-level CMakeLists.txt disables FMA, which keeps heights identical across machines.
 
 add_executable(nanommo_terrain_tests terrain_test.cc paths_test.cc coordinate_test.cc storeys_test.cc
-  bridges_test.cc
+  bridges_test.cc sky_islands_test.cc
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc)
 target_link_libraries(nanommo_terrain_tests PRIVATE
   nanommo_terrain nanommo_content GTest::gtest_main

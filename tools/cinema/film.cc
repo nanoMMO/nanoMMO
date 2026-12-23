@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
@@ -21,6 +22,8 @@ constexpr float kFov = 45.0f;
 // m/s, same as World.
 constexpr float kWalkSpeed = 1.8f;
 constexpr float kRunSpeed = 3.1f;
+// Same as the server's.
+constexpr float kGravity = 14.0f;
 
 float Smooth(float s) { return s * s * (3.0f - 2.0f * s); }
 
@@ -310,15 +313,24 @@ Stage::Blow Stage::BlowOf(const Player& player, const Cast& cast) const {
     }
     const items::Weapon& weapon = item->second.weapon();
     return {.lasts = weapon.swing_ms() / 1000.0f,
-            .lands = weapon.hit_ms() / 1000.0f,
+            .hits = {{.lands = weapon.hit_ms() / 1000.0f}},
             .reach = weapon.reach()};
   }
+  std::vector<Hit> hits;
+  for (const skills::Blow& each : effect.blows()) {
+    hits.push_back({.lands = each.at_ms() / 1000.0f,
+                    .push = each.push(),
+                    .lift = each.lift()});
+  }
+  if (hits.empty()) {
+    hits.push_back({.lands = effect.hit_ms() / 1000.0f, .push = effect.push()});
+  }
   return {.lasts = effect.cast_ms() / 1000.0f,
-          .lands = effect.hit_ms() / 1000.0f,
+          .hits = std::move(hits),
           .reach = effect.reach(),
           .all = effect.all(),
-          .push = effect.push(),
-          .arc = effect.arc()};
+          .arc = effect.arc(),
+          .blast = effect.blast()};
 }
 
 Vector2 Stage::PlayerAt(int player, float game) const {
@@ -326,7 +338,7 @@ Vector2 Stage::PlayerAt(int player, float game) const {
   return Walked(who.at(), Radians(who.yaw()), who.legs(), game).at;
 }
 
-void Stage::Land(int player, const Cast& cast, float game) {
+void Stage::Land(int player, const Cast& cast, const Hit& hit, float game) {
   const Player& who = shot_.players(player);
   const Blow blow = BlowOf(who, cast);
   if (blow.reach <= 0.0f) {
@@ -334,8 +346,21 @@ void Stage::Land(int player, const Cast& cast, float game) {
   }
   const Vector2 from = PlayerAt(player, game);
   const auto alive = [](const Foe& foe) { return !foe.fallen; };
-  std::vector<Foe*> hit;
-  if (blow.all) {
+  std::vector<Foe*> struck;
+  Vector2 middle = from;
+  if (blow.blast > 0.0f) {
+    const auto target = std::ranges::find_if(
+        foes_, [&](const Foe& foe) { return foe.spec.id() == cast.target(); });
+    if (target == foes_.end()) {
+      return;
+    }
+    middle = target->at;
+    for (Foe& foe : foes_) {
+      if (alive(foe) && Vector2Distance(foe.at, middle) <= blow.blast) {
+        struck.push_back(&foe);
+      }
+    }
+  } else if (blow.all) {
     float facing = Radians(who.yaw());
     for (const Foe& foe : foes_) {
       if (foe.spec.id() == cast.target()) {
@@ -350,7 +375,7 @@ void Stage::Land(int player, const Cast& cast, float game) {
       const float off =
           std::remainder(std::atan2(way.x, way.y) - facing, 2.0f * PI);
       if (blow.arc <= 0.0f || std::abs(off) <= Radians(blow.arc) / 2) {
-        hit.push_back(&foe);
+        struck.push_back(&foe);
       }
     }
   } else {
@@ -371,17 +396,23 @@ void Stage::Land(int player, const Cast& cast, float game) {
         nearest = &foe;
       }
     }
-    if (Foe* struck = target != nullptr ? target : nearest) {
-      hit.push_back(struck);
+    if (Foe* only = target != nullptr ? target : nearest) {
+      struck.push_back(only);
     }
   }
-  for (Foe* foe : hit) {
-    foe->fallen = --foe->hits == 0;
-    if (blow.push > 0.0f) {
-      const Vector2 away = Vector2Normalize(Vector2Subtract(foe->at, from));
+  const bool last = hit.lands >= blow.hits.back().lands;
+  for (Foe* foe : struck) {
+    foe->fallen = last && --foe->hits == 0;
+    if (hit.push > 0.0f) {
+      const Vector2 origin =
+          Vector2Distance(foe->at, middle) > 0.01f ? middle : from;
+      const Vector2 away = Vector2Normalize(Vector2Subtract(foe->at, origin));
       foe->pushed_from = foe->at;
-      foe->pushed_to = Vector2Add(foe->at, Vector2Scale(away, blow.push));
+      foe->pushed_to = Vector2Add(foe->at, Vector2Scale(away, hit.push));
       foe->pushed_at = game;
+    }
+    if (hit.lift > foe->height) {
+      foe->rise = std::sqrt(2.0f * kGravity * (hit.lift - foe->height));
     }
   }
 }
@@ -390,9 +421,11 @@ void Stage::Step(float from, float to) {
   for (int p = 0; p < shot_.players_size(); ++p) {
     const Player& who = shot_.players(p);
     for (const Cast& cast : who.casts()) {
-      const float lands = cast.at() + BlowOf(who, cast).lands;
-      if (lands > from && lands <= to) {
-        Land(p, cast, lands);
+      for (const Hit& hit : BlowOf(who, cast).hits) {
+        const float lands = cast.at() + hit.lands;
+        if (lands > from && lands <= to) {
+          Land(p, cast, hit, lands);
+        }
       }
     }
   }
@@ -404,6 +437,14 @@ void Stage::Step(float from, float to) {
       foe.fallen = true;
     }
     foe.motion = protocol::MOTION_IDLE;
+    if (foe.height > 0.0f || foe.rise > 0.0f) {
+      foe.height += (foe.rise - 0.5f * kGravity * seconds) * seconds;
+      foe.rise -= kGravity * seconds;
+      if (foe.height <= 0.0f) {
+        foe.height = 0.0f;
+        foe.rise = 0.0f;
+      }
+    }
     if (foe.pushed_at >= 0.0f && to < foe.pushed_at + kPushTime) {
       const float share = (to - foe.pushed_at) / kPushTime;
       foe.at = Vector2Lerp(foe.pushed_from, foe.pushed_to,
@@ -546,6 +587,7 @@ protocol::World Stage::At(float game) {
     monster->set_health(foe.fallen ? 0 : health);
     monster->set_drawn_x(foe.at.x);
     monster->set_drawn_z(foe.at.y);
+    monster->set_height(foe.height);
     monster->set_yaw(foe.yaw);
     monster->set_motion(foe.fallen ? protocol::MOTION_DEAD : foe.motion);
   }

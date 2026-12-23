@@ -179,6 +179,33 @@ world::Well FirstWell() {
   return well;
 }
 
+world::Fountain FirstFountain() {
+  world::Fountain fountain;
+  fountain.set_radius(3.6f);
+  fountain.set_rim(0.5f);
+  fountain.set_ornament(world::Fountain::HERON);
+  fountain.set_coins(60);
+  fountain.set_moss_share(0.45f);
+  fountain.set_stone(0x9A9385FF);
+  fountain.set_moss(0x5F7442FF);
+  fountain.set_tiles(0x3E6A70FF);
+  fountain.set_metal(0x7A6A44FF);
+  for (const auto& [radius, height] : {std::pair{1.7f, 1.75f}, {0.9f, 2.9f}}) {
+    world::Fountain::Bowl& bowl = *fountain.add_bowls();
+    bowl.set_radius(radius);
+    bowl.set_height(height);
+  }
+  return fountain;
+}
+
+world::Automaton FirstAutomaton() {
+  world::Automaton automaton;
+  automaton.set_lift(0.0f);
+  automaton.set_across(1.6f);
+  automaton.set_deep(0.0f);
+  return automaton;
+}
+
 world::Gatehouse FirstGatehouse() {
   world::Gatehouse gatehouse;
   gatehouse.set_way(world::Gatehouse::NONE);
@@ -255,6 +282,10 @@ std::string_view KindOf(const world::Building& building) {
       return "stall";
     case world::Building::kFlag:
       return "flag";
+    case world::Building::kFountain:
+      return "fountain";
+    case world::Building::kAutomaton:
+      return "automaton";
     case world::Building::kTree:
       return "tree";
     case world::Building::kClockTower:
@@ -302,7 +333,8 @@ bool CanBeZero(std::string_view field) {
          field == "drains" || field == "tufts" || field == "share" ||
          field == "taper" || field == "roof" || field == "overhang" ||
          field == "chimney" || field == "jetty" || field == "crooked" ||
-         field == "sweep" || field == "sag" || field == "passage";
+         field == "sweep" || field == "sag" || field == "passage" ||
+         field == "lift" || field == "deep";
 }
 
 absl::Status SizesAboveZero(const google::protobuf::Message& message,
@@ -418,6 +450,36 @@ absl::Status CheckShape(const world::Building& filled, std::string_view what) {
         }
       }
       break;
+    case world::Building::kFountain: {
+      const world::Fountain& fountain = filled.fountain();
+      if (!world::Fountain::Ornament_IsValid(fountain.ornament())) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(what, " has an ornament numbered ",
+                         fountain.ornament(), ", which is no ornament"));
+      }
+      float wider = fountain.radius();
+      float lower = fountain.rim();
+      for (const world::Fountain::Bowl& bowl : fountain.bowls()) {
+        if (!(bowl.radius() > 0.0f && bowl.radius() < 0.8f * wider &&
+              bowl.height() > lower + 0.4f)) {
+          return absl::InvalidArgumentError(absl::StrCat(
+              what, " has a bowl of ", bowl.radius(), " m at ", bowl.height(),
+              " m, where the water falls 0.4 m or more into one that is a "
+              "quarter wider"));
+        }
+        wider = bowl.radius();
+        lower = bowl.height();
+      }
+      for (const absl::Status& status :
+           {CountBetween(what, "bowls", fountain.bowls_size(), 1, 4),
+            CountBetween(what, "coins", fountain.coins(), 0, 200),
+            ShareBelow(what, "moss_share", fountain.moss_share(), 1.0f)}) {
+        if (!status.ok()) {
+          return status;
+        }
+      }
+      break;
+    }
     case world::Building::kProp:
       if (!world::Prop::Kind_IsValid(filled.prop().kind())) {
         return absl::InvalidArgumentError(absl::StrCat(
@@ -479,6 +541,20 @@ const google::protobuf::Message* KindMessage(const world::Building& building) {
 }
 
 // Convex outline of the building on the ground, corners in order.
+// A circle is approximated by twelve sides.
+std::vector<Place> Circle(float x, float z, float radius) {
+  constexpr int kSides = 12;
+  const float out = radius / std::cos(kPi / kSides);
+  std::vector<Place> corners;
+  for (int k = 0; k < kSides; ++k) {
+    const float turn = 2.0f * kPi * static_cast<float>(k) / kSides;
+    corners.push_back(
+        {.x = x + out * std::cos(turn), .z = z + out * std::sin(turn)});
+  }
+  return corners;
+}
+
+// Empty for what hangs on a wall.
 std::vector<Place> Outline(const world::Building& filled,
                            const world::Town& town) {
   const int way = WayOf(filled);
@@ -505,6 +581,16 @@ std::vector<Place> Outline(const world::Building& filled,
       half_x = filled.stall().width() / 2.0f;
       far = filled.stall().depth() / 2.0f;
       break;
+    case world::Building::kAutomaton:
+      if (filled.automaton().lift() > 0.0f) {
+        return {};
+      }
+      if (filled.automaton().deep() > 0.0f) {
+        half_x = filled.automaton().across() / 2.0f;
+        far = filled.automaton().deep() / 2.0f;
+        break;
+      }
+      return Circle(x, z, filled.automaton().across() / 2.0f);
     case world::Building::kGatehouse: {
       const world::Gatehouse& gatehouse = filled.gatehouse();
       half_x = gatehouse.span() / 2.0f + gatehouse.tower();
@@ -526,18 +612,8 @@ std::vector<Place> Outline(const world::Building& filled,
         far = reach.z;
         break;
       }
-      // A circle is approximated by twelve sides.
       const std::vector<Footprint> footprints = FootprintsOf(filled, town);
-      const float radius = footprints.empty() ? 0.0f : footprints[0].half_x;
-      constexpr int kSides = 12;
-      const float out = radius / std::cos(kPi / kSides);
-      std::vector<Place> corners;
-      for (int k = 0; k < kSides; ++k) {
-        const float turn = 2.0f * kPi * static_cast<float>(k) / kSides;
-        corners.push_back(
-            {.x = x + out * std::cos(turn), .z = z + out * std::sin(turn)});
-      }
-      return corners;
+      return Circle(x, z, footprints.empty() ? 0.0f : footprints[0].half_x);
     }
   }
   if (way < 0 && near == 0.0f) {
@@ -590,6 +666,9 @@ float Distance(const std::vector<Place>& outline, float x, float z) {
   int left = 0;
   int right = 0;
   float nearest = std::numeric_limits<float>::max();
+  if (outline.empty()) {
+    return nearest;
+  }
   for (std::size_t k = 0; k < outline.size(); ++k) {
     const Place& from = outline[k];
     const Place& to = outline[(k + 1) % outline.size()];
@@ -625,6 +704,19 @@ world::Building Filled(const world::Building& building) {
     case world::Building::kWell:
       *filled.mutable_well() = FirstWell();
       filled.mutable_well()->MergeFrom(building.well());
+      break;
+    case world::Building::kFountain: {
+      world::Fountain& fountain = *filled.mutable_fountain();
+      fountain = FirstFountain();
+      if (building.fountain().bowls_size() > 0) {
+        fountain.clear_bowls();
+      }
+      fountain.MergeFrom(building.fountain());
+      break;
+    }
+    case world::Building::kAutomaton:
+      *filled.mutable_automaton() = FirstAutomaton();
+      filled.mutable_automaton()->MergeFrom(building.automaton());
       break;
     case world::Building::kGatehouse:
       *filled.mutable_gatehouse() = FirstGatehouse();
@@ -838,6 +930,28 @@ std::vector<Footprint> FootprintsOf(const world::Building& filled,
       // A roof leaves too little headroom over the rim.
       footprints.front().top = well.roof() > 0.0f ? 0.0f : well.height() + 0.1f;
       return footprints;
+    }
+    case world::Building::kFountain: {
+      // The rim carries, around the water.
+      constexpr float kWall = 0.42f;
+      const world::Fountain& fountain = filled.fountain();
+      std::vector<Footprint> footprints = round(fountain.radius());
+      footprints.front().top = fountain.rim();
+      Footprint water = round(fountain.radius() - kWall).front();
+      water.room = 0.0f;
+      footprints.push_back(water);
+      return footprints;
+    }
+    case world::Building::kAutomaton: {
+      const world::Automaton& automaton = filled.automaton();
+      if (automaton.lift() > 0.0f) {
+        return {};
+      }
+      std::vector<Footprint> stands =
+          automaton.deep() > 0.0f ? square(automaton.across(), automaton.deep())
+                                  : round(automaton.across() / 2.0f);
+      stands[0].clear = true;
+      return stands;
     }
     case world::Building::kWindmill:
       return round(filled.windmill().radius());
