@@ -1,14 +1,17 @@
 #ifndef NANOMMO_CLIENT_SOUND_LOOPS_H_
 #define NANOMMO_CLIENT_SOUND_LOOPS_H_
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <future>  // NOLINT(build/c++11)
 #include <map>
 #include <span>
 #include <string>
-#include <vector>
 
 #include "client/sound/synth.h"
+#include "client/sound/takes.h"
 
 namespace nanommo {
 
@@ -30,13 +33,27 @@ float Carries(float away);
 /// Loops that sound from places in the world, such as a fountain and a violin.
 /// Each follows the position its source gives, which keeps it in step with what
 /// is drawn there.
+///
+///   Make() --thread--> made_ --Hear()--> loops_ --Fill()--> channels
 class Loops {
  public:
-  explicit Loops(uint32_t seed);
+  /// Returns early once its argument is true.
+  using Synth = std::function<Samples(const std::atomic<bool>& stop)>;
 
-  /// Mono, for the loop of that name. A name without samples is silent, as
-  /// "violin" is.
-  void Use(const std::string& name, Samples samples);
+  /// Has the loop "fountain".
+  explicit Loops(uint32_t seed);
+  /// Stops the threads of Make() and waits for them.
+  ~Loops();
+
+  Loops(const Loops&) = delete;
+  Loops& operator=(const Loops&) = delete;
+
+  /// Mono, for the loop of that name. A name without samples is silent.
+  void Use(const std::string& name, const Samples& samples);
+
+  /// As Use(), with samples that `synth` makes on a separate thread, which
+  /// Emscripten lacks. The loop is silent until a Hear() finds them ready.
+  void Make(const std::string& name, Synth synth);
 
   /// Loops that aren't among these fade out.
   void Hear(std::span<const HeardLoop> heard);
@@ -58,8 +75,14 @@ class Loops {
     bool moves = false;
   };
 
-  std::map<std::string, Samples> samples_;
+  void Use(const std::string& name, Take take);
+
+  std::map<std::string, Take> loops_;
   std::map<std::string, Voice> voices_;
+  std::atomic<bool> stop_ = false;
+  /// Declared after stop_, since a future of std::async() joins its thread as
+  /// it is destroyed.
+  std::map<std::string, std::future<Take>> made_;
 };
 
 /// Loop of a fountain's water, 8 s long.

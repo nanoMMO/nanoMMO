@@ -1,6 +1,7 @@
 #include "client/app/sounds.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <ctime>
 #include <iostream>
@@ -18,6 +19,8 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"
+#include "client/sound/tune.h"
+#include "client/sound/violin.h"
 
 namespace nanommo {
 namespace {
@@ -50,6 +53,11 @@ Sounds::Sounds(const Content& content) {
       std::make_unique<Ambience>(static_cast<uint32_t>(std::time(nullptr)));
   UseRecordings(*ambience_);
   loops_ = std::make_unique<Loops>(static_cast<uint32_t>(std::time(nullptr)));
+#if !defined(__EMSCRIPTEN__)
+  loops_->Make("violin", [](const std::atomic<bool>& stop) {
+    return ViolinSound(Waltz(), stop);
+  });
+#endif
   ambience_stream_ = Stream::Open(*audio_);
 }
 
