@@ -116,8 +116,10 @@ void main() {
     vec3 water = mix(shallow.rgb, deep.rgb, 0.4) * light +
                  emission * shallow.rgb;
     color = mix(water, edge.rgb * light, foam);
-    float thick = mix(0.75, 0.94, airy * (1.0 - thinned));
-    alpha = mix(mix(shallow.a, thick, max(fallen, 0.8 * airy)), 0.95, foam) *
+    float thick = mix(0.75, 0.9, airy);
+    alpha = mix(mix(shallow.a, thick, fallen), 0.95, foam);
+    // Opaque up to the lip, from where it clears along the flow.
+    alpha = mix(alpha, 1.0, airy * (1.0 - smoothstep(kWhole, 0.2, thinned))) *
             body;
     vec3 eyeward = normalize(eye - world);
     float toward = max(dot(reflect(-normalize(sun), facing), eyeward), 0.0);
