@@ -19,6 +19,8 @@ class MerchantWindow {
   void Open(uint32_t npc, std::string name, std::vector<npcs::Ware> sells);
 
   bool open() const { return npc_.has_value(); }
+  /// 0 while it's closed.
+  uint32_t npc() const { return npc_.value_or(0); }
   void Close() { npc_.reset(); }
 
   std::optional<protocol::Buy> Build(const std::vector<Figure>& figures,

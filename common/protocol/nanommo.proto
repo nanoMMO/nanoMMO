@@ -141,6 +141,8 @@ message Input {
   Quest hear = 56;
   // Vertical input of a swimmer, from -1 to dive to 1 to rise.
   float rise = 57;
+  // NPC whose window is open. It stops and turns to the player.
+  uint32 talks_to = 58;
 }
 
 // Clamped to 1 to 1440 minutes.
@@ -306,7 +308,7 @@ message Monster {
   bool corrupted = 20;
 }
 
-// Sent once a second.
+// Sent once a second, and at once when an NPC sets off, turns or stops.
 message Npc {
   reserved 2, 6 to 8;
   reserved "name", "color", "radius", "talks";
@@ -319,6 +321,13 @@ message Npc {
   float drawn_x = 10;
   float drawn_z = 11;
   sint32 storey = 12;
+  // Offset from x_cm and z_cm of the corner that the NPC walks to in a straight
+  // line, and milliseconds until it is there. 0 for one that stands.
+  sint32 to_x_cm = 13;
+  sint32 to_z_cm = 14;
+  uint32 arrives_in = 15;
+  // Player that it stopped for.
+  uint32 heeds = 16;
 }
 
 // revision increases with each change.

@@ -196,7 +196,7 @@ struct View {
   std::vector<uint32_t> npcs;
 };
 
-/// NPCs don't move, so their cells are filled once at spawn.
+/// The cells of the NPCs change when one crosses into another cell.
 class Views : public CellGrid<View> {
  public:
   template <typename PlayerUnits, typename MonsterUnits>

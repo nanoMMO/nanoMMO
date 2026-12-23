@@ -233,6 +233,14 @@ struct Monster {
   bool boss() const { return !phases.empty(); }
 };
 
+/// Corner of the round that an NPC walks.
+struct Corner {
+  Position at;
+  std::chrono::nanoseconds rest{0};
+  /// Radians, during the rest. nullopt keeps the way it came.
+  std::optional<float> yaw;
+};
+
 struct Npc {
   std::string name;
   uint32_t kind = 0;
@@ -244,6 +252,23 @@ struct Npc {
   std::set<uint32_t> teaches;
   /// Price in gold by item id.
   std::map<uint32_t, uint32_t> sells;
+  /// m/s.
+  float pace = kPace;
+  /// Ends at the place of the NPC. Empty for one that stays there.
+  std::vector<Corner> round;
+  /// Index into round of the corner that it goes to, or will after a rest.
+  std::size_t next = 0;
+  std::chrono::nanoseconds rest{0};
+  bool walks = false;
+  /// Radians, once no player holds it up.
+  float heading = 0.0f;
+  /// Player that has its window open, and how much longer it stays for them.
+  uint32_t with = 0;
+  std::chrono::nanoseconds stays{0};
+  /// The player that it has turned to.
+  uint32_t heeds = 0;
+  /// Clients need another entry this tick.
+  bool news = false;
 };
 
 template <typename Unit>
@@ -379,6 +404,9 @@ class World {
 
   static constexpr float kTalkReach = nanommo::kTalkReach;
 
+  /// An NPC goes on this long after the last input that attends to it.
+  static constexpr std::chrono::seconds kStays{4};
+
   static constexpr float kTradeReach = kTalkReach;
 
   /// Lifetime of an item thrown from a bag. A monster's drops have kLootTime.
@@ -467,6 +495,10 @@ class World {
   absl::Status TurnIn(uint32_t id, uint32_t npc, uint32_t quest);
 
   absl::Status Enlist(uint32_t id, uint32_t npc);
+
+  /// Stops an NPC in reach for kStays, and turns it to the player. The first
+  /// of several players keeps it.
+  void Attend(uint32_t id, uint32_t npc);
 
   void Swear(uint32_t id, const factions::Faction& faction);
 
@@ -572,6 +604,13 @@ class World {
   const IdMap<Player>& players() const { return players_; }
   const IdMap<Monster>& monsters() const { return monsters_; }
   const std::map<uint32_t, Npc>& npcs() const { return npcs_; }
+
+  /// Whether an NPC went from one cell of the interest grid to another in the
+  /// last step.
+  bool npcs_crossed() const { return npcs_crossed_; }
+
+  /// nullptr on a battlefield.
+  Paths* paths() { return paths_.get(); }
   const Drops& drops() const { return drops_; }
   Drops& drops() { return drops_; }
   /// Within reach meters, on the same storey and without a wall between.
@@ -667,6 +706,8 @@ class World {
            std::chrono::nanoseconds time, uint32_t side = 0);
   /// Separation steering between monsters that chase the same player.
   void Spread();
+
+  void StepNpcs(std::chrono::nanoseconds time);
   void Shift(Monster& monster, float dx, float dz);
   void CallAdds(uint32_t id, std::size_t phase);
   /// Rolls the corruption of a monster that spawns, at full health.
@@ -707,6 +748,7 @@ class World {
   Built built_;
   std::map<uint32_t, Npc> npcs_;
   uint32_t next_npc_ = 1;
+  bool npcs_crossed_ = false;
   Drops drops_;
   std::mt19937 random_;
   std::vector<Notice> notices_;

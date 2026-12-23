@@ -34,6 +34,7 @@
 #include "server/world/field.h"
 #include "server/world/levels.h"
 #include "server/world/monsters.h"
+#include "server/world/strolls.h"
 
 namespace nanommo {
 
@@ -1186,6 +1187,34 @@ void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
   found->second.target_player = hostile ? player : 0;
 }
 
+void World::Attend(uint32_t id, uint32_t npc) {
+  const auto player = players_.find(id);
+  const auto found = npcs_.find(npc);
+  if (player == players_.end() || found == npcs_.end() ||
+      !Reaches(At(player->second), At(found->second), kTalkReach)) {
+    return;
+  }
+  Npc& asked = found->second;
+  if (asked.with == 0 || asked.with == id) {
+    asked.with = id;
+    asked.stays = kStays;
+  }
+}
+
+void World::StepNpcs(std::chrono::nanoseconds time) {
+  npcs_crossed_ = false;
+  for (auto& [id, npc] : npcs_) {
+    if (npc.round.empty() && npc.with == 0 && !npc.news) {
+      continue;
+    }
+    const Cell cell = CellOf(npc.x, npc.z);
+    const auto with = players_.find(npc.with);
+    Stroll(npc, with != players_.end() ? &with->second : nullptr, time,
+           random_);
+    npcs_crossed_ = npcs_crossed_ || CellOf(npc.x, npc.z) != cell;
+  }
+}
+
 void World::SetBehind(uint32_t id, std::chrono::nanoseconds behind) {
   const auto found = players_.find(id);
   if (found != players_.end()) {
@@ -1735,6 +1764,7 @@ void World::Step(std::chrono::nanoseconds time) {
     Spread();
     thinking_.took = std::chrono::steady_clock::now() - start;
   }
+  StepNpcs(time);
   if (field_ != nullptr) {
     ZoneScopedN("field");
     const auto start = std::chrono::steady_clock::now();

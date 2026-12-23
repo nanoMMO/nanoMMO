@@ -2464,7 +2464,8 @@ void Server::SendDrops() {
 void Server::Broadcast() {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
-  // NPCs go out once per second. Clients keep them in between.
+  // NPCs go out once per second, and when they turn or stop. Clients keep them
+  // in between.
   const bool full = broadcasts_ == 0;
   broadcasts_ = (broadcasts_ + 1) % kFullEvery;
   protocol::Battle battle;
@@ -2548,11 +2549,13 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
             field_cells_[CellOf(tower.x, tower.z)].push_back(unit.id);
           });
     }
-    if (full) {
-      for (const auto& [id, npc] : land.npcs()) {
+    for (const auto& [id, npc] : land.npcs()) {
+      if (full || npc.news) {
         const protocol::Npc entry = ToProtocol(id, npc);
         npcs.emplace(id, std::pair(entry, Unplaced(entry)));
       }
+    }
+    if (full) {
       protocol::World grounds;
       for (const Blighted& patch : land.blights().patches()) {
         *grounds.add_blights() = ToProtocol(patch);
@@ -2596,11 +2599,15 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       Chosen chosen = Delta(id, copy_id, seen, player, origin, sent, tally);
       std::vector<Piece>& pieces = chosen.pieces;
       delta += std::chrono::steady_clock::now() - found;
-      if (full) {
+      if (!npcs.empty()) {
         for (const uint32_t npc : view.npcs) {
-          const auto& [entry, bytes] = npcs.at(npc);
-          pieces.push_back(Placed(entry, bytes));
+          if (const auto told = npcs.find(npc); told != npcs.end()) {
+            const auto& [entry, bytes] = told->second;
+            pieces.push_back(Placed(entry, bytes));
+          }
         }
+      }
+      if (full) {
         if (!blights.empty()) {
           pieces.push_back({.bytes = blights});
         }

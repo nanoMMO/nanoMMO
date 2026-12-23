@@ -6,6 +6,7 @@
 #include <map>
 #include <optional>
 
+#include "client/net/strolls.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/coordinate.h"
 
@@ -120,6 +121,7 @@ class Interpolation {
   double since_ = 0.0;
   std::map<uint32_t, Last> players_;
   std::map<uint32_t, Last> monsters_;
+  Strolls strolls_;
 };
 
 }  // namespace nanommo

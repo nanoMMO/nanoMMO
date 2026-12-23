@@ -842,6 +842,11 @@ TEST(Content, RefusesIdlesThatDontAddUp) {
   EXPECT_EQ(refused(nod("weight: 1 over: \"slouch\"", nods)),
             "the idle \"nod\" plays over \"slouch\", which takes a fidget and "
             "a stance");
+  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 first: true cold: true", nods)), "");
+  EXPECT_EQ(refused(nod("weight: 1 first: true", nods)),
+            "the idle \"nod\" comes first, which takes a fidget of NPCs");
+  EXPECT_EQ(refused(nod("weight: 1 npcs: 1 kind: STANCE cold: true", nods)),
+            "the idle \"nod\" is for the cold, which takes a fidget of NPCs");
 
   const std::string shakes =
       "keys { at_ms: 100 aside: 0.1 } keys { at_ms: 200 aside: -0.1 "
@@ -1440,6 +1445,46 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   ware->set_item(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard sells an item 99 that isn't in the items file");
+}
+
+TEST(Content, RefusesARouteThatAnNpcCantWalk) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::npcs::Spawn& spawn = content.npcs.spawns.emplace_back();
+  spawn.set_kind(1);
+  spawn.set_land("Meadows");
+  spawn.set_z(2.0f);
+  spawn.mutable_route();
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard in Meadows has a route without stops");
+  nanommo::npcs::Stop* stop = spawn.mutable_route()->add_stops();
+  stop->set_x(2.0f);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  stop->set_x(0.0f);
+  stop->set_z(-9.0f);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard in Meadows has a stop at 0, -9, in a building");
+  stop->set_x(70.0f);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard in Meadows has a stop at 70, -9, further than 60 m from "
+            "its place");
+}
+
+TEST(Content, RefusesIdlesForNpcsThatDontAddUp) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::rig::Idle* nod = content.rig.add_idles();
+  nod->set_name("nod");
+  nod->add_npcs(2);
+  EXPECT_TRUE(nanommo::CheckContent(content).ok());
+  nod->add_npcs(99);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the idle \"nod\" is for an NPC 99 that isn't in the NPCs file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::rig::Idle* washes =
+      content.monsters.bodies.at("skeleton").mutable_idles(0);
+  washes->add_npcs(2);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            absl::StrCat("in the body \"skeleton\", the idle \"",
+                         washes->name(), "\" is for NPCs"));
 }
 
 TEST(Content, RefusesPetsThatDontAddUp) {

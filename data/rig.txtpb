@@ -1715,3 +1715,990 @@ idles {
     keys { at_ms: 3400 }
   }
 }
+
+# --8<-- [start:npc-idles]
+idles {
+  name: "look along the wall"
+  weight: 1
+  npcs: [1, 4, 10, 12]
+  first: true
+  move {
+    keys {}
+    keys {
+      at_ms: 520
+      turns { joint: HIPS yaw: 8 }
+      turns { joint: SPINE yaw: 8 }
+      turns { joint: CHEST yaw: 14 }
+      turns { joint: HEAD pitch: -4 yaw: 38 }
+      aside: 0.015
+    }
+    keys {
+      at_ms: 1350
+      turns { joint: HIPS yaw: 8 }
+      turns { joint: SPINE yaw: 8 }
+      turns { joint: CHEST yaw: 14 }
+      turns { joint: HEAD pitch: 2 yaw: 50 }
+      aside: 0.015
+    }
+    keys {
+      at_ms: 2150
+      turns { joint: HIPS yaw: -6 }
+      turns { joint: SPINE yaw: -8 }
+      turns { joint: CHEST yaw: -12 }
+      turns { joint: HEAD pitch: -4 yaw: -36 }
+      aside: -0.015
+    }
+    keys {
+      at_ms: 3050
+      turns { joint: HIPS yaw: -6 }
+      turns { joint: SPINE yaw: -8 }
+      turns { joint: CHEST yaw: -12 }
+      turns { joint: HEAD pitch: 2 yaw: -50 }
+      aside: -0.015
+    }
+    keys { at_ms: 3700 }
+  }
+}
+idles {
+  name: "at attention"
+  kind: STANCE
+  weight: 12
+  npcs: [1, 4, 10, 7, 8, 9, 12]
+  move {
+    keys {}
+    keys {
+      at_ms: 700 ease: SETTLE
+      turns { joint: SPINE pitch: -3 }
+      turns { joint: CHEST pitch: -7 }
+      turns { joint: HEAD pitch: 5 }
+      turns { bone: "LeftShoulder" roll: 4 }
+      turns { bone: "RightShoulder" roll: -4 }
+      lift: 0.012
+    }
+    tracks {
+      joint: "LeftHand"
+      places {}
+      places { at_ms: 380 ease: GATHER on: "Hips" at { x: 0.3 y: 1.05 z: -0.12 } bend { x: 0.8 z: -0.6 } }
+      places {
+        at_ms: 700
+        ease: SETTLE
+        on: "Hips"
+        at { x: 0.03 y: 1.02 z: -0.19 }
+        bend { x: 0.8 y: 0.1 z: -0.6 }
+      }
+    }
+    tracks {
+      joint: "LeftFoot"
+      places { at_ms: 150 }
+      places { at_ms: 500 at { x: 0.05 } yaw: 10 arc: 0.05 }
+    }
+    tracks {
+      joint: "RightFoot"
+      places { at_ms: 300 }
+      places { at_ms: 700 at { x: -0.05 } yaw: -10 arc: 0.05 }
+    }
+  }
+}
+idles {
+  name: "hand on the sword"
+  weight: 12
+  npcs: [1, 4, 10]
+  move {
+    keys {}
+    keys {
+      at_ms: 500
+      turns { joint: HEAD pitch: 18 yaw: -14 }
+      turns { joint: CHEST pitch: 4 yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -26 roll: 10 }
+      turns { joint: RIGHT_FOREARM pitch: -44 }
+      turns { joint: RIGHT_HAND pitch: -10 }
+    }
+    keys {
+      at_ms: 1100
+      turns { joint: HEAD pitch: 24 yaw: -16 }
+      turns { joint: CHEST pitch: 6 yaw: -6 }
+      turns { joint: RIGHT_ARM pitch: -30 roll: 12 }
+      turns { joint: RIGHT_FOREARM pitch: -52 }
+      turns { joint: RIGHT_HAND pitch: -16 yaw: 6 }
+    }
+    keys {
+      at_ms: 1800
+      turns { joint: HEAD pitch: 22 yaw: -20 }
+      turns { joint: CHEST pitch: 6 yaw: -8 }
+      turns { joint: RIGHT_ARM pitch: -32 roll: 12 }
+      turns { joint: RIGHT_FOREARM pitch: -56 }
+      turns { joint: RIGHT_HAND pitch: -10 yaw: -8 }
+    }
+    keys {
+      at_ms: 2500
+      turns { joint: HEAD pitch: 6 yaw: 10 }
+      turns { joint: CHEST yaw: 4 }
+      turns { joint: RIGHT_ARM pitch: -20 roll: 8 }
+      turns { joint: RIGHT_FOREARM pitch: -36 }
+      turns { joint: RIGHT_HAND pitch: -4 }
+    }
+    keys { at_ms: 3100 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 150 }
+      places { at_ms: 700 ease: SETTLE on: "RightHand" at { x: -0.7 y: 1.44 z: 0.02 } }
+      places { at_ms: 2100 on: "RightHand" at { x: -0.7 y: 1.44 z: 0.02 } }
+      places { at_ms: 2750 }
+    }
+  }
+}
+idles {
+  name: "watch the road"
+  weight: 10
+  npcs: [1, 4, 10]
+  move {
+    keys {}
+    keys {
+      at_ms: 450
+      turns { joint: SPINE pitch: 3 }
+      turns { joint: CHEST pitch: 4 yaw: 6 }
+      turns { joint: HEAD pitch: -6 yaw: 12 }
+      ahead: 0.03
+    }
+    keys {
+      at_ms: 1500
+      turns { joint: SPINE pitch: 3 }
+      turns { joint: CHEST pitch: 4 yaw: -6 }
+      turns { joint: HEAD pitch: -6 yaw: -22 }
+      ahead: 0.03
+    }
+    keys {
+      at_ms: 2500
+      turns { joint: SPINE pitch: 3 }
+      turns { joint: CHEST pitch: 4 yaw: 8 }
+      turns { joint: HEAD pitch: -6 yaw: 20 }
+      ahead: 0.03
+    }
+    keys { at_ms: 3200 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 100 }
+      places { at_ms: 480 ease: GATHER on: "Spine2" at { x: 0.28 y: 1.42 z: 0.24 } bend { x: 0.8 y: -0.5 } }
+      places { at_ms: 760 ease: SETTLE on: "Head" at { x: 0.09 y: 1.7 z: 0.17 } bend { x: 0.9 y: -0.4 } }
+      places { at_ms: 2550 on: "Head" at { x: 0.09 y: 1.7 z: 0.17 } bend { x: 0.9 y: -0.4 } }
+      places { at_ms: 3150 }
+    }
+  }
+}
+idles {
+  name: "stamp the feet"
+  weight: 5
+  npcs: [1, 4, 10]
+  cold: true
+  move {
+    keys {}
+    keys {
+      at_ms: 260
+      turns { bone: "LeftShoulder" roll: 6 }
+      turns { bone: "RightShoulder" roll: -6 }
+      turns { joint: CHEST pitch: 8 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys {
+      at_ms: 430
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: HIPS roll: -3 }
+      turns { joint: CHEST pitch: 9 roll: 3 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -16 roll: 7 }
+      turns { joint: RIGHT_FOREARM pitch: -34 }
+      aside: -0.035
+    }
+    keys {
+      at_ms: 590
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys {
+      at_ms: 760
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: HIPS roll: 3 }
+      turns { joint: CHEST pitch: 9 roll: -3 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -16 roll: 7 }
+      turns { joint: RIGHT_FOREARM pitch: -34 }
+      aside: 0.035
+    }
+    keys {
+      at_ms: 920
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys {
+      at_ms: 1090
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: HIPS roll: -3 }
+      turns { joint: CHEST pitch: 9 roll: 3 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -16 roll: 7 }
+      turns { joint: RIGHT_FOREARM pitch: -34 }
+      aside: -0.035
+    }
+    keys {
+      at_ms: 1250
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys {
+      at_ms: 1420
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: HIPS roll: 3 }
+      turns { joint: CHEST pitch: 9 roll: -3 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -16 roll: 7 }
+      turns { joint: RIGHT_FOREARM pitch: -34 }
+      aside: 0.035
+    }
+    keys {
+      at_ms: 1580
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys {
+      at_ms: 1750
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: HIPS roll: -3 }
+      turns { joint: CHEST pitch: 9 roll: 3 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -16 roll: 7 }
+      turns { joint: RIGHT_FOREARM pitch: -34 }
+      aside: -0.035
+    }
+    keys {
+      at_ms: 1910
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys {
+      at_ms: 2080
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: HIPS roll: 3 }
+      turns { joint: CHEST pitch: 9 roll: -3 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -16 roll: 7 }
+      turns { joint: RIGHT_FOREARM pitch: -34 }
+      aside: 0.035
+    }
+    keys {
+      at_ms: 2240
+      turns { bone: "LeftShoulder" roll: 7 }
+      turns { bone: "RightShoulder" roll: -7 }
+      turns { joint: CHEST pitch: 9 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: HEAD pitch: 4 }
+      turns { joint: RIGHT_ARM pitch: -14 roll: 6 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      lift: -0.03
+    }
+    keys { at_ms: 2800 }
+    tracks {
+      joint: "LeftFoot"
+      places { at_ms: 270 }
+      places { at_ms: 435 at { y: 0.13 z: 0.02 } pitch: 16 }
+      places { at_ms: 570 ease: GATHER repeat { last: 3 times: 2 every_ms: 660 } }
+    }
+    tracks {
+      joint: "RightFoot"
+      places { at_ms: 600 }
+      places { at_ms: 765 at { y: 0.13 z: 0.02 } pitch: 16 }
+      places { at_ms: 900 ease: GATHER repeat { last: 3 times: 2 every_ms: 660 } }
+    }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 80 }
+      places { at_ms: 420 on: "Spine2" at { x: -0.1 y: 1.28 z: 0.2 } bend { x: 0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 620 on: "Spine2" at { x: -0.1 y: 1.28 z: 0.2 } bend { x: 0.9 y: -0.4 z: 0.1 } }
+      places {
+        at_ms: 820
+        on: "Spine2"
+        at { x: -0.1 y: 1.35 z: 0.2 }
+        bend { x: 0.9 y: -0.4 z: 0.1 }
+        repeat { last: 2 times: 3 every_ms: 400 }
+      }
+      places { at_ms: 2220 on: "Spine2" at { x: -0.1 y: 1.28 z: 0.2 } bend { x: 0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2760 }
+    }
+  }
+}
+idles {
+  name: "put the goods in order"
+  weight: 14
+  npcs: [2]
+  move {
+    keys {}
+    keys {
+      at_ms: 520
+      turns { joint: HIPS pitch: 14 yaw: 10 }
+      turns { joint: SPINE pitch: 6 yaw: 6 }
+      turns { joint: CHEST pitch: 8 yaw: 6 }
+      turns { joint: HEAD pitch: 14 yaw: 10 }
+      lift: -0.02 ahead: -0.03
+    }
+    keys {
+      at_ms: 1050
+      turns { joint: HIPS pitch: 17 yaw: 14 }
+      turns { joint: SPINE pitch: 6 yaw: 8 }
+      turns { joint: CHEST pitch: 9 yaw: 10 }
+      turns { joint: HEAD pitch: 16 yaw: 14 }
+      lift: -0.03 ahead: -0.03
+    }
+    keys {
+      at_ms: 1700
+      turns { joint: HIPS pitch: 15 yaw: -8 }
+      turns { joint: SPINE pitch: 6 yaw: -6 }
+      turns { joint: CHEST pitch: 8 yaw: -10 }
+      turns { joint: HEAD pitch: 16 yaw: -16 }
+      lift: -0.02 ahead: -0.03
+    }
+    keys {
+      at_ms: 2350
+      turns { joint: HIPS pitch: 17 yaw: -10 }
+      turns { joint: SPINE pitch: 6 yaw: -6 }
+      turns { joint: CHEST pitch: 9 yaw: -12 }
+      turns { joint: HEAD pitch: 18 yaw: -18 }
+      lift: -0.03 ahead: -0.03
+    }
+    keys {
+      at_ms: 3150
+      turns { joint: HIPS pitch: 10 }
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: CHEST pitch: 4 }
+      turns { joint: HEAD pitch: 16 roll: 10 }
+      lift: -0.01 ahead: -0.03
+    }
+    keys {
+      at_ms: 3850
+      turns { joint: HIPS pitch: 6 }
+      turns { joint: SPINE pitch: 2 }
+      turns { joint: HEAD pitch: 14 roll: -8 }
+    }
+    keys { at_ms: 4500 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 80 }
+      places { at_ms: 540 ease: SETTLE on: "Hips" at { x: 0.18 y: 1.02 z: 0.42 } bend { x: 0.8 y: -0.5 } }
+      places { at_ms: 1050 on: "Hips" at { x: 0.26 y: 0.98 z: 0.46 } bend { x: 0.8 y: -0.5 } }
+      places { at_ms: 1700 on: "Hips" at { x: 0.02 y: 1.06 z: 0.44 } bend { x: 0.8 y: -0.5 } arc: 0.06 }
+      places { at_ms: 2350 on: "Hips" at { x: 0.05 y: 0.98 z: 0.45 } bend { x: 0.8 y: -0.5 } }
+      places { at_ms: 3150 on: "Hips" at { x: 0.18 y: 1 z: 0.38 } bend { x: 0.8 y: -0.5 } }
+      places { at_ms: 4400 }
+    }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 80 }
+      places { at_ms: 560 ease: SETTLE on: "Hips" at { x: -0.14 y: 1.02 z: 0.42 } bend { x: -0.8 y: -0.5 } }
+      places { at_ms: 1050 on: "Hips" at { x: 0.1 y: 0.99 z: 0.46 } bend { x: -0.8 y: -0.5 } }
+      places { at_ms: 1700 on: "Hips" at { x: -0.24 y: 1.05 z: 0.44 } bend { x: -0.8 y: -0.5 } arc: 0.08 }
+      places { at_ms: 2350 on: "Hips" at { x: -0.28 y: 0.98 z: 0.46 } bend { x: -0.8 y: -0.5 } }
+      places { at_ms: 3150 on: "Hips" at { x: -0.18 y: 1 z: 0.38 } bend { x: -0.8 y: -0.5 } }
+      places { at_ms: 4400 }
+    }
+  }
+}
+idles {
+  name: "wave someone over"
+  weight: 9
+  npcs: [2]
+  move {
+    keys {}
+    keys {
+      at_ms: 480 ease: SETTLE
+      turns { joint: SPINE pitch: -2 yaw: -4 }
+      turns { joint: CHEST pitch: -4 yaw: -8 }
+      turns { joint: HEAD pitch: -6 yaw: 6 roll: -4 }
+      lift: 0.01
+    }
+    keys {
+      at_ms: 780
+      turns { joint: SPINE pitch: 2 yaw: -4 }
+      turns { joint: CHEST pitch: 3 yaw: -6 }
+      turns { joint: HEAD pitch: 4 yaw: 6 roll: -4 }
+    }
+    keys {
+      at_ms: 990
+      turns { joint: SPINE pitch: -2 yaw: -4 }
+      turns { joint: CHEST pitch: -4 yaw: -8 }
+      turns { joint: HEAD pitch: -6 yaw: 6 roll: -4 }
+      lift: 0.01
+      repeat { last: 2 times: 2 every_ms: 420 }
+    }
+    keys { at_ms: 2500 }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 100 }
+      places { at_ms: 520 ease: SETTLE on: "Hips" at { x: -0.38 y: 1.62 z: 0.3 } bend { x: -0.7 y: -0.7 } }
+      places { at_ms: 780 on: "Hips" at { x: -0.24 y: 1.52 z: 0.16 } bend { x: -0.7 y: -0.7 } }
+      places {
+        at_ms: 990
+        on: "Hips"
+        at { x: -0.38 y: 1.64 z: 0.32 }
+        bend { x: -0.7 y: -0.7 }
+        repeat { last: 2 times: 2 every_ms: 420 }
+      }
+      places { at_ms: 2450 }
+    }
+  }
+}
+idles {
+  name: "grind herbs in a bowl"
+  weight: 16
+  npcs: [3]
+  move {
+    keys {}
+    keys {
+      at_ms: 550
+      turns { joint: SPINE pitch: 5 }
+      turns { joint: CHEST pitch: 7 }
+      turns { joint: HEAD pitch: 22 yaw: 4 }
+      lift: -0.01
+    }
+    keys {
+      at_ms: 900
+      turns { joint: SPINE pitch: 5 roll: -1 }
+      turns { joint: CHEST pitch: 7 yaw: -3 }
+      turns { joint: HEAD pitch: 24 yaw: 4 roll: -2 }
+      lift: -0.01
+    }
+    keys {
+      at_ms: 1240
+      turns { joint: SPINE pitch: 5 roll: 1 }
+      turns { joint: CHEST pitch: 7 yaw: 3 }
+      turns { joint: HEAD pitch: 24 yaw: 4 roll: 2 }
+      lift: -0.01
+      repeat { last: 2 times: 5 every_ms: 680 }
+    }
+    keys {
+      at_ms: 5200
+      turns { joint: SPINE pitch: 3 }
+      turns { joint: CHEST pitch: 2 }
+      turns { joint: HEAD pitch: 30 yaw: 2 }
+    }
+    keys { at_ms: 5900 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 60 }
+      places { at_ms: 520 ease: SETTLE on: "Spine2" at { x: 0.05 y: 1.18 z: 0.32 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 5000 on: "Spine2" at { x: 0.05 y: 1.18 z: 0.32 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 5250 on: "Spine2" at { x: 0.04 y: 1.3 z: 0.27 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 5850 }
+    }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 120 }
+      places {
+        at_ms: 560
+        ease: SETTLE
+        on: "Spine2"
+        at { x: 0.025 y: 1.285 z: 0.32 }
+        bend { x: -0.9 y: -0.4 z: 0.1 }
+      }
+      places { at_ms: 700 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.365 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 870 on: "Spine2" at { x: -0.065 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 1040 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.275 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 1210 on: "Spine2" at { x: 0.025 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 1380 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.365 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 1550 on: "Spine2" at { x: -0.065 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 1720 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.275 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 1890 on: "Spine2" at { x: 0.025 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2060 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.365 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2230 on: "Spine2" at { x: -0.065 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2400 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.275 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2570 on: "Spine2" at { x: 0.025 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2740 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.365 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 2910 on: "Spine2" at { x: -0.065 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 3080 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.275 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 3250 on: "Spine2" at { x: 0.025 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 3420 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.365 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 3590 on: "Spine2" at { x: -0.065 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 3760 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.275 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 3930 on: "Spine2" at { x: 0.025 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 4100 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.365 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 4270 on: "Spine2" at { x: -0.065 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 4440 on: "Spine2" at { x: -0.02 y: 1.285 z: 0.275 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 4610 on: "Spine2" at { x: 0.025 y: 1.285 z: 0.32 } bend { x: -0.9 y: -0.4 z: 0.1 } }
+      places { at_ms: 5500 }
+    }
+  }
+}
+idles {
+  name: "smell a herb"
+  weight: 8
+  npcs: [3]
+  move {
+    keys {}
+    keys { at_ms: 600 turns { joint: CHEST pitch: -3 } turns { joint: HEAD pitch: 8 yaw: -6 } }
+    keys {
+      at_ms: 1000
+      turns { joint: CHEST pitch: -6 }
+      turns { joint: SPINE pitch: -2 }
+      turns { joint: HEAD pitch: -10 yaw: -6 }
+      lift: 0.01
+    }
+    keys {
+      at_ms: 1700
+      turns { joint: CHEST pitch: -6 }
+      turns { joint: SPINE pitch: -2 }
+      turns { joint: HEAD pitch: -14 yaw: -4 }
+      lift: 0.015
+    }
+    keys { at_ms: 2150 turns { joint: HEAD pitch: 6 roll: 4 } }
+    keys { at_ms: 2700 }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 100 }
+      places { at_ms: 560 ease: GATHER on: "Spine2" at { x: -0.18 y: 1.28 z: 0.3 } bend { x: -0.7 y: -0.7 } }
+      places { at_ms: 900 ease: SETTLE on: "Head" at { x: -0.04 y: 1.55 z: 0.18 } bend { x: -0.6 y: -0.8 } }
+      places { at_ms: 1750 on: "Head" at { x: -0.04 y: 1.55 z: 0.18 } bend { x: -0.6 y: -0.8 } }
+      places { at_ms: 2600 }
+    }
+  }
+}
+idles {
+  name: "practice a slow cut"
+  weight: 14
+  npcs: [6]
+  move {
+    keys {}
+    keys {
+      at_ms: 900
+      turns { joint: HIPS pitch: 3 yaw: -18 }
+      turns { joint: SPINE pitch: -2 yaw: -6 }
+      turns { joint: CHEST pitch: -8 yaw: -16 }
+      turns { joint: HEAD pitch: 6 yaw: 34 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: 14 }
+      turns { joint: RIGHT_FOREARM pitch: -60 }
+      turns { joint: RIGHT_HAND pitch: -10 }
+      turns { joint: LEFT_ARM pitch: -40 roll: 12 }
+      turns { joint: LEFT_FOREARM pitch: -50 }
+      lift: -0.05 ahead: -0.03
+    }
+    keys {
+      at_ms: 1500
+      turns { joint: HIPS pitch: 3 yaw: -18 }
+      turns { joint: SPINE pitch: -2 yaw: -6 }
+      turns { joint: CHEST pitch: -10 yaw: -20 }
+      turns { joint: HEAD pitch: 6 yaw: 38 }
+      turns { joint: RIGHT_ARM pitch: -150 roll: 14 }
+      turns { joint: RIGHT_FOREARM pitch: -60 }
+      turns { joint: RIGHT_HAND pitch: -10 }
+      turns { joint: LEFT_ARM pitch: -40 roll: 12 }
+      turns { joint: LEFT_FOREARM pitch: -50 }
+      lift: -0.06 ahead: -0.04
+    }
+    keys {
+      at_ms: 2500
+      turns { joint: HIPS pitch: 6 yaw: 6 }
+      turns { joint: SPINE pitch: 5 yaw: 4 }
+      turns { joint: CHEST pitch: 10 yaw: 10 }
+      turns { joint: HEAD pitch: -8 yaw: -14 }
+      turns { joint: RIGHT_ARM pitch: -72 roll: 8 }
+      turns { joint: RIGHT_FOREARM pitch: -16 }
+      turns { joint: RIGHT_HAND pitch: 34 }
+      turns { joint: LEFT_ARM pitch: 10 roll: 30 }
+      turns { joint: LEFT_FOREARM pitch: -34 }
+      lift: -0.09 ahead: 0.09
+    }
+    keys {
+      at_ms: 3100
+      turns { joint: HIPS pitch: 8 yaw: 18 }
+      turns { joint: SPINE pitch: 7 yaw: 8 }
+      turns { joint: CHEST pitch: 12 yaw: 22 }
+      turns { joint: HEAD pitch: -8 yaw: -34 }
+      turns { joint: RIGHT_ARM pitch: -40 roll: 40 }
+      turns { joint: RIGHT_FOREARM pitch: -24 }
+      turns { joint: RIGHT_HAND pitch: 56 }
+      turns { joint: LEFT_ARM pitch: 24 roll: 30 }
+      turns { joint: LEFT_FOREARM pitch: -30 }
+      lift: -0.1 ahead: 0.1
+    }
+    keys {
+      at_ms: 3700
+      turns { joint: HIPS pitch: 8 yaw: 18 }
+      turns { joint: SPINE pitch: 7 yaw: 8 }
+      turns { joint: CHEST pitch: 12 yaw: 22 }
+      turns { joint: HEAD pitch: -6 yaw: -32 }
+      turns { joint: RIGHT_ARM pitch: -40 roll: 40 }
+      turns { joint: RIGHT_FOREARM pitch: -24 }
+      turns { joint: RIGHT_HAND pitch: 56 }
+      turns { joint: LEFT_ARM pitch: 24 roll: 30 }
+      turns { joint: LEFT_FOREARM pitch: -30 }
+      lift: -0.1 ahead: 0.1
+    }
+    keys {
+      at_ms: 4400
+      turns { joint: HIPS pitch: 3 yaw: 2 }
+      turns { joint: SPINE pitch: 2 }
+      turns { joint: CHEST pitch: 2 yaw: 2 }
+      turns { joint: HEAD pitch: -2 }
+      turns { joint: RIGHT_ARM pitch: -24 roll: 2 }
+      turns { joint: RIGHT_FOREARM pitch: -40 }
+      turns { joint: RIGHT_HAND pitch: 14 }
+      lift: -0.03 ahead: 0.03
+    }
+    keys { at_ms: 5000 }
+    tracks {
+      joint: "LeftFoot"
+      places { at_ms: 1500 }
+      places { at_ms: 2350 at { x: 0.02 z: 0.26 } yaw: 4 arc: 0.07 }
+      places { at_ms: 3950 at { x: 0.02 z: 0.26 } yaw: 4 }
+      places { at_ms: 4500 arc: 0.06 }
+    }
+    tracks {
+      joint: "RightFoot"
+      places { at_ms: 200 }
+      places { at_ms: 750 at { x: -0.05 z: -0.12 } yaw: -32 arc: 0.05 }
+      places { at_ms: 4300 at { x: -0.05 z: -0.12 } yaw: -32 }
+      places { at_ms: 4850 arc: 0.05 }
+    }
+  }
+}
+idles {
+  name: "look at the edge"
+  weight: 7
+  npcs: [6, 1, 4, 10]
+  move {
+    keys {}
+    keys {
+      at_ms: 600
+      turns { joint: HEAD pitch: 10 yaw: -10 }
+      turns { joint: CHEST yaw: 6 }
+      turns { joint: RIGHT_ARM pitch: -60 roll: -8 }
+      turns { joint: RIGHT_FOREARM pitch: -60 }
+      turns { joint: RIGHT_HAND pitch: -34 }
+    }
+    keys {
+      at_ms: 1300
+      turns { joint: HEAD pitch: 6 yaw: -14 roll: -8 }
+      turns { joint: CHEST yaw: 6 }
+      turns { joint: RIGHT_ARM pitch: -66 roll: -8 }
+      turns { joint: RIGHT_FOREARM pitch: -62 }
+      turns { joint: RIGHT_HAND pitch: -40 yaw: 14 }
+    }
+    keys {
+      at_ms: 2100
+      turns { joint: HEAD pitch: 2 yaw: -12 roll: 8 }
+      turns { joint: CHEST yaw: 6 }
+      turns { joint: RIGHT_ARM pitch: -66 roll: -8 }
+      turns { joint: RIGHT_FOREARM pitch: -62 }
+      turns { joint: RIGHT_HAND pitch: -40 yaw: -20 }
+    }
+    keys { at_ms: 2900 }
+  }
+}
+idles {
+  name: "tell with the hands"
+  weight: 14
+  npcs: [5]
+  move {
+    keys {}
+    keys { at_ms: 500 turns { joint: CHEST pitch: -2 yaw: -8 } turns { joint: HEAD pitch: -4 yaw: 8 } }
+    keys {
+      at_ms: 1100
+      turns { joint: CHEST pitch: -4 yaw: -10 }
+      turns { joint: HEAD pitch: -8 yaw: 10 }
+      lift: 0.01
+    }
+    keys { at_ms: 1800 turns { joint: CHEST pitch: -2 yaw: 10 } turns { joint: HEAD pitch: -2 yaw: -10 } }
+    keys {
+      at_ms: 2400
+      turns { joint: CHEST pitch: -5 yaw: 12 }
+      turns { joint: HEAD pitch: -10 yaw: -12 }
+      lift: 0.012
+    }
+    keys {
+      at_ms: 3100
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: CHEST pitch: 6 }
+      turns { joint: HEAD pitch: -6 }
+      ahead: 0.03
+    }
+    keys {
+      at_ms: 3700
+      turns { joint: SPINE pitch: -3 }
+      turns { joint: CHEST pitch: -8 }
+      turns { joint: HEAD pitch: -10 }
+      lift: 0.015
+    }
+    keys { at_ms: 4600 }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 80 }
+      places { at_ms: 520 ease: GATHER on: "Spine2" at { x: -0.14 y: 1.18 z: 0.3 } bend { x: -0.8 y: -0.6 } }
+      places {
+        at_ms: 1050
+        ease: SETTLE
+        on: "Spine2"
+        at { x: -0.42 y: 1.36 z: 0.34 }
+        bend { x: -0.7 y: -0.7 }
+      }
+      places { at_ms: 1700 on: "Spine2" at { x: -0.3 y: 1.2 z: 0.3 } bend { x: -0.8 y: -0.6 } }
+      places { at_ms: 3050 on: "Spine2" at { x: -0.1 y: 1.26 z: 0.36 } bend { x: -0.8 y: -0.6 } }
+      places {
+        at_ms: 3650
+        ease: SETTLE
+        on: "Spine2"
+        at { x: -0.46 y: 1.52 z: 0.24 }
+        bend { x: -0.7 y: -0.7 }
+      }
+      places { at_ms: 3950 on: "Spine2" at { x: -0.46 y: 1.5 z: 0.24 } bend { x: -0.7 y: -0.7 } }
+      places { at_ms: 4550 }
+    }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 1150 }
+      places { at_ms: 1750 ease: GATHER on: "Spine2" at { x: 0.14 y: 1.18 z: 0.3 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 2350 ease: SETTLE on: "Spine2" at { x: 0.42 y: 1.36 z: 0.34 } bend { x: 0.7 y: -0.7 } }
+      places { at_ms: 3050 on: "Spine2" at { x: 0.1 y: 1.26 z: 0.36 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 3650 ease: SETTLE on: "Spine2" at { x: 0.46 y: 1.52 z: 0.24 } bend { x: 0.7 y: -0.7 } }
+      places { at_ms: 3950 on: "Spine2" at { x: 0.46 y: 1.5 z: 0.24 } bend { x: 0.7 y: -0.7 } }
+      places { at_ms: 4550 }
+    }
+  }
+}
+idles {
+  name: "call out the news"
+  weight: 12
+  npcs: [7, 8, 9]
+  move {
+    keys {}
+    keys {
+      at_ms: 450 ease: GATHER
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: CHEST pitch: 6 }
+      turns { joint: HEAD pitch: 8 }
+    }
+    keys {
+      at_ms: 900 ease: SETTLE
+      turns { joint: SPINE pitch: -5 }
+      turns { joint: CHEST pitch: -10 }
+      turns { joint: HEAD pitch: -12 }
+      lift: 0.02
+    }
+    keys {
+      at_ms: 1500
+      turns { joint: SPINE pitch: -5 }
+      turns { joint: CHEST pitch: -10 yaw: 8 }
+      turns { joint: HEAD pitch: -12 yaw: 14 }
+      lift: 0.02
+    }
+    keys {
+      at_ms: 2300
+      turns { joint: SPINE pitch: -5 }
+      turns { joint: CHEST pitch: -10 yaw: -8 }
+      turns { joint: HEAD pitch: -12 yaw: -14 }
+      lift: 0.02
+    }
+    keys { at_ms: 3200 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 80 }
+      places { at_ms: 500 ease: GATHER on: "Spine2" at { x: 0.26 y: 1.38 z: 0.28 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 850 ease: SETTLE on: "Head" at { x: 0.15 y: 1.54 z: 0.17 } bend { x: 0.85 y: -0.5 } }
+      places { at_ms: 2350 on: "Head" at { x: 0.15 y: 1.54 z: 0.17 } bend { x: 0.85 y: -0.5 } }
+      places { at_ms: 3100 }
+    }
+  }
+}
+idles {
+  name: "hand on the heart"
+  weight: 6
+  npcs: [7, 8, 9, 5]
+  move {
+    keys {}
+    keys { at_ms: 600 ease: SETTLE turns { joint: CHEST pitch: -5 } turns { joint: HEAD pitch: 6 } }
+    keys {
+      at_ms: 1300
+      turns { joint: SPINE pitch: 6 }
+      turns { joint: CHEST pitch: 8 }
+      turns { joint: HEAD pitch: 14 }
+      ahead: -0.02
+    }
+    keys { at_ms: 1900 turns { joint: CHEST pitch: -4 } turns { joint: HEAD pitch: -2 } }
+    keys { at_ms: 2500 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 60 }
+      places { at_ms: 560 ease: SETTLE on: "Spine2" at { x: -0.03 y: 1.34 z: 0.19 } bend { x: 0.9 y: -0.4 } }
+      places { at_ms: 1950 on: "Spine2" at { x: -0.03 y: 1.34 z: 0.19 } bend { x: 0.9 y: -0.4 } }
+      places { at_ms: 2450 }
+    }
+  }
+}
+idles {
+  name: "look for a book"
+  weight: 14
+  npcs: [11]
+  move {
+    keys {}
+    keys {
+      at_ms: 600
+      turns { joint: CHEST pitch: -3 yaw: -10 }
+      turns { joint: HEAD pitch: -10 yaw: -12 }
+      lift: 0.01
+    }
+    keys { at_ms: 1300 turns { joint: CHEST pitch: -3 } turns { joint: HEAD pitch: -10 yaw: 2 } lift: 0.01 }
+    keys {
+      at_ms: 2000
+      turns { joint: CHEST pitch: -3 yaw: 12 }
+      turns { joint: HEAD pitch: -10 yaw: 14 }
+      lift: 0.01
+    }
+    keys { at_ms: 2600 turns { joint: CHEST yaw: 12 } turns { joint: HEAD pitch: 6 yaw: 16 roll: 6 } }
+    keys { at_ms: 3400 }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 80 }
+      places { at_ms: 600 ease: SETTLE on: "Spine2" at { x: -0.36 y: 1.36 z: 0.44 } bend { x: -0.6 y: -0.8 } }
+      places { at_ms: 1300 on: "Spine2" at { x: -0.14 y: 1.38 z: 0.48 } bend { x: -0.7 y: -0.7 } }
+      places { at_ms: 2000 on: "Spine2" at { x: 0.06 y: 1.36 z: 0.46 } bend { x: -0.8 y: -0.6 } }
+      places { at_ms: 2600 on: "Spine2" at { x: 0.04 y: 1.28 z: 0.38 } bend { x: -0.8 y: -0.6 } }
+      places { at_ms: 3300 }
+    }
+  }
+}
+idles {
+  name: "turn the pages"
+  weight: 12
+  npcs: [11]
+  move {
+    keys {}
+    keys {
+      at_ms: 600
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: CHEST pitch: 6 }
+      turns { joint: HEAD pitch: 22 }
+    }
+    keys {
+      at_ms: 1100
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: CHEST pitch: 6 }
+      turns { joint: HEAD pitch: 23 yaw: -5 }
+    }
+    keys {
+      at_ms: 1550
+      turns { joint: SPINE pitch: 4 }
+      turns { joint: CHEST pitch: 6 }
+      turns { joint: HEAD pitch: 24 yaw: 5 }
+      repeat { last: 2 times: 2 every_ms: 900 }
+    }
+    keys {
+      at_ms: 3800
+      turns { joint: SPINE pitch: 2 }
+      turns { joint: CHEST pitch: 2 }
+      turns { joint: HEAD pitch: 12 }
+    }
+    keys { at_ms: 4400 }
+    tracks {
+      joint: "LeftHand"
+      places { at_ms: 60 }
+      places { at_ms: 560 ease: SETTLE on: "Spine2" at { x: 0.13 y: 1.2 z: 0.34 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 3700 on: "Spine2" at { x: 0.13 y: 1.2 z: 0.34 } bend { x: 0.8 y: -0.6 } }
+      places { at_ms: 4300 }
+    }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 120 }
+      places { at_ms: 600 ease: SETTLE on: "Spine2" at { x: -0.08 y: 1.25 z: 0.37 } bend { x: -0.8 y: -0.6 } }
+      places { at_ms: 1100 on: "Spine2" at { x: -0.1 y: 1.24 z: 0.38 } bend { x: -0.8 y: -0.6 } }
+      places { at_ms: 1450 on: "Spine2" at { x: 0.12 y: 1.25 z: 0.37 } bend { x: -0.8 y: -0.6 } arc: 0.07 }
+      places {
+        at_ms: 1750
+        on: "Spine2"
+        at { x: -0.08 y: 1.24 z: 0.38 }
+        bend { x: -0.8 y: -0.6 }
+        repeat { last: 3 times: 2 every_ms: 900 }
+      }
+      places { at_ms: 4250 }
+    }
+  }
+}
+idles {
+  name: "bow"
+  weight: 7
+  npcs: [12]
+  move {
+    keys {}
+    keys { at_ms: 350 turns { joint: CHEST pitch: -5 } turns { joint: HEAD pitch: -3 } lift: 0.01 }
+    keys {
+      at_ms: 950
+      turns { joint: HIPS pitch: 26 }
+      turns { joint: SPINE pitch: 12 }
+      turns { joint: CHEST pitch: 12 }
+      turns { joint: HEAD pitch: 10 }
+      turns { joint: LEFT_ARM pitch: 24 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+      lift: -0.01 ahead: -0.09
+    }
+    keys {
+      at_ms: 1500
+      turns { joint: HIPS pitch: 26 }
+      turns { joint: SPINE pitch: 12 }
+      turns { joint: CHEST pitch: 12 }
+      turns { joint: HEAD pitch: 12 }
+      turns { joint: LEFT_ARM pitch: 24 }
+      turns { joint: LEFT_FOREARM pitch: -20 }
+      lift: -0.01 ahead: -0.09
+    }
+    keys { at_ms: 2200 ease: SETTLE turns { joint: CHEST pitch: -4 } turns { joint: HEAD pitch: 2 } }
+    keys { at_ms: 2700 }
+    tracks {
+      joint: "RightHand"
+      places { at_ms: 60 }
+      places { at_ms: 700 ease: SETTLE on: "Spine2" at { x: 0.03 y: 1.2 z: 0.21 } bend { x: -0.9 y: -0.4 } }
+      places { at_ms: 1600 on: "Spine2" at { x: 0.03 y: 1.2 z: 0.21 } bend { x: -0.9 y: -0.4 } }
+      places { at_ms: 2550 }
+    }
+  }
+}
+# --8<-- [end:npc-idles]

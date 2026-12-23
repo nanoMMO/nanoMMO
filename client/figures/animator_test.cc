@@ -9,6 +9,7 @@
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
+#include "server/world/walking.h"
 
 namespace {
 nanommo::protocol::World WorldWith(float x, float z, float yaw,
@@ -213,6 +214,45 @@ TEST(Animator, DrawsATowerInItsFactionsColours) {
   EXPECT_FALSE(figures[0].tower);
   EXPECT_FLOAT_EQ(figures[1].height, 6.0f);
   EXPECT_EQ(figures[1].color.r, 0xE8);
+}
+
+TEST(Animator, WalksAnNpcAndTurnsItToAPlayer) {
+  nanommo::protocol::World world;
+  nanommo::protocol::Npc* npc = world.add_npcs();
+  npc->set_id(1);
+  const nanommo::Content content;
+  nanommo::Animator animator(content);
+  const auto pass = [&](float seconds) {
+    nanommo::Figure figure;
+    for (float at = 0.0f; at < seconds; at += 0.05f) {
+      figure = animator.Update(world, 0.05f)[0];
+    }
+    return figure;
+  };
+  EXPECT_EQ(pass(1.0f).to, nanommo::protocol::MOTION_IDLE);
+  EXPECT_FALSE(pass(0.1f).stopped);
+
+  npc->set_to_z_cm(200);
+  npc->set_arrives_in(2000);
+  const nanommo::Figure walking = pass(1.0f);
+  EXPECT_EQ(walking.to, nanommo::protocol::MOTION_WALK);
+  EXPECT_FLOAT_EQ(walking.blend, 1.0f);
+  EXPECT_NEAR(walking.to_time, 1.0f / nanommo::kWalkSpeed, 0.05f);
+
+  npc->clear_arrives_in();
+  npc->set_heeds(7);
+  npc->set_yaw(2.0f);
+  const nanommo::Figure turning = pass(0.2f);
+  EXPECT_GT(turning.yaw, 0.3f);
+  EXPECT_LT(turning.yaw, 1.5f);
+  EXPECT_GT(turning.glance, 0.2f);
+  EXPECT_EQ(turning.to, nanommo::protocol::MOTION_WALK);
+  const nanommo::Figure facing = pass(2.0f);
+  EXPECT_FLOAT_EQ(facing.yaw, 2.0f);
+  EXPECT_NEAR(facing.glance, 0.0f, 0.01f);
+  EXPECT_EQ(facing.to, nanommo::protocol::MOTION_IDLE);
+  EXPECT_FLOAT_EQ(facing.heed, 1.0f);
+  EXPECT_TRUE(facing.stopped);
 }
 
 TEST(Animator, KnowsWhichQuestsAnNpcGives) {

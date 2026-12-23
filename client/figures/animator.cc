@@ -227,9 +227,64 @@ Color ColorOf(const std::map<uint32_t, factions::Faction>& factions,
   return found != factions.end() ? GetColor(found->second.color()) : BLANK;
 }
 
+// Walks, or steps on the spot in a turn.
+void Stride(Figure& figure, const protocol::Npc& npc, float seconds) {
+  // Radians left of a turn that takes steps, and how far they reach.
+  constexpr float kSteps = 0.35f;
+  constexpr float kShort = 0.5f;
+  const auto left = [&] {
+    return std::remainder(npc.yaw() - figure.yaw,
+                          2.0f * std::numbers::pi_v<float>);
+  };
+  const bool walks = npc.arrives_in() > 0;
+  const bool turns = !walks && std::abs(left()) > kSteps;
+  const float pace =
+      walks
+          ? 1000.0f * std::hypot(Metres(npc.to_x_cm()), Metres(npc.to_z_cm())) /
+                static_cast<float>(npc.arrives_in())
+          : kWalkSpeed;
+  const protocol::Motion motion =
+      walks || turns ? protocol::MOTION_WALK : protocol::MOTION_IDLE;
+  if (motion != figure.to) {
+    figure.from = figure.to;
+    figure.from_time = figure.to_time;
+    figure.to = motion;
+    figure.to_time = 0.0f;
+    figure.blend = 1.0f - figure.blend;
+    figure.stopped = true;
+  }
+  const auto passes = [&](protocol::Motion moves) {
+    return moves == protocol::MOTION_WALK ? seconds * pace / kWalkSpeed
+                                          : seconds;
+  };
+  figure.from_time += passes(figure.from);
+  figure.to_time += passes(figure.to);
+  const float most = turns ? kShort : 1.0f;
+  const float step = seconds / Animator::kBlendTime;
+  figure.blend = figure.blend > most ? std::max(figure.blend - step, most)
+                                     : std::min(figure.blend + step, most);
+  figure.yaw = Turn(figure.yaw, npc.yaw(), Animator::kNpcTurnRate * seconds);
+  const float follow = 1.0f - std::exp(-Animator::kFollowRate * seconds);
+  figure.glance =
+      Lerp(figure.glance,
+           std::clamp(left(), -Animator::kGlance, Animator::kGlance), follow);
+  const float heeds = seconds / Animator::kHeeds;
+  figure.heed =
+      std::clamp(figure.heed + (npc.heeds() != 0 ? heeds : -heeds), 0.0f, 1.0f);
+}
+
+bool Cold(const protocol::Sky& sky) {
+  // Shares of a day from midnight.
+  constexpr float kMorning = 0.29f;
+  constexpr float kEvening = 0.79f;
+  return sky.day() < kMorning || sky.day() > kEvening ||
+         sky.weather() == protocol::WEATHER_RAIN ||
+         sky.weather() == protocol::WEATHER_STORM;
+}
+
 Figure Stand(const std::map<uint32_t, Figure>& figures,
              const protocol::Npc& npc, const Content& content, int land,
-             float seconds) {
+             bool cold, float seconds) {
   const NpcTable& table = content.npcs;
   const auto found = figures.find(npc.id());
   Figure figure = found != figures.end() ? found->second : Figure{};
@@ -269,8 +324,12 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
   }
   figure.position = {npc.drawn_x(), 0.0f, npc.drawn_z()};
   figure.storey = npc.storey();
-  figure.yaw = npc.yaw();
-  figure.to_time += seconds;
+  if (found == figures.end()) {
+    figure.yaw = npc.yaw();
+  }
+  Stride(figure, npc, seconds);
+  const float cools = seconds / Animator::kCools;
+  figure.cold = std::clamp(figure.cold + (cold ? cools : -cools), 0.0f, 1.0f);
   return figure;
 }
 
@@ -513,8 +572,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     figures.push_back(std::move(figure));
   }
   for (const protocol::Npc& npc : world.npcs()) {
-    Figure figure =
-        Stand(npcs_, npc, content_, static_cast<int>(world.land()), seconds);
+    Figure figure = Stand(npcs_, npc, content_, static_cast<int>(world.land()),
+                          world.has_sky() && Cold(world.sky()), seconds);
     npcs[npc.id()] = figure;
     figures.push_back(std::move(figure));
   }

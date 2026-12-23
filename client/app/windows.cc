@@ -109,6 +109,16 @@ void Windows::OpenTrade(const Figure& npc) {
   }
 }
 
+uint32_t Windows::TalksTo() const {
+  for (const uint32_t npc :
+       {talk.npc(), trainer.npc(), merchant.npc(), quest.npc(), herald.npc()}) {
+    if (npc != 0) {
+      return npc;
+    }
+  }
+  return 0;
+}
+
 void Windows::Render(const Renderer& renderer) {
   if (game_menu.showing() && game_menu.tab() == MenuTab::kCharacter) {
     character.Render(renderer);

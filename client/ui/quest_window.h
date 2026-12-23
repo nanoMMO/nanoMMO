@@ -24,6 +24,8 @@ class QuestWindow {
             std::vector<uint32_t> quests, bool trades);
 
   bool open() const { return npc_.has_value(); }
+  /// 0 while it's closed.
+  uint32_t npc() const { return npc_.value_or(0); }
   void Close() { npc_.reset(); }
 
   std::optional<protocol::Input> Build(const std::vector<Figure>& figures,

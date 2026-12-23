@@ -64,8 +64,8 @@ Each tick, the server sends a player the players and monsters near them (interes
 Sending the whole world grows with the square of the player count, while most of it would be hidden
 in the fog.
 
-- `server/net/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs once, since
-  they stand still. A player gets their own cell and two cells out in each direction
+- `server/net/interest.h` sorts players and monsters into 32 m cells per tick, and the NPCs as they
+  spawn and when one walks into another cell. A player gets their own cell and two cells out in each direction
   (`kInterestCells`), which covers everyone within 64 m and some further out. Units therefore come
   into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
   receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in

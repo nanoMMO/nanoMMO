@@ -251,6 +251,7 @@ std::optional<Interpolation::Place> Interpolation::Draw(
 protocol::World Interpolation::Shown(const protocol::World& newest,
                                      double now) {
   protocol::World shown = newest;
+  strolls_.Show(shown, now);
   if (snapshots_.size() < 2) {
     return shown;
   }

@@ -100,6 +100,40 @@ absl::Status CheckCasts(const Content& content) {
   return absl::OkStatus();
 }
 
+// The way between the stops depends on the seed. The server finds it on spawn.
+absl::Status CheckRoutes(const Content& content) {
+  for (const npcs::Spawn& spawn : content.npcs.spawns) {
+    const std::string who =
+        absl::StrCat("the ", content.npcs.kinds.at(spawn.kind()).name(), " in ",
+                     spawn.land());
+    if (spawn.has_route() && spawn.route().stops().empty()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(who, " has a route without stops"));
+    }
+    for (const npcs::Stop& stop : spawn.route().stops()) {
+      const std::string where = absl::StrCat(stop.x(), ", ", stop.z());
+      if (std::hypot(stop.x(), stop.z()) > kFarthestStop) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(who, " has a stop at ", where, ", further than ",
+                         kFarthestStop, " m from its place"));
+      }
+      if (spawn.way() != npcs::Spawn::NONE) {
+        continue;
+      }
+      for (int land = 0; land < content.world.lands_size(); ++land) {
+        if (content.world.lands(land).name() == spawn.land() &&
+            NearABuilding(LandOf(content.world, land).town(),
+                          spawn.x() + stop.x(), spawn.z() + stop.z(),
+                          Terrain::kBuildingRoom + 0.2f)) {
+          return absl::InvalidArgumentError(
+              absl::StrCat(who, " has a stop at ", where, ", in a building"));
+        }
+      }
+    }
+  }
+  return absl::OkStatus();
+}
+
 // Checks that the people a quest needs exist and stand in its land.
 absl::Status CheckPeople(const Content& content, const quests::Quest& quest) {
   const auto stands = [&](uint32_t kind) {
@@ -245,6 +279,32 @@ absl::Status CheckContent(const Content& content) {
   if (const absl::Status checked =
           CheckAutomatons(content.automatons, content.rig, content.world);
       !checked.ok()) {
+    return checked;
+  }
+  for (const rig::Idle& idle : content.rig.idles()) {
+    for (const uint32_t npc : idle.npcs()) {
+      if (!content.npcs.kinds.contains(npc)) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the idle \"", idle.name(), "\" is for an NPC ", npc,
+                         " that isn't in the NPCs file"));
+      }
+    }
+  }
+  for (const auto& [name, body] : content.monsters.bodies) {
+    const auto own = content.monsters.rigs.find(body.rig());
+    for (const auto* idles : {&body.idles(), own != content.monsters.rigs.end()
+                                                 ? &own->second.idles()
+                                                 : &body.idles()}) {
+      for (const rig::Idle& idle : *idles) {
+        if (!idle.npcs().empty()) {
+          return absl::InvalidArgumentError(
+              absl::StrCat("in the body \"", name, "\", the idle \"",
+                           idle.name(), "\" is for NPCs"));
+        }
+      }
+    }
+  }
+  if (const absl::Status checked = CheckRoutes(content); !checked.ok()) {
     return checked;
   }
   // The position at a gate depends on the seed. The server checks it on spawn.

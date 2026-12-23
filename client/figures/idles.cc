@@ -110,7 +110,12 @@ float FidgetStart(uint32_t id, int slot, float length, float longest) {
 Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving) {
   const bool holds = weapon || off_hand;
   if (figure.npc || figure.monster || figure.stows[0].rest < 0.0f) {
-    return {.full = holds, .free = holds ? 0.0f : 1.0f};
+    return {.full = holds,
+            .free = holds ? 0.0f : 1.0f,
+            .npc = figure.npc ? figure.kind : 0,
+            .stopped = figure.stopped,
+            .heed = figure.heed,
+            .cold = figure.cold};
   }
   const auto let_go = [](const Stow& stow) {
     return std::clamp((stow.share - Stow::kHung) / (1.0f - Stow::kHung), 0.0f,
@@ -156,7 +161,9 @@ Idles::Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
              .free_hands = from.free_hands(),
              .free_back = from.free_back(),
              .either_side = from.either_side(),
-             .over = from.over().empty() ? -1 : places[from.over()]});
+             .over = from.over().empty() ? -1 : places[from.over()],
+             .npcs = {from.npcs().begin(), from.npcs().end()},
+             .cold = from.cold()});
     for (RiggedMove& move : idle.moves) {
       move.plants = true;
     }
@@ -169,10 +176,24 @@ Idles::Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
         ready_.push_back(index);
         break;
       default:
+        if (from.first()) {
+          firsts_.push_back(index);
+          break;
+        }
         fidgets_.push_back(index);
-        longest_ = std::max(longest_, idle.moves[0].ms / 1000.0f);
+        if (idle.npcs.empty()) {
+          longest_ = std::max(longest_, idle.moves[0].ms / 1000.0f);
+        }
+        for (const uint32_t npc : idle.npcs) {
+          longest_of_[npc] =
+              std::max(longest_of_[npc], idle.moves[0].ms / 1000.0f);
+        }
     }
   }
+}
+
+bool Idles::Idle::For(uint32_t npc) const {
+  return npcs.empty() || std::ranges::contains(npcs, npc);
 }
 
 int Idles::Pick(const std::vector<int>& those, uint32_t id, int slot,
@@ -181,9 +202,10 @@ int Idles::Pick(const std::vector<int>& those, uint32_t id, int slot,
   // when the hands fill or empty.
   const auto pick = [&](uint32_t roll, bool all) {
     const auto open = [&](const Idle& idle) {
-      return all || !((idle.free_hands && hands.full) ||
-                      (idle.free_back && hands.laden) ||
-                      (idle.over >= 0 && idle.over != over));
+      return idle.For(hands.npc) &&
+             (all || !((idle.free_hands && hands.full) ||
+                       (idle.free_back && hands.laden) ||
+                       (idle.over >= 0 && idle.over != over)));
     };
     uint32_t total = 0;
     for (const int index : those) {
@@ -226,6 +248,21 @@ bool Idles::Mirrored(int idle, uint32_t id, int slot, uint32_t die) const {
 std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
                                       const Hands& hands) const {
   std::vector<Playing> playing;
+  if (const auto first = std::ranges::find_if(
+          firsts_, [&](int idle) { return idles_[idle].For(hands.npc); });
+      hands.stopped && first != firsts_.end()) {
+    const float length = idles_[*first].moves[0].ms / 1000.0f;
+    if (seconds < length) {
+      return {{.idle = *first,
+               .ms = 1000.0f * seconds,
+               .share = 1.0f - hands.heed}};
+    }
+    seconds -= length;
+  }
+  const auto longest_of = longest_of_.find(hands.npc);
+  const float longest = longest_of != longest_of_.end()
+                            ? std::max(longest_, longest_of->second)
+                            : longest_;
   if (hands.ready > 0.0f && !ready_.empty()) {
     const int idle = Pick(ready_, id, 0, kReady, hands, -1);
     if (idle >= 0) {
@@ -240,7 +277,8 @@ std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
       return;
     }
     const float ms = idles_[idle].moves[0].ms;
-    const float gate = idles_[idle].free_hands ? hands.free : hands.calm;
+    const float gate = (idles_[idle].free_hands ? hands.free : hands.calm) *
+                       (1.0f - hands.heed);
     const float at = std::min({1000.0f * in, 1000.0f * out, ms, gate * ms});
     if (at > 0.0f) {
       playing.push_back({.idle = idle,
@@ -258,16 +296,16 @@ std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
   if (fidgets_.empty()) {
     return playing;
   }
-  const int slot = FidgetSlot(id, seconds, longest_);
+  const int slot = FidgetSlot(id, seconds, longest);
   // The stance decides which fidgets there are, and a fidget whether it fits
   // into the time of its stance.
   const auto fits = [&](int index) {
     const float length = idles_[index].moves[0].ms / 1000.0f;
-    const float start = FidgetStart(id, slot, length, longest_);
+    const float start = FidgetStart(id, slot, length, longest);
     return std::pair{start, start + length};
   };
-  const Slot whole = StanceSlot(
-      id, FidgetStart(id, slot, longest_, longest_) + longest_ / 2.0f);
+  const Slot whole =
+      StanceSlot(id, FidgetStart(id, slot, longest, longest) + longest / 2.0f);
   const int over = stances_.empty() ? -1 : StanceOf(id, whole.index, hands);
   const int idle = Pick(fidgets_, id, slot, kFidget, hands, over);
   if (idle < 0) {
@@ -286,7 +324,9 @@ std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
       return playing;
     }
   }
-  const float share = idles_[idle].free_hands ? hands.free : hands.calm;
+  const float share = (idles_[idle].free_hands ? hands.free : hands.calm) *
+                      (idles_[idle].cold ? hands.cold : 1.0f) *
+                      (1.0f - hands.heed);
   if (share > 0.0f) {
     playing.push_back({.idle = idle,
                        .mirrored = Mirrored(idle, id, slot, kFidgetSide),
@@ -305,7 +345,8 @@ PlayedMove Idles::MoveOf(const Playing& playing) const {
 float Idles::Calm(const std::vector<Playing>& playing) const {
   float calm = 1.0f;
   for (const Playing& one : playing) {
-    if (std::ranges::contains(fidgets_, one.idle)) {
+    if (std::ranges::contains(fidgets_, one.idle) ||
+        std::ranges::contains(firsts_, one.idle)) {
       const float ends = idles_[one.idle].moves[0].ms - one.ms;
       const float in = std::clamp(std::min(one.ms, ends) / kStills, 0.0f, 1.0f);
       calm = std::min(calm, 1.0f - kStilled * one.share * in);

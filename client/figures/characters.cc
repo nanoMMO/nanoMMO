@@ -990,6 +990,12 @@ void Characters::PoseBody(const Character& character,
   if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);
   }
+  if (figure.glance != 0.0f) {
+    Bend glance;
+    glance.turns[skills::HEAD] =
+        QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, figure.glance);
+    Turn(glance, character.joints, metre, model.skeleton, model.currentPose);
+  }
   SkinBones(model);
 }
 
