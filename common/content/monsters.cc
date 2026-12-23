@@ -107,6 +107,18 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
   if (!parsed.ok()) {
     return parsed;
   }
+  for (rig::Rig& rig : *file.mutable_rigs()) {
+    if (const absl::Status unrolled = Unroll(*rig.mutable_idles());
+        !unrolled.ok()) {
+      return unrolled;
+    }
+  }
+  for (monsters::Body& body : *file.mutable_bodies()) {
+    if (const absl::Status unrolled = Unroll(*body.mutable_idles());
+        !unrolled.ok()) {
+      return unrolled;
+    }
+  }
   absl::StatusOr<std::map<uint32_t, monsters::Kind>> kinds = ById(file.kinds());
   if (!kinds.ok()) {
     return kinds.status();

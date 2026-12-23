@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package nanommo.skills;
 
+import "common/content/figures.proto";
+
 message Blow {
   uint32 at_ms = 1;
   // Knockback in meters.
@@ -69,6 +71,8 @@ message Turn {
   float roll = 4;
   // Name of a joint in the rig. Overrides `joint`.
   string bone = 5;
+  // Meters. Moves the joint out of its parent, in idles and swings of monsters.
+  figures.Offset slide = 6;
 }
 
 enum Ease {
@@ -78,6 +82,17 @@ enum Ease {
   SNAP = 1;
   // Ease in.
   GATHER = 2;
+  // Ease out, a tenth past the key and back.
+  SETTLE = 3;
+}
+
+// Unrolled on load, in idles. The entries played again are the last ones of the
+// list up to this one.
+message Repeat {
+  // 0 for this one alone.
+  uint32 last = 1;
+  uint32 times = 2;
+  uint32 every_ms = 3;
 }
 
 // Rotations are relative to the pose of the underlying animation.
@@ -85,14 +100,48 @@ message Key {
   uint32 at_ms = 1;
   Ease ease = 2;
   repeated Turn turns = 3;
-  // Offset of the whole body in meters, up and forward.
+  // Offset of the whole body in meters, up, forward and to its left.
   float lift = 4;
   float ahead = 5;
+  float aside = 6;
+  Repeat repeat = 7;
+}
+
+// Target of a hand or a foot at a time.
+message Place {
+  uint32 at_ms = 1;
+  Ease ease = 2;
+  // Joint that the target moves with, such as "Head". Empty for an offset from
+  // where the hand or foot is without the track.
+  string on = 3;
+  // Meters. With `on`, a point in the bind pose, scaled by the build's girth.
+  figures.Offset at = 4;
+  // Degrees, for a foot. It pitches down about its toes and up about its
+  // heel.
+  float pitch = 5;
+  float yaw = 6;
+  // Direction of the elbow in the frame of the chest.
+  figures.Offset bend = 7;
+  // Meters that the path to this place rises in its middle, for a step.
+  float arc = 8;
+  // A foot in the air, which follows the turns of its leg.
+  bool loose = 9;
+  Repeat repeat = 10;
+}
+
+// Path of a hand or a foot. The limb follows by two-bone inverse kinematics.
+message Track {
+  // "LeftHand", or the ankle of a leg.
+  string joint = 1;
+  // Adds a mirrored track, with Right for Left in the names.
+  bool mirrored = 2;
+  repeated Place places = 3;
 }
 
 // Lasts until the last key, which is usually the neutral pose.
 message Move {
   repeated Key keys = 1;
+  repeated Track tracks = 2;
 }
 
 message Fx {

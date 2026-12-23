@@ -58,6 +58,8 @@ message Body {
   repeated Piece pieces = 5;
   // The remaining pieces come off on death.
   bool falls_apart = 6;
+  // Replace the rig's.
+  repeated rig.Idle idles = 7;
 }
 
 // `item` is an Items.items id, `chance` is in [0, 1].
