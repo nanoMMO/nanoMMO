@@ -101,6 +101,16 @@ absl::Status CheckPhases(const monsters::Kind& kind,
 
 }  // namespace
 
+monsters::Material MaterialOf(const MonsterTable& monsters,
+                              const monsters::Kind& kind) {
+  if (kind.look().has_material()) {
+    return kind.look().material();
+  }
+  const auto body = monsters.bodies.find(kind.look().body());
+  return body != monsters.bodies.end() ? body->second.material()
+                                       : monsters::FLESH;
+}
+
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
   monsters::Monsters file;
   const absl::Status parsed = ParseText(text, file);

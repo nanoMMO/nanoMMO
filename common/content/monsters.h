@@ -30,6 +30,10 @@ inline constexpr std::chrono::milliseconds kShortestTelegraph{500};
 /// CheckContent() checks the lands of spawns and camps.
 absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 
+/// Material of a kind, from its look or else its body.
+monsters::Material MaterialOf(const MonsterTable& monsters,
+                              const monsters::Kind& kind);
+
 /// Checks the pieces of a body against its parts and its rig.
 absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig);
 

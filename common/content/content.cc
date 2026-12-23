@@ -463,11 +463,13 @@ uint64_t ClientHash(const Content& content) {
     seen.clear_weapon();
     Add(hash, seen);
   }
-  // Clear the pieces and the idles, which don't affect the simulation.
+  // Clear the pieces, the material and the idles, which don't affect the
+  // simulation.
   for (const auto& [name, body] : content.monsters.bodies) {
     monsters::Body seen = body;
     seen.clear_pieces();
     seen.clear_falls_apart();
+    seen.clear_material();
     seen.clear_idles();
     Add(hash, seen);
   }
@@ -479,6 +481,7 @@ uint64_t ClientHash(const Content& content) {
     seen.set_id(id);
     seen.set_name(kind.name());
     *seen.mutable_look() = kind.look();
+    seen.mutable_look()->clear_material();
     for (monsters::Skill skill : kind.skills()) {
       skill.clear_damage();
       skill.clear_cooldown_ms();

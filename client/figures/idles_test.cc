@@ -68,12 +68,12 @@ struct Stage {
 
   std::vector<Vector3> Pose(uint32_t id, float seconds) const {
     std::ranges::copy(stands, model.currentPose);
-    std::vector<nanommo::Beat> beats;
+    std::vector<nanommo::PlayedMove> moves;
     for (const Idles::Playing& playing : idles.At(id, seconds, {})) {
-      beats.push_back(idles.BeatOf(playing));
+      moves.push_back(idles.MoveOf(playing));
     }
     Model posed = model;
-    rigging.Pose(beats, nanommo::Bend(), posed);
+    rigging.Pose(moves, nanommo::Bend(), posed);
     std::vector<Vector3> joints;
     for (int bone = 0; bone < static_cast<int>(model.skeleton.boneCount);
          ++bone) {
@@ -255,7 +255,7 @@ TEST(Idles, KeepsTheFeetOverTheGroundAndThePlantedOnesStill) {
         const std::vector<Vector3> now = stage.Pose(id, seconds);
         std::set<int> tracked;
         for (const Idles::Playing& playing : stage.idles.At(id, seconds, {})) {
-          for (const auto& path : stage.idles.BeatOf(playing).move->paths) {
+          for (const auto& path : stage.idles.MoveOf(playing).move->paths) {
             if (path.foot) {
               tracked.insert(path.limb);
             }

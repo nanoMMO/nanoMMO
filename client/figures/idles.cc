@@ -296,7 +296,7 @@ std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
   return playing;
 }
 
-Beat Idles::BeatOf(const Playing& playing) const {
+PlayedMove Idles::MoveOf(const Playing& playing) const {
   return {.move = &idles_[playing.idle].moves[playing.mirrored ? 1 : 0],
           .ms = playing.ms,
           .share = playing.share};

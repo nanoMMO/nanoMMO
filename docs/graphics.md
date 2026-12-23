@@ -30,7 +30,7 @@ Quaternius's skeleton in 0.116.8.
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
 | Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
-| Skill sounds and footsteps | `client/sound/synth.cc`, `layers.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
+| Hits, swings, skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
 Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
@@ -836,8 +836,10 @@ events have windows over the world as well.
   others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
   lose theirs, which `Sight` tests against the land's shapes.
-- Words over the world have a dark edge, and `looks::Dusk` darkens the world softly behind
-  the chat, the quests and the events, which keeps them readable over snow and grass at noon.
+- Words over the world have a dark edge, and `looks::Dusk` lays still smoke behind the party, the chat, the
+  quests, the events and the target, which keeps them readable over snow and grass at noon.
+  `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
+  worked out once into a texture of 256 pixels a side.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
   gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
@@ -959,9 +961,16 @@ the client, and a download has it, while the web page and the APK leave it out f
 
 ## Sound effects
 
-Steps, skills and gates have sounds synthesized at startup, which keeps sound files for them out of the
-repo. An M-series Mac makes them in about 0.16 seconds over eight threads. On one core of the same Mac, which
-is what a browser has for it, they take about 0.7 seconds.
+Steps, hits, skills and gates have sounds synthesized in C++, which keeps sound files for them out of the
+repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits of a frame into shots, and
+`Mixer` (`client/sound/mixer.h`) plays them on 28 voices in the callback of the audio device.
+
+```text
+figures --Casts------> swing or cast sound -+
+figures --Footsteps--> step ----------------+--Takes--> Shot --> Mixer --> audio callback
+figures --Stow-------> slide ---------------+
+contacts ------------> impact or hit sound -+
+```
 
 - `client/sound/synth.h` has the building blocks, which are samples at 44,100 a second from -1 to 1, seeded
   noise, a state variable filter (low, band or high pass, sweepable per sample), a sine with a
@@ -1015,27 +1024,73 @@ is what a browser has for it, they take about 0.7 seconds.
   entering the world strike the land's chord like glockenspiel bars, C major in the Meadows, A minor
   in the Ashlands, a diminished chord in the Crypt and D minor on Campus Martius's field, whose steps
   sound of grass and sand.
-- `client/sound/soundboard.h` makes eight takes per step and plays the sounds on raylib sound
-  aliases sharing the take's samples, which lets a sound restart before it ends. The same take
-  doesn't play twice in a row, and pitch and volume vary slightly (`Variety` in
-  `client/sound/soundscape.h`).
+- `Takes` (`client/sound/takes.h`) renders a sound in two to eight takes when it's first wanted, on a
+  worker thread, or for up to 4 ms a frame in a browser, which has one thread for it. A take has 16 bits a
+  sample. The same take doesn't play twice in a row, and pitch and volume vary slightly.
+- The takes for a player's swings and for the hard materials around are queued as a figure comes within
+  40 m. A sound that is missing when it's needed is rendered on the spot.
+- On one core of an M-series Mac, the takes for the swings of one player are ready about 60 ms later and
+  hold 2 MB. The hits of a sword on all hard materials add 20 ms and 1.6 MB, and the longest skill takes
+  25 ms.
 - On load the client finds when each foot bone comes down near its lowest in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
 - Sounds are full within 4 m (`kNear`) of you, fall linearly to silence at 40 m (`kFar`), and are
   panned relative to the camera.
 - `./build/bin/nanommo_sounds`, from `tools/sounds`, plays the sounds outside the game. Up and down
-  pick one, and Space plays and draws a new take. With a folder, as in `nanommo_sounds /tmp/sounds`, it
-  writes them there as WAV files without opening a window or the speakers, along with three reels to listen
-  to. `sword.wav` has the skills one after the other, `weapons.wav` the swings of all six weapons, and
-  `fight.wav` a made-up fight of 15 seconds. The times are in `sword-order.txt` and `weapons-order.txt`.
+  pick one, and Space plays and draws it. With a folder, as in `nanommo_sounds /tmp/sounds`, it
+  writes them there as WAV files without opening a window or the speakers. There's a reel for each pair of
+  weapon and hard material (`hit-sword-bone.wav`), for misses, for each skill and for a walk and a run on
+  each ground. `combo-sword-armor.wav` has the basic attack on the Living Armor, and `fight-20s.wav` a
+  scripted fight of six players in the Meadows, which run through the game's `Soundboard` and `Mixer`.
 
 ### How a fight sounds
+
+A blow is two sounds, the swing and the hit, which play apart. `Fx` (`client/figures/fx.h`) reports a
+`Contact` on the frame a player's blow reaches its hit time, which is the frame the hit stop starts on.
+`BeatsOf` (`client/figures/blows.h`) has the times, from the weapon for a basic attack and from the skill
+for the rest, and `StruckBy` lists the monsters in reach. A miss has an empty list and sounds of the swing
+alone.
+
+The hit depends on the `material` of the monster ([Monsters](monsters.md#what-a-monster-is-made-of)).
+
+| Material | Hit | Swing of a basic attack |
+|---|---|---|
+| `BONE`, `PLATE`, `STONE` | `Impact` (`client/sound/impacts.cc`) by weapon, material and weight | `Swing` (`client/sound/swings.cc`) |
+| `FLESH`, `SHELL` and players | `HitSound` (`client/sound/strikes.cc`) from the fx of the skill, with a layer for the material | the rush of air from its `TRAIL` |
+
+- A swing without a target sounds as one at a hard material does, and louder, since a hit seldom follows.
+- `Bladed` tells the skills that hit with the weapon, by a `SLASH`, or by a `TRAIL` in a skill with `blows`.
+  The spells keep their blows in the sound of the cast.
+
+#### Hits on hard materials
+
+An impact is modal synthesis, which is a sum of decaying resonances set off by a contact force, with
+noise in bands that decay at different rates (`client/sound/matter.h`).
+
+| Material | Made of |
+|---|---|
+| `BONE` | short, stiff bars at 520 to 1,250 Hz that decay within a few milliseconds, and splinters |
+| `PLATE` | a damped plate from 260 Hz up, the ring of the blade and a rattle of the other pieces |
+| `STONE` | a click, grit and the ring of the blade |
+
+- The contact lasts 0.12 ms for a sword and 3 ms for a fist, and a longer one has less energy above
+  1 kHz. A heavier weapon has a lower thud.
+- The third swing of a basic attack is heavy, and a kill or the last blow of a skill that shakes the camera
+  has the heaviest hit. A kill is predicted from the damage of the last hit, since the server reports the
+  death about a round trip later.
+- The air of a swing is an [Aeolian tone](https://en.wikipedia.org/wiki/Aeolian_sound) for each of seven
+  sections of the weapon, at 0.2 times its speed over its thickness. It peaks 22 ms ahead of the contact
+  at under half of the level of the hit, which keeps the onset of the hit clear.
+
+#### Hits from the fx of a skill
 
 `client/sound/strikes.cc` puts a skill's layers together in the style of sword fights in Korean action
 MMOs, where a swing is a short, bright rush of air, a hit is several sounds at once, and a combo grows
 toward its last blow.
 
+- `CastSound` has the layers of a skill without its hits, and `HitSound` one hit from its first cut on. Both
+  take their gain from the skill as a whole.
 - A hit starts all its layers on the same sample. A click of two milliseconds gives it an edge, noise that
   sweeps down from 2,900 Hz tears, twelve partials that are out of tune with one another clang, and a sine
   that falls from about 160 Hz to 50 Hz gives it weight. The sine is driven into a soft limiter, whose
@@ -1061,12 +1116,34 @@ toward its last blow.
 | Hammer, mace | the lowest, a rush without a shimmer | the heaviest thump and a low clank |
 | Staff | soft | a knock of wood and a glassy ring |
 
-- Your own hits add a short sound of what they land on (`SubstanceOf`), which is a rattle for bone, a crack
-  for shell, grit for a tower's stone and a soft thud for the rest.
-- `client/sound/skill_sounds.h` makes two takes of a skill, one of a skill designed from parts, and a duller
-  copy for when others use it. Those play at 0.6 of your volume, and lower as more of them start within
-  about a second (`Crowd`), which keeps a crowd of fighters about as loud as one of them.
-- A monster's swing starts late enough for its rush of air to end as its blow lands.
+- Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
+  thud for flesh. A spell adds a rattle on bone and plate as well, and grit on a tower's stone.
+- A skill has two takes, a skill designed from parts one, and a duller copy for when others use it. Those
+  play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`), which keeps
+  a crowd of fighters about as loud as one of them.
+- A skeleton's swing starts late enough for its rush of air to end as its blow lands.
+
+### The mix
+
+`Role` is the priority of a sound. A sound that finds no free voice takes over the faintest voice of the
+least important role, which keeps a player's own hits in a crowd.
+
+| Role, in order | Voices at most |
+|---|---|
+| your hits | 10 |
+| gates and mentions | 3 |
+| your swings and skills | 6 |
+| hits of others | 5 |
+| swings and skills of others | 4 |
+| your steps | 4 |
+| steps of others | 8 |
+
+- Hits of others on one hard target within 35 ms play as one.
+- Your hits turn the steps and the sounds of others down by 6 dB for about 70 ms.
+- Impacts and the swings that go with them lose their highs with the distance, from 18 kHz near to 3.3 kHz
+  at 40 m, and send to the echoes, which are five early reflections in the open and a short reverb on
+  stone floors. The other sounds are `dry`, which plays them as rendered.
+- A limiter that looks 2 ms ahead keeps the peaks under -1 dB.
 
 ## Buildings
 
@@ -1515,8 +1592,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
 
 ## The weather's sounds
 
-`Ambience` (`client/sound/ambience.h`) is the weather and time of day as sound, synthesised at startup like
-the [sound effects](#sound-effects) and played on a raylib audio stream filled 1/20 s at a time.
+`Ambience` (`client/sound/ambience.h`) is the weather and time of day as sound, synthesised at startup
+and played on a raylib audio stream filled 1/20 s at a time.
 Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 | Loop | Made of |

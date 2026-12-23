@@ -181,6 +181,33 @@ TEST(Content, LeavesTheSkillsArtOutOfTheHash) {
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
+TEST(Content, LeavesTheMaterialsOfMonstersOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+
+  content.monsters.bodies.at("horse").set_material(nanommo::monsters::STONE);
+  content.monsters.kinds.at(10).mutable_look()->set_material(
+      nanommo::monsters::PLATE);
+
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+}
+
+TEST(Content, TakesTheMaterialOfALookOverThatOfItsBody) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::monsters::Kind& skeleton = content.monsters.kinds.at(1);
+  EXPECT_EQ(nanommo::MaterialOf(content.monsters, skeleton),
+            nanommo::monsters::BONE);
+
+  skeleton.mutable_look()->set_material(nanommo::monsters::FLESH);
+  EXPECT_EQ(nanommo::MaterialOf(content.monsters, skeleton),
+            nanommo::monsters::FLESH);
+
+  skeleton.mutable_look()->clear_material();
+  skeleton.mutable_look()->clear_body();
+  EXPECT_EQ(nanommo::MaterialOf(content.monsters, skeleton),
+            nanommo::monsters::FLESH);
+}
+
 TEST(Content, DrawsAnArtForAllThatASkillIsHeardBy) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   for (const auto* skills : {&content.skills.by_id, &content.skills.designs}) {

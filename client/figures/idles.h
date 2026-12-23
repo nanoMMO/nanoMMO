@@ -60,7 +60,7 @@ Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving);
 ///     +-- FidgetSlot()   --> fidget over it, once per slot
 ///     +-- Hands.ready    --> ready stance
 ///     v
-///   Beats --> Rigging::Pose()
+///   Moves --> Rigging::Pose()
 /// ```
 class Idles {
  public:
@@ -86,7 +86,7 @@ class Idles {
   /// In order of application. A function of its arguments alone.
   std::vector<Playing> At(uint32_t id, float seconds, const Hands& hands) const;
 
-  Beat BeatOf(const Playing& playing) const;
+  PlayedMove MoveOf(const Playing& playing) const;
 
   /// Share of the sway to keep, which is less during a fidget.
   float Calm(const std::vector<Playing>& playing) const;

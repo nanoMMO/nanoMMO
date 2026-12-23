@@ -10,7 +10,9 @@
 #include <utility>
 
 #include <imgui.h>
+#include <raylib.h>
 
+#include "client/render/glsl.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/hand.h"
@@ -28,6 +30,91 @@ constexpr float kSinks = 1.2f;
 
 float quiet_for = 0.0f;
 float stirred = 1.0f;
+
+struct Smoke {
+  ImVec2 min;
+  ImVec2 max;
+  ImVec2 anchor;
+};
+
+// Value noise that tiles, `cells` to a side.
+float Noise(float x, float y, int cells) {
+  const auto value = [cells](int i, int j) {
+    uint32_t hash = static_cast<uint32_t>(i % cells) * 374761393u +
+                    static_cast<uint32_t>(j % cells) * 668265263u +
+                    static_cast<uint32_t>(cells) * 2246822519u;
+    hash = (hash ^ (hash >> 13)) * 1274126177u;
+    return static_cast<float>((hash ^ (hash >> 16)) & 0xffffu) / 65535.0f;
+  };
+  const int i = static_cast<int>(x);
+  const int j = static_cast<int>(y);
+  float u = x - static_cast<float>(i);
+  float v = y - static_cast<float>(j);
+  u = u * u * (3.0f - 2.0f * u);
+  v = v * v * (3.0f - 2.0f * v);
+  return std::lerp(std::lerp(value(i, j), value(i + 1, j), u),
+                   std::lerp(value(i, j + 1), value(i + 1, j + 1), u), v);
+}
+
+// As smoke.frag reads it, 8 cells to a side in the lowest octave and 32 in
+// green.
+Texture2D NoiseTexture() {
+  constexpr int kSide = 256;
+  Image image = GenImageColor(kSide, kSide, BLACK);
+  for (int y = 0; y < kSide; ++y) {
+    for (int x = 0; x < kSide; ++x) {
+      const float u = static_cast<float>(x) / kSide;
+      const float v = static_cast<float>(y) / kSide;
+      float clouds = 0.0f;
+      float share = 0.5f / 0.9375f;
+      for (int cells = 8; cells <= 64; cells *= 2) {
+        const auto side = static_cast<float>(cells);
+        clouds += share * Noise(u * side, v * side, cells);
+        share *= 0.5f;
+      }
+      ImageDrawPixel(
+          &image, x, y,
+          {static_cast<unsigned char>(255.0f * clouds),
+           static_cast<unsigned char>(255.0f * Noise(u * 32, v * 32, 32)), 0,
+           255});
+    }
+  }
+  const Texture2D texture = LoadTextureFromImage(image);
+  UnloadImage(image);
+  SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+  SetTextureWrap(texture, TEXTURE_WRAP_REPEAT);
+  return texture;
+}
+
+// Runs as the frame is drawn, when there is a graphics context.
+void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
+  // Kept until the process ends.
+  static const Shader shader = LoadGlslFiles(nullptr, "smoke.frag");
+  static const Texture2D noise = NoiseTexture();
+  static const int noise_place = GetShaderLocation(shader, "noise");
+  static const int screen_place = GetShaderLocation(shader, "screen");
+  static const int box_place = GetShaderLocation(shader, "box");
+  static const int anchor_place = GetShaderLocation(shader, "anchor");
+  const Smoke& smoke = *static_cast<const Smoke*>(command->UserCallbackData);
+  // ImGui works in units of the display, gl_FragCoord in pixels.
+  const float point = Ui(1.0f);
+  const std::array<float, 2> screen{
+      static_cast<float>(GetRenderHeight()),
+      point * static_cast<float>(GetRenderWidth()) /
+          std::max(1.0f, ImGui::GetIO().DisplaySize.x)};
+  const std::array<float, 4> box{smoke.min.x / point, smoke.min.y / point,
+                                 (smoke.max.x - smoke.min.x) / point,
+                                 (smoke.max.y - smoke.min.y) / point};
+  BeginShaderMode(shader);
+  SetShaderValue(shader, screen_place, screen.data(), SHADER_UNIFORM_VEC2);
+  SetShaderValue(shader, box_place, box.data(), SHADER_UNIFORM_VEC4);
+  SetShaderValue(shader, anchor_place, &smoke.anchor, SHADER_UNIFORM_VEC2);
+  SetShaderValueTexture(shader, noise_place, noise);
+}
+
+void EndSmoke(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
+  EndShaderMode();
+}
 
 ImU32 Shade(ImU32 color, float share) {
   const float alpha =
@@ -130,39 +217,15 @@ void GlyphOver(ImDrawList* draw, uint32_t code, ImVec2 centre, float size,
 }
 
 void Dusk(ImVec2 min, ImVec2 max, ImVec2 anchor, float strength) {
-  constexpr int kCells = 10;
-  constexpr int kAcross = kCells + 1;
+  if (max.x <= min.x || max.y <= min.y) {
+    return;
+  }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
-  const float wide = std::max(anchor.x, 1.0f - anchor.x);
-  const float tall = std::max(anchor.y, 1.0f - anchor.y);
-  draw->PrimReserve(kCells * kCells * 6, kAcross * kAcross);
-  const unsigned int first = draw->_VtxCurrentIdx;
-  for (int row = 0; row < kAcross; ++row) {
-    for (int column = 0; column < kAcross; ++column) {
-      const float u = static_cast<float>(column) / kCells;
-      const float v = static_cast<float>(row) / kCells;
-      const float out =
-          std::hypot((u - anchor.x) / wide, (v - anchor.y) / tall);
-      const float left = std::clamp(1.55f * (1.0f - out), 0.0f, 1.0f);
-      draw->PrimWriteVtx(
-          {min.x + u * (max.x - min.x), min.y + v * (max.y - min.y)}, white,
-          Faded(kSoot, strength * left * left * (3.0f - 2.0f * left)));
-    }
-  }
-  for (int row = 0; row < kCells; ++row) {
-    for (int column = 0; column < kCells; ++column) {
-      const auto corner = [&](int down, int right) {
-        return static_cast<ImDrawIdx>(
-            first +
-            static_cast<unsigned int>((row + down) * kAcross + column + right));
-      };
-      for (const ImDrawIdx index : {corner(0, 0), corner(0, 1), corner(1, 1),
-                                    corner(0, 0), corner(1, 1), corner(1, 0)}) {
-        draw->PrimWriteIdx(index);
-      }
-    }
-  }
+  Smoke smoke{.min = min, .max = max, .anchor = anchor};
+  draw->AddCallback(BeginSmoke, &smoke, sizeof(smoke));
+  draw->AddRectFilled(min, max,
+                      Faded(IM_COL32_WHITE, std::min(1.45f * strength, 1.0f)));
+  draw->AddCallback(EndSmoke);
 }
 
 void FadeSince(ImDrawList* draw, int vertex, float alpha) {

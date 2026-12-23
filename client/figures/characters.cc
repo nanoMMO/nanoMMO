@@ -893,15 +893,15 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
                  idles.readies() ? HandsOf(figure, weapon, off_hand, leaving)
                                  : Hands{.full = weapon || off_hand});
   }
-  std::vector<Beat> beats;
+  std::vector<PlayedMove> moves;
   for (const Idles::Playing& idle : playing) {
-    Beat& beat = beats.emplace_back(idles.BeatOf(idle));
+    PlayedMove& move = moves.emplace_back(idles.MoveOf(idle));
     if (leaving) {
-      beat.share *= share;
+      move.share *= share;
     }
   }
   character.rigging.Pose(
-      beats, Partly(Idling(seconds, figure.id), share * idles.Calm(playing)),
+      moves, Partly(Idling(seconds, figure.id), share * idles.Calm(playing)),
       model);
 }
 

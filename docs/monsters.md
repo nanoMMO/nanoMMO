@@ -20,7 +20,7 @@ in [The world boss](gameplay.md#the-world-boss).
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
-| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)) |
+| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows, below |
 | `phases` | both | The stages of a boss, below |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
@@ -207,6 +207,20 @@ its jaw and the scorpion its tail.
 
 How the pieces are drawn and how they fall is in [Graphics](graphics.md#pieces-that-fall-off-monsters).
 
+## What a monster is made of
+
+The `material` of a body is what a hit on it sounds of ([How a fight sounds](graphics.md#how-a-fight-sounds)).
+A look can have one too, which takes the place of the one of its body, as the Living Armor does on the
+skeleton's body.
+
+| Material | Of |
+|---|---|
+| `FLESH`, when unset | animals, and the spiders that the client simulates |
+| `SHELL` | the scorpion, the tortoise, the mantis, the beetle and the centipede |
+| `BONE` | the skeletons and the Bone Hound |
+| `PLATE` | the Living Armor |
+| `STONE` | towers |
+
 ## Where they live
 
 Three Ash Skeletons keep fixed homes round the middle of the Ashlands, the two bosses have theirs in
@@ -258,5 +272,6 @@ their skills without `damage`, `cooldown_ms` and `range`, the health their phase
 bodies and rigs go into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
 change with a restart of the world servers ([Content](content.md#client-hash)). A body's `pieces` and
 `falls_apart` stay out of the hash, since the client drops the pieces by its own count and the
-servers read them for their checks alone. The `idle` of a rig and the `idles` of rigs and bodies
-stay out as well, since they change the picture alone ([Idles](characters.md#idles)).
+servers read them for their checks alone, and so does the `material` of a body or a look. The `idle`
+of a rig and the `idles` of rigs and bodies stay out as well, since they change the picture alone
+([Idles](characters.md#idles)).

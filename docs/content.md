@@ -125,9 +125,10 @@ serialization of what the client reads, which covers the following.
   since the client alone plays them ([Idles](characters.md#idles)).
 - Items without their `weapon`.
 - Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
-  start health, with the monsters' bodies and rigs. A body's `pieces`, `falls_apart` and `idles`
-  stay out, since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off))
-  and plays the idles.
+  start health, with the monsters' bodies and rigs. A body's `pieces`, `falls_apart` and `idles` stay
+  out, since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)) and plays
+  the idles, and so does the `material` of a body or a look
+  ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.

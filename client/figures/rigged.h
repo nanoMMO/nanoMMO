@@ -54,8 +54,8 @@ struct RiggedMove {
   bool plants = false;
 };
 
-/// A move at a beat, scaled by `share`.
-struct Beat {
+/// A move at a time, scaled by `share`.
+struct PlayedMove {
   const RiggedMove* move = nullptr;
   float ms = 0.0f;
   float share = 1.0f;
@@ -64,7 +64,7 @@ struct Beat {
 /// Bones and proportions that moves need of a model.
 ///
 /// ```
-///   Beats, sway
+///   Moves, sway
 ///     |
 ///     +-- turns per bone ------> Turn()       forward kinematics
 ///     +-- tracks of the feet --> ReachFoot()  from the hips to the ground
@@ -92,11 +92,12 @@ class Rigging {
   /// ```
   RiggedMove Stepping(const skills::Move& move) const;
 
-  /// Adds the beats in order to the current pose of the model, which has the
+  /// Adds the moves in order to the current pose of the model, which has the
   /// bones of the one given before. Lengths are in meters of the rig, which
   /// scale with the figure. The caller works out the matrices with
   /// SkinBones().
-  void Pose(std::span<const Beat> beats, const Bend& sway, Model& model) const;
+  void Pose(std::span<const PlayedMove> moves, const Bend& sway,
+            Model& model) const;
 
   const std::vector<LegBones>& legs() const { return legs_; }
   const std::array<ArmBones, 2>& arms() const { return arms_; }
