@@ -14,38 +14,53 @@
 
 namespace nanommo {
 
+/// Shape of a cloak in closed form. The shoulders carry the top rows, and the
+/// rest hangs along a curve that three damped springs bend.
+///
+/// ```
+///   air, turn -> lift   angle at the shoulders     \
+///                trail  angle at the hem, behind it -> points -> mesh
+///                sway   angle to the side          /
+/// ```
 class Cloth {
  public:
   static constexpr int kAcross = 9;
   static constexpr int kDown = 11;
-  /// The rows from the collar over the shoulders, which the body carries.
+  /// Rows from the collar to the shoulders, fixed to the torso.
   static constexpr int kMantle = 3;
+  static constexpr int kPoints = kAcross * kDown;
 
   explicit Cloth(const items::Cloak& cloak);
 
-  /// A cloth that isn't `fine` moves in one coarse step.
-  void Update(const Torso& torso, Vector3 wind, float seconds,
-              bool fine = true);
+  /// `air` is the wind less the wearer's velocity in m/s, `turn` the wearer's
+  /// yaw rate in rad/s.
+  void Update(const Torso& torso, Vector3 air, float turn, float seconds);
 
+  /// Resets the springs, such as after a teleport.
   void Drop();
 
+  /// By rows, kAcross to a row. Empty before the first update.
   const std::vector<Vector3>& points() const { return points_; }
 
  private:
-  struct Link {
-    int a;
-    int b;
-    float length;
-    float pull;
+  struct Spring {
+    float at = 0.0f;
+    float speed = 0.0f;
+    /// rate in rad/s. A damping of 1 is critical.
+    void Follow(float to, float rate, float damping, float seconds);
   };
 
-  std::vector<Vector3> shape_;
+  float length_;
+  float width_;
+  float stiffness_;
+  Spring lift_;
+  Spring trail_;
+  Spring sway_;
+  float phase_ = 0.0f;
+  /// Meters that each point keeps from the limbs. Drops slowly, which holds the
+  /// cloth at the end of an arm's swing.
+  std::array<float, kPoints> room_{};
   std::vector<Vector3> points_;
-  std::vector<Vector3> speeds_;
-  std::vector<Link> links_;
-  float drag_;
-  float clock_ = 0.0f;
-  Vector3 rear_{};
 };
 
 class Cloaks {
@@ -73,7 +88,6 @@ class Cloaks {
 
   std::map<uint32_t, items::Look> looks_;
   std::map<uint64_t, Worn> worn_;
-  int frame_ = 0;
   std::map<uint32_t, std::shared_ptr<Mesh>> pictures_;
   Material material_;
 };

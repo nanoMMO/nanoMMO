@@ -1,5 +1,6 @@
 #include "client/figures/cloaks.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -19,13 +20,18 @@ nanommo::Torso Standing(std::vector<nanommo::Limb> limbs) {
           .limbs = std::move(limbs)};
 }
 
-std::vector<Vector3> Hung(const nanommo::Torso& torso, Vector3 wind) {
+nanommo::Cloth Banner() {
   nanommo::items::Cloak cloak;
   cloak.set_length(1.0f);
   cloak.set_width(0.7f);
-  nanommo::Cloth cloth(cloak);
-  for (int frame = 0; frame < 120; ++frame) {
-    cloth.Update(torso, wind, kFrame);
+  return nanommo::Cloth(cloak);
+}
+
+std::vector<Vector3> Hung(const nanommo::Torso& torso, Vector3 air,
+                          float turn = 0.0f) {
+  nanommo::Cloth cloth = Banner();
+  for (int frame = 0; frame < 180; ++frame) {
+    cloth.Update(torso, air, turn, kFrame);
   }
   return cloth.points();
 }
@@ -57,16 +63,58 @@ TEST(Cloth, StaysOutsideTheBodyInTheWind) {
   }
 }
 
+TEST(Cloth, StreamsBehindAWearerWhoRunsAndComesToRest) {
+  const nanommo::Torso torso = Standing({{{0, 1, 0}, {0, 1.48f, 0}, 0.155f}});
+  nanommo::Cloth cloth = Banner();
+  const auto after = [&](Vector3 air, int frames) {
+    float fastest = 0.0f;
+    for (int frame = 0; frame < frames; ++frame) {
+      const std::vector<Vector3> before = cloth.points();
+      cloth.Update(torso, air, 0.0f, kFrame);
+      if (!before.empty()) {
+        fastest = std::max(
+            fastest, Vector3Distance(before.back(), cloth.points().back()));
+      }
+    }
+    return std::pair(cloth.points().back(), fastest / kFrame);
+  };
+  const auto [still, idle] = after({}, 240);
+  const auto [running, unused] = after({0, 0, -6}, 120);
+  const auto [rested, settled] = after({}, 240);
+  EXPECT_LT(running.z, still.z - 0.4f);
+  EXPECT_GT(running.y, still.y + 0.2f);
+  EXPECT_NEAR(Vector3Distance(rested, still), 0.0f, 0.06f);
+  EXPECT_LT(idle, 1.0f);
+}
+
+TEST(Cloth, SwingsAgainstATurn) {
+  const nanommo::Torso torso = Standing({});
+  const float still = Hung(torso, {}).back().x;
+  const float turning = Hung(torso, {}, 3.0f).back().x;
+  const float other = Hung(torso, {}, -3.0f).back().x;
+  EXPECT_NEAR(turning - still, still - other, 0.03f);
+  EXPECT_GT(std::abs(turning - still), 0.08f);
+}
+
+TEST(Cloth, KeepsItsLengthInAGale) {
+  const std::vector<Vector3> points = Hung(Standing({}), {0, 0, -12});
+  const int middle = nanommo::Cloth::kAcross / 2;
+  float length = 0.0f;
+  for (int row = nanommo::Cloth::kMantle; row < nanommo::Cloth::kDown; ++row) {
+    length +=
+        Vector3Distance(points[row * nanommo::Cloth::kAcross + middle],
+                        points[(row - 1) * nanommo::Cloth::kAcross + middle]);
+  }
+  EXPECT_NEAR(length, 1.0f, 0.2f);
+}
+
 TEST(Cloth, StaysBehindAnArmThatSwings) {
-  nanommo::items::Cloak cloak;
-  cloak.set_length(1.0f);
-  cloak.set_width(0.7f);
-  nanommo::Cloth cloth(cloak);
+  nanommo::Cloth cloth = Banner();
   for (int frame = 0; frame < 180; ++frame) {
     const float swing = std::sin(0.3f * static_cast<float>(frame));
     const nanommo::Limb arm{
         {0.2f, 1.36f, 0}, {0.24f, 1.15f, -0.3f * swing}, 0.08f};
-    cloth.Update(Standing({arm}), {}, kFrame);
+    cloth.Update(Standing({arm}), {}, 0.0f, kFrame);
     for (int i = nanommo::Cloth::kMantle * nanommo::Cloth::kAcross;
          i < static_cast<int>(cloth.points().size()); ++i) {
       const Vector3 point = cloth.points()[i];

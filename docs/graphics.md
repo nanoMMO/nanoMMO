@@ -243,6 +243,25 @@ the left hand stays empty. Monsters, NPCs and the character window's picture hav
   `client/figures/cloaks.cc`). Beside the weapon the cloth still goes round an elbow that swings back.
   On a mount, the part of the cloak that hangs lower than the weapon is free to stream behind.
 
+## Cloaks
+
+A cloak is a sheet of 9 by 11 points (`Cloth`, `client/figures/cloaks.h`), worked out in closed form
+once per frame. The shoulders carry the top three rows, and the rest hangs from them along a curve
+that three damped springs bend.
+
+| Spring | Follows | What it does |
+|---|---|---|
+| Lift | The air from the front, which is the wind less the wearer's velocity | Raises the cloth behind a runner, up to about 65 degrees |
+| Trail | The lift | Bends the hem later than the top, which makes it swing after a stop |
+| Sway | The air from the side and the turning of the wearer | Swings the cloth to the side, up to 20 degrees |
+
+- A ripple runs down the cloth, 2 degrees high in still air and up to 7 in a gale.
+- A stiffer cloak lifts and ripples less, and so does one under a weapon.
+- Points that would enter a limb move back to its surface, with their neighbors. The room they gain
+  shrinks slowly, which keeps the cloth still while an arm swings under it.
+- On a mount the cloth follows the animal's back and hangs over its sides.
+- The mesh has 37 by 23 vertices on each face, with folds that deepen toward the hem.
+
 ## Moves and fx
 
 A skill's move, in its look in the skills file, is a list of keys, each a pose at a time into the
@@ -484,9 +503,8 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
   a forest, this halved the time of a frame. The parts of trees and buildings that give way to the camera
   are the exception ([What gives way to the camera](#what-gives-way-to-the-camera)).
-- The 14 cloaks nearest the camera are worked out each frame, those up to the 34th each second frame
-  and the rest each third. With more than six to work out, `Cloaks::Update` spreads them over up to
-  eight threads and sends the vertices to the GPU from the main thread afterwards.
+- `Cloaks::Update` works out the cloaks in sight once per frame. With more than six of them it spreads
+  them over up to eight threads, and it sends the vertices to the GPU from the main thread afterwards.
 - `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
   waited for the GPU at each flush, which took over half of the main thread's time.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
@@ -1413,6 +1431,9 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   round. Frames keep no state, and the box follows the camera by wrapping.
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
+- The art styles with flat color draw a drop longer and more solid, and the woodblock print cuts it as
+  a line of 1.8 m, two in the key ink for one in the color of the paper, which shows on dark ground
+  and on light (`RainStrokes`, `client/scenery/weather.h`).
 - Rain soaks the ground over about a minute and the sun dries it over about three. The world shader
   darkens wet upward faces and adds a specular highlight.
 - Puddles gather on wet, flat ground, in hollows and in patches of noise that the
@@ -1423,6 +1444,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   blooming line with a fork, flickering. For as long as it lasts the land is lit from the bolt
   (`Renderer::Strike`), which throws the shadows of trees and figures away from it, and the clouds
   light up from within round it.
+- In the styles with flat color a flash brightens the land evenly and the shadows stay where the sun
+  puts them, since a light that moves for a tenth of a second would redraw each shade twice.
 - The Ashlands get ash (grey tumbling flakes) and fire (trailing embers that burst into sparks and
   spread a ring of light on lava).
 - Glows are round additive lights fading to zero at the edge. Wisps drift in the Crypt, and sparks rise
@@ -1472,8 +1495,8 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 "Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
 world changes with it while the menu is open, since the renderer takes the setting once per frame.
-Original is the game as the rest of this page describes it and stays the default, while the others
-keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
+Woodblock print is the default. Original is the game as the rest of this page describes it, while the
+others keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
 the settings file keeps it by the style's key, and a key the client doesn't know loads as Original.
 
 `world.frag` hands a style its inputs under `style != kOwn`, where the moon's dimming beside a lamp
