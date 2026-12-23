@@ -2636,7 +2636,7 @@ void Renderer::Draw() const {
     fx_->DrawGhosts(*characters_, character_shader_);
   }
   if (terrain_ && parts_.effects) {
-    fx_->DrawLight(atmosphere);
+    fx_->DrawLight(atmosphere, lined);
     // The alpha of a distortion is its kind, read by combine.frag.
     mark(true);
     fx_->DrawBends(heat_);

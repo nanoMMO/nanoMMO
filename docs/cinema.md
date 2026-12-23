@@ -57,6 +57,8 @@ hands the client's animator the world as the server would send it.
 - Players walk or run at the server's speeds and cast skills at given times. A blow lands at the
   skill's `hit_ms` with the server's reach, arc and push, felling monsters in reach at their last hit
   and knocking them back.
+- Players dash at the times in their `dashes`, by the numbers of the land's `dash`, which moves what comes
+  after in their `legs` along with them. A film doesn't stop them at obstacles.
 - Monsters can charge a player and swing once in reach. A pack spreads many of a kind round a point
   in a sunflower-seed spiral.
 - `nanommo_cinema scout <land> <radius>` lists the flattest places clear of trees and water within

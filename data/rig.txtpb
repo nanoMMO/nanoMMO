@@ -926,6 +926,7 @@ dash {
     turns { joint: RIGHT_ARM pitch: 62 roll: -16 }
     turns { joint: LEFT_ARM pitch: 54 roll: 18 }
     turns { joint: RIGHT_FOREARM pitch: -10 }
+    turns { joint: RIGHT_HAND pitch: 80 }
     turns { joint: LEFT_FOREARM pitch: -14 }
   }
   keys {
@@ -938,6 +939,7 @@ dash {
     turns { joint: RIGHT_ARM pitch: 68 roll: -16 }
     turns { joint: LEFT_ARM pitch: 60 roll: 18 }
     turns { joint: RIGHT_FOREARM pitch: -6 }
+    turns { joint: RIGHT_HAND pitch: 84 }
     turns { joint: LEFT_FOREARM pitch: -8 }
   }
   keys { at_ms: 330 }

@@ -826,6 +826,10 @@ msgid "The button over the big one jumps, higher while you hold it, over low thi
 msgstr "Butonul de deasupra celui mare face personajul să sară, mai sus cât timp e ținut apăsat, peste lucrurile joase din cale sau pe ele."
 
 #: client/ui/help.cc
+msgid "The button left of the big one dashes a few meters the way you walk. It fills up until the next one."
+msgstr "Butonul din stânga celui mare face personajul să țâșnească câțiva metri în direcția în care merge. Se umple la loc până la următoarea țâșnire."
+
+#: client/ui/help.cc
 msgid "In deep water you swim, and two buttons on the right dive and rise."
 msgstr "În apă adâncă se înoată, iar două butoane din dreapta scufundă personajul și îl ridică."
 
@@ -852,6 +856,10 @@ msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce pe
 #: client/ui/help.cc
 msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
 msgstr "Space face personajul să sară, mai sus cât timp e ținut apăsat, peste lucrurile joase din cale sau pe ele."
+
+#: client/ui/help.cc
+msgid "V, or a key that walks tapped twice, dashes a few meters that way. The thin line under your health fills up until the next one."
+msgstr "V, sau o tastă de mers apăsată de două ori, face personajul să țâșnească câțiva metri în direcția aceea. Linia subțire de sub viață se umple până la următoarea țâșnire."
 
 #: client/ui/help.cc
 msgid "In deep water you swim. V held down dives, and Space rises."
@@ -1301,8 +1309,8 @@ msgid "W A S D, or the arrows"
 msgstr "W A S D sau săgețile"
 
 #: client/ui/menu.cc
-msgid "Walk"
-msgstr "Mers"
+msgid "Walk, and dash on a double tap"
+msgstr "Mers, iar la o apăsare dublă, țâșnire"
 
 #: client/ui/menu.cc
 msgid "Run"
@@ -1317,8 +1325,8 @@ msgid "Jump, and rise in deep water or on wings"
 msgstr "Săritură, iar în apă adâncă sau în zbor, ridicare"
 
 #: client/ui/menu.cc
-msgid "Dive in deep water, and sink on wings"
-msgstr "Scufundare în apă adâncă, iar în zbor, coborâre"
+msgid "Dash, dive in deep water, and sink on wings"
+msgstr "Țâșnire, scufundare în apă adâncă, iar în zbor, coborâre"
 
 #: client/ui/menu.cc
 msgid "1 to 9 and 0, and with Shift"
@@ -1515,6 +1523,14 @@ msgstr "Butonul de deasupra lui"
 #: client/ui/menu.cc
 msgid "Jump"
 msgstr "Săritură"
+
+#: client/ui/menu.cc
+msgid "The button left of it"
+msgstr "Butonul din stânga lui"
+
+#: client/ui/menu.cc
+msgid "Dash"
+msgstr "Țâșnire"
 
 #: client/ui/menu.cc
 msgid "The other buttons round it"
@@ -2185,6 +2201,10 @@ msgstr "Cu tasta abilității Lovitură (1) ținută apăsat se leagă trei tăi
 #: client/ui/tips.cc
 msgid "Hold Space to jump higher, and let go early for a low jump."
 msgstr "Cu Space ținut apăsat săritura e mai înaltă, iar cu Space lăsat devreme e joasă."
+
+#: client/ui/tips.cc
+msgid "V, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
+msgstr "V, sau o tastă de mers apăsată de două ori, scoate personajul din raza unui monstru înainte ca abilitatea lui să lovească."
 
 #: client/ui/tips.cc
 msgid "A sweep or a stomp along the ground misses whoever is in the air as it lands."

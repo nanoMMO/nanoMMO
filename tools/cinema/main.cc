@@ -261,6 +261,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   nanommo::PostProcess post;
   const nanommo::GraphicsSettings graphics;
   renderer.set_style(graphics.style);
+  renderer.set_poses(graphics.poses);
   const RenderTexture2D picture =
       LoadRenderTexture(options.width, options.height);
 

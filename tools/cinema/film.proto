@@ -53,6 +53,14 @@ message Leg {
   bool run = 3;
 }
 
+// By the numbers of the land's dash, over what stands in the way. Moves the
+// places of the legs with it.
+message Dash {
+  float at = 1;
+  // Degrees from +z toward +x. Unset, the way the player faces.
+  optional float yaw = 2;
+}
+
 message Player {
   uint32 id = 1;
   string name = 2;
@@ -70,6 +78,7 @@ message Player {
   nanommo.protocol.Looks looks = 11;
   // Goes under bridges on the ground, in place of over them.
   bool wades = 12;
+  repeated Dash dashes = 13;
 }
 
 message Monster {

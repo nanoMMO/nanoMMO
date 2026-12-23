@@ -157,9 +157,10 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 
 | Key | Does |
 |---|---|
-| W A S D, or the arrows | Walk |
+| W A S D, or the arrows | Walk, and dash on a double tap ([Dashing](gameplay.md#dashing)) |
 | Shift | Run |
 | Space | Jump, higher while it is held ([Jumping](gameplay.md#jumping)) |
+| V | Dash the way the movement keys lead, or straight ahead without them ([Dashing](gameplay.md#dashing)) |
 | V and Space, in deep water | Dive and rise ([Swimming](gameplay.md#swimming)) |
 | Space held, on a mount with wings | Takes off, then climbs, while V sinks and lands ([Flying](gameplay.md#flying)) |
 | 1 to 9 and 0, and with Shift | The skills on the hotbar's two rows, with Strike on 1, which swings what you hold at the monster picked, running up to it first |

@@ -95,7 +95,8 @@ float HealthTop(const Box& hotbar) {
 }
 
 bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
-                          const protocol::World& world, const Box& hotbar) {
+                          const protocol::World& world, const Box& hotbar,
+                          float dash) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end() || you->level == 0 || hotbar.max.x <= hotbar.min.x) {
     return false;
@@ -113,7 +114,9 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
              {health.max.x, health.max.y + Ui(4.0f)});
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  looks::DrawHealth(draw, health, experience, number, HealthOf(*you, world));
+  looks::HealthFace face = HealthOf(*you, world);
+  face.dash = dash;
+  looks::DrawHealth(draw, health, experience, number, face);
   draw->PopClipRect();
   const bool hovered = ImGui::IsWindowHovered();
   if (hovered) {

@@ -18,6 +18,10 @@ constexpr float kSwingLead = 0.022f;
 /// Aerodynamic noise of a swing with its follow-through.
 Samples Swing(Arm arm, uint32_t seed);
 
+/// Broadband noise of a body that dashes past, loudest after kRushPeak seconds.
+constexpr float kRushPeak = 0.06f;
+Samples RushOfAir(uint32_t seed);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SOUND_SWINGS_H_

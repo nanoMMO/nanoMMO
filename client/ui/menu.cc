@@ -16,10 +16,10 @@ namespace nanommo {
 namespace {
 
 constexpr std::array<KeyLine, 30> kKeys = {{
-    {N_("W A S D, or the arrows"), N_("Walk")},
+    {N_("W A S D, or the arrows"), N_("Walk, and dash on a double tap")},
     {N_("Shift"), N_("Run")},
     {N_("Space"), N_("Jump, and rise in deep water or on wings")},
-    {"V", N_("Dive in deep water, and sink on wings")},
+    {"V", N_("Dash, dive in deep water, and sink on wings")},
     {N_("1 to 9 and 0, and with Shift"),
      N_("The hotbar's two rows of skills, with Strike on 1")},
     {N_("Click a monster"), N_("Pick it, and swing at it in reach")},
@@ -49,7 +49,7 @@ constexpr std::array<KeyLine, 30> kKeys = {{
     {N_("Drag an item out of the bag"), N_("Throw it away")},
 }};
 
-constexpr std::array<KeyLine, 17> kTouch = {{
+constexpr std::array<KeyLine, 18> kTouch = {{
     {N_("The stick, bottom left"), N_("Walk, and pushed far, run")},
     {N_("Tap the ground"), N_("Walk there")},
     {N_("Tap a monster"), N_("Pick it, to fight")},
@@ -59,6 +59,7 @@ constexpr std::array<KeyLine, 17> kTouch = {{
     {N_("Tap the target's frame"), N_("Let go of it")},
     {N_("The big button, bottom right"), N_("Swing what you hold")},
     {N_("The button over it"), N_("Jump")},
+    {N_("The button left of it"), N_("Dash")},
     {N_("The other buttons round it"), N_("Skills, and the next page of them")},
     {N_("The arrows there, in deep water or on wings"), N_("Go down and up")},
     {N_("Drag across the world"), N_("Turn the camera")},

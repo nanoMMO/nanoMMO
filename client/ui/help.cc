@@ -31,6 +31,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
             Tr("The button over the big one jumps, higher while you hold it, "
                "over low things in your way or onto them."));
         add(
+            Tr("The button left of the big one dashes a few meters the way you "
+               "walk. It fills up until the next one."));
+        add(
             Tr("In deep water you swim, and two buttons on the right dive and "
                "rise."));
         add(Tr(
@@ -51,6 +54,10 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(
           Tr("Space jumps, higher while you hold it, over low things in your "
              "way or onto them."));
+      add(
+          Tr("V, or a key that walks tapped twice, dashes a few meters that "
+             "way. The thin line under your health fills up until the next "
+             "one."));
       add(Tr("In deep water you swim. V held down dives, and Space rises."));
       add(
           Tr("A mount with wings takes off when you hold Space. Space then "

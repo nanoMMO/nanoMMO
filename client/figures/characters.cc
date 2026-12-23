@@ -1015,7 +1015,7 @@ void Characters::PoseBody(const Character& character,
     PoseLeap(character, figure, airborne);
     if (dashes > 0.0f) {
       if (figure.to == protocol::MOTION_IDLE && airborne <= 0.0f) {
-        PoseIdle(character, figure, false, 1.0f - dashes);
+        PoseIdle(character, figure, false, 1.0f - dashes, 1.0f - dashes);
       }
       const PlayedMove dash{.move = &character.dash->move,
                             .ms = 1000.0f * figure.rush.since};
@@ -1175,7 +1175,7 @@ void Characters::PoseFight(const Character& character,
 }
 
 void Characters::PoseIdle(const Character& character, const Figure& figure,
-                          bool leaving, float share) const {
+                          bool leaving, float share, float moved) const {
   const float seconds = leaving ? figure.from_time : figure.to_time;
   const float metre = 1.0f / character.scale;
   Model model = character.model;
@@ -1187,7 +1187,7 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
          model.currentPose);
   };
   // An emote starts from its first key and blends out.
-  const float played = leaving ? share : 1.0f;
+  const float played = leaving ? share : moved;
   const auto emote = emotes_.find(leaving ? figure.from_emote : figure.emote);
   if (emote != emotes_.end()) {
     held(emote->second.move(), emote->second.ending() == skills::Emote::LOOP,
@@ -1215,9 +1215,7 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
   std::vector<PlayedMove> moves;
   for (const Idles::Playing& idle : playing) {
     PlayedMove& move = moves.emplace_back(idles.MoveOf(idle));
-    if (leaving) {
-      move.share *= share;
-    }
+    move.share *= played;
   }
   character.rigging.Pose(
       moves, Partly(Idling(seconds, figure.id), share * idles.Calm(playing)),

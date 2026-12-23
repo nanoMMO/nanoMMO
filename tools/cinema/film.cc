@@ -136,6 +136,25 @@ Spot Walked(const Point& start, float yaw,
   return spot;
 }
 
+Spot Dashed(const Player& player, const DashRules& rules, float game) {
+  const float yaw = Radians(player.yaw());
+  Spot spot = Walked(player.at(), yaw, player.legs(), game);
+  for (const Dash& dash : player.dashes()) {
+    if (game < dash.at()) {
+      continue;
+    }
+    const float along =
+        dash.has_yaw() ? Radians(dash.yaw())
+                       : Walked(player.at(), yaw, player.legs(), dash.at()).yaw;
+    const float left = std::max(1.0f - (game - dash.at()) / rules.lasts, 0.0f);
+    const float way = rules.distance * (1.0f - left * left);
+    spot.at.x += way * std::sin(along);
+    spot.at.y += way * std::cos(along);
+    spot.yaw = left > 0.0f ? along : spot.yaw;
+  }
+  return spot;
+}
+
 }  // namespace
 
 absl::StatusOr<Film> ReadFilm(const std::string& path) {
@@ -265,7 +284,9 @@ Camera3D CameraAt(const Shot& shot, float seconds, bool tall,
 }
 
 Stage::Stage(const Shot& shot, const Content& content)
-    : shot_(shot), content_(content) {
+    : shot_(shot),
+      content_(content),
+      dash_(ShapeOf(content.world, LandOf(shot)).dash) {
   for (const Monster& monster : shot.monsters()) {
     foes_.push_back({.spec = monster,
                      .at = {monster.at().x(), monster.at().z()},
@@ -335,7 +356,7 @@ Stage::Blow Stage::BlowOf(const Player& player, const Cast& cast) const {
 
 Vector2 Stage::PlayerAt(int player, float game) const {
   const Player& who = shot_.players(player);
-  return Walked(who.at(), Radians(who.yaw()), who.legs(), game).at;
+  return Dashed(who, dash_, game).at;
 }
 
 void Stage::Land(int player, const Cast& cast, const Hit& hit, float game) {
@@ -522,8 +543,10 @@ protocol::World Stage::At(float game) {
   world.set_land(land);
   for (int i = 0; i < shot_.players_size(); ++i) {
     const Player& who = shot_.players(i);
-    Spot spot = Walked(who.at(), Radians(who.yaw()), who.legs(), game);
+    Spot spot = Dashed(who, dash_, game);
     protocol::Player* player = world.add_players();
+    player->set_dashes(static_cast<uint32_t>(std::ranges::count_if(
+        who.dashes(), [game](const Dash& dash) { return dash.at() <= game; })));
     player->set_id(who.id());
     player->set_name(who.name());
     const uint32_t level = who.level() > 0 ? who.level() : 10;

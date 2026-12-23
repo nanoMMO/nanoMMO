@@ -24,11 +24,14 @@ constexpr float kGap = 6.0f;
 constexpr float kWidest = 820.0f;
 constexpr float kSides = 24.0f;
 
-constexpr std::array<Tip, 19> kLoading = {{
+constexpr std::array<Tip, 20> kLoading = {{
     {N_("Hold the key of Strike (1) to chain three cuts. The third knocks a "
         "monster back."),
      true},
     {N_("Hold Space to jump higher, and let go early for a low jump."), true},
+    {N_("V, or a key that walks tapped twice, dashes out of a monster's reach "
+        "before its skill lands."),
+     true},
     {N_("A sweep or a stomp along the ground misses whoever is in the air as "
         "it lands.")},
     {N_("A monster stands still and glows before it uses its skill. Step away "

@@ -173,6 +173,22 @@ TEST(Soundboard, PlaysWhatGoesIntoTheBag) {
   }
 }
 
+TEST(Soundboard, PlaysADashOnceAndNotAtFirstSight) {
+  Soundboard board(Data(), Takes::On::kWork);
+  std::vector<Figure> figures = {You(), {.id = 2, .weapon = kSword}};
+  figures[1].rush.count = 4;
+  Heard(board, {.figures = figures});
+  EXPECT_EQ(board.mixer().Count(), 0u);
+
+  ++figures[0].rush.count;
+  ++figures[1].rush.count;
+  Heard(board, {.figures = figures});
+  Heard(board, {.figures = figures});
+
+  EXPECT_EQ(board.mixer().Count(Role::kYourSkill), 1u);
+  EXPECT_EQ(board.mixer().Count(Role::kSkill), 1u);
+}
+
 TEST(Soundboard, PlaysTheStepsOfTheGround) {
   Soundboard board(Data(), Takes::On::kWork);
   Figure you = You();
