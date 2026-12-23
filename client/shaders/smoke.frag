@@ -43,7 +43,10 @@ void main() {
   vec2 p = at * vec2(0.0052, 0.0092);
   float warp = Cloud(p * 0.7 + 3.0);
   float body = Cloud(p * 1.6 + 2.2 * vec2(warp, 1.0 - warp));
-  float away = 1.05 * out_by + 1.3 * (warp - 0.5) + 0.7 * (body - 0.5);
+  // Whole at the center, behind the text, and ragged toward the edges.
+  float ragged = smoothstep(0.1, 0.75, out_by);
+  float away = 1.05 * out_by +
+               ragged * (1.3 * (warp - 0.5) + 0.7 * (body - 0.5));
   float thick = (1.0 - smoothstep(0.25, 1.0, away)) *
                 (1.0 - smoothstep(0.8, 1.0, out_by));
   float amount = thick * (0.5 + 0.8 * body);

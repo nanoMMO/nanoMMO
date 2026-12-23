@@ -11,6 +11,7 @@
 
 #include <imgui.h>
 #include <raylib.h>
+#include <rlgl.h>
 
 #include "client/render/glsl.h"
 #include "client/ui/icon.h"
@@ -109,10 +110,20 @@ void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   SetShaderValue(shader, screen_place, screen.data(), SHADER_UNIFORM_VEC2);
   SetShaderValue(shader, box_place, box.data(), SHADER_UNIFORM_VEC4);
   SetShaderValue(shader, anchor_place, &smoke.anchor, SHADER_UNIFORM_VEC2);
-  SetShaderValueTexture(shader, noise_place, noise);
+  // GuiRenderer empties the batch after a callback, which would drop a texture
+  // set through SetShaderValueTexture.
+  constexpr int kSlot = 1;
+  SetShaderValue(shader, noise_place, &kSlot, SHADER_UNIFORM_INT);
+  rlActiveTextureSlot(kSlot);
+  rlEnableTexture(noise.id);
+  rlActiveTextureSlot(0);
 }
 
 void EndSmoke(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
+  rlDrawRenderBatchActive();
+  rlActiveTextureSlot(1);
+  rlDisableTexture();
+  rlActiveTextureSlot(0);
   EndShaderMode();
 }
 
