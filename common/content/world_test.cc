@@ -285,6 +285,51 @@ TEST(World, RefusesSizesBelowZero) {
             "giants");
 }
 
+TEST(World, SwimsByTheDefaultsAndBurnsInTheAshlandsAlone) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::SwimRules liquid = nanommo::ShapeOf(world, land).liquid;
+    EXPECT_FLOAT_EQ(liquid.floats, 1.3f);
+    EXPECT_EQ(liquid.lava(), world.lands(land).name() == "Ashlands");
+  }
+  EXPECT_LT(nanommo::ShapeOf(world, 1).liquid.pace,
+            nanommo::ShapeOf(world, 0).liquid.pace);
+}
+
+TEST(World, RefusesALiquidThatDoesntAddUp) {
+  const auto refusal = [](const auto& change) {
+    return Refusal([&change](nanommo::world::World& world) {
+      nanommo::world::Liquid& liquid = *Meadows(world).mutable_liquid();
+      liquid = world.defaults().liquid();
+      change(liquid);
+    });
+  };
+  EXPECT_EQ(refusal([](auto&) {}), "");
+  EXPECT_EQ(refusal([](auto& liquid) { liquid.set_floats(0.4f); }),
+            "Meadows has a liquid.floats of 0.4, which needs to be deeper than "
+            "its wading of 0.4");
+  EXPECT_EQ(
+      refusal([](auto& liquid) { liquid.set_pace(1.1f); }),
+      "Meadows has a liquid.pace of 1.1, which needs to be above 0 and at "
+      "most 1");
+  EXPECT_EQ(
+      refusal([](auto& liquid) { liquid.set_rise(0.0f); }),
+      "Meadows has a liquid.dive, rise or buoyancy of 0, which would hold "
+      "a swimmer");
+  EXPECT_EQ(refusal([](auto& liquid) {
+              liquid.mutable_current()->set_strongest(1.0f);
+            }),
+            "Meadows has a liquid.current of 1 from 40 m, which needs to be "
+            "above 1 and to start inside the edge");
+  EXPECT_EQ(refusal([](auto& liquid) {
+              liquid.mutable_burn()->set_afloat(0.3f);
+              liquid.mutable_burn()->set_dived(0.2f);
+              liquid.mutable_burn()->set_lasts(3.0f);
+            }),
+            "Meadows has a liquid.burn that needs lasts above 0, afloat above "
+            "0, and dived from there up to 1");
+}
+
 TEST(World, RefusesAChannelWithBanksOfZero) {
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_channels(0)->set_banks(0.0f);

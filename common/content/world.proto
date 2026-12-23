@@ -659,6 +659,39 @@ message Landmark {
   }
 }
 
+// Fraction of the full health lost per second.
+message Burn {
+  float afloat = 1;
+  float dived = 2;
+  // Seconds of burning after getting out.
+  float lasts = 3;
+}
+
+// Pushes swimmers away from the edges of the land's grid.
+message Current {
+  // At the edge, as a multiple of the fastest swim. Above 1, or players could
+  // swim out of the land.
+  float strongest = 1;
+  // Distance from the edge where it starts.
+  float from = 2;
+}
+
+// Rules for players in the sea, the rivers and the lakes, which share one
+// surface. Sea has the look. Speeds are in m/s.
+message Liquid {
+  // Depth of the soles of a floating body. Players swim where it's deeper.
+  float floats = 1;
+  // Multiplies the pace at that depth. It falls from 1 at the shore.
+  float pace = 2;
+  float dive = 3;
+  float rise = 4;
+  // Upward speed without input.
+  float buoyancy = 5;
+  Current current = 6;
+  // Makes it lava.
+  Burn burn = 7;
+}
+
 // Unset fields take the whole message from World.defaults.
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
@@ -673,8 +706,10 @@ message Land {
   repeated Gate gates = 20;
   // Default true. False on Campus Martius, where it would reveal the enemy.
   optional bool minimap = 26;
-  // Maximum water depth for walking.
+  // Maximum depth that paths on land, NPCs and wandering monsters go into.
   optional float wading = 2;
+  // Unset in the land and in World.defaults, players stop at the wading depth.
+  Liquid liquid = 42;
   // Radius of the center without trees.
   optional float clearing = 3;
   // Diameter of the islet to the south-east. 0 for none.

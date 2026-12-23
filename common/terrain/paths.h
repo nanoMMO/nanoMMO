@@ -20,6 +20,7 @@ namespace nanommo {
 ///   . . o # . .
 ///   . . o # . .      cost      1 straight, sqrt(2) diagonal
 ///   . . * o o T      estimate  octile distance to T
+///                    water     kSwimCost times as much, for swimmers
 /// ```
 ///
 /// On a land with a castle, Route() joins such a path on the ground with one of
@@ -32,20 +33,31 @@ class Paths {
   /// Limit of expanded squares per search, under a sixth of an island.
   static constexpr int kMostSearched = 40000;
 
+  /// Cost of a meter of water. A path swims where the way on land is longer by
+  /// more than that.
+  static constexpr float kSwimCost = 3.0f;
+
+  /// kYes also crosses water, except where the current is. Lava is crossed on
+  /// the way out alone.
+  enum class Swims { kNo, kYes };
+
   explicit Paths(const Terrain& terrain);
 
   /// Corners of the path without `from`, up to the closest square if `to` is
   /// out of reach. Empty if `to` is blocked.
-  std::vector<Place> Find(Place from, Place to);
+  std::vector<Place> Find(Place from, Place to, Swims swims = Swims::kNo);
 
   /// Line of sight over open squares.
   bool Clear(Place from, Place to) const;
 
   bool Open(Place place) const;
 
+  /// Whether a path can swim there.
+  bool Wet(Place place) const;
+
   /// Find(), Clear() and Open() for positions with a storey.
   std::vector<Position> Route(const Terrain& terrain, Position from,
-                              Position to);
+                              Position to, Swims swims = Swims::kNo);
   bool Straight(const Terrain& terrain, Position from, Position to) const;
   bool Stands(const Terrain& terrain, Position at) const;
 
@@ -56,13 +68,19 @@ class Paths {
   int SquareOf(Place place) const;
   Place Middle(int square) const;
   float Estimate(int square, int goal) const;
-  /// String pulling. Drops the squares between two that see each other.
+  /// Clear() over water too.
+  bool ClearAfloat(Place from, Place to) const;
+  /// String pulling. Drops the squares between two that see each other, within
+  /// a stretch of land or water.
   std::vector<Place> Straighten(Place from,
                                 const std::vector<Place>& squares) const;
 
   int size_ = 0;
   float half_ = 0.0f;
   std::vector<bool> open_;
+  /// Squares that aren't open_ and can be swum.
+  std::vector<bool> water_;
+  bool lava_ = false;
   // Entries are valid if stamp_ equals search_, which saves clearing them.
   std::vector<float> cost_;
   std::vector<int> came_from_;

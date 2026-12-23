@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -241,9 +242,35 @@ struct Pad {
   float open = 0.0f;
 };
 
+/// Rules of the plane at Terrain::kSeaLevel. Speeds in m/s.
+struct SwimRules {
+  /// Depth of the soles of a floating body. Players swim where the ground is
+  /// deeper. 0 keeps them on foot.
+  float floats = 0.0f;
+  /// Share of the pace at that depth, down from 1 at the shore.
+  float pace = 1.0f;
+  /// Vertical speeds with the input held, and without it.
+  float dive = 0.0f;
+  float rise = 0.0f;
+  float buoyancy = 0.0f;
+  /// Push away from the edge of the grid, as a share of the fastest swim. Grows
+  /// from 0 at current_from meters inside the edge.
+  float current = 0.0f;
+  float current_from = 0.0f;
+  /// Lava. Shares of the full health lost per second, afloat and dived.
+  float burn = 0.0f;
+  float burn_dived = 0.0f;
+  /// Seconds of burning after leaving it.
+  float burn_lasts = 0.0f;
+
+  bool lava() const { return burn > 0.0f; }
+};
+
 /// Generator parameters of a land. Filled by ShapeOf(). Meters unless noted.
 struct IslandShape {
+  /// Water depth that monsters, NPCs and paths on land go into.
   float wading = 0.0f;
+  SwimRules liquid;
   float clearing = 0.0f;
   /// Radius of the clearing, blend width, and the fraction of hills it keeps.
   float clearing_fade = 24.0f;
@@ -308,6 +335,13 @@ class Terrain {
   /// Maximum height difference of a melee hit between storeys. Meters.
   static constexpr float kLevel = 2.0f;
 
+  /// Position::height below which a swimmer counts as under water. Meters.
+  static constexpr float kUnder = 0.3f;
+
+  /// Maximum difference of Position::height of a hit. Deeper divers are out of
+  /// reach from the surface. Meters.
+  static constexpr float kSunk = 1.0f;
+
   /// Flat square of 12 m, for tests.
   Terrain();
 
@@ -317,7 +351,18 @@ class Terrain {
   /// Interpolated on the triangles of the rendered mesh.
   float Height(float x, float z) const;
 
+  /// On foot, in water up to the wading depth.
   bool Walkable(float x, float z) const;
+
+  /// Depth without a limit, for swimmers.
+  static constexpr float kAnyDepth = std::numeric_limits<float>::infinity();
+
+  /// Walkable() with another depth limit. `level` is the height of the soles,
+  /// which decides what's in the way of a swimmer.
+  bool Passable(float x, float z, float deepest, float level) const;
+
+  /// Whether a player can swim there, afloat.
+  bool Swimmable(float x, float z) const;
 
   /// nullptr without a castle.
   const Storeys* storeys() const { return shape_.storeys.get(); }
@@ -325,15 +370,52 @@ class Terrain {
   /// Height of the storey's floor, or of the ground if it has none there.
   float Height(Position at) const;
 
+  /// Resting height of the soles, on the storey or afloat, and Level() with
+  /// Position::height added.
+  ///
+  /// ```
+  ///   bank                       height   Level()
+  ///  ------+
+  ///         \  wading        ~~~~~~~~~~~~~~~~~~~~~~ kSeaLevel
+  ///          \_______                0   -floats, afloat, Rest()
+  ///                  \          -0.90   dived
+  ///                   \_______________   Height(), the lowest Level()
+  /// ```
+  float Rest(Position at) const;
+  float Level(Position at) const { return Rest(at) + at.height.metres(); }
+
+  /// Meters from the surface down to the soles. 0 when dry.
+  float Depth(Position at) const;
+
+  /// Too deep to stand. False on a floor above the water.
+  bool Swims(Position at) const;
+
+  /// Swims with the head under the surface.
+  bool Dives(Position at) const {
+    return at.height.metres() < -kUnder && Swims(at);
+  }
+
+  /// `at` with its height between the bed and the surface.
+  Position Clamped(Position at) const;
+
   bool Walkable(Position at) const;
 
   /// `at` if walkable, else the ground, else the lowest walkable floor.
   std::optional<Position> Standing(Position at) const;
 
-  /// Storey at the end of a step, or nullopt if blocked.
-  std::optional<int> Step(Position from, Coordinate x, Coordinate z) const;
+  /// `at` afloat where only a swimmer can be, else Standing().
+  std::optional<Position> Placed(Position at) const;
 
-  /// Whether no floor or wall separates two positions within melee range.
+  /// Storey at the end of a step, or nullopt if blocked. Without `deepest`, up
+  /// to the wading depth.
+  std::optional<int> Step(Position from, Coordinate x, Coordinate z) const {
+    return Step(from, x, z, shape_.wading);
+  }
+  std::optional<int> Step(Position from, Coordinate x, Coordinate z,
+                          float deepest) const;
+
+  /// Whether no floor, wall or depth of water separates two positions within
+  /// melee range.
   bool Meets(Position a, Position b) const;
 
   /// Highest surface at or below y, with a tolerance of one step.
@@ -400,6 +482,8 @@ class Terrain {
  private:
   void Plant();
   bool InATree(float x, float z) const;
+  /// Passable() without the town wall. `ground` is Height(x, z).
+  bool Free(float x, float z, float ground, float deepest, float level) const;
   /// Runs after Plant(), since rocks avoid trees.
   void Scatter();
   bool OnABoulder(float x, float z) const;

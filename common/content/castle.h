@@ -113,6 +113,14 @@ Place WayOf(castle::Side side);
 
 Crag CragOf(const castle::Castle& castle);
 
+/// Meters from an end of the bridge to its first pier, and half the length of a
+/// pier.
+inline constexpr float kAbutment = 3.5f;
+inline constexpr float kPier = 1.1f;
+
+/// Meters between the middles of two piers.
+float BayOf(const castle::Bridge& bridge);
+
 /// Terrain to level at the far end of the bridge.
 std::vector<Pad> PadsOf(const castle::Castle& castle);
 

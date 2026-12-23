@@ -35,6 +35,8 @@ struct Floor {
   Rise rise = Rise::kNone;
   /// Removes the storey's earlier floors, or the ground on storey 0.
   bool hole = false;
+  /// Leaves a hole in the ground open to swimmers, as under a bridge.
+  bool spans = false;
 
   bool Has(float x, float z) const;
   float Height(float x, float z) const;
@@ -140,11 +142,13 @@ class Storeys {
   std::optional<float> Height(int storey, float x, float z) const;
 
   /// False where a hole removes the ground, such as over a cellar stair.
-  bool GroundOpen(float x, float z) const;
+  /// Swimmers pass the holes that span water.
+  bool GroundOpen(float x, float z, bool swims = false) const;
 
-  /// Closest floor within kStep of `height`. `ground` is the terrain height.
+  /// Closest floor within kStep of `height`. `ground` is the terrain height, or
+  /// the level of a swimmer's soles.
   std::optional<Footing> Find(int storey, float height, float x, float z,
-                              float ground) const;
+                              float ground, bool swims = false) const;
 
   /// Highest floor or ground up to kStep above `height`.
   Footing Under(float height, float x, float z, float ground) const;
@@ -170,7 +174,7 @@ class Storeys {
   using Heights = std::array<float, kMost>;
 
   int CellOf(float x, float z) const;
-  Heights At(float x, float z) const;
+  Heights At(float x, float z, bool swims = false) const;
   bool Through(float x, float z, float height, float room) const;
   bool Inside(float x, float y, float z, float room) const;
   bool Crosses(const std::array<float, 3>& from,
