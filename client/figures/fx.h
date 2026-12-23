@@ -19,6 +19,7 @@
 #include "client/figures/characters.h"
 #include "client/figures/pieces.h"
 #include "client/figures/strokes.h"
+#include "client/render/instances.h"
 #include "client/render/style.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/tread.h"
@@ -85,7 +86,7 @@ class Fx {
   void DrawBends(unsigned int framebuffer);
 
   /// Draw them after what's solid.
-  void DrawGhosts(const Characters& characters) const;
+  void DrawGhosts(const Characters& characters, Shader shader) const;
 
   /// Draw it last, as it goes over what's behind it.
   void DrawLight(const Atmosphere& atmosphere);
@@ -175,6 +176,7 @@ class Fx {
   std::vector<Contact> contacts_;
   /// How strong the lights are, weaker by day.
   float shine_ = 1.0f;
+  mutable Instances ghosts_;
 };
 
 }  // namespace nanommo

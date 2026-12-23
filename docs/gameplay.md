@@ -578,32 +578,42 @@ off.
 
 ## Quests
 
-Quest givers are NPCs who ask for kills of one monster kind. Quests are entries in
-`data/quests.txtpb`, with a name, the NPC kind of its giver, what they say, the kind
-and count to kill, and the experience and prizes (see [Content](content.md)). A new quest of the same
-sort needs no code.
+Quest givers are NPCs who ask for kills of one monster kind, or for a visit to a few people. Quests
+are entries in `data/quests.txtpb`, with a name, the NPC kind of the giver, what they say, the goal,
+and the experience, gold and prizes (see [Quests and recipes](quests.md)). A new quest of either sort
+needs no code.
 
 | Quest | Giver | Asks for | Gives |
 |---|---|---|---|
+| New in Kindlewick | The storyteller, Meadows, from the start | The storyteller, then the guard, the healer and the merchant | 100 experience, 50 gold |
 | Bones by the Gate | The guard, Meadows | 3 Skeletons round the gate | 150 experience, 2 Health Potions |
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
-An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head,
-and a click opens its quests. Quests in progress, with kill counts, are tracked under the minimap,
-and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
+An NPC with a quest for the player shows a gold `!` (to take) or `?` (to turn in) over its head, and
+a click opens its quests. An NPC left to meet has a speech bubble instead, over its head, on the
+minimap, on the map with its name, and on the compass. Quests in progress are tracked under the
+minimap, with kill counts or with the people left to meet and where they stand, and T opens the
+Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
   that the quest can be taken or turned in, or says why not in a chat line from nobody.
+- A click on an NPC left to meet opens `TalkWindow` (`client/ui/talk_window.h`) on what it says, a
+  page at a time. The client sends `Input`'s `hear` once, with the NPC id and the quest id, as the
+  last page shows. `World::Hear` checks reach, that the player is on the quest and that the person is
+  in the current stage, counts each person once, and sends a chat line of progress. The last page
+  also leads to the quests, wares or stories of the NPC.
+- A character has the quests with `starts` from its first login, or from the next one if it is older
+  than the quest ([Starting quests](quests.md#starting-quests)).
 - Giving up sends `Input`'s `give_up` with the quest id, once, and needs no NPC near. The world
-  removes the quest and its kills (`World::GiveUp`), and its giver shows a `!` again. Taking it again
+  removes the quest and its progress (`World::GiveUp`), and its giver shows a `!` again. Taking it again
   starts from zero. A quest the player isn't on is refused, and one turned in stays done.
 - A kill counts for each quest in progress that asks for its kind, up to the count, with a chat line
   of progress, the last naming who to go back to. The killing blow counts, as for experience and
   loot.
-- Turning in gives the experience, which heals at a new level as a kill does, and the prizes into the
-  bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
+- Turning in gives the experience, which heals at a new level as a kill does, and the gold and prizes
+  into the bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
   all of them gets none and the quest waits. A quest turned in is done and can't be taken again.
 - A flag is a short name set on a player. Turning a quest in sets the flags in its `sets`, and a
   giver gives a quest to a player with the flags in its `needs` and none of those in its `unless`,
@@ -611,7 +621,7 @@ and T opens the Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
   window. An NPC's `lines` show over its quests by that rule too (`Meets`,
   `common/content/quests.h`).
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
-  kills, those done and the player's flags, on joining and when they change, which moves them to
+  progress, those done and the player's flags, on joining and when they change, which moves them to
   their next revision.
 - They are saved with the rest of the player (see [Saving players](saving.md)).
 

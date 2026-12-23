@@ -260,8 +260,8 @@ void AddFishingLine(const Figure& angler, Vector3 bob,
 
 }  // namespace
 
-void Fx::DrawGhosts(const Characters& characters) const {
-  bool any = false;
+void Fx::DrawGhosts(const Characters& characters, Shader shader) const {
+  ghosts_.Clear();
   for (const auto& [id, cast] : casts_) {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
     for (const skills::Fx& fx : Drawn(skill.look())) {
@@ -270,12 +270,6 @@ void Fx::DrawGhosts(const Characters& characters) const {
       if (fx.kind() != skills::Fx::GHOSTS || cast.time < from ||
           cast.time > from + span + kGhostGap * fx.count()) {
         continue;
-      }
-      if (!any) {
-        rlDrawRenderBatchActive();
-        rlDisableDepthMask();
-        BeginBlendMode(BLEND_ALPHA);
-        any = true;
       }
       const Color color = GetColor(fx.color());
       for (int k = static_cast<int>(fx.count()); k >= 1; --k) {
@@ -301,15 +295,21 @@ void Fx::DrawGhosts(const Characters& characters) const {
             1.0f - static_cast<float>(k) / static_cast<float>(fx.count() + 1);
         characters.DrawGhost(
             ghost,
-            Fade(color, 0.45f * fade * static_cast<float>(color.a) / 255.0f));
+            Fade(color, 0.45f * fade * static_cast<float>(color.a) / 255.0f),
+            ghosts_);
       }
     }
   }
-  if (any) {
-    rlDrawRenderBatchActive();
-    EndBlendMode();
-    rlEnableDepthMask();
+  if (ghosts_.empty()) {
+    return;
   }
+  ghosts_.Send(Instances::Order::kAsAdded);
+  rlDrawRenderBatchActive();
+  rlDisableDepthMask();
+  BeginBlendMode(BLEND_ALPHA);
+  ghosts_.Draw(shader);
+  EndBlendMode();
+  rlEnableDepthMask();
 }
 
 void Fx::Follow(Cast& cast, const skills::Look& look,

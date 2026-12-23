@@ -156,6 +156,9 @@ void LocalConnection::Send(const protocol::Input& input) {
     done.Update(
         world_.TakeQuest(kYou, input.take().npc(), input.take().quest()));
   }
+  if (input.has_hear()) {
+    done.Update(world_.Hear(kYou, input.hear().npc(), input.hear().quest()));
+  }
   if (input.has_turn_in()) {
     done.Update(
         world_.TurnIn(kYou, input.turn_in().npc(), input.turn_in().quest()));

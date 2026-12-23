@@ -2126,6 +2126,137 @@ TEST(World, GivesAQuestOnceAnotherSetsTheFlagItNeeds) {
   EXPECT_TRUE(world.TakeQuest(1, guard, 2).ok());
 }
 
+namespace {
+
+constexpr uint32_t kFaces = 4;
+
+std::shared_ptr<const nanommo::Content> Town() {
+  nanommo::Content content = *nanommo::testing::With(
+      nanommo::testing::Gear(), {}, Looted(), nanommo::testing::Faces());
+  content.npcs = nanommo::testing::Townsfolk();
+  return std::make_shared<const nanommo::Content>(std::move(content));
+}
+
+struct People {
+  uint32_t storyteller;
+  uint32_t guard;
+  uint32_t healer;
+};
+
+People Settle(nanommo::World& world) {
+  return {
+      .storyteller = world.Spawn(
+          nanommo::Npc{.name = "Storyteller", .kind = 5, .x = 1.0f}),
+      .guard = world.Spawn(nanommo::Npc{.name = "Guard", .kind = 1, .x = 3.0f}),
+      .healer =
+          world.Spawn(nanommo::Npc{.name = "Healer", .kind = 3, .x = -3.0f})};
+}
+
+}  // namespace
+
+TEST(World, CountsEachPersonOnceForAQuestToMeetThem) {
+  nanommo::World world(1, nanommo::Terrain(), Town());
+  const People people = Settle(world);
+  world.Join(1, {});
+  world.Join(2, {.x = -4.0f});
+
+  EXPECT_EQ(world.Hear(1, people.guard, kFaces).message(),
+            "There's somebody else to meet first.");
+  EXPECT_EQ(world.Hear(2, people.storyteller, kFaces).message(),
+            "You're too far away to talk to the Storyteller.");
+  ASSERT_TRUE(world.Hear(1, people.storyteller, kFaces).ok());
+  EXPECT_EQ(world.Hear(1, people.storyteller, kFaces).message(),
+            "You've met the Storyteller already.");
+  EXPECT_EQ(world.players().at(1).quests.at(kFaces), 0b001u);
+  ASSERT_TRUE(world.Hear(1, people.healer, kFaces).ok());
+  EXPECT_EQ(world.players().at(1).quests.at(kFaces), 0b101u);
+  EXPECT_EQ(world.TurnIn(1, people.storyteller, kFaces).message(),
+            "Faces has 3 people to meet, and you've met 2.");
+  ASSERT_TRUE(world.Hear(1, people.guard, kFaces).ok());
+  EXPECT_EQ(QuestLines(world),
+            (std::vector<std::string>{
+                "You've met 1 of 3 for Faces.", "You've met 2 of 3 for Faces.",
+                "You've met them all for Faces. Go back to the Storyteller."}));
+  EXPECT_EQ(world.players().at(2).quests.at(kFaces), 0u);
+}
+
+TEST(World, HearsNobodyOutForAQuestTheyArentIn) {
+  nanommo::World world(1, nanommo::Terrain(), Town());
+  const People people = Settle(world);
+  const uint32_t merchant =
+      world.Spawn(nanommo::Npc{.name = "Merchant", .kind = 2, .x = 2.0f});
+  world.Join(1, {});
+
+  EXPECT_EQ(world.Hear(1, merchant, kFaces).message(),
+            "Nobody here has a word on that quest.");
+  EXPECT_EQ(world.Hear(1, people.guard, 9).message(),
+            "Nobody here has a word on that quest.");
+  ASSERT_TRUE(world.GiveUp(1, kFaces).ok());
+  EXPECT_EQ(world.Hear(1, people.storyteller, kFaces).message(),
+            "You're not on Faces.");
+}
+
+TEST(World, KillsDontCountForAQuestToMeetPeople) {
+  nanommo::World world(1, nanommo::Terrain(), Town());
+  world.Join(1, {});
+  Kill(world, 1);
+  EXPECT_EQ(world.players().at(1).quests.at(kFaces), 0u);
+  EXPECT_TRUE(QuestLines(world).empty());
+}
+
+TEST(World, TurnsInAQuestToMeetPeopleForItsGold) {
+  nanommo::World world(1, nanommo::Terrain(), Town());
+  const People people = Settle(world);
+  nanommo::Player alice = With(1, true);
+  alice.quests[kFaces] = 0b111;
+  world.Join(1, alice);
+  const uint32_t experience = world.players().at(1).experience;
+  const uint64_t gold = world.players().at(1).inventory.items().gold();
+
+  ASSERT_TRUE(world.TurnIn(1, people.storyteller, kFaces).ok());
+  EXPECT_EQ(world.players().at(1).experience, experience + 100);
+  EXPECT_EQ(world.players().at(1).inventory.items().gold(), gold + 50);
+  EXPECT_EQ(QuestLines(world),
+            std::vector<std::string>{
+                "You've done Faces, for 100 experience and 50 gold."});
+  EXPECT_EQ(world.TakeQuest(1, people.storyteller, kFaces).message(),
+            "You've done Faces already.");
+}
+
+TEST(World, GivesAStartingQuestOnceToNewAndOldPlayers) {
+  nanommo::World world(1, nanommo::Terrain(), Town());
+  const People people = Settle(world);
+  world.Join(1, {});
+  nanommo::Player old = With(1, true);
+  old.quests_done = {1};
+  old.flags = {"bones"};
+  world.Join(2, old);
+  EXPECT_EQ(world.players().at(1).quests,
+            (std::map<uint32_t, uint32_t>{{kFaces, 0}}));
+  EXPECT_EQ(world.players().at(2).quests,
+            (std::map<uint32_t, uint32_t>{{kFaces, 0}}));
+  EXPECT_EQ(world.TakeQuest(1, people.storyteller, kFaces).message(),
+            "You're on Faces already.");
+
+  ASSERT_TRUE(world.Hear(1, people.storyteller, kFaces).ok());
+  const nanommo::Player saved = world.players().at(1);
+  world.Leave(1);
+  world.Join(1, saved);
+  EXPECT_EQ(world.players().at(1).quests.at(kFaces), 0b001u);
+}
+
+TEST(World, GivesAStartingQuestBackOnlyWhenAsked) {
+  nanommo::World world(1, nanommo::Terrain(), Town());
+  const People people = Settle(world);
+  world.Join(1, {});
+  ASSERT_TRUE(world.GiveUp(1, kFaces).ok());
+  const nanommo::Player saved = world.players().at(1);
+  world.Leave(1);
+  world.Join(1, saved);
+  EXPECT_TRUE(world.players().at(1).quests.empty());
+  EXPECT_TRUE(world.TakeQuest(1, people.storyteller, kFaces).ok());
+}
+
 TEST(World, RecordsWhatPlayersDoForTheAnalytics) {
   nanommo::World world(
       1, nanommo::Terrain(),

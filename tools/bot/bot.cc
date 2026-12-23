@@ -493,6 +493,8 @@ void Bot::Wander() {
           UseASkill(*input);
         } else if (errand_->kind == Errand::Kind::kTake) {
           *input->mutable_take() = errand_->quest;
+        } else if (errand_->kind == Errand::Kind::kHear) {
+          *input->mutable_hear() = errand_->quest;
         } else if (errand_->kind == Errand::Kind::kSwear) {
           // The herald may have come into view on the way.
           const std::optional<Errand> oath =

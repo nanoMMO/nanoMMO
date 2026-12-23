@@ -306,20 +306,26 @@ float Trailing(const char* id, float share) {
   constexpr float kWaits = 0.35f;
   constexpr float kFalls = 0.9f;
   ImGuiStorage* kept = ImGui::GetStateStorage();
-  float* behind = kept->GetFloatRef(ImGui::GetID(id), share);
+  const ImGuiID behind_id = ImGui::GetID(id);
   ImGui::PushID(id);
-  float* waited = kept->GetFloatRef(ImGui::GetID("waited"), 0.0f);
-  float* last = kept->GetFloatRef(ImGui::GetID("last"), share);
+  const ImGuiID waited_id = ImGui::GetID("waited");
+  const ImGuiID last_id = ImGui::GetID("last");
   ImGui::PopID();
   const float seconds = std::min(ImGui::GetIO().DeltaTime, 0.1f);
-  *waited = share < *last ? 0.0f : *waited + seconds;
-  *last = share;
-  if (share >= *behind) {
-    *behind = share;
-  } else if (*waited > kWaits) {
-    *behind = std::max(share, *behind - kFalls * seconds);
+  // By value, since an insertion moves what GetFloatRef() points to.
+  float behind = kept->GetFloat(behind_id, share);
+  const float waited = share < kept->GetFloat(last_id, share)
+                           ? 0.0f
+                           : kept->GetFloat(waited_id) + seconds;
+  if (share >= behind) {
+    behind = share;
+  } else if (waited > kWaits) {
+    behind = std::max(share, behind - kFalls * seconds);
   }
-  return *behind;
+  kept->SetFloat(behind_id, behind);
+  kept->SetFloat(waited_id, waited);
+  kept->SetFloat(last_id, share);
+  return behind;
 }
 
 void Stir(bool busy, float seconds) {

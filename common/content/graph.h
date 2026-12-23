@@ -20,7 +20,8 @@ inline constexpr char kNewPlayer[] = "A new player";
 absl::Status AddContentGraph(const Content& content,
                              smollergraph::Graph& graph);
 
-/// A line per unreachable node, and per quest with an unreachable monster.
+/// A line per unreachable node, and per quest with an unreachable monster or
+/// NPC to meet.
 absl::StatusOr<std::vector<std::string>> Unreachable(
     const smollergraph::Graph& graph);
 

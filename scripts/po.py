@@ -357,6 +357,11 @@ def from_content():
         for key, quest in read_text_format("data/quests.txtpb")
         if key == "quests"
     }
+    for key, spawn in read_text_format("data/npcs.txtpb"):
+        if key == "spawns" and field(spawn, "where"):
+            add("data/npcs.txtpb", f"npc {field(spawn, 'kind')}",
+                field(spawn, "where"),
+                "Where someone stands, after their name.")
     for path, list_field, kind, note in CONTENT:
         for key, each in read_text_format(path):
             if key != list_field:
@@ -384,6 +389,18 @@ def from_content():
             if kind == "quest" and field(each, "text"):
                 add(path, context, field(each, "text"),
                     "What a quest's giver says, giving it.")
+            if kind == "quest":
+                for key, meet in each:
+                    if key != "meet":
+                        continue
+                    for part, page in meet:
+                        if part == "text":
+                            add(path, context, page,
+                                "What someone says once the quest's player "
+                                "comes to meet them.")
+                if field(each, "thanks"):
+                    add(path, context, field(each, "thanks"),
+                        "What a quest's giver says once it's done.")
             if kind == "npc":
                 for key, line in each:
                     if key == "lines" and field(line, "text"):

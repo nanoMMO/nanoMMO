@@ -48,6 +48,9 @@ constexpr int kDown = Cloth::kDown;
 constexpr int kCarried = Cloth::kMantle * kAcross;
 
 constexpr std::size_t kAlone = 6;
+// A cloak, which is shaded as a figure above 0.5, with less gleam.
+constexpr float kRimmed = 0.6f;
+
 constexpr float kSeen = 60.0f;
 constexpr float kClose = 18.0f;
 constexpr float kJump = 1.0f;
@@ -618,9 +621,7 @@ std::vector<Vector3> Spread(std::vector<Vector3> points) {
 
 }  // namespace
 
-Cloaks::Cloaks(const ItemTable& items, Shader shader)
-    : material_(LoadMaterialDefault()) {
-  material_.shader = shader;
+Cloaks::Cloaks(const ItemTable& items) {
   for (const auto& [id, item] : items.by_id) {
     if (item.look().has_cloak()) {
       looks_[id] = item.look();
@@ -636,8 +637,6 @@ Cloaks::Cloaks(const ItemTable& items, Shader shader)
     }
   }
 }
-
-Cloaks::~Cloaks() { MemFree(material_.maps); }
 
 void Cloaks::Update(const std::vector<Figure>& figures,
                     const Characters& characters,
@@ -731,25 +730,27 @@ void Cloaks::Update(const std::vector<Figure>& figures,
   worn_ = std::move(worn);
 }
 
-void Cloaks::Draw(const Figure& figure, Color color) const {
+void Cloaks::Draw(const Figure& figure, Color color, Instances& into) const {
   const auto worn = worn_.find(Who(figure));
   for (const uint32_t item : figure.wearing) {
     const auto look = looks_.find(item);
     if (look == looks_.end()) {
       continue;
     }
-    material_.maps[MATERIAL_MAP_DIFFUSE].color =
-        !figure.body && look->second.dyed() ? color : WHITE;
     if (!figure.body) {
-      DrawMesh(*pictures_.at(item), material_, MatrixIdentity());
+      into.Add(*pictures_.at(item), MatrixIdentity(),
+               {.color = look->second.dyed() ? color : WHITE,
+                .dissolve = figure.dissolve,
+                .rimmed = kRimmed});
     } else if (worn != worn_.end() && worn->second.item == item) {
       const Worn& cloak = worn->second;
       const Vector3 from = Vector3Negate(cloak.position);
       const Vector3& to = figure.position;
-      DrawMesh(*cloak.mesh, material_,
+      into.Add(*cloak.mesh,
                MatrixTranslate(from.x, from.y, from.z) *
                    MatrixRotateY(figure.yaw - cloak.yaw) *
-                   MatrixTranslate(to.x, to.y, to.z));
+                   MatrixTranslate(to.x, to.y, to.z),
+               {.dissolve = figure.dissolve, .rimmed = kRimmed});
     }
   }
 }

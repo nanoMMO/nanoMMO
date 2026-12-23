@@ -6,6 +6,8 @@
 
 #include "gtest/gtest.h"
 
+#include "common/terrain/lands.h"
+
 namespace {
 nanommo::protocol::World WorldWith(float x, float z, float yaw,
                                    nanommo::protocol::Motion motion) {
@@ -233,6 +235,31 @@ TEST(Animator, KnowsWhichQuestsAnNpcGives) {
   const auto figures = nanommo::Animator(content).Update(world, 0.1f);
   ASSERT_EQ(figures.size(), 1u);
   EXPECT_EQ(figures[0].quests, (std::vector<uint32_t>{2}));
+}
+
+TEST(Animator, KnowsWhichQuestsAskForAnNpcInTheirLand) {
+  nanommo::protocol::World world;
+  nanommo::protocol::Npc* npc = world.add_npcs();
+  npc->set_id(1);
+  npc->set_kind(5);
+  nanommo::Content content;
+  content.quests = *nanommo::ParseQuests(R"pb(
+    quests {
+      id: 4
+      giver: 5
+      land: "Meadows"
+      meet { npc: 5 text: "Hello!" }
+      meet { npc: 1 text: "Mind the gate." }
+    }
+  )pb");
+  nanommo::Animator animator(content);
+
+  world.set_land(nanommo::LandNamed("Meadows"));
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].meets, (std::vector<uint32_t>{4}));
+  EXPECT_EQ(animator.Update(world, 0.1f)[0].quests, (std::vector<uint32_t>{4}));
+  world.set_land(nanommo::LandNamed("Ashlands"));
+  EXPECT_TRUE(animator.Update(world, 0.1f)[0].meets.empty());
+  EXPECT_TRUE(animator.Update(world, 0.1f)[0].quests.empty());
 }
 
 TEST(Animator, StartsASkillAgainWhenItsCastAgain) {
