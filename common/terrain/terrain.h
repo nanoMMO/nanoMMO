@@ -209,6 +209,8 @@ struct Footprint {
   float half_z = 0.0f;
   float yaw = 0.0f;
   bool round = false;
+  /// The ground shows under what stands there.
+  bool clear = false;
   /// Town gate the position is relative to, or -1 for the land's center.
   int way = -1;
 };

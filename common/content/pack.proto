@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package nanommo.pack;
 
+import "common/content/automatons.proto";
 import "common/content/campus.proto";
 import "common/content/factions.proto";
 import "common/content/figures.proto";
@@ -29,4 +30,5 @@ message Pack {
   repeated skills.Skill designs = 11;
   world.World world = 12;
   skills.Emotes emotes = 13;
+  automatons.Automatons automatons = 14;
 }

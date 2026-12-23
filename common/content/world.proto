@@ -307,6 +307,54 @@ message Well {
   optional uint32 bucket = 8;
 }
 
+// Stone basin with bowls over it on a stem. The water falls from each bowl into
+// the one below.
+//
+//        |  ornament
+//      \_|_/      bowls[1]
+//    \___|___/    bowls[0]
+//   |____|____|   rim, `radius` out
+message Fountain {
+  message Bowl {
+    // From the middle to the lip.
+    float radius = 1;
+    // Of the lip above the ground.
+    float height = 2;
+  }
+  enum Ornament {
+    NONE = 0;
+    // Bronze heron with a lantern in its beak, lit at night.
+    HERON = 1;
+  }
+  // To the outside of the basin's rim.
+  optional float radius = 1;
+  // Of the rim above the ground.
+  optional float rim = 2;
+  // From the lowest up, up to 4. Two if empty.
+  repeated Bowl bowls = 3;
+  optional Ornament ornament = 4;
+  // Number of coins on the bottom, up to 200.
+  optional uint32 coins = 5;
+  // Moss on the stones, [0, 1].
+  optional float moss_share = 6;
+  optional uint32 stone = 7;
+  optional uint32 moss = 8;
+  // Bottom of the basin, seen through the water.
+  optional uint32 tiles = 9;
+  optional uint32 metal = 10;
+}
+
+// Clockwork figure of automatons.txtpb.
+message Automaton {
+  string name = 1;
+  // Of its feet above the ground. Above 0 it hangs on a wall, and has no
+  // footprint.
+  optional float lift = 2;
+  // Size of the footprint. Round without `deep`.
+  optional float across = 3;
+  optional float deep = 4;
+}
+
 // At a town gate it takes the width of the gate and faces out.
 message Gatehouse {
   enum Way {
@@ -498,6 +546,8 @@ message Building {
     ClockTower clock_tower = 14;
     Lamp lamp = 15;
     Prop prop = 16;
+    Fountain fountain = 17;
+    Automaton automaton = 18;
   }
   reserved 11;
   reserved "christmas_tree";

@@ -43,6 +43,7 @@ std::map<uint32_t, Entry> Indexed(
 absl::StatusOr<std::string> PackContent(const Content& content,
                                         const ContentKey& key) {
   pack::Pack pack;
+  *pack.mutable_automatons() = content.automatons;
   *pack.mutable_campus() = content.campus;
   AddAll(content.factions, *pack.mutable_factions()->mutable_factions());
   *pack.mutable_figures() = content.figures;
@@ -106,7 +107,8 @@ absl::StatusOr<Content> ReadPack(const std::string& path,
   for (const monsters::Body& body : pack.monsters().bodies()) {
     bodies.emplace(body.name(), body);
   }
-  Content content{.campus = pack.campus(),
+  Content content{.automatons = pack.automatons(),
+                  .campus = pack.campus(),
                   .emotes = Indexed(pack.emotes().emotes()),
                   .factions = Indexed(pack.factions().factions()),
                   .figures = pack.figures(),
