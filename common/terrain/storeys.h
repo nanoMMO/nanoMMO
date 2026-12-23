@@ -12,9 +12,10 @@ namespace nanommo {
 /// Angle in turns, [0, 1). 0 is east, 0.25 south. The same on all machines.
 float TurnOf(float x, float z);
 
-/// Walkable surface of a storey, a rectangle or a ring sector. Meters.
+/// Walkable surface of a storey, a rectangle, a ring sector or an outline.
+/// Meters.
 struct Floor {
-  enum class Rise { kNone, kEast, kSouth, kTurn };
+  enum class Rise { kNone, kEast, kSouth, kTurn, kAlong };
 
   int storey = 0;
   bool round = false;
@@ -37,6 +38,11 @@ struct Floor {
   bool hole = false;
   /// Leaves a hole in the ground open to swimmers, as under a bridge.
   bool spans = false;
+  /// Corners of a polygon in order, which replaces the rectangle.
+  std::vector<std::array<float, 2>> outline;
+  /// Rise::kAlong. Evenly spaced from (x0, z0) to (x1, z1), linear in between
+  /// and constant across. Two are a slope in any direction, more an arch.
+  std::vector<float> profile;
 
   bool Has(float x, float z) const;
   float Height(float x, float z) const;
@@ -60,6 +66,8 @@ struct Obstacle {
   bool whole = false;
   /// Doesn't block sight, attacks or the camera, as with a rail.
   bool open = false;
+  /// Unit vector of a box's x axis.
+  std::array<float, 2> along = {1.0f, 0.0f};
 
   /// Horizontal distance in meters, 0 inside.
   float Away(float at_x, float at_z) const;
@@ -94,16 +102,28 @@ struct Cover {
   std::optional<float> Height(float at_x, float at_z) const;
 };
 
+/// One structure, such as a castle or a bridge.
 struct StoreyPlan {
   std::vector<Floor> floors;
   std::vector<Obstacle> solids;
   std::vector<Doorway> doorways;
   std::vector<Cover> covers;
-  /// Entrances at ground level, used by Paths::Route().
+  /// Entrances at ground level, used by Paths::Route(). Paths also cross a
+  /// structure with several. Empty if the ground doesn't lead to its floors.
   std::vector<std::array<float, 2>> ways_in;
 };
 
-/// Floors, walls and roofs of a castle, on top of the terrain's height field.
+/// Floors, walls and roofs of a land's structures, on top of the terrain's
+/// height field. Each structure is a site with a grid. Sites can overlap if
+/// their storeys differ.
+///
+/// ```
+///   castle --PlanOf()--+
+///   bridges -----------+--> StoreyPlan, ... --> Storeys --> Terrain::Step()
+///   ...  --------------+                          |   |     Terrain::Meets()
+///                                                 |   +---> StoreyPaths
+///                                                 +-------> camera, picking
+/// ```
 class Storeys {
  public:
   /// Maximum height difference of a step onto another floor. Meters.
@@ -133,10 +153,55 @@ class Storeys {
     }
   };
 
-  explicit Storeys(StoreyPlan plan);
+  /// A plan with a uniform grid over it.
+  class Site {
+   public:
+    explicit Site(StoreyPlan plan);
 
-  const StoreyPlan& plan() const { return plan_; }
-  const Bounds& bounds() const { return bounds_; }
+    const StoreyPlan& plan() const { return plan_; }
+    /// Extent of the plan with a margin of 1 m.
+    const Bounds& bounds() const { return bounds_; }
+    /// Storeys with floors, ascending.
+    const std::vector<int>& storeys() const { return storeys_; }
+    /// Extent of the storey's floors.
+    Bounds BoundsOf(int storey) const;
+
+   private:
+    friend class Storeys;
+
+    int CellOf(float x, float z) const;
+    bool Through(int cell, float x, float z, float height, float room) const;
+
+    StoreyPlan plan_;
+    Bounds bounds_;
+    std::vector<int> storeys_;
+    int across_ = 0;
+    int down_ = 0;
+    // Indexes of the parts that overlap each cell.
+    std::vector<std::vector<uint16_t>> floors_in_;
+    std::vector<std::vector<uint16_t>> solids_in_;
+    std::vector<std::vector<uint16_t>> doorways_in_;
+    std::vector<std::vector<uint16_t>> covers_in_;
+  };
+
+  explicit Storeys(std::vector<StoreyPlan> plans);
+
+  /// In the order of the plans.
+  const std::vector<Site>& sites() const { return sites_; }
+
+  /// Whether a site covers the position. Elsewhere there's the ground alone.
+  bool Has(float x, float z) const {
+    for (const Site& site : sites_) {
+      if (site.bounds_.Has(x, z)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether a site is within `room` meters of the box around a segment.
+  bool Near(float from_x, float from_z, float to_x, float to_z,
+            float room) const;
 
   /// Height of the floor at the position with a tolerance of 2 cm, or nullopt.
   std::optional<float> Height(int storey, float x, float z) const;
@@ -163,33 +228,20 @@ class Storeys {
   /// Height of the highest roof or floor, or nullopt in the open.
   std::optional<float> Top(float x, float z) const;
 
-  /// Storeys with floors, ascending.
+  /// Storeys with floors on any site, ascending.
   const std::vector<int>& storeys() const { return storeys_; }
-
-  /// Extent of the storey's floors.
-  Bounds BoundsOf(int storey) const;
 
  private:
   /// Heights by storey from kLowest. NaN without a floor or ground.
   using Heights = std::array<float, kMost>;
 
-  int CellOf(float x, float z) const;
   Heights At(float x, float z, bool swims = false) const;
-  bool Through(float x, float z, float height, float room) const;
   bool Inside(float x, float y, float z, float room) const;
   bool Crosses(const std::array<float, 3>& from,
                const std::array<float, 3>& to) const;
 
-  StoreyPlan plan_;
-  Bounds bounds_;
+  std::vector<Site> sites_;
   std::vector<int> storeys_;
-  int across_ = 0;
-  int down_ = 0;
-  // Uniform grid of cells with the indexes of the overlapping parts.
-  std::vector<std::vector<uint16_t>> floors_in_;
-  std::vector<std::vector<uint16_t>> solids_in_;
-  std::vector<std::vector<uint16_t>> doorways_in_;
-  std::vector<std::vector<uint16_t>> covers_in_;
 };
 
 }  // namespace nanommo

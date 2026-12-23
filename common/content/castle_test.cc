@@ -43,7 +43,7 @@ std::string Refusal(Change change) {
 TEST(Castle, IsTheSizeOfOne) {
   const castle::Castle castle = Castle();
   EXPECT_EQ(CheckCastle(castle, "Candlemere").message(), "");
-  const Storeys::Bounds& bounds = Land().storeys()->bounds();
+  const Storeys::Bounds& bounds = Land().castle()->bounds();
   EXPECT_GT(bounds.x1 - bounds.x0, 120.0f);
   int cones = 0;
   std::set<float> tops;
@@ -71,7 +71,7 @@ TEST(Castle, HasAWayOnFootToEachOfItsRooms) {
                     kApart * static_cast<float>(j), storey};
   };
   using Spot = std::tuple<int, int, int>;
-  const auto start = storeys.plan().ways_in.at(0);
+  const auto start = land.castle()->plan().ways_in.at(0);
   const Spot first{static_cast<int>(start[0] / kApart),
                    static_cast<int>(start[1] / kApart), 0};
   std::set<Spot> seen{first};
@@ -84,7 +84,7 @@ TEST(Castle, HasAWayOnFootToEachOfItsRooms) {
       Position half = from;
       half.x += kApart / 2.0f * static_cast<float>(di);
       half.z += kApart / 2.0f * static_cast<float>(dj);
-      if (!storeys.bounds().Has(half.x.metres(), half.z.metres()) &&
+      if (!storeys.Has(half.x.metres(), half.z.metres()) &&
           from.z.metres() > start[1] + 1.0f) {
         continue;
       }
@@ -101,7 +101,7 @@ TEST(Castle, HasAWayOnFootToEachOfItsRooms) {
     }
   }
   const auto feet = [&](int storey) {
-    const Storeys::Bounds bounds = storeys.BoundsOf(storey);
+    const Storeys::Bounds bounds = land.castle()->BoundsOf(storey);
     std::pair<int, int> spots;
     for (int i = static_cast<int>(bounds.x0 / kApart);
          i <= static_cast<int>(bounds.x1 / kApart); ++i) {
@@ -126,8 +126,10 @@ TEST(Castle, HasAWayOnFootToEachOfItsRooms) {
 TEST(Castle, NoFloorIsUnderAnotherByLessThanAWalker) {
   const Terrain& land = Land();
   const Storeys& storeys = *land.storeys();
-  for (float x = storeys.bounds().x0; x < storeys.bounds().x1; x += 0.7f) {
-    for (float z = storeys.bounds().z0; z < storeys.bounds().z1; z += 0.7f) {
+  for (float x = land.castle()->bounds().x0; x < land.castle()->bounds().x1;
+       x += 0.7f) {
+    for (float z = land.castle()->bounds().z0; z < land.castle()->bounds().z1;
+         z += 0.7f) {
       std::optional<float> under;
       for (const int storey : storeys.storeys()) {
         const Position at{x, z, storey};

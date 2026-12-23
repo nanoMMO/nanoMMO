@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -17,6 +18,7 @@
 #include "common/content/skills.h"
 #include "common/content/world.h"
 #include "common/protocol/places.h"
+#include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
@@ -551,6 +553,77 @@ TEST(Swimming, GoesUnderABridgeWhileOthersWalkOverIt) {
   EXPECT_TRUE(under);
   EXPECT_LT(world.players().at(1).x, -8.0f);
   EXPECT_EQ(world.players().at(2).storey, 1);
+}
+
+TEST(Swimming, PassesUnderAFootbridgeAtTheSpotSomebodyWalksOver) {
+  const Terrain& meadows = Named("Meadows").terrain;
+  for (const Bridge& bridge : meadows.bridges()) {
+    ASSERT_GE(bridge.piles.size(), 2u);
+    const std::size_t middle = bridge.piles.size() / 2;
+    const float along =
+        (bridge.piles[middle - 1] + bridge.piles[middle]) / 2.0f;
+    const auto [x, z] = bridge.At(along, 0.0f);
+    const auto goes = [&, x = x, z = z](Position at, Place to) {
+      float closest = 10.0f;
+      Position there;
+      for (int tick = 0; tick < 400; ++tick) {
+        const float dx = to.x - at.x.metres();
+        const float dz = to.z - at.z.metres();
+        const float left = std::hypot(dx, dz);
+        if (left < 0.2f) {
+          break;
+        }
+        WalkAlong(meadows, at, dx / left, dz / left, true, kSeconds);
+        RoundOff(meadows, at);
+        const float away = std::hypot(at.x.metres() - x, at.z.metres() - z);
+        if (away < closest) {
+          closest = away;
+          there = at;
+        }
+      }
+      EXPECT_LT(std::hypot(at.x.metres() - to.x, at.z.metres() - to.z), 0.2f);
+      EXPECT_LT(closest, 0.2f);
+      return there;
+    };
+    const auto place = [&](float gone, float across) {
+      const auto [to_x, to_z] = bridge.At(gone, across);
+      return Place{.x = to_x, .z = to_z};
+    };
+    const Place left = place(along, -4.0f);
+    const Position under = goes({.x = left.x, .z = left.z}, place(along, 4.0f));
+    const Place start = place(-1.5f, 0.0f);
+    const Position over =
+        goes({.x = start.x, .z = start.z}, place(bridge.length() + 1.5f, 0.0f));
+    EXPECT_EQ(under.storey, 0);
+    EXPECT_EQ(over.storey, Bridge::kStorey);
+    EXPECT_GT(meadows.Level(over) - meadows.Level(under), 1.9f);
+    EXPECT_FALSE(meadows.Meets(under, over));
+  }
+}
+
+TEST(Swimming, ADiverWhoRisesBelowAFootbridgeStaysBelow) {
+  const Terrain& meadows = Named("Meadows").terrain;
+  const Bridge& bridge = meadows.bridges().back();
+  const std::size_t middle = bridge.piles.size() / 2;
+  const float along = (bridge.piles[middle - 1] + bridge.piles[middle]) / 2.0f;
+  for (const float drift : {0.0f, 0.4f}) {
+    const auto [x, z] = bridge.At(along, -0.8f);
+    const auto [to_x, to_z] = bridge.At(along, 0.2f);
+    Position at{.x = x, .z = z, .height = -1.0f};
+    ASSERT_TRUE(meadows.Swims(at));
+    ASSERT_LT(meadows.Clamped(at).height, Coordinate(-0.8f));
+    for (int tick = 0; tick < 100; ++tick) {
+      const bool under = bridge.Away(at.x.metres(), at.z.metres(), 0.0f) == 0;
+      WalkAlong(meadows, at, under ? drift * (to_x - x) : 0.0f,
+                under ? drift * (to_z - z) : 0.0f, false, kSeconds, nullptr, {},
+                1.0f);
+      RoundOff(meadows, at);
+      ASSERT_EQ(at.storey, 0) << tick;
+      ASSERT_LE(meadows.Level(at), -meadows.shape().liquid.floats + 0.01f);
+    }
+    EXPECT_EQ(at.height, Coordinate());
+    EXPECT_TRUE(meadows.Swims(at));
+  }
 }
 
 TEST(Swimming, ABridgesPiersAreInTheWay) {

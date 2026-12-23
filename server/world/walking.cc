@@ -110,7 +110,9 @@ Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate) {
 
 void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
           Coordinate to_z, const Built* built, float deepest) {
-  if (terrain.storeys() == nullptr) {
+  if (terrain.storeys() == nullptr ||
+      !terrain.storeys()->Near(at.x.metres(), at.z.metres(), to_x.metres(),
+                               to_z.metres(), 0.0f)) {
     Step(terrain, at, to_x, to_z, built, deepest);
     return;
   }
@@ -171,7 +173,9 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
 
 void RoundOff(const Terrain& terrain, Position& at, const Built* built) {
   at.height = Coordinate::FromCentimetres(at.height.centimetres());
-  if (terrain.storeys() == nullptr) {
+  if (terrain.storeys() == nullptr ||
+      !terrain.storeys()->Near(at.x.metres(), at.z.metres(), at.x.metres(),
+                               at.z.metres(), kRounded)) {
     return;
   }
   // Centimeters, enough to back out of a corner.

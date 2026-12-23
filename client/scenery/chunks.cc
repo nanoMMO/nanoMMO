@@ -16,6 +16,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/firs.h"
+#include "client/scenery/footbridge.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
@@ -296,6 +297,17 @@ std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
     for (const HungLine& line : parts.lines) {
       HangLine(trim[j, i], line);
     }
+  }
+
+  for (const Footbridge& bridge : BuildFootbridges(terrain, own)) {
+    const auto [j, i] = square(bridge.at.x, bridge.at.z);
+    AddFaces(grid[j, i], bridge.parts.solid, MatrixIdentity(), WHITE);
+    AddFaces(trim[j, i], bridge.parts.trim, MatrixIdentity(), WHITE);
+    AddFaces(patches[{static_cast<int>(std::floor(bridge.at.z / kPatch)),
+                      static_cast<int>(std::floor(bridge.at.x / kPatch))}]
+                 .triangles,
+             bridge.parts.fine, MatrixIdentity(), WHITE);
+    AddLeaves(grid[j, i], stands[j, i], bridge.leaves);
   }
 
   for (const world::Landmark& landmark : own.landmarks()) {

@@ -2,7 +2,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <memory>
 #include <numbers>
 
 #include "gtest/gtest.h"
@@ -32,7 +31,7 @@ Terrain Winding() {
                            .rise = Floor::Rise::kTurn});
   }
   IslandShape shape;
-  shape.storeys = std::make_shared<Storeys>(plan);
+  shape.storeys = {plan};
   return {1, shape};
 }
 

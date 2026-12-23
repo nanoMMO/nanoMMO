@@ -11,6 +11,7 @@
 
 #include "absl/log/check.h"
 
+#include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/storeys.h"
 
@@ -313,12 +314,18 @@ struct IslandShape {
   Crag crag;
   std::vector<Pad> pads;
   Crossing crossing;
-  /// Floors and walls of the castle, or nullptr.
-  std::shared_ptr<const Storeys> storeys;
+  /// Floors and walls above the ground, a plan for each structure. The castle's
+  /// is the first if there's a crag.
+  std::vector<StoreyPlan> storeys;
+  /// Without the end heights and the piles.
+  std::vector<Bridge> bridges;
   std::vector<Footprint> buildings;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
 };
+
+/// Height of the land before the bridges level it.
+float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z);
 
 /// Height field and static collision of a land. Deterministic, which lets the
 /// server and the clients generate it from the seed instead of sending it.
@@ -373,8 +380,18 @@ class Terrain {
   /// Whether a player can swim there, afloat.
   bool Swimmable(float x, float z) const;
 
-  /// nullptr without a castle.
-  const Storeys* storeys() const { return shape_.storeys.get(); }
+  /// nullptr if the land has the ground alone.
+  const Storeys* storeys() const { return storeys_.get(); }
+
+  /// The castle's part of storeys(), or nullptr.
+  const Storeys::Site* castle() const {
+    return shape_.crag.top > 0.0f && storeys_ != nullptr
+               ? &storeys_->sites().front()
+               : nullptr;
+  }
+
+  /// Resolved bridges. Their plans follow those of the shape in storeys().
+  const std::vector<Bridge>& bridges() const { return bridges_; }
 
   /// Height of the storey's floor, or of the ground if it has none there.
   float Height(Position at) const;
@@ -497,6 +514,8 @@ class Terrain {
   float edge() const { return half_size() - 0.5f; }
 
  private:
+  /// Levels the ground at both ends of a bridge and sets its heights.
+  void Resolve(Bridge& bridge);
   void Plant();
   bool InATree(float x, float z) const;
   /// Passable() without the town wall. `ground` is Height(x, z).
@@ -508,6 +527,9 @@ class Terrain {
 
   uint32_t seed_ = 0;
   IslandShape shape_;
+  std::vector<Bridge> bridges_;
+  // Shared by copies of the terrain.
+  std::shared_ptr<const Storeys> storeys_;
   /// Center and radius of the old wood. Radius 0 for none.
   float wood_x_ = 0.0f;
   float wood_z_ = 0.0f;

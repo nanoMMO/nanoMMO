@@ -946,7 +946,8 @@ The coast, the hills, the trees and the roads are cut in ink on a texture of 6 p
 512 m across, or 4 on a phone, and both maps lay that over a sheet of paper (`LandMap`,
 `client/ui/map.h`). A town comes from its entry in the world file (`CutTown` in `town_print.cc`), with its
 streets and squares as one shape, its wall as stakes or stones, and a small shape to a building, which goes
-by the building's kind. Lamps, flags and props are left out.
+by the building's kind. Lamps, flags and props are left out. A bridge is drawn over the river with its
+planks and rails, a little wider than it is (`CutBridges`).
 
 A castle is on a second texture over the land's (`CutCastle` in `castle_print.cc`), at 6 pixels a
 meter, and it comes from the floors, walls and roofs that players walk in
@@ -1025,7 +1026,7 @@ contacts ------------> impact or hit sound -+
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
   (`SurfaceAt` in `client/scenery/ground.h`), mapped per biome (`underfoot` in the
   [world file](world.md#biomes), `SoundOf`). On a [castle's](castles.md) floors and under its roofs it's
-  stone.
+  stone, and on a [bridge](#bridges) wood.
 
 | Ground | Step |
 |---|---|
@@ -1356,6 +1357,25 @@ off the camera and is gone at 0.7 m. A click goes through a knot that stands bet
 A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
 (`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
 
+### Bridges
+
+`BuildFootbridges` (`client/scenery/footbridge.cc`) builds the mesh of each of the land's
+[bridges](island.md#bridges) from the deck that players walk on, with rolls from a seed that its place
+gives. The whole of it goes into the meshes of the chunk that its middle is in.
+
+| Part | How it's made |
+|---|---|
+| Deck | Planks 17 to 33 cm wide laid across, with gaps of 1 to 6 cm, ends that stick out by 5 to 27 cm, and a slight skew and tilt. Two are newer wood |
+| Beams | Two under the planks, hewn, with a thickness that changes along them |
+| Rails | Posts about every 1.9 m that lean a little, a handrail that dips between them and lies on their inside, a thinner rail at half the height, and one or two braces in most bays |
+| Piles | Round logs, darker and green up to 16 to 26 cm over the water, with a beam across their heads, a cross between the two of a pair and struts up to the beams |
+| Ends | Stones along the bank at both sides, and a taller post with a lantern of the town's kind on opposite sides |
+| Growth | Moss from the ends of some planks inward, in some seams and on some posts, more of it in damp stretches, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
+
+The planks, rails, piles and posts cast shadows and show in the river's mirror. The nails, cracks and moss
+are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with
+those of the roads (`BridgeLanterns`).
+
 ### Lamplight
 
 A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
@@ -1450,7 +1470,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 | Drawing | `Grass`, `client/scenery/grass.h` with `grass.vert` and `grass.frag` | Picks the tiles in sight, and places, bends and lights their blades |
 
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
-  boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
+  boulders, gates, campfires, falls, bridges, roads, buildings, the town with its wall and the trodden ways in.
   The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
   nearest trunk or stone wall is, up to 2 m, by which blades keep out of it and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
@@ -1495,7 +1515,7 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 
 | Part | Where | What it does |
 |---|---|---|
-| What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
+| What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, bridges, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
 | Where a kind grows | `Habitat` and `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
 | What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows three meshes of a kind from its shape in the world file, and a plainer one for afar |
 | Drawing | `Undergrowth`, `client/scenery/undergrowth.h` with `plants.vert` | Picks the plants in sight and draws those of a mesh together, as instances |
@@ -1896,6 +1916,7 @@ which Original leaves unread.
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
+| Wood | a low knock of the board that the hollow under it answers, and now and then a creak |
 | Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
 | Clouds over the land | A ball in two tones |
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
@@ -2132,7 +2153,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   there too, while the light's colour follows the real sun. The shadows fade out towards the map's edge
   and, smoothly, as the sun goes down from about 6° to about 1° above the horizon, and they
   multiply with the clouds' shadows. A figure keeps a lighter dark patch at its feet, which is as
-  dark as before when shadows are off.
+  dark as before when shadows are off. Water takes the shadows of what stands over it from the same map
+  with four reads (`Sunned` in `sea.frag`), at a place that the slope of its waves moves, which gives the
+  shadow a wavering edge. A shadow leaves 55% of the light on the water.
 - Water mirrors what stands round it. After the shadow map, `Renderer::DrawReflections` draws the
   world from the camera turned upside down under the water (`Mirrored`,
   `client/render/reflections.h`), into a half-float picture half as wide and high as the frame, which

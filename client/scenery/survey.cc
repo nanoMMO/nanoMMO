@@ -113,6 +113,16 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
              }
            });
   }
+  for (const Bridge& bridge : terrain.bridges()) {
+    constexpr float kBeside = 0.8f;
+    const auto [x, z] = bridge.At(bridge.length() / 2.0f, 0.0f);
+    Around(x, z, bridge.length() / 2.0f + 2.0f,
+           [&](std::size_t k, float at_x, float at_z, float) {
+             if (bridge.Away(at_x, at_z, 0.0f) < kBeside) {
+               taken_[k] = 1;
+             }
+           });
+  }
   if (terrain.town() > 0.0f) {
     const Town& town = terrain.shape().town;
     const float reach = terrain.town() * (1.0f + town.bulge) + kWallRoom;
