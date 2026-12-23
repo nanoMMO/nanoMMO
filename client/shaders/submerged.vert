@@ -10,13 +10,17 @@ uniform float seconds;
 // In meters, the waves' and the liquid's.
 uniform float height;
 out vec3 world;
+// In meters, how far under the surface.
+out float under;
 
 #include "instances.glsl"
 
 void main() {
   world = PlaceAt(InstancePlace(), vertexPosition);
   vec3 seen = world;
-  float sway = 0.07 * min(max(-world.y, 0.0), 1.5);
+  vec3 water = InstanceTexel(3).xyz;
+  under = dot(water, vec3(world.x, 1.0, world.z)) - world.y;
+  float sway = 0.07 * clamp(under, 0.0, 1.5);
   seen.xz += sway * vec2(sin(world.z * 3.1 + seconds * 2.1),
                          sin(world.x * 2.7 - seconds * 1.7));
   gl_Position = mvp * vec4(seen, 1.0);

@@ -80,6 +80,7 @@ Atmosphere Underwater(Atmosphere air, const Liquid& liquid, float down) {
   air.fog_far = kSight;
   air.haze = 0.0f;
   air.sea_glow = {};
+  air.lamplight = 0.0f;
   air.wetness = 0.0f;
   air.raining = 0.0f;
   air.cloudiness = 0.0f;
@@ -87,6 +88,11 @@ Atmosphere Underwater(Atmosphere air, const Liquid& liquid, float down) {
   air.aurora = 0.0f;
   air.rainbow = 0.0f;
   return air;
+}
+
+float LightUnder(const Atmosphere& water) {
+  const float light = 1.5f * Luma(water.sunlight);
+  return std::clamp(light * light, 0.05f, 1.0f);
 }
 
 void DrawShafts(const Camera3D& camera, const Atmosphere& water, float clock) {
@@ -101,7 +107,7 @@ void DrawShafts(const Camera3D& camera, const Atmosphere& water, float clock) {
   const Vector3 down = Vector3Normalize(
       {-0.6f * from[0], -std::max(from[1], 0.6f), -0.6f * from[2]});
   const Vector3 eye = camera.position;
-  const float strength = 34.0f * std::min(1.5f * Luma(water.sunlight), 1.0f);
+  const float strength = 34.0f * LightUnder(water);
   const auto channel = [](float value) {
     return static_cast<unsigned char>(255.0f * std::clamp(value, 0.0f, 1.0f));
   };

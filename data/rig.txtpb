@@ -471,170 +471,170 @@ crawl {
 dive {
   keys {
     ease: LINEAR
-    turns { joint: HIPS pitch: 4 }
-    turns { joint: SPINE pitch: -4 }
-    turns { joint: CHEST pitch: -7 }
-    turns { joint: HEAD pitch: -6 }
-    turns { joint: RIGHT_ARM pitch: -169 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -169 roll: 29 }
+    turns { joint: HIPS pitch: 5 }
+    turns { joint: SPINE pitch: -7 }
+    turns { joint: CHEST pitch: -12 }
+    turns { joint: HEAD pitch: -3 }
+    turns { joint: RIGHT_ARM pitch: -163 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -163 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -2 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -2 roll: -3 }
+    turns { joint: RIGHT_LEG roll: 3 }
+    turns { joint: LEFT_LEG roll: -3 }
     turns { joint: RIGHT_KNEE pitch: 3 }
     turns { joint: LEFT_KNEE pitch: 3 }
-    turns { bone: "RightFoot" pitch: 47 }
-    turns { bone: "LeftFoot" pitch: 47 }
+    turns { bone: "RightFoot" pitch: 30 }
+    turns { bone: "LeftFoot" pitch: 30 }
     ahead: 0.0108707
   }
   keys {
     at_ms: 125
     ease: LINEAR
-    turns { joint: HIPS pitch: 7 }
-    turns { joint: SPINE pitch: -5 }
-    turns { joint: CHEST pitch: -5 }
-    turns { joint: HEAD pitch: -8 }
-    turns { joint: RIGHT_ARM pitch: -170 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -170 roll: 29 }
+    turns { joint: HIPS pitch: 10 }
+    turns { joint: SPINE pitch: -9 }
+    turns { joint: CHEST pitch: -8 }
+    turns { joint: HEAD pitch: -6 }
+    turns { joint: RIGHT_ARM pitch: -165 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -165 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -13 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -13 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 11 }
-    turns { joint: LEFT_KNEE pitch: 11 }
-    turns { bone: "RightFoot" pitch: 47 }
-    turns { bone: "LeftFoot" pitch: 47 }
+    turns { joint: RIGHT_LEG pitch: -22 roll: 3 }
+    turns { joint: LEFT_LEG pitch: -22 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 19 }
+    turns { joint: LEFT_KNEE pitch: 19 }
+    turns { bone: "RightFoot" pitch: 29 }
+    turns { bone: "LeftFoot" pitch: 29 }
     ahead: 0.0274583
   }
   keys {
     at_ms: 250
     ease: LINEAR
-    turns { joint: HIPS pitch: 6 }
-    turns { joint: SPINE pitch: -3 }
+    turns { joint: HIPS pitch: 9 }
+    turns { joint: SPINE pitch: -5 }
     turns { joint: HEAD pitch: -12 }
-    turns { joint: RIGHT_ARM pitch: -174 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -174 roll: 29 }
+    turns { joint: RIGHT_ARM pitch: -172 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -172 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -22 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -22 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 24 }
-    turns { joint: LEFT_KNEE pitch: 24 }
-    turns { bone: "RightFoot" pitch: 53 }
-    turns { bone: "LeftFoot" pitch: 53 }
+    turns { joint: RIGHT_LEG pitch: -37 roll: 3 }
+    turns { joint: LEFT_LEG pitch: -37 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 47 }
+    turns { joint: LEFT_KNEE pitch: 47 }
+    turns { bone: "RightFoot" pitch: 40 }
+    turns { bone: "LeftFoot" pitch: 40 }
     ahead: 0.0279612
   }
   keys {
     at_ms: 375
     ease: LINEAR
-    turns { joint: HIPS pitch: 1 }
-    turns { joint: SPINE pitch: 1 }
-    turns { joint: CHEST pitch: 5 }
-    turns { joint: HEAD pitch: -16 }
-    turns { joint: RIGHT_ARM pitch: -178 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -178 roll: 29 }
+    turns { joint: HIPS pitch: 3 }
+    turns { joint: SPINE pitch: 2 }
+    turns { joint: CHEST pitch: 8 }
+    turns { joint: HEAD pitch: -18 }
+    turns { joint: RIGHT_ARM pitch: -180 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -180 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -22 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -22 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 35 }
-    turns { joint: LEFT_KNEE pitch: 35 }
-    turns { bone: "RightFoot" pitch: 62 }
-    turns { bone: "LeftFoot" pitch: 62 }
+    turns { joint: RIGHT_LEG pitch: -38 roll: 3 }
+    turns { joint: LEFT_LEG pitch: -38 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 69 }
+    turns { joint: LEFT_KNEE pitch: 69 }
+    turns { bone: "RightFoot" pitch: 57 }
+    turns { bone: "LeftFoot" pitch: 57 }
     ahead: 0.0120848
   }
   keys {
     at_ms: 500
     ease: LINEAR
-    turns { joint: HIPS pitch: -4 }
-    turns { joint: SPINE pitch: 4 }
-    turns { joint: CHEST pitch: 7 }
-    turns { joint: HEAD pitch: -18 }
-    turns { joint: RIGHT_ARM pitch: -179 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -179 roll: 29 }
+    turns { joint: HIPS pitch: -5 }
+    turns { joint: SPINE pitch: 7 }
+    turns { joint: CHEST pitch: 12 }
+    turns { joint: HEAD pitch: -21 }
+    turns { joint: RIGHT_ARM pitch: -185 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -185 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -14 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -14 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 37 }
-    turns { joint: LEFT_KNEE pitch: 37 }
-    turns { bone: "RightFoot" pitch: 69 }
-    turns { bone: "LeftFoot" pitch: 69 }
+    turns { joint: RIGHT_LEG pitch: -24 roll: 3 }
+    turns { joint: LEFT_LEG pitch: -24 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 73 }
+    turns { joint: LEFT_KNEE pitch: 73 }
+    turns { bone: "RightFoot" pitch: 70 }
+    turns { bone: "LeftFoot" pitch: 70 }
     ahead: -0.0108707
   }
   keys {
     at_ms: 625
     ease: LINEAR
-    turns { joint: HIPS pitch: -7 }
-    turns { joint: SPINE pitch: 5 }
-    turns { joint: CHEST pitch: 5 }
-    turns { joint: HEAD pitch: -16 }
-    turns { joint: RIGHT_ARM pitch: -178 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -178 roll: 29 }
+    turns { joint: HIPS pitch: -10 }
+    turns { joint: SPINE pitch: 9 }
+    turns { joint: CHEST pitch: 8 }
+    turns { joint: HEAD pitch: -18 }
+    turns { joint: RIGHT_ARM pitch: -183 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -183 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -3 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -3 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 29 }
-    turns { joint: LEFT_KNEE pitch: 29 }
-    turns { bone: "RightFoot" pitch: 69 }
-    turns { bone: "LeftFoot" pitch: 69 }
+    turns { joint: RIGHT_LEG pitch: -2 roll: 3 }
+    turns { joint: LEFT_LEG pitch: -2 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 57 }
+    turns { joint: LEFT_KNEE pitch: 57 }
+    turns { bone: "RightFoot" pitch: 71 }
+    turns { bone: "LeftFoot" pitch: 71 }
     ahead: -0.0274583
   }
   keys {
     at_ms: 750
     ease: LINEAR
-    turns { joint: HIPS pitch: -6 }
-    turns { joint: SPINE pitch: 3 }
+    turns { joint: HIPS pitch: -9 }
+    turns { joint: SPINE pitch: 5 }
     turns { joint: HEAD pitch: -12 }
-    turns { joint: RIGHT_ARM pitch: -174 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -174 roll: 29 }
+    turns { joint: RIGHT_ARM pitch: -176 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -176 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: 6 roll: 3 }
-    turns { joint: LEFT_LEG pitch: 6 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 16 }
-    turns { joint: LEFT_KNEE pitch: 16 }
-    turns { bone: "RightFoot" pitch: 63 }
-    turns { bone: "LeftFoot" pitch: 63 }
+    turns { joint: RIGHT_LEG pitch: 13 roll: 3 }
+    turns { joint: LEFT_LEG pitch: 13 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 29 }
+    turns { joint: LEFT_KNEE pitch: 29 }
+    turns { bone: "RightFoot" pitch: 60 }
+    turns { bone: "LeftFoot" pitch: 60 }
     ahead: -0.0279612
   }
   keys {
     at_ms: 875
     ease: LINEAR
-    turns { joint: HIPS pitch: -1 }
-    turns { joint: SPINE pitch: -1 }
-    turns { joint: CHEST pitch: -5 }
-    turns { joint: HEAD pitch: -8 }
-    turns { joint: RIGHT_ARM pitch: -170 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -170 roll: 29 }
+    turns { joint: HIPS pitch: -3 }
+    turns { joint: SPINE pitch: -2 }
+    turns { joint: CHEST pitch: -8 }
+    turns { joint: HEAD pitch: -6 }
+    turns { joint: RIGHT_ARM pitch: -168 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -168 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: 6 roll: 3 }
-    turns { joint: LEFT_LEG pitch: 6 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 5 }
-    turns { joint: LEFT_KNEE pitch: 5 }
-    turns { bone: "RightFoot" pitch: 54 }
-    turns { bone: "LeftFoot" pitch: 54 }
+    turns { joint: RIGHT_LEG pitch: 14 roll: 3 }
+    turns { joint: LEFT_LEG pitch: 14 roll: -3 }
+    turns { joint: RIGHT_KNEE pitch: 7 }
+    turns { joint: LEFT_KNEE pitch: 7 }
+    turns { bone: "RightFoot" pitch: 43 }
+    turns { bone: "LeftFoot" pitch: 43 }
     ahead: -0.0120848
   }
   keys {
     at_ms: 1000
     ease: LINEAR
-    turns { joint: HIPS pitch: 4 }
-    turns { joint: SPINE pitch: -4 }
-    turns { joint: CHEST pitch: -7 }
-    turns { joint: HEAD pitch: -6 }
-    turns { joint: RIGHT_ARM pitch: -169 roll: -29 }
-    turns { joint: LEFT_ARM pitch: -169 roll: 29 }
+    turns { joint: HIPS pitch: 5 }
+    turns { joint: SPINE pitch: -7 }
+    turns { joint: CHEST pitch: -12 }
+    turns { joint: HEAD pitch: -3 }
+    turns { joint: RIGHT_ARM pitch: -163 roll: -29 }
+    turns { joint: LEFT_ARM pitch: -163 roll: 29 }
     turns { joint: RIGHT_FOREARM pitch: 20 }
     turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: -2 roll: 3 }
-    turns { joint: LEFT_LEG pitch: -2 roll: -3 }
+    turns { joint: RIGHT_LEG roll: 3 }
+    turns { joint: LEFT_LEG roll: -3 }
     turns { joint: RIGHT_KNEE pitch: 3 }
     turns { joint: LEFT_KNEE pitch: 3 }
-    turns { bone: "RightFoot" pitch: 47 }
-    turns { bone: "LeftFoot" pitch: 47 }
+    turns { bone: "RightFoot" pitch: 30 }
+    turns { bone: "LeftFoot" pitch: 30 }
     ahead: 0.0108707
   }
 }
@@ -649,41 +649,66 @@ swim {
     turns { joint: LEFT_FOREARM pitch: 20 }
     turns { joint: RIGHT_LEG pitch: 3 roll: 3 }
     turns { joint: LEFT_LEG pitch: 3 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 4 }
-    turns { joint: LEFT_KNEE pitch: 4 }
-    turns { bone: "RightFoot" pitch: 66 }
-    turns { bone: "LeftFoot" pitch: 66 }
+    turns { joint: RIGHT_KNEE pitch: 2 }
+    turns { joint: LEFT_KNEE pitch: 2 }
+    turns { bone: "RightFoot" pitch: 70 }
+    turns { bone: "LeftFoot" pitch: 70 }
+  }
+  keys {
+    at_ms: 350
+    ease: LINEAR
+    turns { joint: SPINE pitch: 2 }
+    turns { joint: CHEST pitch: 2 }
+    turns { joint: HEAD pitch: -38 }
+    turns { joint: RIGHT_ARM pitch: -168 roll: -22 }
+    turns { joint: LEFT_ARM pitch: -168 roll: 22 }
+    turns { joint: RIGHT_FOREARM pitch: 20 }
+    turns { joint: LEFT_FOREARM pitch: 20 }
+    turns { joint: RIGHT_LEG pitch: -3 }
+    turns { joint: LEFT_LEG pitch: -3 }
+    turns { joint: RIGHT_KNEE pitch: 12 }
+    turns { joint: LEFT_KNEE pitch: 12 }
+    turns { bone: "RightFoot" pitch: 58 }
+    turns { bone: "LeftFoot" pitch: 58 }
+    lift: -0.03
   }
   keys {
     at_ms: 700
-    turns { joint: HEAD pitch: -38 }
-    turns { joint: RIGHT_ARM pitch: -170 roll: -24 }
-    turns { joint: LEFT_ARM pitch: -170 roll: 24 }
-    turns { joint: RIGHT_FOREARM pitch: 20 }
-    turns { joint: LEFT_FOREARM pitch: 20 }
-    turns { joint: RIGHT_LEG pitch: 3 roll: 3 }
-    turns { joint: LEFT_LEG pitch: 3 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 4 }
-    turns { joint: LEFT_KNEE pitch: 4 }
-    turns { bone: "RightFoot" pitch: 66 }
-    turns { bone: "LeftFoot" pitch: 66 }
+    ease: LINEAR
+    turns { joint: SPINE pitch: 5 }
+    turns { joint: CHEST pitch: 3 }
+    turns { joint: HEAD pitch: -44 }
+    turns { joint: RIGHT_ARM pitch: -161 roll: -6 }
+    turns { joint: LEFT_ARM pitch: -161 roll: 6 }
+    turns { joint: RIGHT_FOREARM pitch: 12 }
+    turns { joint: LEFT_FOREARM pitch: 12 }
+    turns { joint: RIGHT_LEG pitch: -9 roll: -5 }
+    turns { joint: LEFT_LEG pitch: -9 roll: 5 }
+    turns { joint: RIGHT_KNEE pitch: 26 }
+    turns { joint: LEFT_KNEE pitch: 26 }
+    turns { bone: "RightFoot" pitch: 44 }
+    turns { bone: "LeftFoot" pitch: 44 }
+    lift: -0.06
   }
   keys {
-    at_ms: 1050
+    at_ms: 1000
     ease: LINEAR
     turns { joint: CHEST pitch: -4 }
-    turns { joint: HEAD pitch: -46 }
-    turns { joint: RIGHT_ARM pitch: -152 roll: 34 }
-    turns { joint: LEFT_ARM pitch: -152 roll: -34 }
-    turns { joint: RIGHT_FOREARM pitch: 4 }
-    turns { joint: LEFT_FOREARM pitch: 4 }
-    turns { joint: RIGHT_KNEE pitch: 14 }
-    turns { joint: LEFT_KNEE pitch: 14 }
-    turns { bone: "RightFoot" pitch: 56 }
-    turns { bone: "LeftFoot" pitch: 56 }
+    turns { joint: HEAD pitch: -48 }
+    turns { joint: RIGHT_ARM pitch: -148 roll: 36 }
+    turns { joint: LEFT_ARM pitch: -148 roll: -36 }
+    turns { joint: RIGHT_FOREARM pitch: 2 }
+    turns { joint: LEFT_FOREARM pitch: 2 }
+    turns { joint: RIGHT_LEG pitch: -8 roll: -4 }
+    turns { joint: LEFT_LEG pitch: -8 roll: 4 }
+    turns { joint: RIGHT_KNEE pitch: 34 }
+    turns { joint: LEFT_KNEE pitch: 34 }
+    turns { bone: "RightFoot" pitch: 40 }
+    turns { bone: "LeftFoot" pitch: 40 }
+    lift: -0.03
   }
   keys {
-    at_ms: 1300
+    at_ms: 1260
     ease: LINEAR
     turns { joint: SPINE pitch: -8 }
     turns { joint: CHEST pitch: -12 }
@@ -692,18 +717,19 @@ swim {
     turns { joint: LEFT_ARM pitch: -92 yaw: 44 roll: 6 }
     turns { joint: RIGHT_FOREARM pitch: -62 }
     turns { joint: LEFT_FOREARM pitch: -62 }
-    turns { joint: RIGHT_LEG pitch: -14 roll: -8 }
-    turns { joint: LEFT_LEG pitch: -14 roll: 8 }
-    turns { joint: RIGHT_KNEE pitch: 62 }
-    turns { joint: LEFT_KNEE pitch: 62 }
-    turns { bone: "RightFoot" pitch: 30 yaw: -10 }
-    turns { bone: "LeftFoot" pitch: 30 yaw: 10 }
+    turns { joint: RIGHT_LEG pitch: -18 roll: -9 }
+    turns { joint: LEFT_LEG pitch: -18 roll: 9 }
+    turns { joint: RIGHT_KNEE pitch: 70 }
+    turns { joint: LEFT_KNEE pitch: 70 }
+    turns { bone: "RightFoot" pitch: 26 yaw: -10 }
+    turns { bone: "LeftFoot" pitch: 26 yaw: 10 }
+    lift: 0.03
     ahead: -0.05
   }
   keys {
-    at_ms: 1520
-    turns { joint: SPINE pitch: -6 }
-    turns { joint: CHEST pitch: -10 }
+    at_ms: 1500
+    turns { joint: SPINE pitch: -7 }
+    turns { joint: CHEST pitch: -11 }
     turns { joint: HEAD pitch: -50 }
     turns { joint: RIGHT_ARM pitch: -62 yaw: 10 roll: -4 }
     turns { joint: LEFT_ARM pitch: -62 yaw: -10 roll: 4 }
@@ -715,10 +741,11 @@ swim {
     turns { joint: LEFT_KNEE pitch: 112 }
     turns { bone: "RightFoot" pitch: -18 yaw: -40 }
     turns { bone: "LeftFoot" pitch: -18 yaw: 40 }
+    lift: 0.04
     ahead: -0.05
   }
   keys {
-    at_ms: 1760
+    at_ms: 1750
     ease: LINEAR
     turns { joint: CHEST pitch: -2 }
     turns { joint: HEAD pitch: -42 }
@@ -732,6 +759,7 @@ swim {
     turns { joint: LEFT_KNEE pitch: 40 }
     turns { bone: "RightFoot" pitch: 10 yaw: -30 }
     turns { bone: "LeftFoot" pitch: 10 yaw: 30 }
+    lift: 0.02
     ahead: -0.02
   }
   keys {
@@ -744,10 +772,10 @@ swim {
     turns { joint: LEFT_FOREARM pitch: 20 }
     turns { joint: RIGHT_LEG pitch: 3 roll: 3 }
     turns { joint: LEFT_LEG pitch: 3 roll: -3 }
-    turns { joint: RIGHT_KNEE pitch: 4 }
-    turns { joint: LEFT_KNEE pitch: 4 }
-    turns { bone: "RightFoot" pitch: 66 }
-    turns { bone: "LeftFoot" pitch: 66 }
+    turns { joint: RIGHT_KNEE pitch: 2 }
+    turns { joint: LEFT_KNEE pitch: 2 }
+    turns { bone: "RightFoot" pitch: 70 }
+    turns { bone: "LeftFoot" pitch: 70 }
   }
 }
 

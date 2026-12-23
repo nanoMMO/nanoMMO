@@ -4,6 +4,7 @@
 // figure that overlap in one tone.
 
 in vec3 world;
+in float under;
 uniform vec4 deep;
 uniform vec3 sunlight;
 uniform vec3 ambient;
@@ -15,11 +16,11 @@ out vec4 pixel;
 const float kClear = 2.6;
 
 void main() {
-  if (world.y > 0.0) {
+  if (under < 0.0) {
     discard;
   }
   vec3 water = StyledWater(deep.rgb * (ambient + 0.6 * sunlight), 1.0,
                            vec3(world.x, 0.0, world.z));
-  float shown = exp(min(world.y, 0.0) / kClear);
+  float shown = exp(-under / kClear);
   pixel = vec4(water * mix(1.1, 0.42, shown), 1.0);
 }

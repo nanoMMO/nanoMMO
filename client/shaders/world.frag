@@ -281,16 +281,23 @@ float Drops(vec2 at) {
 }
 
 // What the waves leave of the sun under them, by where its light comes through.
-float Gathered() {
-  if (underwater <= 0.0 || world.y > 0.0) {
-    return 1.0;
-  }
-  float net = LightNet(1.3 * (world.xz - slant * world.y), clock);
-  return mix(0.4, 1.0, net * exp(0.12 * world.y));
+vec3 OnBed(float level) {
+  float down = max(-world.y, 0.0);
+  float line = LightNet(1.3 * (world.xz - slant * world.y), clock);
+  // It breaks off along its way, more so in deep water.
+  float share = 0.6 - 0.16 * down +
+                0.5 * sin(1.1 * world.x + 1.9 * sin(0.8 * world.z));
+  float wide = 0.1 * clamp(share, 0.0, 1.0);
+  float net = 1.0 - smoothstep(0.3 * wide, 1.7 * wide + fwidth(line), line);
+  return underwater * net * smoothstep(0.0, 0.25, share) *
+         smoothstep(0.2, 0.7, level) * exp(-0.15 * down) *
+         (1.0 - smoothstep(3.5, 13.0, distance(eye, world))) *
+         vec3(0.4, 0.46, 0.4);
 }
 
 float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
-  return Clouded() * Gathered() * Blocked(face, lift, towards, across, along);
+  return (underwater > 0.0 ? 0.4 : 1.0) * Clouded() *
+         Blocked(face, lift, towards, across, along);
 }
 
 #ifdef MASONRY
@@ -408,11 +415,11 @@ void main() {
   }
   if (washed.z > 0.0) {
     // Patches that shrink as it wears off, with edges that glow at first.
-    float burnt = 0.74 * washed.z - StyleNoise(9.0 * rest);
+    float burnt = 0.9 * washed.z - StyleNoise(vec3(7.0, 4.0, 7.0) * rest);
     float coal = 0.9 * smoothstep(0.0, 0.03, burnt);
     base = mix(base, kCoal, coal);
     mass = mix(mass, kCoal, coal);
-    coals = (1.0 - smoothstep(0.02, 0.05, abs(burnt))) *
+    coals = (1.0 - smoothstep(0.015, 0.035, abs(burnt))) *
             smoothstep(0.55, 0.9, washed.z);
   }
 #endif
@@ -535,6 +542,9 @@ void main() {
     lit = Styled(lit, mass, lamped, aglow, world, local, facing,
                  min(shade, dimmed), rooted ? 0.0 : massed.a, shut, kind);
 #endif
+  }
+  if (underwater > 0.0) {
+    lit *= 1.0 + OnBed(facing.y);
   }
 #ifdef MASONRY
   lit += sunlight * shade * work.gloss *

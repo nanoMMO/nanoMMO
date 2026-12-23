@@ -40,6 +40,8 @@ class Instances {
     float wet = 0.0f;
     float waterline = 0.0f;
     float charred = 0.0f;
+    /// As Figure::water, for submerged.vert.
+    Vector3 water{};
   };
 
   enum class Order {
@@ -95,7 +97,7 @@ class Instances {
   static constexpr int kSlot = 10;
   /// Texels to a row, as in instances.glsl.
   static constexpr int kWide = 1024;
-  static constexpr int kLookTexels = 3;
+  static constexpr int kLookTexels = 4;
   /// An upload into a texture that the GPU still reads would wait for it.
   static constexpr std::size_t kTextures = 6;
 

@@ -246,7 +246,7 @@ Vector3 FollowCamera::Submerge(Vector3 position, Vector3 target,
     berth_ = berthing_ = 0.0f;
   }
   const float bottom = bed(position);
-  if (terrain.storeys() != nullptr || bottom >= Terrain::kSeaLevel) {
+  if (bottom >= Terrain::kSeaLevel) {
     return position;
   }
   const float over = std::max(position.y, Terrain::kSeaLevel + kClearOfWater);

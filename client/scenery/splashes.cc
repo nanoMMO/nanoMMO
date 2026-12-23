@@ -60,8 +60,8 @@ float RiseAt(float t) {
 
 Splashes::Splashes(const Liquid& liquid, bool lava, Shader shader)
     : lava_(lava),
-      pale_(lava ? kEmber : ColorLerp(liquid.edge, liquid.shallow, 0.15f)),
-      tint_(lava ? kCrust : ColorLerp(liquid.edge, liquid.shallow, 0.7f)),
+      pale_(lava ? kEmber : ColorLerp(liquid.edge, liquid.deep, 0.08f)),
+      tint_(lava ? kCrust : ColorLerp(liquid.edge, liquid.deep, 0.6f)),
       mesh_(kMostTriangles, shader) {
   if (!lava) {
     pale_.a = tint_.a = 255;

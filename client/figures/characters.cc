@@ -1299,7 +1299,8 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
                        .rimmed = kRimmed,
                        .wet = figure.wet,
                        .waterline = figure.position.y + figure.soaked,
-                       .charred = figure.charred};
+                       .charred = figure.charred,
+                       .water = figure.water};
   const std::span bones(character.model.boneMatrices,
                         character.model.skeleton.boneCount);
   std::vector<Outfits::Part> parts;

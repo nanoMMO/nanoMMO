@@ -769,7 +769,8 @@ void Cloaks::Draw(const Figure& figure, Color color, Instances& into) const {
                 .rimmed = kRimmed,
                 .wet = figure.wet,
                 .waterline = figure.position.y + figure.soaked,
-                .charred = figure.charred});
+                .charred = figure.charred,
+                .water = figure.water});
     }
   }
 }

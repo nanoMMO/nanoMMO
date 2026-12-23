@@ -44,6 +44,7 @@ void Instances::Append(const Mesh& mesh, bool skinned, const Look& look) {
   texels_.push_back({look.emission, look.dissolve, look.rimmed,
                      skinned ? -1.0f : look.stone});
   texels_.push_back({look.wet, look.waterline, look.charred, 0.0f});
+  texels_.push_back({look.water.x, look.water.y, look.water.z, 0.0f});
 }
 
 void Instances::Append(const Matrix& matrix) {

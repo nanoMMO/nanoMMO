@@ -857,9 +857,10 @@ void Renderer::Float(std::vector<Figure>& figures) const {
   for (Figure& figure : figures) {
     if (figure.afloat > 0.0f) {
       const float share = figure.afloat * std::exp(1.5f * figure.elevation);
-      figure.position.y += share * WaterAt(*terrain_, sea, figure.position.x,
-                                           figure.position.z, clock_)
-                                       .y;
+      const Vector3& at = figure.position;
+      const Vector3 wave = WaterAt(*terrain_, sea, at.x, at.z, clock_);
+      figure.water = {wave.x, wave.y - wave.x * at.x - wave.z * at.z, wave.z};
+      figure.position.y += share * wave.y;
     }
   }
 }
@@ -870,12 +871,12 @@ void Renderer::Ride(Figure& rider) {
     if (mount == mount_looks_.end() || rider.to == protocol::MOTION_DEAD) {
       continue;
     }
-    if (rider.depth > kMountSwims) {
-      const float rise = rider.depth - kMountSwims;
-      rider.position.y += rise;
-      rider.slope =
-          std::lerp(rider.slope, kNoseUp, std::min(4.0f * rise, 1.0f));
-    }
+    // In the saddle until the mount is gone.
+    rider.afloat = 0.0f;
+    rider.position.y += std::max(rider.depth - kMountSwims, 0.0f);
+    rider.slope =
+        std::lerp(rider.slope, kNoseUp,
+                  std::clamp(1.6f * rider.depth / kMountSwims, 0.0f, 1.0f));
     mounts_.emplace_back(item, rider);
     const Torso back = mount->second->TorsoOf(rider);
     const Vector3 lower{0.0f, -kBarrelBelow, 0.0f};
@@ -2118,7 +2119,8 @@ void Renderer::Draw() const {
     wires_.Shade(shader, GetRenderHeight());
     ShadeStyle(shader, StyleAt(style_), atmosphere, camera_, clock_);
   }
-  std::vector<PointLight> lights = Lights(atmosphere);
+  std::vector<PointLight> lights =
+      underwater ? std::vector<PointLight>() : Lights(atmosphere);
   if (castle_ && soft_light_) {
     castle_->Lights(camera_.target, indoors_, storey_, atmosphere.lamplight,
                     clock_, lights);
@@ -2134,7 +2136,7 @@ void Renderer::Draw() const {
     }
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
-    const float below = underwater ? 1.0f : 0.0f;
+    const float below = underwater ? LightUnder(atmosphere) : 0.0f;
     SetShaderValue(shader, GetShaderLocation(shader, "underwater"), &below,
                    SHADER_UNIFORM_FLOAT);
   }

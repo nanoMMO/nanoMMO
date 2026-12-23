@@ -17,22 +17,22 @@ constexpr int kMostTriangles = 4000;
 // Meters, of a player.
 constexpr float kTall = 1.8f;
 
-// Where a tongue stands on the body, in meters along it from the waist and to
-// the side, with its height as a share of the figure's.
+// Where a tongue stands on the body, in meters along it from the waist, to the
+// side and toward the camera, with its height as a share of the figure's. The
+// large ones burn behind the body, which stays dark before them.
 struct Tongue {
   float along;
   float aside;
+  float near;
   float tall;
 };
-constexpr std::array<Tongue, 9> kTongues = {{{-0.95f, 0.08f, 0.22f},
-                                             {-0.7f, -0.16f, 0.32f},
-                                             {-0.45f, 0.2f, 0.36f},
-                                             {-0.2f, -0.2f, 0.44f},
-                                             {0.0f, 0.12f, 0.5f},
-                                             {0.2f, -0.24f, 0.42f},
-                                             {0.35f, 0.24f, 0.38f},
-                                             {0.5f, -0.06f, 0.46f},
-                                             {0.62f, 0.1f, 0.3f}}};
+constexpr std::array<Tongue, 7> kTongues = {{{-0.55f, 0.12f, -0.3f, 0.42f},
+                                             {-0.1f, -0.2f, -0.3f, 0.56f},
+                                             {0.3f, 0.2f, -0.3f, 0.5f},
+                                             {0.62f, -0.04f, -0.3f, 0.42f},
+                                             {-0.8f, -0.1f, 0.2f, 0.16f},
+                                             {-0.3f, 0.12f, 0.2f, 0.2f},
+                                             {0.3f, -0.18f, 0.2f, 0.18f}}};
 
 // Half widths of a tongue from its foot to its tip, as shares of its widest.
 constexpr std::array<float, 7> kOutline = {0.5f,  0.92f, 1.0f, 0.82f,
@@ -88,7 +88,7 @@ void Blaze::Update(const std::vector<Figure>& figures, const Camera3D& camera,
       }
       for (const Layer& layer : kLayers) {
         const Vector3 base =
-            Vector3Add(foot, Vector3Scale(toward, 0.22f + layer.near));
+            Vector3Add(foot, Vector3Scale(toward, tongue.near + layer.near));
         const auto at = [&](std::size_t row, float side) {
           const float up = static_cast<float>(row) / (kOutline.size() - 1);
           const float aside = bend * up * up * layer.size +

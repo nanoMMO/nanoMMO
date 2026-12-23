@@ -262,7 +262,8 @@ vec3 FromBelow() {
   float up = way.y - 0.6 * dot(slope, way.xz);
   float soft = max(fwidth(up), 0.01);
   float window = smoothstep(0.66 - soft, 0.66 + soft, up);
-  float net = LightNet(world.xz, seconds * pace);
+  float line = LightNet(world.xz, seconds * pace);
+  float net = 1.0 - smoothstep(0.17, 0.17 + max(2.0 * fwidth(line), 0.04), line);
   return mix(1.12 * fogColor, zenith, max(window, 0.6 * net));
 }
 

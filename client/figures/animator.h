@@ -111,6 +111,9 @@ struct Figure {
   float afloat = 0.0f;
   /// Cycles of the swimming moves, continuous when the motion changes.
   float strokes = 0.0f;
+  /// The surface around a swimmer as a plane, by its slope along x, its height
+  /// at the origin and its slope along z.
+  Vector3 water{};
   /// From 1 in the water to 0 once dry, up to `soaked` meters over the soles.
   float wet = 0.0f;
   float soaked = 0.0f;
