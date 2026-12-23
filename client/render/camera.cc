@@ -28,6 +28,7 @@ constexpr float kRecover = 2.5f;
 
 // In meters, in front of a wall.
 constexpr float kShortOf = 0.45f;
+constexpr float kRoomy = 3.0f;
 constexpr float kLetOut = 4.0f;
 
 // In meters from a castle's wall or ceiling, and from the player's chest.
@@ -112,13 +113,22 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
            kShortOf;
   };
   float pitch = pitch_;
-  while (clear(pitch) < kCornered && pitch < kHighest) {
-    pitch = std::min(pitch + 4.0f * DEG2RAD, kHighest);
+  float roomiest = clear(pitch);
+  for (float at = pitch_; at < kHighest && roomiest < kRoomy;) {
+    at = std::min(at + 4.0f * DEG2RAD, kHighest);
+    pitch = clear(pitch) < kCornered ? at : pitch;
+    roomiest = std::max(roomiest, clear(at));
+  }
+  // Under an arch no height has room, and Parting opens what's in between.
+  const bool under = roomiest < kRoomy;
+  if (under) {
+    pitch = pitch_;
   }
   raised_ += (pitch - pitch_ - raised_) * (1.0f - std::exp(-kRise * seconds));
   const Vector3 way = back(std::min(pitch_ + raised_, kHighest));
   const float open =
-      std::max(clear(std::min(pitch_ + raised_, kHighest)), kCornered);
+      under ? kFarthest
+            : std::max(clear(std::min(pitch_ + raised_, kHighest)), kCornered);
   // In at once and out at leisure, which keeps a row of houses from pumping it.
   open_ += (open - open_) *
            (1.0f - std::exp(-(open < open_ ? kDuck : kRecover) * seconds));

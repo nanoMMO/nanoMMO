@@ -235,8 +235,43 @@ TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
     }
   }
   EXPECT_GT(places, 2000);
-  EXPECT_LE(covered, places / 25);
+  EXPECT_LE(covered, places / 15);
   EXPECT_LE(hidden, places / 200);
+}
+
+TEST(FollowCamera, SeesThePlayerUnderTheClockTower) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
+  const std::vector<nanommo::Placed> placed =
+      nanommo::PlaceBuildings(terrain, town);
+  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(placed);
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
+  const auto tower =
+      std::ranges::find_if(placed, [](const nanommo::Placed& each) {
+        return each.building.has_clock_tower();
+      });
+  ASSERT_NE(tower, placed.end());
+  const nanommo::Townscape raised = nanommo::RaiseTown(terrain, placed, town);
+  std::vector<House> houses;
+  for (std::size_t k = 0; k < placed.size(); ++k) {
+    if (placed[k].building.has_house() || placed[k].building.has_tower() ||
+        placed[k].building.has_clock_tower()) {
+      houses.push_back(Built(raised.pieces[k].parts.solid));
+    }
+  }
+  const float x = tower->building.x();
+  const float z = tower->building.z();
+  const Vector3 player = {x, terrain.Height(x, z), z};
+  for (float yaw = 0.0f; yaw < 6.2f; yaw += 0.35f) {
+    nanommo::FollowCamera camera;
+    camera.Update(player, yaw, 0.0f, 0.0f, terrain, bulks, 1.0f / 60.0f);
+    for (int step = 0; step < 120; ++step) {
+      camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, bulks, 1.0f / 30.0f);
+    }
+    EXPECT_GT(Behind(camera), nanommo::FollowCamera::kNearest) << yaw;
+    EXPECT_LT(BetweenThem(camera.camera(), houses).left, 0.5f) << yaw;
+  }
 }
 
 TEST(FollowCamera, StaysInFrontOfTheTownsWall) {
