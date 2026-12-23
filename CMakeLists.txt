@@ -223,14 +223,15 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(hne)
 
 # Rigid bodies for monster debris in the client. RTTI is on because our classes derive from Jolt's.
-# AVX2 is off for CPUs from before 2013.
+# Jolt's -m flags reach the files that include it, and with SSE4.2 absl::Hash
+# differs from the one in protobuf's library, which loses the keys of its maps.
 set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
 set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
 foreach(option
     ENABLE_ALL_WARNINGS ENABLE_INSTALL ENABLE_OBJECT_STREAM GENERATE_DEBUG_SYMBOLS OVERRIDE_CXX_FLAGS
     INTERPROCEDURAL_OPTIMIZATION FLOATING_POINT_EXCEPTIONS_ENABLED USE_STATIC_MSVC_RUNTIME_LIBRARY
     DEBUG_RENDERER_IN_DEBUG_AND_RELEASE PROFILER_IN_DEBUG_AND_RELEASE
-    USE_AVX USE_AVX2 USE_LZCNT USE_TZCNT USE_F16C USE_FMADD
+    USE_SSE4_1 USE_SSE4_2 USE_AVX USE_AVX2 USE_LZCNT USE_TZCNT USE_F16C USE_FMADD
     JPH_USE_DX12 JPH_USE_VK JPH_USE_MTL JPH_USE_WGPU JPH_USE_CPU_COMPUTE)
   set(${option} OFF CACHE BOOL "" FORCE)
 endforeach()
