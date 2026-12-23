@@ -506,34 +506,58 @@ Vector3 OnBody(const Figure& figure, float along) {
           figure.position.z + ahead * std::cos(figure.yaw)};
 }
 
-// Wings open at the top of a jump. They beat on the way up, and twice every few
-// seconds of a glide.
-void Beat(Leap& leap, float seconds) {
+// Wings open in a jump and carry from its top. Riders beat out of step.
+//
+//   climbs    beat beat beat beat          fast and deep
+//   holds     beat  beat  beat             slow
+//   level     beat beat beat ---glide---   over and over
+//   sinks     ---sink---
+void Beat(Leap& leap, uint32_t id, bool goes, float seconds) {
+  // Beats per second, and the share of the whole beat.
+  struct Flap {
+    float pace = 0.0f;
+    float deep = 0.0f;
+  };
+  constexpr Flap kClimb = {1.15f, 1.0f};
+  constexpr Flap kHold = {0.7f, 0.72f};
+  constexpr Flap kLevel = {0.95f, 0.8f};
   // Seconds.
   constexpr float kJump = 0.3f;
-  constexpr float kBeat = 0.84f;
-  constexpr float kGlide = 5.0f;
+  constexpr float kOpens = 0.4f;
+  constexpr float kFolds = 1.0f;
+  constexpr float kBeats = 3.0f / kLevel.pace;
+  constexpr float kGlides = 2.2f;
   // m/s, and 1/s.
   constexpr float kClimbs = 1.0f;
-  constexpr float kOpens = 6.0f;
-  const float share = 1.0f - std::exp(-kOpens * seconds);
+  constexpr float kBlends = 5.0f;
+  // Of a beat, between two riders with ids in a row.
+  constexpr float kApart = 0.618f;
+  if (leap.open <= 0.0f) {
+    leap.wings = leap.beating = leap.level = 0.0f;
+    leap.beats = std::fmod(kApart * static_cast<float>(id % 1000), 1.0f);
+    leap.pace = kClimb.pace;
+  }
+  const float share = 1.0f - std::exp(-kBlends * seconds);
   leap.wings =
       Lerp(leap.wings, leap.aloft && leap.up > kJump ? 1.0f : 0.0f, share);
-  if (leap.wings < 0.01f) {
-    leap.beats = leap.beating = leap.glided = 0.0f;
+  leap.open = std::clamp(
+      leap.open + (leap.aloft ? seconds / kOpens : -seconds / kFolds), 0.0f,
+      1.0f);
+  if (leap.open <= 0.0f) {
     return;
   }
-  const bool climbs = leap.climb > kClimbs;
-  const float ends = 2.0f * std::ceil(leap.beats / 2.0f);
-  const bool beats = climbs || leap.beats < ends || leap.glided > kGlide;
-  if (beats) {
-    const float next = leap.beats + seconds / kBeat;
-    leap.beats = climbs || leap.beats == ends ? next : std::min(next, ends);
-    leap.glided = 0.0f;
-  } else {
-    leap.glided += seconds;
+  Flap flap = goes ? kLevel : kHold;
+  const bool level = goes && std::abs(leap.climb) < kClimbs;
+  leap.level = level ? leap.level + seconds : 0.0f;
+  if (!leap.aloft || leap.climb < -kClimbs ||
+      std::fmod(leap.level, kBeats + kGlides) > kBeats) {
+    flap.deep = 0.0f;
+  } else if (leap.climb > kClimbs) {
+    flap = kClimb;
   }
-  leap.beating = Lerp(leap.beating, beats ? 1.0f : 0.0f, share);
+  leap.pace = Lerp(leap.pace, flap.pace, share);
+  leap.beating = Lerp(leap.beating, flap.deep, share);
+  leap.beats += leap.pace * seconds;
 }
 
 void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
@@ -570,7 +594,7 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds, bool winged) {
   }
   leap.aloft = aloft;
   if (winged) {
-    Beat(leap, seconds);
+    Beat(leap, figure.id, Going(figure.to), seconds);
   }
   leap.tilt = Lerp(leap.tilt, aloft ? kTilts * leap.climb : 0.0f,
                    1.0f - std::exp(-kTiltRate * seconds));

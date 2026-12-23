@@ -22,7 +22,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 
 | File | Part | Holds |
 |---|---|---|
-| figures | `body` | Round-ended limbs between joints of the rig, balls at a joint, shells through rings on joints and folded sheets, which can be mirrored left to right |
+| figures | `body` | Round-ended limbs between joints of the rig, balls at a joint, shells through rings on joints, folded sheets and rows of feathers, which can be mirrored left to right |
 | figures | `skins`, `hair_colors` | Colours as 0xRRGGBBAA |
 | figures | `hairs` | Ways to wear the hair, each with a `name`, the `locks` grown on load and `parts` |
 | figures | `skins_by_id` | How many skins a character from before the choice picks from by its id |
@@ -37,6 +37,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
 | rig | `dash` | The pose of a dash, as a move from its start over the standing pose, which the figure leaves over the time between its last two keys ([A dash](graphics.md#a-dash)) |
 | rig | `flight` | The poses of a mount on its wings ([Flight](#flight)) |
+| rig | `wings` | The joints of a pair of feathered wings, and their poses folded, gliding, sinking and over a beat ([Flight](#flight)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |
 
 ## The choices
@@ -83,11 +84,46 @@ The `flight` of a rig is for a mount with wings, which play over its leaps once 
 
 | Field | Played |
 |---|---|
-| `glide` | Held, for most of a flight |
+| `glide` | Held, for the whole flight |
 | `sink` | Held, blended in by the speed down |
-| `beat` | Over and over on the way up, and twice every 5 s of a glide |
+| `beat` | Over the glide with each beat of the wings, such as the body that rises on the downstroke |
 
-The client works out from the height it draws when the wings beat (`Beat` in `client/figures/animator.cc`).
+The `wings` of a rig have the angles of the arm and of the feathers, open and folded, and a `Pose` for the folded wing,
+the `glide`, the `sink` and the keys of a `beat`. `FeatheredWings` (`client/figures/wings.cc`) works out the bones
+from a pose in the plane of the wing and mirrors them for the right one. Since it blends the angles of a pose and
+not the bones, the arm keeps its length and the feathers slide over one another as the wing folds.
+
+```
+  open 1, from above                    open 0, from the side
+
+             wrist                        shoulder o---.__
+  shoulder   .-o--. tip                    wrist o--'     `--o elbow
+      o--.__o  |\\ `o                          \\\\___________
+      |  | |   | \\ \\                          `-----------======  feathers
+      |  | |   |  \\  \\
+       elbow     feathers
+```
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `open` | 0 to 1 | From the angles in `folded` to those in `open` |
+| `raise`, `curl` | degrees | The arm over the horizon, and the hand over the arm |
+| `twist` | degrees | The leading edge down |
+| `flex` | degrees | The feathers up from the arm, more toward the tip |
+| `spread` | multiple | The angle between the feathers of the hand, wide on the downstroke and narrow on the way up |
+
+The client works out from the height and the motion it draws how fast and how deep the wings beat (`Beat` in
+`client/figures/animator.cc`), and blends from one to the next with a time constant of 0.2 s.
+
+| Flight | Beats per second | Share of the whole beat |
+|---|---|---|
+| Climbs | 1.15 | 1 |
+| Holds its height | 0.7 | 0.72 |
+| Level at speed | 0.95 for three beats, then a glide of 2.2 s | 0.8, then 0 |
+| Sinks | None | 0 |
+
+The phase of the first beat comes from the id of the rider, which has flyers beat out of step. The wings open
+in 0.4 s of a jump and fold in the second after a landing.
 
 ## Idles
 

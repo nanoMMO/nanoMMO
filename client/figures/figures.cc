@@ -15,6 +15,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/hair.h"
+#include "client/figures/plumes.h"
 #include "client/figures/sheets.h"
 #include "client/figures/shells.h"
 #include "client/figures/skin.h"
@@ -296,6 +297,8 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
       corners = Shell(model, part, metre);
     } else if (part.shape() == figures::Part::SHAPE_SHEET) {
       corners = Folded(model, part, metre);
+    } else if (part.shape() == figures::Part::SHAPE_PLUMES) {
+      corners = Feathered(model, part, metre);
     }
     for (std::size_t i = 0; i < corners.size(); i += 3) {
       out.Add(std::span(corners).subspan(i).first<3>());

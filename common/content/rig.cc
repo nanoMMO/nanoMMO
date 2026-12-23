@@ -177,6 +177,45 @@ absl::Status CheckLeg(const rig::Leg& leg,
   return absl::OkStatus();
 }
 
+absl::Status CheckWings(const rig::Wings& wings,
+                        const std::vector<rig::Joint>& skeleton) {
+  const auto wrong = [](std::string_view what) {
+    return absl::InvalidArgumentError(absl::StrCat("the wings ", what));
+  };
+  if (wings.arm_size() != 4) {
+    return wrong("need a shoulder, an elbow, a wrist and a tip");
+  }
+  std::set<std::string> arm;
+  for (const auto* bones : {&wings.arm(), &wings.feathers()}) {
+    for (const rig::Wings::Bone& bone : *bones) {
+      const auto joint =
+          std::ranges::find(skeleton, bone.joint(), &rig::Joint::name);
+      if (joint == skeleton.end()) {
+        return wrong(absl::StrCat("have a joint ", bone.joint(),
+                                  " the rig doesn't have"));
+      }
+      if (!arm.empty() && !arm.contains(joint->parent())) {
+        return wrong(absl::StrCat("have a joint ", bone.joint(),
+                                  " that doesn't hang from the arm"));
+      }
+      if (bones == &wings.arm()) {
+        arm.insert(bone.joint());
+      }
+    }
+  }
+  if (!wings.beat().empty() && wings.beat_size() < 3) {
+    return wrong("need three poses for a beat");
+  }
+  float last = -1.0f;
+  for (const rig::Wings::Pose& pose : wings.beat()) {
+    if (pose.at() <= last || pose.at() < 0.0f || pose.at() >= 1.0f) {
+      return wrong("have a beat that isn't in order from 0 to under 1");
+    }
+    last = pose.at();
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
@@ -243,6 +282,12 @@ absl::Status CheckRig(const rig::Rig& rig) {
   const std::set<std::string> feet = FeetOf(rig);
   for (const rig::Leg& leg : legs) {
     if (const absl::Status checked = CheckLeg(leg, skeleton); !checked.ok()) {
+      return checked;
+    }
+  }
+  if (rig.has_wings()) {
+    if (const absl::Status checked = CheckWings(rig.wings(), skeleton);
+        !checked.ok()) {
       return checked;
     }
   }

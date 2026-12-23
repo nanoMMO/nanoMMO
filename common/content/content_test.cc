@@ -520,6 +520,57 @@ TEST(Content, RefusesASheetThatDoesntAddUp) {
             "their spacing");
 }
 
+TEST(Content, RefusesARowOfFeathersThatDoesntAddUp) {
+  const auto message = [](std::string_view plumes) {
+    return std::string(
+        nanommo::ParseFigures(
+            absl::StrCat("body { shape: SHAPE_PLUMES bone: \"Hips\" plumes { ",
+                         plumes, " } }"))
+            .status()
+            .message());
+  };
+  constexpr std::string_view kRoots =
+      "roots { tip { z: -1 } width: 0.2 } "
+      "roots { at { x: 1 } tip { z: -1 } width: 0.2 } ";
+  constexpr std::string_view kUp = "up { y: 1 } ";
+  EXPECT_EQ(message(absl::StrCat(kRoots, kUp, "count: 5")), "");
+  EXPECT_EQ(message(absl::StrCat(kRoots, kUp)),
+            "a row of feathers on the Hips needs two roots and a count");
+  EXPECT_EQ(message(absl::StrCat(kUp, "count: 5 roots { tip { z: -1 } }")),
+            "a row of feathers on the Hips needs two roots and a count");
+  EXPECT_EQ(message(absl::StrCat(kRoots, "count: 5")),
+            "a row of feathers on the Hips has no upper side");
+  EXPECT_EQ(message(absl::StrCat(kRoots, kUp, "count: 5 roots { width: 1 }")),
+            "a row of feathers on the Hips has a root without a tip or a "
+            "width");
+  EXPECT_EQ(message(absl::StrCat(kRoots, kUp, "count: 5 sheer: 1.1")),
+            "a row of feathers on the Hips has a sheer outside of 0 to 1");
+}
+
+TEST(Content, RefusesWingsThatDontAddUp) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::rig::Rig& winged = content.monsters.rigs.at("crane");
+  const auto message = [&](auto change) {
+    nanommo::rig::Rig rig = winged;
+    change(*rig.mutable_wings());
+    return std::string(nanommo::CheckRig(rig).message());
+  };
+  using nanommo::rig::Wings;
+  EXPECT_EQ(message([](Wings&) {}), "");
+  EXPECT_EQ(message([](Wings& wings) { wings.mutable_arm()->RemoveLast(); }),
+            "the wings need a shoulder, an elbow, a wrist and a tip");
+  EXPECT_EQ(message([](Wings& wings) {
+              wings.mutable_feathers(0)->set_joint("LeftFin");
+            }),
+            "the wings have a joint LeftFin the rig doesn't have");
+  EXPECT_EQ(message([](Wings& wings) {
+              wings.mutable_feathers(0)->set_joint("Head");
+            }),
+            "the wings have a joint Head that doesn't hang from the arm");
+  EXPECT_EQ(message([](Wings& wings) { wings.mutable_beat(1)->set_at(1.0f); }),
+            "the wings have a beat that isn't in order from 0 to under 1");
+}
+
 TEST(Content, UnfoldsAMirroredSheetWithItsFrontOutward) {
   const nanommo::figures::Figures figures = *nanommo::ParseFigures(
       "body { shape: SHAPE_SHEET bone: \"LeftArm\" mirrored: true sheet { "

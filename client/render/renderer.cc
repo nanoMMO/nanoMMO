@@ -119,6 +119,9 @@ constexpr float kSaddle = 0.24f;
 // Meters. Radius of a mount's back, which a rider's cloak rests on.
 constexpr float kBarrel = 0.335f;
 constexpr float kBarrelBelow = 0.07f;
+// With wings, whose feathers the cloak lies on.
+constexpr float kWingedBarrel = 0.8f;
+constexpr float kWingedBelow = 0.02f;
 
 // Draw distance of fine town details in meters.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
@@ -931,8 +934,11 @@ void Renderer::Ride(Figure& rider) {
                   std::clamp(1.6f * rider.depth / kMountSwims, 0.0f, 1.0f));
     mounts_.emplace_back(item, rider);
     const Torso back = mount->second->TorsoOf(rider);
-    const Vector3 lower{0.0f, -kBarrelBelow, 0.0f};
-    saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, kBarrel};
+    const bool winged = mount->second->winged();
+    const float barrel = winged ? kWingedBarrel : kBarrel;
+    const float below = winged ? kWingedBelow : kBarrelBelow;
+    const Vector3 lower{0.0f, kBarrel - below - barrel, 0.0f};
+    saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, barrel};
     const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
     rider.riding = true;
     const Vector3 hips = characters_->TorsoOf(rider).hips;

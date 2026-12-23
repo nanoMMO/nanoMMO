@@ -23,7 +23,7 @@
 namespace {
 
 constexpr std::chrono::milliseconds kTick(50);
-constexpr uint32_t kPaperCrane = 54;
+constexpr uint32_t kWhiteCrane = 54;
 
 nanommo::Terrain Plain(float town = 0.0f) {
   nanommo::IslandShape shape;
@@ -278,7 +278,7 @@ TEST(Flight, GoesOnOverATownWhereRidingEndsOnTheGround) {
   EXPECT_TRUE(over);
 }
 
-TEST(Flight, TakesWhoBuysThePaperCraneUpToAFloatingIsland) {
+TEST(Flight, TakesWhoBuysTheWhiteCraneUpToAFloatingIsland) {
   const auto content = std::make_shared<const nanommo::Content>(
       *nanommo::ReadContent(NANOMMO_CONTENT));
   const int land = nanommo::LandNamed("Meadows");
@@ -288,15 +288,15 @@ TEST(Flight, TakesWhoBuysThePaperCraneUpToAFloatingIsland) {
   nanommo::SpawnNpcs(world, land, content->npcs);
   const auto merchant =
       std::ranges::find_if(world.npcs(), [](const auto& entry) {
-        return entry.second.sells.contains(kPaperCrane);
+        return entry.second.sells.contains(kWhiteCrane);
       });
   ASSERT_NE(merchant, world.npcs().end());
   const nanommo::Position shop = nanommo::At(merchant->second);
   world.Join(1, {.name = "alice", .x = shop.x, .z = shop.z});
   ASSERT_TRUE(world.GiveGold(1, 2399).ok());
-  EXPECT_FALSE(world.Buy(1, merchant->first, kPaperCrane).ok());
+  EXPECT_FALSE(world.Buy(1, merchant->first, kWhiteCrane).ok());
   ASSERT_TRUE(world.GiveGold(1, 1).ok());
-  ASSERT_TRUE(world.Buy(1, merchant->first, kPaperCrane).ok());
+  ASSERT_TRUE(world.Buy(1, merchant->first, kWhiteCrane).ok());
   bool worn = false;
   for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
     worn = world

@@ -117,6 +117,42 @@ message Sheet {
   float sheer = 7;
 }
 
+// Feathers side by side. Each has a place between two roots and turns with the
+// bones of both, which slides them over one another as the bones close.
+//
+//   roots   o-------o-------o
+//           | | | | | \ \ \ \ \    `count` feathers
+//           |_|_|_|_|  \_\_\_\_\
+message Plumes {
+  message Root {
+    // Empty for the bone of the part.
+    string bone = 1;
+    // From the joint, in the bind pose.
+    Offset at = 2;
+    // From `at`.
+    Offset tip = 3;
+    // Of the tip from where a straight feather has it.
+    Offset bend = 4;
+    float width = 5;
+  }
+  // At least two.
+  repeated Root roots = 1;
+  uint32 count = 2;
+  // Color at the root, which fades to that of the part.
+  uint32 shade = 3;
+  // Line along the edge toward the next feather. No line for a width of 0.
+  uint32 edge = 4;
+  float line = 5;
+  // Share of the lit color that a side in the shade keeps, [0, 1].
+  float sheer = 6;
+  // Direction of the upper side.
+  Offset up = 7;
+  // Degrees by which the edge toward the next feather is higher.
+  float tilt = 8;
+  // Short feathers with an upper side alone, for those that lie on others.
+  bool cover = 9;
+}
+
 // Primitive attached to a bone. Lengths are for a figure 1.8 m tall.
 message Part {
   enum Shape {
@@ -128,6 +164,8 @@ message Part {
     SHAPE_SHELL = 3;
     // Folded paper, described by `sheet`.
     SHAPE_SHEET = 4;
+    // Row of feathers, described by `plumes`.
+    SHAPE_PLUMES = 5;
   }
   Shape shape = 1;
   // Name of a joint in the rig, such as "LeftArm".
@@ -150,6 +188,7 @@ message Part {
   bool flush = 13;
   Shell shell = 14;
   Sheet sheet = 15;
+  Plumes plumes = 16;
 }
 
 // Parameters of procedural hair. Unit is the head radius, from the head's

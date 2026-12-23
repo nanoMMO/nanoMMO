@@ -11,6 +11,7 @@
 
 #include "client/figures/legs.h"
 #include "client/figures/moves.h"
+#include "client/figures/wings.h"
 #include "common/content/rig.h"
 
 namespace nanommo {
@@ -58,7 +59,8 @@ class Poser {
         rest_(model.skeleton.bindPose,
               model.skeleton.bindPose + model.skeleton.boneCount),
         joints_(FindJoints(model)),
-        hinges_(FindHinges(rig, model)) {
+        hinges_(FindHinges(rig, model)),
+        wings_(rig.wings(), model) {
     const std::vector<LegBones> legs = FindLegs(rig, model);
     for (std::size_t i = 0; i < legs.size(); ++i) {
       legs_.push_back({legs[i], Lands(rig.walk(), i), Lands(rig.run(), i)});
@@ -80,6 +82,7 @@ class Poser {
   Pose Bent(const Bend& bend) const {
     Pose pose = standing_;
     Turn(bend, joints_, 1.0f, skeleton_, pose.data(), hinges_);
+    wings_.Pose(wings_.folded(), skeleton_, pose.data());
     return pose;
   }
 
@@ -102,6 +105,7 @@ class Poser {
   Pose standing_;
   Joints joints_;
   Hinges hinges_;
+  FeatheredWings wings_;
   std::vector<Leg> legs_;
 };
 

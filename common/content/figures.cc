@@ -1,6 +1,7 @@
 #include "common/content/figures.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -76,6 +77,33 @@ absl::Status CheckSheet(const figures::Part& part) {
   return absl::OkStatus();
 }
 
+absl::Status CheckPlumes(const figures::Part& part) {
+  const figures::Plumes& plumes = part.plumes();
+  const auto wrong = [&part](std::string_view what) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a row of feathers on the ", part.bone(), " ", what));
+  };
+  if (plumes.roots_size() < 2 || plumes.count() == 0) {
+    return wrong("needs two roots and a count");
+  }
+  const auto length = [](const figures::Offset& offset) {
+    return std::hypot(offset.x(), offset.y(), offset.z());
+  };
+  if (std::ranges::any_of(
+          plumes.roots(), [&](const figures::Plumes::Root& root) {
+            return length(root.tip()) <= 0.0f || root.width() <= 0.0f;
+          })) {
+    return wrong("has a root without a tip or a width");
+  }
+  if (length(plumes.up()) <= 0.0f) {
+    return wrong("has no upper side");
+  }
+  if (plumes.sheer() < 0.0f || plumes.sheer() > 1.0f) {
+    return wrong("has a sheer outside of 0 to 1");
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::Status CheckPart(const figures::Part& part) {
@@ -102,6 +130,8 @@ absl::Status CheckPart(const figures::Part& part) {
       return CheckShell(part);
     case figures::Part::SHAPE_SHEET:
       return CheckSheet(part);
+    case figures::Part::SHAPE_PLUMES:
+      return CheckPlumes(part);
     default:
       return absl::InvalidArgumentError(
           absl::StrCat("a part on the ", bone, " has no shape"));
@@ -207,6 +237,17 @@ std::vector<figures::Part> Unfold(
         std::swap(*facet.mutable_corners(0), *facet.mutable_corners(1));
         std::reverse(facet.mutable_corners()->begin() + 2,
                      facet.mutable_corners()->end());
+      }
+    }
+    if (part.has_plumes()) {
+      figures::Plumes& plumes = *right.mutable_plumes();
+      plumes.mutable_up()->set_x(-plumes.up().x());
+      for (figures::Plumes::Root& root : *plumes.mutable_roots()) {
+        root.set_bone(ToTheRight(root.bone()));
+        for (figures::Offset* offset :
+             {root.mutable_at(), root.mutable_tip(), root.mutable_bend()}) {
+          offset->set_x(-offset->x());
+        }
       }
     }
     unfolded.push_back(right);
