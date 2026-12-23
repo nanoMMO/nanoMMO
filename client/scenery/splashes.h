@@ -91,6 +91,7 @@ class Splashes {
   void Bubble(Vector3 at);
   void Drip(const Figure& figure);
   void Add(const Crown& crown);
+  void AddSheet(const Crown& crown);
   void Add(const Drop& drop);
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 normal, Color color);
 
