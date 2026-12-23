@@ -60,6 +60,11 @@ The model of an item comes from the first of these that its look has.
 - `tint` multiplies a weapon's colours, which made the Ash Blade from the first sword.
 - `dyed` draws worn parts in the colour of the player who wears them, which the starting Linen
   Shirt takes.
+- `covers_hair` draws an item for the head in place of the hair, as a closed helm is worn, while
+  `tucks_hair` presses the hair to the head under it.
+- `hood` holds parts of a garment that lie on the back, over a cloak. They are left out while the
+  player wears an item with `covers_hood`, which lets the Black Hood stand for the one of the Black
+  Hooded Jacket.
 
 ### Its picture
 
