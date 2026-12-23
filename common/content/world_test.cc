@@ -301,6 +301,35 @@ TEST(World, SwimsByTheDefaultsAndBurnsInTheAshlandsAlone) {
             nanommo::ShapeOf(world, 0).liquid.pace);
 }
 
+TEST(World, JumpsByTheDefaultsInAllLands) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::JumpRules jump = nanommo::ShapeOf(world, land).jump;
+    EXPECT_GT(jump.height, 0.0f);
+    EXPECT_LE(jump.height, 2.0f);
+    EXPECT_GT(jump.falling, jump.rising);
+  }
+}
+
+TEST(World, RefusesAJumpThatClearsWallsOrNeverEnds) {
+  const auto refusal = [](const auto& change) {
+    return Refusal([&change](nanommo::world::World& world) {
+      nanommo::world::Jump& jump = *Meadows(world).mutable_jump();
+      jump = world.defaults().jump();
+      change(jump);
+    });
+  };
+  EXPECT_EQ(refusal([](auto&) {}), "");
+  EXPECT_EQ(refusal([](auto& jump) { jump.set_height(2.5f); }),
+            "Meadows has a jump.height of 2.5 m, which needs to be above 0 and "
+            "at most 2");
+  EXPECT_EQ(refusal([](auto& jump) { jump.set_falling(0.0f); }),
+            "Meadows has a jump.rising, falling or fastest_fall of 0, which "
+            "would never end");
+  EXPECT_EQ(refusal([](auto& jump) { jump.set_let_go(0.5f); }),
+            "Meadows has a jump.let_go of 0.5, which needs to be at least 1");
+}
+
 TEST(World, RefusesALiquidThatDoesntAddUp) {
   const auto refusal = [](const auto& change) {
     return Refusal([&change](nanommo::world::World& world) {

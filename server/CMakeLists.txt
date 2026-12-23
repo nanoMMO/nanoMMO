@@ -66,7 +66,7 @@ target_link_libraries(nanommo_recorder PRIVATE nanommo_server_core)
 
 add_executable(nanommo_server_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
-  world/tick_test.cc world/inventory_test.cc world/walking_test.cc world/swimming_test.cc world/air_test.cc world/castle_test.cc world/world_test.cc world/drops_test.cc world/boss_test.cc world/field_test.cc world/trades_test.cc world/duels_test.cc world/wars_test.cc world/crafting_test.cc world/fishing_test.cc world/history_test.cc world/copies_test.cc world/monsters_test.cc net/interest_test.cc
+  world/tick_test.cc world/inventory_test.cc world/walking_test.cc world/swimming_test.cc world/air_test.cc world/jump_test.cc world/castle_test.cc world/world_test.cc world/drops_test.cc world/boss_test.cc world/field_test.cc world/trades_test.cc world/duels_test.cc world/wars_test.cc world/crafting_test.cc world/fishing_test.cc world/history_test.cc world/copies_test.cc world/monsters_test.cc net/interest_test.cc
   world/levels_test.cc world/inputs_test.cc net/shown_test.cc net/drop_news_test.cc world/weather_test.cc telemetry/metrics_test.cc login/password_test.cc
   storage/database_test.cc login/accounts_test.cc world/guilds_test.cc storage/players_test.cc storage/redis_test.cc login/tokens_test.cc
   login/login_server_test.cc login/consul_test.cc net/token_bucket_test.cc world/id_map_test.cc world/stories_test.cc
