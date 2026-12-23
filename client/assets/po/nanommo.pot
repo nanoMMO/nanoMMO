@@ -4638,7 +4638,7 @@ msgstr ""
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Kindlewick is easier to like once you know a few faces in it. The Storyteller by the bookshop has lived here longer than most people can remember, which makes them the one to start with."
+msgid "Kindlewick is easier to like once you know a few faces in it. The Storyteller has lived here longer than most people can remember, which makes them the one to start with."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.
@@ -4650,7 +4650,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "It's a small town, and we're all glad of the wall round it. There's a fire going outside most of the time, and you're welcome to sit down beside it for as long as you like."
+msgid "It's a small town, and we're all glad of the wall round it. There's usually a fire going outside, and you're welcome to sit down beside it for as long as you like."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.
@@ -4668,7 +4668,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Outside it's another story. They climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+msgid "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.

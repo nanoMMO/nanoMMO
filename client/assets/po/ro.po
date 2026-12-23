@@ -4761,8 +4761,8 @@ msgstr "Primii pași în Kindlewick"
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Kindlewick is easier to like once you know a few faces in it. The Storyteller by the bookshop has lived here longer than most people can remember, which makes them the one to start with."
-msgstr "Orașul Kindlewick devine mai prietenos după câteva fețe cunoscute. Povestitorul de lângă librărie locuiește aici de mai mult timp decât își amintesc cei mai mulți, așa că e un început bun."
+msgid "Kindlewick is easier to like once you know a few faces in it. The Storyteller has lived here longer than most people can remember, which makes them the one to start with."
+msgstr "Orașul Kindlewick devine mai prietenos după câteva fețe cunoscute. Povestitorul locuiește aici de mai mult timp decât își amintesc cei mai mulți, așa că e un început bun."
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
@@ -4773,7 +4773,7 @@ msgstr "Bun venit în Kindlewick! Am ajuns aici cu o căruță plină de cărți
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "It's a small town, and we're all glad of the wall round it. There's a fire going outside most of the time, and you're welcome to sit down beside it for as long as you like."
+msgid "It's a small town, and we're all glad of the wall round it. There's usually a fire going outside, and you're welcome to sit down beside it for as long as you like."
 msgstr "E un oraș mic, și ne bucurăm cu toții de zidul din jurul lui. Afară arde mai mereu un foc, iar lângă el se poate sta oricât."
 
 #. What someone says once the quest's player comes to meet them.
@@ -4791,8 +4791,8 @@ msgstr "O față nouă, nu? Eu am grijă de poartă, ceea ce în cele mai multe 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Outside it's another story. They climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
-msgstr "Afară e altă poveste. Ies din pământ în jurul porții, iar cu cât e drumul mai lung, cu atât compania e mai rea. Mi-ar prinde bine puțin ajutor acolo."
+msgid "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+msgstr "Afară e altă poveste. Scheletele ies din pământ în jurul porții, iar cu cât e drumul mai lung, cu atât compania e mai rea. Mi-ar prinde bine puțin ajutor acolo."
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb

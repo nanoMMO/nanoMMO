@@ -41,18 +41,18 @@ quests {
   giver: 5
   land: "Meadows"
   starts: true
-  text: "Kindlewick is easier to like once you know a few faces in it. The Storyteller by the bookshop has lived here longer than most people can remember, which makes them the one to start with."
+  text: "Kindlewick is easier to like once you know a few faces in it. The Storyteller has lived here longer than most people can remember, which makes them the one to start with."
   meet {
     npc: 5
     text: "Hello, and welcome to Kindlewick! I came here with a cart full of books when half of these houses hadn't been built yet, and I liked the place enough to stay."
-    text: "It's a small town, and we're all glad of the wall round it. There's a fire going outside most of the time, and you're welcome to sit down beside it for as long as you like."
+    text: "It's a small town, and we're all glad of the wall round it. There's usually a fire going outside, and you're welcome to sit down beside it for as long as you like."
     text: "Go and meet the Guard, the Healer and the Merchant while you're here, since they'll all be of use to you sooner or later. Then come back, because I'd like to hear how you got on."
   }
   meet {
     npc: 1
     stage: 1
     text: "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the skeletons out, and you can walk about in here all day without drawing your sword."
-    text: "Outside it's another story. They climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+    text: "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
   }
   meet {
     npc: 3
