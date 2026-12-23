@@ -274,7 +274,11 @@ absl::Status CheckRig(const rig::Rig& rig) {
   const skills::Move& stance = standing;
   for (const auto& [move, name] :
        {std::pair{&stance, "stance"}, std::pair{&rig.idle(), "idle"},
-        std::pair{&rig.death(), "death"}}) {
+        std::pair{&rig.death(), "death"},
+        std::pair{&rig.leaps().stand(), "leap from a stand"},
+        std::pair{&rig.leaps().run(), "leap from a run"},
+        std::pair{&rig.leaps().fall(), "fall"},
+        std::pair{&rig.leaps().land(), "landing"}}) {
     if (const absl::Status checked = CheckMove(*move, name, joints, feet);
         !checked.ok()) {
       return checked;

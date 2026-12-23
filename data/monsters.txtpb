@@ -4243,6 +4243,82 @@ rigs {
     keys { at_ms: 0 }
     keys { at_ms: 900 turns { joint: HIPS roll: 86 } turns { bone: "Neck" pitch: 24 } lift: -1 }
   }
+  leaps {
+    run {
+      keys {
+        lift: -0.08
+        turns { joint: HIPS pitch: -6 }
+        turns { bone: "Neck" pitch: -4 }
+      }
+      keys {
+        at_ms: 120 ease: SNAP
+        turns { bone: "Neck" pitch: 10 }
+        turns { bone: "Tail1" pitch: 34 }
+      }
+      keys {
+        at_ms: 340
+        turns { bone: "Neck" pitch: 24 }
+        turns { joint: HEAD pitch: -10 }
+        turns { bone: "Tail1" pitch: 52 }
+        turns { bone: "Tail2" pitch: 14 }
+      }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.16 z: 0.06 } pitch: 60 loose: true }
+        places { at_ms: 120 at { y: 0.4 z: 0.12 } pitch: 80 loose: true }
+        places { at_ms: 340 at { y: 0.46 z: 0.16 } pitch: 84 loose: true }
+      }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places { at { z: -0.1 } pitch: 10 }
+        places { at_ms: 120 at { y: 0.04 z: -0.4 } pitch: 50 loose: true }
+        places { at_ms: 340 at { y: 0.3 z: -0.24 } pitch: 60 loose: true }
+      }
+    }
+    stand {
+      keys {
+        lift: -0.1
+        turns { bone: "Neck" pitch: -6 }
+      }
+      keys { at_ms: 120 ease: SNAP turns { bone: "Neck" pitch: 8 } }
+      keys {
+        at_ms: 340
+        turns { bone: "Neck" pitch: 20 }
+        turns { bone: "Tail1" pitch: 40 }
+      }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.12 z: 0.04 } pitch: 50 loose: true }
+        places { at_ms: 120 at { y: 0.36 z: 0.08 } pitch: 76 loose: true }
+        places { at_ms: 340 at { y: 0.42 z: 0.1 } pitch: 80 loose: true }
+      }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places {}
+        places { at_ms: 120 at { y: 0.03 z: -0.2 } pitch: 44 loose: true }
+        places { at_ms: 340 at { y: 0.26 z: -0.1 } pitch: 56 loose: true }
+      }
+    }
+    fall {
+      keys {
+        turns { bone: "Neck" pitch: 6 }
+        turns { bone: "Tail1" pitch: 58 }
+      }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.1 z: 0.26 } pitch: 12 loose: true }
+      }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places { at { y: 0.3 z: 0.1 } pitch: 50 loose: true }
+      }
+    }
+    land {
+      keys { lift: -0.06 turns { bone: "Neck" pitch: 10 } }
+      keys { at_ms: 100 lift: -0.13 turns { bone: "Neck" pitch: 22 } }
+      keys { at_ms: 360 }
+    }
+  }
   idles {
     name: "stand"
     kind: STANCE

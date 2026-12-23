@@ -111,6 +111,25 @@ message Idle {
   skills.Move move = 8;
 }
 
+// Poses of a jump and a fall, relative to the standing pose. Single keys are
+// held. `stand` and `run` lead with either leg in turn.
+//
+//   take-off          top            landing
+//     | stand or run   |  fall          | land
+//     +----------------+----------------+---------->
+//       by the time       by the speed    by the time
+message Leaps {
+  // From the take-off, with the push from the ground first.
+  skills.Move stand = 1;
+  skills.Move run = 2;
+  // At full speed downward.
+  skills.Move fall = 3;
+  // Ends without turns. The feet stay where they came down.
+  skills.Move land = 4;
+  // At the feet of a hard landing on the ground.
+  skills.Fx dust = 5;
+}
+
 // Skeleton and animations of the players, or of a kind of monster body.
 message Rig {
   // Parents before their children.
@@ -138,4 +157,6 @@ message Rig {
   // Loops, upright in the figure's own frame. The last key equals the first.
   skills.Move tread = 14;
   skills.Move swim = 15;
+  // Without them, a figure in the air has the pose of its motion.
+  Leaps leaps = 16;
 }

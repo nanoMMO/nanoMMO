@@ -22,6 +22,9 @@ namespace {
 
 constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
 
+// Of Leap::impact, for dust.
+constexpr float kHard = 0.4f;
+
 float Seconds(uint32_t ms) { return static_cast<float>(ms) / 1000.0f; }
 
 // `fx` is only drawn where a look has no art, as the splash of fishing.
@@ -32,8 +35,8 @@ const google::protobuf::RepeatedPtrField<skills::Fx>& Drawn(
 
 }  // namespace
 
-Fx::Fx(const SkillTable& skills, const ItemTable& items)
-    : skills_(skills.by_id) {
+Fx::Fx(const SkillTable& skills, const ItemTable& items, skills::Fx dust)
+    : skills_(skills.by_id), dust_(std::move(dust)) {
   for (const auto& [id, item] : items.by_id) {
     if (item.has_weapon()) {
       weapons_[id] = item.weapon();
@@ -71,6 +74,18 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   for (const Figure& figure : figures) {
     if (figure.fishing && !figure.monster && !figure.npc) {
       anglers_.push_back(figure);
+    }
+  }
+  for (Landing& landing : landings_) {
+    landing.age += seconds;
+  }
+  std::erase_if(landings_, [this](const Landing& landing) {
+    return landing.age > Seconds(dust_.for_ms() + dust_.stay_ms());
+  });
+  for (const Figure& figure : figures) {
+    if (figure.leap.down <= 0.0f && figure.leap.impact > kHard &&
+        figure.elevation <= 0.0f && figure.depth <= 0.0f && dust_.count() > 0) {
+      landings_.push_back({.at = figure.position, .seed = ++seeds_});
     }
   }
   for (auto& [id, cast] : casts_) {
@@ -443,6 +458,16 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     ball(bob, {0.12f, 0.16f, 0.12f}, GetColor(0xD83A2EFF));
     ball(Vector3Add(bob, {0.0f, 0.085f, 0.0f}), {0.07f, 0.09f, 0.07f},
          RAYWHITE);
+  }
+  for (const Landing& landing : landings_) {
+    DrawArt({.fx = dust_,
+             .at = landing.at,
+             .feet = landing.at,
+             .age = landing.age,
+             .span = Seconds(dust_.for_ms()),
+             .stay = Seconds(dust_.stay_ms()),
+             .seed = landing.seed},
+            canvas);
   }
   // In a crowd our own stands out, while everyone else's is told more briefly.
   constexpr float kFew = 4.0f;

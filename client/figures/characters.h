@@ -136,6 +136,14 @@ class Characters {
     std::vector<int> bones;
   };
 
+  /// The moves of rig::Leaps. `up` has those from a stand and from a run, each
+  /// also mirrored.
+  struct Leaps {
+    std::array<std::array<RiggedMove, 2>, 2> up;
+    RiggedMove fall;
+    RiggedMove land;
+  };
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -161,6 +169,7 @@ class Characters {
     Joints joints{};
     Rigging rigging;
     Idles idles;
+    std::optional<Leaps> leaps;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
   };
@@ -206,6 +215,12 @@ class Characters {
 
   /// Weight of the swimming pose. 0 for a rig without the moves.
   float Afloat(const Figure& figure) const;
+
+  /// Weight of the pose in the air. 0 for a rig without leaps.
+  static float Airborne(const Character& character, const Figure& figure);
+  /// Adds the pose in the air, or the give of a landing.
+  static void PoseLeap(const Character& character, const Figure& figure,
+                       float airborne);
 
   Matrix Placed(const Character& character, const Figure& figure) const;
 

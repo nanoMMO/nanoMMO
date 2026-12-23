@@ -36,6 +36,18 @@ constexpr uint32_t kPlainTrousers = 9;
 // Meters above the soles, the pivot of a swimmer's body.
 constexpr float kWaist = 1.1f;
 
+// Seconds from the pose in the air to the one on the ground, and back for a
+// step off an edge.
+constexpr float kTouchdown = 0.07f;
+constexpr float kStepsOff = 0.12f;
+
+// m/s, up and down, between which the pose of the rise gives way to the fall's.
+constexpr float kHangs = 1.0f;
+constexpr float kFalls = 4.5f;
+
+// Of the give of a landing, for one who runs on.
+constexpr float kRunsOn = 0.6f;
+
 Bend Idling(float seconds, uint32_t seed) {
   const float phase = static_cast<float>(seed % 997) * 0.37f;
   const float t = seconds + phase;
@@ -317,6 +329,16 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
   }
   character.rigging = Rigging(rig, character.build, character.model);
   character.idles = Idles(rig.idles(), character.rigging);
+  if (rig.has_leaps()) {
+    const rig::Leaps& leaps = rig.leaps();
+    const auto both = [&character](const skills::Move& move) {
+      return std::array{character.rigging.Of(move),
+                        character.rigging.Of(move, true)};
+    };
+    character.leaps = Leaps{.up = {both(leaps.stand()), both(leaps.run())},
+                            .fall = character.rigging.Of(leaps.fall()),
+                            .land = character.rigging.Stepping(leaps.land())};
+  }
   character.joints = FindJoints(character.model);
   character.chest = character.joints[skills::CHEST];
   character.arms[0].upper = character.joints[skills::RIGHT_ARM];
@@ -696,7 +718,7 @@ Characters::Pose Characters::PoseFor(const Character& character,
 }
 
 std::optional<Gait> Characters::GaitOf(const Figure& figure) const {
-  if (characters_.empty() || figure.swim != Swim::kNone ||
+  if (characters_.empty() || figure.swim != Swim::kNone || figure.leap.aloft ||
       (figure.to != protocol::MOTION_WALK &&
        figure.to != protocol::MOTION_RUN)) {
     return std::nullopt;
@@ -849,6 +871,16 @@ void Characters::PoseBody(const Character& character,
           character.joints, 1.0f / character.scale, floating);
     return;
   }
+  const float airborne = Airborne(character, figure);
+  if (airborne > 0.0f) {
+    const Pose gait = PoseFor(character, figure.to, figure.to_time);
+    const Pose rest = PoseFor(character, protocol::MOTION_IDLE, 0.0f);
+    Model leaping = character.model;
+    Blend(*gait.clip, gait.frame, *rest.clip, rest.frame, airborne, leaping);
+    PoseLeap(character, figure, airborne);
+    SkinBones(leaping);
+    return;
+  }
   const Pose from = PoseFor(character, figure.from,
                             Offbeat(figure.from, figure.from_time, figure.id));
   const Pose to = PoseFor(character, figure.to,
@@ -877,7 +909,55 @@ void Characters::PoseBody(const Character& character,
   } else if (figure.to == protocol::MOTION_IDLE) {
     PoseIdle(character, figure, false, figure.blend);
   }
+  PoseLeap(character, figure, 0.0f);
   SkinBones(model);
+}
+
+float Characters::Airborne(const Character& character, const Figure& figure) {
+  const bool leaps = figure.to == protocol::MOTION_IDLE ||
+                     figure.to == protocol::MOTION_WALK ||
+                     figure.to == protocol::MOTION_RUN;
+  if (!character.leaps || !leaps) {
+    return 0.0f;
+  }
+  const Leap& leap = figure.leap;
+  if (!leap.aloft) {
+    return std::clamp(1.0f - leap.down / kTouchdown, 0.0f, 1.0f);
+  }
+  // A push from the ground shows at once.
+  return leap.up < Leap::kFell
+             ? 1.0f
+             : std::clamp((leap.up - Leap::kFell) / kStepsOff, 0.0f, 1.0f);
+}
+
+void Characters::PoseLeap(const Character& character, const Figure& figure,
+                          float airborne) {
+  if (!character.leaps) {
+    return;
+  }
+  const Leap& leap = figure.leap;
+  Model model = character.model;
+  std::vector<PlayedMove> moves;
+  if (airborne > 0.0f) {
+    const float falls =
+        std::clamp((kHangs - leap.climb) / (kHangs + kFalls), 0.0f, 1.0f);
+    moves.push_back(
+        {.move = &character.leaps->up[leap.ran ? 1 : 0][leap.count % 2],
+         .ms = 1000.0f * leap.up,
+         .share = airborne * (1.0f - falls)});
+    moves.push_back(
+        {.move = &character.leaps->fall, .share = airborne * falls});
+  }
+  if (!leap.aloft && leap.impact > 0.0f) {
+    const bool goes = figure.to != protocol::MOTION_IDLE;
+    moves.push_back(
+        {.move = &character.leaps->land,
+         .ms = 1000.0f * leap.down,
+         .share = (1.0f - airborne) * leap.impact * (goes ? kRunsOn : 1.0f)});
+  }
+  if (!moves.empty()) {
+    character.rigging.Pose(moves, Bend(), model);
+  }
 }
 
 void Characters::PoseIdle(const Character& character, const Figure& figure,

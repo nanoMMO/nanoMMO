@@ -407,7 +407,8 @@ Renderer::Renderer(const Content& content)
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items, cube_shader_)),
-      fx_(std::make_unique<Fx>(content.skills, content.items)),
+      fx_(std::make_unique<Fx>(content.skills, content.items,
+                               content.rig.leaps().dust())),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
@@ -438,7 +439,8 @@ void Renderer::Reload(const Content& content) {
   characters_ = std::make_unique<Characters>(content.rig, character_shader_,
                                              content.figures);
   cloaks_ = std::make_unique<Cloaks>(content.items, cube_shader_);
-  fx_ = std::make_unique<Fx>(content.skills, content.items);
+  fx_ = std::make_unique<Fx>(content.skills, content.items,
+                             content.rig.leaps().dust());
   monsters_.clear();
   limbs_.Forget();
   pet_looks_.clear();
@@ -741,7 +743,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
   if (terrain_) {
     for (Figure& figure : figures) {
-      figure.slope = SlopeUnder(figure, *terrain_);
+      figure.slope = SlopeUnder(figure, *terrain_) + figure.leap.tilt;
     }
   }
   mounts_.clear();
@@ -1423,7 +1425,7 @@ std::vector<Foot> Renderer::Feet() const {
   std::vector<Foot> feet;
   for (const Figure& figure : figures_) {
     const Vector2 at{figure.position.x, figure.position.z};
-    if (figure.dissolve >= 1.0f || figure.lift > 0.5f) {
+    if (figure.dissolve >= 1.0f || figure.lift > 0.5f || figure.leap.aloft) {
       continue;
     }
     if (Picked(figure, target_, target_player_)) {
@@ -1436,6 +1438,9 @@ std::vector<Foot> Renderer::Feet() const {
     }
   }
   for (const auto& [item, mount] : mounts_) {
+    if (mount.leap.aloft) {
+      continue;
+    }
     const Vector2 ahead{std::sin(mount.yaw), std::cos(mount.yaw)};
     for (const float along : {-0.7f, 0.0f, 0.7f}) {
       feet.push_back({.at = {mount.position.x + along * ahead.x,
