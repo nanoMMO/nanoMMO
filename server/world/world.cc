@@ -65,6 +65,10 @@ float Distance(const Player& a, const Player& b) {
   return std::hypot(b.x - a.x, b.z - a.z);
 }
 
+float Distance(Position a, Position b) {
+  return std::hypot(b.x - a.x, b.z - a.z);
+}
+
 float Distance(const Player& player, Position place) {
   return std::hypot(place.x - player.x, place.z - player.z);
 }
@@ -1036,8 +1040,9 @@ void World::Dress(Player& player) const {
       player.stats.weapon = &item->second.weapon();
     }
     if (player.riding && item->second.has_mount()) {
-      player.stats.pace = {.walk = item->second.mount().walk(),
-                           .run = item->second.mount().run()};
+      const items::Mount& mount = item->second.mount();
+      player.stats.pace = {
+          .walk = mount.walk(), .run = mount.run(), .leap = LeapOf(mount)};
     }
     if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
       player.stats.damage +=
@@ -1148,7 +1153,7 @@ uint32_t World::Spawn(Npc npc) {
 }
 
 void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
-                     float rise) {
+                     float rise, uint32_t jumps, bool jump) {
   const auto found = players_.find(id);
   if (found == players_.end() || !std::isfinite(x) || !std::isfinite(z) ||
       !std::isfinite(rise)) {
@@ -1170,6 +1175,23 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
   player.input_run = run;
   player.input_attack = attack;
   player.input_rise = std::clamp(rise, -1.0f, 1.0f);
+  player.input_jumps = jumps;
+  player.input_jump = jump;
+  if (!std::exchange(player.counts_jumps, true)) {
+    player.air.presses = jumps;
+  }
+}
+
+void World::Wait(uint32_t id) {
+  if (const auto found = players_.find(id); found != players_.end()) {
+    found->second.waits = true;
+  }
+}
+
+bool World::InTheAir(uint32_t id) const {
+  const auto found = players_.find(id);
+  return found != players_.end() &&
+         nanommo::InTheAir(terrain_, At(found->second), found->second.air);
 }
 
 void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
@@ -1186,6 +1208,13 @@ void World::SetBehind(uint32_t id, std::chrono::nanoseconds behind) {
   const auto found = players_.find(id);
   if (found != players_.end()) {
     found->second.behind = behind;
+  }
+}
+
+void World::SetSaw(uint32_t id, std::chrono::nanoseconds ago) {
+  if (const auto found = players_.find(id); found != players_.end()) {
+    found->second.saw = clock_ - ago;
+    found->second.heard = clock_;
   }
 }
 
@@ -1699,7 +1728,9 @@ void World::Step(std::chrono::nanoseconds time) {
   blights_.Step(time, terrain_, random_);
   for (auto& [id, player] : players_) {
     Act(id, player, time);
+    player.waits = false;
   }
+  Judge();
   // After the attacks, or the one that triggered the phase would hit the adds.
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
     CallAdds(boss, phase);
@@ -1789,9 +1820,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
   const bool swims = terrain_.Swims(At(player));
   if (player.motion == Motion::kDead) {
-    if (swims) {
-      Drift(player, time);
-    }
+    Drift(player, time);
     player.input_skill = 0;
     player.respawn =
         std::max(player.respawn - time, std::chrono::nanoseconds::zero());
@@ -1818,6 +1847,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       }
     }
     if (player.cast < std::chrono::milliseconds(effect.cast_ms())) {
+      Drift(player, time);
       return;
     }
     player.motion = Motion::kIdle;
@@ -1845,7 +1875,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     player.input_skill = 0;
   }
   const bool walking = player.input_x != 0.0f || player.input_z != 0.0f;
-  if (walking || !player.way.empty() || player.input_skill != 0) {
+  const bool jumps = player.input_jumps != player.air.presses;
+  if (jumps && Sits(content_->emotes, player.emote)) {
+    // The press stands them up.
+    player.air.presses = player.input_jumps;
+  }
+  if (walking || jumps || !player.way.empty() || player.input_skill != 0) {
     Interrupt(id, player);
   } else {
     Make(id, player, time);
@@ -1864,7 +1899,9 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   if (walking || player.input_skill != 0) {
     player.way.clear();
   }
-  if (player.input_skill != 0) {
+  // A skill waits for the landing.
+  if (player.input_skill != 0 &&
+      !nanommo::InTheAir(terrain_, At(player), player.air)) {
     const skills::Skill* skill = Usable(player, player.input_skill);
     const skills::Effect effect =
         skill != nullptr ? EffectOf(player, *skill) : skills::Effect();
@@ -1898,15 +1935,24 @@ void World::Move(Player& player, std::chrono::nanoseconds time) {
 void World::Go(Player& player, float to_x, float to_z, bool run,
                std::chrono::nanoseconds time) {
   Position at = At(player);
+  if (player.waits && nanommo::InTheAir(terrain_, at, player.air)) {
+    return;
+  }
   const bool swims = terrain_.Swims(at);
-  WalkAlong(terrain_, at, to_x, to_z, run,
-            std::chrono::duration<float>(time).count(), &built_,
-            player.stats.pace, player.input_rise);
-  RoundOff(terrain_, at, &built_);
+  nanommo::Move(terrain_, at, player.air,
+                {.x = to_x,
+                 .z = to_z,
+                 .run = run,
+                 .rise = player.input_rise,
+                 .jumps = player.input_jumps,
+                 .jump = player.input_jump},
+                std::chrono::duration<float>(time).count(), &built_,
+                player.stats.pace);
   // From the actual displacement, since a blocked move leaves the player idle.
-  // A swimmer's comes from the input, since the current moves an idle one.
-  const float dx = swims ? to_x : at.x - player.x;
-  const float dz = swims ? to_z : at.z - player.z;
+  // From the input for a swimmer, whom the current moves, and in the air.
+  const bool keyed = swims || Aloft(at, player.air);
+  const float dx = keyed ? to_x : at.x - player.x;
+  const float dz = keyed ? to_z : at.z - player.z;
   if (dx == 0.0f && dz == 0.0f) {
     player.motion = Motion::kIdle;
   } else {
@@ -1918,10 +1964,17 @@ void World::Go(Player& player, float to_x, float to_z, bool run,
 
 void World::Drift(Player& player, std::chrono::nanoseconds time) {
   Position at = At(player);
-  WalkAlong(terrain_, at, 0.0f, 0.0f, false,
-            std::chrono::duration<float>(time).count(), &built_,
-            player.stats.pace);
-  RoundOff(terrain_, at, &built_);
+  if (!terrain_.Swims(at) && !Aloft(at, player.air)) {
+    player.air.presses = player.input_jumps;
+    return;
+  }
+  if (player.waits && Aloft(at, player.air)) {
+    return;
+  }
+  nanommo::Move(terrain_, at, player.air,
+                {.jumps = player.input_jumps, .may_jump = false},
+                std::chrono::duration<float>(time).count(), &built_,
+                player.stats.pace);
   MoveTo(player, at);
 }
 
@@ -2027,7 +2080,7 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
 }
 
 bool World::Reaches(Position from, Position to, float reach) const {
-  return DistanceBetween(from, to) <= reach &&
+  return DistanceBetween(Terrain::Within(from), Terrain::Within(to)) <= reach &&
          (reach == kAnyDistance || terrain_.Meets(from, to));
 }
 
@@ -2096,6 +2149,7 @@ void World::Start(Player& player, const skills::Skill& skill) {
   Aim(player, player.effect.reach());
   player.cast_x = player.x;
   player.cast_z = player.z;
+  player.blast.reset();
 }
 
 void World::Stride(Player& player, const skills::Effect& effect) {
@@ -2121,6 +2175,21 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   if (effect.damage() == 0) {
     return;
   }
+  const float blast = effect.blast();
+  if (blast > 0.0f) {
+    if (index == 0) {
+      player.blast = Target(player, effect.reach());
+    }
+    if (!player.blast) {
+      return;
+    }
+  }
+  const Position middle = player.blast.value_or(At(player));
+  const float reach = blast > 0.0f ? blast : effect.reach();
+  const auto strikes = [&](uint32_t aimed, uint32_t other, Position at) {
+    return blast > 0.0f || ((effect.all() || other == aimed) &&
+                            InArc(player, at, effect.arc()));
+  };
   // The last blow takes the remainder.
   const float pace =
       effect.weapon() && effect.pace() > 0.0f ? effect.pace() : 1.0f;
@@ -2131,13 +2200,14 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   const int damage = total / blows + (index == blows - 1 ? total % blows : 0);
   // Skip evading monsters, or they could be killed from outside their leash.
   for (auto& [monster_id, monster] : monsters_) {
-    if ((effect.all() || monster_id == player.target) &&
+    if (strikes(player.target, monster_id, At(monster)) &&
         monster.motion != Motion::kDead && !monster.evading &&
-        Reaches(At(player), At(monster), effect.reach()) &&
-        InArc(player, monster, effect.arc())) {
+        Reaches(middle, At(monster), reach)) {
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
-        Push(player, monster, blow.push());
+        // The target stands in the middle of its blast, and goes back.
+        const bool aimed = monster_id == player.target;
+        Push(aimed ? At(player) : middle, monster, blow.push());
         Throw(monster, blow.lift());
         monster.chilled = std::max<std::chrono::nanoseconds>(
             monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
@@ -2154,11 +2224,10 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     field_->units().view<const Unit, Monster, const Side, Contest>().each(
         [&](const Unit& unit, Monster& boss, const Side& side,
             Contest& contest) {
-          if ((effect.all() || unit.id == player.target) &&
+          if (strikes(player.target, unit.id, At(boss)) &&
               Fights(side.faction, player.faction) &&
               boss.motion != Motion::kDead && !boss.evading &&
-              Distance(player, boss) <= effect.reach() &&
-              InArc(player, boss, effect.arc())) {
+              Distance(middle, At(boss)) <= reach) {
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
@@ -2167,10 +2236,9 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
           const Position at{.x = tower.x, .z = tower.z};
-          if ((effect.all() || unit.id == player.target) &&
+          if (strikes(player.target, unit.id, at) &&
               Fights(side.faction, player.faction) && tower.health > 0 &&
-              Distance(player, at) <= effect.reach() &&
-              InArc(player, at, effect.arc())) {
+              Distance(middle, at) <= reach) {
             Wound(id, player, unit.id, tower, contest, damage);
           }
         });
@@ -2181,13 +2249,12 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
     return;
   }
   for (auto& [other, them] : players_) {
-    if ((!effect.all() && other != player.target_player) ||
-        them.motion == Motion::kDead || !Hostile(id, other)) {
+    if (them.motion == Motion::kDead || !Hostile(id, other)) {
       continue;
     }
     const Position seen = Seen(player, other);
-    if (Reaches(At(player), seen, effect.reach()) &&
-        InArc(player, seen, effect.arc())) {
+    if (strikes(player.target_player, other, seen) &&
+        Reaches(middle, seen, reach)) {
       Hurt(id, other, them, damage);
     }
   }
@@ -2209,15 +2276,15 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
   }
 }
 
-void World::Push(const Player& player, Monster& monster, float metres) {
-  const float distance = Distance(player, monster);
+void World::Push(Position from, Monster& monster, float metres) {
+  const float distance = Distance(from, At(monster));
   if (metres == 0.0f || distance == 0.0f) {
     return;
   }
   monster.pushed_from_x = monster.x;
   monster.pushed_from_z = monster.z;
-  monster.push_x = (monster.x - player.x) / distance * metres;
-  monster.push_z = (monster.z - player.z) / distance * metres;
+  monster.push_x = (monster.x - from.x) / distance * metres;
+  monster.push_z = (monster.z - from.z) / distance * metres;
   monster.pushed = std::chrono::nanoseconds::zero();
 }
 
@@ -3172,22 +3239,61 @@ void World::Hit(Monster& monster) {
   }
   Player& player = found->second;
   if (player.motion == Motion::kDead ||
-      !Reaches(At(monster), At(player), monster.reach)) {
+      !Reaches(At(monster), At(player),
+               monster.reach + terrain_.Inset(At(player)))) {
     return;
   }
-  Hit(found->first, player, monster, monster.damage);
+  Strike(found->first, player, monster, monster.damage, monster.low);
 }
 
-void World::Hit(uint32_t id, Player& player, const Monster& monster, int blow) {
-  if (player.invincible) {
-    return;
-  }
+void World::Strike(uint32_t id, Player& player, const Monster& monster,
+                   int blow, float low) {
   if (monster.corrupted) {
     blow = Times(blow, content_->corruption.creatures().damage());
   }
+  if (low <= 0.0f) {
+    Hit(id, player, monster.kind, blow);
+    return;
+  }
+  blows_.push_back({.player = id,
+                    .kind = monster.kind,
+                    .damage = blow,
+                    .low = low,
+                    .at = clock_});
+}
+
+void World::Judge() {
+  // The age of a snapshot is measured with a jitter below half a tick.
+  static constexpr std::chrono::milliseconds kJitter{25};
+  std::erase_if(blows_, [this](const Blow& blow) {
+    const auto found = players_.find(blow.player);
+    if (found == players_.end() || found->second.motion == Motion::kDead) {
+      return true;
+    }
+    Player& player = found->second;
+    // Bots answer at once.
+    const bool saw = player.saw + kJitter >= blow.at;
+    if (!saw && clock_ - blow.at < kMostRewind) {
+      return false;
+    }
+    const Position at = At(player);
+    const bool over = (saw || player.heard > blow.at) &&
+                      at.height.metres() > blow.low &&
+                      nanommo::InTheAir(terrain_, at, player.air);
+    if (!over) {
+      Hit(blow.player, player, blow.kind, blow.damage);
+    }
+    return true;
+  });
+}
+
+void World::Hit(uint32_t id, Player& player, uint32_t kind, int blow) {
+  if (player.invincible) {
+    return;
+  }
   Interrupt(id, player);
   Dismount(player);
-  Suffer(id, player, std::max(blow - player.stats.armour, 1), monster.kind);
+  Suffer(id, player, std::max(blow - player.stats.armour, 1), kind);
 }
 
 void World::Suffer(uint32_t id, Player& player, int damage, uint32_t monster) {
@@ -3235,7 +3341,7 @@ void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     player.burn = burn;
   }
   for (const Position& fire : fires_) {
-    if (at.storey == fire.storey &&
+    if (at.storey == fire.storey && at.height.metres() < kFireTall &&
         std::hypot(at.x.metres() - fire.x.metres(),
                    at.z.metres() - fire.z.metres()) < kFireReach) {
       Ignite(id, player, kFireBurn, kFireBurning);
@@ -3267,6 +3373,9 @@ void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     player.sickened = std::chrono::nanoseconds::zero();
     return;
   }
+  if (nanommo::InTheAir(terrain_, at, player.air)) {
+    return;
+  }
   player.sickened += time;
   const std::chrono::milliseconds each(ground.hurts_ms());
   if (player.sickened >= each) {
@@ -3283,7 +3392,8 @@ void World::LandSkill(const Monster& monster, uint32_t side) {
     if (player.motion != Motion::kDead && Fights(side, player.faction) &&
         InShape(monster.casting, aimed, monster.yaw, At(player)) &&
         terrain_.Meets(aimed, At(player))) {
-      Hit(id, player, monster, static_cast<int>(monster.casting.damage()));
+      Strike(id, player, monster, static_cast<int>(monster.casting.damage()),
+             monster.casting.low());
     }
   }
 }

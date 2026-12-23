@@ -10,6 +10,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/blasts.h"
 #include "client/figures/showpieces.h"
 
 namespace nanommo {
@@ -936,6 +937,24 @@ void DrawArt(const Moment& m, Canvas& canvas) {
       break;
     case skills::Fx::ROSE:
       DrawRose(m, canvas);
+      break;
+    case skills::Fx::INRUSH:
+      DrawInrush(m, canvas);
+      break;
+    case skills::Fx::FIREBALL:
+      DrawFireball(m, canvas);
+      break;
+    case skills::Fx::HURL:
+      DrawHurl(m, canvas);
+      break;
+    case skills::Fx::SCORCH:
+      DrawScorch(m, canvas);
+      break;
+    case skills::Fx::SHELL:
+      DrawShell(m, canvas);
+      break;
+    case skills::Fx::GEODE:
+      DrawGeode(m, canvas);
       break;
     default:
       break;

@@ -38,7 +38,7 @@ TEST(Worth, IsNoBlowWithBareHands) {
   EXPECT_FALSE(worth.rides);
 }
 
-TEST(Worth, HasASwingForEachOfTheChainOnSpace) {
+TEST(Worth, HasASwingForEachOfTheAttackChain) {
   nanommo::protocol::Inventory bag;
   Wear(bag, nanommo::items::SLOT_MAIN_HAND, kSword);
   const nanommo::Worth worth = Of(bag);

@@ -77,8 +77,9 @@ class Mason {
         way_in_(town.way_in()) {
     pieces_.resize(static_cast<std::size_t>(line_.length() / kPiece) + 1);
     for (std::size_t k = 0; k < pieces_.size(); ++k) {
-      pieces_[k].at =
-          line_.At((static_cast<float>(k) + 0.5f) * kPiece, 0.0f, 0.0f);
+      const float along = (static_cast<float>(k) + 0.5f) * kPiece;
+      pieces_[k].at = line_.At(along, 0.0f, 0.0f);
+      pieces_[k].out = line_.Outward(along);
     }
   }
 
@@ -945,6 +946,66 @@ std::vector<WallPiece> StoneWall(const Terrain& terrain,
     return {};
   }
   return Mason(terrain, town).Build();
+}
+
+std::vector<WallPiece> TakeFaces(std::vector<WallPiece>& pieces,
+                                 const world::StoneWall& wall) {
+  // Meters below the walkway, for the leaves and blocks that show over the edge
+  // of the top where courses have fallen.
+  constexpr float kOver = 1.6f;
+  const float high = Filled(wall).height() - kOver;
+  std::vector<WallPiece> taken;
+  taken.reserve(2 * pieces.size());
+  // At a gate the bevels and leaves of a face show from behind it.
+  const auto ends = [&](std::size_t k) {
+    const std::size_t count = pieces.size();
+    return std::ranges::any_of(
+        std::array{(k + count - 1) % count, (k + 1) % count},
+        [&](std::size_t next) {
+          return Vector3Distance(pieces[k].at, pieces[next].at) > 1.5f * kPiece;
+        });
+  };
+  for (const float side : {1.0f, -1.0f}) {
+    for (std::size_t k = 0; k < pieces.size(); ++k) {
+      const bool at_end = ends(k);
+      WallPiece& piece = pieces[k];
+      WallPiece& face = taken.emplace_back(
+          WallPiece{.at = piece.at, .out = Vector3Scale(piece.out, side)});
+      const auto beside = [&](const Face& one) {
+        return std::ranges::all_of(
+            std::array{one.a, one.b, one.c}, [&](const Vector3& corner) {
+              const Vector3 from = Vector3Subtract(corner, face.at);
+              return from.y < high && Vector3DotProduct(from, face.out) > 0.0f;
+            });
+      };
+      const auto stones =
+          std::ranges::stable_partition(piece.stones, [&](const Face& stone) {
+            return !beside(stone) ||
+                   (at_end &&
+                    Vector3DotProduct(FaceNormal(stone.a, stone.b, stone.c),
+                                      face.out) < 0.9f);
+          });
+      face.stones.assign(stones.begin(), stones.end());
+      piece.stones.erase(stones.begin(), stones.end());
+      const auto leaves = std::ranges::stable_partition(
+          piece.leaves,
+          [&](const Leaf& leaf) { return at_end || !beside(leaf.face); });
+      face.leaves.assign(leaves.begin(), leaves.end());
+      piece.leaves.erase(leaves.begin(), leaves.end());
+    }
+  }
+  return taken;
+}
+
+bool BehindWall(Vector3 at, Vector3 out, Vector4 eye) {
+  // The least of `behind` over `above`. A steeper look over the top reaches
+  // what stands out from the foot.
+  constexpr float kSlope = 0.6f;
+  constexpr float kHalf = 1.0f;
+  const float behind =
+      (at.x * eye.w - eye.x) * out.x + (at.z * eye.w - eye.z) * out.z;
+  const float above = std::max(eye.y - at.y * eye.w, 0.0f);
+  return behind > kSlope * above + kHalf * eye.w;
 }
 
 void BlendWall(Triangles& triangles, int first, const world::StoneWall& wall,

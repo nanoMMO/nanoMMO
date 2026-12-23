@@ -43,6 +43,8 @@ uniform sampler2D cloudMap;
 uniform vec3 cloudPlace;
 uniform vec2 slant;
 uniform float cloudShade;
+// In meters over the sea, under which the floating islands shade.
+uniform float islandsFrom;
 // In meters. A phone's default precision is too low for the shadow map.
 uniform highp sampler2DShadow shadowMap;
 uniform mat4 lightSpace;
@@ -108,7 +110,9 @@ float Clouded() {
     return 1.0;
   }
   vec2 ground = world.xz - slant * world.y;
-  return texture(cloudMap, (ground - cloudPlace.xy) * cloudPlace.z + 0.5).r;
+  vec2 left =
+      texture(cloudMap, (ground - cloudPlace.xy) * cloudPlace.z + 0.5).rg;
+  return world.y < islandsFrom ? left.r * left.g : left.r;
 }
 
 // From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel, of a
@@ -313,7 +317,7 @@ void main() {
   vec3 along = dFdy(world);
 #ifdef PARTING
   float whole = Left(world, color);
-  if (Parted(whole)) {
+  if (trunkLeft < 1.0 ? Covered(gl_FragCoord.xyz) : Parted(whole)) {
     discard;
   }
 #endif
@@ -567,6 +571,16 @@ void main() {
                         ? 1.0
                         : color.a));
 #ifdef PARTING
+  if (trunkLeft < 1.0) {
+    if (style == kFlat && styleLined > 0.5) {
+      vec3 ink = 0.34 * shown;
+      ink = Printed() ? mix(ink, styleInks[kKey], 0.8) : ink;
+      shown = mix(shown, ink, 0.9 * LayerEdge(gl_FragCoord.xyz));
+    }
+    pixel = vec4(shown, trunkLeft * smoothstep(woodGives.x, woodGives.y,
+                                               distance(world, lens)));
+    return;
+  }
   // No lines round the dots, as none are drawn round blades.
   pixel.a = whole < 1.0 ? StyledGrassMark() : pixel.a;
 #endif

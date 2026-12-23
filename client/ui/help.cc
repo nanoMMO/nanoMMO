@@ -28,6 +28,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
             "Tap the ground, or a place on the map, and you walk there, round "
             "what's in the way."));
         add(
+            Tr("The button over the big one jumps, higher while you hold it, "
+               "over low things in your way or onto them."));
+        add(
             Tr("In deep water you swim, and two buttons on the right dive and "
                "rise."));
         add(
@@ -42,7 +45,10 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(Tr(
           "Double-click the ground, or click a place on the map (M), and you "
           "walk there, round what's in the way."));
-      add(Tr("In deep water you swim. F held down dives, and R rises."));
+      add(
+          Tr("Space jumps, higher while you hold it, over low things in your "
+             "way or onto them."));
+      add(Tr("In deep water you swim. V held down dives, and Space rises."));
       add(
           Tr("Q and E, or the right button held down, turn the camera, and the "
              "mouse wheel zooms in and out."));
@@ -63,7 +69,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
                "the last one turns. Trainers teach you more of them."));
         add(Tr(
             "A monster stands still and glows before its skill lands. Step out "
-            "of its reach in time."));
+            "of its reach in time, or jump over a sweep along the ground."));
         add(Tr("When you die, wait for the count, then tap Respawn."));
         break;
       }
@@ -71,14 +77,15 @@ std::vector<std::string> HelpLines(HelpPage page) {
           "Click a monster to pick it. Its name and health show over it, and "
           "in the frame at the top."));
       add(
-          Tr("Space swings what you hold at the monster you picked. Too far "
-             "away, you run up to it first."));
+          Tr("Strike, on 1 until you move it, swings what you hold at the "
+             "monster you picked. Too far away, you run up to it first. A "
+             "click on a monster in reach swings too."));
       add(Tr(
-          "1 to 9 use the skills on the hotbar, and with Shift, those on its "
-          "second row. Trainers teach you more of them."));
+          "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on "
+          "its second row. Trainers teach you more of them."));
       add(Tr(
           "A monster stands still and glows before its skill lands. Step out "
-          "of its reach in time."));
+          "of its reach in time, or jump over a sweep along the ground."));
       add(Tr("When you die, wait for the count, then click Respawn."));
       break;
     case HelpPage::kItems:

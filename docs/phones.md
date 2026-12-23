@@ -39,6 +39,8 @@ stick and a skill act together.
   one, but the animator gaits and the client prediction have two speeds.
 - Touch controls are sized in screen points (CSS pixels in a page), independent of the interface
   scale. A skill disc is 52 across and the attack button 72, above Apple's guideline of 44.
+- The disc over the attack button jumps, higher while it is held ([Jumping](gameplay.md#jumping)). The
+  others round it are the page button and the skills, without Strike, which the attack button has.
 - While the player swims, two discs with arrows replace the attack button and the skills. The attack
   button's dives and the one above it rises (`kDiveButton`, `kRiseButton`), for as long as they are held.
 - The GUI keeps the first finger as its mouse, for windows, sliders and bag drags. Before rlImGui
@@ -118,8 +120,9 @@ cd build-web/bin && python3 -m http.server 8000 --bind 0.0.0.0
 The phone opens `http://<the computer's address>:8000/nanommo_client.html?gateway=ws://<the
 computer's address>:8090`, with a LAN address such as `192.168.1.20`. Over HTTP the page may use
 `ws://`, which sends the password in plain text, as the login screen warns. Without `?gateway=` it
-plays offline. The Server row starts with the gateway and is editable, and in landscape the login
-panel packs its rows under the title to keep the Server row and Play offline on screen.
+plays offline. The Server field, under its link, starts with the gateway and is editable. In
+landscape the login sets its rows closer to fit a low screen, and in portrait it has the lower half
+of the screen, under the town.
 
 The [release zip](web.md#the-release-zip) has an `index.html` that fills in the gateway, which lets
 `http://<the computer's address>:8000` open the game against the gateway on the same computer.

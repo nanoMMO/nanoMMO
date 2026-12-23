@@ -88,8 +88,10 @@ TEST(Hotbar, KeepsThePlayersSlots) {
   EXPECT_EQ(hotbar.KeyOf(ids[2]), std::nullopt);
   hotbar.Place(ids[1], 0);
   EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[1], 0, ids[0]}));
-  hotbar.Place(ids[0], 10);
+  hotbar.Place(ids[0], 11);
   EXPECT_EQ(hotbar.KeyOf(ids[0]), "Shift 2");
+  hotbar.Place(ids[0], 9);
+  EXPECT_EQ(hotbar.KeyOf(ids[0]), "0");
   hotbar.Add(ids[2]);
   hotbar.Add(ids[2]);
   EXPECT_EQ(hotbar.KeyOf(ids[2]), "2");
@@ -103,17 +105,55 @@ TEST(Hotbar, FillsOnceAndSaysWhatsLearnt) {
   const nanommo::SkillTable skills =
       nanommo::ReadContent(NANOMMO_CONTENT)->skills;
   const std::vector<uint32_t> ids = BarSkills(skills);
-  ASSERT_GE(ids.size(), 2u);
+  ASSERT_GE(ids.size(), 3u);
+  EXPECT_EQ(ids[0], skills.attack);
   nanommo::Hotbar hotbar(skills);
-  hotbar.Arrange({});
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0]}));
   nanommo::protocol::World world;
-  world.add_skills(ids[0]);
-  EXPECT_TRUE(hotbar.Know(world).empty());
-  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0]}));
   world.add_skills(ids[1]);
-  EXPECT_EQ(hotbar.Know(world), (std::vector<uint32_t>{ids[1]}));
-  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0]}));
   EXPECT_TRUE(hotbar.Know(world).empty());
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0], ids[1]}));
+  world.add_skills(ids[2]);
+  EXPECT_EQ(hotbar.Know(world), (std::vector<uint32_t>{ids[2]}));
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{ids[0], ids[1]}));
+  EXPECT_TRUE(hotbar.Know(world).empty());
+}
+
+TEST(Hotbar, PutsTheAttackBeforeTheSkillsOfAnOlderFile) {
+  const nanommo::SkillTable skills =
+      nanommo::ReadContent(NANOMMO_CONTENT)->skills;
+  const std::vector<uint32_t> ids = BarSkills(skills);
+  ASSERT_GE(ids.size(), 4u);
+  nanommo::Hotbar hotbar(skills);
+  std::vector<uint32_t> nine(18);
+  nine[0] = ids[1];
+  nine[8] = ids[2];
+  nine[9] = ids[3];
+  hotbar.Arrange(hotbar.FromNine(nine));
+  EXPECT_EQ(hotbar.KeyOf(skills.attack), "1");
+  EXPECT_EQ(hotbar.KeyOf(ids[1]), "2");
+  EXPECT_EQ(hotbar.KeyOf(ids[2]), "0");
+  EXPECT_EQ(hotbar.KeyOf(ids[3]), "Shift 1");
+
+  hotbar.Arrange(hotbar.FromNine({}));
+  EXPECT_EQ(hotbar.Order(), (std::vector<uint32_t>{skills.attack}));
+  nanommo::protocol::World world;
+  world.add_skills(ids[1]);
+  hotbar.Know(world);
+  EXPECT_EQ(hotbar.KeyOf(ids[1]), "2");
+}
+
+TEST(Hotbar, LosesNoSkillOfAFullOlderFile) {
+  const nanommo::SkillTable skills =
+      nanommo::ReadContent(NANOMMO_CONTENT)->skills;
+  std::vector<uint32_t> nine = BarSkills(skills);
+  nine.erase(nine.begin());
+  nine.resize(std::min<std::size_t>(nine.size(), 18));
+  nanommo::Hotbar hotbar(skills);
+  hotbar.Arrange(hotbar.FromNine(nine));
+  for (const uint32_t id : nine) {
+    EXPECT_TRUE(hotbar.KeyOf(id).has_value()) << id;
+  }
 }
 
 TEST(Theme, FadesAWindowLeftAlone) {

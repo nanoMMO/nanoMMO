@@ -37,6 +37,11 @@ std::string_view SlotName(items::Slot slot);
 /// Weapons also go in the off hand.
 bool GoesIn(const items::Item& item, items::Slot slot);
 
+/// Multiplies the height of a jump on it.
+inline float LeapOf(const items::Mount& mount) {
+  return mount.jump() > 0.0f ? mount.jump() : 1.0f;
+}
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_COMMON_CONTENT_ITEMS_H_

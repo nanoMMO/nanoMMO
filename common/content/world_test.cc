@@ -39,13 +39,13 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
 
   const nanommo::IslandShape meadows = nanommo::ShapeOf(world, 0);
   EXPECT_FLOAT_EQ(meadows.wading, 0.4f);
-  EXPECT_FLOAT_EQ(meadows.clearing, 33.0f);
+  EXPECT_FLOAT_EQ(meadows.clearing, 42.0f);
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).clearing, 16.0f);
   EXPECT_FLOAT_EQ(meadows.islet, 80.0f);
   EXPECT_FLOAT_EQ(meadows.lake.across, 26.0f);
   EXPECT_FLOAT_EQ(meadows.lake.bed, -2.8f);
   EXPECT_FLOAT_EQ(meadows.old_wood.across, 120.0f);
-  EXPECT_FLOAT_EQ(meadows.town.radius, 30.0f);
+  EXPECT_FLOAT_EQ(meadows.town.radius, 39.0f);
   EXPECT_FLOAT_EQ(meadows.town.way_in, 6.0f);
   EXPECT_FLOAT_EQ(meadows.trees.giant_size.smallest, 3.5f);
   EXPECT_FLOAT_EQ(meadows.rocks.spacing, 4.0f);
@@ -305,6 +305,35 @@ TEST(World, SwimsByTheDefaultsAndBurnsInTheAshlandsAlone) {
             nanommo::ShapeOf(world, 0).liquid.pace);
 }
 
+TEST(World, JumpsByTheDefaultsInAllLands) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::JumpRules jump = nanommo::ShapeOf(world, land).jump;
+    EXPECT_GT(jump.height, 0.0f);
+    EXPECT_LE(jump.height, 2.0f);
+    EXPECT_GT(jump.falling, jump.rising);
+  }
+}
+
+TEST(World, RefusesAJumpThatClearsWallsOrNeverEnds) {
+  const auto refusal = [](const auto& change) {
+    return Refusal([&change](nanommo::world::World& world) {
+      nanommo::world::Jump& jump = *Meadows(world).mutable_jump();
+      jump = world.defaults().jump();
+      change(jump);
+    });
+  };
+  EXPECT_EQ(refusal([](auto&) {}), "");
+  EXPECT_EQ(refusal([](auto& jump) { jump.set_height(2.5f); }),
+            "Meadows has a jump.height of 2.5 m, which needs to be above 0 and "
+            "at most 2");
+  EXPECT_EQ(refusal([](auto& jump) { jump.set_falling(0.0f); }),
+            "Meadows has a jump.rising, falling or fastest_fall of 0, which "
+            "would never end");
+  EXPECT_EQ(refusal([](auto& jump) { jump.set_let_go(0.5f); }),
+            "Meadows has a jump.let_go of 0.5, which needs to be at least 1");
+}
+
 TEST(World, RefusesALiquidThatDoesntAddUp) {
   const auto refusal = [](const auto& change) {
     return Refusal([&change](nanommo::world::World& world) {
@@ -379,16 +408,16 @@ TEST(World, RefusesBridgesThatDontAddUp) {
     }
     return -1;
   };
-  const int east = from(31.0f, 0.0f);
-  const int south = from(0.0f, 31.0f);
-  const int west = from(-31.0f, 0.0f);
+  const int east = from(39.0f, 0.0f);
+  const int south = from(0.0f, 39.0f);
+  const int west = from(-39.0f, 0.0f);
   ASSERT_GE(std::min({east, south, west}), 0);
   EXPECT_EQ(Refusal([](auto&) {}), "");
   EXPECT_EQ(Refusal([&](auto& world) {
               *Meadows(world).mutable_roads(east)->mutable_bridge() =
                   Meadows(world).roads(west).bridge();
             }),
-            "Meadows has a road from 31, 0 with a bridge, which crosses no "
+            "Meadows has a road from 39, 0 with a bridge, which crosses no "
             "channel with a route");
   const auto refused = [](int road, const auto& change) {
     return Refusal(
@@ -413,8 +442,8 @@ TEST(World, RefusesBridgesThatDontAddUp) {
       "its road ends on the way over"));
   EXPECT_TRUE(says(refused(west,
                            [](auto& road) {
-                             road.mutable_through(2)->set_x(-50.0f);
-                             road.mutable_through(2)->set_z(-6.0f);
+                             road.mutable_through(1)->set_x(-55.0f);
+                             road.mutable_through(1)->set_z(-6.0f);
                            }),
                    "its road leaves by"));
   EXPECT_TRUE(says(
@@ -429,9 +458,9 @@ TEST(World, RefusesBridgesThatDontAddUp) {
       "over the water in the middle"));
   EXPECT_TRUE(says(refused(west,
                            [](auto& road) {
-                             road.mutable_bridge()->set_length(35.0f);
-                             road.mutable_through(3)->set_x(-75.0f);
-                             road.mutable_through(3)->set_z(0.0f);
+                             road.mutable_bridge()->set_length(26.0f);
+                             road.mutable_through(2)->set_x(-80.0f);
+                             road.mutable_through(2)->set_z(0.0f);
                            }),
                    "the wall of its town"));
   EXPECT_TRUE(says(Refusal([&](auto& world) {
@@ -495,9 +524,11 @@ TEST(World, RefusesLiliesWithoutColorsOrOfTheWrongSize) {
 
 TEST(World, RefusesATownOverItsLakeOrAGate) {
   EXPECT_EQ(
-      Refusal(
-          [](auto& world) { Meadows(world).mutable_lake()->set_out(40.0f); }),
-      "Meadows's town, out to 33 m, runs into its lake, from 24.75 m out");
+      Refusal([](auto& world) {
+        Meadows(world).mutable_town()->clear_campfires();
+        Meadows(world).mutable_lake()->set_out(40.0f);
+      }),
+      "Meadows's town, out to 41.73 m, runs into its lake, from 24.75 m out");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Meadows(world).mutable_town()->set_radius(14.0f);
@@ -512,7 +543,7 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
           each.clear_inlay();
         }
       }),
-      "Meadows's town wall, from 12.6 to 15.4 m out, runs across its gate "
+      "Meadows's town wall, from 13.02 to 14.98 m out, runs across its gate "
       "at 0, -10");
 }
 
@@ -520,9 +551,9 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Place& fire =
                   *Meadows(world).mutable_town()->add_campfires();
-              fire.set_x(27.5f);
+              fire.set_x(36.5f);
             }),
-            "Meadows has a campfire at 27.5, 0, outside its town");
+            "Meadows has a campfire at 36.5, 0, outside its town");
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(36.0f);
               Meadows(world).mutable_town()->clear_campfires();
@@ -555,7 +586,7 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
               Meadows(world).mutable_falls(0)->set_z(0.0f);
             }),
             "Meadows has a fall at -30, 0, whose hill and pool reach 16.5529 m "
-            "from it, into the middle out to 33 m");
+            "from it, into the middle out to 42 m");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Meadows(world).mutable_falls(0)->set_x(60.0f);

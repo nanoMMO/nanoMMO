@@ -163,6 +163,14 @@ class Characters {
     std::vector<int> bones;
   };
 
+  /// The moves of rig::Leaps. `up` has those from a stand and from a run, each
+  /// also mirrored.
+  struct Leaps {
+    std::array<std::array<RiggedMove, 2>, 2> up;
+    RiggedMove fall;
+    RiggedMove land;
+  };
+
   struct Character {
     Model model;
     bool dressed = false;
@@ -191,6 +199,7 @@ class Characters {
     Joints joints{};
     Rigging rigging;
     Idles idles;
+    std::optional<Leaps> leaps;
     /// By the bone each comes off at.
     std::map<int, Piece> pieces;
     /// Corruption cells by variant, built when first drawn.
@@ -219,6 +228,11 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
+  PlayedMove SwingAt(const Figure& figure) const;
+
+  /// Adds the swing or the skill of a monster to the current pose.
+  void PoseFight(const Character& character, const Figure& figure) const;
+
   /// Adds what an idle figure does to the current pose, without the matrices.
   /// `leaving` is for the figure's `from`.
   void PoseIdle(const Character& character, const Figure& figure, bool leaving,
@@ -245,6 +259,12 @@ class Characters {
 
   /// Weight of the swimming pose. 0 for a rig without the moves.
   float Afloat(const Figure& figure) const;
+
+  /// Weight of the pose in the air. 0 for a rig without leaps.
+  static float Airborne(const Character& character, const Figure& figure);
+  /// Adds the pose in the air, or the give of a landing.
+  static void PoseLeap(const Character& character, const Figure& figure,
+                       float airborne);
 
   Matrix Placed(const Character& character, const Figure& figure) const;
 
@@ -292,12 +312,19 @@ class Characters {
   const Weapon* HeldIn(std::size_t hand, const Figure& figure) const;
 
   struct Swing {
-    RiggedMove move;
+    /// Variants, each followed by its mirror image where the hands are empty.
+    std::vector<RiggedMove> moves;
     float move_hit_ms = 0.0f;
     float move_ms = 0.0f;
     float hit_ms = 0.0f;
     float swing_ms = 0.0f;
+    /// For the skills of the monster, by Figure.to_skill less one.
+    std::vector<RiggedMove> casts;
   };
+
+  /// What the weapon in the right hand is to reach.
+  std::optional<Mark> MarkOf(const Character& character,
+                             const Figure& figure) const;
 
   figures::Figures figures_;
   uint32_t builds_by_id_ = 0;

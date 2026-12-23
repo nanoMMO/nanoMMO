@@ -1,25 +1,130 @@
 #include "client/net/prediction.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <random>
+#include <string>
 #include <tuple>
+#include <utility>
 
 #include <raymath.h>
 #include "gtest/gtest.h"
 
+#include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
+#include "server/net/shown.h"
+#include "server/world/inputs.h"
 #include "server/world/walking.h"
+#include "server/world/world.h"
 
 namespace {
 constexpr float kTick = 0.05f;
+
+struct Corrections {
+  float most = 0.0f;
+  float total = 0.0f;
+  int count = 0;
+  int jumps = 0;
+  int on_top = 0;
+};
+
+Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
+                float lost, unsigned seed) {
+  static const auto kContent = std::make_shared<const nanommo::Content>(
+      *nanommo::ReadContent(NANOMMO_CONTENT));
+  const int land = nanommo::LandNamed(name);
+  const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
+                                 nanommo::ShapeOf(kContent->world, land));
+  nanommo::World world(1, terrain, kContent);
+  world.Join(
+      1, {.name = "alice", .x = from.x, .z = from.z, .storey = from.storey});
+  world.Vanish(1);
+  nanommo::Inputs inputs;
+  nanommo::Prediction prediction;
+  prediction.Correct(terrain, from, 0, kTick);
+  std::deque<std::pair<int, nanommo::protocol::Input>> up;
+  std::deque<std::pair<int, nanommo::protocol::World>> down;
+  std::mt19937 random(seed);
+  std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+  Corrections corrections;
+  nanommo::Keys keys;
+  float turn = 0.0f;
+  int held = 0;
+  int due = 0;
+  for (int tick = 1; tick <= 1500; ++tick) {
+    turn += unit(random) - 0.5f;
+    if (tick % 20 == 0) {
+      turn += 3.0f * unit(random);
+      keys.run = unit(random) < 0.8f;
+      keys.x = keys.z = 0.0f;
+    }
+    if (tick % 100 < 80) {
+      keys.x = std::sin(turn);
+      keys.z = std::cos(turn);
+    }
+    if (--held < -3 && unit(random) < 0.2f) {
+      held = static_cast<int>(8.0f * unit(random));
+      ++keys.jumps;
+      ++corrections.jumps;
+    }
+    keys.jump = held >= 0;
+    nanommo::protocol::Input input;
+    input.set_sequence(static_cast<uint32_t>(tick));
+    input.set_x(keys.x);
+    input.set_z(keys.z);
+    input.set_run(keys.run);
+    input.set_jumps(keys.jumps);
+    input.set_jump(keys.jump);
+    due = std::max(due, tick + 1 +
+                            static_cast<int>(static_cast<float>(jitter + 1) *
+                                             0.999f * unit(random)));
+    up.emplace_back(due, std::move(input));
+    prediction.Walk(terrain, static_cast<uint32_t>(tick), keys, kTick);
+    while (!up.empty() && up.front().first <= tick) {
+      inputs.Take(world, 1, up.front().second);
+      up.pop_front();
+    }
+    inputs.Apply([&world](uint32_t) { return &world; });
+    world.Step(std::chrono::milliseconds(50));
+    const nanommo::Player& player = world.players().at(1);
+    corrections.on_top +=
+        nanommo::Terrain::Aloft(nanommo::At(player)) && !world.InTheAir(1) ? 1
+                                                                           : 0;
+    if (unit(random) >= lost) {
+      down.emplace_back(tick + 1,
+                        nanommo::YouIn(1, player, 1, land, inputs.acked(1)));
+    }
+    while (!down.empty() && down.front().first <= tick) {
+      const nanommo::protocol::World snapshot = std::move(down.front().second);
+      down.pop_front();
+      const nanommo::Position was{.x = prediction.x(),
+                                  .z = prediction.z(),
+                                  .storey = prediction.storey(),
+                                  .height = prediction.height()};
+      const auto [at, air] = nanommo::OwnIn(snapshot, snapshot.players(0));
+      prediction.Correct(terrain, at, snapshot.acked(), kTick, air);
+      const nanommo::Position now{.x = prediction.x(),
+                                  .z = prediction.z(),
+                                  .storey = prediction.storey(),
+                                  .height = prediction.height()};
+      const float off = std::hypot(now.x - was.x, now.z - was.z,
+                                   terrain.Level(now) - terrain.Level(was));
+      corrections.most = std::max(corrections.most, off);
+      corrections.total += off;
+      ++corrections.count;
+    }
+  }
+  return corrections;
+}
 
 }  // namespace
 
@@ -27,7 +132,7 @@ TEST(Prediction, WalksYouAtOnceOnceTheServerHasPlacedYou) {
   const nanommo::Terrain flat;
   nanommo::Prediction prediction;
   prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 0, kTick);
-  prediction.Walk(flat, 1, 1.0f, 0.0f, false, kTick);
+  prediction.Walk(flat, 1, {.x = 1.0f}, kTick);
   EXPECT_EQ(prediction.x(), nanommo::kWalkSpeed * kTick);
   EXPECT_EQ(prediction.pending(), 1u);
 }
@@ -37,7 +142,7 @@ TEST(Prediction, WalksAgainThroughWhatTheServerHasntApplied) {
   nanommo::Prediction prediction;
   prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 0, kTick);
   for (uint32_t sequence = 1; sequence <= 3; ++sequence) {
-    prediction.Walk(flat, sequence, 1.0f, 0.0f, false, kTick);
+    prediction.Walk(flat, sequence, {.x = 1.0f}, kTick);
   }
   prediction.Correct(flat, {.x = nanommo::kWalkSpeed * kTick, .z = 0.0f}, 1,
                      kTick);
@@ -51,8 +156,8 @@ TEST(Prediction, WalksYouAtThePaceOfYourMount) {
   nanommo::Prediction prediction;
   prediction.set_pace({.walk = 2.0f, .run = 6.0f});
   prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 0, kTick);
-  prediction.Walk(flat, 1, 1.0f, 0.0f, true, kTick);
-  prediction.Walk(flat, 2, 1.0f, 0.0f, false, kTick);
+  prediction.Walk(flat, 1, {.x = 1.0f, .run = true}, kTick);
+  prediction.Walk(flat, 2, {.x = 1.0f}, kTick);
   EXPECT_NEAR(prediction.x().metres(), 8.0f * kTick, 0.002f);
   prediction.Correct(flat, {.x = 6.0f * kTick, .z = 0.0f}, 1, kTick);
   EXPECT_NEAR(prediction.x().metres(), 8.0f * kTick, 0.002f);
@@ -63,7 +168,7 @@ TEST(Prediction, TheServerWinsAndTheDifferenceFades) {
   nanommo::Prediction prediction;
   prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 0, kTick);
   for (uint32_t sequence = 1; sequence <= 3; ++sequence) {
-    prediction.Walk(flat, sequence, 1.0f, 0.0f, false, kTick);
+    prediction.Walk(flat, sequence, {.x = 1.0f}, kTick);
   }
   prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 1, kTick);
   EXPECT_EQ(prediction.x(), 2 * nanommo::kWalkSpeed * kTick);
@@ -112,11 +217,11 @@ TEST(Prediction, YouAreDrawnBetweenTicks) {
   const nanommo::Terrain flat;
   nanommo::Prediction prediction;
   prediction.Correct(flat, {.x = 0.0f, .z = 0.0f}, 0, kTick);
-  prediction.Lead(flat, 1.0f, 0.0f, false, kTick / 2.0f);
+  prediction.Lead(flat, {.x = 1.0f}, kTick / 2.0f);
   EXPECT_EQ(prediction.x(), 0.0f);
   EXPECT_FLOAT_EQ(prediction.shown_x(), nanommo::kWalkSpeed * kTick / 2.0f);
-  prediction.Walk(flat, 1, 1.0f, 0.0f, false, kTick);
-  prediction.Lead(flat, 1.0f, 0.0f, false, 0.0f);
+  prediction.Walk(flat, 1, {.x = 1.0f}, kTick);
+  prediction.Lead(flat, {.x = 1.0f}, 0.0f);
   EXPECT_FLOAT_EQ(prediction.shown_x(), nanommo::kWalkSpeed * kTick);
 }
 
@@ -209,7 +314,7 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
       }
       const float x = std::sin(turn);
       const float z = std::cos(turn);
-      prediction.Walk(castle, tick, x, z, true, kTick);
+      prediction.Walk(castle, tick, {.x = x, .z = z, .run = true}, kTick);
       predicted.push_back({.x = prediction.x(),
                            .z = prediction.z(),
                            .storey = prediction.storey()});
@@ -247,7 +352,7 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
   constexpr std::size_t kLate = 5;
   int dived = 0;
   int waded = 0;
-  for (const auto& [name, x, z] : {std::tuple{"Meadows", -48.0f, 20.0f},
+  for (const auto& [name, x, z] : {std::tuple{"Meadows", -53.0f, 20.0f},
                                    {"Meadows", -219.0f, 3.0f},
                                    {"Ashlands", 6.0f, 158.0f},
                                    {"Candlemere", 7.0f, -56.0f}}) {
@@ -277,7 +382,9 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
         }
         const float to_x = still ? 0.0f : std::sin(turn);
         const float to_z = still ? 0.0f : std::cos(turn);
-        prediction.Walk(terrain, tick, to_x, to_z, true, kTick, rise);
+        prediction.Walk(terrain, tick,
+                        {.x = to_x, .z = to_z, .run = true, .rise = rise},
+                        kTick);
         nanommo::WalkAlong(terrain, server, to_x, to_z, true, kTick, nullptr,
                            {}, rise);
         nanommo::RoundOff(terrain, server);
@@ -316,13 +423,36 @@ TEST(Prediction, FloatsUpBetweenTheTicksWithoutKeys) {
   const nanommo::Terrain terrain(1 + nanommo::Lands()[0].seed,
                                  nanommo::ShapeOf(world, 0));
   nanommo::Prediction prediction;
-  prediction.Correct(terrain, {.x = -48.0f, .z = 20.0f, .height = -1.0f}, 0,
+  prediction.Correct(terrain, {.x = -53.0f, .z = 20.0f, .height = -1.0f}, 0,
                      kTick);
   EXPECT_FLOAT_EQ(prediction.shown_height(), -1.0f);
-  prediction.Lead(terrain, 0.0f, 0.0f, false, kTick / 2.0f);
+  prediction.Lead(terrain, {}, kTick / 2.0f);
   EXPECT_NEAR(prediction.shown_height(),
               -1.0f + terrain.shape().liquid.buoyancy * kTick / 2.0f, 0.002f);
-  prediction.Lead(terrain, 0.0f, 0.0f, false, kTick / 2.0f, -1.0f);
+  prediction.Lead(terrain, {.rise = -1.0f}, kTick / 2.0f);
   EXPECT_NEAR(prediction.shown_height(),
               -1.0f - terrain.shape().liquid.dive * kTick / 2.0f, 0.002f);
+}
+
+TEST(Prediction, JumpsWithTheServerOverLatencyAndLoss) {
+  int on_top = 0;
+  for (const auto& [name, x, z] : {std::tuple{"Meadows", 4.0f, 6.0f},
+                                   {"Meadows", -45.0f, 20.0f},
+                                   {"Candlemere", 0.0f, -20.0f}}) {
+    for (const unsigned seed : {1u, 2u, 3u}) {
+      const Corrections steady = Hop(name, {.x = x, .z = z}, 0, 0.1f, seed);
+      EXPECT_GT(steady.jumps, 100);
+      EXPECT_LT(steady.most, 0.002f) << name << " " << seed;
+      on_top += steady.on_top;
+    }
+  }
+  EXPECT_GT(on_top, 10);
+}
+
+TEST(Prediction, StaysNearTheServerWhenInputsComeInBursts) {
+  for (const unsigned seed : {1u, 2u, 3u}) {
+    const Corrections bursts =
+        Hop("Meadows", {.x = 4.0f, .z = 6.0f}, 2, 0.1f, seed);
+    EXPECT_LT(bursts.total / static_cast<float>(bursts.count), 0.05f) << seed;
+  }
 }

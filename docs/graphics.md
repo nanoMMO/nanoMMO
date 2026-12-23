@@ -22,9 +22,10 @@ Quaternius's skeleton in 0.116.8.
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](#fx)) |
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Floating islands, their falls and the land seen from them | `client/scenery/sky_land.cc`, `falls.cc`, `far_land.cc`, `low_clouds.cc` | A land's `sky_islands` in `data/world.txtpb` ([Floating islands](#floating-islands)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
-| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `fountain.cc`, `spills.cc`, `automatons.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
@@ -364,7 +365,7 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 
 | Kind in `fx` | What it does besides its [sound](#sound-effects) |
 |---|---|
-| `SHAKE` | camera shake for players within 15 m, fading out to 40 m |
+| `SHAKE` | camera shake for players within 15 m of the caster or the target, by its place, fading out to 40 m |
 | `ZOOM` | the caster's camera in by `size` metres and back, stopping short of what it looks at |
 | `SPLASH` | a ring spreading `size` metres over the water and `count` drops thrown up that fall back, for a line landing and a fish biting |
 
@@ -393,7 +394,13 @@ that grows to 8 m across, and Skyrend tears the sky open on the stars behind it.
 | `LETTER`, `VOID`, `PACKET` | A Greek capital written a part per blow, the hole that opens inside the omega, and a wave packet that is measured into one spike for the psi | `showpieces.cc` |
 | `BLOOM`, `ROSE` | Flowers and petals placed a golden angle (137.5°) apart | `showpieces.cc` |
 | `POLYGON` | The star {`count`/3}, an edge per blow | `showpieces.cc` |
-| `LIGHT` | A point light on the ground and the people near it, dimmer by day | `fx.cc` |
+| `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
+| `INRUSH` | `count` lines of light that spiral in from `size` away, and a glint that grows where they meet | `blasts.cc` |
+| `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, and a `SCRAP` burns with a tail | `blasts.cc` |
+| `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
+| `SHELL`, `GEODE` | Plates of stone that rise out of the ground and close into a ball, and the ball broken open, with the bands of an agate in its edges and `count` crystals standing in it | `geode.cc` |
+| `LIGHT` | A point light on the ground and the people near it, `count` times as bright as its color and dimmer by day | `fx.cc` |
+| `FLASH` | An impact frame for the caster alone, the whole picture in `color` and the first of the `shades` for `for_ms`, as strong as the Heavy blows setting, and left out at 0% | `combine.frag` |
 
 - An art goes on for `for_ms` and then has `stay_ms` to settle and dissolve. A cast is kept until its
   last art is over, also when the player has gone on to something else.
@@ -759,59 +766,51 @@ writes the picture that the client shows over the login and on the loading scree
   mipmaps with trilinear filtering. `--hd` writes one 3200 pixels wide for videos, and `--plain` an
   SVG of the white letters alone, which the bar of the website has, since a black edge doesn't show
   on a dark page.
-- Over the login the logo is as wide as the room above the form lets it be, up to 780 points. On the
-  loading screen its letters take 46% of the width of the screen.
+- Over the login the logo is as wide as the column under it, 400 points at most, and is left out where
+  the window is too low for it. On the loading screen its letters take 46% of the width of the screen.
 
 ## The login scene
 
-The screens before the world stand in one place, a lava sea at dusk under a volcano, which a single
-camera travels through (`LoginScene` in `client/render/login_scene.h`). The login looks over the lava
-from the shore, the worlds are gates that rise out of it, the characters stand by a fire on the other
-side of the gates, and a new one is made beside a brazier a few steps from them.
+Behind the login screens is the Meadows in the evening, seen from the road outside its town
+(`LoginScene` in `client/render/login_scene.h`). The land is the one that the player enters, drawn by
+the world's own `Renderer` with the graphics settings of the game.
 
-- The scene is drawn by the world's own `Renderer`, with the sea, the ash, the figures, the campfires,
-  the shadows and the post-processing of the game. The land is another island, in the colors of
-  the Ashlands, and `Renderer::set_finish` sets the light of the dusk after the biome's.
-- `BasaltColumns` and `VolcanoSlopes` (`client/scenery/basalt.h`) work out the cliffs and the volcano
-  from a seed, and `ArchStones` (`client/scenery/arch.h`) the stones of a gate. The renderer draws
-  them as a `Prop`, a model of the caller's in the light and the shadows of the world.
-- `login.frag` draws the mist, the lava on the slopes, the runes and the light, `plume.frag` the ash
-  over the crater and `gate.frag` the land behind a gate. On a phone and in a browser all three work
-  out half the detail or less, and there are fewer sparks and embers (`kFewer`).
-- `Eruption` (`client/scenery/eruption.h`) works out what the volcano throws, which is a fountain of
-  lava, bombs that land in the sea on an arc, and lightning in the ash. A surge makes all of it
-  stronger for a few seconds, as when a login is accepted or a character enters the world. The bombs,
-  their splashes and the lightning are lamps for the scene as well.
-- The lava glows with what the player does. It stirs a little with each key, swells while the login
-  server is asked something, and dims for 1.3 s when the server says no (`Renderer::set_lava_glow`).
-- The land behind a gate goes by a hash of its world's name (`VistaOf` in `client/scenery/vista.h`),
-  one of eight that differ in their sky, sun, hills and what's on the air, and it keeps a world's
-  color from one login to the next. The hills are planes at three distances behind the arch, which
-  the shader meets with a ray from the camera, and that moves them against the stones as the camera
-  moves.
-- A gate that isn't picked is half covered by a swirl. The one picked lights its runes from the ground
-  up over 1.5 s (`ArchRunes`), and then the swirl clears. It's brighter with more players in the world,
-  and dark for a world that can't be entered.
-- The camera follows a curve through the four places (`PoseAt`), through the gate that was picked and
-  back out of it, starting and stopping softly. It leans toward the pointer, by up to 1.5 m on the
-  shore and 20 cm at the fire, except on a touch screen, and drifts by up to 24 cm from side to side.
-- A character forms out of embers in the way of [Crumbling away](#crumbling-away), and crumbles as
-  they're deleted. They sit by the fire in the pose of the emote `sit` until they're picked, then stand
-  up and step toward the camera while the fire flares and the others turn to look. A drag turns the one
-  picked, and an owner of a mount sits in its saddle.
-- `GraphicsSettings::heavy_blows` scales the shaking, the widening view and the streaks of light on the
-  way through a gate, and the flash of the lightning. At 0 the camera keeps still in an eruption.
-- The form's rows come up one after the other, and its fields, buttons and links can all be reached
-  with Tab and the arrow keys. Their bottom edges take the light of the lava (`LoginSpots::glow`).
-- `Sounds::HearLogin` plays the lava, the wind, the campfire and the thunder at the volume of the
-  effects, by how near the camera is to each.
-- `LoginScreen` (`client/ui/login_screen.h`) knows the steps, the lists and the text, and gives the
-  scene a `LoginView` of them once a frame. The scene answers with the places of the gates and the
-  characters in the window (`LoginSpots`), where the screen writes their names and takes the clicks.
-  Without a scene it lays them out side by side, as its tests do.
-- The first frame shows the form over a dark screen with embers, before the scene is built, which
-  takes about 100 ms on an M4 Pro. The scene then fades in over 1.4 s. The `App` drops it, and
-  frees its models and its shaders, once the loading screen covers the way into the world.
+```
+ window
+ +----------------+------------------------------+
+ |  logo          |                              |
+ |                |         the town             |
+ |  one column    |                              |
+ |  for all the   |            characters,       |
+ |  steps         |            one in front      |
+ |                |                              |
+ +----------------+------------------------------+
+   LoginScreen       LoginScene
+   (client/ui)       (client/render)
+```
+
+- `LoginStageOf` works out where the characters stand from the terrain, 28 m before the north gate,
+  which `Terrain::WayIn` gives, on the road that leads to it. The clock tower is over the lane behind
+  that gate. The place moves with the wall of the town when its size changes in `world.txtpb`.
+- `LoginStage::CameraAt` has the camera between two places, one with the town in the picture and one
+  close to the characters. It eases from the first to the second once the player picks or makes a
+  character, and back after logging out, and drifts by up to 35 cm to the side. In a window that is
+  taller than wide the characters are in the upper half.
+- The one in front has a warm light (`PointLight::figures_alone`), which leaves the grass and the
+  others in the dusk. Whatever they hold, they stand in one upright idle of `rig.txtpb`
+  (`LoginScene::kPose`).
+- The characters appear by dissolving in the way of [Crumbling away](#crumbling-away). The picked one
+  walks to the front and trades places with the one there. A drag turns it, and an owner of a mount
+  sits in its saddle.
+- `LoginScreen` (`client/ui/login_screen.h`) has the steps, the lists and the text, and gives the
+  scene a `LoginView` of them once a frame. The scene answers with where the characters are in the
+  window (`LoginSpots`), where the screen takes the clicks on them.
+- `Sounds::HearLogin` plays what the place sounds like in the game, such as the wind and the birds.
+- The first frame has the form on a dark ground. The terrain and its models are built in the frame
+  after it, and the scene then fades in over 1.2 s.
+- `App::Settle` builds a terrain, unless the renderer has it already. A player who enters the Meadows
+  arrives in the terrain of the login, and one who logs out from there sees the login over the terrain
+  they left, which saves building it again.
 
 ## The interface
 
@@ -832,8 +831,7 @@ their licenses, and the build copies them next to the client.
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
   it, with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
-- The login and the loading screen keep the wine red and gold of the logo with Cinzel, from
-  `client/ui/gilded.h`. `gilded::Dressed` gives ImGui that style for as long as it's in scope.
+- The loading screen has its tip in Cinzel, the font of the logo, from `client/ui/gilded.h`.
 
 ### The menu
 
@@ -1058,6 +1056,7 @@ contacts ------------> impact or hit sound -+
 | Ashlands ash | dry crack |
 | Rock | knock and grit |
 | Crypt stone | knock with an echo |
+| Wood | low knock of the board with the hollow under it, and now and then a creak |
 | Sea | splash and bubbles |
 
 - `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
@@ -1251,6 +1250,37 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
   fade (`DrawChimneys`).
 
+### Fountains
+
+`BuildFountain` (`client/scenery/fountain.cc`) builds a town's fountain into the chunk it stands in, with a basin of
+coursed blocks, a coping, a tiled bottom with coins on it, a turned stem, scalloped bowls and moss, which grows thickest
+where the water runs. The heron's lantern is lit at night with the windows.
+
+- `WaterOf` gives the surfaces (`Pool`) and the sheets of falling water (`Spill`), which `Spills`
+  (`client/scenery/spills.h`) draws as one mesh with `spill.frag`.
+- A sheet leaves the lip at `kSpillSpeed` in the curve of a falling stream, narrows on its way down and is torn into
+  strands. A pool takes rings from where the sheets land, and is clear enough elsewhere to show its tiles and coins.
+- The print style draws the water in two tones of the ink that the sea takes at that hour, with long strokes of bare paper
+  that move down with the water and thin arcs that spread over the pools. Lamps and lit windows color the strokes at
+  night. The sheets are opaque there and write depth, while the other styles blend them over what is behind.
+- `Spills::Draw` lowers the frame's alpha by how much the water hides, which keeps the outlines of a style off it.
+
+### Clockwork figures
+
+`Automatons` (`client/scenery/automatons.h`) draws the figures of `data/automatons.txtpb` that a town places
+([Automatons](world.md#automatons)), through the same `Instances` calls as the players and monsters.
+
+- `CueAt` turns the time since the program started into an act, a clockwork time that runs at the rate of the act in
+  steps, and the weight of the act before while the two blend.
+- `Rigging::Pose` poses the players' rig with the moves of the act, the same as for a skill, and turns the joints that spin.
+  The hands are held on the bow, the broom or a pawn by the inverse kinematics of the skills' `tracks`.
+- A figure is one mesh, in which a piece is rigid on a single joint and what stands still, such as the plinth and the chess
+  table, is on bone 0. The matrices are uploaded when the clockwork has moved, which it does up to 70 m from the camera, and
+  a figure is drawn up to 140 m away.
+- The programs start and repeat by the time since the Unix epoch, which the client passes to `Renderer::set_wall_clock`. All
+  clients show the same bow stroke at the same time, as far as their clocks agree.
+- `Renderer::playing` tells the sounds which loops play, where and how far into them the figures are.
+
 ### The town's wall
 
 `StoneWall` (`client/scenery/stone_wall.cc`) builds a town's wall from the numbers in its entry as the land
@@ -1282,6 +1312,9 @@ and the maps come from the terrain's outline of the wall alone, which the relief
   ink of the foliage, and the styles with lines draw none inside a clump.
 - The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
 - The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
+- The two faces of the wall lie apart in the mesh of a chunk, in pieces 2 m long that `TakeFaces` splits off. The
+  renderer leaves out the pieces that the wall hides from the camera, and in the shadow map those it hides from the
+  sun (`BehindWall`). That is 30 to 45% of the triangles of the wall in view.
 
 ### Houses
 
@@ -1411,7 +1444,8 @@ over a lamp would wash the pool of light out and draw a house's shadow through i
 
 Figures, grass and puddles get the same lights from the `GlowMap` ([Post-processing](#post-processing)) when
 soft light is on. The map keeps the share of its light that the land is painted with in the alpha of its
-colors, which `world.frag` leaves out where it draws the land. `Lamplight::SightFrom` walks the grid from each
+colors, which `world.frag` leaves out where it draws the land. A light for the figures alone has twice
+its share there, which grass and plants leave out as well. `Lamplight::SightFrom` walks the grid from each
 light on 48 ways round it, and a row of a small texture holds how far it gets before a wall on each, which
 stops the light in the map there as well. A town's campfires, which flicker and burn by day too, are in the
 map alone, with their own sight and a reach of 6.5 m where a fire in the wild has 15 m.
@@ -1443,9 +1477,10 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
   showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
   at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
 - Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
-  soft edge that narrows toward the lens and grows with the distance of the camera. Trunks and walls stay
-  solid there, since a hole that follows the camera through a wall draws more attention than the player behind
-  it. What stands beside the player or behind them stays whole.
+  soft edge that narrows toward the lens and grows with the distance of the camera. Walls stay solid there, since
+  the camera moves in front of them. What stands beside the player or behind them stays whole.
+- A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
+  (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
@@ -1456,7 +1491,20 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 | Half the width of the thinned part at the player | 1 + 0.13 d | | |
 | Half its height | 1.4 + 0.13 d | | |
 
-A surface that is partly there is drawn in dots a pixel wide and without blending. Which dots go first comes
+`TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
+counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
+It stays solid for half a second, long enough for a player to run past it, and then fades within a quarter of a
+second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
+fade at once, those nearest to the middle.
+
+`Renderer::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`
+(`client/render/depth_layer.h`) first takes the depth of the faded trunks alone, and `parting.frag` then draws the
+pixels that match it, which blends the nearest surface of a trunk once, independent of the order of its triangles. The
+trunk leaves no depth in the frame, and the outlines that a style finds in the depth belong to what stands behind
+it. `LayerEdge` in `parting.glsl` draws the outline of the trunk from the layer, at the same strength as its wood. With a
+trunk 4 m in front of the player this and the thinned leaves take 0.4 ms of the GPU on an M4 Pro at 1920 by 1028.
+
+Leaves, and all wood close to the lens, are drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
 (`Parted` in `parting.glsl`). They keep still while the camera moves, and what's behind shows through as if
 through a veil. Where several leaves lie behind each other, the dots of the nearest one that is left win, which
@@ -1464,14 +1512,14 @@ saves sorting them. An art style with drawn lines would put one round each dot, 
 into the frame as a blade of grass does, which tells it to leave them out.
 
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](#crowds).
-`parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
-the mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`).
-For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` and `DrawBark` leave
-them out of their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
-hides some of them. The shadow map and the mirror in the water draw the whole chunk, so a tree that dissolves
-keeps its shadow. On an M4 Pro at 2560 by 1440 this takes from 0 to 0.35 ms of the GPU in the woods and in
-the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a part of it goes to the land that
-the needles hid before.
+`parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where the
+mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`). For
+each frame `Renderer::Part` picks the runs that reach the lens or the thinned part and those of a trunk that
+fades, `DrawWhole` and `DrawBark` leave them out of their chunk, and `DrawParting` draws them after the rest of
+the land, where the depth of what is nearer already hides some of them. The shadow map and the mirror in the
+water draw the whole chunk, so a tree that dissolves or fades keeps its shadow. On an M4 Pro at 2560 by 1440
+this takes from 0 to 0.35 ms of the GPU in the woods and in the lanes, and about 0.6 ms while the lens is in the
+middle of a fir, where a part of it goes to the land that the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
 cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
@@ -1685,6 +1733,63 @@ In the common shader it cost 0.5 ms a frame at 1920 by 1028 on an M4 Pro, half o
 numbers from the corners of 1.1 million triangles, few of which are wood. `LoadChunks` puts the bark at the
 front of the mesh of a chunk, `DrawBark` draws it for the chunks in view, and `DrawWhole` draws the rest.
 
+## Floating islands
+
+`SkyLand` (`client/scenery/sky_land.h`) draws the islands that hang over a land from the shape that
+the server and the client share ([Floating islands](island.md#floating-islands)). An island is one
+mesh in the world shader, with these parts.
+
+| Part | Built by | How |
+|---|---|---|
+| Top | `AddSkyTop` | The cells of the ground, with the triangles that cross the edge cut along it, in the colors `Soil` gives the ground of a land |
+| Rim | `SkyUnderside` | A lip of turf that hangs over the edge, a layer of earth and a first ledge of rock, in rings of uneven steps |
+| Rock below | `SkyUnderside` | Eleven rings from the edge in to the lowest tip, with ribs from noise and ledges that dip to one side. Rings have different numbers of corners and are joined as a zipper, which keeps the faces uneven. The rock is half as bright below an uneven border, from about a third of the way down |
+| Crags | `AddCrag` | A leaning, tapered rock with seven sides under each spur |
+| Roots and loose rocks | `AddRoot`, `GrowRock` | Roots out of the earth about every 4.5 m along the edge, one in four of them thick and up to 40% as long as the island is deep, and a few boulders that hang beside the island |
+| Trees and rocks | `AddWildTree`, `GrowRock` | The species that grow wild on the land |
+
+`Terrain::hovering()` marks the ground of the islands, which `Grass` and `Undergrowth` take in place
+of a land for a second set of tiles. They keep off the edge and the streams, and follow the grass
+setting. An island with a `bob` moves its mesh by a matrix and its grass and plants by an offset per
+tile (`lifts` in `grass.vert`), and figures on it move along (`Renderer::LiftUnder`).
+
+- The islands are drawn in fog that starts and ends 3.2 times as far away as the land's, which keeps
+  their outlines clear from the ground.
+- `Falls` draws a stream with its fall as one sheet of water, from the pool at the spring to the end
+  of the fall 74% of the way down to the ground. The water falls with drag up to 15 m/s and leaves
+  the edge at 2 m/s. A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands
+  and those into drops, until it is gone. The stream and the first 4% of the fall are opaque. They are
+  drawn apart and write depth, which keeps the ink outlines of what lies behind them off the water, and
+  the fall clears from there to a fifth of the way down.
+- `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
+  an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
+  it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
+  walks the sun over the Meadows and checks that the shade stays off the squares of the town.
+- An island throws a sharp shadow from the shadow map once the camera looks at a place over its
+  lowest point, for its trees on its own top. On the ground it stays out of the map.
+
+### The view from above
+
+The fog hides a land from 90 to 170 m on, since the ground has too much detail to draw it whole.
+`AloftAt` (`client/scenery/far_land.h`) turns the height of the camera over the ground into a share
+from 0 at 14 m to 1 at 55 m, and the frame changes with it. A hill counts as ground up to 10 m, which
+keeps the fog steady for a camera that flies over the land.
+
+| What | From above |
+|---|---|
+| Fog | Starts up to 2.7 times and ends up to 5 times as far away, and the haze thins to a quarter (`AirAloft`) |
+| Land further than 125 m | `FarLand`, one mesh for a square of 64 m, with the ground, the leaves on plain trunks and the boulders. Faces share their corners, those that look down are left out, and the ground is darker under the trees, which the shadow map is too short for |
+| Chunks with buildings, a wall or a landmark | Drawn as they are, at all distances |
+| Sea | A ring of flat water around the grid of waves, out to 1,120 m. `sea.frag` paints the shoals paler and the deep darker, in uneven bands by the depth, and lays long strokes of light along the waves that come and go, with more of them on the way to the sun |
+| Low clouds | `LowClouds`, nine rows of domes with flat feet between 26 and 40 m up. They drift 14 m back and forth more than 150 m from the middle of the land, which keeps the view of the town clear, and shrink around the camera as it passes their height |
+| Outlines | Reach up to 3 times as far |
+| Reflections | Off above a share of 0.5, since the waves hide them from there |
+| Near plane | Moves from 5 to 25 cm, which gives the depth buffer five times finer steps far away |
+
+A land without floating islands keeps the frame it had, as `FarLand`, `LowClouds` and the ring of
+water are built for one that has them. Figures, grass and plants end where their settings end them,
+which is far above the land for a camera on an island.
+
 ## Flocks
 
 `Flocks` (`client/scenery/flocks.h`) moves the biome's `flyers` on the client, without the servers, and
@@ -1703,8 +1808,8 @@ A flock moves within 90 m of the camera, and a flyer draws within 150 times its 
 `BuildLandmark` (`client/scenery/landmarks.h`) builds the `landmarks` of a land into its chunks, where the
 sun, the shadow map and the water's reflection treat them as the rest of the land. A lighthouse's
 windows and lamp light up at night as the town's windows do, and `DrawBeams` draws its two shafts of
-light, which add to what's behind them and turn once in 18 seconds. The basalt columns are those of the
-login scene.
+light, which add to what's behind them and turn once in 18 seconds. The basalt columns are the
+`BasaltColumns` of `client/scenery/basalt.h`, which the crossings stand on too.
 
 ## The sky
 
@@ -1743,7 +1848,8 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   disc is the moon at all hours (`discs.moon`).
 - The light shafts start from where the sun or the moon is on screen ([Post-processing](#post-processing)).
 
-- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed. The
+- Clouds are rows of a few low-poly balls, biggest in the middle, generated from the land seed, at 80
+  to 130 m or 22 m over the highest floating island. The
   wind moves them at 2.5 m/s through a 900 m square around the camera, and a cloud leaving it fades
   into the horizon and wraps to the other side. `cloudiness` sets how many of a land's 40 are out,
   changed by the time of day and weather (see [The weather](#the-weather)).
@@ -1868,6 +1974,18 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   redistribution, which keeps them out of git like the music, and a browser synthesises its own.
 - The level follows the Effects setting, and the ambience is silent outside the world.
 
+### Loops at a place
+
+`Loops` (`client/sound/loops.h`) plays loops that come from a place, such as a fountain and the violinist, into the stream of the
+ambience.
+
+- A loop is at full volume up to 5 m from the player, at half at 12 m and silent from 30 m on (`Carries`), and pans by the angle
+  to the camera's right.
+- `Renderer::playing` gives the position in a loop with each frame. A loop that is more than 0.15 s away from it, as after a
+  stall, fades out for a moment and goes on from there, which keeps the violin in step with the bow.
+- `Loops::Use` sets the samples of a name. `fountain` is synthesized at startup (`FountainSound`) from two bands of noise for the
+  sheets of water and about 230 bubbles a second that ring with a rising pitch. `violin` is silent until it has samples.
+
 ## Art styles
 
 "Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
@@ -1910,7 +2028,7 @@ draw the world for it.
 - The view for nerds ([The world as its wires](#the-world-as-its-wires)) works under each style. The
   wires alone look the same in all of them, since `Finished` leaves a pixel as it is where the wires
   stand alone, and follows the wave between the two.
-- The character preview of the login and the bag is lit by the style too, without the finish.
+- The character preview of the bag is lit by the style too, without the finish.
 - The skills' strokes and pieces ([Moves and fx](#moves-and-fx)) keep their own shaders under each
   style.
 
@@ -1919,6 +2037,7 @@ draw the world for it.
 | `world.frag` | `StyleFacing`, `Styled`, `StyledFog`, `StyledMark` | The normal to light by, the surface's color, the fog in layers, and the alpha that marks leaves for the lines |
 | `grass.frag`, which `plants.vert` shares | `StyledGrass`, `StyledLog`, `StyledGrassMark` | A blade's or a plant's color, the bark of a log over it, and the alpha that keeps the lines off them |
 | `sea.frag` | `StyledWater`, `StyledWaterMark` | The water's color, and the alpha that keeps folds off its waves |
+| `spill.frag` | `PrintDice` and the inks | The strokes and rings of a fountain's water in the print style |
 | `sky.frag` | `StyledSky` | The sky's steps and its banks of cumulus |
 | `clouds.frag` | `StyledCloud` | A cloud over the land |
 | `combine.frag` | `Finished` | The lines and the grade |
@@ -1979,8 +2098,7 @@ which Original leaves unread.
 | Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
 | Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
-| Wood | a low knock of the board that the hollow under it answers, and now and then a creak |
-| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
+| Sky | The gradient in three steps, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. A cloud is a mound of twelve stacks of discs with a flat foot, and its lit side is what its own shape leaves bare when moved from the sun |
 | Clouds over the land | A ball in two tones |
 | Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |

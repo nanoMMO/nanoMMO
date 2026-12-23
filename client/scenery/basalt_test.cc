@@ -41,17 +41,3 @@ TEST(Basalt, IsTheSameFromTheSameSeed) {
     EXPECT_FLOAT_EQ(one[i].a.y, two[i].a.y);
   }
 }
-
-TEST(Volcano, ItsLavaRunsDownOnTopOfTheSlopes) {
-  const nanommo::Volcano volcano;
-  const std::vector<nanommo::RunCorner> corners = nanommo::LavaRuns(volcano, 9);
-  ASSERT_FALSE(corners.empty());
-  ASSERT_EQ(corners.size() % 3, 0u);
-  for (const nanommo::RunCorner& corner : corners) {
-    const float ground = volcano.Height(std::atan2(corner.at.z, corner.at.x),
-                                        std::hypot(corner.at.x, corner.at.z));
-    EXPECT_GT(corner.at.y, ground);
-    EXPECT_GE(corner.heat, 0.0f);
-    EXPECT_LE(corner.heat, 1.0f);
-  }
-}

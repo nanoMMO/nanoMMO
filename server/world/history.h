@@ -31,7 +31,7 @@ namespace nanommo {
 /// ```
 class History {
  public:
-  /// Longer than the largest rewind, Inputs::kMostRewind.
+  /// Longer than the largest rewind, kMostRewind.
   static constexpr std::chrono::seconds kKept{1};
 
   /// Times must ascend. Drops positions older than kKept.

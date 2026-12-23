@@ -17,6 +17,9 @@ uniform float vibrance;
 uniform float contrast;
 // From 0 to 1, a heavy blow's jolt.
 uniform float jolt;
+// Tones of an impact frame, with its strength in alpha.
+uniform vec4 flash_light;
+uniform vec3 flash_dark;
 uniform float aspect;
 out vec4 finalColor;
 
@@ -71,5 +74,10 @@ void main() {
   float edge = smoothstep(0.35, 0.95, length(off));
   color *= mix(vec3(1.0), vec3(0.3, 0.08, 0.06), jolt * edge);
   color = Finished(color, at, texture(texture0, at).a);
+  if (flash_light.a > 0.0) {
+    float tone = dot(color, vec3(0.3, 0.59, 0.11));
+    vec3 flat_tone = mix(flash_dark, flash_light.rgb, smoothstep(0.4, 0.46, tone));
+    color = mix(color, flat_tone, flash_light.a);
+  }
   finalColor = vec4(color, 1.0);
 }

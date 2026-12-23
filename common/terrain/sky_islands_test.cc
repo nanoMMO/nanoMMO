@@ -1,0 +1,166 @@
+#include "common/terrain/sky_islands.h"
+
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <utility>
+#include <vector>
+
+#include "gtest/gtest.h"
+
+#include "common/terrain/terrain.h"
+
+namespace {
+
+nanommo::IslandShape Shape() {
+  nanommo::IslandShape shape;
+  shape.wild = {3, 1};
+  shape.sky_islands = {{.x = -40.0f,
+                        .z = 30.0f,
+                        .height = 70.0f,
+                        .across = 60.0f,
+                        .wide = 0.7f,
+                        .facing = 0.2f,
+                        .deep = 30.0f,
+                        .ragged = 0.25f,
+                        .hills = 4.0f,
+                        .open = 16.0f,
+                        .trees = 0.4f,
+                        .rocks = 0.3f,
+                        .seed = 3,
+                        .falls = {{.facing = 0.25f, .width = 4.0f}}},
+                       {.x = 40.0f,
+                        .z = 30.0f,
+                        .height = 100.0f,
+                        .across = 24.0f,
+                        .deep = 18.0f,
+                        .seed = 9}};
+  return shape;
+}
+
+}  // namespace
+
+TEST(SkyIslands, AreTheSameOnEveryMachine) {
+  const nanommo::SkyIslands sky(Shape());
+  uint32_t hash = 2166136261u;
+  const auto add = [&hash](float value) {
+    hash ^= std::bit_cast<uint32_t>(value);
+    hash *= 16777619u;
+  };
+  const nanommo::Terrain& ground = sky.ground();
+  for (int j = 0; j <= ground.cells(); ++j) {
+    for (int i = 0; i <= ground.cells(); ++i) {
+      add(ground.Corner(i, j));
+      add(ground.OutAt(i, j));
+    }
+  }
+  for (const nanommo::Tree& tree : ground.trees()) {
+    add(tree.x);
+    add(tree.z);
+  }
+  for (const nanommo::Rock& rock : ground.rocks()) {
+    add(rock.x);
+    add(rock.size);
+  }
+  add(*sky.Underside(-40.0f, 30.0f));
+  EXPECT_EQ(hash, 2873039624u);
+}
+
+TEST(SkyIslands, HaveGroundInsideTheirEdgesAlone) {
+  const nanommo::SkyIslands sky(Shape());
+
+  EXPECT_EQ(sky.At(-40.0f, 30.0f), 0);
+  EXPECT_EQ(sky.At(40.0f, 30.0f), 1);
+  EXPECT_EQ(sky.At(0.0f, 30.0f), -1);
+  EXPECT_EQ(sky.Top(0.0f, 30.0f), std::nullopt);
+  EXPECT_EQ(sky.Underside(0.0f, 30.0f), std::nullopt);
+  EXPECT_FALSE(sky.Walkable(0.0f, 30.0f));
+  EXPECT_FALSE(sky.Walkable(-400.0f, 30.0f));
+  EXPECT_TRUE(sky.Walkable(-40.0f, 30.0f));
+}
+
+TEST(SkyIslands, StandAtTheirHeightWithTheRockBelow) {
+  const nanommo::SkyIslands sky(Shape());
+  const nanommo::Place tip = sky.spurs(0).front().at;
+  EXPECT_NEAR(*sky.Underside(tip.x, tip.z), 40.0f, 1.0f);
+
+  int ground = 0;
+  for (float z = -10.0f; z <= 70.0f; z += 1.3f) {
+    for (float x = -80.0f; x <= 60.0f; x += 1.3f) {
+      const int island = sky.At(x, z);
+      if (island < 0) {
+        continue;
+      }
+      ++ground;
+      const float height = sky.islands()[island].height;
+      EXPECT_NEAR(*sky.Top(x, z), height, 5.0f);
+      EXPECT_LT(*sky.Underside(x, z), *sky.Top(x, z) - 0.5f);
+      EXPECT_GE(*sky.Underside(x, z), height - sky.islands()[island].deep);
+    }
+  }
+  EXPECT_GT(ground, 900);
+}
+
+TEST(SkyIslands, LeaveTheirMiddleLevelAndOpen) {
+  const nanommo::SkyIslands sky(Shape());
+  for (float turn = 0.0f; turn < 6.28f; turn += 0.2f) {
+    const float x = -40.0f + 6.0f * std::cos(turn);
+    const float z = 30.0f + 6.0f * std::sin(turn);
+    EXPECT_NEAR(*sky.Top(x, z), 70.0f, 0.05f);
+    EXPECT_TRUE(sky.Walkable(x, z));
+  }
+}
+
+TEST(SkyIslands, RunAStreamFromASpringToTheEdge) {
+  const nanommo::SkyIslands sky(Shape());
+  ASSERT_EQ(sky.streams().size(), 1u);
+  const nanommo::SkyStream& stream = sky.streams()[0];
+
+  EXPECT_NEAR(sky.Out(0, stream.lip.x, stream.lip.z), 0.0f, 0.01f);
+  EXPECT_GT(stream.lip.x, -40.0f);
+  EXPECT_NEAR(stream.lip.z, 30.0f, 0.01f);
+  for (std::size_t k = 0; k + 1 < stream.route.size(); ++k) {
+    const nanommo::Place& at = stream.route[k];
+    if (sky.At(at.x, at.z) == 0) {
+      EXPECT_LT(*sky.Top(at.x, at.z), stream.level - 0.2f);
+    }
+  }
+  for (const nanommo::Tree& tree : sky.ground().trees()) {
+    EXPECT_GT(nanommo::FromRoute(stream.route, tree.x, tree.z).first, 2.0f);
+  }
+}
+
+TEST(SkyIslands, StopPlayersAtTheirTrunksAndBoulders) {
+  const nanommo::SkyIslands sky(Shape());
+  const nanommo::Terrain& ground = sky.ground();
+  ASSERT_GT(ground.trees().size(), 10u);
+  for (const nanommo::Tree& tree : ground.trees()) {
+    EXPECT_GE(sky.At(tree.x, tree.z), 0);
+    EXPECT_FALSE(sky.Walkable(tree.x, tree.z));
+  }
+  int boulders = 0;
+  for (const nanommo::Rock& rock : ground.rocks()) {
+    EXPECT_GE(sky.At(rock.x, rock.z), 0);
+    if (rock.size >= nanommo::Terrain::kBoulder) {
+      ++boulders;
+      EXPECT_FALSE(sky.Walkable(rock.x, rock.z));
+    }
+  }
+  EXPECT_GT(boulders, 0);
+}
+
+TEST(SkyIslands, AreGroundForWhatIsAboveThem) {
+  nanommo::IslandShape shape = Shape();
+  const nanommo::Terrain land(7, shape);
+  ASSERT_NE(land.sky(), nullptr);
+  EXPECT_FLOAT_EQ(land.HeightUnder(-40.0f, 90.0f, 30.0f),
+                  *land.sky()->Top(-40.0f, 30.0f));
+  EXPECT_FLOAT_EQ(land.HeightUnder(-40.0f, 50.0f, 30.0f),
+                  land.Height(-40.0f, 30.0f));
+  EXPECT_FLOAT_EQ(land.HeightUnder(0.0f, 90.0f, 30.0f),
+                  land.Height(0.0f, 30.0f));
+
+  shape.sky_islands.clear();
+  EXPECT_EQ(nanommo::Terrain(7, std::move(shape)).sky(), nullptr);
+}

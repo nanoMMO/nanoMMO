@@ -252,6 +252,8 @@ message Mount {
   float height = 2;
   float walk = 3;
   float run = 4;
+  // Height of its jump as a share of the rider's on foot. 0 for 1.
+  float jump = 5;
 }
 
 message Cloak {
