@@ -98,7 +98,7 @@ void Strips::Lay() {
     const ImVec2 max{std::ceil(ends.y + Ui(8.0f)),
                      std::round(top + tall + Ui(1.5f))};
     Block(draw_, min, max, 500u + static_cast<uint32_t>(max.x - min.x) % 31u,
-          named_ ? kNamed : Faded(kInk, 0.88f));
+          kNamed);
   }
   draw_->PopClipRect();
   splitter_.SetCurrentChannel(draw_, 1);
