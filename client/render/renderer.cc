@@ -23,6 +23,7 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/fountain.h"
 #include "client/scenery/gate.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
@@ -407,6 +408,8 @@ Renderer::Renderer(const Content& content)
       reflections_(std::make_unique<Reflections>()),
       glow_map_(std::make_unique<GlowMap>()),
       world_(content.world),
+      clockwork_(content.automatons),
+      rig_(content.rig),
       tower_look_(content.campus.tower_look()) {
   UseShaders();
   Dress(content);
@@ -434,6 +437,8 @@ void Renderer::Reload(const Content& content) {
   pet_looks_.clear();
   mount_looks_.clear();
   world_ = content.world;
+  clockwork_ = content.automatons;
+  rig_ = content.rig;
   tower_look_ = content.campus.tower_look();
   Dress(content);
 }
@@ -628,6 +633,16 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   });
   sea_ = std::make_unique<Sea>(terrain, look);
   falls_ = std::make_unique<Falls>(terrain, look);
+  if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
+    spills_ = std::make_unique<Spills>(water, look.sea);
+  }
+  fountains_.clear();
+  for (const Placed& building : placed) {
+    if (building.building.has_fountain()) {
+      fountains_.push_back(
+          building.frame.At(0.0f, building.building.fountain().rim(), 0.0f));
+    }
+  }
   weather_->set_falls(falls_->plunges());
   fall_light_.reset();
   if (look.sea.seam_glow > 0.0f) {
@@ -686,6 +701,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   glow_map_->set_sights(sights);
   chimneys_ = std::move(town.chimneys);
   movers_ = std::make_unique<Movers>(std::move(town.movers), cube_shader_);
+  automatons_ = std::make_unique<Automatons>(clockwork_, rig_, placed);
 }
 
 void Renderer::set_campfires(std::vector<Vector3> campfires, float shine) {
@@ -696,6 +712,17 @@ void Renderer::set_campfires(std::vector<Vector3> campfires, float shine) {
   }
   fire_shine_ = shine;
   stones_ = CampfireCubes(campfires_);
+}
+
+std::vector<Playing> Renderer::playing() const {
+  std::vector<Playing> playing;
+  if (automatons_) {
+    playing = automatons_->playing();
+  }
+  for (const Vector3& fountain : fountains_) {
+    playing.push_back({.name = "fountain", .at = fountain, .seconds = clock_});
+  }
+  return playing;
 }
 
 const std::vector<Plunge>& Renderer::plunges() const {
@@ -1061,6 +1088,10 @@ void Renderer::Animate(float seconds) {
   if (movers_) {
     movers_->Update(seconds, {shown.wind_x(), shown.wind_z()}, shown.day());
   }
+  if (automatons_) {
+    automatons_->Update(wall_clock_.value_or(clock_), shown.day(),
+                        camera_.position);
+  }
   cloaks_->Update(figures_, *characters_, saddles_, camera_,
                   {shown.wind_x(), 0, shown.wind_z()}, seconds);
   if (grass_ && grass_detail_ != GrassDetail::kOff) {
@@ -1170,12 +1201,15 @@ void Renderer::UnloadTerrain() {
   weather_->set_spouts({});
   sea_.reset();
   falls_.reset();
+  spills_.reset();
   fish_.reset();
   flocks_.reset();
   lilies_.reset();
   grass_.reset();
   undergrowth_.reset();
   movers_.reset();
+  automatons_.reset();
+  fountains_.clear();
 }
 
 void Renderer::DrawStill(const Model& model) const {
@@ -1400,6 +1434,14 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
                             Vector3Distance(at, camera_.target) < kDropShades;
                    })
             .draws;
+    if (automatons_) {
+      work_.shadow_draws += automatons_
+                                ->Draw(depth_shader_,
+                                       [&](Vector3 at, float reach) {
+                                         return map.Covers(at, reach);
+                                       })
+                                .calls;
+    }
   }
   if (parts_.effects) {
     fx_->DrawSolid();
@@ -1479,6 +1521,10 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   solid.reset();
   if (parts_.props) {
     work_.reflected_draws += DrawCubes(character_shader_, close);
+    if (automatons_) {
+      work_.reflected_draws +=
+          automatons_->Draw(character_shader_, close).calls;
+    }
   }
   if (parts_.figures) {
     work_.reflected_draws +=
@@ -1760,6 +1806,9 @@ void Renderer::Draw() const {
   if (falls_) {
     wired.push_back(falls_->shader());
   }
+  if (spills_) {
+    wired.push_back(spills_->shader());
+  }
   if (!knots_->all().empty()) {
     wired.push_back(knots_->shader());
   }
@@ -1930,6 +1979,12 @@ void Renderer::Draw() const {
         });
     work_.draws += knots;
     work_.triangles += knots * knots_->triangles();
+    if (automatons_) {
+      const Instances::Drawn figures =
+          automatons_->Draw(character_shader_, in_view);
+      work_.draws += figures.calls;
+      work_.triangles += figures.triangles;
+    }
     if (flag_) {
       DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                   {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
@@ -2059,6 +2114,14 @@ void Renderer::Draw() const {
     falls_->Draw(camera_, seen, clock_);
     ++work_.draws;
     work_.triangles += falls_->triangles();
+  }
+  if (spills_ && parts_.water) {
+    mark(true);
+    glow_map_->Shade(spills_->shader());
+    spills_->Draw(camera_, seen, clock_, StyleAt(style_).inks > 0.0f);
+    mark(false);
+    ++work_.draws;
+    work_.triangles += spills_->triangles();
   }
   if (parts_.weather) {
     const Style& style = StyleAt(style_);
