@@ -54,6 +54,7 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
   SetTargetFPS(kRate);
+  WakeSooner();
   return absl::WrapUnique(new Window());
 }
 

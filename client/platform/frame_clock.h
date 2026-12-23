@@ -26,6 +26,11 @@ class FrameClock {
   double due_ = 0.0;
 };
 
+/// Asks macOS to end the sleeps of the calling thread within 2 ms, which it
+/// delays by up to 5 ms to wake several threads at once. Empty on other
+/// systems.
+void WakeSooner();
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_PLATFORM_FRAME_CLOCK_H_
