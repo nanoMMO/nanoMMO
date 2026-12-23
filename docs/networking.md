@@ -211,7 +211,8 @@ describes networked games that way. Where the chapter gives a command an `execut
   `server/world/walking.h`, which the server walks players with. Both link it as a library, built
   without fused multiply-add like the rest, with steps that land on whole millimetres, which makes a
   step come out the same on both sides (see [Places in whole
-  millimetres](#places-in-whole-millimetres)).- On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
+  millimetres](#places-in-whole-millimetres)).
+- On each world, `client/net/prediction.h` puts you where the server has you after the last applied input
   and walks you again through the inputs it hasn't applied. When the two agree, your position holds.
   When they differ, the server wins, and the correction closes at an even pace over 0.1 s, two
   ticks, unless it is a jump of 2 m or more, as through a gate.
