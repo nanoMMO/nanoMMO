@@ -1120,7 +1120,8 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
   boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
-  The turf's `shade` thins and lowers it under trees.
+  The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
+  nearest trunk is, up to 2 m, by which blades keep out of the wood and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
   come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
@@ -1182,7 +1183,7 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
   color times its `glow`, which the bloom spreads.
 - The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
   lights of the world. The light of the furthest fades as another gets as near.
-- Bushes, logs and crystals darken the ground under them with the same marks as trunks and boulders.
+- Bushes, logs and crystals darken the ground under them with the same marks as boulders.
 - Flowers, ferns, reeds and bushes sway in the same gusts as the grass and bend away from the feet that
   the grass's `Tread` keeps.
 - The Grass setting covers plants too. Medium draws 80% of them from 80% of the distance, Low 50% from
@@ -1195,6 +1196,36 @@ heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts 
 `RoadPath` (`client/scenery/roads.h`) turns a road's places into a step about each meter along a curve
 through them, which the survey, the ground, the grass and the lanterns follow. Each
 lantern joins the lights of the world at its flame.
+
+## Where wood and stone meet the ground
+
+A trunk set on a plain ends in a straight line, and on a slope one side of it hangs in the air. The
+client works out where trees and rocks meet their ground as the land loads, into the mesh of the
+ground's square, which adds no draw call and no work per frame on the CPU.
+
+| Part | Where | What it does |
+|---|---|---|
+| The foot of a tree | `RootsOf`, `AddRoots` and `LayDown`, `client/scenery/roots.h` | Grows the roots from the tree's seed and lays them and the foot of the trunk along the terrain |
+| The bare ground round it | `Bed`, `client/scenery/roots.h` | Lays a patch of earth and litter over the ground, which reaches out along the roots |
+| What the ground is like there | `Soil`, `client/scenery/ground.h` | Gives the color and the normal that the ground's mesh has at a place |
+| The blend | `Blend` and `BlendRock`, `client/scenery/roots.h`, with `round.glsl` and `world.frag` | Has the ground climb the bark and the stone unevenly |
+
+- The buried corners of a root go by the lowest ground near them, which keeps its sides in the ground
+  where two slopes meet. The backs of the roots follow the ground within 5 cm.
+- A corner near the ground carries the ground's color there and its height over the ground, in place of
+  the second color of the [rounded normals](#rounded-normals). `PackGrounded` packs the color in 16
+  bits and the height in 8, as a number below 0, which tells the two apart.
+- `world.frag` compares that height with noise. Where the height is less, the pixel takes the ground's
+  color and is lit by the ground's normal, which puts moss, sand, ash or snow on the foot of a trunk by
+  the land it stands in. The styles draw such a pixel as they draw the ground (`kClimbed`).
+- The ground climbs at most 70 cm of a trunk of the usual girth and 1.7 m of a giant's, and mostly
+  about a third of that. It keeps lower on roots, where the bark shows along the back, and on a rock
+  it is a hem of at most 14% of the rock's size.
+- Marks are drawn over the ground with their edges broken up by noise, in the land's earth mixed with a
+  darker shade of the ground below them.
+
+On an M4 Pro at 1600 by 900 this adds 1 to 2% to the median time of a frame in the woods, about 4% to
+the fastest frames, and 4 to 11% to the triangles in sight. A land takes 80 to 240 ms longer to load.
 
 ## Flocks
 
