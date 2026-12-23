@@ -230,6 +230,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   nanommo::Animator animator(content);
   nanommo::PostProcess post;
   const nanommo::GraphicsSettings graphics;
+  renderer.set_style(graphics.style);
   const RenderTexture2D picture =
       LoadRenderTexture(options.width, options.height);
 

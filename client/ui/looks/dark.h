@@ -68,8 +68,9 @@ void Stir(bool busy, float seconds);
 /// HUD activity, 0 when quiet to 1.
 float Stirred();
 
-/// Fades the top edge of scrolled content. Call right before EndChild().
-void FadeTopEdge();
+/// Stands in for a scroll bar. Fades the content and draws an arrow at an edge
+/// that has more beyond it. Call right before EndChild().
+void ShowMore();
 
 }  // namespace nanommo::looks
 

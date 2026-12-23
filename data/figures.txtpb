@@ -107,15 +107,6 @@ body {
   size { x: 0.175 y: 0.175 z: 0.175 }
   color: 0xFFFFFFFF
 }
-body {
-  shape: SHAPE_BALL
-  bone: "Head"
-  from_offset { x: 0.058 y: 0.115 z: 0.172 }
-  size { x: 0.026 y: 0.038 z: 0.02 }
-  color: 0x1C1A24FF
-  mirrored: true
-  flush: true
-}
 
 # Light to dark.
 skins: 0xFAD6B4FF
@@ -137,7 +128,17 @@ hair_colors: 0x964224FF
 hair_colors: 0xE2BA5CFF
 hair_colors: 0x969696FF
 
-# Heights in head radii, with 1 at the crown and 0 at the eyes.
+# Looks offered for a new character.
+presets { build: 0 skin: 1 hair_color: 2 hair: 1 shirt: 0 }
+presets { build: 1 skin: 4 hair_color: 0 hair: 0 shirt: 1 }
+presets { build: 2 skin: 2 hair_color: 1 hair: 0 shirt: 4 }
+presets { build: 3 skin: 0 hair_color: 2 hair: 3 shirt: 5 }
+presets { build: 0 skin: 7 hair_color: 0 hair: 2 shirt: 2 }
+presets { build: 1 skin: 5 hair_color: 1 hair: 1 shirt: 3 }
+presets { build: 2 skin: 9 hair_color: 0 hair: 5 shirt: 4 }
+presets { build: 3 skin: 3 hair_color: 4 hair: 4 shirt: 1 }
+
+# Heights in head radii, with 1 at the crown and 0 at its middle.
 
 # --8<-- [start:short]
 hairs {

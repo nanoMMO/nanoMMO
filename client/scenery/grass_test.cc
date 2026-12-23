@@ -20,6 +20,9 @@
 #include "common/terrain/terrain.h"
 
 namespace {
+
+constexpr float kX = 30.0f;
+constexpr float kZ = 62.0f;
 constexpr int kAcross = 128;
 
 int Painted(const std::vector<Color>& picture) {
@@ -69,8 +72,6 @@ class GrassTest : public testing::Test {
   }
 
   std::vector<Color> Picture(nanommo::GrassDetail detail) {
-    constexpr float kX = 58.0f;
-    constexpr float kZ = 40.0f;
     const float ground = terrain_->Height(kX, kZ);
     const Camera3D camera{.position = {kX, ground + 5.0f, kZ + 8.0f},
                           .target = {kX, ground, kZ},
@@ -99,7 +100,7 @@ class GrassTest : public testing::Test {
 
   void Blow(Vector2 wind, const std::vector<nanommo::Foot>& feet = {}) {
     for (int i = 0; i < 30; ++i) {
-      grass_->Update(1.0f / 60.0f, wind, {58.0f, 40.0f}, feet);
+      grass_->Update(1.0f / 60.0f, wind, {kX, kZ}, feet);
     }
   }
 
@@ -143,7 +144,7 @@ TEST_F(GrassTest, StandsStillInCalmAir) {
 TEST_F(GrassTest, BendsUnderAFoot) {
   Blow({0.0f, 0.0f});
   const std::vector<Color> before = Picture(nanommo::GrassDetail::kHigh);
-  Blow({0.0f, 0.0f}, {{.at = {58.0f, 40.0f}, .radius = 1.0f}});
+  Blow({0.0f, 0.0f}, {{.at = {kX, kZ}, .radius = 1.0f}});
   EXPECT_GT(Changed(before, Picture(nanommo::GrassDetail::kHigh)), 200);
 }
 

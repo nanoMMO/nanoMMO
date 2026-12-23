@@ -86,9 +86,51 @@ lands {
   name: "Meadows"
   seed: 0
   biome: "meadows"
-  gates { to: "Ashlands" x: 0 z: -10 }
-  gates { to: "Crypt" x: 12 z: 0 }
-  gates { to: "Candlemere" x: 82 z: -3 }
+  gates {
+    to: "Ashlands"
+    x: 50 z: 50.6
+    inlay: 0x3E373FFF
+    basalt { sides: 0x2A262EFF tops: 0x4C454EFF embers: 0xFF7A2EFF height: 6.4 }
+  }
+  gates {
+    to: "Crypt"
+    x: 40.4 z: 41
+    inlay: 0x5E6C74FF
+    ruin { stone: 0x7A7482FF moss: 0x6E8660FF light: 0x86C6FFFF height: 4.2 }
+  }
+  gates {
+    to: "Candlemere"
+    x: 59.6 z: 41
+    inlay: 0x8E4F4AFF
+    banners {
+      stone: 0xA8A295FF
+      wood: 0x5A4636FF
+      cloth: 0x7A2230FF
+      band: 0xC9A24BFF
+      height: 8
+    }
+  }
+  # South-east of the town, on a knoll that shows over the wall. The radius
+  # without monsters ends 2 m short of the nearest camps of seed 1.
+  crossing {
+    name: "The Tapers"
+    x: 50 z: 41
+    across: 28
+    height: 5.4
+    slope: 9
+    seed: 11
+    stone: 0xA59E90FF
+    joint: 0x6A6656FF
+    moss: 0x66803EFF
+    tapers {
+      count: 12
+      height { smallest: 4.6 spread: 1.8 }
+      stone: 0x8C8880FF
+      flame: 0xFFB347FF
+    }
+    signposts { x: 35.4 z: 3.6 facing: 158 wood: 0x6A4E36FF }
+    signposts { x: 44.2 z: 15.6 facing: 165 wood: 0x6A4E36FF }
+  }
   islet: 80
   coast { warp: 70 skerries: 6 }
   channels {
@@ -290,7 +332,7 @@ lands {
     campfires { x: -8.2 z: -3.4 }
     campfires { x: 12.8 z: -15.4 }
     campfires { x: -13.6 z: 19.8 }
-    # Clear of the gates, the streets and the NPCs.
+    # Clear of the streets and the NPCs.
     buildings {
       x: 3.25 z: 3.25
       tree { species: "fir" }
@@ -912,6 +954,16 @@ lands {
     through { x: 110 z: 12 }
     through { x: 118 z: 18 }
     through { x: 126 z: 22 }
+  }
+  # To the crossing.
+  roads {
+    width: 2.6
+    earth: 0xA98A5CFF
+    lanterns: 7
+    through { x: 43 z: 13.5 }
+    through { x: 47.5 z: 16.5 }
+    through { x: 49.6 z: 21 }
+    through { x: 50 z: 26 }
   }
   roads {
     width: 2.6

@@ -591,6 +591,81 @@ message Gate {
   string to = 1;
   float x = 2;
   float z = 3;
+  // Color of the path to the gate across a crossing. Client-side.
+  uint32 inlay = 4;
+  // Scenery behind a gate of a crossing. Client-side, except its collision.
+  oneof mark {
+    Basalt basalt = 5;
+    Ruin ruin = 6;
+    Banners banners = 7;
+  }
+}
+
+// Columns, some with molten tops.
+message Basalt {
+  uint32 sides = 1;
+  uint32 tops = 2;
+  uint32 embers = 3;
+  // Height of the tallest column.
+  float height = 4;
+}
+
+// Broken wall around a pointed arch, with a lantern in it.
+message Ruin {
+  uint32 stone = 1;
+  uint32 moss = 2;
+  uint32 light = 3;
+  // Height of the wall beside the arch.
+  float height = 4;
+}
+
+// Outcrop between banners on poles.
+message Banners {
+  uint32 stone = 1;
+  uint32 wood = 2;
+  uint32 cloth = 3;
+  uint32 band = 4;
+  // Height of the tallest pole.
+  float height = 5;
+}
+
+// Round platform with gates of the land, outside the town. Monsters stay off
+// it. The gates on it face its center, which is where players arrive looking.
+message Crossing {
+  // User-visible, translated in client/assets/po.
+  string name = 1;
+  float x = 2;
+  float z = 3;
+  // Degrees clockwise from north. Side of the way in, without a gate.
+  float facing = 4;
+  // Diameter of the platform without its steps.
+  float across = 5;
+  // Height of the platform above the sea.
+  float height = 6;
+  // Width of the slope from the steps to the land around.
+  float slope = 7;
+  uint32 seed = 8;
+  uint32 stone = 9;
+  uint32 joint = 10;
+  uint32 moss = 11;
+  Tapers tapers = 12;
+  repeated Signpost signposts = 13;
+}
+
+// Standing stones along the edge, each with a fire on top.
+message Tapers {
+  uint32 count = 1;
+  Size height = 2;
+  uint32 stone = 3;
+  uint32 flame = 4;
+}
+
+// The arm points to `facing`, in degrees clockwise from north.
+message Signpost {
+  float x = 1;
+  float z = 2;
+  float facing = 3;
+  uint32 wood = 4;
 }
 
 // See docs/world.md.
@@ -749,6 +824,7 @@ message Land {
   repeated Pasture pastures = 29;
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
+  Crossing crossing = 42;
   // On a crag. Adds storeys to the land.
   castle.Castle castle = 30;
   // The name is used without "the".

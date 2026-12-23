@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -100,6 +101,15 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
         return absl::InvalidArgumentError(
             absl::StrCat("a way to wear the hair: ", checked.message()));
       }
+    }
+  }
+  for (const figures::Preset& preset : file.presets()) {
+    if (std::cmp_greater_equal(preset.skin(), file.skins_size()) ||
+        std::cmp_greater_equal(preset.hair_color(), file.hair_colors_size()) ||
+        std::cmp_greater_equal(preset.hair(), file.hairs_size())) {
+      return absl::InvalidArgumentError(
+          "a preset has a skin, a hair or a hair color past the end of its "
+          "list");
     }
   }
   return file;

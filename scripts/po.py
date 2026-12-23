@@ -410,7 +410,7 @@ def from_content():
 
 
 def from_lands():
-    """Names of the lands and towns in the world file, which are also map keys."""
+    """Names of the lands, towns and crossings in the world file, which are also map keys."""
     found = []
     for key, land in read_text_format(LANDS):
         if key != "lands":
@@ -424,6 +424,14 @@ def from_lands():
             entry = Entry(town, "town")
             entry.references = [LANDS]
             entry.extracted = ["A town's name."]
+            found.append(entry)
+        crossing = field(field(land, "crossing", []), "name", "")
+        if crossing:
+            entry = Entry(crossing, "crossing")
+            entry.references = [LANDS]
+            entry.extracted = [
+                "A stone circle with the gates to other lands. Its tall "
+                "stones have fires on top, like candles."]
             found.append(entry)
     return found
 

@@ -145,7 +145,8 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
   const Fonts& fonts = GetFonts();
   const float nick = Ui(24.0f);
   ImGui::SetCursorScreenPos({page.min.x - nick, page.min.y});
-  ImGui::BeginChild("##list", {wide + nick, page.tall()});
+  ImGui::BeginChild("##list", {wide + nick, page.tall()}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   ImVec2 at = ImGui::GetCursorScreenPos();
   at.x += nick;
@@ -206,6 +207,7 @@ void QuestLog::BuildList(const MenuPage& page, float wide,
   }
   ImGui::SetCursorScreenPos(at);
   ImGui::Dummy({1.0f, 1.0f});
+  looks::ShowMore();
   ImGui::EndChild();
 }
 
@@ -221,7 +223,8 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   const auto kills = yours.on().find(picked_);
   const bool on = kills != yours.on().end();
   ImGui::SetCursorScreenPos(page.min);
-  ImGui::BeginChild("##picked", {page.wide(), page.tall()});
+  ImGui::BeginChild("##picked", {page.wide(), page.tall()},
+                    ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float left = origin.x;
@@ -326,6 +329,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
       }
     }
   }
+  looks::ShowMore();
   ImGui::EndChild();
   return ask;
 }
