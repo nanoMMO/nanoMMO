@@ -14,9 +14,21 @@ struct Ripple {
   float born = 0.0f;
   /// From 0 to 1.
   float strength = 0.0f;
+  /// 0 for a ring. From 1 to Wake::kCourses for a swimmer's, which shows as the
+  /// two arcs off that course.
+  int course = 0;
 };
 
-/// The rings that waders leave, worked out by the client alone.
+/// The rings that waders leave, and the V of arcs behind a swimmer, worked out
+/// by the client alone.
+///
+/// ```
+///   )                 A ring of kSpeed c behind a swimmer of speed v touches
+///     )  )            the V at an angle of acos(c / v) off the course.
+///        )  ) -> v
+///     )  )
+///   )
+/// ```
 class Wake {
  public:
   /// sea.frag has it too.
@@ -25,9 +37,12 @@ class Wake {
   static constexpr float kLife = 7.0f;
   /// In meters a second, how fast a ring widens.
   static constexpr float kSpeed = 0.7f;
+  /// Steps of a swimmer's course in a full turn. sea.frag has it too.
+  static constexpr int kCourses = 64;
 
   /// deep is in meters, and now is on the sea's clock.
-  void Stir(uint64_t who, float x, float z, float deep, float now);
+  void Stir(uint64_t who, float x, float z, float deep, float now,
+            bool swims = false);
   void Splash(float x, float z, float strength, float now);
   /// Keeps the newest near the eye.
   void Settle(float now, float eye_x, float eye_z);

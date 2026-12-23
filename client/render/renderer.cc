@@ -388,6 +388,7 @@ Renderer::Renderer(const Content& content)
       cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
       character_shader_(LoadGlslFiles("instanced.vert", "instanced.frag")),
       depth_shader_(LoadGlslFiles("instanced_depth.vert", "depth.frag")),
+      submerged_shader_(LoadGlslFiles("submerged.vert", "submerged.frag")),
       bark_shader_(LoadGlslFiles("bark.vert", "bark.frag")),
       parting_shader_(LoadGlslFiles("bark.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
@@ -442,11 +443,13 @@ void Renderer::Reshade(const Content& content) {
   UnloadShader(cube_shader_);
   UnloadShader(character_shader_);
   UnloadShader(depth_shader_);
+  UnloadShader(submerged_shader_);
   UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
   character_shader_ = LoadGlslFiles("instanced.vert", "instanced.frag");
   depth_shader_ = LoadGlslFiles("instanced_depth.vert", "depth.frag");
+  submerged_shader_ = LoadGlslFiles("submerged.vert", "submerged.frag");
   bark_shader_ = LoadGlslFiles("bark.vert", "bark.frag");
   parting_shader_ = LoadGlslFiles("bark.vert", "parting.frag");
   UseShaders();
@@ -555,6 +558,7 @@ Renderer::~Renderer() {
   UnloadModel(limb_);
   UnloadShader(character_shader_);
   UnloadShader(depth_shader_);
+  UnloadShader(submerged_shader_);
   UnloadShader(cube_shader_);
   UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
@@ -627,6 +631,9 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     return lamplight.Touches({light.at, light.at});
   });
   sea_ = std::make_unique<Sea>(terrain, look);
+  thrown_ = std::make_unique<Splashes>(look.sea, own.liquid().has_burn(),
+                                       cube_shader_);
+  thrown_->set_rate(poses_);
   falls_ = std::make_unique<Falls>(terrain, look);
   weather_->set_falls(falls_->plunges());
   fall_light_.reset();
@@ -731,7 +738,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
                  figure.swim == Swim::kUnder
                      ? 0.0f
                      : Terrain::kSeaLevel - figure.position.y,
-                 clock_);
+                 clock_, figure.swim == Swim::kSurface);
     }
   }
   if (falls_ && clock_ - splashed_ >= kSplashing) {
@@ -746,6 +753,12 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       wake_.Splash(at.x, at.z, 0.45f, clock_);
     }
   }
+  if (thrown_) {
+    thrown_->Follow(figures);
+  }
+  if (terrain_) {
+    Float(figures);
+  }
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
   if (terrain_) {
     for (Figure& figure : figures) {
@@ -758,6 +771,18 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     Ride(figure);
   }
   figures_ = std::move(figures);
+}
+
+void Renderer::Float(std::vector<Figure>& figures) const {
+  const Liquid sea = LookOf(land_).sea;
+  for (Figure& figure : figures) {
+    if (figure.afloat > 0.0f) {
+      const float share = figure.afloat * std::exp(1.5f * figure.elevation);
+      figure.position.y += share * WaterAt(*terrain_, sea, figure.position.x,
+                                           figure.position.z, clock_)
+                                       .y;
+    }
+  }
 }
 
 void Renderer::Ride(Figure& rider) {
@@ -832,6 +857,10 @@ void Renderer::set_poses(Poses poses) {
   const float rate = kRates[static_cast<std::size_t>(poses)];
   held_poses_.set_rate(rate);
   knots_->set_rate(rate);
+  poses_ = rate;
+  if (thrown_) {
+    thrown_->set_rate(rate);
+  }
 }
 
 void Renderer::Jolt(float strength) {
@@ -1040,6 +1069,11 @@ void Renderer::Animate(float seconds) {
     indoors_ += (inside - indoors_) * share;
     torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
   }
+  if (thrown_ && terrain_) {
+    thrown_->Update(seconds, [this, sea = LookOf(land_).sea](float x, float z) {
+      return Terrain::kSeaLevel + WaterAt(*terrain_, sea, x, z, clock_).y;
+    });
+  }
   if (fish_ && terrain_) {
     fish_->Update(seconds, *terrain_, camera_.position, figures_);
   }
@@ -1169,6 +1203,7 @@ void Renderer::UnloadTerrain() {
   castle_.reset();
   weather_->set_spouts({});
   sea_.reset();
+  thrown_.reset();
   falls_.reset();
   fish_.reset();
   flocks_.reset();
@@ -1709,8 +1744,14 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
 void Renderer::Draw() const {
   work_ = {};
   const Tally before = DrawnSoFar();
-  const Atmosphere atmosphere =
+  const Liquid sea = LookOf(land_).sea;
+  const float down = terrain_ && sea_ && parts_.water
+                         ? Submerged(*terrain_, sea, camera_.position, clock_)
+                         : 0.0f;
+  const bool underwater = down > 0.0f;
+  const Atmosphere air =
       StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_));
+  const Atmosphere atmosphere = underwater ? Underwater(air, sea, down) : air;
   const float strength = ShadowStrength(atmosphere);
   if (terrain_) {
     fx_->Gather({.terrain = *terrain_,
@@ -1739,7 +1780,12 @@ void Renderer::Draw() const {
   // Flush raylib's batch for correct counts.
   rlDrawRenderBatchActive();
   work_.shadows = DrawnSoFar() - before;
-  Clear();
+  if (underwater) {
+    ClearBackground(ColorFromNormalized(
+        {atmosphere.sky[0], atmosphere.sky[1], atmosphere.sky[2], 1.0f}));
+  } else {
+    Clear();
+  }
   // Culling keeps using `atmosphere`, with the original fog.
   const Atmosphere seen = parts_.fog ? atmosphere : Unfogged(atmosphere);
   std::vector<Shader> wired = WorldShaders();
@@ -1756,6 +1802,7 @@ void Renderer::Draw() const {
   }
   if (sea_) {
     wired.push_back(sea_->shader());
+    wired.push_back(submerged_shader_);
   }
   if (falls_) {
     wired.push_back(falls_->shader());
@@ -1782,6 +1829,9 @@ void Renderer::Draw() const {
       ground_map_->Shade(shader);
     }
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
+                   SHADER_UNIFORM_FLOAT);
+    const float below = underwater ? 1.0f : 0.0f;
+    SetShaderValue(shader, GetShaderLocation(shader, "underwater"), &below,
                    SHADER_UNIFORM_FLOAT);
   }
   const float wind = std::hypot(shown_.wind_x(), shown_.wind_z());
@@ -1821,7 +1871,7 @@ void Renderer::Draw() const {
   work_.mirror = DrawnSoFar() - unmirrored;
   BeginMode3D(camera);
   auto solid = std::make_optional<Solid>();
-  if (terrain_ && parts_.sky) {
+  if (terrain_ && parts_.sky && !underwater) {
     sky_dome_->Draw(camera, atmosphere, clock_);
   }
   // The matrices of BeginMode3D().
@@ -1976,6 +2026,11 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += fish_->triangles();
   }
+  if (parts_.water && thrown_ && thrown_->triangles() > 0) {
+    thrown_->Draw();
+    ++work_.draws;
+    work_.triangles += thrown_->triangles();
+  }
   if (parts_.props && flocks_ && flocks_->triangles() > 0) {
     flocks_->Draw();
     ++work_.draws;
@@ -2037,11 +2092,20 @@ void Renderer::Draw() const {
   if (sea_ && parts_.water) {
     glow_map_->Shade(sea_->shader());
     sea_->Draw(camera_, seen, clock_, heat_, wake_.ripples(),
-               reflected ? reflections_->texture() : 0);
+               reflected ? reflections_->texture() : 0, underwater);
     ++work_.draws;
     work_.triangles += sea_->triangles();
   }
   mark(false);
+  if (underwater) {
+    rlDisableDepthMask();
+    BeginBlendMode(BLEND_ALPHA);
+    DrawShafts(camera, atmosphere, clock_);
+    EndBlendMode();
+    rlEnableDepthMask();
+  } else if (sea_ && parts_.water && parts_.figures) {
+    DrawSubmerged(camera, atmosphere, in_view);
+  }
   for (const Lamp& lamp : lighthouses_) {
     const float away = Vector3Distance(lamp.at, camera_.position);
     const float strength =
@@ -2060,7 +2124,7 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += falls_->triangles();
   }
-  if (parts_.weather) {
+  if (parts_.weather && !underwater) {
     const Style& style = StyleAt(style_);
     weather_->Draw(camera, atmosphere,
                    style.surface == Style::Surface::kOwn  ? RainStrokes::kFine
@@ -2424,6 +2488,44 @@ int Renderer::DrawBodies(
     return true;
   });
   return drawn;
+}
+
+void Renderer::DrawSubmerged(
+    const Camera3D& camera, const Atmosphere& atmosphere,
+    const std::function<bool(Vector3 at, float reach)>& in_view) const {
+  if (std::ranges::none_of(figures_, [](const Figure& figure) {
+        return figure.swim != Swim::kNone;
+      })) {
+    return;
+  }
+  const Liquid sea = LookOf(land_).sea;
+  const Vector4 deep = ColorNormalize(sea.deep);
+  const auto set = [this](const char* name, const void* value, int type) {
+    SetShaderValue(submerged_shader_,
+                   GetShaderLocation(submerged_shader_, name), value, type);
+  };
+  set("eye", &camera.position, SHADER_UNIFORM_VEC3);
+  set("seconds", &clock_, SHADER_UNIFORM_FLOAT);
+  set("height", &sea.height, SHADER_UNIFORM_FLOAT);
+  set("deep", &deep, SHADER_UNIFORM_VEC4);
+  set("sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
+  set("ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
+  rlDrawRenderBatchActive();
+  rlDisableDepthMask();
+  rlSetBlendFactors(RL_ONE, RL_ONE, RL_MIN);
+  BeginBlendMode(BLEND_CUSTOM);
+  bodies_drawn_.Draw(
+      submerged_shader_,
+      [&](int group) {
+        const Body& body = bodies_[group];
+        const Figure& figure = *body.figure;
+        return body.seen && figure.swim != Swim::kNone &&
+               in_view(figure.position,
+                       std::max(kFigureReach, 1.5f * figure.height));
+      },
+      Instances::Blending::kCallers);
+  EndBlendMode();
+  rlEnableDepthMask();
 }
 
 void Renderer::Clear() const {

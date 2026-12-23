@@ -51,7 +51,7 @@ class Sea {
   /// a texture of what the camera sees in still water, or 0 for the sky alone.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
             unsigned int heat = 0, std::span<const Ripple> ripples = {},
-            unsigned int reflection = 0) const;
+            unsigned int reflection = 0, bool underwater = false) const;
 
   /// The share of its usual glow that lava gives off.
   void set_glow(float share) { glow_ = share; }

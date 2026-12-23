@@ -86,9 +86,12 @@ uniform float clock;
 uniform float wetness;
 // From 0 to 1, how hard it rains.
 uniform float raining;
+// 1 for a camera under water.
+uniform float underwater;
 uniform vec3 eye;
 out vec4 pixel;
 
+#include "light_net.glsl"
 #include "wires.glsl"
 #define STYLE_CASTS
 #include "style.glsl"
@@ -267,8 +270,17 @@ float Drops(vec2 at) {
   return min(rings, 1.0);
 }
 
+// What the waves leave of the sun under them, by where its light comes through.
+float Gathered() {
+  if (underwater <= 0.0 || world.y > 0.0) {
+    return 1.0;
+  }
+  float net = LightNet(1.3 * (world.xz - slant * world.y), clock);
+  return mix(0.4, 1.0, net * exp(0.12 * world.y));
+}
+
 float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
-  return Clouded() * Blocked(face, lift, towards, across, along);
+  return Clouded() * Gathered() * Blocked(face, lift, towards, across, along);
 }
 
 #ifdef MASONRY

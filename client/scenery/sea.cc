@@ -233,7 +233,10 @@ Sea::~Sea() {
 
 void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                float seconds, unsigned int heat,
-               std::span<const Ripple> ripples, unsigned int reflection) const {
+               std::span<const Ripple> ripples, unsigned int reflection,
+               bool underwater) const {
+  const float below = underwater ? 1.0f : 0.0f;
+  Set(shader_, "underwater", &below, SHADER_UNIFORM_FLOAT);
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -248,7 +251,10 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   std::vector<Vector4> rings;
   for (const Ripple& ripple :
        ripples.last(std::min<std::size_t>(ripples.size(), Wake::kMost))) {
-    rings.push_back({ripple.x, ripple.z, ripple.born, ripple.strength});
+    // sea.frag takes them apart.
+    rings.push_back(
+        {ripple.x, ripple.z, ripple.born,
+         ripple.strength + 2.0f * static_cast<float>(ripple.course)});
   }
   const int count = static_cast<int>(rings.size());
   Set(shader_, "rippleCount", &count, SHADER_UNIFORM_INT);
@@ -285,7 +291,13 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     rlEnableTexture(reflection);
     rlActiveTextureSlot(0);
   }
+  if (underwater) {
+    rlDisableBackfaceCulling();
+  }
   DrawMesh(model_.meshes[0], model_.materials[0], place);
+  if (underwater) {
+    rlEnableBackfaceCulling();
+  }
   if (reflection != 0) {
     // WebGL refuses to draw into a texture that's still bound.
     rlActiveTextureSlot(kReflectionSlot);

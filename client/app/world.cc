@@ -208,6 +208,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     now_.rival_of = you->faction;
   }
   if (you != figures.end()) {
+    camera_.set_dive(you->swim == Swim::kUnder && !you->lava ? -you->elevation
+                                                             : 0.0f);
     camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
                    CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
     renderer_.set_camera(camera_.camera(), true);

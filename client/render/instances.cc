@@ -121,8 +121,9 @@ void Instances::SetDefaults(const Shape& shape) {
   }
 }
 
-Instances::Drawn Instances::Draw(
-    Shader shader, const std::function<bool(int group)>& shown) const {
+Instances::Drawn Instances::Draw(Shader shader,
+                                 const std::function<bool(int group)>& shown,
+                                 Blending mode) const {
   Drawn drawn;
   if (records_.empty()) {
     return drawn;
@@ -162,7 +163,8 @@ Instances::Drawn Instances::Draw(
            records_[to].blended == first.blended) {
       ++to;
     }
-    if (blending && !first.blended && order_ == Order::kByMesh) {
+    if (blending && !first.blended && order_ == Order::kByMesh &&
+        mode == Blending::kOwn) {
       rlDisableColorBlend();
       blending = false;
     } else if (!blending && first.blended) {

@@ -73,10 +73,16 @@ class Instances {
   /// Uploads the records for the draws until the next Clear().
   void Send(Order order = Order::kByMesh);
 
+  enum class Blending {
+    /// Off for what is solid.
+    kOwn,
+    kCallers
+  };
+
   /// `shader` has a vertex shader with instances.glsl. Uses the camera of
   /// BeginMode3D().
-  Drawn Draw(Shader shader,
-             const std::function<bool(int group)>& shown = {}) const;
+  Drawn Draw(Shader shader, const std::function<bool(int group)>& shown = {},
+             Blending mode = Blending::kOwn) const;
 
   bool empty() const { return records_.empty(); }
 

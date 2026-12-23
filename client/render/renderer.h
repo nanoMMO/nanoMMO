@@ -53,8 +53,10 @@
 #include "client/scenery/roads.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
+#include "client/scenery/splashes.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
+#include "client/scenery/underwater.h"
 #include "client/scenery/wake.h"
 #include "client/scenery/weather.h"
 #include "common/content/content.h"
@@ -343,6 +345,12 @@ class Renderer {
   int DrawBodies(Shader shader, bool shadows,
                  const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
+  /// Draws the silhouettes of swimmers over the sea.
+  void DrawSubmerged(
+      const Camera3D& camera, const Atmosphere& atmosphere,
+      const std::function<bool(Vector3 at, float reach)>& in_view) const;
+  /// Moves swimmers up and down with the waves.
+  void Float(std::vector<Figure>& figures) const;
   void Ride(Figure& rider);
   void Scatter(const Figure& figure);
   /// False if no knot is close enough.
@@ -450,6 +458,7 @@ class Renderer {
   /// For Instances.
   Shader character_shader_;
   Shader depth_shader_;
+  Shader submerged_shader_;
   /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
   /// The other surfaces go without its cost.
   Shader bark_shader_;
@@ -471,6 +480,8 @@ class Renderer {
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   Wake wake_;
+  std::unique_ptr<Splashes> thrown_;
+  float poses_ = 0.0f;
   std::unique_ptr<Falls> falls_;
   float splashed_ = 0.0f;
   uint32_t splashes_ = 0;
