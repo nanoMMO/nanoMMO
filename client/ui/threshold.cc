@@ -90,8 +90,7 @@ bool DrawPrompt(const Land& to, Vector3 over, const Camera3D& camera,
   const bool hovered = ImGui::IsItemHovered();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  looks::Dusk({min.x - Ui(40.0f), min.y - Ui(22.0f)},
-              {max.x + Ui(40.0f), max.y + Ui(22.0f)}, {0.5f, 0.5f}, 0.55f);
+  looks::Dusk(min, max, 0.8f);
   const float middle = (min.y + max.y) / 2.0f;
   if (touch) {
     looks::CutOver(draw, "gate", {min.x + room.x + mark / 2.0f, middle}, mark,
