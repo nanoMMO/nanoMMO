@@ -1316,6 +1316,9 @@ and the maps come from the terrain's outline of the wall alone, which the relief
   ink of the foliage, and the styles with lines draw none inside a clump.
 - The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
 - The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
+- The two faces of the wall lie apart in the mesh of a chunk, in pieces 2 m long that `TakeFaces` splits off. The
+  renderer leaves out the pieces that the wall hides from the camera, and in the shadow map those it hides from the
+  sun (`BehindWall`). That is 30 to 45% of the triangles of the wall in view.
 
 ### Houses
 
@@ -1477,9 +1480,10 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
   showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
   at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
 - Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
-  soft edge that narrows toward the lens and grows with the distance of the camera. Trunks and walls stay
-  solid there, since a hole that follows the camera through a wall draws more attention than the player behind
-  it. What stands beside the player or behind them stays whole.
+  soft edge that narrows toward the lens and grows with the distance of the camera. Walls stay solid there, since
+  the camera moves in front of them. What stands beside the player or behind them stays whole.
+- A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
+  (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
@@ -1490,7 +1494,20 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 | Half the width of the thinned part at the player | 1 + 0.13 d | | |
 | Half its height | 1.4 + 0.13 d | | |
 
-A surface that is partly there is drawn in dots a pixel wide and without blending. Which dots go first comes
+`TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
+counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
+It stays solid for half a second, long enough for a player to run past it, and then fades within a quarter of a
+second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
+fade at once, those nearest to the middle.
+
+`Renderer::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`
+(`client/render/depth_layer.h`) first takes the depth of the faded trunks alone, and `parting.frag` then draws the
+pixels that match it, which blends the nearest surface of a trunk once, independent of the order of its triangles. The
+trunk leaves no depth in the frame, and the outlines that a style finds in the depth belong to what stands behind
+it. `LayerEdge` in `parting.glsl` draws the outline of the trunk from the layer, at the same strength as its wood. With a
+trunk 4 m in front of the player this and the thinned leaves take 0.4 ms of the GPU on an M4 Pro at 1920 by 1028.
+
+Leaves, and all wood close to the lens, are drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
 (`Parted` in `parting.glsl`). They keep still while the camera moves, and what's behind shows through as if
 through a veil. Where several leaves lie behind each other, the dots of the nearest one that is left win, which
@@ -1498,14 +1515,14 @@ saves sorting them. An art style with drawn lines would put one round each dot, 
 into the frame as a blade of grass does, which tells it to leave them out.
 
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](#crowds).
-`parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
-the mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`).
-For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` and `DrawBark` leave
-them out of their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
-hides some of them. The shadow map and the mirror in the water draw the whole chunk, so a tree that dissolves
-keeps its shadow. On an M4 Pro at 2560 by 1440 this takes from 0 to 0.35 ms of the GPU in the woods and in
-the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a part of it goes to the land that
-the needles hid before.
+`parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where the
+mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`). For
+each frame `Renderer::Part` picks the runs that reach the lens or the thinned part and those of a trunk that
+fades, `DrawWhole` and `DrawBark` leave them out of their chunk, and `DrawParting` draws them after the rest of
+the land, where the depth of what is nearer already hides some of them. The shadow map and the mirror in the
+water draw the whole chunk, so a tree that dissolves or fades keeps its shadow. On an M4 Pro at 2560 by 1440
+this takes from 0 to 0.35 ms of the GPU in the woods and in the lanes, and about 0.6 ms while the lens is in the
+middle of a fir, where a part of it goes to the land that the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
 cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A

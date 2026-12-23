@@ -661,7 +661,8 @@ Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
   const Matrix transform =
       TreeTransformAt(placed.frame.origin, YawOf(placed), metres);
   const std::size_t from = faces.size();
-  for (const Face& face : GrowTree(seed, metres, tree.broadleaf()).faces) {
+  const GrownTree grown = GrowTree(seed, metres, tree.broadleaf());
+  for (const Face& face : grown.faces) {
     faces.push_back({.a = Vector3Transform(face.a, transform),
                      .b = Vector3Transform(face.b, transform),
                      .c = Vector3Transform(face.c, transform),
@@ -674,7 +675,8 @@ Dressing AddTree(std::vector<Face>& faces, const Placed& placed) {
   const float reach = Terrain::TrunkReach({.scale = metres / kTreeHeight});
   return {.top = {at.x, HighestOver(own, at.x, at.z, at.y + metres), at.z},
           .presents = reach + 0.25f,
-          .spread = 0.5f};
+          .spread = 0.5f,
+          .butt = grown.butt};
 }
 
 void AddFlag(std::vector<Face>& faces, std::vector<Mover>& movers,
@@ -769,6 +771,7 @@ BuiltParts Build(const Placed& placed, float span, float snow,
       break;
     case world::Building::kTree:
       dressing = AddTree(faces, placed);
+      parts.girth = dressing.butt.girth;
       for (const Vector3& lit : TreeLights({placed})) {
         parts.lights.push_back({.at = lit, .reach = 9.5f, .strength = 0.9f});
         parts.open = true;
