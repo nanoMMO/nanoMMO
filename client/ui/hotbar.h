@@ -33,6 +33,8 @@ std::string SkillLine(const skills::Skill& skill);
 /// skill is nullptr for an empty slot or a skill the character doesn't have.
 struct HotbarSlot {
   const skills::Skill* skill = nullptr;
+  /// The basic attack.
+  bool swing = false;
   bool no_target = false;
   /// Remaining cooldown in milliseconds, 0 if ready.
   uint32_t cooling = 0;

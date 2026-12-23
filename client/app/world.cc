@@ -75,11 +75,7 @@ void App::SendKeys(Link& connection) {
       threshold_.taken() ? Vector3{} : camera_.Relative(Movement());
   const bool run = Running();
   click_attacks_ = click_attacks_ && ClickHeld();
-  // In deep water, the attack disc dives.
-  const bool attack = (attack_due_ || click_attacks_ || hotbar_.HoldsAttack() ||
-                       (AttackDiscHeld() && !swims_)) &&
-                      !threshold_.taken() &&
-                      (target_ != 0 || target_player_ != 0);
+  const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
   const float rise = swims_ ? Rising() : 0.0f;
   // A key held on the way out of the water doesn't jump on the bank.
   const bool jump = Jumping();
@@ -225,13 +221,10 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     now_.rival_of = you->faction;
   }
   if (you != figures.end()) {
-    const Vector3 at = you->position;
-    foothold_ = you->leap.aloft
-                    ? std::min(at.y, std::max(foothold_, at.y - you->elevation))
-                    : at.y;
-    camera_.Update({at.x, foothold_, at.z}, CameraTurn(GetFrameTime()),
-                   CameraTilt(), CameraZoom(), terrain, renderer_.bulks(),
-                   GetFrameTime());
+    camera_.set_aloft(you->leap.aloft ? std::optional(you->elevation)
+                                      : std::nullopt);
+    camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
+                   CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
     renderer_.set_camera(camera_.camera(), true);
   }
   now_.here = you != figures.end() ? you->position : Vector3{0.0f, 0.0f, 0.0f};
@@ -411,6 +404,13 @@ void App::Click(Link& connection, const Terrain& terrain) {
       }
     }
   }
+}
+
+bool App::Attacking() const {
+  // In deep water, the attack disc dives.
+  return !threshold_.taken() && !swims_ &&
+         (attack_due_ || click_attacks_ || hotbar_.HoldsAttack() ||
+          AttackDiscHeld());
 }
 
 bool App::InReach(const Figure& target) const {

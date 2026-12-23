@@ -293,7 +293,7 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
 
 HotbarSlot Hotbar::SlotOf(uint32_t id, const protocol::World& world,
                           bool picked) const {
-  HotbarSlot slot;
+  HotbarSlot slot{.swing = id != 0 && id == attack_};
   const bool known = id != 0 && (id == attack_ || EmoteOf(id) != 0 ||
                                  std::ranges::find(world.skills(), id) !=
                                      world.skills().end());

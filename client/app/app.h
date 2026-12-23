@@ -125,6 +125,7 @@ class App {
   void PickUp(bool clicked);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
+  bool Attacking() const;
   // Goes through a gate, after a walk to it from out of reach.
   void GoThrough(Link& connection, const Terrain& terrain, const Gate& gate);
   void LetGo();
@@ -190,7 +191,6 @@ class App {
   std::optional<Lobby> lobby_;
   FollowCamera camera_;
   // Height of the ground or top that the camera follows, also in a jump.
-  float foothold_ = 0.0f;
   protocol::Input sent_;
   uint32_t sequence_ = 0;
   float input_clock_ = 0.0f;
