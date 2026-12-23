@@ -315,6 +315,30 @@ TEST(World, JumpsByTheDefaultsInAllLands) {
   }
 }
 
+TEST(World, FliesInTheLandsWithACeiling) {
+  const nanommo::world::World world = World();
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::FlightRules flight = nanommo::ShapeOf(world, land).flight;
+    const std::string& name = world.lands(land).name();
+    EXPECT_EQ(flight.ceiling > 0.0f, name == "Meadows" || name == "Ashlands")
+        << name;
+    EXPECT_GT(flight.lifting, 0.0f) << name;
+  }
+}
+
+TEST(World, RefusesAFlightWithoutAForce) {
+  const auto refusal = [](float lifting) {
+    return Refusal([lifting](nanommo::world::World& world) {
+      nanommo::world::Flight& flight = *Meadows(world).mutable_flight();
+      flight = world.defaults().flight();
+      flight.set_lifting(lifting);
+    });
+  };
+  EXPECT_EQ(refusal(16.0f), "");
+  EXPECT_EQ(refusal(0.0f),
+            "Meadows has a flight.lifting of 0, which needs to be above 0");
+}
+
 TEST(World, RefusesAJumpThatClearsWallsOrNeverEnds) {
   const auto refusal = [](const auto& change) {
     return Refusal([&change](nanommo::world::World& world) {

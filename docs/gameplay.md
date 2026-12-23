@@ -121,8 +121,9 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
 - Walls, houses, gates, market stalls, trees and terminals don't carry (`carries`), and are too high for a
   jump. Who falls on one from above slides off its nearest side to the ground at 5 m/s. The height of a
   building (`TallOf`) is the upper bound of the drawn one.
-- Melee doesn't count a height above the ground, and a monster beside a boulder has the reach to a player on
-  it from the boulder's edge (`Terrain::Inset`), which leaves no boulder to fight from in safety.
+- Melee reaches 2 m above the ground, or above the solid that a player stands on (`Terrain::Within`), which
+  ignores jumps. A monster beside a boulder has the reach to a player on it from the boulder's edge
+  (`Terrain::Inset`), which leaves no boulder to fight from in safety.
 - A landing takes the floor that is under the soles, in a castle too. A fall doesn't hurt.
 - Whoever walks past the edge of a [floating island](island.md#floating-islands) falls, at up to 18 m/s
   (`fastest_fall`). Other floors stop a walker at their edge.
@@ -696,6 +697,34 @@ gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player d
 - The mount is among what its player is `wearing` for as long as they ride, and the clients draw the
   body with the player on its back.
 - The body leans with the slope under it while the rider stays upright.
+
+#### Flying
+
+A mount whose item has `wings` flies in the lands with a `ceiling` ([World](world.md#flight)), which are the
+Meadows and the Ashlands. Space held through the top of a jump opens the wings, and from there Space climbs,
+V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and keeps its height.
+
+```
+  height   jump      wings
+              . - ' ------ Space climbs ------ - - - .
+           .                                          ' V sinks .
+  0 ----+----------------------------------------------------------+----
+      Space                                                     landing
+```
+
+- `Fly` and `Move` in `server/world/air.h` have the wings beside the jump and the fall (`Air::wings`), and the
+  client predicts a flight with the same code. The input is the keys alone, and the speeds are the item's.
+- A mount lands where V takes it down to a place to stand on. Without V it stays 1 m above the ground, and it
+  keeps that distance to deep water, trees, walls and roofs with V as well (`Soar`).
+- The town has a lowest height for flyers (`Terrain::LowestFlight`), 4 m above its highest roof. It rises to
+  that from the ground over the 20 m outside the wall, and lifts a rider who comes in lower.
+- The climb fades out over the last 14 m below the `ceiling`.
+- A rider in the air can drink a potion, but can't attack, use a skill, craft, fish or get off.
+- Melee and blows with a `low` don't reach a rider higher than 2 m. A skill of a monster without a `low` does,
+  within its range in a straight line (`Shoots`). A monster whose attacker flies out of its reach heals and
+  walks home, as it does from a swimmer.
+- A blow ends the ride, and the fall that follows doesn't hurt. Getting on takes both feet on the ground.
+- Other solids that a rider passes over are described under [Jumping](#jumping).
 
 #### The bag
 

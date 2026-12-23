@@ -63,6 +63,17 @@ defaults {
     early: 0.12
     late: 0.1
   }
+  # Mounts with wings, in the lands with a ceiling.
+  flight {
+    steering: 14
+    coasting: 7
+    lifting: 16
+    clearance: 1
+    lift: 12
+    thins: 14
+    over_town: 4
+    town_slope: 20
+  }
   # Meters around the spawn point without trees.
   clearing: 16
   clearing_fade: 24
@@ -105,6 +116,8 @@ defaults {
 # River, lake, old wood, and a town at the center.
 lands {
   name: "Meadows"
+  # The highest island ends at 118.
+  ceiling: 140
   seed: 0
   biome: "meadows"
   gates {
@@ -1480,6 +1493,7 @@ lands {
 # --8<-- [start:ashlands]
 lands {
   name: "Ashlands"
+  ceiling: 90
   seed: 1000
   biome: "ashlands"
   gates { to: "Meadows" x: 0 z: -10 }

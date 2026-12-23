@@ -14,7 +14,7 @@ struct Keys {
   float x = 0.0f;
   float z = 0.0f;
   bool run = false;
-  /// A swimmer's vertical input, from -1 to 1.
+  /// Vertical input of a swimmer and a flyer, from -1 to 1.
   float rise = 0.0f;
   /// Presses of the jump key so far, which survives a skipped input.
   uint32_t jumps = 0;
@@ -38,6 +38,8 @@ struct Air {
   float late = 0.0f;
   /// The key has been held since the take-off.
   bool held = false;
+  /// Wings carry the body.
+  bool wings = false;
   /// Keys::jumps of the last input.
   uint32_t presses = 0;
 
@@ -56,6 +58,12 @@ struct Flight {
   float fastest_fall = 0.0f;
   /// Value of Air::late on stepping off an edge.
   float late = 0.0f;
+  /// For wings, which replace the fall. The vertical speed to go to in m/s, and
+  /// the acceleration toward it.
+  float wish_climb = 0.0f;
+  float lifting = 0.0f;
+  /// Goes down to the ground.
+  bool lands = false;
 };
 
 /// In the air or on top of a solid, where Fly() moves the body.

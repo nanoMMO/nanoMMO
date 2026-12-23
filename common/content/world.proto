@@ -983,6 +983,32 @@ message Jump {
   float late = 9;
 }
 
+// Mounts with wings. Meters and m/s.
+//
+//   ceiling  - - - - - - - - - - - - - - -   the climb fades out from
+//                      .-- over_town --.     `thins` below
+//                  .-'  roofs and walls  '-.
+//   ------+-------'-----------------------
+//         town_slope
+message Flight {
+  // Horizontal acceleration toward the held direction, and to a stop without
+  // one. m/s^2.
+  float steering = 1;
+  float coasting = 2;
+  // Vertical acceleration. m/s^2.
+  float lifting = 3;
+  // Least height over the ground without the key down, and over trees and
+  // roofs.
+  float clearance = 4;
+  // Upward speed of a flyer below the lowest level.
+  float lift = 5;
+  float thins = 6;
+  // Lowest level over the town, above its highest roof. It rises to that from
+  // the ground at `town_slope` outside the wall.
+  float over_town = 7;
+  float town_slope = 8;
+}
+
 // Unset fields take the whole message from World.defaults.
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
@@ -1003,6 +1029,9 @@ message Land {
   Liquid liquid = 50;
   // Unset in the land and in World.defaults, nobody jumps.
   Jump jump = 51;
+  Flight flight = 52;
+  // Highest level of a flyer over the sea. 0 for a land where wings don't carry.
+  float ceiling = 53;
   // Radius of the center without trees.
   optional float clearing = 3;
   // Diameter of the islet to the south-east. 0 for none.

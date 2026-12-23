@@ -165,6 +165,7 @@ message Air {
   float early = 7;
   float late = 8;
   bool held = 9;
+  bool wings = 10;
 }
 
 // Clamped to 1 to 1440 minutes.

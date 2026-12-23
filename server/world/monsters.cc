@@ -228,19 +228,42 @@ float DeepestFor(const Monster& monster, const Terrain& terrain) {
                              : std::max(shape.wading, shape.liquid.floats);
 }
 
-bool OutOfDepth(const Monster& monster, const Player& player,
+namespace {
+
+// On wings, and too high for melee.
+bool High(const Player& player, const Terrain& terrain) {
+  return player.air.wings && Terrain::Aloft(terrain.Within(At(player)));
+}
+
+}  // namespace
+
+bool Shoots(const monsters::Skill& skill, float reach, Position from,
+            Position at, const Terrain& terrain) {
+  return skill.low() <= 0.0f && DistanceBetween(from, at) <= reach &&
+         terrain.Sees(from, at);
+}
+
+bool OutOfReach(const Monster& monster, const Player& player,
                 const Terrain& terrain) {
-  if (player.storey != 0 ||
-      terrain.Height(player.x.metres(), player.z.metres()) >=
-          Terrain::kSeaLevel - DeepestFor(monster, terrain)) {
+  const Position from = At(monster);
+  const Position at = At(player);
+  if (High(player, terrain)) {
+    return std::ranges::none_of(
+        monster.skills, [&](const monsters::Skill& skill) {
+          return Uses(monster, skill.id()) &&
+                 Shoots(skill, skill.range(), from, at, terrain);
+        });
+  }
+  if (at.storey != 0 || terrain.Height(at.x.metres(), at.z.metres()) >=
+                            Terrain::kSeaLevel - DeepestFor(monster, terrain)) {
     return false;
   }
   float reach = monster.reach;
   for (const monsters::Skill& skill : monster.skills) {
     reach = std::max(reach, Uses(monster, skill.id()) ? skill.range() : 0.0f);
   }
-  return DistanceBetween(At(monster), Terrain::Within(At(player))) > reach ||
-         !terrain.Meets(At(monster), At(player));
+  return DistanceBetween(from, terrain.Within(at)) > reach ||
+         !terrain.Meets(from, at);
 }
 
 void Wander(Monster& monster, const Terrain& terrain,
@@ -295,7 +318,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
     return !player.unseen && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
                reach &&
-           !OutOfDepth(monster, player, terrain);
+           !OutOfReach(monster, player, terrain);
   };
   // Threat ignores line of sight, or hiding would reset the monster.
   uint32_t hated = 0;
@@ -317,7 +340,7 @@ uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
     const Player& player = players.at(id);
     const float away = std::hypot(player.x - monster.x, player.z - monster.z);
     if (within(player, monster.leash) && away <= closest &&
-        terrain.Meets(At(monster), At(player))) {
+        (High(player, terrain) || terrain.Meets(At(monster), At(player)))) {
       nearest = id;
       closest = away;
     }
@@ -334,19 +357,20 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   }
   monster.prey = Spot(monster, players, around, terrain);
   // No attacker is left in reach. Bosses heal and walk home, and so do others
-  // from an attacker in the water, who could hit them from there.
+  // from an attacker in deep water or on wings, who could come back for more.
   if (!monster.threat.empty() && !monster.threat.contains(monster.prey)) {
-    const bool swum = std::ranges::any_of(monster.threat, [&](const auto& hit) {
-      const auto player = players.find(hit.first);
-      return player != players.end() &&
-             OutOfDepth(monster, player->second, terrain);
-    });
+    const bool escaped =
+        std::ranges::any_of(monster.threat, [&](const auto& hit) {
+          const auto player = players.find(hit.first);
+          return player != players.end() &&
+                 OutOfReach(monster, player->second, terrain);
+        });
     monster.threat.clear();
     if (monster.prey == 0) {
       monster.motion = Motion::kIdle;
       monster.rest = RandomRest(random);
     }
-    if (monster.boss() || swum) {
+    if (monster.boss() || escaped) {
       monster.evading = true;
       monster.health = monster.max_health;
       monster.phase = 0;
@@ -367,15 +391,20 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   const Player& player = players.at(monster.prey);
   const float dx = player.x - monster.x;
   const float dz = player.z - monster.z;
-  const Position prey = Terrain::Within(At(player));
+  const Position prey = Terrain::Grounded(At(player));
   // Up to the boulder that the player stands on.
   const float distance =
-      DistanceBetween(At(monster), prey) - terrain.Inset(At(player));
+      DistanceBetween(At(monster), terrain.Within(At(player))) -
+      terrain.Inset(At(player));
   monster.yaw = std::atan2(dx, dz);
-  const bool meets = terrain.Meets(At(monster), prey);
+  const bool meets = terrain.Meets(At(monster), At(player));
+  const bool high = High(player, terrain);
   // The monster stands still during the telegraph.
   for (const monsters::Skill& skill : monster.skills) {
-    if (Uses(monster, skill.id()) && meets && distance <= skill.range() &&
+    const bool reaches =
+        high ? Shoots(skill, skill.range(), At(monster), At(player), terrain)
+             : meets && distance <= skill.range();
+    if (reaches && Uses(monster, skill.id()) &&
         !monster.cooldowns.contains(skill.id())) {
       monster.motion = Motion::kSkill;
       monster.casting = skill;

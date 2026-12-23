@@ -62,6 +62,8 @@ class Prediction {
   }
   /// In the air or on top of a solid, as drawn.
   bool aloft() const { return aloft_; }
+  /// On wings.
+  bool flies() const { return air_.wings; }
   bool placed() const { return placed_; }
 
   /// Inputs sent and not yet acked.
@@ -70,6 +72,7 @@ class Prediction {
   /// Colliders on top of the terrain, such as the walls of a lobby.
   void set_built(Built built) { built_ = std::move(built); }
   void set_pace(const Pace& pace) { pace_ = pace; }
+  const Pace& pace() const { return pace_; }
 
  private:
   struct Sent {

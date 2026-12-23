@@ -96,9 +96,17 @@ absl::Status Dead() {
                  Msg("You can't, while you're dead."));
 }
 
-absl::Status Swimming() {
-  return Refusal(absl::StatusCode::kFailedPrecondition,
-                 Msg("You can't, while you're swimming."));
+// Refuses what needs both feet on the ground.
+absl::Status Stands(const Terrain& terrain, const Player& player) {
+  if (terrain.Swims(At(player))) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're swimming."));
+  }
+  if (player.air.wings) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't, while you're flying."));
+  }
+  return absl::OkStatus();
 }
 
 template <typename Entry>
@@ -628,8 +636,8 @@ absl::Status World::Craft(uint32_t id, uint32_t recipe) {
   if (player->second.motion == Motion::kDead) {
     return Dead();
   }
-  if (terrain_.Swims(At(player->second))) {
-    return Swimming();
+  if (absl::Status stands = Stands(terrain_, player->second); !stands.ok()) {
+    return stands;
   }
   if (player->second.crafting != 0) {
     return Refusal(absl::StatusCode::kAlreadyExists,
@@ -673,8 +681,8 @@ absl::Status World::Cast(uint32_t id, Position at) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't cast while you're using a skill."));
   }
-  if (terrain_.Swims(At(player))) {
-    return Swimming();
+  if (absl::Status stands = Stands(terrain_, player); !stands.ok()) {
+    return stands;
   }
   if (player.fishing) {
     return Refusal(absl::StatusCode::kAlreadyExists,
@@ -1041,9 +1049,7 @@ void World::Dress(Player& player) const {
       player.stats.weapon = &item->second.weapon();
     }
     if (player.riding && item->second.has_mount()) {
-      const items::Mount& mount = item->second.mount();
-      player.stats.pace = {
-          .walk = mount.walk(), .run = mount.run(), .leap = LeapOf(mount)};
+      player.stats.pace = PaceOf(item->second.mount());
     }
     if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
       player.stats.damage +=
@@ -1167,9 +1173,10 @@ void World::SetInput(uint32_t id, float x, float z, bool run, bool attack,
     z /= length;
   }
   Player& player = found->second;
-  if (attack && !player.input_attack && player.motion != Motion::kDead &&
-      terrain_.Swims(At(player))) {
-    Refuse(id, SentenceOf(Swimming()));
+  if (attack && !player.input_attack && player.motion != Motion::kDead) {
+    if (const absl::Status stands = Stands(terrain_, player); !stands.ok()) {
+      Refuse(id, SentenceOf(stands));
+    }
   }
   player.input_x = x;
   player.input_z = z;
@@ -1191,7 +1198,7 @@ void World::Wait(uint32_t id) {
 
 bool World::InTheAir(uint32_t id) const {
   const auto found = players_.find(id);
-  return found != players_.end() &&
+  return found != players_.end() && !found->second.air.wings &&
          nanommo::InTheAir(terrain_, At(found->second), found->second.air);
 }
 
@@ -1397,8 +1404,9 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
   if (found == players_.end()) {
     return;
   }
-  if (skill != 0 && terrain_.Swims(At(found->second))) {
-    Refuse(id, SentenceOf(Swimming()));
+  if (const absl::Status stands = Stands(terrain_, found->second);
+      skill != 0 && !stands.ok()) {
+    Refuse(id, SentenceOf(stands));
     return;
   }
   found->second.input_skill = skill;
@@ -1848,7 +1856,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
-  const bool swims = terrain_.Swims(At(player));
+  const bool stands = Stands(terrain_, player).ok();
   if (player.motion == Motion::kDead) {
     Drift(player, time);
     player.input_skill = 0;
@@ -1887,12 +1895,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.chain_left =
       std::max(player.chain_left - time, std::chrono::nanoseconds::zero());
-  if (swims) {
+  if (!stands) {
     Interrupt(id, player);
     player.input_skill = 0;
   }
   // The attack key continues the combo while chain_left lasts.
-  if (player.input_attack && player.input_skill == 0 && !swims) {
+  if (player.input_attack && player.input_skill == 0 && stands) {
     player.input_skill =
         player.chain != 0 &&
                 player.chain_left > std::chrono::nanoseconds::zero()
@@ -1925,8 +1933,8 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
   }
-  // Movement keys and skills cancel click-to-move.
-  if (walking || player.input_skill != 0) {
+  // Movement keys, skills and wings cancel click-to-move.
+  if (walking || player.input_skill != 0 || player.air.wings) {
     player.way.clear();
   }
   // A skill waits for the landing.
@@ -2110,7 +2118,7 @@ std::optional<Position> World::Target(const Player& player, float reach) const {
 }
 
 bool World::Reaches(Position from, Position to, float reach) const {
-  return DistanceBetween(Terrain::Within(from), Terrain::Within(to)) <= reach &&
+  return DistanceBetween(terrain_.Within(from), terrain_.Within(to)) <= reach &&
          (reach == kAnyDistance || terrain_.Meets(from, to));
 }
 
@@ -2949,8 +2957,8 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're using a skill."));
   }
-  if (terrain_.Swims(At(player))) {
-    return Swimming();
+  if (absl::Status stands = Stands(terrain_, player); !stands.ok()) {
+    return stands;
   }
   Interrupt(id, player);
   player.way.clear();
@@ -2967,7 +2975,8 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
 
 bool World::CanRide(const Player& player) const {
   return !Lands()[player.land].battle &&
-         !terrain_.InTown(player.x.metres(), player.z.metres()) &&
+         (player.air.wings ||
+          !terrain_.InTown(player.x.metres(), player.z.metres())) &&
          !terrain_.Swims(At(player));
 }
 
@@ -2976,6 +2985,7 @@ void World::Dismount(Player& player) const {
     return;
   }
   player.riding = false;
+  player.air.wings = false;
   Dress(player);
 }
 
@@ -2985,6 +2995,10 @@ absl::Status World::Ride(uint32_t id) {
     return Refusal(absl::StatusCode::kNotFound, Msg("You aren't playing."));
   }
   Player& player = found->second;
+  if (player.air.wings) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't get off in the air."));
+  }
   if (player.riding) {
     Dismount(player);
     return absl::OkStatus();
@@ -2996,6 +3010,10 @@ absl::Status World::Ride(uint32_t id) {
   if (!CanRide(player)) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't ride here."));
+  }
+  if (nanommo::InTheAir(terrain_, At(player), player.air)) {
+    return Refusal(absl::StatusCode::kFailedPrecondition,
+                   Msg("You can't get on in the air."));
   }
   Interrupt(id, player);
   player.riding = true;
@@ -3079,8 +3097,8 @@ void World::Referee(std::chrono::nanoseconds time) {
     for (const uint32_t side : {duel.challenger, duel.challenged}) {
       const Player& player = players_.at(side);
       const bool strayed =
-          std::hypot(player.x - duel.flag.x, player.z - duel.flag.z) >
-          Duels::kFlagReach;
+          std::hypot(player.x - duel.flag.x, player.z - duel.flag.z,
+                     player.height - duel.flag.height) > Duels::kFlagReach;
       if (strayed) {
         Tell(side, Msg("You went too far from the flag."));
       }
@@ -3419,9 +3437,12 @@ void World::LandSkill(const Monster& monster, uint32_t side) {
   const Position aimed{
       .x = monster.cast_x, .z = monster.cast_z, .storey = monster.cast_storey};
   for (auto& [id, player] : players_) {
+    const Position at = At(player);
     if (player.motion != Motion::kDead && Fights(side, player.faction) &&
-        InShape(monster.casting, aimed, monster.yaw, At(player)) &&
-        terrain_.Meets(aimed, At(player))) {
+        InShape(monster.casting, aimed, monster.yaw, at) &&
+        (terrain_.Meets(aimed, at) ||
+         Shoots(monster.casting, monster.casting.size(), aimed, at,
+                terrain_))) {
       Strike(id, player, monster, static_cast<int>(monster.casting.damage()),
              monster.casting.low());
     }

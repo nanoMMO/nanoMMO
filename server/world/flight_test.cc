@@ -1,0 +1,253 @@
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <optional>
+
+#include "gtest/gtest.h"
+
+#include "common/content/content.h"
+#include "common/content/items.h"
+#include "common/content/monsters.h"
+#include "common/protocol/places.h"
+#include "common/terrain/coordinate.h"
+#include "common/terrain/terrain.h"
+#include "server/testing/test_content.h"
+#include "server/world/monsters.h"
+#include "server/world/world.h"
+
+namespace {
+
+constexpr std::chrono::milliseconds kTick(50);
+
+nanommo::Terrain Plain(float town = 0.0f) {
+  nanommo::IslandShape shape;
+  shape.town.radius = town;
+  shape.jump = {.height = 1.15f,
+                .rising = 16.0f,
+                .falling = 21.6f,
+                .let_go = 3.0f,
+                .fastest_fall = 18.0f,
+                .steering = 12.0f,
+                .coasting = 3.0f,
+                .early = 0.12f,
+                .late = 0.1f};
+  shape.flight = {.ceiling = 90.0f,
+                  .steering = 14.0f,
+                  .coasting = 7.0f,
+                  .lifting = 16.0f,
+                  .clearance = 1.0f,
+                  .lift = 12.0f,
+                  .thins = 14.0f,
+                  .over_town = 6.0f,
+                  .town_slope = 20.0f};
+  return nanommo::Terrain(1, shape);
+}
+
+std::shared_ptr<const nanommo::Content> Winged() {
+  auto content = std::make_shared<nanommo::Content>(
+      *nanommo::testing::With(nanommo::testing::Sword()));
+  nanommo::items::Item& crane = content->items.by_id[54];
+  crane.set_id(54);
+  crane.set_name("Crane");
+  crane.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
+  nanommo::items::Mount& mount = *crane.mutable_mount();
+  mount.set_walk(1.8f);
+  mount.set_run(5.4f);
+  mount.mutable_wings()->set_ahead(9.0f);
+  mount.mutable_wings()->set_climb(4.0f);
+  mount.mutable_wings()->set_sink(6.0f);
+  return content;
+}
+
+nanommo::monsters::Kind Beast(float range, float low) {
+  auto kinds = nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Beast"
+      level: 1
+      max_health: 100
+      fight { damage: 5 reach: 2 swing_ms: 400 hit_ms: 200 sight: 20 leash: 20 }
+      skills {
+        id: 1
+        name: "Shot"
+        shape: CIRCLE
+        size: 1
+        telegraph_ms: 1000
+        damage: 7
+        cooldown_ms: 100000
+        range: 1
+      }
+    }
+  )pb");
+  nanommo::monsters::Kind kind = kinds->kinds.at(1);
+  kind.mutable_skills(0)->set_range(range);
+  kind.mutable_skills(0)->set_size(range);
+  kind.mutable_skills(0)->set_low(low);
+  return kind;
+}
+
+class Rider {
+ public:
+  explicit Rider(const nanommo::Terrain& terrain, float x = 0.0f)
+      : world_(1, terrain, Winged()) {
+    world_.Join(1, {.name = "alice", .x = x});
+    EXPECT_TRUE(world_.GiveItem(1, "Crane", 1).ok());
+    EXPECT_TRUE(world_
+                    .MoveItem(1, nanommo::InBag(0),
+                              nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+                    .ok());
+    EXPECT_TRUE(world_.Ride(1).ok());
+    For(1, 0.0f, 0.0f);
+  }
+
+  void For(int ticks, float x, float rise) {
+    for (int tick = 0; tick < ticks; ++tick) {
+      if (rise > 0.0f && !held_) {
+        ++jumps_;
+      }
+      held_ = rise > 0.0f;
+      world_.SetInput(1, x, 0.0f, true, false, rise, jumps_, held_);
+      world_.Step(kTick);
+    }
+  }
+
+  void Climb(float height) {
+    for (int tick = 0; tick < 1000 && this->height() < height; ++tick) {
+      For(1, 0.0f, 1.0f);
+    }
+    ASSERT_GE(this->height(), height);
+    For(10, 0.0f, 0.0f);
+  }
+
+  float height() const { return nanommo::At(player()).height.metres(); }
+  const nanommo::Player& player() const { return world_.players().at(1); }
+  nanommo::World& world() { return world_; }
+
+ private:
+  nanommo::World world_;
+  uint32_t jumps_ = 0;
+  bool held_ = false;
+};
+
+}  // namespace
+
+TEST(Flight, StaysInTheSaddleUntilTheLanding) {
+  Rider rider(Plain());
+  rider.Climb(8.0f);
+  EXPECT_TRUE(rider.player().air.wings);
+  EXPECT_EQ(rider.world().Ride(1).message(), "You can't get off in the air.");
+  EXPECT_TRUE(rider.player().riding);
+  rider.For(60, 0.0f, -1.0f);
+  EXPECT_EQ(rider.height(), 0.0f);
+  EXPECT_FALSE(rider.player().air.wings);
+  EXPECT_TRUE(rider.world().Ride(1).ok());
+  EXPECT_FALSE(rider.player().riding);
+}
+
+TEST(Flight, LeavesTheHandsOnTheReins) {
+  Rider rider(Plain());
+  const uint32_t target =
+      rider.world().Spawn(nanommo::MonsterOf(Beast(1.0f, 0.5f), 1.0f, 0.0f));
+  rider.world().Pick(1, target);
+  rider.Climb(6.0f);
+  rider.world().SetInput(1, 0.0f, 0.0f, false, true);
+  rider.world().UseSkill(1, 1);
+  for (int tick = 0; tick < 5; ++tick) {
+    rider.world().Step(kTick);
+  }
+  EXPECT_NE(rider.player().motion, nanommo::Motion::kSkill);
+  EXPECT_TRUE(rider.player().riding);
+}
+
+TEST(Flight, IsOutOfReachOfMeleeButInRangeOfShots) {
+  struct Case {
+    float height;
+    float range;
+    float low;
+    bool hurt;
+  };
+  for (const Case& test :
+       {Case{1.0f, 1.0f, 0.5f, true}, Case{5.0f, 1.0f, 0.5f, false},
+        Case{5.0f, 12.0f, 0.0f, true}, Case{5.0f, 12.0f, 0.5f, false},
+        Case{20.0f, 12.0f, 0.0f, false}}) {
+    Rider rider(Plain());
+    rider.Climb(test.height);
+    const int full = rider.player().health;
+    rider.world().Spawn(
+        nanommo::MonsterOf(Beast(test.range, test.low), 1.0f, 0.0f));
+    int least = full;
+    for (int tick = 0; tick < 40; ++tick) {
+      rider.For(1, 0.0f, 0.0f);
+      least = std::min(least, rider.player().health);
+    }
+    EXPECT_EQ(least < full, test.hurt)
+        << test.height << " m up, range " << test.range << ", low " << test.low;
+  }
+}
+
+TEST(Flight, EndsInAFallThatDoesntHurtAfterABlow) {
+  Rider rider(Plain());
+  rider.Climb(9.0f);
+  const int full = rider.player().health;
+  rider.world().Spawn(nanommo::MonsterOf(Beast(14.0f, 0.0f), 1.0f, 0.0f));
+  for (int tick = 0; tick < 100 && rider.player().riding; ++tick) {
+    rider.For(1, 0.0f, 0.0f);
+  }
+  ASSERT_FALSE(rider.player().riding);
+  const int struck = rider.player().health;
+  EXPECT_LT(struck, full);
+  EXPECT_GT(rider.height(), 5.0f);
+  EXPECT_EQ(rider.world().Ride(1).message(), "You can't get on in the air.");
+  int fell = 0;
+  while (rider.height() > 0.0f) {
+    rider.For(1, 0.0f, 0.0f);
+    ASSERT_LT(++fell, 40);
+  }
+  EXPECT_EQ(rider.player().health, struck);
+}
+
+TEST(Flight, SendsAMonsterHomeFromAnAttackerWhoFliesOff) {
+  Rider rider(Plain());
+  ASSERT_TRUE(rider.world().Ride(1).ok());
+  nanommo::monsters::Kind slow = Beast(0.05f, 0.5f);
+  slow.mutable_fight()->set_reach(0.05f);
+  slow.mutable_fight()->set_run_speed(0.01f);
+  const uint32_t id = rider.world().Spawn(nanommo::MonsterOf(slow, 1.5f, 0.0f));
+  const auto beast = [&]() -> const nanommo::Monster& {
+    return rider.world().monsters().at(id);
+  };
+  rider.world().Pick(1, id);
+  for (int tick = 0; tick < 100 && beast().threat.empty(); ++tick) {
+    rider.world().SetInput(1, 0.0f, 0.0f, false, true);
+    rider.world().Step(kTick);
+  }
+  const int left = beast().health;
+  ASSERT_LT(left, 100);
+  rider.For(60, 0.0f, 0.0f);
+  ASSERT_EQ(rider.player().motion, nanommo::Motion::kIdle);
+  ASSERT_TRUE(rider.world().Ride(1).ok());
+  rider.For(5, 0.0f, 0.0f);
+  EXPECT_FALSE(beast().threat.empty());
+  rider.Climb(6.0f);
+  EXPECT_TRUE(beast().threat.empty());
+  EXPECT_EQ(beast().health, 100);
+}
+
+TEST(Flight, GoesOnOverATownWhereRidingEndsOnTheGround) {
+  Rider rider(Plain(30.0f), 70.0f);
+  rider.Climb(2.0f);
+  const nanommo::Terrain plain = Plain(30.0f);
+  bool over = false;
+  for (int tick = 0; tick < 600; ++tick) {
+    const float x = nanommo::At(rider.player()).x.metres();
+    rider.For(1, -1.0f, x > 50.0f ? 0.0f : -1.0f);
+    const nanommo::Position at = nanommo::At(rider.player());
+    ASSERT_TRUE(rider.player().riding) << at.x.metres();
+    if (plain.InTown(at.x.metres(), at.z.metres())) {
+      over = true;
+      ASSERT_TRUE(rider.player().air.wings) << at.x.metres();
+    }
+  }
+  EXPECT_TRUE(over);
+}

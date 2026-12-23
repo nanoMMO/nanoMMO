@@ -254,6 +254,13 @@ message Mount {
   float run = 4;
   // Height of its jump as a share of the rider's on foot. 0 for 1.
   float jump = 5;
+  // m/s in the air. Unset for a mount that stays on the ground.
+  message Wings {
+    float ahead = 1;
+    float climb = 2;
+    float sink = 3;
+  }
+  Wings wings = 6;
 }
 
 message Cloak {

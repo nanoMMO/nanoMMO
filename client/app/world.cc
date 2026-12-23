@@ -30,12 +30,11 @@ namespace {
 // Seconds. Matches the server tick of 20 Hz.
 constexpr float kInputTick = 0.05f;
 
-Pace PaceOf(const protocol::Player& player, const ItemTable& items) {
+Pace PaceWith(const protocol::Player& player, const ItemTable& items) {
   for (const uint32_t id : player.wearing()) {
     const auto item = items.by_id.find(id);
     if (item != items.by_id.end() && item->second.has_mount()) {
-      const items::Mount& mount = item->second.mount();
-      return {.walk = mount.walk(), .run = mount.run(), .leap = LeapOf(mount)};
+      return PaceOf(item->second.mount());
     }
   }
   return {};
@@ -78,7 +77,8 @@ void App::SendKeys(Link& connection) {
   const bool run = Running();
   click_attacks_ = click_attacks_ && ClickHeld();
   const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
-  const float rise = swims_ ? Rising() : 0.0f;
+  const float rise =
+      swims_ || prediction_.pace().wings.ahead > 0.0f ? Rising() : 0.0f;
   // A key held on the way out of the water doesn't jump on the bank.
   const bool jump = Jumping();
   if (jump && !jump_held_ && !swims_) {
@@ -190,7 +190,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     corrected_at_ = world.sent();
     for (const protocol::Player& player : world.players()) {
       if (player.id() == world.you()) {
-        prediction_.set_pace(PaceOf(player, content_.items));
+        prediction_.set_pace(PaceWith(player, content_.items));
         sits_ = Sits(content_.emotes, player.emote());
         const auto [at, air] = OwnIn(world, player);
         prediction_.Correct(terrain, at, world.acked(), kInputTick, air);
@@ -240,7 +240,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   if (you != figures.end()) {
     camera_.set_dive(you->swim == Swim::kUnder && !you->lava ? -you->elevation
                                                              : 0.0f);
-    camera_.set_aloft(you->leap.aloft ? std::optional(you->elevation)
+    // The view goes along with wings.
+    camera_.set_aloft(you->leap.aloft ? std::optional(you->elevation *
+                                                      (1.0f - you->leap.wings))
                                       : std::nullopt);
     camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
                    CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
@@ -453,8 +455,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
 }
 
 bool App::Attacking() const {
-  // In deep water, the attack disc dives.
-  return !threshold_.taken() && !swims_ &&
+  // In deep water and on wings, the attack disc goes down.
+  return !threshold_.taken() && !swims_ && !prediction_.flies() &&
          (attack_due_ || click_attacks_ || hotbar_.HoldsAttack() ||
           AttackDiscHeld());
 }

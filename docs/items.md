@@ -23,7 +23,7 @@ the client from this file, are on the website's [About page](https://nanommo.git
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
 | `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](gameplay.md#fishing)) |
-| `mount` | both | The body of a monster from the monsters file, its `height` in meters, and how fast it walks and runs in m/s ([Mounts](gameplay.md#mounts)) |
+| `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](gameplay.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s ([Flying](gameplay.md#flying)) |
 | `look` | client | How it is drawn, below |
 
 The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that

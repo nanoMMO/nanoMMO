@@ -577,6 +577,9 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
     tops_.push_back(std::numeric_limits<float>::infinity());
     if (placed.top > 0.0f) {
       tops_.back() = placed.top + HighestUnder(*this, placed);
+      if (InTown(placed.x, placed.z)) {
+        town_top_ = std::max(town_top_, tops_.back());
+      }
     }
   }
   std::vector<StoreyPlan> plans = shape.storeys;
@@ -1289,12 +1292,27 @@ std::optional<int> Terrain::Step(Position from, Coordinate to_x,
   return open ? std::optional<int>(found->storey) : std::nullopt;
 }
 
+Position Terrain::Within(Position at) const {
+  float over = at.height.metres();
+  if (over <= kOverhead) {
+    return Grounded(at);
+  }
+  const float level = Level(at);
+  if (const std::optional<Room> room = RoomAt(at.storey, at.x, at.z, level)) {
+    over = level - room->under;
+  }
+  at.height = Coordinate(std::max(over - kOverhead, 0.0f));
+  return at;
+}
+
 bool Terrain::Meets(Position a, Position b) const {
   a = Within(a);
   b = Within(b);
-  if (std::abs(a.height - b.height) > kSunk) {
-    return false;
-  }
+  return !Aloft(a) && !Aloft(b) && std::abs(a.height - b.height) <= kSunk &&
+         Sees(a, b);
+}
+
+bool Terrain::Sees(Position a, Position b) const {
   if (storeys() == nullptr) {
     return true;
   }
@@ -1359,6 +1377,21 @@ bool Terrain::InTheWall(float x, float z) const {
   const float half = town.way_in / 2.0f;
   const bool north_south = std::abs(z) >= std::abs(x);
   return std::abs(north_south ? x : z) >= half;
+}
+
+float Terrain::LowestFlight(float x, float z) const {
+  const FlightRules& flight = shape_.flight;
+  if (town() <= 0.0f) {
+    return -std::numeric_limits<float>::infinity();
+  }
+  const float outside = std::hypot(x, z) - TownEdge(x, z);
+  if (outside >= flight.town_slope) {
+    return -std::numeric_limits<float>::infinity();
+  }
+  const float share =
+      1.0f - std::clamp(outside / flight.town_slope, 0.0f, 1.0f);
+  const float eased = share * share * (3.0f - 2.0f * share);
+  return std::lerp(Height(x, z), town_top_ + flight.over_town, eased);
 }
 
 Place Terrain::WayIn(int way) const {
