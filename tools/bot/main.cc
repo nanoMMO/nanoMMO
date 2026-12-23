@@ -446,6 +446,13 @@ class Swarm {
     nanommo::Bot* bot = who != keeper_ ? Named(who) : nullptr;
     const auto now = std::chrono::steady_clock::now();
     nanommo::protocol::Input input;
+    // SetWeather and SetTime change the sender's land alone.
+    if (next.global() && keeper && !streamer_.empty()) {
+      nanommo::protocol::Input join;
+      join.mutable_summon()->set_name(keeper_);
+      join.mutable_summon()->set_to(streamer_);
+      keeper->Act(join);
+    }
     if (command == "weather" && keeper) {
       nanommo::protocol::SetWeather& set = *input.mutable_weather();
       nanommo::protocol::Weather weather = nanommo::protocol::WEATHER_CLEAR;
