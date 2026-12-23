@@ -54,6 +54,13 @@ constexpr double kAskForAStory = 0.125;
 
 constexpr double kUseASkill = 0.25;
 
+// Per decision of a stroll in town, about once a second.
+constexpr double kJumpForFun = 0.02;
+
+// In ticks.
+constexpr int kLooks = 4;
+constexpr int kAfterAJump = 30;
+
 // Interval to update the place next to a followed player.
 constexpr std::chrono::milliseconds kHeel{200};
 constexpr auto kWalkAgain = std::chrono::seconds(1);
@@ -304,6 +311,7 @@ void Bot::Receive(std::string_view bytes) {
       x_ = at.x.metres();
       z_ = at.z.metres();
       storey_ = at.storey;
+      height_ = at.height;
       dead_ = player.motion() == protocol::MOTION_DEAD;
       if (!player.name().empty()) {
         name_ = player.name();
@@ -738,6 +746,9 @@ void Bot::Stroll() {
     input.emplace();
   }
   input->set_run(false);
+  if (std::bernoulli_distribution(kJumpForFun)(random_)) {
+    Jump();
+  }
   Send(*input);
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
 }
@@ -750,13 +761,20 @@ void Bot::Send(const protocol::Input& input) {
   keys_.set_target(input.target());
   keys_.set_target_player(input.target_player());
   protocol::Input with = input;
+  with.set_jumps(keys_.jumps());
+  with.set_jump(keys_.jump());
   KeepDry(with);
   parts_.TellSeen(with);
   Write(Frame(with));
 }
 
+void Bot::Jump() {
+  keys_.set_jumps(keys_.jumps() + 1);
+  keys_.set_jump(true);
+}
+
 void Bot::KeepDry(protocol::Input& keys) const {
-  if (terrain_ != nullptr) {
+  if (terrain_ != nullptr && height_ <= Coordinate()) {
     StayAshore(*terrain_, {.x = x_, .z = z_, .storey = storey_}, keys);
   }
 }
@@ -771,6 +789,15 @@ void Bot::Tick() {
     keys_.set_x(walk.x());
     keys_.set_z(walk.z());
     keys_.set_run(walk.run());
+  }
+  if (terrain_ != nullptr && --look_ < 0) {
+    const bool helps = JumpHelps(
+        *terrain_, {.x = x_, .z = z_, .storey = storey_, .height = height_},
+        keys_);
+    if (helps) {
+      Jump();
+    }
+    look_ = helps ? kAfterAJump : kLooks;
   }
   // Movement and target alone. Actions must not repeat.
   protocol::Input keys = keys_;

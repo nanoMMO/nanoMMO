@@ -50,6 +50,11 @@ std::optional<protocol::Input> Travel(Trip& trip, float x, float z);
 /// A bot that is in there already keeps it.
 void StayAshore(const Terrain& terrain, Position at, protocol::Input& keys);
 
+/// Whether a jump now clears or lands on something low right ahead, or crosses
+/// a stream.
+bool JumpHelps(const Terrain& terrain, Position at,
+               const protocol::Input& keys);
+
 /// Meters. Safety margin around a monster's skill.
 inline constexpr float kClear = 1.0f;
 

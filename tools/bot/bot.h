@@ -100,6 +100,8 @@ class Bot {
   /// Repeats the held keys at 20 Hz, with the ack of the newest snapshot.
   void Tick();
   void Write(std::string frame);
+  /// Holds the key until the next press.
+  void Jump();
   void WanderIn(std::chrono::milliseconds wait);
   void Stop();
 
@@ -125,6 +127,9 @@ class Bot {
   float x_ = 0.0f;
   float z_ = 0.0f;
   int storey_ = 0;
+  Coordinate height_;
+  /// Ticks until the next look for something to jump.
+  int look_ = 0;
   uint32_t land_ = 0;
   /// Shared by the bots in the land.
   const Terrain* terrain_ = nullptr;

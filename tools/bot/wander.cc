@@ -11,6 +11,8 @@
 #include <ranges>
 #include <vector>
 
+#include "server/world/walking.h"
+
 namespace nanommo {
 
 namespace {
@@ -21,6 +23,11 @@ constexpr float kThroughTheGate = 0.2f;
 
 // Meters ahead of the last known position, for a round trip at a run.
 constexpr std::array<float, 3> kAhead = {0.6f, 1.2f, 1.8f};
+
+// Meters ahead that something low is jumped from, and the share of a jump's
+// height and length to count on.
+constexpr float kNear = 0.7f;
+constexpr float kShort = 0.8f;
 
 }  // namespace
 
@@ -113,6 +120,35 @@ void StayAshore(const Terrain& terrain, Position at, protocol::Input& keys) {
       return;
     }
   }
+}
+
+bool JumpHelps(const Terrain& terrain, Position at,
+               const protocol::Input& keys) {
+  const JumpRules& rules = terrain.shape().jump;
+  const float length = std::hypot(keys.x(), keys.z());
+  if (length <= 0.0f || rules.height <= 0.0f || Terrain::Aloft(at) ||
+      terrain.Swims(at)) {
+    return false;
+  }
+  const auto ahead = [&](float metres) {
+    return Position{.x = at.x + metres * keys.x() / length,
+                    .z = at.z + metres * keys.z() / length,
+                    .storey = at.storey};
+  };
+  const Position near = ahead(kNear);
+  if (terrain.Swims(near)) {
+    const float seconds = std::sqrt(2.0f * rules.height / rules.rising) +
+                          std::sqrt(2.0f * rules.height / rules.falling);
+    const Position bank =
+        ahead(kShort * seconds * (keys.run() ? kRunSpeed : kWalkSpeed));
+    return terrain.Walkable(bank) && !terrain.Swims(bank);
+  }
+  if (terrain.Walkable(near)) {
+    return false;
+  }
+  const std::optional<Room> room = terrain.RoomAt(
+      near.storey, near.x, near.z, terrain.Level(at) + kShort * rules.height);
+  return room && room->under > room->rest;
 }
 
 std::optional<protocol::Input> StepOut(
