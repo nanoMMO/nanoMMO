@@ -40,7 +40,9 @@ namespace nanommo {
 /// Hear() attenuates by distance to the player, 1/d past kNear and 0 from kFar
 /// on, or by Carries() for a loop, and pans by the angle to the camera's right.
 /// The soundboard synthesizes its takes on a worker thread when they are first
-/// needed, except for sounds/teleport.ogg. The ambience is mixed per frame.
+/// needed, except for sounds/teleport.ogg. The violin's loop is synthesized on
+/// another at startup, and is silent in a browser. The ambience is mixed per
+/// frame.
 class Sounds {
  public:
   explicit Sounds(const Content& content);
