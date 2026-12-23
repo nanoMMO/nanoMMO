@@ -82,11 +82,14 @@ in the fog.
   Programming Patterns. The chapter moves a unit from cell to cell as it walks, while ours sorts the
   players and monsters again each tick. A loop over a grid goes through `CellGrid::Iterator`, which
   skips the empty cells and keeps the vectors of the grid private, as the
-  [Iterator](https://www.geeksforgeeks.org/system-design/iterator-pattern/) pattern does.
+  [Iterator](https://www.geeksforgeeks.org/system-design/iterator-pattern/) pattern does. The
+  [geometric search](https://algs4.cs.princeton.edu/92search/) section of Sedgewick and Wayne's
+  *Algorithms* goes from such grids to kD trees.
 - A world keeps its players and monsters in an `IdMap` (`server/world/id_map.h`), a vector of the
-  units in the order of their ids beside a vector of the ids alone, which a binary search goes through
-  to find one. The loops of a tick walk the units packed together, in the order a `std::map` gave until
-  0.118.31, which keeps ties and tests deterministic. A unit that comes or goes moves the others in
+  units in the order of their ids beside a vector of the ids alone, which a
+  [binary search](https://algs4.cs.princeton.edu/31elementary/) goes through to find one. The loops
+  of a tick walk the units packed together, in the order a `std::map` gave until 0.118.31, which keeps
+  ties and tests deterministic. A unit that comes or goes moves the others in
   memory, which means code that holds a reference to one looks it up again once a unit has been added
   or taken away, as `World::CallAdds` copies the boss before its adds come in. Keeping data side by
   side in the order that a loop goes through it is the
@@ -238,8 +241,9 @@ worlds the client already has.
   that time. The delay follows the link (`Interpolation::Wanted`). For each of the last 80 worlds the
   client takes how long after the send time of the world before it that world came, less the quickest
   trip, since until then the world before it is the newest there is to draw. The third longest of
-  those and 4 ms on top is the delay, between 60 ms (`kLeastDelay`) and 150 ms (`kMostDelay`). An even
-  link gives 60 ms, a lost world 100 ms and more once it happens more than twice in four seconds.
+  those, found by [selection](https://algs4.cs.princeton.edu/25applications/), and 4 ms on top is the
+  delay, between 60 ms (`kLeastDelay`) and 150 ms (`kMostDelay`). An even link gives
+  60 ms, a lost world 100 ms and more once it happens more than twice in four seconds.
 - The drawing clock goes at most 5% faster or slower than the server clock while it closes on a new
   delay, which changes a run of 3.1 m/s by 0.15 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
   starts with and that of an even link. It goes over at once in the first second of worlds, when the
@@ -275,7 +279,8 @@ newest world the client has.
   [decision 66](decisions/0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md). The
   client has the part once one of those worlds came whole. The units are hashed once a tick as they're
   serialized, and a client's units are kept in the order of their keys, which are walked along with
-  those in view.
+  those in view, as [mergesort](https://algs4.cs.princeton.edu/22mergesort/) goes through two sorted
+  halves to merge them.
 - A place that changed goes until a world with it has come, 20 times a second while the unit moves. A
   name or the rest goes once, and again if its world turns out to be lost, which shows when a later
   one came whole and that one didn't. In the player's own fight it goes per tick until it has come.
@@ -332,7 +337,8 @@ client's world now works to a budget, as Ryzom Core's frontend does
   in millimetres, that is `10000 / max(d, 100)`. The place has one priority, and the name and the
   rest share another. Whatever goes starts again from zero. A unit twice as near goes twice
   as often, up to once a tick.
-- With room for all, all go. Otherwise the places most owed go first, for three quarters of what the
+- With room for all, all go. Otherwise the places most owed, which `Fit` finds by
+  [selection](https://algs4.cs.princeton.edu/25applications/), go first, for three quarters of what the
   fight leaves, and then the units whose name or rest is most owed go whole until the budget is spent.
   The last of them may overrun it, which lets a unit of whatever size go. At the full budget that is
   about 260 places a tick, and with less than a quarter waiting to go whole, places take up the slack.
@@ -503,7 +509,7 @@ war.
 
 - A World keeps where its players were after each step for the last second, by its own step clock
   (`server/world/history.h`), and gives where they were at a time in that second, between the ticks on
-  either side.
+  either side, which a [binary search](https://algs4.cs.princeton.edu/31elementary/) finds.
 - A numbered input carries when, on the server clock, its client was drawing everyone else (`drawn`),
   by its clock offset and its delay (`Interpolation::Drawn`). As the input
   is applied, the server takes how far behind its own clock that is.

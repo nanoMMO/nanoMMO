@@ -118,8 +118,8 @@ herald's NPC kind.
 ## Client hash
 
 Each side reads its own copy, which a client and a world have to agree on. A world computes
-`ClientHash`, a 64-bit FNV-1a over the deterministic serialization of what the client reads, which
-covers the following.
+`ClientHash`, a 64-bit FNV-1a [hash](https://algs4.cs.princeton.edu/34hash/) over the deterministic
+serialization of what the client reads, which covers the following.
 
 - The figures and the rig, which draw characters the same on both.
 - Items without their `weapon`.
@@ -244,13 +244,16 @@ gets from one to the next.
   can feed another recipe, as the Bone Sword feeds the Ash Blade and Minnows a Health Potion.
 - `Unreachable` lists nodes that no path from a new player reaches, and quests whose monster is out
   of reach, so a faction whose herald stands in no land shows as "Victoria, a faction". The test on
-  the game's content expects none.
+  the game's content expects none. smollerGraph looks for a shortest path by
+  [breadth-first search](https://algs4.cs.princeton.edu/42digraph/), from both ends at once.
 - `Cycles` lists items that lead back into themselves through recipes, with the loop, such as
   `Bone goes back into itself: (Bone)-[:INTO]->(Bind a Bone Sword)-[:MAKES]->(Bone Sword)-[:INTO]->...`.
   smollerGraph's Cypher can't bind one variable to both ends of a path, and its shortest path from a
   node back to the same node is the bare node, which leaves two queries joined in C++, a shortest path from each
   recipe to each item it leads to along `MAKES` and `INTO`, and each item `INTO` each recipe. An item
-  whose recipe leads back to it is a cycle. The test on the game's content expects none.
+  whose recipe leads back to it is a cycle, closed by a relationship and a shortest path back as in
+  [ShortestDirectedCycle](https://algs4.cs.princeton.edu/42digraph/ShortestDirectedCycle.java.html)
+  from Sedgewick and Wayne's *Algorithms*. The test on the game's content expects none.
 - `nanommo_graph content content.sg` writes the graph and prints what is out of reach or loops,
   exiting with 1 when it finds some. smollerGraph's `sg`, built with
   `cmake --build build --target sg`, serves it with its explorer as `build/bin/sg serve content.sg 8474`.

@@ -241,10 +241,11 @@ skill, dying or changing land cancel the walk.
 - `common/terrain/paths.h` marks a metre square of a land walkable when its middle and four points 35
   centimetres around it are walkable, which keeps the way clear of trunks. A land's copies share its
   squares, made once with the copies in about ten milliseconds.
-- An unobstructed walk goes straight without a search. Otherwise A* finds the shortest way over the
-  squares, with a priority queue ordered by cost so far plus the octile distance left, as far
-  diagonally as possible and then straight. Squares have eight neighbours, and the way doesn't cut the
-  corner between two squares that touch at it.
+- An unobstructed walk goes straight without a search. Otherwise A*, a form of
+  [Dijkstra's algorithm](https://algs4.cs.princeton.edu/44sp/), finds the shortest way over the
+  squares, with a [priority queue](https://algs4.cs.princeton.edu/24pq/) ordered by cost so far plus
+  the octile distance left, as far diagonally as possible and then straight. Squares have eight
+  neighbours, and the way doesn't cut the corner between two squares that touch at it.
 - A search visits 40,000 squares at most, then goes as near as it got. On Ember's Meadows a search from
   the middle to a point on the island takes about a quarter of a millisecond, the slowest about two and
   a half, against a 50 ms tick.

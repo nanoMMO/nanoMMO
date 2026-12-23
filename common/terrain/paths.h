@@ -12,7 +12,8 @@
 
 namespace nanommo {
 
-/// A* over the walkable squares of a land.
+/// A* over the walkable squares of a land, which is Dijkstra's algorithm with
+/// an estimate of the way left, https://algs4.cs.princeton.edu/44sp/.
 class Paths {
  public:
   /// In meters along each side.

@@ -203,6 +203,7 @@ reasons behind each design choice.
 - [Saving players](docs/saving.md) follows player data through Redis and MySQL.
 - [Code style and checks](docs/checks.md) covers tests, static analysis, sanitizers and fuzzing.
 - [Patterns in the code](docs/patterns.md) lists the design patterns that the code follows, with the book chapters and articles that explain them.
+- [Algorithms in the code](docs/algorithms.md) lists the algorithms and data structures from Sedgewick and Wayne's *Algorithms, 4th Edition* that the code uses, with links to the book's site.
 - [AI](docs/ai/README.md) covers the storyteller, the reinforcement learning that taught a spider to walk, and the plan for agents that change a world as it runs.
 - [Architecture decisions](docs/decisions/README.md) record the choices behind the game and their trade-offs.
 - [Postmortems](docs/postmortems/README.md) document failures and what was learned from them.

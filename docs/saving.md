@@ -96,8 +96,10 @@ saver, as on a dropped connection, is retried. A record leaves the stream once i
 Deleting a character keeps their trades.
 
 After each flush the saver counts serials shared by more than one `player_items` row, as an item and
-its copy are the one way to share one. Prometheus gets the count as `nanommo_duplicate_items`, and
-`ItemsDuplicated` fires once it has been above zero for a minute (see [Alerts](monitoring.md#alerts)).
+its copy are the one way to share one. MySQL reads them from their index, a
+[B-tree](https://algs4.cs.princeton.edu/62btree/BTree.java.html) with equal serials side by side.
+Prometheus gets the count as `nanommo_duplicate_items`, and `ItemsDuplicated` fires once it has been
+above zero for a minute (see [Alerts](monitoring.md#alerts)).
 
 Redis writes its append-only file to disk once a second, which bounds a crash's loss at about a
 second, and a game server crash leaves Redis with the players as of the last tick. On join the game

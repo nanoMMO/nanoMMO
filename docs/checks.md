@@ -31,7 +31,8 @@ comments of public classes and functions start with `///`, which the [API refere
 is made from.
 
 [Patterns in the code](patterns.md) lists the design patterns that the code follows, with where to read
-about them.
+about them, and [Algorithms in the code](algorithms.md) does the same for the algorithms of Sedgewick and
+Wayne's *Algorithms, 4th Edition*.
 
 Statics and globals with a destructor live in `absl::NoDestructor`, which the guide asks for, since
 they aren't destroyed at exit while other threads may still read them. Clang's
