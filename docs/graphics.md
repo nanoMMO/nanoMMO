@@ -831,8 +831,10 @@ events have windows over the world as well.
   others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
   lose theirs, which `Sight` tests against the land's shapes.
-- Words over the world have a dark edge, and `looks::Dusk` darkens the world softly behind
-  the chat, the quests and the events, which keeps them readable over snow and grass at noon.
+- Words over the world have a dark edge, and `looks::Dusk` lays still smoke behind the party, the chat, the
+  quests, the events and the target, which keeps them readable over snow and grass at noon.
+  `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
+  worked out once into a texture of 256 pixels a side.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
   gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
