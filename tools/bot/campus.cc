@@ -20,6 +20,10 @@ uint32_t FactionOf(const protocol::World& seen) {
   return 0;
 }
 
+bool Calls(const protocol::Battle& battle) {
+  return battle.left() > kLastMarch && battle.lobby() <= kOffToTheLobby;
+}
+
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land) {
   if (seen.battle().left() <= kLastMarch || Lands()[land].battle) {

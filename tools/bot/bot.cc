@@ -444,7 +444,7 @@ void Bot::Wander() {
   }
   const bool hunting = std::chrono::steady_clock::now() < hunt_until_;
   const bool to_battle =
-      campus_ && (Lands()[land_].battle || parts_.battle().left() > 0);
+      campus_ && (Lands()[land_].battle || Calls(parts_.battle()));
   if (stroll_ && !hunting && !to_battle) {
     Stroll();
     return;
@@ -936,8 +936,8 @@ void Bot::Beside(const protocol::Player& them) {
 bool Bot::GoesAbout(std::chrono::steady_clock::time_point now) const {
   const Land& land = Lands()[land_];
   return now >= roams_from_ && !Follows(number_, share_, now) &&
-         guild_.war().enemy().empty() && parts_.battle().left() == 0 &&
-         !parts_.battle().has_lobby() && !land.battle && !land.dungeon;
+         guild_.war().enemy().empty() && !Calls(parts_.battle()) &&
+         !land.battle && !land.dungeon;
 }
 
 bool Bot::WalkUp(Place place) {

@@ -186,3 +186,16 @@ TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
   EXPECT_EQ(nanommo::NearestTower(content, kConcordia, seen, 0, 0), 0u);
   EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
 }
+
+TEST(Campus, CallsATownShortlyBeforeTheFight) {
+  nanommo::protocol::Battle battle;
+  EXPECT_FALSE(nanommo::Calls(battle));
+  battle.set_left(3000);
+  battle.set_lobby(1200);
+  EXPECT_FALSE(nanommo::Calls(battle));
+  battle.set_lobby(120);
+  EXPECT_TRUE(nanommo::Calls(battle));
+  battle.set_lobby(0);
+  battle.set_left(30);
+  EXPECT_FALSE(nanommo::Calls(battle));
+}

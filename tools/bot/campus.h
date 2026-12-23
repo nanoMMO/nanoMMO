@@ -14,6 +14,12 @@ namespace nanommo {
 /// Seconds left at which the bots stop joining.
 inline constexpr uint32_t kLastMarch = 60;
 
+/// Seconds before the fight at which a town bot leaves for the lobby.
+inline constexpr uint32_t kOffToTheLobby = 180;
+
+/// Whether a battle draws the bots of a town in.
+bool Calls(const protocol::Battle& battle);
+
 inline constexpr float kAnywhere = std::numeric_limits<float>::infinity();
 
 /// Meters. Defenders fight rivals this close first.

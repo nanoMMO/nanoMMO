@@ -918,9 +918,11 @@ int main(int argc, char* argv[]) {
   const auto ramp = std::chrono::seconds(ramp_seconds);
   const std::string transport = argc > 6 ? argv[6] : "udp";
   const bool war = argc > 7 && std::string_view(argv[7]) == "war";
-  const bool campus = argc > 7 && std::string_view(argv[7]) == "campus";
   // town <file> starts a bot per name in the file.
   const bool town = argc > 7 && std::string_view(argv[7]) == "town";
+  // A town joins the battles as well.
+  const bool campus =
+      town || (argc > 7 && std::string_view(argv[7]) == "campus");
   if (town && argc < 9) {
     std::cerr << "nanommo bot: town takes the file of names after it\n";
     return 1;

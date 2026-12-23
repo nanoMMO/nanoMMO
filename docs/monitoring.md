@@ -119,9 +119,14 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   keeps between 48% and 68% of 25 bots with the player (`Follows`). The others hunt by the lake or in
   the old wood, watch the clockwork figures or the fountain, go from shop to shop or walk the
   streets, at places read from the land (`tools/bot/outing.h`). They then run back to where they last
-  saw the player, and count as lost after 50 s. In a guild war, or while Campus Martius is open, all
-  bots follow. A share of 1 keeps them there at all times. Bots whose names come in later, and those
+  saw the player, and count as lost after 50 s. A share of 1 keeps all with the player at all times. Bots whose names come in later, and those
   told to `follow`, stay for four minutes first.
+- In a war between two guilds of the town, their members meet on a field at (-85, -70) of the
+  Meadows, west of the town (`tools/bot/war.h`). They gather at two camps 30 m apart and charge at the
+  same moment, for 22 of each 48 seconds by the clock. Enemies outside the field let each other pass,
+  since both guilds return to life in the square.
+- The bots of the town join a faction battle through their herald from three minutes before its fight
+  (`Calls` in `tools/bot/campus.h`), and fight there like the bots of `campus`.
 - While the player fights a monster, the followers fight too, with their swing and, one look in four,
   one of their skills, which the server runs them up to. The first twelve who follow take the monster
   that the player swings at or hits, or after a blow on them the nearest within 6 m of them, and the
