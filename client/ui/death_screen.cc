@@ -18,13 +18,13 @@ namespace {
 
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
-// In points.
+// Points.
 constexpr float kButtonWidth = 260.0f;
 
-// The middle of the words, as a share of the screen's height.
+// Center of the title as a fraction of the screen height.
 constexpr float kWordsAt = 0.4f;
 
-// In points under the words.
+// Points below the title.
 constexpr float kButtonUnder = 110.0f;
 constexpr float kTipUnder = 196.0f;
 
@@ -70,10 +70,10 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                    ImGuiWindowFlags_NoSavedSettings);
-  // Rounded up, which shows 1 until it's time.
+  // Rounded up, to count down to 1.
   const uint32_t seconds = (wait_ms + 999) / 1000;
   const bool ready = wait_ms == 0;
-  // GameButton leaves the translated countdown as it is.
+  // GameButton passes a label without a translation through.
   const std::string label =
       ready ? N_("Respawn") : absl::Substitute(Tr("Respawn in $0"), seconds);
   const bool clicked = GameButton(label.c_str(), Ui(kButtonWidth), true, ready);

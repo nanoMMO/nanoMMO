@@ -16,7 +16,7 @@
 
 namespace nanommo {
 
-/// The quests an NPC gives.
+/// Dialog of a quest giver.
 class QuestWindow {
  public:
   explicit QuestWindow(const Content& content) : content_(content) {}
@@ -38,7 +38,7 @@ class QuestWindow {
   std::vector<uint32_t> quests_;
 };
 
-/// The player's quests, as a tab of the game menu.
+/// The quest tab of the game menu.
 class QuestLog {
  public:
   explicit QuestLog(const Content& content) : content_(content) {}
@@ -57,11 +57,12 @@ class QuestLog {
   bool giving_up_ = false;
 };
 
-/// '?' for a quest to turn in, over '!' for one to take.
+/// Sets the marker of NPCs, '?' to turn in, else '!' if a quest is available.
 void MarkQuestGivers(std::vector<Figure>& figures, const Content& content,
                      const protocol::Quests& yours);
 
-/// On touch, one quest from at rightward. True when clicked.
+/// Below at. On touch one quest, left-aligned, otherwise all, right-aligned.
+/// Returns true on a click.
 bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
                       Vector2 at, bool touch);
 

@@ -57,7 +57,7 @@ void DrawPanel(ImDrawList* draw, ImVec2 min, ImVec2 max) {
                    ImDrawFlags_Closed, std::max(1.0f, Ui(0.8f)));
 }
 
-// Gold when lit, otherwise dark wine. Returns the face, for its label.
+// Returns the face, for drawing the label.
 ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
                           bool hovered, bool held, bool enabled) {
   const float depth = ButtonShadow(max.y - min.y);
@@ -104,7 +104,7 @@ ButtonFace DrawButtonFace(ImDrawList* draw, ImVec2 min, ImVec2 max, bool lit,
   return face;
 }
 
-// From 0 to 1, the same for each seed.
+// Integer hash of seed, mapped to [0, 1].
 float Scatter(uint32_t seed) {
   seed ^= seed >> 16;
   seed *= 0x7feb352dU;
@@ -218,12 +218,12 @@ Dressed::Dressed() : before_(ImGui::GetStyle()) {
   c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.6f);
 
   style.ScaleAllSizes(UiScale());
-  // Scaling rounds down, which would lose a one-point border or cursor.
+  // ScaleAllSizes() rounds down and would drop 1-point borders and the cursor.
   style.FrameBorderSize = std::max(style.FrameBorderSize, 1.0f);
   style.InputTextCursorSize = std::max(style.InputTextCursorSize, 1.0f);
   style.PopupBorderSize = std::max(style.PopupBorderSize, 1.0f);
   style.SeparatorTextBorderSize = std::max(style.SeparatorTextBorderSize, 1.0f);
-  // ImGui multiplies a tooltip's distance from the mouse by this.
+  // ImGui scales the tooltip offset by MouseCursorScale.
   style.MouseCursorScale = std::max(UiScale(), 1.5f);
   style.FontSizeBase = kTextSize;
   style.FontScaleMain = UiScale();
@@ -294,7 +294,7 @@ void BeginPanel(const char* name, ImGuiWindowFlags flags) {
                flags | ImGuiWindowFlags_NoTitleBar |
                    ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoCollapse |
                    ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoMove);
-  // The window keeps its English name as its ID.
+  // The English name is the ImGui id, independent of the language.
   const std::string title = Tr(Shown(name).c_str());
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 min = ImGui::GetWindowPos();

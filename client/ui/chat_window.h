@@ -21,28 +21,28 @@
 
 namespace nanommo {
 
-/// What /g says. These give std::nullopt for a line that isn't their command.
+/// Text of a /g command. All the parsers below return nullopt for other input.
 std::optional<std::string> GuildLine(std::string_view typed);
 
 std::optional<protocol::Whisper> WhisperLine(std::string_view typed);
 
 std::optional<std::string> NearbyLine(std::string_view typed);
 
-/// 100 for /roll alone.
+/// The upper limit, 100 for a plain /roll.
 std::optional<uint32_t> RollLine(std::string_view typed);
 
-/// The emote's id, for a slash and its name, such as /wave.
+/// Id of the emote in a command such as /wave.
 std::optional<uint32_t> EmoteLine(
     std::string_view typed, const std::map<uint32_t, skills::Emote>& emotes);
 
-/// With the linked item's name where the text has [].
+/// Replaces "[]" with the name of the linked item.
 std::string LinkedText(std::string_view text, const items::Stack& stack,
                        const ItemTable& items);
 
-/// The mark's land and place, such as "[Meadows 12, -40]".
+/// "[Meadows 12, -40]".
 std::string MarkName(const protocol::Mark& mark);
 
-/// With the marked place's name where the text has {}.
+/// Replaces "{}" with MarkName().
 std::string MarkedText(std::string_view text, const protocol::Mark& mark);
 
 std::optional<std::string> TradeName(std::string_view typed);
@@ -51,12 +51,12 @@ std::optional<std::string> WarName(std::string_view typed);
 
 std::optional<protocol::PartyAction> PartyLine(std::string_view typed);
 
-/// After /duel comes yes, no, yield or a player's name.
+/// Parses /duel yes, no, yield or a player name.
 std::optional<protocol::DuelAction> DuelLine(std::string_view typed);
 
 std::optional<protocol::Report> ReportLine(std::string_view typed);
 
-/// In meters east and south, as the map has them.
+/// Meters. x points east and z south.
 std::optional<protocol::Position> TeleportPlace(std::string_view typed);
 
 std::optional<protocol::Summon> SummonLine(std::string_view typed);
@@ -67,19 +67,20 @@ bool VanishLine(std::string_view typed);
 
 bool ShieldLine(std::string_view typed);
 
-/// The fight's minutes, the last number after /battle, or 0 without one.
+/// Match length, the last number of /battle [LOBBY] [MINUTES]. 0 if omitted.
 std::optional<uint32_t> BattleMinutes(std::string_view typed);
 
-/// The first of two numbers, or std::nullopt for the campus file's.
+/// Lobby length, the first of two numbers. nullopt if omitted, to use the
+/// default from the campus file.
 std::optional<uint32_t> LobbyMinutes(std::string_view typed);
 
-/// Empty after /time auto, which gives the sky back to the clock.
+/// Empty for /time auto, which clears the override.
 std::optional<protocol::SetTime> TimeLine(std::string_view typed);
 
-/// Empty after /weather auto, which gives the weather back to the forecast.
+/// Empty for /weather auto, which clears the override.
 std::optional<protocol::SetWeather> WeatherLine(std::string_view typed);
 
-/// Up to 30 m/s, toward a compass point or in degrees from north.
+/// Up to 30 m/s, with the direction as a compass point or degrees from north.
 std::optional<protocol::SetWeather> WindLine(std::string_view typed);
 
 std::optional<protocol::Give> GiveLine(std::string_view typed);
@@ -88,23 +89,23 @@ std::optional<uint32_t> GoldAmount(std::string_view typed);
 
 std::optional<std::string> SkillName(std::string_view typed);
 
-/// For 1 to 1440 minutes.
+/// 1 to 1440 minutes.
 std::optional<protocol::Mute> MuteLine(std::string_view typed);
 
-/// False for a line that isn't a game master's command.
+/// Returns false if the line isn't a game master command.
 bool GameMasterLine(std::string_view typed, protocol::Input& input);
 
-/// False for a command the game doesn't know.
+/// Returns false for an unknown command.
 bool ChatLine(std::string_view typed, bool game_master, protocol::Input& input);
 
-/// The lines a player sent, which Up and Down bring back, as a shell does.
+/// Input history with shell-like Up and Down.
 class FieldHistory {
  public:
   static constexpr std::size_t kKept = 20;
 
   void Add(std::string line);
 
-  /// Keeps what the player was typing for Down. std::nullopt at the oldest.
+  /// Saves the current input for Down(). nullopt at the oldest line.
   std::optional<std::string> Up(std::string_view typing);
 
   std::optional<std::string> Down();
@@ -115,7 +116,7 @@ class FieldHistory {
   std::string draft_;
 };
 
-/// Finishes the last word as far as the words that start with it agree.
+/// Completes the last word to the longest common prefix of its matches.
 std::string Completed(std::string_view typed,
                       const std::vector<std::string>& commands,
                       const std::vector<std::string>& names);
@@ -127,7 +128,7 @@ bool InTab(const protocol::Chat& line, ChatTab tab, bool events);
 
 bool Mentions(const protocol::Chat& line, std::string_view name);
 
-/// The chat, which folds into a button that counts the lines since.
+/// Chat window. Collapses into a button with an unread count.
 class ChatWindow {
  public:
   explicit ChatWindow(bool open = true) : open_(open) {}
@@ -147,7 +148,7 @@ class ChatWindow {
 
   bool TakeNamed() { return std::exchange(named_, false); }
 
-  /// In points at a scale of one.
+  /// Points at scale 1.
   Vector2 kept_size() const;
   void Restore(Vector2 points);
 
@@ -163,7 +164,7 @@ class ChatWindow {
     emotes_ = std::move(emotes);
   }
 
-  /// Returns the line the player sends.
+  /// Returns the line to send.
   std::optional<std::string> Build(const std::deque<protocol::Chat>& lines,
                                    const Content& content, const Box& home,
                                    const Box& button);
@@ -172,14 +173,14 @@ class ChatWindow {
 
   void Link(items::Stack stack, const ItemTable& items);
 
-  /// Turns the item's name into [], or std::nullopt when it's been taken out.
+  /// Replaces the item name with "[]". nullopt if the name was edited out.
   std::optional<items::Stack> TakeLink(std::string& line);
 
   bool TakeMarkAsked() { return std::exchange(mark_asked_, false); }
 
   void Mark(const protocol::Mark& here);
 
-  /// Turns the place's name in the line into {}, for the server to fill.
+  /// Replaces the mark's name with "{}". Returns false if it was edited out.
   bool TakeMark(std::string& line);
 
   std::optional<protocol::Mark> TakePin() {
@@ -199,12 +200,12 @@ class ChatWindow {
   bool events_ = true;
   Vector2 size_{};
   std::optional<protocol::Chat> seen_;
-  // Who /r answers.
+  // Recipient of /r.
   std::string whisperer_;
   std::array<char, kMaxChatLength + 1> typing_{};
   std::optional<items::Stack> link_;
   std::string link_name_;
-  // ImGui selects all the text of a field it focuses.
+  // Moves the cursor to the end after focusing, since ImGui selects all text.
   bool to_end_ = false;
   bool mark_asked_ = false;
   std::string mark_name_;

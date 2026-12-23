@@ -13,19 +13,18 @@ namespace nanommo {
 
 const char* RankName(protocol::Rank rank);
 
-/// As minutes and seconds, such as 29:05.
+/// "29:05", minutes and seconds.
 std::string TimeLeft(uint32_t seconds);
 
-/// Your guild, or a form to found one.
+/// Guild roster and actions, or the form to found a guild.
 class GuildWindow {
  public:
   void Invited(protocol::GuildInvite invite);
 
-  /// The question when a guild asks the player in, with their answer.
+  /// Guild invitation. Returns the player's answer.
   std::optional<protocol::GuildAction> BuildQuestion();
 
-  /// As a part of a tab of the game menu. Returns what the player asks for,
-  /// which the server does or refuses.
+  /// Part of the Party and guild tab. Returns the requested action.
   std::optional<protocol::GuildAction> BuildPage(const MenuPage& page,
                                                  const protocol::Guild& yours,
                                                  uint32_t you);

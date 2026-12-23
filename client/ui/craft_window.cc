@@ -13,7 +13,7 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one. The bar clears the hotbar's two rows.
+// Points at scale 1. kBarAbove clears both hotbar rows.
 constexpr float kBarWidth = 300.0f;
 constexpr float kBarHeight = 18.0f;
 constexpr float kBarAbove = 230.0f;

@@ -22,11 +22,9 @@
 
 namespace nanommo {
 
-/// The ground and its sea, at kPixelsPerMetre pixels a meter.
-
 enum class MinimapTurn { kNorthUp, kWithCamera };
 
-/// From the land to the screen, with the bearing turn up.
+/// Projection from the world to the screen. turn is the bearing that points up.
 struct MapView {
   Place centre;
   ImVec2 origin;
@@ -45,10 +43,10 @@ struct MapView {
   }
 };
 
-/// The minimap, and the map of the whole land in the game menu.
+/// The minimap and the map tab of the game menu.
 class LandMap {
  public:
-  /// In meters from you to the minimap's rim.
+  /// Zoom levels, as meters from the player to the edge of the minimap.
   static constexpr std::array<float, 3> kZooms = {25.0f, 45.0f, 80.0f};
   static constexpr float kWidest = 6.0f;
 
@@ -60,29 +58,29 @@ class LandMap {
 
   void Build(const Terrain& terrain, int land, const world::Land& entry);
 
-  /// Shows a castle's roofs, or the storey that you're on under them.
+  /// Switches between the roofs of a castle and the player's storey.
   void Follow(const Terrain& terrain, const std::vector<Figure>& figures);
 
-  /// The radius is in points at a scale of one. True on a double click.
+  /// radius in points at scale 1. Returns true on a double click.
   bool DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                    std::optional<Vector3> destination, float heading,
                    MinimapTurn turn, Vector2 top_left, float radius,
                    const std::vector<Banner>& standards = {});
 
-  /// In points, for what goes under it.
+  /// Bottom edge including the labels, for the elements below.
   float minimap_bottom() const { return bottom_; }
 
   int zoom() const { return zoom_; }
 
   void set_pin(std::optional<Place> pin) { pin_ = pin; }
 
-  /// By their ids, which the map marks.
+  /// Player ids to mark.
   void set_party(std::vector<uint32_t> party) { party_ = std::move(party); }
 
   bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
 
-  /// What the tab of the game menu shows beside the figures.
+  /// Extra marks on the map tab.
   struct Marked {
     uint32_t target = 0;
     std::optional<Vector3> destination;
@@ -91,16 +89,15 @@ class LandMap {
   };
   void Mark(Marked marked) { marked_ = std::move(marked); }
 
-  /// As a tab of the game menu, over the whole screen. A click walks there, a
-  /// drag moves the map and the wheel brings it closer.
+  /// Full-size map. Click to walk, drag to pan, wheel to zoom.
   void BuildPage(const MenuPage& page, const std::vector<Figure>& figures);
   std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
 
-  /// Whether it shows the storey you're on, which a click is then on too.
+  /// True if the map shows a storey, which clicks then refer to.
   bool indoors() const { return level_.has_value(); }
 
  private:
-  /// Closer by a factor, round a place on the screen that stays where it is.
+  /// Multiplies the zoom by a factor and keeps the position under at fixed.
   void Zoom(float by, ImVec2 at, ImVec2 origin, float across);
   void KeepOnLand();
   looks::ChartMarks MarksOf(uint32_t target, std::optional<Vector3> destination,
@@ -113,7 +110,7 @@ class LandMap {
                   ImVec2 max) const;
 
   RenderTexture2D sheet_{};
-  // The latest one first, for going up and down a stair to cut each one once.
+  // LRU cache of castle maps by storey, most recent first.
   std::vector<looks::CastlePrint> castles_;
   std::optional<float> level_;
   std::string town_;

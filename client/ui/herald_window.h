@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// Where you swear to a herald's faction, for good, or go to its fight.
+/// Dialog of a faction herald: join the faction for good, or enter the battle.
 class HeraldWindow {
  public:
   HeraldWindow(const std::map<uint32_t, factions::Faction>& factions,
@@ -27,7 +27,7 @@ class HeraldWindow {
   bool open() const { return npc_.has_value(); }
   void Close();
 
-  /// Returns what to ask the herald. now is in seconds since the epoch.
+  /// Returns the request to send. now in Unix seconds.
   std::optional<protocol::Input> Build(const std::vector<Figure>& figures,
                                        const protocol::Battle& battle,
                                        int64_t now);
@@ -41,7 +41,7 @@ class HeraldWindow {
   bool asking_ = false;
 };
 
-/// The time in UTC, such as 19:00.
+/// "19:00", in UTC.
 std::string Clock(int64_t unix_seconds);
 
 }  // namespace nanommo

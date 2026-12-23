@@ -19,7 +19,7 @@
 
 namespace nanommo {
 
-/// A drag's payload, with -1 as the slot from the skills window.
+/// Drag and drop payload. slot is -1 if dragged from the skills window.
 inline constexpr char kSkillPayload[] = "SKILL";
 struct DraggedSkill {
   int slot = -1;
@@ -29,50 +29,51 @@ struct DraggedSkill {
 
 std::string SkillLine(const skills::Skill& skill);
 
-/// A null skill is an empty slot, or one this character hasn't learned.
+/// skill is nullptr for an empty slot or a skill the character doesn't have.
 struct HotbarSlot {
   const skills::Skill* skill = nullptr;
   bool swing = false;
-  /// A skill that hits one monster, while none is picked.
+  /// Single-target skill without a target.
   bool no_target = false;
-  /// In milliseconds until it's ready, or 0.
+  /// Remaining cooldown in milliseconds, 0 if ready.
   uint32_t cooling = 0;
 };
 
-/// The swing on Space and the skills on 1 to 9, with a second row on Shift.
+/// Basic attack on Space, skills on 1 to 9 and on Shift+1 to Shift+9.
 class Hotbar {
  public:
   static constexpr int kRow = 9;
   static constexpr int kMostSlots = 2 * kRow;
 
-  /// The skills must outlive the bar. An emote goes on it by its EmoteSkill id.
+  /// skills must outlive the hotbar. Emotes use their EmoteSkill ids.
   explicit Hotbar(const SkillTable& skills,
                   const std::map<uint32_t, skills::Emote>& emotes = {});
 
   const std::map<uint32_t, skills::Skill>& emotes() const { return emotes_; }
 
-  /// A skill of the content or of the player's design, or null.
+  /// Looks up content skills and the player's designed
+  /// ones. nullptr if unknown.
   const skills::Skill* Find(uint32_t id) const;
 
-  /// From the lowest level up, then the designed ones.
+  /// By level, designed skills last.
   std::vector<const skills::Skill*> Learnt(const protocol::World& world) const;
 
-  /// Such as 3 or s3, or std::nullopt while it's off the bar.
+  /// "3", or "Shift 3" on the second row. nullopt if not on the bar.
   std::optional<std::string> KeyOf(uint32_t skill) const;
 
-  /// Swaps with the skill there, and a slot below 0 takes it off the bar.
+  /// Swaps with the skill in that slot. A negative slot removes it.
   void Place(uint32_t skill, int slot);
 
   void Add(uint32_t skill);
 
   void Remove(int slot);
 
-  /// The swing first. A foe in a duel or a war counts as a target.
+  /// Basic attack first. A hostile player counts as a target.
   std::vector<HotbarSlot> Slots(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player = 0) const;
 
-  /// Arranged, it has both rows and none of what the fight shows on them.
+  /// With arranged, shows both rows without cooldowns, for the Skills tab.
   std::optional<uint32_t> Build(const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player, Vector2 bottom_middle,
@@ -83,13 +84,13 @@ class Hotbar {
                                     uint32_t target, uint32_t target_player,
                                     const TouchControls& controls);
 
-  /// Returns the skills learned since the last call.
+  /// Skills learned since the last call.
   std::vector<uint32_t> Know(const protocol::World& world);
 
-  /// By slot after the swing, 0 for an empty one, up to the last that's full.
+  /// Skill ids by slot after the basic attack, 0 for empty, trimmed at the end.
   std::vector<uint32_t> Order() const;
 
-  /// Leaves out a skill the content doesn't have.
+  /// Restores Order(). Ignores ids missing from the content.
   void Arrange(const std::vector<uint32_t>& order);
 
   bool TakeRearranged();
@@ -100,7 +101,7 @@ class Hotbar {
   Box box_;
   const SkillTable* skills_;
   std::set<uint32_t> barred_;
-  /// On Space, or 0.
+  /// Basic attack on Space, 0 if none.
   uint32_t swing_ = 0;
   std::array<uint32_t, kMostSlots> slots_{};
   std::map<uint32_t, skills::Skill> designed_;

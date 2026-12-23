@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// A faction on Campus Martius's board, by its id.
+/// Scoreboard entry of a faction.
 struct Rank {
   uint32_t faction = 0;
   uint32_t score = 0;
@@ -23,15 +23,15 @@ struct Rank {
   friend bool operator==(const Rank&, const Rank&) = default;
 };
 
-/// The highest score first, and those level in the order of their ids.
+/// By descending score, ties by ascending id.
 std::vector<Rank> Ranked(const protocol::Battle& battle,
                          const std::map<uint32_t, factions::Faction>& factions);
 
-/// By id, with the faction that holds it, or 0 while its warden does.
+/// Pairs of point id and owning faction, 0 while neutral.
 std::vector<std::pair<uint32_t, uint32_t>> Standards(
     const protocol::Battle& battle, const campus::Campus& campus);
 
-/// Returns where the board ends, in pixels from the top.
+/// Returns the bottom edge of the board.
 float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
                       const Box& place);
 

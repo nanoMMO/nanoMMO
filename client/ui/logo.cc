@@ -13,14 +13,14 @@ namespace nanommo {
 
 namespace {
 
-// In pixels, as scripts/logo.py prints them.
+// Pixels, as printed by scripts/logo.py.
 constexpr ImVec2 kPicture{2076.0f, 324.0f};
 constexpr ImVec2 kLettersMin{38.0f, 38.0f};
 constexpr ImVec2 kLettersMax{2038.0f, 286.0f};
 constexpr float kLettersWide = kLettersMax.x - kLettersMin.x;
 constexpr float kLettersTall = kLettersMax.y - kLettersMin.y;
 
-// Read once. Its id is 0 where it can't be read.
+// Loaded once. id is 0 if loading failed.
 const Texture2D& Picture() {
   static const Texture2D picture = [] {
     const std::string path = AppFolder() + "images/logo.png";

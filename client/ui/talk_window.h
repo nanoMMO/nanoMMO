@@ -13,7 +13,7 @@
 
 namespace nanommo {
 
-/// A window to talk to an NPC, such as the storyteller.
+/// Text conversation with an NPC, such as the storyteller.
 class TalkWindow {
  public:
   void Open(uint32_t npc, std::string name);

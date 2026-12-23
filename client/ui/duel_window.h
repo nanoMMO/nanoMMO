@@ -8,16 +8,17 @@
 
 namespace nanommo {
 
-/// Rounded up, which shows 1 until the duel starts.
+/// Rounded up, to count down to 1.
 uint32_t CountdownSeconds(uint32_t milliseconds);
 
-/// The question, the countdown and Fight! of a duel.
+/// Duel invitation, countdown and start signal.
 class DuelWindow {
  public:
-  /// In seconds.
+  /// Seconds.
   static constexpr double kFight = 1.0;
 
-  /// In seconds, for the server to hear the answer.
+  /// Seconds to hide the invitation after an answer, until the
+  /// server has processed it.
   static constexpr double kAnswering = 1.0;
 
   std::optional<protocol::DuelAction> Build(const protocol::Duel& duel);

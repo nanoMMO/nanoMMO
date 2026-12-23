@@ -13,13 +13,13 @@ namespace nanommo {
 
 namespace {
 
-// Where the mouse goes once a finger lifts, as far off as raylib takes it.
+// Parks the mouse off screen after a finger lifts.
 constexpr int kOffScreen = -100000;
 
 }  // namespace
 
 Gui::Gui() {
-  // raylib already scales for high-DPI screens.
+  // raylib already handles HiDPI scaling.
   rlImGuiSetLoadFontsCallback([] { LoadFonts(FontFolder()); });
   rlImGuiSetup(true);
   ShareIcons();
@@ -36,7 +36,7 @@ Gui::~Gui() {
 }
 
 void Gui::Begin(float player_scale) {
-  // In points, as ImGui lays out, which halves a Retina screen's pixels.
+  // Points, like ImGui's layout. A Retina screen has two pixels per point.
   const float scale = InterfaceScale(static_cast<float>(GetScreenHeight()),
                                      player_scale, PixelsPerPoint());
   if (scale != applied_) {
@@ -51,7 +51,7 @@ void Gui::Begin(float player_scale) {
 
 void Gui::Touch(const Fingers& fingers) {
   ImGuiIO& io = ImGui::GetIO();
-  // A finger wobbles further than a mouse.
+  // Larger thresholds than for a mouse, since fingers move while pressed.
   io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
   io.ConfigFlags |= ImGuiConfigFlags_IsTouchScreen;
   io.MouseDragThreshold = kStill * PixelsPerPoint();
@@ -61,7 +61,8 @@ void Gui::Touch(const Fingers& fingers) {
     io.AddMouseButtonEvent(ImGuiMouseButton_Right, true);
     io.AddMouseButtonEvent(ImGuiMouseButton_Right, false);
   }
-  // The GUI has had the lift, and off the screen the mouse holds no tooltip up.
+  // ImGui has processed the release. Parked off screen, the
+  // mouse hovers no tooltip.
   if (lifted_ && fingers.down().empty()) {
     SetMousePosition(kOffScreen, kOffScreen);
   }

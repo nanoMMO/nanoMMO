@@ -31,8 +31,6 @@ constexpr uint32_t kPotion = 2;
 constexpr uint32_t kTunic = 5;
 constexpr uint32_t kBlade = 6;
 
-// The bag and a place of a trade beside it, with a mouse to drag from the one
-// to the other.
 class Drag {
  public:
   Drag() : items_(Items()), window_(items_) {
@@ -74,7 +72,6 @@ class Drag {
     ImGui::Render();
   }
 
-  // Where a slot of the bag is, found by what the mouse is over.
   ImVec2 Slot(uint32_t slot) {
     Frame({1.0f, 1.0f}, false);
     Frame({1.0f, 1.0f}, false);

@@ -49,7 +49,7 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one.
+// Points at scale 1.
 constexpr float kButton = 23.0f;
 constexpr float kRim = 4.0f;
 
@@ -64,7 +64,7 @@ constexpr ImVec4 kTime{0.5f, 0.5f, 0.5f, 1.0f};
 constexpr std::array<const char*, kChatTabs> kTabNames = {
     N_("All"), N_("Guild"), N_("Whispers"), N_("Server")};
 
-// Where a line has the item it links, and the place it marks.
+// Placeholders for the linked item and the marked position.
 constexpr std::string_view kLinkMark = "[]";
 constexpr std::string_view kPlaceMark = "{}";
 
@@ -188,7 +188,7 @@ void Words(std::string_view text, bool spaced) {
   }
 }
 
-// Returns the mark when it was clicked.
+// Returns the mark if it was clicked.
 std::optional<protocol::Mark> DrawLinked(std::string_view text,
                                          const protocol::Chat& line,
                                          const ItemTable& items) {
@@ -306,7 +306,7 @@ std::optional<uint32_t> RollLine(std::string_view typed) {
           absl::StripAsciiWhitespace(typed.substr(kCommand.size())), &most)) {
     return std::nullopt;
   }
-  // Zero is no roll, and the server gets a one, which it refuses.
+  // /roll 0 becomes 1, which the server rejects with an error.
   return std::max(most, 1u);
 }
 
@@ -940,7 +940,7 @@ void ChatWindow::Tabs(const std::deque<protocol::Chat>& lines) {
 std::size_t ChatWindow::Unread(const std::deque<protocol::Chat>& lines,
                                const std::optional<protocol::Chat>& seen,
                                bool events) {
-  // The one last seen may have gone off the top.
+  // seen may have been dropped from the start of the deque.
   std::size_t unread = 0;
   for (const protocol::Chat& line : std::views::reverse(lines)) {
     if (seen && Same(line, *seen)) {
@@ -1042,7 +1042,7 @@ std::optional<std::string> ChatWindow::Build(
       break;
     }
   }
-  // The lines of the first frame are older, and don't chime.
+  // No sound for lines from before the first frame.
   for (const protocol::Chat& line : std::views::reverse(lines)) {
     if (!listening_ || (heard_ && Same(line, *heard_))) {
       break;
@@ -1104,7 +1104,7 @@ std::optional<std::string> ChatWindow::Build(
   }
 
   const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
-  // One left at its least follows it, as when the scale changes.
+  // A window at its minimum size follows the minimum, for a change of scale.
   if (size_.x <= least_.x + 1.0f && size_.y <= least_.y + 1.0f &&
       (least.x < least_.x || least.y < least_.y)) {
     size_ = {least.x, least.y};
@@ -1122,7 +1122,7 @@ std::optional<std::string> ChatWindow::Build(
   const bool using_it = typing_here_ || ImGui::IsMouseHoveringRect(
                                             {place.min.x, place.min.y},
                                             {place.max.x, place.max.y}, false);
-  // Without NoNavInputs, Space would open the field again after each line.
+  // Without NoNavInputs, Space reopens the input after each line.
   bool open = true;
   BeginPanel("##Chat", &open,
              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
@@ -1134,7 +1134,7 @@ std::optional<std::string> ChatWindow::Build(
   size_ = {size.x, size.y};
   place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
 
-  // Its words are alone over the world until it's used.
+  // The tabs and the scrollbar show while the window is in use.
   const bool bare = !using_it;
   ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
                       bare ? 0.0f : ImGui::GetStyle().Alpha);

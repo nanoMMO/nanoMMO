@@ -36,12 +36,12 @@ namespace nanommo {
 namespace {
 
 constexpr char kPayload[] = "ITEM";
-// In points, at a scale of one.
+// Points at scale 1.
 constexpr float kBagSlot = 52.0f;
-// In points over the screen's foot.
+// Points above the bottom of the screen.
 constexpr float kFoot = 52.0f;
 
-// Down the first column, and then the second.
+// First column top to bottom, then the second.
 constexpr std::size_t kWornRows = 5;
 constexpr std::array<items::Slot, 9> kWornSlots = {
     items::SLOT_HEAD,     items::SLOT_BACK, items::SLOT_BODY,
@@ -49,11 +49,11 @@ constexpr std::array<items::Slot, 9> kWornSlots = {
     items::SLOT_OFF_HAND, items::SLOT_PET,  items::SLOT_MOUNT};
 
 constexpr int kColumns = 6;
-// As wide as both columns of what's worn and the six of the bag.
+// Two columns of equipment plus six of the bag.
 constexpr float kSheetWide = 8.0f * kBagSlot + 6.0f * 5.0f + 20.0f;
 constexpr float kHoverPreview = 96.0f;
 
-// ImGui copies a payload byte for byte, which rules out the Place message.
+// Trivially copyable, since ImGui copies payloads with memcpy.
 struct Dragged {
   bool worn = false;
   uint32_t slot = 0;
@@ -283,7 +283,7 @@ std::optional<protocol::ItemAction> ItemSlot(
 
   ImDrawList* draw = ImGui::GetWindowDrawList();
   looks::DrawPlace(draw, min, max, edge, stack == nullptr);
-  // Round the held item, which covers the slot under it.
+  // Outlined around the dragged item, which covers the slot below.
   if (held && !source && edge != 0) {
     const float out = Ui(3.0f);
     draw->AddRect({min.x - out, min.y - out}, {max.x + out, max.y + out}, edge,

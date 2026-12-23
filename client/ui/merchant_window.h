@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// What a merchant sells, opened with a click on the merchant.
+/// Shop of a merchant, opened by clicking the NPC.
 class MerchantWindow {
  public:
   explicit MerchantWindow(const ItemTable& items) : items_(items) {}
@@ -22,7 +22,7 @@ class MerchantWindow {
   bool open() const { return npc_.has_value(); }
   void Close() { npc_.reset(); }
 
-  /// Returns what the player asks for.
+  /// Returns the purchase to send.
   std::optional<protocol::Buy> Build(const std::vector<Figure>& figures,
                                      const protocol::Inventory& bag);
 

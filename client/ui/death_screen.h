@@ -8,20 +8,20 @@
 
 namespace nanommo {
 
-/// The darkened world, words, countdown and tip a dead player sees.
+/// Overlay for a dead player: dimmed world, title, tip and respawn button.
 class DeathScreen {
  public:
   static constexpr float kDim = 0.6f;
-  /// In seconds.
+  /// Seconds.
   static constexpr float kDarken = 1.0f;
   static constexpr float kReturn = 0.8f;
 
   void Update(float seconds, bool dead);
 
-  /// From 0 to 1.
+  /// Opacity of the overlay, [0, 1].
   float dark() const { return dark_; }
 
-  /// Returns true once the player asks to come back.
+  /// Returns true when the respawn button is clicked.
   bool Build(bool dead, uint32_t wait_ms) const;
 
  private:

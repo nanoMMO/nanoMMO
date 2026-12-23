@@ -7,32 +7,33 @@
 
 namespace nanommo {
 
-/// A title across the screen, for a death.
+/// Animated title across the screen, shown on death.
 class Proclamation {
  public:
-  /// In seconds, for each letter, its rise, the hold and the fade.
+  /// Seconds: delay per letter, rise, hold and fade.
   static constexpr double kStagger = 0.055;
   static constexpr double kRise = 0.5;
   static constexpr double kHold = 2.6;
   static constexpr double kFade = 0.9;
-  /// In seconds.
+  /// Seconds.
   static constexpr double kGleamTakes = 1.1;
 
-  /// The line under it can be empty. now is by ImGui's clock.
+  /// under may be empty. now as ImGui::GetTime().
   void Proclaim(std::string title, std::string under, double now);
 
-  /// Keeps it on the screen while held, and fades it from when it's let go.
+  /// Keeps the title while held is true. The fade starts on release.
   void Hold(bool held, double now);
 
   bool Showing(double now) const;
 
-  /// The title's middle is height_share of the way down the screen.
+  /// height_share is the vertical center of the title as
+  /// a fraction of the screen.
   void Draw(double now, float height_share = 0.3f) const;
 
-  /// How far in a letter is, from 0 to 1, since seconds after the start.
+  /// Progress of a letter in [0, 1], since seconds after the start.
   static float LetterIn(double since, int letter);
 
-  /// How much shows, from 1 to 0, when it's not held.
+  /// Opacity in [0, 1] for a title that isn't held.
   static float Left(double since, int letters);
 
  private:

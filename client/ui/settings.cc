@@ -42,7 +42,7 @@ std::string Environment(const char* name, const std::string& otherwise) {
 
 std::string SettingsPath() {
 #if defined(__ANDROID__)
-  // An Android app has no home folder.
+  // Android apps have no home directory.
   return android::DataFolder() + "/settings.txtpb";
 #elif defined(__APPLE__)
   return Environment("HOME", ".") +
@@ -68,7 +68,7 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
     return absl::InvalidArgumentError(
         absl::StrCat(path, ", ", parsed.message()));
   }
-  // std::clamp lets nan through.
+  // std::clamp passes NaN through.
   const settings::Sound& sound = file.sound();
   if (sound.has_master() && !std::isnan(sound.master())) {
     loaded.sound.master = std::clamp(sound.master(), 0.0f, 1.0f);
@@ -133,7 +133,7 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   if (ui.has_bubbles()) {
     loaded.ui.bubbles = ui.bubbles();
   }
-  // In points, which keeps a mistyped file from filling the screen.
+  // Points. Guards against a corrupt file.
   constexpr float kWidest = 4000.0f;
   if (ui.has_chat_width() && std::isfinite(ui.chat_width())) {
     loaded.ui.chat_width = std::clamp(ui.chat_width(), 0.0f, kWidest);
@@ -219,7 +219,7 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
       return absl::UnavailableError(absl::StrCat("couldn't write ", written));
     }
   }
-  // rename won't replace an existing file on Windows.
+  // std::rename doesn't replace an existing file on Windows.
 #if defined(_WIN32)
   if (!MoveFileExA(written.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
     return absl::UnavailableError(absl::StrCat(

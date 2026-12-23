@@ -34,7 +34,7 @@ namespace nanommo {
 
 namespace {
 
-// In points, at a scale of one.
+// Points at scale 1.
 constexpr float kRowGap = 14.0f;
 constexpr float kPadding = 12.0f;
 
@@ -60,7 +60,7 @@ void DrawDisc(ImDrawList* draw, const Circle& disc, const HotbarSlot& slot,
                        FaceOf(slot, ""), held);
 }
 
-// 1 to 9, and s1 to s9 on Shift.
+// "1" to "9", "Shift 1" to "Shift 9".
 std::string KeyLabel(std::size_t slot) {
   const bool above = slot >= static_cast<std::size_t>(Hotbar::kRow);
   const std::string number = std::to_string(slot % Hotbar::kRow + 1);
@@ -97,7 +97,7 @@ Hotbar::Hotbar(const SkillTable& skills,
     skill.set_name(absl::StrCat("/", emote.name()));
     skill.mutable_look()->set_icon(emote.icon());
   }
-  // The swings Space goes on into are Space's, and fishing has the rod.
+  // Not placeable: follow-ups of the basic attack, and the fishing skills.
   for (const auto& [id, skill] : skills.by_id) {
     barred_.insert(skill.next());
   }
@@ -210,7 +210,7 @@ std::vector<uint32_t> Hotbar::Know(const protocol::World& world) {
     }
     rearranged_ = true;
   }
-  // The first skills the world lists are the ones the player came in knowing.
+  // The first list contains what the character already knew, so report nothing.
   std::vector<uint32_t> fresh;
   if (world.skills_size() == 0) {
     return fresh;
@@ -240,7 +240,8 @@ void Hotbar::Arrange(const std::vector<uint32_t>& order) {
   for (std::size_t slot = 0; slot < order.size() && slot < slots_.size();
        ++slot) {
     const uint32_t id = order[slot];
-    // The content doesn't know designed skills, which come with the world.
+    // Designed skills aren't in the content. The server
+    // sends them with the world.
     const bool known = skills_->by_id.contains(id) || id >= kDesigned;
     if (id != 0 && known && !barred_.contains(id) &&
         std::ranges::find(slots_, id) == slots_.end()) {
@@ -305,7 +306,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   }
   const float slot_size = Ui(looks::kSkillSlot);
   const float gap = Ui(looks::kSkillGap);
-  // With room for the keys over the lower one.
+  // Leaves room for the key labels.
   const float row_gap = Ui(kRowGap);
   const float padding = Ui(kPadding);
   const float swing_size = Ui(looks::kFirstSlot);
@@ -449,7 +450,7 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
       all, std::back_inserter(shown),
       [](const HotbarSlot& slot) { return slot.skill != nullptr; });
   const Fingers& fingers = TouchFingers();
-  // Under the windows, for one over them to take the finger.
+  // Behind the windows, which also take touches first.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const std::size_t first = !shown.empty() && shown.front().swing ? 1 : 0;
   if (first == 1) {

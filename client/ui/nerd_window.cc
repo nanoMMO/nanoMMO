@@ -19,11 +19,11 @@ namespace nanommo {
 
 namespace {
 
-// In points.
+// Points.
 constexpr float kWidth = 390.0f;
 constexpr float kValues = 250.0f;
 constexpr float kGraphHeight = 54.0f;
-// In milliseconds, the top of the graph.
+// Milliseconds at the top of the graph.
 constexpr float kSlowest = 40.0f;
 constexpr ImU32 kPlayerPlace = IM_COL32(110, 220, 255, 230);
 constexpr ImU32 kMonsterPlace = IM_COL32(255, 170, 90, 230);
@@ -53,7 +53,7 @@ std::string KilobytesASecond(float bytes) {
                           absl::StrFormat("%.1f", bytes / 1000.0f));
 }
 
-// A second's worth of frames at 60 and at 30 are its two lines.
+// Frame time graph, with lines at 60 and 30 fps.
 void DrawGraph(const std::array<float, NerdWindow::kGraph>& graph, int next) {
   const ImVec2 min = ImGui::GetCursorScreenPos();
   const ImVec2 size = Ui({kWidth, kGraphHeight});
@@ -89,7 +89,7 @@ bool Behind(const Camera3D& camera, Vector3 at) {
 
 void DrawPlace(ImDrawList* draw, const Terrain& terrain, const Camera3D& camera,
                Position place, const Figure* drawn, ImU32 color) {
-  // In meters.
+  // Meters.
   constexpr float kRing = 0.4f;
   constexpr float kOver = 0.05f;
   constexpr float kFarthest = 90.0f;
@@ -230,7 +230,7 @@ void NerdWindow::Build() {
       "%s", Tr("Those three are time on the CPU, before the GPU's part."));
 
   ImGui::SeparatorText(Tr("What's drawn"));
-  // Where OpenGL's calls aren't counted, the renderer's own count of the land.
+  // Falls back to the renderer's count if GL calls aren't counted.
   const bool counted = last_.drawn.draws > 0;
   Row(Tr("Draw calls"),
       Thousands(counted ? last_.drawn.draws : last_.work.draws));
@@ -310,7 +310,7 @@ void NerdWindow::Build() {
   ImGui::SameLine(third);
   ImGui::Checkbox(TrLabel("Light shafts"), &graphics_.light_shafts);
   ImGui::Checkbox(TrLabel("Anti-aliasing"), &graphics_.antialias);
-  // Numbers are for reading with the hands elsewhere, which fades a panel.
+  // No fading, to keep the numbers readable while playing.
   EndPanel(false);
 }
 

@@ -15,34 +15,34 @@ namespace nanommo {
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack);
 
-/// In lower case, such as armor.
+/// Lowercase, such as "armor".
 const char* StatName(items::Stat stat);
 
 void StackTooltip(const ItemTable& items, const items::Stack& stack);
 
 std::optional<uint32_t> FirstEmptySlot(const protocol::Inventory& bag);
 
-/// What double-clicking the stack does, which is to use, wear or take it off.
+/// Action for a double click: use, equip or unequip.
 std::optional<protocol::ItemAction> QuickAction(const ItemTable& items,
                                                 const protocol::Inventory& bag,
                                                 const protocol::Place& place);
 
-/// A click with Shift copies the stack to linked. With front, that's the one
-/// pointed at last, which is shown there and not in a tooltip.
+/// Shift+click copies the stack to linked. If front is set, hovering stores the
+/// place there instead of showing a tooltip.
 std::optional<protocol::ItemAction> ItemSlot(
     const ItemTable& items, const protocol::Inventory& bag,
     const protocol::Place& place, float size, bool locked = false,
     std::optional<items::Stack>* linked = nullptr,
     std::optional<protocol::Place>* front = nullptr);
 
-/// A slot that doesn't drag. Returns whether it was clicked.
+/// A slot without drag and drop. Returns true on a click.
 bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
                uint32_t edge = 0);
 
-/// Where an item dropped on the current ImGui target was dragged from.
+/// Source of an item dropped on the current ImGui drop target.
 std::optional<protocol::Place> AcceptItem();
 
-/// The bag, on I. Build it each frame, open or not.
+/// Bag window, toggled by I. Call Build() each frame, open or not.
 class BagWindow {
  public:
   explicit BagWindow(const ItemTable& items) : items_(items) {}
@@ -54,16 +54,16 @@ class BagWindow {
   std::optional<protocol::ItemAction> Build(
       const protocol::Inventory& bag, const protocol::TradeSide& offered = {});
 
-  /// The stack the player clicked with Shift, once, for the chat to link.
+  /// Stack picked with Shift+click, for a chat link. Returned once.
   std::optional<items::Stack> TakeLink() {
     return std::exchange(link_, std::nullopt);
   }
 
  private:
-  /// What's worn, and the gold, beside the bag.
+  /// Equipped items and gold, next to the bag.
   std::optional<protocol::ItemAction> BuildWorn(const protocol::Inventory& bag,
                                                 float slot);
-  /// What the item picked is, on a block of ink at the sheet's foot.
+  /// Details of the selected item at the bottom.
   void BuildFront(const protocol::Inventory& bag,
                   const protocol::TradeSide& offered);
   std::optional<protocol::ItemAction> BuildThrowAway(

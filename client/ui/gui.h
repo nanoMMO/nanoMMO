@@ -18,11 +18,11 @@ class Gui {
 
   void Begin(float player_scale = 1.0f);
 
-  /// With shown false, as in photo mode, the keys and buttons still work.
+  /// shown is false in photo mode. Input is still handled.
   void End(bool shown = true);
 
  private:
-  /// Call it before rlImGui hands over the page's first finger as the mouse.
+  /// Must run before rlImGuiBegin(), which reads the first finger as the mouse.
   void Touch(const Fingers& fingers);
 
   std::optional<GuiRenderer> renderer_;

@@ -20,26 +20,26 @@
 
 namespace nanommo {
 
-/// The others in your party, and the question when someone asks you to join.
+/// Party list and invitation.
 class PartyWindow {
  public:
-  /// The rest are a scroll away.
+  /// Rows shown without scrolling.
   static constexpr std::size_t kShown = 10;
 
-  /// In seconds, as a duel's answer does.
+  /// Seconds to hide the invitation after an answer, like in a duel.
   static constexpr double kAnswering = 1.0;
 
-  /// Without rows, the question alone, over the hoods a phone has of them,
-  /// which a menu hides. Returns the answer, once.
+  /// rows draws the list, hoods the compact portraits for a phone. The
+  /// invitation is always drawn. Returns the answer, once.
   std::optional<protocol::PartyAction> Build(const protocol::Party& party,
                                              uint32_t you, Vector2 corner,
                                              bool rows, bool hoods = true);
 
-  /// As a part of a tab of the game menu.
+  /// Part of the Party and guild tab.
   std::optional<protocol::PartyAction> BuildPage(const MenuPage& page,
                                                  const protocol::Party& party);
 
-  /// Takes the colors of the cloaks, which go by the names.
+  /// Caches the cloak color of each visible member.
   void Follow(const protocol::Party& party, const std::vector<Figure>& figures,
               const ItemTable& items);
 

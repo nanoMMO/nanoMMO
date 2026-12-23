@@ -50,23 +50,23 @@ constexpr ImGuiWindowFlags kBare =
     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
     ImGuiWindowFlags_NoNav;
 
-// As wide as the screen, and behind the other windows.
+// Full-screen window behind the others.
 constexpr ImGuiWindowFlags kBehind =
     kBare | ImGuiWindowFlags_NoBringToFrontOnFocus;
 
-// In radians.
+// Radians.
 constexpr float kTurnPerPixel = 0.012f;
 
-// In seconds, how often the list of worlds is asked for again.
+// Seconds between refreshes of the world list.
 constexpr double kRelist = 5.0;
 
-// In points.
+// Points.
 constexpr float kCornerMargin = 14.0f;
 
-// Under this height in points, the panels' rows are closer together.
+// Points. Below this height the panels use tighter spacing.
 constexpr float kShortScreen = 560.0f;
 
-// PopStyleVar after its EndPanel.
+// Pushes a style var. Call PopStyleVar() after EndPanel().
 void PlaceMiddlePanel(float width) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const bool short_screen = screen.y < Ui(kShortScreen);
@@ -80,7 +80,7 @@ void PlaceMiddlePanel(float width) {
                       {spacing.x, short_screen ? spacing.y * 0.4f : spacing.y});
 }
 
-// Stands on the bottom of the screen, as tall as what's in it.
+// Anchored to the bottom, with automatic height.
 void PlaceAtBottom(float width) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
@@ -91,7 +91,7 @@ void PlaceAtBottom(float width) {
   ImGui::SetNextWindowSize({std::min(Ui(width), screen.x), 0.0f});
 }
 
-// In four lines of eight bytes, as scripts/certificates.sh prints it.
+// Four lines of eight bytes, the format of scripts/certificates.sh.
 void FourLines(const std::string& fingerprint) {
   const std::vector<std::string_view> pairs = absl::StrSplit(fingerprint, ':');
   for (std::size_t i = 0; i < pairs.size(); i += 8) {
@@ -101,7 +101,7 @@ void FourLines(const std::string& fingerprint) {
   }
 }
 
-// In points.
+// Points.
 constexpr float kLoginFieldPadding = 11.0f;
 
 float Eased(float share) {
@@ -109,20 +109,20 @@ float Eased(float share) {
   return clamped * clamped * (3.0f - 2.0f * clamped);
 }
 
-// Its own from frame to frame, by the last item's id.
+// Eases toward `to`, with the value kept in ImGui storage under id.
 float Grown(ImGuiID id, float to) {
   float* grown = ImGui::GetStateStorage()->GetFloatRef(id, to);
   *grown += (to - *grown) * (1.0f - std::exp(-9.0f * ImGui::GetIO().DeltaTime));
   return *grown;
 }
 
-// With the pointer, a finger or the keys.
+// By mouse, touch or keyboard focus.
 bool Pointed() {
   return ImGui::IsItemHovered() || ImGui::IsItemActive() ||
          (ImGui::GetIO().NavVisible && ImGui::IsItemFocused());
 }
 
-// Closed rings of quads, for soft light and shade.
+// Concentric rings of quads, for soft light and shadow.
 template <typename At, typename Tint>
 void FillRings(ImDrawList* draw, int around, int rings, const At& at,
                const Tint& tint) {
@@ -142,14 +142,14 @@ void FillRings(ImDrawList* draw, int around, int rings, const At& at,
   }
 }
 
-// Light round a box, which is gone by its reach, and behind its cut corners.
+// Glow around a box with cut corners. Fades to 0 at reach.
 void DrawHalo(ImDrawList* draw, ImVec2 min, ImVec2 max, float reach,
               ImU32 color, float cut = 0.0f) {
   min = {min.x + cut, min.y + cut};
   max = {max.x - cut, max.y - cut};
   reach += cut;
   constexpr int kTurns = 7;
-  // From the edge out, as shares of the reach and of the light.
+  // Pairs of radius and intensity, as fractions, from the edge outward.
   constexpr std::array<ImVec2, 4> kRings = {
       {{0.0f, 1.0f}, {0.25f, 0.52f}, {0.6f, 0.14f}, {1.0f, 0.0f}}};
   const auto at = [&](int ring, int k) {
@@ -166,7 +166,7 @@ void DrawHalo(ImDrawList* draw, ImVec2 min, ImVec2 max, float reach,
             [&](int ring) { return Faded(color, kRings[ring].y); });
 }
 
-// Along the bottom of a box, from the lava under it.
+// Glow along the bottom edge.
 void DrawUnderlight(ImDrawList* draw, ImVec2 min, ImVec2 max, float light) {
   const float middle = (min.x + max.x) / 2.0f;
   const ImU32 lit = Faded(colors::kFlame, 0.42f * light);
@@ -184,7 +184,7 @@ void DrawUnderlight(ImDrawList* draw, ImVec2 min, ImVec2 max, float light) {
                                 dark, dark, faint);
 }
 
-// Moves and fades what's been drawn since the vertex.
+// Offsets and fades the vertices added from index since on.
 void Settle(ImDrawList* draw, int since, ImVec2 by, float alpha) {
   for (int i = since; i < draw->VtxBuffer.Size; ++i) {
     ImDrawVert& vertex = draw->VtxBuffer[i];
@@ -194,8 +194,7 @@ void Settle(ImDrawList* draw, int since, ImVec2 by, float alpha) {
   }
 }
 
-// Brings the rows of a form up one after the other. They take clicks where
-// they'll be.
+// Staggered slide-in of form rows. Click areas are at the final positions.
 class Rows {
  public:
   Rows(ImDrawList* draw, float since)
@@ -220,7 +219,7 @@ class Rows {
   int row_ = 0;
 };
 
-// What the scene's fire does to a form in front of it.
+// Light of the scene on the form.
 struct Firelight {
   float glow = 1.0f;
   float refused = 0.0f;
@@ -229,7 +228,7 @@ struct Firelight {
 bool WellField(const char* id, const char* hint, std::span<char> text,
                const Firelight& fire, ImGuiInputTextFlags flags = 0) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  // Its gold rim stands in for ImGui's focus box.
+  // The gold rim replaces ImGui's focus highlight.
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
   ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(0, 0, 0, 0));
   ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(0, 0, 0, 0));
@@ -262,11 +261,11 @@ bool WellField(const char* id, const char* hint, std::span<char> text,
   return done;
 }
 
-// GameButton with the fire on it, and light round the one that's pointed at.
+// GameButton with a glow while hovered or focused.
 bool WarmButton(const char* label, float width, float glow,
                 bool primary = false, bool enabled = true) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
-  // Its halo stands in for ImGui's focus box.
+  // The glow replaces ImGui's focus highlight.
   ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32(0, 0, 0, 0));
   draw->ChannelsSplit(2);
   draw->ChannelsSetCurrent(1);
@@ -283,7 +282,7 @@ bool WarmButton(const char* label, float width, float glow,
     draw->PathStroke(colors::kGoldLight, ImDrawFlags_Closed, Ui(2.0f));
   }
   if (enabled && primary) {
-    // A gleam goes over it now and then.
+    // Periodic highlight sweep.
     constexpr float kEvery = 6.5f;
     constexpr float kTakes = 0.9f;
     const float t =
@@ -371,7 +370,7 @@ void Notice(const char* text, ImU32 color) {
 void ShowStatus(const std::string& error, bool connecting) {
   if (connecting) {
     Notice(Tr("Connecting…"), colors::kGoldDark);
-    // A light goes to and fro along its foot.
+    // Progress indicator that moves back and forth.
     const ImVec2 min = ImGui::GetItemRectMin();
     const ImVec2 max = ImGui::GetItemRectMax();
     const float wide = 0.3f * (max.x - min.x);
@@ -396,13 +395,13 @@ void DrawCrest(float form_top) {
   if (width < Ui(kNarrowest)) {
     return;
   }
-  // Up in the sky, clear of the crater where there's room.
+  // Above the crater if there's room.
   const float middle =
       std::max(top + LogoHeight(width) / 2.0f, top + 0.4f * (bottom - top));
   DrawLogo(ImGui::GetBackgroundDrawList(), {across / 2.0f, middle}, width);
 }
 
-// Smaller where it would be wider than its room. Returns its width.
+// Shrinks the text to fit room. Returns its width.
 float DrawCentred(ImDrawList* draw, ImFont* font, float size, ImVec2 top,
                   float room, ImU32 light, ImU32 dark, const char* text) {
   ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
@@ -415,10 +414,10 @@ float DrawCentred(ImDrawList* draw, ImFont* font, float size, ImVec2 top,
   return extent.x;
 }
 
-// Soft and dark, for what's written over the lava on the slopes.
+// Soft dark ellipse behind text on a bright background.
 void DrawPatch(ImDrawList* draw, ImVec2 middle, ImVec2 reach, float alpha) {
   constexpr int kAround = 40;
-  // From the middle out, as shares of the reach and of the darkness.
+  // Pairs of radius and opacity, as fractions, from the center outward.
   constexpr std::array<ImVec2, 4> kRings = {
       {{0.0f, 1.0f}, {0.35f, 0.8f}, {0.7f, 0.25f}, {1.0f, 0.0f}}};
   constexpr float kDarkest = 0.32f;
@@ -434,7 +433,7 @@ void DrawPatch(ImDrawList* draw, ImVec2 middle, ImVec2 reach, float alpha) {
   FillRings(draw, kAround, static_cast<int>(kRings.size()) - 1, at, dark);
 }
 
-// Dark from the bottom up, for what's written over the lava there.
+// Dark gradient from the bottom, behind text on a bright background.
 void DrawShade(float from, float alpha) {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const ImU32 dark = Faded(IM_COL32(8, 5, 10, 255), alpha);
@@ -448,7 +447,7 @@ void DrawHeading(const char* text, float alpha) {
   const bool tight = screen.y < Ui(kShortScreen);
   const float size = Ui(tight ? 22.0f : 34.0f);
   const float top = ScreenSafeArea().top + Ui(tight ? 8.0f : 32.0f);
-  // Between the back button and its like on the other side.
+  // Keeps clear of the back button and is symmetric to it.
   const float room = screen.x - Ui(tight ? 280.0f : 360.0f);
   const float wide = std::min(
       gilded::GetFonts().title->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x,
@@ -461,7 +460,7 @@ void DrawHeading(const char* text, float alpha) {
               Faded(colors::kGold, alpha), text);
 }
 
-// Points left for a way below zero, or right.
+// way < 0 points left, otherwise right.
 bool Arrow(const char* id, float width, float way) {
   const bool clicked = WarmButton(id, width, 0.0f);
   const ImVec2 min = ImGui::GetItemRectMin();
@@ -474,7 +473,7 @@ bool Arrow(const char* id, float width, float way) {
   ImVec2 tip{centre.x + way * half, centre.y};
   ImVec2 top{centre.x - way * half * 0.7f, centre.y - half};
   ImVec2 bottom{centre.x - way * half * 0.7f, centre.y + half};
-  // ImGui smooths the edges of a shape whose corners go round clockwise.
+  // ImGui's anti-aliasing needs clockwise winding.
   if (way < 0.0f) {
     std::swap(top, bottom);
   }
@@ -527,7 +526,7 @@ google::protobuf::RepeatedField<uint32_t> Shirts() {
   return colors;
 }
 
-// The palette is 0xRRGGBBAA. Hidden with one color.
+// palette in 0xRRGGBBAA. Hidden for a single color.
 void Swatches(const char* label,
               const google::protobuf::RepeatedField<uint32_t>& palette,
               uint32_t* at, bool by_lightness = false) {
@@ -701,7 +700,7 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
 }
 
 void LoginScreen::ShowError(std::string error) {
-  // Once for one that comes back on its own, as from a list asked for again.
+  // Count an error once, even if the background refresh repeats it.
   if (!error.empty() && error_.empty()) {
     ++refused_;
     retype_ = step_ == Step::kAccount && username_[0] != '\0';
@@ -729,7 +728,7 @@ void LoginScreen::GoBack() {
 }
 
 void LoginScreen::Show(const protocol::LoginReply& reply) {
-  // A login server before 0.96.0 sends the English alone.
+  // Login servers before 0.96.0 send no `why`, but English text in `error`.
   ShowError(reply.ok()        ? ""
             : reply.has_why() ? Translated(reply.why())
                               : reply.error());
@@ -828,7 +827,8 @@ int LoginScreen::CountIn(const std::string& world) const {
 std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
-  // A status under it, or the server's address, leaves the rest where it is.
+  // A status line or the server field grows the form
+  // downward without moving it.
   const float middle = safe.top + (screen.y - safe.top - safe.bottom) * 0.61f;
   const bool measured = form_height_ > 0.0f;
   const float top = std::min(middle - form_height_ / 2.0f,
@@ -925,7 +925,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildAccount() {
   request.set_password(password_.data());
   request.set_new_account(create);
   request.set_version(kVersion);
-  // The session stands in for the password from here.
+  // The session token replaces the password from here on.
   password_.fill('\0');
   error_.clear();
   return request;
@@ -945,7 +945,7 @@ void LoginScreen::BuildQuestion() {
   }
   ImGui::PushTextWrapPos(0.0f);
   if (changed) {
-    // Remade certificates and someone in between look the same here.
+    // A new CA and a man in the middle look the same to the client.
     ImGui::TextUnformatted(
         (question.day.empty()
              ? absl::Substitute(Tr("The server at $0 sent a certificate from "
@@ -1047,7 +1047,7 @@ LoginSpot LoginScreen::SpotOf(const std::vector<LoginSpot>& spots, int i,
   if (i < static_cast<int>(spots.size()) && scene_ > 0.0f) {
     return spots[i];
   }
-  // Until there's a scene to say where, side by side.
+  // Evenly spaced until the scene provides positions.
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float apart =
       std::min(Ui(300.0f), screen.x / static_cast<float>(std::max(count, 1)));
@@ -1064,7 +1064,7 @@ int LoginScreen::SideArrows(const std::vector<LoginSpot>& spots, int at,
                             int count) const {
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const SafeArea safe = ScreenSafeArea();
-  // Not while the camera's on its way there.
+  // Hidden while the camera moves.
   const float shown = SpotOf(spots, at, count).shown * Appeared();
   int way = 0;
   for (const int side : {-1, 1}) {
@@ -1108,7 +1108,7 @@ std::optional<int> LoginScreen::BuildGates(const std::vector<Entry>& entries) {
     if (right - left < Ui(8.0f) || spot.shown <= 0.0f) {
       continue;
     }
-    // With the name over it, which takes a click as well.
+    // Include the label in the click area.
     const float top = spot.top.y - Ui(100.0f);
     ImGui::PushID(i);
     ImGui::SetCursorScreenPos({left, std::max(top, 0.0f)});
@@ -1160,12 +1160,12 @@ std::optional<int> LoginScreen::BuildGates(const std::vector<Entry>& entries) {
                 .title->CalcTextSizeA(name, FLT_MAX, 0.0f, world.name.c_str())
                 .x,
             room);
-    // Whole on the screen, for a gate that's half off it.
+    // Keep the selected name fully on screen.
     const float x =
         lit ? std::clamp(spot.top.x, std::min(half_name + Ui(10.0f), screen.x),
                          std::max(screen.x - half_name - Ui(10.0f), 0.0f))
             : spot.top.x;
-    // Out over the edge, half a name says less than none.
+    // Fade out names that would be cut off at the edge.
     const float over = std::max(x + half_name - screen.x, half_name - x) /
                        std::max(half_name, 1.0f);
     alpha *= 1.0f - Eased(1.5f * over);
@@ -1213,7 +1213,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
   bool pick = twice.has_value() || ImGui::IsKeyPressed(ImGuiKey_Enter);
 
   PlaceAtBottom(460.0f);
-  // The arrow keys and Enter pick a world, which ImGui's navigation would take.
+  // Without keyboard navigation, since the arrows and Enter select a world.
   ImGui::Begin("##worlds", nullptr, kBare);
   const double now = ImGui::GetTime();
   const bool refresh = ImGui::IsWindowAppearing() ||
@@ -1223,7 +1223,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     listed_at_ = now;
   }
   if (count == 0) {
-    // Consul lists a nanommo_server once it's started.
+    // Servers register in Consul on startup.
     for (const char* line : {Tr("No worlds are up."),
                              Tr("Start nanommo_server, and it shows here.")}) {
       const float width = ImGui::GetContentRegionAvail().x;
@@ -1343,7 +1343,7 @@ bool LoginScreen::BuildCamp(
       ImGui::EndPopup();
     }
     ImGui::PopID();
-    // The one who's picked has theirs at the bottom.
+    // The name of the selected character is drawn at the bottom.
     DrawCentred(
         draw, gilded::GetFonts().title, Ui(18.0f),
         {spot.top.x,
@@ -1458,7 +1458,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCharacters() {
     ImGui::Dummy({width, Ui(40.0f)});
   }
   ShowStatus(error_, Busy());
-  // The login server would turn a fifth away.
+  // The server limits characters per world.
   const bool room = static_cast<int>(here.size()) < kCharactersPerWorld;
   const float gap = ImGui::GetStyle().ItemSpacing.x;
   const float half = (width - gap) / 2.0f;
@@ -1537,7 +1537,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const bool upright = screen.x < screen.y;
   const bool back = BuildBack(N_("«  Characters"));
 
-  // Under the rest, for a drag to turn them.
+  // Behind the controls, to drag the character's rotation.
   ImGui::SetNextWindowPos({0.0f, 0.0f});
   ImGui::SetNextWindowSize(screen);
   ImGui::Begin("##stage", nullptr, kBehind);
@@ -1580,7 +1580,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildCreate() {
   const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
                       {spacing.x, tight ? spacing.y * 0.35f : spacing.y});
-  // The arrow keys go from one choice to the next.
+  // Keyboard navigation between the choices.
   ImGui::Begin("##create", nullptr, kBare & ~ImGuiWindowFlags_NoNav);
   const float room = ImGui::GetContentRegionAvail().x;
   Rows rows(ImGui::GetWindowDrawList(), Since());
@@ -1686,7 +1686,7 @@ protocol::CharacterListing LoginScreen::Draft() const {
 }
 
 LoginView LoginScreen::View() const {
-  // In players, for a gate as bright as it gets.
+  // Player count of a gate at full brightness.
   constexpr float kBusy = 300.0f;
   LoginView view;
   switch (step_) {
@@ -1719,7 +1719,7 @@ LoginView LoginScreen::View() const {
     view.draft = FigureOf(Draft(), items_, figures_);
   }
   view.turn = turn_;
-  // A finger isn't there until it's down.
+  // On touch there's no pointer between taps.
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const ImVec2 mouse = ImGui::GetIO().MousePos;
   if (!TouchScreen() && ImGui::IsMousePosValid() && screen.x > 0.0f &&

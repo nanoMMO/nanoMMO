@@ -5,8 +5,7 @@
 
 #include <imgui.h>
 
-/// Wine and gold, for the login and the loading screen. theme.h has the parts
-/// of the interface in the world.
+/// Theme of the login and loading screens. The in-game theme is in theme.h.
 namespace nanommo::gilded {
 
 struct Fonts {
@@ -15,10 +14,10 @@ struct Fonts {
 };
 const Fonts& GetFonts();
 
-/// theme.h's LoadFonts calls it.
+/// Called by LoadFonts() in theme.h.
 void LoadFonts(const std::string& folder);
 
-/// ImGui's style and its font are these while it's there.
+/// RAII scope that applies this theme's style and font to ImGui.
 class Dressed {
  public:
   Dressed();
@@ -43,22 +42,22 @@ void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
 void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
                const char* text);
 
-/// Always call EndPanel after it, as ImGui's End.
+/// EndPanel() must always follow, like ImGui::End().
 void BeginPanel(const char* name, ImGuiWindowFlags flags);
 void EndPanel();
 
-/// How far a button's face sinks while it's held, by its height.
+/// Offset of a pressed button's face, by the button height.
 float ButtonShadow(float height);
 
-/// Width 0 fits the label, and below 0 takes the rest of the line.
+/// width 0 fits the label, below 0 fills the rest of the line.
 bool GameButton(const char* label, float width = 0.0f, bool primary = false,
                 bool enabled = true,
                 ImGuiButtonFlags flags = ImGuiButtonFlags_None);
 
-/// The well a text field is typed in, lit from 0 to 1.
+/// Background of a text field. lit is its highlight, [0, 1].
 void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
-/// Embers rising through the dark. Time is in seconds.
+/// Animated background with rising embers. time in seconds.
 void DrawBackdrop(ImDrawList* draw, ImVec2 size, float time,
                   float alpha = 1.0f);
 

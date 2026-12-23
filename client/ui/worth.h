@@ -9,20 +9,20 @@
 
 namespace nanommo {
 
-/// What a character does in a fight with what they wear, by the server's own
-/// sums. What they drank isn't in it, which the client isn't told.
+/// Combat stats from level and equipment, with the server's formulas. Excludes
+/// potion effects, which the server doesn't send.
 struct Worth {
-  /// Of each swing of the chain on Space, or empty with bare hands.
+  /// Damage of each hit in the attack chain. Empty without a weapon.
   std::vector<int> swings;
-  /// On average, for as long as they swing.
+  /// Average over the attack chain.
   float damage_a_second = 0.0f;
-  /// In meters.
+  /// Meters.
   float reach = 0.0f;
-  /// Off each blow of a monster.
+  /// Damage reduction per monster hit.
   int armor = 0;
-  /// More than the level gives.
+  /// Bonus on top of the level's health.
   int health = 0;
-  /// In meters a second, on what they ride if they have a mount.
+  /// m/s, with the mount if there is one.
   float runs = 0.0f;
   bool rides = false;
 };

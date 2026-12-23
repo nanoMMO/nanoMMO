@@ -28,7 +28,7 @@ namespace nanommo {
 
 namespace {
 
-// Of the screen's height, and as wide by its own.
+// Fractions of the screen height.
 constexpr float kPreviewShare = 0.82f;
 constexpr float kPreviewWide = 0.66f;
 constexpr Camera3D kPreviewCamera{
@@ -187,7 +187,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
   const float side = Ui(page.small ? 40.0f : 58.0f);
   const float step = side + Ui(page.small ? 5.0f : 9.0f);
   constexpr std::size_t kSlots = kLeft.size() + kRight.size();
-  // Two columns on a phone, without the names.
+  // Two columns without labels on a phone.
   const std::size_t rows = page.small ? 5 : kSlots;
   for (std::size_t i = 0; i < kSlots; ++i) {
     const items::Slot slot =

@@ -19,12 +19,12 @@ enum class HelpPage : uint8_t {
   kChat
 };
 
-/// By HelpPage, to translate.
+/// Indexed by HelpPage. Translated when shown.
 inline constexpr std::array<const char*, 6> kHelpPages = {
     N_("Moving"), N_("Fighting"),         N_("Items"),
     N_("Quests"), N_("Guilds and duels"), N_("Chat")};
 
-/// In the player's language, for the keys or for a touch screen.
+/// Translated lines for keyboard or touch controls.
 std::vector<std::string> HelpLines(HelpPage page);
 
 }  // namespace nanommo

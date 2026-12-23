@@ -1,4 +1,4 @@
-// The recipes as a tab of the game menu.
+// The crafting tab, CraftWindow::BuildPage().
 
 #include <algorithm>
 #include <cstdint>

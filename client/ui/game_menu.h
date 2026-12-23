@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-/// In their order from the left.
+/// In display order.
 enum class MenuTab : uint8_t {
   kCharacter,
   kSkills,
@@ -22,70 +22,81 @@ enum class MenuTab : uint8_t {
 
 inline constexpr int kMenuTabs = 7;
 
-/// Where a tab has its content, on the screen.
+/// Content area of a tab, in screen coordinates.
 struct MenuPage {
   ImVec2 min;
   ImVec2 max;
-  /// A phone's, which has room for less.
+  /// Compact layout for a touch screen.
   bool small = false;
 
   float wide() const { return max.x - min.x; }
   float tall() const { return max.y - min.y; }
 };
 
-/// Your health along its foot, as the world goes on behind it.
+/// State for the health line at the bottom.
 struct MenuHealth {
   int health = 0;
   int most = 1;
   int level = 1;
-  /// From 0 to 1.
+  /// Progress to the next level, [0, 1].
   float experience = 0.0f;
 };
 
-/// The full-screen menu, on Escape and each tab's key.
+// Screen, with sizes in game_menu.cc:
+//
+//   +------------------------------------------------------------+
+//   | Q  Character  Skills  Quests  Map  Crafting ...  E       X |  DrawTabs
+//   |                                                            |
+//   |  +------------------------------------------------------+  |
+//   |  | MenuPage from Begin(), drawn by the window that owns |  |
+//   |  | the open tab, see Windows::BuildMenu()               |  |
+//   |  +------------------------------------------------------+  |
+//   |                                                            |
+//   |  health line after a hit, or the hotbar on Skills          |  DrawHealth
+//   +------------------------------------------------------------+
+
+/// Full-screen menu with one tab per window.
 class GameMenu {
  public:
   bool open() const { return open_; }
-  /// It's open, or on its way out.
+  /// Also true during the closing animation.
   bool showing() const { return open_ || shown_ > 0.0f; }
   MenuTab tab() const { return tab_; }
 
   void Open(MenuTab tab);
-  /// At the tab it was closed on.
+  /// Reopens the last tab.
   void Open() { Open(tab_); }
   void Close() { open_ = false; }
-  /// Opens it at the tab, and closes it when that's the one in front.
+  /// Closes the menu if the tab is already open.
   void Toggle(MenuTab tab);
-  /// To the tab that many places to the right, and round at the ends.
+  /// Moves by tabs to the right, wrapping around.
   void Turn(int by);
 
-  /// Gives it the keys of this frame.
+  /// Forwards this frame's key events to Press() and Release().
   void Keys();
-  /// Each tab has a key, and H and O have the last one's two halves. Q, E and
-  /// the arrows turn the tabs, and a walking key closes it.
+  /// Tab keys toggle their tab, H and O the help and the settings. Q, E, Left
+  /// and Right switch tabs, WASD closes the menu.
   void Press(int key);
-  /// Tab has the map up while it's held.
+  /// Closes the map opened by holding Tab.
   void Release(int key);
 
-  /// What the last tab shows, the help or the settings.
+  /// The settings tab shows the help.
   bool helps() const { return helps_; }
   void set_helps(bool helps) { helps_ = helps; }
 
-  /// How far the world behind it goes soft and dark, from 0 to 1. A blow brings
-  /// the world back for a moment.
+  /// Strength of the blur behind the menu, [0, 1]. Drops for a moment on a hit.
   float veil() const;
-  /// Leaves the world clear at the right, to show what a setting does to it.
+  /// Keeps the right side unblurred, to preview graphics settings.
   void set_view(bool view) { view_ = view; }
-  /// How far from the left the veil goes, as a share of the screen.
+  /// Width of the blurred area as a fraction of the screen, from the left.
   float veiled() const;
 
-  /// Returns where the tab's content goes, for End to
-  /// be called after it, and std::nullopt while it's closed.
+  /// Returns the content area, or nullopt while closed. If set, call End()
+  /// after drawing the content.
   std::optional<MenuPage> Begin(const MenuHealth& health);
-  /// The middle of the hotbar's foot, under the skills.
+  /// Bottom center of the hotbar on the Skills tab.
   static Vector2 bar();
-  /// Goes over the content with the tabs, and with your health on the
-  /// character's tab, or on each for a while after a blow.
+  /// Draws the tabs and, for a while after a hit, the health line.
   void End();
 
  private:
@@ -101,12 +112,12 @@ class GameMenu {
   float viewed_ = 0.0f;
   MenuTab tab_ = MenuTab::kCharacter;
   float shown_ = 0.0f;
-  /// From 0 as a tab comes to the front to 1, and the side it comes from.
+  /// Tab transition from 0 to 1, and its direction, -1 or 1.
   float turned_ = 1.0f;
   float side_ = 0.0f;
-  /// From 1 as a blow lands to 0.
+  /// Hit flash, decays from 1 to 0.
   float struck_ = 0.0f;
-  /// In seconds since the last one.
+  /// Seconds since the last hit.
   float since_ = 1e9f;
   int lost_ = 0;
   MenuHealth health_;

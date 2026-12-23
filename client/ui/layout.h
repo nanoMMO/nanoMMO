@@ -8,12 +8,39 @@
 
 namespace nanommo {
 
-/// Where each piece of the HUD goes, in points, at the interface's scale.
+// Computer, wide window. mapped lands have the minimap instead of the compass.
+//
+//   +----------------------------------------------------------------+
+//   | announcements        [ compass      ]               (         )|
+//   |                      [ target_frame ]               ( minimap )|
+//   |                      [ board        ]               (         )|
+//   | party                [ boss_bar     ]                          |
+//   |                                                                |
+//   | [ chat        ]                                     [ events  ]|
+//   | [ chat_button ]      [    hotbar    ]               [         ]|
+//   +----------------------------------------------------------------+
+//
+// The chat and the events move above the hotbar in a narrow window.
+//
+// Touch screen, inside the safe area:
+//
+//   +----------------------------------------------------------------+
+//   | announcements  [ compass, board ] [chat_button][buttons]( mini-)|
+//   |                [ target_frame   ]                       (  map )|
+//   | party, chat    [ boss_bar       ]                              |
+//   | quests                                                         |
+//   |. . . . . . . .                                     o   o       |
+//   |  stick       .                                   o   o         |
+//   |     (  )     .     [ player_frame ]             o  o  (attack) |
+//   +----------------------------------------------------------------+
+
+/// Positions of the HUD elements in screen coordinates,
+/// scaled by the interface scale.
 struct Layout {
   bool touch = false;
-  /// A touch screen held upright, which the game asks to be turned.
+  /// Touch screen in portrait orientation. DrawSideways() asks to rotate it.
   bool portrait = false;
-  /// Empty on a computer, where it says where the party goes.
+  /// Empty on a computer, where it marks the position of party.
   Box player_frame;
   Vector2 party{};
   Box chat_button;
@@ -25,21 +52,21 @@ struct Layout {
   Box target_frame;
   Box board;
   Box boss_bar;
-  /// The radius at a scale of one.
+  /// Radius in points at scale 1.
   Box minimap;
   float minimap_radius = 0.0f;
   Vector2 quests{};
-  /// The corner that announcements come from.
+  /// Top left corner of the banners.
   Vector2 announcements{};
   Vector2 hotbar{};
   TouchControls controls;
 };
 
-/// mapped is false in a land that hides the minimap.
+/// mapped is false in a land without a minimap.
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
               bool battle, bool mapped = true);
 
-/// A card that asks for the phone on its side. Time is in seconds.
+/// Full-screen prompt to rotate the phone. time in seconds.
 void DrawSideways(float time);
 
 }  // namespace nanommo
