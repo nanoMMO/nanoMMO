@@ -319,7 +319,7 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
   const FlightRules& air_rules = terrain.shape().flight;
   const bool winged =
       pace.wings.ahead > 0.0f && air_rules.ceiling > 0.0f && keys.may_jump;
-  air.wings = air.wings && winged;
+  air.wings = air.wings && winged && Aloft(at, air);
   float left = seconds;
   while (left > kInstant) {
     if (air.early > 0.0f) {

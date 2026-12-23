@@ -96,6 +96,12 @@ absl::Status Dead() {
                  Msg("You can't, while you're dead."));
 }
 
+// Ends a jump, a fall or a flight at `at`.
+void SetDown(Player& player, Position at) {
+  MoveTo(player, at);
+  player.air = {.presses = player.air.presses, .dash = player.air.dash};
+}
+
 // Refuses what needs both feet on the ground.
 absl::Status Stands(const Terrain& terrain, const Player& player) {
   if (terrain.Swims(At(player))) {
@@ -314,7 +320,7 @@ void World::Join(uint32_t id, Player player) {
   player.fishing.reset();
   // Afloat in the water. The saved position can be blocked if the terrain seed
   // has changed.
-  MoveTo(player, terrain_.Placed(At(player)).value_or(Position{}));
+  SetDown(player, terrain_.Placed(At(player)).value_or(Position{}));
   // Revision 0 is a new character, which gets the starting items.
   const ItemTable& items = content_->items;
   if (player.inventory.revision() == 0) {
@@ -1277,7 +1283,7 @@ void World::Respawn(uint32_t id) {
       Lands()[player.land].battle && built_.walls.empty()
           ? BaseOf(content_->campus, player.faction).value_or(Place{})
           : Place{};
-  MoveTo(player, PositionOf(back));
+  SetDown(player, PositionOf(back));
   player.motion = Motion::kIdle;
   player.health = MaxHealthOf(player);
 }
@@ -1307,7 +1313,7 @@ absl::Status World::Teleport(uint32_t id, Position to) {
                    Msg("Nobody can stand there."));
   }
   Player& player = found->second;
-  MoveTo(player, terrain_.Clamped(to));
+  SetDown(player, terrain_.Clamped(to));
   player.way.clear();
   return absl::OkStatus();
 }

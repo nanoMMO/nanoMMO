@@ -150,6 +150,27 @@ TEST(Flight, StaysInTheSaddleUntilTheLanding) {
   EXPECT_FALSE(rider.player().riding);
 }
 
+TEST(Flight, EndsWithATeleport) {
+  Rider rider(Plain());
+  rider.Climb(8.0f);
+  ASSERT_TRUE(rider.world().Teleport(1, {.x = 5.0f, .z = 3.0f}).ok());
+  rider.For(1, 0.0f, 0.0f);
+  EXPECT_EQ(rider.height(), 0.0f);
+  EXPECT_FALSE(rider.player().air.wings);
+  EXPECT_TRUE(rider.world().Ride(1).ok());
+  EXPECT_FALSE(rider.player().riding);
+}
+
+TEST(Flight, EndsOnArrivalInAnotherLand) {
+  Rider rider(Plain());
+  rider.Climb(8.0f);
+  ASSERT_TRUE(rider.player().air.wings);
+  nanommo::World other(1, Plain(), Winged());
+  other.Join(1, rider.player());
+  EXPECT_FALSE(other.players().at(1).air.wings);
+  EXPECT_TRUE(other.players().at(1).riding);
+}
+
 TEST(Flight, LeavesTheHandsOnTheReins) {
   Rider rider(Plain());
   const uint32_t target =
