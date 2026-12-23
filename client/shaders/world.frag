@@ -387,7 +387,9 @@ void main() {
                color.a < 247.5 / 255.0;
   float through = sheer ? (color.a * 255.0 - 192.0) / 55.0 : 0.0;
   vec3 base = colDiffuse.rgb * color.rgb;
-#ifndef MASONRY
+#ifdef MASONRY
+  vec3 mass = base;
+#else
   vec3 mass = colDiffuse.rgb * massed.rgb;
 #ifdef BARK
   if (bark && barkGrain.x > 0.5) {

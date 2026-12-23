@@ -1,10 +1,15 @@
 #include "client/render/glsl.h"
 
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
 
+#include <raylib.h>
+#include <rlgl.h>
 #include "gtest/gtest.h"
+
+#include "client/platform/window.h"
 
 namespace {
 TEST(Glsl, TheBuildEmbedsEachShaderFileAsItIs) {
@@ -68,6 +73,30 @@ TEST(Glsl, DiscardsInTheShaderOfWhatPartsAlone) {
             world.rfind("#if", discards));
   EXPECT_GT(world.rfind("#ifdef PARTING", discards),
             world.rfind("#endif", discards));
+}
+
+TEST(Glsl, EachShaderCompiles) {
+  const auto window = nanommo::Window::Create(
+      "test", 64, 64, nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  int compiled = 0;
+  for (const auto& entry :
+       std::filesystem::directory_iterator(NANOMMO_SHADERS)) {
+    const std::string name = entry.path().filename().string();
+    const bool fragment = name.ends_with(".frag");
+    if (!fragment && !name.ends_with(".vert")) {
+      continue;
+    }
+    const char* source = nanommo::EmbeddedGlsl(name);
+    ASSERT_NE(source, nullptr) << name;
+    const unsigned int shader =
+        rlLoadShader(nanommo::WithIncludes(source).c_str(),
+                     fragment ? RL_FRAGMENT_SHADER : RL_VERTEX_SHADER);
+    EXPECT_NE(shader, 0u) << name;
+    rlUnloadShader(shader);
+    ++compiled;
+  }
+  EXPECT_GT(compiled, 40);
 }
 
 }  // namespace
