@@ -343,6 +343,10 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     if (still < 0 || frame == still) {
       post.Begin(graphics, options.width, options.height);
       post.set_sun(renderer.camera(), renderer.atmosphere());
+      const auto flash = renderer.flash();
+      post.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,
+                     flash ? 1.0f : 0.0f);
+      post.set_aloft(renderer.Aloft());
       renderer.set_heat(post.heat());
       renderer.Draw();
       post.End();

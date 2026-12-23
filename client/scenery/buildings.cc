@@ -14,6 +14,7 @@
 #include <rlgl.h>
 
 #include "client/scenery/firs.h"
+#include "client/scenery/fountain.h"
 #include "client/scenery/houses.h"
 #include "client/scenery/palisade.h"
 #include "client/scenery/paving.h"
@@ -34,20 +35,6 @@ constexpr Color kIron = {58, 54, 52, 255};
 
 float YawOf(const Placed& placed) {
   return std::atan2(placed.frame.right.z, placed.frame.right.x);
-}
-
-// In radians from and to, and in meters from the middle and up.
-void AddSector(std::vector<Face>& faces, const Frame& frame, float from,
-               float to, float inner, float outer, float low, float high,
-               Color sides, Color top) {
-  const auto ring = [&](float y) {
-    return std::vector<Vector3>{
-        frame.At(inner * std::cos(from), y, inner * std::sin(from)),
-        frame.At(outer * std::cos(from), y, outer * std::sin(from)),
-        frame.At(outer * std::cos(to), y, outer * std::sin(to)),
-        frame.At(inner * std::cos(to), y, inner * std::sin(to))};
-  };
-  AddSolid(faces, ring(low), ring(high), sides, top);
 }
 
 void AddSheet(std::vector<Face>& faces, const std::vector<Vector3>& corners,
@@ -767,6 +754,9 @@ BuiltParts Build(const Placed& placed, float span, float snow,
     case world::Building::kWell:
       AddWell(parts, placed, snow);
       break;
+    case world::Building::kFountain:
+      parts = BuildFountain(placed, snow);
+      break;
     case world::Building::kGatehouse:
       AddGatehouse(faces, movers, placed, span);
       break;
@@ -787,6 +777,7 @@ BuiltParts Build(const Placed& placed, float span, float snow,
         parts.open = true;
       }
       break;
+    case world::Building::kAutomaton:
     case world::Building::KIND_NOT_SET:
       break;
   }
@@ -946,6 +937,15 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
         break;
       case world::Building::kWell:
         building.half_x = building.half_z = filled.well().radius();
+        break;
+      case world::Building::kFountain:
+        building.half_x = building.half_z = filled.fountain().radius();
+        break;
+      case world::Building::kAutomaton:
+        building.half_x = filled.automaton().across() / 2.0f;
+        building.half_z = filled.automaton().deep() > 0.0f
+                              ? filled.automaton().deep() / 2.0f
+                              : building.half_x;
         break;
       case world::Building::kWindmill:
         building.half_x = building.half_z = filled.windmill().radius();

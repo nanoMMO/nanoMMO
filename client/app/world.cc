@@ -1,6 +1,7 @@
 #include "common/content/world.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
@@ -311,6 +312,10 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   renderer_.set_sky(world.sky(), {.day_night = settings_.graphics.day_night,
                                   .weather = settings_.graphics.weather});
+  renderer_.set_wall_clock(
+      std::chrono::duration<double>(
+          std::chrono::system_clock::now().time_since_epoch())
+          .count());
   renderer_.Animate(GetFrameTime());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky(), settings_.graphics);

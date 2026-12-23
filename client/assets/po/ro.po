@@ -4164,6 +4164,114 @@ msgstr[2] "$0 de perechi de Cizme negre de piele"
 
 #. An item's name.
 #: data/items.txtpb
+msgctxt "item 43"
+msgid "Riveted Jerkin"
+msgstr "Pieptar nituit"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 43"
+msgid "a Riveted Jerkin"
+msgid_plural "$0 Riveted Jerkins"
+msgstr[0] "un Pieptar nituit"
+msgstr[1] "$0 Pieptare nituite"
+msgstr[2] "$0 de Pieptare nituite"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 44"
+msgid "Mail Leggings"
+msgstr "Pantaloni de zale"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 44"
+msgid "a pair of Mail Leggings"
+msgid_plural "$0 pairs of Mail Leggings"
+msgstr[0] "o pereche de Pantaloni de zale"
+msgstr[1] "$0 perechi de Pantaloni de zale"
+msgstr[2] "$0 de perechi de Pantaloni de zale"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 45"
+msgid "Steel Breastplate"
+msgstr "Platoșă de oțel"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 45"
+msgid "a Steel Breastplate"
+msgid_plural "$0 Steel Breastplates"
+msgstr[0] "o Platoșă de oțel"
+msgstr[1] "$0 Platoșe de oțel"
+msgstr[2] "$0 de Platoșe de oțel"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 46"
+msgid "Steel Leg Plates"
+msgstr "Jambiere de oțel"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 46"
+msgid "a pair of Steel Leg Plates"
+msgid_plural "$0 pairs of Steel Leg Plates"
+msgstr[0] "o pereche de Jambiere de oțel"
+msgstr[1] "$0 perechi de Jambiere de oțel"
+msgstr[2] "$0 de perechi de Jambiere de oțel"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 47"
+msgid "Steel Boots"
+msgstr "Cizme de oțel"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 47"
+msgid "a pair of Steel Boots"
+msgid_plural "$0 pairs of Steel Boots"
+msgstr[0] "o pereche de Cizme de oțel"
+msgstr[1] "$0 perechi de Cizme de oțel"
+msgstr[2] "$0 de perechi de Cizme de oțel"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 48"
+msgid "Steel Helm"
+msgstr "Coif de oțel"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 48"
+msgid "a Steel Helm"
+msgid_plural "$0 Steel Helms"
+msgstr[0] "un Coif de oțel"
+msgstr[1] "$0 Coifuri de oțel"
+msgstr[2] "$0 de Coifuri de oțel"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 49"
+msgid "Quilted Gambeson"
+msgstr "Gambison matlasat"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 49"
+msgid "a Quilted Gambeson"
+msgid_plural "$0 Quilted Gambesons"
+msgstr[0] "un Gambison matlasat"
+msgstr[1] "$0 Gambisoane matlasate"
+msgstr[2] "$0 de Gambisoane matlasate"
+
+#. An item's name.
+#: data/items.txtpb
 msgctxt "item 50"
 msgid "Black Hooded Jacket"
 msgstr "Jachetă neagră cu glugă"
@@ -4452,6 +4560,18 @@ msgstr "Mușcătură de clește"
 msgctxt "skill 38"
 msgid "Gnaw"
 msgstr "Roadere"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 39"
+msgid "Scorched Earth"
+msgstr "Pământ pârjolit"
+
+#. A skill's name.
+#: data/skills.txtpb
+msgctxt "skill 40"
+msgid "Heart of Stone"
+msgstr "Inimă de piatră"
 
 #. A part of the skills players design, a shape, an element or a modifier.
 #: data/skills.txtpb
@@ -5128,6 +5248,24 @@ msgstr "Făurirea unei halebarde"
 msgctxt "recipe 22"
 msgid "Forge a Crystal Sword"
 msgstr "Făurirea unei săbii de cristal"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 23"
+msgid "Quilt a Gambeson"
+msgstr "Matlasarea unui gambison"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 24"
+msgid "Rivet a Jerkin"
+msgstr "Nituirea unui pieptar"
+
+#. A recipe's name.
+#: data/recipes.txtpb
+msgctxt "recipe 25"
+msgid "Link Mail Leggings"
+msgstr "Împletirea unor pantaloni de zale"
 
 #. A faction's name, in Latin, which may stay as it is.
 #: data/factions.txtpb

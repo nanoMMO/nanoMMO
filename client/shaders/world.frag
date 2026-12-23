@@ -43,6 +43,8 @@ uniform sampler2D cloudMap;
 uniform vec3 cloudPlace;
 uniform vec2 slant;
 uniform float cloudShade;
+// In meters over the sea, under which the floating islands shade.
+uniform float islandsFrom;
 // In meters. A phone's default precision is too low for the shadow map.
 uniform highp sampler2DShadow shadowMap;
 uniform mat4 lightSpace;
@@ -108,7 +110,9 @@ float Clouded() {
     return 1.0;
   }
   vec2 ground = world.xz - slant * world.y;
-  return texture(cloudMap, (ground - cloudPlace.xy) * cloudPlace.z + 0.5).r;
+  vec2 left =
+      texture(cloudMap, (ground - cloudPlace.xy) * cloudPlace.z + 0.5).rg;
+  return world.y < islandsFrom ? left.r * left.g : left.r;
 }
 
 // From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel, of a

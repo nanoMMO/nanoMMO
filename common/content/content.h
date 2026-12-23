@@ -7,6 +7,7 @@
 
 #include "absl/status/statusor.h"
 
+#include "common/content/automatons.h"
 #include "common/content/campus.h"
 #include "common/content/corruption.h"
 #include "common/content/factions.h"
@@ -42,6 +43,7 @@ namespace nanommo {
 ///     +----- WorldListing.content ---> LoginScreen, which locks a mismatch
 /// ```
 struct Content {
+  automatons::Automatons automatons;
   campus::Campus campus;
   corruption::Corruption corruption;
   std::map<uint32_t, skills::Emote> emotes;

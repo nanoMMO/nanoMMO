@@ -210,6 +210,8 @@ struct Footprint {
   float half_z = 0.0f;
   float yaw = 0.0f;
   bool round = false;
+  /// The ground shows under what stands there.
+  bool clear = false;
   /// Town gate the position is relative to, or -1 for the land's center.
   int way = -1;
 };
@@ -230,6 +232,42 @@ struct Crag {
   float lake = 0.0f;
   float bed = 0.0f;
   float shore = 0.0f;
+};
+
+/// See SkyIsland in common/content/world.proto. Meters unless noted.
+struct SkyIsland {
+  /// Over the edge of the island. facing is in turns, clockwise from north.
+  struct Fall {
+    float facing = 0.0f;
+    float width = 0.0f;
+  };
+
+  float x = 0.0f;
+  float z = 0.0f;
+  /// Mean height of the top above the sea.
+  float height = 0.0f;
+  /// Length, and the width as a fraction of it.
+  float across = 0.0f;
+  float wide = 1.0f;
+  /// Direction of the length. Turns, clockwise from north.
+  float facing = 0.0f;
+  /// From the top to the lowest tip.
+  float deep = 0.0f;
+  /// Noise amplitude of the outline, as a fraction of its radius.
+  float ragged = 0.0f;
+  float hills = 0.0f;
+  /// Diameter of the level circle at the center.
+  float open = 0.0f;
+  /// Probability of a tree and of a rock per square of 4 m.
+  float trees = 0.0f;
+  float rocks = 0.0f;
+  /// Amplitude of the vertical motion. Client-side.
+  float bob = 0.0f;
+  uint32_t seed = 0;
+  std::vector<Fall> falls;
+
+  /// Largest distance from the center to the edge.
+  float reach() const { return 0.5f * across * (1.0f + ragged); }
 };
 
 /// Circle leveled to a height, blended into the terrain over `fade`. Meters.
@@ -320,6 +358,7 @@ struct IslandShape {
   Relief relief;
   std::vector<Channel> channels;
   std::vector<Fall> falls;
+  std::vector<SkyIsland> sky_islands;
   Crag crag;
   std::vector<Pad> pads;
   Crossing crossing;
@@ -334,6 +373,15 @@ struct IslandShape {
   std::vector<uint32_t> wild;
 };
 
+/// Distance to a route, and position along it from its first place.
+std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
+                                  float z);
+
+/// Index picked in proportion to the weights by a roll in [0, 1), or -1 without
+/// weights.
+int PickWild(const std::vector<uint32_t>& weights, float roll);
+
+class SkyIslands;
 /// Height of the land before the bridges level it.
 float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z);
 
@@ -374,11 +422,38 @@ class Terrain {
   /// Island of 512 m.
   Terrain(uint32_t seed, const IslandShape& shape);
 
+  /// Tops of floating islands, on the same grid. See SkyIslands::ground().
+  /// `out` is the signed distance to the edge at each corner, negative inside.
+  /// Trees and rocks are at most one per square of kTreeSpacing. `streams` are
+  /// in shape().channels.
+  Terrain(uint32_t seed, std::vector<Channel> streams,
+          std::vector<float> corners, std::vector<float> out,
+          std::vector<Tree> trees, std::vector<Rock> rocks);
+
   /// Interpolated on the triangles of the rendered mesh.
   float Height(float x, float z) const;
 
   /// On foot, in water up to the wading depth.
   bool Walkable(float x, float z) const;
+
+  /// True for SkyIslands::ground().
+  bool hovering() const { return !out_.empty(); }
+
+  /// False past the edges of floating islands. Exact to the rendered triangles.
+  bool HasGround(float x, float z) const {
+    return out_.empty() || Between(out_, x, z) <= 0.0f;
+  }
+
+  /// Meters to the edge of the nearest floating island at a grid corner,
+  /// negative inside. Negative infinity on a land's own ground.
+  float OutAt(int i, int j) const {
+    return out_.empty()
+               ? -std::numeric_limits<float>::infinity()
+               : Grid<const float>(out_.data(), cells_ + 1, cells_ + 1)[j, i];
+  }
+
+  /// nullptr without floating islands.
+  const SkyIslands* sky() const { return sky_.get(); }
 
   /// Depth without a limit, for swimmers.
   static constexpr float kAnyDepth = std::numeric_limits<float>::infinity();
@@ -454,7 +529,8 @@ class Terrain {
   /// melee range.
   bool Meets(Position a, Position b) const;
 
-  /// Highest surface at or below y, with a tolerance of one step.
+  /// Highest surface at or below y, with a tolerance of one step. Includes the
+  /// tops of floating islands.
   float HeightUnder(float x, float y, float z) const;
   Position Under(float x, float y, float z) const;
 
@@ -525,9 +601,12 @@ class Terrain {
   float edge() const { return half_size() - 0.5f; }
 
  private:
+  /// Interpolates a value per corner on the triangles of the rendered mesh.
+  float Between(const std::vector<float>& corners, float x, float z) const;
   /// Levels the ground at both ends of a bridge and sets its heights.
   void Resolve(Bridge& bridge);
   void Plant();
+  void IndexBoulders();
   bool InATree(float x, float z) const;
   /// Passable() without the town wall. `ground` is Height(x, z).
   bool Free(float x, float z, float ground, float deepest, float level) const;
@@ -547,6 +626,9 @@ class Terrain {
   float wood_reach_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
+  // Signed distances to the edge of a floating island, or empty.
+  std::vector<float> out_;
+  std::shared_ptr<const SkyIslands> sky_;
   std::vector<Tree> trees_;
   // Tree index by square, or -1.
   std::vector<int> tree_in_;

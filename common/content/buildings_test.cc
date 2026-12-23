@@ -217,15 +217,21 @@ TEST(Buildings, TheFilesSquareAndItsWaysAreOpen) {
   const nanommo::world::Land meadows = nanommo::LandOf(world, 0);
   EXPECT_GE(meadows.town().buildings_size(), 20);
   const nanommo::Terrain terrain(0, nanommo::ShapeOf(world, 0));
+  const nanommo::world::Square& square = meadows.town().paving().squares(0);
   for (int step = 0; step <= 12; ++step) {
     const auto out = static_cast<float>(step);
+    const float turn = out * std::numbers::pi_v<float> / 6.0f;
+    constexpr float kRoundTheFountain = 4.8f;
     for (const auto& [x, z] : std::vector<std::array<float, 2>>{
-             {out, 0.0f}, {-out, 0.0f}, {0.0f, out}, {0.0f, -out}}) {
+             {out, 0.0f},
+             {-out, -0.25f * out},
+             {0.0f, out},
+             {square.x() + kRoundTheFountain * std::cos(turn),
+              square.z() + kRoundTheFountain * std::sin(turn)}}) {
       EXPECT_FALSE(terrain.InABuilding(x, z)) << x << ", " << z;
     }
   }
   int room = 0;
-  const nanommo::world::Square& square = meadows.town().paving().squares(0);
   const auto reach = static_cast<int>(square.across() / 2.0f);
   for (int i = -reach; i <= reach; ++i) {
     for (int j = -reach; j <= reach; ++j) {
@@ -261,7 +267,7 @@ TEST(Buildings, PlayersWalkToEachNpcGateAndFireInTown) {
     std::vector<nanommo::Place> starts = {{0.0f, 0.0f}};
     for (int way = 0; way < 4; ++way) {
       const nanommo::Place in = terrain.WayIn(way);
-      starts.push_back({in.x * 1.15f, in.z * 1.15f});
+      starts.push_back({in.x * 1.1f, in.z * 1.1f});
     }
     for (const nanommo::Place& start : starts) {
       for (const auto& [what, place] : places) {
@@ -296,7 +302,7 @@ TEST(Buildings, PlayersWalkUpToEachDoorInTheFile) {
         << nanommo::Described(building);
     ++doors;
   }
-  EXPECT_GE(doors, 18);
+  EXPECT_GE(doors, 28);
 }
 
 TEST(Buildings, RefusesBuildingsThatDontFit) {
@@ -349,10 +355,34 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
             "to be lower than its towers, of 5.2 m");
 }
 
+TEST(Buildings, RefusesFountainsWhoseWaterMissesTheBowlBelow) {
+  const auto fountain = [](const std::string& bowls) {
+    return Refusal([&bowls](auto& world) {
+      Only(world, "x: 6 z: 6 fountain { radius: 3 " + bowls + " }");
+    });
+  };
+  EXPECT_EQ(fountain("bowls { radius: 1.6 height: 1.5 }"), "");
+  EXPECT_NE(fountain("bowls { radius: 2.6 height: 1.5 }").find("2.6 m at 1.5"),
+            std::string::npos);
+  EXPECT_NE(fountain("bowls { radius: 1.6 height: 0.8 }").find("1.6 m at 0.8"),
+            std::string::npos);
+  EXPECT_NE(fountain("coins: 300").find("300 coins"), std::string::npos);
+}
+
+TEST(Buildings, AnAutomatonOnAWallLeavesTheGroundFree) {
+  nanommo::world::World world = World();
+  Only(world, "x: 8 z: 8 automaton { name: \"sweeper\" across: 2 }");
+  EXPECT_TRUE(
+      nanommo::Terrain(7, nanommo::ShapeOf(world, 0)).InABuilding(8.0f, 8.0f));
+  Only(world, "x: 8 z: 8 automaton { name: \"sweeper\" lift: 3 }");
+  EXPECT_FALSE(
+      nanommo::Terrain(7, nanommo::ShapeOf(world, 0)).InABuilding(8.0f, 8.0f));
+}
+
 TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 23 z: 13 house {}"); }),
-            "Meadows's house at 23, 13 reaches past its town's wall at its "
-            "nearest, 27 m out");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 33 z: 15 house {}"); }),
+            "Meadows's house at 33, 15 reaches past its town's wall at its "
+            "nearest, 36.27 m out");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 1 z: 1 well {}"); }),
             "Meadows's well at 1, 1 stands over the middle, where players "
             "start");
@@ -362,8 +392,8 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
             }),
             "Meadows's well at 3, -11 stands on the gate at 0, -10 or where "
             "players arrive from it");
-  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 6 z: 10 flag {}"); }),
-            "Meadows's flag at 6, 10 stands on the campfire at 6.6, 9.6");
+  EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 8 z: 1 flag {}"); }),
+            "Meadows's flag at 8, 1 stands on the campfire at 9, 0.2");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 well {}");
               Add(world, "x: 8 z: 6 stall {}");
@@ -392,9 +422,9 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
       Refusal([](auto& world) { Only(world, "gatehouse { way: EAST }"); }), "");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "gatehouse { way: WEST }");
-              Add(world, "x: -26.2 z: 3.8 flag {}");
+              Add(world, "x: -35.4 z: 3.8 flag {}");
             }),
-            "Meadows's flag at -26.2, 3.8 stands in the gatehouse at its west "
+            "Meadows's flag at -35.4, 3.8 stands in the gatehouse at its west "
             "way in");
   EXPECT_EQ(
       Refusal([](auto& world) {
@@ -443,13 +473,13 @@ TEST(Buildings, RefusesStreetsThatCantBeLaid) {
   EXPECT_EQ(Refusal([](auto& world) {
               Town(world).mutable_garlands(0)->set_height(3.0f);
             }),
-            "Meadows's town has a string of lights from -1.6, 15.6 that hangs "
+            "Meadows's town has a string of lights from -2.5, 14 that hangs "
             "down to 1.9 m, where a rider needs 2.5 m");
-  EXPECT_EQ(
-      Refusal(
-          [](auto& world) { Town(world).mutable_garlands(0)->clear_colors(); }),
-      "Meadows's town has a string of lights from -1.6, 15.6 with 18 bulbs "
-      "in 0 colors, where it has 1 to 60 bulbs in 1 to 16 colors");
+  EXPECT_EQ(Refusal([](auto& world) {
+              Town(world).mutable_garlands(0)->clear_colors();
+            }),
+            "Meadows's town has a string of lights from -2.5, 14 with 18 bulbs "
+            "in 0 colors, where it has 1 to 60 bulbs in 1 to 16 colors");
 }
 
 TEST(Buildings, RefusesAStoneWallThatCantStand) {
@@ -504,9 +534,9 @@ TEST(Buildings, RefusesAnNpcInABuilding) {
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
   nanommo::world::Building& well =
       *content.world.mutable_lands(0)->mutable_town()->add_buildings();
-  well.set_x(5.4f);
-  well.set_z(-8.9f);
+  well.set_x(4.3f);
+  well.set_z(-20.6f);
   well.mutable_well();
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "an NPC of kind 5 stands in a building in Meadows, at 6.3, -9.6");
+            "an NPC of kind 5 stands in a building in Meadows, at 5.2, -21.28");
 }

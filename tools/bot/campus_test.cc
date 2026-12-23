@@ -50,7 +50,7 @@ TEST(Campus, ASwornBotGoesToItsHeraldWhileItsOpen) {
       nanommo::March(Content(), Seen(kConcordia, 600), kMeadows);
   ASSERT_TRUE(blind);
   EXPECT_EQ(blind->herald, 0u);
-  EXPECT_FLOAT_EQ(blind->z, -3.9f);
+  EXPECT_FLOAT_EQ(blind->z, -7.76f);
 }
 
 TEST(Campus, NoBotGoesWhileItsClosedOrUnsworn) {

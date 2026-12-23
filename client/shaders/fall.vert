@@ -16,6 +16,8 @@ out vec2 flow;
 out float fallen;
 out float side;
 out float spring;
+// From 0 to 1, where the fall of a floating island has thinned out to nothing.
+out float thinned;
 out float depth;
 out vec3 corner;
 
@@ -26,6 +28,7 @@ void main() {
   fallen = vertexColor.r;
   side = vertexColor.g;
   spring = vertexColor.a;
+  thinned = vertexColor.b;
   gl_Position = mvp * vec4(vertexPosition, 1.0);
   depth = gl_Position.w;
   corner = vertexTangent.xyz;

@@ -94,6 +94,8 @@ struct Player {
   const items::Weapon* cast_weapon = nullptr;
   Coordinate cast_x;
   Coordinate cast_z;
+  /// Middle of Effect.blast. Set by the first hit.
+  std::optional<Position> blast;
   /// Incremented per cast, so clients detect a repeat.
   uint32_t casts = 0;
   /// Next skill of the combo, or 0 for the first.
@@ -612,7 +614,7 @@ class World {
             const skills::Blow& blow, int index, int blows);
   void Stride(Player& player, const skills::Effect& effect);
   void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
-  void Push(const Player& player, Monster& monster, float metres);
+  void Push(Position from, Monster& monster, float metres);
   /// Returns true while the push lasts.
   bool Slide(Monster& monster, std::chrono::nanoseconds time);
   /// lift is in meters. Negative slams the monster down.
