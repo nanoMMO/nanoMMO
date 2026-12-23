@@ -36,6 +36,9 @@ struct Stow {
   bool operator==(const Stow&) const = default;
 };
 
+/// In the hand, for a figure that doesn't put it away.
+inline constexpr Stow kKept{.rest = -1.0f};
+
 /// On the back, for one that comes into sight.
 inline constexpr Stow kStowed{.rest = Stow::kRest, .share = 1.0f};
 

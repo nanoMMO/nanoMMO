@@ -98,17 +98,18 @@ float Clouded() {
   return texture(cloudMap, (ground - cloudPlace.xy) * cloudPlace.z + 0.5).r;
 }
 
-// From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel.
-float Blocked(vec3 face, float towards, vec3 across, vec3 along) {
+// From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel, of a
+// place `lift` meters off the surface.
+float Blocked(vec3 face, float lift, float towards, vec3 across, vec3 along) {
   float edge_on = smoothstep(0.05, 0.25, dot(face, shadowSun));
   if (shadowStrength <= 0.0 || towards <= 0.0 || edge_on <= 0.0) {
     return 1.0;
   }
-  vec3 lifted = world + face * shadowTexel;
+  vec3 lifted = world + face * lift;
   vec4 seen = lightSpace * vec4(lifted, 1.0);
   vec3 at = seen.xyz / seen.w * 0.5 + 0.5;
   vec2 edge = abs(at.xy - 0.5) * 2.0;
-  float fade = 1.0 - smoothstep(0.8, 1.0, max(edge.x, edge.y));
+  float fade = 1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y));
   if (fade <= 0.0 || at.z >= 1.0) {
     return 1.0;
   }
@@ -253,8 +254,8 @@ float Drops(vec2 at) {
   return min(rings, 1.0);
 }
 
-float Shadowed(vec3 face, float towards, vec3 across, vec3 along) {
-  return Clouded() * Blocked(face, towards, across, along);
+float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
+  return Clouded() * Blocked(face, lift, towards, across, along);
 }
 
 #ifdef MASONRY
@@ -311,7 +312,12 @@ void main() {
 #else
   face = dot(face, outward) < 0.0 ? -face : face;
 #endif
-  float shade = Shadowed(face, towards, across, along);
+  bool creeper = ragged <= 0.0 && abs(color.a * 255.0 - 248.0) < 0.5;
+  // The leaves on a wall leave no shadows on one another, and those that turn
+  // from the sun are in the shade, as Blocked() leaves that to the light.
+  float shade = creeper ? Shadowed(facing, 0.2, towards, across, along) *
+                              smoothstep(0.0, 0.2, dot(facing, shadowSun))
+                        : Shadowed(face, shadowTexel, towards, across, along);
 #ifndef MASONRY
   // Though lit as the ground is, it's in its shade on the side away from the
   // sun.
@@ -426,7 +432,11 @@ void main() {
     float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
     lit += sunlight * gleam * shade * 0.3 * rimmed;
   }
-  float kind = rimmed > 0.5 ? kFigure : leaves ? kLeaves : bark ? kBark : kLand;
+  float kind = rimmed > 0.5 ? kFigure
+               : leaves   ? kLeaves
+               : bark     ? kBark
+               : creeper  ? kCreeper
+                          : kLand;
 #ifndef MASONRY
   kind = grown > 0.5 ? kClimbed : kind;
 #endif
@@ -520,8 +530,9 @@ void main() {
   }
   pixel = vec4(shown,
                colDiffuse.a * StyledMark(kind) *
-                   (wood || bark_or_leaves || lamp || bulb || star ? 1.0
-                                                                   : color.a));
+                   (wood || bark_or_leaves || lamp || bulb || star || creeper
+                        ? 1.0
+                        : color.a));
 #ifdef PARTING
   // No lines round the dots, as none are drawn round blades.
   pixel.a = whole < 1.0 ? StyledGrassMark() : pixel.a;

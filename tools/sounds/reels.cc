@@ -1,242 +1,228 @@
 #include "tools/sounds/reels.h"
 
-#include <algorithm>
 #include <array>
-#include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>  // NOLINT(build/c++17)
-#include <fstream>
-#include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
 #include "absl/strings/ascii.h"
 #include "absl/strings/str_cat.h"
-#include "absl/strings/str_format.h"
 #include "absl/strings/str_replace.h"
 
 #include "client/sound/audio.h"
-#include "client/sound/skill_sounds.h"
-#include "client/sound/soundscape.h"
-#include "client/sound/strikes.h"
-#include "common/content/skills.h"
+#include "client/sound/foley.h"
+#include "client/sound/impacts.h"
+#include "client/sound/mixer.h"
+#include "client/sound/swings.h"
+#include "client/sound/synth.h"
+#include "tools/sounds/stage.h"
 
 namespace nanommo::sounds {
 
 namespace {
 
-constexpr float kRest = 1.0f;
+using Act = Stage::Act;
+
 constexpr uint32_t kSword = 1;
 
-bool WriteWave(const Stereo& sound, const std::string& path) {
-  std::vector<float> both = Interleaved(sound.left, sound.right);
-  return ExportWave({.frameCount = static_cast<unsigned int>(sound.left.size()),
-                     .sampleRate = kRate,
-                     .sampleSize = 32,
-                     .channels = 2,
-                     .data = both.data()},
-                    path.c_str());
+Stereo Played(Mixer& mixer, float seconds) {
+  const auto length = static_cast<std::size_t>(SamplesIn(seconds));
+  Stereo mix = {.left = Samples(length), .right = Samples(length)};
+  mixer.Fill(mix.left, mix.right);
+  return mix;
 }
 
-// Resamples and pans like raylib.
-void MixIn(Samples& mix, const Samples& sound, float at, float volume,
-           float share, float pitch) {
-  const float level = volume * 0.5f * share * (3.0f - share * share);
-  const auto start = static_cast<std::size_t>(SamplesIn(at));
-  const auto length =
-      static_cast<std::size_t>(static_cast<float>(sound.size()) / pitch);
-  if (mix.size() < start + length) {
-    mix.resize(start + length, 0.0f);
-  }
-  for (std::size_t i = 0; i < length; ++i) {
-    const float from = static_cast<float>(i) * pitch;
-    const auto a = static_cast<std::size_t>(from);
-    if (a + 1 >= sound.size()) {
-      break;
-    }
-    mix[start + i] +=
-        level * std::lerp(sound[a], sound[a + 1], from - static_cast<float>(a));
-  }
-}
-
-// Basic attacks in combo order, then skills that damage or heal, by id.
-std::vector<uint32_t> Fighting(const SkillTable& skills) {
-  std::vector<uint32_t> ids;
-  for (uint32_t id = skills.attack; id != 0; id = skills.by_id.at(id).next()) {
-    ids.push_back(id);
-  }
-  for (const auto& [id, skill] : skills.by_id) {
-    const bool fights =
-        skill.effect().damage() > 0 || skill.effect().heal() > 0;
-    if (fights && !skill.look().fx().empty()) {
-      ids.push_back(id);
+// Four hits at 1 Hz with rising weight. Swings alone without a material.
+Stereo Hits(Arm arm, std::optional<monsters::Material> material,
+            uint32_t seed) {
+  constexpr std::array<Weight, 4> kFour = {Weight::kLight, Weight::kLight,
+                                           Weight::kHeavy, Weight::kFinal};
+  constexpr std::array<float, 4> kVolumes = {0.68f, 0.68f, 0.84f, 1.0f};
+  Mixer mixer;
+  for (std::size_t i = 0; i < kFour.size(); ++i) {
+    const float at = 0.35f + static_cast<float>(i);
+    const uint32_t take = seed + static_cast<uint32_t>(i);
+    mixer.Play({.take = Pack({.left = Swing(arm, take)}),
+                .role = Role::kYourSkill,
+                .in = at - kSwingPeak - kSwingLead,
+                .volume = 0.3f});
+    if (material) {
+      mixer.Play(
+          {.take = Pack({.left = Impact(arm, *material, kFour[i], take)}),
+           .role = Role::kYourHit,
+           .in = at,
+           .volume = kVolumes[i],
+           .away = 1.5f});
     }
   }
-  return ids;
+  return Played(mixer, 4.2f);
 }
 
-float CastSeconds(const Content& content, const skills::Skill& skill,
-                  uint32_t weapon) {
-  const skills::Effect& effect = skill.effect();
-  if (!effect.weapon()) {
-    return static_cast<float>(effect.cast_ms()) / 1000.0f;
-  }
-  const float swing =
-      static_cast<float>(content.items.by_id.at(weapon).weapon().swing_ms());
-  return swing * (effect.pace() > 0.0f ? effect.pace() : 1.0f) / 1000.0f;
-}
-
-/// Plays SkillSounds into a buffer.
-class Mixdown {
- public:
-  explicit Mixdown(const SkillTable& skills) : sounds_(skills) {}
-
-  /// Call in time order, since recent sounds lower the volume of the next.
-  void Use(const SkillUse& use, float at, Heard heard) {
-    sounds_.Update(at - now_);
-    now_ = at;
-    for (const Cue& cue : sounds_.CuesOf(use, heard)) {
-      const Stereo& clip = sounds_.clips()[cue.clip];
-      const float right = (cue.heard.pan + 1.0f) / 2.0f;
-      MixIn(mix_.left, clip.left, at + cue.in, cue.heard.volume, 1.0f - right,
-            cue.pitch);
-      MixIn(mix_.right, clip.right, at + cue.in, cue.heard.volume, right,
-            cue.pitch);
-    }
-  }
-
-  const Stereo& mix() const { return mix_; }
-
- private:
-  SkillSounds sounds_;
-  float now_ = 0.0f;
-  Stereo mix_;
-};
-
-uint32_t Named(const SkillTable& skills, std::string_view name) {
-  for (const auto& [id, skill] : skills.by_id) {
-    if (skill.name() == name) {
+uint32_t KindNamed(const Content& content, std::string_view name) {
+  for (const auto& [id, kind] : content.monsters.kinds) {
+    if (kind.name() == name) {
       return id;
     }
   }
   return 0;
 }
 
-bool WriteSwordReel(const Content& content, const std::string& folder) {
-  Mixdown mixdown(content.skills);
-  std::ofstream order(folder + "/sword-order.txt");
-  float at = 0.5f;
-  for (const uint32_t id : Fighting(content.skills)) {
-    const skills::Skill& skill = content.skills.by_id.at(id);
-    order << absl::StrFormat("%6.2f  %s\n", at, skill.name());
-    mixdown.Use({.skill = id,
-                 .target = true,
-                 .substance = Substance::kBone,
-                 .yours = true},
-                at, {});
-    at += CastSeconds(content, skill, kSword) + kRest;
-  }
-  return order.good() && WriteWave(mixdown.mix(), folder + "/sword.wav");
+Stereo Steps(const Content& content, Ground ground, bool run) {
+  const Stage stage(
+      content, {{.id = 1,
+                 .you = true,
+                 .weapon = kSword,
+                 .acts = {{.kind = Act::Kind::kGo, .x = 60.0f, .run = run}}}});
+  return Render(content, stage, ground, 6.0f);
 }
 
-bool WriteWeaponReel(const Content& content, const std::string& folder) {
-  constexpr std::array<const char*, kArms.size()> kNames = {
-      "sword", "greatsword", "spear", "axe", "hammer", "staff"};
-  Mixdown mixdown(content.skills);
-  std::ofstream order(folder + "/weapons-order.txt");
-  float at = 0.5f;
-  for (const Arm arm : kArms) {
-    order << absl::StrFormat("%6.2f  %s\n", at,
-                             kNames[static_cast<std::size_t>(arm)]);
-    for (uint32_t id = content.skills.attack; id != 0;
-         id = content.skills.by_id.at(id).next()) {
-      mixdown.Use({.skill = id,
-                   .arm = arm,
-                   .target = true,
-                   .substance = Substance::kFlesh,
-                   .yours = true},
-                  at, {});
-      at += CastSeconds(content, content.skills.by_id.at(id), kSword);
+// Passes the listener at 3 m.
+Stereo Gallop(const Content& content) {
+  const Stage stage(
+      content, {{.id = 1, .you = true},
+                {.id = 1,
+                 .monster = true,
+                 .kind = KindNamed(content, "Wild Horse"),
+                 .x = -20.0f,
+                 .z = -3.0f,
+                 .acts = {{.kind = Act::Kind::kGo, .x = 30.0f, .z = -3.0f}}}});
+  return Render(content, stage, Ground::kGrass, 6.5f);
+}
+
+// Two basic attack combos.
+Stereo Combo(const Content& content, std::string_view target) {
+  Stage::Actor you = {.id = 1, .you = true, .weapon = kSword};
+  const float swing =
+      static_cast<float>(content.items.by_id.at(kSword).weapon().swing_ms()) /
+      1000.0f;
+  float at = 0.1f;
+  for (int time = 0; time < 2; ++time) {
+    for (uint32_t id = content.skills.attack; id != 0;) {
+      const skills::Skill& skill = content.skills.by_id.at(id);
+      you.acts.push_back(
+          {.from = at, .kind = Act::Kind::kCast, .skill = id, .target = 1});
+      at += swing * skill.effect().pace();
+      id = skill.next() == content.skills.attack ? 0 : skill.next();
     }
-    at += kRest;
   }
-  return order.good() && WriteWave(mixdown.mix(), folder + "/weapons.wav");
+  you.acts.push_back({.from = at});
+  const Stage stage(content, {you,
+                              {.id = 1,
+                               .monster = true,
+                               .kind = KindNamed(content, target),
+                               .z = -1.6f,
+                               .acts = {{.from = 0.0f}}}});
+  return Render(content, stage, Ground::kGrass, at + 0.8f);
 }
 
-bool WriteFight(const Content& content, const std::string& folder) {
-  struct Turn {
-    float at;
-    SkillUse use;
-    Heard heard;
-  };
-  std::vector<Turn> turns;
-  float at = 0.3f;
-  for (const std::string_view name :
-       {"Strike", "Return Cut", "Overhead Cut", "Phantom Rush",
-        "Tempest Flurry", "Kick", "Earthsplitter", "Skyrend",
-        "Severing Moon"}) {
-    const uint32_t id = Named(content.skills, name);
-    turns.push_back({.at = at,
-                     .use = {.skill = id,
-                             .target = true,
-                             .substance = Substance::kBone,
-                             .yours = true},
-                     .heard = {}});
-    at += CastSeconds(content, content.skills.by_id.at(id), kSword);
-  }
-  // Two skeletons attack from both sides.
-  const float end = at - 1.5f;
-  const SkillUse swing = {.skill = content.skills.attack};
-  for (float next = 0.9f; next < end; next += 0.9f) {
-    turns.push_back(
-        {.at = next, .use = swing, .heard = {.volume = 0.8f, .pan = -0.4f}});
-    turns.push_back({.at = next + 0.37f,
-                     .use = swing,
-                     .heard = {.volume = 0.8f, .pan = 0.5f}});
-  }
-  std::ranges::sort(turns, {}, &Turn::at);
-  Mixdown mixdown(content.skills);
-  for (const Turn& turn : turns) {
-    mixdown.Use(turn.use, turn.at, turn.heard);
-  }
-  return WriteWave(mixdown.mix(), folder + "/fight.wav");
+Stereo Cast(const Content& content, uint32_t skill) {
+  const Stage stage(content, {{.id = 1,
+                               .you = true,
+                               .weapon = kSword,
+                               .acts = {{.from = 0.1f,
+                                         .kind = Act::Kind::kCast,
+                                         .skill = skill,
+                                         .target = 1}}},
+                              {.id = 1,
+                               .monster = true,
+                               .kind = KindNamed(content, "Wild Horse"),
+                               .z = -1.6f}});
+  return Render(content, stage, Ground::kGrass, 4.0f);
 }
 
 }  // namespace
 
-bool Write(const Content& content, const std::vector<Entry>& entries,
-           const std::string& folder) {
+std::vector<Reel> Reels(const Content& content) {
+  constexpr std::array<std::string_view, kArms.size()> kArmNames = {
+      "sword", "greatsword", "spear", "axe", "hammer", "staff", "fist"};
+  constexpr std::array<std::pair<monsters::Material, std::string_view>, 3>
+      kHardNames = {{{monsters::BONE, "bone"},
+                     {monsters::PLATE, "armor"},
+                     {monsters::STONE, "stone"}}};
+  constexpr std::array<std::string_view, kGrounds.size()> kGroundNames = {
+      "grass", "sand", "rock", "snow", "ash", "stone", "water"};
+  std::vector<Reel> reels;
+  for (const Arm arm : kArms) {
+    const std::string_view name = kArmNames[static_cast<std::size_t>(arm)];
+    const uint32_t seed = 100 * (static_cast<uint32_t>(arm) + 1);
+    reels.push_back({absl::StrCat("miss-", name),
+                     [=] { return Hits(arm, std::nullopt, seed); }});
+    for (const auto& [material, on] : kHardNames) {
+      reels.push_back({absl::StrCat("hit-", name, "-", on),
+                       [=, hard = material] { return Hits(arm, hard, seed); }});
+    }
+  }
+  for (const Ground ground : kGrounds) {
+    for (const bool run : {false, true}) {
+      reels.push_back(
+          {absl::StrCat("steps-",
+                        kGroundNames[static_cast<std::size_t>(ground)],
+                        run ? "-run" : "-walk"),
+           [&content, ground, run] { return Steps(content, ground, run); }});
+    }
+  }
+  for (const auto& [id, skill] : content.skills.by_id) {
+    if (!skill.look().fx().empty() && !skill.effect().weapon()) {
+      reels.push_back(
+          {absl::StrCat("skill-",
+                        absl::StrReplaceAll(absl::AsciiStrToLower(skill.name()),
+                                            {{" ", "-"}, {"'", ""}})),
+           [&content, id = id] { return Cast(content, id); }});
+    }
+  }
+  for (const bool gold : {false, true}) {
+    reels.push_back({gold ? "pick-up-gold" : "pick-up-item", [gold] {
+                       Stereo reel;
+                       for (uint32_t take = 1; take <= 3; ++take) {
+                         Mix(reel.left, PickUp(gold, take), 0.8f * (take - 1),
+                             1.0f);
+                       }
+                       reel.right = reel.left;
+                       return reel;
+                     }});
+  }
+  reels.push_back({"hooves-grass-gallop", [&] { return Gallop(content); }});
+  for (const auto& [kind, on] :
+       {std::pair{"Wild Horse", "animal"}, std::pair{"Skeleton", "bone"},
+        std::pair{"Living Armor", "armor"}}) {
+    reels.push_back({absl::StrCat("combo-sword-", on),
+                     [&content, kind = kind] { return Combo(content, kind); }});
+  }
+  reels.push_back({"fight-20s", [&] {
+                     return Render(content,
+                                   Stage(content, MeadowsFight(content)),
+                                   Ground::kGrass, 20.0f);
+                   }});
+  return reels;
+}
+
+bool Write(const std::vector<Reel>& reels, const std::string& folder) {
   std::error_code error;
   std::filesystem::create_directories(folder, error);
   if (error) {
     return false;
   }
   SetTraceLogLevel(LOG_WARNING);
-  const auto started = std::chrono::steady_clock::now();
-  const SkillSounds sounds(content.skills);
-  const std::chrono::duration<float, std::milli> took =
-      std::chrono::steady_clock::now() - started;
-  std::size_t samples = 0;
-  for (const Stereo& clip : sounds.clips()) {
-    samples += clip.left.size();
-  }
-  std::cout << absl::StrFormat(
-      "%d clips of %.0f s in all, made in %.0f ms\n", sounds.clips().size(),
-      static_cast<float>(samples) / kRate, took.count());
-  for (const Entry& entry : entries) {
-    const std::string name =
-        absl::StrReplaceAll(absl::AsciiStrToLower(entry.name), {{" ", "-"}});
-    if (!WriteWave(entry.make(1), absl::StrCat(folder, "/", name, ".wav"))) {
+  for (const Reel& reel : reels) {
+    const Stereo sound = reel.make();
+    std::vector<float> both = Interleaved(sound.left, sound.right);
+    if (!ExportWave({.frameCount = static_cast<unsigned int>(sound.left.size()),
+                     .sampleRate = kRate,
+                     .sampleSize = 32,
+                     .channels = 2,
+                     .data = both.data()},
+                    absl::StrCat(folder, "/", reel.name, ".wav").c_str())) {
       return false;
     }
   }
-  return WriteSwordReel(content, folder) && WriteWeaponReel(content, folder) &&
-         WriteFight(content, folder);
+  return true;
 }
 
 }  // namespace nanommo::sounds

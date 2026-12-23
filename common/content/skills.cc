@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "absl/strings/str_cat.h"
+#include "google/protobuf/repeated_ptr_field.h"
 
 #include "common/content/checks.h"
 #include "common/content/glyphs.h"
@@ -110,6 +111,30 @@ absl::Status CheckArt(std::string_view name, const skills::Look& look) {
     }
   }
   return absl::OkStatus();
+}
+
+template <typename Entry>
+bool Unroll(google::protobuf::RepeatedPtrField<Entry>& entries) {
+  google::protobuf::RepeatedPtrField<Entry> all;
+  for (const Entry& entry : entries) {
+    all.Add()->CopyFrom(entry);
+    all.rbegin()->clear_repeat();
+    const skills::Repeat& repeat = entry.repeat();
+    const auto last = static_cast<int>(std::max(repeat.last(), 1u));
+    const int first = all.size() - last;
+    if (first < 0) {
+      return false;
+    }
+    for (uint32_t time = 1; time <= repeat.times(); ++time) {
+      for (int i = 0; i < last; ++i) {
+        Entry again = all[first + i];
+        again.set_at_ms(again.at_ms() + time * repeat.every_ms());
+        *all.Add() = std::move(again);
+      }
+    }
+  }
+  entries.Swap(&all);
+  return true;
 }
 
 }  // namespace
@@ -302,12 +327,24 @@ const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {
   return designed != skills.designs.end() ? &designed->second : nullptr;
 }
 
+bool Unroll(skills::Move& move) {
+  return Unroll(*move.mutable_keys()) &&
+         std::ranges::all_of(*move.mutable_tracks(), [](skills::Track& track) {
+           return Unroll(*track.mutable_places());
+         });
+}
+
 float Eased(skills::Ease ease, float t) {
   switch (ease) {
     case skills::SNAP:
       return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
     case skills::GATHER:
       return t * t * t;
+    case skills::SETTLE: {
+      constexpr float kPast = 1.70158f;
+      const float left = t - 1.0f;
+      return 1.0f + left * left * ((kPast + 1.0f) * left + kPast);
+    }
     default:
       return t * t * (3.0f - 2.0f * t);
   }

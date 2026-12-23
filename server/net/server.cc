@@ -2218,13 +2218,18 @@ void Server::Tick() {
   RecordEvents(happened);
   std::vector<std::size_t> in_land(Lands().size());
   std::vector<std::size_t> copies_of(Lands().size());
+  std::vector<std::size_t> living(Lands().size());
   for (const auto& [id, copy] : copies_.all()) {
     in_land[copy.land] += copy.world.players().size();
+    living[copy.land] += static_cast<std::size_t>(std::ranges::count_if(
+        copy.world.monsters(),
+        [](const auto& each) { return each.second.motion != Motion::kDead; }));
     ++copies_of[copy.land];
   }
   for (std::size_t land = 0; land < Lands().size(); ++land) {
     metrics_.SetPlayers(Lands()[land].name, in_land[land]);
     metrics_.SetCopies(Lands()[land].name, copies_of[land]);
+    metrics_.SetMonsters(Lands()[land].name, living[land]);
   }
   SaveChanged(kills);
   RenewLeases();

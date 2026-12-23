@@ -15,6 +15,7 @@ are made.
 | Metric | Labels | Measures |
 |---|---|---|
 | `nanommo_players_online` | `land` | Players online |
+| `nanommo_monsters` | `land` | Living monsters, all of which have an AI |
 | `nanommo_tick_duration_seconds` | | The tick (histogram) |
 | `nanommo_monsters_thinking`, `nanommo_monsters_duration_seconds` | | Monsters that thought in the last tick, and their time a tick |
 | `nanommo_broadcast_duration_seconds` | | Putting the worlds together and sending them, a tick |

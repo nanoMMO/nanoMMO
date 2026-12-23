@@ -9,6 +9,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -42,7 +43,30 @@ world::StoneWall FirstStoneWall() {
   wall.set_mortar(0x5F5A51FF);
   wall.set_moss(0x5E7A38FF);
   wall.set_moss_share(0.2f);
+  wall.set_uneven(0.7f);
+  wall.set_worn(0.4f);
+  wall.set_batter(0.2f);
+  wall.set_footing(0.6f);
+  wall.set_repairs(24.0f);
+  wall.set_buttresses(26.0f);
+  wall.set_drains(30.0f);
+  wall.set_brick(0xA8674CFF);
+  wall.set_tufts(0.6f);
+  wall.set_seed(4343);
   return wall;
+}
+
+world::Creeper FirstCreeper() {
+  world::Creeper creeper;
+  creeper.set_share(0.5f);
+  creeper.set_height(3.0f);
+  creeper.set_leaf(0.17f);
+  creeper.set_density(60.0f);
+  for (const uint32_t leaves : {0x2F5A2CFFu, 0x3F7336FFu, 0x5C8F3EFFu}) {
+    creeper.add_leaves(leaves);
+  }
+  creeper.set_stem(0x5B4634FF);
+  return creeper;
 }
 
 world::Tower FirstTower() {
@@ -273,6 +297,9 @@ int WayOf(const world::Building& building) {
 // Fields where 0 turns the feature off.
 bool CanBeZero(std::string_view field) {
   return field == "merlon" || field == "piers" || field == "moss_share" ||
+         field == "uneven" || field == "worn" || field == "batter" ||
+         field == "footing" || field == "repairs" || field == "buttresses" ||
+         field == "drains" || field == "tufts" || field == "share" ||
          field == "taper" || field == "roof" || field == "overhang" ||
          field == "chimney" || field == "jetty" || field == "crooked" ||
          field == "sweep" || field == "sag" || field == "passage";
@@ -646,6 +673,12 @@ world::Building Filled(const world::Building& building) {
 
 world::StoneWall Filled(const world::StoneWall& wall) {
   world::StoneWall filled = FirstStoneWall();
+  if (wall.has_creeper()) {
+    *filled.mutable_creeper() = FirstCreeper();
+    if (wall.creeper().leaves_size() > 0) {
+      filled.mutable_creeper()->clear_leaves();
+    }
+  }
   filled.MergeFrom(wall);
   return filled;
 }
@@ -815,6 +848,35 @@ float WallStops(const world::Town& town, int way) {
   return stops;
 }
 
+absl::Status CheckStoneWall(const world::StoneWall& wall,
+                            std::string_view what) {
+  if (absl::Status sizes = SizesAboveZero(wall, what); !sizes.ok()) {
+    return sizes;
+  }
+  const std::pair<std::string_view, float> shares[] = {
+      {"moss_share", wall.moss_share()},
+      {"uneven", wall.uneven()},
+      {"worn", wall.worn()},
+      {"creeper share", wall.creeper().share()}};
+  for (const auto& [field, share] : shares) {
+    if (!(share >= 0.0f && share <= 1.0f)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(what, " has a ", field, " of ", share,
+                       ", where a share is from 0 to 1"));
+    }
+  }
+  if (!(wall.batter() >= 0.0f && wall.batter() < wall.thickness())) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(what, " has a batter of ", wall.batter(),
+                     " m, which needs to be from 0 to its thickness of ",
+                     wall.thickness(), " m"));
+  }
+  if (wall.has_creeper()) {
+    return SizesAboveZero(wall.creeper(), absl::StrCat(what, "'s creeper"));
+  }
+  return absl::OkStatus();
+}
+
 std::string Described(const world::Building& building) {
   if (WayOf(building) >= 0) {
     return absl::StrCat(KindOf(building), " at its ",
@@ -828,15 +890,10 @@ absl::Status CheckBuildings(const world::Land& land) {
   const std::string_view name = land.name();
   const world::Town& town = land.town();
   if (town.has_stone_wall()) {
-    const world::StoneWall wall = Filled(town.stone_wall());
-    const std::string what = absl::StrCat(name, "'s stone wall");
-    if (const absl::Status sizes = SizesAboveZero(wall, what); !sizes.ok()) {
-      return sizes;
-    }
-    if (wall.moss_share() > 1.0f) {
-      return absl::InvalidArgumentError(
-          absl::StrCat(what, " has a moss_share of ", wall.moss_share(),
-                       ", where a share is from 0 to 1"));
+    if (const absl::Status wall = CheckStoneWall(
+            Filled(town.stone_wall()), absl::StrCat(name, "'s stone wall"));
+        !wall.ok()) {
+      return wall;
     }
   }
   std::vector<world::Building> filled;

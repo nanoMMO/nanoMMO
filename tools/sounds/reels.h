@@ -1,7 +1,6 @@
 #ifndef NANOMMO_TOOLS_SOUNDS_REELS_H_
 #define NANOMMO_TOOLS_SOUNDS_REELS_H_
 
-#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -11,16 +10,19 @@
 
 namespace nanommo::sounds {
 
-struct Entry {
+/// Audio scene rendered through the game mixer.
+struct Reel {
+  /// File name without extension.
   std::string name;
-  /// Renders a variation from a seed.
-  std::function<Stereo(uint32_t)> make;
+  std::function<Stereo()> make;
 };
 
-/// Writes the entries and reels as WAV files, without an audio device. False on
-/// an I/O error.
-bool Write(const Content& content, const std::vector<Entry>& entries,
-           const std::string& folder);
+/// One reel per pair of weapon and hard material, per ground and per skill,
+/// plus combos and a fight.
+std::vector<Reel> Reels(const Content& content);
+
+/// Exports the reels as WAV without an audio device. False on an I/O error.
+bool Write(const std::vector<Reel>& reels, const std::string& folder);
 
 }  // namespace nanommo::sounds
 

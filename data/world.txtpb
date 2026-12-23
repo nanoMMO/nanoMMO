@@ -145,14 +145,21 @@ lands {
     stone_wall {
       height: 5.7
       thickness: 1.4
-      merlon: 0
+      merlon: 0.75
       piers: 1.1
       block: 1.1
       course: 0.54
       stone: 0x8A857BFF
       mortar: 0x5E5A54FF
       moss: 0x5F7442FF
-      moss_share: 0.4
+      moss_share: 0.55
+      worn: 0.5
+      creeper { share: 0.58 height: 3.2 }
+      verges { plant: "fern" spacing: 2.6 }
+      verges { plant: "tussock" spacing: 2.2 }
+      verges { plant: "daisy" spacing: 1.6 }
+      verges { plant: "poppy" spacing: 4 }
+      verges { plant: "lupin" spacing: 4.5 }
     }
     # Snow cover of the roofs, [0, 1]. Seasonal.
     snow: 0.56

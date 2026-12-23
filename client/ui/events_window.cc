@@ -40,7 +40,8 @@ bool IsEvent(const protocol::Chat& line) {
          line.channel() != protocol::CHANNEL_NEARBY;
 }
 
-void DrawEvent(const protocol::Chat& line, const Content& content, bool right) {
+void DrawEvent(const protocol::Chat& line, const Content& content,
+               looks::Strips& strips, bool right) {
   std::string text =
       line.has_message() ? Translated(line.message(), content) : line.text();
   const bool land = line.channel() == protocol::CHANNEL_LAND;
@@ -64,6 +65,7 @@ void DrawEvent(const protocol::Chat& line, const Content& content, bool right) {
     const float x = right ? at.x + across - side : at.x;
     looks::DrawItemTile(ImGui::GetWindowDrawList(), {x, at.y},
                         {x + side, at.y + side}, item);
+    strips.Skip();
     ImGui::SetCursorScreenPos(
         {right ? at.x : at.x + beside,
          at.y + (side - ImGui::GetTextLineHeight()) / 2.0f});
@@ -100,25 +102,29 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
              hovered ? 0.94f : 0.25f);
-  ImGui::BeginChild("Lines");
+  ImGui::BeginChild("Lines", {0.0f, 0.0f}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   looks::Strips strips(
       ImGui::GetWindowDrawList(),
       !hovered ? looks::Strips::Behind::kAll : looks::Strips::Behind::kNone);
   for (const protocol::Chat& line : lines) {
     if (IsEvent(line)) {
       strips.Next();
-      DrawEvent(line, content, true);
+      DrawEvent(line, content, strips, true);
     }
   }
   strips.End();
   if (!hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
-    looks::Dusk({place.min.x - Ui(110.0f), place.min.y - Ui(110.0f)},
-                ImGui::GetIO().DisplaySize, {1.0f, 0.72f}, 0.62f);
+    const float top = ImGui::GetWindowPos().y;
+    looks::Dusk({place.min.x, top},
+                {place.max.x, top + std::min(ImGui::GetCursorPosY(),
+                                             ImGui::GetWindowHeight())},
+                0.8f);
   }
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
-  looks::FadeTopEdge();
+  looks::ShowMore();
   ImGui::EndChild();
   EndPanel();
 }

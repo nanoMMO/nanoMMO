@@ -324,8 +324,8 @@ its worlds from three or four datagrams to one
 ### Drops
 
 What lies on the ground doesn't move, and it goes over TLS in `World.drops` when it changes, apart from
-the worlds, to a client with `Hello.drops`. A drop that lies still is left out of the
-comparisons that a server makes per client.
+the worlds, to a client with `Hello.drops`. A drop that lies still is left out of the comparisons that
+a server makes per client.
 
 | Message | Field | What |
 |---|---|---|

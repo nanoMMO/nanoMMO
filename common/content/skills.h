@@ -59,7 +59,11 @@ inline bool NeedsTarget(const skills::Effect& effect) {
 /// Looks in by_id and designs. nullptr if unknown.
 const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id);
 
-/// t and the result are in [0, 1].
+/// Writes out the repeats of the keys and of the places. False for a repeat of
+/// more entries than there are before it.
+bool Unroll(skills::Move& move);
+
+/// t is in [0, 1], and so is the result except with SETTLE, which peaks at 1.1.
 float Eased(skills::Ease ease, float t);
 
 /// Meters the skill's strides have moved the player forward after `ms`.

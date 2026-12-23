@@ -10,14 +10,15 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
-#include "client/sound/synth.h"
 
 namespace nanommo {
 
-/// The pan goes from -1, the left, to 1, the right.
+/// Pan in [-1, 1], left to right.
 struct Heard {
   float volume = 1.0f;
   float pan = 0.0f;
+  /// Meters.
+  float away = 0.0f;
 };
 
 /// In meters. It's at full volume up to kNear and silent past kFar.
@@ -26,28 +27,6 @@ constexpr float kFar = 40.0f;
 
 /// right is the camera's right.
 Heard Hear(Vector3 source, Vector3 ears, Vector3 right);
-
-/// Varies a sound that's heard again and again.
-class Variety {
- public:
-  struct Take {
-    int take = 0;
-    /// Where 2 is an octave up.
-    float pitch = 1.0f;
-    float volume = 1.0f;
-  };
-
-  /// The pitch can be off either way, and the volume down.
-  Variety(uint32_t seed, float pitch_spread, float volume_spread);
-
-  Take Next(int takes);
-
- private:
-  Noise noise_;
-  float pitch_spread_;
-  float volume_spread_;
-  int last_ = -1;
-};
 
 /// The times its clip has looped, and how far into a loop each foot comes down.
 struct Gait {

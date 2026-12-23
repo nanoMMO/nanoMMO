@@ -42,6 +42,17 @@ TEST(Metrics, KeepsTicksOverTheBudgetApart) {
   EXPECT_TRUE(Has(text, R"(nanommo_tick_duration_seconds_bucket{le="0.5"} 2)"));
 }
 
+TEST(Metrics, KeepsTheMonstersOfEachLand) {
+  nanommo::Metrics metrics;
+  metrics.SetMonsters("Meadows", 310);
+  metrics.SetMonsters("Crypt", 42);
+  metrics.SetMonsters("Meadows", 309);
+  const std::string text = Scrape(metrics);
+
+  EXPECT_TRUE(Has(text, R"(nanommo_monsters{land="Meadows"} 309)"));
+  EXPECT_TRUE(Has(text, R"(nanommo_monsters{land="Crypt"} 42)"));
+}
+
 TEST(Metrics, KeepsHowManyMonstersThoughtAndHowLongTheyTook) {
   nanommo::Metrics metrics;
   metrics.ObserveMonsters(247, std::chrono::microseconds(300));

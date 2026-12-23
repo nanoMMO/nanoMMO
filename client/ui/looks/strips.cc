@@ -26,14 +26,16 @@ Strips::Strips(ImDrawList* draw, Behind behind) : draw_(draw), behind_(behind) {
     splitter_.Split(draw_, 2);
     splitter_.SetCurrentChannel(draw_, 1);
   }
-  first_ = draw_->VtxBuffer.Size;
 }
 
 void Strips::Next(bool named) {
   Lay();
+  first_ = draw_->VtxBuffer.Size;
   top_ = ImGui::GetCursorScreenPos().y;
   named_ = named;
 }
+
+void Strips::Skip() { first_ = draw_->VtxBuffer.Size; }
 
 void Strips::End() {
   Lay();
@@ -68,7 +70,8 @@ void Strips::Shade(int first, int last) {
 void Strips::Lay() {
   const int last = draw_->VtxBuffer.Size;
   const int first = std::exchange(first_, last);
-  if (behind_ == Behind::kNone || (behind_ == Behind::kNamed && !named_)) {
+  if (first < 0 || behind_ == Behind::kNone ||
+      (behind_ == Behind::kNamed && !named_)) {
     return;
   }
   std::map<int, ImVec2> rows;

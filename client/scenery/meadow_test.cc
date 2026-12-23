@@ -71,7 +71,7 @@ TEST(Meadow, ThinsUnderTreesAsItsShadeSays) {
   }
 }
 
-TEST(Meadow, KnowsHowFarTheWoodOfTheNearestTreeIs) {
+TEST(Meadow, KnowsHowFarTheNearestTreeOrStoneWallIs) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const Sown sown = Sow(world, 0);
   ASSERT_FALSE(sown.terrain.trees().empty());
@@ -85,8 +85,25 @@ TEST(Meadow, KnowsHowFarTheWoodOfTheNearestTreeIs) {
           std::min(nearest, std::hypot(x - tree.x, z - tree.z) -
                                 0.75f * nanommo::Terrain::TrunkReach(tree));
     }
+    const nanommo::Town& town = sown.terrain.shape().town;
+    if (std::min(std::abs(x), std::abs(z)) > town.way_in / 2.0f) {
+      const float past = std::hypot(x, z) - sown.terrain.TownEdge(x, z);
+      nearest = std::min(
+          nearest, past < 0.0f ? -town.wall_in - past : past - town.wall_out);
+    }
     ASSERT_NEAR(spot.wood, std::max(nearest, 0.0f), 1e-3f) << x << " " << z;
   });
+}
+
+TEST(Meadow, GrowsUpToAStoneWall) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const Sown sown = Sow(world, 0);
+  int beside = 0;
+  Each(sown.meadow, [&](const nanommo::Meadow::Spot& spot, float x, float z) {
+    const float past = std::hypot(x, z) - sown.terrain.TownEdge(x, z);
+    beside += past > 0.7f && past < 1.2f && spot.cover > 0.3f;
+  });
+  EXPECT_GT(beside, 25);
 }
 
 TEST(Meadow, KeepsOffRoads) {

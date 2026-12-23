@@ -36,8 +36,8 @@ void CutOver(ImDrawList* draw, std::string_view icon, ImVec2 centre, float size,
 void GlyphOver(ImDrawList* draw, uint32_t code, ImVec2 centre, float size,
                ImU32 color);
 
-/// Dark gradient behind HUD text. anchor is its center, a fraction of the box.
-void Dusk(ImVec2 min, ImVec2 max, ImVec2 anchor, float strength);
+/// Still smoke behind HUD text, which fades out within 24 points of the box.
+void Dusk(ImVec2 min, ImVec2 max, float strength);
 
 void FadeSince(ImDrawList* draw, int vertex, float alpha);
 
@@ -68,8 +68,9 @@ void Stir(bool busy, float seconds);
 /// HUD activity, 0 when quiet to 1.
 float Stirred();
 
-/// Fades the top edge of scrolled content. Call right before EndChild().
-void FadeTopEdge();
+/// Stands in for a scroll bar. Fades the content and draws an arrow at an edge
+/// that has more beyond it. Call right before EndChild().
+void ShowMore();
 
 }  // namespace nanommo::looks
 

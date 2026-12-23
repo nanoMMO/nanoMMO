@@ -201,6 +201,32 @@ absl::Status CheckFlyers(const world::Flyers& flyers,
   return absl::OkStatus();
 }
 
+// The plants along the foot of the town's wall are the biome's.
+absl::Status CheckVerges(const world::World& world, const world::Land& land) {
+  for (const world::Verge& verge : land.town().stone_wall().verges()) {
+    if (!(verge.spacing() > 0.0f)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          land.name(), "'s stone wall has \"", verge.plant(), "\" each ",
+          verge.spacing(), " m along it, which needs to be above 0"));
+    }
+    const bool known =
+        std::ranges::any_of(world.biomes(), [&](const world::Biome& biome) {
+          return biome.name() == land.biome() &&
+                 std::ranges::any_of(biome.plants(),
+                                     [&](const world::Plant& plant) {
+                                       return plant.name() == verge.plant();
+                                     });
+        });
+    if (!known) {
+      return absl::InvalidArgumentError(
+          absl::StrCat(land.name(), "'s stone wall has \"", verge.plant(),
+                       "\" along it, which is none of the plants of the ",
+                       land.biome(), " biome"));
+    }
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::Status CheckPlants(const world::World& world) {
@@ -229,6 +255,9 @@ absl::Status CheckPlants(const world::World& world) {
     }
   }
   for (const world::Land& land : world.lands()) {
+    if (absl::Status checked = CheckVerges(world, land); !checked.ok()) {
+      return checked;
+    }
     for (const world::Road& road : land.roads()) {
       if (road.through_size() < 2 || !(road.width() > 0.0f)) {
         return absl::InvalidArgumentError(absl::StrCat(

@@ -1,5 +1,6 @@
 #include "client/figures/fx.h"
 
+#include <cstdint>
 #include <memory>
 #include <string_view>
 #include <utility>
@@ -85,6 +86,35 @@ constexpr std::string_view kNova = R"pb(
     }
   }
 )pb";
+
+TEST_F(FxTest, TellsOfABlowOnTheFrameItLands) {
+  const std::unique_ptr<Fx> fx = Of(R"pb(
+    skills {
+      id: 1
+      name: "Kick"
+      level: 1
+      effect { damage: 9 reach: 2 cast_ms: 900 hit_ms: 300 }
+      look { fx { kind: GLOW for_ms: 800 size: 1 } }
+    }
+  )pb");
+  const Figure wolf = {
+      .id = 7, .monster = true, .position = {0.0f, 0.0f, 1.0f}};
+  const auto update = [&](float time, float seconds) {
+    Figure player = Casting(1, time);
+    player.target = 7;
+    fx->Update({player, wolf}, seconds);
+  };
+  update(0.0f, 0.0f);
+  update(0.29f, 0.29f);
+  EXPECT_TRUE(fx->TakeContacts().empty());
+
+  update(0.31f, 0.02f);
+
+  const std::vector<nanommo::Contact> contacts = fx->TakeContacts();
+  ASSERT_EQ(contacts.size(), 1u);
+  EXPECT_EQ(contacts[0].struck, std::vector<uint32_t>{7});
+  EXPECT_TRUE(fx->TakeContacts().empty());
+}
 
 TEST_F(FxTest, StaysForAsLongAsItsArtDoes) {
   const std::unique_ptr<Fx> fx = Of(kNova);

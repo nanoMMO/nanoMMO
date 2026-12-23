@@ -49,7 +49,8 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
   const float foot = page.max.y - (page.small ? 0.0f : Ui(110.0f));
   const float wide = page.wide() * 0.6f;
   ImGui::SetCursorScreenPos(page.min);
-  ImGui::BeginChild("##skills", {wide, foot - page.min.y});
+  ImGui::BeginChild("##skills", {wide, foot - page.min.y}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   if (learnt.empty()) {
     looks::Say(draw, fonts.text, Ui(21.0f), ImGui::GetCursorScreenPos(),
@@ -132,6 +133,7 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
     ImGui::SetCursorScreenPos({at.x, at.y + Ui(38.0f)});
     grid(emotes, wide / 9.0f, Ui(40.0f), Ui(17.0f));
   }
+  looks::ShowMore();
   ImGui::EndChild();
   MenuPage rest = page;
   rest.min.x += page.wide() * 0.66f;

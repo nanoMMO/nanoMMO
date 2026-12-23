@@ -36,6 +36,8 @@ namespace nanommo {
 namespace {
 
 constexpr float kRimmed = 1.0f;
+// A cloak, which is shaded as a figure above 0.5, with less gleam.
+constexpr float kClothRimmed = 0.6f;
 // Seconds.
 constexpr float kSplashing = 0.3f;
 
@@ -437,6 +439,7 @@ void Renderer::UseShaders() {
   }
   stone_at_ = GetShaderLocation(cube_shader_, "stone");
   ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
+  rimmed_at_ = GetShaderLocation(cube_shader_, "rimmed");
   for (const Shader& shader :
        {cube_shader_, character_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
@@ -596,8 +599,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const Survey survey(terrain, own, land);
   const GroundPaint paint(terrain, look, BiomeOf(land), survey);
   if (!BiomeOf(land).plants().empty()) {
-    undergrowth_ =
-        std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land));
+    undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
+                                                 own.town());
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
@@ -900,6 +903,7 @@ void Renderer::Scatter(const Figure& figure) {
 void Renderer::Animate(float seconds) {
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
+  contacts_ = fx_->TakeContacts();
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
   fx_->Hold(figures_);
@@ -2271,7 +2275,11 @@ void Renderer::DrawPosed(const Figure& figure) const {
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color);
     if (parts_.cloaks) {
+      constexpr float kNone = 0.0f;
+      SetShaderValue(cube_shader_, rimmed_at_, &kClothRimmed,
+                     SHADER_UNIFORM_FLOAT);
       cloaks_->Draw(figure, color);
+      SetShaderValue(cube_shader_, rimmed_at_, &kNone, SHADER_UNIFORM_FLOAT);
     }
     return;
   }

@@ -9,6 +9,87 @@ message Offset {
   float z = 3;
 }
 
+// Elliptical cross-section of a shell, in meters.
+message Ring {
+  // Joint at the center, which the ring moves with. Empty for the part's bone.
+  string bone = 1;
+  Offset at = 2;
+  // Half the extent. Across and from front to back for an upright shell, from
+  // front to back and up for one along an arm.
+  float width = 3;
+  // 0 for `width`.
+  float depth = 4;
+  // Second joint, and its share of the motion in [0, 1].
+  string with = 5;
+  float share = 6;
+  // Points on the right follow the right-hand joint of `with`, as the skirt of
+  // a coat follows both thighs.
+  bool split = 7;
+  // Shift along the axis at `facing`. The opposite side shifts the other way.
+  float tilt = 8;
+  // Color down to the next ring. 0 for the part's color.
+  uint32 color = 9;
+}
+
+// Strip that lies on a shell and bends with it.
+message Strap {
+  // Degrees from `facing`, away from the middle of the body. To the left on the
+  // spine, and to the front on an arm.
+  float from_turn = 1;
+  // Index of a ring, where 1.5 is halfway between the second and the third.
+  float from_ring = 2;
+  float to_turn = 3;
+  float to_ring = 4;
+  // 0 for studs alone.
+  float width = 5;
+  float height = 6;
+  uint32 color = 7;
+  // Fractions of the length, [0, 1].
+  repeated float buckles = 8;
+  uint32 studs = 9;
+  // Radius of a stud. 0 for a default.
+  float stud = 10;
+  uint32 metal = 11;
+}
+
+// Surface through rings, open at both ends. Lengths in meters.
+//
+//   rings[0]   .--rim--.
+//             (         )   sweep, centered on `facing`
+//   rings[1]   \-------/    lames overlap downward by `flare`
+//   rings[2]     `-.-`      point
+message Shell {
+  repeated Ring rings = 1;
+  // Direction of the middle of the sweep. Unset for the front.
+  Offset facing = 2;
+  // Degrees. 0 for closed.
+  float sweep = 3;
+  // 0 for a single face, for what lies on the body.
+  float thickness = 4;
+  // Segments round. 0 for one per 30 degrees.
+  uint32 sides = 5;
+  // Number of overlapping plates along the axis. 0 for one.
+  uint32 lames = 6;
+  // Distance of each lower edge from the surface.
+  float flare = 7;
+  // Extension of the upper and the lower edge in the middle of the sweep.
+  // Negative for a notch.
+  float peak = 8;
+  float point = 9;
+  // Height of a ridge down the middle of the sweep.
+  float ridge = 10;
+  // Depth of every second column, for folds and quilting.
+  float pleat = 11;
+  // Variation of the brightness between faces, [0, 1].
+  float mottle = 12;
+  // Width and color of the band along the open edges.
+  float rim = 13;
+  uint32 rim_color = 14;
+  // Inner color. 0 for a darker shade of the outer one.
+  uint32 lining = 15;
+  repeated Strap straps = 16;
+}
+
 // Primitive attached to a bone. Lengths are for a figure 1.8 m tall.
 message Part {
   enum Shape {
@@ -16,6 +97,8 @@ message Part {
     // Capsule with two radii.
     SHAPE_LIMB = 1;
     SHAPE_BALL = 2;
+    // Curved plate or tube, described by `shell`.
+    SHAPE_SHELL = 3;
   }
   Shape shape = 1;
   // Name of a joint in the rig, such as "LeftArm".
@@ -36,6 +119,7 @@ message Part {
   bool mirrored = 12;
   // Unused. Kept because ClientHash() of older servers includes it.
   bool flush = 13;
+  Shell shell = 14;
 }
 
 // Parameters of procedural hair. Unit is the head radius, from the head's

@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <ctime>
 #include <iostream>
-#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -23,16 +22,19 @@
 namespace nanommo {
 namespace {
 
-std::unique_ptr<Soundboard> MakeSoundboard(const AudioDevice& audio,
-                                           const Content& content) {
-  return std::make_unique<Soundboard>(
-      audio, content.skills, LoadMono(SoundsFolder() + "/teleport.ogg"));
-}
+// Time budget per frame for rendering takes without a worker thread, in
+// seconds.
+constexpr float kWork = 0.004f;
+
+#if defined(__EMSCRIPTEN__)
+constexpr Takes::On kMade = Takes::On::kWork;
+#else
+constexpr Takes::On kMade = Takes::On::kThread;
+#endif
 
 }  // namespace
 
 Sounds::Sounds(const Content& content) {
-  Learn(content);
   absl::StatusOr<std::unique_ptr<AudioDevice>> audio = AudioDevice::Create();
   if (!audio.ok()) {
     std::cerr << "nanommo client: " << audio.status() << "\n";
@@ -43,73 +45,46 @@ Sounds::Sounds(const Content& content) {
   if (!songs_.empty()) {
     playlist_.emplace(songs_.size(), static_cast<uint32_t>(std::time(nullptr)));
   }
-  soundboard_ = MakeSoundboard(*audio_, content);
+  Open(content);
   ambience_ =
       std::make_unique<Ambience>(static_cast<uint32_t>(std::time(nullptr)));
   UseRecordings(*ambience_);
   ambience_stream_ = Stream::Open(*audio_);
 }
 
+void Sounds::Open(const Content& content) {
+  output_.reset();
+  soundboard_ = std::make_unique<Soundboard>(
+      content, kMade, LoadMono(SoundsFolder() + "/teleport.ogg"));
+  output_ = Output::Open(*audio_, soundboard_->mixer());
+}
+
 void Sounds::Reload(const Content& content) {
   if (audio_) {
-    soundboard_ = MakeSoundboard(*audio_, content);
-  }
-  Learn(content);
-}
-
-void Sounds::Learn(const Content& content) {
-  arms_.clear();
-  for (const auto& [id, item] : content.items.by_id) {
-    if (item.has_weapon()) {
-      arms_[id] = ArmOf(item.look());
-    }
-  }
-  foes_.clear();
-  for (const auto& [id, kind] : content.monsters.kinds) {
-    casts_.Swings(id, kind.look().swing(), kind.fight().swing_ms());
-    const auto held = arms_.find(kind.look().holds());
-    foes_[id] = {.substance = SubstanceOf(kind.look()),
-                 .arm = held != arms_.end() ? held->second : Arm::kSword};
-  }
-  blows_.clear();
-  for (const auto& [id, skill] : content.skills.by_id) {
-    if (const std::vector<float> blows = BlowsOf(skill); !blows.empty()) {
-      blows_[id] = blows.front();
-    }
+    Open(content);
   }
 }
 
-SkillUse Sounds::UseOf(const Figure& figure,
-                       const std::vector<Figure>& figures) const {
-  SkillUse use = {.skill = figure.to_skill,
-                  .target = figure.target != 0 || figure.target_player != 0,
-                  .yours = figure.you};
-  if (figure.monster) {
-    const auto foe = foes_.find(figure.kind);
-    if (foe != foes_.end()) {
-      use.arm = foe->second.arm;
-    }
-    // Monsters swing at their own speed, so the delay comes from figure.hit.
-    const auto blow = blows_.find(figure.to_skill);
-    if (blow != blows_.end()) {
-      use.in = std::max(figure.hit - blow->second, 0.0f);
-    }
-    return use;
-  }
-  if (const auto held = arms_.find(figure.weapon); held != arms_.end()) {
-    use.arm = held->second;
-  }
-  if (figure.target_player != 0) {
-    use.substance = Substance::kFlesh;
-  }
-  for (const Figure& other : figures) {
-    if (other.monster && figure.target != 0 && other.id == figure.target) {
-      const auto foe = foes_.find(other.kind);
-      use.substance =
-          foe != foes_.end() ? foe->second.substance : Substance::kFlesh;
-    }
-  }
-  return use;
+void Sounds::HearFigures(Renderer& renderer, const Terrain& terrain, int land,
+                         Vector3 here, Vector3 right) {
+  const auto ground = [&](const Figure& figure) {
+    return GroundAt(terrain, land,
+                    {.x = figure.position.x,
+                     .z = figure.position.z,
+                     .storey = figure.storey});
+  };
+  const auto you = std::ranges::find_if(renderer.figures(), &Figure::you);
+  const bool hall =
+      you != renderer.figures().end() && ground(*you) == Ground::kStone;
+  soundboard_->Hear(
+      {.figures = renderer.figures(),
+       .contacts = renderer.contacts(),
+       .gait = [&](const Figure& figure) { return renderer.GaitOf(figure); },
+       .ground = ground,
+       .ears = here,
+       .right = right,
+       .space = hall ? Space::kHall : Space::kOpen},
+      GetFrameTime());
 }
 
 void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
@@ -120,32 +95,7 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
   }
   const Vector3 right = Vector3Normalize(
       Vector3CrossProduct(Vector3Subtract(eye.target, eye.position), eye.up));
-  std::map<uint64_t, Gait> gaits;
-  std::map<uint64_t, const Figure*> walking;
-  for (const Figure& figure : renderer.figures()) {
-    if (const std::optional<Gait> gait = renderer.GaitOf(figure)) {
-      gaits[Who(figure)] = *gait;
-      walking[Who(figure)] = &figure;
-    }
-  }
-  for (const uint64_t who : footsteps_.Update(gaits)) {
-    const Vector3& at = walking.at(who)->position;
-    soundboard_->Step(
-        GroundAt(terrain, land,
-                 {.x = at.x, .z = at.z, .storey = walking.at(who)->storey}),
-        nanommo::Hear(at, here, right));
-  }
-  for (const Figure& figure : casts_.Update(renderer.figures())) {
-    soundboard_->Skill(UseOf(figure, renderer.figures()),
-                       nanommo::Hear(figure.position, here, right));
-  }
-  for (const Figure& figure : renderer.figures()) {
-    const Stow& stow = figure.stows[0];
-    if (stow.changed && figure.weapon != 0) {
-      soundboard_->Slide(!stow.hung(),
-                         nanommo::Hear(figure.position, here, right));
-    }
-  }
+  HearFigures(renderer, terrain, land, here, right);
   bool by_water = false;
   for (const auto& [dx, dz] : {std::pair{0.0f, 0.0f},
                                {8.0f, 0.0f},
@@ -242,8 +192,8 @@ void Sounds::Play(float seconds, bool in_world, bool covering, int land,
     });
   }
   if (soundboard_) {
-    soundboard_->set_volume(Gain(sound.effects));
-    soundboard_->Update(seconds);
+    output_->SetVolume(Gain(sound.effects));
+    soundboard_->takes().Work(kWork);
     switch (passage_.Update(covering, in_world)) {
       case Passage::Cue::kDeparture:
         soundboard_->Departure();

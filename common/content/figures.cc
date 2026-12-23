@@ -20,6 +20,37 @@ std::string ToTheRight(std::string bone) {
   return bone;
 }
 
+absl::Status CheckShell(const figures::Part& part) {
+  const figures::Shell& shell = part.shell();
+  const auto wrong = [&](std::string_view what) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("a shell on the ", part.bone(), " ", what));
+  };
+  if (shell.rings_size() < 2) {
+    return wrong("needs two rings");
+  }
+  for (const figures::Ring& ring : shell.rings()) {
+    if (ring.width() <= 0.0f || ring.depth() < 0.0f) {
+      return wrong("has a ring without a width");
+    }
+    if (ring.share() < 0.0f || ring.share() > 1.0f ||
+        (ring.share() > 0.0f && ring.with().empty())) {
+      return wrong("shares a ring with no joint, or by more than all of it");
+    }
+  }
+  const auto last = static_cast<float>(shell.rings_size() - 1);
+  for (const figures::Strap& strap : shell.straps()) {
+    if (std::min(strap.from_ring(), strap.to_ring()) < 0.0f ||
+        std::max(strap.from_ring(), strap.to_ring()) > last) {
+      return wrong("has a strap past its rings");
+    }
+    if (strap.width() <= 0.0f && strap.studs() == 0) {
+      return wrong("has a strap without a width");
+    }
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
 
 absl::Status CheckPart(const figures::Part& part) {
@@ -42,6 +73,8 @@ absl::Status CheckPart(const figures::Part& part) {
             absl::StrCat("a ball on the ", bone, " needs a size each way"));
       }
       return absl::OkStatus();
+    case figures::Part::SHAPE_SHELL:
+      return CheckShell(part);
     default:
       return absl::InvalidArgumentError(
           absl::StrCat("a part on the ", bone, " has no shape"));
@@ -110,6 +143,17 @@ std::vector<figures::Part> Unfold(
     right.set_to(ToTheRight(part.to()));
     right.mutable_from_offset()->set_x(-part.from_offset().x());
     right.mutable_to_offset()->set_x(-part.to_offset().x());
+    if (part.has_shell()) {
+      figures::Shell& shell = *right.mutable_shell();
+      if (shell.has_facing()) {
+        shell.mutable_facing()->set_x(-shell.facing().x());
+      }
+      for (figures::Ring& ring : *shell.mutable_rings()) {
+        ring.set_bone(ToTheRight(ring.bone()));
+        ring.set_with(ToTheRight(ring.with()));
+        ring.mutable_at()->set_x(-ring.at().x());
+      }
+    }
     unfolded.push_back(right);
   }
   return unfolded;

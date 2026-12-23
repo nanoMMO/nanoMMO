@@ -22,7 +22,7 @@ custom CSS or an npm build.
   with a button that marks one handled. It's for an account logged in with `admin` set (V20), which
   the `admin` gate in `AppServiceProvider` checks, and the nav shows it a Reports link. An admin is
   set in MySQL, with `UPDATE accounts SET admin = TRUE WHERE username = 'alice'`.
-- `/shop` sells the items in `web/config/shop.php`, pets, cloaks and a horse among them, by their ids in `data/items.txtpb`, to a logged-in
+- `/shop` sells the items in `web/config/shop.php`, pets, cloaks, armor and a horse among them, by their ids in `data/items.txtpb`, to a logged-in
   account for one of its characters. There are no real payments. A price is gold, which lives in the
   bag that the world server holds and saves over MySQL's copy, where a value the website wrote would be
   lost. A purchase locks the character's row, checks its gold in MySQL less what its waiting deliveries

@@ -217,8 +217,7 @@ bool DrawPickUp(const std::vector<LyingDrop>& reached, const ItemTable& items,
   if (touch) {
     DrawPanel(draw, min, max, 0.85f);
   } else {
-    looks::Dusk({min.x - Ui(40.0f), min.y - Ui(14.0f)},
-                {max.x + Ui(40.0f), max.y + Ui(14.0f)}, {0.5f, 0.5f}, 0.55f);
+    looks::Dusk(min, max, 0.55f);
   }
   float x = min.x + pad.x;
   const float y = min.y + pad.y;

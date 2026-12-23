@@ -121,11 +121,14 @@ Each side reads its own copy, which a client and a world have to agree on. A wor
 `ClientHash`, a 64-bit FNV-1a [hash](https://algs4.cs.princeton.edu/34hash/) over the deterministic
 serialization of what the client reads, which covers the following.
 
-- The figures and the rig, which draw characters the same on both.
+- The figures and the rig, which draw characters the same on both. A rig's `idle` and `idles` stay out,
+  since the client alone plays them ([Idles](characters.md#idles)).
 - Items without their `weapon`.
 - Monster kinds' ids, names, looks, skills without `damage`, `cooldown_ms` and `range`, and phase
-  start health, with the monsters' bodies and rigs. A body's `pieces` and `falls_apart` stay out,
-  since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)).
+  start health, with the monsters' bodies and rigs. A body's `pieces`, `falls_apart` and `idles` stay
+  out, since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)) and plays
+  the idles, and so does the `material` of a body or a look
+  ([Monsters](monsters.md#what-a-monster-is-made-of)).
 - NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
 - Quests, recipes, factions and the campus file in full.
 - Skills and parts without their `effect`, and the skills' `fishing` poses.
