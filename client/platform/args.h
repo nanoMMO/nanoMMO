@@ -8,14 +8,14 @@
 
 namespace nanommo {
 
-/// What the client is started with.
+/// Startup options of the client.
 struct Args {
   std::optional<std::string> host;
   bool udp = true;
   bool offline = false;
   std::optional<std::string> watch;
   std::string land;
-  /// From --pack, a sealed content pack to read in place of the content folder.
+  /// --pack, an encrypted content pack to read instead of the content folder.
   std::optional<std::string> pack;
 
   bool operator==(const Args&) const = default;
@@ -23,17 +23,19 @@ struct Args {
 
 inline constexpr std::string_view kThisComputer = "localhost";
 
-/// The Android emulator's name for the computer it runs on.
+/// The host's loopback address as seen from the Android emulator.
 inline constexpr std::string_view kEmulatorsComputer = "10.0.2.2";
 
-/// As in `nanommo_client play.example.com tcp`, or `nanommo_client --offline`.
+/// `nanommo_client [--pack FILE] [HOST [udp|tcp]]`,
+/// or `--offline`, or `--watch FOLDER [LAND]` in place of the host.
 Args ArgsFromCommandLine(std::span<const char* const> words);
 
-/// As in `am start ... --es host 192.168.1.20`, or `--ez offline true`.
+/// `am start --es host 192.168.1.20 --es transport tcp`, or
+/// `am start --ez offline true`.
 Args ArgsFromExtras(std::optional<std::string> host,
                     std::optional<std::string> transport, bool offline);
 
-/// From the command line, or from the intent on Android.
+/// Reads the command line, or the intent extras on Android.
 Args StartedWith(int argc, char* argv[]);
 
 }  // namespace nanommo

@@ -28,11 +28,11 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   SetTraceLogLevel(LOG_WARNING);
   unsigned int flags = FLAG_WINDOW_RESIZABLE;
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-  // raylib would draw a high-DPI canvas into a quarter of it.
+  // With HIGHDPI, raylib's web build renders into a quarter of the canvas.
   flags |= FLAG_WINDOW_HIGHDPI;
 #endif
 #ifdef __ANDROID__
-  // Zero is the screen's own size, which leaves out raylib's bars on a phone.
+  // 0 means the native size, without raylib's letterboxing.
   width = 0;
   height = 0;
 #endif
@@ -45,10 +45,10 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
     return absl::UnavailableError("couldn't open the window");
   }
 #ifdef __ANDROID__
-  // The screen's density over 160.
+  // GetWindowScaleDPI() is the density over 160 dpi here.
   SetPixelsPerPoint(GetWindowScaleDPI().y);
 #endif
-  // raylib closes the window on Escape.
+  // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
   SetTargetFPS(60);
   return absl::WrapUnique(new Window());

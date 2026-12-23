@@ -10,23 +10,24 @@
 
 namespace nanommo {
 
-/// Hands work from other threads to the main loop. A browser runs it at once.
+/// Runs work on other threads and its callbacks on the main thread. In a
+/// browser the work runs synchronously in Start().
 class MainLoopQueue {
  public:
   MainLoopQueue() = default;
-  /// Waits for the calls Start began.
+  /// Joins the threads of Start().
   ~MainLoopQueue();
 
   MainLoopQueue(const MainLoopQueue&) = delete;
   MainLoopQueue& operator=(const MainLoopQueue&) = delete;
 
-  /// From the main loop's thread or another.
+  /// Thread-safe.
   void Post(absl::AnyInvocable<void() &&> work);
 
-  /// Work posted while it runs waits for the next Run.
+  /// Work posted during Run() waits for the next call.
   void Run();
 
-  /// Calls work on its own thread, and done in a later Run.
+  /// Runs work on a new thread, then done with its result in a later Run().
   template <typename Work, typename Done>
   void Start(Work work, Done done) {
     ++out_;
@@ -39,7 +40,7 @@ class MainLoopQueue {
     });
   }
 
-  /// How many calls Start began whose done hasn't run yet.
+  /// Start() calls whose done callback hasn't run yet.
   int out() const { return out_; }
 
  private:
@@ -48,7 +49,7 @@ class MainLoopQueue {
   std::mutex mutex_;
   std::vector<absl::AnyInvocable<void() &&>> posted_;
   std::vector<std::thread> threads_;
-  // Touched on the main loop's thread alone.
+  // Main thread only.
   int out_ = 0;
 };
 

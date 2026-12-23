@@ -9,52 +9,52 @@
 
 namespace nanommo {
 
-/// Call it once a frame, before the rest of the input is read.
+/// Once per frame, before other input is read.
 void ReadTouch(const TouchControls& controls);
 
 const Fingers& TouchFingers();
 
-/// Call it once a frame, before the rest of the input is read.
+/// Once per frame, before other input is read.
 void ReadWheel();
 
-/// In notches, or parts of one from a trackpad, with up and away positive.
+/// Notches, fractional on a trackpad. Positive is away from the user.
 float WheelMove();
 
-/// While a text field takes the keys from the game.
+/// True while a text field has the keyboard focus.
 bool Writing();
 
-/// While they go to a text field, or to a menu over the whole screen.
+/// True while a text field or the full-screen menu takes the keys.
 bool Typing();
 void GiveKeysToMenu(bool given);
 
-/// Since this was last asked. On Android, Back is its Escape.
+/// True once per press. Includes Back on Android.
 bool EscapePressed();
 
-/// x is to the right and z toward the camera, each from -1 to 1.
+/// Camera-relative, x to the right, z toward the camera. Components in [-1, 1].
 Vector3 Movement();
 
 bool Running();
 
 bool Attacking();
 
-/// From zero, or from nine with Shift held.
+/// Slot index, 0 to 8, or 9 to 17 with Shift.
 std::optional<int> HotbarKey();
 
 bool ClickedWorld();
 
-/// While the pointer's off the GUI's windows.
+/// nullopt over an ImGui window.
 std::optional<Vector2> PointerPosition();
 
 /// A double click, or a tap on a touch screen.
 bool WalkHere();
 
-/// In radians.
+/// Radians.
 float CameraTurn(float seconds);
 
-/// In radians, up over the player when positive.
+/// Radians. Positive raises the camera.
 float CameraTilt();
 
-/// As a share of its distance.
+/// Fraction of the camera distance. Positive zooms in.
 float CameraZoom();
 
 }  // namespace nanommo

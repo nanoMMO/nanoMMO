@@ -14,7 +14,7 @@ namespace nanommo {
 
 namespace {
 
-// Another word, such as tcp, is TCP.
+// Anything but "udp" selects TCP.
 bool Udp(std::string_view transport) { return transport == "udp"; }
 
 }  // namespace
@@ -53,7 +53,7 @@ Args ArgsFromExtras(std::optional<std::string> host,
 
 Args StartedWith([[maybe_unused]] int argc, [[maybe_unused]] char* argv[]) {
 #ifdef __ANDROID__
-  // raylib's android_main calls main with the app's name alone.
+  // raylib's android_main passes only the app name in argv.
   return ArgsFromExtras(android::StringExtra("host"),
                         android::StringExtra("transport"),
                         android::BooleanExtra("offline"));

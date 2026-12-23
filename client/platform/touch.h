@@ -9,13 +9,27 @@
 
 namespace nanommo {
 
-/// The id stays the same while a finger is down. In points.
+// Touch input, once per frame. Positions are in screen coordinates, points in
+// a browser and pixels on Android.
+//
+//   raylib touch points
+//     |  ReadTouch(TouchControls)
+//     v
+//   Fingers::Update(points, zones)   owner fixed at touch-down, first match:
+//     |
+//     +-- kWindow --> ImGui, long_press() -> right click
+//     +-- kButton --> Attacking(), Hotbar::BuildArcs()
+//     +-- kStick  --> Movement(), Running()
+//     +-- kWorld  --> one finger   tap()   -> ClickedWorld(), WalkHere()
+//                                  drag()  -> CameraTurn(), CameraTilt()
+//                     two fingers  pinch() -> CameraZoom()
+
+/// id is stable while the finger is down.
 struct TouchPoint {
   int id = 0;
   Vector2 at{};
 };
 
-/// In points.
 struct Box {
   Vector2 min{};
   Vector2 max{};
@@ -23,7 +37,6 @@ struct Box {
   bool Contains(Vector2 point) const;
 };
 
-/// In points.
 struct Circle {
   Vector2 centre{};
   float radius = 0.0f;
@@ -31,10 +44,10 @@ struct Circle {
   bool Contains(Vector2 point) const;
 };
 
-/// By where the finger landed, and kept until it lifts.
+/// Decided at touch-down and kept until the finger lifts.
 enum class Owner { kWindow, kButton, kStick, kWorld };
 
-/// The buttons go by their place in the list.
+/// Hit areas. Buttons are identified by index.
 struct Zones {
   std::vector<Box> windows;
   std::vector<Circle> buttons;
@@ -44,40 +57,40 @@ struct Zones {
 struct Finger {
   int id = 0;
   Owner owner = Owner::kWorld;
-  /// The button it landed on, or -1.
+  /// Index into Zones::buttons, -1 if none.
   int button = -1;
   bool landing = true;
   Vector2 landed{};
   Vector2 at{};
-  /// Where it was last frame.
+  /// Position in the last frame.
   Vector2 was{};
-  /// In seconds.
+  /// Seconds.
   float held = 0.0f;
-  /// The farthest it's been from where it landed, in points.
+  /// Largest distance from landed.
   float strayed = 0.0f;
 };
 
-/// In seconds, for a lift within kStill of the landing.
+/// Seconds. Longest tap.
 inline constexpr float kTapSeconds = 0.3f;
 
-/// In points, how far a still finger can wobble.
+/// Points. Movement below this still counts as a tap or a long press.
 inline constexpr float kStill = 12.0f;
 
-/// In seconds.
+/// Seconds.
 inline constexpr float kLongPress = 0.5f;
 
-/// Kept by us, as a page tells the GUI of the first finger alone.
+/// Tracks all fingers. ImGui gets the first one alone, as the mouse.
 class Fingers {
  public:
   void Update(std::span<const TouchPoint> points, const Zones& zones,
               float seconds);
 
-  /// For a gesture Android has taken, such as Back from the screen's edge.
+  /// For ACTION_CANCEL, when Android takes over a gesture such as Back.
   void Cancel() { down_.clear(); }
 
   const std::vector<Finger>& down() const { return down_; }
 
-  /// The first finger down with the owner, or null.
+  /// The first finger with this owner, nullptr if none.
   const Finger* Owned(Owner owner) const;
 
   bool Pressed(int button) const;
@@ -87,18 +100,18 @@ class Fingers {
   bool lifted() const { return lifted_.has_value(); }
   std::optional<Vector2> lifted_at() const { return lifted_; }
 
-  /// On one of the GUI's windows, in the frame it reaches half a second.
+  /// Set once, in the frame a finger on a window has been held for kLongPress.
   std::optional<Vector2> long_press() const { return long_press_; }
 
-  /// Where the stick's base was last.
+  /// Last touch-down position on the stick.
   std::optional<Vector2> last_stick() const { return last_stick_; }
 
   std::optional<Vector2> tap() const { return tap_; }
 
-  /// In points, while it's the world's one finger.
+  /// Movement in this frame of a single finger on the world.
   Vector2 drag() const { return drag_; }
 
-  /// Over one as two fingers spread, and under one as they close.
+  /// Ratio of finger distances to the last frame. Above 1 when they spread.
   float pinch() const { return pinch_; }
 
  private:
@@ -111,27 +124,27 @@ class Fingers {
   float pinch_ = 1.0f;
 };
 
-/// In points.
+/// Points.
 inline constexpr float kStickReach = 56.0f;
 
 Vector2 StickKnob(Vector2 base, Vector2 thumb);
 
-/// At full length, with x right and z toward the camera, or zero.
+/// Unit vector, x to the right, z toward the camera. Zero in the dead zone.
 Vector3 StickMovement(Vector2 base, Vector2 thumb);
 
-/// Past 75% of its reach.
+/// True past 75 % of kStickReach.
 bool StickRunning(Vector2 base, Vector2 thumb);
 
-/// The thumb's buttons and walking zone on a touch screen.
+/// Layout of the on-screen controls.
 struct TouchControls {
   Circle attack;
   Circle page;
   std::vector<Circle> skills;
   Box stick;
-  /// Where the stick's ring shows before a thumb has held it.
+  /// Position of the stick before its first use.
   Circle stick_rest;
 
-  /// The attack button first, then the page's, then the skills.
+  /// Ordered as attack, page, skills. See SkillButton().
   std::vector<Circle> Buttons() const;
 };
 

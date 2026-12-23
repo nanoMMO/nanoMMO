@@ -12,7 +12,7 @@ namespace nanommo {
 
 class Window {
  public:
-  /// raylib needs a window even to draw into a texture, and tests hide theirs.
+  /// Hidden for tests, which still need a GL context to render to textures.
   enum class Visibility { kShown, kHidden };
 
   static absl::StatusOr<std::unique_ptr<Window>> Create(
@@ -30,8 +30,8 @@ class Window {
  private:
   Window();
 
-  /// Has many buffers in turn. With one, each flush in a frame waits for the
-  /// GPU to be done with the last, which took half the time of a frame.
+  /// Ring of 32 vertex buffers. With a single one, each flush waits for the GPU
+  /// to finish the previous draw, which took half of the frame time.
   rlRenderBatch batch_;
 
   bool closing_ = false;

@@ -27,16 +27,15 @@ namespace {
 
 bool menu_has_keys = false;
 
-// In radians a second.
+// Radians per second.
 constexpr float kTurnSpeed = std::numbers::pi_v<float>;
 
-// In radians for each pixel.
+// Radians per point dragged.
 constexpr float kDragTurn = 0.005f;
 
-// As a share of the distance, for a notch of the wheel.
+// Fraction of the distance per notch.
 constexpr float kZoomStep = 0.1f;
 
-// NoDestructor, as the style guide asks of a static with a destructor.
 Fingers& Touching() {
   static absl::NoDestructor<Fingers> fingers;
   return *fingers;
@@ -45,11 +44,11 @@ Fingers& Touching() {
 float wheel = 0.0f;
 
 #ifdef __EMSCRIPTEN__
-// Emscripten's GLFW rounds each event up to a whole notch.
+// Emscripten's GLFW rounds each wheel event up to a whole notch.
 float turned = 0.0f;
 
 bool OnWheel(int /*type*/, const EmscriptenWheelEvent* event, void* /*data*/) {
-  // A notch is about 100 pixels or three lines, and down is positive.
+  // One notch is about 100 pixels or three lines. deltaY is positive downward.
   switch (event->deltaMode) {
     case DOM_DELTA_PIXEL:
       turned -= static_cast<float>(event->deltaY) / 100.0f;
@@ -65,7 +64,7 @@ bool OnWheel(int /*type*/, const EmscriptenWheelEvent* event, void* /*data*/) {
 }
 #endif
 
-// NoInputs would leave out the HUD's windows, as it has NoNav's bits.
+// Not NoInputs, a mask that includes the NoNav flags the HUD windows set.
 std::vector<Box> Windows() {
   std::vector<Box> windows;
   for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
@@ -179,7 +178,7 @@ std::optional<int> HotbarKey() {
     return std::nullopt;
   }
   const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-  // raylib's KEY_ONE to KEY_NINE follow each other, as in ASCII.
+  // raylib's key codes from KEY_ONE to KEY_NINE are contiguous.
   for (int slot = 0; slot < 9; ++slot) {
     if (IsKeyPressed(KEY_ONE + slot)) {
       return shift ? slot + 9 : slot;
@@ -228,7 +227,7 @@ float CameraTurn(float seconds) {
   if (!Typing() && IsKeyDown(KEY_E)) {
     turn -= kTurnSpeed * seconds;
   }
-  // A page calls a second finger the right button.
+  // On the web raylib maps a second finger to the right mouse button.
   if (TouchScreen()) {
     return turn - Touching().drag().x / PixelsPerPoint() * kDragTurn;
   }
@@ -257,7 +256,7 @@ float CameraZoom() {
   if (ImGui::GetIO().WantCaptureMouse) {
     return 0.0f;
   }
-  // Notches in and the same notches out come back to the same distance.
+  // Exponential, for equal notches in and out to cancel.
   return 1.0f - std::pow(1.0f - kZoomStep, wheel);
 }
 

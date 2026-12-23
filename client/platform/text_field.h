@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// In points.
+/// A text field drawn in this frame.
 struct ShownField {
   ImGuiID id = 0;
   Box box;
@@ -24,7 +24,19 @@ struct ShownField {
   std::string text;
 };
 
-/// Phones open a keyboard for a focus inside a tap alone.
+// Text input on a touch screen. The ImGui field is read-only there, and an
+// editor outside ImGui changes the text.
+//
+//   TextField() --Show(ShownField)--> TextFields --shown()--> editor
+//     ^                                |      ^                  |
+//     +---- TakeText(), TakeEnter() ---+      +-- Typed(), Entered()
+//
+// ReadTextFields() connects the editor once per frame. It's TextBar with the
+// soft keyboard on Android, and an <input> element in a browser, see
+// ports/web/library_nanommo.js. Browsers open the keyboard only for a focus()
+// inside a touch handler, which rules out ImGui's own fields.
+
+/// Fields and pending edits, by ImGui id.
 class TextFields {
  public:
   void Clear() { shown_.clear(); }
@@ -32,20 +44,20 @@ class TextFields {
   void Show(ShownField field) { shown_.push_back(std::move(field)); }
   const std::vector<ShownField>& shown() const { return shown_; }
 
-  /// The bar's text for the field.
+  /// New text of a field from the editor.
   void Typed(ImGuiID id, std::string text);
 
-  /// The bar's Enter, or a phone keyboard's Done.
+  /// Enter, or Done on a soft keyboard.
   void Entered(ImGuiID id);
 
-  /// The field the bar is typing into, while it's open.
+  /// Id of the field being edited, nullopt if none.
   void set_editing(std::optional<ImGuiID> editing) { editing_ = editing; }
   std::optional<ImGuiID> editing() const { return editing_; }
 
-  /// The field's text from the bar, once, after it changes.
+  /// Edited text of the field. Returned once per change.
   std::optional<std::string> TakeText(ImGuiID id);
 
-  /// Whether Enter ended the field, once.
+  /// True once after Enter.
   bool TakeEnter(ImGuiID id);
 
  private:
@@ -57,19 +69,19 @@ class TextFields {
 
 TextFields& PageFields();
 
-/// Call it once a frame, after the fingers are read and before the GUI.
+/// Once per frame, after ReadTouch() and before ImGui's frame.
 void ReadTextFields();
 
-/// On Android, as a page draws its own bar.
+/// Draws the TextBar on Android. No-op elsewhere.
 void DrawTyping();
 
-/// ImGui::InputTextWithHint, typed through the bar on touch. True on Enter.
+/// ImGui::InputTextWithHint with touch support. Returns true on Enter.
 bool TextField(const char* label, const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags = 0,
                ImGuiInputTextCallback callback = nullptr,
                void* user_data = nullptr);
 
-/// The same, with the fields and the touch screen given.
+/// For tests, with explicit dependencies.
 bool TextField(TextFields& fields, bool touch, const char* label,
                const char* hint, std::span<char> text,
                ImGuiInputTextFlags flags,

@@ -22,21 +22,21 @@ namespace nanommo {
 
 namespace {
 
-// Shares of the stick's reach.
+// Fractions of kStickReach.
 constexpr float kDeadZone = 0.12f;
 constexpr float kRun = 0.75f;
 
-// In points. A finger needs a disc 44 across.
+// Points. Touch targets need at least 44.
 constexpr float kEdge = 16.0f;
 constexpr float kAttackRadius = 36.0f;
 constexpr float kSkillRadius = 26.0f;
 constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
 constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
-// In degrees from straight up toward the left, round the attack button.
+// Degrees around the attack button, counterclockwise from up.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};
 
-// Points in what the screen is measured in, which is pixels on Android.
+// Points to screen units, which are pixels on Android.
 float OnScreen(float points) { return points * PixelsPerPoint(); }
 
 void Own(Finger& finger, const Zones& zones) {
@@ -171,7 +171,7 @@ Vector3 StickMovement(Vector2 base, Vector2 thumb) {
   if (Vector2Length(pushed) < kDeadZone * OnScreen(kStickReach)) {
     return {0.0f, 0.0f, 0.0f};
   }
-  // Down the screen is toward the camera.
+  // Screen y maps to world z in camera space.
   const Vector2 way = Vector2Normalize(pushed);
   return {way.x, 0.0f, way.y};
 }
@@ -193,7 +193,7 @@ TouchControls TouchControlsIn(Box screen) {
   const Vector2 corner{screen.max.x - OnScreen(kEdge) - attack,
                        screen.max.y - OnScreen(kEdge) - attack};
   controls.attack = {.centre = corner, .radius = attack};
-  // The outer arc's last place is the page's.
+  // The last position of the outer arc is the page button.
   for (const float degrees : kInner) {
     controls.skills.push_back(
         {.centre = OnArc(corner, OnScreen(kInnerArc), degrees),

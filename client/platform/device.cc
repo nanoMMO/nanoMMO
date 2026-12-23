@@ -14,7 +14,6 @@ namespace nanommo {
 namespace {
 
 #ifdef __EMSCRIPTEN__
-// From nanommo_client.html?touch=1.
 std::optional<bool> PageAsked() {
   const std::string asked = emscripten_run_script_string(
       "new URLSearchParams(window.location.search).get('touch') || ''");
@@ -42,7 +41,7 @@ bool TouchScreen() {
   static const bool coarse =
       emscripten_run_script_int(
           "window.matchMedia('(pointer: coarse)').matches ? 1 : 0") != 0;
-  // raylib's page counts fingers alone, and a mouse is no finger.
+  // On the web raylib counts real touches here, not mouse clicks.
   static bool touched = false;
   touched = touched || GetTouchPointCount() > 0;
   return TouchFrom(asked, coarse, touched);

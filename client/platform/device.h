@@ -5,13 +5,13 @@
 
 namespace nanommo {
 
-/// asked is the page's ?touch=, and coarse a screen pointed at by finger.
+/// asked is the page's ?touch= parameter, coarse the result of the media query
+/// (pointer: coarse).
 bool TouchFrom(std::optional<bool> asked, bool coarse, bool touched);
 
-/// Whether this screen is played by touch.
 bool TouchScreen();
 
-/// One on a computer or a page, and Android's screen density over 160.
+/// Android's display density over 160 dpi, 1 elsewhere.
 float PixelsPerPoint();
 void SetPixelsPerPoint(float pixels);
 
