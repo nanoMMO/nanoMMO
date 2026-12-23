@@ -152,7 +152,10 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
     skills::Look& look = *skill.mutable_look();
     if ((look.has_move() && !Unroll(*look.mutable_move())) ||
         !std::ranges::all_of(*look.mutable_variants(),
-                             [](skills::Move& move) { return Unroll(move); })) {
+                             [](skills::Move& move) { return Unroll(move); }) ||
+        !std::ranges::all_of(*look.mutable_casts(), [](skills::Cast& cast) {
+          return Unroll(*cast.mutable_move());
+        })) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", skill.name(), "'s move repeats more than it has"));
     }

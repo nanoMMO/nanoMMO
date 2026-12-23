@@ -13,6 +13,7 @@
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_replace.h"
+#include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
 #include "common/content/items.h"
@@ -928,6 +929,57 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Wildcat swings with the Pounce, where the move has a track of "
             "the joint \"LeftWing\", which is no hand and no ankle of the rig");
+}
+
+TEST(Content, ChecksTheMovesOfTheMonstersSkills) {
+  const nanommo::Content game = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint32_t swing = game.monsters.kinds.at(4).look().swing();
+  const auto refused = [&](const auto& change) {
+    nanommo::Content content = game;
+    nanommo::skills::Look& look =
+        *content.skills.by_id.at(swing).mutable_look();
+    change(look);
+    return std::string(nanommo::CheckContent(content).message());
+  };
+  nanommo::skills::Cast slam;
+  ASSERT_TRUE(google::protobuf::TextFormat::ParseFromString(
+      R"pb(
+        name: "Colossal Slam"
+        move {
+          keys { at_ms: 2000 }
+          tracks {
+            joint: "Blade"
+            places { at_ms: 2000 target: true }
+          }
+        }
+      )pb",
+      &slam));
+
+  EXPECT_EQ(refused([&](auto& look) { *look.mutable_casts(0) = slam; }), "");
+  EXPECT_EQ(refused([&](auto& look) {
+              slam.set_name("Colossal Slap");
+              *look.mutable_casts(0) = slam;
+              slam.set_name("Colossal Slam");
+            }),
+            "the Bone Cleave has a move for a Colossal Slap, which its "
+            "monsters don't have");
+  EXPECT_EQ(refused([&](auto& look) {
+              *look.mutable_casts(0) = slam;
+              nanommo::skills::Move& move =
+                  *look.mutable_casts(0)->mutable_move();
+              move.mutable_keys(0)->set_at_ms(1900);
+              move.mutable_tracks(0)->mutable_places(0)->set_at_ms(1900);
+            }),
+            "the Bone Colossus's Colossal Slam lands at 2000 ms, where its "
+            "move has no key");
+  EXPECT_EQ(
+      refused([&](auto& look) {
+        *look.mutable_casts(0) = slam;
+        look.mutable_casts(0)->mutable_move()->mutable_tracks(0)->set_joint(
+            "LeftFoot");
+      }),
+      "the Crypt Skeleton swings with the Bone Cleave, where the move's "
+      "LeftFoot goes to the target, which takes a blade");
 }
 
 TEST(Content, RefusesItemsThatDontAddUp) {
