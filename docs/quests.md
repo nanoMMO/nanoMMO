@@ -17,8 +17,12 @@ craft in [Crafting](gameplay.md#crafting).
 | `id` | From 1, kept for good, as the progress of players is saved by it |
 | `name`, `text` | The English name and what the giver says, translated as `quest <id>` ([Translations](translations.md)) |
 | `giver` | The NPC kind that gives it and takes it back once it is done |
+| `land` | The land of the giver and of the people to meet, for kinds that stand in several lands. Without it, the quest is given in all of them |
+| `starts` | Whether characters have it from the start, once each ([Starting quests](#starting-quests)) |
 | `kill` | The `monster` kind it asks for, and how many (`count`) |
-| `experience`, `prizes` | What a player gets for it, with each prize an `item` and a `count` |
+| `meet` | The people it asks for in place of `kill`, up to 32 ([People to meet](#people-to-meet)) |
+| `thanks` | What the giver says once the goal is reached, where `text` shows without it |
+| `experience`, `gold`, `prizes` | What a player gets for it, with each prize an `item` and a `count` |
 | `sets` | Flags, short names, which turning it in sets on the player |
 | `needs`, `unless` | The flags a player has to have for the giver to give it, and those they mustn't have |
 
@@ -26,9 +30,39 @@ craft in [Crafting](gameplay.md#crafting).
 --8<-- "data/quests.txtpb"
 ```
 
-A quest has a giver, asks for kills and gives a positive count of each prize
-(`common/content/quests.cc`). Across files, its giver is in the NPCs file, its monster in the
-monsters file and its prizes in the items file.
+### People to meet
+
+| Field of `meet` | Holds |
+|---|---|
+| `npc` | The NPC kind to meet, once per quest |
+| `text` | What they say, a page per entry of up to 300 bytes (`kMostPage`), which fits the talk window of a phone |
+| `stage` | From 0. The people of a stage can be met in either order, once all those of the lower stages have been met |
+
+The tracker shows a person with the place they stand at, as in "Guard, by the road to the gate". The
+place is the `where` of the NPC's spawn ([NPCs](npcs.md#the-schema)), beside its position, which
+keeps the two together when an NPC moves. The marks in the world, on the maps and on the compass
+follow the NPCs that the server sends.
+
+The progress of a player is a mask with a bit per person, by the index in `meet`, saved in the
+number that counts the kills of other quests. Entries are therefore appended and stay in order once
+players have the quest. `Waiting` (`common/content/quests.h`) gives the people left in the current
+stage, for the server, the client and the bots.
+
+### Starting quests
+
+A character gets a quest with `starts` as it enters the world (`World::GiveStarting`), whether it is
+new or was made before the quest existed. The world then sets the flag `offered_<id>` on the player.
+A player who gives the quest up keeps the flag, and gets the quest again from its giver when they
+ask. Flags are saved with the quests, and a server from before this feature saves flags it doesn't
+know as they came, along with the progress, which spares the database a migration.
+
+### Checks
+
+A quest has a giver, asks for either kills or people, and gives a positive count of each prize
+(`common/content/quests.cc`). It asks for each person once, with at least one page of text. Across
+files, its giver and people are in the NPCs file and stand in its land, the spawns of its people
+have a `where`, its monster is in the monsters file and its prizes are in the items file. The content graph also reports a quest with a
+person out of reach of a new player ([Content](content.md)).
 
 ## Recipes
 
