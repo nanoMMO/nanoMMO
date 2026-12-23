@@ -114,7 +114,11 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
   }
   strips.End();
   if (!hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
-    looks::Dusk({place.min.x, place.min.y}, {place.max.x, place.max.y}, 0.8f);
+    const float top = ImGui::GetWindowPos().y;
+    looks::Dusk({place.min.x, top},
+                {place.max.x, top + std::min(ImGui::GetCursorPosY(),
+                                             ImGui::GetWindowHeight())},
+                0.8f);
   }
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
