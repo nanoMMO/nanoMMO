@@ -406,6 +406,26 @@ down, to the blows as worn items add theirs, which takes a quick Strike with two
 server sums it all when worn items change and when a potion starts or runs out. Some items roll
 modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
 
+#### Armor
+
+Armor is worn on the head, the body, the legs and the feet. The pieces of a set can be mixed with
+those of another.
+
+| Piece | Slot | Armour | Health | Comes from |
+|---|---|---|---|---|
+| Leather Cap | Head | 1 | | Skeletons and others |
+| Leather Tunic | Body | 1 | 10 | Skeletons and others |
+| Leather Boots | Feet | 1 | | Skeletons and others, or [crafting](#crafting) |
+| Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
+| Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
+| Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+
+- The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
+  cap.
+- The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
+  [Figures](graphics.md#figures)), which widen with the build of the player.
+- The client joins all pieces a player wears into one mesh, which is drawn at once.
+
 #### Pets
 
 A pet is an item worn in the pet slot, which follows its player and adds nothing to a fight. The
@@ -434,13 +454,14 @@ website shop sells them at the same prices.
 #### Cloaks
 
 A cloak is an item worn on the back, which hangs from the shoulders as cloth and adds nothing to a
-fight. The Merchant and the website shop sell three.
+fight. The Merchant and the website shop sell four.
 
 | Cloak | Length | Width | Stiffness | Lining | Trim | Price |
 |---|---|---|---|---|---|---|
 | Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | brown | none | 80 gold |
 | Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | cream | gold | 200 gold |
 | Night Cloak | 1.2 m | 0.85 m | 0.8 | blue | silver | 400 gold |
+| Black Cloak | 1.15 m | 0.8 m | 0.5 | dark wine | charcoal | 300 gold |
 
 - The cloth is a grid of 9 by 11 points joined by links, moved by each client
   (`client/figures/cloaks.cc`). The top three rows are the mantle, which the body carries from the

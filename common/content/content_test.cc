@@ -533,6 +533,15 @@ TEST(Content, RefusesRigsThatDontAddUp) {
             "the Plain Shoes has a part on a joint LeftToes that isn't in the "
             "rig");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  auto& coat = *content.items.by_id.at(40).mutable_look()->mutable_parts();
+  const auto shell =
+      std::ranges::find_if(coat, &nanommo::figures::Part::has_shell);
+  ASSERT_NE(shell, coat.end());
+  shell->mutable_shell()->mutable_rings(0)->set_bone("Collar");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Black Leather Coat has a part on a joint Collar that isn't in "
+            "the rig");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.figures.mutable_body(0)->set_bone("Tail");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the body has a part on a joint Tail that isn't in the rig");

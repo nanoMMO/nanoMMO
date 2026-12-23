@@ -3884,6 +3884,68 @@ msgstr[0] "un Cal roib"
 msgstr[1] "$0 Cai roibi"
 msgstr[2] "$0 de Cai roibi"
 
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 39"
+msgid "Black Cloak"
+msgstr "Pelerină neagră"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 39"
+msgid "a Black Cloak"
+msgid_plural "$0 Black Cloaks"
+msgstr[0] "o Pelerină neagră"
+msgstr[1] "$0 Pelerine negre"
+msgstr[2] "$0 de Pelerine negre"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 40"
+msgid "Black Leather Coat"
+msgstr "Haină neagră de piele"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 40"
+msgid "a Black Leather Coat"
+msgid_plural "$0 Black Leather Coats"
+msgstr[0] "o Haină neagră de piele"
+msgstr[1] "$0 Haine negre de piele"
+msgstr[2] "$0 de Haine negre de piele"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 41"
+msgid "Black Leather Trousers"
+msgstr "Pantaloni negri de piele"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 41"
+msgid "a pair of Black Leather Trousers"
+msgid_plural "$0 pairs of Black Leather Trousers"
+msgstr[0] "o pereche de Pantaloni negri de piele"
+msgstr[1] "$0 perechi de Pantaloni negri de piele"
+msgstr[2] "$0 de perechi de Pantaloni negri de piele"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 42"
+msgid "Black Leather Boots"
+msgstr "Cizme negre de piele"
+
+# Trousers, shoes and boots come in pairs: "o pereche de".
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 42"
+msgid "a pair of Black Leather Boots"
+msgid_plural "$0 pairs of Black Leather Boots"
+msgstr[0] "o pereche de Cizme negre de piele"
+msgstr[1] "$0 perechi de Cizme negre de piele"
+msgstr[2] "$0 de perechi de Cizme negre de piele"
+
 #. A skill's name.
 #: data/skills.txtpb
 msgctxt "skill 1"
