@@ -111,10 +111,28 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
       }
     }
     cast.heard = cast.clock;
-    const std::vector<Beat> blows = BlowsOf(skill, cast.figure);
+    const items::Weapon* weapon = WeaponOf(cast.figure);
+    const std::vector<Beat> blows = BeatsOf(skill, weapon);
     while (cast.landed.size() < blows.size() &&
            cast.clock >= blows[cast.landed.size()].at) {
-      cast.landed.push_back(Lands(cast, skill, figures));
+      const float late = cast.clock - blows[cast.landed.size()].at;
+      Contact contact = {
+          .player = cast.figure.id,
+          .skill = cast.figure.to_skill,
+          .weapon = cast.figure.weapon,
+          .beat = static_cast<int>(cast.landed.size()),
+          .beats = static_cast<int>(blows.size()),
+          .struck = StruckBy(skill, weapon, cast.figure, figures)};
+      if (StrikesRival(skill, weapon, cast.figure, figures)) {
+        contact.struck_player = cast.figure.target_player;
+      }
+      cast.struck.insert(contact.struck.begin(), contact.struck.end());
+      cast.landed.push_back(!contact.struck.empty());
+      // Drops hits from before the figure came into view.
+      constexpr float kLate = 0.15f;
+      if (late < kLate) {
+        contacts_.push_back(std::move(contact));
+      }
     }
     cast.time = cast.clock - Lag(cast);
     cast.figure.to_time = cast.time;
@@ -132,29 +150,9 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
   });
 }
 
-// Half as long again for each meter a blow pushes or throws.
-std::vector<Fx::Beat> Fx::BlowsOf(const skills::Skill& skill,
-                                  const Figure& figure) const {
-  static constexpr float kHeaviest = 2.5f;
-  auto weight = [](float push, float lift) {
-    return std::min(1.0f + 0.5f * (push + std::abs(lift)), kHeaviest);
-  };
-  const skills::Effect& effect = skill.effect();
-  std::vector<Beat> blows;
-  for (const skills::Blow& blow : effect.blows()) {
-    blows.push_back({.at = static_cast<float>(blow.at_ms()) / 1000.0f,
-                     .weight = weight(blow.push(), blow.lift())});
-  }
-  if (blows.empty()) {
-    const auto weapon = weapons_.find(figure.weapon);
-    const float pace = effect.pace() > 0.0f ? effect.pace() : 1.0f;
-    const float hit = effect.weapon() && weapon != weapons_.end()
-                          ? pace * static_cast<float>(weapon->second.hit_ms())
-                          : static_cast<float>(effect.hit_ms());
-    blows.push_back(
-        {.at = hit / 1000.0f, .weight = weight(effect.push(), 0.0f)});
-  }
-  return blows;
+const items::Weapon* Fx::WeaponOf(const Figure& figure) const {
+  const auto weapon = weapons_.find(figure.weapon);
+  return weapon != weapons_.end() ? &weapon->second : nullptr;
 }
 
 float Fx::Lag(const Cast& cast) const {
@@ -163,7 +161,7 @@ float Fx::Lag(const Cast& cast) const {
   if (still <= 0.0f) {
     return 0.0f;
   }
-  const std::vector<Beat> blows = BlowsOf(skill, cast.figure);
+  const std::vector<Beat> blows = BeatsOf(skill, WeaponOf(cast.figure));
   float lag = 0.0f;
   for (std::size_t i = 0; i < cast.landed.size(); ++i) {
     const float since = cast.clock - blows[i].at;
@@ -179,44 +177,6 @@ float Fx::Lag(const Cast& cast) const {
     }
   }
   return lag;
-}
-
-bool Fx::Lands(Cast& cast, const skills::Skill& skill,
-               const std::vector<Figure>& figures) const {
-  // In meters past the server's reach, as we see others a moment late.
-  constexpr float kSlack = 0.5f;
-  const skills::Effect& effect = skill.effect();
-  const Figure& player = cast.figure;
-  const auto weapon = weapons_.find(player.weapon);
-  const float reach =
-      (effect.weapon() && weapon != weapons_.end() ? weapon->second.reach()
-                                                   : effect.reach()) +
-      kSlack;
-  if (effect.damage() == 0 && !effect.weapon()) {
-    return false;
-  }
-  bool landed = false;
-  for (const Figure& other : figures) {
-    if (!other.monster || other.to == protocol::MOTION_DEAD ||
-        (!effect.all() && other.id != player.target)) {
-      continue;
-    }
-    const float dx = other.position.x - player.position.x;
-    const float dz = other.position.z - player.position.z;
-    if (std::hypot(dx, dz) > reach) {
-      continue;
-    }
-    if (effect.arc() > 0.0f) {
-      const float off =
-          std::abs(std::remainder(std::atan2(dx, dz) - player.yaw, 2.0f * PI));
-      if (off > effect.arc() * DEG2RAD / 2.0f) {
-        continue;
-      }
-    }
-    cast.struck.insert(other.id);
-    landed = true;
-  }
-  return landed;
 }
 
 std::optional<Color> Fx::ElementOf(uint32_t id,
@@ -505,7 +465,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     const skills::Skill& skill = skills_.at(cast.figure.to_skill);
     Follow(cast, skill.look(), scene.characters);
     std::vector<float> blows;
-    for (const Beat& beat : BlowsOf(skill, cast.figure)) {
+    for (const Beat& beat : BeatsOf(skill, WeaponOf(cast.figure))) {
       blows.push_back(beat.at);
     }
     bool brushed = false;

@@ -15,6 +15,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/blows.h"
 #include "client/figures/characters.h"
 #include "client/figures/cloaks.h"
 #include "client/figures/fx.h"
@@ -241,6 +242,9 @@ class Renderer {
   /// nullopt if the figure isn't walking or running.
   std::optional<Gait> GaitOf(const Figure& figure) const;
 
+  /// Player hit frames of the last Animate().
+  const std::vector<Contact>& contacts() const { return contacts_; }
+
   void Animate(float seconds);
 
   void Struck(uint32_t monster, uint32_t player) {
@@ -437,6 +441,7 @@ class Renderer {
   std::unique_ptr<Cloaks> cloaks_;
   std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
   std::vector<std::pair<uint32_t, Figure>> mounts_;
+  std::vector<Contact> contacts_;
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
   Reactions reactions_;

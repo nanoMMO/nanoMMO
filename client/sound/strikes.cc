@@ -5,11 +5,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <numbers>
 #include <optional>
-#include <string_view>
-#include <utility>
 #include <vector>
 
 #include "client/sound/layers.h"
@@ -37,8 +36,8 @@ struct Make {
   float knock;
 };
 
-// In the order of Arm.
-constexpr std::array<Make, kArms.size()> kMakes = {{
+// Indexed by Arm. Bare hands use the first.
+constexpr std::array<Make, 6> kMakes = {{
     {.low = 480.0f,
      .high = 3100.0f,
      .swing = 0.2f,
@@ -101,7 +100,9 @@ constexpr std::array<Make, kArms.size()> kMakes = {{
      .knock = 1.1f},
 }};
 
-const Make& MakeOf(Arm arm) { return kMakes[static_cast<std::size_t>(arm)]; }
+const Make& MakeOf(Arm arm) {
+  return kMakes[arm == Arm::kFist ? 0 : static_cast<std::size_t>(arm)];
+}
 
 float Time(uint32_t ms) { return static_cast<float>(ms) / 1000.0f; }
 
@@ -127,7 +128,22 @@ struct Cut {
   /// From 0 to 1 through its run.
   float order = 0.0f;
   bool last = false;
+  /// Index of the closest hit of the skill.
+  std::size_t beat = 0;
 };
+
+/// Seconds from the start of a skill to each of its hits, by the fx for a
+/// weapon skill.
+std::vector<float> BeatTimes(const skills::Skill& skill) {
+  std::vector<float> times;
+  for (const skills::Blow& blow : skill.effect().blows()) {
+    times.push_back(Time(blow.at_ms()));
+  }
+  if (times.empty()) {
+    times.push_back(Time(skill.effect().hit_ms()));
+  }
+  return times;
+}
 
 bool Hurts(const skills::Skill& skill) {
   return skill.effect().weapon() || skill.effect().damage() > 0;
@@ -147,7 +163,20 @@ bool StartsSharp(Fx::Kind kind) {
   }
 }
 
-/// A skill's sound, put together from its fx.
+/// Part of a skill sound with one start time.
+struct Phrase {
+  /// Seconds from the start of the skill.
+  float at = 0.0f;
+  Samples dry;
+  /// Reverb send.
+  Samples wet;
+  /// Cutoff time, for the gap ahead of the main blow.
+  float until = std::numeric_limits<float>::infinity();
+  /// Reverb time in seconds.
+  float room = 0.0f;
+};
+
+/// Composes a skill sound from its fx.
 class Composer {
  public:
   Composer(const skills::Skill& skill, const Manner& manner, uint32_t seed)
@@ -155,6 +184,8 @@ class Composer {
         manner_(manner),
         make_(MakeOf(manner.arm)),
         hurts_(Hurts(skill)),
+        splits_(Bladed(skill)),
+        hits_(BeatTimes(skill).size()),
         noise_(seed) {
     for (const Fx& fx : skill.look().fx()) {
       if (fx.kind() == Fx::SHAKE && hurts_) {
@@ -174,24 +205,43 @@ class Composer {
     FindCuts();
   }
 
-  std::vector<Phrase> Compose() {
+  void Compose() {
     for (const Fx& fx : skill_.look().fx()) {
       if (fx.at() != Fx::TARGET || manner_.target) {
         Add(fx);
       }
     }
     for (const Cut& cut : cuts_) {
+      layer_ = splits_ ? &hits_[cut.beat] : &cast_;
       AddCut(cut);
     }
+    layer_ = &cast_;
     if (main_) {
       AddMain();
     }
-    return Finished();
+    Finish();
   }
 
+  std::vector<Phrase> Cast() const { return Listed(cast_, 0.0f); }
+
+  /// From the first cut of the hit.
+  std::vector<Phrase> Hit(std::size_t beat) const {
+    const auto cut = std::ranges::find(cuts_, beat, &Cut::beat);
+    return splits_ && cut != cuts_.end() ? Listed(hits_[beat], cut->at)
+                                         : std::vector<Phrase>();
+  }
+
+  /// Time of the first cut in the fx, 0 without one.
+  float FirstCut() const { return cuts_.empty() ? 0.0f : cuts_.front().at; }
+
  private:
+  /// By the sample they start at.
+  using Layer = std::map<int, Phrase>;
+
+  static std::vector<Phrase> Listed(const Layer& layer, float from);
+
   Phrase& At(float seconds) {
-    Phrase& phrase = phrases_[SamplesIn(seconds)];
+    Phrase& phrase = (*layer_)[SamplesIn(seconds)];
     phrase.at = seconds;
     return phrase;
   }
@@ -208,6 +258,8 @@ class Composer {
   }
 
   void FindCuts();
+  /// Layer for what sounds with a cut close to `at`.
+  Layer* LayerAt(float at);
   /// The first blow within `seconds` of `at`.
   bool BlowNear(float at, float seconds) const;
   void Add(const Fx& fx);
@@ -225,12 +277,17 @@ class Composer {
   void AddWave(const Fx& fx);
   void AddSplash(const Fx& fx);
   float LoudnessAimed() const;
-  std::vector<Phrase> Finished();
+  void Finish();
 
   const skills::Skill& skill_;
   const Manner manner_;
   const Make& make_;
   const bool hurts_;
+  /// Whether the hits have layers apart from the cast.
+  const bool splits_;
+  Layer cast_;
+  std::vector<Layer> hits_;
+  Layer* layer_ = &cast_;
   Noise noise_;
   std::vector<Cut> cuts_;
   /// The blow that shakes the camera, and how hard, from 0 to 1.
@@ -238,8 +295,6 @@ class Composer {
   /// When the first of that blow's sharp fx starts.
   float opens_ = 0.0f;
   float heft_ = 0.0f;
-  /// By the sample they start at.
-  std::map<int, Phrase> phrases_;
 };
 
 // A SLASH is a cut, and so is a blow or the shake where there's none close by.
@@ -273,16 +328,33 @@ void Composer::FindCuts() {
   const auto count = static_cast<float>(times.size());
   // A swing goes on into the next, so its one cut isn't the last.
   const bool swing = skill_.effect().weapon();
+  const std::vector<float> beats = BeatTimes(skill_);
   for (std::size_t i = 0; i < times.size(); ++i) {
     // Those past the shake are its echoes.
     const bool last = main_ ? std::abs(times[i] - *main_) < kTogether
                             : i + 1 == times.size() && (count > 1.0f || !swing);
-    cuts_.push_back({.at = times[i],
-                     .order = count > 1.0f
-                                  ? static_cast<float>(i) / (count - 1.0f)
-                                  : manner_.run,
-                     .last = last});
+    cuts_.push_back(
+        {.at = times[i],
+         .order = count > 1.0f ? static_cast<float>(i) / (count - 1.0f)
+                               : manner_.run,
+         .last = last,
+         .beat = static_cast<std::size_t>(
+             std::ranges::min_element(
+                 beats, {},
+                 [&](float beat) { return std::abs(beat - times[i]); }) -
+             beats.begin())});
   }
+}
+
+Composer::Layer* Composer::LayerAt(float at) {
+  if (splits_) {
+    for (const Cut& cut : cuts_) {
+      if (std::abs(cut.at - at) <= kTogether) {
+        return &hits_[cut.beat];
+      }
+    }
+  }
+  return &cast_;
 }
 
 bool Composer::BlowNear(float at, float seconds) const {
@@ -454,6 +526,8 @@ void Composer::AddMain() {
     Both(opens_ - kGap - length, Intake(noise_, length, 1.0f),
          0.3f + 0.2f * heft_, 0.1f);
   }
+  // A skill that shakes the ground does so on a miss as well.
+  layer_ = skill_.effect().weapon() ? LayerAt(at) : &cast_;
   At(at).room = 0.5f + 0.4f * heft_;
   Dry(at, Thump(make_.thump_hertz, 38.0f, 0.2f, 0.06f + 0.1f * heft_, 2.5f),
       (0.4f + 0.4f * heft_) * make_.thump);
@@ -463,11 +537,13 @@ void Composer::AddMain() {
        1.1f + 0.7f * heft_, 0.9f);
   Both(at, Hiss(noise_, 0.6f, 240.0f, 0.7f, Pass::kBand, 0.002f, 0.08f),
        0.8f + 0.8f * heft_, 0.4f);
+  layer_ = &cast_;
 }
 
 // Small bright bits, and the blow too where a spell lands without a cut.
 void Composer::AddSparks(const Fx& fx) {
   const float at = Time(fx.from_ms());
+  layer_ = fx.at() == Fx::TARGET ? LayerAt(at) : &cast_;
   const float span = Time(fx.for_ms());
   if (fx.at() == Fx::TARGET && !BlowNear(at, kTogether)) {
     At(at).room = 0.5f;
@@ -486,6 +562,7 @@ void Composer::AddSparks(const Fx& fx) {
              .gain = noise_.Between(0.3f, 1.0f)});
   }
   Both(at, spray, 0.1f, 0.8f);
+  layer_ = &cast_;
 }
 
 // A wave of air along the ground, on top of the blow that sends it out.
@@ -737,42 +814,61 @@ float Composer::LoudnessAimed() const {
                                   : kSkill + heft_;
 }
 
-std::vector<Phrase> Composer::Finished() {
+std::vector<Phrase> Composer::Listed(const Layer& layer, float from) {
   std::vector<Phrase> phrases;
-  phrases.reserve(phrases_.size());
-  for (auto& [sample, phrase] : phrases_) {
-    if (main_ && phrase.at < *main_ - kTogether) {
-      phrase.until = opens_ - kGap;
-      Hush(phrase.dry, phrase.until - phrase.at);
+  phrases.reserve(layer.size());
+  for (const auto& [sample, phrase] : layer) {
+    phrases.push_back(phrase);
+    // Sparks may start up to kTogether ahead of the cut.
+    phrases.back().at = std::max(phrase.at - from, 0.0f);
+    phrases.back().until -= from;
+  }
+  return phrases;
+}
+
+// The gain is that of the whole skill, with its hits.
+void Composer::Finish() {
+  std::vector<Phrase*> phrases;
+  for (auto& [sample, phrase] : cast_) {
+    phrases.push_back(&phrase);
+  }
+  for (Layer& hit : hits_) {
+    for (auto& [sample, phrase] : hit) {
+      phrases.push_back(&phrase);
     }
-    phrases.push_back(std::move(phrase));
+  }
+  for (Phrase* phrase : phrases) {
+    if (main_ && phrase->at < *main_ - kTogether) {
+      phrase->until = opens_ - kGap;
+      Hush(phrase->dry, phrase->until - phrase->at);
+    }
   }
   if (!hurts_) {
-    return phrases;
+    return;
   }
   // The limiter takes some off again, which the second time makes up for.
   float gain = 1.0f;
   for (int time = 0; time < 2; ++time) {
     Samples all;
-    for (const Phrase& phrase : phrases) {
-      Mix(all, phrase.dry, phrase.at, gain);
+    for (const Phrase* phrase : phrases) {
+      Mix(all, phrase->dry, phrase->at, gain);
       // Louder in a room that takes longer to go quiet.
-      Mix(all, phrase.wet, phrase.at, 0.75f * phrase.room * phrase.room * gain);
+      Mix(all, phrase->wet, phrase->at,
+          0.75f * phrase->room * phrase->room * gain);
     }
     if (time > 0) {
       Limit(all);
     }
     gain *= std::pow(10.0f, (LoudnessAimed() - Loudness(all)) / 20.0f);
   }
-  for (Phrase& phrase : phrases) {
-    for (float& sample : phrase.dry) {
+  for (Phrase* phrase : phrases) {
+    for (float& sample : phrase->dry) {
       sample *= gain;
     }
-    for (float& sample : phrase.wet) {
+    for (float& sample : phrase->wet) {
       sample *= gain;
     }
   }
-  return phrases;
 }
 
 // Up to where it's 60 decibels down for good.
@@ -790,62 +886,9 @@ void MixIn(Stereo& mix, const Stereo& sound) {
   Mix(mix.right, sound.right, 0.0f);
 }
 
-}  // namespace
-
-Arm ArmOf(const items::Look& look) {
-  // In meters, past which a sword takes both hands.
-  constexpr float kGreat = 1.5f;
-  if (look.has_polearm()) {
-    return Arm::kSpear;
-  }
-  if (look.has_axe()) {
-    return Arm::kAxe;
-  }
-  if (look.has_mace()) {
-    return Arm::kHammer;
-  }
-  if (look.has_staff()) {
-    return Arm::kStaff;
-  }
-  return look.has_sword() && look.length() > kGreat ? Arm::kGreatsword
-                                                    : Arm::kSword;
-}
-
-Substance SubstanceOf(const monsters::Look& look) {
-  constexpr std::array<std::pair<std::string_view, Substance>, 7> kBodies = {{
-      {"skeleton", Substance::kBone},
-      {"hound", Substance::kBone},
-      {"scorpion", Substance::kShell},
-      {"tortoise", Substance::kShell},
-      {"mantis", Substance::kShell},
-      {"beetle", Substance::kShell},
-      {"centipede", Substance::kShell},
-  }};
-  if (look.tower()) {
-    return Substance::kStone;
-  }
-  for (const auto& [body, substance] : kBodies) {
-    if (look.body() == body) {
-      return substance;
-    }
-  }
-  return Substance::kFlesh;
-}
-
-float Coldness(uint32_t color) {
-  const float red = static_cast<float>((color >> 24) & 0xff) / 255.0f;
-  const float blue = static_cast<float>((color >> 8) & 0xff) / 255.0f;
-  return blue - red;
-}
-
-std::vector<Phrase> Phrases(const skills::Skill& skill, const Manner& manner,
-                            uint32_t seed) {
-  return Composer(skill, manner, seed).Compose();
-}
-
 Stereo Together(const std::vector<Phrase>& phrases) {
   Stereo all;
-  // By when they stop, since the room falls silent then too.
+  // Grouped by cutoff, which applies to the reverb as well.
   std::map<float, std::vector<const Phrase*>> groups;
   for (const Phrase& phrase : phrases) {
     groups[phrase.until].push_back(&phrase);
@@ -881,39 +924,54 @@ Stereo Together(const std::vector<Phrase>& phrases) {
   return all;
 }
 
-Stereo SkillSound(const skills::Skill& skill, const Manner& manner,
-                  uint32_t seed) {
-  return Together(Phrases(skill, manner, seed));
+}  // namespace
+
+float Coldness(uint32_t color) {
+  const float red = static_cast<float>((color >> 24) & 0xff) / 255.0f;
+  const float blue = static_cast<float>((color >> 8) & 0xff) / 255.0f;
+  return blue - red;
 }
 
-std::vector<float> BlowsOf(const skills::Skill& skill) {
-  std::vector<float> blows;
-  for (const skills::Blow& blow : skill.effect().blows()) {
-    blows.push_back(Time(blow.at_ms()));
-  }
-  if (!blows.empty() || !Hurts(skill)) {
-    return blows;
-  }
-  // A swing's hit_ms is its weapon's, while its fx have their own times.
-  for (const Fx& fx : skill.look().fx()) {
-    if (fx.kind() == Fx::SLASH && fx.at() == Fx::TARGET) {
-      return {Time(fx.from_ms())};
-    }
-  }
-  return {Time(skill.effect().hit_ms())};
+bool Bladed(const skills::Skill& skill) {
+  const auto has = [&](Fx::Kind kind) {
+    return std::ranges::contains(skill.look().fx(), kind, &Fx::kind);
+  };
+  return skill.effect().weapon() ||
+         (Hurts(skill) &&
+          (has(Fx::SLASH) ||
+           (has(Fx::TRAIL) && skill.effect().blows_size() > 0)));
 }
 
-Samples Struck(Substance substance, uint32_t seed) {
+Stereo CastSound(const skills::Skill& skill, const Manner& manner,
+                 uint32_t seed) {
+  Composer composer(skill, manner, seed);
+  composer.Compose();
+  return Together(composer.Cast());
+}
+
+Stereo HitSound(const skills::Skill& skill, const Manner& manner, int beat,
+                uint32_t seed) {
+  Composer composer(skill, manner, seed);
+  composer.Compose();
+  return Together(composer.Hit(static_cast<std::size_t>(beat)));
+}
+
+float FirstCut(const skills::Skill& skill) {
+  return Composer(skill, {}, 0).FirstCut();
+}
+
+Samples Struck(monsters::Material material, uint32_t seed) {
   Noise noise(seed);
   Samples struck;
-  switch (substance) {
-    case Substance::kFlesh:
+  switch (material) {
+    default:
       Mix(struck, Hiss(noise, 0.12f, 420.0f, 0.8f, Pass::kBand, 0.002f, 0.025f),
           0.0f, 1.0f);
       Mix(struck, Crackle(noise, 0.12f, 500.0f, 1100.0f, 1.5f, 0.01f, 0.03f),
           0.01f, 0.5f);
       break;
-    case Substance::kBone:
+    case monsters::BONE:
+    case monsters::PLATE:
       // Hollow bones, knocking against each other after the first.
       for (int i = 0; i < 6; ++i) {
         const float at = i == 0 ? 0.0f
@@ -927,7 +985,7 @@ Samples Struck(Substance substance, uint32_t seed) {
       }
       Mix(struck, Click(noise, 1800.0f), 0.0f, 0.8f);
       break;
-    case Substance::kShell:
+    case monsters::SHELL:
       AddNote(struck, 0.0f,
               {.hertz = noise.Between(620.0f, 760.0f),
                .decay = 0.018f,
@@ -935,7 +993,7 @@ Samples Struck(Substance substance, uint32_t seed) {
       Mix(struck, Crackle(noise, 0.14f, 900.0f, 2300.0f, 2.5f, 0.001f, 0.03f),
           0.0f, 0.8f);
       break;
-    case Substance::kStone:
+    case monsters::STONE:
       AddNote(struck, 0.0f,
               {.hertz = noise.Between(280.0f, 360.0f),
                .decay = 0.02f,
