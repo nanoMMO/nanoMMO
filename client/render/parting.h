@@ -5,8 +5,8 @@
 
 namespace nanommo {
 
-/// Dissolves trees and buildings near the camera, and in a cone from the camera
-/// to the player. Same math as parting.glsl.
+/// Dissolves trees and buildings close to the lens, and thins leaves in a cone
+/// from the camera to the player. Same math as parting.glsl.
 class Parting {
  public:
   enum class Of { kLeaves, kWood, kBuilt };
@@ -24,7 +24,7 @@ class Parting {
 
  private:
   /// Meters. Distances from the camera where it's gone and where it's opaque,
-  /// and the half size of the hole at the player.
+  /// and the half size of the thinned part at the player, 0 for none.
   struct Give {
     float gone = 0.0f;
     float whole = 0.0f;

@@ -1133,9 +1133,10 @@ The windows glow in colors a little apart, since panes differ from each other, a
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
 open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once,
-backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 2.4 m
-away at its nearest (`kCornered`). Chimneys and dormers have no box, since the camera would jump in and out as
-the player walks past them, and they dissolve as described below. A sign that hangs between the two isn't drawn
+backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 1.6 m
+away at its nearest (`kCornered`). In an archway it comes in as close as 1 m. Chimneys and dormers have no box,
+since the camera would jump in and out as the player walks past them, and they can hide the player for a moment.
+A sign that hangs between the two isn't drawn
 (`Hides`).
 
 The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
@@ -1148,20 +1149,21 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 `parting.glsl` has the same sum for the GPU.
 
 - Near the lens a surface thins out and is gone before the camera reaches it, which keeps the camera from
-  showing the inside of a crown. At 15 m from the player, leaves start to thin 6 m from the lens and are gone
-  at 2.1 m, trunks from 3 m to 0.9 m, and walls from 1.2 m to 0.35 m.
-- Between the lens and the chest of the player is a hole with a soft edge, which narrows toward the lens and
-  looks as large from start to end. It is wider through leaves than through trunks and walls, and it grows with
-  the distance of the camera. What stands beside the player or behind them stays whole.
+  showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
+  at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
+- Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
+  soft edge that narrows toward the lens and grows with the distance of the camera. Trunks and walls stay
+  solid there, since a hole that follows the camera through a wall draws more attention than the player behind
+  it. What stands beside the player or behind them stays whole.
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
 | Left | Leaves | Trunks and boughs | Buildings and the town's wall |
 |---|---|---|---|
-| Whole from the lens, at a distance of d meters | 1.5 + 0.3 d, from 3 to 10 m | 1.2 + 0.12 d, from 2 to 5 m | 1.2 m |
-| Gone, as a share of that | 0.35 | 0.3 | 0.29 |
-| Half the width of the hole at the player | 1 + 0.13 d | 0.75 + 0.025 d | 0.75 + 0.025 d |
-| Half its height | 1.4 + 0.13 d | 1.4 + 0.06 d | 1.4 + 0.06 d |
+| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 0.6 m |
+| Gone | 0.35 of that | 0.3 m | 0.25 m |
+| Half the width of the thinned part at the player | 1 + 0.13 d | | |
+| Half its height | 1.4 + 0.13 d | | |
 
 A surface that is partly there is drawn in dots a pixel wide and without blending. Which dots go first comes
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
@@ -1173,7 +1175,7 @@ into the frame as a blade of grass does, which tells it to leave them out.
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](#crowds).
 `parting.frag` is `world.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where
 the mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`).
-For each frame `Renderer::Part` picks the runs that reach the lens or the hole, `DrawWhole` leaves them out of
+For each frame `Renderer::Part` picks the runs that reach the lens or the thinned part, `DrawWhole` leaves them out of
 their chunk, and `DrawParting` draws them after the rest of the land, where the depth of what is nearer already
 hides some of them. The shadow map and the mirror in the water draw the whole chunk, so a tree that dissolves
 keeps its shadow. On an M4 Pro at 2560 by 1440 this takes from 0 to 0.35 ms of the GPU in the woods and in
@@ -1181,7 +1183,7 @@ the lanes, and about 0.6 ms while the lens is in the middle of a fir, where a pa
 the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. A name shows through a tree or a house that has dissolved in front of it (`Sight` in
+cinema don't. A name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.
 

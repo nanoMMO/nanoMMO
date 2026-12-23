@@ -36,14 +36,13 @@ TEST(Sight, HidesAHeadBehindATrunk) {
   EXPECT_FALSE(sight.Hides(Over(tree.x - 1.5f, tree.z, kHead)));
 }
 
-TEST(Sight, ShowsAHeadBehindATrunkThatGivesWay) {
+TEST(Sight, HidesAHeadBehindATrunkFromACameraThatFollows) {
   const nanommo::Tree& tree = Land().trees().front();
   const Camera3D camera = {.position = Over(tree.x - 6.0f, tree.z, kHead),
                            .target = Over(tree.x + 3.0f, tree.z, kHead),
                            .up = {0.0f, 1.0f, 0.0f}};
   const Sight sight(Land(), camera.position, nanommo::Parting(camera));
-  EXPECT_FALSE(sight.Hides(camera.target));
-  EXPECT_TRUE(Sight(Land(), camera.position).Hides(camera.target));
+  EXPECT_TRUE(sight.Hides(camera.target));
 }
 
 TEST(Sight, HidesAHeadBehindAHouse) {
