@@ -20,7 +20,10 @@
 #include "client/scenery/chunks.h"
 #include "client/scenery/grass.h"
 #include "client/scenery/plants.h"
+#include "client/scenery/rolls.h"
 #include "client/scenery/shapes.h"
+#include "client/scenery/wall_line.h"
+#include "common/content/buildings.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -224,6 +227,62 @@ std::vector<Planted> PlacePlants(
   return planted;
 }
 
+std::vector<Planted> PlaceVerges(
+    const Terrain& terrain, const world::Town& town,
+    const google::protobuf::RepeatedPtrField<world::Plant>& plants) {
+  std::vector<Planted> planted;
+  if (terrain.town() <= 0.0f || !town.has_stone_wall()) {
+    return planted;
+  }
+  // Meters, from the center line to the boulders of the foot, how far past it
+  // they grow, and what a gate stays clear by.
+  const world::StoneWall wall = Filled(town.stone_wall());
+  const float foot = 0.5f * wall.thickness() + 0.12f;
+  constexpr float kDeep = 0.75f;
+  constexpr float kClear = 0.8f;
+  const WallLine line(terrain, town);
+  for (const world::Verge& verge : wall.verges()) {
+    const auto found =
+        std::ranges::find(plants, verge.plant(), &world::Plant::name);
+    if (found == plants.end()) {
+      continue;
+    }
+    const world::Plant& plant = *found;
+    const uint32_t seed = wall.seed() + SeedOf(plant.name());
+    const auto colors = static_cast<int>(PlantColors(plant).size());
+    int nth = 0;
+    for (const WallLine::Run& run : line.runs()) {
+      for (float along = run.from + kClear; along < run.to - kClear;) {
+        Rolls rolls(seed, nth++);
+        // Closer together in some stretches than in others.
+        const float crowd =
+            std::exp(-1.6f * Fractal(seed, along / 5.0f, 2.5f, 2));
+        along += verge.spacing() * crowd * rolls.Between(0.35f, 1.65f);
+        const float deep = rolls.Between(0.0f, 1.0f);
+        const float out = foot + kDeep * deep * deep;
+        const Vector3 at =
+            line.At(along, rolls.Chance(0.72f) ? out : -out, 0.0f);
+        if (along > run.to - kClear || !terrain.Walkable(at.x, at.z)) {
+          continue;
+        }
+        planted.push_back(
+            {.at = {at.x, terrain.Height(at.x, at.z), at.z},
+             .scale = (plant.size().smallest() +
+                       plant.size().spread() * rolls.Between(0.0f, 0.7f)) /
+                      UsualSize(plant),
+             .yaw = kTurn * rolls.Between(0.0f, 1.0f),
+             .dice = rolls.Between(0.0f, 1.0f),
+             .plant = static_cast<int>(found - plants.begin()),
+             .color = colors > 0
+                          ? static_cast<int>(rolls.Between(0.0f, 0.999f) *
+                                             static_cast<float>(colors))
+                          : 0});
+      }
+    }
+  }
+  return planted;
+}
+
 std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
                                       Vector3 eye, std::size_t most) {
   constexpr float kFar = 48.0f;
@@ -249,9 +308,12 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
 }
 
 Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
-                         const world::Biome& biome)
+                         const world::Biome& biome, const world::Town& town)
     : planted_(PlacePlants(terrain, survey, biome.plants())),
       shader_(LoadGlslFiles("plants.vert", "grass.frag")) {
+  const std::vector<Planted> verges =
+      PlaceVerges(terrain, town, biome.plants());
+  planted_.insert(planted_.end(), verges.begin(), verges.end());
   std::vector<PlantCorner> corners;
   for (const world::Plant& plant : biome.plants()) {
     Kind kind{.seen = plant.has_seen() ? plant.seen() : kSeen,

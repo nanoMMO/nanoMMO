@@ -133,10 +133,15 @@ absl::Status CheckContent(const Content& content) {
   }
   for (const auto& [name, body] : content.monsters.bodies) {
     const auto own = content.monsters.rigs.find(body.rig());
-    const absl::Status checked = CheckPieces(
-        body, own != content.monsters.rigs.end() ? own->second : content.rig);
-    if (!checked.ok()) {
+    const rig::Rig& rig =
+        own != content.monsters.rigs.end() ? own->second : content.rig;
+    if (const absl::Status checked = CheckPieces(body, rig); !checked.ok()) {
       return checked;
+    }
+    if (const absl::Status checked = CheckIdles(body.idles(), rig);
+        !checked.ok()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("in the body \"", name, "\", ", checked.message()));
     }
   }
   // The position at a gate depends on the seed. The server checks it on spawn.
@@ -231,6 +236,16 @@ absl::Status CheckContent(const Content& content) {
               "the ", kind.name(), " swings with the ", swing.name(),
               ", which turns a bone ", bone, " its rig doesn't have"));
         }
+      }
+      if (const absl::Status checked =
+              CheckMove(swing.look().move(), "move",
+                        body->second.rig().empty()
+                            ? content.rig
+                            : content.monsters.rigs.at(body->second.rig()));
+          !checked.ok()) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", kind.name(), " swings with the ", swing.name(),
+                         ", where ", checked.message()));
       }
     }
   }
@@ -434,29 +449,42 @@ absl::Status CheckContent(const Content& content) {
 
 uint64_t ClientHash(const Content& content) {
   uint64_t hash = kOffsetBasis;
-  Add(hash, content.figures);
-  Add(hash, content.rig);
+  // Clear the presets, which don't affect the simulation.
+  figures::Figures figures = content.figures;
+  figures.clear_presets();
+  Add(hash, figures);
+  // Clear the idles, which don't affect the simulation.
+  const auto add_rig = [&hash](rig::Rig rig) {
+    rig.clear_idle();
+    rig.clear_idles();
+    Add(hash, rig);
+  };
+  add_rig(content.rig);
   // Clear the fields the client doesn't read.
   for (const auto& [id, item] : content.items.by_id) {
     items::Item seen = item;
     seen.clear_weapon();
     Add(hash, seen);
   }
-  // Clear the pieces, which don't affect the simulation.
+  // Clear the pieces, the material and the idles, which don't affect the
+  // simulation.
   for (const auto& [name, body] : content.monsters.bodies) {
     monsters::Body seen = body;
     seen.clear_pieces();
     seen.clear_falls_apart();
+    seen.clear_material();
+    seen.clear_idles();
     Add(hash, seen);
   }
   for (const auto& [name, rig] : content.monsters.rigs) {
-    Add(hash, rig);
+    add_rig(rig);
   }
   for (const auto& [id, kind] : content.monsters.kinds) {
     monsters::Kind seen;
     seen.set_id(id);
     seen.set_name(kind.name());
     *seen.mutable_look() = kind.look();
+    seen.mutable_look()->clear_material();
     for (monsters::Skill skill : kind.skills()) {
       skill.clear_damage();
       skill.clear_cooldown_ms();

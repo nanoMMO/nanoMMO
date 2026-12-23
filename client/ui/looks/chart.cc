@@ -17,6 +17,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/render/glsl.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -280,23 +281,23 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
   return block.Finish();
 }
 
-void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max) {
-  const AsDrawn drawn(draw);
-  Stamped(draw, min,
-          StampKey("sheet", 301, kSheet, max.x - min.x, max.y - min.y),
-          [&](ImVec2 at) {
-            const ImVec2 far{at.x + max.x - min.x, at.y + max.y - min.y};
-            const ImVec2 middle{(at.x + far.x) / 2.0f, (at.y + far.y) / 2.0f};
-            const auto sheet = [&](uint32_t seed, float lean) {
-              return Turned(Knifed(Rect({at.x - Ui(9.0f), at.y - Ui(9.0f)},
-                                        {far.x + Ui(9.0f), far.y + Ui(9.0f)}),
-                                   seed, Ui(11.0f), Ui(2.2f)),
-                            middle, lean);
-            };
-            Fill(draw, Moved(sheet(301, 0.03f), Ui(ImVec2{4.0f, 5.0f})),
-                 Faded(kInk, 0.75f));
-            Fill(draw, sheet(302, -0.012f), kSheet);
-          });
+Chalked::Chalked(ImDrawList* draw, bool bare) : draw_(draw) {
+  draw_->AddCallback(
+      [](const ImDrawList* /*list*/, const ImDrawCmd* command) {
+        // Kept until the process ends.
+        static const Shader shader = LoadGlslFiles(nullptr, "chalked.frag");
+        static const int place = GetShaderLocation(shader, "bare");
+        const float share =
+            *static_cast<const bool*>(command->UserCallbackData) ? 1.0f : 0.0f;
+        BeginShaderMode(shader);
+        SetShaderValue(shader, place, &share, SHADER_UNIFORM_FLOAT);
+      },
+      &bare, sizeof(bare));
+}
+
+Chalked::~Chalked() {
+  draw_->AddCallback([](const ImDrawList* /*list*/,
+                        const ImDrawCmd* /*command*/) { EndShaderMode(); });
 }
 
 void DrawChartMarks(ImDrawList* draw, const ChartView& view,

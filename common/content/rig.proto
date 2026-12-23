@@ -84,6 +84,33 @@ message Leg {
   figures.Offset bend = 8;
 }
 
+// Played while a figure stands, over Rig.idle. Clients pick by the figure's id
+// and the time it has stood.
+message Idle {
+  enum Kind {
+    // Plays once and ends as it began.
+    FIDGET = 0;
+    // Held on the last key for a while, then played back.
+    STANCE = 1;
+    // A stance held from a fight until the weapons are put away.
+    READY = 2;
+  }
+  // Unique within the list.
+  string name = 1;
+  Kind kind = 2;
+  // Relative frequency among those of its kind.
+  uint32 weight = 3;
+  // Both hands have to be empty, with weapons and shield on the back.
+  bool free_hands = 4;
+  // Nothing hangs on the back. A cloak may.
+  bool free_back = 5;
+  // Mirrored half of the time.
+  bool either_side = 6;
+  // Name of the stance a fidget plays over. Empty for all.
+  string over = 7;
+  skills.Move move = 8;
+}
+
 // Skeleton and animations of the players, or of a kind of monster body.
 message Rig {
   // Parents before their children.
@@ -107,4 +134,5 @@ message Rig {
   // Empty for the players' rig.
   string name = 11;
   skills.Move ride = 12;
+  repeated Idle idles = 13;
 }

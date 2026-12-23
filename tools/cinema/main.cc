@@ -8,8 +8,6 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
-#include <map>
-#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -31,9 +29,11 @@
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
+#include "client/sound/mixer.h"
+#include "client/sound/soundboard.h"
 #include "client/sound/soundscape.h"
-#include "client/sound/strikes.h"
 #include "client/sound/synth.h"
+#include "client/sound/takes.h"
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
 #include "tools/cinema/film.h"
@@ -50,22 +50,6 @@ struct Options {
   bool tall = false;
   /// Seconds into each shot for a single frame, or -1 for the film.
   float still = -1.0f;
-};
-
-struct Sound {
-  nanommo::Samples samples;
-  float at = 0.0f;
-  /// Pace at that moment, which also slows the sound down.
-  float speed = 1.0f;
-  float level = 1.0f;
-  nanommo::Heard heard;
-};
-
-// Sound to start at game time `game`.
-struct Pending {
-  float game = 0.0f;
-  nanommo::Samples samples;
-  Vector3 at;
 };
 
 // Playback rate in slow motion. sqrt, or quarter speed would drop the pitch by
@@ -97,35 +81,44 @@ void WriteWave(const std::string& path, const std::vector<float>& left,
   }
 }
 
-void Mix(const std::vector<Sound>& sounds, float seconds,
-         std::vector<float> left, std::vector<float> right,
-         const std::string& path) {
-  const size_t length = static_cast<size_t>(seconds * nanommo::kRate);
-  left.resize(length, 0.0f);
-  right.resize(length, 0.0f);
-  for (const Sound& sound : sounds) {
-    const float rate = Rate(sound.speed);
-    const float gain = sound.level * sound.heard.volume;
-    const float to_left = gain * std::min(1.0f, 1.0f - sound.heard.pan);
-    const float to_right = gain * std::min(1.0f, 1.0f + sound.heard.pan);
-    const size_t start = static_cast<size_t>(sound.at * nanommo::kRate);
-    for (size_t i = 0; start + i < length; ++i) {
-      const float from = static_cast<float>(i) * rate;
-      const size_t a = static_cast<size_t>(from);
-      if (a + 1 >= sound.samples.size()) {
-        break;
+// Resamples the mixer output for slow motion.
+class Slowed {
+ public:
+  explicit Slowed(nanommo::Mixer& mixer) : mixer_(mixer) {}
+
+  void Add(float rate, std::span<float> left, std::span<float> right) {
+    for (std::size_t i = 0; i < left.size(); ++i) {
+      at_ += rate;
+      while (at_ >= 1.0f) {
+        at_ -= 1.0f;
+        before_ = next_;
+        next_ = Next();
       }
-      const float s = Lerp(sound.samples[a], sound.samples[a + 1],
-                           from - static_cast<float>(a));
-      left[start + i] += s * to_left;
-      right[start + i] += s * to_right;
+      left[i] += Lerp(before_.x, next_.x, at_);
+      right[i] += Lerp(before_.y, next_.y, at_);
     }
   }
-  // Overlapping sounds can sum to more than 1.
-  nanommo::Limit(left);
-  nanommo::Limit(right);
-  WriteWave(path, left, right);
-}
+
+ private:
+  // Reads in blocks of 64, since Fill() locks the mixer.
+  Vector2 Next() {
+    if (used_ == left_.size()) {
+      mixer_.Fill(left_, right_);
+      used_ = 0;
+    }
+    const Vector2 sample = {left_[used_], right_[used_]};
+    ++used_;
+    return sample;
+  }
+
+  nanommo::Mixer& mixer_;
+  std::array<float, 64> left_{};
+  std::array<float, 64> right_{};
+  std::size_t used_ = 64;
+  float at_ = 0.0f;
+  Vector2 before_{0.0f, 0.0f};
+  Vector2 next_{0.0f, 0.0f};
+};
 
 void AddMusic(const Shot& shot, std::vector<float>& left,
               std::vector<float>& right) {
@@ -236,6 +229,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   nanommo::Animator animator(content);
   nanommo::PostProcess post;
   const nanommo::GraphicsSettings graphics;
+  renderer.set_style(graphics.style);
   const RenderTexture2D picture =
       LoadRenderTexture(options.width, options.height);
 
@@ -262,11 +256,9 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
 
   nanommo::cinema::Clock clock(shot);
   nanommo::cinema::Stage stage(shot, content);
-  nanommo::Footsteps footsteps;
-  nanommo::Casts casts;
-  std::vector<Sound> sounds;
-  std::vector<Pending> pending;
-  uint32_t seed = 1;
+  nanommo::Soundboard board(content, nanommo::Takes::On::kThread);
+  Slowed slowed(board.mixer());
+  std::vector<float> heard_left, heard_right;
   const int frames =
       static_cast<int>(std::lround(shot.seconds() * options.fps));
   const int still =
@@ -295,61 +287,34 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     }
     renderer.Animate(moved);
 
-    // The listener is at the camera's target.
-    const Vector3 right = Vector3Normalize(Vector3CrossProduct(
+    // Heard where the camera looks, with its right to the right.
+    const Vector3 to_the_right = Vector3Normalize(Vector3CrossProduct(
         Vector3Subtract(camera.target, camera.position), camera.up));
-    const float speed = nanommo::cinema::SpeedAt(shot, now);
-    std::map<uint64_t, nanommo::Gait> gaits;
-    std::map<uint64_t, Vector3> where;
-    for (const nanommo::Figure& figure : renderer.figures()) {
-      if (const auto gait = renderer.GaitOf(figure)) {
-        gaits[nanommo::Who(figure)] = *gait;
-        where[nanommo::Who(figure)] = figure.position;
-      }
-    }
-    for (const uint64_t who : footsteps.Update(gaits)) {
-      const Vector3 at = where.at(who);
-      sounds.push_back(
-          {.samples = nanommo::Step(
-               nanommo::GroundAt(terrain, land, {.x = at.x, .z = at.z}),
-               seed++),
-           .at = now,
-           .speed = speed,
-           .level = 0.5f,
-           .heard = nanommo::Hear(at, camera.target, right)});
-    }
-    for (const nanommo::Figure& figure : casts.Update(renderer.figures())) {
-      const auto skill = content.skills.by_id.find(figure.to_skill);
-      if (skill == content.skills.by_id.end()) {
-        continue;
-      }
-      const auto held = content.items.by_id.find(figure.weapon);
-      const nanommo::Manner manner = {
-          .arm = held != content.items.by_id.end()
-                     ? nanommo::ArmOf(held->second.look())
-                     : nanommo::Arm::kSword,
-          .target = figure.target != 0};
-      // Scheduled in game time, since the pace can change.
-      for (nanommo::Phrase& phrase :
-           nanommo::Phrases(skill->second, manner, seed++)) {
-        const float at = std::exchange(phrase.at, 0.0f);
-        phrase.until -= at;
-        pending.push_back({.game = game + at,
-                           .samples = nanommo::Together({phrase}).left,
-                           .at = figure.position});
-      }
-    }
-    for (auto it = pending.begin(); it != pending.end();) {
-      if (it->game > game) {
-        ++it;
-        continue;
-      }
-      sounds.push_back({.samples = std::move(it->samples),
-                        .at = now,
-                        .speed = speed,
-                        .level = 1.0f,
-                        .heard = nanommo::Hear(it->at, camera.target, right)});
-      it = pending.erase(it);
+    if (video != nullptr) {
+      board.Hear({.figures = renderer.figures(),
+                  .contacts = renderer.contacts(),
+                  .gait =
+                      [&](const nanommo::Figure& figure) {
+                        return renderer.GaitOf(figure);
+                      },
+                  .ground =
+                      [&](const nanommo::Figure& figure) {
+                        return nanommo::GroundAt(
+                            terrain, land,
+                            {.x = figure.position.x, .z = figure.position.z});
+                      },
+                  .ears = camera.target,
+                  .right = to_the_right},
+                 moved);
+      board.takes().Finish();
+      const std::size_t from = heard_left.size();
+      const std::size_t to = static_cast<std::size_t>(
+          std::lround((frame + 1) / options.fps * nanommo::kRate));
+      heard_left.resize(to, 0.0f);
+      heard_right.resize(to, 0.0f);
+      slowed.Add(Rate(nanommo::cinema::SpeedAt(shot, now)),
+                 std::span(heard_left).subspan(from),
+                 std::span(heard_right).subspan(from));
     }
 
     if (still < 0 || frame == still) {
@@ -373,7 +338,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
       const Vector3 ears = camera.target;
       for (const nanommo::Bolt& bolt : renderer.weather().TakeBolts()) {
         ambience.Thunder(Vector3Distance(bolt.at, ears),
-                         nanommo::Hear(bolt.at, ears, right).pan);
+                         nanommo::Hear(bolt.at, ears, to_the_right).pan);
       }
       bool by_water = false;
       for (const auto& [dx, dz] : {std::pair{0.0f, 0.0f},
@@ -405,8 +370,16 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     if (shot.music() > 0.0f) {
       AddMusic(shot, bed_left, bed_right);
     }
-    Mix(sounds, shot.seconds(), std::move(bed_left), std::move(bed_right),
-        name + ".wav");
+    bed_left.resize(heard_left.size(), 0.0f);
+    bed_right.resize(heard_right.size(), 0.0f);
+    for (std::size_t i = 0; i < heard_left.size(); ++i) {
+      bed_left[i] += heard_left[i];
+      bed_right[i] += heard_right[i];
+    }
+    // The sum may exceed 1.
+    nanommo::Limit(bed_left);
+    nanommo::Limit(bed_right);
+    WriteWave(name + ".wav", bed_left, bed_right);
     const std::string mux =
         absl::StrCat("ffmpeg -loglevel error -y -i ", name, ".video.mp4 -i ",
                      name, ".wav -c:v copy -c:a aac -b:a 256k -shortest ", name,

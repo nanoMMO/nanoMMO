@@ -26,9 +26,12 @@ constexpr unsigned int kTexture2d = 0x0DE1;
 constexpr unsigned int kCompareMode = 0x884C;
 constexpr int kCompareToTexture = 0x884E;
 
-// Meters. Half extent of the map, and its center's offset along the view.
-constexpr float kReach = 22.0f;
-constexpr float kAhead = 14.0f;
+// Meters. Limits of the map's half width, and the ground shown ahead with it.
+constexpr float kLeastReach = 24.0f;
+constexpr float kMostReach = 48.0f;
+constexpr float kShown = 12.0f;
+// Meters. The camera's target is a chest, this far above the ground.
+constexpr float kChest = 1.2f;
 // Meters along the light, enough for hills and valleys outside the map.
 constexpr float kTowardsSun = 200.0f;
 constexpr float kPastMiddle = 150.0f;
@@ -49,8 +52,31 @@ std::array<float, 3> ShadowSun(const std::array<float, 3>& sun) {
   return {sun[0] * flat, std::sin(kShadowSunLowest), sun[2] * flat};
 }
 
+ShadowSpan SpanOf(const Camera3D& camera, float aspect) {
+  const float across = std::hypot(camera.position.x - camera.target.x,
+                                  camera.position.z - camera.target.z);
+  const float up = camera.position.y - camera.target.y;
+  const float half = 0.5f * camera.fovy * DEG2RAD;
+  // Down to the lower edge of the screen, short of level.
+  const float down = std::max(std::atan2(up, across) + half, 0.1f);
+  const float high = std::max(up, 0.0f) + kChest;
+  const float behind = std::max(across - high / std::tan(down), 0.0f);
+  const float aside = high / std::sin(std::min(down, 0.5f * PI)) *
+                      std::cos(half) * std::tan(half) * aspect;
+  const float reach =
+      std::clamp(std::hypot(behind + kShown, aside) / kShadowWhole, kLeastReach,
+                 kMostReach);
+  const float whole = kShadowWhole * reach;
+  const float ahead =
+      std::sqrt(std::max(whole * whole - aside * aside, 0.0f)) - behind;
+  return {.reach = reach, .ahead = std::max(ahead, 0.0f)};
+}
+
 ShadowMap::ShadowMap()
-    : size_(kSize), light_(MatrixIdentity()), outer_view_(MatrixIdentity()) {
+    : size_(kSize),
+      reach_(kLeastReach),
+      light_(MatrixIdentity()),
+      outer_view_(MatrixIdentity()) {
   depth_ = rlLoadTextureDepth(size_, size_, false);
   if (depth_ == 0) {
     return;
@@ -94,11 +120,16 @@ void ShadowMap::Begin(const Camera3D& camera, const std::array<float, 3>& sun) {
   Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   ahead.y = 0.0f;
   Vector3 middle = camera.target;
+  const ShadowSpan span =
+      SpanOf(camera, static_cast<float>(GetRenderWidth()) /
+                         static_cast<float>(std::max(GetRenderHeight(), 1)));
+  reach_ = span.reach;
   if (Vector3Length(ahead) > 0.001f) {
-    middle = Vector3Add(middle, Vector3Scale(Vector3Normalize(ahead), kAhead));
+    middle =
+        Vector3Add(middle, Vector3Scale(Vector3Normalize(ahead), span.ahead));
   }
   // Snap to texels, which avoids shimmering edges as the camera moves.
-  const float texel = 2.0f * kReach / static_cast<float>(size_);
+  const float texel = 2.0f * reach_ / static_cast<float>(size_);
   const Matrix turn = MatrixLookAt(Vector3Zero(), Vector3Negate(toward), up);
   Vector3 across = Vector3Transform(middle, turn);
   across.x = std::round(across.x / texel) * texel;
@@ -106,7 +137,7 @@ void ShadowMap::Begin(const Camera3D& camera, const std::array<float, 3>& sun) {
   middle = Vector3Transform(across, MatrixInvert(turn));
   const Matrix view = MatrixLookAt(
       Vector3Add(middle, Vector3Scale(toward, kTowardsSun)), middle, up);
-  const Matrix projection = MatrixOrtho(-kReach, kReach, -kReach, kReach, 0.0,
+  const Matrix projection = MatrixOrtho(-reach_, reach_, -reach_, reach_, 0.0,
                                         kTowardsSun + kPastMiddle);
   light_ = MatrixMultiply(view, projection);
 
@@ -151,7 +182,7 @@ void ShadowMap::End() {
 
 bool ShadowMap::Covers(Vector3 at, float reach) const {
   const Vector3 seen = Vector3Transform(at, light_);
-  const float edge = 1.0f + reach / kReach;
+  const float edge = 1.0f + reach / reach_;
   return std::abs(seen.x) <= edge && std::abs(seen.y) <= edge;
 }
 
@@ -167,7 +198,7 @@ void ShadowMap::Shade(Shader shader, float strength) const {
     return;
   }
   SetShaderValueMatrix(shader, GetShaderLocation(shader, "lightSpace"), light_);
-  const float texel = 2.0f * kReach / static_cast<float>(size_);
+  const float texel = 2.0f * reach_ / static_cast<float>(size_);
   SetShaderValue(shader, GetShaderLocation(shader, "shadowTexel"), &texel,
                  SHADER_UNIFORM_FLOAT);
   const float depth = kTowardsSun + kPastMiddle;

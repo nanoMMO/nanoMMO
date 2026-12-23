@@ -102,7 +102,8 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
                  ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
                  ImGuiWindowFlags_NoSavedSettings,
              hovered ? 0.94f : 0.25f);
-  ImGui::BeginChild("Lines");
+  ImGui::BeginChild("Lines", {0.0f, 0.0f}, ImGuiChildFlags_None,
+                    ImGuiWindowFlags_NoScrollbar);
   looks::Strips strips(
       ImGui::GetWindowDrawList(),
       !hovered ? looks::Strips::Behind::kAll : looks::Strips::Behind::kNone);
@@ -114,13 +115,16 @@ void BuildEvents(const std::deque<protocol::Chat>& lines,
   }
   strips.End();
   if (!hovered && ImGui::GetCursorPosY() > Ui(20.0f)) {
-    looks::Dusk({place.min.x - Ui(110.0f), place.min.y - Ui(110.0f)},
-                ImGui::GetIO().DisplaySize, {1.0f, 0.72f}, 0.62f);
+    const float top = ImGui::GetWindowPos().y;
+    looks::Dusk({place.min.x, top},
+                {place.max.x, top + std::min(ImGui::GetCursorPosY(),
+                                             ImGui::GetWindowHeight())},
+                0.8f);
   }
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
     ImGui::SetScrollHereY(1.0f);
   }
-  looks::FadeTopEdge();
+  looks::ShowMore();
   ImGui::EndChild();
   EndPanel();
 }

@@ -24,13 +24,13 @@ Quaternius's skeleton in 0.116.8.
 | Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
-| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
+| A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `houses.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](#the-sky), [The weather](#the-weather) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
 | Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
-| Skill sounds and footsteps | `client/sound/synth.cc`, `layers.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
+| Hits, swings, skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
 Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
@@ -59,6 +59,10 @@ in the repo.
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
   down hard, roll onto the back) are moves over it. A key that puts a body part under the ground is
   lifted out of it.
+- A standing figure plays stances, fidgets and, after a fight, a ready stance over the idle, picked by
+  its id and the time it has stood ([Idles](characters.md#idles)). They are posed per frame
+  (`Rigging::Pose` in `client/figures/rigged.cc`), in the order of the diagram in
+  `client/figures/rigged.h`, with the feet and the hands placed by inverse kinematics.
 - The walk and the run are parameters, which set the speed, the step time and the share of it a
   foot is down, foot lift, stance width, hip drop, bob and sway, lean, hip and chest turn, arm swing,
   and heel and toe roll.
@@ -96,7 +100,7 @@ a joint the rig lacks.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
-- Body parts are white, tinted by the skin, with dark eyes. The file lists skins, hair colours and
+- Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
 - A hairstyle with `locks` is grown on load by `Grow` in `client/figures/hair.cc`, in units of the head's
@@ -306,8 +310,8 @@ skill (`Key` in `common/content/skills.proto`).
 - A key turns some of 13 joints (`Joint`, mapped to bones by `kJointBones` in `client/figures/moves.h`), or
   bones by their `bone` name, such as a cat's `Tail1`, by a pitch, yaw and roll in degrees about the
   player's left, up and forward axes, by the right-hand rule. A figure without a named bone stands
-  as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift` and `ahead`
-  move the whole body in metres, for a jump or a lunge.
+  as it is. A positive pitch bows the chest forward and swings a hanging arm back. `lift`, `ahead` and
+  `aside` move the whole body in meters, for a jump or a lunge.
 - Before the first key the move is the clip under it (the idle), and after the last it holds that
   key, usually the clip again, unless a turn is a whole one, as in Whirlwind's two turns.
 - The content checks refuse keys that go back in time or run past the end of the skill.
@@ -317,6 +321,7 @@ skill (`Key` in `common/content/skills.proto`).
 | `SMOOTH` | slowly away, slowly in |
 | `SNAP` | fast away, slowly in, for a strike |
 | `GATHER` | slowly away, then fast, for a wind-up |
+| `SETTLE` | fast away, a tenth past the key and back, for a body that comes to rest |
 
 `client/figures/moves.cc` poses the clips, then turns the bones parent first, each joint taking the bones
 below it along, which makes a chest turn move the arms and the head. Turns are about the axes as the
@@ -832,8 +837,11 @@ events have windows over the world as well.
   others within 11 m, where there's room between the names and the HUD. The rest get a small mark. A
   hurt monster has a meter, and the target a red wedge. Heads behind the ground, a building or a tree
   lose theirs, which `Sight` tests against the land's shapes.
-- Words over the world have a dark edge, and `looks::Dusk` darkens the world softly behind
-  the chat, the quests and the events, which keeps them readable over snow and grass at noon.
+- Words over the world have a dark edge, and `looks::Dusk` lays still smoke behind the party, the chat, the
+  quests, the events and the target, which keeps them readable over snow and grass at noon. It
+  fills their box and fades out within 24 points of it.
+  `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
+  worked out once into a texture of 256 pixels a side.
 - The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
   gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
@@ -955,9 +963,16 @@ the client, and a download has it, while the web page and the APK leave it out f
 
 ## Sound effects
 
-Steps, skills and gates have sounds synthesized at startup, which keeps sound files for them out of the
-repo. An M-series Mac makes them in about 0.16 seconds over eight threads. On one core of the same Mac, which
-is what a browser has for it, they take about 0.7 seconds.
+Steps, hits, skills and gates have sounds synthesized in C++, which keeps sound files for them out of the
+repo. `Soundboard` (`client/sound/soundboard.h`) turns the figures and the hits of a frame into shots, and
+`Mixer` (`client/sound/mixer.h`) plays them on 28 voices in the callback of the audio device.
+
+```text
+figures --Casts------> swing or cast sound -+
+figures --Footsteps--> step ----------------+--Takes--> Shot --> Mixer --> audio callback
+figures --Stow-------> slide ---------------+
+contacts ------------> impact or hit sound -+
+```
 
 - `client/sound/synth.h` has the building blocks, which are samples at 44,100 a second from -1 to 1, seeded
   noise, a state variable filter (low, band or high pass, sweepable per sample), a sine with a
@@ -1011,27 +1026,73 @@ is what a browser has for it, they take about 0.7 seconds.
   entering the world strike the land's chord like glockenspiel bars, C major in the Meadows, A minor
   in the Ashlands, a diminished chord in the Crypt and D minor on Campus Martius's field, whose steps
   sound of grass and sand.
-- `client/sound/soundboard.h` makes eight takes per step and plays the sounds on raylib sound
-  aliases sharing the take's samples, which lets a sound restart before it ends. The same take
-  doesn't play twice in a row, and pitch and volume vary slightly (`Variety` in
-  `client/sound/soundscape.h`).
+- `Takes` (`client/sound/takes.h`) renders a sound in two to eight takes when it's first wanted, on a
+  worker thread, or for up to 4 ms a frame in a browser, which has one thread for it. A take has 16 bits a
+  sample. The same take doesn't play twice in a row, and pitch and volume vary slightly.
+- The takes for a player's swings and for the hard materials around are queued as a figure comes within
+  40 m. A sound that is missing when it's needed is rendered on the spot.
+- On one core of an M-series Mac, the takes for the swings of one player are ready about 60 ms later and
+  hold 2 MB. The hits of a sword on all hard materials add 20 ms and 1.6 MB, and the longest skill takes
+  25 ms.
 - On load the client finds when each foot bone comes down near its lowest in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
 - Sounds are full within 4 m (`kNear`) of you, fall linearly to silence at 40 m (`kFar`), and are
   panned relative to the camera.
 - `./build/bin/nanommo_sounds`, from `tools/sounds`, plays the sounds outside the game. Up and down
-  pick one, and Space plays and draws a new take. With a folder, as in `nanommo_sounds /tmp/sounds`, it
-  writes them there as WAV files without opening a window or the speakers, along with three reels to listen
-  to. `sword.wav` has the skills one after the other, `weapons.wav` the swings of all six weapons, and
-  `fight.wav` a made-up fight of 15 seconds. The times are in `sword-order.txt` and `weapons-order.txt`.
+  pick one, and Space plays and draws it. With a folder, as in `nanommo_sounds /tmp/sounds`, it
+  writes them there as WAV files without opening a window or the speakers. There's a reel for each pair of
+  weapon and hard material (`hit-sword-bone.wav`), for misses, for each skill and for a walk and a run on
+  each ground. `combo-sword-armor.wav` has the basic attack on the Living Armor, and `fight-20s.wav` a
+  scripted fight of six players in the Meadows, which run through the game's `Soundboard` and `Mixer`.
 
 ### How a fight sounds
+
+A blow is two sounds, the swing and the hit, which play apart. `Fx` (`client/figures/fx.h`) reports a
+`Contact` on the frame a player's blow reaches its hit time, which is the frame the hit stop starts on.
+`BeatsOf` (`client/figures/blows.h`) has the times, from the weapon for a basic attack and from the skill
+for the rest, and `StruckBy` lists the monsters in reach. A miss has an empty list and sounds of the swing
+alone.
+
+The hit depends on the `material` of the monster ([Monsters](monsters.md#what-a-monster-is-made-of)).
+
+| Material | Hit | Swing of a basic attack |
+|---|---|---|
+| `BONE`, `PLATE`, `STONE` | `Impact` (`client/sound/impacts.cc`) by weapon, material and weight | `Swing` (`client/sound/swings.cc`) |
+| `FLESH`, `SHELL` and players | `HitSound` (`client/sound/strikes.cc`) from the fx of the skill, with a layer for the material | the rush of air from its `TRAIL` |
+
+- A swing without a target sounds as one at a hard material does, and louder, since a hit seldom follows.
+- `Bladed` tells the skills that hit with the weapon, by a `SLASH`, or by a `TRAIL` in a skill with `blows`.
+  The spells keep their blows in the sound of the cast.
+
+#### Hits on hard materials
+
+An impact is modal synthesis, which is a sum of decaying resonances set off by a contact force, with
+noise in bands that decay at different rates (`client/sound/matter.h`).
+
+| Material | Made of |
+|---|---|
+| `BONE` | short, stiff bars at 520 to 1,250 Hz that decay within a few milliseconds, and splinters |
+| `PLATE` | a damped plate from 260 Hz up, the ring of the blade and a rattle of the other pieces |
+| `STONE` | a click, grit and the ring of the blade |
+
+- The contact lasts 0.12 ms for a sword and 3 ms for a fist, and a longer one has less energy above
+  1 kHz. A heavier weapon has a lower thud.
+- The third swing of a basic attack is heavy, and a kill or the last blow of a skill that shakes the camera
+  has the heaviest hit. A kill is predicted from the damage of the last hit, since the server reports the
+  death about a round trip later.
+- The air of a swing is an [Aeolian tone](https://en.wikipedia.org/wiki/Aeolian_sound) for each of seven
+  sections of the weapon, at 0.2 times its speed over its thickness. It peaks 22 ms ahead of the contact
+  at under half of the level of the hit, which keeps the onset of the hit clear.
+
+#### Hits from the fx of a skill
 
 `client/sound/strikes.cc` puts a skill's layers together in the style of sword fights in Korean action
 MMOs, where a swing is a short, bright rush of air, a hit is several sounds at once, and a combo grows
 toward its last blow.
 
+- `CastSound` has the layers of a skill without its hits, and `HitSound` one hit from its first cut on. Both
+  take their gain from the skill as a whole.
 - A hit starts all its layers on the same sample. A click of two milliseconds gives it an edge, noise that
   sweeps down from 2,900 Hz tears, twelve partials that are out of tune with one another clang, and a sine
   that falls from about 160 Hz to 50 Hz gives it weight. The sine is driven into a soft limiter, whose
@@ -1057,12 +1118,34 @@ toward its last blow.
 | Hammer, mace | the lowest, a rush without a shimmer | the heaviest thump and a low clank |
 | Staff | soft | a knock of wood and a glassy ring |
 
-- Your own hits add a short sound of what they land on (`SubstanceOf`), which is a rattle for bone, a crack
-  for shell, grit for a tower's stone and a soft thud for the rest.
-- `client/sound/skill_sounds.h` makes two takes of a skill, one of a skill designed from parts, and a duller
-  copy for when others use it. Those play at 0.6 of your volume, and lower as more of them start within
-  about a second (`Crowd`), which keeps a crowd of fighters about as loud as one of them.
-- A monster's swing starts late enough for its rush of air to end as its blow lands.
+- Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
+  thud for flesh. A spell adds a rattle on bone and plate as well, and grit on a tower's stone.
+- A skill has two takes, a skill designed from parts one, and a duller copy for when others use it. Those
+  play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`), which keeps
+  a crowd of fighters about as loud as one of them.
+- A skeleton's swing starts late enough for its rush of air to end as its blow lands.
+
+### The mix
+
+`Role` is the priority of a sound. A sound that finds no free voice takes over the faintest voice of the
+least important role, which keeps a player's own hits in a crowd.
+
+| Role, in order | Voices at most |
+|---|---|
+| your hits | 10 |
+| gates and mentions | 3 |
+| your swings and skills | 6 |
+| hits of others | 5 |
+| swings and skills of others | 4 |
+| your steps | 4 |
+| steps of others | 8 |
+
+- Hits of others on one hard target within 35 ms play as one.
+- Your hits turn the steps and the sounds of others down by 6 dB for about 70 ms.
+- Impacts and the swings that go with them lose their highs with the distance, from 18 kHz near to 3.3 kHz
+  at 40 m, and send to the echoes, which are five early reflections in the open and a short reverb on
+  stone floors. The other sounds are `dry`, which plays them as rendered.
+- A limiter that looks 2 ms ahead keeps the peaks under -1 dB.
 
 ## Buildings
 
@@ -1101,9 +1184,38 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
   is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
   fade (`DrawChimneys`).
-- The stone wall's courses follow the ground along the wall's line, evened out over a few metres,
-  so that they rise and fall with the bank in long slopes, over a core of mortar that shows between
-  the blocks. Its lowest course reaches under where the bank falls away.
+
+### The town's wall
+
+`StoneWall` (`client/scenery/stone_wall.cc`) builds a town's wall from the numbers in its entry as the land
+loads, in pieces of 2 m that go into the chunks they stand in. Its collision, the camera's boxes along it
+and the maps come from the terrain's outline of the wall alone, which the relief stays within half a meter of.
+
+| Part | Where | What it does |
+|---|---|---|
+| The line | `WallLine`, `client/scenery/wall_line.h` | Holds the wall's center line, its normal and the ground under it at steps of 0.1 m, by the distance along the wall, and the runs between the gates |
+| The faces | `WallShape`, `client/scenery/wall_line.h` | Gives the edges of the courses, how the wall narrows toward its top, where courses have fallen, and the buttresses |
+| The stones | `Mason`, `client/scenery/stone_wall.cc` | Lays the blocks, the boulders at the foot, the slabs and merlons on top, buttresses, spouts and the piers at the gates over a core of mortar |
+| The ivy | `GrowCreepers`, `client/scenery/creepers.h` | Covers stretches of the wall with leaves, from the foot up |
+| The plants in the joints | `GrowTuft`, `client/scenery/creepers.h` | Grows grass, ferns and flowers in joints and in the holes of fallen blocks |
+| The moss | `BlendWall`, `client/scenery/stone_wall.h` | Has the ground climb the foot, as it climbs a trunk, and turn into moss above it |
+| The plants along the foot | `PlaceVerges`, `client/scenery/undergrowth.h` | Adds the wall's `verges` to the undergrowth |
+
+- The courses follow the ground along the wall's line, evened out over a few meters, and low courses
+  are the tallest. Noise moves an edge of a course up and down along the wall, a thick course is laid as two
+  thin ones in places, and joints keep 11 cm from the ones under them.
+- A block is an outline of four corners moved at random, with a chipped corner in some, and a front that
+  stands up to 6 cm proud of the face or 1 cm behind it, with a bevel round it. The bevels on top are lighter
+  than those below, which draws the relief without a texture.
+- The leaves of the ivy lie over one another in clumps of about 0.6 m. A clump bulges by up to 15 cm, and
+  its leaves take the normals of the bulge, which gives the styles one shape to shade in place of each leaf.
+  Behind them lies a layer in a darker green.
+- A leaf has the alpha 248 (`kCreeping`), which the world shader reads as the surface `kCreeper`. It is lit
+  by the sun and shaded by what stands in front of the wall, while its reads of the shadow map start 0.2 m
+  off the wall, which leaves out the shadows of the leaves on one another. The print draws it in the
+  ink of the foliage, and the styles with lines draw none inside a clump.
+- The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
+- The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
 
 ### Houses
 
@@ -1291,7 +1403,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
   boulders, gates, campfires, falls, roads, buildings, the town with its wall and the trodden ways in.
   The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
-  nearest trunk is, up to 2 m, by which blades keep out of the wood and stand up to 70% taller beside it.
+  nearest trunk or stone wall is, up to 2 m, by which blades keep out of it and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
   come from one texture that all tiles share, turned by quarters from tile to tile. The first blades of
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
@@ -1556,8 +1668,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
 
 ## The weather's sounds
 
-`Ambience` (`client/sound/ambience.h`) is the weather and time of day as sound, synthesised at startup like
-the [sound effects](#sound-effects) and played on a raylib audio stream filled 1/20 s at a time.
+`Ambience` (`client/sound/ambience.h`) is the weather and time of day as sound, synthesised at startup
+and played on a raylib audio stream filled 1/20 s at a time.
 Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 | Loop | Made of |
@@ -1910,8 +2022,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   [shadow map example](https://github.com/raysan5/raylib/blob/master/examples/shaders/shaders_shadowmap.c).
   Before the world is drawn, the hills, trees, stones and figures near the camera are drawn from the
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
-  browser or on a phone). It covers 44 m across the sun's view, centred 14 m ahead of what the camera
-  looks at, and moves by whole texels so that shadow edges stay put as the camera moves. The world's
+  browser or on a phone). It covers 48 m across the sun's view, or up to 96 m with the camera far out,
+  and `SpanOf` centers it ahead of what the camera looks at by as much as keeps the ground at the lower edge
+  of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves. The world's
   own shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
   shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
   through a shadow sampler, whose linear filter compares a depth with the four texels round a point and

@@ -33,8 +33,14 @@ float ClearFor(Vector3 from, Vector3 way, float far,
 /// Whether a box is between the eye and a player at `target`.
 bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target);
 
+/// Critically damped spring, exact at each frame rate. Within 2 % of the goal
+/// after about 3 times `time` seconds.
+float Damped(float value, float goal, float& speed, float time, float seconds);
+
 /// Third-person orbit camera. Raises the pitch behind houses, and moves closer
-/// to the player if a wall is still in the way.
+/// to the player if a wall is still in the way. It gives way at once and goes
+/// back only once the way has been clear for kHolds, so a row of houses doesn't
+/// pump it in and out.
 ///
 /// ```
 ///                      *  first pitch with kCornered clear,
@@ -52,6 +58,8 @@ class FollowCamera {
   static constexpr float kFarthest = 40.0f;
   /// Clear distance in meters that makes a pitch acceptable.
   static constexpr float kCornered = 1.6f;
+  /// Seconds.
+  static constexpr float kHolds = 0.9f;
 
   /// Angles in radians. zoom is a relative change of the target distance.
   /// Smoothing is exponential and independent of the frame rate.
@@ -66,20 +74,37 @@ class FollowCamera {
   Vector3 Relative(Vector3 direction) const;
 
   /// Meters from the player's chest, after collision.
-  float distance() const { return std::min({distance_, open_, room_}); }
+  float distance() const { return std::min(distance_ * open_.at, room_); }
+
+  /// The set angles and distance, before collision.
+  float yaw() const { return yaw_; }
+  float pitch() const { return pitch_; }
+  float wanted() const { return wanted_; }
 
   const Camera3D& camera() const { return camera_; }
 
  private:
+  struct Yielding {
+    float at = 0.0f;
+    float goal = 0.0f;
+    float speed = 0.0f;
+    float wait = 0.0f;
+
+    void Update(float wanted, bool urgent, float in, float out, float seconds);
+  };
+
   float yaw_ = 0.0f;
   /// Radians.
   float pitch_ = 22.0f * DEG2RAD;
   /// Meters, current and target distance set by zoom.
   float distance_ = 15.0f;
   float wanted_ = 15.0f;
-  /// Clear distance past houses in meters, and the added pitch in radians.
-  float open_ = kFarthest;
-  float raised_ = 0.0f;
+  /// Share of the distance clear of houses, and the added pitch in radians.
+  Yielding open_{.at = 1.0f, .goal = 1.0f};
+  Yielding raised_;
+  /// Height of the target, which smooths steps and bumps.
+  float height_ = std::numeric_limits<float>::quiet_NaN();
+  float climb_ = 0.0f;
   /// Clear distance inside a castle, in meters.
   float room_ = std::numeric_limits<float>::max();
   Camera3D camera_ = GameCamera();

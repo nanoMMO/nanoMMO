@@ -93,6 +93,29 @@ message Palisade {
   Size stake = 5;
 }
 
+// Climbing plant rooted at the foot of a wall.
+message Creeper {
+  // Fraction of the wall's length it covers, [0, 1].
+  optional float share = 1;
+  // Height of most stems. Those that reach the top hang over it.
+  optional float height = 2;
+  // Length of a leaf.
+  optional float leaf = 3;
+  // Leaves per square meter at the foot.
+  optional float density = 4;
+  // Colors of the leaves, from the shaded to the sunlit ones.
+  repeated uint32 leaves = 5;
+  optional uint32 stem = 6;
+}
+
+// Row of a biome's plants along the foot of a wall.
+message Verge {
+  // Plant.name in the land's biome.
+  string plant = 1;
+  // Mean distance between two plants.
+  float spacing = 2;
+}
+
 message StoneWall {
   // Height of the walkway, without the merlons.
   optional float height = 1;
@@ -109,8 +132,29 @@ message StoneWall {
   optional uint32 stone = 9;
   optional uint32 mortar = 10;
   optional uint32 moss = 11;
-  // Fraction of the blocks with moss, [0, 1].
+  // Fraction of the wall's foot under moss, [0, 1].
   optional float moss_share = 12;
+  // Irregularity of the courses and blocks, [0, 1]. 0 for equal blocks.
+  optional float uneven = 13;
+  // Fraction of damage, [0, 1], such as fallen blocks and broken merlons.
+  optional float worn = 14;
+  // Difference in thickness between the foot and the top.
+  optional float batter = 15;
+  // Height of the boulders along the foot. 0 for none.
+  optional float footing = 16;
+  // Mean distances between repaired areas, buttresses and drain spouts. 0 for
+  // none.
+  optional float repairs = 17;
+  optional float buttresses = 18;
+  optional float drains = 19;
+  // Color of the areas repaired with brick.
+  optional uint32 brick = 20;
+  // Small plants in the joints, per meter of the wall.
+  optional float tufts = 21;
+  // Unset for none.
+  optional Creeper creeper = 22;
+  repeated Verge verges = 23;
+  optional uint32 seed = 24;
 }
 
 message Tower {

@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_CONTENT_RIG_H_
 #define NANOMMO_COMMON_CONTENT_RIG_H_
 
+#include <cstdint>
 #include <set>
 #include <string>
 #include <string_view>
@@ -8,6 +9,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "google/protobuf/repeated_ptr_field.h"
 
 #include "common/content/rig.pb.h"
 #include "common/content/skills.pb.h"
@@ -19,8 +21,20 @@ inline constexpr float kPersonHeight = 1.8f;
 
 absl::StatusOr<rig::Rig> ParseRig(std::string_view text);
 
-/// Checks the joints, builds, legs, gaits and moves.
+/// Unrolls the repeats of their moves.
+absl::Status Unroll(google::protobuf::RepeatedPtrField<rig::Idle>& idles);
+
+/// Checks the joints, builds, legs, gaits, moves and idles.
 absl::Status CheckRig(const rig::Rig& rig);
+
+/// Checks that a move goes forward in time on joints of the rig.
+absl::Status CheckMove(const skills::Move& move, std::string_view name,
+                       const rig::Rig& rig);
+
+/// Checks the idles of the rig or of a body on it.
+absl::Status CheckIdles(
+    const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
+    const rig::Rig& rig);
 
 /// Joints of a build, with the right-hand copy after each mirrored one. -1 for
 /// the rig without a build.
@@ -31,6 +45,12 @@ std::set<std::string> JointNames(const rig::Rig& rig);
 
 /// Includes the right-hand copies. Same order as Gait.lands.
 std::vector<rig::Leg> Legs(const rig::Rig& rig);
+
+/// Includes the right-hand copies.
+std::vector<skills::Track> Tracks(const skills::Move& move);
+
+/// Milliseconds to the last key of the move and of its tracks.
+uint32_t LengthOf(const skills::Move& move);
 
 /// Meters.
 float HeightOf(const rig::Rig& rig);

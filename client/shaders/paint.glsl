@@ -107,9 +107,9 @@ vec3 PaintSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   // one that leans away.
   float lean = clamp(dot(facing - built, key), -0.4, 0.4) * near;
   // A shadow is laid in one color, which takes the hues of what's in it
-  // nearer to one another.
+  // nearer to one another. Leaves stay green in it.
   vec3 calm = mix(paint, vec3(dot(paint, vec3(0.3, 0.59, 0.11))),
-                  0.55 * stylePaint);
+                  (kind == kCreeper ? 0.1 : 0.55) * stylePaint);
   vec3 shown = mix(calm * styleShade, paint * styleLight, tone) *
                (1.0 + 0.9 * lean * (0.45 + 0.55 * tone));
   return shown + paint * lamps + aglow;

@@ -20,7 +20,7 @@ in [The world boss](gameplay.md#the-world-boss).
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
-| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)) |
+| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows, below |
 | `phases` | both | The stages of a boss, below |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
@@ -55,7 +55,8 @@ bones and four legs. The legs are a hind pair and a front pair, mirrored left to
 elbows bend `backward`. The walk lands the left hind, then the left front, the right hind and the
 right front a quarter of a cycle apart, as a cat walks, with the tail swaying in its `move`, while
 the run lands the hind feet together and then the front feet, which rocks the hips in a gallop. The
-idle sways the tail, and the death rolls the cat onto its side.
+idle sways the tail, the cat sits down, washes a paw and stretches among its [idles](characters.md#idles),
+and the death rolls it onto its side.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:cat-rig"
@@ -102,10 +103,10 @@ their sores glowing.
 | Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
 | Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
 | Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
-| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop, with its head down to graze in its idle | Antler Charge |
+| Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Antler Charge |
 | Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
 | Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
-| Ash Drake | Ashlands | `drake` | 4, with wings it spreads in its idle | Flame Snap |
+| Ash Drake | Ashlands | `drake` | 4, under a pair of wings | Flame Snap |
 | Ash Raptor | Ashlands | `raptor` | 2, with their heels high | Rending Claw |
 | Grave Spider | Crypt | `grave-spider` | 8, four down at a time | Venom Fang |
 | Tomb Centipede | Crypt | `centipede` | 18, in waves from the tail to the head | Pincer Bite |
@@ -206,12 +207,27 @@ its jaw and the scorpion its tail.
 
 How the pieces are drawn and how they fall is in [Graphics](graphics.md#pieces-that-fall-off-monsters).
 
+## What a monster is made of
+
+The `material` of a body is what a hit on it sounds of ([How a fight sounds](graphics.md#how-a-fight-sounds)).
+A look can have one too, which takes the place of the one of its body, as the Living Armor does on the
+skeleton's body.
+
+| Material | Of |
+|---|---|
+| `FLESH`, when unset | animals, and the spiders that the client simulates |
+| `SHELL` | the scorpion, the tortoise, the mantis, the beetle and the centipede |
+| `BONE` | the skeletons and the Bone Hound |
+| `PLATE` | the Living Armor |
+| `STONE` | towers |
+
 ## Where they live
 
 Three Ash Skeletons keep fixed homes round the middle of the Ashlands, the two bosses have theirs in
 the Meadows, and camps spread the rest over their land. The camps of all kinds in a land share one
 spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt out to the kinds in
-turn by how many camps each asks for, which keeps one kind to a camp. Campus Martius has its wardens, guardians and
+turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), and a land
+with a larger `count` than fits holds as many as it has room for. Campus Martius has its wardens, guardians and
 towers from the [campus file](factions.md#campus-martius).
 
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
@@ -257,4 +273,6 @@ their skills without `damage`, `cooldown_ms` and `range`, the health their phase
 bodies and rigs go into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
 change with a restart of the world servers ([Content](content.md#client-hash)). A body's `pieces` and
 `falls_apart` stay out of the hash, since the client drops the pieces by its own count and the
-servers read them for their checks alone.
+servers read them for their checks alone, and so does the `material` of a body or a look. The `idle`
+of a rig and the `idles` of rigs and bodies stay out as well, since they change the picture alone
+([Idles](characters.md#idles)).

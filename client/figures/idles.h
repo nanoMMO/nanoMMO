@@ -1,0 +1,121 @@
+#ifndef NANOMMO_CLIENT_FIGURES_IDLES_H_
+#define NANOMMO_CLIENT_FIGURES_IDLES_H_
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+#include "google/protobuf/repeated_ptr_field.h"
+
+#include "client/figures/animator.h"
+#include "client/figures/rigged.h"
+#include "common/content/rig.pb.h"
+
+namespace nanommo {
+
+/// Random number in [0, 1), the same for the same arguments.
+float Chance(uint32_t id, uint32_t slot, uint32_t die);
+
+/// Part of a timeline that the id divides unevenly. Times in seconds.
+struct Slot {
+  /// -1 before the first.
+  int index = -1;
+  float into = 0.0f;
+  /// Until the next one.
+  float left = 0.0f;
+};
+
+/// Slots of 16 to 30 seconds. The first starts 1 to 3 seconds after a figure
+/// stops.
+Slot StanceSlot(uint32_t id, float seconds);
+
+/// Fidgets have slots of equal length, and start at a random time in them.
+/// `longest` is the length of the longest fidget and `length` of this one.
+int FidgetSlot(uint32_t id, float seconds, float longest);
+float FidgetStart(uint32_t id, int slot, float length, float longest);
+
+/// What limits the idles of a figure.
+struct Hands {
+  /// Weapon or shield in the hands of a figure that keeps it there.
+  bool full = false;
+  /// Weapon or shield on the back.
+  bool laden = false;
+  /// How far the ready stance has given way to the others, [0, 1].
+  float calm = 1.0f;
+  /// How far the hands have let go of what goes on the back, [0, 1].
+  float free = 1.0f;
+  /// Seconds into the ready stance.
+  float ready = 0.0f;
+};
+
+/// `leaving` is for the idle that a figure blends out of.
+Hands HandsOf(const Figure& figure, bool weapon, bool off_hand, bool leaving);
+
+/// Picks the idles of a rig.
+///
+/// ```
+///   figure id, seconds standing, Hands
+///     |
+///     +-- StanceSlot()   --> stance, held for the slot, and the one before
+///     +-- FidgetSlot()   --> fidget over it, once per slot
+///     +-- Hands.ready    --> ready stance
+///     v
+///   Moves --> Rigging::Pose()
+/// ```
+class Idles {
+ public:
+  struct Playing {
+    /// Index into the list of the rig or the body.
+    int idle = 0;
+    bool mirrored = false;
+    float ms = 0.0f;
+    float share = 1.0f;
+
+    bool operator==(const Playing&) const = default;
+  };
+
+  Idles() = default;
+  Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
+        const Rigging& rigging);
+
+  bool empty() const { return idles_.empty(); }
+
+  /// Has a ready stance, which the others wait for.
+  bool readies() const { return !ready_.empty(); }
+
+  /// In order of application. A function of its arguments alone.
+  std::vector<Playing> At(uint32_t id, float seconds, const Hands& hands) const;
+
+  PlayedMove MoveOf(const Playing& playing) const;
+
+  /// Share of the sway to keep, which is less during a fidget.
+  float Calm(const std::vector<Playing>& playing) const;
+
+ private:
+  struct Idle {
+    /// As authored, and mirrored.
+    std::array<RiggedMove, 2> moves;
+    uint32_t weight = 1;
+    bool free_hands = false;
+    bool free_back = false;
+    bool either_side = false;
+    int over = -1;
+  };
+
+  /// Index of an idle, or -1.
+  int Pick(const std::vector<int>& those, uint32_t id, int slot, uint32_t die,
+           const Hands& hands, int over) const;
+  int StanceOf(uint32_t id, int slot, const Hands& hands) const;
+  bool Mirrored(int idle, uint32_t id, int slot, uint32_t die) const;
+
+  std::vector<Idle> idles_;
+  std::vector<int> stances_;
+  std::vector<int> fidgets_;
+  std::vector<int> ready_;
+  /// Seconds.
+  float longest_ = 0.0f;
+};
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_FIGURES_IDLES_H_

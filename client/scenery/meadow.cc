@@ -305,6 +305,9 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   const float past_town = own.roads().empty() ? kPastTown : 10.0f;
   const Town& town = terrain.shape().town;
   const float lane = town.way_in / 2.0f;
+  // Up to the stones, where the blades that would come through them stay
+  // short.
+  const bool stone = own.town().has_stone_wall();
   Around(0.0f, 0.0f, terrain.town() * (1.0f + town.bulge) + past_town,
          [&](Spot& spot, float x, float z) {
            const float out = std::hypot(x, z);
@@ -317,8 +320,13 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
            } else {
              spot.tall *= Ramp(past, 2.0f, 6.0f);
            }
-           if (past > -town.wall_in - 0.2f && past < town.wall_out + 0.2f) {
+           const float free =
+               past < 0.0f ? -town.wall_in - past : past - town.wall_out;
+           if (free < (stone ? 0.0f : 0.2f)) {
              spot.cover = 0.0f;
+           }
+           if (stone && std::min(std::abs(x), std::abs(z)) > lane) {
+             spot.wood = std::clamp(free, 0.0f, spot.wood);
            }
            // Trodden along the ways in, less the further out.
            const float off = std::min(std::abs(x), std::abs(z)) +

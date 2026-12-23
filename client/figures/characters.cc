@@ -60,6 +60,13 @@ Bend Idling(float seconds, uint32_t seed) {
   return bend;
 }
 
+// Has the figures breathe out of step. Clips and poses are in seconds.
+float Offbeat(protocol::Motion motion, float seconds, uint32_t id) {
+  return motion == protocol::MOTION_IDLE
+             ? seconds + 0.618034f * static_cast<float>(id % 997)
+             : seconds;
+}
+
 Bend Partly(const Bend& bend, float share) {
   Bend part = bend;
   for (Quaternion& turn : part.turns) {
@@ -266,6 +273,9 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   }
   character.clip_for = {0, 1, 2, 0, 3};
   Ready(character, rig, shader);
+  if (!body.idles().empty()) {
+    character.idles = Idles(body.idles(), character.rigging);
+  }
   character.scale = height / HeightOf(rig);
   characters_.push_back(character);
 }
@@ -300,6 +310,8 @@ void Characters::Ready(Character& character, const rig::Rig& rig,
     character.footfalls[motion] = Footfalls(
         character.clips[character.clip_for[motion]], left_foot, right_foot);
   }
+  character.rigging = Rigging(rig, character.build, character.model);
+  character.idles = Idles(rig.idles(), character.rigging);
   character.joints = FindJoints(character.model);
   character.chest = character.joints[skills::CHEST];
   character.arms[0].upper = character.joints[skills::RIGHT_ARM];
@@ -467,7 +479,7 @@ void Characters::SwingWith(const skills::Skill& skill,
                            const items::Weapon& weapon) {
   const skills::Move& move = skill.look().move();
   if (move.keys().empty() || fight.hit_ms() == 0 ||
-      fight.hit_ms() >= fight.swing_ms()) {
+      fight.hit_ms() >= fight.swing_ms() || characters_.empty()) {
     return;
   }
   const auto move_ms = static_cast<float>(move.keys().rbegin()->at_ms());
@@ -479,7 +491,7 @@ void Characters::SwingWith(const skills::Skill& skill,
     move_hit_ms = std::min(
         skill.effect().pace() * static_cast<float>(weapon.hit_ms()), move_ms);
   }
-  swing_ = Swing{.move = move,
+  swing_ = Swing{.move = characters_.front().rigging.Stepping(move),
                  .move_hit_ms = move_hit_ms,
                  .move_ms = move_ms,
                  .hit_ms = hit_ms,
@@ -808,22 +820,27 @@ void Characters::PoseBody(const Character& character,
                           const Figure& figure) const {
   if (figure.riding) {
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
-    UpdateModelAnimation(character.model, *rest.clip, rest.frame);
     Model seated = character.model;
+    Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, seated);
     Apply(BendAt(ride_, 0.0f), character.joints, 1.0f / character.scale,
           seated);
     return;
   }
-  const Pose from = PoseFor(character, figure.from, figure.from_time);
-  const Pose to = PoseFor(character, figure.to, figure.to_time);
+  const Pose from = PoseFor(character, figure.from,
+                            Offbeat(figure.from, figure.from_time, figure.id));
+  const Pose to = PoseFor(character, figure.to,
+                          Offbeat(figure.to, figure.to_time, figure.id));
   // Players share the model's bones, which are posed right before each draw.
-  UpdateModelAnimationEx(character.model, *from.clip, from.frame, *to.clip,
-                         to.frame, figure.blend);
-  const auto move = moves_.find(figure.to_skill);
   Model model = character.model;
+  Blend(*from.clip, from.frame, *to.clip, to.frame, figure.blend, model);
+  const float metre = 1.0f / character.scale;
+  if (figure.from == protocol::MOTION_IDLE && figure.blend < 1.0f) {
+    PoseIdle(character, figure, true, 1.0f - figure.blend);
+  }
+  const auto move = moves_.find(figure.to_skill);
   if (figure.to == protocol::MOTION_SKILL && move != moves_.end()) {
-    Apply(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
-          1.0f / character.scale, model);
+    Turn(BendAt(move->second, figure.to_time * 1000.0f), character.joints,
+         metre, model.skeleton, model.currentPose);
   } else if (figure.to == protocol::MOTION_ATTACK && swing_) {
     const Swing& swing = *swing_;
     const float into = std::fmod(figure.to_time * 1000.0f, swing.swing_ms);
@@ -833,33 +850,59 @@ void Characters::PoseBody(const Character& character,
             : swing.move_hit_ms + (into - swing.hit_ms) *
                                       (swing.move_ms - swing.move_hit_ms) /
                                       (swing.swing_ms - swing.hit_ms);
-    Apply(BendAt(swing.move, at), character.joints, 1.0f / character.scale,
-          model);
-  } else if (const auto emote = emotes_.find(figure.emote);
-             figure.to == protocol::MOTION_IDLE && emote != emotes_.end()) {
-    const skills::Move& move = emote->second.move();
-    float ms = figure.to_time * 1000.0f;
-    if (emote->second.ending() == skills::Emote::LOOP) {
-      ms = std::fmod(ms, static_cast<float>(move.keys().rbegin()->at_ms()));
-    }
-    Apply(BendAt(move, ms), character.joints, 1.0f / character.scale, model);
-  } else if (const auto held = moves_.find(figure.stance);
-             figure.to == protocol::MOTION_IDLE && held != moves_.end() &&
-             !held->second.keys().empty()) {
-    const float length =
-        static_cast<float>(held->second.keys().rbegin()->at_ms());
-    Apply(BendAt(held->second, length > 0.0f
-                                   ? std::fmod(figure.to_time * 1000.0f, length)
-                                   : 0.0f),
-          character.joints, 1.0f / character.scale, model);
-  } else if (figure.to == protocol::MOTION_IDLE ||
-             figure.from == protocol::MOTION_IDLE) {
-    const bool standing = figure.to == protocol::MOTION_IDLE;
-    const float share = standing ? figure.blend : 1.0f - figure.blend;
-    const float seconds = standing ? figure.to_time : figure.from_time;
-    Apply(Partly(Idling(seconds, figure.id), share), character.joints,
-          1.0f / character.scale, model);
+    character.rigging.Pose({{{.move = &swing.move, .ms = at}}}, Bend(), model);
+  } else if (figure.to == protocol::MOTION_IDLE) {
+    PoseIdle(character, figure, false, figure.blend);
   }
+  SkinBones(model);
+}
+
+void Characters::PoseIdle(const Character& character, const Figure& figure,
+                          bool leaving, float share) const {
+  const float seconds = leaving ? figure.from_time : figure.to_time;
+  const float metre = 1.0f / character.scale;
+  Model model = character.model;
+  const auto held = [&](const skills::Move& move, bool loops, float by) {
+    const float ms = seconds * 1000.0f;
+    const float length = static_cast<float>(move.keys().rbegin()->at_ms());
+    const float at = !loops ? ms : length > 0.0f ? std::fmod(ms, length) : 0.0f;
+    Turn(Partly(BendAt(move, at), by), character.joints, metre, model.skeleton,
+         model.currentPose);
+  };
+  // An emote starts from its first key and blends out.
+  const float played = leaving ? share : 1.0f;
+  const auto emote = emotes_.find(leaving ? figure.from_emote : figure.emote);
+  if (emote != emotes_.end()) {
+    held(emote->second.move(), emote->second.ending() == skills::Emote::LOOP,
+         played);
+    return;
+  }
+  const auto stance = moves_.find(leaving ? figure.from_stance : figure.stance);
+  if (stance != moves_.end() && !stance->second.keys().empty()) {
+    held(stance->second, true, played);
+    return;
+  }
+  const Idles& idles = character.idles;
+  std::vector<Idles::Playing> playing;
+  if (!idles.empty()) {
+    const bool weapon = HeldIn(0, figure) != nullptr;
+    const bool off_hand =
+        HeldIn(1, figure) != nullptr || ShieldOf(character, figure) != nullptr;
+    playing =
+        idles.At(figure.id, seconds,
+                 idles.readies() ? HandsOf(figure, weapon, off_hand, leaving)
+                                 : Hands{.full = weapon || off_hand});
+  }
+  std::vector<PlayedMove> moves;
+  for (const Idles::Playing& idle : playing) {
+    PlayedMove& move = moves.emplace_back(idles.MoveOf(idle));
+    if (leaving) {
+      move.share *= share;
+    }
+  }
+  character.rigging.Pose(
+      moves, Partly(Idling(seconds, figure.id), share * idles.Calm(playing)),
+      model);
 }
 
 Matrix Characters::Placed(const Character& character, const Figure& figure) {

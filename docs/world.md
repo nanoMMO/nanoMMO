@@ -162,10 +162,19 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | Kind | Field | Default | Meaning |
 |---|---|---|---|
 | `stone_wall` | `height`, `thickness` | 2.6, 1 | how tall it stands to its walkway, without its merlons, and how thick it is |
-| | `course`, `block` | 0.42, 0.85 | how tall each course of blocks is and about how long a block is, each course half a block on from the one under it |
+| | `course`, `block` | 0.42, 0.85 | how tall a course of blocks is and about how long a block is, on average |
+| | `uneven`, `worn` | 0.7, 0.4 | how much the courses and the blocks differ, from 0 for equal blocks to 1, and how much of the wall is damaged, from 0 to 1, which chips corners, drops blocks and courses and breaks merlons |
+| | `batter`, `footing` | 0.2, 0.6 | how much thicker the foot is than the top, and how tall the boulders along the foot are, or 0 for none |
+| | `repairs`, `buttresses`, `drains` | 24, 26, 30 | the mean distances along the wall between areas repaired in `brick` or in small pale stones, between buttresses and between the spouts that drain the walkway, or 0 for none |
 | | `merlon`, `merlon_length`, `crenel` | 0.6, 0.8, 0.55 | how tall the merlons along the outer side of the top are, or 0 for a flat top, how long each is, and the gaps between them |
 | | `piers` | 0.9 | how much taller than the wall a square pier at each side of a way in stands, or 0 for none |
-| | `stone`, `mortar`, `moss`, `moss_share` | grey, dark grey, green, 0.2 | the blocks' colour, each a little lighter or darker, the mortar between them, and the moss on about `moss_share` of them, more near the foot |
+| | `stone`, `mortar`, `moss`, `moss_share` | grey, dark grey, green, 0.2 | the blocks' colour, each a little lighter or darker, the mortar between them, and the moss that climbs about `moss_share` of the foot and lies on the ledges over it |
+| | `brick`, `tufts`, `seed` | red-brown, 0.6, 4343 | the color of the brick repairs, the small plants in the joints per meter of wall, and what the wall's irregularities are rolled from |
+| | `creeper` | none | the ivy that climbs the wall, in the fields below, which a wall without the block goes without |
+| | `creeper.share`, `creeper.height` | 0.5, 3 | the share of the wall's length it covers, half as much on the inside, and the height of most of it, while a few old plants reach the top and hang over it |
+| | `creeper.leaf`, `creeper.density` | 0.17, 60 | the length of a leaf and the leaves per square meter |
+| | `creeper.leaves`, `creeper.stem` | three greens, brown | the colors of the leaves, from those in the shade to those in the sun, and of the stems |
+| | `verges` | none | rows of the biome's plants along the foot, each a `plant` by its name and the mean `spacing` between two of them |
 | `tower` | `height`, `radius`, `taper` | 7, 1.8, 0.12 | a round watchtower's shaft to its parapet, its radius at the foot, and how much narrower it is at the top |
 | | `sides`, `slits`, `merlons` | 10, 4, 10 | its sides round, from 5 to 32, the arrow slits up its shaft, and the merlons round its parapet, 0 for a plain parapet |
 | | `roof`, `overhang` | 2.6, 0.45 | how tall the cone of a roof on four posts over the parapet is, 0 for an open top, and how far the eaves reach out |
@@ -207,7 +216,7 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 A building of any kind can wear `decorations`, a star on its top, presents round its foot, and on a
 fir its lights and baubles ([Trees and decorations](#trees-and-decorations)).
 
-The Meadows town is a village of twenty houses inside a low, mossy wall. Its high street comes in from
+The Meadows town is a village of twenty houses inside an old wall with ivy and moss on it. Its high street comes in from
 the south, bends between two rows of shops and opens on a cobbled square, where players start beside a
 fir with fairy lights, baubles, a gold star and presents. The arch under the clock tower ends the view
 across the square and leads out to the north, and the tower's star shows the way back from the woods.
@@ -525,7 +534,9 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Tall trees and giants that add up to more than all of a land's trees, or of its old wood's.
 - A campfire where the lake can be, at whatever angle a seed puts it, or outside the town's wall at
   its nearest.
-- A stone wall with a size of 0, apart from `merlon` and `piers`, or a `moss_share` over 1.
+- A stone wall with a size of 0 where it needs one, such as its `course`, or a share outside 0 to 1, a
+  `batter` as large as its thickness, or a `verges` plant that the land's biome doesn't have or
+  without a `spacing`.
 - A building of no kind, a size of 0 where its kind needs one, such as a house's `width` (a roof,
   an overhang, a chimney or a taper can be 0), a count outside its kind's range, a house's `pitch`
   outside 10 to 70 degrees, a house `crooked` over 1.5 or with a `sweep` over 1, a taper of 1 or more,

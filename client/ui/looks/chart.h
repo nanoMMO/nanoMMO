@@ -23,7 +23,18 @@ namespace nanommo::looks {
 RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
                         bool lava);
 
-void DrawMapSheet(ImDrawList* draw, ImVec2 min, ImVec2 max);
+/// Turns what is drawn while it lives from ink on paper into chalk on a dark
+/// ground. `bare` leaves the paper out, for CutLand().
+class Chalked {
+ public:
+  Chalked(ImDrawList* draw, bool bare);
+  ~Chalked();
+  Chalked(const Chalked&) = delete;
+  Chalked& operator=(const Chalked&) = delete;
+
+ private:
+  ImDrawList* draw_;
+};
 
 struct ChartMarks {
   int land = 0;

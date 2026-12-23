@@ -20,7 +20,6 @@
 #include "client/sound/sound.h"
 #include "client/sound/soundboard.h"
 #include "client/sound/soundscape.h"
-#include "client/sound/strikes.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -30,7 +29,7 @@ namespace nanommo {
 /// Music, ambience and sound effects. Silent without an audio device.
 ///
 /// ```
-///  steps, skills --Hear()--> Heard{volume, pan} --> Soundboard --Clip-----+
+///  figures, contacts --> Soundboard --> Mixer ------------------Output--->+
 ///  land, sky, fires, falls --> Hearing --> Ambience::Fill ------Stream--->+
 ///  music/*.ogg --> Playlist, Jukebox ---------------------------Track---->+
 ///                                                                         |
@@ -38,8 +37,9 @@ namespace nanommo {
 /// ```
 ///
 /// Hear() attenuates by distance to the player, 1/d past kNear and 0 from kFar
-/// on, and pans by the angle to the camera's right. Clips are synthesized at
-/// startup, except for sounds/teleport.ogg. The ambience is mixed per frame.
+/// on, and pans by the angle to the camera's right. The soundboard synthesizes
+/// its takes on a worker thread when they are first needed, except for
+/// sounds/teleport.ogg. The ambience is mixed per frame.
 class Sounds {
  public:
   explicit Sounds(const Content& content);
@@ -61,26 +61,18 @@ class Sounds {
   std::unique_ptr<AudioDevice> audio_;
   /// Logs an error and stays silent if the file doesn't load.
   void PlaySong(size_t index);
-  void Learn(const Content& content);
-  SkillUse UseOf(const Figure& figure,
-                 const std::vector<Figure>& figures) const;
-
-  struct Foe {
-    Substance substance = Substance::kFlesh;
-    Arm arm = Arm::kSword;
-  };
+  void Open(const Content& content);
+  void HearFigures(Renderer& renderer, const Terrain& terrain, int land,
+                   Vector3 here, Vector3 right);
 
   std::vector<std::string> songs_;
   std::optional<Playlist> playlist_;
   std::unique_ptr<Track> music_;
   Jukebox jukebox_;
   std::unique_ptr<Soundboard> soundboard_;
-  Footsteps footsteps_;
-  Casts casts_;
-  std::map<uint32_t, Foe> foes_;
-  std::map<uint32_t, Arm> arms_;
-  /// Seconds from the start of a skill to its first hit, by skill id.
-  std::map<uint32_t, float> blows_;
+  /// Plays the mixer of soundboard_. Declared after it for the order of
+  /// destruction.
+  std::unique_ptr<Output> output_;
   Passage passage_;
   std::unique_ptr<Ambience> ambience_;
   std::unique_ptr<Stream> ambience_stream_;
