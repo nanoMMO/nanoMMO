@@ -793,6 +793,10 @@ msgid "Tap the ground, or a place on the map, and you walk there, round what's i
 msgstr ""
 
 #: client/ui/help.cc
+msgid "The button over the big one jumps, higher while you hold it, over low things in your way or onto them."
+msgstr ""
+
+#: client/ui/help.cc
 msgid "In deep water you swim, and two buttons on the right dive and rise."
 msgstr ""
 
@@ -813,7 +817,11 @@ msgid "Double-click the ground, or click a place on the map (M), and you walk th
 msgstr ""
 
 #: client/ui/help.cc
-msgid "In deep water you swim. F held down dives, and R rises."
+msgid "Space jumps, higher while you hold it, over low things in your way or onto them."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "In deep water you swim. V held down dives, and Space rises."
 msgstr ""
 
 #: client/ui/help.cc
@@ -837,7 +845,7 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr ""
 
 #: client/ui/help.cc
-msgid "A monster stands still and glows before its skill lands. Step out of its reach in time."
+msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
 msgstr ""
 
 #: client/ui/help.cc
@@ -849,11 +857,11 @@ msgid "Click a monster to pick it. Its name and health show over it, and in the 
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Space swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgid "Strike, on 1 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "1 to 9 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
+msgid "1 to 9 and 0 use the skills on the hotbar, and with Shift, those on its second row. Trainers teach you more of them."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1242,27 +1250,23 @@ msgid "Run"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Dive, in deep water"
-msgstr ""
-
-#: client/ui/menu.cc
 msgid "Space"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Rise, in deep water"
+msgid "Jump, and rise in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Swing what you hold"
+msgid "Dive, in deep water"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "1 to 9, and with Shift"
+msgid "1 to 9 and 0, and with Shift"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "The hotbar's two rows of skills"
+msgid "The hotbar's two rows of skills, with Strike on 1"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1270,7 +1274,7 @@ msgid "Click a monster"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Pick it, to fight"
+msgid "Pick it, and swing at it in reach"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1414,6 +1418,10 @@ msgid "Tap a monster"
 msgstr ""
 
 #: client/ui/menu.cc
+msgid "Pick it, to fight"
+msgstr ""
+
+#: client/ui/menu.cc
 msgid "Tap someone"
 msgstr ""
 
@@ -1438,7 +1446,19 @@ msgid "The big button, bottom right"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "The buttons round it"
+msgid "Swing what you hold"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The button over it"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Jump"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "The other buttons round it"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2091,7 +2111,15 @@ msgid "Travel to"
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Hold Space to chain three cuts. The third knocks a monster back."
+msgid "Hold the key of Strike (1) to chain three cuts. The third knocks a monster back."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "Hold Space to jump higher, and let go early for a low jump."
+msgstr ""
+
+#: client/ui/tips.cc
+msgid "A sweep or a stomp along the ground misses whoever is in the air as it lands."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2159,7 +2187,7 @@ msgid "Hold Shift and click an item in your bag to show it in the chat."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "A swing holds you in place until it ends. Let go of Space as a monster starts to glow."
+msgid "A swing holds you in place until it ends. Let go of Strike as a monster starts to glow."
 msgstr ""
 
 #: client/ui/tips.cc
