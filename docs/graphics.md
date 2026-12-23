@@ -274,7 +274,7 @@ height that the server knows stays the same.
 
 | What the water does | Where |
 |---|---|
-| A ragged sheet of water that leans outward and falls back, with a few drops, gone after half a second, as a swimmer starts to swim, dives, comes up or kicks hard | `Splashes`, `client/scenery/splashes.h` |
+| A ragged sheet of water that leans outward and falls back, with a few drops, gone after half a second, as a swimmer starts to swim, dives, comes up, kicks hard or lands in the water from a jump | `Splashes`, `client/scenery/splashes.h` |
 | Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
 | A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
@@ -299,13 +299,13 @@ height that the server knows stays the same.
 The camera goes under with a diver who is more than 0.9 m down, and comes up again at less than 0.45 m
 (`FollowCamera::set_dive`). It keeps 0.55 m from the surface on both sides, which is more than the waves
 move it, and passes through once each way. Under water it is at most 6.5 m from the player, and nearer where
-the bed rises behind it. It stays over lava, where nothing would show.
+the bed rises behind it. It stays over lava, which is opaque.
 
 `Underwater` in `client/scenery/underwater.cc` works out the atmosphere for a camera under the surface.
 
 | Part | Under water |
 |---|---|
-| Fog | From 1 m to 26 m, in the color of the land's `sea`, darker with the depth |
+| Fog | From 1 m to 26 m, in the color of the land's `sea`, with the hue that the hour gives the inks, darker with the depth |
 | Light and inks | Halfway to the color of the water |
 | Light on the bed | A slow net of thin lines (`light_net.glsl`), which breaks up with the depth, ends 13 m from the eye and nearly goes by night |
 | Lamps and fireflies | Left out, since their pools of light lie on dry ground |
