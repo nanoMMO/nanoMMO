@@ -316,8 +316,14 @@ class Renderer {
   void DrawStill(const Model& model) const;
   /// Collects the trees and buildings that Parting affects.
   void Part(const Camera3D& camera) const;
-  /// Skips triangles that DrawParting() draws.
-  void DrawWhole(const Model& model) const;
+  /// Triangles from `from` up to `to` that DrawParting() doesn't draw, as the
+  /// first and the count of each run.
+  std::vector<std::pair<int, int>> Kept(const Model& model, int from,
+                                        int to) const;
+  /// Skips triangles that DrawParting() draws, and those before `from`.
+  void DrawWhole(const Model& model, int from) const;
+  /// The bark at the front of the chunks' meshes.
+  void DrawBark(std::span<const std::pair<float, const Chunk*>> standing) const;
   void DrawParting(std::span<const Model* const> models) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
                    const Matrix& transform) const;
@@ -446,6 +452,9 @@ class Renderer {
   /// For Instances.
   Shader character_shader_;
   Shader depth_shader_;
+  /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
+  /// The other surfaces go without its cost.
+  Shader bark_shader_;
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
   mutable std::optional<Parting> gives_;

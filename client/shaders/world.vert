@@ -2,6 +2,10 @@
 in vec3 vertexPosition;
 in vec3 vertexNormal;
 in vec4 vertexColor;
+#ifdef BARK
+// The place on a limb, for bark.glsl.
+in vec2 vertexTexCoord;
+#endif
 // The lamplight on what stands still, how shut in from the sky it is, and how
 // many meters east and south the wind swings it.
 in vec4 vertexTangent;
@@ -23,6 +27,9 @@ out vec2 still;
 // Over the shape's faces, for the looks of style.glsl that light by it.
 out vec3 rounded;
 out vec4 massed;
+#ifdef BARK
+out vec2 grain;
+#endif
 
 #include "round.glsl"
 
@@ -31,6 +38,9 @@ void main() {
   rounded = mat3(matNormal) * Rounded(vertexNormal);
   massed = Massed(vertexColor.rgb);
   color = vertexColor;
+#ifdef BARK
+  grain = vertexTexCoord;
+#endif
   local = vertexPosition;
   extent = vec3(length(matModel[0].xyz), length(matModel[1].xyz),
                 length(matModel[2].xyz));

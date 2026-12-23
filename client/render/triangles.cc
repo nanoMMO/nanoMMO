@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <raymath.h>
+#include <rlgl.h>
 
 namespace nanommo {
 
@@ -180,14 +181,17 @@ Vector3 FaceNormal(Vector3 a, Vector3 b, Vector3 c) {
 }
 
 void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
-               Vector3 inside, Color color) {
+               Vector3 inside, Color color,
+               const std::array<Vector2, 3>& grain) {
   const Vector3 middle =
       Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
+  Face face{.a = a, .b = b, .c = c, .color = color, .grain = grain};
   if (Vector3DotProduct(FaceNormal(a, b, c), Vector3Subtract(middle, inside)) <
       0.0f) {
-    std::swap(b, c);
+    std::swap(face.b, face.c);
+    std::swap(face.grain[1], face.grain[2]);
   }
-  faces.push_back({.a = a, .b = b, .c = c, .color = color});
+  faces.push_back(face);
 }
 
 void Triangles::Add(Vector3 a, Vector3 b, Vector3 c, Color color) {
@@ -235,6 +239,10 @@ Color Triangles::ColorOf(int triangle) const {
 
 void Triangles::Bury(int triangle, const std::array<Ground, 3>& grounds) {
   grounds_.emplace_back(3 * triangle, grounds);
+}
+
+void Triangles::Grain(const std::array<Vector2, 3>& grain) {
+  grains_.emplace_back(3 * (size() - 1), grain);
 }
 
 BoundingBox Triangles::Box(int first, int count) const {
@@ -292,6 +300,25 @@ Mesh Triangles::Upload() const {
     }
   }
   UploadMesh(&mesh, false);
+  if (!grains_.empty()) {
+    std::vector<float> placed(
+        2 * (static_cast<std::size_t>(grains_.back().first) + 3));
+    for (const auto& [first, grain] : grains_) {
+      for (std::size_t k = 0; k < 3; ++k) {
+        placed[2 * (first + k)] = grain[k].x;
+        placed[2 * (first + k) + 1] = grain[k].y;
+      }
+    }
+    // Not by UploadMesh(), which reads one for each vertex.
+    constexpr int kPlace = RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD;
+    rlEnableVertexArray(mesh.vaoId);
+    mesh.vboId[kPlace] = rlLoadVertexBuffer(
+        placed.data(), static_cast<int>(placed.size() * sizeof(float)), false);
+    rlSetVertexAttribute(kPlace, 2, RL_FLOAT, false, 0, 0);
+    rlEnableVertexAttribute(kPlace);
+    rlDisableVertexArray();
+    mesh.texcoords = Copy(placed);
+  }
   return mesh;
 }
 
