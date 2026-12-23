@@ -298,6 +298,10 @@ void main() {
 
   float thick = 1.0 - exp(-max(under, 0.0) / kClearness);
   vec4 color = mix(shallow, deep, thick);
+  // At flat angles the way through the water is long, and hides the bed.
+  vec3 eyeward = normalize(eye - world);
+  color.a = mix(1.0, color.a, max(smoothstep(0.12, 0.3, eyeward.y),
+                                  1.0 - smoothstep(0.0, 0.2, under)));
   vec3 light = ambient + sunlight * sunlit + emission * 4.0 * crest * crest +
                0.6 * Glowing(world.xz);
   vec3 added = color.rgb * light * color.a;
@@ -322,7 +326,6 @@ void main() {
            (1.0 - hidden);
 
   // More of the sky comes back the flatter we look across the water.
-  vec3 eyeward = normalize(eye - world);
   vec3 bounced = reflect(-eyeward, surface);
   vec3 reflected =
       mix(fogColor, zenith, smoothstep(0.0, 0.6, max(bounced.y, 0.0)));

@@ -279,10 +279,12 @@ height that the server knows stays the same.
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
 | A silhouette of what is under the surface, in the color of the water, which wobbles and fades with the depth | `submerged.vert` and `submerged.frag` |
 
-- A splash has a foot in the color of the water and pale tongues of uneven heights over it. The splashes,
-  drops and bubbles are solid triangles in one mesh, drawn with the shader of the land before the sea. They
-  take the inks and the lines of an art style as the land does, and new shapes come at the rate of the held
-  poses.
+- A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who
+  comes up throws three separate tongues, with a gap before the face. The splashes, drops and bubbles are
+  solid triangles in one mesh, drawn with the shader of the land before the sea. They take the inks and the
+  lines of an art style as the land does, and new shapes come at the rate of the held poses.
+- The sea is as clear as it is shallow, seen from above. At less than 17 degrees to the surface `sea.frag`
+  makes it opaque by degrees, since a line of sight that clears a shoal goes on to a bed far behind it.
 - An arc of the V is the part of a ring where it touches the V. A ring grows at 0.7 m/s, and behind a
   swimmer of speed v it touches at an angle of acos(0.7 / v) off their course.
 - `Float` leaves the surface around a swimmer as a plane in `Figure::water`, by which the shader of the

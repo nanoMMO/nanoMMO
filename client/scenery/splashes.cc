@@ -20,8 +20,11 @@ constexpr std::size_t kMostDrops = 220;
 // Radii of the crowns in meters.
 constexpr float kEnters = 0.42f;
 constexpr float kDives = 0.7f;
-constexpr float kComesUp = 0.5f;
+constexpr float kComesUp = 0.6f;
 constexpr float kKicks = 0.26f;
+
+// Radians round one who comes up.
+constexpr float kTongue = 1.25f;
 
 // Meters from the waist along the body.
 constexpr float kHead = 0.6f;
@@ -46,6 +49,15 @@ constexpr float kEmbers = 9.0f;
 // An alpha of 249 has world.frag draw a color unlit.
 constexpr Color kEmber = {240, 130, 44, 249};
 constexpr Color kCrust = {48, 24, 32, 255};
+
+float Dice(uint32_t seed, int petal, int die) {
+  uint32_t x = (seed * 37u + static_cast<uint32_t>(petal)) * 0x9E3779B9u +
+               static_cast<uint32_t>(die) * 0x85EBCA6Bu;
+  x ^= x >> 15;
+  x *= 0x846CA68Bu;
+  x ^= x >> 13;
+  return static_cast<float>(x & 0xffff) / 65535.0f;
+}
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 
@@ -99,7 +111,12 @@ void Splashes::Follow(const std::vector<Figure>& figures) {
       if (figure.swim == Swim::kUnder) {
         Throw(OnBody(figure, kFeet), kDives);
       } else if (was.swim == Swim::kUnder) {
-        Throw(OnBody(figure, kHead), kComesUp);
+        // Leaves a gap before the face.
+        for (const auto& [turn, size] :
+             {std::pair{1.7f, 0.8f}, {3.2f, 0.6f}, {4.6f, 1.0f}}) {
+          Throw(OnBody(figure, kHead), size * kComesUp,
+                figure.yaw + turn + 0.4f * (Roll() - 0.5f), kTongue);
+        }
       } else {
         const bool jumped = figure.leap.down < kApart;
         Throw(figure.position,
@@ -255,19 +272,16 @@ void Splashes::Update(float seconds, const Surface& surface) {
 }
 
 void Splashes::Add(const Crown& crown) {
+  if (crown.arc < 6.0f) {
+    AddSheet(crown);
+    return;
+  }
   const auto dice = [&crown](int petal, int die) {
-    uint32_t x =
-        (crown.seed * 37u + static_cast<uint32_t>(petal)) * 0x9E3779B9u +
-        static_cast<uint32_t>(die) * 0x85EBCA6Bu;
-    x ^= x >> 15;
-    x *= 0x846CA68Bu;
-    x ^= x >> 13;
-    return static_cast<float>(x & 0xffff) / 65535.0f;
+    return Dice(crown.seed, petal, die);
   };
   const float t = std::clamp(crown.age / kLasts, 0.0f, 1.0f);
-  const int petals =
-      std::max(3, static_cast<int>(std::lround(crown.arc * 1.6f)));
-  const float wide = crown.arc / static_cast<float>(petals);
+  constexpr int kPetals = 10;
+  const float wide = crown.arc / static_cast<float>(kPetals);
   const float foot = crown.size * (0.45f + 0.4f * t);
   const auto at = [&crown](float out, float way, float up) {
     return Vector3{crown.at.x + out * std::sin(way), crown.at.y + up,
@@ -280,7 +294,7 @@ void Splashes::Add(const Crown& crown) {
     Vector3 rim;
   };
   const auto parting = [&](int i) {
-    const int die = crown.arc > 6.0f ? i % petals : i;
+    const int die = i % kPetals;
     const float way = crown.yaw - 0.5f * crown.arc +
                       wide * (static_cast<float>(i) + 0.5f * dice(die, 1));
     const float rim =
@@ -288,7 +302,7 @@ void Splashes::Add(const Crown& crown) {
     return Parting{way, at(foot, way, -0.15f), at(1.2f * foot, way, rim)};
   };
   Parting left = parting(0);
-  for (int i = 0; i < petals; ++i) {
+  for (int i = 0; i < kPetals; ++i) {
     const Parting right = parting(i + 1);
     const float way = 0.5f * (left.way + right.way);
     const float half = 0.5f * (right.way - left.way);
@@ -306,6 +320,49 @@ void Splashes::Add(const Crown& crown) {
     Add(left.rim, right.rim, bend_right, normal, pale_);
     Add(left.rim, bend_right, bend_left, normal, pale_);
     Add(bend_left, bend_right, tip, normal, pale_);
+    left = right;
+  }
+}
+
+// A torn sheet that leans out, highest off its middle.
+//
+//        /\  _
+//     /\/  \/ \    pale
+//    /___________\  foot
+void Splashes::AddSheet(const Crown& crown) {
+  constexpr int kPieces = 5;
+  const float t = std::clamp(crown.age / kLasts, 0.0f, 1.0f);
+  const float foot = crown.size * (0.45f + 0.4f * t);
+  const float peak = 0.3f + 0.4f * Dice(crown.seed, 0, 1);
+  struct Rib {
+    Vector3 foot;
+    Vector3 middle;
+    Vector3 edge;
+  };
+  const auto rib = [&](int i) {
+    const float along = static_cast<float>(i) / kPieces;
+    const float way = crown.yaw + crown.arc * (along - 0.5f);
+    const auto at = [&](float out, float up) {
+      return Vector3{crown.at.x + out * std::sin(way), crown.at.y + up,
+                     crown.at.z + out * std::cos(way)};
+    };
+    const float tall = std::min(along / peak, (1.0f - along) / (1.0f - peak)) *
+                       (i % 2 == 1 ? 1.0f : 0.55f) *
+                       (0.8f + 0.35f * Dice(crown.seed, i, 2));
+    const float out = foot + crown.size * tall * (0.4f + 0.5f * t);
+    const float up = crown.size * tall * RiseAt(t);
+    return Rib{at(foot, -0.15f), at(std::lerp(foot, out, 0.35f), 0.6f * up),
+               at(out, up - 0.1f * t)};
+  };
+  const Vector3 normal =
+      Vector3Normalize({std::sin(crown.yaw), 0.9f, std::cos(crown.yaw)});
+  Rib left = rib(0);
+  for (int i = 1; i <= kPieces; ++i) {
+    const Rib right = rib(i);
+    Add(left.foot, right.foot, right.middle, normal, tint_);
+    Add(left.foot, right.middle, left.middle, normal, tint_);
+    Add(left.middle, right.middle, right.edge, normal, pale_);
+    Add(left.middle, right.edge, left.edge, normal, pale_);
     left = right;
   }
 }

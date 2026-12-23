@@ -519,7 +519,8 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds) {
   const float speed = (figure.soles - was) / seconds;
   if (aloft && !leap.aloft) {
     leap.climb = std::clamp(speed, -kFastest, kFastest);
-    leap.up = leap.climb > 0.0f ? 0.0f : Leap::kFell;
+    leap.fell = leap.climb <= 0.0f;
+    leap.up = leap.fell ? Leap::kFell : 0.0f;
     leap.ran = Going(figure.to);
     ++leap.count;
   } else if (!aloft && leap.aloft) {
