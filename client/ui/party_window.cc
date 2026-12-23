@@ -115,9 +115,7 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
       (others.size() > kShown ? style.ScrollbarSize + Ui(kGap) : 0.0f);
   const ImVec2 at = ImGui::GetWindowPos();
   const float tall_all = rows_shown * Ui(tall) + Ui(40.0f);
-  looks::Dusk({0.0f, at.y - Ui(90.0f)},
-              {at.x + width + Ui(130.0f), at.y + tall_all + Ui(90.0f)},
-              {0.0f, 0.5f}, 0.62f);
+  looks::Dusk(at, {at.x + width, at.y + tall_all}, 0.8f);
   ImGui::BeginChild(
       "Rows",
       {width, rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y});

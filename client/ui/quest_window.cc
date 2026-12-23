@@ -219,11 +219,8 @@ bool DrawQuestTracker(const Content& content, const protocol::Quests& yours,
   if (const ImGuiWindow* last = ImGui::FindWindowByName("##tracker");
       last != nullptr) {
     const ImVec2 size = last->Size;
-    const float out = Ui(150.0f);
-    looks::Dusk({touch ? 0.0f : at.x - size.x - out, top - out * 0.6f},
-                {touch ? at.x + size.x + out : ImGui::GetIO().DisplaySize.x,
-                 top + size.y + out * 0.6f},
-                {touch ? 0.0f : 1.0f, 0.5f}, 0.62f);
+    looks::Dusk({touch ? at.x : at.x - size.x, top},
+                {touch ? at.x + size.x : at.x + Ui(14.0f), top + size.y}, 0.8f);
   }
   const auto line = [&](ImFont* font, float size, ImU32 color,
                         const std::string& text) {

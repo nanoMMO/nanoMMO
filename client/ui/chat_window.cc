@@ -1186,9 +1186,8 @@ std::optional<std::string> ChatWindow::Build(
   }
   strips.End();
   if (bare && ImGui::GetCursorPosY() > Ui(20.0f)) {
-    looks::Dusk({0.0f, place.min.y - Ui(110.0f)},
-                {place.max.x + Ui(170.0f), ImGui::GetIO().DisplaySize.y},
-                {0.0f, 0.72f}, 0.7f);
+    looks::Dusk({place.min.x, place.min.y},
+                {place.max.x, place.max.y - ImGui::GetFrameHeight()}, 0.8f);
   }
   NameMenu();
   if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {

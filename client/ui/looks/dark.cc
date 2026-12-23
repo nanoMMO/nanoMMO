@@ -35,7 +35,6 @@ float stirred = 1.0f;
 struct Smoke {
   ImVec2 min;
   ImVec2 max;
-  ImVec2 anchor;
 };
 
 // Value noise that tiles, `cells` to a side.
@@ -95,7 +94,6 @@ void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   static const int noise_place = GetShaderLocation(shader, "noise");
   static const int screen_place = GetShaderLocation(shader, "screen");
   static const int box_place = GetShaderLocation(shader, "box");
-  static const int anchor_place = GetShaderLocation(shader, "anchor");
   const Smoke& smoke = *static_cast<const Smoke*>(command->UserCallbackData);
   // ImGui works in units of the display, gl_FragCoord in pixels.
   const float point = Ui(1.0f);
@@ -109,7 +107,6 @@ void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   BeginShaderMode(shader);
   SetShaderValue(shader, screen_place, screen.data(), SHADER_UNIFORM_VEC2);
   SetShaderValue(shader, box_place, box.data(), SHADER_UNIFORM_VEC4);
-  SetShaderValue(shader, anchor_place, &smoke.anchor, SHADER_UNIFORM_VEC2);
   // GuiRenderer empties the batch after a callback, which would drop a texture
   // set through SetShaderValueTexture.
   constexpr int kSlot = 1;
@@ -227,15 +224,16 @@ void GlyphOver(ImDrawList* draw, uint32_t code, ImVec2 centre, float size,
             color, text);
 }
 
-void Dusk(ImVec2 min, ImVec2 max, ImVec2 anchor, float strength) {
+void Dusk(ImVec2 min, ImVec2 max, float strength) {
   if (max.x <= min.x || max.y <= min.y) {
     return;
   }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  Smoke smoke{.min = min, .max = max, .anchor = anchor};
+  const float out = Ui(24.0f);
+  Smoke smoke{.min = {min.x - out, min.y - out},
+              .max = {max.x + out, max.y + out}};
   draw->AddCallback(BeginSmoke, &smoke, sizeof(smoke));
-  draw->AddRectFilled(min, max,
-                      Faded(IM_COL32_WHITE, std::min(1.45f * strength, 1.0f)));
+  draw->AddRectFilled(smoke.min, smoke.max, Faded(IM_COL32_WHITE, strength));
   draw->AddCallback(EndSmoke);
 }
 
