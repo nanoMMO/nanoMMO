@@ -14,18 +14,18 @@
 
 namespace nanommo {
 
-/// A world server's messages, filed by kind for the game to read each frame.
+/// Parses the messages of a world server and keeps the latest of each kind.
 class Inbox {
  public:
   absl::Status Take(std::string_view message);
 
   void Add(const protocol::World& part);
 
-  /// The lines said on the instance we're moving from.
+  /// Prepends the chat of the previous instance after a Move.
   void KeepChat(const std::deque<protocol::Chat>& earlier);
 
   const protocol::World& world() const { return world_; }
-  /// The oldest first.
+  /// Oldest first.
   const std::deque<protocol::Chat>& chat() const { return chat_; }
   void TellSeen(protocol::Input& input) const { parts_.TellSeen(input); }
   const std::optional<protocol::Move>& move() const { return move_; }
@@ -36,9 +36,9 @@ class Inbox {
   const protocol::Duel& duel() const { return duel_; }
   const protocol::Party& party() const { return party_; }
 
-  /// The oldest first, handed over once.
+  /// Oldest first. Clears the queue.
   std::vector<protocol::Event> TakeEvents();
-  /// The guild that asked us to join, handed over once.
+  /// Pending guild invitation. Clears it.
   std::optional<protocol::GuildInvite> TakeInvite();
 
  private:

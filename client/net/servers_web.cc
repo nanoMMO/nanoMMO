@@ -15,13 +15,13 @@
 namespace nanommo {
 namespace {
 
-// From nanommo_client.html?gateway=ws://localhost:8090.
+// Reads ?gateway=ws://localhost:8090 from the page URL.
 std::string PageGateway() {
   return emscripten_run_script_string(
       "new URLSearchParams(window.location.search).get('gateway') || ''");
 }
 
-// A page has WebSockets alone, which the gateway carries over TLS.
+// Browsers have no raw sockets. The gateway forwards a WebSocket over TLS.
 class GatewayServers final : public Servers {
  public:
   explicit GatewayServers(std::string gateway) : gateway_(std::move(gateway)) {}
@@ -60,7 +60,7 @@ class GatewayServers final : public Servers {
 
 bool CanReachServers() { return !PageGateway().empty(); }
 
-// A page opened without a gateway plays offline from the start.
+// nullopt starts the client offline.
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
                                         const std::string&) {
   std::string gateway = PageGateway();
@@ -71,7 +71,8 @@ std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
                    .hint = "ws://localhost:8090"};
 }
 
-// The browser checks the gateway's certificate, and the gateway the servers'.
+// The browser verifies the gateway's certificate, and the gateway the servers'
+// certificates.
 absl::StatusOr<ServerAuthority> LearnServerAuthority(const std::string&) {
   return absl::UnimplementedError("a page trusts the browser's authorities");
 }
@@ -84,7 +85,7 @@ std::optional<SavedAuthority> TrustedFor(const std::string&) {
   return std::nullopt;
 }
 
-// A name and an @ before localhost would send the page elsewhere.
+// User info, as in ws://localhost@evil.example, counts as remote.
 std::string ServerNote(const std::string& address) {
   constexpr std::string_view kPlain = "ws://";
   if (!address.starts_with(kPlain)) {

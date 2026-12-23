@@ -10,10 +10,8 @@
 
 namespace nanommo {
 
-/// Hands over each datagram that waits at a socket that doesn't block, the
-/// oldest first, and returns how many there were. A frame can be longer than a
-/// server's tick, and a crowd's world comes as several datagrams, which one
-/// read for each frame would leave to pile up.
+/// Drains a non-blocking socket, oldest datagram first, and returns the count.
+/// One read per frame would lag, since a snapshot can span several datagrams.
 std::size_t TakeDatagrams(asio::ip::udp::socket& socket, std::span<char> room,
                           const std::function<void(std::string_view)>& take);
 

@@ -18,10 +18,10 @@ namespace nanommo {
 
 namespace {
 
-// The longest name DNS has room for.
+// Maximum length of a DNS name (RFC 1035).
 constexpr std::size_t kLongestName = 253;
 
-// why is marked with N_ where it's written.
+// The caller marks why with N_ for gettext.
 absl::Status Refused(const char* why) {
   return absl::InvalidArgumentError(Tr(why));
 }
@@ -58,7 +58,7 @@ absl::StatusOr<ServerAddress> ParseServerAddress(std::string_view text) {
   if (host.size() > kLongestName) {
     return Refused(N_("That's longer than a server's name can be."));
   }
-  // Letters, digits and dashes, which keeps out a path or a drive's letter.
+  // Rejects paths, drive letters and other punctuation.
   for (const std::string_view label : absl::StrSplit(host, '.')) {
     if (label.empty() || !std::ranges::all_of(label, [](char c) {
           return absl::ascii_isalnum(static_cast<unsigned char>(c)) || c == '-';

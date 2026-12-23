@@ -22,7 +22,7 @@ absl::Status Inbox::Take(std::string_view message) {
   if (!world.ParseFromArray(message.data(), static_cast<int>(message.size()))) {
     return absl::DataLossError("couldn't read the server's message");
   }
-  // These come on their own, without the rest of the world.
+  // Each of these is sent as a World message of its own, without a snapshot.
   if (world.has_move()) {
     move_ = world.move();
   } else if (world.has_inventory()) {

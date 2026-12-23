@@ -10,58 +10,58 @@
 
 namespace nanommo {
 
-/// What has come from the server and gone to it since the link was made.
+/// Totals since the link was opened.
 struct Traffic {
   uint64_t bytes_in = 0;
   uint64_t bytes_out = 0;
   uint64_t messages_in = 0;
   uint64_t messages_out = 0;
-  /// The worlds come as datagrams, which a lost one doesn't hold up.
+  /// Whether snapshots arrive over UDP.
   bool udp = false;
 };
 
-/// Where the client's world comes from, and where what the player does goes.
+/// Connection to a world server, or to a world in the same process.
 class Link {
  public:
   virtual ~Link() = default;
 
-  /// Takes in what's arrived, without waiting.
+  /// Reads what has arrived, without blocking.
   virtual void Poll() = 0;
 
   virtual void Send(const protocol::Input& input) = 0;
 
   virtual bool connected() const = 0;
 
-  /// All zero for a world that runs in the client.
+  /// Zero for the in-process world.
   virtual Traffic traffic() const { return {}; }
 
   virtual const protocol::World& world() const = 0;
 
-  /// The oldest first.
+  /// Oldest first.
   virtual const std::deque<protocol::Chat>& chat() const = 0;
 
-  /// The lines said on the instance we're moving from.
+  /// Prepends the chat of the previous instance after a Move.
   virtual void KeepChat(const std::deque<protocol::Chat>& earlier) = 0;
 
-  /// For the server to leave out of the next worlds what these had.
+  /// Acks snapshots in Input.seen and seen_before, for delta compression.
   virtual void TellSeen(protocol::Input& input) const = 0;
 
-  /// Where to go, once the instance hands its players over.
+  /// Set when the instance hands the player over to another one.
   virtual const std::optional<protocol::Move>& move() const = 0;
 
   virtual const protocol::Inventory& inventory() const = 0;
   virtual const protocol::Quests& quests() const = 0;
-  /// Without a name for none.
+  /// Empty name if none.
   virtual const protocol::Guild& guild() const = 0;
-  /// These have nobody in them for none.
+  /// The other party is empty if none.
   virtual const protocol::Trade& trade() const = 0;
   virtual const protocol::Duel& duel() const = 0;
   virtual const protocol::Party& party() const = 0;
 
-  /// The oldest first, handed over once.
+  /// Oldest first. Clears the queue.
   virtual std::vector<protocol::Event> TakeEvents() = 0;
 
-  /// The guild that asked us to join, handed over once.
+  /// Pending guild invitation. Clears it.
   virtual std::optional<protocol::GuildInvite> TakeInvite() = 0;
 };
 

@@ -16,41 +16,42 @@ namespace nanommo {
 
 bool CanReachServers();
 
-/// The login screen's Server row as it starts.
+/// Initial value and hint of the server field on the login screen.
 struct ServerRow {
   std::string address;
   std::string hint;
 };
 
-/// The host given at the start, then the last that worked, then this computer.
+/// The host argument, the last address that worked, or localhost. nullopt in a
+/// browser without a gateway.
 std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
                                         const std::string& last);
 
-/// For the player to compare with the fingerprint the server's owner hands out.
+/// Certificate authority of a server, for trust on first use.
 struct ServerAuthority {
-  /// The SHA-256, as pairs of hexadecimal digits between colons.
+  /// SHA-256 as colon-separated hex pairs.
   std::string fingerprint;
   std::string pem;
 };
 
-/// From a handshake that sends no login.
+/// Read from a TLS handshake, before credentials are sent.
 absl::StatusOr<ServerAuthority> LearnServerAuthority(
     const std::string& address);
 
-/// Trusts it for the address from today, in place of an older one.
+/// Saves it for the address, in place of an older one.
 absl::Status TrustServerAuthority(const std::string& address,
                                   const ServerAuthority& authority);
 
-/// The one the player trusted, if there is one.
+/// The saved one, or nullopt.
 std::optional<SavedAuthority> TrustedFor(const std::string& address);
 
-/// A line for under the Server row, or empty.
+/// Notice under the server field. Empty if none.
 std::string ServerNote(const std::string& address);
 
-/// The login server and its worlds, reached through a gateway from a browser.
+/// Login server client, which opens links to world servers.
 class Servers {
  public:
-  /// NotFound is an authority we haven't met, and DataLoss one that's broken.
+  /// NotFound without a known authority, DataLoss if the saved one is broken.
   static absl::StatusOr<std::unique_ptr<Servers>> Create(
       const std::string& address, bool udp);
 
@@ -59,11 +60,11 @@ class Servers {
   virtual absl::StatusOr<protocol::LoginReply> Ask(
       const protocol::LoginRequest& request) = 0;
 
-  /// As the character the token's for.
+  /// token comes from LoginReply and selects the character.
   virtual absl::StatusOr<std::unique_ptr<Link>> Enter(
       const protocol::WorldListing& world, const std::string& token) = 0;
 
-  /// To the instance the last one handed us over to.
+  /// Follows a handover to another instance of the world.
   virtual absl::StatusOr<std::unique_ptr<Link>> Move(
       const protocol::Move& move) = 0;
 };

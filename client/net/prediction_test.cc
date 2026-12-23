@@ -186,7 +186,6 @@ TEST(Prediction, GoesUpAndDownACastlesStairsWithTheServer) {
     }
     const float way = unit(random) < 0.5f ? 1.0f : -1.0f;
     ++walks;
-    // As they come over the wire.
     const auto sent = [](nanommo::Position at) {
       nanommo::protocol::Player player;
       nanommo::Put(player, at);

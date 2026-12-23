@@ -33,12 +33,12 @@
 namespace nanommo {
 namespace {
 
-// The server's tick.
+// Server tick.
 constexpr std::chrono::milliseconds kTick{50};
 
 constexpr int kMostTicksAFrame = 5;
 
-// In ticks, once a second as from a server.
+// Ticks between full snapshots, one second as on the server.
 constexpr int kFullEvery = 20;
 
 constexpr std::size_t kChatLines = 50;
@@ -112,7 +112,7 @@ void LocalConnection::Poll() {
     Tick();
     next_tick_ += kTick;
   }
-  // Too far behind, as after the page was hidden.
+  // Drop the backlog after a stall, such as a hidden browser tab.
   if (now >= next_tick_) {
     next_tick_ = now + kTick;
   }
@@ -273,7 +273,7 @@ void LocalConnection::Tick() {
       events_.push_back(*seen);
     }
   }
-  // A gate leads to another land's world, which this client doesn't run.
+  // Gates lead to other lands, which this process doesn't simulate.
   const bool in_gate = std::ranges::any_of(Gates(), [this,
                                                      &you](const Gate& gate) {
     return gate.land == land_ && InGate(gate, you.x.metres(), you.z.metres());

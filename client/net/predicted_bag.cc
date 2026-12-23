@@ -21,7 +21,7 @@ protocol::Inventory PredictedBag::Shown(const protocol::Inventory& server,
 
 void PredictedBag::Act(const protocol::Inventory& server,
                        const protocol::ItemAction& action) {
-  // On top of what's shown, which lets two quick moves both show.
+  // Stack on the predicted bag, since two actions can precede the reply.
   Inventory bag(ahead_ ? *ahead_ : server);
   absl::Status done = absl::OkStatus();
   switch (action.action_case()) {

@@ -21,10 +21,10 @@
 
 namespace nanommo {
 
-/// A browser's WebSocket to the gateway.
+/// Browser WebSocket to the gateway.
 class WebSocket {
  public:
-  /// Waits for it to open, and lets the page carry on meanwhile.
+  /// Blocks with emscripten_sleep, which yields to the browser.
   static absl::StatusOr<std::unique_ptr<WebSocket>> Open(
       const std::string& url);
 
@@ -34,12 +34,12 @@ class WebSocket {
 
   absl::Status Send(std::string_view bytes);
 
-  /// What's come since the last call.
+  /// Bytes received since the last call.
   std::string Take();
 
   bool open() const { return opened_ && !closed_; }
 
-  /// Until something comes or the socket closes, as the page carries on.
+  /// Returns on data, a close or the timeout. Yields to the browser.
   void Wait(int milliseconds);
 
  private:
@@ -63,7 +63,7 @@ class WebSocket {
 absl::StatusOr<protocol::LoginReply> AskOverWebSocket(
     const std::string& url, const protocol::LoginRequest& request);
 
-/// The same messages as over TLS, with the worlds over the same stream.
+/// Framed like the TLS stream, which also carries the snapshots here.
 class WebSocketLink final : public Link {
  public:
   static absl::StatusOr<std::unique_ptr<WebSocketLink>> Open(

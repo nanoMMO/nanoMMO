@@ -9,13 +9,13 @@ namespace nanommo {
 
 namespace {
 
-// In meters, past which a correction is a jump, such as through a gate.
+// Meters. Larger errors are teleports and snap.
 constexpr float kJump = 2.0f;
 
-// In seconds, two of the server's ticks.
+// Seconds to blend out an error, two server ticks.
 constexpr float kClose = 0.1f;
 
-// Five seconds of ticks, past which they won't be acked.
+// Five seconds of inputs. Older ones won't be acked.
 constexpr std::size_t kMostPending = 100;
 
 }  // namespace
@@ -45,7 +45,7 @@ void Prediction::Correct(const Terrain& terrain, Position at, uint32_t acked,
     WalkAlong(terrain, at_, keys.x, keys.z, keys.run, seconds, &built_, pace_);
     RoundOff(terrain, at_, &built_);
   }
-  // What we drew a moment ago stays where it was, and fades into the new.
+  // Keep the drawn position and blend out the difference.
   if (placed_ && std::hypot(was.x - at_.x, was.z - at_.z) < kJump) {
     error_x_ += was.x - at_.x;
     error_z_ += was.z - at_.z;
