@@ -24,6 +24,7 @@
 #include "common/content/castle.h"
 #include "common/content/crossing.h"
 #include "common/content/plants.h"
+#include "common/content/sky_islands.h"
 #include "common/content/text.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -249,6 +250,9 @@ absl::Status CheckLand(const world::Land& land) {
   }
   if (const absl::Status crossing = CheckCrossing(land); !crossing.ok()) {
     return crossing;
+  }
+  if (const absl::Status sky = CheckSkyIslands(land); !sky.ok()) {
+    return sky;
   }
   if (town.radius() <= 0.0f) {
     return absl::OkStatus();
@@ -753,6 +757,7 @@ IslandShape ShapeFrom(const world::Land& land) {
                                   : plain.relief,
       .channels = std::move(channels),
       .falls = std::move(falls),
+      .sky_islands = SkyIslandsOf(land),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
       .pads = std::move(pads),
       .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
