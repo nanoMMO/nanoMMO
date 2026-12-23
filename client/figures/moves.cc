@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/figures/solids.h"
+#include "common/content/rig.h"
 #include "common/content/skills.h"
 
 namespace nanommo {
@@ -93,6 +94,17 @@ Joints FindJoints(const Model& model) {
     joints[joint] = BoneNamed(model, kJointBones[joint]);
   }
   return joints;
+}
+
+Hinges FindHinges(const rig::Rig& rig, const Model& model) {
+  Hinges hinges;
+  for (const rig::Joint& joint : Skeleton(rig, -1)) {
+    const int bone = BoneNamed(model, joint.name().c_str());
+    if (joint.hinge() && bone >= 0) {
+      hinges.set(bone);
+    }
+  }
+  return hinges;
 }
 
 Bend::Bend() { turns.fill(QuaternionIdentity()); }
@@ -178,7 +190,8 @@ Bend Mix(const Bend& from, const Bend& to, float share) {
 }
 
 void Turn(const Bend& bend, const Joints& joints, float metre,
-          const ModelSkeleton& skeleton, Transform* pose) {
+          const ModelSkeleton& skeleton, Transform* pose,
+          const Hinges& hinges) {
   const int count = static_cast<int>(skeleton.boneCount);
   std::array<Quaternion, kMostBones> turn;
   std::fill_n(turn.begin(), count, QuaternionIdentity());
@@ -197,11 +210,12 @@ void Turn(const Bend& bend, const Joints& joints, float metre,
   }
   std::array<Vector3, kMostBones> slides{};
   slides[0] = Vector3Scale(bend.shift, metre);
-  Turn(turn, slides, skeleton, pose);
+  Turn(turn, slides, skeleton, pose, hinges);
 }
 
 void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
-          const ModelSkeleton& skeleton, Transform* pose) {
+          const ModelSkeleton& skeleton, Transform* pose,
+          const Hinges& hinges) {
   const int count = static_cast<int>(skeleton.boneCount);
   std::array<Transform, kMostBones> clip;
   std::copy_n(pose, count, clip.begin());
@@ -209,9 +223,15 @@ void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
   std::array<Quaternion, kMostBones> turned;
   for (int bone = 0; bone < count; ++bone) {
     const int parent = skeleton.bones[bone].parent;
+    const Quaternion stands = clip[bone].rotation;
+    const Quaternion turn =
+        hinges[bone]
+            ? QuaternionMultiply(QuaternionMultiply(stands, turns[bone]),
+                                 QuaternionInvert(stands))
+            : turns[bone];
     if (parent < 0) {
       pose[bone].translation = Vector3Add(clip[bone].translation, slides[bone]);
-      turned[bone] = turns[bone];
+      turned[bone] = turn;
     } else {
       const Vector3 reach = Vector3Add(
           Vector3Subtract(clip[bone].translation, clip[parent].translation),
@@ -219,9 +239,9 @@ void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
       pose[bone].translation =
           Vector3Add(pose[parent].translation,
                      Vector3RotateByQuaternion(reach, turned[parent]));
-      turned[bone] = QuaternionMultiply(turned[parent], turns[bone]);
+      turned[bone] = QuaternionMultiply(turned[parent], turn);
     }
-    pose[bone].rotation = QuaternionMultiply(turned[bone], clip[bone].rotation);
+    pose[bone].rotation = QuaternionMultiply(turned[bone], stands);
   }
 }
 

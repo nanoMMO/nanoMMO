@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_FIGURES_MOVES_H_
 
 #include <array>
+#include <bitset>
 #include <cstddef>
 #include <span>
 #include <string>
@@ -10,6 +11,7 @@
 
 #include <raylib.h>
 
+#include "common/content/rig.pb.h"
 #include "common/content/skills.pb.h"
 
 namespace nanommo {
@@ -36,7 +38,13 @@ struct Bend {
 /// raylib has the bones of a vertex in bytes.
 inline constexpr std::size_t kMostBones = 256;
 
+/// By bone.
+using Hinges = std::bitset<kMostBones>;
+
 Joints FindJoints(const Model& model);
+
+/// The bones of joints with rig::Joint.hinge.
+Hinges FindHinges(const rig::Rig& rig, const Model& model);
 
 /// ms into the move, between the keys either side.
 Bend BendAt(const skills::Move& move, float ms);
@@ -49,11 +57,13 @@ Bend Mix(const Bend& from, const Bend& to, float share);
 
 /// A joint takes its bones with it. `metre` is a meter in model units.
 void Turn(const Bend& bend, const Joints& joints, float metre,
-          const ModelSkeleton& skeleton, Transform* pose);
+          const ModelSkeleton& skeleton, Transform* pose,
+          const Hinges& hinges = {});
 
 /// By bone. Slides move a joint in its parent's frame, in model units.
 void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
-          const ModelSkeleton& skeleton, Transform* pose);
+          const ModelSkeleton& skeleton, Transform* pose,
+          const Hinges& hinges = {});
 
 /// Poses the bones between two clips, at frames of theirs. SkinBones() works
 /// out the matrices.

@@ -158,6 +158,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                 shade);
     }
   }
+  shade = mix(shade, light, max(-sheen, 0.0));
   float open = smoothstep(0.42, 0.58, sunny);
   float tone = smoothstep(-0.012, 0.012, form) * open;
   // Far off, a hill is one color.

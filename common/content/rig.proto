@@ -15,6 +15,9 @@ message Joint {
   figures.Offset at = 3;
   // Adds a mirrored joint, with Right for Left in its name.
   bool mirrored = 4;
+  // Moves turn it about its axes in the standing pose, not the figure's. For
+  // the creases of a sheet that is folded there.
+  bool hinge = 5;
 }
 
 // Offset of a joint and its subtree. The mirrored joint moves too.

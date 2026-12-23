@@ -15,6 +15,7 @@
 #include "absl/base/no_destructor.h"
 
 #include "client/figures/hair.h"
+#include "client/figures/sheets.h"
 #include "client/figures/shells.h"
 #include "client/figures/skin.h"
 #include "client/figures/solids.h"
@@ -290,10 +291,12 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
     }
   }
   for (const figures::Part& part : parts) {
-    if (part.shape() != figures::Part::SHAPE_SHELL) {
-      continue;
+    std::vector<SkinCorner> corners;
+    if (part.shape() == figures::Part::SHAPE_SHELL) {
+      corners = Shell(model, part, metre);
+    } else if (part.shape() == figures::Part::SHAPE_SHEET) {
+      corners = Folded(model, part, metre);
     }
-    const std::vector<SkinCorner> corners = Shell(model, part, metre);
     for (std::size_t i = 0; i < corners.size(); i += 3) {
       out.Add(std::span(corners).subspan(i).first<3>());
     }

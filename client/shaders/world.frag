@@ -381,6 +381,11 @@ void main() {
   bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
   bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
   bool star = abs(color.a * 255.0 - 249.0) < 0.5;
+  // On a figure, from 192 to 247, the share of the light that paper lets
+  // through to its side in the shade.
+  bool sheer = rimmed > 0.5 && color.a > 191.5 / 255.0 &&
+               color.a < 247.5 / 255.0;
+  float through = sheer ? (color.a * 255.0 - 192.0) / 55.0 : 0.0;
   vec3 base = colDiffuse.rgb * color.rgb;
 #ifndef MASONRY
   vec3 mass = colDiffuse.rgb * massed.rgb;
@@ -540,7 +545,8 @@ void main() {
                  0.0, 1.0 - work.sky, kind);
 #else
     lit = Styled(lit, mass, lamped, aglow, world, local, facing,
-                 min(shade, dimmed), rooted ? 0.0 : massed.a, shut, kind);
+                 min(shade, dimmed), rooted ? 0.0 : massed.a - through, shut,
+                 kind);
 #endif
   }
   if (underwater > 0.0) {
@@ -614,7 +620,7 @@ void main() {
   }
   pixel = vec4(shown,
                colDiffuse.a * StyledMark(kind) *
-                   (wood || bark_or_leaves || lamp || bulb || star || creeper
+                   (wood || bark_or_leaves || lamp || bulb || star || creeper || sheer
                         ? 1.0
                         : color.a));
   if (underwater > 0.0) {
