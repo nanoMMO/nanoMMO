@@ -29,6 +29,7 @@
 #include "client/figures/telegraphs.h"
 #include "client/render/camera.h"
 #include "client/render/cube.h"
+#include "client/render/depth_layer.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
 #include "client/render/instances.h"
@@ -341,6 +342,9 @@ class Renderer {
   /// The bark at the front of the chunks' meshes.
   void DrawBark(std::span<const std::pair<float, const Chunk*>> standing) const;
   void DrawParting(std::span<const Model* const> models) const;
+  /// Blends the trunks that cover the player over what's behind them, without
+  /// a trace in the depth buffer.
+  void DrawFaded() const;
   /// Color of the ground with its turf, for cells cut from it.
   Color GroundUnder(float x, float z) const;
   void DrawCounted(const Mesh& mesh, const Material& material,
@@ -487,6 +491,9 @@ class Renderer {
   /// world.frag with a discard, for geometry that Parting dissolves.
   Shader parting_shader_;
   mutable std::optional<Parting> gives_;
+  TrunkFades fades_;
+  std::vector<Trunk> trunks_;
+  mutable DepthLayer faded_depth_;
   mutable std::map<const Model*, std::vector<Chunk::Stand>> parting_;
   bool shadows_ = true;
   bool soft_light_ = true;

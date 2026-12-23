@@ -7,6 +7,7 @@
 
 #include <raylib.h>
 
+#include "client/render/parting.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/carpentry.h"
@@ -30,8 +31,8 @@ struct Chunk {
     int count = 0;
     BoundingBox box;
     bool built = false;
-    /// Has places on limbs, for bark.vert.
-    bool bark = false;
+    /// Index into Scenery::trunks of the tree that it's the bark of, or -1.
+    int trunk = -1;
   };
   Model model;
   /// How many triangles at the front are bark, for bark.vert.
@@ -62,14 +63,18 @@ struct Chunk {
   std::vector<Patch> signs;
 };
 
+struct Scenery {
+  std::vector<Chunk> chunks;
+  std::vector<Trunk> trunks;
+};
+
 /// The land's chunks, with what its entry in the world file puts on it.
-std::vector<Chunk> LoadChunks(const Terrain& terrain, const Look& look,
-                              const GroundPaint& paint, const world::Land& own,
-                              int land, const world::Biome& biome,
-                              std::span<const Planted> plants,
-                              const std::vector<Placed>& placed,
-                              const std::vector<Raised>& town,
-                              const Lamplight& lamplight, Shader shader);
+Scenery LoadChunks(const Terrain& terrain, const Look& look,
+                   const GroundPaint& paint, const world::Land& own, int land,
+                   const world::Biome& biome, std::span<const Planted> plants,
+                   const std::vector<Placed>& placed,
+                   const std::vector<Raised>& town, const Lamplight& lamplight,
+                   Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);
 

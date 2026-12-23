@@ -49,6 +49,8 @@ struct BuiltParts {
   std::vector<StillLight> lights;
   std::vector<HungSign> signs;
   std::vector<HungLine> lines;
+  /// Radius of the trunk, of a tree.
+  float girth = 0.0f;
   /// Lets the lamplight by, as a lamp's own post and a lit tree's boughs do.
   bool open = false;
 };

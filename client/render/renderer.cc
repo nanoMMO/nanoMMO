@@ -654,8 +654,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
   flames_ = std::move(crossing.flames);
   flame_lights_ = FlameLights(flames_);
-  chunks_ = LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
-                       placed, town.pieces, lamplight, cube_shader_);
+  Scenery scenery =
+      LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
+                 placed, town.pieces, lamplight, cube_shader_);
+  chunks_ = std::move(scenery.chunks);
+  trunks_ = std::move(scenery.trunks);
   panes_ = std::make_unique<Panes>(terrain, own);
   if (own.has_castle()) {
     castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
@@ -999,6 +1002,11 @@ void Renderer::Pull(Figure& figure) const {
 }
 
 void Renderer::Animate(float seconds) {
+  if (follows_) {
+    fades_.Update(camera_, trunks_, seconds);
+  } else {
+    fades_.Clear();
+  }
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
   contacts_ = fx_->TakeContacts();
@@ -1248,6 +1256,8 @@ void Renderer::UnloadTerrain() {
   panes_.reset();
   parting_.clear();
   UnloadChunks(chunks_);
+  trunks_.clear();
+  fades_.Clear();
   castle_.reset();
   weather_->set_spouts({});
   sea_.reset();
@@ -1272,19 +1282,26 @@ void Renderer::Part(const Camera3D& camera) const {
     return;
   }
   gives_.emplace(camera);
+  const std::vector<int> fading = fades_.fading();
   const auto part = [&](const Model& model,
                         const std::vector<Chunk::Stand>& stands) {
     std::vector<Chunk::Stand> giving;
     std::ranges::copy_if(stands, std::back_inserter(giving),
                          [&](const Chunk::Stand& stand) {
-                           return gives_->Reaches(stand.box, stand.built);
+                           return std::ranges::contains(fading, stand.trunk) ||
+                                  gives_->Reaches(stand.box, stand.built);
                          });
     if (!giving.empty()) {
       parting_[&model] = std::move(giving);
     }
   };
   for (const Chunk& chunk : chunks_) {
-    if (!gives_->Reaches(chunk.box, false)) {
+    const bool fades = std::ranges::any_of(fading, [&](int trunk) {
+      const Vector3& foot = trunks_[trunk].foot;
+      return foot.x >= chunk.box.min.x && foot.x <= chunk.box.max.x &&
+             foot.z >= chunk.box.min.z && foot.z <= chunk.box.max.z;
+    });
+    if (!fades && !gives_->Reaches(chunk.box, false)) {
       continue;
     }
     part(chunk.model, chunk.stands);
@@ -1351,11 +1368,17 @@ void Renderer::DrawBark(
 }
 
 void Renderer::DrawParting(std::span<const Model* const> models) const {
+  const std::vector<int> fading = fades_.fading();
+  constexpr float kWhole = 1.0f;
+  SetShaderValue(parting_shader_,
+                 GetShaderLocation(parting_shader_, "trunkLeft"), &kWhole,
+                 SHADER_UNIFORM_FLOAT);
   const auto draw = [&](bool built, bool bark) {
     for (const Model* model : models) {
       std::vector<std::pair<int, int>> ranges;
       for (const Chunk::Stand& stand : parting_.at(model)) {
-        if (stand.built != built || stand.bark != bark) {
+        if (stand.built != built || (stand.trunk >= 0) != bark ||
+            std::ranges::contains(fading, stand.trunk)) {
           continue;
         }
         if (!ranges.empty() &&
@@ -1387,6 +1410,57 @@ void Renderer::DrawParting(std::span<const Model* const> models) const {
     draw(built, false);
     draw(built, true);
   }
+  ResetExtras();
+}
+
+void Renderer::DrawFaded() const {
+  const std::vector<int> fading = fades_.fading();
+  if (fading.empty() || !gives_) {
+    return;
+  }
+  const auto draw = [&](const Shader& shader, int trunk) {
+    for (const auto& [model, stands] : parting_) {
+      std::vector<std::pair<int, int>> ranges;
+      for (const Chunk::Stand& stand : stands) {
+        if (stand.trunk == trunk) {
+          ranges.push_back({stand.first, stand.count});
+        }
+      }
+      if (ranges.empty()) {
+        continue;
+      }
+      Material material = model->materials[0];
+      material.shader = shader;
+      Mesh none = model->meshes[0];
+      none.vertexCount = 0;
+      DrawMesh(none, material, MatrixIdentity());
+      DrawRanges(none, shader, ranges);
+      work_.draws += static_cast<int>(ranges.size());
+    }
+  };
+  const bool layered = faded_depth_.Begin();
+  if (layered) {
+    for (const int trunk : fading) {
+      draw(cube_shader_, trunk);
+    }
+    faded_depth_.End();
+    faded_depth_.Shade(parting_shader_);
+    rlDisableDepthMask();
+    // The marks of what's behind fade with it, and its lines in finish.glsl.
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
+                              RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+  }
+  gives_->Shade(parting_shader_, false);
+  for (const int trunk : fading) {
+    const float left = layered ? fades_.Left(trunk) : 1.0f;
+    SetShaderValue(parting_shader_,
+                   GetShaderLocation(parting_shader_, "trunkLeft"), &left,
+                   SHADER_UNIFORM_FLOAT);
+    draw(parting_shader_, trunk);
+  }
+  rlSetBlendMode(RL_BLEND_ALPHA);
+  rlEnableDepthMask();
   ResetExtras();
 }
 
@@ -2189,6 +2263,9 @@ void Renderer::Draw() const {
     ++work_.draws;
     work_.triangles += falls_->triangles();
   }
+  mark(true);
+  DrawFaded();
+  mark(false);
   if (parts_.weather) {
     const Style& style = StyleAt(style_);
     weather_->Draw(camera, atmosphere,

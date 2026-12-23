@@ -25,6 +25,8 @@
 namespace {
 
 using nanommo::Parting;
+using nanommo::Trunk;
+using nanommo::TrunkFades;
 using Of = nanommo::Parting::Of;
 
 Camera3D Following(float distance) {
@@ -38,6 +40,10 @@ Camera3D Following(float distance) {
 
 Vector3 Toward(const Camera3D& camera, float share) {
   return Vector3Lerp(camera.position, camera.target, share);
+}
+
+std::vector<Trunk> TrunkAt(float aside, float before) {
+  return {{.foot = {aside, 0.0f, before}, .radius = 0.5f, .height = 7.0f}};
 }
 
 }  // namespace
@@ -182,7 +188,85 @@ void main() {
   UnloadShader(shader);
 }
 
-TEST(Parting, KeepsATrunkWholeBeforeThePlayer) {
+TEST(TrunkFades, FadesATrunkBeforeThePlayerAndLeavesTheOthers) {
+  const Camera3D camera = Following(10.0f);
+  const std::vector<Trunk> trunks = {
+      {.foot = {0.0f, 0.0f, 4.0f}, .radius = 0.5f, .height = 7.0f},
+      {.foot = {0.8f, 0.0f, 4.0f}, .radius = 0.5f, .height = 7.0f},
+      {.foot = {0.0f, 0.0f, 1.0f}, .radius = 0.15f, .height = 7.0f},
+      {.foot = {0.0f, 0.0f, -1.5f}, .radius = 0.5f, .height = 7.0f},
+      {.foot = {0.0f, 0.0f, 11.0f}, .radius = 0.5f, .height = 7.0f},
+      {.foot = {0.0f, 0.0f, 5.0f}, .radius = 0.5f, .height = 1.5f}};
+  TrunkFades fades;
+  fades.Update(camera, trunks, 1.0f);
+  EXPECT_FLOAT_EQ(fades.Left(0), TrunkFades::kLeft);
+  EXPECT_EQ(fades.fading(), std::vector<int>{0});
+  for (const int solid : {-1, 1, 2, 3, 4, 5}) {
+    EXPECT_FLOAT_EQ(fades.Left(solid), 1.0f) << solid;
+  }
+}
+
+TEST(TrunkFades, WaitsHalfASecondAndTakesAQuarterBothWays) {
+  const Camera3D camera = Following(10.0f);
+  constexpr float kStep = 0.01f;
+  TrunkFades fades;
+  const auto steps = [&](float aside, float until) {
+    int count = 0;
+    float left = fades.Left(0);
+    while (std::abs(fades.Left(0) - until) > 1e-4f && count < 200) {
+      fades.Update(camera, TrunkAt(aside, 4.0f), kStep);
+      EXPECT_LT(std::abs(fades.Left(0) - left), 0.06f);
+      left = fades.Left(0);
+      ++count;
+    }
+    return static_cast<float>(count) * kStep;
+  };
+  EXPECT_NEAR(steps(0.0f, TrunkFades::kLeft), 0.75f, 0.03f);
+  EXPECT_NEAR(steps(3.0f, 1.0f), 0.25f, 0.02f);
+  fades.Update(camera, TrunkAt(3.0f, 4.0f), 2.0f * kStep);
+  EXPECT_TRUE(fades.fading().empty());
+}
+
+TEST(TrunkFades, KeepsATrunkSolidThatThePlayerRunsPast) {
+  const Camera3D camera = Following(10.0f);
+  TrunkFades fades;
+  for (int pass = 0; pass < 5; ++pass) {
+    for (int step = 0; step < 24; ++step) {
+      fades.Update(camera, TrunkAt(0.0f, 4.0f), 0.02f);
+      EXPECT_FLOAT_EQ(fades.Left(0), 1.0f);
+    }
+    fades.Update(camera, TrunkAt(0.6f, 4.0f), 0.02f);
+  }
+}
+
+TEST(TrunkFades, KeepsAFadedTrunkAtTheLimitFaded) {
+  const Camera3D camera = Following(10.0f);
+  TrunkFades fades;
+  fades.Update(camera, TrunkAt(0.6f, 4.0f), 1.0f);
+  EXPECT_TRUE(fades.fading().empty());
+  fades.Update(camera, TrunkAt(0.3f, 4.0f), 1.0f);
+  fades.Update(camera, TrunkAt(0.6f, 4.0f), 1.0f);
+  EXPECT_FLOAT_EQ(fades.Left(0), TrunkFades::kLeft);
+  fades.Update(camera, TrunkAt(0.8f, 4.0f), 1.0f);
+  EXPECT_TRUE(fades.fading().empty());
+}
+
+TEST(TrunkFades, FadesTheMostCentralOfMany) {
+  const Camera3D camera = Following(20.0f);
+  std::vector<Trunk> trunks;
+  for (int k = 0; k < 6; ++k) {
+    const float nth = static_cast<float>(k);
+    trunks.push_back({.foot = {0.05f * nth, 0.0f, 5.0f + nth},
+                      .radius = 0.5f,
+                      .height = 20.0f});
+  }
+  std::ranges::reverse(trunks);
+  TrunkFades fades;
+  fades.Update(camera, trunks, 1.0f);
+  EXPECT_EQ(fades.fading(), (std::vector<int>{4, 5}));
+}
+
+TEST(TrunkFades, ShowsThePlayerThroughATrunk) {
   constexpr int kSide = 96;
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", kSide, kSide,
@@ -207,12 +291,22 @@ TEST(Parting, KeepsATrunkWholeBeforeThePlayer) {
                        .size = {0.8f, 0.8f, 0.8f},
                        .color = {255, 0, 255, 255},
                        .glow = 1.0f}});
-  const auto red = [&](bool follows) {
+  const auto shown = [&](bool follows, float seconds) {
     renderer.set_camera(camera, follows);
+    renderer.Animate(seconds);
     target.Render(renderer);
     const nanommo::Pixel pixel = target.ReadPixel(kSide / 2, kSide / 2);
     return pixel.r - pixel.g;
   };
-  EXPECT_LT(red(false), 60);
-  EXPECT_LT(red(true), 60);
+  EXPECT_LT(shown(false, 1.0f), 60);
+  EXPECT_LT(shown(true, 0.45f), 60);
+  const int some = shown(true, 0.12f);
+  const int most = shown(true, 0.3f);
+  EXPECT_GT(some, 60);
+  EXPECT_GT(most, some);
+  EXPECT_LT(shown(false, 0.1f), 60);
+  camera.position = Vector3Add(player, {0.0f, 0.5f, 1.6f});
+  const int bare = shown(false, 0.1f);
+  EXPECT_GT(most, bare / 3);
+  EXPECT_LT(most, bare);
 }
