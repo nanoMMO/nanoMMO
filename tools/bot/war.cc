@@ -1,6 +1,7 @@
 #include "tools/bot/war.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -8,6 +9,7 @@
 #include <string>
 
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -52,6 +54,47 @@ uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
     }
   }
   return nearest;
+}
+
+bool Charges(std::chrono::system_clock::time_point now) {
+  return now.time_since_epoch() % Battlefield::kWave >= Battlefield::kGather;
+}
+
+Place CampOf(const Side& side, uint32_t number) {
+  constexpr uint32_t kRow = 7;
+  constexpr float kSpacing = 1.6f;
+  const float way = side.guild < side.enemy ? -1.0f : 1.0f;
+  const uint32_t place = number * 5 % (3 * kRow);
+  const float back = static_cast<float>(place / kRow) * kSpacing;
+  const float along = (static_cast<float>(place % kRow) - 3.0f) * kSpacing;
+  return {.x = Battlefield::kMiddle.x + way * (Battlefield::kCamp + back),
+          .z = Battlefield::kMiddle.z + along};
+}
+
+Sortie NextSortie(const Side& side, const protocol::World& seen, Place here,
+                  uint32_t number, std::chrono::system_clock::time_point now) {
+  constexpr float kInTheCharge = 2.0f * Battlefield::kCamp;
+  constexpr float kInTheCamp = 7.0f;
+  const auto from_middle = [](Place at) {
+    return std::hypot(at.x - Battlefield::kMiddle.x,
+                      at.z - Battlefield::kMiddle.z);
+  };
+  const bool charges = Charges(now);
+  const Place camp = CampOf(side, number);
+  if (from_middle(here) > Battlefield::kReach) {
+    return {.to = camp};
+  }
+  const uint32_t enemy = NearestEnemy(side, seen, here.x, here.z,
+                                      charges ? kInTheCharge : kInTheCamp);
+  const auto them =
+      std::ranges::find(seen.players(), enemy, &protocol::Player::id);
+  if (them != seen.players().end() &&
+      from_middle({.x = them->drawn_x(), .z = them->drawn_z()}) <=
+          Battlefield::kReach) {
+    return {.enemy = enemy};
+  }
+  return {.to =
+              charges ? Place{.x = Battlefield::kMiddle.x, .z = camp.z} : camp};
 }
 
 }  // namespace nanommo

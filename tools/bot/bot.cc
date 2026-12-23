@@ -70,8 +70,6 @@ constexpr float kFarBehind = 8.0f;
 constexpr float kNearBehind = 6.0f;
 // Followers with a lower number fight too. All of them would mob one monster.
 constexpr uint32_t kFighters = 12;
-// Meters. Range of a town bot for enemies in a war.
-constexpr float kWarReach = 18.0f;
 
 // Same as the potion's cooldown on the server.
 constexpr std::chrono::seconds kDrinkEvery{10};
@@ -407,7 +405,9 @@ void Bot::Wander() {
     return;
   }
   const bool hunting = std::chrono::steady_clock::now() < hunt_until_;
-  if (stroll_ && !hunting) {
+  const bool to_battle =
+      campus_ && (Lands()[land_].battle || parts_.world().battle().left() > 0);
+  if (stroll_ && !hunting && !to_battle) {
     Stroll();
     return;
   }
@@ -676,21 +676,9 @@ void Bot::Stroll() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
-  if (!guild_.war().enemy().empty()) {
-    enemy_ =
-        NearestEnemy({.guild = guild_.name(), .enemy = guild_.war().enemy()},
-                     seen, x_, z_, kWarReach);
-    if (enemy_ != 0) {
-      protocol::Input input;
-      input.set_attack(true);
-      input.set_target_player(enemy_);
-      walking_up_ = false;
-      lost_since_.reset();
-      UseASkill(input);
-      Send(input);
-      WanderIn(std::chrono::milliseconds(500));
-      return;
-    }
+  if (!guild_.war().enemy().empty() && land_ == 0) {
+    GoToWar(seen);
+    return;
   }
   if (!challenging_.empty() && now < challenge_until_) {
     const auto them = std::ranges::find_if(
@@ -791,6 +779,36 @@ void Bot::Stroll() {
   }
   Send(*input);
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
+}
+
+void Bot::GoToWar(const protocol::World& seen) {
+  const auto now = std::chrono::steady_clock::now();
+  const Sortie sortie =
+      NextSortie({.guild = guild_.name(), .enemy = guild_.war().enemy()}, seen,
+                 {.x = x_, .z = z_}, number_, std::chrono::system_clock::now());
+  walking_up_ = false;
+  lost_since_.reset();
+  trip_.reset();
+  enemy_ = sortie.enemy;
+  protocol::Input input;
+  const float away = std::hypot(sortie.to.x - x_, sortie.to.z - z_);
+  if (enemy_ != 0) {
+    input.set_attack(true);
+    input.set_target_player(enemy_);
+    UseASkill(input);
+  } else if (away > kNearBehind) {
+    if (now - walked_ < kWalkAgain * 2) {
+      WanderIn(std::chrono::milliseconds(500));
+      return;
+    }
+    *input.mutable_walk_to() = ToProtocol({.x = sortie.to.x, .z = sortie.to.z});
+    walked_ = now;
+  } else {
+    Trip step{.to_x = sortie.to.x, .to_z = sortie.to.z, .there = 0.8f};
+    input = Travel(step, x_, z_).value_or(protocol::Input());
+  }
+  Send(input);
+  WanderIn(std::chrono::milliseconds(500));
 }
 
 void Bot::Send(const protocol::Input& input) {

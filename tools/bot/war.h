@@ -1,6 +1,7 @@
 #ifndef NANOMMO_TOOLS_BOT_WAR_H_
 #define NANOMMO_TOOLS_BOT_WAR_H_
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -9,6 +10,7 @@
 #include <vector>
 
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -35,6 +37,39 @@ std::optional<protocol::GuildAction> Enlist(const Side& side,
 uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
                       float z,
                       float within = std::numeric_limits<float>::max());
+
+/// Battlefield of two guilds of the town in the Meadows. Each gathers at its
+/// camp, and both charge at the same time, by the clock of the machine.
+///
+/// ```
+///  gathers here                               gathers here
+///    o o o     --- kCamp --- middle --- kCamp ---    o o o
+///    o o o                                           o o o
+/// ```
+struct Battlefield {
+  static constexpr Place kMiddle{.x = -60.0f, .z = 80.0f};
+  /// Meters from the middle.
+  static constexpr float kCamp = 17.0f;
+  static constexpr float kReach = 32.0f;
+  static constexpr std::chrono::seconds kWave{36};
+  static constexpr std::chrono::seconds kGather{16};
+};
+
+/// Whether the guilds charge now, or gather.
+bool Charges(std::chrono::system_clock::time_point now);
+
+/// Place of a bot in the lines of its guild's camp.
+Place CampOf(const Side& side, uint32_t number);
+
+/// Next move of a bot at war. Fights enemies on the battlefield alone, so the
+/// guilds let each other out of the square, where both return to life.
+struct Sortie {
+  /// Player id, or 0.
+  uint32_t enemy = 0;
+  Place to;
+};
+Sortie NextSortie(const Side& side, const protocol::World& seen, Place here,
+                  uint32_t number, std::chrono::system_clock::time_point now);
 
 }  // namespace nanommo
 

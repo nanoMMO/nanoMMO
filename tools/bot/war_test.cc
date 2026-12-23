@@ -1,5 +1,7 @@
 #include "tools/bot/war.h"
 
+#include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -7,6 +9,7 @@
 #include "gtest/gtest.h"
 
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace {
 const nanommo::Side kLeader{.guild = "Red",
@@ -94,4 +97,58 @@ TEST(War, GoesForTheNearestEnemyAlive) {
   EXPECT_EQ(nanommo::NearestEnemy({.guild = "Blue", .enemy = "Red"}, seen, 0.0f,
                                   0.0f),
             1u);
+}
+
+namespace {
+constexpr nanommo::Place kMiddle = nanommo::Battlefield::kMiddle;
+
+std::chrono::system_clock::time_point Into(std::chrono::seconds wave) {
+  return std::chrono::system_clock::time_point(
+      nanommo::Battlefield::kWave * 1000 + wave);
+}
+
+nanommo::protocol::World WithBlueAt(nanommo::Place at) {
+  nanommo::protocol::World seen;
+  nanommo::protocol::Player& player = *seen.add_players();
+  player.set_id(9);
+  player.set_guild("Blue");
+  player.set_drawn_x(at.x);
+  player.set_drawn_z(at.z);
+  return seen;
+}
+}  // namespace
+
+TEST(War, TheCampsOfTwoGuildsFaceEachOther) {
+  const nanommo::Side blue{.guild = "Blue", .enemy = "Red"};
+  for (uint32_t i = 0; i < 40; ++i) {
+    const nanommo::Place red = nanommo::CampOf(kLeader, i);
+    const nanommo::Place other = nanommo::CampOf(blue, i);
+    EXPECT_GT(red.x - kMiddle.x, 10.0f);
+    EXPECT_LT(other.x - kMiddle.x, -10.0f);
+    EXPECT_LT(std::hypot(red.x - kMiddle.x, red.z - kMiddle.z),
+              nanommo::Battlefield::kReach - 5.0f);
+  }
+}
+
+TEST(War, TheGuildsGatherAndThenCharge) {
+  const nanommo::protocol::World alone;
+  const nanommo::Place camp = nanommo::CampOf(kLeader, 3);
+  const auto gathering = nanommo::NextSortie(kLeader, alone, camp, 3,
+                                             Into(std::chrono::seconds(2)));
+  EXPECT_EQ(gathering.enemy, 0u);
+  EXPECT_FLOAT_EQ(gathering.to.x, camp.x);
+  const auto charging = nanommo::NextSortie(kLeader, alone, camp, 3,
+                                            Into(std::chrono::seconds(20)));
+  EXPECT_FLOAT_EQ(charging.to.x, kMiddle.x);
+  const auto fight = nanommo::NextSortie(kLeader, WithBlueAt(kMiddle), camp, 3,
+                                         Into(std::chrono::seconds(20)));
+  EXPECT_EQ(fight.enemy, 9u);
+}
+
+TEST(War, EnemiesPassEachOtherInTheTown) {
+  const auto sortie = nanommo::NextSortie(
+      kLeader, WithBlueAt({.x = 1.0f, .z = 0.0f}), {.x = 0.0f, .z = 0.0f}, 3,
+      Into(std::chrono::seconds(20)));
+  EXPECT_EQ(sortie.enemy, 0u);
+  EXPECT_FLOAT_EQ(sortie.to.x, nanommo::CampOf(kLeader, 3).x);
 }

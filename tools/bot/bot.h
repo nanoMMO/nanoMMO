@@ -94,6 +94,7 @@ class Bot {
   void Receive(std::string_view bytes);
   void Wander();
   void Stroll();
+  void GoToWar(const protocol::World& seen);
   /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
   void Send(const protocol::Input& input);

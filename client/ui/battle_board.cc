@@ -153,4 +153,44 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   return max.y + Ui(10.0f);
 }
 
+float DrawWarBoard(const protocol::Guild& yours, const Box& place) {
+  constexpr float kScore = 34.0f;
+  constexpr float kName = 17.0f;
+  const protocol::GuildWar& war = yours.war();
+  const Fonts& fonts = GetFonts();
+  ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  const std::string ours = absl::StrCat(war.kills());
+  const std::string theirs = absl::StrCat(war.enemy_kills());
+  const float name =
+      std::max(looks::Extent(fonts.bold, Ui(kName), yours.name()).x,
+               looks::Extent(fonts.bold, Ui(kName), war.enemy()).x);
+  const float score =
+      std::max(looks::Extent(fonts.title, Ui(kScore), ours).x,
+               looks::Extent(fonts.title, Ui(kScore), theirs).x);
+  const float half = name + score + Ui(44.0f);
+  const float middle = (place.min.x + place.max.x) / 2.0f;
+  const ImVec2 min{middle - half, place.min.y};
+  const ImVec2 max{middle + half, place.min.y + Ui(74.0f)};
+  DrawPanel(draw, min, max, 1.0f);
+  DrawTitle(draw, {middle, min.y + Ui(2.0f)}, Ui(22.0f),
+            absl::StrCat(Tr("Guild war"), "  ", TimeLeft(war.left())).c_str());
+  const float line = min.y + Ui(50.0f);
+  const auto write = [&](ImFont* font, float size, float x, float way,
+                         ImU32 color, const std::string& text) {
+    const ImVec2 extent = looks::Extent(font, Ui(size), text);
+    looks::Write(draw, font, Ui(size),
+                 {way < 0.0f ? x - extent.x : x, line - extent.y / 2.0f}, color,
+                 text);
+  };
+  looks::Block(draw, {middle - Ui(2.0f), line - Ui(13.0f)},
+               {middle + Ui(2.0f), line + Ui(13.0f)}, 571, looks::kWaiting);
+  write(fonts.title, kScore, middle - Ui(12.0f), -1.0f, looks::kBone, ours);
+  write(fonts.title, kScore, middle + Ui(12.0f), 1.0f, looks::kBone, theirs);
+  write(fonts.bold, kName, middle - Ui(24.0f) - score, -1.0f, looks::kGreen,
+        yours.name());
+  write(fonts.bold, kName, middle + Ui(24.0f) + score, 1.0f, looks::kRed,
+        war.enemy());
+  return max.y + Ui(10.0f);
+}
+
 }  // namespace nanommo

@@ -336,6 +336,10 @@ msgstr "Păstrare"
 msgid "$0 lobbies"
 msgstr "$0, în așteptare"
 
+#: client/ui/battle_board.cc
+msgid "Guild war"
+msgstr "Război între bresle"
+
 #: client/ui/character_screen.cc
 msgid "Level $0, of $1"
 msgstr "Nivelul $0, din breasla $1"

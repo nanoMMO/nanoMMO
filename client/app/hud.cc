@@ -304,6 +304,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   float bar = 0.0f;
   if (now_.board) {
     bar = DrawBattleBoard(world.battle(), content_, layout.board);
+  } else if (connection.guild().war().left() > 0 && !layout.touch) {
+    bar = DrawWarBoard(connection.guild(), layout.board);
   }
   // The target frame already shows the phases of a targeted boss.
   if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
