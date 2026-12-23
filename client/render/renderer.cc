@@ -23,10 +23,12 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/gate.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/towers.h"
 #include "common/content/text.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 #include "server/world/duels.h"
 #include "server/world/walking.h"
@@ -35,9 +37,6 @@ namespace nanommo {
 
 namespace {
 
-constexpr float kRimmed = 1.0f;
-// A cloak, which is shaded as a figure above 0.5, with less gleam.
-constexpr float kClothRimmed = 0.6f;
 // Seconds.
 constexpr float kSplashing = 0.3f;
 
@@ -64,6 +63,10 @@ constexpr float kShadowsFrom = 0.02f;
 constexpr float kShadowsFull = 0.1f;
 // Culling radius in meters, including held items.
 constexpr float kFigureReach = 3.0f;
+constexpr float kDropReach = 0.7f;
+// Meters. The nearest drops alone cast shadows.
+constexpr float kDropsFar = 45.0f;
+constexpr float kDropShades = 9.0f;
 constexpr float kFallReach = 12.0f;
 // Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
@@ -100,12 +103,6 @@ constexpr float kSaddle = 0.24f;
 constexpr float kBarrel = 0.335f;
 constexpr float kBarrelBelow = 0.07f;
 
-// Lights of the dungeon gates' crystals. Distances in meters.
-constexpr float kCrystalShine = 1.1f;
-constexpr float kCrystalNight = 1.1f;
-constexpr float kCrystalReach = 9.0f;
-constexpr float kCrystalsDown = 1.8f;
-constexpr float kCrystalsOut = 5.0f;
 // Draw distance of fine town details in meters.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 constexpr float kFineFar = 24.0f;
@@ -284,29 +281,6 @@ Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   return atmosphere;
 }
 
-// One per gate, below the middle of its crystals and in their color.
-std::vector<std::pair<Vector3, std::array<float, 3>>> CrystalLights(
-    const std::vector<Cube>& cubes, int land) {
-  std::vector<std::pair<Vector3, std::array<float, 3>>> lights;
-  for (const Gate& gate : Gates()) {
-    if (gate.land != land) {
-      continue;
-    }
-    const auto crystal = std::ranges::find_if(cubes, [&gate](const Cube& cube) {
-      return cube.shape == Shape::kCrystal && cube.glow > 0.0f &&
-             std::hypot(cube.position.x - gate.place.x,
-                        cube.position.z - gate.place.z) < kCrystalsOut;
-    });
-    if (crystal != cubes.end()) {
-      const Vector4 color = ColorNormalize(crystal->color);
-      lights.push_back(
-          {{gate.place.x, crystal->position.y - kCrystalsDown, gate.place.z},
-           {color.x, color.y, color.z}});
-    }
-  }
-  return lights;
-}
-
 // Whether the figure or a detached limb is partly dissolved.
 bool Crumbles(const Figure& figure) {
   return figure.dissolve > 0.0f ||
@@ -336,6 +310,22 @@ void DrawRanges(const Mesh& mesh, const Shader& shader,
   rlDisableVertexArray();
   rlDisableTexture();
   rlDisableShader();
+}
+
+// Whether bark.vert reads the mesh's places on limbs or (0, 0). Their buffer
+// ends with the bark, and WebGL draws nothing if a shader reads past an end.
+void ReadPlaces(const Mesh& mesh, bool reads) {
+  constexpr int kPlace = RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD;
+  if (mesh.vboId[kPlace] == 0) {
+    return;
+  }
+  rlEnableVertexArray(mesh.vaoId);
+  if (reads) {
+    rlEnableVertexAttribute(kPlace);
+  } else {
+    rlDisableVertexAttribute(kPlace);
+  }
+  rlDisableVertexArray();
 }
 
 // Disables blending in its scope, which allows early depth rejection.
@@ -394,9 +384,12 @@ Color ThemeOf(const Figure& figure) {
 }  // namespace
 
 Renderer::Renderer(const Content& content)
-    : cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
-      character_shader_(LoadGlslFiles("world_skinned.vert", "world.frag")),
-      parting_shader_(LoadGlslFiles("world.vert", "parting.frag")),
+    : knots_(std::make_unique<Knots>()),
+      cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
+      character_shader_(LoadGlslFiles("instanced.vert", "instanced.frag")),
+      depth_shader_(LoadGlslFiles("instanced_depth.vert", "depth.frag")),
+      bark_shader_(LoadGlslFiles("bark.vert", "bark.frag")),
+      parting_shader_(LoadGlslFiles("bark.vert", "parting.frag")),
       cube_(LoadModelFromMesh(Block().Upload())),
       disc_(LoadModelFromMesh(Disc().Upload())),
       spire_(LoadModelFromMesh(Spire().Upload())),
@@ -406,7 +399,7 @@ Renderer::Renderer(const Content& content)
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
-      cloaks_(std::make_unique<Cloaks>(content.items, cube_shader_)),
+      cloaks_(std::make_unique<Cloaks>(content.items)),
       fx_(std::make_unique<Fx>(content.skills, content.items,
                                content.rig.leaps().dust())),
       sky_dome_(std::make_unique<Sky>()),
@@ -421,15 +414,12 @@ Renderer::Renderer(const Content& content)
 }
 
 void Renderer::UseShaders() {
-  for (Model* model :
-       {&cube_, &disc_, &spire_, &ball_, &rock_, &crystal_, &limb_}) {
+  for (Model* model : {&cube_, &disc_, &spire_, &rock_, &crystal_}) {
     model->materials[0].shader = cube_shader_;
   }
-  stone_at_ = GetShaderLocation(cube_shader_, "stone");
   ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
-  rimmed_at_ = GetShaderLocation(cube_shader_, "rimmed");
   for (const Shader& shader :
-       {cube_shader_, character_shader_, parting_shader_}) {
+       {cube_shader_, character_shader_, bark_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
     glow_map_->Shade(shader);
   }
@@ -438,7 +428,7 @@ void Renderer::UseShaders() {
 void Renderer::Reload(const Content& content) {
   characters_ = std::make_unique<Characters>(content.rig, character_shader_,
                                              content.figures);
-  cloaks_ = std::make_unique<Cloaks>(content.items, cube_shader_);
+  cloaks_ = std::make_unique<Cloaks>(content.items);
   fx_ = std::make_unique<Fx>(content.skills, content.items,
                              content.rig.leaps().dust());
   monsters_.clear();
@@ -453,24 +443,32 @@ void Renderer::Reload(const Content& content) {
 void Renderer::Reshade(const Content& content) {
   UnloadShader(cube_shader_);
   UnloadShader(character_shader_);
+  UnloadShader(depth_shader_);
+  UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
   cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
-  character_shader_ = LoadGlslFiles("world_skinned.vert", "world.frag");
-  parting_shader_ = LoadGlslFiles("world.vert", "parting.frag");
+  character_shader_ = LoadGlslFiles("instanced.vert", "instanced.frag");
+  depth_shader_ = LoadGlslFiles("instanced_depth.vert", "depth.frag");
+  bark_shader_ = LoadGlslFiles("bark.vert", "bark.frag");
+  parting_shader_ = LoadGlslFiles("bark.vert", "parting.frag");
   UseShaders();
   sky_dome_->Reshade();
   weather_->Reshade();
   glow_map_->Reshade();
   Reload(content);
+  const bool gated = !knots_->all().empty();
+  knots_ = std::make_unique<Knots>();
   if (terrain_) {
     set_terrain(*terrain_, land_);
+  }
+  if (gated) {
+    set_gates();
   }
 }
 
 void Renderer::Dress(const Content& content) {
-  // Weapons aren't skinned, so they use the static shader.
   for (const auto& [id, item] : content.items.by_id) {
-    characters_->Hold(id, item.look(), cube_shader_);
+    characters_->Hold(id, item.look());
     characters_->Wear(id, item.look(), item.equip().slot());
   }
   for (const auto& [id, skill] : content.skills.by_id) {
@@ -502,7 +500,7 @@ void Renderer::Dress(const Content& content) {
     items::Weapon weapon;
     const auto held = content.items.by_id.find(look.holds());
     if (held != content.items.by_id.end()) {
-      looks->Arm(held->first, held->second.look(), cube_shader_);
+      looks->Arm(held->first, held->second.look());
       weapon = held->second.weapon();
     }
     const auto swing = content.skills.by_id.find(look.swing());
@@ -510,7 +508,7 @@ void Renderer::Dress(const Content& content) {
       looks->SwingWith(swing->second, kind.fight(), weapon);
     }
     if (!body->second.pieces().empty()) {
-      looks->Loosen(body->second, cube_shader_);
+      looks->Loosen(body->second);
       limbs_.Learn(id, LimbsOf(body->second, *looks),
                    body->second.falls_apart());
     }
@@ -528,6 +526,9 @@ void Renderer::Dress(const Content& content) {
       mount_looks_[id] = std::move(looks);
     }
   }
+  drop_models_ = std::make_unique<DropModels>(
+      content.items, [this](uint32_t item) { return FacesOf(item); },
+      cube_shader_);
 }
 
 std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
@@ -555,7 +556,9 @@ Renderer::~Renderer() {
   UnloadModel(crystal_);
   UnloadModel(limb_);
   UnloadShader(character_shader_);
+  UnloadShader(depth_shader_);
   UnloadShader(cube_shader_);
+  UnloadShader(bark_shader_);
   UnloadShader(parting_shader_);
 }
 
@@ -568,6 +571,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   figures_.clear();
   leaving_.clear();
   arriving_.clear();
+  swallowed_.clear();
+  knots_->Clear();
   new_land_ = true;
   terrain_ = terrain;
   land_ = land;
@@ -710,13 +715,16 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     if (found == now.end() && !figure.monster && !figure.npc &&
         figure.dissolve < 1.0f) {
       leaving_.push_back(figure);
-      if (figure.dissolve <= 0.0f) {
+      if (figure.dissolve <= 0.0f && !Swallow(figure)) {
         Scatter(figure);
       }
     } else if (found != now.end() && figure.dissolve <= 0.0f &&
                found->second->dissolve > 0.0f) {
       Scatter(*found->second);
     }
+  }
+  for (Figure& figure : figures) {
+    Pull(figure);
   }
   Arrive(figures);
   for (const Figure& figure : figures) {
@@ -823,7 +831,9 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
 
 void Renderer::set_poses(Poses poses) {
   constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
-  held_poses_.set_rate(kRates[static_cast<std::size_t>(poses)]);
+  const float rate = kRates[static_cast<std::size_t>(poses)];
+  held_poses_.set_rate(rate);
+  knots_->set_rate(rate);
 }
 
 void Renderer::Jolt(float strength) {
@@ -894,6 +904,49 @@ void Renderer::Scatter(const Figure& figure) {
       0.3f * height, 0.7f * height, theme);
 }
 
+void Renderer::set_gates() {
+  if (terrain_) {
+    cubes_ = GateCubes(*terrain_, land_);
+    knots_->Hang(*terrain_, land_);
+  }
+}
+
+void Renderer::set_swallowed(bool swallowed) {
+  const auto you = std::ranges::find_if(figures_, &Figure::you);
+  if (you == figures_.end() || swallowed_.contains(Who(*you)) == swallowed) {
+    return;
+  }
+  if (swallowed) {
+    Swallow(*you);
+  } else {
+    swallowed_.erase(Who(*you));
+  }
+}
+
+bool Renderer::Swallow(const Figure& figure) {
+  const Knot* knot =
+      knots_->Swallow(figure.position, kPassageReach + kPassageLead);
+  if (knot == nullptr) {
+    return false;
+  }
+  swallowed_[Who(figure)] = {.knot = knot->at, .from = figure.position};
+  const float height = HeightOf(figure);
+  weather_->Gather(Vector3Subtract(knot->at, {0.0f, 0.5f * height, 0.0f}),
+                   0.17f * height, height, ThemeOf(figure));
+  return true;
+}
+
+void Renderer::Pull(Figure& figure) const {
+  const auto into = swallowed_.find(Who(figure));
+  if (into == swallowed_.end()) {
+    return;
+  }
+  const auto& [knot, from, seconds] = into->second;
+  const float drawn = Knots::Drawn(seconds);
+  figure.position = Knots::Path(knot, from, drawn);
+  figure.dissolve = std::max(figure.dissolve, drawn * drawn);
+}
+
 void Renderer::Animate(float seconds) {
   wires_.Update(seconds);
   fx_->Update(figures_, seconds);
@@ -954,8 +1007,19 @@ void Renderer::Animate(float seconds) {
     pets.emplace(Who(figure), std::move(pet));
   }
   pets_ = std::move(pets);
+  knots_->Update(seconds, camera_.target);
+  for (auto& [who, swallowed] : swallowed_) {
+    swallowed.seconds += seconds;
+  }
+  std::erase_if(swallowed_, [](const auto& entry) {
+    return entry.second.seconds > 10.0f * Knots::kSwallow;
+  });
   for (Figure& figure : leaving_) {
-    figure.dissolve += seconds / Animator::kCrumble;
+    if (swallowed_.contains(Who(figure))) {
+      Pull(figure);
+    } else {
+      figure.dissolve += seconds / Animator::kCrumble;
+    }
   }
   for (auto& [who, age] : arriving_) {
     age += age > 0.0f ? seconds : 0.0f;
@@ -1092,6 +1156,9 @@ std::vector<Shader> Renderer::WorldShaders() const {
   if (castle_) {
     shaders.push_back(castle_->shader());
   }
+  if (terrain_) {
+    shaders.push_back(bark_shader_);
+  }
   if (!parting_.empty()) {
     shaders.push_back(parting_shader_);
   }
@@ -1150,40 +1217,71 @@ void Renderer::Part(const Camera3D& camera) const {
   }
 }
 
-void Renderer::DrawWhole(const Model& model) const {
+std::vector<std::pair<int, int>> Renderer::Kept(const Model& model, int from,
+                                                int to) const {
+  std::vector<std::pair<int, int>> kept;
   const auto parting = parting_.find(&model);
-  if (parting == parting_.end()) {
+  if (parting != parting_.end()) {
+    for (const Chunk::Stand& stand : parting->second) {
+      if (stand.first >= to) {
+        break;
+      }
+      if (stand.first > from) {
+        kept.push_back({from, stand.first - from});
+      }
+      from = std::max(from, stand.first + stand.count);
+    }
+  }
+  if (from < to) {
+    kept.push_back({from, to - from});
+  }
+  return kept;
+}
+
+void Renderer::DrawWhole(const Model& model, int from) const {
+  const int count = model.meshes[0].triangleCount;
+  const std::vector<std::pair<int, int>> kept = Kept(model, from, count);
+  if (kept == std::vector<std::pair<int, int>>{{0, count}}) {
     DrawStill(model);
     return;
   }
-  const std::vector<Chunk::Stand>& stands = parting->second;
-  std::vector<std::pair<int, int>> ranges;
-  int from = stands.front().first + stands.front().count;
-  for (const Chunk::Stand& stand : std::span(stands).subspan(1)) {
-    if (stand.first > from) {
-      ranges.push_back({from, stand.first - from});
+  Mesh none = model.meshes[0];
+  none.vertexCount = 0;
+  DrawMesh(none, model.materials[0], MatrixIdentity());
+  DrawRanges(none, cube_shader_, kept);
+  ResetExtras();
+}
+
+void Renderer::DrawBark(
+    std::span<const std::pair<float, const Chunk*>> standing) const {
+  bool ready = false;
+  for (const auto& [away, chunk] : standing) {
+    const std::vector<std::pair<int, int>> kept =
+        Kept(chunk->model, 0, chunk->bark);
+    if (kept.empty()) {
+      continue;
     }
-    from = stand.first + stand.count;
+    if (!ready) {
+      // Sets the uniforms, which the chunks share.
+      Material material = chunk->model.materials[0];
+      material.shader = bark_shader_;
+      Mesh none = chunk->model.meshes[0];
+      none.vertexCount = 0;
+      DrawMesh(none, material, MatrixIdentity());
+      ready = true;
+    }
+    DrawRanges(chunk->model.meshes[0], bark_shader_, kept);
+    work_.draws += static_cast<int>(kept.size());
   }
-  if (from < model.meshes[0].triangleCount) {
-    ranges.push_back({from, model.meshes[0].triangleCount - from});
-  }
-  Model before = model;
-  Mesh mesh = model.meshes[0];
-  mesh.vertexCount = 3 * stands.front().first;
-  before.meshes = &mesh;
-  DrawStill(before);
-  DrawRanges(mesh, cube_shader_, ranges);
   ResetExtras();
 }
 
 void Renderer::DrawParting(std::span<const Model* const> models) const {
-  const auto draw = [&](const Shader& shader, bool built) {
-    gives_->Shade(shader, built);
+  const auto draw = [&](bool built, bool bark) {
     for (const Model* model : models) {
       std::vector<std::pair<int, int>> ranges;
       for (const Chunk::Stand& stand : parting_.at(model)) {
-        if (stand.built != built) {
+        if (stand.built != built || stand.bark != bark) {
           continue;
         }
         if (!ranges.empty() &&
@@ -1197,19 +1295,24 @@ void Renderer::DrawParting(std::span<const Model* const> models) const {
         continue;
       }
       Material material = model->materials[0];
-      material.shader = shader;
+      material.shader = parting_shader_;
       Mesh none = model->meshes[0];
       none.vertexCount = 0;
       DrawMesh(none, material, MatrixIdentity());
-      DrawRanges(none, shader, ranges);
+      ReadPlaces(none, bark);
+      DrawRanges(none, parting_shader_, ranges);
+      ReadPlaces(none, true);
       work_.draws += static_cast<int>(ranges.size());
     }
   };
   if (models.empty()) {
     return;
   }
-  draw(parting_shader_, false);
-  draw(parting_shader_, true);
+  for (const bool built : {false, true}) {
+    gives_->Shade(parting_shader_, built);
+    draw(built, false);
+    draw(built, true);
+  }
   ResetExtras();
 }
 
@@ -1241,7 +1344,6 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   ShadowMap& map = *shadow_map_;
   // The camera without shake, which keeps the shadows stable.
   map.Begin(camera_, atmosphere.light_from.value_or(atmosphere.sun));
-  casting_ = map.light();
   // Hills outside the view can cast into it.
   for (const Chunk& chunk : chunks_) {
     if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
@@ -1268,13 +1370,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
         });
     SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
   }
-  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
-    for (const Cube& cube : *cubes) {
-      if (parts_.props && map.Covers(cube.position, Vector3Length(cube.size))) {
-        DrawCube(cube);
-        ++work_.shadow_draws;
-      }
-    }
+  if (parts_.props) {
+    work_.shadow_draws += DrawCubes(
+        depth_shader_,
+        [&map](Vector3 at, float reach) { return map.Covers(at, reach); });
   }
   for (const Prop& prop : props_) {
     if (parts_.props && map.Covers(prop.at, prop.reach)) {
@@ -1294,17 +1393,25 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     movers_->Draw();
     ++work_.shadow_draws;
   }
+  if (parts_.props) {
+    work_.shadow_draws +=
+        drop_models_
+            ->Draw(drops_,
+                   [&](Vector3 at) {
+                     return map.Covers(at, kDropReach) &&
+                            Vector3Distance(at, camera_.target) < kDropShades;
+                   })
+            .draws;
+  }
   if (parts_.effects) {
     fx_->DrawSolid();
   }
   if (parts_.figures) {
-    // Same poses as in the scene pass.
-    work_.shadow_draws += DrawFigures([&](const Figure& figure) {
-      return map.Covers(figure.position, kFigureReach);
-    });
-    DrawPets([&](Vector3 at) { return map.Covers(at, kFigureReach); });
+    work_.shadow_draws +=
+        DrawBodies(depth_shader_, true, [&](const Figure& figure) {
+          return map.Covers(figure.position, kFigureReach);
+        });
   }
-  casting_.reset();
   map.End();
 }
 
@@ -1372,19 +1479,14 @@ bool Renderer::DrawReflections(const Camera3D& camera,
         });
   }
   solid.reset();
-  for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
-    for (const Cube& cube : *cubes) {
-      if (parts_.props && close(cube.position, Vector3Length(cube.size))) {
-        DrawCube(cube);
-        ++work_.reflected_draws;
-      }
-    }
+  if (parts_.props) {
+    work_.reflected_draws += DrawCubes(character_shader_, close);
   }
   if (parts_.figures) {
-    work_.reflected_draws += DrawFigures([&](const Figure& figure) {
-      return close(figure.position, kFigureReach);
-    });
-    DrawPets([&](Vector3 at) { return close(at, kFigureReach); });
+    work_.reflected_draws +=
+        DrawBodies(character_shader_, false, [&](const Figure& figure) {
+          return close(figure.position, kFigureReach);
+        });
   }
   if (parts_.effects) {
     fx_->DrawSolid();
@@ -1454,10 +1556,12 @@ std::vector<Foot> Renderer::Feet() const {
                     .radius = 0.3f,
                     .weight = 0.5f * kLean});
   }
-  for (const Cube& loot : ground_) {
-    feet.push_back({.at = {loot.position.x, loot.position.z},
-                    .radius = kLoot,
-                    .weight = kUnderLoot});
+  for (const LyingDrop& drop : drops_) {
+    if (drop.lies) {
+      feet.push_back({.at = {drop.at.x, drop.at.z},
+                      .radius = kLoot,
+                      .weight = kUnderLoot});
+    }
   }
   // Detached limbs, once landed. Fractions of the monster's height.
   constexpr float kLimbNest = 0.3f;
@@ -1582,14 +1686,8 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       lights.push_back(light);
     }
   }
-  for (const auto& [at, color] : CrystalLights(cubes_, land_)) {
-    const float shine = (kCrystalShine + kCrystalNight * atmosphere.lamplight) *
-                        (1.0f + 0.12f * std::sin(clock_ * 1.7f + at.x + at.z));
-    lights.push_back(
-        {.at = at,
-         .color = {shine * color[0], shine * color[1], shine * color[2]},
-         .reach = kCrystalReach});
-  }
+  std::ranges::copy(knots_->Lights(atmosphere.lamplight),
+                    std::back_inserter(lights));
   for (const Ablaze& body : Ablazes(figures_)) {
     const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
                                      std::sin(clock_ * 3.7f + body.at.z);
@@ -1639,6 +1737,7 @@ void Renderer::Draw() const {
   camera.position = Vector3Add(camera.position, shake);
   camera.target = Vector3Add(camera.target, shake);
   Part(camera);
+  Gather();
   if (strength > 0.0f) {
     DrawShadowMap(atmosphere);
   }
@@ -1665,6 +1764,9 @@ void Renderer::Draw() const {
   }
   if (falls_) {
     wired.push_back(falls_->shader());
+  }
+  if (!knots_->all().empty()) {
+    wired.push_back(knots_->shader());
   }
   for (const Shader& shader : wired) {
     wires_.Shade(shader, GetRenderHeight());
@@ -1698,9 +1800,6 @@ void Renderer::Draw() const {
     // Castle walls have baked light, figures don't.
     SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
   }
-  SetShaderValue(character_shader_,
-                 GetShaderLocation(character_shader_, "rimmed"), &kRimmed,
-                 SHADER_UNIFORM_FLOAT);
   for (const Shader& shader : WorldShaders()) {
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
                    SHADER_UNIFORM_VEC3);
@@ -1755,8 +1854,9 @@ void Renderer::Draw() const {
   std::ranges::stable_sort(standing, {},
                            &std::pair<float, const Chunk*>::first);
   std::vector<const Model*> giving;
-  const auto still = [&](const Model& model) {
-    DrawWhole(model);
+  DrawBark(standing);
+  const auto still = [&](const Model& model, int from = 0) {
+    DrawWhole(model, from);
     if (parting_.contains(&model)) {
       giving.push_back(&model);
     }
@@ -1779,7 +1879,7 @@ void Renderer::Draw() const {
     if (chunk->trim) {
       still(*chunk->trim);
     }
-    still(chunk->model);
+    still(chunk->model, chunk->bark);
   }
   if (castle_ && parts_.land) {
     castle_->Draw(
@@ -1812,45 +1912,65 @@ void Renderer::Draw() const {
   fray(0.0f);
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
+  const auto in_view = [&](Vector3 at, float reach) {
+    const Vector3 room{reach, reach, reach};
+    return InSight({Vector3Subtract(at, room), Vector3Add(at, room)},
+                   camera.position, view_projection,
+                   std::numeric_limits<float>::max());
+  };
   if (parts_.props) {
-    for (const std::vector<Cube>* cubes : {&cubes_, &ground_, &stones_}) {
-      for (const Cube& cube : *cubes) {
-        DrawCube(cube);
-      }
+    if (castle_) {
+      SetAtmosphere(character_shader_, seen);
     }
+    DrawCubes(character_shader_, in_view);
     for (const Prop& prop : props_) {
       DrawProp(prop);
       ++work_.draws;
       work_.triangles += prop.model->meshes[0].triangleCount;
     }
+    const int knots =
+        knots_->Draw(camera_, seen, follows_, [&](const BoundingBox& box) {
+          return InSight(box, camera_.position, view_projection,
+                         atmosphere.fog_far);
+        });
+    work_.draws += knots;
+    work_.triangles += knots * knots_->triangles();
     if (flag_) {
       DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                   {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
     }
   }
   if (parts_.figures) {
-    if (castle_ && indoors_ > 0.0f) {
-      // Held items and cloaks. The terrain is done with this shader by now.
-      SetAtmosphere(cube_shader_, Indoors(seen, indoors_, torchlit_));
+    if (castle_) {
+      SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
     }
-    const auto in_view = [&](Vector3 at, float reach) {
-      const Vector3 room{reach, reach, reach};
-      return InSight({Vector3Subtract(at, room), Vector3Add(at, room)},
-                     camera.position, view_projection,
-                     std::numeric_limits<float>::max());
-    };
     // Hide the player if the camera is inside the head.
     const bool shown =
         Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
-    work_.draws += DrawFigures([&](const Figure& figure) {
-      if (figure.you && !shown) {
-        return false;
-      }
-      return figure.tower ||
-             in_view(figure.position,
-                     std::max(kFigureReach, 1.5f * figure.height));
-    });
-    DrawPets([&](Vector3 at) { return in_view(at, kFigureReach); });
+    work_.draws +=
+        DrawBodies(character_shader_, false, [&](const Figure& figure) {
+          if (figure.you && !shown) {
+            return false;
+          }
+          return figure.tower ||
+                 in_view(figure.position,
+                         std::max(kFigureReach, 1.5f * figure.height));
+        });
+  }
+  if (parts_.props) {
+    const auto lies_in_view = [&](Vector3 at) {
+      return Vector3Distance(at, camera_.position) < kDropsFar &&
+             InSight({Vector3SubtractValue(at, kDropReach),
+                      Vector3AddValue(at, kDropReach)},
+                     camera.position, view_projection,
+                     std::numeric_limits<float>::max());
+    };
+    for (const DropModels::Work& work :
+         {drop_models_->Draw(drops_, lies_in_view),
+          drop_models_->DrawGlints(drops_, camera, lies_in_view)}) {
+      work_.draws += work.draws;
+      work_.triangles += work.triangles;
+    }
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawSolid();
@@ -1960,7 +2080,7 @@ void Renderer::Draw() const {
     DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
   }
   if (parts_.effects) {
-    fx_->DrawGhosts(*characters_);
+    fx_->DrawGhosts(*characters_, character_shader_);
   }
   if (terrain_ && parts_.effects) {
     fx_->DrawLight(atmosphere);
@@ -2065,7 +2185,30 @@ std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
   return characters_->GaitOf(figure);
 }
 
-void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
+Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
+  for (const auto* looks : {&pet_looks_, &mount_looks_}) {
+    if (const auto body = looks->find(item); body != looks->end()) {
+      return {.faces = body->second->BodyFaces()};
+    }
+  }
+  return characters_->FacesOf(item);
+}
+
+const Model& Renderer::ModelOf(const Cube& cube) const {
+  return cube.shape == Shape::kDisc      ? disc_
+         : cube.shape == Shape::kSpire   ? spire_
+         : cube.shape == Shape::kRock    ? rock_
+         : cube.shape == Shape::kCrystal ? crystal_
+                                         : cube_;
+}
+
+Matrix Renderer::PlaceOf(const Cube& cube) const {
+  const Vector3& at = cube.position;
+  const Matrix size = MatrixScale(cube.size.x, cube.size.y, cube.size.z);
+  if (!cube.drifts) {
+    return size * MatrixRotateY(cube.yaw * DEG2RAD) *
+           MatrixTranslate(at.x, at.y, at.z);
+  }
   const uint32_t seed =
       Hash(static_cast<uint32_t>(std::lround(cube.position.x * 10.0f)),
            static_cast<int32_t>(std::lround(cube.position.z * 10.0f)), 7);
@@ -2092,53 +2235,28 @@ void Renderer::DrawDrifting(const Model& model, const Cube& cube) const {
   const Quaternion turn = QuaternionMultiply(
       QuaternionFromAxisAngle(level, flip * DEG2RAD),
       QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, spin * DEG2RAD));
-  Vector3 axis;
-  float angle = 0.0f;
-  QuaternionToAxisAngle(turn, &axis, &angle);
-  DrawModelEx(model, {cube.position.x, cube.position.y + rise, cube.position.z},
-              axis, angle * RAD2DEG, cube.size, cube.color);
+  return size * QuaternionToMatrix(turn) *
+         MatrixTranslate(at.x, at.y + rise, at.z);
 }
 
-void Renderer::DrawCube(const Cube& cube) const {
-  const Model& model = cube.shape == Shape::kDisc      ? disc_
-                       : cube.shape == Shape::kSpire   ? spire_
-                       : cube.shape == Shape::kRock    ? rock_
-                       : cube.shape == Shape::kCrystal ? crystal_
-                                                       : cube_;
-  if (cube.stone > 0.0f) {
-    SetShaderValue(cube_shader_, stone_at_, &cube.stone, SHADER_UNIFORM_FLOAT);
+void Renderer::DrawTextured(const Cube& cube) const {
+  const Model& model = ModelOf(cube);
+  Material& material = model.materials[0];
+  material.maps[MATERIAL_MAP_DIFFUSE].color = cube.color;
+  Texture2D& diffuse = material.maps[MATERIAL_MAP_DIFFUSE].texture;
+  const Texture2D plain = std::exchange(diffuse, cube.texture);
+  const auto set = [this](const char* name, float value) {
+    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, name), &value,
+                   SHADER_UNIFORM_FLOAT);
+  };
+  set("tile", cube.tile);
+  set("stone", cube.stone);
+  set("emission", cube.glow);
+  DrawMesh(model.meshes[0], material, PlaceOf(cube));
+  for (const char* name : {"tile", "stone", "emission"}) {
+    set(name, 0.0f);
   }
-  const int emission = GetShaderLocation(cube_shader_, "emission");
-  if (cube.glow > 0.0f) {
-    SetShaderValue(cube_shader_, emission, &cube.glow, SHADER_UNIFORM_FLOAT);
-  }
-  Texture2D& diffuse = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture;
-  const Texture2D plain = diffuse;
-  if (cube.texture.id != 0) {
-    diffuse = cube.texture;
-    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "tile"),
-                   &cube.tile, SHADER_UNIFORM_FLOAT);
-  }
-  if (cube.drifts) {
-    DrawDrifting(model, cube);
-  } else {
-    DrawModelEx(model, cube.position, {0.0f, 1.0f, 0.0f}, cube.yaw, cube.size,
-                cube.color);
-  }
-  if (cube.stone > 0.0f) {
-    constexpr float kNone = 0.0f;
-    SetShaderValue(cube_shader_, stone_at_, &kNone, SHADER_UNIFORM_FLOAT);
-  }
-  if (cube.glow > 0.0f) {
-    constexpr float kNone = 0.0f;
-    SetShaderValue(cube_shader_, emission, &kNone, SHADER_UNIFORM_FLOAT);
-  }
-  if (cube.texture.id != 0) {
-    diffuse = plain;
-    constexpr float kNone = 0.0f;
-    SetShaderValue(cube_shader_, GetShaderLocation(cube_shader_, "tile"),
-                   &kNone, SHADER_UNIFORM_FLOAT);
-  }
+  diffuse = plain;
 }
 
 void Renderer::DrawProp(const Prop& prop) const {
@@ -2157,89 +2275,34 @@ void Renderer::DrawFigure(const Figure& figure) const {
   if (figure.dissolve >= 1.0f) {
     return;
   }
-  if (!Crumbles(figure)) {
-    DrawPosed(figure);
-    return;
-  }
-  // The depth pass can't dissolve a figure. Lower it into the ground instead.
-  if (casting_) {
-    constexpr float kTall = 1.8f;
-    const float tall = figure.height > 0.0f ? figure.height : kTall;
-    Figure whole = figure;
-    whole.dissolve = 0.0f;
-    for (Loose& loose : whole.loose) {
-      if (loose.dissolve < 1.0f) {
-        loose.where.at.y -= tall * loose.dissolve;
-        loose.dissolve = 0.0f;
-      }
-    }
-    Sink(*casting_, 1.2f * tall * figure.dissolve);
-    DrawPosed(whole);
-    Sink(*casting_, 0.0f);
-    return;
-  }
-  Crumble(figure.dissolve);
-  DrawPosed(figure);
-  Crumble(0.0f);
+  alone_.Clear();
+  AddFigure(figure, alone_);
+  alone_.Send();
+  alone_.Draw(character_shader_);
 }
 
-int Renderer::DrawFigures(
-    const std::function<bool(const Figure&)>& shown) const {
-  int drawn = 0;
-  std::vector<const Figure*> crumbling;
-  {
-    const Solid solid;
-    for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
-      for (const Figure& figure : *figures) {
-        if (figure.dissolve >= 1.0f || !shown(figure)) {
-          continue;
-        }
-        ++drawn;
-        if (Crumbles(figure)) {
-          crumbling.push_back(&figure);
-        } else {
-          DrawFigure(figure);
-        }
-      }
-    }
-  }
-  // Last, since they write depth, which would hide later draws in their holes.
-  for (const Figure* figure : crumbling) {
-    DrawFigure(*figure);
-  }
-  return drawn;
+void Renderer::AddCube(const Cube& cube, float dissolve,
+                       Instances& into) const {
+  into.Add(ModelOf(cube).meshes[0], PlaceOf(cube),
+           {.color = cube.color,
+            .emission = cube.glow,
+            .dissolve = dissolve,
+            .stone = cube.stone});
 }
 
-void Renderer::Sink(const Matrix& light, float meters) const {
-  const Vector4 sink = {-meters * light.m4, -meters * light.m5,
-                        -meters * light.m6, -meters * light.m7};
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "sink"), &sink,
-                   SHADER_UNIFORM_VEC4);
-  }
-}
-
-void Renderer::Crumble(float dissolve) const {
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "dissolve"), &dissolve,
-                   SHADER_UNIFORM_FLOAT);
-  }
-}
-
-void Renderer::DrawPosed(const Figure& figure) const {
+void Renderer::AddFigure(const Figure& figure, Instances& into) const {
   if (figure.tower) {
     const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
                                                  : LookOf(land_).rock;
     for (const Cube& cube : TowerCubes(figure, stone, tower_look_.cut())) {
-      DrawCube(cube);
+      AddCube(cube, figure.dissolve, into);
     }
     return;
   }
   if (figure.spider) {
     for (const SpiderPart& part : spiders_.Parts(figure)) {
-      const Model& model = part.ball ? ball_ : limb_;
-      model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = part.color;
-      DrawMesh(model.meshes[0], model.materials[0], part.transform);
+      into.Add((part.ball ? ball_ : limb_).meshes[0], part.transform,
+               {.color = part.color, .dissolve = figure.dissolve});
     }
     return;
   }
@@ -2250,49 +2313,122 @@ void Renderer::DrawPosed(const Figure& figure) const {
   }
   const Color color = ColorOf(figure);
   if (looks != nullptr && looks->size() > 0) {
-    looks->Draw(figure, color);
+    looks->Draw(figure, color, into);
     if (parts_.cloaks) {
-      constexpr float kNone = 0.0f;
-      SetShaderValue(cube_shader_, rimmed_at_, &kClothRimmed,
-                     SHADER_UNIFORM_FLOAT);
-      cloaks_->Draw(figure, color);
-      SetShaderValue(cube_shader_, rimmed_at_, &kNone, SHADER_UNIFORM_FLOAT);
+      cloaks_->Draw(figure, color, into);
     }
     return;
   }
   const Vector3& at = figure.position;
-  DrawModelEx(cube_, {at.x, at.y + 0.5f, at.z}, {0.0f, 1.0f, 0.0f}, 0.0f,
-              {1.0f, 1.0f, 1.0f}, color);
+  AddCube({.position = {at.x, at.y + 0.5f, at.z},
+           .size = {1.0f, 1.0f, 1.0f},
+           .color = color},
+          figure.dissolve, into);
 }
 
-void Renderer::DrawPets(const std::function<bool(Vector3)>& shown) const {
-  const auto draw = [this](const Characters& looks, const Figure& figure) {
+void Renderer::Gather() const {
+  cubes_drawn_.Clear();
+  cubes_added_.clear();
+  textured_.clear();
+  for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
+    for (const Cube& cube : *cubes) {
+      if (cube.texture.id != 0) {
+        textured_.push_back(&cube);
+        continue;
+      }
+      cubes_drawn_.Group();
+      cubes_added_.push_back(&cube);
+      AddCube(cube, 0.0f, cubes_drawn_);
+    }
+  }
+  cubes_drawn_.Send();
+
+  bodies_drawn_.Clear();
+  bodies_.clear();
+  const auto gather = [this](const Figure& figure, bool pet, const auto& add) {
     if (figure.dissolve >= 1.0f) {
       return;
     }
-    if (figure.dissolve > 0.0f) {
-      Crumble(figure.dissolve);
+    const bool crumbles = Crumbles(figure);
+    bodies_drawn_.Group();
+    bodies_.push_back({.figure = &figure, .pet = pet, .casts = !crumbles});
+    add(figure);
+    if (!crumbles) {
+      return;
     }
-    looks.Draw(figure, WHITE);
-    if (figure.dissolve > 0.0f) {
-      Crumble(0.0f);
+    const float tall = HeightOf(figure);
+    Figure whole = figure;
+    whole.dissolve = 0.0f;
+    for (Loose& loose : whole.loose) {
+      if (loose.dissolve < 1.0f) {
+        loose.where.at.y -= tall * loose.dissolve;
+        loose.dissolve = 0.0f;
+      }
     }
+    bodies_drawn_.Group();
+    bodies_.push_back({.figure = &figure, .pet = pet, .seen = false});
+    bodies_drawn_.set_lowered(1.2f * tall * figure.dissolve);
+    add(whole);
+    bodies_drawn_.set_lowered(0.0f);
+  };
+  if (!parts_.figures) {
+    return;
+  }
+  for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
+    for (const Figure& figure : *figures) {
+      gather(figure, false,
+             [this](const Figure& posed) { AddFigure(posed, bodies_drawn_); });
+    }
+  }
+  const auto add_pet = [&](const Characters& looks, const Figure& figure) {
+    gather(figure, true, [&](const Figure& posed) {
+      looks.Draw(posed, WHITE, bodies_drawn_);
+    });
   };
   for (const auto& [owner, pet] : pets_) {
-    if (!shown(pet.figure.position)) {
-      continue;
-    }
     const auto looks = pet_looks_.find(pet.item);
     if (looks != pet_looks_.end() && looks->second->size() > 0) {
-      draw(*looks->second, pet.figure);
+      add_pet(*looks->second, pet.figure);
     }
   }
   for (const auto& [item, horse] : mounts_) {
-    if (!shown(horse.position)) {
-      continue;
-    }
-    draw(*mount_looks_.at(item), horse);
+    add_pet(*mount_looks_.at(item), horse);
   }
+  bodies_drawn_.Send();
+}
+
+int Renderer::DrawCubes(
+    Shader shader,
+    const std::function<bool(Vector3 at, float reach)>& shown) const {
+  int drawn = 0;
+  const auto counts = [&](const Cube& cube) {
+    const bool counted = shown(cube.position, Vector3Length(cube.size));
+    drawn += counted ? 1 : 0;
+    return counted;
+  };
+  cubes_drawn_.Draw(shader,
+                    [&](int group) { return counts(*cubes_added_[group]); });
+  for (const Cube* cube : textured_) {
+    if (counts(*cube)) {
+      DrawTextured(*cube);
+    }
+  }
+  return drawn;
+}
+
+int Renderer::DrawBodies(
+    Shader shader, bool shadows,
+    const std::function<bool(const Figure&)>& shown) const {
+  int drawn = 0;
+  bodies_drawn_.Draw(shader, [&](int group) {
+    const Body& body = bodies_[group];
+    if (!(shadows ? body.casts : body.seen) || !shown(*body.figure)) {
+      return false;
+    }
+    drawn += body.pet ? 0 : 1;
+    return true;
+  });
+  return drawn;
 }
 
 void Renderer::Clear() const {

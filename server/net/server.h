@@ -32,6 +32,7 @@
 #include "server/login/consul.h"
 #include "server/login/tokens.h"
 #include "server/net/budget.h"
+#include "server/net/drop_news.h"
 #include "server/net/interest.h"
 #include "server/net/remembered.h"
 #include "server/net/serialized.h"
@@ -71,7 +72,7 @@ struct Return {
 ///  +----------------------------------------------------------+
 ///  | ApplyInputs    one queued input per player               |
 ///  | ReadWars       MySQL, every 5 s                          |
-///  | Copies::Step   World::Step() per copy, then Travel()     |
+///  | Copies::Step   World::Step() per copy                    |
 ///  | RecordEvents   XADD events ------------> Redis, recorder |
 ///  | SaveChanged    HSET player:<world>:<id> -> Redis, saver  |
 ///  | RenewLeases    EVAL, every 1 s --------> Redis           |
@@ -167,6 +168,7 @@ class Server {
   void Learn(uint32_t id, const protocol::Learn& learn);
   void Buy(uint32_t id, const protocol::Buy& buy);
   void TakeQuest(uint32_t id, const protocol::Quest& quest);
+  void Hear(uint32_t id, const protocol::Quest& quest);
   void TurnIn(uint32_t id, const protocol::Quest& quest);
   void GiveUp(uint32_t id, uint32_t quest);
   bool GameMaster(uint32_t id);
@@ -268,6 +270,7 @@ class Server {
   void SendChat();
   void SendBags();
   void SendQuests();
+  void SendDrops();
   void SendGuilds();
   void SendTrades();
   void SendDuels();
@@ -361,6 +364,9 @@ class Server {
   std::map<uint32_t, Remembered> remembered_;
   /// Clients that accept delta snapshots (Hello.changes).
   std::set<uint32_t> take_changes_;
+  /// Clients whose Hello set drops. The others get World.ground.
+  std::set<uint32_t> take_drops_;
+  std::map<uint32_t, std::optional<DropsTold>> told_drops_;
   /// Last revision sent by player id.
   std::map<uint32_t, uint32_t> sent_bags_;
   std::map<uint32_t, uint32_t> sent_quests_;

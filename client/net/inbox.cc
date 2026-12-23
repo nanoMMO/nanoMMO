@@ -37,6 +37,8 @@ absl::Status Inbox::Take(std::string_view message) {
     duel_ = world.duel();
   } else if (world.has_party()) {
     party_ = world.party();
+  } else if (world.has_drops()) {
+    drops_.Take(world.drops(), SeenDrops::Clock::now());
   } else if (world.has_invite()) {
     invite_ = world.invite();
   } else if (!world.events().empty()) {

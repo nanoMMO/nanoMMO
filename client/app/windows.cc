@@ -21,6 +21,17 @@
 
 namespace nanommo {
 
+namespace {
+
+const Figure* NpcIn(const std::vector<Figure>& figures,
+                    std::optional<uint32_t> id) {
+  const auto npc = std::ranges::find_if(
+      figures, [id](const Figure& f) { return f.npc && f.id == id; });
+  return npc != figures.end() ? &*npc : nullptr;
+}
+
+}  // namespace
+
 Windows::Windows(const Content& content)
     : character(content.items, content.factions, content.skills),
       bag(content.items),
@@ -28,6 +39,7 @@ Windows::Windows(const Content& content)
       trade(content.items),
       // Closed by default on a phone, where it covers most of the screen.
       chat(!TouchScreen()),
+      talk(content),
       trainer(content.skills),
       merchant(content.items),
       design(content.skills),
@@ -67,7 +79,23 @@ void Windows::Keys() {
   }
 }
 
-void Windows::Open(const Figure& npc) {
+void Windows::Open(const Figure& npc, const protocol::Quests& quests) {
+  if (!talk.Hear(npc, quests)) {
+    OpenUsual(npc);
+  }
+}
+
+void Windows::OpenUsual(const Figure& npc) {
+  if (npc.mark == '?' || npc.mark == '!') {
+    quest.Open(npc.id, npc.kind, npc.name, npc.quests,
+               npc.talks || npc.faction != 0 || !npc.sells.empty() ||
+                   !npc.teaches.empty());
+  } else {
+    OpenTrade(npc);
+  }
+}
+
+void Windows::OpenTrade(const Figure& npc) {
   if (npc.talks) {
     talk.Open(npc.id, npc.name);
   } else if (npc.faction != 0) {
@@ -75,7 +103,7 @@ void Windows::Open(const Figure& npc) {
   } else if (!npc.sells.empty()) {
     merchant.Open(npc.id, npc.name, npc.sells);
   } else if (!npc.quests.empty() || npc.teaches.empty()) {
-    quest.Open(npc.id, npc.kind, npc.name, npc.quests);
+    quest.Open(npc.id, npc.kind, npc.name, npc.quests, false);
   } else {
     trainer.Open(npc.id, npc.name, npc.teaches);
   }
@@ -91,8 +119,9 @@ void Windows::Render(const Renderer& renderer) {
 Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             const std::vector<Figure>& figures,
                             const Content& content, const Layout& layout,
-                            uint32_t pick_up, Settings& settings,
-                            bool* reset_hotbar, Hotbar& hotbar) {
+                            const std::optional<protocol::ItemAction>& pick_up,
+                            Settings& settings, bool* reset_hotbar,
+                            Hotbar& hotbar) {
   const protocol::World& world = connection.world();
   const bool under = game_menu.open();
   const bool events_apart = settings.ui.events && !layout.touch;
@@ -172,8 +201,8 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   if (std::optional<items::Stack> linked = bag.TakeLink()) {
     chat.Link(*std::move(linked), content.items);
   }
-  if (pick_up != 0 && !item) {
-    item.emplace().set_pick_up(pick_up);
+  if (pick_up && !item) {
+    item = pick_up;
   }
   if (item) {
     protocol::Input ask = sent;
@@ -229,10 +258,13 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
 void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
                             const std::vector<Figure>& figures) {
   const protocol::World& world = connection.world();
-  if (const std::optional<protocol::Talk> asked = talk.Build(figures)) {
+  if (const std::optional<protocol::Input> asked = talk.Build(figures)) {
     protocol::Input ask = sent;
-    *ask.mutable_talk() = *asked;
+    ask.MergeFrom(*asked);
     connection.Send(ask);
+  }
+  if (const Figure* npc = NpcIn(figures, talk.TakeMore())) {
+    OpenUsual(*npc);
   }
   if (const std::optional<protocol::Learn> learn =
           trainer.Build(figures, world)) {
@@ -265,6 +297,9 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
     protocol::Input ask = sent;
     ask.MergeFrom(*taken);
     connection.Send(ask);
+  }
+  if (const Figure* npc = NpcIn(figures, quest.TakeMore())) {
+    OpenTrade(*npc);
   }
 }
 

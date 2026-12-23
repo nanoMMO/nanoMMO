@@ -34,6 +34,9 @@ struct Loose {
   bool regrown = false;
 };
 
+/// Figure.mark of an NPC left to meet for a quest.
+inline constexpr char kToMeet = '.';
+
 /// Whether a figure is too deep to stand. A wader is kNone with a depth.
 enum class Swim { kNone, kSurface, kUnder };
 
@@ -85,8 +88,11 @@ struct Figure {
   bool talks = false;
   std::vector<uint32_t> teaches;
   std::vector<npcs::Ware> sells;
+  /// Quests an NPC gives in this land.
   std::vector<uint32_t> quests;
-  /// '!' for a quest to take, or '?' for one to turn in.
+  /// Quests that ask to meet an NPC in this land.
+  std::vector<uint32_t> meets;
+  /// '!' for a quest to take, '?' for one to turn in, or kToMeet.
   char mark = 0;
   int level = 1;
   int health = 0;

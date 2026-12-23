@@ -527,8 +527,9 @@ class Tailor {
     const std::vector<int> under = lay(inner, thick);
     const std::vector<float>& rings = surface_.starts();
     for (int row = 0; row + 1 < down; ++row) {
-      // The middle of a tube is out of sight.
-      if (surface_.closed() && rows.at[row] >= rings[1] &&
+      // The middle of a sleeve or a boot is out of sight.
+      if (surface_.closed() && shell_.lining() == 0 &&
+          rows.at[row] >= rings[1] &&
           rows.at[row + 1] <= rings[rings.size() - 2]) {
         continue;
       }

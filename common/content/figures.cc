@@ -103,6 +103,14 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
       }
     }
   }
+  if (const figures::Head& head = file.head(); file.has_head()) {
+    if (std::min({head.width(), head.jaw(), head.top(), head.chin(),
+                  head.face(), head.back(), head.nape()}) <= 0.0f ||
+        std::min(head.flat_top(), head.flat_face()) < 1.0f) {
+      return absl::InvalidArgumentError(
+          "the head needs each of its sizes, and exponents from 1");
+    }
+  }
   for (const figures::Preset& preset : file.presets()) {
     if (std::cmp_greater_equal(preset.skin(), file.skins_size()) ||
         std::cmp_greater_equal(preset.hair_color(), file.hair_colors_size()) ||

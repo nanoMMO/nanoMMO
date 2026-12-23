@@ -17,6 +17,8 @@ struct PlantCorner {
   float marks = 0.0f;
   Vector3 normal{};
   Color color{};
+  /// From BarkGrain(), or 0 for what isn't bark.
+  Vector2 grain{};
 };
 
 /// The corner takes the color that its plant drew, times its own.

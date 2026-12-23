@@ -1,19 +1,30 @@
 # Getting started
 
-A release's binaries play the game straight away on Linux or in a browser, while building from
-source, on macOS or Ubuntu 24.04, runs your own servers too.
+A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
+building from source, on macOS or Ubuntu 24.04, runs your own servers too.
 
 ## Binaries
 
-GitHub releases carry the Linux client (amd64, arm64) and the browser client beside the servers
-([GitHub releases](releases.md#github-releases)). The Linux client is built on Ubuntu 24.04 and
-needs glibc 2.38 or newer (Ubuntu 24.04, Debian 13) with system OpenGL, X11 and OpenSSL 3.
+GitHub releases carry the clients beside the servers
+([GitHub releases](releases.md#github-releases)).
+
+| Download | Runs on |
+|---|---|
+| `nanommo-<version>-linux-amd64.tar.gz`, `-linux-arm64.tar.gz` | Linux with glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and the system's OpenGL, X11 and OpenSSL 3 |
+| `nanommo-<version>-windows-amd64.zip` | Windows 10 and 11 with OpenGL 3.3 |
+| `nanommo-<version>-macos-arm64.zip` | macOS 15 and newer on Apple silicon |
+| `nanommo-<version>-macos-amd64.zip` | macOS 15 and newer on Intel |
+| `nanommo-<version>-web.zip` | a browser, served from the server machine ([The client in a browser](web.md#the-release-zip)) |
 
 ```bash
 tar -xzf nanommo-0.116.0-linux-amd64.tar.gz
 cd nanommo-0.116.0-linux-amd64
 ./nanommo_client
 ```
+
+The Windows and macOS downloads aren't signed by a known developer, which makes both systems stop
+them the first time. On Windows, More info in the SmartScreen message has Run anyway. On macOS, open
+the app once, then choose Open Anyway under System Settings, Privacy & Security.
 
 - Server host, under the login, takes the server address, such as `192.168.1.20` or
   `play.example.com:7800`, and Play offline beside it plays the Meadows locally.
@@ -24,9 +35,7 @@ cd nanommo-0.116.0-linux-amd64
 - If the authority later changes, the login is refused and the screen shows the trusted and new
   fingerprints, with Trust for the new one once the owner confirms it.
 
-The browser's `nanommo-0.116.0-web.zip` is served from the server machine
-([The client in a browser](web.md#the-release-zip)). Windows, macOS and Android downloads are still
-to come, and those build from source as below.
+An Android download is still to come, and builds from source ([Android](android.md)).
 
 ## Build from source
 
@@ -49,7 +58,7 @@ From a clone to playing, on macOS or Ubuntu 24.04.
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/nenuadrian/nanoMMO.git
+git clone https://github.com/nanoMMO/nanoMMO.git
 cd nanoMMO
 ```
 
@@ -149,12 +158,15 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 |---|---|
 | W A S D, or the arrows | Walk |
 | Shift | Run |
-| F and R, in deep water | Dive and rise ([Swimming](gameplay.md#swimming)) |
+| V and Space, in deep water | Dive and rise ([Swimming](gameplay.md#swimming)) |
 | Space | Swing what you hold at the monster picked, running up to it first |
 | 1 to 9, and with Shift | The skills on the hotbar's two rows |
 | A click on a monster | Picks it, to fight |
 | A double click on the ground | Walks there |
+| F | Picks up what your kills left on the ground near you |
+| A click on something on the ground | Picks it up, after a walk to it when it's far |
 | A click on someone | Talks, teaches or gives a quest |
+| F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | Q and E, or the right button held | Turn the camera |
 | The mouse wheel | Zooms |
@@ -193,6 +205,7 @@ The client takes these options and environment variables.
 | `--pack <file>`, before the rest | Reads the content from that sealed pack in place of the content folder ([Content](content.md#the-content-pack)) |
 | `NANOMMO_TLS_CA` | The certificate authority to trust for servers without a saved one ([Accounts](accounts.md)) |
 | `NANOMMO_FPS_FILE` | A file the client writes its frames a second to, once a second, which a recording or a test reads |
+| `NANOMMO_NUMBERS_FILE` | A file the client writes its network numbers to while in a world, twice a second, one name and value per line. They are `round_trip` in milliseconds, `received` and `sent` in bytes a second, and `updates`, the snapshots a second |
 
 ### 6. Play from another computer
 
@@ -211,8 +224,9 @@ NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
   login, shows the server authority fingerprint with Trust for when the two match.
 - A client built from another clone checks an untrusted server against its own `tls/ca.crt`, which
   doesn't match. A copy of the server's authority in the authorities folder for that address takes
-  precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux and
-  `~/Library/Application Support/nanoMMO/authorities` on macOS.
+  precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux, in
+  `~/Library/Application Support/nanoMMO/authorities` on macOS, and in
+  `%APPDATA%\nanoMMO\authorities` on Windows.
 
 On the other computer, these commands copy the server `ca.crt` into that folder and start the
 client.

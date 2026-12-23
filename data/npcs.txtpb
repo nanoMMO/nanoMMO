@@ -38,6 +38,10 @@ kinds {
   sells { item: 40 price: 350 }
   sells { item: 41 price: 180 }
   sells { item: 42 price: 150 }
+  sells { item: 50 price: 350 }
+  sells { item: 51 price: 120 }
+  sells { item: 52 price: 180 }
+  sells { item: 53 price: 150 }
   look {
     color: 0xE3B53BFF
     skin: 0xDEAA80FF
@@ -181,13 +185,13 @@ kinds {
 # --8<-- [end:candlemere]
 
 # --8<-- [start:meadows]
-spawns { kind: 1 land: "Meadows" x: -3.2 z: -5.6 yaw: 0 }
+spawns { kind: 1 land: "Meadows" x: -3.2 z: -5.6 yaw: 0 where: "by the road to the gate" }
 # Bookshop.
-spawns { kind: 5 land: "Meadows" x: 6.3 z: -9.6 yaw: -0.49 }
+spawns { kind: 5 land: "Meadows" x: 6.3 z: -9.6 yaw: -0.49 where: "by the bookshop" }
 # Behind the counter of the general store.
-spawns { kind: 2 land: "Meadows" x: -10 z: 8.05 yaw: 2.13 }
+spawns { kind: 2 land: "Meadows" x: -10 z: 8.05 yaw: 2.13 where: "at the market stall" }
 # Apothecary and armory.
-spawns { kind: 3 land: "Meadows" x: 10.7 z: 6.6 yaw: -2.13 }
+spawns { kind: 3 land: "Meadows" x: 10.7 z: 6.6 yaw: -2.13 where: "by the apothecary" }
 spawns { kind: 6 land: "Meadows" x: 11.6 z: -6.5 yaw: -1.22 }
 # In front of the heralds' hall, facing the square.
 spawns { kind: 7 land: "Meadows" x: -12.2 z: -3.9 yaw: 1.4 }

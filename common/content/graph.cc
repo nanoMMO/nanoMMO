@@ -262,8 +262,18 @@ absl::Status AddContentGraph(const Content& content,
       add.Relationship(quest.name(), "REWARDS",
                        content.items.by_id.at(prize.item()).name());
     }
-    add.Relationship(quest.name(), "ASKS_FOR",
-                     content.monsters.kinds.at(quest.kill().monster()).name());
+    for (const quests::Meet& meet : quest.meet()) {
+      add.Relationship(quest.name(), "ASKS_FOR",
+                       content.npcs.kinds.at(meet.npc()).name());
+    }
+    if (quest.starts()) {
+      add.Relationship(kNewPlayer, "STARTS_WITH", quest.name());
+    }
+    if (quest.meet().empty()) {
+      add.Relationship(
+          quest.name(), "ASKS_FOR",
+          content.monsters.kinds.at(quest.kill().monster()).name());
+    }
   }
   for (const auto& [id, skill] : content.skills.by_id) {
     if (skill.next() != 0) {
@@ -310,21 +320,23 @@ absl::Status AddContentGraph(const Content& content,
 absl::StatusOr<std::vector<std::string>> Unreachable(
     const smollergraph::Graph& graph) {
   std::vector<std::string> lines;
-  std::set<std::string> monsters;
+  std::set<std::string> askable;
   for (const Kind& kind : kKinds) {
     absl::StatusOr<smollergraph::Result> all = smollergraph::Execute(
         graph, absl::StrCat("MATCH (x:", kind.label, ") RETURN x.name"));
     if (!all.ok()) return all.status();
     absl::StatusOr<std::set<std::string>> got = Reached(graph, kind.label);
     if (!got.ok()) return got.status();
-    if (kind.label == "Monster") monsters = *got;
+    if (kind.label == "Monster" || kind.label == "Npc") {
+      askable.insert(got->begin(), got->end());
+    }
     for (const std::string& name : Names(*all)) {
       if (!got->contains(name)) {
         lines.push_back(absl::StrCat(name, ", ", kind.called));
       }
     }
   }
-  // A quest whose monster is out of reach can't be finished.
+  // A quest whose monster or person is out of reach can't be finished.
   absl::StatusOr<smollergraph::Result> asks = smollergraph::Execute(
       graph, "MATCH (q:Quest)-[:ASKS_FOR]->(m) RETURN q.name, m.name");
   if (!asks.ok()) return asks.status();
@@ -332,10 +344,10 @@ absl::StatusOr<std::vector<std::string>> Unreachable(
     const std::optional<smollergraph::Value>& quest = row[0].value;
     const std::optional<smollergraph::Value>& asked = row[1].value;
     if (!quest || !asked) continue;
-    const std::string monster = smollergraph::ValueText(*asked);
-    if (!monsters.contains(monster)) {
+    const std::string goal = smollergraph::ValueText(*asked);
+    if (!askable.contains(goal)) {
       lines.push_back(absl::StrCat(smollergraph::ValueText(*quest),
-                                   " asks for the ", monster,
+                                   " asks for the ", goal,
                                    ", which no new player can reach"));
     }
   }

@@ -14,12 +14,15 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/head.h"
 #include "client/figures/idles.h"
 #include "client/figures/moves.h"
 #include "client/figures/outfits.h"
 #include "client/figures/rigged.h"
 #include "client/figures/slings.h"
 #include "client/physics/physics.h"
+#include "client/render/instances.h"
+#include "client/render/triangles.h"
 #include "client/sound/soundscape.h"
 #include "common/content/figures.pb.h"
 #include "common/content/items.pb.h"
@@ -67,10 +70,10 @@ class Characters {
 
   std::size_t size() const { return characters_.size(); }
 
-  void Hold(uint32_t id, const items::Look& look, Shader shader);
+  void Hold(uint32_t id, const items::Look& look);
 
   /// For figures without a weapon, such as a monster.
-  void Arm(uint32_t id, const items::Look& look, Shader shader);
+  void Arm(uint32_t id, const items::Look& look);
 
   /// In m/s, for the strides to keep up with.
   void MoveAt(float walk, float run);
@@ -82,9 +85,8 @@ class Characters {
   void Wear(uint32_t id, const items::Look& look,
             items::Slot slot = items::SLOT_NONE);
 
-  /// Has the body's pieces ready to come off. The shader is one for what has
-  /// no bones.
-  void Loosen(const monsters::Body& body, Shader solid);
+  /// Has the body's pieces ready to come off.
+  void Loosen(const monsters::Body& body);
 
   /// A bone by its joint's name, or -1.
   int BoneOf(std::string_view joint) const;
@@ -105,11 +107,25 @@ class Characters {
 
   /// Dyed clothes take the color, and so does a monster.
   void Draw(const Figure& figure, Color color) const;
+  /// Poses the figure and adds its meshes, to draw with others.
+  void Draw(const Figure& figure, Color color, Instances& into) const;
 
-  /// One of the copies a fast move leaves. Draw it after what's solid.
-  void DrawGhost(const Figure& figure, Color color) const;
+  /// One of the copies a fast move leaves, for blending.
+  void DrawGhost(const Figure& figure, Color color, Instances& into) const;
 
   void DrawItem(uint32_t item) const;
+
+  /// In meters at rest, with colors as drawn. Empty for an unknown item.
+  struct ItemFaces {
+    std::vector<Face> faces;
+    /// Drawn with `light` as their emission.
+    std::vector<Face> glowing;
+    float light = 0.0f;
+  };
+  ItemFaces FacesOf(uint32_t item) const;
+
+  /// Of the body alone.
+  std::vector<Face> BodyFaces() const;
 
   /// From the hilt to the tip in the world.
   std::optional<std::pair<Vector3, Vector3>> Blade(const Figure& figure) const;
@@ -127,6 +143,15 @@ class Characters {
     items::Slot slot = items::SLOT_NONE;
     Rear rear;
     bool cloak = false;
+    /// In meters, how far it stands off a shoulder's joint. 0 when it leaves
+    /// the shoulder bare.
+    float shoulder = 0.0f;
+    bool covers_hair = false;
+    bool tucks_hair = false;
+    bool covers_hood = false;
+    /// Left out under an item that covers it.
+    std::optional<Model> hood;
+    Rear hood_rear;
     Plate plate;
   };
 
@@ -147,9 +172,12 @@ class Characters {
   struct Character {
     Model model;
     bool dressed = false;
+    HeadShape head;
     std::optional<rig::Build> build;
     bool tinted = false;
     std::map<int, Garment> hairs;
+    /// The hairs with locks as they are under an item with `tucks_hair`.
+    std::map<int, Model> tucked;
     std::map<uint32_t, Garment> garments;
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
@@ -179,7 +207,7 @@ class Characters {
     float frame;
   };
 
-  static void Ready(Character& character, const rig::Rig& rig, Shader shader);
+  static void Ready(Character& character, const rig::Rig& rig);
 
   static void Dress(Character& character, const figures::Figures& figures,
                     const std::vector<figures::Part>& body,
@@ -210,6 +238,13 @@ class Characters {
 
   static Rear RearUnder(const Character& character, const Figure& figure);
 
+  /// Whether an item that the figure wears has `covers`, such as
+  /// &Garment::covers_hair.
+  static bool Covered(const Character& character, const Figure& figure,
+                      bool Garment::*covers);
+
+  static float ShoulderOf(const Character& character, const Mesh& mesh);
+
   static const Garment* ShieldOf(const Character& character,
                                  const Figure& figure);
 
@@ -234,7 +269,6 @@ class Characters {
     /// What its picture shows in the model's place.
     std::optional<Model> picture;
     float light = 0.0f;
-    int emission = -1;
     /// From the model's own units to meters from its grip, and from there to
     /// each of the hands.
     Matrix sized;
@@ -248,11 +282,11 @@ class Characters {
   };
 
   static void DrawWeapon(const Weapon& weapon, const Matrix& at, Color color,
-                         bool glows);
+                         float dissolve, bool glows, Instances& into);
 
   /// What has come off the figure, each where it lies.
-  void DrawLoose(const Character& character, const Figure& figure,
-                 Color color) const;
+  static void DrawLoose(const Character& character, const Figure& figure,
+                        Color color, Instances& into);
 
   const Character& For(const Figure& figure) const;
 
@@ -286,9 +320,8 @@ class Characters {
   skills::Move tread_;
   skills::Move swim_;
   Shader shader_;
-  int emission_ = -1;
-  Shader solid_{};
-  int solid_dissolve_ = -1;
+  /// For what is drawn at once.
+  mutable Instances alone_;
 };
 
 }  // namespace nanommo

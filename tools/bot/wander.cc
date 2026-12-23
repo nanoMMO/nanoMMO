@@ -46,26 +46,32 @@ std::chrono::milliseconds RandomHold(std::mt19937& random) {
   return std::chrono::milliseconds(ms(random));
 }
 
-Place RandomGate(std::mt19937& random, int land) {
-  std::vector<Place> gates;
+const Gate* RandomGate(std::mt19937& random, int land) {
+  std::vector<const Gate*> gates;
   for (const Gate& gate : Gates()) {
     if (gate.land == land) {
-      gates.push_back(gate.place);
+      gates.push_back(&gate);
     }
   }
   // Campus Martius has no gates.
   if (gates.empty()) {
-    return Place{};
+    return nullptr;
   }
   return gates[std::uniform_int_distribution<std::size_t>(
       0, gates.size() - 1)(random)];
 }
 
-Trip RandomTrip(std::mt19937& random, const Place& gate) {
+Trip GateTrip(const Gate& gate) {
+  return {.to_x = gate.place.x,
+          .to_z = gate.place.z,
+          .there = kPassageReach / 2,
+          .through = static_cast<uint32_t>(gate.to)};
+}
+
+Trip RandomTrip(std::mt19937& random, const Gate* gate) {
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
-  if (unit(random) < kThroughTheGate) {
-    // The default of 3 m would stop outside the gate.
-    return {.to_x = gate.x, .to_z = gate.z, .there = kGateRadius / 2};
+  if (unit(random) < kThroughTheGate && gate != nullptr) {
+    return GateTrip(*gate);
   }
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
   // sqrt for a uniform distribution over the disk.

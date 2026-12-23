@@ -178,8 +178,8 @@ bool Jumping() {
 
 float Rising() {
   const bool keys = !Typing();
-  const bool rises = Jumping() || (keys && IsKeyDown(KEY_R));
-  const bool dives = Touching().Held(kDiveButton) || (keys && IsKeyDown(KEY_F));
+  const bool rises = Jumping();
+  const bool dives = Touching().Held(kDiveButton) || (keys && IsKeyDown(KEY_V));
   return (rises ? 1.0f : 0.0f) - (dives ? 1.0f : 0.0f);
 }
 

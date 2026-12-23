@@ -594,6 +594,11 @@ TEST(Content, RefusesRigsThatDontAddUp) {
             "the Black Leather Coat has a part on a joint Collar that isn't in "
             "the rig");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.items.by_id.at(50).mutable_look()->mutable_hood(0)->set_bone("Cowl");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the hood of the Black Hooded Jacket has a part on a joint Cowl "
+            "that isn't in the rig");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.figures.mutable_body(0)->set_bone("Tail");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the body has a part on a joint Tail that isn't in the rig");
@@ -970,6 +975,11 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                 .status()
                 .message(),
             "the Cap's look: a ball on the Head needs a size each way");
+  EXPECT_EQ(nanommo::ParseItems("items { id: 1 name: \"Coat\" look { hood { "
+                                "shape: SHAPE_BALL bone: \"Neck\" } } }")
+                .status()
+                .message(),
+            "the Coat's look: a ball on the Neck needs a size each way");
 
   EXPECT_TRUE(
       nanommo::ParseItems("items { id: 1 name: \"Bone\" stack: 50 }").ok());
@@ -1562,7 +1572,7 @@ TEST(Content, RefusesQuestsThatDontAddUp) {
                                       })pb")
                 .status()
                 .message(),
-            "the Bones asks for no kills");
+            "the Bones asks for neither kills nor people to meet");
   EXPECT_EQ(nanommo::ParseQuests(R"pb(quests {
                                         id: 1
                                         name: "Bones"
@@ -1589,6 +1599,68 @@ TEST(Content, RefusesQuestsThatDontAddUp) {
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Bones by the Gate gives an item 99 that isn't in the items "
             "file");
+}
+
+TEST(Content, RefusesPeopleToMeetThatDontAddUp) {
+  const auto told = [](std::string_view goal) {
+    return nanommo::ParseQuests(
+        absl::StrCat("quests { id: 1 name: \"Faces\" giver: 1 ", goal, " }"));
+  };
+  constexpr char kGuard[] = "meet { npc: 1 text: \"Hello!\" } ";
+  EXPECT_TRUE(told(kGuard).ok());
+  EXPECT_EQ(told(absl::StrCat(kGuard, "kill { monster: 1 count: 3 }"))
+                .status()
+                .message(),
+            "the Faces asks for both kills and people");
+  EXPECT_EQ(told(absl::StrCat(kGuard, kGuard)).status().message(),
+            "the Faces asks for NPC 1 twice");
+  EXPECT_EQ(told("meet { npc: 1 }").status().message(),
+            "the Faces has no text for NPC 1");
+  const auto page = [](std::size_t bytes) {
+    return absl::StrCat("meet { npc: 1 text: \"", std::string(bytes, 'a'),
+                        "\" }");
+  };
+  EXPECT_TRUE(told(page(nanommo::kMostPage)).ok());
+  EXPECT_EQ(told(page(nanommo::kMostPage + 1)).status().message(),
+            "the Faces has a page of 301 bytes for NPC 1, which takes 1 to "
+            "300");
+  std::string crowd;
+  for (int npc = 1; npc <= 33; ++npc) {
+    absl::StrAppend(&crowd, "meet { npc: ", npc, " text: \"Hello!\" } ");
+  }
+  EXPECT_EQ(told(crowd).status().message(),
+            "the Faces asks for more than 32 people");
+}
+
+TEST(Content, RefusesPeopleWhoArentWhereAQuestIs) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(nanommo::CheckContent(content).ok());
+  constexpr uint32_t kFirst = 4;
+  nanommo::Content unknown = content;
+  unknown.quests.at(kFirst).mutable_meet(1)->set_npc(99);
+  EXPECT_EQ(nanommo::CheckContent(unknown).message(),
+            "the New in Kindlewick asks to meet an NPC 99 that isn't in the "
+            "NPCs file");
+  nanommo::Content away = content;
+  away.quests.at(kFirst).set_land("Ashlands");
+  EXPECT_EQ(nanommo::CheckContent(away).message(),
+            "the New in Kindlewick asks to meet the Guard, who doesn't stand "
+            "in Ashlands");
+  nanommo::Content lost = content;
+  for (nanommo::npcs::Spawn& spawn : lost.npcs.spawns) {
+    spawn.clear_where();
+  }
+  EXPECT_EQ(nanommo::CheckContent(lost).message(),
+            "the New in Kindlewick asks to meet the Storyteller, whose spawn "
+            "has no where");
+}
+
+TEST(Content, ANewPlayerStartsWithAQuest) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  EXPECT_EQ(std::ranges::count_if(
+                content.quests,
+                [](const auto& quest) { return quest.second.starts(); }),
+            1);
 }
 
 TEST(Content, RefusesRecipesThatDontAddUp) {

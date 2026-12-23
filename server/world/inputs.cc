@@ -108,6 +108,8 @@ absl::Status DoItem(World& land, uint32_t id,
       return land.DropItem(id, action.drop());
     case protocol::ItemAction::kPickUp:
       return land.PickUpItem(id, action.pick_up());
+    case protocol::ItemAction::kPickUpAll:
+      return land.PickUpAll(id);
     case protocol::ItemAction::ACTION_NOT_SET:
       break;
   }

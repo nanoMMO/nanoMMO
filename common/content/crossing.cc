@@ -189,12 +189,13 @@ std::vector<Footprint> FootprintsOf(const world::Land& land) {
       round(3.2f, kMarkOut, 2.0f);
       round(-4.7f, kMarkOut - 1.4f, 1.2f);
       round(4.9f, kMarkOut - 1.2f, 1.2f);
+      round(2.3f, kMarkOut + 2.9f, 1.3f);
     } else if (gate.has_ruin()) {
-      const Place at = axes.At(0.0f, kMarkOut - 0.4f);
+      const Place at = axes.At(0.0f, kMarkOut - 0.5f);
       footprints.push_back({.x = at.x,
                             .z = at.z,
                             .half_x = 4.2f,
-                            .half_z = 0.65f,
+                            .half_z = 0.85f,
                             .yaw = axes.yaw});
     } else if (gate.has_banners()) {
       round(0.0f, kMarkOut, 1.7f);

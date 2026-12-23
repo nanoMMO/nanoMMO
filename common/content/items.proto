@@ -291,6 +291,14 @@ message Look {
   Pet pet = 17;
   Cloak cloak = 18;
   Fish fish = 19;
+  // Worn in place of the hair, as a helm is.
+  bool covers_hair = 20;
+  // Presses the hair to the head, as a hood that is up does.
+  bool tucks_hair = 23;
+  // Worn in place of the `hood` of another item, as a hood that is up.
+  bool covers_hood = 21;
+  // A hood that lies on the back, over a cloak.
+  repeated figures.Part hood = 22;
 }
 
 message Item {

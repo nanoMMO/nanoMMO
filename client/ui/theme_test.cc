@@ -197,12 +197,14 @@ TEST(Theme, LeavesTheGroundOfAPanelBehindIt) {
   for (const bool fades : {true, false}) {
     nanommo::BeginPanel("Trade", nullptr);
     EXPECT_EQ(nanommo::looks::GroundNow(), nanommo::looks::Ground::kSlab);
+    ImGui::TextUnformatted("10 gold");
     nanommo::EndPanel(fades);
     EXPECT_EQ(nanommo::looks::GroundNow(), before);
   }
   bool open = true;
   nanommo::BeginSheet("Bag", &open);
   EXPECT_EQ(nanommo::looks::GroundNow(), nanommo::looks::Ground::kPaper);
+  ImGui::TextUnformatted("10 gold");
   nanommo::EndPanel();
   EXPECT_EQ(nanommo::looks::GroundNow(), before);
   ImGui::Render();

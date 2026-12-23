@@ -24,11 +24,16 @@ constexpr float kGap = 6.0f;
 constexpr float kWidest = 820.0f;
 constexpr float kSides = 24.0f;
 
-constexpr std::array<Tip, 15> kLoading = {{
+constexpr std::array<Tip, 17> kLoading = {{
     {N_("Hold Space to chain three cuts. The third knocks a monster back."),
      true},
     {N_("A monster stands still and glows before it uses its skill. Step away "
         "before it lands.")},
+    {N_("What a monster drops lies on the ground around it. Press F beside "
+        "it to pick it all up."),
+     true},
+    {N_("Your loot is yours for a minute. After that, others can take it "
+        "from the ground.")},
     {N_("Going up a level fills your health, even in the middle of a fight.")},
     {N_("A second weapon in the off hand adds half its damage to your blows.")},
     {N_("Keep the bones you find. Crafting turns them into swords, bucklers "

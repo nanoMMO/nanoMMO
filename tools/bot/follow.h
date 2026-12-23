@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "common/protocol/nanommo.pb.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -21,6 +22,10 @@ struct KeepingUp {
   float x = 0.0f;
   float z = 0.0f;
 };
+
+/// The gate that a player last seen at (x, z) of a land went through, or
+/// nullptr. Leaves out dungeons, which each player has a copy of.
+const Gate* GateTaken(int land, float x, float z);
 
 /// State after walk_to, which arrives at running speed.
 KeepingUp AtARun(Place place, float x, float z);

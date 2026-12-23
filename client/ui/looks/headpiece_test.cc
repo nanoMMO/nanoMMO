@@ -65,8 +65,8 @@ TEST_F(Headpiece, IsAnotherForEachQuestAndEachLand) {
   other = scene;
   other.count = 1;
   EXPECT_NE(Cut(other), first);
-  for (const Scene::Land land :
-       {Scene::Land::kVolcano, Scene::Land::kVault, Scene::Land::kColonnade}) {
+  for (const Scene::Land land : {Scene::Land::kVolcano, Scene::Land::kVault,
+                                 Scene::Land::kColonnade, Scene::Land::kTown}) {
     other = scene;
     other.land = land;
     EXPECT_NE(Cut(other), first);

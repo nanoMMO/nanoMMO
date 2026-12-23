@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_APP_WINDOWS_H_
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "client/figures/animator.h"
@@ -47,7 +48,11 @@ struct Windows {
   /// Handles the window keys, unless a text field has focus.
   void Keys();
 
-  void Open(const Figure& npc);
+  void Open(const Figure& npc, const protocol::Quests& quests);
+  /// Leaves out what the NPC says for a quest.
+  void OpenUsual(const Figure& npc);
+  /// Leaves out quests, unless the NPC has only those.
+  void OpenTrade(const Figure& npc);
 
   /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer);
@@ -55,8 +60,9 @@ struct Windows {
   /// Sends the actions of the windows, each merged into a copy of sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures, const Content& content,
-                     const Layout& layout, uint32_t pick_up, Settings& settings,
-                     bool* reset_hotbar, Hotbar& hotbar);
+                     const Layout& layout,
+                     const std::optional<protocol::ItemAction>& pick_up,
+                     Settings& settings, bool* reset_hotbar, Hotbar& hotbar);
 
   Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
                          const std::vector<Figure>& figures,

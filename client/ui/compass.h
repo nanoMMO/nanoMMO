@@ -27,6 +27,7 @@ struct CompassMark {
     kTarget,
     kQuest,
     kTurnIn,
+    kMeet,
     kGate,
     kDestination,
     kStandard,

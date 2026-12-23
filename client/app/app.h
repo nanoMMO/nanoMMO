@@ -41,6 +41,7 @@
 #include "client/ui/nerd_window.h"
 #include "client/ui/player_frame.h"
 #include "client/ui/settings.h"
+#include "client/ui/threshold.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -67,7 +68,7 @@ namespace nanommo {
 ///  UpdateWorld           Prediction (self) + Interpolation (others)
 ///    |                   -> Animator -> Footing -> Figures -> Renderer
 ///    v
-///  Click, Show           ray picking -> target, WalkTo, talk, pick up
+///  Click, Show           ray picking -> target, WalkTo, talk, pick up, gates
 ///    v
 ///  Draw                  Renderer -> PostProcess -> HUD, windows (ImGui)
 ///    |                   windows and hotbar -- Input with an action --> Link
@@ -96,8 +97,9 @@ class App {
     Pointing pointing = Pointing::kNothing;
     // Who() of the figure under the pointer, for its nameplate.
     std::optional<uint64_t> pointed;
-    std::optional<protocol::GroundItem> pointed_item;
-    uint32_t pick_up = 0;
+    std::optional<LyingDrop> pointed_drop;
+    std::vector<LyingDrop> reached;
+    std::optional<protocol::ItemAction> pick_up;
     // Faction in a battle land, 0 elsewhere.
     uint32_t rival_of = 0;
     std::vector<Banner> standards;
@@ -120,8 +122,11 @@ class App {
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
+  void PickUp(bool clicked);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
+  // Goes through a gate, after a walk to it from out of reach.
+  void GoThrough(Link& connection, const Terrain& terrain, const Gate& gate);
   void LetGo();
   void Show(Link& connection, const Terrain& terrain);
 
@@ -142,6 +147,8 @@ class App {
   std::optional<HotReload> hot_reload_;
   // NANOMMO_FPS_FILE, a file that gets the frame rate once per second.
   const char* frames_file_;
+  // NANOMMO_NUMBERS_FILE, a file that gets Listed() twice per second.
+  const char* numbers_file_;
   float frames_clock_ = 0.0f;
   int frames_ = 0;
   const std::string settings_path_;
@@ -155,6 +162,7 @@ class App {
   LoginScreen login_screen_;
   Renderer renderer_;
   PostProcess post_;
+  LyingDrops lying_drops_;
   Footing footing_;
   Animator animator_;
   Telegraphs telegraphs_;
@@ -207,7 +215,10 @@ class App {
   uint32_t target_ = 0;
   uint32_t target_player_ = 0;
   std::optional<Vector3> destination_;
+  // A drop that the player walks to, to pick it up. 0 if none.
+  uint32_t fetching_ = 0;
   float walking_for_ = 0.0f;
+  Threshold threshold_;
   // Position linked in the chat, shown until reached or clicked again.
   std::optional<protocol::Mark> pin_;
   int nearby_ = 0;

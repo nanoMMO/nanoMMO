@@ -42,8 +42,8 @@ bool Jumping();
 /// A swimmer's vertical input. 1 rises, -1 dives.
 ///
 /// ```
-///   up    Space  R   jump disc
-///   down         F   attack disc
+///   up    Space   jump disc
+///   down  V       attack disc
 /// ```
 float Rising();
 

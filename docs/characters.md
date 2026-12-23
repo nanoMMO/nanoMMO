@@ -123,6 +123,7 @@ radii of the body.
 |---|---|---|
 | figures | A part has a bone, a shape, an end and a radius at each end for a limb, a size each way for a ball, and for a shell two or more rings with a width, on joints of the rig, with straps that end within them | `a part has no bone to move with`, `a part on the <bone> has no shape`, `a limb on the <bone> needs an end, and a radius at each`, `a ball on the <bone> needs a size each way`, `a shell on the <bone> needs two rings`, `a shell on the <bone> has a ring without a width`, `a shell on the <bone> shares a ring with no joint, or by more than all of it`, `a shell on the <bone> has a strap past its rings`, `a shell on the <bone> has a strap without a width` |
 | figures | A hair's locks are well formed | `a way to wear the hair: <what is wrong>` |
+| figures | The `head` has all of its sizes above 0 and exponents of at least 1 | `the head needs each of its sizes, and exponents from 1` |
 | rig | Each joint has a unique name and hangs from a joint listed before it | `a joint has no name`, `there are two joints called <name>`, `the <joint> hangs from a joint that isn't before it` |
 | rig | The walk and the run have a speed and a cycle, with the feet down for part of it | `the <gait> needs a speed and a cycle`, `the <gait>'s feet are down for none of its cycle, or all of it` |
 | rig | Moves go forward in time, and builds shift joints the rig has | `the <move> goes back in time`, `a build moves a joint <joint> the rig doesn't have` |

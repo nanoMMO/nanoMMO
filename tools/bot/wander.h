@@ -26,12 +26,18 @@ struct Trip {
   int stuck = 0;
   /// Meters. Arrival radius.
   float there = 3.0f;
+  /// Index of the land that a gate at the end of the trip leads to.
+  std::optional<uint32_t> through = std::nullopt;
 };
 
-Place RandomGate(std::mt19937& random, int land);
+/// nullptr in a land without gates.
+const Gate* RandomGate(std::mt19937& random, int land);
+
+/// To the gate, and through it on arrival.
+Trip GateTrip(const Gate& gate);
 
 /// Within 170 m of the center, or through the gate with a probability of 1/5.
-Trip RandomTrip(std::mt19937& random, const Place& gate);
+Trip RandomTrip(std::mt19937& random, const Gate* gate);
 
 /// Meters. Inside the wall of the Meadows' town.
 inline constexpr float kTownStroll = 14.0f;
