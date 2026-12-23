@@ -37,7 +37,8 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
       queued.pop_front();
     }
   } else if (!queued_.contains(id)) {
-    land.SetInput(id, input.x(), input.z(), input.run(), input.attack());
+    land.SetInput(id, input.x(), input.z(), input.run(), input.attack(),
+                  input.rise());
     land.Pick(id, input.target(), input.target_player());
   }
 }
@@ -60,7 +61,8 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
       queued.pop_front();
     }
     const protocol::Input& input = queued.front();
-    land->SetInput(id, input.x(), input.z(), input.run(), input.attack());
+    land->SetInput(id, input.x(), input.z(), input.run(), input.attack(),
+                   input.rise());
     land->Pick(id, input.target(), input.target_player());
     land->SetBehind(id, Behind(input));
     acked_[id] = input.sequence();

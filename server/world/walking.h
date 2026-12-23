@@ -42,21 +42,33 @@ bool Blocks(const Built& built, float x, float z);
 Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
 
 /// Moves with collision, sliding along obstacles. In a castle it updates the
-/// storey.
+/// storey. Goes into water up to `deepest`.
 void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
-          Coordinate to_z, const Built* built = nullptr);
+          Coordinate to_z, const Built* built = nullptr,
+          float deepest = Terrain::kAnyDepth);
 
 /// Walk for monsters, which can leave a town but not enter one.
 void Prowl(const Terrain& terrain, Position& at, Coordinate to_x,
-           Coordinate to_z);
+           Coordinate to_z, float deepest);
 
-/// Shared with the client's prediction, which has to agree to the millimeter.
+/// One tick of a player's input. Shared with the client's prediction, which has
+/// to agree to the millimeter. Swimmers drift with the current and rise or sink
+/// by `rise`, from -1 to 1.
+///
+/// ```
+///   depth     0       wading           floats               bed
+///   ground  ---+--------------------------+-------------------+
+///   speed      | pace * Lerp(1, share)    | pace * share + current
+///   height     | 0                        | += dive, rise or buoyancy,
+///              |                          |    from the bed to 0
+/// ```
 void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
                float direction_z, bool run, float seconds,
-               const Built* built = nullptr, const Pace& pace = {});
+               const Built* built = nullptr, const Pace& pace = {},
+               float rise = 0.0f);
 
-/// Rounds to centimeters in lands with storeys, as in snapshots. Prediction
-/// then starts from the server's exact position.
+/// Rounds the height to centimeters, and in lands with storeys the rest too, as
+/// in snapshots. Prediction then starts from the server's exact position.
 void RoundOff(const Terrain& terrain, Position& at,
               const Built* built = nullptr);
 

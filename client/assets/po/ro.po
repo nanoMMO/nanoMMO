@@ -791,6 +791,10 @@ msgid "Tap the ground, or a place on the map, and you walk there, round what's i
 msgstr "O atingere pe pământ sau pe un loc de pe hartă duce personajul până acolo, ocolind ce-i stă în cale."
 
 #: client/ui/help.cc
+msgid "In deep water you swim, and two buttons on the right dive and rise."
+msgstr "În apă adâncă se înoată, iar două butoane din dreapta scufundă personajul și îl ridică."
+
+#: client/ui/help.cc
 msgid "Drag across the world to turn the camera, and pinch to zoom in and out."
 msgstr "Un deget tras peste lume rotește camera, iar două degete strânse sau desfăcute apropie și depărtează."
 
@@ -805,6 +809,10 @@ msgstr "Cu W A S D sau cu săgețile se merge, iar cu Shift se aleargă."
 #: client/ui/help.cc
 msgid "Double-click the ground, or click a place on the map (M), and you walk there, round what's in the way."
 msgstr "Un dublu clic pe pământ sau un clic pe un loc de pe hartă (M) duce personajul până acolo, ocolind ce-i stă în cale."
+
+#: client/ui/help.cc
+msgid "In deep water you swim. F held down dives, and R rises."
+msgstr "În apă adâncă se înoată. F, ținut apăsat, scufundă personajul, iar R îl ridică."
 
 #: client/ui/help.cc
 msgid "Q and E, or the right button held down, turn the camera, and the mouse wheel zooms in and out."
@@ -1238,6 +1246,14 @@ msgid "Run"
 msgstr "Alergare"
 
 #: client/ui/menu.cc
+msgid "Dive, in deep water"
+msgstr "Scufundare, în apă adâncă"
+
+#: client/ui/menu.cc
+msgid "Rise, in deep water"
+msgstr "Ridicare la suprafață, în apă adâncă"
+
+#: client/ui/menu.cc
 msgid "Swing what you hold"
 msgstr "Lovitură cu ce e în mână"
 
@@ -1396,6 +1412,14 @@ msgstr "Butoanele din jurul lui"
 #: client/ui/menu.cc
 msgid "Skills, and the next page of them"
 msgstr "Abilitățile și pagina lor următoare"
+
+#: client/ui/menu.cc
+msgid "The arrows there, in deep water"
+msgstr "Săgețile de acolo, în apă adâncă"
+
+#: client/ui/menu.cc
+msgid "Dive and rise"
+msgstr "Scufundare și ridicare"
 
 #: client/ui/menu.cc
 msgid "Drag across the world"
@@ -2723,6 +2747,10 @@ msgstr "Nu se poate cât timp e oferit la schimb."
 #: server/world/world.cc
 msgid "You can't, while you're dead."
 msgstr "Nu se poate cât timp personajul e mort."
+
+#: server/world/world.cc
+msgid "You can't, while you're swimming."
+msgstr "Nu se poate în timpul înotului."
 
 #. The last two of a list, such as what a monster dropped.
 #: server/world/world.cc
