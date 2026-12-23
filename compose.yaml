@@ -1,5 +1,12 @@
 name: nanommo
 
+# For the containers that log the most, since Docker keeps a log whole by default.
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 # Players reach the login server, the worlds and the website. The other ports stay on this machine.
 services:
   mysql:
@@ -55,6 +62,7 @@ services:
       - clickhouse:/var/lib/clickhouse
       # Run once, as ClickHouse starts on an empty volume.
       - ./monitoring/clickhouse:/docker-entrypoint-initdb.d:ro
+      - ./monitoring/clickhouse.yaml:/etc/clickhouse-server/config.d/nanommo.yaml:ro
     ports:
       - "127.0.0.1:8123:8123"
     ulimits:
@@ -304,6 +312,7 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.16.0
+    logging: *logs
     # 31 days, for a 30-day error budget. Tempo writes its metrics with exemplars.
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -333,6 +342,7 @@ services:
 
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.30.0
+    logging: *logs
 
   alertmanager:
     image: prom/alertmanager:v0.35.0
@@ -358,6 +368,7 @@ services:
 
   pyroscope:
     image: grafana/pyroscope:2.4.4
+    logging: *logs
     ports:
       - "127.0.0.1:4040:4040"
 
@@ -393,6 +404,7 @@ services:
 
   grafana:
     image: grafana/grafana:13.3.1
+    logging: *logs
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       # Explore, where a trace opens, is an editor's. Grafana listens on this machine alone.

@@ -390,6 +390,8 @@ millions of rows by a few columns fast.
 - ClickHouse creates the table from `monitoring/clickhouse/events.sql` on first start with an empty
   `clickhouse` volume, sorted by kind and time, partitioned by month and kept a year. Later changes
   need their own `ALTER TABLE`.
+- `monitoring/clickhouse.yaml` turns off the tables that ClickHouse keeps about its own work, such as
+  `metric_log` and `trace_log`, which grew by 560 MB a day beside 105 KB of events. `query_log` stays.
 - Grafana reads ClickHouse through its plugin. The game dashboard, http://localhost:3000/d/nanommo-game,
   shows active players, kills a minute by monster, quests taken against done, items gained against
   used, deaths on the Meadows map and levels reached.
