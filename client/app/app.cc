@@ -226,6 +226,7 @@ void App::Draw() {
     renderer_.set_grass(graphics.grass);
     renderer_.set_poses(graphics.poses);
     renderer_.set_style(graphics.style);
+    renderer_.set_heavy_blows(graphics.heavy_blows);
     renderer_.set_clear(now_.in_world ? loading_.clear() : 1.0f);
     post_.Begin(graphics);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());

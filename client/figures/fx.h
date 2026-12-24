@@ -99,8 +99,8 @@ class Fx {
   void Lights(const Camera3D& camera, const Terrain& terrain,
               std::vector<PointLight>& lights) const;
 
-  /// In meters.
-  Vector3 Shake(Vector3 camera) const;
+  /// In meters, for the caster alone. The strongest of the casts.
+  Vector3 Shake() const;
 
   /// In meters, for our own camera.
   float Zoom() const;
