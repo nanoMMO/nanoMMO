@@ -75,13 +75,13 @@ Detail DetailOf(GrassDetail detail) {
     case GrassDetail::kOff:
       return {.share = 0.0f, .near = 1.0f, .reach = 0.0f};
     case GrassDetail::kLow:
-      return {.share = 0.4f, .near = 9.0f, .reach = 40.0f};
+      return {.share = 0.4f, .near = 7.5f, .reach = 40.0f};
     case GrassDetail::kMedium:
-      return {.share = 0.7f, .near = 11.0f, .reach = 58.0f};
+      return {.share = 0.7f, .near = 9.0f, .reach = 58.0f};
     case GrassDetail::kHigh:
       break;
   }
-  return {.share = 1.0f, .near = 12.0f, .reach = 78.0f};
+  return {.share = 1.0f, .near = 10.0f, .reach = 78.0f};
 }
 
 float Unit(uint32_t hash) {
@@ -356,6 +356,7 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
     batch.lifts.clear();
   }
   const float reach = std::min(DetailOf(detail).reach, atmosphere.fog_far);
+  const Vector3 focus = FocusOf(camera);
   const int tiles = meadow_.tiles();
   const auto tile_at = [&](float at) {
     return static_cast<int>(std::floor((at + half_size_) / Meadow::kTile));
@@ -379,8 +380,10 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
       if (!InSight(box, camera.position, view_projection, reach)) {
         continue;
       }
-      const float away = Vector3Distance(
-          camera.position, Vector3Clamp(camera.position, box.min, box.max));
+      const auto to = [&](Vector3 from) {
+        return Vector3Distance(from, Vector3Clamp(from, box.min, box.max));
+      };
+      const float away = std::min(to(camera.position), to(focus));
       // Rounded up to a few numbers of blades, for few draws.
       constexpr float kSteps = 3.0f;
       const float left_over = GrassLeft(away, detail);
@@ -434,6 +437,8 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
                       1.0f / std::sqrt(own.share)};
   Set("thins", &thins, SHADER_UNIFORM_VEC4);
   Set("eye", &camera.position, SHADER_UNIFORM_VEC3);
+  const Vector3 focus = FocusOf(camera);
+  Set("focus", &focus, SHADER_UNIFORM_VEC3);
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const Vector3 right = Vector3Normalize(Vector3CrossProduct(ahead, camera.up));
   Set("right", &right, SHADER_UNIFORM_VEC3);
