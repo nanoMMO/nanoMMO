@@ -112,8 +112,50 @@ float InBox(float world, float middle, float box) {
   return low + Wrap(world - low, box);
 }
 
+// Of the current projection and view, for small things in the air.
+class InView {
+ public:
+  explicit InView(const Camera3D& camera)
+      : eye_(camera.position),
+        ahead_(
+            Vector3Normalize(Vector3Subtract(camera.target, camera.position))),
+        right_(Vector3Normalize(Vector3CrossProduct(ahead_, camera.up))),
+        up_(Vector3CrossProduct(right_, ahead_)) {
+    const Matrix projection = rlGetMatrixProjection();
+    // An orthographic one has all in view.
+    if (camera.projection == CAMERA_PERSPECTIVE && projection.m0 != 0.0f &&
+        projection.m5 != 0.0f) {
+      across_ = 1.0f / std::abs(projection.m0);
+      high_ = 1.0f / std::abs(projection.m5);
+    }
+  }
+
+  bool operator()(Vector3 at) const {
+    if (across_ <= 0.0f) {
+      return true;
+    }
+    // Meters past each edge.
+    constexpr float kSpare = 1.0f;
+    const Vector3 there = Vector3Subtract(at, eye_);
+    const float away = Vector3DotProduct(there, ahead_);
+    return away > -kSpare &&
+           std::abs(Vector3DotProduct(there, right_)) <
+               across_ * away + kSpare &&
+           std::abs(Vector3DotProduct(there, up_)) < high_ * away + kSpare;
+  }
+
+ private:
+  Vector3 eye_;
+  Vector3 ahead_;
+  Vector3 right_;
+  Vector3 up_;
+  float across_ = 0.0f;
+  float high_ = 0.0f;
+};
+
 struct Spot {
   Vector3 at;
+  /// Of the drop before, until its splash and sparks are over.
   Landing landed;
   float since;
   Landing lands;
@@ -157,7 +199,9 @@ Spot Falling(const Fall& fall, int i, float clock, Vector3 middle, float from,
   return {.at = {lands.at.x - gust.x * left + sway,
                  lands.at.y + (1.0f - age) * fall.height,
                  lands.at.z - gust.y * left + sway_z},
-          .landed = landing(k - 1.0f),
+          .landed = age * period < std::max(kSplash, kSparks)
+                        ? landing(k - 1.0f)
+                        : Landing(),
           .since = age * period,
           .lands = lands};
 }
@@ -592,6 +636,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     lit[c] = 0.5f * atmosphere.sky[c] +
              0.45f * (atmosphere.ambient[c] + 0.6f * atmosphere.sunlight[c]);
   }
+  const InView in_view(camera);
   const auto tinted = [&](std::array<float, 3> tint, float alpha) {
     return Shade({lit[0] * tint[0], lit[1] * tint[1], lit[2] * tint[2]}, alpha);
   };
@@ -613,19 +658,21 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
       if (spot.lands.snows) {
         continue;
       }
-      const Vector2 gust = Gust(wind, clock_, spot.lands.at);
-      const Vector3 down = Vector3Normalize({gust.x, -kRain.speed, gust.y});
-      const Vector3 tail =
-          Vector3Subtract(spot.at, Vector3Scale(down, look.length));
-      const Color own = !carved ? drop : i % 3 == 0 ? pale : dark;
-      const Color seen = Faded(own, AwayFromTheEye(spot.at, camera.position));
-      // A carved line keeps its weight on the screen from near to far.
-      const float away = Vector3Distance(spot.at, camera.position);
-      const float width =
-          carved ? look.width * std::clamp(away / 14.0f, 0.3f, 1.6f)
-                 : look.width;
-      Streak(spot.at, tail, width, camera.position, seen,
-             Faded(seen, look.tail), 1.0f);
+      if (in_view(spot.at)) {
+        const Vector2 gust = Gust(wind, clock_, spot.lands.at);
+        const Vector3 down = Vector3Normalize({gust.x, -kRain.speed, gust.y});
+        const Vector3 tail =
+            Vector3Subtract(spot.at, Vector3Scale(down, look.length));
+        const Color own = !carved ? drop : i % 3 == 0 ? pale : dark;
+        const Color seen = Faded(own, AwayFromTheEye(spot.at, camera.position));
+        // A carved line keeps its weight on the screen from near to far.
+        const float away = Vector3Distance(spot.at, camera.position);
+        const float width =
+            carved ? look.width * std::clamp(away / 14.0f, 0.3f, 1.6f)
+                   : look.width;
+        Streak(spot.at, tail, width, camera.position, seen,
+               Faded(seen, look.tail), 1.0f);
+      }
       if (spot.since < kSplash && spot.landed.hits && !spot.landed.snows) {
         const float t = spot.since / kSplash;
         const bool water = spot.landed.at.y <= Terrain::kSeaLevel + 0.001f;
@@ -636,7 +683,8 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
                     : tinted({1.1f, 1.15f, 1.25f}, alpha));
       }
     }
-    const int flakes = static_cast<int>(kSnow.count * strength);
+    const bool cold = camera.target.y + kSnow.box > snow_line_;
+    const int flakes = cold ? static_cast<int>(kSnow.count * strength) : 0;
     constexpr float kDimmest = 0.74f;
     const Color flake = Shade(
         {std::max(1.9f * lit[0], kDimmest), std::max(1.9f * lit[1], kDimmest),
@@ -645,7 +693,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
     for (int i = 0; i < flakes; ++i) {
       const Spot spot = Falling(kSnow, i, clock_, middle, camera.target.y,
                                 Vector2Scale(wind, 0.6f), terrain, snow_line_);
-      if (!spot.lands.snows) {
+      if (!spot.lands.snows || !in_view(spot.at)) {
         continue;
       }
       const float share = std::fmod(0.618034f * static_cast<float>(i), 1.0f);
