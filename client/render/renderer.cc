@@ -25,6 +25,7 @@
 #include "client/render/scene.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/canyon_fires.h"
 #include "client/scenery/canyons.h"
 #include "client/scenery/castle/court_trees.h"
 #include "client/scenery/doors.h"
@@ -756,6 +757,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   std::ranges::move(CourtTrees(own, look.trees),
                     std::back_inserter(town.pieces));
   flames_ = std::move(crossing.flames);
+  if (own.has_canyons()) {
+    std::ranges::move(
+        FireFlames(FiresOf(terrain, own.canyons()), own.canyons().fires()),
+        std::back_inserter(flames_));
+  }
   flame_lights_ = FlameLights(flames_);
   Scenery scenery =
       LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,

@@ -282,6 +282,10 @@ absl::Status CheckCanyons(const world::Land& land) {
       canyons.cliff() <= 0.0f) {
     return wrong("without a dry floor, a plateau above it or walls");
   }
+  if (canyons.has_fires() &&
+      (canyons.fires().apart() < 5.0f || canyons.fires().height() < 2.5f)) {
+    return wrong("with fires in one another or in the way of a walker");
+  }
   for (const world::Canyons::Way& way : canyons.ways()) {
     if (way.width() <= 2.0f * canyons.ragged() || way.through_size() < 2) {
       return wrong("with a way that is closed or leads nowhere");

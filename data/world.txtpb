@@ -1715,6 +1715,7 @@ lands {
     ragged: 1.6
     sides: 0x2A2438FF
     tops: 0x4A4168FF
+    fires { apart: 22 height: 3.3 flame: 1.2 color: 0xFFA03CFF }
     # From the bases to the Eagle.
     ways {
       width: 15
