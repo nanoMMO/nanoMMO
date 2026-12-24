@@ -21,6 +21,7 @@ services it shares with the worlds.
 | Copies | Run the lands, a copy for an open land from the start and one for a player who goes into a dungeon, with the players, monsters and NPCs in them | `server/world/` |
 | Monsters | Think per tick in the cells that players receive, and once a second elsewhere | `server/world/monsters.h` |
 | Storyteller | Asks mvGPT for the stories that players ask a Storyteller NPC for, on a pool of 16 threads, which keeps the tick from waiting on the model | `server/world/storyteller.h` |
+| Services | Take the messages of the players by subject, such as chat, guilds, parties and trades, and send back what comes of them ([Services](services.md)) | `server/net/` |
 | Broadcast | Sends a player the players and monsters in their 32 m cell and two cells out in all directions, from pieces serialized once a tick, leaving out what their client has already, within 48 KB a second | `server/net/interest.h`, `server/net/remembered.h`, `server/net/budget.h` |
 | Players | Load a player who joins from MySQL, with what Redis has on top, and save the players who changed into Redis after a tick, in one round trip | `server/storage/players.h` |
 | Leases | Hold a player on one instance, with a lease in Redis that the instance renews once a second and that runs out after 10 s | `server/storage/players.h` |
@@ -28,6 +29,9 @@ services it shares with the worlds.
 | Heartbeat | Registers the world with Consul and sends it heartbeats two seconds apart, on another thread, which keeps a slow Consul from holding up a tick | `server/login/consul.h` |
 | Metrics | Measure the ticks, the bytes sent and the players for Prometheus, while the spans of the traces go to Tempo | `server/telemetry/` |
 | Saver and recorder | Move the players from Redis into MySQL, and the events from the Redis stream into ClickHouse, as separate programs beside the worlds | `server/saver_main.cc`, `server/recorder_main.cc` |
+
+[The services of a world server](services.md) lists the classes that `ChatService`, `GuildService` and the
+others are, with what they do and the order a tick calls them in.
 
 The website of the series draws the whole game, from the clients to the storage and the monitoring, on
 [its home page](https://nanommo.github.io).

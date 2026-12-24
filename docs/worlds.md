@@ -161,7 +161,7 @@ Each world's Campus Martius is another instance of it, the same `nanommo_server`
 and seed, on a port two above the world's and with `NANOMMO_CAMPUS=1`, which makes it run the battle
 land alone (`Copies`' `battle`) while the world's own instances run the other lands. Its players are
 the world's characters, with their rows, Redis hashes and leases, as a deploy's next instance has
-them. A player goes there and back as a handover moves them (`Server::Move`), and the instance they
+them. A player goes there and back as a handover moves them (`HeldPlayers::Move`), and the instance they
 leave saves them, issues a token, passes the lease on and sends a `Move`, which the client follows
 behind the loading screen.
 
@@ -175,7 +175,7 @@ behind the loading screen.
 - An opening with lobbies starts its field in the lobby phase (`Phase::kLobby`), in which a player
   arriving goes to a copy of the battle land for their faction (`Copies::Lobby`), which holds the
   faction's room at its middle (`World::Build`) and none of the field. As the fight starts,
-  `Server::StartFight` moves all lobby players to the field copy at their faction's base
+  `CampusMartius::StartFight` moves all lobby players to the field copy at their faction's base
   (`Copies::Muster`), which leaves the lobby copies empty, and logs "Campus Martius's fight has
   started, with 12 players". Until then, the clients' board gets the players waiting by faction
   (`Copies::Waiting`) with the battle's other numbers.

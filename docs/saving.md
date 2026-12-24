@@ -158,7 +158,7 @@ therefore plays on the one instance that holds their lease.
 - In a handover the instance saves its players, issues each a token, hands each lease to the next
   instance with a new number in one script, and then tells the clients. The next instance takes a
   handed lease as its own. Moves to and from the world's Campus Martius work the same way
-  (`Server::Move`), between `Ember-7777` and `Ember-7779`. The token comes before the lease moves, which
+  (`HeldPlayers::Move`), between `Ember-7777` and `Ember-7779`. The token comes before the lease moves, which
   keeps a player whose token Redis couldn't issue in place with their lease. Input a moved player sends
   before leaving belongs to the other instance and is dropped.
 

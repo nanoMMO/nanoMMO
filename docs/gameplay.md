@@ -965,7 +965,7 @@ remembers after the line has gone off the top.
 
 - A whisper goes to the server as `whisper` in the input, a name and a line (`protocol::Whisper`), and
   takes a token from the same bucket as other lines, goes through the mutes and is cleaned as they
-  are (`Server::Whisper`).
+  are (`ChatService::Whisper`).
 - The server sends the line to that player alone on `CHANNEL_WHISPER` at once, and a copy back to the
   sender with `to` set to the name it went to, which is how the client tells "To" from "From".
 - A character of the world who isn't playing on this instance gets the whisper when they next log
@@ -982,7 +982,7 @@ remembers after the line has gone off the top.
 
 The server keeps the last 50 lines said to the world, and to each guild, in Redis lists
 (`chat:<world>` and `chat:<world>:guild:<id>`), `LPUSH` with `LTRIM` in one transaction
-(`server/storage/chat_log.h`). As a player logs in, `Server::SendEarlier` sends them the world's and
+(`server/storage/chat_log.h`). As a player logs in, `ChatService::SendEarlier` sends them the world's and
 their guild's, in the order they were said by `at` (9), with `earlier` (10) set, and the whispers
 that waited for them after those. The chat draws the earlier lines faded, under a rule that says
 "Earlier", with a plain rule after them, and their names don't chime. All of the world's instances
@@ -995,7 +995,7 @@ delivered stay out of them, since those were said to a few.
 the speaker, the speaker among them. A plain Enter stays world chat.
 
 - A nearby line goes to the server as `nearby` (46) in the input, takes a token from the same bucket
-  as other lines, goes through the mutes and is cleaned as they are (`Server::SayNearby`).
+  as other lines, goes through the mutes and is cleaned as they are (`ChatService::SayNearby`).
 - The server sends it at once, over TCP, on `CHANNEL_NEARBY` (4) to the players of the land, or of
   the copy of a land, whose 32 m cells lie within two cells of the cell of the speaker (`Near` in
   `server/net/interest.h`), the test that decides who sees a hit or a kill. It reaches all players
@@ -1075,7 +1075,7 @@ what it rolled. Links work in world, nearby and guild lines and in whispers.
 - The line goes to the server with the stack as `link` (49) in the input, and `[]` where the name
   was, which readers fill with the name of the item from its id. A line whose bracketed name was
   taken out of the field before Enter goes out as plain text.
-- `Server::Linked` looks through the bag and what's worn for a stack of the same item and serial, and
+- `ChatService::Linked` looks through the bag and what's worn for a stack of the same item and serial, and
   puts that stack on the line as `item` (7) of `Chat`, with its count cleared, which keeps a client
   from linking rolls it made up. A player who holds none gets "You don't have that item, so nobody
   heard that." and the line counts as refused. The check comes after the bucket and the cleaning,
@@ -1102,7 +1102,7 @@ clicks the mark again, and it shows in its own land alone.
 
 - The line goes with `[]` turned into `{}` where the bracketed place was, and `mark` (51) set in
   the input. The server fills `mark` (8) of `Chat`, a `Mark` with the land by its place in the
-  world's list and `x` and `z` in metres, from where the player stands (`Server::Mark`), which keeps
+  world's list and `x` and `z` in metres, from where the player stands (`ChatService::Compose`), which keeps
   a client from marking a place it made up. A line whose bracketed place was taken out of the field
   goes out unmarked.
 - World, nearby and guild lines and whispers take marks, and a line can hold an item link and a mark
@@ -1114,7 +1114,7 @@ clicks the mark again, and it shows in its own land alone.
 
 `/roll` rolls from 1 to 100, and `/roll 20` from 1 to 20. The client sends the most as `roll` (50)
 in the input, and `World::Roll` rolls it with the world's own generator and returns "Arthur rolls 42
-(1 to 100).", which `Server::Roll` sends to the players nearby in grey, as an emote's line. A client
+(1 to 100).", which `ChatService::Roll` sends to the players nearby in grey, as an emote's line. A client
 can't fake a roll, since the number comes from the server.
 
 - The most goes from 2 to a million (`World::kMostRolled`), and another number gets a refusal that
@@ -1193,7 +1193,7 @@ and a character is in one guild at most.
 - A member who logs in reads which of the guild's members on the instance are online, "Arthur,
   Morgan of your guild are online.", or that nobody else is, and the others read "Morgan came
   online." The others read "Morgan went offline." when they leave, but for a handover to the next
-  instance, where they go on playing (`Server::GuildOnline`). These lines go to the guild's channel,
+  instance, where they go on playing (`GuildService::Announce`). These lines go to the guild's channel,
   green under `[Guild]`, in the Guild tab and the Server tab.
 - Each guild action is a MySQL transaction, which the world tick waits for, which limits a player to
   three at once, then one a second.
@@ -1225,7 +1225,7 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
 
 Party actions take from the bucket of duels, three at once and then one a second, since an invitation
 puts a question on the screen of another player, as a duel does. After the tick,
-`Server::SendParties` serializes a party once and sends it over TCP to its players when it changed,
+`PartyService::SendNews` serializes a party once and sends it over TCP to its players when it changed,
 and to a player new to it, on ticks with news and on one tick in four otherwise (`kPartyEvery`), which
 sends health five times a second at most. A player who left, was asked or whose invitation ran out
 gets a separate `Party`, empty apart from `invited_by`. Offline, a party action gets a notice that
