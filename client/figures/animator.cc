@@ -390,16 +390,26 @@ Features FeaturesOf(const figures::Figures& figures,
   return features;
 }
 
-void Heel(Figure& pet, const Figure& owner, float seconds, bool paddles) {
+bool PetWades(bool there, float depth) {
+  constexpr float kLeaves = 0.25f;
+  constexpr float kReturns = 0.1f;
+  return depth < (there ? kLeaves : kReturns);
+}
+
+Vector3 HeelOf(const Figure& owner) {
+  const float near = kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
+  return {owner.position.x - near * std::sin(owner.yaw), owner.position.y,
+          owner.position.z - near * std::cos(owner.yaw)};
+}
+
+void Heel(Figure& pet, const Figure& owner, float seconds) {
   const float more = owner.riding ? kPetBehindMount : 0.0f;
   const float near = kPetNear + more;
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
     pet.id = owner.id;
-    pet.position = {owner.position.x - near * std::sin(owner.yaw),
-                    owner.position.y,
-                    owner.position.z - near * std::cos(owner.yaw)};
+    pet.position = HeelOf(owner);
     pet.yaw = owner.yaw;
   }
   const float dx = owner.position.x - pet.position.x;
@@ -413,8 +423,7 @@ void Heel(Figure& pet, const Figure& owner, float seconds, bool paddles) {
       more + (going(pet) ? (going(owner) ? kPetNear : kPetStand)
                          : (going(owner) ? kPetStand : kPetSetOff));
   const bool waits = distance <= away;
-  protocol::Motion motion =
-      paddles ? protocol::MOTION_WALK : protocol::MOTION_IDLE;
+  protocol::Motion motion = protocol::MOTION_IDLE;
   if (!waits) {
     motion = going(owner)         ? owner.to
              : distance > kPetRun ? protocol::MOTION_RUN

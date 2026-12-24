@@ -245,9 +245,14 @@ uint64_t Who(const Figure& figure);
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
 
-/// A pet that paddles moves its legs while it waits, too.
-void Heel(Figure& pet, const Figure& owner, float seconds,
-          bool paddles = false);
+void Heel(Figure& pet, const Figure& owner, float seconds);
+
+/// Where a pet takes its place, behind its owner.
+Vector3 HeelOf(const Figure& owner);
+
+/// By the depth of the water in meters. A pet that has left comes back in
+/// shallower water than it left from.
+bool PetWades(bool there, float depth);
 
 /// Sets the swimming fields from the figure's x, z and storey.
 ///
