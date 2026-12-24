@@ -47,7 +47,8 @@ class StoreyPaths {
     Position at;
     float height = 0.0f;
   };
-  /// Grid of one storey.
+  /// Grid of one storey. x0 and z0 are its corner from the lattice's middle,
+  /// along the rows and across them.
   struct Layer {
     int storey = 0;
     float x0 = 0.0f;
@@ -64,6 +65,8 @@ class StoreyPaths {
   float Estimate(int spot, int goal) const;
 
   Storeys::Bounds bounds_;
+  /// At 0, 0 without a lattice in the plan.
+  Lattice lattice_;
   std::vector<Layer> layers_;
   std::vector<Spot> spots_;
   // Neighbor by spot and direction (kWays), or -1.

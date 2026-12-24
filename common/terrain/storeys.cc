@@ -76,8 +76,12 @@ Box BoxOf(const Doorway& door) {
 }
 
 Box BoxOf(const Cover& cover) {
-  return {cover.x - cover.half_x, cover.z - cover.half_z,
-          cover.x + cover.half_x, cover.z + cover.half_z};
+  const float across = std::abs(cover.along[0]);
+  const float down = std::abs(cover.along[1]);
+  const float half_x = across * cover.half_x + down * cover.half_z;
+  const float half_z = down * cover.half_x + across * cover.half_z;
+  return {cover.x - half_x, cover.z - half_z, cover.x + half_x,
+          cover.z + half_z};
 }
 
 }  // namespace
@@ -206,8 +210,10 @@ float Obstacle::Away(float at_x, float at_z) const {
 }
 
 std::optional<float> Cover::Height(float at_x, float at_z) const {
-  const float across = std::abs(at_x - x) / half_x;
-  const float down = std::abs(at_z - z) / half_z;
+  const float dx = at_x - x;
+  const float dz = at_z - z;
+  const float across = std::abs(dx * along[0] + dz * along[1]) / half_x;
+  const float down = std::abs(dz * along[0] - dx * along[1]) / half_z;
   if (across > 1.0f || down > 1.0f) {
     return std::nullopt;
   }
@@ -333,13 +339,13 @@ bool Storeys::Near(float from_x, float from_z, float to_x, float to_z,
   });
 }
 
-Storeys::Heights Storeys::At(float x, float z, bool swims) const {
+Storeys::Heights Storeys::At(float x, float z, bool swims, bool cut) const {
   Heights heights;
   heights.fill(kNone);
   heights[-kLowest] = 0.0f;
   for (const Site& site : sites_) {
     const int cell = site.CellOf(x, z);
-    if (cell < 0) {
+    if (cell < 0 || (cut && site.plan_.cutaway)) {
       continue;
     }
     for (const uint16_t k : site.floors_in_[cell]) {
@@ -499,10 +505,10 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
       }
       ceiling = std::min(ceiling, *top);
     }
-    // A roof carries nobody.
+    // A roof carries nobody, except by a solid that ends above it.
     for (const uint16_t k : site.covers_in_[cell]) {
       const std::optional<float> roof = site.plan_.covers[k].Height(x, z);
-      if (!roof || *roof <= room.rest) {
+      if (!roof || *roof <= room.under) {
         continue;
       }
       if (*roof <= level) {
@@ -564,10 +570,10 @@ bool Storeys::Blocked(float x, float z, float height) const {
   return false;
 }
 
-bool Storeys::Inside(float x, float y, float z, float room) const {
+bool Storeys::Inside(float x, float y, float z, float room, bool cut) const {
   return std::ranges::any_of(sites_, [&](const Site& site) {
     const int cell = site.CellOf(x, z);
-    if (cell < 0) {
+    if (cell < 0 || (cut && site.plan_.cutaway)) {
       return false;
     }
     const StoreyPlan& plan = site.plan_;
@@ -590,9 +596,9 @@ bool Storeys::Inside(float x, float y, float z, float room) const {
 }
 
 bool Storeys::Crosses(const std::array<float, 3>& from,
-                      const std::array<float, 3>& to) const {
-  const Heights before = At(from[0], from[2]);
-  const Heights after = At(to[0], to[2]);
+                      const std::array<float, 3>& to, bool cut) const {
+  const Heights before = At(from[0], from[2], false, cut);
+  const Heights after = At(to[0], to[2], false, cut);
   for (int k = 0; k < kMost; ++k) {
     if (k == -kLowest || std::isnan(before[k]) || std::isnan(after[k])) {
       continue;
@@ -606,7 +612,7 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
   }
   return std::ranges::any_of(sites_, [&](const Site& site) {
     const int cell = site.CellOf(to[0], to[2]);
-    return cell >= 0 &&
+    return cell >= 0 && !(cut && site.plan_.cutaway) &&
            std::ranges::any_of(site.covers_in_[cell], [&](uint16_t k) {
              const Cover& cover = site.plan_.covers[k];
              const std::optional<float> was = cover.Height(from[0], from[2]);
@@ -624,7 +630,8 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
 }
 
 float Storeys::Clear(const std::array<float, 3>& from,
-                     const std::array<float, 3>& to, float room) const {
+                     const std::array<float, 3>& to, float room,
+                     bool cut) const {
   if (!Near(from[0], from[2], to[0], to[2], 0.0f)) {
     return 1.0f;
   }
@@ -639,7 +646,8 @@ float Storeys::Clear(const std::array<float, 3>& from,
     const std::array<float, 3> next = {
         from[0] + dx * share, from[1] + dy * share, from[2] + dz * share};
     if ((Has(next[0], next[2]) || Has(at[0], at[2])) &&
-        (Inside(next[0], next[1], next[2], room) || Crosses(at, next))) {
+        (Inside(next[0], next[1], next[2], room, cut) ||
+         Crosses(at, next, cut))) {
       return static_cast<float>(step - 1) / static_cast<float>(steps);
     }
     at = next;

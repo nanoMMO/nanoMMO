@@ -818,6 +818,16 @@ std::vector<Footprint> StandingOn(const world::Land& land) {
   return buildings;
 }
 
+std::vector<HouseRoom> RoomsOf(const world::Town& town) {
+  std::vector<HouseRoom> rooms;
+  for (const world::Building& building : town.buildings()) {
+    if (const std::optional<HouseRoom> room = RoomOf(Filled(building))) {
+      rooms.push_back(*room);
+    }
+  }
+  return rooms;
+}
+
 std::vector<Channel> ChannelsOf(const world::Land& land) {
   std::vector<Channel> channels;
   for (const world::Channel& channel : land.channels()) {
@@ -1060,6 +1070,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
       .storeys = std::move(storeys),
       .bridges = std::move(bridges),
+      .rooms = RoomsOf(land.town()),
       .buildings = StandingOn(land),
       .terminals = std::move(terminals),
       .wild = WeightsOf(land.wild()),

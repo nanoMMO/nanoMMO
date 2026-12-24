@@ -111,9 +111,12 @@ Paths::Paths(const Terrain& terrain)
   storeys_.reserve(sites.size());
   for (std::size_t k = 0; k < sites.size(); ++k) {
     StoreyPaths& site = storeys_.emplace_back(terrain, static_cast<int>(k));
-    const auto& ways_in = sites[k].plan().ways_in;
-    for (const auto& [from_x, from_z] : ways_in) {
-      for (const auto& [to_x, to_z] : ways_in) {
+    std::vector<Place>& gates = gates_.emplace_back();
+    for (const auto& [x, z] : sites[k].plan().ways_in) {
+      gates.push_back(OpenBy({.x = x, .z = z}));
+    }
+    for (const auto& [from_x, from_z] : gates) {
+      for (const auto& [to_x, to_z] : gates) {
         const int from = SquareOf({.x = from_x, .z = from_z});
         const int to = SquareOf({.x = to_x, .z = to_z});
         if (from < 0 || to < 0 || from == to || !open_[from] || !open_[to]) {
@@ -131,6 +134,29 @@ Paths::Paths(const Terrain& terrain)
       }
     }
   }
+}
+
+Place Paths::OpenBy(Place place) const {
+  if (Open(place)) {
+    return place;
+  }
+  Place closest = place;
+  float least = std::numeric_limits<float>::max();
+  for (const float down : {-kSquare, 0.0f, kSquare}) {
+    for (const float across : {-kSquare, 0.0f, kSquare}) {
+      const Place next{.x = place.x + across, .z = place.z + down};
+      if (!Open(next)) {
+        continue;
+      }
+      const Place middle = Middle(SquareOf(next));
+      const float away = std::hypot(middle.x - place.x, middle.z - place.z);
+      if (away < least) {
+        least = away;
+        closest = middle;
+      }
+    }
+  }
+  return closest;
 }
 
 int Paths::SquareOf(Place place) const {
@@ -448,8 +474,7 @@ std::vector<Paths::End> Paths::EndsOf(const Terrain& terrain, Position at,
     if (!storeys_[k].Has(at)) {
       continue;
     }
-    for (const auto& [x, z] : terrain.storeys()->sites()[k].plan().ways_in) {
-      const Place gate{.x = x, .z = z};
+    for (const Place& gate : gates_[k]) {
       if (!Open(gate)) {
         continue;
       }

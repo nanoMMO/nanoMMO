@@ -61,6 +61,9 @@ Ground GroundAt(const Terrain& terrain, int land, Position at) {
   if (at_a_bridge && at.storey == Bridge::kStorey) {
     return Ground::kWood;
   }
+  if (at.storey == HouseRoom::kStorey && terrain.RoomWith(x, z) >= 0) {
+    return Ground::kWood;
+  }
   if (terrain.OnSkyIsland(at)) {
     return SoundOf(land).grass;
   }

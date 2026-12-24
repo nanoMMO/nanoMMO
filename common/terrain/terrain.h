@@ -14,6 +14,7 @@
 
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
+#include "common/terrain/house_rooms.h"
 #include "common/terrain/rock_shape.h"
 #include "common/terrain/storeys.h"
 
@@ -245,6 +246,8 @@ struct Footprint {
   bool carries = true;
   /// Clearance to a body's middle.
   float room = 0.3f;
+  /// A HouseRoom has the walls, and the ground stays covered.
+  bool hollow = false;
 };
 
 /// Flat-topped rock in a lake, the base of a castle. Meters.
@@ -441,6 +444,8 @@ struct IslandShape {
   std::vector<StoreyPlan> storeys;
   /// Without the end heights and the piles.
   std::vector<Bridge> bridges;
+  /// Without their level.
+  std::vector<HouseRoom> rooms;
   std::vector<Footprint> buildings;
   std::vector<Terminal> terminals;
   /// Weights of the wild species. Empty for the default tree.
@@ -557,6 +562,13 @@ class Terrain {
 
   /// Resolved bridges. Their plans follow those of the shape in storeys().
   const std::vector<Bridge>& bridges() const { return bridges_; }
+
+  /// The rooms of the houses with a door, with their level.
+  const std::vector<HouseRoom>& rooms() const { return rooms_; }
+
+  /// Index into rooms() of the one that holds a position, with the walls moved
+  /// out by `grow`, or -1.
+  int RoomWith(float x, float z, float grow = 0.0f) const;
 
   /// Height of the storey's floor, or of the ground if it has none there.
   float Height(Position at) const;
@@ -694,6 +706,7 @@ class Terrain {
 
   /// On a cliff of the crag, or on the rock around the canyons.
   bool OnTheCliff(float x, float z) const;
+  /// Includes the rooms of houses.
   bool InABuilding(float x, float z) const;
   bool AtATerminal(float x, float z) const {
     return TerminalAt(x, z) != nullptr;
@@ -759,6 +772,7 @@ class Terrain {
   void Scatter();
   bool OnABoulder(float x, float z) const { return BoulderAt(x, z) != nullptr; }
   const Rock* BoulderAt(float x, float z) const;
+  bool OnAFootprint(float x, float z, bool hollow) const;
   bool NearATrunk(float x, float z, float room) const;
   /// Puts the tops of the solids at x, z into the room. False if one of them is
   /// in the way at that level.
@@ -767,6 +781,7 @@ class Terrain {
   uint32_t seed_ = 0;
   IslandShape shape_;
   std::vector<Bridge> bridges_;
+  std::vector<HouseRoom> rooms_;
   // Shared by copies of the terrain.
   std::shared_ptr<const Storeys> storeys_;
   /// Center and radius of the old wood. Radius 0 for none.

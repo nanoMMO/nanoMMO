@@ -2,12 +2,14 @@
 #define NANOMMO_COMMON_CONTENT_BUILDINGS_H_
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "absl/status/status.h"
 
 #include "common/content/world.pb.h"
+#include "common/terrain/house_rooms.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -27,6 +29,13 @@ struct HouseFront {
   static constexpr float kStoop = 1.5f;
   static constexpr float kStoopOut = 0.66f;
   static constexpr float kBayOut = 0.5f;
+  /// Half width of the doorway, and heights of the foundations and of the
+  /// floor on them over the ground.
+  static constexpr float kOpening = 0.48f;
+  static constexpr float kPlinth = 0.28f;
+  static constexpr float kFloor = 0.3f;
+  /// Of a room's ceiling under the floor above.
+  static constexpr float kJoists = 0.14f;
 
   /// Center of the door.
   float door = 0.0f;
@@ -36,6 +45,13 @@ struct HouseFront {
 };
 
 HouseFront FrontOf(const world::Building& filled);
+
+/// Height of the doorway at its jambs over the ground. The arch is above.
+float DoorHigh(const world::House& filled);
+
+/// The ground floor behind a house's door, or nullopt for a house with a
+/// passage and one that is too small or too low for a player inside.
+std::optional<HouseRoom> RoomOf(const world::Building& filled);
 
 /// Half extents, or the radius in x of a round prop, whose z is 0.
 Place PropReach(const world::Prop& filled);

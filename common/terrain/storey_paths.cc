@@ -66,7 +66,32 @@ bool StraightWalk(const Terrain& terrain, Position from, Position to) {
 StoreyPaths::StoreyPaths(const Terrain& terrain, int index) {
   const Storeys::Site& site = terrain.storeys()->sites()[index];
   bounds_ = site.bounds();
-  const auto add = [&](int storey, const Storeys::Bounds& in) {
+  const bool turned = site.plan().lattice.has_value();
+  lattice_ = site.plan().lattice.value_or(Lattice());
+  const auto [along_x, along_z] = lattice_.along;
+  // The box around `in` along the lattice, out to whole squares.
+  const auto around = [&](const Storeys::Bounds& in) {
+    constexpr float kFar = std::numeric_limits<float>::max();
+    Storeys::Bounds box{kFar, kFar, -kFar, -kFar};
+    for (const float x : {in.x0, in.x1}) {
+      for (const float z : {in.z0, in.z1}) {
+        const float dx = x - lattice_.x;
+        const float dz = z - lattice_.z;
+        const float across = dx * along_x + dz * along_z;
+        const float down = dz * along_x - dx * along_z;
+        box = {std::min(box.x0, across), std::min(box.z0, down),
+               std::max(box.x1, across), std::max(box.z1, down)};
+      }
+    }
+    const auto edge = [](float at) {
+      return (std::floor(at / kSquare + 0.5f) - 0.5f) * kSquare;
+    };
+    box.x0 = edge(box.x0);
+    box.z0 = edge(box.z0);
+    return box;
+  };
+  const auto add = [&](int storey, const Storeys::Bounds& bounds) {
+    const Storeys::Bounds in = turned ? around(bounds) : bounds;
     Layer layer{
         .storey = storey,
         .x0 = in.x0,
@@ -78,11 +103,14 @@ StoreyPaths::StoreyPaths(const Terrain& terrain, int index) {
                        -1);
     for (int j = 0; j < layer.down; ++j) {
       for (int i = 0; i < layer.across; ++i) {
-        const Position at{
-            .x = layer.x0 + (static_cast<float>(i) + 0.5f) * kSquare,
-            .z = layer.z0 + (static_cast<float>(j) + 0.5f) * kSquare,
-            .storey = storey};
-        if (terrain.Walkable(at)) {
+        const float across =
+            layer.x0 + (static_cast<float>(i) + 0.5f) * kSquare;
+        const float down = layer.z0 + (static_cast<float>(j) + 0.5f) * kSquare;
+        const Position at{.x = lattice_.x + across * along_x - down * along_z,
+                          .z = lattice_.z + across * along_z + down * along_x,
+                          .storey = storey};
+        if ((!turned || bounds.Has(at.x.metres(), at.z.metres())) &&
+            terrain.Walkable(at)) {
           layer.spots[j * layer.across + i] =
               static_cast<int32_t>(spots_.size());
           spots_.push_back({.at = at, .height = terrain.Height(at)});
@@ -102,8 +130,10 @@ StoreyPaths::StoreyPaths(const Terrain& terrain, int index) {
   steps_.resize(spots_.size());
   const auto step = [&](const Spot& from, int way) -> int32_t {
     const auto& [di, dj] = kWays[way];
-    const float x = from.at.x.metres() + kSquare * static_cast<float>(di);
-    const float z = from.at.z.metres() + kSquare * static_cast<float>(dj);
+    const float across = kSquare * static_cast<float>(di);
+    const float down = kSquare * static_cast<float>(dj);
+    const float x = from.at.x.metres() + across * along_x - down * along_z;
+    const float z = from.at.z.metres() + across * along_z + down * along_x;
     // The neighbor can be a floor up or down at the end of a stair.
     for (const int storey :
          {from.at.storey, from.at.storey + 1, from.at.storey - 1}) {
@@ -131,13 +161,17 @@ StoreyPaths::StoreyPaths(const Terrain& terrain, int index) {
 }
 
 int StoreyPaths::SpotIn(int storey, float x, float z) const {
+  const float dx = x - lattice_.x;
+  const float dz = z - lattice_.z;
+  const float across = dx * lattice_.along[0] + dz * lattice_.along[1];
+  const float down = dz * lattice_.along[0] - dx * lattice_.along[1];
   for (const Layer& layer : layers_) {
     if (layer.storey != storey) {
       continue;
     }
     // Compare as floats, since a far position doesn't fit in an int.
-    const float i = std::floor((x - layer.x0) / kSquare);
-    const float j = std::floor((z - layer.z0) / kSquare);
+    const float i = std::floor((across - layer.x0) / kSquare);
+    const float j = std::floor((down - layer.z0) / kSquare);
     if (i >= 0.0f && j >= 0.0f && i < static_cast<float>(layer.across) &&
         j < static_cast<float>(layer.down)) {
       return layer

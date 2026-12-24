@@ -95,7 +95,8 @@ bool InsideClosed(const Terrain& terrain, Position at) {
                                              dz * std::sin(footprint.yaw));
                const float ahead = std::abs(dx * std::sin(footprint.yaw) -
                                             dz * std::cos(footprint.yaw));
-               return !footprint.carries &&
+               const bool room = footprint.hollow && at.storey != 0;
+               return !footprint.carries && !room &&
                       (footprint.round ? std::hypot(dx, dz) < footprint.half_x
                                        : across < footprint.half_x &&
                                              ahead < footprint.half_z);

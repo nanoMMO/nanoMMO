@@ -1326,7 +1326,7 @@ lands {
       prop { kind: CRATES count: 3 }
     }
     buildings {
-      x: 21 z: 14.9
+      x: 20.42 z: 17.34
       facing: 284
       prop { kind: PLANTER color: 0xF2D24AFF }
     }
