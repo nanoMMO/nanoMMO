@@ -77,6 +77,10 @@ a joint the rig lacks.
   Its color fades to a `shade` at the root, and a `line` in the color `edge` is on the edge that shows. A row with
   `cover` has shorter feathers with an upper side alone, and lies on the row below it. The outline of a sheet or a
   feather takes the ink of the look, and the inside of it keeps to its own lines.
+- A skull (`client/figures/skull.cc`) has a cranium that narrows at the temples, sockets and a nose cut into the bone,
+  cheekbones, two rows of teeth and a jaw. The bone is a distance field that surface nets mesh once
+  (`client/figures/contour.cc`, which the bodies use too), and the `size` of the part scales it. All skeletons have
+  one.
 - Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).

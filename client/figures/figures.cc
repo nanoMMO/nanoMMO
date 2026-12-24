@@ -19,6 +19,7 @@
 #include "client/figures/sheets.h"
 #include "client/figures/shells.h"
 #include "client/figures/skin.h"
+#include "client/figures/skull.h"
 #include "client/figures/solids.h"
 #include "client/render/triangles.h"
 
@@ -300,6 +301,8 @@ Builder Shaped(const Model& model, const std::vector<figures::Part>& parts,
       corners = Folded(model, part, metre);
     } else if (part.shape() == figures::Part::SHAPE_PLUMES) {
       corners = Feathered(model, part, metre);
+    } else if (part.shape() == figures::Part::SHAPE_SKULL) {
+      corners = Skull(model, part, metre);
     }
     for (std::size_t i = 0; i < corners.size(); i += 3) {
       out.Add(std::span(corners).subspan(i).first<3>());
