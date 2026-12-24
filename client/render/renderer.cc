@@ -22,6 +22,7 @@
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
+#include "client/scenery/brooks.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/castle/court_trees.h"
 #include "client/scenery/footbridge.h"
@@ -714,7 +715,9 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                    SHADER_UNIFORM_VEC3);
   }
   const world::Land own = LandOf(world_, land);
-  const Survey survey(terrain, own, land);
+  Survey survey(terrain, own, land);
+  const std::vector<Brook> brooks = BrooksOf(terrain, survey);
+  survey.Add(brooks);
   const GroundPaint paint(terrain, look, BiomeOf(land), survey);
   if (!BiomeOf(land).plants().empty()) {
     undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
@@ -738,7 +741,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   flame_lights_ = FlameLights(flames_);
   Scenery scenery =
       LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
-                 placed, town.pieces, lamplight, cube_shader_);
+                 placed, town.pieces, brooks, lamplight, cube_shader_);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
   panes_ = std::make_unique<Panes>(terrain, own);
@@ -768,7 +771,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                                        cube_shader_);
   blaze_ = std::make_unique<Blaze>(cube_shader_);
   shadow_map_->Shade(sea_->shader(), 0.0f);
-  falls_ = std::make_unique<Falls>(terrain, look);
+  falls_ = std::make_unique<Falls>(terrain, look, brooks);
   if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
     spills_ = std::make_unique<Spills>(water, look.sea);
   }
@@ -800,7 +803,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   sky_dome_->Gather(terrain.seed(), terrain.shape().sky_islands);
   if (const world::Turf& turf = BiomeOf(land).turf(); turf.cover() > 0.0f) {
-    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land);
+    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land, brooks);
   }
   if (!BiomeOf(land).flyers().empty()) {
     flocks_ = std::make_unique<Flocks>(terrain, survey, planted, BiomeOf(land),
@@ -924,6 +927,9 @@ void Renderer::set_figures(std::vector<Figure> figures) {
     splashed_ = clock_;
     ++splashes_;
     for (const Plunge& plunge : falls_->plunges()) {
+      if (plunge.at.y > Terrain::kSeaLevel) {
+        continue;
+      }
       const float across =
           2.0f * std::fmod(0.618034f * static_cast<float>(splashes_), 1.0f) -
           1.0f;

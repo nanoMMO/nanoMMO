@@ -15,6 +15,7 @@
 
 #include "client/render/graphics.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/brooks.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/meadow.h"
 #include "client/scenery/tread.h"
@@ -31,7 +32,8 @@ class Grass {
  public:
   /// The land is a place in Lands(), and own its entry in the world file.
   Grass(const Terrain& terrain, const GroundPaint& paint,
-        const world::Turf& turf, const world::Land& own, int land);
+        const world::Turf& turf, const world::Land& own, int land,
+        std::span<const Brook> brooks = {});
   ~Grass();
 
   Grass(const Grass&) = delete;

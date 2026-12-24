@@ -250,13 +250,46 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
   3.2 m/s, which bends it over a radius of 1 m, and falls with drag up to 15 m/s.
 - A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands and those into
   drops. It reaches half where a fall lands in the sea or a river, where the body spreads into foam and
-  splashes, and one at 74% of the way down over dry ground, where the fall is gone.
+  splashes, and one at 74% of the way down over dry ground, where the fall is gone. A brook starts
+  under it.
 - `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
   an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
   it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
   walks the sun over the Meadows and checks that the shade stays off the squares of the town.
 - An island throws a sharp shadow from the shadow map once the camera looks at a place over its
   lowest point, for its trees on its own top. On the ground it stays out of the map.
+
+### Brooks
+
+Where the fall of an island ends over dry ground, a brook runs from there to the nearest sea, lake or river.
+The client draws it over the ground as it is, and bodies walk through it as over dry ground, which keeps it out
+of the server. In the Meadows there are four, 31 to 53 m long.
+
+![A brook from the foot of a fall round a hill to the river](screens/brook.webp)
+
+`BrooksOf` (`client/scenery/brooks.cc`) finds the way as the land loads, in about 2 ms.
+
+```
+  LandingOf(stream)          the place under the fall, nullopt over water
+        |
+        v
+  Way::From(place)           Dijkstra over squares of a meter, until 25 cm under the sea
+        |                    cost  600 a meter of climb, up to 5 for crossing a slope,
+        |                          4 on a road, 400 where trunks, rocks or houses stand
+        v
+  Rounded, Even, Wind        a step each half a meter, bent to and fro by about a meter
+        |
+        v
+  Brook::steps               the middle, the way it runs, and both banks
+        |
+        +--> Falls           the water, in the falls' shader, with mist where the fall lands
+        +--> Survey          keeps plants out of the water
+        +--> Meadow          thins the grass up to 0.8 m from the banks
+        +--> ChunkBuilder    wet earth under it, and pebbles along the banks
+```
+
+The banks are 0.3 m from the middle at the spring and 0.7 m after 40 m, with a noise over both. The brook in
+the west skirts a hollow, whose edge is up to 0.3 m higher than the ground before it.
 
 ### The view from above
 

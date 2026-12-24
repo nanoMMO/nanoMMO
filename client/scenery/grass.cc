@@ -209,8 +209,9 @@ float GrassLeft(float metres, GrassDetail detail) {
 }
 
 Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
-             const world::Turf& turf, const world::Land& own, int land)
-    : meadow_(terrain, turf, own, land),
+             const world::Turf& turf, const world::Land& own, int land,
+             std::span<const Brook> brooks)
+    : meadow_(terrain, turf, own, land, brooks),
       seed_(terrain.seed()),
       half_size_(terrain.half_size()),
       tallest_(

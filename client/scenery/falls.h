@@ -8,19 +8,26 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/brooks.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
-/// Where a fall's stream lands in its pool, at the sea's level.
+/// Where a fall lands, in water at the sea's level or on the ground.
 struct Plunge {
   Vector3 at;
   /// From its middle to its right-hand edge, looking out.
   Vector3 across;
 };
 
+/// Where the fall of a floating island comes down on dry ground. nullopt over
+/// water.
+std::optional<Place> LandingOf(const Terrain& terrain, const SkyStream& stream);
+
 /// The streams of the land's falls, from the hills' tops into their pools, and
-/// those of the floating islands. A fall is a closed body of water:
+/// those of the floating islands with the brooks they feed. A fall is a closed
+/// body of water:
 ///
 /// ```
 ///   _______
@@ -36,7 +43,8 @@ class Falls {
   /// 1 m here.
   static constexpr float kLeaving = 3.2f;
 
-  Falls(const Terrain& terrain, const Look& look);
+  Falls(const Terrain& terrain, const Look& look,
+        std::span<const Brook> brooks = {});
   ~Falls();
 
   Falls(const Falls&) = delete;
