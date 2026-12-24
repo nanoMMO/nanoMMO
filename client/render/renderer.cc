@@ -843,10 +843,6 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   bulks_ = BulksOf(terrain, placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
   std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
-  if (own.has_canyons()) {
-    std::ranges::copy(StrongholdBulks(terrain, own.canyons()),
-                      std::back_inserter(bulks_));
-  }
   land_bulks_ = bulks_.size();
   std::vector<Sight> sights;
   town_lights_.clear();

@@ -204,6 +204,11 @@ from the distance to the closest way or court, `out`.
   the sky and the sun in them.
 - A court with the `emblem` of a faction gets a wall with battlements, an arch over each way into it,
   flags and the emblem in its floor (`Strongholds`). `GatewaysOf` finds the ways by walking round the court.
+- The walls of a base and the posts of its arches stand on the rock at the edge of the court, where
+  the first columns make room for them (`BuiltOver`), since players walk up to that edge.
+- The follow camera goes back through the rock, up to 8 m from the player (`kThroughRock` in
+  `client/render/camera.h`). The columns and the walls of the bases are drawn from the front alone, which
+  leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
 
 ## Falls
 

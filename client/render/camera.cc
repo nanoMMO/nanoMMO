@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <span>
 
 #include <raymath.h>
@@ -60,6 +61,15 @@ constexpr float kUnderNear = 1.5f;
 constexpr float kUnderFar = 6.5f;
 // Seconds, for Damped().
 constexpr float kSinks = 0.35f;
+
+// Of the ground under the camera, or of the floor of the canyons under a camera
+// in the rock.
+float Below(Vector3 at, const Terrain& terrain) {
+  const Canyons& canyons = terrain.shape().canyons;
+  return at.y < canyons.top && terrain.FromCanyons(at.x, at.z) > 0.0f
+             ? canyons.floor
+             : terrain.HeightUnder(at.x, at.y, at.z);
+}
 
 }  // namespace
 
@@ -120,16 +130,25 @@ float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain) {
   if (canyons.empty()) {
     return far;
   }
+  // Meters to the rock.
+  std::optional<float> clear;
   for (float along = kStep; along < far; along += kStep) {
     const Vector3 at = Vector3Add(from, Vector3Scale(way, along));
     if (at.y > canyons.top + kColumns) {
       break;
     }
-    if (terrain.Height(at.x, at.z) > canyons.floor + kRubble) {
-      return along - kStep;
+    const bool rock = terrain.Height(at.x, at.z) > canyons.floor + kRubble;
+    if (clear && !rock) {
+      return std::max(*clear, along - 2.0f * kStep);
+    }
+    if (rock && !clear) {
+      clear = along - kStep;
+    }
+    if (clear && along >= kThroughRock) {
+      return std::max(*clear, kThroughRock);
     }
   }
-  return far;
+  return clear ? std::max(*clear, std::min(far, kThroughRock)) : far;
 }
 
 bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target) {
@@ -238,9 +257,9 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   }
   Vector3 position = behind(distance());
   // Keep the camera above the terrain behind the player.
-  position.y = std::max(
-      position.y, terrain.HeightUnder(position.x, position.y, position.z) +
-                      std::min(kAboveGround, 0.3f * distance()));
+  position.y =
+      std::max(position.y, Below(position, terrain) +
+                               std::min(kAboveGround, 0.3f * distance()));
   if (terrain.storeys() != nullptr) {
     // The raised position can be inside a ceiling.
     position =
