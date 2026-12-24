@@ -1,7 +1,10 @@
 #include "tools/bot/campus.h"
 
+#include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <optional>
+#include <random>
 #include <set>
 
 #include "gtest/gtest.h"
@@ -215,4 +218,30 @@ TEST(Campus, CallsATownShortlyBeforeTheFight) {
   battle.set_lobby(0);
   battle.set_left(30);
   EXPECT_FALSE(nanommo::Calls(battle));
+}
+
+TEST(Campus, WalksAroundTheLobbyInsideOfItsColumnsInBothDirections) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::campus::Room& room = content.campus.lobby();
+  std::mt19937 random(7);
+  for (const uint32_t number : {4u, 5u}) {
+    float x = 0.0f;
+    float z = 5.0f;
+    float turned = 0.0f;
+    for (int i = 0; i < 40; ++i) {
+      const nanommo::Place next =
+          nanommo::AroundTheLobby(room, number, x, z, random);
+      turned += std::remainder(std::atan2(next.x, next.z) - std::atan2(x, z),
+                               2.0f * std::numbers::pi_v<float>);
+      EXPECT_LT(std::hypot(next.x, next.z),
+                room.ring() - room.column_thickness() / 2.0f - 1.0f);
+      x = next.x;
+      z = next.z;
+    }
+    if (number % 2 == 0) {
+      EXPECT_GT(turned, 6.0f);
+    } else {
+      EXPECT_LT(turned, -6.0f);
+    }
+  }
 }

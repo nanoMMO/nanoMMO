@@ -135,7 +135,8 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
                      uint32_t target_player, const Box& place,
                      const MonsterTable& monsters,
-                     const std::map<uint32_t, Telegraph>& telegraphs) {
+                     const std::map<uint32_t, Telegraph>& telegraphs,
+                     const std::map<uint32_t, factions::Faction>* factions) {
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
   });
@@ -148,6 +149,10 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
                          .most = static_cast<int>(picked->max_health),
                          .phase = static_cast<int>(picked->phase)};
 
+  if (factions != nullptr && !picked->monster) {
+    const auto side = factions->find(picked->faction);
+    face.name = side != factions->end() ? NameOf(side->second) : "";
+  }
   if (picked->monster && picked->phase != 0) {
     face.phases = PhasesOf(monsters, picked->kind);
   }

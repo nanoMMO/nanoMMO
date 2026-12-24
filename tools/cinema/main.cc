@@ -8,6 +8,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <set>
 #include <span>
@@ -27,6 +28,7 @@
 #include "client/render/renderer.h"
 #include "client/render/standing_glass.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/castle/castle.h"
 #include "client/scenery/daylight.h"
 #include "client/scenery/lobby.h"
 #include "client/sound/ambience.h"
@@ -217,7 +219,18 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
   std::optional<nanommo::Lobby> lobby;
   if (shot.lobby()) {
     lobby.emplace(content.campus, terrain);
-    renderer.set_cubes(lobby->cubes());
+    const auto faction = shot.lobby_faction() != 0
+                             ? content.factions.find(shot.lobby_faction())
+                             : content.factions.begin();
+    if (faction == content.factions.end()) {
+      std::cerr << "nanommo_cinema: there's no faction " << shot.lobby_faction()
+                << "\n";
+      return 1;
+    }
+    renderer.set_cubes({});
+    renderer.set_hall(std::make_unique<nanommo::Castle>(
+        lobby->Model(faction->second), content.campus.lobby_look(),
+        lobby->floor()));
   }
   renderer.set_adjust([&shot](nanommo::Atmosphere& sky) {
     if (shot.sky().fog_near() > 0.0f) {

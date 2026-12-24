@@ -1812,6 +1812,10 @@ void Server::TellKills(const std::vector<WarKill>& kills) {
             Name(WorldOf(kill.killer)->players().at(kill.killer).name),
             Name(WorldOf(kill.victim)->players().at(kill.victim).name));
     std::cout << news.english << std::endl;
+    // Players are anonymous in a battle.
+    if (Lands()[WorldOf(kill.victim)->players().at(kill.victim).land].battle) {
+      continue;
+    }
     TellGuild(kill.guild, news, protocol::CHANNEL_GUILD);
     if (const War* war = WarOf(kill.guild); war != nullptr) {
       TellGuild(war->Against(kill.guild), news, protocol::CHANNEL_GUILD);

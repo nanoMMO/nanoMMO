@@ -118,6 +118,25 @@ TEST(SkyIslands, StandAtTheirHeightWithTheRockBelow) {
   EXPECT_GT(ground, 900);
 }
 
+TEST(SkyIslands, DriftInOneCopyOfTheTerrainAlone) {
+  const nanommo::Terrain still(1, Shape());
+  nanommo::Terrain moving = still;
+  for (const float lift : {-3.0f, 2.0f}) {
+    moving.set_drift({lift, 0.0f});
+    const nanommo::Terrain copy = moving;
+    const float top = still.HeightUnder(-40.0f, 71.0f, 30.0f);
+    EXPECT_NEAR(top, 70.0f, 0.1f);
+    EXPECT_FLOAT_EQ(copy.HeightUnder(-40.0f, top + lift, 30.0f), top + lift);
+    EXPECT_FLOAT_EQ(copy.Top(-40.0f, 30.0f, top), top + lift);
+    EXPECT_EQ(copy.Under(-40.0f, top + lift, 30.0f).storey,
+              nanommo::SkyIslands::kStorey);
+    EXPECT_FLOAT_EQ(copy.HeightUnder(-40.0f, 20.0f, 30.0f),
+                    still.Height(-40.0f, 30.0f));
+    EXPECT_FLOAT_EQ(copy.HeightUnder(40.0f, 101.0f, 30.0f),
+                    still.HeightUnder(40.0f, 101.0f, 30.0f));
+  }
+}
+
 TEST(SkyIslands, LeaveTheirMiddleLevelAndOpen) {
   const nanommo::SkyIslands sky(Shape());
   for (float turn = 0.0f; turn < 6.28f; turn += 0.2f) {

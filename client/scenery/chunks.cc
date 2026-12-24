@@ -64,7 +64,7 @@ void HangLine(Triangles& triangles, const HungLine& line) {
     const float share = std::clamp(
         Vector3DotProduct(Vector3Subtract(at, line.from), way) / length, 0.0f,
         1.0f);
-    return 0.22f * std::sin(PI * share);
+    return line.slack * std::sin(PI * share);
   });
 }
 

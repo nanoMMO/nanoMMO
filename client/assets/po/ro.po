@@ -333,7 +333,7 @@ msgid "Keep it"
 msgstr "Păstrare"
 
 #: client/ui/battle_board.cc
-msgid "$0 lobbies"
+msgid "$0 lobby"
 msgstr "$0, în așteptare"
 
 #: client/ui/battle_board.cc
@@ -2651,7 +2651,7 @@ msgstr "Războiul dintre $0 și $1 s-a încheiat."
 
 # To check: "$1 fell in a fight with $0", which reads the same for a man or a
 # woman, where "$0 l-a ucis pe $1" took the one killed as a man.
-#: server/net/server.cc server/world/world.cc
+#: server/net/server.cc
 msgid "$0 killed $1."
 msgstr "$1 a căzut în luptă cu $0."
 
@@ -3415,6 +3415,10 @@ msgstr "Facțiunea $0 a cucerit ultimul turn al facțiunii $1."
 #: server/world/world.cc
 msgid "$0 has taken a tower of $1."
 msgstr "Facțiunea $0 a cucerit un turn al facțiunii $1."
+
+#: server/world/world.cc
+msgid "A fighter of $0 killed a fighter of $1."
+msgstr "Un luptător al facțiunii $0 a doborât un luptător al facțiunii $1."
 
 # The monster without an article, as "De la Schelet:", which needs none.
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
@@ -5220,8 +5224,8 @@ msgstr "E bine să fie câteva Poțiuni de viață în rucsac, iar una se bea di
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "I used to pick my herbs out past the gate. Last week there was a black plate lying in the grass there, with corners too square for a hand to have made it. It isn't magic, and the elders have no answer either. I've been picking closer to the wall since."
-msgstr "Înainte îmi culegeam ierburile dincolo de poartă. Săptămâna trecută era acolo, în iarbă, o placă neagră, cu colțuri prea drepte ca să fie făcută de mână. Magie nu e, și nici bătrânii nu au un răspuns. De atunci culeg mai aproape de zid."
+msgid "I used to pick my herbs out past the gate. Last week I found the corruption in the grass there, a black patch with corners too square for a hand to have made them. The elders say the corruption isn't magic, and they have no better answer. I've been picking closer to the wall since."
+msgstr "Înainte îmi culegeam ierburile dincolo de poartă. Săptămâna trecută am găsit acolo, în iarbă, corupția, o pată neagră cu colțuri prea drepte ca să fie făcute de mână. Bătrânii spun că nu e magie, dar un răspuns mai bun nu au. De atunci culeg mai aproape de zid."
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb

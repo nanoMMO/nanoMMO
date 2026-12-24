@@ -43,11 +43,12 @@ constexpr float kEventsOver = 120.0f;
 constexpr Vector2 kCompass{460.0f, 26.0f};
 constexpr float kCompassTop = 10.0f;
 constexpr float kCompassOnTouch = 14.0f;
-constexpr float kTargetTop = 44.0f;
+constexpr float kTargetTop = 68.0f;
 constexpr float kTargetAlone = 26.0f;
 // From battle_board.cc, 150 per faction, and boss_bar.cc.
-constexpr float kBoardTop = 152.0f;
 constexpr Vector2 kBoard{450.0f, 114.0f};
+constexpr float kBoardTop = 22.0f;
+constexpr float kBossTop = 172.0f;
 constexpr Vector2 kBossBar{520.0f, 46.0f};
 // From map.cc.
 constexpr float kMinimapRadius = 110.0f;
@@ -72,7 +73,8 @@ Vector2 ButtonRow() {
           kRoundButton + 2.0f * kRim};
 }
 
-void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
+void PlaceOnDesk(Vector2 display, float scale, bool board, bool mapped,
+                 Layout& layout) {
   const auto ui = [scale](float points) { return points * scale; };
   const float middle = display.x / 2.0f;
   const float margin = ui(kMargin);
@@ -89,8 +91,8 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   layout.minimap_radius = kMinimapRadius;
   const float map = ui(2.0f * kMinimapRadius);
   layout.minimap = At({display.x - margin - map, margin * 0.75f}, {map, map});
-  // At twice the text size there's little height left below the board.
-  const float under = ui(kBoardTop + kBoard.y + kGap);
+  // At twice the text size there's little height left below the boss.
+  const float under = ui(kBossTop + kBoard.y + kGap);
   const float pad = ui(kPad);
   layout.chat = {{chat - pad, std::max(foot - ui(kChat.y), under)},
                  {chat + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
@@ -109,15 +111,20 @@ void PlaceOnDesk(Vector2 display, float scale, bool mapped, Layout& layout) {
   layout.compass = centred(kCompass, kCompassTop);
   layout.target_frame = centred({looks::kTargetSize.x, looks::kTargetSize.y},
                                 mapped ? kTargetAlone : kTargetTop);
-  layout.board = centred(kBoard, kBoardTop);
-  layout.boss_bar = centred(kBossBar, kBoardTop);
+  layout.boss_bar = centred(kBossBar, kBossTop);
+  const float room = layout.target_frame.min.x - margin - ui(kGap);
+  layout.board =
+      At({margin, ui(kBoardTop)}, {std::min(ui(kBoard.x), room), ui(kBoard.y)});
+  if (board) {
+    layout.announcements.y = layout.board.max.y;
+  }
   layout.hotbar = {middle, display.y - ui(kHotbarFoot)};
 }
 
 }  // namespace
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool battle, bool mapped) {
+              bool board, bool mapped) {
   const auto ui = [scale](float points) { return points * scale; };
   const auto sized = [scale](Vector2 points) {
     return Vector2{points.x * scale, points.y * scale};
@@ -130,7 +137,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.controls = TouchControlsIn(screen);
   layout.announcements = screen.min;
   if (!touch) {
-    PlaceOnDesk(display, scale, mapped, layout);
+    PlaceOnDesk(display, scale, board, mapped, layout);
     return layout;
   }
 
@@ -175,10 +182,10 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   const float middle = (left + right) / 2.0f;
   const float room = right - left;
   float top = screen.min.y + ui(kCompassOnTouch);
-  layout.compass_shown = !mapped && !battle;
-  if (battle) {
-    const float board = std::min(ui(kBoard.x), room);
-    layout.board = At({middle - board / 2.0f, top}, {board, ui(kBoard.y)});
+  layout.compass_shown = !mapped && !board;
+  if (board) {
+    const float across = std::min(ui(kBoard.x), room);
+    layout.board = At({middle - across / 2.0f, top}, {across, ui(kBoard.y)});
     top = layout.board.max.y + gap;
   } else if (layout.compass_shown) {
     const float compass = std::min(ui(kCompass.x), room);

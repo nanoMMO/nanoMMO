@@ -3,10 +3,10 @@
 
 #include <vector>
 
-#include <raylib.h>
-
-#include "client/render/cube.h"
+#include "client/render/camera.h"
+#include "client/scenery/castle/model.h"
 #include "common/content/campus.pb.h"
+#include "common/content/factions.pb.h"
 #include "common/terrain/terrain.h"
 #include "server/world/walking.h"
 
@@ -16,10 +16,6 @@ namespace nanommo {
 class Lobby {
  public:
   Lobby(const campus::Campus& campus, const Terrain& terrain);
-  ~Lobby();
-
-  Lobby(const Lobby&) = delete;
-  Lobby& operator=(const Lobby&) = delete;
 
   bool Inside(float x, float z) const;
 
@@ -27,15 +23,17 @@ class Lobby {
   const Built& built() const { return built_; }
   /// In meters.
   float floor() const { return floor_; }
-  const std::vector<Cube>& cubes() const { return cubes_; }
+
+  /// With the flags of the faction.
+  CastleModel Model(const factions::Faction& faction) const;
+  /// The walls and the vault over the aisle, for the camera.
+  std::vector<Bulk> Bulks() const;
 
  private:
+  campus::Campus campus_;
   Built built_;
   float floor_ = 0.0f;
-  Texture2D pebbles_{};
-  Texture2D cobbles_{};
-  Texture2D stone_{};
-  std::vector<Cube> cubes_;
+  float bottom_ = 0.0f;
 };
 
 }  // namespace nanommo

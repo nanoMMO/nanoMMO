@@ -77,16 +77,19 @@ App::App(const Args& args, Content content, uint64_t content_hash,
 
 void App::Frame() {
   now_ = Now();
+  bool board = false;
   if (const Link* connection = session_.connection()) {
     now_.board =
         Lands()[land_].battle && connection->world().battle().left() > 0;
+    board =
+        now_.board || (!TouchScreen() && connection->guild().war().left() > 0);
   }
   const float height = static_cast<float>(GetScreenHeight());
   now_.layout =
       LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
              TouchScreen(),
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
-             now_.board, Lands()[land_].minimap);
+             board, Lands()[land_].minimap);
   ReadTouch(now_.layout.controls);
   const double began = GetTime();
   ReadWheel();

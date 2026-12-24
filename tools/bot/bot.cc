@@ -25,6 +25,7 @@
 #include "common/content/world.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/protocol/places.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -61,6 +62,12 @@ constexpr double kJumpForFun = 0.02;
 // In ticks.
 constexpr int kLooks = 4;
 constexpr int kAfterAJump = 30;
+// Up to the top of a jump, where a held key opens a mount's wings.
+constexpr int kHoldOnAMount = 5;
+
+// Interval of the steps of Fetch(), and the wait of one that hangs in the air.
+constexpr std::chrono::milliseconds kReachOut{700};
+constexpr auto kHangs = std::chrono::minutes(1);
 
 // Interval of the looks at a followed player, and once the bot stands.
 constexpr std::chrono::milliseconds kHeel{200};
@@ -105,6 +112,19 @@ constexpr float kHuntReach = 60.0f;
 // Time for the previous message to go out.
 constexpr std::chrono::milliseconds kRethink{100};
 
+const items::Mount* WingedMount(const Content& content, uint32_t item) {
+  const auto found = content.items.by_id.find(item);
+  return found != content.items.by_id.end() && found->second.mount().has_wings()
+             ? &found->second.mount()
+             : nullptr;
+}
+
+bool RidesOnWings(const Content& content, const protocol::Player& player) {
+  return std::ranges::any_of(player.wearing(), [&content](uint32_t item) {
+    return WingedMount(content, item) != nullptr;
+  });
+}
+
 std::string RandomWords(std::mt19937& random) {
   std::vector<const char*> words;
   std::ranges::sample(kWords, std::back_inserter(words), 3, random);
@@ -147,6 +167,7 @@ Bot::Bot(asio::io_context& io, asio::ssl::context& tls, uint32_t seed, bool udp,
       content_(content),
       side_(std::move(side)),
       crowd_(seed),
+      escort_(seed),
       gestures_(seed),
       campus_(campus),
       number_(seed),
@@ -368,10 +389,11 @@ void Bot::Receive(std::string_view bytes) {
   skills_ = {world.skills().begin(), world.skills().end()};
   // Dodge a telegraphed skill, then pick a new target.
   std::optional<protocol::Input> out;
-  if (!dead_) {
+  const bool stands = !dead_ && !escort_.flies();
+  if (stands) {
     out = StepOut(content_.monsters, parts_.monsters(), x_, z_);
   }
-  if (!dead_ && !out) {
+  if (stands && !out) {
     out = StepOut(parts_.blights(), x_, z_);
   }
   if (out) {
@@ -393,6 +415,7 @@ void Bot::Receive(std::string_view bytes) {
     asking_ = false;
     errand_.reset();
     crowd_.Leave();
+    escort_.Reset();
     outing_.reset();
   }
   if ((terrain_ == nullptr || terrain_->seed() != world.seed()) &&
@@ -442,6 +465,19 @@ void Bot::Wander() {
     WanderIn(std::chrono::seconds(1));
     return;
   }
+  if (escort_.flies()) {
+    // Tick() steers. The crowd's places are out of date after the landing.
+    crowd_.Leave();
+    walking_up_ = false;
+    outing_.reset();
+    trip_.reset();
+    WanderIn(kHeel);
+    return;
+  }
+  if (fetches()) {
+    TakeWhatLies();
+    return;
+  }
   const bool hunting = std::chrono::steady_clock::now() < hunt_until_;
   const bool to_battle =
       campus_ && (Lands()[land_].battle || Calls(parts_.battle()));
@@ -469,6 +505,10 @@ void Bot::Wander() {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
   const bool fighting = campus_ && Lands()[land_].battle;
+  if (fighting && parts_.battle().lobby() > 0) {
+    WalkTheLobby();
+    return;
+  }
   if (fighting) {
     const protocol::World seen = parts_.world();
     const uint32_t faction = FactionOf(seen);
@@ -693,10 +733,138 @@ uint32_t Bot::SeenFaction(std::string_view name) const {
   return 0;
 }
 
+bool Bot::winged() const {
+  const auto mount = bag_.worn().find(items::SLOT_MOUNT);
+  return mount != bag_.worn().end() &&
+         WingedMount(content_, mount->second.item()) != nullptr;
+}
+
+void Bot::Fetch(uint32_t item, std::chrono::steady_clock::time_point until) {
+  fetched_ = item;
+  fetch_until_ = until;
+  made_room_ = false;
+  crowd_.Leave();
+  beside_ = false;
+  looks_ = false;
+  outing_.reset();
+  trip_.reset();
+  Send({});
+  WanderIn(kReachOut);
+}
+
+uint32_t Bot::Holds(uint32_t item) const {
+  return static_cast<uint32_t>(std::ranges::count_if(
+      bag_.bag(),
+      [item](const auto& slot) { return slot.second.item() == item; }));
+}
+
+void Bot::TakeWhatLies() {
+  protocol::Input input;
+  const auto now = std::chrono::steady_clock::now();
+  const auto stack = std::ranges::find_if(bag_.bag(), [this](const auto& slot) {
+    return slot.second.item() == fetched_;
+  });
+  if (winged() || now >= fetch_until_) {
+    fetched_ = 0;
+    if (made_room_) {
+      input.mutable_item()->set_pick_up_all(true);
+    }
+  } else if (stack != bag_.bag().end()) {
+    protocol::ItemMove& move = *input.mutable_item()->mutable_move();
+    *move.mutable_from() = InBag(stack->first);
+    *move.mutable_to() = Worn(items::SLOT_MOUNT);
+  } else if (const uint32_t drop = gathering_.Lying(
+                 fetched_, {.x = x_, .z = z_, .storey = storey_});
+             drop != 0) {
+    if (bag_.bag_size() >= static_cast<int>(kBagSlots) && !made_room_) {
+      // Picked up again once the mount is in its slot.
+      *input.mutable_item()->mutable_drop() = InBag(kBagSlots - 1);
+      made_room_ = true;
+    } else {
+      input.mutable_item()->set_pick_up(drop);
+    }
+  }
+  Send(input);
+  WanderIn(kReachOut);
+}
+
+Candidate Bot::Flyer() const {
+  Candidate flyer{.place = wing_};
+  if (!connected_ || dead_ || !winged() || fetches() || followed_ == 0 ||
+      terrain_ == nullptr || marches() || Lands()[land_].battle ||
+      !guild_.war().enemy().empty()) {
+    return flyer;
+  }
+  const auto them = parts_.players().find(followed_);
+  if (them == parts_.players().end()) {
+    // Out of sight for a moment.
+    flyer.able = escort_.flies();
+    return flyer;
+  }
+  const auto now = std::chrono::steady_clock::now();
+  flyer.able = escort_.flies() || (!following_.empty() && now < follow_until_ &&
+                                   now >= hunt_until_ && !GoesAbout(now) &&
+                                   duel_.state() == protocol::DUEL_NONE &&
+                                   !terrain_->InTown(x_, z_));
+  flyer.away =
+      std::hypot(them->second.drawn_x() - x_, them->second.drawn_z() - z_);
+  return flyer;
+}
+
+bool Bot::Accompany(std::chrono::steady_clock::time_point now) {
+  const protocol::Player* self = me();
+  if (terrain_ == nullptr || self == nullptr || dead_ || !winged()) {
+    if (escort_.flies()) {
+      escort_.Reset();
+      keys_.set_rise(0.0f);
+      keys_.set_jump(false);
+    }
+    return false;
+  }
+  Escort::Sight sight{
+      .terrain = *terrain_,
+      .me = {.x = x_, .z = z_, .storey = storey_, .height = height_},
+      .riding = RidesOnWings(content_, *self),
+      .wings = parts_.air() && parts_.air()->wings(),
+      .place = wing_};
+  if (const items::Mount* mount =
+          WingedMount(content_, bag_.worn().at(items::SLOT_MOUNT).item())) {
+    sight.speed = mount->wings().ahead();
+  }
+  if (const auto them = parts_.players().find(followed_);
+      them != parts_.players().end()) {
+    sight.them = PositionOf(them->second);
+    sight.they_ride = RidesOnWings(content_, them->second);
+  }
+  const bool flew = escort_.flies();
+  const Escort::Orders orders = escort_.Step(sight, now);
+  if (escort_.flies()) {
+    keys_.set_x(orders.keys.x());
+    keys_.set_z(orders.keys.z());
+    keys_.set_run(true);
+    keys_.set_rise(orders.keys.rise());
+    keys_.set_jump(orders.keys.jump());
+    keys_.set_jumps(keys_.jumps() + (orders.jumps ? 1 : 0));
+    keys_.set_attack(false);
+    keys_.set_target(0);
+    keys_.set_target_player(0);
+  } else if (flew) {
+    const uint32_t jumps = keys_.jumps();
+    keys_ = protocol::Input();
+    keys_.set_jumps(jumps);
+  } else if (sight.riding && --hold_ < 0) {
+    keys_.set_jump(false);
+  }
+  return orders.keys.ride();
+}
+
 std::chrono::steady_clock::duration Bot::lost() const {
   const auto now = std::chrono::steady_clock::now();
-  if (!lost_since_ || dead_ || following_.empty() || now >= follow_until_ ||
-      now < hunt_until_) {
+  if (escort_.hangs()) {
+    return kHangs;
+  }
+  if (fetches() || !lost_since_ || dead_ || following_.empty() ||
+      now >= follow_until_ || now < hunt_until_) {
     return std::chrono::steady_clock::duration::zero();
   }
   return now - *lost_since_;
@@ -715,6 +883,31 @@ void Bot::Challenge(std::string name,
   challenging_ = std::move(name);
   challenge_until_ = until;
   asked_ = {};
+}
+
+void Bot::WalkTheLobby() {
+  errand_.reset();
+  protocol::Input input;
+  if (stay_ > 0) {
+    --stay_;
+  } else {
+    if (!trip_) {
+      const Place to =
+          AroundTheLobby(content_.campus.lobby(), number_, x_, z_, random_);
+      trip_ = Trip{.to_x = to.x, .to_z = to.z, .there = 1.0f};
+    }
+    if (const auto walk = Travel(*trip_, x_, z_)) {
+      input = *walk;
+      input.set_run(false);
+    } else {
+      trip_.reset();
+      if (std::bernoulli_distribution(0.4)(random_)) {
+        stay_ = std::uniform_int_distribution<int>(3, 12)(random_);
+      }
+    }
+  }
+  Send(input);
+  WanderIn(std::chrono::milliseconds(500));
 }
 
 void Bot::Stroll() {
@@ -934,6 +1127,10 @@ void Bot::Beside(const protocol::Player& them) {
   }
   beside_ = true;
   protocol::Input gesture;
+  if (self != nullptr && RidesOnWings(content_, *self)) {
+    WanderIn(kHeel);
+    return;
+  }
   if (crowd_.sits() && !sight.foe) {
     if (!sight.sitting && now - sat_ > kSitAgain) {
       gesture.set_emote(sit);
@@ -1084,6 +1281,7 @@ void Bot::Send(const protocol::Input& input) {
   protocol::Input with = input;
   with.set_jumps(keys_.jumps());
   with.set_jump(keys_.jump());
+  with.set_rise(keys_.rise());
   KeepDry(with);
   parts_.TellSeen(with);
   Write(Frame(with));
@@ -1092,6 +1290,7 @@ void Bot::Send(const protocol::Input& input) {
 void Bot::Jump() {
   keys_.set_jumps(keys_.jumps() + 1);
   keys_.set_jump(true);
+  hold_ = kHoldOnAMount;
 }
 
 void Bot::KeepDry(protocol::Input& keys) const {
@@ -1115,7 +1314,8 @@ void Bot::Tick() {
     keys_.set_target(0);
     keys_.set_target_player(0);
   }
-  if (terrain_ != nullptr && --look_ < 0) {
+  const bool rides = Accompany(std::chrono::steady_clock::now());
+  if (terrain_ != nullptr && !escort_.flies() && --look_ < 0) {
     const bool helps = JumpHelps(
         *terrain_, {.x = x_, .z = z_, .storey = storey_, .height = height_},
         keys_);
@@ -1126,9 +1326,11 @@ void Bot::Tick() {
   }
   // Movement and target alone. Actions must not repeat.
   protocol::Input keys = keys_;
+  keys.set_ride(rides);
   KeepDry(keys);
-  if (!dead_ && gathering_.Reaches(you_, {.x = x_, .z = z_, .storey = storey_},
-                                   std::chrono::steady_clock::now())) {
+  if (!dead_ && !fetches() &&
+      gathering_.Reaches(you_, {.x = x_, .z = z_, .storey = storey_},
+                         std::chrono::steady_clock::now())) {
     keys.mutable_item()->set_pick_up_all(true);
   }
   parts_.TellSeen(keys);

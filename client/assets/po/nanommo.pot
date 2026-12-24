@@ -321,7 +321,7 @@ msgid "Keep it"
 msgstr ""
 
 #: client/ui/battle_board.cc
-msgid "$0 lobbies"
+msgid "$0 lobby"
 msgstr ""
 
 #: client/ui/battle_board.cc
@@ -2610,7 +2610,7 @@ msgstr[1] ""
 msgid "The war between $0 and $1 is over."
 msgstr ""
 
-#: server/net/server.cc server/world/world.cc
+#: server/net/server.cc
 msgid "$0 killed $1."
 msgstr ""
 
@@ -3351,6 +3351,10 @@ msgstr ""
 #. $0 is the faction that took it, as "Fortuna", and $1 the faction whose base it stood by, as "Concordia".
 #: server/world/world.cc
 msgid "$0 has taken a tower of $1."
+msgstr ""
+
+#: server/world/world.cc
+msgid "A fighter of $0 killed a fighter of $1."
 msgstr ""
 
 #. $0 is a monster, and $1 what it dropped, as "2 Bones and 5 gold".
@@ -5079,7 +5083,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "I used to pick my herbs out past the gate. Last week there was a black plate lying in the grass there, with corners too square for a hand to have made it. It isn't magic, and the elders have no answer either. I've been picking closer to the wall since."
+msgid "I used to pick my herbs out past the gate. Last week I found the corruption in the grass there, a black patch with corners too square for a hand to have made them. The elders say the corruption isn't magic, and they have no better answer. I've been picking closer to the wall since."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.

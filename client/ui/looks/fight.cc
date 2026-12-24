@@ -375,30 +375,21 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
   }
 }
 
-void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
-                const MemberFace& face) {
+void DrawMember(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
   constexpr float kHurt = 0.4f;
   const bool dead = face.share <= 0.0f;
-  float x = at.x;
-  if (!small) {
-    const float cloak = Ui(36.0f);
-    const ImU32 cloth = dead ? kDust : face.cloth;
-    CarvedOver(draw, "cloak", {x + cloak / 2.0f, at.y + Ui(20.0f)}, cloak,
-               {.body = cloth, .other = cloth, .cut = kInk}, Ui(2.4f));
-    x += cloak + Ui(9.0f);
-  }
   ImFont* font = GetFonts().bold;
-  const float size = Ui(small ? 15.0f : 17.0f);
+  const float size = Ui(16.0f);
   const std::string name =
       face.leader ? absl::StrCat(face.name, "  " ICON_FA_CROWN) : face.name;
-  Write(draw, font, size, {x, at.y + Ui(3.0f)},
+  Write(draw, font, size, {at.x, at.y + Ui(3.0f)},
         dead                 ? kDust
         : face.share < kHurt ? kVermilion
                              : kChalk,
         name);
   if (face.share < 1.0f && !dead) {
     const float y = at.y + Ui(3.0f) + Extent(font, size, name).y + Ui(2.0f);
-    Meter(draw, {x, y}, {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)},
+    Meter(draw, {at.x, y}, {at.x + Ui(kMemberWide) - Ui(24.0f), y + Ui(9.0f)},
           face.share, face.seed + 1u, kRed);
   }
 }

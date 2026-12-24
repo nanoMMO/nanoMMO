@@ -119,8 +119,28 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   keeps between 48% and 68% of 25 bots with the player (`Follows`). The others hunt by the lake or in
   the old wood, watch the clockwork figures or the fountain, go from shop to shop or walk the
   streets, at places read from the land (`tools/bot/outing.h`). They then run back to where they last
-  saw the player, and count as lost after 50 s. A share of 1 keeps all with the player at all times. Bots whose names come in later, and those
-  told to `follow`, stay for four minutes first.
+  saw the player, and count as lost after 50 s. A share of 1 keeps all with the player at all times.
+  Bots whose names come in later, and those told to `follow`, stay for four minutes first.
+- `NANOMMO_TOWN_FLYERS` is the number of followers that fly with the player, 6 by default and 8 at
+  most, while 0 keeps them on the ground (`tools/bot/escort.h`). The places go to the nearest
+  followers who own a mount with wings (`FillWing`). They get on once the player sits on such a mount
+  outside the town, take off up to 1.5 s after the player, and get off again when the player does.
+  The other followers wait below.
+- A flyer holds a place 6 to 20 m from the player, beside or ahead, up to 2.6 m higher or lower, and
+  sways about it (`StationOf`). The places are at least 6 m to the side of the line from the player
+  to the camera. While the player hovers or stands on an island, the flyers circle at 13 to 24 m and
+  4.5 m/s, and after 150 s round an island they land.
+- Once the player lands, the flyers glide to dry, open ground near them and sink onto it
+  (`LandingNear`). A flyer also lands when it has lost its place or the player, who counts as lost
+  after 2 s out of sight or past 55 m. One that has been blocked for 1.5 s backs off to the side and
+  up, and lands after the fourth time within 12 s of each other. If it finds no way down, it counts
+  as lost, and the keeper summons it to the player, which ends the flight.
+- With `NANOMMO_TOWN_KEEPER` set, the keeper hands out the mounts (`Swarm::Saddle`), one character at
+  a time, to as many as `NANOMMO_TOWN_FLYERS` divided by the share that follows, which is 10 by
+  default. It gives itself the first item of `items.txtpb` whose mount has wings, summons the
+  character and drops the item, which the character picks up once the world has saved the bag of the
+  keeper, and equips. A character with a full bag throws down the item in its last slot first and
+  picks it up again afterwards. The characters keep their mounts in the database.
 - In a war between two guilds of the town, their members meet on a field at (-85, -70) of the
   Meadows, west of the town (`tools/bot/war.h`). They gather at two camps 30 m apart and charge at the
   same moment, for 22 of each 48 seconds by the clock. Enemies outside the field let each other pass,

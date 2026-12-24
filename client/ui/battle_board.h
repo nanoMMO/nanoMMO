@@ -30,13 +30,12 @@ std::vector<Rank> Ranked(const protocol::Battle& battle,
 std::vector<std::pair<uint32_t, uint32_t>> Standards(
     const protocol::Battle& battle, const campus::Campus& campus);
 
-/// Returns the bottom edge of the board.
-float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
-                      const Box& place);
+void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
+                     const Box& place);
 
-/// Score of a guild war with left seconds to go. Returns the bottom edge.
-float DrawWarBoard(const protocol::Guild& yours, uint32_t left,
-                   const Box& place);
+/// Score of a guild war with left seconds to go.
+void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
+                  const Box& place);
 
 }  // namespace nanommo
 

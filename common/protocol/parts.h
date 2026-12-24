@@ -140,6 +140,9 @@ class Parts {
 
   const protocol::Battle& battle() const { return battle_; }
 
+  /// The player's own, or nullopt on foot.
+  const std::optional<protocol::Air>& air() const { return air_; }
+
   /// World.sent of the newest snapshot received in full, or 0.
   int64_t whole() const { return wholes_.empty() ? 0 : wholes_.front(); }
 

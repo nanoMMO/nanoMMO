@@ -100,10 +100,8 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.sky = baked.x;
   work.outdoors = step(0.995, baked.x);
   work.gloss = 0.0;
-  float flicker = 0.92 + 0.05 * sin(clock * 9.0 + world.x * 0.7) +
-                  0.05 * sin(clock * 13.7 + world.z * 0.9);
   // In the open, torches show once it's dark.
-  work.torchlight = torchTint * baked.y * flicker *
+  work.torchlight = 0.92 * torchTint * baked.y *
                     mix(1.0, 1.3 * lamplight, work.outdoors);
 
   bool wall = Is(0.0);
@@ -322,11 +320,15 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
 }
 
 // The sun comes in by the shadow map, which ends a way off.
-float Indoors(Stonework work, vec3 world, mat4 lightSpace, float strength) {
+float Indoors(Stonework work, vec3 face, vec3 world, mat4 lightSpace,
+              float strength) {
   if (work.outdoors > 0.5) {
     return 1.0;
   }
   vec4 seen = lightSpace * vec4(world, 1.0);
   vec2 edge = abs(seen.xy / seen.w);
-  return strength * (1.0 - smoothstep(0.88, 1.0, max(edge.x, edge.y)));
+  // Short of where the map's own shadows fade out into sunlight, at its edge
+  // and on faces edge-on to the sun.
+  return strength * (1.0 - smoothstep(0.72, 0.88, max(edge.x, edge.y))) *
+         smoothstep(0.25, 0.45, dot(face, shadowSun));
 }

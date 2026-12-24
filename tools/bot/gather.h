@@ -25,6 +25,9 @@ class Gathering {
   /// The nearest one out of reach, once per drop, since the bag can be full.
   std::optional<Place> Next(uint32_t you, Position at);
 
+  /// Id of a drop of that item in reach, whoever threw it away, or 0.
+  uint32_t Lying(uint32_t item, Position at) const;
+
  private:
   SeenDrops drops_;
   std::set<uint32_t> visited_;

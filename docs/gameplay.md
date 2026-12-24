@@ -1532,9 +1532,17 @@ players to their lobby while more than a minute of the lobbies is left, and its 
 minutes left of them. As the lobbies close, the fight starts, which takes the players of all lobbies
 to their faction's bases on the field (`Copies::Muster`). From then on the heralds send their players
 straight to their base, until the last minute. The chat of everyone there counts down to the fight at multiples of five minutes and
-at the last minute, and the board across the top names the lobbies, with the players waiting in
-each faction's room in place of its score. A player who dies in a lobby comes back in the middle of
+at the last minute, and the board in the top left corner counts the players who wait in each lobby in
+place of the scores. A player who dies in a lobby comes back in the middle of
 its room.
+
+A lobby is a round hall 80 m across. The `lobby` in `data/campus.txtpb` sets the walls and columns,
+which the server stops players at (`RoomOf` in `server/world/field.cc`), and the drum, the dome and
+its oculus, which the client builds over them with the masonry of the castle
+(`client/scenery/castle/rotunda.cc`). Flags of the faction hang between the columns, and the emblem
+is laid into the floor.
+
+![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns and a laurel in the floor](screens/campus-lobby.webp)
 
 Opened without lobbies, by `lobby_minutes` of 0 or by a game master's `/battle 0 10`, Campus
 Martius starts with the fight. A herald's window shows the next opening while it is closed. As the field closes, everyone there
@@ -1542,7 +1550,10 @@ goes back to their world by the herald they came from, healed. A logout or a los
 saves the player by their herald. The offline world has no Campus Martius.
 
 Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside
-duellists and wars), with red names, and they can be picked like a monster. A blow kills as in a
+duellists and wars), and they can be picked like a monster. Players are anonymous in Campus Martius.
+A flag in the color of their faction with its `emblem` (`data/factions.txtpb`) hangs over their heads
+in place of a name, the target's frame has the name of the faction, and so do the lines in the chat
+about kills. A blow kills as in a
 war, for no experience or loot, while your own faction can't be hurt. Duels and guild wars go on as
 elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning, and at
 the close the faction ahead on score, or a shared lead.
@@ -1550,8 +1561,8 @@ the close the faction ahead on score, or a shared lead.
 #### Score
 
 Scores and kills are kept in memory by `Field` (`server/world/field.h`) and start from zero at each
-opening. The board across the top lists the factions by score, with their kills and standing towers,
-and a third line holds the standards in their holders' colours. A score wins nothing yet.
+opening. The board in the top left corner lists the factions by score, with their kills and standing
+towers, and a third line holds the standards in their holders' colours. A score wins nothing yet.
 
 | Event | Points | Constant |
 |---|---|---|

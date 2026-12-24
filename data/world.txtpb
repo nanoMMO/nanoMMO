@@ -210,33 +210,33 @@ lands {
   # Group of three north-west of the town.
   sky_islands {
     x: -58 z: -84 height: 72 across: 62 wide: 0.74 facing: 70 deep: 34
-    ragged: 0.24 hills: 4 open: 18 trees: 0.3 rocks: 0.12 seed: 3
+    ragged: 0.24 hills: 4 open: 18 trees: 0.3 rocks: 0.12 bob: 2.2 seed: 3
     falls { facing: 96 width: 4 }
     falls { facing: 214 width: 3 }
   }
   sky_islands {
     x: -120 z: -46 height: 94 across: 34 wide: 0.8 facing: 20 deep: 26
-    ragged: 0.26 hills: 3 trees: 0.42 rocks: 0.14 seed: 8
+    ragged: 0.26 hills: 3 trees: 0.42 rocks: 0.14 bob: 2.6 seed: 8
     falls { facing: 150 width: 3 }
   }
   sky_islands {
     x: -30 z: -138 height: 58 across: 22 wide: 0.85 facing: 130 deep: 17
-    ragged: 0.22 hills: 1.5 trees: 0.4 rocks: 0.16 bob: 0.5 seed: 21
+    ragged: 0.22 hills: 1.5 trees: 0.4 rocks: 0.16 bob: 3 seed: 21
   }
   # The highest.
   sky_islands {
     x: 78 z: 124 height: 118 across: 46 wide: 0.7 facing: 40 deep: 38
-    ragged: 0.26 hills: 4 open: 12 trees: 0.26 rocks: 0.14 seed: 34
+    ragged: 0.26 hills: 4 open: 12 trees: 0.26 rocks: 0.14 bob: 2.4 seed: 34
     falls { facing: 318 width: 3.5 }
   }
   sky_islands {
     x: 116 z: -66 height: 66 across: 38 wide: 0.72 facing: 100 deep: 25
-    ragged: 0.25 hills: 3 trees: 0.36 rocks: 0.12 seed: 55
+    ragged: 0.25 hills: 3 trees: 0.36 rocks: 0.12 bob: 2.5 seed: 55
     falls { facing: 250 width: 3 }
   }
   sky_islands {
     x: -60 z: 104 height: 82 across: 26 wide: 0.8 facing: 160 deep: 21
-    ragged: 0.24 hills: 2 trees: 0.4 rocks: 0.15 bob: 0.45 seed: 89
+    ragged: 0.24 hills: 2 trees: 0.4 rocks: 0.15 bob: 2.8 seed: 89
   }
   old_wood {
     across: 120 out: 95 tall: 0.35 giants: 0.04

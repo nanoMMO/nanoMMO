@@ -317,7 +317,7 @@ TEST_F(Above, FiguresRideAnIslandThatMoves) {
                      moving->z};
   float lowest = 1000.0f;
   float highest = 0.0f;
-  for (float t = 0.0f; t < 25.0f; t += 0.5f) {
+  for (float t = 0.0f; t < 40.0f; t += 0.5f) {
     renderer_->set_figures({figure});
     renderer_->Animate(0.5f);
     const float y = renderer_->figures()[0].position.y;
@@ -325,6 +325,31 @@ TEST_F(Above, FiguresRideAnIslandThatMoves) {
     highest = std::max(highest, y);
   }
   EXPECT_NEAR(highest - lowest, 2.0f * moving->bob, 0.1f);
+}
+
+TEST_F(Above, FlyersMeetAnIslandThatMovesSmoothly) {
+  Load(true);
+  renderer_->Animate(9.0f);
+  const nanommo::SkyIslands& sky = *terrain_->sky();
+  int moved = 0;
+  for (const nanommo::SkyIsland& island : sky.islands()) {
+    const float top = *sky.Top(island.x, island.z);
+    moved += std::abs(renderer_->LiftAt({island.x, top, island.z})) > 0.5f;
+    EXPECT_EQ(renderer_->LiftAt({island.x, top + 25.0f, island.z}), 0.0f);
+    const auto fly = [&](Vector3 from, Vector3 step) {
+      float last = renderer_->LiftAt(from);
+      for (int i = 0; i < 400; ++i) {
+        from = Vector3Add(from, step);
+        const float now = renderer_->LiftAt(from);
+        EXPECT_LT(std::abs(now - last), 0.08f) << from.x << ", " << from.y;
+        last = now;
+      }
+    };
+    fly({island.x, top, island.z}, {0.0f, 0.1f, 0.0f});
+    fly({island.x, island.height + 1.0f, island.z}, {0.2f, 0.0f, 0.0f});
+    fly({island.x, island.height - 0.5f, island.z}, {0.0f, 0.0f, -0.2f});
+  }
+  EXPECT_GT(moved, 2);
 }
 
 class Hurt : public testing::Test {

@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package nanommo.campus;
 
+import "common/content/castle.proto";
+
 // UTC.
 message Time {
   uint32 hour = 1;
@@ -43,23 +45,24 @@ message TowerLook {
   float cut = 2;
 }
 
-// Regular polygon with a wall per side and a ring of columns. Meters.
+// Regular polygon with a wall per side, a ring of columns and a dome on them.
+// Meters.
 message Room {
   uint32 sides = 1;
   float size = 2;
-  float wall_height = 3;
+  reserved 3;
+  reserved "wall_height";
   float wall_thickness = 4;
   uint32 columns = 5;
   float ring = 6;
   float column_thickness = 7;
+  // Also the height of the walls.
   float column_height = 8;
-}
-
-// 0xRRGGBBAA.
-message RoomLook {
-  uint32 wall = 1;
-  uint32 floor = 2;
-  uint32 column = 3;
+  // Height of the ring of windows between the columns and the dome.
+  float drum_height = 9;
+  float dome_height = 10;
+  // Radius of the opening at the top of the dome.
+  float oculus = 11;
 }
 
 message Campus {
@@ -72,7 +75,7 @@ message Campus {
   // Length of the lobby phase before `minutes` starts. 0 for none.
   uint32 lobby_minutes = 7;
   Room lobby = 8;
-  RoomLook lobby_look = 9;
+  castle.Look lobby_look = 9;
   // Level that gives all players their health and extra damage on the field and
   // in the lobbies. 0 for each player's level.
   uint32 level = 10;

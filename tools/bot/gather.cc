@@ -64,4 +64,13 @@ std::optional<Place> Gathering::Next(uint32_t you, Position at) {
   return place;
 }
 
+uint32_t Gathering::Lying(uint32_t item, Position at) const {
+  for (const auto& [id, drop] : drops_.all()) {
+    if (drop.item.stack().item() == item && Away(at, drop) <= kPromptReach) {
+      return id;
+    }
+  }
+  return 0;
+}
+
 }  // namespace nanommo

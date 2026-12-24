@@ -175,7 +175,7 @@ float BobOf(const SkyIsland& island, float seconds) {
   if (island.bob <= 0.0f) {
     return 0.0f;
   }
-  const float period = 13.0f + static_cast<float>(island.seed % 7);
+  const float period = 26.0f + 2.0f * static_cast<float>(island.seed % 7);
   return island.bob * std::sin(2.0f * PI * seconds / period +
                                static_cast<float>(island.seed));
 }
@@ -519,6 +519,41 @@ float SkyLand::LiftAt(float x, float z) const {
         return std::hypot(island.x - x, island.z - z);
       });
   return Lift(static_cast<int>(nearest - islands.begin()));
+}
+
+float SkyLand::Carry(Vector3 at) const {
+  // Meters.
+  constexpr float kFades = 3.0f;
+  constexpr float kEnds = 20.0f;
+  // Level of the turf at the edge, under SkyIsland::height.
+  constexpr float kRim = 0.9f;
+  float lifts = 0.0f;
+  float weights = 0.0f;
+  for (int k = 0; k < std::ssize(sky_.islands()); ++k) {
+    const float out = sky_.Out(k, at.x, at.z);
+    const float rim = sky_.islands()[k].height - kRim;
+    const float top = out <= 0.0f ? sky_.Top(at.x, at.z).value_or(rim) : rim;
+    const float under =
+        out <= 0.0f ? sky_.Underside(at.x, at.z).value_or(rim) : rim;
+    const float away = std::hypot(std::max(out, 0.0f),
+                                  std::max({at.y - top, under - at.y, 0.0f}));
+    const float gone =
+        std::clamp((away - kFades) / (kEnds - kFades), 0.0f, 1.0f);
+    const float share = 1.0f - gone * gone * (3.0f - 2.0f * gone);
+    // By inverse distance, which blends from one island to the next.
+    const float weight = 1.0f / (away * away + 1e-4f);
+    lifts += weight * share * Lift(k);
+    weights += weight;
+  }
+  return lifts / weights;
+}
+
+std::vector<float> SkyLand::Lifts() const {
+  std::vector<float> lifts;
+  for (int k = 0; k < std::ssize(sky_.islands()); ++k) {
+    lifts.push_back(Lift(k));
+  }
+  return lifts;
 }
 
 // UnloadModel leaves the shader alone.

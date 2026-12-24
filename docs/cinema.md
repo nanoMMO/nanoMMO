@@ -35,7 +35,7 @@ a land, a length and a camera.
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
 | `patches` | corrupted ground, with a place, a `radius`, `fog`, and the times `spreads_at` and `spread_at` between which it grows |
-| `lobby` | the room in which a faction waits for a battle in Campus Martius |
+| `lobby` | the hall in which a faction waits for a battle in Campus Martius, with the flags of `lobby_faction` |
 
 - A `sky` can set a time of day and weather as the server sends them (see
   [Day and night](graphics.md#day-and-night)). `day` is the start time and `days` the rate in days per

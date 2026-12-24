@@ -249,8 +249,10 @@ the height above the sea would make an island a bare summit. As in a castle, the
 player who logs out on an island comes back on the land below.
 
 `SkyIslands::Top`, `Underside` and `At` give the top, the rock below and the index of the island at a
-place, without a value where the sky is open. The bob of a small island is left to the client and is at
-most half a meter in the game's lands, and its floor stays at rest.
+place, without a value where the sky is open. An island drifts up and down by its `bob`, up to 3 m in the
+game's lands, over 26 to 38 seconds. The server and the client's movement keep the islands at rest, and
+the renderer moves what it draws. Its copy of the terrain follows the drift (`Terrain::set_drift`), and
+`SkyLand::Carry` gives a player on an island the whole offset, which fades out over 20 m for a flyer.
 
 An island hangs too high to shelter what's under it. `Storeys::Top` and `Terrain::Top` take the height that
 is asked from and leave out roofs and floors more than 30 m above it (`Storeys::kShelter`), which keeps the

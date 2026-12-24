@@ -71,20 +71,18 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const TargetFace& face);
 
 inline constexpr float kMemberWide = 214.0f;
-inline constexpr float kMember = 50.0f;
-inline constexpr float kMemberSmall = 36.0f;
+inline constexpr float kMember = 36.0f;
 
 struct MemberFace {
   std::string name;
   float share = 1.0f;
   bool leader = false;
+  /// Of the hood.
   ImU32 cloth = 0;
   uint32_t seed = 0;
 };
 
-/// small leaves out the cloak.
-void DrawMember(ImDrawList* draw, ImVec2 at, bool small,
-                const MemberFace& face);
+void DrawMember(ImDrawList* draw, ImVec2 at, const MemberFace& face);
 
 inline constexpr ImVec2 kHood{50.0f, 52.0f};
 

@@ -17,6 +17,7 @@
 #include "client/i18n/translations.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
@@ -159,7 +160,7 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
   const float middle = (min.x + max.x) / 2.0f;
   const float half = (max.x - min.x) / 2.0f - Ui(14.0f);
   const float line = (min.y + max.y) / 2.0f;
-  looks::Block(draw, min, max, 280);
+  looks::Dusk(min, max, 0.7f);
   ImFont* bold = GetFonts().bold;
   for (int degrees = 0; degrees < 360; degrees += 15) {
     const std::optional<float> at =
@@ -170,13 +171,16 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
     const float x = std::round(middle + Drum(*at) * half);
     if (degrees % 45 == 0) {
       const bool cardinal = degrees % 90 == 0;
-      looks::WriteMiddle(draw, bold, Ui(cardinal ? 19.0f : 15.0f), {x, line},
-                         cardinal ? looks::kBone : looks::kWaiting,
+      looks::WriteMiddle(draw, bold,
+                         Ui(degrees == 0 ? 24.0f
+                            : cardinal   ? 19.0f
+                                         : 15.0f),
+                         {x, line}, cardinal ? looks::kChalk : looks::kDust,
                          Tr("compass", kPoints[degrees / 45]));
     } else {
       const float wide = Ui(1.2f);
       draw->AddRectFilled({x - wide, max.y - Ui(9.0f)},
-                          {x + wide, max.y - Ui(3.0f)}, looks::kWaiting);
+                          {x + wide, max.y - Ui(3.0f)}, looks::kDust);
     }
   }
   const CompassMark* nearest = nullptr;
@@ -210,7 +214,7 @@ void DrawCompass(float heading, const std::vector<CompassMark>& marks,
                     looks::kBone, looks::kInk, Ui(3.0f), distance);
   }
   looks::Wedge(draw, {middle, min.y - Ui(7.0f)}, {middle, min.y + Ui(6.0f)},
-               Ui(6.0f), looks::kRed);
+               Ui(6.0f), looks::kVermilion);
 }
 
 }  // namespace nanommo

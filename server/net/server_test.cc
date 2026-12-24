@@ -806,7 +806,7 @@ TEST_F(ServerTest, CampusMartiusCountsEachFactionsKills) {
   swing.set_target_player(bob_);
   alice.Send(swing);
   const std::string killed =
-      absl::StrCat(names_[alice_], " killed ", names_[bob_], ".");
+      "A fighter of Concordia killed a fighter of Fortuna.";
   ASSERT_TRUE(RunUntil([&] {
     return !bob.notices().empty() && bob.notices().back() == killed &&
            !alice.notices().empty() && alice.notices().back() == killed;

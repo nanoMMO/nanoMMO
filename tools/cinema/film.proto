@@ -229,6 +229,8 @@ message Shot {
   repeated Patch patches = 20;
   // With the room in which a faction waits for a battle.
   bool lobby = 21;
+  // Id of the faction whose flags the room has. The first by default.
+  uint32 lobby_faction = 22;
 }
 
 message Film {

@@ -26,11 +26,13 @@ bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
                           const protocol::World& world, const Box& hotbar,
                           float dash);
 
-/// For a monster or a duel opponent.
+/// For a monster or a duel opponent. With `factions`, a player has the name of
+/// their faction.
 bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
                      uint32_t target_player, const Box& place,
                      const MonsterTable& monsters,
-                     const std::map<uint32_t, Telegraph>& telegraphs);
+                     const std::map<uint32_t, Telegraph>& telegraphs,
+                     const std::map<uint32_t, factions::Faction>* factions);
 
 }  // namespace nanommo
 

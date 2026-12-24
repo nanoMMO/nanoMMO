@@ -2750,8 +2750,14 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
       if (field_ != nullptr) {
         field_->Score(killer.faction, Field::kKillScore);
       }
-      const Sentence killed =
-          Msg("$0 killed $1.", Name(killer.name), Name(player.name));
+      const auto side = [this](uint32_t number) {
+        const auto faction = content_->factions.find(number);
+        return faction != content_->factions.end() ? Of(faction->second)
+                                                   : Name("");
+      };
+      // Without names, as over their heads.
+      const Sentence killed = Msg("A fighter of $0 killed a fighter of $1.",
+                                  side(killer.faction), side(player.faction));
       for (const auto& [other, them] : players_) {
         Tell(other, killed, protocol::CHANNEL_LAND);
       }

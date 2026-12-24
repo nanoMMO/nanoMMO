@@ -208,6 +208,9 @@ class Renderer {
   void Empty();
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
+  /// Stands a room in the land, until set_terrain() or nullptr.
+  void set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks = {});
+  bool has_hall() const { return hall_; }
   /// Sets the cubes and the knots of the land's gates, until set_terrain().
   void set_gates();
   /// Empty without set_gates().
@@ -217,7 +220,7 @@ class Renderer {
   void set_swallowed(bool swallowed);
 
   const std::vector<LyingDrop>& drops() const { return drops_; }
-  void set_drops(std::vector<LyingDrop> drops) { drops_ = std::move(drops); }
+  void set_drops(std::vector<LyingDrop> drops);
   const DropModels& drop_models() const { return *drop_models_; }
 
   /// Point lights in addition to the land's.
@@ -242,6 +245,9 @@ class Renderer {
   const Work& work() const { return work_; }
 
   const std::vector<Figure>& figures() const { return figures_; }
+  /// Offset of a floating island on the move, for a body at `at` in the game's
+  /// terrain, where the islands are at rest. figures() have theirs.
+  float LiftAt(Vector3 at) const;
   /// Share of the view from above, [0, 1], by the height of the camera over the
   /// ground. 0 in a land without floating islands.
   float Aloft() const;
@@ -396,8 +402,6 @@ class Renderer {
   /// further than kDetailFar are drawn from far_land_ and left out.
   std::vector<std::pair<float, const Chunk*>> DrawFarLand(
       const Matrix& view_projection, const Atmosphere& atmosphere) const;
-  /// Offset of a floating island that moves, for what stands on it at `at`.
-  float LiftUnder(Vector3 at) const;
   /// `atmosphere` is that of the land, which the shader keeps afterwards.
   void DrawIslands(const Matrix& view_projection,
                    const Atmosphere& atmosphere) const;
@@ -429,6 +433,8 @@ class Renderer {
   std::vector<TaperFlame> flames_;
   std::vector<PointLight> flame_lights_;
   std::vector<Bulk> bulks_;
+  /// Of the land, before those of a hall.
+  std::size_t land_bulks_ = 0;
   std::vector<PointLight> window_lights_;
   std::vector<Cube> stones_;
   std::vector<PointLight> lamps_;
@@ -546,6 +552,8 @@ class Renderer {
   /// Middle of the falling water of each.
   std::vector<Vector3> fountains_;
   std::unique_ptr<Castle> castle_;
+  /// Whether castle_ is from set_hall().
+  bool hall_ = false;
   float indoors_ = 0.0f;
   /// Lowest and highest y of the player's current storey.
   Vector2 storey_{};

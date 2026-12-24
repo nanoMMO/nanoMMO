@@ -269,8 +269,11 @@ vec3 FromBelow() {
 
 void main() {
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
+  // From high up the sea goes on to the horizon, where haze takes it.
+  float off = distance(world.xz, eye.xz);
+  fog = mix(fog, 1.0 - exp(-pow(off / 2600.0, 1.4)), above);
   // Into the sky at the edge of the sea, wherever the fog ends.
-  fog = max(fog, smoothstep(reach - 30.0, reach, distance(world.xz, eye.xz)));
+  fog = max(fog, smoothstep(reach - max(30.0, 0.4 * reach * above), reach, off));
   if (heatPass > 0.0) {
     // Less of it far away, where a wobble of a pixel or two flickers.
     float t = seconds;

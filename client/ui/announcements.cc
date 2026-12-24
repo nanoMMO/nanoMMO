@@ -168,6 +168,8 @@ void Announcements::Draw(ImVec2 corner) {
   Set("seconds", &seconds, SHADER_UNIFORM_FLOAT);
   Set("mist", mist.data(), SHADER_UNIFORM_VEC2);
   Set("drawn", &drawn, SHADER_UNIFORM_FLOAT);
+  const float below = corner.y > 0.0f ? 1.0f : 0.0f;
+  Set("below", &below, SHADER_UNIFORM_FLOAT);
   Set("smoke", kSmoke.data(), SHADER_UNIFORM_VEC3);
   Set("chalk", kChalk.data(), SHADER_UNIFORM_VEC3);
 

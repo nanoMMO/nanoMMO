@@ -79,3 +79,37 @@ TEST(CrossingScene, StandsWherePlayersCannotWalk) {
   }
   EXPECT_GT(low, 100);
 }
+
+TEST(CrossingScene, SwingsTheBannersClearOfTheirPosts) {
+  constexpr float kStrongest = 1.4f * (0.25f + 0.22f * 6.0f);
+  constexpr float kPost = 0.09f;
+  const nanommo::world::Land meadows = nanommo::LandOf(World(), 0);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), 0));
+  const auto footprints = nanommo::FootprintsOf(meadows);
+  int banners = 0;
+  for (const nanommo::Raised& piece :
+       nanommo::RaiseCrossing(terrain, meadows).pieces) {
+    for (const nanommo::HungLine& line : piece.parts.lines) {
+      const auto post = std::ranges::find_if(
+          footprints, [&line](const nanommo::Footprint& foot) {
+            return foot.half_x < 0.5f &&
+                   std::hypot(foot.x - line.from.x, foot.z - line.from.z) <
+                       1.0f;
+          });
+      if (post == footprints.end()) {
+        continue;
+      }
+      const Vector2 out = {line.from.x - post->x, line.from.z - post->z};
+      const float reach = std::hypot(out.x, out.y);
+      ++banners;
+      for (const nanommo::Face& face : line.faces) {
+        for (const Vector3& at : {face.a, face.b, face.c}) {
+          const float off =
+              ((at.x - post->x) * out.x + (at.z - post->z) * out.y) / reach;
+          EXPECT_GT(off - line.slack * kStrongest, kPost);
+        }
+      }
+    }
+  }
+  EXPECT_EQ(banners, 2);
+}

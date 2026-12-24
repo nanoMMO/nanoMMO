@@ -83,24 +83,24 @@ BoundingBox Joined(const BoundingBox& a, const BoundingBox& b) {
 
 }  // namespace
 
-Castle::Castle(const castle::Castle& castle, const Terrain& terrain,
-               const Look& look)
+Castle::Castle(const castle::Castle& castle, const Look& look)
+    : Castle(ModelOf(castle, Storeys({PlanOf(castle).walk}), look),
+             castle.look(), castle.crag().height()) {}
+
+Castle::Castle(CastleModel model, const castle::Look& look, float courts)
     : shader_(LoadGlslFiles("castle.vert", "castle.frag")),
       noise_(Noise()),
       material_(LoadMaterialDefault()) {
   material_.shader = shader_;
   material_.maps[MATERIAL_MAP_METALNESS].texture = noise_;
-  const Storeys storeys({PlanOf(castle).walk});
-  const float courts = castle.crag().height();
   SetShaderValue(shader_, GetShaderLocation(shader_, "courts"), &courts,
                  SHADER_UNIFORM_FLOAT);
-  const Vector4 moss = ColorNormalize(GetColor(castle.look().moss()));
+  const Vector4 moss = ColorNormalize(GetColor(look.moss()));
   SetShaderValue(shader_, GetShaderLocation(shader_, "mossTint"), &moss,
                  SHADER_UNIFORM_VEC3);
   SetShaderValue(shader_, GetShaderLocation(shader_, "torchTint"), &kTorch,
                  SHADER_UNIFORM_VEC3);
 
-  CastleModel model = ModelOf(castle, storeys, look);
   for (const CastleModel::Part& part : model.parts) {
     Keep(part);
   }
@@ -218,7 +218,7 @@ void Castle::Lights(Vector3 at, float indoors, Vector2 storey, float lamplight,
     }
     const float shine =
         kShine * share * lamp.power *
-        (1.0f + 0.08f * std::sin(9.0f * clock + 3.0f * lamp.at.x + lamp.at.z));
+        (1.0f + 0.03f * std::sin(3.0f * clock + 3.0f * lamp.at.x + lamp.at.z));
     lights.push_back(
         {.at = lamp.at,
          .color = {shine * kTorch.x, shine * kTorch.y, shine * kTorch.z},

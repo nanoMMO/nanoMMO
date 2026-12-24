@@ -2,6 +2,14 @@ syntax = "proto3";
 
 package nanommo.factions;
 
+// Drawn on the faction's flags and over its fighters.
+enum Emblem {
+  EMBLEM_NONE = 0;
+  EMBLEM_OLIVE = 1;
+  EMBLEM_WHEEL = 2;
+  EMBLEM_LAUREL = 3;
+}
+
 message Faction {
   // From 1. Stored in saves, not to be reused.
   uint32 id = 1;
@@ -10,6 +18,7 @@ message Faction {
   uint32 color = 3;
   // Npcs.kinds id.
   uint32 herald = 4;
+  Emblem emblem = 5;
 }
 
 message Factions {

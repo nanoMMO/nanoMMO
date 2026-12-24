@@ -63,11 +63,11 @@ std::vector<float> PhasesOf(const MonsterTable& monsters, uint32_t kind) {
 }
 
 void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
-                 const Box& place, float from) {
+                 const Box& place) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const float width = std::min(Ui(kWidth), place.max.x - place.min.x);
   const float left = (place.min.x + place.max.x - width) / 2.0f;
-  const float top = from > 0.0f ? from : place.min.y;
+  const float top = place.min.y;
   looks::DrawTarget(draw, {left, top}, {left + width, top + Ui(kHeight)},
                     {.name = boss.name,
                      .level = static_cast<int>(boss.level),
