@@ -4,6 +4,7 @@
 #include <array>
 #include <memory>
 #include <set>
+#include <vector>
 
 #include "absl/status/statusor.h"
 #include "gtest/gtest.h"
