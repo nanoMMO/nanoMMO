@@ -226,10 +226,13 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   world alone, since the interface is drawn after it.
 - A pixel that's far past white is mixed up to halfway to white, which gives a fire, the sun and a bolt a
   pale core in a colored glow.
-- A heavy blow jolts the frame (`Renderer::Jolt`). A hit that takes a tenth or more of the player's
-  health, or a boss's special landing within 30 m of the camera, darkens the edges of the screen
+- A heavy blow jolts the frame (`Renderer::Jolt`). A hit that takes a quarter or more of the player's
+  health, or the special of a boss that lands within 2 m of them, darkens the edges of the screen
   towards a deep red and pulls red and blue apart from the middle outwards, by up to 1.4% of the
-  frame at its corners, fading out over 0.45 s. The Heavy blows setting scales it, down to off.
+  frame at its corners, fading out over 0.45 s. The Heavy blows setting scales it down to off, together
+  with the shake of the camera ([Moves and fx](figures.md#moves-and-fx)).
+- The front of a `SHOCK` bends what is behind it by up to 1.5% of the frame, less for other players in a
+  crowd.
 - FXAA (Timothy Lottes' fast approximate anti-aliasing) is the last pass. The frame and its bloom go
   into an eight-bit picture at screen size, and a shader finds each edge's direction from the
   brightness around a pixel and blends along it.
@@ -243,6 +246,6 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
 | Soft light (the haze and the lights of fires, windows, gates and fireflies) | on, and off on phones and in the browser |
 | Reflections (the land and the figures in the water) | on, and off on phones and in the browser |
 | [Grass](scenery.md#grass) (Off, Low, Medium or High) | High, and Low on phones and in the browser |
-| Heavy blows (the dark edges and split colours of a heavy blow) | 100% |
+| Heavy blows (the dark edges and split colors of a heavy blow, and the camera shake of skills) | 100% |
 
 The client keeps them with the sound settings in `settings.txtpb` (see [Music](sound.md#music)).
