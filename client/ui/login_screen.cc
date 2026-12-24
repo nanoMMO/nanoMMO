@@ -65,6 +65,7 @@ constexpr float kTurnPerPixel = 0.012f;
 
 // Seconds between refreshes of the world list.
 constexpr double kRelist = 5.0;
+constexpr double kLookAgain = 2.0;
 
 // Seconds for a step to fade in.
 constexpr float kFadeIn = 0.25f;
@@ -658,7 +659,9 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
   ImGui::Begin(kColumn, nullptr, kBare);
   std::optional<protocol::LoginRequest> request;
   if (!lost_.empty()) {
-    BuildLost();
+    request = BuildLost();
+  } else if (outdated()) {
+    request = BuildOutdated();
   } else {
     ImGui::BeginDisabled(connecting_);
     switch (step_) {
@@ -693,6 +696,9 @@ std::optional<protocol::LoginRequest> LoginScreen::Build() {
 }
 
 void LoginScreen::ShowError(std::string error, About about) {
+  if (!lost_.empty() && about == About::kServer) {
+    restarting_ = true;
+  }
   // The refresh in the background repeats an error.
   if (!error.empty() && error_.empty()) {
     refocus_ = true;
@@ -722,6 +728,11 @@ void LoginScreen::LogOut() {
   GoTo(Step::kAccount);
 }
 
+void LoginScreen::LeaveServer() {
+  server_version_.clear();
+  LogOut();
+}
+
 void LoginScreen::GoBack() {
   if (ImGui::GetIO().WantTextInput || connecting_ || !lost_.empty()) {
     return;
@@ -729,6 +740,10 @@ void LoginScreen::GoBack() {
   if (question_) {
     answer_ = Answer::kCancel;
     question_.reset();
+    return;
+  }
+  if (outdated()) {
+    LeaveServer();
     return;
   }
   if (deleting_) {
@@ -820,7 +835,33 @@ void LoginScreen::Pick(uint32_t character) {
   error_.clear();
 }
 
+void LoginScreen::ShowLost(std::string lost) {
+  lost_ = std::move(lost);
+  restarting_ = back_up_ = false;
+  played_ = picked_;
+  listed_at_ = -kRelist;
+}
+
+void LoginScreen::FindWorldAgain() {
+  const auto listed =
+      std::ranges::find(worlds_, world_->name(), &protocol::WorldListing::name);
+  if (listed == worlds_.end()) {
+    restarting_ = true;
+  } else if (listed->content() != content_) {
+    lost_.clear();
+    GoTo(Step::kWorlds);
+  } else {
+    back_up_ = restarting_ && picked_ == played_;
+  }
+}
+
+bool LoginScreen::outdated() const {
+  return (!server_version_.empty() && !Compatible(kVersion, server_version_)) ||
+         (!worlds_.empty() && Open().empty());
+}
+
 void LoginScreen::Show(const protocol::LoginReply& reply) {
+  server_version_ = reply.version();
   // Login servers before 0.96.0 send no `why`, but English text in `error`.
   if (reply.ok()) {
     ShowError("");
@@ -830,6 +871,7 @@ void LoginScreen::Show(const protocol::LoginReply& reply) {
     ShowError(reply.error(), AboutOf(reply.error()));
   }
   if (reply.session().empty()) {
+    lost_.clear();
     if (step_ != Step::kAccount) {
       const std::string error = std::exchange(error_, "");
       LogOut();
@@ -886,6 +928,9 @@ void LoginScreen::Show(const protocol::LoginReply& reply) {
   // The last character of the world was deleted.
   if (step_ == Step::kCharacters && here.empty()) {
     StartCreating();
+  }
+  if (!lost_.empty() && world_ && reply.ok()) {
+    FindWorldAgain();
   }
 }
 
@@ -1092,13 +1137,61 @@ void LoginScreen::BuildQuestion() {
   }
 }
 
-void LoginScreen::BuildLost() {
+std::optional<protocol::LoginRequest> LoginScreen::BuildLost() {
   Line(GetFonts().text, kText, kChalk,
        absl::StrCat(ICON_FA_LINK_SLASH " ", lost_));
+  if (restarting_ && world_) {
+    Space(8.0f);
+    // Translators: $0 is a world and $1 a character, both by name.
+    Line(GetFonts().text, kText, kAsh,
+         absl::Substitute(
+             Tr("$0 is restarting. $1 goes back in as soon as it's up."),
+             world_->name(), character_name()));
+  }
   Space(24.0f);
   if (MainButton("##continue", Tr("Continue")) || EnterPressed()) {
     lost_.clear();
+    return std::nullopt;
   }
+  if (session_.empty() || !world_) {
+    return std::nullopt;
+  }
+  if (back_up_ && !connecting_) {
+    lost_.clear();
+    error_.clear();
+    protocol::LoginRequest request = WithSession();
+    request.set_enter(true);
+    request.set_character(played_);
+    return request;
+  }
+  return Refresh(kLookAgain) ? std::optional(WithSession()) : std::nullopt;
+}
+
+std::optional<protocol::LoginRequest> LoginScreen::BuildOutdated() {
+  Heading(Tr("Out of step with the servers"));
+  std::string apart = Tr("The servers have another version of the game.");
+  if (!server_version_.empty() && server_version_ != kVersion) {
+    // Translators: Both are versions, such as 0.119.0.
+    apart = absl::Substitute(
+        Tr("The servers have version $0, and this client is $1."),
+        server_version_, kVersion);
+  }
+  Line(GetFonts().text, kText, kAsh, apart);
+  Space(8.0f);
+  Line(GetFonts().text, kText, kChalk,
+       OnThePage() ? Tr("Reload the page to get the newest client.")
+                   : Tr("Get the newest client to play here."));
+  Space(24.0f);
+  if (MainButton("##newest", OnThePage() ? Tr("Reload") : Tr("Download"))) {
+    GetNewestClient();
+  }
+  Links links;
+  if (links.Add("##log-out", Tr("Back"))) {
+    LeaveServer();
+    return std::nullopt;
+  }
+  return !session_.empty() && Refresh(kRelist) ? std::optional(WithSession())
+                                               : std::nullopt;
 }
 
 std::vector<LoginScreen::Entry> LoginScreen::Entries() const {
@@ -1119,9 +1212,9 @@ std::vector<LoginScreen::Entry> LoginScreen::Entries() const {
   return entries;
 }
 
-bool LoginScreen::Refresh() {
+bool LoginScreen::Refresh(double every) {
   const double now = ImGui::GetTime();
-  const bool due = !connecting_ && now - listed_at_ >= kRelist;
+  const bool due = !connecting_ && now - listed_at_ >= every;
   if (!due && !ImGui::IsKeyPressed(ImGuiKey_F5)) {
     return false;
   }
@@ -1168,7 +1261,7 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
       playing = absl::Substitute(TrN("$0 playing", "$0 playing", world.players),
                                  world.players);
       if (!world.matches) {
-        playing += absl::StrCat(", ", Tr("other content"));
+        playing += absl::StrCat(", ", Tr("another version"));
       }
     }
     looks::SayRight(draw, GetFonts().text, Ui(kSmall),
@@ -1202,15 +1295,15 @@ std::optional<protocol::LoginRequest> LoginScreen::BuildWorlds() {
     if (listed == worlds_.end()) {
       ShowError(absl::Substitute(Tr("$0 is offline."), picked.name));
     } else if (!picked.matches) {
-      ShowError(absl::Substitute(Tr("$0 has other content than this client, so "
-                                    "they can't play together."),
-                                 picked.name));
+      ShowError(absl::Substitute(
+          Tr("$0 has another version of the game than this client."),
+          picked.name));
     } else {
       GoIn(*listed);
       return std::nullopt;
     }
   }
-  if (!Refresh()) {
+  if (!Refresh(kRelist)) {
     return std::nullopt;
   }
   return WithSession();

@@ -70,6 +70,15 @@ Patterns, and ours holds functions to call in place of events.
   with "Lost the connection to the server." and a Continue button in place of its step, which stays as
   the player left it and comes back with Continue. Until 0.118.22 it was a line of red text in the
   login panel.
+- From there the client asks for the list of worlds each 2 s (`LoginScreen::ShowLost`). Once the world is
+  missing from it, or the login server doesn't answer, the screen says that the world is restarting, and the
+  client goes back in with the same character as soon as the world is listed again. A world that stayed on
+  the list has dropped this player alone, who goes on with Continue. This keeps two clients of one character
+  from throwing each other out in turns.
+- A client that can't play with the servers says so and offers the newest one, which is a reload of the page
+  in a browser and the downloads elsewhere (`LoginScreen::outdated`). It tells by the `version` in
+  `LoginReply`, which has to agree in major and minor, and by the content of the worlds, if none of them has
+  the client's. The list goes on being asked for, and the notice goes once a world fits.
 
 | After a login, with | The next step is |
 |---|---|
