@@ -50,7 +50,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `whole.vert`, `shade.frag` | The shadows that clouds and floating islands cast on the land | `client/scenery/sky.cc` |
 | `weather.vert`, `weather.frag` | Rain, ash and sparks | `client/scenery/weather.cc` |
 | `sea.vert`, `sea.frag` | The sea, colored by its depth | `client/scenery/sea.cc` |
-| `fall.vert`, `fall.frag`, `spill.vert`, `spill.frag` | Waterfalls, and the water of fountains | `client/scenery/falls.cc`, `spills.cc` |
+| `fall.vert`, `fall.frag` with `fall.glsl`, `spill.vert`, `spill.frag` | Waterfalls, and the water of fountains | `client/scenery/falls.cc`, `spills.cc` |
 | `grass.vert`, `grass.frag`, `plants.vert`, `plants.frag` | Blades of grass, and the undergrowth | `client/scenery/grass.cc`, `undergrowth.cc` |
 | `castle.vert`, `castle.frag` | Castles, whose walls take their stones from `masonry.glsl` | `client/scenery/castle/castle.cc` |
 | `knot.vert`, `knot.frag` | The magic of a gate | `client/scenery/knots.cc` |
@@ -153,14 +153,16 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   in patches where the water is 0.3 to 1.5 m deep, some of them in bloom. `WaterAt` works out the height
   and the slope of the water under each as the shader does, which keeps them on the waves. A wader
   pushes them aside and they drift back, while a passing ring rocks them. The Meadows' lake has them.
-- The stream of a fall ([Falls](island.md#falls)) is a sheet (`Falls`, `client/scenery/falls.h`),
-  laid 8 cm over the ground across the hill's top from up to 12 m behind the lip, and falling from
-  the lip in the curve of a stream that leaves it at 1.8 m a second, 0.35 m clear of the cliff's
-  triangles and leaning out ahead of where they would push it. Its shader (`fall.frag`) streaks it
-  along the flow by how long the water takes to come to each point, so the streaks move as fast as
-  the water does, slowly on top and stretching long as it speeds down the fall. Water runs clear
-  with white foam, more of it lower down, and lava and ooze glow under plates of crust that the fall
-  tears apart, in the colours of the land's sea.
+- The stream of a fall ([Falls](island.md#falls)) is a sheet on the hill's top, 12 cm over the ground
+  from up to 12 m behind the lip (`Falls`, `client/scenery/falls.h`). The fall is a closed body around
+  the arc of its middle, 0.42 of its width deep, which fills out over the first 1.6 m and spreads into
+  foam over the last 1.3 m.
+- `Strands` in `fall.glsl` gives the ridges and the clumps of water that come down them. `fall.vert`
+  moves the body in and out along its normals by it, and `fall.frag` turns the normal by its slope,
+  shades the furrows and puts strokes of foam on the ridges.
+- The strokes move along the flow by how long the water takes to come to each point, which stretches
+  them as the water speeds down the fall. Lava and ooze glow under plates of crust that the fall tears
+  apart, in the colors of the land's sea.
 - Where a fall's stream goes in, it drops a ring on its pool each 0.3 s, as wading does, and the
   weather draws drops and puffs of mist off water, and sparks off lava and ooze, with the weather
   turned off too. A fall of lava or ooze lights its cliff and its pool with a point light reaching
