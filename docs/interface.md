@@ -171,9 +171,8 @@ events have windows over the world as well.
 - Drops show the names of the items over them (`client/ui/drop_names.cc`), for the player's own within
   6 m and for the one under the mouse, up to eight. Names that would overlap move up, with a thin line
   down to their item.
-- With drops in reach, a line over the player's health shows F, "Pick up" and what it takes, up to three
-  kinds with equal ones added up. A click on the line does what the key does. On a phone it is a plate
-  over the player's health to tap.
+- A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
+  takes the key.
 - Your health is over the hotbar, with its number large at the left, and your experience is a thin line
   along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
   its bar, with marks where its phases change. The party's rows have the names, with a bar under those

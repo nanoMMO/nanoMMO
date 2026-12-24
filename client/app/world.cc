@@ -539,13 +539,12 @@ void App::Touch(int terminal) {
   glass_.Touch(terminal, {own.x(), own.z()});
 }
 
-void App::PickUp(bool clicked) {
+void App::PickUp(bool all) {
   if (now_.dead) {
     fetching_ = 0;
     return;
   }
-  if (!now_.reached.empty() &&
-      (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+  if (all && !now_.reached.empty()) {
     now_.pick_up.emplace().set_pick_up_all(true);
     return;
   }

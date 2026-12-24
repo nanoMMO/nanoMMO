@@ -34,9 +34,8 @@ class Threshold {
   /// Gives up a gate that isn't in reach.
   void Cancel() { wanted_.reset(); }
 
-  /// Index of the land behind the gate in reach. Loot in reach comes first,
-  /// since both take the same key.
-  std::optional<int> Offered(bool loot) const;
+  /// Index of the land behind the gate in reach.
+  std::optional<int> Offered() const;
 
   /// From the start of kTaking until the player is in another land or refused.
   bool taken() const { return taken_.has_value(); }

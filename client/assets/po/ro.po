@@ -713,17 +713,6 @@ msgstr "Numele ei"
 msgid "Design"
 msgstr "Creare"
 
-#: client/ui/drop_names.cc
-msgid "$0 more"
-msgid_plural "$0 more"
-msgstr[0] "încă $0"
-msgstr[1] "încă $0"
-msgstr[2] "încă $0"
-
-#: client/ui/drop_names.cc
-msgid "Pick up"
-msgstr "Ridicare"
-
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr "La luptă!"
@@ -5498,6 +5487,15 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "$0 more"
+#~ msgid_plural "$0 more"
+#~ msgstr[0] "încă $0"
+#~ msgstr[1] "încă $0"
+#~ msgstr[2] "încă $0"
+
+#~ msgid "Pick up"
+#~ msgstr "Ridicare"
 
 #~ msgid "The fight in Campus Martius has started, and I send nobody there until it opens again at $0 UTC."
 #~ msgstr "Lupta din Câmpul lui Marte a început, iar până la redeschidere, la ora $0 UTC, nu mai trimit pe nimeni acolo."

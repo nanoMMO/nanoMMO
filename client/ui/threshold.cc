@@ -36,8 +36,8 @@ std::optional<uint32_t> Threshold::Update(float seconds, int land, Place at,
              : std::nullopt;
 }
 
-std::optional<int> Threshold::Offered(bool loot) const {
-  return loot || taken_ ? std::nullopt : offer_;
+std::optional<int> Threshold::Offered() const {
+  return taken_ ? std::nullopt : offer_;
 }
 
 void Threshold::Ask(const Gate& gate) {
