@@ -12,6 +12,7 @@
 
 #include "client/platform/device.h"
 #include "client/platform/touch.h"
+#include "client/ui/looks/fight.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 
@@ -150,6 +151,17 @@ TEST(Layout, InCampusMartiusAPhonesBoardTakesTheCompasssPlace) {
   EXPECT_FALSE(battle.compass_shown);
   EXPECT_FLOAT_EQ(battle.board.min.y, field.compass.min.y);
   EXPECT_GT(battle.target_frame.min.y, field.target_frame.min.y);
+}
+
+TEST(Layout, ABossHasARowUnderTheTargetsAsWideAsIt) {
+  for (const bool mapped : {false, true}) {
+    const nanommo::Layout layout =
+        nanommo::LayOut({1920.0f, 1080.0f}, {}, false, 1.0f, false, mapped);
+    EXPECT_FLOAT_EQ(layout.boss_bar.min.x, layout.target_frame.min.x);
+    EXPECT_FLOAT_EQ(layout.boss_bar.max.x, layout.target_frame.max.x);
+    EXPECT_FLOAT_EQ(layout.boss_bar.min.y,
+                    layout.target_frame.min.y + nanommo::looks::kTargetRow);
+  }
 }
 
 TEST(Layout, APhonesBoardTakesTheRoomOfAHiddenMinimap) {

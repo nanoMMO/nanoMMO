@@ -136,7 +136,8 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
                      uint32_t target_player, const Box& place,
                      const MonsterTable& monsters,
                      const std::map<uint32_t, Telegraph>& telegraphs,
-                     const std::map<uint32_t, factions::Faction>* factions) {
+                     const std::map<uint32_t, factions::Faction>* factions,
+                     const Figure* boss, const Box& under) {
   const auto picked = std::ranges::find_if(figures, [&](const Figure& f) {
     return Picked(f, target, target_player);
   });
@@ -152,6 +153,7 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
   if (factions != nullptr && !picked->monster) {
     const auto side = factions->find(picked->faction);
     face.name = side != factions->end() ? NameOf(side->second) : "";
+    face.faction = side != factions->end() ? &side->second : nullptr;
   }
   if (picked->monster && picked->phase != 0) {
     face.phases = PhasesOf(monsters, picked->kind);
@@ -166,7 +168,12 @@ bool DrawTargetFrame(const std::vector<Figure>& figures, uint32_t target,
   BeginFrame("Target", min, max);
   ImDrawList* draw = ImGui::GetWindowDrawList();
   draw->PushClipRectFullScreen();
-  looks::DrawTarget(draw, min, max, face);
+  if (boss != nullptr) {
+    looks::DrawTargetOverBoss(draw, place, under, face,
+                              FaceOf(*boss, monsters));
+  } else {
+    looks::DrawTarget(draw, min, max, face);
+  }
   draw->PopClipRect();
   ImGui::SetCursorScreenPos(min);
   const bool clicked =
