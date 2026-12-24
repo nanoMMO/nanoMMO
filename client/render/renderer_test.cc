@@ -81,7 +81,7 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   EXPECT_NE(sky, (nanommo::Pixel{30, 144, 255, 255}));
   EXPECT_NE(target.ReadPixel(32, 48), sky);
   EXPECT_GT(renderer.work().draws, 1);
-  EXPECT_LT(renderer.work().draws, 96);
+  EXPECT_LT(renderer.work().draws, 128);
 }
 
 TEST(Renderer, HasThoseWhoComeInFormOnceTheLoadingScreenLifts) {

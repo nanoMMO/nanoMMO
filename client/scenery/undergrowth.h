@@ -116,8 +116,8 @@ class Undergrowth {
   int triangles() const { return triangles_; }
 
  private:
-  /// Of a plant from nearby, before the simpler one for afar.
-  static constexpr int kShapes = 3;
+  /// Of a plant, each with a simpler one for afar after them.
+  static constexpr int kShapes = 2;
   static constexpr int kBuffers = 3;
 
   /// Attributes of plants.vert.
@@ -138,8 +138,8 @@ class Undergrowth {
     bool bends = false;
     float tall = 0.0f;
     std::vector<float> colors;
-    std::array<Stretch, kShapes + 1> shapes;
-    std::array<std::vector<Instance>, kShapes + 1> shown;
+    std::array<Stretch, 2 * kShapes> shapes;
+    std::array<std::vector<Instance>, 2 * kShapes> shown;
   };
 
   struct Tile {

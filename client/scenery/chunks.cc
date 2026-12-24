@@ -534,4 +534,13 @@ bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,
   return std::ranges::none_of(past, [](int corners) { return corners == 8; });
 }
 
+Vector3 FocusOf(const Camera3D& camera) {
+  const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
+  const float far = Vector3Length(ahead);
+  const float reach = std::clamp(2.0f * kFocusReach - far, 0.0f, far);
+  return far > 0.0f
+             ? Vector3Add(camera.position, Vector3Scale(ahead, reach / far))
+             : camera.position;
+}
+
 }  // namespace nanommo

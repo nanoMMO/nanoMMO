@@ -1706,7 +1706,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - The shader reads the ground's height, normal and color from a texture with a texel per corner of the
   ground, on the same triangle that the ground draws. A blade starts from the ground's own color and
   runs to the color of its tip, which varies by patches.
-- Past 9 to 12 m, by the setting, blades shrink into the ground one by one as others grow wider, and
+- Past 7.5 to 10 m, by the setting, blades shrink into the ground one by one as others grow wider, and
   their color fades into the ground's. A blade is 5 triangles near the camera, 3 from there and 1 far
   off, and at least about a pixel wide, which keeps it from flickering.
 - The light, the clouds' shade, the shadow map, the light map of the fires and windows, the haze and the
@@ -1730,9 +1730,9 @@ The Grass setting has Off, Low, Medium and High.
 
 | Setting | Share of the blades | Thins out from | Ends at |
 |---|---|---|---|
-| Low, the default on phones and in the browser | 40% | 9 m | 40 m |
-| Medium | 70% | 11 m | 58 m |
-| High, the default on computers | 100% | 12 m | 78 m |
+| Low, the default on phones and in the browser | 40% | 7.5 m | 40 m |
+| Medium | 70% | 9 m | 58 m |
+| High, the default on computers | 100% | 10 m | 78 m |
 
 ## Corruption
 
@@ -1779,6 +1779,8 @@ round them. Some of the cells that stand out have a hairline of one cold color a
 
 ## Undergrowth
 
+![Ferns, lupins and mushrooms between the trees of the Meadows](screens/undergrowth.webp)
+
 What grows, lies and glows between the grass comes from the `plants` of a land's biome
 ([The world file](world.md#biomes)), and the client alone knows of it. It has no collision.
 
@@ -1786,7 +1788,7 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 |---|---|---|
 | What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, bridges, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
 | Where a kind grows | `Habitat` and `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
-| What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows three meshes of a kind from its shape in the world file, and a plainer one for afar |
+| What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows two meshes of a kind from its shape in the world file, each with a plainer one for afar |
 | Drawing | `Undergrowth`, `client/scenery/undergrowth.h` with `plants.vert` | Picks the plants in sight and draws those of a mesh together, as instances |
 
 - Drifts come from noise. `Habitat` samples the noise once for the height that leaves the share of the
@@ -1798,8 +1800,10 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
   place, the size, the turn and the color. Sharing them is the
   [Flyweight](https://gameprogrammingpatterns.com/flyweight.html) pattern of Game Programming Patterns,
   which the chapter explains with a forest drawn this way.
-- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last two
-  fifths of the distance that they show from.
+- Kinds that show from more than 36 m take their plainer mesh from 20 to 24 m away. Plants grow out of
+  the ground over the last two fifths of the distance that they show from. Grass and plants measure these
+  distances from the camera or from what it follows (`FocusOf` in `client/scenery/chunks.h`), whichever
+  is closer, which keeps the ground round the player the same while the camera turns.
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
   shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
   color times its `glow`, which the bloom spreads.
