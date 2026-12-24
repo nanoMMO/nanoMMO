@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
@@ -35,6 +36,7 @@
 #include "common/protocol/clock.h"
 #include "common/protocol/login_client.h"
 #include "common/protocol/nanommo.pb.h"
+#include "common/protocol/places.h"
 #include "common/protocol/settings.h"
 #include "common/protocol/tls.h"
 #include "common/protocol/version.h"
@@ -42,6 +44,7 @@
 #include "tools/bot/backoff.h"
 #include "tools/bot/bot.h"
 #include "tools/bot/bot_metrics.h"
+#include "tools/bot/escort.h"
 #include "tools/bot/factions.h"
 #include "tools/bot/town_commands.h"
 
@@ -86,6 +89,11 @@ constexpr float kBesideHerald = 2.5f;
 // Where the keeper stays, in centimeters.
 constexpr int32_t kKeeperX = -7850;
 constexpr int32_t kKeeperZ = -7350;
+
+// For the world to save the keeper's bag, before which nobody else can take
+// what the keeper dropped.
+constexpr auto kSaddleFor = std::chrono::seconds(60);
+constexpr int kSaddleTries = 2;
 
 constexpr auto kFoundAgain = std::chrono::seconds(30);
 // Invitations expire after a minute.
@@ -134,6 +142,22 @@ float FollowShare() {
                           &share)
              ? std::clamp(share, 0.0f, 1.0f)
              : 0.6f;
+}
+
+// Bots that fly beside the followed player at a time.
+uint32_t MostFlyers() {
+  uint32_t most = 0;
+  return absl::SimpleAtoi(nanommo::Setting("NANOMMO_TOWN_FLYERS", "6"), &most)
+             ? std::min(most, nanommo::kMostFlyers)
+             : 6;
+}
+
+// 0 if no mount has wings.
+uint32_t WingedMount(const nanommo::Content& content) {
+  const auto found = std::ranges::find_if(
+      content.items.by_id,
+      [](const auto& item) { return item.second.mount().has_wings(); });
+  return found != content.items.by_id.end() ? found->first : 0;
 }
 
 // Comma-separated.
@@ -263,7 +287,8 @@ class Swarm {
         timer_(io),
         report_(io),
         frame_(io),
-        random_(static_cast<uint32_t>(first)) {
+        random_(static_cast<uint32_t>(first)),
+        mount_(WingedMount(content)) {
     if (!town_.empty()) {
       // The keeper is first, and has to be in NANOMMO_GAME_MASTERS.
       if (!keeper_.empty()) {
@@ -612,6 +637,88 @@ class Swarm {
     }
   }
 
+  // Places in the wing of the followed player.
+  void Fly() {
+    std::vector<nanommo::Candidate> wing;
+    wing.reserve(bots_.size());
+    for (const auto& bot : bots_) {
+      wing.push_back(bot->Flyer());
+    }
+    nanommo::FillWing(wing, flyers_);
+    for (std::size_t i = 0; i < bots_.size(); ++i) {
+      bots_[i]->set_wing(wing[i].place);
+    }
+  }
+
+  // Gives mounts with wings to as many as fly, and more for those whose turn
+  // it is to go about. One at a time.
+  //
+  //   keeper  gives itself one -> drops it ----.
+  //   bot     is summoned to the keeper --> takes it, puts it in its slot
+  void Saddle() {
+    if (town_.empty() || keeper_.empty() || streamer_.empty() || flyers_ == 0 ||
+        mount_ == 0 || bots_.empty() || !bots_[0]->connected() ||
+        bots_[0]->name().empty()) {
+      return;
+    }
+    nanommo::Bot& keeper = *bots_[0];
+    const auto& bag = keeper.bag().bag();
+    const auto held = std::ranges::find_if(
+        bag, [this](const auto& slot) { return slot.second.item() == mount_; });
+    nanommo::protocol::Input input;
+    if (nanommo::Bot* bot = saddles_.empty() ? nullptr : Named(saddles_);
+        bot != nullptr && bot->connected() && bot->fetches()) {
+      if (!dropped_ && held != bag.end()) {
+        *input.mutable_item()->mutable_drop() = nanommo::InBag(held->first);
+        keeper.Act(input);
+        dropped_ = true;
+      }
+      return;
+    }
+    if (!saddles_.empty()) {
+      std::cout << "nanommo bot: " << saddles_
+                << (Named(saddles_)->winged() ? " has" : " didn't get")
+                << " a mount with wings" << std::endl;
+      saddles_.clear();
+      return;
+    }
+    const auto wanted = static_cast<std::ptrdiff_t>(
+        std::ceil(static_cast<float>(flyers_) / std::max(share_, 0.25f)));
+    if (std::ranges::count_if(bots_, &nanommo::Bot::winged,
+                              [](const auto& bot) -> const nanommo::Bot& {
+                                return *bot;
+                              }) >= wanted) {
+      return;
+    }
+    for (std::size_t i = 1; i < bots_.size(); ++i) {
+      nanommo::Bot& bot = *bots_[i];
+      if (!bot.connected() || bot.name().empty() || !bot.has_bag() ||
+          bot.winged() || bot.marches() || !bot.guild().war().enemy().empty() ||
+          saddled_[named_[i]] >= kSaddleTries) {
+        continue;
+      }
+      // Another mount would have no place in a full bag.
+      if (bot.bag().bag_size() >= static_cast<int>(nanommo::kBagSlots) &&
+          bot.bag().worn().contains(nanommo::items::SLOT_MOUNT)) {
+        continue;
+      }
+      ++saddled_[named_[i]];
+      saddles_ = named_[i];
+      dropped_ = bot.Holds(mount_) > 0;
+      if (!dropped_) {
+        if (held == bag.end()) {
+          input.mutable_give()->set_item(
+              content_.items.by_id.at(mount_).name());
+          input.mutable_give()->set_count(1);
+        }
+        input.mutable_summon()->set_name(bot.name());
+        keeper.Act(input);
+      }
+      bot.Fetch(mount_, std::chrono::steady_clock::now() + kSaddleFor);
+      return;
+    }
+  }
+
   // Brings the bots that a battle calls to their heralds, a few per second,
   // since other lands have no herald and an island has no way down on foot.
   void Muster() {
@@ -885,6 +992,8 @@ class Swarm {
     }
     ReadCommands();
     Gather();
+    Saddle();
+    Fly();
     Muster();
     Enrol();
     if (connected != reported_) {
@@ -943,6 +1052,11 @@ class Swarm {
   std::string keeper_ = nanommo::Setting("NANOMMO_TOWN_KEEPER", "");
   float share_ = FollowShare();
   int at_start_ = 0;
+  uint32_t flyers_ = MostFlyers();
+  /// Who is given a mount now, or empty, and tries so far by name.
+  std::string saddles_;
+  bool dropped_ = false;
+  std::map<std::string, int> saddled_;
   std::vector<TownGuild> guilds_ =
       TownGuilds(nanommo::Setting("NANOMMO_TOWN_GUILD", ""));
   std::map<std::string, std::chrono::steady_clock::time_point> left_at_;
@@ -965,6 +1079,8 @@ class Swarm {
   };
   std::vector<Retry> retries_;
   std::mt19937 random_;
+  /// Item id of the mount that Saddle() gives.
+  uint32_t mount_;
   int reported_ = 0;
 };
 

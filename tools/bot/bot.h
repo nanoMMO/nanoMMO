@@ -27,6 +27,7 @@
 #include "common/terrain/terrain.h"
 #include "tools/bot/campus.h"
 #include "tools/bot/crowd.h"
+#include "tools/bot/escort.h"
 #include "tools/bot/follow.h"
 #include "tools/bot/gather.h"
 #include "tools/bot/outing.h"
@@ -98,6 +99,24 @@ class Bot {
   /// See Muster() in campus.h.
   std::optional<Place> Called() const;
 
+  /// Whether a mount with wings is in the saddle's slot.
+  bool winged() const;
+
+  /// Stands still and takes that item from the ground beside it, where the
+  /// town's keeper drops it, then equips it. Gives up at `until`.
+  void Fetch(uint32_t item, std::chrono::steady_clock::time_point until);
+  bool fetches() const { return fetched_ != 0; }
+  /// Stacks in the bag.
+  uint32_t Holds(uint32_t item) const;
+
+  /// For FillWing().
+  Candidate Flyer() const;
+  void set_wing(std::optional<uint32_t> place) { wing_ = place; }
+
+  const protocol::Inventory& bag() const { return bag_; }
+  /// Whether the server has told what's in it.
+  bool has_bag() const { return bag_.revision() != 0; }
+
   /// 0 if the player is out of sight or has no faction.
   uint32_t SeenFaction(std::string_view name) const;
 
@@ -118,6 +137,10 @@ class Bot {
   /// Asks for a path once the last one ended. False after a few in vain.
   bool WalkUp(Place place);
   void Attack(uint32_t monster);
+  /// Rides and flies beside the followed player, see Escort. Once per tick.
+  /// Returns whether to send a request to get on or off.
+  bool Accompany(std::chrono::steady_clock::time_point now);
+  void TakeWhatLies();
   /// The own player, or nullptr before the first snapshot.
   const protocol::Player* me() const;
   /// With a probability of kUseASkill.
@@ -158,6 +181,8 @@ class Bot {
   Coordinate height_;
   /// Ticks until the next look for something to jump.
   int look_ = 0;
+  /// Ticks that a rider still holds the jump key.
+  int hold_ = 0;
   uint32_t land_ = 0;
   /// Shared by the bots in the land.
   const Terrain* terrain_ = nullptr;
@@ -194,6 +219,13 @@ class Bot {
   Place last_seen_;
   uint32_t last_land_ = 0;
   Follower crowd_;
+  Escort escort_;
+  /// Place in the wing of those who fly along.
+  std::optional<uint32_t> wing_;
+  /// Item to take from the ground, or 0.
+  uint32_t fetched_ = 0;
+  std::chrono::steady_clock::time_point fetch_until_;
+  bool made_room_ = false;
   /// Tick() takes the keys from crowd_, or from looking_.
   bool beside_ = false;
   bool looks_ = false;
