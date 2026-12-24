@@ -47,7 +47,7 @@ void DrawFaction(ImDrawList* draw, float left, float right, float top,
   const float size = Ui(large.size() > 3 ? 28.0f : 34.0f);
   const std::string name = NameOf(faction);
   const std::string under =
-      lobby ? std::string(ICON_FA_USERS)
+      lobby ? std::string()
             : absl::StrCat(ICON_FA_SKULL " ", rank.kills,
                            "   " ICON_FA_CHESS_ROOK " ", rank.towers);
   const float cloth = Ui(32.0f) * kPennant;
@@ -63,8 +63,8 @@ void DrawFaction(ImDrawList* draw, float left, float right, float top,
   looks::Write(draw, fonts.title, size, {at, top + Ui(20.0f) - count.y / 2.0f},
                looks::kBone, large);
   at += count.x + gap;
-  looks::Write(draw, fonts.bold, Ui(17.0f), {at, top + Ui(1.0f)}, looks::kBone,
-               name);
+  looks::Write(draw, fonts.bold, Ui(17.0f),
+               {at, top + Ui(lobby ? 10.0f : 1.0f)}, looks::kBone, name);
   looks::Write(draw, fonts.text, Ui(15.0f), {at, top + Ui(21.0f)},
                looks::kWaiting, under);
 }
