@@ -19,6 +19,8 @@ uniform float gulp;
 // The camera and the direction of the figure going in, relative to the knot.
 uniform vec3 eyeAt;
 uniform vec3 toward;
+// In meters, where bolts end on each side.
+uniform vec3 struck;
 // The player's chest, relative to the knot. How far a knot between the camera and
 // the chest opens, in meters, 0 for not at all.
 uniform vec3 chestAt;
@@ -41,8 +43,6 @@ const float kBolt = 4.0;
 const float kTurn = 6.2831853;
 // Thickness of a strand by its width.
 const float kFlat = 0.36;
-// In meters. A crystal is this far across and up from the knot's middle.
-const vec3 kCrystal = vec3(3.0, 2.55, 3.0);
 
 float Dice(float n) {
   return fract(sin(n * 12.9898) * 43758.5453);
@@ -204,9 +204,9 @@ void main() {
     float beat = (0.55 + 0.5 * anger) * 0.9 * phase + 0.41 * i;
     float nth = floor(beat) + 13.0 * i;
     float age = fract(beat);
-    // Two in three light up and reach a crystal over a pillar.
+    // Two in three light up.
     float lit = step(age, 0.13) * step(0.33, Dice(nth));
-    vec3 end = kCrystal * vec3(Dice(nth + 1.0) < 0.5 ? -1.0 : 1.0, 1.0,
+    vec3 end = struck * vec3(Dice(nth + 1.0) < 0.5 ? -1.0 : 1.0, 1.0,
                                Dice(nth + 2.0) < 0.5 ? -1.0 : 1.0);
     float joint = floor(u * 9.0 + 0.5) + 31.0 * nth + 7.0 * floor(age * 24.0);
     vec3 jag = vec3(Dice(joint), Dice(joint + 0.3), Dice(joint + 0.7)) - 0.5;

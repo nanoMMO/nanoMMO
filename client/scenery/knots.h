@@ -17,8 +17,11 @@ struct Knot {
   /// Index of the land into Lands().
   int to = 0;
   Vector3 at{};
-  /// Radians. Turns with the pillars, whose crystals its bolts reach.
+  /// Radians. Turns with the pillars.
   float yaw = 0.0f;
+  /// Meters from `at` to where its bolts end, on each side. A crystal over a
+  /// pillar, or the edge of the platform for a gate without them.
+  Vector3 struck{};
   Color color = WHITE;
   Color shade = BLACK;
   Color sparks = WHITE;

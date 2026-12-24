@@ -84,6 +84,31 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
   }
 }
 
+// `middle` is at their foot.
+void AddPillars(std::vector<Cube>& cubes, Vector3 middle, Color rock,
+                Color crystal) {
+  constexpr float kOut = kLower / 2 - kInset;
+  for (const float sx : {-1.0f, 1.0f}) {
+    for (const float sz : {-1.0f, 1.0f}) {
+      float top = middle.y;
+      const auto stack = [&](Cube cube) {
+        cube.position = {middle.x + sx * kOut, top + cube.size.y / 2,
+                         middle.z + sz * kOut};
+        top += cube.size.y;
+        cubes.push_back(cube);
+      };
+      stack({.size = kPlinth, .color = Shaded(rock, 0.9f), .stone = 1.0f});
+      stack({.size = kShaft, .color = rock, .stone = 1.0f});
+      stack({.size = kCapital, .color = Shaded(rock, 0.9f), .stone = 1.0f});
+      stack({.size = kCrystal,
+             .color = crystal,
+             .shape = Shape::kCrystal,
+             .drifts = true,
+             .glow = kCrystalGlow});
+    }
+  }
+}
+
 // Turns a gate on a crossing to its center.
 void Turn(std::span<Cube> cubes, const Place& middle, float facing) {
   const float x = std::sin(facing);
@@ -123,34 +148,9 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
             [platform](float dx, float dz) {
               return std::hypot(dx, dz) < platform;
             });
-    for (const float sx : {-1.0f, 1.0f}) {
-      for (const float sz : {-1.0f, 1.0f}) {
-        const float x = place.x + sx * (kLower / 2 - kInset);
-        const float z = place.z + sz * (kLower / 2 - kInset);
-        // A cube's position is its middle.
-        cubes.push_back({.position = {x, lower + kPlinth.y / 2, z},
-                         .size = kPlinth,
-                         .color = Shaded(rock, 0.9f),
-                         .stone = 1.0f});
-        cubes.push_back({.position = {x, lower + kPlinth.y + kShaft.y / 2, z},
-                         .size = kShaft,
-                         .color = rock,
-                         .stone = 1.0f});
-        cubes.push_back(
-            {.position = {x, lower + kPlinth.y + kShaft.y + kCapital.y / 2, z},
-             .size = kCapital,
-             .color = Shaded(rock, 0.9f),
-             .stone = 1.0f});
-        cubes.push_back({.position = {x,
-                                      lower + kPlinth.y + kShaft.y +
-                                          kCapital.y + kCrystal.y / 2,
-                                      z},
-                         .size = kCrystal,
-                         .color = Shaded(there, 1.25f),
-                         .shape = Shape::kCrystal,
-                         .drifts = true,
-                         .glow = kCrystalGlow});
-      }
+    // A crossing has columns round all of its gates.
+    if (!gate.facing) {
+      AddPillars(cubes, {place.x, lower, place.z}, rock, Shaded(there, 1.25f));
     }
     const float across = 2 * platform;
     cubes.push_back({.position = {place.x, upper - 0.1f, place.z},
