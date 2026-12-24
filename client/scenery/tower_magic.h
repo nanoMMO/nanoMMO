@@ -32,9 +32,6 @@ class TowerMagic {
 
   void Clear() { towers_.clear(); }
 
-  /// Frames per second of the strands, 0 for each frame.
-  void set_rate(float rate) { rate_ = rate; }
-
   /// The vortices and the balls, to draw with Knots::Draw().
   const std::vector<Knot>& knots() const { return knots_; }
 
@@ -56,7 +53,6 @@ class TowerMagic {
 
   std::map<uint32_t, Tower> towers_;
   std::vector<Knot> knots_;
-  float rate_ = 0.0f;
 };
 
 /// Middle of the vortex over a tower with its foot at `foot`.

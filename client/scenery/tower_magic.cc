@@ -8,6 +8,8 @@
 
 #include <raymath.h>
 
+#include "client/figures/held_poses.h"
+
 namespace nanommo {
 
 namespace {
@@ -44,7 +46,7 @@ Knot In(Color color) {
 Vector3 VortexOver(Vector3 foot) { return {foot.x, foot.y + kOver, foot.z}; }
 
 float TowerMagic::Held(float phase) const {
-  return rate_ > 0.0f ? std::floor(phase * rate_) / rate_ : phase;
+  return std::floor(phase * kPosesASecond) / kPosesASecond;
 }
 
 void TowerMagic::Update(const std::vector<Figure>& figures, float seconds,
