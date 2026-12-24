@@ -434,6 +434,7 @@ void World::Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
   const int taken = std::min(damage, tower.health);
   tower.health -= taken;
   tower.quiet = {};
+  tower.attackers[id] = Field::kAnswers;
   Credit(id, player, unit, tower.kind, contest, taken, damage);
 }
 

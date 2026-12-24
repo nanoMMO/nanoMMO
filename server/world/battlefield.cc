@@ -1,7 +1,10 @@
 #include "server/world/battlefield.h"
 
 #include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <memory>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -45,6 +48,62 @@ void Battlefield::Reset() {
 void Battlefield::Settle(std::chrono::nanoseconds time) {
   SettleStandards(time);
   Raze();
+}
+
+std::vector<TowerHit> Battlefield::Defend(std::chrono::nanoseconds time) {
+  std::vector<TowerHit> hits;
+  const auto defend = [&](Tower& tower, const Side& side) {
+    const auto kind = scene_.content().monsters.kinds.find(tower.kind);
+    if (kind == scene_.content().monsters.kinds.end() ||
+        kind->second.fight().swing_ms() == 0) {
+      return;
+    }
+    const monsters::Fight& fight = kind->second.fight();
+    const Position at{.x = tower.x, .z = tower.z};
+    const auto reaches = [&](uint32_t id) {
+      const auto player = scene_.players().find(id);
+      return player != scene_.players().end() &&
+             player->second.motion != Motion::kDead &&
+             Fights(side.faction, player->second.faction) &&
+             scene_.Reaches(at, At(player->second), fight.reach());
+    };
+    for (auto& [id, left] : tower.attackers) {
+      left -= time;
+    }
+    std::erase_if(tower.attackers, [](const auto& attacker) {
+      return attacker.second <= std::chrono::nanoseconds::zero();
+    });
+    if (tower.target != 0) {
+      const std::chrono::milliseconds hit(fight.hit_ms());
+      const bool flies = tower.into < hit;
+      tower.into += time;
+      if (flies && tower.into >= hit && reaches(tower.target)) {
+        hits.push_back({.player = tower.target,
+                        .kind = tower.kind,
+                        .damage = static_cast<int>(fight.damage())});
+      }
+      if (tower.into < std::chrono::milliseconds(fight.swing_ms())) {
+        return;
+      }
+      tower.target = 0;
+    }
+    std::vector<uint32_t> near;
+    for (const auto& [id, left] : tower.attackers) {
+      if (reaches(id)) {
+        near.push_back(id);
+      }
+    }
+    if (near.empty()) {
+      return;
+    }
+    tower.target = near[std::uniform_int_distribution<std::size_t>(
+        0, near.size() - 1)(scene_.rng())];
+    tower.into = {};
+    const Player& target = scene_.players().at(tower.target);
+    tower.yaw = std::atan2(target.x - tower.x, target.z - tower.z);
+  };
+  field_->units().view<Tower, const Side>(entt::exclude<Razed>).each(defend);
+  return hits;
 }
 
 void Battlefield::Mend(std::chrono::nanoseconds time) {

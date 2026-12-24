@@ -496,6 +496,39 @@ TEST(Animator, AimsAMonsterAtThePlayerItFacesUntilTheHit) {
   EXPECT_FALSE(aim(1.0f).has_value());
 }
 
+TEST(Animator, AimsATowerAtTheTargetThatTheServerSends) {
+  nanommo::Content content;
+  content.monsters = *nanommo::ParseMonsters(R"pb(
+    kinds {
+      id: 1
+      name: "Tower"
+      fight { swing_ms: 1000 hit_ms: 500 reach: 9 }
+      look { tower: true }
+    }
+  )pb");
+  nanommo::Animator animator(content);
+  nanommo::protocol::World world =
+      WorldWith(0, 1.5f, 0, nanommo::protocol::MOTION_IDLE);
+  nanommo::protocol::Player* other = world.add_players();
+  other->set_id(2);
+  other->set_drawn_x(4.0f);
+  other->set_drawn_z(3.0f);
+  nanommo::protocol::Monster* tower = world.add_monsters();
+  tower->set_id(1);
+  tower->set_kind(1);
+  tower->set_motion(nanommo::protocol::MOTION_ATTACK);
+  tower->set_target(2);
+  const auto aim = [&](float seconds) {
+    return animator.Update(world, seconds).back().aim;
+  };
+
+  EXPECT_FLOAT_EQ(aim(0.0f)->x, 4.0f);
+  EXPECT_FLOAT_EQ(aim(0.3f)->x, 4.0f);
+  tower->set_target(1);
+  EXPECT_FLOAT_EQ(aim(0.4f)->x, 4.0f);
+  EXPECT_FLOAT_EQ(aim(0.4f)->z, 1.5f);
+}
+
 TEST(Animator, PlaysTheMoveOfAMonstersSkillAndLeavesItSlowly) {
   nanommo::Content content;
   content.monsters = *nanommo::ParseMonsters(R"pb(

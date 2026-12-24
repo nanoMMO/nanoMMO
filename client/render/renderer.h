@@ -64,6 +64,7 @@
 #include "client/scenery/spills.h"
 #include "client/scenery/splashes.h"
 #include "client/scenery/terminals.h"
+#include "client/scenery/tower_magic.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
 #include "client/scenery/underwater.h"
@@ -429,6 +430,7 @@ class Renderer {
   bool follows_ = false;
   std::vector<Cube> cubes_;
   std::unique_ptr<Knots> knots_;
+  TowerMagic tower_magic_;
   std::vector<LyingDrop> drops_;
   std::vector<Vector3> campfires_;
   std::vector<Lantern> lanterns_;

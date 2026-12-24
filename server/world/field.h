@@ -63,6 +63,12 @@ struct Tower {
   int health = 0;
   int max_health = 0;
   std::chrono::nanoseconds quiet{0};
+  /// Players who hit it, and the time left to throw at each.
+  std::map<uint32_t, std::chrono::nanoseconds> attackers;
+  /// Player that it throws at, or 0, and the time into the throw.
+  uint32_t target = 0;
+  std::chrono::nanoseconds into{0};
+  float yaw = 0.0f;
 };
 
 /// Tag for a destroyed tower. It stays down until Campus Martius reopens.
@@ -83,6 +89,9 @@ class Field {
 
   /// A tower without a hit for this long is restored to full health.
   static constexpr std::chrono::seconds kMends{60};
+
+  /// A tower throws at a player until this long after their last hit.
+  static constexpr std::chrono::seconds kAnswers{6};
 
   static constexpr uint32_t kKillScore = 1;
   static constexpr uint32_t kStandardScore = 10;

@@ -45,7 +45,11 @@ protocol::Monster ToProtocol(uint32_t id, const Tower& tower, bool razed) {
   sent.set_id(id);
   sent.set_kind(tower.kind);
   Put(sent, {.x = tower.x, .z = tower.z});
-  sent.set_motion(razed ? protocol::MOTION_DEAD : protocol::MOTION_IDLE);
+  sent.set_yaw(tower.yaw);
+  sent.set_motion(razed               ? protocol::MOTION_DEAD
+                  : tower.target != 0 ? protocol::MOTION_ATTACK
+                                      : protocol::MOTION_IDLE);
+  sent.set_target(razed ? 0 : tower.target);
   sent.set_level(static_cast<uint32_t>(tower.level));
   sent.set_health(static_cast<uint32_t>(tower.health));
   sent.set_max_health(static_cast<uint32_t>(tower.max_health));

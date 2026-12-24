@@ -16,6 +16,7 @@ uniform vec3 chest;
 uniform float opens;
 uniform float phase;
 uniform float anger;
+uniform float hot;
 uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
@@ -56,7 +57,8 @@ void main() {
     // Cracks of light that run over the dark.
     vec3 at = 5.0 * facing + vec3(0.0, 0.0, 0.7 * phase);
     float vein = abs(StyleNoise(at) - 0.5) + 0.25 * abs(StyleNoise(2.0 * at) - 0.5);
-    color = mix(ink, spark, 1.0 - step(0.035 + 0.03 * anger, vein));
+    vec3 body = mix(ink, 1.35 * mix(tint, spark, step(0.35, toward)), step(0.5, hot));
+    color = mix(body, spark, 1.0 - step(0.035 + 0.03 * anger, vein));
   } else if (part == kShard) {
     color = facing.y > 0.0 ? spark : tint;
   } else {

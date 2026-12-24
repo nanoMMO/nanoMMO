@@ -11,8 +11,10 @@
 #include <utility>
 #include <vector>
 
+#include "client/sound/boom.h"
 #include "client/sound/strikes.h"
 #include "client/sound/swings.h"
+#include "client/sound/synth.h"
 #include "common/content/monsters.h"
 
 namespace nanommo {
@@ -30,7 +32,8 @@ enum What {
   kSlide,
   kGate,
   kPickUp,
-  kRush
+  kRush,
+  kBurst
 };
 
 constexpr int kImpactTakes = 4;
@@ -41,6 +44,7 @@ constexpr int kStepTakes = 8;
 constexpr int kSlideTakes = 4;
 constexpr int kPickUpTakes = 4;
 constexpr int kRushTakes = 4;
+constexpr int kBurstTakes = 4;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -60,6 +64,7 @@ constexpr float kStepLevel = 0.6f;
 constexpr float kLandingLevel = 1.5f;
 constexpr float kSlideLevel = 0.25f;
 constexpr float kRushLevel = 0.6f;
+constexpr float kBurstLevel = 0.9f;
 
 // Quieter shots are culled.
 constexpr float kFaintest = 0.01f;
@@ -159,6 +164,15 @@ void Soundboard::Learn(const Content& content) {
   }
   for (const auto& [id, kind] : content.monsters.kinds) {
     materials_[id] = nanommo::MaterialOf(content.monsters, kind);
+    if (kind.look().tower() && kind.fight().swing_ms() > 0) {
+      casts_.Swings(id, 0, kind.fight().swing_ms());
+      takes_.Want({kBurst, 0, 0, 0}, kBurstTakes, [](uint32_t seed) {
+        Noise noise(seed);
+        return Stereo{
+            .left =
+                Boom(noise, {.length = 1.7f, .crack = 0.5f, .echoes = true})};
+      });
+    }
     const skills::Skill* swing = SkillOf(kind.look().swing());
     if (swing != nullptr && !swing->look().fx().empty()) {
       casts_.Swings(id, kind.look().swing(), kind.fight().swing_ms());
@@ -335,7 +349,30 @@ void Soundboard::Swish(Arm arm, const Heard& heard, float volume, Role role,
                .away = heard.away});
 }
 
+void Soundboard::Burst(const Scene& scene, const Figure& tower) {
+  const float in = tower.hit - std::fmod(tower.to_time, tower.swing);
+  if (!tower.aim || in < 0.0f) {
+    return;
+  }
+  const Vector3 at{tower.aim->x, tower.position.y + tower.aim->y, tower.aim->z};
+  const Heard heard = nanommo::Hear(at, scene.ears, scene.right);
+  if (heard.volume < kFaintest) {
+    return;
+  }
+  mixer_.Play({.take = takes_.Now({kBurst, 0, 0, 0}),
+               .role = Role::kSkill,
+               .in = in,
+               .volume = heard.volume * kBurstLevel * dice_.Between(0.9f, 1.0f),
+               .pan = heard.pan,
+               .pitch = dice_.Between(0.95f, 1.05f),
+               .away = heard.away});
+}
+
 void Soundboard::Cast(const Scene& scene, const Figure& figure) {
+  if (figure.tower) {
+    Burst(scene, figure);
+    return;
+  }
   const skills::Skill* skill = SkillOf(figure.to_skill);
   const Heard heard = nanommo::Hear(figure.position, scene.ears, scene.right);
   if (skill == nullptr || skill->look().fx().empty() || heard.volume <= 0.0f) {

@@ -1611,13 +1611,29 @@ experience or loot.
 #### Towers
 
 Three towers stand by each base (`towers` in `campus.txtpb`), 8 m from it towards the centre and
-50° apart, where the base's dead come back to defend them. A tower has 3,000 health, does no
-damage, and takes it from other factions' players alone, by a swing or a skill. It heals fully 60 s
-(`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
+50° apart, where the base's dead come back to defend them. A tower has 3,000 health and takes damage
+from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
 damage since it was last whole, with the standards' tie rule, and stays a stump until the next
 opening. The last tower to fall breaks its base, which adds to the score and has no other effect. The map
 and minimap draw towers as squares in their faction's colour, and a fallen one as an outline.
 Players walk through towers and the standards' stones.
+
+A tower throws balls of energy at the players who hit it (`Battlefield::Defend`), one at a time.
+
+| Value | Where | Now |
+|---|---|---|
+| Damage, before armor | `fight` of the kind in `monsters.txtpb` | 70 |
+| Time between throws | `swing_ms` | 2.4 s |
+| Time until the ball lands | `hit_ms` | 1.1 s |
+| Reach | `reach` | 18 m |
+| How long it remembers a player after their hit | `Field::kAnswers` | 6 s |
+
+- The target is picked at random for each throw, out of the remembered players who are alive and within
+  reach without a wall between. A ball misses a player who has left the reach by the time it lands.
+- `Monster.target` has the player's id for the clients, which draw the ball on its way to them
+  ([Buildings](buildings.md#towers-of-campus-martius)).
+
+![A tower of Concordia throws at the players who attack it](screens/tower-throws.webp)
 
 #### Code and decisions
 

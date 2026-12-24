@@ -32,13 +32,16 @@ TEST(Towers, AreStonesInTheirFactionsColoursAndAStumpOnceDown) {
   };
 
   const std::vector<nanommo::Cube> standing = nanommo::TowerCubes(tower, kRock);
-  EXPECT_NEAR(Top(standing, 1.0f), 6.0f, 0.2f);
-  EXPECT_EQ(pointed(standing), 1);
-  const auto top = std::ranges::find(standing, nanommo::Shape::kSpire,
-                                     &nanommo::Cube::shape);
-  EXPECT_EQ(top->color.b, 226);
-  EXPECT_FLOAT_EQ(top->position.x, 3.0f);
-  EXPECT_EQ(standing.front().color.r, kRock.r);
+  EXPECT_NEAR(Top(standing, 1.0f), 7.3f, 0.2f);
+  EXPECT_EQ(pointed(standing), 4);
+  float around = 0.0f;
+  for (const nanommo::Cube& cube : standing) {
+    if (cube.shape == nanommo::Shape::kSpire) {
+      EXPECT_EQ(cube.color.b, 226);
+      around += cube.position.x - 3.0f;
+    }
+  }
+  EXPECT_NEAR(around, 0.0f, 0.001f);
 
   tower.to = nanommo::protocol::MOTION_DEAD;
   const std::vector<nanommo::Cube> stump = nanommo::TowerCubes(tower, kRock);

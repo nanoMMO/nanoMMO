@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -12,15 +13,19 @@
 
 namespace nanommo {
 
-/// Knot of strands above a gate, in the color of the land it leads to.
+/// Knot of strands above a gate, in the color of the land it leads to. Towers
+/// have smaller ones, see TowerMagic.
 struct Knot {
   /// Index of the land into Lands().
   int to = 0;
   Vector3 at{};
+  float size = 1.0f;
+  /// From 0 for a dark core with cracks of light to 1 for a bright one.
+  float hot = 0.0f;
   /// Radians. Turns with the pillars.
   float yaw = 0.0f;
-  /// Meters from `at` to where its bolts end, on each side. A crystal over a
-  /// pillar, or the paving of a crossing.
+  /// Meters from `at` to where its bolts end, on each side, at a size of 1. A
+  /// crystal over a pillar, or the paving of a crossing.
   Vector3 struck{};
   Color color = WHITE;
   Color shade = BLACK;
@@ -77,8 +82,14 @@ class Knots {
   int Draw(const Camera3D& camera, const Atmosphere& atmosphere, bool follows,
            const std::function<bool(const BoundingBox&)>& in_view) const;
 
+  /// As above, for knots that aren't a gate's.
+  int Draw(std::span<const Knot> knots, const Camera3D& camera,
+           const Atmosphere& atmosphere, bool follows,
+           const std::function<bool(const BoundingBox&)>& in_view) const;
+
   /// Flickering, brighter at night.
   std::vector<PointLight> Lights(float lamplight) const;
+  static PointLight LightOf(const Knot& knot, float lamplight);
 
   const std::vector<Knot>& all() const { return knots_; }
 

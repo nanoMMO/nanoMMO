@@ -842,6 +842,7 @@ void Renderer::Empty() {
   saddled_.clear();
   swallowed_.clear();
   knots_->Clear();
+  tower_magic_.Clear();
   new_land_ = true;
   wake_ = Wake{};
   blend_.Reset();
@@ -1110,6 +1111,7 @@ void Renderer::set_poses(Poses poses) {
   held_poses_.set_rate(rate);
   fx_->set_poses(rate);
   knots_->set_rate(rate);
+  tower_magic_.set_rate(rate);
   poses_ = rate;
   if (thrown_) {
     thrown_->set_rate(rate);
@@ -1304,6 +1306,9 @@ void Renderer::Animate(float seconds) {
   }
   pets_ = std::move(pets);
   knots_->Update(seconds, camera_.target);
+  tower_magic_.Update(figures_, seconds, [this](Vector3 at, Color color) {
+    weather_->Scatter(at, 1.2f, 0.8f, color);
+  });
   for (auto& [who, swallowed] : swallowed_) {
     swallowed.seconds += seconds;
   }
@@ -2244,6 +2249,9 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   }
   std::ranges::copy(knots_->Lights(atmosphere.lamplight),
                     std::back_inserter(lights));
+  for (const Knot& knot : tower_magic_.knots()) {
+    lights.push_back(Knots::LightOf(knot, atmosphere.lamplight));
+  }
   for (const Ablaze& body : Ablazes(figures_)) {
     const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
                                      std::sin(clock_ * 3.7f + body.at.z);
@@ -2368,7 +2376,7 @@ void Renderer::Draw() const {
   if (spills_) {
     wired.push_back(spills_->shader());
   }
-  if (!knots_->all().empty()) {
+  if (!knots_->all().empty() || !tower_magic_.knots().empty()) {
     wired.push_back(knots_->shader());
   }
   for (const Shader& shader : wired) {
@@ -2560,11 +2568,13 @@ void Renderer::Draw() const {
       SetAtmosphere(character_shader_, seen);
     }
     DrawCubes(character_shader_, in_view);
+    const auto magic_in_view = [&](const BoundingBox& box) {
+      return InSight(box, camera_.position, view_projection,
+                     atmosphere.fog_far);
+    };
     const int knots =
-        knots_->Draw(camera_, seen, follows_, [&](const BoundingBox& box) {
-          return InSight(box, camera_.position, view_projection,
-                         atmosphere.fog_far);
-        });
+        knots_->Draw(camera_, seen, follows_, magic_in_view) +
+        knots_->Draw(tower_magic_.knots(), camera_, seen, false, magic_in_view);
     work_.draws += knots;
     work_.triangles += knots * knots_->triangles();
     if (automatons_) {

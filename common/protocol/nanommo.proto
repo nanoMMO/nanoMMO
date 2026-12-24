@@ -346,6 +346,8 @@ message Monster {
   sint32 storey = 19;
   // Set from its spawn to its death.
   bool corrupted = 20;
+  // Player id that a tower throws at, while it attacks.
+  uint32 target = 21;
 }
 
 // Sent once a second, and at once when an NPC sets off, turns or stops.
