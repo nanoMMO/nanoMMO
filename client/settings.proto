@@ -10,36 +10,20 @@ message Sound {
   optional float effects = 4;
 }
 
-enum Grass {
-  GRASS_OFF = 0;
-  GRASS_LOW = 1;
-  GRASS_MEDIUM = 2;
-  GRASS_HIGH = 3;
-}
-
-enum Poses {
-  POSES_SMOOTH = 0;
-  POSES_ON_TWOS = 1;
-  POSES_ON_THREES = 2;
+enum Quality {
+  QUALITY_LOW = 0;
+  QUALITY_MEDIUM = 1;
+  QUALITY_HIGH = 2;
 }
 
 message Graphics {
-  optional bool bloom = 1;
-  // Was cel_shading. Older files still have it.
-  reserved 2;
-  reserved "cel_shading";
-  optional bool antialias = 3;
-  optional bool day_night = 4;
-  optional bool weather = 5;
-  optional bool shadows = 6;
-  optional bool light_shafts = 7;
-  optional bool soft_light = 8;
   optional float heavy_blows = 9;
-  optional bool reflections = 10;
-  optional Grass grass = 11;
-  // Key into the client's Styles().
-  optional string style = 12;
-  optional Poses poses = 13;
+  optional Quality quality = 14;
+  // Older files still have a switch per effect.
+  reserved 1 to 8, 10 to 13;
+  reserved "bloom", "cel_shading", "antialias", "day_night", "weather",
+      "shadows", "light_shafts", "soft_light", "reflections", "grass", "style",
+      "poses";
 }
 
 // Which nameplates are always visible. Hovered and targeted ones always are.
@@ -48,9 +32,9 @@ message Nameplates {
   optional bool players = 2;
   optional bool npcs = 3;
   optional bool yours = 4;
-  optional bool health = 5;
-  optional bool levels = 6;
-  optional bool guilds = 7;
+  // Older files still have them.
+  reserved 5 to 7;
+  reserved "health", "levels", "guilds";
 }
 
 message Interface {

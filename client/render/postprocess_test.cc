@@ -39,7 +39,7 @@ class PostProcessTest : public testing::Test {
 
   Color Drawn(bool broken) {
     BeginDrawing();
-    post_->Begin(nanommo::GraphicsSettings{}, kSide, kSide);
+    post_->Begin(nanommo::Drawing{}, kSide, kSide);
     ClearBackground(kGrey);
     if (broken) {
       BeginShaderMode(broken_);

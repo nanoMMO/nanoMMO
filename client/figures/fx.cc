@@ -448,8 +448,7 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
                     Vector3Subtract(camera.target, camera.position)),
                 .wind = scene.wind,
                 .daylight = daylight,
-                .look = scene.look,
-                .poses = poses_};
+                .look = scene.look};
   canvas.right =
       Vector3Normalize(Vector3CrossProduct(canvas.forward, camera.up));
   canvas.up = Vector3CrossProduct(canvas.right, canvas.forward);
@@ -545,14 +544,8 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
   billows_.Send(camera.position);
 }
 
-void Fx::set_light(const Style& style, const Atmosphere& atmosphere) {
-  StyleLight lights = LightOf(style, atmosphere);
-  if (style.surface == Style::Surface::kOwn) {
-    constexpr std::array<float, 3> kDeep = {0.5f, 0.5f, 0.62f};
-    for (std::size_t i = 0; i < kDeep.size(); ++i) {
-      lights.shade[i] *= kDeep[i];
-    }
-  }
+void Fx::set_light(const Atmosphere& atmosphere) {
+  const StyleLight lights = LightOf(atmosphere);
   for (const Shader& shader : billows_.shaders()) {
     SetShaderValue(shader, GetShaderLocation(shader, "styleLight"),
                    lights.light.data(), SHADER_UNIFORM_VEC3);
@@ -566,9 +559,8 @@ void Fx::DrawSolid(Billows::Pass pass) const {
   billows_.Draw(pass);
 }
 
-void Fx::DrawLight(const Atmosphere& atmosphere, bool lined) {
-  strokes_.Draw(atmosphere, static_cast<float>(rlGetFramebufferHeight()),
-                lined);
+void Fx::DrawLight(const Atmosphere& atmosphere) {
+  strokes_.Draw(atmosphere, static_cast<float>(rlGetFramebufferHeight()));
 }
 
 void Fx::DrawBends(unsigned int framebuffer) {

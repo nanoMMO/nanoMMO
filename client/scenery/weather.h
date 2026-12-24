@@ -52,9 +52,9 @@ class SkyBlend {
   protocol::Sky falling_;
 };
 
-/// Drawing of raindrops. Faint for lit surfaces, solid for flat color, and long
-/// lines in the print's key and paper inks.
-enum class RainStrokes { kFine, kFlat, kCarved };
+/// Drawing of raindrops. Solid, or long lines in the key and paper inks of the
+/// land.
+enum class RainStrokes { kFlat, kCarved };
 
 /// Where rain, snow and ash fall to.
 struct Landing {
@@ -105,7 +105,7 @@ class Weather {
 
   /// Draw it after what's solid and the sea, inside BeginMode3D.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-            RainStrokes strokes = RainStrokes::kFine) const;
+            RainStrokes strokes) const;
 
   /// From 0 to 1.
   float wetness() const { return wetness_.value_or(0.0f); }

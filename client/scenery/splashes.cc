@@ -9,6 +9,8 @@
 
 #include <raymath.h>
 
+#include "client/figures/held_poses.h"
+
 namespace nanommo {
 
 namespace {
@@ -226,7 +228,7 @@ void Splashes::Update(float seconds, const Surface& surface) {
     mesh_.Upload();
     return;
   }
-  if (!fresh_ && rate_ > 0.0f && held_ < 1.0f / rate_) {
+  if (!fresh_ && held_ < 1.0f / kPosesASecond) {
     return;
   }
   const float step = held_;

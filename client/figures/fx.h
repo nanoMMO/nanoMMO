@@ -78,10 +78,7 @@ class Fx {
   }
 
   /// Light and shade of the smoke.
-  void set_light(const Style& style, const Atmosphere& atmosphere);
-
-  /// Held poses per second, 0 for a new one on each frame.
-  void set_poses(float poses) { poses_ = poses; }
+  void set_light(const Atmosphere& atmosphere);
 
   void DrawSolid(Billows::Pass pass = Billows::Pass::kFrame) const;
 
@@ -92,8 +89,7 @@ class Fx {
   void DrawGhosts(const Characters& characters, Shader shader) const;
 
   /// Draw it last, as it goes over what's behind it.
-  /// `lined` as in Strokes::Draw().
-  void DrawLight(const Atmosphere& atmosphere, bool lined);
+  void DrawLight(const Atmosphere& atmosphere);
 
   /// The few that matter most to who's looking.
   void Lights(const Camera3D& camera, const Terrain& terrain,
@@ -185,7 +181,6 @@ class Fx {
   Strokes strokes_;
   Pieces pieces_;
   Billows billows_;
-  float poses_ = 0.0f;
   std::vector<Shock> shocks_;
   std::vector<Contact> contacts_;
   /// How strong the lights are, weaker by day.

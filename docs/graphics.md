@@ -10,7 +10,7 @@ code. These pages have the parts.
 | [Buildings and streets](buildings.md) | Towns, with their walls, houses, fountains, bridges and gates |
 | [Grass, plants and islands](scenery.md) | What grows in the lands, corrupted ground, floating islands and birds |
 | [Sky and weather](sky.md) | The sun, the moon and the clouds, the time of day, rain, storms and ash |
-| [Art styles](art-styles.md) | The looks a player picks from, such as the woodblock print |
+| [Art style](art-styles.md) | The woodblock print, its light, lines and inks, and the quality in the settings |
 | [Shaders](shaders.md) | The shader files, how they load, and what runs over the whole frame |
 
 ## Drawn from code

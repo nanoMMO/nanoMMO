@@ -437,15 +437,14 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   if (storey) {
     now_.reached = lying_drops_.Near(now_.here, *storey);
   }
-  renderer_.set_sky(world.sky(), {.day_night = settings_.graphics.day_night,
-                                  .weather = settings_.graphics.weather});
+  renderer_.set_sky(world.sky(), {});
   renderer_.set_wall_clock(
       std::chrono::duration<double>(
           std::chrono::system_clock::now().time_since_epoch())
           .count());
   renderer_.Animate(window_.step());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
-               renderer_.shown_sky(), settings_.graphics);
+               renderer_.shown_sky());
   if (!glass_.idle()) {
     const world::Terminal& own =
         content_.world.lands(land_).terminals(glass_.terminal());

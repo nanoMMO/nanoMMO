@@ -285,7 +285,7 @@ void main() {
     return;
   }
   if (underwater > 0.0) {
-    pixel = vec4(mix(FromBelow(), fogColor, fog), StyledGrassMark());
+    pixel = vec4(mix(FromBelow(), fogColor, fog), kGrassMark);
     return;
   }
   // Both ways lie in the triangle's face, which makes this its normal.
@@ -529,7 +529,7 @@ void main() {
 
   hidden = max(hidden, 0.001);
   added *= mix(kShaded, 1.0, sunned);
-  added = StyledWater(added, hidden, world);
+  added = FlatWater(added / hidden, world) * hidden;
   if (above > 0.0 && glint > 0.0) {
     float path = max(dot(reflect(-eyeward, vec3(0.0, 1.0, 0.0)),
                          normalize(sun)), 0.0);

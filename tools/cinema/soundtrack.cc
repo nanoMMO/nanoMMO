@@ -142,7 +142,7 @@ void Soundtrack::HearLand(Renderer& renderer, const protocol::Sky& sky,
   bed_.Resize(to);
   ambience_.Fill(std::span(bed_.left).subspan(from),
                  std::span(bed_.right).subspan(from),
-                 HearingOf(land_, sky, ByWater(terrain_, ears), true));
+                 HearingOf(land_, sky, ByWater(terrain_, ears)));
 }
 
 void Soundtrack::AddMusic() {

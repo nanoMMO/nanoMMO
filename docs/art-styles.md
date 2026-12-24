@@ -1,75 +1,56 @@
-# Art styles
+# Art style
 
-"Art style" in the graphics part of the menu's Settings tab picks how the world is drawn, and the
-world changes with it while the menu is open, since the renderer takes the setting once per frame.
-Woodblock print is the default. Original is the game as the other pages on [graphics](graphics.md) describe it, while the
-others keep its shapes and change what the light does on them. The setting is `GraphicsSettings::style`,
-the settings file keeps it by the style's key, and a key the client doesn't know loads as Original.
+The world is drawn as a woodblock print. A surface lies in flat color, in the light or in the shade, with
+fine lines along figures, buildings and trees. A land with inks is pulled to a few colors, the edge of a
+shade is cut into strokes, the sky is wiped down from the top of the picture, and mist is left as bare
+paper.
 
-`world.frag` hands a style its inputs under `style != kOwn`, where the moon's dimming beside a lamp
-and the shut-in share of a place are worked out a second time from the vertex and the ground map.
-A term that the style shared with the game's own light made the shader compiler round that light
-another way, which moved a value by 1 of 255 in a few pixels of Original. With the two apart,
-Original matches a build without the styles in all values of five of the six views that were
-compared. The sixth is a fight, where the cloth of one cloak differs between two runs of one build.
-
-| Key | In the settings | What it draws |
-|---|---|---|
-| `original` | Original | The world as it was, pixel for pixel |
-| `flat` | Flat color | A surface in two tones with a crisp edge between them, as a film drawn by hand has it |
-| `inked` | Flat color with lines | The same, with fine lines along figures, buildings and trees |
-| `painted` | Painted | A land with wear on its surfaces, stones lit at their edges and crowns in dabs of leaves, under a warm sun with wine in the shade, while figures stay in flat color with a clean line |
-| `print` | Woodblock print | Flat color with lines, pulled to the few inks of the land, with the edge of a shade cut into strokes, a sky wiped down from the top of the picture and mist left as bare paper |
-
-## What a style is
-
-A style is a row of `Styles()` in `client/render/style.cc`, with numbers for its light, its shade,
-its lines and its grade, and a `Surface` that names the functions of `client/shaders/style.glsl` that
-draw the world for it.
-
-- `Renderer::set_style` takes the setting, and `ShadeStyle` hands the row to the shaders of the
-  ground, the figures, the grass, the undergrowth, the sea, the sky and the clouds as uniforms whose
-  names start with `style`.
-- These shaders pull in `style.glsl` and call its functions near their end, which give back what
-  they were handed for Original. The table below has which shader calls what.
-- A look's surfaces are in one file, which is `flat.glsl` for flat color, and the two flat
-  styles share it.
-- What a look does to the whole frame is in `finish.glsl`, which `combine.frag` calls as `Finished`
-  after the bloom and the land's grade. `PostProcess` keeps the frame's depth as a texture while the
-  style has a finish (`Style::finishes`), and as a render buffer for Original.
-- The view for nerds ([The world as its wires](frame.md#the-world-as-its-wires)) works under each style. The
-  wires alone look the same in all of them, since `Finished` leaves a pixel as it is where the wires
-  stand alone, and follows the wave between the two.
-- The character preview of the bag is lit by the style too, without the finish.
-- The skills' strokes and pieces ([Moves and fx](figures.md#moves-and-fx)) keep their own shaders under each
-  style.
+`kStyle` in `client/render/style.h` has the numbers for the light, the shade, the lines and the colors.
+`ShadeStyle` works out the light of the hour from them and sets the uniforms of the shaders of the
+ground, the figures, the grass, the undergrowth, the sea, the sky and the clouds, whose names start with
+`style`. These shaders include `style.glsl` and call its functions near their end.
 
 | Shader | Calls | For |
 |---|---|---|
-| `world.frag` | `StyleFacing`, `Styled`, `StyledFog`, `StyledMark` | The normal to light by, the surface's color, the fog in layers, and the alpha that marks leaves for the lines |
-| `grass.frag`, which `plants.vert` shares | `StyledGrass`, `StyledLog`, `StyledGrassMark` | A blade's or a plant's color, the bark of a log over it, and the alpha that keeps the lines off them |
-| `sea.frag` | `StyledWater`, `StyledWaterMark` | The water's color, and the alpha that keeps folds off its waves |
-| `spill.frag` | `PrintDice` and the inks | The strokes and rings of a fountain's water in the print style |
-| `sky.frag` | `StyledSky` | The sky's steps and its banks of cumulus |
-| `clouds.frag` | `StyledCloud` | A cloud over the land |
-| `combine.frag` | `Finished` | The lines and the grade |
+| `world.frag` | `StyleFacing`, `FlatSurface`, `FlatFog`, `StyledMark` | The normal to light by, the color of the surface, the fog in layers, and the alpha that marks leaves for the lines |
+| `grass.frag`, which `plants.frag` shares | `StyledGrass`, `StyledLog`, `kGrassMark` | The color of a blade or a plant, the bark of a log over it, and the alpha that keeps the lines off them |
+| `sea.frag` | `FlatWater`, `StyledWaterMark` | The color of the water, and the alpha that keeps folds off its waves |
+| `spill.frag` | `PrintDice` and the inks | The strokes and rings of a fountain's water |
+| `sky.frag` | `FlatSky` | The steps of the sky and its banks of cumulus |
+| `clouds.frag` | `FlatCloud` | A cloud over the land |
+| `combine.frag` | `Finished` | The lines, the paper and the strength of the colors |
 
-`world.frag` hands `Styled` three things it keeps on the way to its own lighting. `lamps` is the
-light of the fires, the lamps and the glow of the surface, `aglow` is what a window, a bulb, a star
-or an ember shines with, and the wet of the rain darkens the color.
+- `world.frag` hands `FlatSurface` the light of the fires, the lamps and the glow of the surface as
+  `lamps`, and what a window, a bulb, a star or an ember shines with as `aglow`.
+- `finish.glsl` has what happens to the whole frame. `combine.frag` calls it as `Finished` after the bloom
+  and the grade of the land, and `PostProcess` keeps the depth of the frame as a texture for it.
+- In the view for nerds ([The world as its wires](frame.md#the-world-as-its-wires)), `Finished` leaves a pixel
+  as it is where the wires stand alone.
+- The character preview of the bag takes the same light, without the lines and the paper. The strokes and
+  pieces of skills ([Moves and fx](figures.md#moves-and-fx)) keep their separate shaders.
 
-A later look is a row in `Styles()`, a value of `Style::Surface` with its constant in `style.glsl`,
-a file beside `flat.glsl`, a branch in the functions of `style.glsl` it draws differently,
-and its name in the translations ([Translations](translations.md)).
+## Quality
+
+The graphics part of the Settings tab has one choice for how much is drawn, which `DrawingOf`
+(`client/render/graphics.h`) turns into the parts below. High is the default, and Medium is the default on
+phones and in the browser. The window for nerds turns single parts off, for a comparison of what they cost.
+
+| Quality | Bloom and shadows | Grass | Light shafts, soft light and reflections |
+|---|---|---|---|
+| Low | Off, with a dark disc under a figure | Fewer blades, over a shorter distance | Off |
+| Medium | On | Fewer blades, over a shorter distance | Off |
+| High | On | Full | On |
+
+![The graphics part of the Settings tab, with the quality and the strength of the screen shake](screens/settings.webp)
 
 ## Light and shade
 
-`LightOf` works out a style's light and its shade from the hour's atmosphere, which gives a land and
-an hour their own pair of colors.
+`LightOf` works out the light and the shade from the atmosphere of the hour, which gives a land and an
+hour their pair of colors.
 
 | Part | What it is |
 |---|---|
-| Light | `sun` of the sun's light, 80% for flat color, with what the sky gives a face turned up |
+| Light | `sun` of the sun's light, 80%, with what the sky gives a face turned up |
 | Shade | `shade_depth` of the light, 70%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
 | Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, which leaves a storm in greys |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
@@ -77,8 +58,8 @@ an hour their own pair of colors.
 ## Rounded normals
 
 The world is lit face by face, which a tone with a crisp edge would follow, one facet at a time. A
-corner therefore carries a second normal and a second color in the mesh's second texture coordinates,
-which Original leaves unread.
+corner therefore carries a second normal and a second color in the second texture coordinates of the
+mesh.
 
 - `RoundNormals` (`client/render/triangles.h`) gives a corner the mean of the faces that meet at its
   place less than 66° apart, weighted by the corner's angle in each. A trunk of six sides and a rock
@@ -118,7 +99,7 @@ which Original leaves unread.
 
 ## Lines
 
-`inked` adds lines in `finish.glsl`, from the frame's depth and its alpha.
+`finish.glsl` draws the lines from the depth and the alpha of the frame.
 
 - The depth that OpenGL keeps is even across a flat face however it leans, so twice a pixel's depth
   less its neighbors' is zero on a face, and large where two faces fold or one thing ends before
@@ -140,7 +121,7 @@ which Original leaves unread.
 
 ## A woodblock print
 
-The print is flat color with lines and four more parts, in `print.glsl`. A land that has
+The print adds inks, cuts, a sky and water to the flat color, in `print.glsl`. A land that has
 `inks` in its biome (`docs/world.md`) hands them to the atmosphere, which carries them through the
 day as it does the sky, and `PrintInks` pulls a surface's color to the ink whose hue by day is
 nearest, as that ink is at this hour. A color with little hue, such as stone, plaster and
@@ -162,58 +143,26 @@ with ripples cut across it, which are fixed to the water. The line is the key in
 its width along its way, and the frame takes a trace of paper, which is fixed to the screen as the
 paper is.
 
-A land without inks is drawn as the lined style with the cuts, the paper and the sky's clouds. The
+A land without inks is drawn in flat color with the lines, the cuts, the paper and the clouds of the sky. The
 Meadows have inks by day, at dusk and by night, and the other lands wait for theirs.
 
-## A painted land
+## Castles and crowns
 
-The painted style splits the picture in two. The land is painted, in `paint.glsl`, and figures keep
-flat color's own shading with one hard shadow and a clean line round them. The paint is worked out
-from the place in the world, which leaves it still when the camera moves.
+The shader of a castle hands `FlatSurface` the stones as `masonry.glsl` lays and lights them. The outline
+of a crown is the outline of its polygons, since `world.frag` is drawn without `discard` and a fragment
+shader can't draw past the edge of a face.
 
-| Part | How it's made |
-|---|---|
-| Wear | Two noises over the place in the world change how light a surface is and turn it warm or cool, with the finer one drawn out down a wall and fine enough on the ground to show inside a paving stone |
-| Stones | A wall is in the light or out of it as a whole, by the normal of its face, and the rounded normal of a corner lightens the edge of a stone that leans to the sun and darkens the other |
-| Foot of a wall | The share of the sky that a place is shut in from, which the village bakes at its corners and the ground's map has under trees and at the foot of what stands up, deepens and warms the color |
-| Crowns | `PaintCrown` lays dabs of leaves across a face of a crown, each in one of three tones by where the light is, with gaps of deep shade among them, more of them where a face turns from the camera |
-| Light | The sun is multiplied by `sun_tint`, of which a figure takes half, and the shade turns to wine (`shade`, `shade_turn`). What lies in shade is drawn a little over halfway to gray before the shade's color goes on, which lays a shadow in one color across stones of many |
-| Ground | The ground turns from the light by its smooth normal and over a wider step than a wall, which leaves a rolling bank without facets |
-| Cast shadows | The shadow map's own softness is kept at the edge |
-| Sky | A deeper blue overhead, with the banks of cloud soft at the edge |
-| Lines | A figure leaves 0.98 in the frame's alpha and takes a whole line. The land's line is brown (`line_color`), fine and broken, and is gone by twice `line_reach` |
+## What it costs
 
-The castle's shader hands a style the stones as `masonry.glsl` lays and lights them. A crown's
-outline is still the outline of its polygons and it has gaps of shade where a painter would leave
-holes, since `world.frag` is drawn without `discard` and a fragment shader can't draw past the edge
-of a face.
-
-## What a style costs
-
-Measured on the M4 Pro at 2560x1440 in a street of the village at night with 100 characters in it,
-as GPU time per frame over 16 rounds. The low settings ran on a quiet machine and are medians. The
-full settings ran while other programs were drawing, which put the median of all five styles
-between 10.0 and 11.0 ms, and the table has the least of the rounds for them.
-
-| Style | Low settings | Over Original | Full settings | Over Original |
-|---|---|---|---|---|
-| Original | 3.5 ms | | 5.7 ms | |
-| Flat color | 4.0 ms | 0.5 ms | 5.9 ms | 0.2 ms |
-| Flat color with lines | 4.3 ms | 0.8 ms | 6.5 ms | 0.8 ms |
-| Painted | 4.7 ms | 1.2 ms | 7.4 ms | 1.7 ms |
-| Woodblock print | 6.2 ms | 2.7 ms | 8.8 ms | 3.1 ms |
-
-Over five more runs of Original against Painted on full settings, Painted took between 1.2 and
-1.7 ms more by the least of the rounds and between 0.5 and 0.9 ms more by the median. The largest
-single part of the print is its match of a color against eight inks, which depends on a corner's
-color alone and can move to the vertex shaders.
+Measured on the M4 Pro at 2560x1440 in a street of the village at night with 100 characters in it, as GPU
+time per frame over 16 rounds, the print took 8.8 ms with everything on and 6.2 ms with the parts of
+Quality off. The largest single part is the match of a color against eight inks, which depends on the color
+of a corner alone and can move to the vertex shaders.
 
 ## Checks
 
-Tests check that the settings keep a style by its key and take Original for a key they don't know
-(`client/ui/settings_test.cc`), what the light and the shade are at noon, under a ceiling of cloud
-and under a moon, that Original is the same frame once the other styles have been and gone, that
-each style draws a different frame, that flat color lays more of the frame in runs of one color and
-keeps its shade lighter than Original's, that the lines darken edges, and that the wires alone look
-the same under each style (`client/render/style_test.cc`). `client/render/triangles_test.cc` checks
-what a corner packs and which faces round together.
+Tests check what the light and the shade are at noon, under a ceiling of cloud and under a moon, that the
+fog of a land with inks fades to its paper, and that low and high quality draw different frames
+(`client/render/style_test.cc`). `client/ui/settings_test.cc` checks that a settings file from before
+Quality still loads. `client/render/triangles_test.cc` checks what a corner packs and which faces round
+together.

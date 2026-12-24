@@ -24,9 +24,6 @@ class Blaze {
  public:
   explicit Blaze(Shader shader);
 
-  /// Pictures a second, or 0 for one on each frame.
-  void set_rate(float rate) { rate_ = rate; }
-
   /// `surface` is the height of the waves at a place, in meters.
   void Update(const std::vector<Figure>& figures, const Camera3D& camera,
               const std::function<float(float x, float z)>& surface,
@@ -38,7 +35,6 @@ class Blaze {
 
  private:
   LiveMesh mesh_;
-  float rate_ = 0.0f;
   float clock_ = 0.0f;
   float held_ = 0.0f;
 };

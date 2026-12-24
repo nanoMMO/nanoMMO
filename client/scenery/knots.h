@@ -74,9 +74,6 @@ class Knots {
   /// Position of a swallowed figure.
   static Vector3 Path(Vector3 knot, Vector3 from, float drawn);
 
-  /// Frames per second of the strands, 0 for each frame.
-  void set_rate(float rate) { rate_ = rate; }
-
   /// Opaque, inside BeginMode3D. Returns the number of draw calls. If it
   /// `follows` the player at the camera's target, knots open in front of them.
   int Draw(const Camera3D& camera, const Atmosphere& atmosphere, bool follows,
@@ -101,7 +98,6 @@ class Knots {
   Mesh mesh_{};
   Material material_{};
   std::vector<Knot> knots_;
-  float rate_ = 0.0f;
   float held_ = 0.0f;
 };
 

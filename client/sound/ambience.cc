@@ -333,12 +333,10 @@ Samples ThunderSound(float metres, uint32_t seed) {
   return s;
 }
 
-Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
-                  bool weather) {
+Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water) {
   Hearing h;
-  const float strength = weather ? Clamp01(sky.strength()) : 0.0f;
-  const protocol::Weather kind =
-      weather ? sky.weather() : protocol::WEATHER_CLEAR;
+  const float strength = Clamp01(sky.strength());
+  const protocol::Weather kind = sky.weather();
   const float dark = Darkness(sky.day());
   const world::Biome& biome = BiomeOf(land);
   const world::Ambience& rest = biome.ambience();

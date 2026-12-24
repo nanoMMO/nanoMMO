@@ -63,8 +63,6 @@ uniform vec3 ambient;
 uniform vec3 skyTint;
 uniform vec3 groundTint;
 uniform vec3 bounce;
-// The light along the edges of figures, monsters and trees.
-uniform vec3 rim;
 // hazeHeight is how far over the sea it thins out to a third.
 uniform float haze;
 uniform float hazeHeight;
@@ -205,8 +203,7 @@ float Overgrown(vec3 at, float over) {
   float climbs = 0.82 * Noise3(vec3(at.x * 2.9, at.y * 1.1, at.z * 2.9)) +
                  0.18 * Noise3(at * vec3(11.0, 8.0, 11.0));
   float reach = 0.09 + 0.75 * climbs * climbs;
-  float soft = style == kOwn ? 0.03 : 0.01;
-  return 1.0 - smoothstep(reach - soft, reach + soft, over);
+  return 1.0 - smoothstep(reach - 0.01, reach + 0.01, over);
 }
 #endif
 
@@ -307,6 +304,27 @@ float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
 #include "parting.glsl"
 #endif
 
+// What a window, a bulb or a star shines with over `lit`, its color in the
+// light that falls on it.
+vec3 Shine(vec3 lit, bool lamp, bool bulb) {
+  if (lamp) {
+    // Some rooms burn low and some bright, by the pane's color.
+    float glow = 0.55 + 1.1 * dot(color.rgb, vec3(0.45, 0.4, 0.15)) / 0.42;
+    vec3 flame = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.76, 0.4),
+                     clamp(glow - 0.6, 0.0, 1.0));
+    return lamplight * max(flame * 1.25 * clamp(glow, 0.5, 1.5) - lit, 0.0);
+  }
+  // The last bits of a bulb's color set it twinkling out of step.
+  float dice = fract(sin(dot(floor(color.rgb * 255.0 + 0.5),
+                             vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  float twinkle = bulb
+      ? 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * (1.6 + dice) + dice * 40.0))
+      : 1.0;
+  return max(color.rgb * (1.1 + 2.4 * lamplight) * twinkle -
+                 lit * (0.75 + 0.25 * lamplight),
+             0.0);
+}
+
 void main() {
   // Blended away. With a discard in it, the shader would run for what's hidden
   // behind other things too.
@@ -386,175 +404,101 @@ void main() {
   bool sheer = rimmed > 0.5 && color.a > 191.5 / 255.0 &&
                color.a < 247.5 / 255.0;
   float through = sheer ? (color.a * 255.0 - 192.0) / 55.0 : 0.0;
-  vec3 base = colDiffuse.rgb * color.rgb;
 #ifdef MASONRY
-  vec3 mass = base;
+  vec3 own = work.color;
 #else
+  vec3 own = colDiffuse.rgb * color.rgb;
+  // The color among its neighbors, as in round.glsl.
   vec3 mass = colDiffuse.rgb * massed.rgb;
+  if (rooted) {
+    mass = mix(own, mass, grown);
+  }
 #ifdef BARK
   if (bark && barkGrain.x > 0.5) {
-    vec2 grown_on = BarkGrowth(world, facing);
-    base = mix(base, kBarkMoss, grown_on.x);
-    mass = mix(mass, kBarkMoss, rooted ? 0.0 : grown_on.x);
-    base = mix(base, kLichen, grown_on.y);
-    mass = mix(mass, kLichen, rooted ? 0.0 : grown_on.y);
+    vec2 grown_on = (rooted ? 1.0 - grown : 1.0) * BarkGrowth(world, facing);
+    mass = mix(mass, kBarkMoss, grown_on.x);
+    mass = mix(mass, kLichen, grown_on.y);
     barkHere = BarkAt(1.0 - smoothstep(-0.3, 0.6, towards),
-                      style == kFlat && Printed() ? 1.0 : 0.0);
-    if (style == kOwn) {
-      base *= (1.0 + 0.13 * barkHere.tone) * (1.0 - 0.5 * barkHere.cut) *
-              (1.0 + 0.16 * barkHere.edge);
-    }
+                      Printed() ? 1.0 : 0.0);
   }
 #endif
-  if (rooted) {
-    base = mix(base, mass, grown);
-    mass = base;
-  }
 #endif
   float coals = 0.0;
 #ifdef INSTANCED
   if (washed.x > 0.0) {
     float line = washed.y + 0.02 * sin(11.0 * world.x + 7.0 * world.z);
     float soaked = washed.x * (1.0 - smoothstep(-0.02, 0.02, world.y - line));
-    vec3 damp = mix(vec3(1.0), kDamp, soaked);
-    base *= damp;
-    mass *= damp;
+    mass *= mix(vec3(1.0), kDamp, soaked);
   }
   if (washed.z > 0.0) {
     // Patches that shrink as it wears off, with edges that glow at first.
     float burnt = 0.9 * washed.z - StyleNoise(vec3(7.0, 4.0, 7.0) * rest);
     float coal = 0.9 * smoothstep(0.0, 0.03, burnt);
-    base = mix(base, kCoal, coal);
     mass = mix(mass, kCoal, coal);
     coals = (1.0 - smoothstep(0.015, 0.035, abs(burnt))) *
             smoothstep(0.55, 0.9, washed.z);
   }
 #endif
+#ifndef MASONRY
   if (stone > 0.0 && extent.x > 0.0) {
-    float cut = mix(1.0, Stone(facing), stone);
-    base *= cut;
-    mass *= cut;
+    mass *= mix(1.0, Stone(facing), stone);
   }
   if (tile > 0.0) {
     vec3 blend = pow(abs(facing), vec3(4.0));
     blend /= blend.x + blend.y + blend.z;
-    vec3 tiled = texture(texture0, world.zy / tile).rgb * blend.x +
-                 texture(texture0, world.xz / tile).rgb * blend.y +
-                 texture(texture0, world.xy / tile).rgb * blend.z;
-    base *= tiled;
-    mass *= tiled;
+    mass *= texture(texture0, world.zy / tile).rgb * blend.x +
+            texture(texture0, world.xz / tile).rgb * blend.y +
+            texture(texture0, world.xy / tile).rgb * blend.z;
   }
-  if (wood) {
-    float streak = Noise3(vec3(world.x * 18.0, world.y * 0.9, world.z * 18.0));
-    float fine = Noise3(vec3(world.x * 60.0, world.y * 3.0, world.z * 60.0));
-    base *= 0.72 + 0.38 * streak + 0.12 * fine;
-  }
+#endif
 
-  // Less of the sky's light under trees and at the foot of what stands up.
-  float level = smoothstep(0.5, 0.9, facing.y);
+  // Cover, wetness, height and hollow of the ground below.
   vec4 spot = vec4(0.0, 0.0, -1000.0, 0.0);
   float over = 1000.0;
   if (landHalf > 0.0) {
     spot = texture(groundMap, world.xz / (2.0 * landHalf) + 0.5);
     over = max(world.y - spot.b, 0.0);
   }
-  float open =
-      1.0 - mix(0.15, 0.25, level) * spot.r * (1.0 - smoothstep(1.0, 4.5, over));
-  open *= 1.0 - 0.3 * exp(-over * 2.0) * (1.0 - level);
-
-  // Wraps a little past the side turned to the sun, for softer shade.
-  float wrapped = clamp((towards + 0.15) / 1.15, 0.0, 1.0);
-  float sunlit = wrapped * shade;
-  float up = facing.y * 0.5 + 0.5;
-  vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
-  fill *= 1.0 - 0.62 * still.y;
-#ifdef MASONRY
-  // Its corners have what reaches them of the sky and the torches.
-  fill = fill * work.sky + work.torchlight;
-  open = 1.0;
-  base = work.color;
-  sunlit *= Indoors(work, face, world, lightSpace, shadowStrength);
-#endif
   // Eyes used to a lamp see little of the moon beside it.
   float lamps = still.x * lamplight;
-  float moon = 1.0 - 0.75 * min(1.5 * lamps, 1.0);
-  vec3 lit = base * (fill * open + sunlight * sunlit * moon + emission +
-                     kLantern * lamps);
-#ifdef MASONRY
-  lit += work.glow * mix(fill + sunlight, vec3(1.0), work.own);
-#endif
-  // A fire shows its own color on land that has none of it, as grass has no red,
-  // while a figure keeps its own.
+  float dimmed = max(1.0 - 1.125 * lamps, 0.25);
+  // What the fires, the lamps and the surface's glow add.
   vec3 near = Nearby(facing);
-  lit += near * mix(base, vec3(dot(base, vec3(0.3, 0.59, 0.11))),
-                    mix(0.6, 0.1, rimmed));
-  // What the fires, the lamps and the surface's glow add, for a look's pools.
   vec3 lamped = emission + kLantern * lamps + near;
-  vec3 unlit = lit;
-  if (lamp) {
-    // Some rooms burn low and some bright, by the pane's own color.
-    float glow = 0.55 + 1.1 * dot(color.rgb, vec3(0.45, 0.4, 0.15)) / 0.42;
-    vec3 flame = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.76, 0.4),
-                     clamp(glow - 0.6, 0.0, 1.0));
-    lit = mix(lit, flame * 1.25 * clamp(glow, 0.5, 1.5), lamplight);
+  // What an ember, a window, a bulb or a star shines with.
+  vec3 aglow = ember * 4.0 * burning + kCoals * coals;
+  float up = facing.y * 0.5 + 0.5;
+  vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
+#ifdef MASONRY
+  // Its corners have what reaches them of the sky and the torches.
+  fill = fill * (1.0 - 0.62 * still.y) * work.sky + work.torchlight;
+#else
+  if (lamp || bulb || star) {
+    aglow += Shine(own * (fill + lamped +
+                          sunlight * shade * max(towards, 0.0) * dimmed),
+                   lamp, bulb);
   }
-  // The last bits of a bulb's color set it twinkling out of step.
-  if (bulb || star) {
-    float dice = fract(sin(dot(floor(color.rgb * 255.0 + 0.5),
-                               vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float twinkle = bulb
-        ? 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * (1.6 + dice) + dice * 40.0))
-        : 1.0;
-    lit = color.rgb * (1.1 + 2.4 * lamplight) * twinkle +
-          lit * 0.25 * (1.0 - lamplight);
-  }
-  lit += ember * 4.0 * burning + kCoals * coals;
-  // What a window, a bulb, a star or an ember shines with.
-  vec3 aglow = max(lit - unlit, 0.0);
-  vec3 view = normalize(eye - world);
-  bool bark_or_leaves = bark || leaves;
-  float rimming = max(rimmed, bark_or_leaves ? 1.0 : 0.0);
-#ifndef MASONRY
-  rimming *= 1.0 - grown;
 #endif
-  if (rimming > 0.0) {
-    float edge = pow(1.0 - max(dot(facing, view), 0.0), 2.0);
-    float behind = 0.35 + 0.65 * max(dot(-view, toward), 0.0);
-    lit += rim * edge * behind * rimming;
-    float gleam = pow(max(dot(facing, normalize(toward + view)), 0.0), 24.0);
-    lit += sunlight * gleam * shade * 0.3 * rimmed;
-  }
+  vec3 view = normalize(eye - world);
   float kind = rimmed > 0.5 ? kFigure
                : leaves   ? kLeaves
                : bark     ? kBark
                : creeper  ? kCreeper
                           : kLand;
-#ifndef MASONRY
-  kind = grown > 0.5 ? kClimbed : kind;
-#endif
-  if (style != kOwn) {
-    // What a style takes of the light is worked out apart from the game's
-    // own, since a term that the two shared would be rounded another way.
-    float dimmed = max(1.0 - 1.125 * still.x * lamplight, 0.25);
-    float flatness = smoothstep(0.5, 0.92, facing.y);
-    float roofed = spot.r * (1.0 - smoothstep(1.0, 4.4, world.y - spot.b));
-    float foot = exp(-2.1 * max(world.y - spot.b, 0.0)) * (1.0 - flatness);
-    float shut = 1.0 - (1.0 - still.y) *
-                           (1.0 - mix(0.15, 0.25, flatness) * roofed) *
-                           (1.0 - 0.3 * foot);
 #ifdef MASONRY
-    lit = Styled(lit, work.color, lamped + work.torchlight,
-                 aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own),
-                 world, local, facing,
-                 min(min(shade, dimmed),
-                     Indoors(work, face, world, lightSpace, shadowStrength)),
-                 0.0, 1.0 - work.sky, kind);
+  vec3 lit = FlatSurface(
+      own, lamped + work.torchlight,
+      aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own), world,
+      local, facing,
+      min(min(shade, dimmed),
+          Indoors(work, face, world, lightSpace, shadowStrength)),
+      0.0, kind);
 #else
-    lit = Styled(lit, mass, lamped, aglow, world, local, facing,
-                 min(shade, dimmed), rooted ? 0.0 : massed.a - through, shut,
-                 kind);
+  kind = grown > 0.5 ? kClimbed : kind;
+  vec3 lit = FlatSurface(mass, lamped, aglow, world, local, facing,
+                         min(shade, dimmed),
+                         rooted ? 0.0 : massed.a - through, kind);
 #endif
-  }
   if (underwater > 0.0) {
     lit *= 1.0 + OnBed(facing.y);
   }
@@ -604,15 +548,8 @@ void main() {
   // Thick mist hides the lamps' light in it as well.
   vec3 misted =
       fogColor + sunlight * 0.35 * sunward + near * 0.35 * (1.0 - fog);
-  vec3 own = colDiffuse.rgb * color.rgb;
-#ifdef MASONRY
-  own = work.color;
-#endif
+  fog = FlatFog(fog, world.y, depth);
   vec3 shown = Wired(mix(lit, misted, fog), own, corner, Behind(world.xz), fog);
-  if (style != kOwn) {
-    fog = StyledFog(fog, world.y, depth);
-    shown = Wired(mix(lit, misted, fog), own, corner, Behind(world.xz), fog);
-  }
 #ifdef MASONRY
   pixel = vec4(shown, 1.0);
   return;
@@ -625,27 +562,25 @@ void main() {
     return;
   }
   pixel = vec4(shown,
-               colDiffuse.a * StyledMark(sheer && !Painted() ? kLeaves : kind) *
-                   (wood || bark_or_leaves || lamp || bulb || star || creeper || sheer
+               colDiffuse.a * StyledMark(sheer ? kLeaves : kind) *
+                   (wood || bark || leaves || lamp || bulb || star || creeper || sheer
                         ? 1.0
                         : color.a));
   if (underwater > 0.0) {
     // No lines past where the water hides what they're round.
-    pixel.a = mix(pixel.a, min(pixel.a, StyledGrassMark()),
+    pixel.a = mix(pixel.a, min(pixel.a, kGrassMark),
                   smoothstep(0.35, 0.75, fog));
   }
 #ifdef PARTING
   if (trunkLeft < 1.0) {
-    if (style == kFlat && styleLined > 0.5) {
-      vec3 ink = 0.34 * shown;
-      ink = Printed() ? mix(ink, styleInks[kKey], 0.8) : ink;
-      shown = mix(shown, ink, 0.9 * LayerEdge(gl_FragCoord.xyz));
-    }
+    vec3 ink = 0.34 * shown;
+    ink = Printed() ? mix(ink, styleInks[kKey], 0.8) : ink;
+    shown = mix(shown, ink, 0.9 * LayerEdge(gl_FragCoord.xyz));
     pixel = vec4(shown, trunkLeft * smoothstep(woodGives.x, woodGives.y,
                                                distance(world, lens)));
     return;
   }
   // No lines round the dots, as none are drawn round blades.
-  pixel.a = whole < 1.0 ? StyledGrassMark() : pixel.a;
+  pixel.a = whole < 1.0 ? kGrassMark : pixel.a;
 #endif
 }

@@ -11,7 +11,6 @@
 
 #include <raylib.h>
 
-#include "client/render/graphics.h"
 #include "client/render/renderer.h"
 #include "client/sound/ambience.h"
 #include "client/sound/audio.h"
@@ -50,8 +49,7 @@ class Sounds {
   void Reload(const Content& content);
 
   void Hear(Renderer& renderer, const Terrain& terrain, int land, Vector3 here,
-            const Camera3D& eye, protocol::Sky sky,
-            const GraphicsSettings& graphics);
+            const Camera3D& eye, const protocol::Sky& sky);
 
   /// Hum of a terminal in use, from 0 to 1, at a distance in meters. Call after
   /// Hear().
@@ -59,7 +57,7 @@ class Sounds {
 
   /// Hear() behind the login screens, at a fixed time without weather.
   void HearLogin(Renderer& renderer, const Terrain& terrain, int land,
-                 Vector3 here, const GraphicsSettings& graphics);
+                 Vector3 here);
 
   void Play(float seconds, bool in_world, bool covering, int land,
             const SoundSettings& sound);

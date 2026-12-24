@@ -167,9 +167,6 @@ class Renderer {
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
 
-  void set_poses(Poses poses);
-  /// Index into Styles().
-  void set_style(int style) { style_ = style; }
   void set_heavy_blows(float share) { heavy_blows_ = share; }
 
   /// Parts of the scene that Draw() can skip, for profiling and debugging.
@@ -319,11 +316,8 @@ class Renderer {
   void UnloadTerrain();
   /// Shaders with the lighting of world.frag.
   std::vector<Shader> WorldShaders() const;
-  /// Whether a bolt lights the scene from its side. In flat color a moved light
-  /// would redraw all shades for a moment, and the flash brightens evenly.
-  bool BoltCasts() const;
-
-  /// Adds the light of a lightning flash to the atmosphere.
+  /// Adds the light of a lightning flash to the atmosphere. The bolt casts no
+  /// shadows, since a moved light would redraw all shades for a moment.
   void Strike();
   /// Disables shadows, cloud shadows and point lights, for previews.
   void LightAlone() const;
@@ -430,8 +424,6 @@ class Renderer {
     /// See ShadowStrength().
     float strength = 0.0f;
     bool underwater = false;
-    /// Whether the style has outlines.
-    bool lined = false;
     /// Whether reflections_ is from this frame.
     bool reflected = false;
   };
@@ -609,7 +601,6 @@ class Renderer {
   Wake wake_;
   std::unique_ptr<Splashes> thrown_;
   std::unique_ptr<Blaze> blaze_;
-  float poses_ = 0.0f;
   Blight blight_;
   std::unique_ptr<Panes> panes_;
   std::vector<Blighted> blighted_;
@@ -630,8 +621,7 @@ class Renderer {
   /// Of a land with floating islands.
   std::unique_ptr<FarLand> far_land_;
   std::unique_ptr<LowClouds> low_clouds_;
-  GrassDetail grass_detail_ = GraphicsSettings().grass;
-  int style_ = 0;
+  GrassDetail grass_detail_ = GrassDetail::kHigh;
   std::unique_ptr<Movers> movers_;
   std::unique_ptr<Automatons> automatons_;
   std::optional<double> wall_clock_;

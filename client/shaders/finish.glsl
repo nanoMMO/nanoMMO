@@ -1,9 +1,8 @@
-// What a look does to the whole frame once the world is drawn, which is fine
-// lines where the depth breaks and a grade. Style in style.h has what goes in
-// these. The view for nerds stays as it is where its wires stand alone.
+// The look of the whole frame once the world is drawn, which is fine lines
+// where the depth breaks, the paper and the strength of the colors. The values
+// come from Style in style.h. The view for nerds stays as it is where its wires
+// stand alone.
 
-// Above 0 for a look that finishes the frame.
-uniform float finish;
 // How far each pixel is, as OpenGL keeps it.
 uniform highp sampler2D depthMap;
 // A pixel as a share of the frame.
@@ -18,15 +17,12 @@ uniform mat4 finishBack;
 uniform vec4 finishLine;
 // In meters, where a line has thinned to a third.
 uniform float finishReach;
-// The colors' strength and the contrast, where 1 and 0 leave them alone.
-uniform vec2 finishGrade;
+// The colors' strength, where 1 leaves them alone.
+uniform float finishSaturation;
 // A print's key ink, and how much of it a line takes.
 uniform vec4 finishInk;
 // From 0 to 1, how much of the paper shows in the picture.
 uniform float finishPaper;
-// Above 0 for a painted land, where a figure's line is clean and the land's
-// is broken.
-uniform float finishPaint;
 
 #include "wires.glsl"
 
@@ -97,9 +93,6 @@ float FinishShown(vec3 place, float depth) {
 // `mark` is the frame's alpha, which is low on a blade of grass and a little
 // short of 1 on a tree's leaves.
 vec3 Finished(vec3 color, vec2 at, float mark) {
-  if (finish <= 0.0) {
-    return color;
-  }
   float depth = texture(depthMap, at).r;
   float away = FinishMeters(depth);
   vec4 back = finishBack * vec4(at * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
@@ -110,33 +103,17 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
   }
   vec3 graded = color;
   float grey = dot(graded, vec3(0.299, 0.587, 0.114));
-  graded = max(mix(vec3(grey), graded, finishGrade.x), 0.0);
-  vec3 curved = min(graded, 1.0);
-  graded = mix(graded, curved * curved * (3.0 - 2.0 * curved),
-               finishGrade.y * step(max(graded.r, max(graded.g, graded.b)), 1.0));
-  // A figure of a painted land leaves 0.98 and a crown's leaves 0.96.
-  float figure = finishPaint > 0.0
-                     ? step(0.972, mark) * (1.0 - step(0.99, mark))
-                     : 0.0;
-  float crown = finishPaint > 0.0 ? step(0.9, mark) * (1.0 - step(0.972, mark))
-                                  : 0.0;
+  graded = max(mix(vec3(grey), graded, finishSaturation), 0.0);
   float gone = 1.0 - smoothstep(finishReach, 2.0 * finishReach, away);
-  gone = mix(gone, 1.0 - smoothstep(70.0, 110.0, away), figure);
-  float drawn = finishLine.x * gone * smoothstep(0.55, 0.75, mark) *
-                (1.0 - crown);
+  float drawn = finishLine.x * gone * smoothstep(0.55, 0.75, mark);
   if (drawn > 0.0) {
     // Wider up close, and a drawn line swells and thins along its way.
     float wide = finishLine.y * mix(1.7, 1.0, smoothstep(2.0, 16.0, away));
     float taper = 0.6 + 0.7 * FinishNoise(place.xz * 1.3 + place.y * 1.9);
     // A cut line is wide in one place and fine in the next.
-    wide *= 1.0 + finishInk.a * (1.0 - finishPaint) *
+    wide *= 1.0 + finishInk.a *
                       (1.5 * FinishNoise(place.xz * 0.7 - place.y * 1.1) - 0.6);
     float thin = mix(1.0, 0.4, smoothstep(0.0, finishReach, away));
-    if (finishPaint > 0.0) {
-      // The land's line is fine and broken in places, and a figure's is whole.
-      taper = mix(smoothstep(0.3, 0.55, taper - 0.6) * 1.3, 1.0, figure);
-      thin = mix(thin, 1.0, figure);
-    }
     float line = FinishEdge(at, depth, away, wide,
                             smoothstep(0.965, 0.975, mark)) *
                  min(taper * thin, 1.0);

@@ -105,9 +105,9 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   round. Frames keep no state, and the box follows the camera by wrapping.
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
-- The art styles with flat color draw a drop longer and more solid, and the woodblock print cuts it as
-  a thin line of 1.5 m, two in the key ink for one in the color of the paper, which shows on dark
-  ground and on light, with seven drops drawn for ten of the other styles (`RainStrokes`, `client/scenery/weather.h`).
+- In a land with inks a drop is cut as a thin line of 1.5 m, two in the key ink for one in the color of
+  the paper, which shows on dark ground and on light. A land without inks has a shorter streak of flat
+  color, with ten drops drawn for seven of the print (`RainStrokes`, `client/scenery/weather.h`).
 - Rain soaks the ground over about a minute and the sun dries it over about three. The world shader
   darkens wet upward faces and adds a specular highlight.
 - Puddles gather on wet, flat ground, in hollows and in patches of noise that the
@@ -115,11 +115,10 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   They mirror the color of the sky the reflected way, the light of the fires and windows near them and
   the sun, while rings spread on them where drops land.
 - A storm throws lightning, more often the stronger it is, mostly ahead of the camera, as a jagged
-  blooming line with a fork, flickering. For as long as it lasts the land is lit from the bolt
-  (`Renderer::Strike`), which throws the shadows of trees and figures away from it, and the clouds
-  light up from within round it.
-- In the styles with flat color a flash brightens the land evenly and the shadows stay where the sun
-  puts them, since a light that moves for a tenth of a second would redraw each shade twice.
+  blooming line with a fork, flickering. For as long as it lasts the land is brighter
+  (`Renderer::Strike`), and the clouds light up from within round it. The flash falls on the land evenly
+  and the shadows stay where the sun puts them, since a light that moves for a tenth of a second would
+  redraw each shade twice.
 - The Ashlands get ash (grey tumbling flakes) and fire (trailing embers that burst into sparks and
   spread a ring of light on lava).
 - Glows are round additive lights fading to zero at the edge. Wisps drift in the Crypt, and sparks rise

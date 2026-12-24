@@ -111,13 +111,10 @@ class GrassTest : public testing::Test {
 
 }  // namespace
 
-TEST_F(GrassTest, DrawsMoreAtEachSettingAndNoneWhenOff) {
-  EXPECT_EQ(Painted(Picture(nanommo::GrassDetail::kOff)), 0);
-  EXPECT_EQ(grass_->triangles(), 0);
+TEST_F(GrassTest, DrawsMoreInHighDetail) {
   int before = 0;
   for (const nanommo::GrassDetail detail :
-       {nanommo::GrassDetail::kLow, nanommo::GrassDetail::kMedium,
-        nanommo::GrassDetail::kHigh}) {
+       {nanommo::GrassDetail::kLow, nanommo::GrassDetail::kHigh}) {
     EXPECT_GT(Painted(Picture(detail)), kAcross * kAcross / 5);
     EXPECT_GT(grass_->triangles(), before);
     before = grass_->triangles();
@@ -150,8 +147,7 @@ TEST_F(GrassTest, BendsUnderAFoot) {
 
 TEST(GrassLeft, ThinsOutWithTheDistance) {
   for (const nanommo::GrassDetail detail :
-       {nanommo::GrassDetail::kLow, nanommo::GrassDetail::kMedium,
-        nanommo::GrassDetail::kHigh}) {
+       {nanommo::GrassDetail::kLow, nanommo::GrassDetail::kHigh}) {
     float before = nanommo::GrassLeft(0.0f, detail);
     EXPECT_GT(before, 0.3f);
     for (float away = 1.0f; away < 100.0f; away += 1.0f) {
@@ -161,5 +157,4 @@ TEST(GrassLeft, ThinsOutWithTheDistance) {
     }
     EXPECT_EQ(before, 0.0f);
   }
-  EXPECT_EQ(nanommo::GrassLeft(1.0f, nanommo::GrassDetail::kOff), 0.0f);
 }

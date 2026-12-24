@@ -187,20 +187,6 @@ TEST(Daylight, GradesTheNightApartFromTheDay) {
   EXPECT_FLOAT_EQ(a.contrast, 0.0f);
 }
 
-TEST(Daylight, EdgesFiguresMoreBrightlyByTheMoonThanByAHighSun) {
-  nanommo::world::Biome biome;
-  biome.mutable_glow()->set_rim(0.4f);
-  const auto rim = [&](float night) {
-    nanommo::Atmosphere a;
-    a.sun = {0.0f, 1.0f, 0.0f};
-    a.sunlight = {0.4f, 0.4f, 0.6f};
-    nanommo::Paint(a, biome, night);
-    return Brightness(a.rim);
-  };
-  EXPECT_GT(rim(0.0f), 0.05f);
-  EXPECT_NEAR(rim(1.0f), 2.5f * rim(0.0f), 1e-4f);
-}
-
 TEST(Daylight, HangsTheAuroraInTheStarsAlone) {
   const nanommo::world::Biome& crypt = nanommo::BiomeOf(kCryptLand);
   const auto aurora = [&](nanommo::protocol::Weather weather) {

@@ -15,6 +15,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/held_poses.h"
 #include "client/render/glsl.h"
 #include "client/scenery/carpentry.h"
 #include "common/content/world.h"
@@ -202,7 +203,7 @@ void Knots::Hang(const Terrain& terrain, int land) {
 
 void Knots::Update(float seconds, Vector3 player) {
   held_ += seconds;
-  const bool next = held_ * rate_ >= 1.0f || rate_ <= 0.0f;
+  const bool next = held_ * kPosesASecond >= 1.0f;
   if (next) {
     held_ = 0.0f;
   }

@@ -19,13 +19,6 @@ namespace nanommo {
 using KeyLine = std::pair<const char*, const char*>;
 std::span<const KeyLine> KeyLines();
 
-inline constexpr std::array<const char*, 4> kGrass = {N_("Off"), N_("Low"),
-                                                      N_("Medium"), N_("High")};
-
-/// By Poses.
-inline constexpr std::array<const char*, 3> kPoses = {
-    N_("Smooth"), N_("On twos"), N_("On threes")};
-
 class Menu {
  public:
   enum class Choice { kNothing, kLogOut, kQuit };

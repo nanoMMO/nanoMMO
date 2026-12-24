@@ -65,7 +65,7 @@ void main() {
     color = 1.25 * spark;
   }
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  fog = StyledFog(fog, world.y, depth);
+  fog = FlatFog(fog, world.y, depth);
   vec3 shown = Wired(mix(color, fogColor, fog), tint, corner,
                      Behind(world.xz), fog);
   pixel = vec4(shown, mark);

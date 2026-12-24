@@ -18,11 +18,10 @@ class Spills {
   Spills(const Spills&) = delete;
   Spills& operator=(const Spills&) = delete;
 
-  /// For after the sea. `opaque` writes depth, for the print style. The alpha
-  /// of the frame, which masks the outlines of a style, falls by how much the
-  /// water hides.
-  void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
-            bool opaque) const;
+  /// For after the sea. Writes depth, and lowers the alpha of the frame, which
+  /// masks the outlines, by how much the water hides.
+  void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
+            float seconds) const;
 
   int triangles() const { return model_.meshes[0].triangleCount; }
 

@@ -84,7 +84,6 @@ Atmosphere Underwater(Atmosphere air, const Liquid& liquid, float down) {
   tint(air.ambient, 0.6f, 0.9f);
   tint(air.sunlight, 0.5f, 0.8f);
   tint(air.bounce, 0.8f, 0.5f);
-  tint(air.rim, 0.6f, 0.4f);
   for (std::array<float, 3>& ink : air.inks) {
     // Darker inks are darker than the water, and paper is lighter.
     const float as = 0.45f + 1.25f * Luma(ink);

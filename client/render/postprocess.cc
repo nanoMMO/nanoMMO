@@ -17,7 +17,7 @@ namespace {
 constexpr float kShafts = 3.0f;
 
 // Shares the depth of the frame, which occludes the distortion.
-RenderTexture2D LoadHeat(const RenderTexture2D& frame, bool sampled) {
+RenderTexture2D LoadHeat(const RenderTexture2D& frame) {
   const int width = frame.texture.width;
   const int height = frame.texture.height;
   constexpr int kFormat = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
@@ -30,9 +30,8 @@ RenderTexture2D LoadHeat(const RenderTexture2D& frame, bool sampled) {
                   .format = kFormat};
   rlFramebufferAttach(heat.id, heat.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
                       RL_ATTACHMENT_TEXTURE2D, 0);
-  rlFramebufferAttach(
-      heat.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
-      sampled ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0);
+  rlFramebufferAttach(heat.id, frame.depth.id, RL_ATTACHMENT_DEPTH,
+                      RL_ATTACHMENT_TEXTURE2D, 0);
   return heat;
 }
 
@@ -127,18 +126,14 @@ void PostProcess::Reshade() {
   shafts_shader_ = LoadGlslFiles(nullptr, "shafts.frag");
 }
 
-void PostProcess::Begin(const GraphicsSettings& graphics) {
+void PostProcess::Begin(const Drawing& drawing) {
   // Pixels, which differ from points on a high-DPI screen.
-  Begin(graphics, GetRenderWidth(), GetRenderHeight());
+  Begin(drawing, GetRenderWidth(), GetRenderHeight());
 }
 
-void PostProcess::Begin(const GraphicsSettings& graphics, int width,
-                        int height) {
-  graphics_ = graphics;
-  const bool sampled = StyleAt(graphics.style).finishes();
-  if (frame_.texture.width != width || frame_.texture.height != height ||
-      sampled != sampled_) {
-    sampled_ = sampled;
+void PostProcess::Begin(const Drawing& drawing, int width, int height) {
+  drawing_ = drawing;
+  if (frame_.texture.width != width || frame_.texture.height != height) {
     Resize(width, height);
   }
   // Also clears the shared depth of the frame.
@@ -151,9 +146,9 @@ void PostProcess::Begin(const GraphicsSettings& graphics, int width,
 void PostProcess::Resize(int width, int height) {
   UnloadHeat(heat_);
   UnloadRenderTexture(frame_);
-  frame_ = LoadFrame(width, height, sampled_);
+  frame_ = LoadFrame(width, height, true);
   // Point filter, since interpolated directions are wrong at the edges.
-  heat_ = LoadHeat(frame_, sampled_);
+  heat_ = LoadHeat(frame_);
   SetTextureFilter(heat_.texture, TEXTURE_FILTER_POINT);
   SetTextureWrap(heat_.texture, TEXTURE_WRAP_CLAMP);
   SetTextureFilter(frame_.texture, TEXTURE_FILTER_BILINEAR);
@@ -253,7 +248,7 @@ void PostProcess::Shafts() {
 }
 
 bool PostProcess::shafts_on() const {
-  return graphics_.light_shafts &&
+  return drawing_.light_shafts &&
          shaft_light_[0] + shaft_light_[1] + shaft_light_[2] > 0.0f;
 }
 
@@ -262,7 +257,7 @@ void PostProcess::Draw() { Show(nullptr); }
 void PostProcess::DrawOnto(const RenderTexture2D& into) { Show(&into); }
 
 void PostProcess::Show(const RenderTexture2D* into) {
-  if (graphics_.bloom) {
+  if (drawing_.bloom) {
     Bloom();
   }
   if (shafts_on()) {
@@ -270,7 +265,7 @@ void PostProcess::Show(const RenderTexture2D* into) {
   }
   const bool veiled = into == nullptr && veil_ > 0.0f;
   // FXAA needs the final tone-mapped image.
-  if (graphics_.antialias || veiled) {
+  if (drawing_.antialias || veiled) {
     BeginTextureMode(picture_);
     Combine(static_cast<float>(picture_.texture.width),
             static_cast<float>(picture_.texture.height));
@@ -285,7 +280,7 @@ void PostProcess::Show(const RenderTexture2D* into) {
     BeginTextureMode(*into);
   }
   // raylib's 2D drawing uses points.
-  if (graphics_.antialias) {
+  if (drawing_.antialias) {
     BeginShaderMode(fxaa_);
     const Vector2 pixel = {1.0f / static_cast<float>(picture_.texture.width),
                            1.0f / static_cast<float>(picture_.texture.height)};
@@ -347,7 +342,7 @@ void PostProcess::Combine(float width, float height) {
   BeginShaderMode(combine_);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "bloom"),
                         halves_[0].texture);
-  const float strength = graphics_.bloom ? bloom_ : 0.0f;
+  const float strength = drawing_.bloom ? bloom_ : 0.0f;
   SetShaderValue(combine_, GetShaderLocation(combine_, "strength"), &strength,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "shafts"),
@@ -387,13 +382,6 @@ void PostProcess::Combine(float width, float height) {
 }
 
 void PostProcess::Finish() {
-  const Style& style = StyleAt(graphics_.style);
-  const float finish = style.finishes() && sampled_ ? 1.0f : 0.0f;
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finish"), &finish,
-                 SHADER_UNIFORM_FLOAT);
-  if (finish <= 0.0f) {
-    return;
-  }
   const auto wide = static_cast<float>(frame_.texture.width);
   const auto high = static_cast<float>(frame_.texture.height);
   SetShaderValueTexture(combine_, GetShaderLocation(combine_, "depthMap"),
@@ -417,30 +405,23 @@ void PostProcess::Finish() {
   SetShaderValueMatrix(combine_, GetShaderLocation(combine_, "finishBack"),
                        MatrixInvert(seen));
   const float scale = high / 1080.0f;
-  const std::array<float, 4> line = {style.lines,
-                                     std::max(style.line_width * scale, 1.0f),
-                                     style.line_dark, style.fold};
+  const std::array<float, 4> line = {kStyle.lines,
+                                     std::max(kStyle.line_width * scale, 1.0f),
+                                     kStyle.line_dark, kStyle.fold};
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishLine"),
                  line.data(), SHADER_UNIFORM_VEC4);
   constexpr float kFurther = 2.0f;
-  const float reach = style.line_reach * (1.0f + kFurther * aloft_);
+  const float reach = kStyle.line_reach * (1.0f + kFurther * aloft_);
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishReach"), &reach,
                  SHADER_UNIFORM_FLOAT);
-  const std::array<float, 4> ink =
-      style.own_line
-          ? std::array<float, 4>{style.line_color[0], style.line_color[1],
-                                 style.line_color[2], style.line_ink}
-          : std::array<float, 4>{line_ink_[0], line_ink_[1], line_ink_[2],
-                                 style.line_ink * line_ink_[3]};
+  const std::array<float, 4> ink = {line_ink_[0], line_ink_[1], line_ink_[2],
+                                    kStyle.line_ink * line_ink_[3]};
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishInk"), ink.data(),
                  SHADER_UNIFORM_VEC4);
   SetShaderValue(combine_, GetShaderLocation(combine_, "finishPaper"),
-                 &style.paper, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishPaint"),
-                 &style.paint, SHADER_UNIFORM_FLOAT);
-  const Vector2 grade = {style.saturation, style.contrast};
-  SetShaderValue(combine_, GetShaderLocation(combine_, "finishGrade"), &grade,
-                 SHADER_UNIFORM_VEC2);
+                 &kStyle.paper, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(combine_, GetShaderLocation(combine_, "finishSaturation"),
+                 &kStyle.saturation, SHADER_UNIFORM_FLOAT);
   wires_.Shade(combine_, frame_.texture.height);
 }
 

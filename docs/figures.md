@@ -206,21 +206,16 @@ them, and its clips keep up. The client smooths positions between server ticks.
 
 #### Held poses
 
-"Animation" in the graphics part of the Settings tab holds a pose for several frames, which drawn films do
-to save drawings and which gives a game the look of stop motion. Animators call it limited animation, and
-name it by the frames of film a drawing stays for at 24 frames a second.
-
-| In the settings | Poses a second | Frames at 60 fps |
-|---|---|---|
-| Smooth | One per frame | 1 |
-| On twos | 12 | 5 |
-| On threes | 8 | 7 or 8 |
+A figure holds a pose for several frames, which drawn films do to save drawings and which gives a game the
+look of stop motion. Animators call it limited animation. The figures take 12 poses a second
+(`kPosesASecond`), which is a pose for five frames at 60 fps and which a film at 24 frames a second calls
+animation on twos.
 
 `HeldPoses` (`client/figures/held_poses.h`) keeps the clip times, the blend, the lean and the weapon's
 way to the back of each figure, and hands the same ones to the drawing code until the next pose is due.
 Position and yaw change on each frame, as do the camera, the trails of blades and the cloth of cloaks,
 since a held position would read as lag. A new motion, a new cast and a landed hit start a pose at once.
-The controls answer as fast as with smooth animation, and the pose of the contact is among those shown.
+The controls answer in the frame of the key press, and the pose of the contact is among those shown.
 The figures start at different points of a step by their id, and a crowd doesn't change pose in one
 frame. Sounds follow the smooth times.
 
@@ -258,7 +253,7 @@ height that the server knows stays the same.
 - A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who
   comes up throws three separate tongues, with a gap before the face. The splashes, drops and bubbles are
   solid triangles in one mesh, drawn with the shader of the land before the sea. They take the inks and the
-  lines of an art style as the land does, and new shapes come at the rate of the held poses.
+  lines of the print as the land does, and new shapes come at the rate of the held poses.
 - The sea is as clear as it is shallow, seen from above. At less than 17 degrees to the surface `sea.frag`
   makes it opaque by degrees, since a line of sight that clears a shoal goes on to a bed far behind it.
 - An arc of the V is the part of a ring where it touches the V. A ring grows at 0.7 m/s, and behind a

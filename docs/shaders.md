@@ -63,8 +63,8 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 
 | Shared part | What it has | Included by |
 |---|---|---|
-| `style.glsl`, with `flat.glsl`, `print.glsl` and `paint.glsl` | The [art styles](art-styles.md) | The shaders of the world, the sky, the sea and the plants |
-| `finish.glsl` | The lines and the colors a style lays over the whole frame | `combine.frag` |
+| `style.glsl`, with `flat.glsl` and `print.glsl` | The [art style](art-styles.md) | The shaders of the world, the sky, the sea and the plants |
+| `finish.glsl` | The lines, the paper and the colors of the whole frame | `combine.frag` |
 | `wires.glsl` | The world as its triangles, for [Stats for nerds](frame.md#stats-for-nerds) | The shaders of the world, the sky, the sea and the plants |
 | `instances.glsl` | The matrices and looks of what's drawn many times | The `instanced` shaders, `cells_instanced.vert` and `submerged.vert` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |

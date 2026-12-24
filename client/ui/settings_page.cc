@@ -13,7 +13,6 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
-#include "client/render/style.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/help.h"
 #include "client/ui/looks/dark.h"
@@ -46,22 +45,32 @@ class Rows {
              Ui(12.0f);
   }
 
-  void Switch(const char* name, bool& on, bool enabled = true) {
-    if (Take(name, enabled) && enabled) {
+  void Switch(const char* name, bool& on) {
+    if (Take(name)) {
       on = !on;
     }
     const char* word = on ? Tr("switch", "On") : Tr("switch", "Off");
     looks::SayRight(ImGui::GetWindowDrawList(),
                     on ? GetFonts().bold : GetFonts().text, Ui(19.0f),
                     {right(), at_.y + tall_ / 2.0f - Ui(12.0f)},
-                    on && enabled ? looks::kChalk : looks::kDust, word);
+                    on ? looks::kChalk : looks::kDust, word);
     Next();
+  }
+
+  int Choose(const char* name, std::span<const char* const> choices,
+             int chosen) {
+    std::vector<std::string> words;
+    words.reserve(choices.size());
+    for (const char* choice : choices) {
+      words.emplace_back(Tr(choice));
+    }
+    return Choose(name, words, chosen);
   }
 
   int Choose(const char* name, std::span<const std::string> choices,
              int chosen) {
     const auto count = static_cast<int>(choices.size());
-    if (Take(name, true)) {
+    if (Take(name)) {
       const bool back =
           ImGui::GetMousePos().x <
           right() -
@@ -102,7 +111,7 @@ class Rows {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    Name(name, looks::kChalk);
+    Name(name);
     looks::Level(draw, {from, middle - Ui(1.5f)},
                  {from + line, middle + Ui(1.5f)}, share, looks::kChalk);
     const float x = std::round(from + share * line);
@@ -131,20 +140,21 @@ class Rows {
  private:
   float right() const { return at_.x + wide_; }
 
-  bool Take(const char* name, bool enabled) {
+  bool Take(const char* name) {
     ImGui::SetCursorScreenPos(at_);
     const bool clicked = ImGui::InvisibleButton(name, {wide_, tall_});
-    hovered_ = enabled && ImGui::IsItemHovered();
+    hovered_ = ImGui::IsItemHovered();
     if (hovered_) {
       ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
-    Name(name, enabled ? looks::kChalk : looks::kDust);
+    Name(name);
     return clicked;
   }
 
-  void Name(const char* name, ImU32 color) const {
+  void Name(const char* name) const {
     looks::Say(ImGui::GetWindowDrawList(), GetFonts().text, Ui(19.0f),
-               {at_.x, at_.y + tall_ / 2.0f - Ui(12.0f)}, color, Tr(name));
+               {at_.x, at_.y + tall_ / 2.0f - Ui(12.0f)}, looks::kChalk,
+               Tr(name));
   }
 
   static void Arrow(ImVec2 at, float way, ImU32 color) {
@@ -197,14 +207,19 @@ void BuildInterface(Rows& rows, Settings& settings, bool* reset_hotbar,
   if (done) {
     ui.scale = scale;
   }
-  rows.Switch(N_("Show the minimap"), ui.minimap);
-  rows.Switch(N_("Turn the minimap with the camera"), ui.minimap_turns,
-              ui.minimap);
+  constexpr std::array<const char*, 3> kMinimap = {N_("Off"), N_("North up"),
+                                                   N_("Turns with the camera")};
+  const int minimap = rows.Choose(N_("Minimap"), kMinimap,
+                                  !ui.minimap        ? 0
+                                  : ui.minimap_turns ? 2
+                                                     : 1);
+  ui.minimap = minimap != 0;
+  ui.minimap_turns = minimap == 2;
   if (!TouchScreen()) {
-    rows.Switch(N_("Show events in a separate window"), ui.events);
+    rows.Switch(N_("Events window"), ui.events);
   }
-  rows.Switch(N_("Show speech bubbles over heads"), ui.bubbles);
-  rows.Switch(N_("Show when chat lines were said"), ui.chat_times);
+  rows.Switch(N_("Speech bubbles"), ui.bubbles);
+  rows.Switch(N_("Times in the chat"), ui.chat_times);
   if (rows.Button(N_("Put the hotbar back in order"))) {
     ui.hotbar.clear();
     *reset_hotbar = true;
@@ -220,42 +235,14 @@ void BuildNames(Rows& rows, NameplateSettings& plates) {
   rows.Switch(N_("Other players"), plates.players);
   rows.Switch(N_("NPCs"), plates.npcs);
   rows.Switch(N_("You"), plates.yours);
-  rows.Note(N_("With a name goes"));
-  rows.Switch(N_("Health"), plates.health);
-  rows.Switch(N_("Levels"), plates.levels);
-  rows.Switch(N_("Guilds"), plates.guilds);
 }
 
 void BuildGraphics(Rows& rows, GraphicsSettings& graphics) {
-  std::vector<std::string> styles;
-  styles.reserve(Styles().size());
-  for (const Style& style : Styles()) {
-    styles.emplace_back(Tr(style.name));
-  }
-  graphics.style = rows.Choose(N_("Art style"), styles, graphics.style);
-  std::vector<std::string> poses;
-  poses.reserve(kPoses.size());
-  for (const char* name : kPoses) {
-    poses.emplace_back(Tr(name));
-  }
-  graphics.poses = static_cast<Poses>(
-      rows.Choose(N_("Animation"), poses, static_cast<int>(graphics.poses)));
-  rows.Switch(N_("Bloom"), graphics.bloom);
-  rows.Switch(N_("Shadows"), graphics.shadows);
-  rows.Switch(N_("Light shafts"), graphics.light_shafts);
-  rows.Switch(N_("Soft light"), graphics.soft_light);
-  rows.Switch(N_("Reflections"), graphics.reflections);
-  rows.Switch(N_("Anti-aliasing"), graphics.antialias);
-  std::vector<std::string> details;
-  details.reserve(kGrass.size());
-  for (const char* name : kGrass) {
-    details.emplace_back(Tr(name));
-  }
-  graphics.grass = static_cast<GrassDetail>(
-      rows.Choose(N_("Grass"), details, static_cast<int>(graphics.grass)));
-  rows.Share(N_("Heavy blows"), graphics.heavy_blows);
-  rows.Switch(N_("Weather"), graphics.weather);
-  rows.Switch(N_("Day and night"), graphics.day_night);
+  constexpr std::array<const char*, 3> kQuality = {N_("Low"), N_("Medium"),
+                                                   N_("High")};
+  graphics.quality = static_cast<Quality>(
+      rows.Choose(N_("Quality"), kQuality, static_cast<int>(graphics.quality)));
+  rows.Share(N_("Screen shake"), graphics.heavy_blows);
 }
 
 void BuildKeyRows(ImVec2 at, float wide, bool small) {

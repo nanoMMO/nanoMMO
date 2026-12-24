@@ -4,48 +4,39 @@
 namespace nanommo {
 
 /// Density and draw distance of the grass.
-enum class GrassDetail { kOff, kLow, kMedium, kHigh };
+enum class GrassDetail { kLow, kHigh };
 
-/// Poses a second of the figures. On twos and threes are terms of drawn
-/// animation for 12 and 8, with two or three frames of film to a drawing.
-enum class Poses { kSmooth, kOnTwos, kOnThrees };
-
-/// Graphics options of the settings window.
-struct GraphicsSettings {
+/// What the renderer draws. Quality sets all of it, and the stats for nerds
+/// turn single parts off.
+struct Drawing {
   bool bloom = true;
   bool antialias = true;
-  /// Off fixes the time to midday.
-  bool day_night = true;
-  /// Off keeps clear weather.
-  bool weather = true;
   /// Off draws a dark disc below figures instead.
   bool shadows = true;
-  /// Off by default on phones and in the browser for performance.
-#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
-  bool light_shafts = false;
-  bool soft_light = false;
-  bool reflections = false;
-#else
   bool light_shafts = true;
   bool soft_light = true;
   bool reflections = true;
-#endif
+  GrassDetail grass = GrassDetail::kHigh;
 
+  bool operator==(const Drawing&) const = default;
+};
+
+enum class Quality { kLow, kMedium, kHigh };
+
+Drawing DrawingOf(Quality quality);
+
+/// Graphics options of the settings window.
+struct GraphicsSettings {
   /// Lower default on phones and in the browser.
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
-  GrassDetail grass = GrassDetail::kLow;
+  Quality quality = Quality::kMedium;
 #else
-  GrassDetail grass = GrassDetail::kHigh;
+  Quality quality = Quality::kHigh;
 #endif
 
   /// Strength of the vignette, chromatic aberration and camera shake of heavy
   /// hits, [0, 1].
   float heavy_blows = 1.0f;
-
-  /// Index into Styles(). The default is Woodblock print.
-  int style = 4;
-
-  Poses poses = Poses::kOnTwos;
 
   bool operator==(const GraphicsSettings&) const = default;
 };

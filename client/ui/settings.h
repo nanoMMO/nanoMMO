@@ -19,9 +19,6 @@ struct NameplateSettings {
   bool players = true;
   bool npcs = false;
   bool yours = false;
-  bool health = true;
-  bool levels = true;
-  bool guilds = true;
 
   bool operator==(const NameplateSettings&) const = default;
 };

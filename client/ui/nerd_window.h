@@ -71,7 +71,7 @@ class NerdWindow {
   static constexpr int kGraph = 160;
 
   /// Opening copies the player's settings, and closing restores them.
-  void Toggle(const GraphicsSettings& graphics);
+  void Toggle(const Drawing& drawing);
   void Close() { open_ = false; }
   bool open() const { return open_; }
 
@@ -83,14 +83,14 @@ class NerdWindow {
 
   WireLook look() const { return open_ ? look_ : WireLook::kPicture; }
   Renderer::Parts parts() const { return open_ ? parts_ : Renderer::Parts(); }
-  GraphicsSettings Applied(const GraphicsSettings& graphics) const;
+  Drawing Applied(const Drawing& drawing) const;
   bool server_places() const { return open_ && server_places_; }
 
  private:
   bool open_ = false;
   WireLook look_ = WireLook::kOver;
   Renderer::Parts parts_;
-  GraphicsSettings graphics_;
+  Drawing drawing_;
   bool server_places_ = false;
 
   NerdFrame last_;

@@ -192,9 +192,6 @@ void Paint(Atmosphere& a, const world::Biome& biome, float night) {
   a.ground_tint = {0.8f, 0.7f, 0.6f};
   a.bounce = Scale({a.sunlight[0], a.sunlight[1] * 0.85f, a.sunlight[2] * 0.6f},
                    0.18f * day);
-  // More of it at night, when a dark cloak is as dark as the woods behind it.
-  a.rim = Scale(Mix(a.sunlight, a.sky, 0.3f),
-                glow.rim() * (1.0f + 1.5f * std::max(low, night)));
   a.lamplight = Smooth(0.1f, 0.6f, night);
   a.haze = glow.haze();
   a.haze_height = glow.has_haze_height() ? glow.haze_height() : 4.0f;
