@@ -76,6 +76,8 @@ class Sounds {
 
   std::vector<std::string> songs_;
   std::optional<Playlist> playlist_;
+  /// The song to start once Fetch() has it.
+  std::optional<size_t> coming_;
   std::unique_ptr<Track> music_;
   Jukebox jukebox_;
   std::unique_ptr<Soundboard> soundboard_;

@@ -4,10 +4,12 @@
 #include <cstddef>
 #include <filesystem>  // NOLINT(build/c++17)
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -17,6 +19,10 @@
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include "absl/strings/str_split.h"
+#endif
 
 #include "client/platform/files.h"
 #include "client/sound/ambience.h"
@@ -25,9 +31,49 @@ namespace nanommo {
 
 std::string MusicFolder() { return AppFolder() + "music"; }
 
+#ifdef __EMSCRIPTEN__
+
+// The page's file system starts without the songs. NANOMMO_SONGS holds their
+// names from the build, separated by commas.
 std::vector<std::string> Songs() {
   std::vector<std::string> songs;
-  // Browser and phone builds have no music folder.
+  for (std::string_view name :
+       absl::StrSplit(NANOMMO_SONGS, ',', absl::SkipEmpty())) {
+    songs.push_back(absl::StrCat(MusicFolder(), "/", name));
+  }
+  return songs;
+}
+
+SongFile Fetch(const std::string& song) {
+  using File = std::pair<const std::string, SongFile>;
+  // Its elements stay in place, since the callbacks point to them.
+  static absl::NoDestructor<std::map<std::string, SongFile>> files;
+  const auto [file, first] = files->try_emplace(song, SongFile::kComing);
+  if (first) {
+    const std::string name = std::filesystem::path(song).filename().string();
+    emscripten_async_wget_data(
+        absl::StrCat("music/", name).c_str(), &*file,
+        [](void* arg, void* data, int size) {
+          auto& [path, state] = *static_cast<File*>(arg);
+          std::error_code error;
+          std::filesystem::create_directories(MusicFolder(), error);
+          const bool saved = SaveFileData(path.c_str(), data, size);
+          state = saved ? SongFile::kReady : SongFile::kMissing;
+        },
+        [](void* arg) {
+          static_cast<File*>(arg)->second = SongFile::kMissing;
+        });
+  }
+  return file->second;
+}
+
+#else
+
+SongFile Fetch(const std::string& /*song*/) { return SongFile::kReady; }
+
+std::vector<std::string> Songs() {
+  std::vector<std::string> songs;
+  // Phone builds have no music folder.
   std::error_code error;
   for (const auto& entry :
        std::filesystem::directory_iterator(MusicFolder(), error)) {
@@ -38,6 +84,8 @@ std::vector<std::string> Songs() {
   std::ranges::sort(songs);
   return songs;
 }
+
+#endif
 
 std::optional<Samples> LoadMono(const std::string& path) {
   std::optional<std::pair<Samples, Samples>> both = LoadStereo(path);

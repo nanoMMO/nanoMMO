@@ -6,7 +6,9 @@ The client makes its sound effects from code as it starts, and streams its music
 
 In the world the client plays the songs in `client/assets/music`, which are the game's own
 ([client/assets/music/README.md](../client/assets/music/README.md)). The build copies the folder next to
-the client, and a download has it, while the web page and the APK leave it out for its size.
+the client, and a download has it, while the APK leaves it out for its size. A page downloads the songs
+from `music/` beside it, a song at a time as `Playlist` picks it, since together they are larger than
+the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it is closed.
 
 - `client/sound/audio.h` holds raylib's audio device (miniaudio, opened after the window) and the streamed
   song, and `Songs` lists the folder's. Without a sound card, as in a container, the client runs silent
