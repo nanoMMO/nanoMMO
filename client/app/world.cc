@@ -75,14 +75,14 @@ void App::LetGo() {
 
 void App::SendKeys(Link& connection) {
   const Vector3 direction =
-      threshold_.taken() ? Vector3{} : camera_.Relative(Movement());
-  const bool run = Running();
+      threshold_.taken() ? Vector3{} : camera_.Relative(input_.Movement());
+  const bool run = input_.Running();
   click_attacks_ = click_attacks_ && ClickHeld();
   const bool attack = Attacking() && (target_ != 0 || target_player_ != 0);
   const float rise =
-      swims_ || prediction_.pace().wings.ahead > 0.0f ? Rising() : 0.0f;
+      swims_ || prediction_.pace().wings.ahead > 0.0f ? input_.Rising() : 0.0f;
   // A key held on the way out of the water doesn't jump on the bank.
-  const bool jump = Jumping();
+  const bool jump = input_.Jumping();
   if (jump && !jump_held_ && !swims_) {
     ++keys_.jumps;
   }
@@ -133,8 +133,8 @@ void App::SendKeys(Link& connection) {
 
 void App::PressDash(Vector3 direction) {
   const std::optional<int> tapped =
-      double_tap_.Update(MovementKeys(), window_.step());
-  const bool held = Dashing();
+      double_tap_.Update(input_.MovementKeys(), window_.step());
+  const bool held = input_.Dashing();
   const bool pressed = held && !dash_held_;
   dash_held_ = held;
   if ((!pressed && !tapped) || swims_ || threshold_.taken()) {
@@ -293,8 +293,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     camera_.set_aloft(you->leap.aloft ? std::optional(you->elevation *
                                                       (1.0f - you->leap.wings))
                                       : std::nullopt);
-    camera_.Update(you->position, CameraTurn(window_.step()), CameraTilt(),
-                   CameraZoom(), terrain, renderer_.bulks(), window_.step());
+    camera_.Update(you->position, input_.CameraTurn(window_.step()),
+                   input_.CameraTilt(), input_.CameraZoom(), terrain,
+                   renderer_.bulks(), window_.step());
     Camera3D seen = camera_.camera();
     const float lift = renderer_.LiftAt(you->position);
     seen.position.y += lift;
@@ -412,7 +413,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
 }
 
 void App::Click(Link& connection, const Terrain& terrain) {
-  const std::optional<Vector2> pointer = PointerPosition();
+  const std::optional<Vector2> pointer = input_.PointerPosition();
   if (!pointer || now_.dead) {
     return;
   }
@@ -449,7 +450,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
   if (const Figure* anyone = PickAnyone(renderer_.figures(), drawn)) {
     now_.pointed = Who(*anyone);
   }
-  if (ClickedWorld()) {
+  if (input_.ClickedWorld()) {
     const std::optional<Vector3> water = npc == nullptr && monster == nullptr &&
                                                  !now_.pointed_drop &&
                                                  knot == nullptr && rod
@@ -495,7 +496,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
     }
   }
   if (npc == nullptr && monster == nullptr && !now_.pointed_drop &&
-      knot == nullptr && now_.pointing != Pointing::kTerminal && WalkHere()) {
+      knot == nullptr && now_.pointing != Pointing::kTerminal &&
+      input_.WalkHere()) {
     if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
       const Position to = terrain.Under(ground->x, ground->y, ground->z);
       const Vector3 wet = PickWater(terrain, ray).value_or(*ground);
@@ -513,8 +515,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
 bool App::Attacking() const {
   // In deep water and on wings, the attack disc goes down.
   return !threshold_.taken() && !swims_ && !prediction_.flies() &&
-         (attack_due_ || click_attacks_ || hotbar_.HoldsAttack() ||
-          AttackDiscHeld());
+         (attack_due_ || click_attacks_ || hotbar_.HoldsAttack(input_) ||
+          input_.AttackDiscHeld());
 }
 
 bool App::InReach(const Figure& target) const {

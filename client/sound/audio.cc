@@ -130,6 +130,7 @@ std::vector<float> Interleaved(const Samples& left, const Samples& right) {
 namespace {
 
 // AudioCallback has no user pointer.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 Mixer* playing = nullptr;
 
 void Pull(void* buffer, unsigned int frames) {

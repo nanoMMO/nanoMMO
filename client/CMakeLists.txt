@@ -44,7 +44,7 @@ add_library(nanommo_client_core
   ui/looks/headpiece.cc ui/looks/icons.cc ui/looks/pages.cc ui/looks/parts.cc ui/looks/plates.cc ui/looks/sight.cc
   ui/looks/strips.cc
   ui/game_menu.cc ui/craft_page.cc ui/quest_page.cc ui/settings_page.cc ui/social_page.cc ui/worth.cc
-  ui/theme.cc ui/gilded.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
+  ui/theme.cc ui/ui_state.cc ui/gilded.cc i18n/translations.cc ui/compass.cc net/predicted_bag.cc
 )
 protobuf_generate(TARGET nanommo_client_core
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -285,7 +285,7 @@ add_executable(nanommo_client_tests
   ui/tips_test.cc ui/merchant_window_test.cc ui/talk_window_test.cc ui/game_menu_test.cc ui/worth_test.cc figures/item_previews_test.cc
   render/loading_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc scenery/tower_magic_test.cc figures/spiders_test.cc
   ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/dark_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
-  ui/theme_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
+  ui/theme_test.cc ui/ui_state_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc net/inbox_test.cc
   net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc net/strolls_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc sound/loops_test.cc sound/violin_test.cc scenery/automatons_test.cc scenery/fountain_test.cc ui/herald_window_test.cc ui/battle_board_test.cc

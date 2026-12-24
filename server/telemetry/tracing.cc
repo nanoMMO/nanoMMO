@@ -234,8 +234,11 @@ class Exporter {
   std::thread thread_;
 };
 
+// Global, since a span can start in code that knows of no tracing.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 std::atomic<Exporter*> exporter{nullptr};
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 thread_local SpanContext current;
 
 Span Start(std::string_view name, SpanKind kind, const SpanContext& parent,

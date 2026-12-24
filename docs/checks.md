@@ -45,6 +45,10 @@ Statics and globals with a destructor live in `absl::NoDestructor`, which the gu
 they aren't destroyed at exit while other threads may still read them. Clang's
 `-Wexit-time-destructors`, which clang-tidy turns on (`ExtraArgs` in `.clang-tidy`), finds a new one.
 
+State belongs to an object that is passed to its users, and clang-tidy reports a global variable that can
+change (`cppcoreguidelines-avoid-non-const-global-variables`). The few that remain stand under a
+`NOLINTNEXTLINE` with their reason, such as raylib's audio callback, which takes no pointer to the mixer.
+
 ## Checking the code
 
 `CMakePresets.json` names the builds, which the Dockerfile stages and CI use. `cmake --list-presets=all`

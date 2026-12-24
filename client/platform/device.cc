@@ -27,8 +27,6 @@ std::optional<bool> PageAsked() {
 }
 #endif
 
-float pixels_per_point = 1.0f;
-
 }  // namespace
 
 bool TouchFrom(std::optional<bool> asked, bool coarse, bool touched) {
@@ -52,8 +50,12 @@ bool TouchScreen() {
 #endif
 }
 
-float PixelsPerPoint() { return pixels_per_point; }
-
-void SetPixelsPerPoint(float pixels) { pixels_per_point = pixels; }
+float PixelsPerPoint() {
+#ifdef __ANDROID__
+  return GetWindowScaleDPI().y;
+#else
+  return 1.0f;
+#endif
+}
 
 }  // namespace nanommo

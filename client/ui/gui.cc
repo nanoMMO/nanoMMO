@@ -5,7 +5,6 @@
 #include <rlImGui.h>
 
 #include "client/platform/device.h"
-#include "client/platform/input.h"
 #include "client/platform/touch.h"
 #include "client/ui/theme.h"
 
@@ -36,7 +35,7 @@ Gui::~Gui() {
   rlImGuiShutdown();
 }
 
-void Gui::Begin(float player_scale) {
+void Gui::Begin(const Fingers& fingers, float player_scale) {
   // Points, like ImGui's layout. A Retina screen has two pixels per point.
   const float scale = InterfaceScale(static_cast<float>(GetScreenHeight()),
                                      player_scale, PixelsPerPoint());
@@ -45,7 +44,7 @@ void Gui::Begin(float player_scale) {
     applied_ = scale;
   }
   if (TouchScreen()) {
-    Touch(TouchFingers());
+    Touch(fingers);
   }
   rlImGuiBegin();
 }

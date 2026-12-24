@@ -10,27 +10,15 @@
 
 #include <imgui.h>
 #include <imgui_internal.h>
-#include "absl/base/no_destructor.h"
 
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/theme.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo::looks {
 
 namespace {
-
-struct Range {
-  const ImDrawList* draw;
-  int from;
-  int to;
-};
-
-int kept_at = 0;
-std::vector<Range>& KeptAsDrawn() {
-  static absl::NoDestructor<std::vector<Range>> kept;
-  return *kept;
-}
 
 constexpr ImU32 kFadedInk = IM_COL32(98, 80, 62, 255);
 constexpr ImU32 kFaintInk = IM_COL32(126, 106, 84, 255);
@@ -194,11 +182,12 @@ AsDrawn::AsDrawn(const ImDrawList* draw)
     : draw_(draw), first_(draw->VtxBuffer.Size) {}
 
 AsDrawn::~AsDrawn() {
-  if (kept_at != ImGui::GetFrameCount()) {
-    kept_at = ImGui::GetFrameCount();
-    KeptAsDrawn().clear();
+  UiState& state = State();
+  if (state.as_drawn_frame != ImGui::GetFrameCount()) {
+    state.as_drawn_frame = ImGui::GetFrameCount();
+    state.as_drawn.clear();
   }
-  KeptAsDrawn().push_back({draw_, first_, draw_->VtxBuffer.Size});
+  state.as_drawn.push_back({draw_, first_, draw_->VtxBuffer.Size});
 }
 
 void Reink(ImGuiWindow* window, Ground ground) {
@@ -206,7 +195,7 @@ void Reink(ImGuiWindow* window, Ground ground) {
   ImU32 ink = 0;
   ImVector<ImDrawVert>& vertices = window->DrawList->VtxBuffer;
   std::vector<std::pair<int, int>> kept;
-  for (const Range& range : KeptAsDrawn()) {
+  for (const AsDrawnRange& range : State().as_drawn) {
     if (range.draw == window->DrawList) {
       kept.emplace_back(range.from, range.to);
     }

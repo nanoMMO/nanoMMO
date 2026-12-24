@@ -3,6 +3,12 @@
 The interface is drawn with ImGui in the theme of the game, from the loading screen and the login to the HUD,
 the windows and the map.
 
+What the interface shares between windows and keeps between frames, such as the fonts, the scale, the pictures
+of items and the shapes it has cut, is in `UiState` (`client/ui/ui_state.h`). It belongs to the ImGui context,
+which makes it with the first use and deletes it at the end, and a test that creates a context starts with a
+fresh one. The keys, the mouse and the fingers are read once per frame into `Input` (`client/platform/input.h`),
+which `App` owns and passes to the HUD and the windows.
+
 ## The loading screen
 
 A loading screen (`client/render/loading.h`) covers the world from entry, plain dark with

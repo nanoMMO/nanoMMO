@@ -241,12 +241,11 @@ TEST(Layout, InAndroidsPixelsEachPieceIsWhereItIsInPoints) {
   const Vector2 size{2400.0f, 1080.0f};
   const nanommo::SafeArea safe{.left = 128.0f, .bottom = 63.0f};
   for (const bool battle : {false, true}) {
-    nanommo::SetPixelsPerPoint(kPixels);
-    const auto pixels = Pieces(
-        nanommo::LayOut(size, safe, true,
-                        nanommo::InterfaceScale(size.y, 1.0f, kPixels), battle),
-        battle);
-    nanommo::SetPixelsPerPoint(1.0f);
+    const auto pixels =
+        Pieces(nanommo::LayOut(size, safe, true,
+                               nanommo::InterfaceScale(size.y, 1.0f, kPixels),
+                               battle, true, kPixels),
+               battle);
     const auto points = Pieces(
         nanommo::LayOut(
             {size.x / kPixels, size.y / kPixels},

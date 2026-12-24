@@ -87,7 +87,9 @@ class LandMap {
   void Mark(Marked marked) { marked_ = std::move(marked); }
 
   /// Full-size map. Click to walk, drag to pan, wheel to zoom.
-  void BuildPage(const MenuPage& page, const std::vector<Figure>& figures);
+  /// wheel in notches, which zoom.
+  void BuildPage(const MenuPage& page, const std::vector<Figure>& figures,
+                 float wheel);
   std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
 
   /// True if the map shows a storey, which clicks then refer to.

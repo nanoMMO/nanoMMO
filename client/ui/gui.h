@@ -16,7 +16,7 @@ class Gui {
   Gui(const Gui&) = delete;
   Gui& operator=(const Gui&) = delete;
 
-  void Begin(float player_scale = 1.0f);
+  void Begin(const Fingers& fingers, float player_scale = 1.0f);
 
   /// shown is false in photo mode. Input is still handled.
   void End(bool shown = true);

@@ -26,6 +26,8 @@ constexpr int kClickHousePort = 8123;
 
 constexpr std::chrono::seconds kRetry(5);
 
+// Set by the signal handler.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 std::atomic<bool> stopping = false;
 
 absl::Status Insert(httplib::Client& clickhouse, std::string_view rows) {

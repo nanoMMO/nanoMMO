@@ -91,7 +91,7 @@ TEST(Announcements, TheyAreDrawnAtTheCornerAndLeaveTheMiddleAlone) {
   const auto changed = [&](Rectangle where, bool shown) {
     const RenderTexture2D frame =
         LoadRenderTexture(GetScreenWidth(), GetScreenHeight());
-    gui.Begin(1.0f);
+    gui.Begin({}, 1.0f);
     if (shown) {
       announcements.Draw({0.0f, 0.0f});
     }

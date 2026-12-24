@@ -9,14 +9,14 @@
 #include <utility>
 
 #include <imgui.h>
-#include "absl/base/no_destructor.h"
 
 #include "client/platform/device.h"
+#include "client/platform/input.h"
+#include "client/ui/ui_state.h"
 
 #ifdef __ANDROID__
 #include <raylib.h>
 
-#include "client/platform/input.h"
 #include "client/platform/text_bar.h"
 #include "client/ports/android/keyboard.h"
 #include "client/ui/safe_area.h"
@@ -41,11 +41,6 @@ namespace nanommo {
 
 #ifdef __ANDROID__
 namespace {
-
-TextBar& Bar() {
-  static TextBar bar;
-  return bar;
-}
 
 Box BarBox() {
   return TextBarBox({static_cast<float>(GetScreenWidth()),
@@ -74,12 +69,9 @@ std::optional<std::string> TextFields::TakeText(ImGuiID id) {
 
 bool TextFields::TakeEnter(ImGuiID id) { return entered_.erase(id) > 0; }
 
-TextFields& PageFields() {
-  static absl::NoDestructor<TextFields> fields;
-  return *fields;
-}
+TextFields& PageFields() { return State().fields; }
 
-void ReadTextFields() {
+void ReadTextFields([[maybe_unused]] Input& input) {
   TextFields& fields = PageFields();
 #ifdef __EMSCRIPTEN__
   if (TouchScreen()) {
@@ -105,8 +97,9 @@ void ReadTextFields() {
     }
   }
 #elif defined(__ANDROID__)
-  switch (Bar().Update(fields, TouchFingers().lifted_at(), BarBox(),
-                       android::TakeTyped())) {
+  TextBar& bar = State().bar;
+  switch (bar.Update(fields, input.fingers().lifted_at(), BarBox(),
+                     input.keyboard().TakeTyped())) {
     case TextBar::Keyboard::kShow:
       android::ShowKeyboard();
       break;
@@ -116,14 +109,14 @@ void ReadTextFields() {
     case TextBar::Keyboard::kStay:
       break;
   }
-  android::TypeWithKeys(Bar().open());
+  input.keyboard().TypeWithKeys(bar.open());
 #endif
   fields.Clear();
 }
 
 void DrawTyping() {
 #ifdef __ANDROID__
-  DrawTextBar(Bar(), BarBox(), static_cast<float>(GetTime()));
+  DrawTextBar(State().bar, BarBox(), static_cast<float>(GetTime()));
 #endif
 }
 

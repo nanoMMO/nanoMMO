@@ -29,17 +29,25 @@ namespace nanommo {
 
 namespace {
 
+// Global, since OpenGL's functions have no user pointer.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 Tally tally;
 
 #if NANOMMO_COUNTS_DRAWS
+struct DrawCalls {
+  void (*arrays)(unsigned int, int, int) = nullptr;
+  void (*arrays_instanced)(unsigned int, int, int, int) = nullptr;
+  void (*elements)(unsigned int, int, unsigned int, const void*) = nullptr;
+  void (*elements_instanced)(unsigned int, int, unsigned int, const void*,
+                             int) = nullptr;
+};
+
+// The ones that raylib loaded.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+DrawCalls loaded;
+
 constexpr unsigned int kTriangles = 0x0004;
 constexpr unsigned int kTriangleStrip = 0x0005;
-
-void (*draw_arrays)(unsigned int, int, int) = nullptr;
-void (*draw_arrays_instanced)(unsigned int, int, int, int) = nullptr;
-void (*draw_elements)(unsigned int, int, unsigned int, const void*) = nullptr;
-void (*draw_elements_instanced)(unsigned int, int, unsigned int, const void*,
-                                int) = nullptr;
 
 void Count(unsigned int mode, int corners, int instances) {
   ++tally.draws;
@@ -52,25 +60,25 @@ void Count(unsigned int mode, int corners, int instances) {
 
 void DrawArrays(unsigned int mode, int first, int count) {
   Count(mode, count, 1);
-  draw_arrays(mode, first, count);
+  loaded.arrays(mode, first, count);
 }
 
 void DrawArraysInstanced(unsigned int mode, int first, int count,
                          int instances) {
   Count(mode, count, instances);
-  draw_arrays_instanced(mode, first, count, instances);
+  loaded.arrays_instanced(mode, first, count, instances);
 }
 
 void DrawElements(unsigned int mode, int count, unsigned int type,
                   const void* indices) {
   Count(mode, count, 1);
-  draw_elements(mode, count, type, indices);
+  loaded.elements(mode, count, type, indices);
 }
 
 void DrawElementsInstanced(unsigned int mode, int count, unsigned int type,
                            const void* indices, int instances) {
   Count(mode, count, instances);
-  draw_elements_instanced(mode, count, type, indices, instances);
+  loaded.elements_instanced(mode, count, type, indices, instances);
 }
 
 // Hooks glad's pointers, which raylib reloads with each window.
@@ -78,10 +86,10 @@ void Listen() {
   if (glad_glDrawArrays == nullptr || glad_glDrawArrays == DrawArrays) {
     return;
   }
-  draw_arrays = glad_glDrawArrays;
-  draw_arrays_instanced = glad_glDrawArraysInstanced;
-  draw_elements = glad_glDrawElements;
-  draw_elements_instanced = glad_glDrawElementsInstanced;
+  loaded.arrays = glad_glDrawArrays;
+  loaded.arrays_instanced = glad_glDrawArraysInstanced;
+  loaded.elements = glad_glDrawElements;
+  loaded.elements_instanced = glad_glDrawElementsInstanced;
   glad_glDrawArrays = DrawArrays;
   glad_glDrawArraysInstanced = DrawArraysInstanced;
   glad_glDrawElements = DrawElements;

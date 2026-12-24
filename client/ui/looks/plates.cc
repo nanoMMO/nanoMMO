@@ -14,7 +14,6 @@
 
 #include <imgui.h>
 #include <raymath.h>
-#include "absl/base/no_destructor.h"
 #include "absl/strings/str_cat.h"
 
 #include "client/figures/emblems.h"
@@ -27,6 +26,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo::looks {
 
@@ -85,16 +85,6 @@ void DrawWedge(ImDrawList* draw, ImVec2 at) {
             Stroke(draw, wedge, Even(Ui(6.0f)), kInk, true);
             Fill(draw, wedge, kRed);
           });
-}
-
-struct Heads {
-  Seen seen;
-  int frame = 0;
-};
-
-Heads& Known() {
-  static absl::NoDestructor<Heads> heads;
-  return *heads;
 }
 
 Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
@@ -238,8 +228,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
   if (noticed.land != nullptr) {
     sight.emplace(*noticed.land, camera.position, Parting(camera));
   }
-  Heads& heads = Known();
-  ++heads.frame;
+  UiState& state = State();
+  ++state.seen_frame;
   const float seconds = std::min(ImGui::GetIO().DeltaTime, 0.1f);
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
 
@@ -272,9 +262,9 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     }
     plate.at = {at.x, at.y};
     if (sight && !plate.target && !pointed) {
-      plate.shown = heads.seen.Of(*sight, Who(figure),
+      plate.shown = state.seen.Of(*sight, Who(figure),
                                   Vector3Subtract(over, {0.0f, 0.5f, 0.0f}),
-                                  heads.frame, seconds);
+                                  state.seen_frame, seconds);
     }
     plate.extent = noticed.emblems != nullptr && !figure.monster && !figure.npc
                        ? ImVec2{Ui(36.0f), Ui(48.0f)}
@@ -284,7 +274,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     }
     plates.push_back(plate);
   }
-  heads.seen.Forget(heads.frame);
+  state.seen.Forget(state.seen_frame);
   Settle(plates, noticed.taken);
 
   for (const Plate& plate : plates) {

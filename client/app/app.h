@@ -24,6 +24,7 @@
 #include "client/net/round_trip.h"
 #include "client/platform/args.h"
 #include "client/platform/double_tap.h"
+#include "client/platform/input.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/cursor.h"
@@ -54,7 +55,7 @@ namespace nanommo {
 ///
 /// ```
 ///  window, keys, mouse, touch
-///    |  LayOut, ReadTouch, ReadWheel, ReadTextFields
+///    |  LayOut, Input::Read, ReadTextFields
 ///    v
 ///  MainLoopQueue::Run    results of the login and travel threads
 ///    v
@@ -171,6 +172,8 @@ class App {
   std::optional<std::string> language_;
   Sounds sounds_;
   Gui gui_;
+  Input input_;
+  Cursor cursor_;
   Windows windows_;
   Hotbar hotbar_;
   LoginScreen login_screen_;

@@ -310,7 +310,8 @@ HotbarSlot Hotbar::SlotOf(uint32_t id, const protocol::World& world,
   return slot;
 }
 
-std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
+std::optional<uint32_t> Hotbar::Build(const Input& input,
+                                      const std::vector<Figure>& figures,
                                       const protocol::World& world,
                                       uint32_t target, uint32_t target_player,
                                       Vector2 bottom_middle, bool arranged) {
@@ -365,7 +366,7 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
     Remove(from.slot);
   }
 
-  std::optional<int> key = HotbarKey();
+  std::optional<int> key = input.HotbarKey();
   if (key && *key >= kRow && slots_[static_cast<std::size_t>(*key)] == 0) {
     // Shift also runs.
     *key -= kRow;
@@ -451,7 +452,8 @@ std::optional<uint32_t> Hotbar::Build(const std::vector<Figure>& figures,
   return used;
 }
 
-std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
+std::optional<uint32_t> Hotbar::BuildArcs(const Fingers& fingers,
+                                          const std::vector<Figure>& figures,
                                           const protocol::World& world,
                                           uint32_t target,
                                           uint32_t target_player,
@@ -466,7 +468,6 @@ std::optional<uint32_t> Hotbar::BuildArcs(const std::vector<Figure>& figures,
       all, std::back_inserter(shown), [this](const HotbarSlot& slot) {
         return slot.skill != nullptr && slot.skill->id() != attack_;
       });
-  const Fingers& fingers = TouchFingers();
   // Behind the windows, which also take touches first.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   if (attack_ != 0) {

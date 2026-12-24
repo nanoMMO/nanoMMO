@@ -173,7 +173,7 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     ShareMark();
   }
   if (windows_.game_menu.tab() == MenuTab::kSkills && !now_.layout.touch) {
-    hotbar_.Build(renderer_.figures(), world, target_, target_player_,
+    hotbar_.Build(input_, renderer_.figures(), world, target_, target_player_,
                   windows_.game_menu.bar(), true);
   }
   if (hotbar_.TakeRearranged()) {
@@ -216,11 +216,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   const float dash_cooling =
       cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
   if (layout.touch) {
-    DrawStick(TouchFingers(), layout.controls);
+    DrawStick(input_.fingers(), layout.controls);
     if (swims_ || prediction_.flies()) {
-      DrawSwimDiscs(TouchFingers(), layout.controls);
+      DrawSwimDiscs(input_.fingers(), layout.controls);
     } else {
-      DrawMoveDiscs(TouchFingers(), layout.controls, dash_cooling);
+      DrawMoveDiscs(input_.fingers(), layout.controls, dash_cooling);
     }
   }
   looks::DrawPlates(
@@ -255,7 +255,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       !to && !now_.dead && glass_.idle()
           ? TerminalNear(content_.world.lands(land_), now_.here)
           : std::nullopt;
-  const bool pressed = !Typing() && IsKeyPressed(KEY_F);
+  const bool pressed = !input_.Typing() && IsKeyPressed(KEY_F);
   // Drops are the last to take the key.
   PickUp(pressed && !to && !near);
   if (to) {
@@ -323,11 +323,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   Learn(world);
   std::optional<uint32_t> skill;
   if (!layout.touch) {
-    skill = hotbar_.Build(renderer_.figures(), world, target_, target_player_,
-                          layout.hotbar);
+    skill = hotbar_.Build(input_, renderer_.figures(), world, target_,
+                          target_player_, layout.hotbar);
   } else if (!swims_ && !prediction_.flies()) {
-    skill = hotbar_.BuildArcs(renderer_.figures(), world, target_,
-                              target_player_, layout.controls);
+    skill = hotbar_.BuildArcs(input_.fingers(), renderer_.figures(), world,
+                              target_, target_player_, layout.controls);
   }
   if (skill == content_.skills.attack) {
     attack_due_ = true;

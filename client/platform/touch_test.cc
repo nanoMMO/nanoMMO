@@ -240,18 +240,20 @@ TEST(TouchControls, FitTheScreenWithDiscsAFingerCanHit) {
 
 TEST(TouchControls, AreAsBigInTheHandWhereTheScreenIsMeasuredInPixels) {
   constexpr float kPixels = 2.625f;
-  nanommo::SetPixelsPerPoint(kPixels);
-  const nanommo::TouchControls pixels =
-      nanommo::TouchControlsIn({.max = {852.0f * kPixels, 393.0f * kPixels}});
+  const nanommo::TouchControls pixels = nanommo::TouchControlsIn(
+      {.max = {852.0f * kPixels, 393.0f * kPixels}}, kPixels);
+  nanommo::Zones zones = Zones();
+  zones.pixels_per_point = kPixels;
   nanommo::Fingers fingers;
-  fingers.Update(Points{{.id = 7, .at = kWorld}}, Zones(), 0.0f);
-  fingers.Update(Points{{.id = 7, .at = Plus(kWorld, 20.0f, 0)}}, Zones(),
+  fingers.Update(Points{{.id = 7, .at = kWorld}}, zones, 0.0f);
+  fingers.Update(Points{{.id = 7, .at = Plus(kWorld, 20.0f, 0)}}, zones,
                  kFrame);
-  fingers.Update({}, Zones(), kFrame);
+  fingers.Update({}, zones, kFrame);
   const bool tapped = fingers.tap().has_value();
-  const bool walking = nanommo::StickRunning(kThumb, Plus(kThumb, 0, -100.0f));
-  const bool running = nanommo::StickRunning(kThumb, Plus(kThumb, 0, -112.0f));
-  nanommo::SetPixelsPerPoint(1.0f);
+  const bool walking =
+      nanommo::StickRunning(kThumb, Plus(kThumb, 0, -100.0f), kPixels);
+  const bool running =
+      nanommo::StickRunning(kThumb, Plus(kThumb, 0, -112.0f), kPixels);
 
   EXPECT_FLOAT_EQ(pixels.attack.radius, kControls.attack.radius * kPixels);
   EXPECT_FLOAT_EQ(pixels.attack.centre.x, kControls.attack.centre.x * kPixels);

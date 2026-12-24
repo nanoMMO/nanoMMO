@@ -61,8 +61,8 @@ class Hotbar {
   std::vector<const skills::Skill*> Learnt(const protocol::World& world) const;
 
   /// Whether the key that swung is still down.
-  bool HoldsAttack() const {
-    return attack_key_ && HotbarKeyHeld(*attack_key_);
+  bool HoldsAttack(const Input& input) const {
+    return attack_key_ && input.HotbarKeyHeld(*attack_key_);
   }
 
   /// "3", or "Shift 3" on the second row. nullopt if not on the bar.
@@ -81,13 +81,15 @@ class Hotbar {
                                 uint32_t target_player = 0) const;
 
   /// With arranged, shows both rows without cooldowns, for the Skills tab.
-  std::optional<uint32_t> Build(const std::vector<Figure>& figures,
+  std::optional<uint32_t> Build(const Input& input,
+                                const std::vector<Figure>& figures,
                                 const protocol::World& world, uint32_t target,
                                 uint32_t target_player, Vector2 bottom_middle,
                                 bool arranged = false);
 
   /// The attack has a disc wherever it is on the bar.
-  std::optional<uint32_t> BuildArcs(const std::vector<Figure>& figures,
+  std::optional<uint32_t> BuildArcs(const Fingers& fingers,
+                                    const std::vector<Figure>& figures,
                                     const protocol::World& world,
                                     uint32_t target, uint32_t target_player,
                                     const TouchControls& controls);

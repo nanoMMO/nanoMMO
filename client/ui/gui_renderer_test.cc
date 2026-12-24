@@ -27,7 +27,7 @@ TEST(GuiRenderer, DrawsAListOfMoreVerticesThanAnIndexCounts) {
   ASSERT_TRUE(window.ok());
   nanommo::Gui gui;
   const RenderTexture2D target = LoadRenderTexture(kSide, kSide);
-  gui.Begin();
+  gui.Begin({});
   ImDrawList* draw = ImGui::GetForegroundDrawList();
   constexpr int kRects = 20000;
   for (int i = 0; i < kRects; ++i) {

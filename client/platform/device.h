@@ -13,7 +13,6 @@ bool TouchScreen();
 
 /// Android's display density over 160 dpi, 1 elsewhere.
 float PixelsPerPoint();
-void SetPixelsPerPoint(float pixels);
 
 }  // namespace nanommo
 

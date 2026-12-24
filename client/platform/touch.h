@@ -36,6 +36,7 @@ struct Zones {
   std::vector<Box> windows;
   std::vector<Circle> buttons;
   Box stick;
+  float pixels_per_point = 1.0f;
 };
 
 struct Finger {
@@ -66,7 +67,7 @@ inline constexpr float kLongPress = 0.5f;
 ///
 /// ```
 ///  raylib touch points
-///    |  ReadTouch(TouchControls)
+///    |  Input::Read(TouchControls)
 ///    v
 ///  Fingers::Update(points, zones)
 ///    |
@@ -124,12 +125,13 @@ class Fingers {
 /// Points.
 inline constexpr float kStickReach = 56.0f;
 
-Vector2 StickKnob(Vector2 base, Vector2 thumb);
+Vector2 StickKnob(Vector2 base, Vector2 thumb, float pixels_per_point = 1.0f);
 
 /// Unit vector, x to the right, z toward the camera. Zero in the dead zone.
-Vector3 StickMovement(Vector2 base, Vector2 thumb);
+Vector3 StickMovement(Vector2 base, Vector2 thumb,
+                      float pixels_per_point = 1.0f);
 
-bool StickRunning(Vector2 base, Vector2 thumb);
+bool StickRunning(Vector2 base, Vector2 thumb, float pixels_per_point = 1.0f);
 
 struct TouchControls {
   Circle attack;
@@ -139,6 +141,7 @@ struct TouchControls {
   std::vector<Circle> skills;
   Box stick;
   Circle stick_rest;
+  float pixels_per_point = 1.0f;
 
   /// Ordered as attack, page, jump, dash, skills. See SkillButton().
   std::vector<Circle> Buttons() const;
@@ -156,7 +159,7 @@ inline constexpr int SkillButton(int skill) { return 4 + skill; }
 inline constexpr int kDiveButton = kDashButton;
 inline constexpr int kRiseButton = kJumpButton;
 
-TouchControls TouchControlsIn(Box screen);
+TouchControls TouchControlsIn(Box screen, float pixels_per_point = 1.0f);
 
 void DrawStick(const Fingers& fingers, const TouchControls& controls);
 
