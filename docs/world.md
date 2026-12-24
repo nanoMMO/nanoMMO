@@ -216,6 +216,7 @@ the rest, with the same defaults for all lands.
 | `thins` | m | 14 | the distance below the `ceiling` over which the climb fades out |
 | `over_town` | m | 4 | the least height over the town, above its highest roof |
 | `town_slope` | m | 20 | the distance outside the town's wall over which the least height rises to that |
+| `wades` | m | 0.5 | the deepest water that a mount with wings takes off from |
 
 ## An example
 
