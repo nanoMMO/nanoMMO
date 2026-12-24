@@ -563,24 +563,28 @@ void Carpenter::SnowOn(Vector3 low, Vector3 high) {
 }
 
 void Carpenter::Lantern(Vector3 at, float size, Color iron, Color glass,
-                        float reach, float strength) {
+                        float reach, float strength, float drop) {
   const auto ring = [&](float half, float y) {
     return std::vector<Vector3>{
         At(at.x - half, y, at.z - half), At(at.x + half, y, at.z - half),
         At(at.x + half, y, at.z + half), At(at.x - half, y, at.z + half)};
   };
+  const Vector3 hook = At(at.x, at.y + drop, at.z);
+  Hung hung{.at = hook,
+            .along = Vector3Normalize(
+                Vector3Subtract(At(at.x, at.y + drop, at.z + 1.0f), hook))};
+  std::vector<Face>& body = drop > 0.0f ? hung.faces : parts_.trim;
+  std::vector<Face>& bars = drop > 0.0f ? hung.fine : parts_.fine;
   const float half = 0.5f * size;
   const float low = at.y - 0.75f * size;
   const float high = at.y + 0.75f * size;
-  AddSolid(parts_.trim, ring(0.8f * half, low - 0.18f * size),
-           ring(0.95f * half, low), iron, iron);
+  AddSolid(body, ring(0.8f * half, low - 0.18f * size), ring(0.95f * half, low),
+           iron, iron);
   glass.a = kLamplit;
-  AddSolid(parts_.trim, ring(0.72f * half, low), ring(half, high), glass,
-           glass);
+  AddSolid(body, ring(0.72f * half, low), ring(half, high), glass, glass);
   for (const float x : {-1.0f, 1.0f}) {
     for (const float z : {-1.0f, 1.0f}) {
-      AddBar(parts_.fine,
-             At(at.x + 0.74f * half * x, low, at.z + 0.74f * half * z),
+      AddBar(bars, At(at.x + 0.74f * half * x, low, at.z + 0.74f * half * z),
              At(at.x + 1.02f * half * x, high, at.z + 1.02f * half * z),
              0.07f * size, iron);
     }
@@ -598,19 +602,23 @@ void Carpenter::Lantern(Vector3 at, float size, Color iron, Color glass,
       return At(at.x + plan.at(pane).x, std::lerp(low, high, up),
                 at.z + plan.at(pane).y);
     };
-    AddBar(parts_.fine, on(off(31, 0.14f), 0.0f), on(off(32, 0.14f), 1.0f),
+    AddBar(bars, on(off(31, 0.14f), 0.0f), on(off(32, 0.14f), 1.0f),
            0.032f * size, iron);
     const float bar = 0.56f + off(33, 0.05f);
-    AddBar(parts_.fine, on(-1.0f, bar + off(34, 0.035f)),
+    AddBar(bars, on(-1.0f, bar + off(34, 0.035f)),
            on(1.0f, bar + off(35, 0.035f)), 0.032f * size, iron);
   }
-  AddSolid(parts_.trim, ring(1.35f * half, high),
+  AddSolid(body, ring(1.35f * half, high),
            ring(0.35f * half, high + 0.55f * size), iron, iron);
-  AddKnob(parts_.fine, At(at.x, high + 0.7f * size, at.z), 0.14f * size, iron);
+  AddKnob(bars, At(at.x, high + 0.7f * size, at.z), 0.14f * size, iron);
   if (Dice(rolls_++, 26) < snow_) {
-    AddSolid(parts_.trim, ring(1.25f * half, high + 0.14f * size),
+    AddSolid(body, ring(1.25f * half, high + 0.14f * size),
              ring(0.4f * half, high + 0.74f * size), Shade(kSnowWhite, 0.95f),
              kSnowWhite, false);
+  }
+  if (drop > 0.0f) {
+    AddBar(body, At(at.x, high + 0.6f * size, at.z), hook, 0.05f * size, iron);
+    parts_.lamps.push_back(std::move(hung));
   }
   if (strength > 0.0f) {
     parts_.lights.push_back(
@@ -1616,9 +1624,9 @@ void AddSign(Carpenter& carpenter, const Side& side, float u, float y,
     AddBar(parts.fine, scroll(k), scroll(k + 1), 0.018f, iron);
   }
   AddBar(parts.fine, at(0.02f, 0.42f), at(kArm - 0.05f, 0.02f), 0.016f, iron);
-  HungSign sign{.at = at(middle, -0.02f),
-                .along = Vector3Normalize(
-                    Vector3Subtract(at(kArm, 0.0f), at(0.0f, 0.0f)))};
+  Hung sign{.at = at(middle, -0.02f),
+            .along = Vector3Normalize(
+                Vector3Subtract(at(kArm, 0.0f), at(0.0f, 0.0f)))};
   const Vector3 across = Vector3Normalize(Vector3Subtract(
       carpenter.On(side, u + 1.0f, y, middle), at(middle, 0.0f)));
   constexpr float kDown = 0.14f;

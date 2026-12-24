@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
@@ -87,7 +88,9 @@ std::vector<Lantern> RoadLanterns(const Terrain& terrain,
   return lanterns;
 }
 
-void AddLantern(std::vector<Face>& faces, const Lantern& lantern) {
+BuiltParts BuildLantern(const Lantern& lantern) {
+  BuiltParts parts;
+  std::vector<Face>& faces = parts.solid;
   const Vector3& foot = lantern.foot;
   const uint32_t seed =
       Hash(4409, static_cast<int32_t>(foot.x), static_cast<int32_t>(foot.z));
@@ -110,15 +113,18 @@ void AddLantern(std::vector<Face>& faces, const Lantern& lantern) {
             0.1f + 0.06f * Roll(seed, k, 3),
             Stone({132, 124, 114, 255}, seed, k));
   }
+  Hung lamp{.at = end, .along = {lantern.arm.x, 0.0f, lantern.arm.y}};
   const Frame frame{.origin = {end.x, lantern.flame.y, end.z}};
-  AddBar(faces, end, frame.At(0.0f, 0.2f, 0.0f), 0.012f, kIron);
-  AddCone(faces, frame, {0.0f, 0.12f, 0.0f}, 0.15f, 0.1f, 6, 0.0f, kIron,
+  AddBar(lamp.faces, end, frame.At(0.0f, 0.2f, 0.0f), 0.012f, kIron);
+  AddCone(lamp.faces, frame, {0.0f, 0.12f, 0.0f}, 0.15f, 0.1f, 6, 0.0f, kIron,
           kIron);
-  AddSolid(faces, Around(frame, {0.0f, -0.13f, 0.0f}, 0.075f, 6, 0.0f),
+  AddSolid(lamp.faces, Around(frame, {0.0f, -0.13f, 0.0f}, 0.075f, 6, 0.0f),
            Around(frame, {0.0f, 0.12f, 0.0f}, 0.1f, 6, 0.0f),
            ColorOf(kGlass, kLamplit), kIron);
-  AddSolid(faces, Around(frame, {0.0f, -0.17f, 0.0f}, 0.1f, 6, 0.0f),
+  AddSolid(lamp.faces, Around(frame, {0.0f, -0.17f, 0.0f}, 0.1f, 6, 0.0f),
            Around(frame, {0.0f, -0.13f, 0.0f}, 0.1f, 6, 0.0f), kIron, kIron);
+  parts.lamps.push_back(std::move(lamp));
+  return parts;
 }
 
 }  // namespace nanommo

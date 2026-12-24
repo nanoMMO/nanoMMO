@@ -198,7 +198,7 @@ std::vector<PointLight> WindowLights(std::span<const Mesh> meshes) {
   std::vector<PointLight> lights;
   lights.reserve(windows.size());
   for (const Window& window : windows) {
-    // A road's lantern, whose light the renderer sets at its flame.
+    // A lantern's pane. The renderer sets those lights at the flames.
     if (window.area < kLantern) {
       continue;
     }

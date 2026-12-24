@@ -139,8 +139,20 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
   camera, or 24 m on a phone and in a browser.
 - `Renderer::DrawChunks` goes through the pieces from the nearest on, with what lies on a wall before the wall,
   which lets the GPU skip what they hide.
-- Signs and strings of lights sway on the GPU. `Triangles::Sway` gives a corner how far the wind moves it
-  in its vertex, and `world.vert` moves it by the renderer's `swing`, which grows with the wind.
+
+### Lamps and signs in the wind
+
+What hangs from a hook is a `Hung` in the `BuiltParts`, with the place of the hook and the way along which it
+stays still. That covers the shop signs, the lamps over doors and under arches, and the lanterns on arms along
+the roads, on the bridges and at the fountain. Lamps on posts stand still.
+
+![A lamp under the arch of a gate, swinging in the wind](screens/lamp.webp)
+
+They sway on the GPU, as the strings of lights do. `Triangles::Sway` writes how far the wind moves a corner
+into its vertex, which grows with the depth under the hook, by 0.2 m a meter for a lamp and 0.18 m for a sign.
+`world.vert` scales it by two sines whose phase depends on the place, so that neighbors swing out of step, and
+by a strength from 0.35 in still air to 0.95 in a gale (`Renderer::ShadeFrame`). The light on the ground stays
+where it is, since the land is lit as it loads.
 
 ### Streets
 
