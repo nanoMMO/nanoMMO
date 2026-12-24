@@ -784,6 +784,8 @@ V sinks and the walking keys fly ahead. Without a key the mount glides to a stop
 
 - `Fly` and `Move` in `server/world/air.h` have the wings beside the jump and the fall (`Air::wings`), and the
   client predicts a flight with the same code. The input is the keys alone, and the speeds are the item's.
+- A mount with wings doesn't leave the ground in water deeper than 0.5 m (`wades`), and its rider goes ashore
+  first. The horse jumps there as before.
 - A mount lands where V takes it down to a place to stand on. Without V it stays 1 m above the ground, and it
   keeps that distance to deep water, trees, walls and roofs with V as well (`Soar`).
 - The town has a lowest height for flyers (`Terrain::LowestFlight`), 4 m above its highest roof. It rises to

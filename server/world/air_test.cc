@@ -620,6 +620,28 @@ TEST(Wings, StayClosedWithoutAMountOrACeiling) {
   }
 }
 
+TEST(Wings, StayClosedInWaterOverTheKnees) {
+  const Terrain& meadows = Named("Meadows");
+  int shallow = 0;
+  int deep = 0;
+  for (float x = -70.0f; x < -40.0f; x += 0.5f) {
+    const Position at{.x = x, .z = 20.0f};
+    const float depth = meadows.Depth(at);
+    if (depth <= 0.0f || meadows.Swims(at)) {
+      continue;
+    }
+    Flyer flyer(meadows, at);
+    flyer.For(20, 0.0f, 0.0f, 1.0f);
+    EXPECT_EQ(flyer.air().wings, depth <= meadows.shape().flight.wades) << x;
+    ++(flyer.air().wings ? shallow : deep);
+    Jumper jumper(meadows, at);
+    jumper.Tick(0.0f, 0.0f, true);
+    EXPECT_TRUE(jumper.flying()) << x;
+  }
+  EXPECT_GT(shallow, 0);
+  EXPECT_GT(deep, 0);
+}
+
 TEST(Wings, KeepTheirHeightAndGlideToAStop) {
   Flyer flyer(Plain(80.0f), {});
   flyer.For(120, 0.0f, 0.0f, 1.0f);
