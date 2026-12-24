@@ -50,7 +50,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `whole.vert`, `shade.frag` | The shadows that clouds and floating islands cast on the land | `client/scenery/sky.cc` |
 | `weather.vert`, `weather.frag` | Rain, ash and sparks | `client/scenery/weather.cc` |
 | `sea.vert`, `sea.frag` | The sea, colored by its depth | `client/scenery/sea.cc` |
-| `fall.vert`, `fall.frag` with `fall.glsl`, `spill.vert`, `spill.frag` | Waterfalls, and the water of fountains | `client/scenery/falls.cc`, `spills.cc` |
+| `fall.vert`, `fall.frag` with `fall.glsl`, `spill.vert`, `spill.frag` | Waterfalls, brooks, and the water of fountains | `client/scenery/falls.cc`, `spills.cc` |
 | `grass.vert`, `grass.frag`, `plants.vert`, `plants.frag` | Blades of grass, and the undergrowth | `client/scenery/grass.cc`, `undergrowth.cc` |
 | `castle.vert`, `castle.frag` | Castles, whose walls take their stones from `masonry.glsl` | `client/scenery/castle/castle.cc` |
 | `knot.vert`, `knot.frag` | The magic of a gate | `client/scenery/knots.cc` |

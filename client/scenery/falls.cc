@@ -12,7 +12,6 @@
 
 #include "client/render/glsl.h"
 #include "client/render/steps.h"
-#include "common/terrain/sky_islands.h"
 
 namespace nanommo {
 
@@ -410,8 +409,7 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
     return terrain.Height(stream.lip.x + ahead * out.x,
                           stream.lip.z + ahead * out.y);
   };
-  constexpr float kFarthest = 5.0f;
-  const bool wet = ground(kFarthest) < Terrain::kSeaLevel;
+  const bool wet = !LandingOf(terrain, stream).has_value();
   const float drop =
       wet ? level - Terrain::kSeaLevel + kUnder
           : kShare * (level - std::max(ground(0.0f), Terrain::kSeaLevel));
@@ -433,9 +431,70 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
   }
 }
 
+// Of a brook, by its steps, where the fall comes down.
+constexpr std::size_t kLandsAt = 3;
+
+// In meters over the ground, clear of the marks on it.
+constexpr float kOverMarks = 0.09f;
+
+// A brook over the ground.
+std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
+  constexpr int kColumns = 6;
+  // Of the way to the edge of the sheet, where the shader lets the water end.
+  constexpr float kEdge = 0.85f;
+  std::vector<Sheets::Row> rows;
+  float since = 0.0f;
+  for (std::size_t k = 0; k < brook.steps.size(); ++k) {
+    const Brook::Step& step = brook.steps[k];
+    const Brook::Step& next =
+        brook.steps[std::min(k + 1, brook.steps.size() - 1)];
+    const float along = Vector3Distance(step.at, next.at);
+    const float slope =
+        along > 0.0f ? std::max(step.at.y - next.at.y, 0.0f) / along : 0.0f;
+    Sheets::Row row{
+        .turned = std::atan2(step.way.x, -step.way.y) / (2.0f * PI),
+        .since = since,
+        .fallen = 0.55f * std::clamp((slope - 0.15f) / 0.5f, 0.0f, 1.0f)};
+    // Round where the fall comes down.
+    const float round =
+        k < 3 ? std::sqrt(1.0f -
+                          std::pow(1.0f - static_cast<float>(k) / 3.0f, 2.0f))
+              : 1.0f;
+    for (int j = 0; j <= kColumns; ++j) {
+      const float side = 2.0f * static_cast<float>(j) / kColumns - 1.0f;
+      const float across =
+          side * round * (side < 0.0f ? step.left : step.right) / kEdge;
+      const float x = step.at.x - across * step.way.y;
+      const float z = step.at.z + across * step.way.x;
+      row.drops.push_back({.at = {x, terrain.Height(x, z) + kOverMarks, z},
+                           .normal = {0.0f, 1.0f, 0.0f},
+                           .across = across,
+                           .side = std::abs(side)});
+    }
+    rows.push_back(std::move(row));
+    since += along / std::lerp(0.8f, Falls::kLeaving,
+                               std::clamp(slope / 0.6f, 0.0f, 1.0f));
+  }
+  return rows;
+}
+
 }  // namespace
 
-Falls::Falls(const Terrain& terrain, const Look& look)
+std::optional<Place> LandingOf(const Terrain& terrain,
+                               const SkyStream& stream) {
+  // Meters ahead of the edge, after a fall of 50 m.
+  constexpr float kFarthest = 5.0f;
+  const Vector2 out = OutOf(stream);
+  const Place at{.x = stream.lip.x + kFarthest * out.x,
+                 .z = stream.lip.z + kFarthest * out.y};
+  if (terrain.Height(at.x, at.z) < Terrain::kSeaLevel) {
+    return std::nullopt;
+  }
+  return at;
+}
+
+Falls::Falls(const Terrain& terrain, const Look& look,
+             std::span<const Brook> brooks)
     : shader_(LoadGlslFiles("fall.vert", "fall.frag")) {
   Sheets land;
   for (const Fall& fall : terrain.shape().falls) {
@@ -498,6 +557,12 @@ Falls::Falls(const Terrain& terrain, const Look& look)
         at(course[course.size() >= 2 ? course.size() - 2 : 0], 0.0f);
     plunges_.push_back({.at = {in.x, Terrain::kSeaLevel, in.z},
                         .across = Vector3Scale(right, fall.width / 2.0f)});
+  }
+  for (const Brook& brook : brooks) {
+    land.Add(RowsOf(terrain, brook));
+    const Brook::Step& in = brook.steps[kLandsAt];
+    plunges_.push_back(
+        {.at = in.at, .across = {-0.8f * in.way.y, 0.0f, 0.8f * in.way.x}});
   }
   land_ = land.Load(shader_);
   if (terrain.sky() != nullptr) {

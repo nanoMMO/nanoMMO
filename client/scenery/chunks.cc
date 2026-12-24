@@ -32,6 +32,7 @@
 #include "client/scenery/trees.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/noise.h"
 
 namespace nanommo {
 
@@ -233,6 +234,43 @@ class ChunkBuilder {
     for (const std::vector<Rock>* rocks : {&terrain_.rocks(), &stones}) {
       for (const Rock& rock : *rocks) {
         AddRock(rock, colours);
+      }
+    }
+  }
+
+  // Wet earth and pebbles along their banks.
+  void AddBrooks(std::span<const Brook> brooks) {
+    constexpr float kAlong = 1.5f;
+    constexpr int kEach = 3;
+    const Color stone = ColorOf(own_.stones().color(), 255);
+    for (std::size_t b = 0; b < brooks.size(); ++b) {
+      const std::vector<Brook::Step>& steps = brooks[b].steps;
+      for (std::size_t k = 0; k < steps.size(); k += kEach) {
+        const Brook::Step& step = steps[k];
+        const Vector2 right{-step.way.y, step.way.x};
+        const float aside = 0.5f * (step.right - step.left);
+        Mark({step.at.x + aside * right.x, step.at.z + aside * right.y},
+             step.way, 2.4f * kAlong, step.left + step.right + 1.3f, 0.75f);
+        for (int die = 0; die < 4; ++die) {
+          const uint32_t seed =
+              Hash(terrain_.seed() + 6103, static_cast<int>(97 * b + k), die);
+          const float hand = die % 2 == 0 ? -1.0f : 1.0f;
+          const float bank = hand < 0.0f ? step.left : step.right;
+          const float size =
+              std::lerp(0.1f, 0.42f, std::pow(Roll(seed, 0, 0), 2.5f));
+          const float out = hand * (bank - 0.12f + 0.45f * Roll(seed, 0, 1));
+          const float along = kAlong * (Roll(seed, 0, 2) - 0.5f);
+          const float x = step.at.x + out * right.x + along * step.way.x;
+          const float z = step.at.z + out * right.y + along * step.way.y;
+          const float ground = terrain_.Height(x, z);
+          if (Roll(seed, 0, 3) < 0.35f || ground < Terrain::kSeaLevel) {
+            continue;
+          }
+          std::vector<Face> pebble;
+          AddKnob(pebble, {x, ground + 0.25f * size, z}, size,
+                  Stone(stone, seed, die));
+          AddFaces(At(x, z).land, pebble, MatrixIdentity(), WHITE);
+        }
       }
     }
   }
@@ -583,7 +621,8 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const GroundPaint& paint, const world::Land& own, int land,
                    const world::Biome& biome, std::span<const Planted> plants,
                    const std::vector<Placed>& placed,
-                   const std::vector<Raised>& town, const Lamplight& lamplight,
+                   const std::vector<Raised>& town,
+                   std::span<const Brook> brooks, const Lamplight& lamplight,
                    Shader shader) {
   ChunkBuilder builder(terrain, look, paint, own);
   // The bark comes first in a mesh, as its places on the limbs are in a buffer
@@ -593,6 +632,7 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
   builder.AddGrounds();
   builder.AddCrowns();
   builder.AddRocks();
+  builder.AddBrooks(brooks);
   builder.AddWalls();
   builder.MarkBuildings(placed);
   builder.AddTown(town);

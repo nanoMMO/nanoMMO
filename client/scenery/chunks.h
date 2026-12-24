@@ -9,6 +9,7 @@
 
 #include "client/render/parting.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/brooks.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/carpentry.h"
 #include "client/scenery/ground_paint.h"
@@ -86,7 +87,8 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const GroundPaint& paint, const world::Land& own, int land,
                    const world::Biome& biome, std::span<const Planted> plants,
                    const std::vector<Placed>& placed,
-                   const std::vector<Raised>& town, const Lamplight& lamplight,
+                   const std::vector<Raised>& town,
+                   std::span<const Brook> brooks, const Lamplight& lamplight,
                    Shader shader);
 
 void UnloadChunks(std::vector<Chunk>& chunks);

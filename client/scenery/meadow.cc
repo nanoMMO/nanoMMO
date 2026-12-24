@@ -59,7 +59,7 @@ float Over(uint32_t seed, float share) {
 }  // namespace
 
 Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
-               const world::Land& own, int land)
+               const world::Land& own, int land, std::span<const Brook> brooks)
     : half_size_(terrain.half_size()),
       seed_(terrain.seed()),
       side_(static_cast<int>(2.0f * terrain.half_size() / kCell)),
@@ -73,6 +73,7 @@ Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
   Shade(terrain, turf);
   Fence(own);
   Wear(terrain, own, land);
+  Water(brooks);
   Tally(terrain);
 }
 
@@ -202,6 +203,20 @@ void Meadow::Fence(const world::Land& own) {
             spot.tall = std::lerp(spot.tall, tall, inside);
           }
         });
+  }
+}
+
+void Meadow::Water(std::span<const Brook> brooks) {
+  for (const Brook& brook : brooks) {
+    for (const Brook::Step& step : brook.steps) {
+      const float half = std::max(step.left, step.right);
+      Around(
+          step.at.x, step.at.z, half + 1.5f, [&](Spot& spot, float x, float z) {
+            const float away = brook.Away(x, z, 1.5f) +
+                               0.3f * Noise(seed_ + kEdges, x / 1.5f, z / 1.5f);
+            spot.cover = std::min(spot.cover, Ramp(away, 0.15f, 0.8f));
+          });
+    }
   }
 }
 

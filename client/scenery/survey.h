@@ -4,8 +4,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
+#include "client/scenery/brooks.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -19,6 +21,9 @@ class Survey {
 
   /// The land is a place in Lands().
   Survey(const Terrain& terrain, const world::Land& own, int land);
+
+  /// Keeps what grows off the brooks, and by their water.
+  void Add(std::span<const Brook> brooks);
 
   /// Off trunks, boulders, buildings, the town, its paving, a castle on its
   /// crag, gates, fires, falls, bridges, roads and their lanterns.

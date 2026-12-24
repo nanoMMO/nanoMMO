@@ -959,7 +959,7 @@ void Weather::DrawSpray(const Camera3D& camera, bool glowing) const {
       const Vector3 at = {from.x + std::cos(turn) * out * t,
                           from.y + rise * t - 4.9f * t * t,
                           from.z + std::sin(turn) * out * t};
-      if (at.y < Terrain::kSeaLevel) {
+      if (at.y < plunge.at.y) {
         continue;
       }
       const float left = 1.0f - t / round;

@@ -1,9 +1,11 @@
 #ifndef NANOMMO_CLIENT_SCENERY_MEADOW_H_
 #define NANOMMO_CLIENT_SCENERY_MEADOW_H_
 
+#include <span>
 #include <vector>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/brooks.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -40,7 +42,7 @@ class Meadow {
 
   /// The land is a place in Lands().
   Meadow(const Terrain& terrain, const world::Turf& turf,
-         const world::Land& own, int land);
+         const world::Land& own, int land, std::span<const Brook> brooks = {});
 
   /// Squares along each side.
   int side() const { return side_; }
@@ -58,6 +60,7 @@ class Meadow {
   void Shade(const Terrain& terrain, const world::Turf& turf);
   void Fence(const world::Land& own);
   void Wear(const Terrain& terrain, const world::Land& own, int land);
+  void Water(std::span<const Brook> brooks);
   void Tally(const Terrain& terrain);
 
   float Middle(int i) const { return (i + 0.5f) * kCell - half_size_; }
