@@ -3,6 +3,7 @@ syntax = "proto3";
 package nanommo.world;
 
 import "common/content/castle.proto";
+import "common/content/factions.proto";
 
 // Lengths are in meters and colors 0xRRGGBBAA, unless noted.
 
@@ -425,6 +426,9 @@ message Flag {
   // 0 for none.
   optional uint32 band = 6;
   optional uint32 pole = 7;
+  // Of a faction, whose flag hangs from a bar in the color `cloth`. Only
+  // `height`, `drop` and `pole` apply to it.
+  factions.Emblem emblem = 8;
 }
 
 // The pattern of a trunk's bark.

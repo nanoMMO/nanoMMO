@@ -37,7 +37,8 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   tower, which tell the land's time of day, move (`Movers`), in a mesh that `Renderer::Animate` fills again each frame. The sails turn at the windmill's
   `turns`, faster in a stronger wind. The cloth is a grid that flies out the way the wind blows,
   easing round over a few seconds, ripples in a wave from the pole to its free end, faster in a
-  stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
+  stronger wind, and hangs down the pole in a calm. The flag of a faction hangs from a bar and swings
+  away from its pole. A pennant narrows to its tip, and a flag's end
   is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
   fade (`DrawChimneys`).
 

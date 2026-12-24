@@ -1,6 +1,7 @@
 #include "client/scenery/castle/rotunda.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -72,11 +73,10 @@ std::vector<Vector2> Stepped(Vector2 from, Vector2 to, float step) {
 
 void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
              const factions::Faction& faction, Vector3 way) {
-  constexpr float kHalf = 2.1f;
-  constexpr float kDrop = 7.6f;
+  constexpr float kDrop = 6.9f;
+  constexpr float kHalf = kFlagHalf * kDrop;
   constexpr int kFolds = 8;
   constexpr int kRows = 7;
-  constexpr float kHem = 0.34f;
   const Vector3 along{way.z, 0.0f, -way.x};
   const float top = plan.heights.eaves - 0.9f;
   const auto at = [&](float x, float y, float out) {
@@ -104,48 +104,27 @@ void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
     return at(kHalf * share.x, top - kDrop * share.y,
               fold * std::min(4.0f * share.y, 1.0f) + bow + off);
   };
-  const auto low = [](float across) {
-    return 1.0f - 0.14f * (1.0f - std::abs(2.0f * std::abs(across) - 1.0f));
-  };
   Skin cloth = quarry.cloth;
   cloth.tint = Tinted(GetColor(faction.color()), 0.72f);
-  Skin hem = quarry.cloth;
-  hem.tint = EmblemInk(cloth.tint);
+  Skin thread = quarry.cloth;
+  thread.tint = EmblemInk(cloth.tint);
   const Vector3 inward = Vector3Negate(way);
-  for (int k = 0; k < kFolds; ++k) {
-    for (int row = 0; row <= kRows; ++row) {
-      const auto corner = [&](int step, int down) {
-        const float across = -1.0f + 2.0f * static_cast<float>(step) / kFolds;
-        const float foot = low(across);
-        const float edge = foot - kHem / kDrop;
-        return surface(
-            {across,
-             down > kRows ? foot : edge * static_cast<float>(down) / kRows},
-            0.0f);
-      };
-      Skin skin = row == kRows ? hem : cloth;
-      skin.tint = Tinted(skin.tint, k % 2 == 0 ? 1.0f : 0.9f);
-      for (const float side : {-1.0f, 1.0f}) {
-        works.main.AddFlat(corner(k, row + 1), corner(k + 1, row + 1),
-                           corner(k + 1, row), corner(k, row),
-                           Vector3Scale(inward, side), skin);
-      }
-    }
-  }
-  TraceEmblem(
-      faction.emblem(), [&](Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
-        constexpr float kSize = 1.3f;
-        constexpr float kDown = 3.1f;
-        for (const float side : {-1.0f, 1.0f}) {
-          const auto sewn = [&](Vector2 point) {
-            return surface(
-                {kSize * point.x / kHalf, (kDown - kSize * point.y) / kDrop},
-                0.06f * side);
-          };
-          works.main.AddFlat(sewn(a), sewn(b), sewn(c), sewn(d),
-                             Vector3Scale(inward, side), hem);
-        }
-      });
+  TraceFlag(faction.emblem(), kFolds, kRows,
+            [&](const std::array<Vector2, 4>& quad, Thread part) {
+              const bool sewn = part == Thread::kEmblem;
+              Skin skin = part == Thread::kCloth ? cloth : thread;
+              if (!sewn) {
+                const float fold = kFolds * (quad[0].x + 1.0f) / 2.0f;
+                skin.tint =
+                    Tinted(skin.tint, std::lround(fold) % 2 == 0 ? 1.0f : 0.9f);
+              }
+              for (const float side : {-1.0f, 1.0f}) {
+                const float off = sewn ? 0.06f * side : 0.0f;
+                works.main.AddFlat(surface(quad[0], off), surface(quad[1], off),
+                                   surface(quad[2], off), surface(quad[3], off),
+                                   Vector3Scale(inward, side), skin);
+              }
+            });
 }
 
 void AddColumn(Works& works, const Quarry& quarry, Vector3 at, float thick,

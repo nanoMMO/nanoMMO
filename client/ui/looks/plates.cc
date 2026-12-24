@@ -1,6 +1,7 @@
 #include "client/ui/looks/plates.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -82,34 +83,31 @@ Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
 
 void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
                  float scale, float shown) {
-  const float half = Ui(16.0f) * scale;
-  const float tall = Ui(42.0f) * scale;
-  const float notch = Ui(8.0f) * scale;
+  const float tall = Ui(kPennantTall) * scale;
+  const float half = kFlagHalf * tall;
   const float rim = std::max(1.0f, Ui(2.0f) * scale);
-  const auto cloth = [&](float out, ImU32 color) {
-    const float left = at.x - half - out;
-    const float right = at.x + half + out;
-    const float top = at.y - tall - out;
-    const float foot = at.y + 1.4f * out;
-    draw->AddQuadFilled({left, top}, {at.x, top}, {at.x, foot - notch},
-                        {left, foot}, color);
-    draw->AddQuadFilled({at.x, top}, {right, top}, {right, foot},
-                        {at.x, foot - notch}, color);
+  const float top = at.y - tall;
+  const auto edge = [&](float side) {
+    const float notch = at.y - kFlagNotch * tall + rim;
+    draw->AddQuadFilled({at.x, top - rim},
+                        {at.x + side * (half + rim), top - rim},
+                        {at.x + side * (half + rim), at.y + 1.4f * rim},
+                        {at.x, notch}, Faded(kInk, shown));
   };
+  edge(-1.0f);
+  edge(1.0f);
   const Color color = GetColor(faction.color());
   const Color ink = EmblemInk(color);
-  cloth(rim, Faded(kInk, shown));
-  cloth(0.0f, Faded(IM_COL32(color.r, color.g, color.b, 255), shown));
-  const ImVec2 middle{at.x, at.y - 0.58f * tall};
-  const float size = 0.76f * half;
   const auto on = [&](Vector2 point) {
-    return ImVec2{middle.x + size * point.x, middle.y - size * point.y};
+    return ImVec2{at.x + half * point.x, top + tall * point.y};
   };
-  TraceEmblem(
-      faction.emblem(), [&](Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
-        draw->AddQuadFilled(on(a), on(b), on(c), on(d),
-                            Faded(IM_COL32(ink.r, ink.g, ink.b, 255), shown));
-      });
+  TraceFlag(faction.emblem(), 2, 1,
+            [&](const std::array<Vector2, 4>& quad, Thread thread) {
+              const Color& dye = thread == Thread::kCloth ? color : ink;
+              draw->AddQuadFilled(
+                  on(quad[0]), on(quad[1]), on(quad[2]), on(quad[3]),
+                  Faded(IM_COL32(dye.r, dye.g, dye.b, 255), shown));
+            });
 }
 
 void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken) {

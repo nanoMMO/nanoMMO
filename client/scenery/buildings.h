@@ -10,6 +10,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/carpentry.h"
 #include "client/scenery/shapes.h"
+#include "common/content/factions.pb.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -29,9 +30,10 @@ struct Placed {
 std::vector<Placed> PlaceBuildings(const Terrain& terrain,
                                    const world::Town& town);
 
-/// A windmill's sails, the cloth of a flag or a pennant, or a clock's hands.
+/// A windmill's sails, the cloth of a flag or a pennant, the flag of a faction
+/// or a clock's hands.
 struct Mover {
-  enum class Kind { kSails, kCloth, kHands };
+  enum class Kind { kSails, kCloth, kHung, kHands };
   Kind kind = Kind::kCloth;
   Vector3 at{};
   Vector3 ahead{};
@@ -50,6 +52,8 @@ struct Mover {
   Color band = BLANK;
   Color frame = BROWN;
   float phase = 0.0f;
+  /// Of a flag that hangs, with `at` in the middle of the bar.
+  factions::Emblem emblem = factions::EMBLEM_NONE;
 };
 
 /// All that stands in a town but for its wall.
@@ -71,7 +75,7 @@ std::vector<Bulk> WallBulks(const Terrain& terrain);
 /// The middle of each fir that wears a string of lights.
 std::vector<Vector3> TreeLights(const std::vector<Placed>& placed);
 
-/// The moving parts of the town's buildings, as one mesh.
+/// Moving parts, as one mesh.
 class Movers {
  public:
   Movers(std::vector<Mover> movers, Shader shader);

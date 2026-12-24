@@ -626,6 +626,22 @@ lands {
         sign: TRADE_SACK
       }
     }
+    # A flag behind each herald, in the colors of data/factions.txtpb.
+    buildings {
+      x: -16.1 z: -7.7
+      facing: 93
+      flag { height: 4.6 drop: 2 cloth: 0x4A90E2FF emblem: EMBLEM_OLIVE }
+    }
+    buildings {
+      x: -15.5 z: -9.75
+      facing: 100
+      flag { height: 4.6 drop: 2 cloth: 0xE8C547FF emblem: EMBLEM_WHEEL }
+    }
+    buildings {
+      x: -15.5 z: -11.75
+      facing: 107
+      flag { height: 4.6 drop: 2 cloth: 0xD93A49FF emblem: EMBLEM_LAUREL }
+    }
     # Hall of the heralds.
     buildings {
       x: -19.36 z: -10.41
