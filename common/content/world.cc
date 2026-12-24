@@ -790,7 +790,9 @@ IslandShape ShapeFrom(const world::Land& land) {
         buildings.push_back({.x = pillar.x,
                              .z = pillar.z,
                              .half_x = kGatePillarRadius,
-                             .round = true});
+                             .round = true,
+                             .top = kGatePillarTop,
+                             .carries = false});
       }
     }
   }

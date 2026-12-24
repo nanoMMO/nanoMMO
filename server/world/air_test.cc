@@ -780,6 +780,39 @@ TEST(Wings, StayOverTheTownAndClearOfSolids) {
   EXPECT_GT(landings, 10);
 }
 
+TEST(Wings, PassOverEachObstacle) {
+  for (const std::string land : {"Meadows", "Ashlands"}) {
+    const Terrain& terrain = Named(land);
+    const float ceiling = terrain.shape().flight.ceiling;
+    ASSERT_GT(ceiling, 0.0f) << land;
+    for (const Footprint& footprint : terrain.footprints()) {
+      EXPECT_TRUE(terrain.RoomAt(0, footprint.x, footprint.z, ceiling))
+          << land << " " << footprint.x << " " << footprint.z;
+    }
+    const float edge = terrain.edge() - 1.0f;
+    for (float x = -edge; x < edge; x += 1.5f) {
+      for (float z = -edge; z < edge; z += 1.5f) {
+        EXPECT_TRUE(!terrain.HasGround(x, z) ||
+                    terrain.RoomAt(0, x, z, ceiling))
+            << land << " " << x << " " << z;
+      }
+    }
+  }
+}
+
+TEST(Wings, FlyOverASignpostOutsideTheTown) {
+  Flyer flyer(Named("Meadows"), {.x = 71.4f, .z = 34.0f});
+  constexpr Place kTo{-58.0f, -84.0f};
+  for (int tick = 0; tick < 300; ++tick) {
+    const float x = kTo.x - flyer.at().x.metres();
+    const float z = kTo.z - flyer.at().z.metres();
+    const float away = std::hypot(x, z);
+    flyer.Tick(x / away, z / away, 1.0f);
+  }
+  EXPECT_LT(flyer.at().x.metres(), 0.0f);
+  EXPECT_LT(flyer.at().z.metres(), 0.0f);
+}
+
 struct Case {
   std::string land;
   float reach;

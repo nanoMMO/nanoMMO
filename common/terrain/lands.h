@@ -57,9 +57,11 @@ constexpr float kPassageLead = 1.0f;
 /// Meters past the twin gate's center, beyond kPassageReach.
 constexpr float kArrival = 3.0f;
 
-/// Meters. Offset of the four pillars from the center, and their radius.
+/// Meters. Offset of the four pillars from the center, their radius, and their
+/// height with the crystal.
 constexpr float kGatePillars = 3.0f;
 constexpr float kGatePillarRadius = 0.48f;
+constexpr float kGatePillarTop = 4.75f;
 
 /// Index into Lands(), or 0 for an unknown name.
 int LandNamed(std::string_view name);

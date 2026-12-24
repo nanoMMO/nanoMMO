@@ -27,6 +27,9 @@ constexpr float kTaperWide = 0.95f;
 constexpr float kWayInHalf = 2.8f;
 constexpr float kGuardedPast = 3.0f;
 constexpr float kOpenPast = 9.0f;
+constexpr float kSignpostTop = 3.2f;
+// Of the arch in a ruin, over the ruin's wall.
+constexpr float kArchTop = 5.4f;
 
 float Radians(float degrees) { return degrees * kPi / 180.0f; }
 
@@ -167,42 +170,57 @@ std::vector<Footprint> FootprintsOf(const world::Land& land) {
     footprints.push_back({.x = taper.x,
                           .z = taper.z,
                           .half_x = 0.5f * taper.wide,
-                          .round = true});
+                          .round = true,
+                          .top = taper.height,
+                          .carries = false});
   }
   for (const world::Signpost& post : crossing.signposts()) {
-    footprints.push_back(
-        {.x = post.x(), .z = post.z(), .half_x = 0.12f, .round = true});
+    footprints.push_back({.x = post.x(),
+                          .z = post.z(),
+                          .half_x = 0.12f,
+                          .round = true,
+                          .top = kSignpostTop,
+                          .carries = false});
   }
   for (const world::Gate& gate : land.gates()) {
     if (!AtCrossing(crossing, gate)) {
       continue;
     }
     const GateAxes axes = AxesOf(crossing, gate);
-    const auto round = [&](float across, float out, float radius) {
+    const auto round = [&](float across, float out, float radius, float top,
+                           bool carries = true) {
       const Place at = axes.At(across, out);
-      footprints.push_back(
-          {.x = at.x, .z = at.z, .half_x = radius, .round = true});
+      footprints.push_back({.x = at.x,
+                            .z = at.z,
+                            .half_x = radius,
+                            .round = true,
+                            .top = top,
+                            .carries = carries});
     };
     if (gate.has_basalt()) {
-      round(0.0f, kMarkOut + 0.4f, 2.4f);
-      round(-3.1f, kMarkOut - 0.3f, 2.0f);
-      round(3.2f, kMarkOut, 2.0f);
-      round(-4.7f, kMarkOut - 1.4f, 1.2f);
-      round(4.9f, kMarkOut - 1.2f, 1.2f);
-      round(2.3f, kMarkOut + 2.9f, 1.3f);
+      const float tall = gate.basalt().height();
+      round(0.0f, kMarkOut + 0.4f, 2.4f, tall);
+      round(-3.1f, kMarkOut - 0.3f, 2.0f, 0.55f * tall);
+      round(3.2f, kMarkOut, 2.0f, 0.68f * tall);
+      round(-4.7f, kMarkOut - 1.4f, 1.2f, 0.9f);
+      round(4.9f, kMarkOut - 1.2f, 1.2f, 1.3f);
+      round(2.3f, kMarkOut + 2.9f, 1.3f, tall);
     } else if (gate.has_ruin()) {
       const Place at = axes.At(0.0f, kMarkOut - 0.5f);
       footprints.push_back({.x = at.x,
                             .z = at.z,
                             .half_x = 4.2f,
                             .half_z = 0.85f,
-                            .yaw = axes.yaw});
+                            .yaw = axes.yaw,
+                            .top = std::max(gate.ruin().height(), kArchTop),
+                            .carries = false});
     } else if (gate.has_banners()) {
-      round(0.0f, kMarkOut, 1.7f);
-      round(-1.75f, kMarkOut + 0.15f, 1.2f);
-      round(1.8f, kMarkOut + 0.3f, 1.0f);
-      round(-3.0f, kMarkOut - 0.5f, 0.3f);
-      round(3.0f, kMarkOut - 0.5f, 0.3f);
+      const float side = 0.78f * gate.banners().height();
+      round(0.0f, kMarkOut, 1.7f, 2.9f);
+      round(-1.75f, kMarkOut + 0.15f, 1.2f, 2.0f);
+      round(1.8f, kMarkOut + 0.3f, 1.0f, 1.7f);
+      round(-3.0f, kMarkOut - 0.5f, 0.3f, side, false);
+      round(3.0f, kMarkOut - 0.5f, 0.3f, side, false);
     }
   }
   return footprints;
