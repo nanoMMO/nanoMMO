@@ -199,7 +199,8 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
                           MarksOf(target, destination, standards, false));
     draw->PopClipRect();
   }
-  looks::DrawNorth(draw, corner, max, -view.turn);
+  // Half outside the smoke.
+  looks::DrawNorth(draw, corner, max, -view.turn, Ui(12.0f));
   draw->PopClipRect();
 
   ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
@@ -289,7 +290,7 @@ void LandMap::BuildPage(const MenuPage& page,
         MarksOf(marked_.target, marked_.destination, marked_.standards, true));
     draw->PopClipRect();
   }
-  looks::DrawNorth(draw, min, max, 0.0f);
+  looks::DrawNorth(draw, min, max, 0.0f, Ui(-20.0f));
 
   float y = page.min.y;
   y += looks::Say(draw, fonts.title, Ui(page.small ? 36.0f : 60.0f),
