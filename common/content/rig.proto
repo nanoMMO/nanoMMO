@@ -208,6 +208,8 @@ message Rig {
   repeated Build builds = 2;
   // Standing pose, relative to the bind pose.
   skills.Key stance = 3;
+  // On top of the stance and under all moves.
+  skills.Key posture = 21;
   // Loops. The last key equals the first.
   skills.Move idle = 4;
   Gait walk = 5;

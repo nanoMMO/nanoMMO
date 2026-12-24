@@ -222,6 +222,11 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
           absl::StrCat("the ", kind.name(), " has a body \"", body,
                        "\" that isn't in the file"));
     }
+    if (kind.look().hunch() < 0.0f || kind.look().hunch() > 60.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has its back bent by ",
+                       kind.look().hunch(), " degrees, not from 0 to 60"));
+    }
   }
   return table;
 }
