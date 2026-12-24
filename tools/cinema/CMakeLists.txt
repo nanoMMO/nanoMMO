@@ -13,6 +13,6 @@ target_link_libraries(nanommo_cinema_core PUBLIC
   protobuf::libprotobuf absl::status absl::statusor absl::strings
 )
 
-add_executable(nanommo_cinema main.cc)
+add_executable(nanommo_cinema main.cc shoot.cc soundtrack.cc)
 target_link_libraries(nanommo_cinema PRIVATE nanommo_cinema_core nanommo_client_core)
 add_dependencies(nanommo_cinema nanommo_client_assets)
