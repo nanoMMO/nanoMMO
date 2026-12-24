@@ -132,7 +132,9 @@ float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain) {
   }
   // Meters to the rock.
   std::optional<float> clear;
-  for (float along = kStep; along < far; along += kStep) {
+  const int steps = static_cast<int>(std::ceil(far / kStep));
+  for (int step = 1; step < steps; ++step) {
+    const float along = static_cast<float>(step) * kStep;
     const Vector3 at = Vector3Add(from, Vector3Scale(way, along));
     if (at.y > canyons.top + kColumns) {
       break;
