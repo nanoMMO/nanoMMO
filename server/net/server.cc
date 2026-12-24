@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <deque>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -16,6 +15,7 @@
 #include <vector>
 
 #include "absl/container/flat_hash_set.h"
+#include "absl/log/log.h"
 #include "absl/memory/memory.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
@@ -213,8 +213,8 @@ void Server::SetCampus(std::optional<CampusListing> campus) {
   if (was_open || !campus_ || campus_->closes <= now) {
     return;
   }
-  std::cout << "Campus Martius is open, at " << campus_->host << ":"
-            << campus_->port << std::endl;
+  LOG(INFO) << "Campus Martius is open, at " << campus_->host << ":"
+            << campus_->port;
   const uint64_t minutes = (campus_->closes - now + 59) / 60;
   const uint64_t lobby =
       campus_->fights > now ? (campus_->fights - now + 59) / 60 : 0;
@@ -467,8 +467,8 @@ void Server::Accept() {
         }
       };
       const auto on_full = [this, id] {
-        std::cout << "nanommo server: player " << *id
-                  << " stopped reading, so the server let them go" << std::endl;
+        LOG(WARNING) << "player " << *id
+                     << " stopped reading, so the server let them go";
         metrics_.AddStalled();
       };
       std::make_shared<Session>(std::move(socket), tls_, on_message, on_close,
@@ -492,12 +492,10 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     // Redis being unreachable is a server error, unlike a bad token.
     if (!id.ok() && !absl::IsNotFound(id.status()) &&
         !absl::IsInvalidArgument(id.status())) {
-      std::cerr << "couldn't redeem a token: " << id.status() << TraceField()
-                << "\n";
+      LOG(ERROR) << "couldn't redeem a token: " << id.status();
       span.SetError(id.status().ToString());
     } else {
-      std::cout << "refused a client: unknown token, or already playing"
-                << TraceField() << std::endl;
+      LOG(WARNING) << "refused a client: unknown token, or already playing";
       span.SetAttribute("nanommo.refused", "unknown token, or already playing");
     }
     session.Close();
@@ -508,12 +506,11 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
       players_.Lease(name_, *id, instance_);
   if (!lease.ok()) {
     if (absl::IsFailedPrecondition(lease.status())) {
-      std::cout << "refused player " << *id << ": " << lease.status().message()
-                << TraceField() << std::endl;
+      LOG(WARNING) << "refused player " << *id << ": "
+                   << lease.status().message();
       span.SetAttribute("nanommo.refused", lease.status().message());
     } else {
-      std::cerr << "couldn't lease player " << *id << ": " << lease.status()
-                << TraceField() << "\n";
+      LOG(ERROR) << "couldn't lease player " << *id << ": " << lease.status();
       span.SetError(lease.status().ToString());
     }
     session.Close();
@@ -521,8 +518,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
   }
   absl::StatusOr<Player> player = players_.Load(name_, *id);
   if (!player.ok()) {
-    std::cerr << "couldn't load player " << *id << ": " << player.status()
-              << TraceField() << "\n";
+    LOG(ERROR) << "couldn't load player " << *id << ": " << player.status();
     span.SetError(player.status().ToString());
     players_.Release(name_, *id, *lease).IgnoreError();
     session.Close();
@@ -532,8 +528,7 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     const std::optional<Place> base =
         BaseOf(copies_.content().campus, player->faction);
     if (!base) {
-      std::cout << "refused player " << *id << ": sworn to no faction"
-                << TraceField() << std::endl;
+      LOG(WARNING) << "refused player " << *id << ": sworn to no faction";
       span.SetAttribute("nanommo.refused", "sworn to no faction");
       players_.Release(name_, *id, *lease).IgnoreError();
       session.Close();
@@ -553,8 +548,8 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
     WorldOf(*id)->SetGuild(*id, membership->guild);
     RefreshGuild(membership->guild);
   } else if (!absl::IsNotFound(membership.status())) {
-    std::cerr << "couldn't load player " << *id
-              << "'s guild: " << membership.status() << TraceField() << "\n";
+    LOG(ERROR) << "couldn't load player " << *id
+               << "'s guild: " << membership.status();
   }
   guild_news_.insert(*id);
   JoinLiveParty(*id, player->name);
@@ -589,13 +584,13 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
                      "in $0 minutes.",
                      (left + 59) / 60, (left + 59) / 60));
   }
-  std::cout << player->name << " joined, as player " << *id << ", with lease "
-            << *lease << TraceField() << std::endl;
+  LOG(INFO) << player->name << " joined, as player " << *id << ", with lease "
+            << *lease;
   return *id;
 }
 
 void Server::Leave(uint32_t id) {
-  std::cout << WorldOf(id)->players().at(id).name << " left" << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name << " left";
   if (!handing_over_) {
     GuildOnline(id, false);
   }
@@ -609,8 +604,8 @@ void Server::Leave(uint32_t id) {
   if (const auto lease = leases_.find(id); lease != leases_.end()) {
     const absl::Status released = players_.Release(name_, id, lease->second);
     if (!released.ok()) {
-      std::cerr << "couldn't release player " << id << "'s lease: " << released
-                << "\n";
+      LOG(ERROR) << "couldn't release player " << id
+                 << "'s lease: " << released;
     }
     leases_.erase(lease);
   }
@@ -669,10 +664,10 @@ void Server::Say(uint32_t id, const std::string& text, const items::Stack& link,
     Mark(id, *line);
   }
   line->set_at(UnixMs() / 1000);
-  std::cout << line->name() << ": " << line->text() << std::endl;
+  LOG(INFO) << line->name() << ": " << line->text();
   if (chat_log_ != nullptr) {
     if (const absl::Status kept = chat_log_->Keep(name_, *line); !kept.ok()) {
-      std::cerr << "couldn't keep a line of chat: " << kept << "\n";
+      LOG(ERROR) << "couldn't keep a line of chat: " << kept;
     }
   }
 }
@@ -717,7 +712,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
     }
     if (const absl::Status waits = chat_log_->Wait(name_, *named, line);
         !waits.ok()) {
-      std::cerr << "couldn't keep a whisper: " << waits << "\n";
+      LOG(ERROR) << "couldn't keep a whisper: " << waits;
       Refuse(id, Msg("That didn't work. Try again."));
       return;
     }
@@ -731,8 +726,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
                "day.",
                Name(*named)),
            protocol::CHANNEL_WHISPER);
-    std::cout << line.name() << " whispered to " << *named << ", offline"
-              << std::endl;
+    LOG(INFO) << line.name() << " whispered to " << *named << ", offline";
     return;
   }
   metrics_.AddChatLine("whispered");
@@ -753,7 +747,7 @@ void Server::Whisper(uint32_t id, const protocol::Whisper& whisper,
   line->set_to(to);
   sessions_.at(id)->Send(Frame(said));
   // Log the names but not the text, since whispers are private.
-  std::cout << from << " whispered to " << to << std::endl;
+  LOG(INFO) << from << " whispered to " << to;
 }
 
 void Server::SayNearby(uint32_t id, const std::string& text,
@@ -784,7 +778,7 @@ void Server::SayNearby(uint32_t id, const std::string& text,
   if (mark) {
     Mark(id, *line);
   }
-  std::cout << "(nearby) " << line->name() << ": " << line->text() << std::endl;
+  LOG(INFO) << "(nearby) " << line->name() << ": " << line->text();
   SendNearby(id, said);
 }
 
@@ -810,7 +804,7 @@ void Server::Emote(uint32_t id, uint32_t emote) {
   protocol::Chat* line = told.add_chat();
   *line->mutable_message() = struck->message;
   line->set_channel(protocol::CHANNEL_NEARBY);
-  std::cout << "(nearby) " << struck->english << std::endl;
+  LOG(INFO) << "(nearby) " << struck->english;
   SendNearby(id, told);
 }
 
@@ -832,7 +826,7 @@ void Server::Roll(uint32_t id, uint32_t most) {
   protocol::Chat* line = told.add_chat();
   *line->mutable_message() = rolled->message;
   line->set_channel(protocol::CHANNEL_NEARBY);
-  std::cout << "(nearby) " << rolled->english << std::endl;
+  LOG(INFO) << "(nearby) " << rolled->english;
   SendNearby(id, told);
 }
 
@@ -899,8 +893,8 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
     Refuse(id, Msg("The $0 needs a moment before the next story.", Of(npc)));
     return;
   }
-  std::cout << player.name << " asked the " << npc.name
-            << " for a story: " << *words << std::endl;
+  LOG(INFO) << player.name << " asked the " << npc.name
+            << " for a story: " << *words;
   storyteller_.Tell(*prompt, [this, id, asked, kind = npc.kind](
                                  const absl::StatusOr<std::string>& story) {
     // Clients translate the NPC's name. The story stays in English.
@@ -917,8 +911,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
       }
     } else {
       metrics_.AddStory("failed");
-      std::cerr << "no story for player " << id << ": " << story.status()
-                << "\n";
+      LOG(ERROR) << "no story for player " << id << ": " << story.status();
       protocol::Chat* said = told.add_chat();
       said->set_npc(kind);
       *said->mutable_message() =
@@ -942,8 +935,7 @@ void Server::Learn(uint32_t id, const protocol::Learn& learn) {
     Refuse(id, SentenceOf(learned));
     return;
   }
-  std::cout << land.players().at(id).name << " learned skill " << learn.skill()
-            << std::endl;
+  LOG(INFO) << land.players().at(id).name << " learned skill " << learn.skill();
 }
 
 void Server::Buy(uint32_t id, const protocol::Buy& buy) {
@@ -953,8 +945,7 @@ void Server::Buy(uint32_t id, const protocol::Buy& buy) {
     Refuse(id, SentenceOf(bought));
     return;
   }
-  std::cout << land.players().at(id).name << " bought item " << buy.item()
-            << std::endl;
+  LOG(INFO) << land.players().at(id).name << " bought item " << buy.item();
 }
 
 void Server::TakeQuest(uint32_t id, const protocol::Quest& quest) {
@@ -964,8 +955,7 @@ void Server::TakeQuest(uint32_t id, const protocol::Quest& quest) {
     Refuse(id, SentenceOf(taken));
     return;
   }
-  std::cout << land.players().at(id).name << " took quest " << quest.quest()
-            << std::endl;
+  LOG(INFO) << land.players().at(id).name << " took quest " << quest.quest();
 }
 
 void Server::Hear(uint32_t id, const protocol::Quest& quest) {
@@ -976,8 +966,8 @@ void Server::Hear(uint32_t id, const protocol::Quest& quest) {
     return;
   }
   const Player& player = land.players().at(id);
-  std::cout << player.name << " met the " << land.npcs().at(quest.npc()).name
-            << " for quest " << quest.quest() << std::endl;
+  LOG(INFO) << player.name << " met the " << land.npcs().at(quest.npc()).name
+            << " for quest " << quest.quest();
 }
 
 void Server::TurnIn(uint32_t id, const protocol::Quest& quest) {
@@ -987,8 +977,8 @@ void Server::TurnIn(uint32_t id, const protocol::Quest& quest) {
     Refuse(id, SentenceOf(turned));
     return;
   }
-  std::cout << land.players().at(id).name << " turned in quest "
-            << quest.quest() << std::endl;
+  LOG(INFO) << land.players().at(id).name << " turned in quest "
+            << quest.quest();
 }
 
 void Server::GiveUp(uint32_t id, uint32_t quest) {
@@ -998,8 +988,7 @@ void Server::GiveUp(uint32_t id, uint32_t quest) {
     Refuse(id, SentenceOf(given_up));
     return;
   }
-  std::cout << land.players().at(id).name << " gave up quest " << quest
-            << std::endl;
+  LOG(INFO) << land.players().at(id).name << " gave up quest " << quest;
 }
 
 bool Server::GameMaster(uint32_t id) {
@@ -1035,9 +1024,8 @@ void Server::Summon(uint32_t id, const protocol::Summon& summon) {
   const std::string& summoned_name =
       WorldOf(summoned)->players().at(summoned).name;
   Notify(id, Msg("You've summoned $0.", Name(summoned_name)));
-  std::cout << WorldOf(id)->players().at(id).name << " summoned "
-            << summoned_name << " to " << WorldOf(to)->players().at(to).name
-            << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name << " summoned "
+            << summoned_name << " to " << WorldOf(to)->players().at(to).name;
 }
 
 void Server::SideWith(uint32_t id, const protocol::Side& side) {
@@ -1063,7 +1051,7 @@ void Server::SideWith(uint32_t id, const protocol::Side& side) {
   const std::string& sided_name = land.players().at(sided).name;
   Notify(id,
          Msg("You've sworn $0 to $1.", Name(sided_name), Of(faction->second)));
-  std::cout << sided_name << " joined faction " << theirs << std::endl;
+  LOG(INFO) << sided_name << " joined faction " << theirs;
 }
 
 void Server::Vanish(uint32_t id) {
@@ -1109,9 +1097,9 @@ void Server::CallBattle(uint32_t id, uint32_t minutes,
                    MsgN("$0 minute", "$0 minutes", waits, waits),
                    MsgN("$0 minute", "$0 minutes", minutes, minutes)));
   }
-  std::cout << land.players().at(id).name << " called Campus Martius open for "
+  LOG(INFO) << land.players().at(id).name << " called Campus Martius open for "
             << waits << " minutes of lobbies and " << minutes
-            << " minutes of fighting" << std::endl;
+            << " minutes of fighting";
 }
 
 void Server::SetTime(uint32_t id, const protocol::SetTime& time) {
@@ -1138,9 +1126,8 @@ void Server::GiveItem(uint32_t id, const protocol::Give& give) {
     Refuse(id, SentenceOf(given));
     return;
   }
-  std::cout << land.players().at(id).name << " gave themself "
-            << std::max(give.count(), 1u) << " of item " << give.item()
-            << std::endl;
+  LOG(INFO) << land.players().at(id).name << " gave themself "
+            << std::max(give.count(), 1u) << " of item " << give.item();
 }
 
 void Server::GiveGold(uint32_t id, uint32_t gold) {
@@ -1153,8 +1140,8 @@ void Server::GiveGold(uint32_t id, uint32_t gold) {
     Refuse(id, SentenceOf(given));
     return;
   }
-  std::cout << land.players().at(id).name << " gave themself " << gold
-            << " gold" << std::endl;
+  LOG(INFO) << land.players().at(id).name << " gave themself " << gold
+            << " gold";
 }
 
 void Server::Teach(uint32_t id, const std::string& skill) {
@@ -1167,8 +1154,7 @@ void Server::Teach(uint32_t id, const std::string& skill) {
     Refuse(id, SentenceOf(taught));
     return;
   }
-  std::cout << land.players().at(id).name << " taught themself skill " << skill
-            << std::endl;
+  LOG(INFO) << land.players().at(id).name << " taught themself skill " << skill;
 }
 
 uint32_t Server::PlayerNamed(std::string_view name) const {
@@ -1194,8 +1180,7 @@ void Server::KickOut(uint32_t id, const std::string& name) {
   const std::string& kicked_name = WorldOf(kicked)->players().at(kicked).name;
   Notify(id,
          Msg("You've kicked $0 out of $1.", Name(kicked_name), Name(name_)));
-  std::cout << WorldOf(id)->players().at(id).name << " kicked " << kicked_name
-            << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name << " kicked " << kicked_name;
   sessions_.at(kicked)->Close();
 }
 
@@ -1215,8 +1200,8 @@ void Server::Mute(uint32_t id, const protocol::Mute& mute) {
   Notify(id, MsgN("You've muted $0 for $1 minute.",
                   "You've muted $0 for $1 minutes.", minutes, Name(muted_name),
                   minutes));
-  std::cout << WorldOf(id)->players().at(id).name << " muted " << muted_name
-            << " for " << minutes << " minutes" << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name << " muted " << muted_name
+            << " for " << minutes << " minutes";
 }
 
 bool Server::Muted(uint32_t id) {
@@ -1243,9 +1228,8 @@ void Server::Ban(uint32_t id, const std::string& name, bool banned) {
   }
   Notify(id, banned ? Msg("You've banned $0.", Name(name))
                     : Msg("You've lifted the ban on $0.", Name(name)));
-  std::cout << WorldOf(id)->players().at(id).name
-            << (banned ? " banned " : " lifted the ban on ") << name
-            << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name
+            << (banned ? " banned " : " lifted the ban on ") << name;
   if (const uint32_t player = PlayerNamed(name); banned && player != 0) {
     sessions_.at(player)->Close();
   }
@@ -1269,8 +1253,8 @@ void Server::Report(uint32_t id, const protocol::Report& report) {
   }
   Notify(id,
          Msg("You've reported $0 to the game masters.", Name(report.name())));
-  std::cout << WorldOf(id)->players().at(id).name << " reported "
-            << report.name() << ": " << *reason << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name << " reported "
+            << report.name() << ": " << *reason;
 }
 
 void Server::Enlist(uint32_t id, uint32_t npc) {
@@ -1281,7 +1265,7 @@ void Server::Enlist(uint32_t id, uint32_t npc) {
     return;
   }
   const Player& player = land.players().at(id);
-  std::cout << player.name << " joined faction " << player.faction << std::endl;
+  LOG(INFO) << player.name << " joined faction " << player.faction;
 }
 
 void Server::March(uint32_t id, uint32_t npc) {
@@ -1311,7 +1295,7 @@ void Server::March(uint32_t id, uint32_t npc) {
     Notify(other, Msg("$0 has gone, so the duel's off.", Name(player.name)));
   }
   if (Move({id}, campus->host, campus->port) == 1) {
-    std::cout << player.name << " went to Campus Martius" << std::endl;
+    LOG(INFO) << player.name << " went to Campus Martius";
   }
 }
 
@@ -1330,8 +1314,7 @@ int Server::Move(const std::vector<uint32_t>& ids, const std::string& host,
     }
     absl::StatusOr<std::string> token = tokens_.Issue(id);
     if (!token.ok()) {
-      std::cerr << "couldn't move player " << id << ": " << token.status()
-                << "\n";
+      LOG(ERROR) << "couldn't move player " << id << ": " << token.status();
       continue;
     }
     tokens[id] = *std::move(token);
@@ -1341,14 +1324,14 @@ int Server::Move(const std::vector<uint32_t>& ids, const std::string& host,
   const absl::StatusOr<std::set<uint32_t>> passed =
       players_.Pass(name_, leases, InstanceId({.name = name_, .port = port}));
   if (!passed.ok()) {
-    std::cerr << "couldn't pass the leases on: " << passed.status() << "\n";
+    LOG(ERROR) << "couldn't pass the leases on: " << passed.status();
     return 0;
   }
   int told = 0;
   for (const auto& [id, token] : tokens) {
     if (!passed->contains(id)) {
-      std::cerr << "couldn't move player " << id
-                << ": their lease isn't this instance's\n";
+      LOG(ERROR) << "couldn't move player " << id
+                 << ": their lease isn't this instance's";
       continue;
     }
     // Held by the next instance now, so Leave must not release it.
@@ -1570,8 +1553,8 @@ void Server::Found(uint32_t id, const std::string& name) {
   members_[id] = *founded;
   WorldOf(id)->SetGuild(id, founded->guild);
   guild_news_.insert(id);
-  std::cout << WorldOf(id)->players().at(id).name << " founded "
-            << founded->name << std::endl;
+  LOG(INFO) << WorldOf(id)->players().at(id).name << " founded "
+            << founded->name;
 }
 
 void Server::Ask(uint32_t id, const std::string& name) {
@@ -1710,8 +1693,8 @@ void Server::AskToWar(uint32_t id, const std::string& name) {
     Notify(id, Msg("You asked $0 to war.", Name(war->challenged_name)));
     return;
   }
-  std::cout << war->challenger_name << " and " << war->challenged_name
-            << " went to war" << std::endl;
+  LOG(INFO) << war->challenger_name << " and " << war->challenged_name
+            << " went to war";
   wars_.push_back(*war);
   copies_.SetWars(wars_);
   const uint64_t minutes = Guilds::kWarLength.count();
@@ -1734,7 +1717,7 @@ void Server::ReadWars() {
   wars_read_ = now;
   absl::StatusOr<std::vector<War>> read = guilds_.Wars(name_);
   if (!read.ok()) {
-    std::cerr << "couldn't read the wars: " << read.status() << "\n";
+    LOG(ERROR) << "couldn't read the wars: " << read.status();
     return;
   }
   // Wars no longer in MySQL have ended.
@@ -1771,8 +1754,7 @@ void Server::Claim(std::set<uint32_t> ids) {
       std::move(ids),
       [this](const absl::StatusOr<std::vector<Delivery>>& claimed) {
         if (!claimed.ok()) {
-          std::cerr << "couldn't claim deliveries: " << claimed.status()
-                    << "\n";
+          LOG(ERROR) << "couldn't claim deliveries: " << claimed.status();
           return;
         }
         for (const Delivery& delivery : *claimed) {
@@ -1791,8 +1773,7 @@ void Server::Deliver(const Delivery& delivery) {
   const absl::Status handed =
       land->Deliver(id, delivery.item, delivery.count, delivery.price);
   if (handed.ok()) {
-    std::cout << land->players().at(id).name << " got delivery " << delivery.id
-              << std::endl;
+    LOG(INFO) << land->players().at(id).name << " got delivery " << delivery.id;
     waiting_.erase(delivery.id);
     return;
   }
@@ -1811,7 +1792,7 @@ void Server::TellKills(const std::vector<WarKill>& kills) {
         Msg("$0 killed $1.",
             Name(WorldOf(kill.killer)->players().at(kill.killer).name),
             Name(WorldOf(kill.victim)->players().at(kill.victim).name));
-    std::cout << news.english << std::endl;
+    LOG(INFO) << news.english;
     // Players are anonymous in a battle.
     if (Lands()[WorldOf(kill.victim)->players().at(kill.victim).land].battle) {
       continue;
@@ -1836,8 +1817,8 @@ void Server::ReadWindow() {
       called.ok()) {
     called_ = {.fights = called_fights, .closes = *called};
   } else {
-    std::cerr << "couldn't read whether Campus Martius was called open: "
-              << called.status() << "\n";
+    LOG(ERROR) << "couldn't read whether Campus Martius was called open: "
+               << called.status();
   }
   const int64_t unix_now = UnixMs() / 1000;
   const std::optional<Opening> window =
@@ -1852,12 +1833,11 @@ void Server::ReadWindow() {
     }
     closes_ = closes;
     if (closes) {
-      std::cout << "Campus Martius is open until "
+      LOG(INFO) << "Campus Martius is open until "
                 << absl::FormatTime("%H:%M UTC", absl::FromUnixSeconds(*closes),
-                                    absl::UTCTimeZone())
-                << std::endl;
+                                    absl::UTCTimeZone());
     } else {
-      std::cout << "Campus Martius has closed" << std::endl;
+      LOG(INFO) << "Campus Martius has closed";
     }
   }
   if (!closes_) {
@@ -1894,8 +1874,8 @@ void Server::StartFight() {
   told_ = 0;
   const std::vector<uint32_t> mustered = copies_.Muster();
   TellEveryone(Msg("The lobbies have closed, and the fight has started."));
-  std::cout << "Campus Martius's fight has started, with " << mustered.size()
-            << " players" << std::endl;
+  LOG(INFO) << "Campus Martius's fight has started, with " << mustered.size()
+            << " players";
 }
 
 void Server::SendHome() {
@@ -1909,8 +1889,8 @@ void Server::SendHome() {
   }
   TellEveryone(Closed());
   if (!home_) {
-    std::cout << "no instance of " << name_ << " to send " << going.size()
-              << " players back to, so they leave" << std::endl;
+    LOG(WARNING) << "no instance of " << name_ << " to send " << going.size()
+                 << " players back to, so they leave";
     for (const uint32_t id : going) {
       sessions_.at(id)->Close();
     }
@@ -1918,8 +1898,8 @@ void Server::SendHome() {
   }
   const protocol::WorldListing& home = *home_;
   const int told = Move(going, home.host(), static_cast<uint16_t>(home.port()));
-  std::cout << "sent " << told << " of " << going.size() << " players back to "
-            << home.host() << ":" << home.port() << std::endl;
+  LOG(INFO) << "sent " << told << " of " << going.size() << " players back to "
+            << home.host() << ":" << home.port();
 }
 
 void Server::TellEveryone(const Sentence& said) {
@@ -2000,13 +1980,13 @@ void Server::GuildSay(uint32_t id, const std::string& text,
     Mark(id, *line);
   }
   line->set_at(UnixMs() / 1000);
-  std::cout << "[" << member->second.name << "] " << line->name() << ": "
-            << line->text() << std::endl;
+  LOG(INFO) << "[" << member->second.name << "] " << line->name() << ": "
+            << line->text();
   if (chat_log_ != nullptr) {
     if (const absl::Status kept =
             chat_log_->Keep(name_, *line, member->second.guild);
         !kept.ok()) {
-      std::cerr << "couldn't keep a line of guild chat: " << kept << "\n";
+      LOG(ERROR) << "couldn't keep a line of guild chat: " << kept;
     }
   }
   const auto bytes =
@@ -2049,8 +2029,7 @@ void Server::SendEarlier(uint32_t id) {
       *told.add_chat() = std::move(line);
     }
   } else {
-    std::cerr << "couldn't read the chat's last lines: " << earlier.status()
-              << "\n";
+    LOG(ERROR) << "couldn't read the chat's last lines: " << earlier.status();
   }
   const std::string& name = WorldOf(id)->players().at(id).name;
   const absl::StatusOr<std::vector<protocol::Chat>> waiting =
@@ -2060,8 +2039,8 @@ void Server::SendEarlier(uint32_t id) {
       *told.add_chat() = line;
     }
   } else {
-    std::cerr << "couldn't read the whispers waiting for player " << id << ": "
-              << waiting.status() << "\n";
+    LOG(ERROR) << "couldn't read the whispers waiting for player " << id << ": "
+               << waiting.status();
   }
   if (told.chat_size() > 0) {
     sessions_.at(id)->Send(Frame(told));
@@ -2110,7 +2089,7 @@ void Server::TellGuild(uint32_t guild, const Sentence& news,
 void Server::Refuse(uint32_t id, const absl::Status& why) {
   if (absl::IsUnavailable(why) || absl::IsInternal(why) ||
       absl::IsAborted(why)) {
-    std::cerr << "an action of player " << id << " failed: " << why << "\n";
+    LOG(ERROR) << "an action of player " << id << " failed: " << why;
     Refuse(id, Msg("That didn't work. Try again."));
     return;
   }
@@ -2215,20 +2194,20 @@ void Server::Tick() {
   for (const BattleKill& kill : copies_.TakeBattleKills()) {
     ++kills_[kill.faction];
     metrics_.AddBattleKill(FactionName(copies_.content(), kill.faction));
-    std::cout << WorldOf(kill.killer)->players().at(kill.killer).name
+    LOG(INFO) << WorldOf(kill.killer)->players().at(kill.killer).name
               << " killed "
               << WorldOf(kill.victim)->players().at(kill.victim).name
-              << ", for faction " << kill.faction << std::endl;
+              << ", for faction " << kill.faction;
   }
   for (const Capture& capture : copies_.TakeCaptures()) {
     metrics_.AddCapture(FactionName(copies_.content(), capture.to));
-    std::cout << "faction " << capture.to << " took standard " << capture.point
-              << " from faction " << capture.from << std::endl;
+    LOG(INFO) << "faction " << capture.to << " took standard " << capture.point
+              << " from faction " << capture.from;
   }
   for (const Razing& razing : copies_.TakeRazings()) {
     metrics_.AddTowerTaken(FactionName(copies_.content(), razing.to));
-    std::cout << "faction " << razing.to << " took a tower of faction "
-              << razing.from << (razing.last ? ", its last" : "") << std::endl;
+    LOG(INFO) << "faction " << razing.to << " took a tower of faction "
+              << razing.from << (razing.last ? ", its last" : "");
   }
   // A victim scores at most once per five minutes.
   std::erase_if(kills, [this, start](const WarKill& kill) {
@@ -2276,10 +2255,9 @@ void Server::Tick() {
   const auto now = std::chrono::steady_clock::now();
   const auto next = NextTick(timer_.expiry(), now, interval_);
   if (next != timer_.expiry() + interval_) {
-    std::cout << "nanommo server: "
-              << absl::FormatDuration(
-                     absl::FromChrono(now - timer_.expiry() - interval_))
-              << " behind, so the ticks missed are let go" << std::endl;
+    LOG(WARNING) << absl::FormatDuration(
+                        absl::FromChrono(now - timer_.expiry() - interval_))
+                 << " behind, so the ticks missed are let go";
   }
   timer_.expires_at(next);
   timer_.async_wait([this](std::error_code) { Tick(); });
@@ -2324,14 +2302,14 @@ void Server::RenewLeases() {
   const absl::StatusOr<std::set<uint32_t>> lost =
       players_.Renew(name_, leases_);
   if (!lost.ok()) {
-    std::cerr << "couldn't renew " << leases_.size()
-              << " leases: " << lost.status() << "\n";
+    LOG(ERROR) << "couldn't renew " << leases_.size()
+               << " leases: " << lost.status();
     return;
   }
   // Another instance holds these leases and saves the players from here on.
   for (const uint32_t id : *lost) {
-    std::cout << WorldOf(id)->players().at(id).name << "'s lease isn't "
-              << leases_.at(id) << " any more" << std::endl;
+    LOG(WARNING) << WorldOf(id)->players().at(id).name << "'s lease isn't "
+                 << leases_.at(id) << " any more";
     Drop(id, "lease", "their lease isn't this instance's any more");
   }
 }
@@ -2361,14 +2339,13 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
   const absl::StatusOr<std::set<uint32_t>> lost =
       players_.Save(name_, changed, bags, leases, traded, kills);
   if (!lost.ok()) {
-    std::cerr << "couldn't save " << changed.size()
-              << " players: " << lost.status() << "\n";
+    LOG(ERROR) << "couldn't save " << changed.size()
+               << " players: " << lost.status();
     return lost.status();
   }
   for (const uint32_t id : *lost) {
-    std::cout << "couldn't save " << WorldOf(id)->players().at(id).name
-              << ", as their lease isn't " << leases.at(id) << " any more"
-              << std::endl;
+    LOG(ERROR) << "couldn't save " << WorldOf(id)->players().at(id).name
+               << ", as their lease isn't " << leases.at(id) << " any more";
   }
   if (lost->empty()) {
     for (const auto& [id, progress] : changed) {
@@ -2382,8 +2359,8 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
 }
 
 void Server::Drop(uint32_t id, const char* kind, std::string_view why) {
-  std::cout << "dropped " << WorldOf(id)->players().at(id).name
-            << " without saving them, as " << why << TraceField() << std::endl;
+  LOG(WARNING) << "dropped " << WorldOf(id)->players().at(id).name
+               << " without saving them, as " << why;
   metrics_.AddDropped(kind);
   copies_.BagLost(id);
   // Erase the lease first, so that Leave skips the save.
@@ -2412,8 +2389,7 @@ void Server::RecordEvents(const std::vector<Event>& happened) {
   }
   const absl::Status added = events_.Add(rows);
   if (!added.ok()) {
-    std::cerr << "couldn't record " << rows.size() << " events: " << added
-              << "\n";
+    LOG(ERROR) << "couldn't record " << rows.size() << " events: " << added;
   }
 }
 
@@ -2980,8 +2956,8 @@ std::vector<protocol::GuildMember> Server::Roster(uint32_t guild) {
   absl::StatusOr<std::vector<protocol::GuildMember>> roster =
       guilds_.Roster(guild);
   if (!roster.ok()) {
-    std::cerr << "couldn't read guild " << guild
-              << "'s roster: " << roster.status() << "\n";
+    LOG(ERROR) << "couldn't read guild " << guild
+               << "'s roster: " << roster.status();
     return {};
   }
   for (protocol::GuildMember& member : *roster) {

@@ -1,7 +1,6 @@
 #include <atomic>
 #include <chrono>
 #include <csignal>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -9,6 +8,7 @@
 #include <utility>
 
 #include <httplib.h>
+#include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
@@ -16,6 +16,7 @@
 
 #include "common/protocol/settings.h"
 #include "server/storage/redis.h"
+#include "server/telemetry/logging.h"
 #include "server/telemetry/recorder.h"
 
 namespace {
@@ -45,11 +46,12 @@ absl::Status Insert(httplib::Client& clickhouse, std::string_view rows) {
 }  // namespace
 
 int main() {
+  nanommo::StartLogging();
   absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis_or =
       nanommo::Redis::Create(
           nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
   if (!redis_or.ok()) {
-    std::cerr << "nanommo recorder: " << redis_or.status() << "\n";
+    LOG(ERROR) << redis_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Redis> redis = *std::move(redis_or);
@@ -67,22 +69,20 @@ int main() {
                              });
   std::signal(SIGINT, [](int) { stopping = true; });
   std::signal(SIGTERM, [](int) { stopping = true; });
-  std::cout << "nanommo recorder: taking events from Redis to ClickHouse"
-            << std::endl;
+  LOG(INFO) << "taking events from Redis to ClickHouse";
 
   while (!stopping) {
     const auto start = std::chrono::steady_clock::now();
     const absl::StatusOr<int> recorded = recorder.Record();
     if (!recorded.ok()) {
-      std::cerr << "nanommo recorder: " << recorded.status() << "\n";
+      LOG(ERROR) << recorded.status();
       std::this_thread::sleep_for(kRetry);
     } else if (*recorded > 0) {
-      std::cout << "nanommo recorder: recorded " << *recorded << " events in "
+      LOG(INFO) << "recorded " << *recorded << " events in "
                 << absl::FormatDuration(absl::FromChrono(
-                       std::chrono::steady_clock::now() - start))
-                << std::endl;
+                       std::chrono::steady_clock::now() - start));
     }
   }
-  std::cout << "nanommo recorder: stopped" << std::endl;
+  LOG(INFO) << "stopped";
   return 0;
 }

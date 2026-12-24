@@ -1,11 +1,11 @@
 #include <chrono>
 #include <csignal>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
 
+#include "absl/log/log.h"
 #include "absl/status/statusor.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
@@ -20,6 +20,7 @@
 #include "server/storage/database.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"
+#include "server/telemetry/logging.h"
 #include "server/telemetry/tracing.h"
 
 namespace {
@@ -37,15 +38,14 @@ void Flush(nanommo::Players& players, const Gauges& gauges) {
   const auto start = std::chrono::steady_clock::now();
   const absl::StatusOr<int> saved = players.Flush();
   if (!saved.ok()) {
-    std::cerr << "nanommo saver: " << saved.status() << "\n";
+    LOG(ERROR) << saved.status();
   } else {
     // Alerts fire on the age of this timestamp.
     gauges.flushed.Set(absl::ToDoubleSeconds(absl::Now() - absl::UnixEpoch()));
     if (*saved > 0) {
-      std::cout << "nanommo saver: saved " << *saved << " players in "
+      LOG(INFO) << "saved " << *saved << " players in "
                 << absl::FormatDuration(absl::FromChrono(
-                       std::chrono::steady_clock::now() - start))
-                << std::endl;
+                       std::chrono::steady_clock::now() - start));
     }
   }
   const absl::StatusOr<int> waiting = players.Unsaved();
@@ -54,7 +54,7 @@ void Flush(nanommo::Players& players, const Gauges& gauges) {
   }
   const absl::StatusOr<int> twice = players.Duplicates();
   if (!twice.ok()) {
-    std::cerr << "nanommo saver: " << twice.status() << "\n";
+    LOG(ERROR) << twice.status();
     return;
   }
   gauges.duplicates.Set(*twice);
@@ -63,12 +63,13 @@ void Flush(nanommo::Players& players, const Gauges& gauges) {
 }  // namespace
 
 int main() {
+  nanommo::StartLogging();
   absl::StatusOr<std::unique_ptr<nanommo::Database>> database_or =
       nanommo::Database::Create(
           nanommo::Setting("NANOMMO_MYSQL_HOST", "127.0.0.1"), "nanommo",
           nanommo::Setting("NANOMMO_MYSQL_PASSWORD", "nanommo"), "nanommo");
   if (!database_or.ok()) {
-    std::cerr << "nanommo saver: " << database_or.status() << "\n";
+    LOG(ERROR) << database_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Database> database = *std::move(database_or);
@@ -76,13 +77,13 @@ int main() {
       nanommo::Redis::Create(
           nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
   if (!redis_or.ok()) {
-    std::cerr << "nanommo saver: " << redis_or.status() << "\n";
+    LOG(ERROR) << redis_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Redis> redis = *std::move(redis_or);
   nanommo::Players players(*database, *redis);
-  std::cout << "nanommo saver: saving to MySQL every "
-            << absl::FormatDuration(absl::FromChrono(kInterval)) << std::endl;
+  LOG(INFO) << "saving to MySQL every "
+            << absl::FormatDuration(absl::FromChrono(kInterval));
 
   auto registry = std::make_shared<prometheus::Registry>();
   const Gauges gauges{
@@ -110,7 +111,7 @@ int main() {
   const std::string collector = nanommo::Setting("NANOMMO_OTLP_ENDPOINT", "");
   if (!collector.empty()) {
     nanommo::StartTracing("saver", nanommo::PostTo(collector), registry.get());
-    std::cout << "nanommo saver: sending spans to " << collector << std::endl;
+    LOG(INFO) << "sending spans to " << collector;
   }
 
   asio::io_context io;
@@ -130,6 +131,6 @@ int main() {
   io.run();
   Flush(players, gauges);
   nanommo::StopTracing();
-  std::cout << "nanommo saver: saved what was left, and stopped" << std::endl;
+  LOG(INFO) << "saved what was left, and stopped";
   return 0;
 }

@@ -1,6 +1,13 @@
 # Runs a release's images on your own Linux machine, as in docs/deployment.md.
 name: nanommo
 
+# Docker doesn't rotate logs by default.
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   mysql:
     image: mysql:26.10.0
@@ -57,6 +64,7 @@ services:
 
   login:
     image: ${NANOMMO_IMAGES:?set it in .env}/login:${NANOMMO_VERSION:?set it in .env}
+    logging: *logs
     environment:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
@@ -82,6 +90,7 @@ services:
   # Browsers reach the servers through it, at ws://<this machine>:8090.
   gateway:
     image: ${NANOMMO_IMAGES:?set it in .env}/gateway:${NANOMMO_VERSION:?set it in .env}
+    logging: *logs
     environment:
       NANOMMO_LOGIN_HOST: login
       NANOMMO_CONSUL_HOST: consul
@@ -100,6 +109,7 @@ services:
   # Without the storyteller, which downloads a model, NPCs have no stories to tell.
   server:
     image: ${NANOMMO_IMAGES:?set it in .env}/server:${NANOMMO_VERSION:?set it in .env}
+    logging: *logs
     environment:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}
@@ -179,6 +189,7 @@ services:
 
   saver:
     image: ${NANOMMO_IMAGES:?set it in .env}/saver:${NANOMMO_VERSION:?set it in .env}
+    logging: *logs
     environment:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_MYSQL_PASSWORD: ${NANOMMO_MYSQL_PASSWORD:?set it in .env}

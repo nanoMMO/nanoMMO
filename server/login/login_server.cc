@@ -1,7 +1,6 @@
 #include "server/login/login_server.h"
 
 #include <chrono>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -9,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/memory/memory.h"
 #include "absl/strings/ascii.h"
 #include "absl/strings/str_cat.h"
@@ -300,20 +300,18 @@ void LoginServer::Accept() {
             span.SetAttribute("nanommo.refused", reply.error());
           }
         } else {
-          std::cerr << "nanommo login: " << handled.status() << TraceField()
-                    << "\n";
+          LOG(ERROR) << handled.status();
           span.SetError(handled.status().ToString());
           Refuse(reply, Msg("The server couldn't do that. Try again later."));
         }
         if (request.session().empty()) {
           if (reply.ok()) {
-            std::cout << "nanommo login: " << request.username()
+            LOG(INFO) << request.username()
                       << (request.new_account() ? " created an account"
-                                                : " logged in")
-                      << TraceField() << std::endl;
+                                                : " logged in");
           } else {
-            std::cout << "nanommo login: refused " << request.username() << ": "
-                      << reply.error() << TraceField() << std::endl;
+            LOG(INFO) << "refused " << request.username() << ": "
+                      << reply.error();
           }
         }
         if (reply.ok()) {
@@ -341,7 +339,7 @@ protocol::LoginReply LoginServer::ListWorlds() {
   const absl::StatusOr<std::vector<protocol::WorldListing>> worlds =
       consul_.Worlds();
   if (!worlds.ok()) {
-    std::cerr << "nanommo login: " << worlds.status() << "\n";
+    LOG(ERROR) << worlds.status();
     // Worlds keep running without Consul, so the old list is still useful.
     if (worlds_.ok() && now - worlds_at_ < std::chrono::seconds(30)) {
       return worlds_;
