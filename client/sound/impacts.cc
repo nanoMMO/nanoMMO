@@ -5,9 +5,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <utility>
 #include <vector>
 
+#include "client/sound/boom.h"
 #include "client/sound/matter.h"
 #include "common/content/weapons.h"
 
@@ -271,10 +271,15 @@ Samples Blow::Take(monsters::Material material) {
   } else {
     Bone();
   }
-  Saturate(mix_, 1.2f);
   Normalize(mix_, 0.9f);
-  FadeOut(mix_);
-  return std::move(mix_);
+  // The material is a layer over the weight of the hit.
+  Samples blow = Boom(
+      noise_, {.length = heft_.length * std::sqrt(by_.mass), .echoes = final_});
+  Mix(blow, mix_, 0.0f, material == monsters::BONE ? 0.85f : 0.5f);
+  Saturate(blow, 1.2f);
+  Normalize(blow, 0.9f);
+  FadeOut(blow);
+  return blow;
 }
 
 }  // namespace

@@ -17,7 +17,7 @@ target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
 add_library(nanommo_client_core
   settings.proto
-  platform/window.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/impacts.cc sound/quake.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
+  platform/window.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc sound/bowing.cc sound/loops.cc sound/tune.cc sound/violin.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc

@@ -31,7 +31,7 @@ Quaternius's skeleton in 0.116.8.
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](#the-interface)) |
 | Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
-| Hits, swings, skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
+| Hits, swings, skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
 Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
@@ -1261,7 +1261,10 @@ A blow is two sounds, the swing and the hit, which play apart. `Fx` (`client/fig
 for the rest, and `StruckBy` lists the monsters in reach. A miss has an empty list and sounds of the swing
 alone.
 
-The hit depends on the `material` of the monster ([Monsters](monsters.md#what-a-monster-is-made-of)).
+The hit depends on the `material` of the monster ([Monsters](monsters.md#what-a-monster-is-made-of)). All
+hits have a `Boom` under them (`client/sound/boom.h`), which is a crack of 8 ms, noise in eight bands from
+55 Hz to 7.8 kHz with a decay per band, and a sine that falls below 90 Hz within 6 ms. The bands from 210 to
+430 Hz fade with a time constant of 20 ms, since a longer one sounds like a wooden box.
 
 | Material | Hit | Swing of a basic attack |
 |---|---|---|
@@ -1274,8 +1277,9 @@ The hit depends on the `material` of the monster ([Monsters](monsters.md#what-a-
 
 #### Hits on hard materials
 
-An impact is modal synthesis, which is a sum of decaying resonances set off by a contact force, with
-noise in bands that decay at different rates (`client/sound/matter.h`).
+An impact is a `Boom` with a layer for the material over it, at half of its level and 0.85 of it for bone.
+The layer is modal synthesis, which is a sum of decaying resonances set off by a contact force, with noise
+in bands that decay at different rates (`client/sound/matter.h`).
 
 | Material | Made of |
 |---|---|
@@ -1300,20 +1304,18 @@ toward its last blow.
 
 - `CastSound` has the layers of a skill without its hits, and `HitSound` one hit from its first cut on. Both
   take their gain from the skill as a whole.
-- A hit starts all its layers on the same sample. A click of two milliseconds gives it an edge, noise that
-  sweeps down from 2,900 Hz tears, twelve partials that are out of tune with one another clang, and a sine
-  that falls from about 160 Hz to 50 Hz gives it weight. The sine is driven into a soft limiter, whose
-  overtones carry the weight on small speakers.
-- In a run of cuts the pitch climbs up to five semitones. The last cut is louder, rings for longer and sends
+- A hit starts its two layers on the same sample, which are a `Boom` as long as the weapon is heavy, and a
+  tear of noise that sweeps down from 5,200 Hz to 1,100 Hz, fainter for a hammer or a staff.
+- In a run of cuts the pitch climbs up to five semitones. The last cut is louder, lasts longer and sends
   more to the reverb. The three swings of a basic attack are a run too, from Strike to Overhead Cut.
 - The blow at a skill's `SHAKE` is its main one, and the size of the shake sets how heavy it is. Up to 0.4
   seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
-  out of the silence.
+  out of the silence. Its `Boom` is up to 1.9 times as long, and comes back at half of its level after 70 ms
+  and at 0.28 of it after 150 ms.
 - A skill breaks the ground when its shake is 0.3 m or more and it has `SPIKES` or `SHARDS` of earth, as
   Earthsplitter, Skyrend, Scorched Earth and Heart of Stone do. Its main blow is `Quake`
   (`client/sound/quake.h`), which is noise in nine bands from 62 Hz to 13 kHz with a decay per band, repeated
-  after 75 and 160 ms, under a crack and a cloud of 95 grains. The clang and the shimmer of the blade are
-  left out of that blow.
+  after 75 and 160 ms, under a crack and a cloud of 95 grains. It takes the place of the `Boom`.
 - The reverb is a feedback delay network of four lines, in stereo, which takes 0.35 to 0.9 seconds to go
   quiet and gets darker on the way.
 - A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
@@ -1322,14 +1324,14 @@ toward its last blow.
 - A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells. A sword longer
   than 1.5 m whose blade is wider than 10 cm is a greatsword.
 
-| Weapon | Swing | Hit |
+| Weapon | Swing | `Boom` |
 |---|---|---|
-| Sword | short and bright, with a shimmer | a tear and a clang |
-| Greatsword | longer and lower | a lower clang and more weight |
-| Spear | the shortest and highest | a thin clang and a knock of wood |
-| Axe | low | a dull clang, a tear and a knock |
-| Hammer, mace | the lowest, a rush without a shimmer | the heaviest thump and a low clank |
-| Staff | soft | a knock of wood and a glassy ring |
+| Sword | short and bright, with a shimmer | a tear |
+| Greatsword | longer and lower | 1.2 times as long, with a tear |
+| Spear | the shortest and highest | 0.9 times as long, with a softer tear |
+| Axe | low | 1.15 times as long, with a softer tear |
+| Hammer, mace | the lowest, a rush without a shimmer | 1.35 times as long, nearly without a tear |
+| Staff | soft | 0.95 times as long, nearly without a tear |
 
 - Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
   thud for flesh. A spell adds a rattle on bone and plate as well, and grit on a tower's stone.

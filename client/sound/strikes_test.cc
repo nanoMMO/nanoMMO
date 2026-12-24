@@ -130,7 +130,7 @@ TEST(Strikes, SoundTheSameFromTheSameSeed) {
             nanommo::CastSound(skill, {}, 6).left);
 }
 
-TEST(Strikes, KeepTheClangOutOfASwing) {
+TEST(Strikes, KeepTheHitOutOfASwing) {
   const nanommo::skills::Skill& strike = Named("Strike");
   const float cut = nanommo::FirstCut(strike);
   const Samples swing = nanommo::CastSound(strike, {}, 1).left;

@@ -11,6 +11,7 @@
 #include <optional>
 #include <vector>
 
+#include "client/sound/boom.h"
 #include "client/sound/layers.h"
 #include "client/sound/quake.h"
 
@@ -29,12 +30,8 @@ struct Make {
   float swing;
   float shing;
   float slice;
-  float clang;
-  float steel_hertz;
-  float thump;
-  float thump_hertz;
-  /// Of wood, in the haft.
-  float knock;
+  /// Factor on the length of the Boom().
+  float mass;
 };
 
 // Indexed by Arm. Bare hands use the first.
@@ -43,62 +40,38 @@ constexpr std::array<Make, 6> kMakes = {{
      .high = 3100.0f,
      .swing = 0.2f,
      .shing = 0.3f,
-     .slice = 0.8f,
-     .clang = 0.8f,
-     .steel_hertz = 1180.0f,
-     .thump = 0.9f,
-     .thump_hertz = 160.0f,
-     .knock = 0.0f},
+     .slice = 1.0f,
+     .mass = 1.0f},
     {.low = 260.0f,
      .high = 2300.0f,
      .swing = 0.3f,
      .shing = 0.26f,
-     .slice = 0.8f,
-     .clang = 0.85f,
-     .steel_hertz = 820.0f,
-     .thump = 1.15f,
-     .thump_hertz = 140.0f,
-     .knock = 0.0f},
+     .slice = 1.0f,
+     .mass = 1.2f},
     {.low = 750.0f,
      .high = 4300.0f,
      .swing = 0.16f,
      .shing = 0.16f,
-     .slice = 0.6f,
-     .clang = 0.4f,
-     .steel_hertz = 1500.0f,
-     .thump = 0.75f,
-     .thump_hertz = 170.0f,
-     .knock = 0.6f},
+     .slice = 0.8f,
+     .mass = 0.9f},
     {.low = 320.0f,
      .high = 2100.0f,
      .swing = 0.26f,
      .shing = 0.1f,
-     .slice = 0.7f,
-     .clang = 0.6f,
-     .steel_hertz = 680.0f,
-     .thump = 1.1f,
-     .thump_hertz = 150.0f,
-     .knock = 0.4f},
+     .slice = 0.8f,
+     .mass = 1.15f},
     {.low = 200.0f,
      .high = 1300.0f,
      .swing = 0.3f,
      .shing = 0.0f,
-     .slice = 0.15f,
-     .clang = 0.6f,
-     .steel_hertz = 480.0f,
-     .thump = 1.4f,
-     .thump_hertz = 130.0f,
-     .knock = 0.3f},
+     .slice = 0.2f,
+     .mass = 1.35f},
     {.low = 380.0f,
      .high = 2000.0f,
      .swing = 0.22f,
      .shing = 0.0f,
-     .slice = 0.1f,
-     .clang = 0.3f,
-     .steel_hertz = 1900.0f,
-     .thump = 0.9f,
-     .thump_hertz = 150.0f,
-     .knock = 1.1f},
+     .slice = 0.15f,
+     .mass = 0.95f},
 }};
 
 const Make& MakeOf(Arm arm) {
@@ -468,7 +441,7 @@ void Composer::AddTrail(const Fx& fx) {
     if (make_.shing > 0.0f) {
       // From the swing's peak on, as the edge comes round.
       Both(start + 0.6f * length, Shing(noise_, end.last ? 0.5f : 0.25f, high),
-           0.45f * make_.shing, 0.6f);
+           (manner_.target ? 0.2f : 0.45f) * make_.shing, 0.6f);
     }
     free = end.at;
   }
@@ -478,8 +451,6 @@ void Composer::AddCut(const Cut& cut) {
   const float high = Semitones(kClimb * cut.order);
   const float weight = cut.last ? 1.0f : 0.55f + 0.15f * cut.order;
   const float sent = cut.last ? 0.8f : 0.3f;
-  const float ring =
-      cut.last ? 0.17f + 0.08f * heft_ : 0.08f + 0.03f * cut.order;
   const float at = cut.at;
   At(at).room = cut.last ? 0.55f + 0.3f * heft_ : 0.35f;
   if (!manner_.target) {
@@ -488,44 +459,19 @@ void Composer::AddCut(const Cut& cut) {
          0.8f);
     return;
   }
-  Both(at, Hiss(noise_, 0.012f, 2200.0f, 0.7f, Pass::kHigh, 0.0002f, 0.0016f),
-       0.6f * weight, sent);
   if (quakes_ && cut.last) {
     Both(at, Slice(noise_, 0.13f, 2900.0f, 550.0f), 0.5f, 0.2f);
     return;
   }
-  if (make_.clang > 0.0f) {
-    Both(at, Clang(noise_, make_.steel_hertz * high, ring),
-         make_.clang * weight * (cut.last ? 1.2f : 0.9f), sent);
-  }
-  if (cut.last && make_.shing > 0.0f) {
-    Both(at, Shing(noise_, 0.8f, 1.0f), 0.5f * make_.shing, sent);
-  }
-  if (make_.slice > 0.0f) {
-    Both(at,
-         Slice(noise_, cut.last ? 0.2f : 0.13f, 2900.0f * high, 550.0f * high),
-         1.3f * make_.slice * weight, sent);
-  }
-  if (make_.knock > 0.0f) {
-    Samples knock;
-    for (const float hertz : {410.0f, 930.0f, 1480.0f}) {
-      AddNote(knock, 0.0f,
-              {.hertz = hertz * noise_.Between(0.95f, 1.05f),
-               .decay = 9.0f / hertz,
-               .gain = 0.5f});
-    }
-    Both(at, knock, make_.knock * weight, 0.4f);
+  const float length = make_.mass * (cut.last ? 1.0f : 0.85f);
+  // AddMain() makes the one of the main blow, which a spell keeps in its cast.
+  if (!main_ || !cut.last || !skill_.effect().weapon()) {
+    Both(at, Boom(noise_, {.length = length, .crack = 0.6f}), weight, 0.12f);
   }
   Both(at,
-       Hiss(noise_, 0.3f, 1.9f * make_.thump_hertz, 0.8f, Pass::kBand, 0.001f,
-            cut.last ? 0.065f : 0.04f),
-       1.9f * make_.thump * weight, 0.3f);
-  if (!main_ || !cut.last) {
-    // The main blow has a deeper one.
-    Dry(at,
-        Thump(make_.thump_hertz, 50.0f, 0.12f, cut.last ? 0.06f : 0.036f, 2.5f),
-        0.5f * make_.thump * weight);
-  }
+       Slice(noise_, 0.11f * length * (main_ && cut.last ? 1.9f : 1.0f),
+             5200.0f * high, 1100.0f * high),
+       0.45f * make_.slice * weight, 0.25f * sent);
 }
 
 // The blow that shakes the camera. The air rushes in, stops, and bursts.
@@ -551,14 +497,11 @@ void Composer::AddMain(float at) {
     return;
   }
   At(at).room = 0.5f + 0.4f * heft_;
-  Dry(at, Thump(make_.thump_hertz, 38.0f, 0.2f, 0.06f + 0.1f * heft_, 2.5f),
-      (0.4f + 0.4f * heft_) * make_.thump);
   Both(at,
-       Hiss(noise_, 0.5f, 800.0f, 0.5f, Pass::kBand, 0.001f,
-            0.05f + 0.03f * heft_),
-       1.1f + 0.7f * heft_, 0.9f);
-  Both(at, Hiss(noise_, 0.6f, 240.0f, 0.7f, Pass::kBand, 0.002f, 0.08f),
-       0.8f + 0.8f * heft_, 0.4f);
+       Boom(noise_, {.length = make_.mass * (1.3f + 0.6f * heft_),
+                     .crack = 0.6f + 0.4f * heft_,
+                     .echoes = true}),
+       1.0f + 0.4f * heft_, 0.18f);
   layer_ = &cast_;
 }
 

@@ -231,43 +231,6 @@ Samples Shing(Noise& noise, float seconds, float pitch) {
   return shing;
 }
 
-Samples Clang(Noise& noise, float hertz, float ring) {
-  struct Partial {
-    float ratio;
-    float gain;
-    float decay;
-  };
-  // Many of them close together and out of tune, or they ring like a bell.
-  constexpr std::array<Partial, 12> kPartials = {{{1.0f, 0.6f, 0.8f},
-                                                  {1.183f, 0.55f, 0.6f},
-                                                  {1.413f, 0.7f, 0.9f},
-                                                  {1.77f, 0.6f, 0.7f},
-                                                  {2.21f, 0.35f, 0.8f},
-                                                  {2.69f, 0.22f, 0.6f},
-                                                  {3.17f, 0.2f, 0.7f},
-                                                  {3.61f, 0.22f, 0.5f},
-                                                  {4.41f, 0.45f, 0.6f},
-                                                  {4.93f, 0.4f, 0.4f},
-                                                  {5.43f, 0.4f, 0.5f},
-                                                  {6.6f, 0.3f, 0.35f}}};
-  // Those that ring as long as each other go together.
-  std::vector<Note> notes;
-  for (const Partial& partial : kPartials) {
-    const float at = hertz * partial.ratio * noise.Between(0.985f, 1.015f);
-    for (const auto& [off, gain] :
-         {std::pair{1.0f, 1.0f}, {noise.Between(1.003f, 1.009f), 0.6f}}) {
-      notes.push_back({.hertz = at * off,
-                       .decay = ring * partial.decay,
-                       .gain = gain * partial.gain});
-    }
-  }
-  std::ranges::sort(notes, {}, &Note::decay);
-  Samples clang;
-  AddNotes(clang, 0.0f, notes);
-  Normalize(clang, 1.0f);
-  return clang;
-}
-
 Samples Slice(Noise& noise, float seconds, float high, float low) {
   Samples slice(SamplesIn(seconds));
   Filter filter;

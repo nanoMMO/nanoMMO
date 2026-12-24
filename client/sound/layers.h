@@ -53,9 +53,6 @@ void AddNotes(Samples& mix, float at, std::span<const Note> notes);
 /// The high shimmer of a blade drawn or swung, over about `seconds`.
 Samples Shing(Noise& noise, float seconds, float pitch);
 
-/// Struck steel, whose partials aren't whole multiples of the lowest, hertz.
-Samples Clang(Noise& noise, float hertz, float ring);
-
 /// The wet tear of a cut.
 Samples Slice(Noise& noise, float seconds, float high, float low);
 

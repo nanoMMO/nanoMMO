@@ -47,9 +47,7 @@ constexpr float kAir = 0.5f;
 constexpr float kAirAlone = 1.2f;
 
 // Gain of an Impact() by Weight. Over 1.1 the limiter of the mixer sets in.
-constexpr std::array<float, 3> kHitLevels = {1.15f, 1.35f, 1.5f};
-// Offsets the longer ring of a plate.
-constexpr float kPlateLevel = 0.8f;
+constexpr std::array<float, 3> kHitLevels = {0.8f, 0.95f, 1.1f};
 constexpr float kOthersHit = 0.5f;
 
 // Gain for the swings and skills of others.
@@ -413,8 +411,7 @@ void Soundboard::Strike(const Scene& scene, const Contact& contact) {
     const Heard heard =
         nanommo::Hear(struck->position, scene.ears, scene.right);
     const float volume =
-        heard.volume * kHitLevels[static_cast<std::size_t>(weight)] *
-        (material == monsters::PLATE ? kPlateLevel : 1.0f) /
+        heard.volume * kHitLevels[static_cast<std::size_t>(weight)] /
         std::sqrt(static_cast<float>(impacts)) *
         (attacker->you ? 1.0f : kOthersHit * ShareOf(*attacker));
     if (volume < kFaintest) {
