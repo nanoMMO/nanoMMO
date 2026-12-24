@@ -19,11 +19,22 @@ struct Plunge {
   Vector3 across;
 };
 
-/// The streams of the land's falls, from the hills' tops into their pools.
+/// The streams of the land's falls, from the hills' tops into their pools, and
+/// those of the floating islands. A fall is a closed body of water:
+///
+/// ```
+///   _______
+///          `-.      kLeaving rounds the lip
+///             \
+///              |    strands and clumps surge along its normals
+///              |
+///             / \   spreads into foam over the water it lands in
+/// ```
 class Falls {
  public:
-  /// In m/s, which clears the lip and stays short of the notch's mouth.
-  static constexpr float kLeaving = 2.0f;
+  /// Speed at the lip in m/s. Its square over gravity is the curve's radius,
+  /// 1 m here.
+  static constexpr float kLeaving = 3.2f;
 
   Falls(const Terrain& terrain, const Look& look);
   ~Falls();
@@ -45,19 +56,13 @@ class Falls {
   Shader shader() const { return shader_; }
 
  private:
-  /// Of the falls of floating islands, kSolid writes depth, which keeps the
-  /// outlines of what's behind it off the water.
-  enum class Part { kAll, kSolid, kThin };
-
   struct SkySheet {
     Model model{};
     int island = 0;
   };
 
-  /// `streaks` is how many of them pass a point in a second.
-  void Draw(const Model& sheet, float lift, float streaks, Part part,
-            const Camera3D& camera, const Atmosphere& atmosphere,
-            float seconds) const;
+  void Draw(const Model& sheet, float lift, const Camera3D& camera,
+            const Atmosphere& atmosphere, float seconds) const;
 
   Shader shader_;
   std::optional<Model> land_;

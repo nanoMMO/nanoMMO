@@ -196,9 +196,9 @@ the Crypt's ooze.
 
 Players walk across the top and down the slopes behind, and the pool, 1.8 m deep, stops them at
 its edge, as the sea does. The client lays the stream a little over the middle of its bed, with its
-edges under the banks, which the 2 m cells of the ground smooth up over them, and it falls from the
-back of the notch in a curve, leaving the lip at 2 m a second (`Falls::kLeaving`), clear of the
-cliff and short of the notch's mouth (`client/scenery/falls.cc`). The terrain test checks the three falls' tops, beds, gorges, notches and pools, and that
+edges under the banks, which the 2 m cells of the ground smooth up over them. From the back of the
+notch it falls in one arc that clears the cliff, which takes 3.2 m a second at the lip or more
+(`Falls::kLeaving`, `client/scenery/falls.cc`). The terrain test checks the three falls' tops, beds, gorges, notches and pools, and that
 the ground more than 60 m from a lip is the same as without the fall.
 
 The Meadows' fall drops 10 m east, from a hill on the river's west bank at (−33, −117), into a pool

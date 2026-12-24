@@ -1,35 +1,48 @@
 #version 330
-// The sheet that Falls in falls.cc lays over its hill and into its pool.
+// The water that Falls in falls.cc lays over a hill or an island and drops
+// off its edge.
 
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
+in vec2 vertexTexCoord2;
 in vec3 vertexNormal;
 in vec4 vertexColor;
 in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform mat4 matModel;
+uniform float seconds;
 out vec3 world;
 out vec3 normal;
+// The way to the right-hand side.
+out vec3 aside;
 // In seconds from the source, and in meters across the stream from its middle.
 out vec2 flow;
-// From 0 to 1, a meter down the fall, at the edge and out of the ground.
+// From 0 to 1, down the first meters of the fall, at the edge, out of the
+// ground, thinned out in the air, and over the foot.
 out float fallen;
 out float side;
 out float spring;
-// From 0 to 1, where the fall of a floating island has thinned out to nothing.
 out float thinned;
+out float foot;
 out float depth;
 out vec3 corner;
 
+#include "fall.glsl"
+
 void main() {
-  world = (matModel * vec4(vertexPosition, 1.0)).xyz;
-  normal = mat3(matModel) * vertexNormal;
-  flow = vertexTexCoord;
   fallen = vertexColor.r;
   side = vertexColor.g;
   spring = vertexColor.a;
   thinned = vertexColor.b;
-  gl_Position = mvp * vec4(vertexPosition, 1.0);
+  foot = vertexTexCoord2.y;
+  flow = vertexTexCoord;
+  float surge = vertexTangent.w * (2.0 * Strands(flow, seconds) - 1.0);
+  vec3 at = vertexPosition + surge * vertexNormal;
+  world = (matModel * vec4(at, 1.0)).xyz;
+  normal = mat3(matModel) * vertexNormal;
+  float turn = 6.2831853 * vertexTexCoord2.x;
+  aside = vec3(cos(turn), 0.0, sin(turn));
+  gl_Position = mvp * vec4(at, 1.0);
   depth = gl_Position.w;
   corner = vertexTangent.xyz;
 }

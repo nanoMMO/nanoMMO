@@ -245,12 +245,12 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
 
 - The islands are drawn in fog that starts and ends 3.2 times as far away as the land's, which keeps
   their outlines clear from the ground.
-- `Falls` draws a stream with its fall as one sheet of water, from the pool at the spring to the end
-  of the fall 74% of the way down to the ground. The water falls with drag up to 15 m/s and leaves
-  the edge at 2 m/s. A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands
-  and those into drops, until it is gone. The stream and the first 4% of the fall are opaque. They are
-  drawn apart and write depth, which keeps the ink outlines of what lies behind them off the water, and
-  the fall clears from there to a fifth of the way down.
+- `Falls` draws a stream from the pool at the spring to the edge as a sheet, and its fall as a closed
+  body of water ([Shaders](shaders.md)). The stream speeds up over its last 4 m and leaves the edge at
+  3.2 m/s, which bends it over a radius of 1 m, and falls with drag up to 15 m/s.
+- A share that grows down the fall (`thinned` in `fall.frag`) cuts it into strands and those into
+  drops. It reaches half where a fall lands in the sea or a river, where the body spreads into foam and
+  splashes, and one at 74% of the way down over dry ground, where the fall is gone.
 - `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
   an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
   it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
