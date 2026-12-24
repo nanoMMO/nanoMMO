@@ -19,6 +19,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/strides.h"
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
@@ -650,7 +651,7 @@ void Renderer::Dress(const Content& content) {
   }
   for (const auto& [id, item] : content.items.by_id) {
     const items::Pet& pet = item.look().pet();
-    if (auto looks = LooksOf(content, pet.body(), pet.height())) {
+    if (auto looks = LooksOf(content, pet.body(), pet.height(), true)) {
       looks->MoveAt(kWalkSpeed, kRunSpeed);
       pet_looks_[id] = std::move(looks);
     }
@@ -667,14 +668,16 @@ void Renderer::Dress(const Content& content) {
 
 std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
                                               const std::string& body,
-                                              float height) const {
+                                              float height, bool heels) const {
   const auto found = content.monsters.bodies.find(body);
   if (found == content.monsters.bodies.end()) {
     return nullptr;
   }
   const auto rig = content.monsters.rigs.find(found->second.rig());
+  const rig::Rig& own =
+      rig != content.monsters.rigs.end() ? rig->second : content.rig;
   auto looks = std::make_unique<Characters>(
-      rig != content.monsters.rigs.end() ? rig->second : content.rig,
+      heels ? KeepingUp(own, height, kWalkSpeed, kRunSpeed) : own,
       found->second, height, character_shader_);
   return looks->size() > 0 ? std::move(looks) : nullptr;
 }

@@ -88,16 +88,47 @@ TEST(Animator, SetsOffInADashOnceTheFigureIsDrawnMoving) {
 }
 
 TEST(Animator, HeelsAPetAfterWhoWearsIt) {
+  constexpr float kFrame = 1.0f / 60.0f;
   nanommo::Figure owner{.id = 1};
   nanommo::Figure pet;
-  nanommo::Heel(pet, owner, 0.1f);
-  EXPECT_FLOAT_EQ(pet.position.z, -1.0f);
+  nanommo::Heel(pet, owner, kFrame);
+  EXPECT_FLOAT_EQ(pet.position.z, -1.1f);
   EXPECT_EQ(pet.to, nanommo::protocol::MOTION_IDLE);
 
-  owner.position.z = 3.0f;
   owner.to = nanommo::protocol::MOTION_RUN;
-  nanommo::Heel(pet, owner, 0.1f);
+  float fastest = 0.0f;
+  for (int frame = 0; frame < 240; ++frame) {
+    owner.position.z += 3.1f * kFrame;
+    const float was = pet.speed;
+    nanommo::Heel(pet, owner, kFrame);
+    fastest = std::max(fastest, pet.speed - was);
+  }
   EXPECT_EQ(pet.to, nanommo::protocol::MOTION_RUN);
+  EXPECT_NEAR(pet.speed, 3.1f, 0.1f);
+  EXPECT_NEAR(owner.position.z - pet.position.z, 1.1f, 0.15f);
+  EXPECT_LT(fastest, 0.2f);
+
+  owner.to = nanommo::protocol::MOTION_IDLE;
+  for (int frame = 0; frame < 120; ++frame) {
+    nanommo::Heel(pet, owner, kFrame);
+    EXPECT_GT(owner.position.z - pet.position.z, 0.7f);
+  }
+  EXPECT_EQ(pet.to, nanommo::protocol::MOTION_IDLE);
+  EXPECT_EQ(pet.speed, 0.0f);
+}
+
+TEST(Animator, HeelsAPetAfterAGallopingHorse) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  nanommo::Figure owner{
+      .id = 1, .riding = true, .to = nanommo::protocol::MOTION_RUN};
+  nanommo::Figure pet;
+  for (int frame = 0; frame < 600; ++frame) {
+    owner.position.x += 6.2f * kFrame;
+    owner.yaw = 0.5f * std::numbers::pi_v<float>;
+    nanommo::Heel(pet, owner, kFrame);
+    EXPECT_LT(owner.position.x - pet.position.x, 6.0f);
+  }
+  EXPECT_NEAR(pet.speed, 6.2f, 0.2f);
 }
 
 TEST(Animator, KeepsAPetOutOfDeepWater) {

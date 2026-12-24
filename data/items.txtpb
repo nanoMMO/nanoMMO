@@ -755,7 +755,7 @@ items {
   equip { slot: SLOT_PET }
   look {
     tint: 0xC98A4BFF
-    pet { body: "cat" height: 0.4 }
+    pet { body: "cat" height: 0.55 }
   }
 }
 items {
@@ -764,7 +764,7 @@ items {
   equip { slot: SLOT_PET }
   look {
     tint: 0xDCD3B8FF
-    pet { body: "hound" height: 0.5 }
+    pet { body: "hound" height: 0.7 }
   }
 }
 items {
@@ -773,7 +773,7 @@ items {
   equip { slot: SLOT_PET }
   look {
     tint: 0xC0402AFF
-    pet { body: "drake" height: 0.6 }
+    pet { body: "drake" height: 0.8 }
   }
 }
 

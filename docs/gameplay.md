@@ -687,9 +687,9 @@ website shop sells them at the same prices.
 
 | Pet | Body | Height | Price |
 |---|---|---|---|
-| Kitten | Wildcat | 0.4 m | 150 gold |
-| Bone Pup | Bone Hound | 0.5 m | 250 gold |
-| Drakeling | Ash Drake | 0.6 m | 500 gold |
+| Kitten | Wildcat | 0.55 m | 150 gold |
+| Bone Pup | Bone Hound | 0.7 m | 250 gold |
+| Drakeling | Ash Drake | 0.8 m | 500 gold |
 
 - A click on the Merchant lists what it sells. The client sends `Input`'s `buy` with the NPC id and the
   item id, and `Townsfolk::Buy` checks that the player is in reach, takes the gold and puts one in the bag.
@@ -699,9 +699,15 @@ website shop sells them at the same prices.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
   (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly
   different places on two screens.
-- A pet sets off with its player in their gait, stands within 1.1 m of them, walks up once they're
-  2 m away, runs from 5 m, and is back behind them at once from more than 15 m, as after a teleport.
-  Behind a rider it keeps 0.9 m more, clear of the mount's hind legs.
+- A pet keeps 1.1 m behind its player and matches their speed, with 1.5 m/s more for each meter that it
+  has fallen behind, up to 8 m/s. It sets off once a player who stands still is 2.1 m away, and is back
+  behind them at once from more than 15 m, as after a teleport. Behind a rider it keeps 0.9 m more, clear
+  of the mount's hind legs.
+- It trots with diagonal pairs of legs, and gallops from 2.7 m/s. Its rig is made for the slow walk of a
+  monster, which would have the legs of a kitten at six times their pace beside a walking player.
+  `KeepingUp` (`client/figures/strides.cc`) gives it longer strides in place of faster ones, by the
+  [Froude number](https://en.wikipedia.org/wiki/Froude_number#Walking_Froude_number) of its hip height and
+  its speed, and its steps run on the clock of the distance that it covers, which keeps the feet planted.
 - A pet can't fly or swim. When its player takes off, it crumbles into petals where it stands, and it forms
   again beside them after the landing. It leaves in the same way at the water's edge, once the water at its
   player or at the pet is 25 cm deep, and comes back where it is less than 10 cm (`PetWades`). Putting it on
