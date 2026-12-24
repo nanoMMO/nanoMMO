@@ -191,7 +191,7 @@ and `knot.vert` works out their places on each frame from three numbers.
 | 5 whips | Shoot out of the core, come loose at the foot and return. All five reach for a figure that goes in |
 | Core | A ball whose spikes change places nine times a second |
 | 14 shards | Fly off and shrink |
-| 3 bolts | Reach one of the crystals over the pillars for a tenth of a beat, two times out of three |
+| 3 bolts | Strike one of the crystals over the pillars for a tenth of a beat, two times out of three, or the paving on a crossing, where a gate has neither (`Knot::struck`) |
 
 `knot.frag` gives them three flat tones, with an edge of ink where a surface turns away from the camera and cracks
 of light in the dark core. The tones don't depend on the time of day. Between two poses of a figure the knot keeps

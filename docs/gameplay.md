@@ -745,6 +745,17 @@ gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player d
   body with the player on its back.
 - The body leans with the slope under it while the rider stays upright.
 
+![A character gets on a horse that is still forming from petals](screens/mounting.webp)
+
+Getting on takes a little over a second on the clients, while the speed on the server changes at once.
+
+| Step | Time | Constant in `client/render/renderer.cc` |
+|---|---|---|
+| Petals gather round the rider's feet | 0.35 s | `kGathering` |
+| The mount forms from them under the rider | 0.9 s | `kMountForming` |
+| The rider rises into the saddle | 0.3 s after the mount starts to form, for 0.4 s | `kGettingOnFrom`, `kGettingOn` |
+| On the way off, the rider comes down as the mount crumbles into petals | 0.35 s | `kGettingOff` |
+
 #### Flying
 
 A mount whose item has `wings` flies in the lands with a `ceiling` ([World](world.md#flight)), which are the
