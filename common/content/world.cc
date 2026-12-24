@@ -780,10 +780,10 @@ IslandShape ShapeFrom(const world::Land& land) {
     }
   }
   for (const world::Gate& gate : land.gates()) {
-    const GateAxes axes =
-        land.has_crossing() && AtCrossing(land.crossing(), gate)
-            ? AxesOf(land.crossing(), gate)
-            : GateAxes{.x = gate.x(), .z = gate.z()};
+    if (land.has_crossing() && AtCrossing(land.crossing(), gate)) {
+      continue;
+    }
+    const GateAxes axes{.x = gate.x(), .z = gate.z()};
     for (const float sx : {-1.0f, 1.0f}) {
       for (const float sz : {-1.0f, 1.0f}) {
         const Place pillar = axes.At(sx * kGatePillars, sz * kGatePillars);

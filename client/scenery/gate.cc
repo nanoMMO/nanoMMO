@@ -3,10 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <span>
 #include <vector>
 
 #include "client/scenery/atmosphere.h"
@@ -84,16 +81,28 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
   }
 }
 
-// Turns a gate on a crossing to its center.
-void Turn(std::span<Cube> cubes, const Place& middle, float facing) {
-  const float x = std::sin(facing);
-  const float z = std::cos(facing);
-  for (Cube& cube : cubes) {
-    const float across = cube.position.x - middle.x;
-    const float ahead = cube.position.z - middle.z;
-    cube.position.x = middle.x + across * z + ahead * x;
-    cube.position.z = middle.z - across * x + ahead * z;
-    cube.yaw += facing * RAD2DEG;
+// `middle` is at their foot.
+void AddPillars(std::vector<Cube>& cubes, Vector3 middle, Color rock,
+                Color crystal) {
+  constexpr float kOut = kLower / 2 - kInset;
+  for (const float sx : {-1.0f, 1.0f}) {
+    for (const float sz : {-1.0f, 1.0f}) {
+      float top = middle.y;
+      const auto stack = [&](Cube cube) {
+        cube.position = {middle.x + sx * kOut, top + cube.size.y / 2,
+                         middle.z + sz * kOut};
+        top += cube.size.y;
+        cubes.push_back(cube);
+      };
+      stack({.size = kPlinth, .color = Shaded(rock, 0.9f), .stone = 1.0f});
+      stack({.size = kShaft, .color = rock, .stone = 1.0f});
+      stack({.size = kCapital, .color = Shaded(rock, 0.9f), .stone = 1.0f});
+      stack({.size = kCrystal,
+             .color = crystal,
+             .shape = Shape::kCrystal,
+             .drifts = true,
+             .glow = kCrystalGlow});
+    }
   }
 }
 
@@ -102,10 +111,9 @@ void Turn(std::span<Cube> cubes, const Place& middle, float facing) {
 std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
   std::vector<Cube> cubes;
   for (const Gate& gate : Gates()) {
-    if (gate.land != land) {
+    if (gate.land != land || gate.facing) {
       continue;
     }
-    const std::size_t first = cubes.size();
     const Place& place = gate.place;
     const Color rock = LookOf(land).rock;
     const float ground = terrain.Height(place.x, place.z);
@@ -123,35 +131,7 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
             [platform](float dx, float dz) {
               return std::hypot(dx, dz) < platform;
             });
-    for (const float sx : {-1.0f, 1.0f}) {
-      for (const float sz : {-1.0f, 1.0f}) {
-        const float x = place.x + sx * (kLower / 2 - kInset);
-        const float z = place.z + sz * (kLower / 2 - kInset);
-        // A cube's position is its middle.
-        cubes.push_back({.position = {x, lower + kPlinth.y / 2, z},
-                         .size = kPlinth,
-                         .color = Shaded(rock, 0.9f),
-                         .stone = 1.0f});
-        cubes.push_back({.position = {x, lower + kPlinth.y + kShaft.y / 2, z},
-                         .size = kShaft,
-                         .color = rock,
-                         .stone = 1.0f});
-        cubes.push_back(
-            {.position = {x, lower + kPlinth.y + kShaft.y + kCapital.y / 2, z},
-             .size = kCapital,
-             .color = Shaded(rock, 0.9f),
-             .stone = 1.0f});
-        cubes.push_back({.position = {x,
-                                      lower + kPlinth.y + kShaft.y +
-                                          kCapital.y + kCrystal.y / 2,
-                                      z},
-                         .size = kCrystal,
-                         .color = Shaded(there, 1.25f),
-                         .shape = Shape::kCrystal,
-                         .drifts = true,
-                         .glow = kCrystalGlow});
-      }
-    }
+    AddPillars(cubes, {place.x, lower, place.z}, rock, Shaded(there, 1.25f));
     const float across = 2 * platform;
     cubes.push_back({.position = {place.x, upper - 0.1f, place.z},
                      .size = {across, kPlatform, across},
@@ -161,9 +141,6 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
                      .size = {2 * kGateRadius, kInside, 2 * kGateRadius},
                      .color = there,
                      .shape = Shape::kDisc});
-    if (const std::optional<float> facing = gate.facing; facing) {
-      Turn(std::span(cubes).subspan(first), place, *facing);
-    }
   }
   return cubes;
 }

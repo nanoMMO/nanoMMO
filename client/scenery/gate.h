@@ -8,7 +8,8 @@
 
 namespace nanommo {
 
-/// The stones round each gate, and its platform.
+/// The steps, platform and pillars of each gate. A gate on a crossing stands on
+/// the paving there, and has none.
 std::vector<Cube> GateCubes(const Terrain& terrain, int land);
 
 }  // namespace nanommo

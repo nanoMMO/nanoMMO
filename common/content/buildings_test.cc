@@ -130,8 +130,7 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   Add(world, "gatehouse { way: SOUTH }");
   const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
   ASSERT_EQ(shape.buildings.size(),
-            4u + 4u * static_cast<size_t>(world.lands(0).gates_size()) +
-                nanommo::FootprintsOf(world.lands(0)).size());
+            4u + nanommo::FootprintsOf(world.lands(0)).size());
   const nanommo::Terrain terrain(7, shape);
   EXPECT_FALSE(terrain.Walkable(8.0f, 10.5f));
   EXPECT_FALSE(terrain.Walkable(8.9f, 8.0f));
@@ -151,7 +150,7 @@ TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   EXPECT_TRUE(terrain.InTheWall(6.0f, beside));
 }
 
-TEST(Buildings, PlayersWalkRoundTheWallAndTheGatesPillars) {
+TEST(Buildings, PlayersWalkRoundTheWall) {
   const nanommo::world::World world = World();
   const nanommo::Terrain terrain(7, nanommo::ShapeOf(world, 0));
   const nanommo::Place north = terrain.WayIn(0);
@@ -159,16 +158,25 @@ TEST(Buildings, PlayersWalkRoundTheWallAndTheGatesPillars) {
   EXPECT_TRUE(terrain.InTheWall(5.0f, north.z));
   EXPECT_FALSE(terrain.InTheWall(5.0f, north.z + 1.0f));
   EXPECT_FALSE(terrain.InTheWall(5.0f, north.z - 1.2f));
-  const nanommo::world::Gate& gate = world.lands(0).gates(0);
-  const nanommo::GateAxes axes =
-      nanommo::AxesOf(world.lands(0).crossing(), gate);
-  const auto walkable = [&](float across, float out) {
+}
+
+TEST(Buildings, PillarsStandRoundAGateOutsideACrossing) {
+  const nanommo::world::World world = World();
+  const auto walkable = [&world](int land, float across, float out) {
+    const nanommo::Terrain terrain(7, nanommo::ShapeOf(world, land));
+    const nanommo::world::Gate& gate = world.lands(land).gates(0);
+    const nanommo::GateAxes axes =
+        land == 0 ? nanommo::AxesOf(world.lands(0).crossing(), gate)
+                  : nanommo::GateAxes{.x = gate.x(), .z = gate.z()};
     const nanommo::Place at = axes.At(across, out);
     return terrain.Walkable(at.x, at.z);
   };
-  EXPECT_TRUE(walkable(0.0f, 0.0f));
-  EXPECT_FALSE(walkable(nanommo::kGatePillars, nanommo::kGatePillars));
-  EXPECT_TRUE(walkable(nanommo::kGatePillars, 0.0f));
+  constexpr float kPillars = nanommo::kGatePillars;
+  for (const int land : {0, 1}) {
+    EXPECT_TRUE(walkable(land, 0.0f, 0.0f));
+    EXPECT_EQ(walkable(land, kPillars, kPillars), land == 0);
+    EXPECT_TRUE(walkable(land, kPillars, 0.0f));
+  }
 }
 
 TEST(Buildings, TheWallStopsInsideAGatehouse) {

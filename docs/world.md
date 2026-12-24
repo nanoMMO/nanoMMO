@@ -444,8 +444,9 @@ on top that stand round its edge. A road with lanterns leads there from the town
 | `tapers` (`count`, `height`, `stone`, `flame`) | m, color | standing stones spread over the edge between the gates and the way in, `smallest` to `smallest` plus `spread` tall |
 | `signposts` (`x`, `z`, `facing`, `wood`) | m, degrees, color | posts beside the roads, with an arm that points to `facing` |
 
-A gate within the platform stands on it and turns to its center. Its `inlay` colors the paving from the
-center to the gate, and one of three marks behind it shows something of the land it leads to.
+The magic of a gate within the platform hangs over the paving, which takes the place of the steps and pillars
+that gates have elsewhere. Its `inlay` colors the paving from the center to the gate, and one of three marks behind
+it shows something of the land it leads to.
 
 | Mark | What it is | Fields |
 |---|---|---|
