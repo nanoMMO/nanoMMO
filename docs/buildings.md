@@ -166,6 +166,8 @@ holds one or two lamps in the style of the lanterns outside. The attics, the dor
 or a niche behind their windows, and so has the shaft of the clock tower. The seed leaves some of the upper
 rooms dark, while the ground floor is always lit, since players walk into it.
 
+![A door that opens for a player at night, the same house from inside with its front wall left out, a shop window with the room behind it, and a room by day](screens/houses.webp)
+
 `RoomShell` (`client/scenery/room_walls.cc`) builds the walls of a room from the same `WallOpening`s that the
 outer walls are cut with. A `WallSheet` is the outer or the inner face of a wall with its openings left out,
 and the reveals between the two close the wall round a window. The lead and the bars of a window stand in the
