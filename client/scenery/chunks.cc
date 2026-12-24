@@ -145,6 +145,438 @@ void AddLeaves(Triangles& triangles, std::vector<Chunk::Stand>& stands,
   Stand(triangles, first, stands, true);
 }
 
+// What stands on a square before it's a Chunk.
+struct Square {
+  Triangles land;
+  Triangles marks;
+  Triangles trim;
+  std::vector<Chunk::Stand> stands;
+  std::vector<Chunk::Stand> trims;
+  std::vector<Chunk::Sketch> sketches;
+  std::vector<Chunk::WallFace> wall;
+  int bark = 0;
+  bool built = false;
+};
+
+// Sorts the land and what stands on it into squares, in the order that their
+// meshes have it.
+//
+//   AddTrees(), AddTownBark()        bark, up to Square::bark
+//   AddGrounds()                     the ground
+//   AddCrowns(), AddRocks(), ...     what stands on it
+//     |
+//     v
+//   Load()                           one Chunk per square, with its patches
+class ChunkBuilder {
+ public:
+  ChunkBuilder(const Terrain& terrain, const Look& look,
+               const GroundPaint& paint, const world::Land& own)
+      : terrain_(terrain),
+        look_(look),
+        own_(own),
+        across_((terrain.cells() + kChunkCells - 1) / kChunkCells),
+        squares_(static_cast<std::size_t>(across_) * across_),
+        paved_(own),
+        soil_(terrain, paint, paved_, EarthOf(look)),
+        campfires_(CampfireSpots(terrain, own.town())) {}
+
+  void AddTrees() {
+    crowns_.reserve(terrain_.trees().size());
+    for (const Tree& planted : terrain_.trees()) {
+      AddTree(planted);
+    }
+  }
+
+  // Of the trees in the town, whose other faces AddTown() adds.
+  void AddTownBark(const std::vector<Raised>& town) {
+    solids_.reserve(town.size());
+    for (const Raised& piece : town) {
+      solids_.push_back(piece.parts.solid);
+      const std::vector<Face> bark = TakeBark(solids_.back());
+      if (bark.empty()) {
+        continue;
+      }
+      Square& square = At(piece.at);
+      Stand(square.land, square.stands, bark, MatrixIdentity(), WHITE,
+            piece.stands, static_cast<int>(trunks_.size()));
+      trunks_.push_back(TrunkOf(bark, piece.at, piece.parts.girth));
+    }
+    for (Square& square : squares_) {
+      square.bark = square.land.size();
+    }
+  }
+
+  void AddGrounds() {
+    std::optional<Courts> courts;
+    if (own_.has_castle()) {
+      courts.emplace(own_.castle());
+    }
+    for (int j = 0; j < across_; ++j) {
+      for (int i = 0; i < across_; ++i) {
+        AddGround(squares_[j * across_ + i].land, terrain_, soil_, paved_,
+                  i * kChunkCells, j * kChunkCells, kChunkCells,
+                  courts ? &*courts : nullptr);
+      }
+    }
+  }
+
+  void AddCrowns() {
+    for (const auto& [square, leaves] : crowns_) {
+      Stand(squares_[square].land, squares_[square].stands, leaves,
+            MatrixIdentity(), look_.trees);
+    }
+  }
+
+  void AddRocks() {
+    const std::vector<Rock> stones = CampfireStones(campfires_);
+    const Stones colours = StonesOf(own_.stones());
+    for (const std::vector<Rock>* rocks : {&terrain_.rocks(), &stones}) {
+      for (const Rock& rock : *rocks) {
+        AddRock(rock, colours);
+      }
+    }
+  }
+
+  void AddWalls() {
+    for (const Piece& piece : Palisade(terrain_, own_.town())) {
+      Tread(piece.at);
+      Square& square = At(piece.at);
+      Stand(square.land, square.stands, piece.faces, MatrixIdentity(), WHITE,
+            true);
+      square.built = true;
+    }
+    std::vector<WallPiece> wall = StoneWall(terrain_, own_.town());
+    const std::vector<WallPiece> faces =
+        TakeFaces(wall, own_.town().stone_wall());
+    for (const WallPiece& piece : wall) {
+      Tread(piece.at);
+      AddWallPiece(piece);
+    }
+    for (const WallPiece& face : faces) {
+      At(face.at).wall.push_back(AddWallPiece(face));
+    }
+  }
+
+  void MarkBuildings(const std::vector<Placed>& placed) {
+    for (const Placed& building : placed) {
+      const Vector3& at = building.frame.origin;
+      if (building.building.has_lamp() || building.building.has_prop() ||
+          paved_.Inside(at.x, at.z) > 0.0f) {
+        continue;
+      }
+      Mark({at.x, at.z}, {building.frame.right.x, building.frame.right.z},
+           2.0f * building.half_x + 1.6f, 2.0f * building.half_z + 1.6f, 0.55f);
+    }
+  }
+
+  void AddTown(const std::vector<Raised>& town) {
+    for (std::size_t k = 0; k < town.size(); ++k) {
+      const Raised& piece = town[k];
+      const auto add = [&piece](Triangles& triangles,
+                                std::vector<Chunk::Stand>& stands,
+                                const std::vector<Face>& faces) {
+        if (piece.stands) {
+          Stand(triangles, stands, faces, MatrixIdentity(), WHITE, true);
+        } else {
+          AddFaces(triangles, faces, MatrixIdentity(), WHITE);
+        }
+      };
+      Square& square = At(piece.at);
+      Fine& fine = FineAt(piece.at);
+      add(square.land, square.stands, solids_[k]);
+      add(square.trim, square.trims, piece.parts.trim);
+      add(fine.triangles, fine.stands, piece.parts.fine);
+      for (const HungLine& line : piece.parts.lines) {
+        HangLine(square.trim, line);
+      }
+      square.built = true;
+    }
+  }
+
+  void AddFootbridges() {
+    for (const Footbridge& bridge : BuildFootbridges(terrain_, own_)) {
+      Square& square = At(bridge.at);
+      AddFaces(square.land, bridge.parts.solid, MatrixIdentity(), WHITE);
+      AddFaces(square.trim, bridge.parts.trim, MatrixIdentity(), WHITE);
+      AddFaces(FineAt(bridge.at).triangles, bridge.parts.fine, MatrixIdentity(),
+               WHITE);
+      AddLeaves(square.land, square.stands, bridge.leaves);
+      square.built = true;
+    }
+  }
+
+  void AddLandmarks() {
+    if (own_.has_castle()) {
+      for (const IvyPatch& patch : CastleIvy(own_.castle())) {
+        Square& square = At(patch.at);
+        AddLeaves(square.land, square.stands, patch.leaves);
+        square.built = true;
+      }
+    }
+    for (const world::Landmark& landmark : own_.landmarks()) {
+      Square& square = At(landmark.x(), landmark.z());
+      AddFaces(square.land, BuildLandmark(terrain_, own_.stones(), landmark),
+               MatrixIdentity(), WHITE);
+      square.built = true;
+    }
+    for (const world::Terminal& terminal : own_.terminals()) {
+      Square& square = At(terminal.x(), terminal.z());
+      AddFaces(square.land, BuildTerminal(terrain_, terminal), MatrixIdentity(),
+               WHITE);
+      square.built = true;
+      Mark({terminal.x(), terminal.z()}, {1.0f, 0.0f}, 2.6f, 2.6f, 0.6f);
+    }
+  }
+
+  // Under the plants that are too big to stand on the ground without a trace.
+  void MarkPlants(std::span<const Planted> plants, const world::Biome& biome) {
+    for (const Planted& plant : plants) {
+      const world::Plant& kind = biome.plants(plant.plant);
+      const float grown = plant.scale * UsualSize(kind);
+      const Vector2 at{plant.at.x, plant.at.z};
+      const Vector2 way{std::cos(plant.yaw), std::sin(plant.yaw)};
+      if (kind.has_log() && !kind.log().standing()) {
+        Mark(at, way, 1.2f * grown, 1.0f, 0.5f);
+      } else if (kind.has_log() || kind.has_bush() || kind.has_crystals()) {
+        const float wide = kind.has_crystals() ? 0.9f * grown : 1.9f * grown;
+        Mark(at, way, wide, wide, 0.5f);
+      }
+    }
+  }
+
+  void AddLanterns() {
+    std::vector<Face> post;
+    for (const Lantern& lantern : RoadLanterns(terrain_, own_)) {
+      post.clear();
+      AddLantern(post, lantern);
+      AddFaces(At(lantern.foot).land, post, MatrixIdentity(), WHITE);
+      Mark({lantern.foot.x, lantern.foot.z}, {1.0f, 0.0f}, 1.1f, 1.1f, 0.6f);
+    }
+  }
+
+  void MarkGathering(int land) {
+    for (const Gate& gate : Gates()) {
+      if (gate.land == land) {
+        Mark({gate.place.x, gate.place.z}, {1.0f, 0.0f}, 10.5f, 10.5f, 0.55f);
+      }
+    }
+    for (const Vector3& spot : campfires_) {
+      Mark({spot.x, spot.z}, {1.0f, 0.0f}, 3.4f, 3.4f, 0.8f);
+    }
+  }
+
+  // Moves what the builder has into models on the GPU.
+  Scenery Load(const std::vector<Raised>& town, const Lamplight& lamplight,
+               Shader shader) {
+    std::vector<Chunk> chunks;
+    for (int j = 0; j < across_; ++j) {
+      for (int i = 0; i < across_; ++i) {
+        const float left = static_cast<float>(i) * kSize - terrain_.half_size();
+        const float top = static_cast<float>(j) * kSize - terrain_.half_size();
+        Square& square = squares_[j * across_ + i];
+        if (lamplight.Touches(
+                {{left, 0.0f, top}, {left + kSize, 0.0f, top + kSize}})) {
+          lamplight.Paint(square.land);
+          lamplight.Paint(square.trim);
+        }
+        chunks.push_back(LoadChunk(square, shader));
+      }
+    }
+    for (auto& [cell, fine] : fines_) {
+      if (fine.triangles.size() == 0) {
+        continue;
+      }
+      const auto [z, x] = cell;
+      const int at = IndexAt((static_cast<float>(x) + 0.5f) * kPatch,
+                             (static_cast<float>(z) + 0.5f) * kPatch);
+      chunks[at].fine.push_back(
+          LoadPatch(fine.triangles, std::move(fine.stands), lamplight, shader));
+    }
+    for (const Raised& piece : town) {
+      for (const HungSign& sign : piece.parts.signs) {
+        Triangles hung;
+        HangSign(hung, sign);
+        chunks[IndexAt(piece.at.x, piece.at.z)].signs.push_back(
+            LoadPatch(hung, {}, lamplight, shader));
+      }
+    }
+    return {.chunks = std::move(chunks), .trunks = std::move(trunks_)};
+  }
+
+ private:
+  // Of a square, in meters.
+  static constexpr float kSize = kChunkCells * Terrain::kCell;
+
+  struct Crown {
+    int square = 0;
+    std::vector<Face> leaves;
+  };
+  // A Chunk::Patch to be.
+  struct Fine {
+    Triangles triangles;
+    std::vector<Chunk::Stand> stands;
+  };
+
+  int IndexAt(float x, float z) const {
+    const auto along = [this](float at) {
+      return std::clamp(static_cast<int>((at + terrain_.half_size()) / kSize),
+                        0, across_ - 1);
+    };
+    return along(z) * across_ + along(x);
+  }
+  Square& At(float x, float z) { return squares_[IndexAt(x, z)]; }
+  Square& At(Vector3 at) { return At(at.x, at.z); }
+  Fine& FineAt(Vector3 at) {
+    return fines_[{static_cast<int>(std::floor(at.z / kPatch)),
+                   static_cast<int>(std::floor(at.x / kPatch))}];
+  }
+
+  // Pressed down or bare, by a share of the earth.
+  void Mark(Vector2 at, Vector2 way, float along, float wide, float share) {
+    AddMark(At(at.x, at.y).marks, terrain_, at, way, along, wide,
+            soil_.At(at.x, at.y).litter, share);
+  }
+
+  // Along a wall, outside of what's paved.
+  void Tread(Vector3 at) {
+    const float out = std::hypot(at.x, at.z);
+    if (out > 0.0f && paved_.Inside(at.x, at.z) < -1.5f) {
+      Mark({at.x, at.z}, {-at.z / out, at.x / out}, 3.4f, 2.2f, 0.65f);
+    }
+  }
+
+  const world::Wild& WildOf(const Tree& planted) const {
+    const int own_wild = own_.wild_size();
+    return planted.wild < 0 ? plain_
+           : planted.wild < own_wild
+               ? own_.wild(planted.wild)
+               : own_.old_wood().wild(planted.wild - own_wild);
+  }
+
+  void AddTree(const Tree& planted) {
+    const int index = IndexAt(planted.x, planted.z);
+    Square& square = squares_[index];
+    std::vector<Face> grown;
+    const Butt butt = AddWildTree(grown, WildOf(planted), planted, terrain_);
+    const Vector3 at{planted.x, 0.0f, planted.z};
+    const Bed bed(at, butt);
+    bed.AddTo(square.marks, soil_);
+    if (Far()) {
+      square.sketches.push_back(SketchOf(grown, at, butt.girth, look_.trees));
+    }
+    const int first = square.land.size();
+    const std::vector<Face> bark = TakeBark(grown);
+    Stand(square.land, square.stands, bark, MatrixIdentity(), look_.trees,
+          false, static_cast<int>(trunks_.size()));
+    trunks_.push_back(
+        TrunkOf(bark, {at.x, terrain_.Height(at.x, at.z), at.z}, butt.girth));
+    Blend(square.land, first, at, butt, bed, soil_);
+    crowns_.push_back({.square = index, .leaves = std::move(grown)});
+  }
+
+  // A land that's seen from its floating islands keeps sketches for FarLand.
+  bool Far() const { return terrain_.sky() != nullptr; }
+
+  void AddRock(const Rock& rock, const Stones& colours) {
+    // Not on a cliff, where there's no earth to press down.
+    const bool pressed = std::abs(terrain_.Height(rock.x + 1.0f, rock.z) -
+                                  terrain_.Height(rock.x - 1.0f, rock.z)) +
+                             std::abs(terrain_.Height(rock.x, rock.z + 1.0f) -
+                                      terrain_.Height(rock.x, rock.z - 1.0f)) <
+                         2.0f;
+    const float worn = !pressed ? 0.0f : rock.size > 1.0f ? 0.6f : 0.4f;
+    if (pressed) {
+      Mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
+           1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f, worn);
+    }
+    Square& square = At(rock.x, rock.z);
+    const int first = square.land.size();
+    const std::vector<Face> stone = GrowRock(rock.seed, rock.size, colours);
+    const Matrix lies = RockTransform(rock, terrain_);
+    AddFaces(square.land, stone, lies, WHITE);
+    if (Far() && rock.size >= Terrain::kBoulder) {
+      Chunk::Sketch& sketch = square.sketches.emplace_back();
+      for (const Face& face : stone) {
+        sketch.faces.push_back({.a = Vector3Transform(face.a, lies),
+                                .b = Vector3Transform(face.b, lies),
+                                .c = Vector3Transform(face.c, lies),
+                                .color = face.color});
+      }
+    }
+    BlendRock(square.land, first, rock.size, worn, soil_);
+  }
+
+  Chunk::WallFace AddWallPiece(const WallPiece& piece) {
+    Square& square = At(piece.at);
+    const int first = square.land.size();
+    Stand(square.land, square.stands, piece.stones, MatrixIdentity(), WHITE,
+          true);
+    BlendWall(square.land, first, own_.town().stone_wall(), soil_);
+    AddLeaves(square.land, square.stands, piece.leaves);
+    square.built = true;
+    return {.first = first,
+            .count = square.land.size() - first,
+            .at = piece.at,
+            .out = piece.out};
+  }
+
+  static Model ModelWith(const Mesh& mesh, Shader shader) {
+    Model model = LoadModelFromMesh(mesh);
+    model.materials[0].shader = shader;
+    return model;
+  }
+
+  static Chunk LoadChunk(Square& square, Shader shader) {
+    const Mesh mesh = square.land.Upload();
+    Chunk chunk{.model = ModelWith(mesh, shader),
+                .bark = square.bark,
+                .box = GetMeshBoundingBox(mesh),
+                .sketches = std::move(square.sketches),
+                .built = square.built,
+                .stands = std::move(square.stands),
+                .wall = std::move(square.wall)};
+    if (square.marks.size() > 0) {
+      chunk.marks = ModelWith(square.marks.Upload(), shader);
+    }
+    if (square.trim.size() > 0) {
+      const Mesh trimming = square.trim.Upload();
+      const BoundingBox box = GetMeshBoundingBox(trimming);
+      chunk.box = {Vector3Min(chunk.box.min, box.min),
+                   Vector3Max(chunk.box.max, box.max)};
+      chunk.trim = ModelWith(trimming, shader);
+      chunk.trims = std::move(square.trims);
+    }
+    return chunk;
+  }
+
+  static Chunk::Patch LoadPatch(Triangles& triangles,
+                                std::vector<Chunk::Stand> stands,
+                                const Lamplight& lamplight, Shader shader) {
+    lamplight.Paint(triangles);
+    const Mesh mesh = triangles.Upload();
+    return {.model = ModelWith(mesh, shader),
+            .box = GetMeshBoundingBox(mesh),
+            .stands = std::move(stands)};
+  }
+
+  const Terrain& terrain_;
+  const Look& look_;
+  const world::Land& own_;
+  // Squares along a side of the land.
+  int across_;
+  std::vector<Square> squares_;
+  Paved paved_;
+  Soil soil_;
+  std::vector<Vector3> campfires_;
+  const world::Wild plain_ = Filled(world::Wild());
+  std::vector<Trunk> trunks_;
+  std::vector<Crown> crowns_;
+  // By the pieces of the town, without their bark.
+  std::vector<std::vector<Face>> solids_;
+  // By row and column of kPatch meters.
+  std::map<std::pair<int, int>, Fine> fines_;
+};
+
 }  // namespace
 
 Scenery LoadChunks(const Terrain& terrain, const Look& look,
@@ -153,349 +585,23 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const std::vector<Placed>& placed,
                    const std::vector<Raised>& town, const Lamplight& lamplight,
                    Shader shader) {
-  const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
-  std::vector<Triangles> squares(across * across);
-  const Grid<Triangles> grid(squares.data(), across, across);
-  std::vector<Triangles> marked(across * across);
-  const Grid<Triangles> marks(marked.data(), across, across);
-  const float size = kChunkCells * Terrain::kCell;
-  const auto square = [&](float x, float z) -> std::pair<int, int> {
-    return {std::clamp(static_cast<int>((z + terrain.half_size()) / size), 0,
-                       across - 1),
-            std::clamp(static_cast<int>((x + terrain.half_size()) / size), 0,
-                       across - 1)};
-  };
-  const Color earth = EarthOf(look);
-  const Paved paved(own);
-  const Soil soil(terrain, paint, paved, earth);
-  const auto mark = [&](Vector2 at, Vector2 way, float along, float wide,
-                        float share) {
-    const auto [j, i] = square(at.x, at.y);
-    AddMark(marks[j, i], terrain, at, way, along, wide,
-            soil.At(at.x, at.y).litter, share);
-  };
-  std::optional<Courts> courts;
-  if (own.has_castle()) {
-    courts.emplace(own.castle());
-  }
-  std::vector<std::vector<Chunk::Stand>> standing(across * across);
-  const Grid<std::vector<Chunk::Stand>> stands(standing.data(), across, across);
-  std::vector<std::vector<Chunk::Sketch>> sketched(across * across);
-  const Grid<std::vector<Chunk::Sketch>> sketches(sketched.data(), across,
-                                                  across);
-  const bool far = terrain.sky() != nullptr;
-  std::vector<unsigned char> raised(across * across);
-  const Grid<unsigned char> built(raised.data(), across, across);
+  ChunkBuilder builder(terrain, look, paint, own);
   // The bark comes first in a mesh, as its places on the limbs are in a buffer
   // that ends with it.
-  struct Crown {
-    int j = 0;
-    int i = 0;
-    std::vector<Face> leaves;
-  };
-  std::vector<Trunk> trunks;
-  std::vector<Crown> crowns;
-  crowns.reserve(terrain.trees().size());
-  const world::Wild plain = Filled(world::Wild());
-  for (const Tree& planted : terrain.trees()) {
-    const auto [j, i] = square(planted.x, planted.z);
-    const int own_wild = own.wild_size();
-    const world::Wild& wild =
-        planted.wild < 0 ? plain
-        : planted.wild < own_wild
-            ? own.wild(planted.wild)
-            : own.old_wood().wild(planted.wild - own_wild);
-    std::vector<Face> grown;
-    const Butt butt = AddWildTree(grown, wild, planted, terrain);
-    const Vector3 at{planted.x, 0.0f, planted.z};
-    const Bed bed(at, butt);
-    bed.AddTo(marks[j, i], soil);
-    if (far) {
-      sketches[j, i].push_back(SketchOf(grown, at, butt.girth, look.trees));
-    }
-    const int first = grid[j, i].size();
-    const std::vector<Face> bark = TakeBark(grown);
-    Stand(grid[j, i], stands[j, i], bark, MatrixIdentity(), look.trees, false,
-          static_cast<int>(trunks.size()));
-    trunks.push_back(
-        TrunkOf(bark, {at.x, terrain.Height(at.x, at.z), at.z}, butt.girth));
-    Blend(grid[j, i], first, at, butt, bed, soil);
-    crowns.push_back({.j = j, .i = i, .leaves = std::move(grown)});
-  }
-  std::vector<std::vector<Face>> solids;
-  solids.reserve(town.size());
-  for (const Raised& piece : town) {
-    const auto [j, i] = square(piece.at.x, piece.at.z);
-    solids.push_back(piece.parts.solid);
-    const std::vector<Face> bark = TakeBark(solids.back());
-    if (bark.empty()) {
-      continue;
-    }
-    Stand(grid[j, i], stands[j, i], bark, MatrixIdentity(), WHITE, piece.stands,
-          static_cast<int>(trunks.size()));
-    trunks.push_back(TrunkOf(bark, piece.at, piece.parts.girth));
-  }
-  std::vector<int> barks;
-  barks.reserve(squares.size());
-  for (const Triangles& triangles : squares) {
-    barks.push_back(triangles.size());
-  }
-  for (int j = 0; j < across; ++j) {
-    for (int i = 0; i < across; ++i) {
-      AddGround(grid[j, i], terrain, soil, paved, i * kChunkCells,
-                j * kChunkCells, kChunkCells, courts ? &*courts : nullptr);
-    }
-  }
-  for (const Crown& crown : crowns) {
-    Stand(grid[crown.j, crown.i], stands[crown.j, crown.i], crown.leaves,
-          MatrixIdentity(), look.trees);
-  }
-  const std::vector<Vector3> campfires = CampfireSpots(terrain, own.town());
-  const std::vector<Rock> stones = CampfireStones(campfires);
-  const Stones colours = StonesOf(own.stones());
-  for (const std::vector<Rock>* rocks : {&terrain.rocks(), &stones}) {
-    for (const Rock& rock : *rocks) {
-      // Not on a cliff, where there's no earth to press down.
-      const bool pressed = std::abs(terrain.Height(rock.x + 1.0f, rock.z) -
-                                    terrain.Height(rock.x - 1.0f, rock.z)) +
-                               std::abs(terrain.Height(rock.x, rock.z + 1.0f) -
-                                        terrain.Height(rock.x, rock.z - 1.0f)) <
-                           2.0f;
-      const float worn = !pressed ? 0.0f : rock.size > 1.0f ? 0.6f : 0.4f;
-      if (pressed) {
-        mark({rock.x, rock.z}, {std::cos(rock.yaw), std::sin(rock.yaw)},
-             1.5f * rock.size + 0.3f, 1.3f * rock.size + 0.3f, worn);
-      }
-      const int i =
-          std::clamp(static_cast<int>((rock.x + terrain.half_size()) / size), 0,
-                     across - 1);
-      const int j =
-          std::clamp(static_cast<int>((rock.z + terrain.half_size()) / size), 0,
-                     across - 1);
-      const int first = grid[j, i].size();
-      const std::vector<Face> stone = GrowRock(rock.seed, rock.size, colours);
-      const Matrix lies = RockTransform(rock, terrain);
-      AddFaces(grid[j, i], stone, lies, WHITE);
-      if (far && rock.size >= Terrain::kBoulder) {
-        Chunk::Sketch& sketch = sketches[j, i].emplace_back();
-        for (const Face& face : stone) {
-          sketch.faces.push_back({.a = Vector3Transform(face.a, lies),
-                                  .b = Vector3Transform(face.b, lies),
-                                  .c = Vector3Transform(face.c, lies),
-                                  .color = face.color});
-        }
-      }
-      BlendRock(grid[j, i], first, rock.size, worn, soil);
-    }
-  }
-  const auto tread = [&](Vector3 at) {
-    const float out = std::hypot(at.x, at.z);
-    if (out > 0.0f && paved.Inside(at.x, at.z) < -1.5f) {
-      mark({at.x, at.z}, {-at.z / out, at.x / out}, 3.4f, 2.2f, 0.65f);
-    }
-  };
-  for (const Piece& piece : Palisade(terrain, own.town())) {
-    tread(piece.at);
-    const auto [j, i] = square(piece.at.x, piece.at.z);
-    Stand(grid[j, i], stands[j, i], piece.faces, MatrixIdentity(), WHITE, true);
-    built[j, i] = 1;
-  }
-  std::vector<std::vector<Chunk::WallFace>> walls(across * across);
-  const auto wall_up = [&](const WallPiece& piece) {
-    const auto [j, i] = square(piece.at.x, piece.at.z);
-    const int first = grid[j, i].size();
-    Stand(grid[j, i], stands[j, i], piece.stones, MatrixIdentity(), WHITE,
-          true);
-    BlendWall(grid[j, i], first, own.town().stone_wall(), soil);
-    AddLeaves(grid[j, i], stands[j, i], piece.leaves);
-    built[j, i] = 1;
-    return Chunk::WallFace{.first = first,
-                           .count = grid[j, i].size() - first,
-                           .at = piece.at,
-                           .out = piece.out};
-  };
-  std::vector<WallPiece> wall = StoneWall(terrain, own.town());
-  const std::vector<WallPiece> faces = TakeFaces(wall, own.town().stone_wall());
-  for (const WallPiece& piece : wall) {
-    tread(piece.at);
-    wall_up(piece);
-  }
-  for (const WallPiece& face : faces) {
-    const auto [j, i] = square(face.at.x, face.at.z);
-    walls[j * across + i].push_back(wall_up(face));
-  }
-  for (const Placed& building : placed) {
-    const Vector3& at = building.frame.origin;
-    if (building.building.has_lamp() || building.building.has_prop() ||
-        paved.Inside(at.x, at.z) > 0.0f) {
-      continue;
-    }
-    mark({at.x, at.z}, {building.frame.right.x, building.frame.right.z},
-         2.0f * building.half_x + 1.6f, 2.0f * building.half_z + 1.6f, 0.55f);
-  }
-  std::vector<Triangles> trims(across * across);
-  const Grid<Triangles> trim(trims.data(), across, across);
-  std::vector<std::vector<Chunk::Stand>> trimmed(across * across);
-  const Grid<std::vector<Chunk::Stand>> trims_of(trimmed.data(), across,
-                                                 across);
-  struct Square {
-    Triangles triangles;
-    std::vector<Chunk::Stand> stands;
-  };
-  std::map<std::pair<int, int>, Square> patches;
-  std::size_t nth = 0;
-  for (const Raised& piece : town) {
-    const auto [j, i] = square(piece.at.x, piece.at.z);
-    const BuiltParts& parts = piece.parts;
-    Square& patch =
-        patches[{static_cast<int>(std::floor(piece.at.z / kPatch)),
-                 static_cast<int>(std::floor(piece.at.x / kPatch))}];
-    const auto add = [&](Triangles& triangles,
-                         std::vector<Chunk::Stand>& standing_there,
-                         const std::vector<Face>& faces) {
-      if (piece.stands) {
-        Stand(triangles, standing_there, faces, MatrixIdentity(), WHITE, true);
-      } else {
-        AddFaces(triangles, faces, MatrixIdentity(), WHITE);
-      }
-    };
-    add(grid[j, i], stands[j, i], solids[nth++]);
-    built[j, i] = 1;
-    add(trim[j, i], trims_of[j, i], parts.trim);
-    add(patch.triangles, patch.stands, parts.fine);
-    for (const HungLine& line : parts.lines) {
-      HangLine(trim[j, i], line);
-    }
-  }
-
-  for (const Footbridge& bridge : BuildFootbridges(terrain, own)) {
-    const auto [j, i] = square(bridge.at.x, bridge.at.z);
-    AddFaces(grid[j, i], bridge.parts.solid, MatrixIdentity(), WHITE);
-    AddFaces(trim[j, i], bridge.parts.trim, MatrixIdentity(), WHITE);
-    AddFaces(patches[{static_cast<int>(std::floor(bridge.at.z / kPatch)),
-                      static_cast<int>(std::floor(bridge.at.x / kPatch))}]
-                 .triangles,
-             bridge.parts.fine, MatrixIdentity(), WHITE);
-    AddLeaves(grid[j, i], stands[j, i], bridge.leaves);
-    built[j, i] = 1;
-  }
-
-  if (own.has_castle()) {
-    for (const IvyPatch& patch : CastleIvy(own.castle())) {
-      const auto [j, i] = square(patch.at.x, patch.at.z);
-      AddLeaves(grid[j, i], stands[j, i], patch.leaves);
-      built[j, i] = 1;
-    }
-  }
-
-  for (const world::Landmark& landmark : own.landmarks()) {
-    const auto [j, i] = square(landmark.x(), landmark.z());
-    AddFaces(grid[j, i], BuildLandmark(terrain, own.stones(), landmark),
-             MatrixIdentity(), WHITE);
-    built[j, i] = 1;
-  }
-  for (const world::Terminal& terminal : own.terminals()) {
-    const auto [j, i] = square(terminal.x(), terminal.z());
-    AddFaces(grid[j, i], BuildTerminal(terrain, terminal), MatrixIdentity(),
-             WHITE);
-    built[j, i] = 1;
-    mark({terminal.x(), terminal.z()}, {1.0f, 0.0f}, 2.6f, 2.6f, 0.6f);
-  }
-
-  // What's too big to stand on the ground without a trace.
-  for (const Planted& plant : plants) {
-    const world::Plant& kind = biome.plants(plant.plant);
-    const float grown = plant.scale * UsualSize(kind);
-    const Vector2 at{plant.at.x, plant.at.z};
-    const Vector2 way{std::cos(plant.yaw), std::sin(plant.yaw)};
-    if (kind.has_log() && !kind.log().standing()) {
-      mark(at, way, 1.2f * grown, 1.0f, 0.5f);
-    } else if (kind.has_log() || kind.has_bush() || kind.has_crystals()) {
-      const float wide = kind.has_crystals() ? 0.9f * grown : 1.9f * grown;
-      mark(at, way, wide, wide, 0.5f);
-    }
-  }
-
-  std::vector<Face> post;
-  for (const Lantern& lantern : RoadLanterns(terrain, own)) {
-    post.clear();
-    AddLantern(post, lantern);
-    const auto [j, i] = square(lantern.foot.x, lantern.foot.z);
-    AddFaces(grid[j, i], post, MatrixIdentity(), WHITE);
-    mark({lantern.foot.x, lantern.foot.z}, {1.0f, 0.0f}, 1.1f, 1.1f, 0.6f);
-  }
-
-  for (const Gate& gate : Gates()) {
-    if (gate.land == land) {
-      mark({gate.place.x, gate.place.z}, {1.0f, 0.0f}, 10.5f, 10.5f, 0.55f);
-    }
-  }
-  for (const Vector3& spot : campfires) {
-    mark({spot.x, spot.z}, {1.0f, 0.0f}, 3.4f, 3.4f, 0.8f);
-  }
-
-  const auto model = [shader](const Mesh& mesh) {
-    Model loaded = LoadModelFromMesh(mesh);
-    loaded.materials[0].shader = shader;
-    return loaded;
-  };
-  std::vector<Chunk> chunks;
-  for (int j = 0; j < across; ++j) {
-    for (int i = 0; i < across; ++i) {
-      const float left = static_cast<float>(i) * size - terrain.half_size();
-      const float top = static_cast<float>(j) * size - terrain.half_size();
-      if (lamplight.Touches(
-              {{left, 0.0f, top}, {left + size, 0.0f, top + size}})) {
-        lamplight.Paint(grid[j, i]);
-        lamplight.Paint(trim[j, i]);
-      }
-      const Mesh mesh = grid[j, i].Upload();
-      Chunk chunk{.model = model(mesh),
-                  .bark = barks[j * across + i],
-                  .box = GetMeshBoundingBox(mesh),
-                  .sketches = std::move(sketches[j, i]),
-                  .built = built[j, i] != 0,
-                  .stands = std::move(stands[j, i]),
-                  .wall = std::move(walls[j * across + i])};
-      if (marks[j, i].size() > 0) {
-        chunk.marks = model(marks[j, i].Upload());
-      }
-      if (trim[j, i].size() > 0) {
-        const Mesh trimming = trim[j, i].Upload();
-        const BoundingBox box = GetMeshBoundingBox(trimming);
-        chunk.box = {Vector3Min(chunk.box.min, box.min),
-                     Vector3Max(chunk.box.max, box.max)};
-        chunk.trim = model(trimming);
-        chunk.trims = std::move(trims_of[j, i]);
-      }
-      chunks.push_back(std::move(chunk));
-    }
-  }
-  for (auto& [cell, patch] : patches) {
-    if (patch.triangles.size() == 0) {
-      continue;
-    }
-    lamplight.Paint(patch.triangles);
-    const Mesh mesh = patch.triangles.Upload();
-    const auto [j, i] =
-        square((static_cast<float>(cell.second) + 0.5f) * kPatch,
-               (static_cast<float>(cell.first) + 0.5f) * kPatch);
-    chunks[j * across + i].fine.push_back({.model = model(mesh),
-                                           .box = GetMeshBoundingBox(mesh),
-                                           .stands = std::move(patch.stands)});
-  }
-  for (const Raised& piece : town) {
-    for (const HungSign& sign : piece.parts.signs) {
-      Triangles hung;
-      HangSign(hung, sign);
-      lamplight.Paint(hung);
-      const Mesh mesh = hung.Upload();
-      const auto [j, i] = square(piece.at.x, piece.at.z);
-      chunks[j * across + i].signs.push_back(
-          {.model = model(mesh), .box = GetMeshBoundingBox(mesh)});
-    }
-  }
-  return {.chunks = std::move(chunks), .trunks = std::move(trunks)};
+  builder.AddTrees();
+  builder.AddTownBark(town);
+  builder.AddGrounds();
+  builder.AddCrowns();
+  builder.AddRocks();
+  builder.AddWalls();
+  builder.MarkBuildings(placed);
+  builder.AddTown(town);
+  builder.AddFootbridges();
+  builder.AddLandmarks();
+  builder.MarkPlants(plants, biome);
+  builder.AddLanterns();
+  builder.MarkGathering(land);
+  return builder.Load(town, lamplight, shader);
 }
 
 void UnloadChunks(std::vector<Chunk>& chunks) {

@@ -379,189 +379,234 @@ void AddVault(Masonry& masonry, const Quarry& quarry,
   }
 }
 
-}  // namespace
+// One storey of a wing from inside, or all of a hall.
+class WingRooms {
+ public:
+  WingRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
+            const CastlePlan& plan, const Storeys& storeys, int index,
+            int storey, std::vector<Daylight>& daylight)
+      : works_(works),
+        main_(works.main),
+        quarry_(quarry),
+        castle_(castle),
+        plan_(plan),
+        storeys_(storeys),
+        daylight_(daylight),
+        wing_(castle.wings(index)),
+        index_(index),
+        storey_(storey),
+        top_(wing_.lowest() + wing_.floors() - 1),
+        hall_(wing_.hall() > 0.0f),
+        open_roof_((hall_ || storey == top_) &&
+                   (wing_.roof() == castle::Wing::GABLE_EAST ||
+                    wing_.roof() == castle::Wing::GABLE_SOUTH)),
+        vaulted_(storey < 0 && storey < top_),
+        plain_(!hall_ && (storey <= 0 || wing_.floors() < 3)),
+        low_(FloorOf(castle, storey)),
+        high_(hall_ ? low_ + wing_.hall()
+                    : low_ + castle.storey() - (open_roof_ ? 0.0f : kThick)),
+        in_{.x0 = castle.x() + wing_.in().x0() + wing_.wall(),
+            .z0 = castle.z() + wing_.in().z0() + wing_.wall(),
+            .x1 = castle.x() + wing_.in().x1() - wing_.wall(),
+            .z1 = castle.z() + wing_.in().z1() - wing_.wall()},
+        over_(plain_ || hall_ ? quarry.stone : quarry.plaster) {}
 
-void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
-              const CastlePlan& plan, const Storeys& storeys, int index,
-              int storey, std::vector<Daylight>& daylight) {
-  const castle::Wing& wing = castle.wings(index);
-  const bool hall = wing.hall() > 0.0f;
-  const int top = wing.lowest() + wing.floors() - 1;
-  const bool open_roof =
-      (hall || storey == top) && (wing.roof() == castle::Wing::GABLE_EAST ||
-                                  wing.roof() == castle::Wing::GABLE_SOUTH);
-  const float low = FloorOf(castle, storey);
-  const float high = hall ? low + wing.hall()
-                          : low + castle.storey() - (open_roof ? 0.0f : kThick);
-  const Inner in{.x0 = castle.x() + wing.in().x0() + wing.wall(),
-                 .z0 = castle.z() + wing.in().z0() + wing.wall(),
-                 .x1 = castle.x() + wing.in().x1() - wing.wall(),
-                 .z1 = castle.z() + wing.in().z1() - wing.wall()};
-  const bool plain = !hall && (storey <= 0 || wing.floors() < 3);
-  // In meters, how far up the oak goes.
-  const float panels = hall ? 2.7f : 1.15f;
-  const Skin& over = plain || hall ? quarry.stone : quarry.plaster;
-  Masonry& main = works.main;
-  const auto face = [&](const CastleWall& wall, bool left, float u0, float u1,
-                        uint32_t seed) {
+  void Build() {
+    AddWalls();
+    AddOwnFloor();
+    if (hall_) {
+      AddGalleries();
+    } else if (vaulted_) {
+      AddVault(main_, quarry_, castle_, plan_, storey_, in_, high_);
+    } else if (storey_ < top_) {
+      AddFloor(main_, storeys_, storey_ + 1, in_, std::nullopt, false,
+               quarry_.wood, quarry_.wood);
+    } else if (!open_roof_) {
+      AddCeiling();
+    }
+    if (open_roof_) {
+      AddRafters(main_, quarry_, castle_, wing_);
+      AddGableInsides();
+    } else if (!vaulted_) {
+      AddBeams();
+    }
+    AddFlights();
+  }
+
+ private:
+  bool Has(const CastleWall& wall) const {
+    return in_.Has((wall.from.x + wall.to.x) / 2.0f,
+                   (wall.from.z + wall.to.z) / 2.0f);
+  }
+
+  void AddWalls() {
+    uint32_t seed = 100u * static_cast<uint32_t>(index_) +
+                    1000u * static_cast<uint32_t>(storey_ + 2);
+    int side = 0;
+    for (const CastleWall& wall : plan_.walls) {
+      if (wall.wing == index_) {
+        const bool corners = side % 2 == 0;
+        const float end = corners ? wall.thickness : 0.0f;
+        AddWall(wall, false, end, wall.length() - end, seed += 7);
+        ++side;
+      }
+      if (wall.kind == CastleWall::Kind::kPartition && wall.low < low_ + 0.1f &&
+          wall.high > low_ + 1.0f && Has(wall)) {
+        AddWall(wall, true, 0.0f, wall.length(), seed += 7);
+        AddWall(wall, false, 0.0f, wall.length(), seed += 7);
+      }
+      if (wall.kind == CastleWall::Kind::kRail && wall.low > low_ - 0.1f &&
+          wall.low < high_ - 0.5f && Has(wall)) {
+        AddRail(main_, quarry_, wall);
+      }
+    }
+  }
+
+  // The left or the right face of a wall, from u0 to u1 along it.
+  void AddWall(const CastleWall& wall, bool left, float u0, float u1,
+               uint32_t seed) {
     const WallFrame frame = FaceOf(wall, left);
     FaceShape shape{.u0 = u0,
                     .u1 = u1,
-                    .v0 = low,
-                    .v1 = high,
+                    .v0 = low_,
+                    .v1 = high_,
                     .step_u = kTile,
                     .step_v = kTile};
     for (std::size_t k = 0; k < wall.openings.size(); ++k) {
       const CastleOpening& opening = wall.openings[k];
-      if (opening.sill > high - 0.5f || opening.top < low + 0.5f) {
-        continue;
+      if (opening.sill <= high_ - 0.5f && opening.top >= low_ + 0.5f) {
+        shape.gaps.push_back(Dress(opening, frame, wall.thickness,
+                                   seed + static_cast<uint32_t>(k)));
       }
-      Gap gap = GapOf(opening);
-      if (opening.window()) {
-        DressInside(main, quarry, frame, opening, gap, wall.thickness,
-                    seed + static_cast<uint32_t>(k));
-        gap = gap.Inside(opening.kind == CastleOpening::Kind::kSlit ? -0.35f
-                                                                    : -0.3f);
-        const float v = (gap.sill + gap.top) / 2.0f;
-        daylight.push_back(
-            {.at = frame.At(gap.middle, v, 0.15f),
-             .in = frame.Out(gap.middle),
-             .area = opening.width * (opening.top - opening.sill)});
-      } else {
-        DressArch(works, quarry, frame, gap);
-      }
-      shape.gaps.push_back(gap);
     }
-    Skin skin = over;
+    Skin skin = over_;
     skin.shift = {11.0f * static_cast<float>(seed % 97), 0.0f};
     skin.foot = 0.62f;
     skin.head = 0.7f;
-    if (plain) {
-      AddFace(main, frame, shape, skin);
-      return;
+    if (plain_) {
+      AddFace(main_, frame, shape, skin);
+    } else {
+      AddPanelled(frame, shape, skin);
     }
-    // Plaster over a dado of oak.
-    FaceShape dado = shape;
-    dado.v1 = low + panels;
-    Skin oak = quarry.wood;
+  }
+
+  // Returns the gap that the opening leaves in the face.
+  Gap Dress(const CastleOpening& opening, const WallFrame& frame,
+            float thickness, uint32_t seed) {
+    const Gap gap = GapOf(opening);
+    if (!opening.window()) {
+      DressArch(works_, quarry_, frame, gap);
+      return gap;
+    }
+    DressInside(main_, quarry_, frame, opening, gap, thickness, seed);
+    const Gap splayed =
+        gap.Inside(opening.kind == CastleOpening::Kind::kSlit ? -0.35f : -0.3f);
+    const float v = (splayed.sill + splayed.top) / 2.0f;
+    daylight_.push_back({.at = frame.At(splayed.middle, v, 0.15f),
+                         .in = frame.Out(splayed.middle),
+                         .area = opening.width * (opening.top - opening.sill)});
+    return splayed;
+  }
+
+  // Plaster over a dado of oak.
+  void AddPanelled(const WallFrame& frame, FaceShape face, const Skin& skin) {
+    const float panels = hall_ ? 2.7f : 1.15f;
+    const float rail = low_ + panels;
+    FaceShape dado = face;
+    dado.v1 = rail;
+    Skin oak = quarry_.wood;
     oak.tint = Tinted(oak.tint, 0.85f);
-    AddFace(main, frame, dado, oak);
-    shape.v0 = low + panels;
-    AddFace(main, frame, shape, skin);
-    for (const Vector2& run : Runs(u0, u1, low + panels, shape.gaps)) {
+    AddFace(main_, frame, dado, oak);
+    face.v0 = rail;
+    AddFace(main_, frame, face, skin);
+    for (const Vector2& run : Runs(face.u0, face.u1, rail, face.gaps)) {
       AddMould(
-          main, frame,
-          std::vector<Vector2>{{run.x, low + panels}, {run.y, low + panels}},
+          main_, frame, std::vector<Vector2>{{run.x, rail}, {run.y, rail}},
           false,
           std::vector<Vector2>{
               {-0.05f, 0.0f}, {-0.04f, 0.05f}, {0.03f, 0.07f}, {0.05f, 0.0f}},
-          quarry.wood);
+          quarry_.wood);
       const int stiles = std::max(1, static_cast<int>((run.y - run.x) / 0.9f));
       for (int k = 0; k <= stiles; ++k) {
         const float u =
             std::lerp(run.x + 0.06f, run.y - 0.06f,
                       static_cast<float>(k) / static_cast<float>(stiles));
-        const Vector3 at = frame.At(u, low + panels / 2.0f, 0.01f);
+        const Vector3 at = frame.At(u, low_ + panels / 2.0f, 0.01f);
         const Vector3 out = frame.Out(u);
-        AddBox(main, at, {0.05f, panels / 2.0f - 0.03f, 0.02f},
-               std::atan2(out.x, out.z), quarry.wood);
+        AddBox(main_, at, {0.05f, panels / 2.0f - 0.03f, 0.02f},
+               std::atan2(out.x, out.z), quarry_.wood);
       }
-    }
-  };
-  uint32_t seed = 100u * static_cast<uint32_t>(index) +
-                  1000u * static_cast<uint32_t>(storey + 2);
-  int side = 0;
-  for (const CastleWall& wall : plan.walls) {
-    if (wall.wing == index) {
-      const bool corners = side % 2 == 0;
-      const float end = corners ? wall.thickness : 0.0f;
-      face(wall, false, end, wall.length() - end, seed += 7);
-      ++side;
-    }
-    if (wall.kind == CastleWall::Kind::kPartition && wall.low < low + 0.1f &&
-        wall.high > low + 1.0f &&
-        in.Has((wall.from.x + wall.to.x) / 2.0f,
-               (wall.from.z + wall.to.z) / 2.0f)) {
-      face(wall, true, 0.0f, wall.length(), seed += 7);
-      face(wall, false, 0.0f, wall.length(), seed += 7);
-    }
-    if (wall.kind == CastleWall::Kind::kRail && wall.low > low - 0.1f &&
-        wall.low < high - 0.5f &&
-        in.Has((wall.from.x + wall.to.x) / 2.0f,
-               (wall.from.z + wall.to.z) / 2.0f)) {
-      AddRail(main, quarry, wall);
     }
   }
-  const bool vaulted = storey < 0 && storey < top;
-  const Skin& floor = storey <= 0 || hall ? quarry.flags : quarry.wood;
-  AddFloor(main, storeys, storey, in,
-           storey == 0 ? std::optional<float>(low + 0.015f) : std::nullopt,
-           true, floor, quarry.trim);
-  if (hall) {
-    // Galleries and daises are separate storeys in it.
-    for (const int other : storeys.storeys()) {
-      if (other <= storey) {
+
+  void AddOwnFloor() {
+    const Skin& floor = storey_ <= 0 || hall_ ? quarry_.flags : quarry_.wood;
+    AddFloor(main_, storeys_, storey_, in_,
+             storey_ == 0 ? std::optional<float>(low_ + 0.015f) : std::nullopt,
+             true, floor, quarry_.trim);
+  }
+
+  // Galleries and daises are separate storeys in a hall.
+  void AddGalleries() {
+    for (const int other : storeys_.storeys()) {
+      const std::optional<float> height =
+          other > storey_ ? HeightInHall(other) : std::nullopt;
+      if (!height) {
         continue;
       }
-      const std::optional<float> any = [&]() -> std::optional<float> {
-        for (const castle::Slab& slab : castle.slabs()) {
-          const float x = castle.x() + (slab.in().x0() + slab.in().x1()) / 2.0f;
-          const float z = castle.z() + (slab.in().z0() + slab.in().z1()) / 2.0f;
-          if (slab.storey() == other && !slab.hole() && in.Has(x, z)) {
-            return storeys.Height(other, x, z);
-          }
-        }
-        return std::nullopt;
-      }();
-      if (!any) {
-        continue;
-      }
-      const bool raised = *any < low + 2.0f;
-      AddFloor(main, storeys, other, in, std::nullopt, true,
-               raised ? quarry.flags : quarry.wood,
-               raised ? quarry.trim : quarry.wood);
+      const bool raised = *height < low_ + 2.0f;
+      AddFloor(main_, storeys_, other, in_, std::nullopt, true,
+               raised ? quarry_.flags : quarry_.wood,
+               raised ? quarry_.trim : quarry_.wood);
       if (!raised) {
-        AddFloor(main, storeys, other, in, std::nullopt, false, quarry.wood,
-                 quarry.wood);
-      }
-    }
-  } else if (vaulted) {
-    AddVault(main, quarry, castle, plan, storey, in, high);
-  } else if (storey < top) {
-    AddFloor(main, storeys, storey + 1, in, std::nullopt, false, quarry.wood,
-             quarry.wood);
-  } else if (!open_roof) {
-    Skin boards = quarry.wood;
-    for (const float x : Steps(in.x0, in.x1 - 0.1f, kTile)) {
-      const float to = std::min(x + kTile, in.x1);
-      for (const float z : Steps(in.z0, in.z1 - 0.1f, kTile)) {
-        const float down = std::min(z + kTile, in.z1);
-        main.AddFlat({x, high, z}, {to, high, z}, {to, high, down},
-                     {x, high, down}, {0, -1, 0}, boards);
+        AddFloor(main_, storeys_, other, in_, std::nullopt, false, quarry_.wood,
+                 quarry_.wood);
       }
     }
   }
-  if (open_roof) {
-    AddRafters(main, quarry, castle, wing);
-    // The gables' insides, over the walls.
-    for (const CastleWall& wall : plan.walls) {
+
+  std::optional<float> HeightInHall(int storey) const {
+    for (const castle::Slab& slab : castle_.slabs()) {
+      const float x = castle_.x() + (slab.in().x0() + slab.in().x1()) / 2.0f;
+      const float z = castle_.z() + (slab.in().z0() + slab.in().z1()) / 2.0f;
+      if (slab.storey() == storey && !slab.hole() && in_.Has(x, z)) {
+        return storeys_.Height(storey, x, z);
+      }
+    }
+    return std::nullopt;
+  }
+
+  void AddCeiling() {
+    for (const float x : Steps(in_.x0, in_.x1 - 0.1f, kTile)) {
+      const float to = std::min(x + kTile, in_.x1);
+      for (const float z : Steps(in_.z0, in_.z1 - 0.1f, kTile)) {
+        const float down = std::min(z + kTile, in_.z1);
+        main_.AddFlat({x, high_, z}, {to, high_, z}, {to, high_, down},
+                      {x, high_, down}, {0, -1, 0}, quarry_.wood);
+      }
+    }
+  }
+
+  // Over the walls, up to the roof.
+  void AddGableInsides() {
+    for (const CastleWall& wall : plan_.walls) {
       const bool along_x = wall.from.z == wall.to.z;
-      if (wall.wing != index ||
-          along_x != (wing.roof() == castle::Wing::GABLE_SOUTH)) {
+      if (wall.wing != index_ ||
+          along_x != (wing_.roof() == castle::Wing::GABLE_SOUTH)) {
         continue;
       }
       const float end = along_x ? wall.thickness : 0.0f;
       const float length = wall.length();
       // As high as the roof is over the walls' inner faces.
       const float shoulder =
-          2.0f * wing.rise() * wall.thickness / length - 0.3f;
+          2.0f * wing_.rise() * wall.thickness / length - 0.3f;
       FaceShape gable{.u0 = end,
                       .u1 = length - end,
-                      .v0 = high,
-                      .v1 = high,
-                      .crest = {{end, high + shoulder},
-                                {length / 2.0f, high + wing.rise() - 0.1f},
-                                {length - end, high + shoulder}},
+                      .v0 = high_,
+                      .v1 = high_,
+                      .crest = {{end, high_ + shoulder},
+                                {length / 2.0f, high_ + wing_.rise() - 0.1f},
+                                {length - end, high_ + shoulder}},
                       .step_u = kTile,
                       .step_v = kTile};
       for (const CastleOpening& opening : wall.openings) {
@@ -569,48 +614,94 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
           gable.gaps.push_back(GapOf(opening).Inside(-0.3f));
         }
       }
-      AddFace(main, FaceOf(wall, false), gable, over);
+      AddFace(main_, FaceOf(wall, false), gable, over_);
     }
-  } else if (!vaulted) {
-    // Beams across the shorter way.
-    const bool across_x = in.x1 - in.x0 < in.z1 - in.z0;
-    const float length = across_x ? in.z1 - in.z0 : in.x1 - in.x0;
+  }
+
+  // Across the shorter way.
+  void AddBeams() {
+    const bool across_x = in_.x1 - in_.x0 < in_.z1 - in_.z0;
+    const float length = across_x ? in_.z1 - in_.z0 : in_.x1 - in_.x0;
+    const float v = high_ - 0.17f;
     const int beams = static_cast<int>(length / 3.2f);
     for (int k = 0; k < beams; ++k) {
       const float along =
           length * (static_cast<float>(k) + 0.5f) / static_cast<float>(beams);
-      const Vector3 a = across_x ? Vector3{in.x0, high - 0.17f, in.z0 + along}
-                                 : Vector3{in.x0 + along, high - 0.17f, in.z0};
-      const Vector3 b = across_x ? Vector3{in.x1, high - 0.17f, in.z0 + along}
-                                 : Vector3{in.x0 + along, high - 0.17f, in.z1};
-      // Where there's a floor over it to carry.
-      const auto carried = [&](float share) {
-        const Vector3 at = Vector3Lerp(a, b, share);
-        return storey == top || storeys.Height(storey + 1, at.x, at.z);
-      };
-      float from = -1.0f;
-      constexpr int kParts = 24;
-      for (int part = 0; part <= kParts; ++part) {
-        const float share = static_cast<float>(part) / kParts;
-        const bool on =
-            part < kParts && carried(share + 0.5f / static_cast<float>(kParts));
-        if (on && from < 0.0f) {
-          from = share;
-        } else if (!on && from >= 0.0f) {
-          AddBeam(main, Vector3Lerp(a, b, from), Vector3Lerp(a, b, share),
-                  0.15f, 0.18f, quarry.wood);
-          from = -1.0f;
-        }
+      if (across_x) {
+        AddBeamWhereCarried({in_.x0, v, in_.z0 + along},
+                            {in_.x1, v, in_.z0 + along});
+      } else {
+        AddBeamWhereCarried({in_.x0 + along, v, in_.z0},
+                            {in_.x0 + along, v, in_.z1});
       }
     }
   }
-  for (const castle::Steps& flight : castle.steps()) {
-    if (flight.storey() == storey + 1 &&
-        in.Has(castle.x() + (flight.in().x0() + flight.in().x1()) / 2.0f,
-               castle.z() + (flight.in().z0() + flight.in().z1()) / 2.0f)) {
-      AddFlight(main, quarry, castle, flight);
+
+  // Leaves out the parts of a beam without a floor over it.
+  void AddBeamWhereCarried(Vector3 a, Vector3 b) {
+    constexpr int kParts = 24;
+    const auto carried = [&](float share) {
+      const Vector3 at = Vector3Lerp(a, b, share);
+      return storey_ == top_ || storeys_.Height(storey_ + 1, at.x, at.z);
+    };
+    float from = -1.0f;
+    for (int part = 0; part <= kParts; ++part) {
+      const float share = static_cast<float>(part) / kParts;
+      const bool on =
+          part < kParts && carried(share + 0.5f / static_cast<float>(kParts));
+      if (on && from < 0.0f) {
+        from = share;
+      } else if (!on && from >= 0.0f) {
+        AddBeam(main_, Vector3Lerp(a, b, from), Vector3Lerp(a, b, share), 0.15f,
+                0.18f, quarry_.wood);
+        from = -1.0f;
+      }
     }
   }
+
+  // The stairs up to the next storey.
+  void AddFlights() {
+    for (const castle::Steps& flight : castle_.steps()) {
+      const castle::Rect& at = flight.in();
+      if (flight.storey() == storey_ + 1 &&
+          in_.Has(castle_.x() + (at.x0() + at.x1()) / 2.0f,
+                  castle_.z() + (at.z0() + at.z1()) / 2.0f)) {
+        AddFlight(main_, quarry_, castle_, flight);
+      }
+    }
+  }
+
+  Works& works_;
+  Masonry& main_;
+  const Quarry& quarry_;
+  const castle::Castle& castle_;
+  const CastlePlan& plan_;
+  const Storeys& storeys_;
+  std::vector<Daylight>& daylight_;
+  const castle::Wing& wing_;
+  int index_;
+  int storey_;
+  int top_;
+  bool hall_;
+  bool open_roof_;
+  bool vaulted_;
+  // Of bare stone.
+  bool plain_;
+  // In meters over the sea.
+  float low_;
+  float high_;
+  // Between the inner faces of the walls.
+  Inner in_;
+  const Skin& over_;
+};
+
+}  // namespace
+
+void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
+              const CastlePlan& plan, const Storeys& storeys, int index,
+              int storey, std::vector<Daylight>& daylight) {
+  WingRooms(works, quarry, castle, plan, storeys, index, storey, daylight)
+      .Build();
 }
 
 void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps) {

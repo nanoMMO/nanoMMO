@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -378,376 +379,482 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
   }
 }
 
-void AddTowerInside(Works& works, const Quarry& quarry,
-                    const castle::Castle& castle, const CastleRing& ring,
-                    std::vector<Lamp>& lamps) {
-  const castle::Tower& tower = castle.towers(ring.tower);
-  const Vector3 middle{ring.x, 0.0f, ring.z};
-  const int lowest = tower.lowest();
-  const int top = lowest + tower.floors() - 1;
-  const float base = FloorOf(castle, lowest);
-  const bool cone = tower.top() == castle::Tower::CONE;
-  const float head = cone ? ring.high : FloorOf(castle, top) - 0.35f;
-  const uint32_t seed = 900 + 50 * static_cast<uint32_t>(ring.tower);
-  Masonry& main = works.main;
-  const WallFrame wall = WallFrame::Round(middle, ring.inner, true);
-  FaceShape shape{.u0 = 0.0f,
-                  .u1 = 2.0f * PI * ring.inner,
-                  .v0 = base,
-                  .v1 = head,
-                  .step_u = 2.0f * PI * ring.inner / kSides,
-                  .step_v = 1.5f};
-  for (const CastleOpening& opening : ring.openings) {
-    Gap gap = GapOf(opening, ring.inner);
-    if (opening.window()) {
-      DressInside(main, quarry, wall, opening, gap, ring.outer - ring.inner,
-                  seed + static_cast<uint32_t>(shape.gaps.size()));
-      gap = gap.Inside(opening.kind == CastleOpening::Kind::kSlit ? -0.35f
-                                                                  : -0.3f);
-    } else {
-      DressArch(works, quarry, wall, gap);
+namespace {
+
+// The stair, the floors, the lamps and the inner side of the wall of a tower.
+// Turns go from 0 to 1 around it, from east through south.
+//
+//   landing_     climbs_                         landing_ + 1
+//      |  level_   |             rest_                |
+//      +-----------+----------------------------------+
+//        landing     the flight up to the next storey
+class TowerInside {
+ public:
+  TowerInside(Works& works, const Quarry& quarry, const castle::Castle& castle,
+              const CastleRing& ring, std::vector<Lamp>& lamps)
+      : works_(works),
+        main_(works.main),
+        quarry_(quarry),
+        castle_(castle),
+        ring_(ring),
+        tower_(castle.towers(ring.tower)),
+        lamps_(lamps),
+        middle_{ring.x, 0.0f, ring.z},
+        wall_(WallFrame::Round(middle_, ring.inner, true)),
+        lowest_(tower_.lowest()),
+        top_(lowest_ + tower_.floors() - 1),
+        cone_(tower_.top() == castle::Tower::CONE),
+        head_(cone_ ? ring.high : FloorOf(castle, top_) - 0.35f),
+        seed_(900 + 50 * static_cast<uint32_t>(ring.tower)),
+        stone_(quarry.stone),
+        stair_(tower_.stair()),
+        level_(tower_.level() / 360.0f),
+        landing_(TurnAt(tower_.landing()) - level_ / 2.0f) {
+    stone_.shift = {5.1f * static_cast<float>(ring.tower) + 3.0f, 0.0f};
+    landing_ -= std::floor(landing_);
+    climbs_ = landing_ + level_;
+    rest_ = 1.0f - level_;
+  }
+
+  void Build() {
+    AddWall();
+    for (int storey = lowest_; storey <= top_; ++storey) {
+      AddStorey(storey);
     }
-    shape.gaps.push_back(gap);
-    for (const float round : {-1.0f, 1.0f}) {
-      Gap other = gap;
-      other.middle += round * shape.u1;
-      if (other.middle + other.half > 0.0f &&
-          other.middle - other.half < shape.u1) {
-        shape.gaps.push_back(other);
+    if (stair_ > 0.0f) {
+      AddStair();
+    }
+    if (cone_) {
+      AddConeFromInside();
+    }
+    AddLights();
+  }
+
+ private:
+  static constexpr float kThick = 0.4f;
+  // In meters. A narrower stair turns around a newel, without a rail.
+  static constexpr float kNewel = 1.2f;
+  static constexpr float kDoorway = 3.1f;
+
+  // One step of a flight, from one turn to another.
+  struct Step {
+    float from = 0.0f;
+    float to = 0.0f;
+    float height = 0.0f;
+    float rise = 0.0f;
+    // Of the soffit at both ends, before its thickness.
+    float under = 0.0f;
+    float next = 0.0f;
+  };
+
+  Vector3 At(float turn, float radius, float v) const {
+    return AtAngle(2.0f * PI * turn, radius, v);
+  }
+
+  Vector3 AtAngle(float angle, float radius, float v) const {
+    return {middle_.x + radius * std::cos(angle), v,
+            middle_.z + radius * std::sin(angle)};
+  }
+
+  void AddWall() {
+    FaceShape shape{.u0 = 0.0f,
+                    .u1 = 2.0f * PI * ring_.inner,
+                    .v0 = FloorOf(castle_, lowest_),
+                    .v1 = head_,
+                    .step_u = 2.0f * PI * ring_.inner / kSides,
+                    .step_v = 1.5f};
+    for (const CastleOpening& opening : ring_.openings) {
+      Gap gap = GapOf(opening, ring_.inner);
+      if (opening.window()) {
+        DressInside(main_, quarry_, wall_, opening, gap,
+                    ring_.outer - ring_.inner,
+                    seed_ + static_cast<uint32_t>(shape.gaps.size()));
+        gap = gap.Inside(opening.kind == CastleOpening::Kind::kSlit ? -0.35f
+                                                                    : -0.3f);
+      } else {
+        DressArch(works_, quarry_, wall_, gap);
+      }
+      shape.gaps.push_back(gap);
+      for (const float round : {-1.0f, 1.0f}) {
+        Gap other = gap;
+        other.middle += round * shape.u1;
+        if (other.middle + other.half > 0.0f &&
+            other.middle - other.half < shape.u1) {
+          shape.gaps.push_back(other);
+        }
       }
     }
+    AddFace(main_, wall_, shape, stone_);
+    gaps_ = std::move(shape.gaps);
   }
-  Skin stone = quarry.stone;
-  stone.shift = {5.1f * static_cast<float>(ring.tower) + 3.0f, 0.0f};
-  AddFace(main, wall, shape, stone);
 
-  const auto disc = [&](float inner, float outer, float from, float sweep,
-                        float height, bool up, const Skin& skin) {
+  void AddStorey(int storey) {
+    const float height = FloorOf(castle_, storey);
+    const bool stairs_here =
+        stair_ > 0.0f && storey > tower_.from() && storey <= tower_.to();
+    if (stairs_here) {
+      AddLanding(storey, height);
+      return;
+    }
+    // With a hole for the stair that comes up through it from a cellar.
+    if (stair_ > 0.0f && storey == 0 && tower_.from() < 0) {
+      AddDisc(stair_, ring_.inner, landing_, level_, height + 0.02f, true,
+              quarry_.flags);
+      AddDisc(0.0f, stair_, 0.0f, 1.0f, height + 0.02f, true, quarry_.flags);
+    } else {
+      AddDisc(0.0f, ring_.inner, 0.0f, 1.0f, height + 0.02f, true,
+              quarry_.flags);
+    }
+    if (storey > lowest_) {
+      AddDisc(0.0f, ring_.inner, 0.0f, 1.0f, height - kThick, false,
+              quarry_.wood);
+    }
+  }
+
+  void AddLanding(int storey, float height) {
+    AddDisc(stair_, ring_.inner, landing_, level_, height + 0.01f, true,
+            quarry_.flags);
+    AddDisc(stair_, ring_.inner, landing_, level_, height - kThick, false,
+            quarry_.trim);
+    AddLandingEnd(landing_, height, -1.0f);
+    AddLandingEnd(climbs_, height, 1.0f);
+    if (tower_.rooms() || storey == tower_.to()) {
+      const Skin& floor = tower_.rooms() ? quarry_.wood : quarry_.flags;
+      AddDisc(0.0f, stair_, 0.0f, 1.0f, height + 0.01f, true, floor);
+      AddDisc(0.0f, stair_, 0.0f, 1.0f, height - kThick, false, quarry_.wood);
+      AddFloorEdge(climbs_, rest_, height, true);
+    } else {
+      AddFloorEdge(landing_, level_, height, false);
+    }
+  }
+
+  // A ring of floor, or of ceiling where it doesn't face `up`.
+  void AddDisc(float inner, float outer, float from, float sweep, float height,
+               bool up, const Skin& skin) {
     const int sides = std::max(4, static_cast<int>(std::ceil(kSides * sweep)));
     const int rings = std::max(1, static_cast<int>((outer - inner) / 1.6f));
     for (int k = 0; k < sides; ++k) {
       for (int r = 0; r < rings; ++r) {
         const auto corner = [&](int dk, int dr) {
-          const float angle = 2.0f * PI *
-                              (from + sweep * static_cast<float>(k + dk) /
-                                          static_cast<float>(sides));
+          const float turn = from + sweep * static_cast<float>(k + dk) /
+                                        static_cast<float>(sides);
           const float radius =
               std::lerp(inner, outer,
                         static_cast<float>(r + dr) / static_cast<float>(rings));
-          const Vector3 at{middle.x + radius * std::cos(angle), height,
-                           middle.z + radius * std::sin(angle)};
+          const Vector3 at = At(turn, radius, height);
           return Masonry::Corner{
               at, {0.0f, up ? 1.0f : -1.0f, 0.0f}, {at.x, at.z}, skin.tint};
         };
-        main.Add(corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1),
-                 skin.stuff);
+        main_.Add(corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1),
+                  skin.stuff);
       }
     }
-  };
-  constexpr float kThick = 0.4f;
-  Skin boards = quarry.wood;
-  const float stair = tower.stair();
-  const float level = tower.level() / 360.0f;
-  float landing = TurnAt(tower.landing()) - level / 2.0f;
-  landing -= std::floor(landing);
-  const float climbs = landing + level;
-  const float rest = 1.0f - level;
-  const auto edge = [&](float radius, float from, float sweep, float height,
-                        bool outward) {
+  }
+
+  void AddFloorEdge(float from, float sweep, float height, bool outward) {
     const std::vector<Vector2> profile =
         outward
-            ? std::vector<Vector2>{{radius, height - kThick}, {radius, height}}
-            : std::vector<Vector2>{{radius, height}, {radius, height - kThick}};
-    AddLathe(main, middle, profile,
-             std::max(4, static_cast<int>(kSides * sweep)), true, quarry.trim,
+            ? std::vector<Vector2>{{stair_, height - kThick}, {stair_, height}}
+            : std::vector<Vector2>{{stair_, height}, {stair_, height - kThick}};
+    AddLathe(main_, middle_, profile,
+             std::max(4, static_cast<int>(kSides * sweep)), true, quarry_.trim,
              from, sweep);
-  };
-  const auto across = [&](float turn, float height, float side) {
-    // The landing's end, over the stair that goes under it.
+  }
+
+  // The end of a landing, over the stair that goes under it.
+  void AddLandingEnd(float turn, float height, float side) {
+    main_.AddFlat(At(turn, stair_, height - kThick), At(turn, stair_, height),
+                  At(turn, ring_.inner, height),
+                  At(turn, ring_.inner, height - kThick), Across(turn, side),
+                  quarry_.trim);
+  }
+
+  // Along the circle at a turn, ahead for a `side` of 1.
+  static Vector3 Across(float turn, float side) {
     const float angle = 2.0f * PI * turn;
-    const Vector3 way{std::cos(angle), 0.0f, std::sin(angle)};
-    const auto at = [&](float radius, float v) {
-      return Vector3{middle.x + way.x * radius, v, middle.z + way.z * radius};
-    };
-    main.AddFlat(at(stair, height - kThick), at(stair, height),
-                 at(ring.inner, height), at(ring.inner, height - kThick),
-                 {-way.z * side, 0.0f, way.x * side}, quarry.trim);
-  };
-  for (int storey = lowest; storey <= top; ++storey) {
-    const float height = FloorOf(castle, storey);
-    const bool stairs_here =
-        stair > 0.0f && storey > tower.from() && storey <= tower.to();
-    if (!stairs_here) {
-      // With a hole for the stair that comes up through it from a cellar.
-      if (stair > 0.0f && storey == 0 && tower.from() < 0) {
-        disc(stair, ring.inner, landing, level, height + 0.02f, true,
-             quarry.flags);
-        disc(0.0f, stair, 0.0f, 1.0f, height + 0.02f, true, quarry.flags);
-      } else {
-        disc(0.0f, ring.inner, 0.0f, 1.0f, height + 0.02f, true, quarry.flags);
+    return {-std::sin(angle) * side, 0.0f, std::cos(angle) * side};
+  }
+
+  void AddStair() {
+    for (int storey = tower_.from() + 1; storey <= tower_.to(); ++storey) {
+      AddFlight(storey);
+      if (!tower_.rooms() && stair_ > kNewel && storey < tower_.to()) {
+        AddLandingRail(FloorOf(castle_, storey));
       }
-      if (storey > lowest) {
-        disc(0.0f, ring.inner, 0.0f, 1.0f, height - kThick, false, boards);
-      }
-      continue;
     }
-    const bool full = tower.rooms() || storey == tower.to();
-    disc(stair, ring.inner, landing, level, height + 0.01f, true, quarry.flags);
-    disc(stair, ring.inner, landing, level, height - kThick, false,
-         quarry.trim);
-    across(landing, height, -1.0f);
-    across(climbs, height, 1.0f);
-    if (full) {
-      const Skin& floor = tower.rooms() ? quarry.wood : quarry.flags;
-      disc(0.0f, stair, 0.0f, 1.0f, height + 0.01f, true, floor);
-      disc(0.0f, stair, 0.0f, 1.0f, height - kThick, false, boards);
-      edge(stair, climbs, rest, height, true);
-    } else {
-      edge(stair, landing, level, height, false);
+    if (tower_.rooms()) {
+      for (int storey = tower_.from(); storey < tower_.to(); ++storey) {
+        AddDrum(FloorOf(castle_, storey));
+      }
+    } else if (stair_ <= kNewel) {
+      AddLathe(main_, middle_,
+               std::vector<Vector2>{{stair_, FloorOf(castle_, tower_.from())},
+                                    {stair_, FloorOf(castle_, tower_.to())}},
+               12, true, stone_);
+    }
+    AddTopRail(FloorOf(castle_, tower_.to()));
+  }
+
+  // A turn of worn steps with a soffit under it, up to a storey.
+  void AddFlight(int storey) {
+    const float low = FloorOf(castle_, storey - 1);
+    const float rise = castle_.storey();
+    const int count = static_cast<int>(std::round(rise / 0.185f));
+    const auto steps = static_cast<float>(count);
+    for (int k = 0; k < count; ++k) {
+      const auto nth = static_cast<float>(k);
+      Step step{.from = climbs_ + rest_ * nth / steps,
+                .to = climbs_ + rest_ * static_cast<float>(k + 1) / steps,
+                .height = low + rise * (nth + 0.5f) / steps,
+                .rise = rise / steps,
+                .under = low + rise * nth / steps};
+      step.next = step.under + step.rise;
+      AddTread(step, Tinted(quarry_.flags.tint,
+                            0.96f + 0.14f * Dice(seed_, k, storey)));
+      AddSoffit(step);
+      if (!tower_.rooms()) {
+        AddOpenSide(step);
+      }
     }
   }
-  // The turns, each a flight of worn steps with a soffit under it.
-  if (stair > 0.0f) {
-    for (int storey = tower.from() + 1; storey <= tower.to(); ++storey) {
-      const float low = FloorOf(castle, storey - 1);
-      const float rise = castle.storey();
-      const int steps = static_cast<int>(std::round(rise / 0.185f));
-      for (int k = 0; k < steps; ++k) {
-        const float a =
-            climbs + rest * static_cast<float>(k) / static_cast<float>(steps);
-        const float b = climbs + rest * static_cast<float>(k + 1) /
-                                     static_cast<float>(steps);
-        const float under =
-            low + rise * static_cast<float>(k) / static_cast<float>(steps);
-        const float height = low + rise * (static_cast<float>(k) + 0.5f) /
-                                       static_cast<float>(steps);
-        const auto at = [&](float turn, float radius, float v) {
-          const float angle = 2.0f * PI * turn;
-          return Vector3{middle.x + radius * std::cos(angle), v,
-                         middle.z + radius * std::sin(angle)};
-        };
-        // Hollow in the middle, where the feet go.
-        const float half = (stair + ring.inner) / 2.0f;
-        const float worn = height - 0.025f;
-        Skin tread = quarry.trim;
-        tread.tint =
-            Tinted(quarry.flags.tint, 0.96f + 0.14f * Dice(seed, k, storey));
-        Skin riser = quarry.trim;
-        riser.tint = Tinted(riser.tint, 0.72f);
-        const float before = height - rise / static_cast<float>(steps);
-        const Vector3 back =
-            Vector3Subtract(at(a, half, 0.0f), at(b, half, 0.0f));
-        for (const bool outer : {false, true}) {
-          const float r0 = outer ? half : stair;
-          const float r1 = outer ? ring.inner : half;
-          const float h0 = outer ? worn : height;
-          const float h1 = outer ? height : worn;
-          const auto corner = [&](float turn, float radius, float v) {
-            const Vector3 p = at(turn, radius, v);
-            return Masonry::Corner{
-                p,
-                {0.0f, 1.0f, 0.0f},
-                {radius, turn * 2.0f * PI * half},
-                Tinted(tread.tint, v < height ? 1.12f : 0.94f)};
-          };
-          main.Add(corner(a - 0.002f, r0, h0), corner(a - 0.002f, r1, h1),
-                   corner(b, r1, h1), corner(b, r0, h0), tread.stuff);
-          main.AddFlat(at(a, r0, before - 0.03f), at(a, r1, before - 0.03f),
-                       at(a, r1, h1), at(a, r0, h0), back, riser);
-        }
-        const auto soffit = [&](float turn, float radius, float v) {
-          return Masonry::Corner{at(turn, radius, v),
-                                 {0.0f, -1.0f, 0.0f},
-                                 {radius, turn * 2.0f * PI * half},
-                                 Tinted(quarry.trim.tint, 0.7f)};
-        };
-        const float next = under + rise / static_cast<float>(steps);
-        main.Add(soffit(a, stair, under - 0.26f),
-                 soffit(a, ring.inner, under - 0.26f),
-                 soffit(b, ring.inner, next - 0.26f),
-                 soffit(b, stair, next - 0.26f), quarry.trim.stuff);
-        if (tower.rooms()) {
-          continue;
-        }
-        // The open side, with its rail.
-        const Vector3 in =
-            Vector3Subtract({middle.x, 0.0f, middle.z}, at(a, stair, 0.0f));
-        main.AddFlat(at(a, stair, under - 0.26f), at(b, stair, next - 0.26f),
-                     at(b, stair, height), at(a, stair, height), in,
-                     quarry.trim);
-        AddBeam(main, at(a, stair + 0.09f, under + 1.05f),
-                at(b, stair + 0.09f, next + 1.05f), 0.08f, 0.06f, quarry.trim);
-        AddLathe(
-            main, at((a + b) / 2.0f, stair + 0.09f, height),
-            std::vector<Vector2>{
-                {0.05f, 0.0f}, {0.075f, 0.3f}, {0.04f, 0.65f}, {0.055f, 1.03f}},
-            5, true, quarry.trim);
-      }
-      if (tower.rooms() || stair <= 1.2f) {
-        continue;
-      }
-      // Along the landing.
-      if (storey < tower.to()) {
-        constexpr int kPosts = 9;
-        for (int k = 0; k <= kPosts; ++k) {
-          const float turn = landing + level * static_cast<float>(k) / kPosts;
-          const float next =
-              landing + level * static_cast<float>(k + 1) / kPosts;
-          const float height = FloorOf(castle, storey);
-          const auto at = [&](float t, float v) {
-            const float angle = 2.0f * PI * t;
-            return Vector3{middle.x + (stair + 0.09f) * std::cos(angle), v,
-                           middle.z + (stair + 0.09f) * std::sin(angle)};
-          };
-          AddLathe(main, at(turn, height),
-                   std::vector<Vector2>{{0.05f, 0.0f},
-                                        {0.075f, 0.3f},
-                                        {0.04f, 0.65f},
-                                        {0.055f, 1.03f}},
-                   5, true, quarry.trim);
-          if (k < kPosts) {
-            AddBeam(main, at(turn, height + 1.05f), at(next, height + 1.05f),
-                    0.08f, 0.06f, quarry.trim);
-          }
-        }
-      }
-    }
-    // The drum round the rooms, or a newel in a narrow tower.
-    const float low = FloorOf(castle, tower.from());
-    const float high = FloorOf(castle, tower.to());
-    if (tower.rooms()) {
-      const float inside = stair - 0.35f;
-      for (int storey = tower.from(); storey < tower.to(); ++storey) {
-        const float foot = FloorOf(castle, storey);
-        const float roof = foot + castle.storey() - kThick;
-        const auto drum = [&](float radius, bool inward, float v0, float v1) {
-          const WallFrame frame = WallFrame::Round(middle, radius, inward);
-          FaceShape round{.u0 = climbs * 2.0f * PI * radius,
-                          .u1 = (climbs + rest) * 2.0f * PI * radius,
-                          .v0 = v0,
-                          .v1 = v1,
-                          .step_u = 2.0f * PI * radius / kSides,
-                          .step_v = 1.5f};
-          AddFace(main, frame, round, stone);
-          // Over the way in from the landing.
-          round.u0 = landing * 2.0f * PI * radius;
-          round.u1 = climbs * 2.0f * PI * radius;
-          round.v0 = foot + 3.1f;
-          AddFace(main, frame, round, stone);
-        };
-        drum(stair, false, foot, foot + castle.storey());
-        drum(inside, true, foot, roof);
-        for (const float turn : {landing, climbs}) {
-          const float angle = 2.0f * PI * turn;
-          const Vector3 way{std::cos(angle), 0.0f, std::sin(angle)};
-          const auto at = [&](float radius, float v) {
-            return Vector3{middle.x + way.x * radius, v,
-                           middle.z + way.z * radius};
-          };
-          const float side = turn == landing ? 1.0f : -1.0f;
-          main.AddFlat(at(inside, foot), at(stair, foot),
-                       at(stair, foot + 3.1f), at(inside, foot + 3.1f),
-                       {-way.z * side, 0.0f, way.x * side}, quarry.trim);
-        }
-        AddLathe(
-            main, middle,
-            std::vector<Vector2>{{stair, foot + 3.1f}, {inside, foot + 3.1f}},
-            8, true, quarry.trim, landing, level);
-      }
-    } else if (stair <= 1.2f) {
-      AddLathe(main, middle, std::vector<Vector2>{{stair, low}, {stair, high}},
-               12, true, stone);
-    }
-    // Round the last turn on the top floor.
-    const float top_floor = high;
-    const int posts =
-        std::max(6, static_cast<int>(2.0f * PI * stair * rest / 0.4f));
-    for (int k = 0; k <= posts; ++k) {
-      const auto at = [&](int step, float v) {
-        const float angle = 2.0f * PI *
-                            (climbs + rest * static_cast<float>(step) /
-                                          static_cast<float>(posts));
-        return Vector3{middle.x + (stair - 0.1f) * std::cos(angle), v,
-                       middle.z + (stair - 0.1f) * std::sin(angle)};
+
+  // Half way between the well and the wall.
+  float Half() const { return (stair_ + ring_.inner) / 2.0f; }
+
+  // Hollow in the middle, where the feet go.
+  void AddTread(const Step& step, Color tint) {
+    const float half = Half();
+    const float worn = step.height - 0.025f;
+    Skin riser = quarry_.trim;
+    riser.tint = Tinted(riser.tint, 0.72f);
+    const float before = step.height - step.rise;
+    const Vector3 back =
+        Vector3Subtract(At(step.from, half, 0.0f), At(step.to, half, 0.0f));
+    for (const bool outer : {false, true}) {
+      const float r0 = outer ? half : stair_;
+      const float r1 = outer ? ring_.inner : half;
+      const float h0 = outer ? worn : step.height;
+      const float h1 = outer ? step.height : worn;
+      const auto corner = [&](float turn, float radius, float v) {
+        return Masonry::Corner{At(turn, radius, v),
+                               {0.0f, 1.0f, 0.0f},
+                               {radius, turn * 2.0f * PI * half},
+                               Tinted(tint, v < step.height ? 1.12f : 0.94f)};
       };
-      AddLathe(
-          main, at(k, top_floor),
-          std::vector<Vector2>{
-              {0.05f, 0.0f}, {0.075f, 0.3f}, {0.04f, 0.65f}, {0.055f, 1.03f}},
-          5, true, quarry.trim);
-      if (k < posts) {
-        AddBeam(main, at(k, top_floor + 1.05f), at(k + 1, top_floor + 1.05f),
-                0.09f, 0.06f, quarry.trim);
+      main_.Add(corner(step.from - 0.002f, r0, h0),
+                corner(step.from - 0.002f, r1, h1), corner(step.to, r1, h1),
+                corner(step.to, r0, h0), quarry_.trim.stuff);
+      main_.AddFlat(At(step.from, r0, before - 0.03f),
+                    At(step.from, r1, before - 0.03f), At(step.from, r1, h1),
+                    At(step.from, r0, h0), back, riser);
+    }
+  }
+
+  void AddSoffit(const Step& step) {
+    const auto corner = [&](float turn, float radius, float v) {
+      return Masonry::Corner{At(turn, radius, v),
+                             {0.0f, -1.0f, 0.0f},
+                             {radius, turn * 2.0f * PI * Half()},
+                             Tinted(quarry_.trim.tint, 0.7f)};
+    };
+    main_.Add(corner(step.from, stair_, step.under - 0.26f),
+              corner(step.from, ring_.inner, step.under - 0.26f),
+              corner(step.to, ring_.inner, step.next - 0.26f),
+              corner(step.to, stair_, step.next - 0.26f), quarry_.trim.stuff);
+  }
+
+  // The side of a step over the well, with its rail.
+  void AddOpenSide(const Step& step) {
+    const Vector3 in = Vector3Subtract({middle_.x, 0.0f, middle_.z},
+                                       At(step.from, stair_, 0.0f));
+    main_.AddFlat(At(step.from, stair_, step.under - 0.26f),
+                  At(step.to, stair_, step.next - 0.26f),
+                  At(step.to, stair_, step.height),
+                  At(step.from, stair_, step.height), in, quarry_.trim);
+    AddBeam(main_, At(step.from, stair_ + 0.09f, step.under + 1.05f),
+            At(step.to, stair_ + 0.09f, step.next + 1.05f), 0.08f, 0.06f,
+            quarry_.trim);
+    AddBaluster(At((step.from + step.to) / 2.0f, stair_ + 0.09f, step.height));
+  }
+
+  void AddBaluster(Vector3 at) {
+    AddLathe(
+        main_, at,
+        std::vector<Vector2>{
+            {0.05f, 0.0f}, {0.075f, 0.3f}, {0.04f, 0.65f}, {0.055f, 1.03f}},
+        5, true, quarry_.trim);
+  }
+
+  void AddLandingRail(float height) {
+    constexpr int kPosts = 9;
+    const float radius = stair_ + 0.09f;
+    for (int k = 0; k <= kPosts; ++k) {
+      const float turn = landing_ + level_ * static_cast<float>(k) / kPosts;
+      const float next = landing_ + level_ * static_cast<float>(k + 1) / kPosts;
+      AddBaluster(At(turn, radius, height));
+      if (k < kPosts) {
+        AddBeam(main_, At(turn, radius, height + 1.05f),
+                At(next, radius, height + 1.05f), 0.08f, 0.06f, quarry_.trim);
       }
     }
   }
-  if (cone) {
-    Skin rafters = quarry.wood;
-    rafters.tint = Tinted(rafters.tint, 0.75f);
-    AddLathe(main, middle,
-             std::vector<Vector2>{{0.4f, head + 0.72f * tower.roof()},
-                                  {ring.inner + 0.05f, head - 0.02f}},
-             kSides, true, rafters);
+
+  // Round the last turn on the top floor.
+  void AddTopRail(float height) {
+    const int posts =
+        std::max(6, static_cast<int>(2.0f * PI * stair_ * rest_ / 0.4f));
+    const auto at = [&](int step, float v) {
+      return At(climbs_ + rest_ * static_cast<float>(step) /
+                              static_cast<float>(posts),
+                stair_ - 0.1f, v);
+    };
+    for (int k = 0; k <= posts; ++k) {
+      AddBaluster(at(k, height));
+      if (k < posts) {
+        AddBeam(main_, at(k, height + 1.05f), at(k + 1, height + 1.05f), 0.09f,
+                0.06f, quarry_.trim);
+      }
+    }
+  }
+
+  // The wall around the room of a storey, with a doorway from the landing.
+  void AddDrum(float foot) {
+    const float inside = stair_ - 0.35f;
+    const auto face = [&](float radius, bool inward, float v1) {
+      const WallFrame frame = WallFrame::Round(middle_, radius, inward);
+      FaceShape round{.u0 = climbs_ * 2.0f * PI * radius,
+                      .u1 = (climbs_ + rest_) * 2.0f * PI * radius,
+                      .v0 = foot,
+                      .v1 = v1,
+                      .step_u = 2.0f * PI * radius / kSides,
+                      .step_v = 1.5f};
+      AddFace(main_, frame, round, stone_);
+      // Over the way in from the landing.
+      round.u0 = landing_ * 2.0f * PI * radius;
+      round.u1 = climbs_ * 2.0f * PI * radius;
+      round.v0 = foot + kDoorway;
+      AddFace(main_, frame, round, stone_);
+    };
+    face(stair_, false, foot + castle_.storey());
+    face(inside, true, foot + castle_.storey() - kThick);
+    for (const float turn : {landing_, climbs_}) {
+      main_.AddFlat(
+          At(turn, inside, foot), At(turn, stair_, foot),
+          At(turn, stair_, foot + kDoorway), At(turn, inside, foot + kDoorway),
+          Across(turn, turn == landing_ ? 1.0f : -1.0f), quarry_.trim);
+    }
+    AddLathe(main_, middle_,
+             std::vector<Vector2>{{stair_, foot + kDoorway},
+                                  {inside, foot + kDoorway}},
+             8, true, quarry_.trim, landing_, level_);
+  }
+
+  void AddConeFromInside() {
+    Skin boards = quarry_.wood;
+    boards.tint = Tinted(boards.tint, 0.75f);
+    AddLathe(main_, middle_,
+             std::vector<Vector2>{{0.4f, head_ + 0.72f * tower_.roof()},
+                                  {ring_.inner + 0.05f, head_ - 0.02f}},
+             kSides, true, boards);
     constexpr int kRafters = 12;
     for (int k = 0; k < kRafters; ++k) {
       const float angle = 2.0f * PI * static_cast<float>(k) / kRafters;
-      AddBeam(main,
-              {middle.x + (ring.inner - 0.1f) * std::cos(angle), head - 0.1f,
-               middle.z + (ring.inner - 0.1f) * std::sin(angle)},
-              {middle.x, head + 0.7f * tower.roof(), middle.z}, 0.11f, 0.14f,
-              quarry.wood);
+      AddBeam(main_, AtAngle(angle, ring_.inner - 0.1f, head_ - 0.1f),
+              {middle_.x, head_ + 0.7f * tower_.roof(), middle_.z}, 0.11f,
+              0.14f, quarry_.wood);
     }
     for (const float angle : {0.0f, PI / 2.0f}) {
-      const Vector3 out{std::cos(angle) * ring.inner, 0.0f,
-                        std::sin(angle) * ring.inner};
-      AddBeam(main, {middle.x - out.x, head + 0.1f, middle.z - out.z},
-              {middle.x + out.x, head + 0.1f, middle.z + out.z}, 0.16f, 0.2f,
-              quarry.wood);
+      const Vector3 out{std::cos(angle) * ring_.inner, 0.0f,
+                        std::sin(angle) * ring_.inner};
+      AddBeam(main_, {middle_.x - out.x, head_ + 0.1f, middle_.z - out.z},
+              {middle_.x + out.x, head_ + 0.1f, middle_.z + out.z}, 0.16f, 0.2f,
+              quarry_.wood);
     }
   }
+
   // A torch over each landing, and one half way up each turn.
-  for (int storey = std::max(lowest, stair > 0.0f ? tower.from() : lowest);
-       storey <= top; ++storey) {
-    if (!cone && storey == top) {
-      break;
-    }
-    const float foot = FloorOf(castle, storey);
-    const auto torch = [&](float turn, float height) {
-      const float at_wall = 2.0f * PI * ring.inner * (turn - std::floor(turn));
-      const bool cut = std::ranges::any_of(shape.gaps, [&](const Gap& gap) {
-        return std::abs(gap.middle - at_wall) < gap.half + 0.35f &&
-               gap.sill < height + 0.6f && gap.top > height - 0.6f;
-      });
-      if (!cut) {
-        AddTorch(works, quarry, wall.At(at_wall, height, 0.0f),
-                 wall.Out(at_wall), lamps);
-      }
-      return !cut;
-    };
-    for (const float shift : {0.5f, 0.36f, 0.64f, 0.2f}) {
-      if (torch(landing + level * shift, foot + 2.3f)) {
-        break;
-      }
-    }
-    if (stair > 0.0f && storey < tower.to()) {
-      for (const float part : {0.3f, 0.75f}) {
-        for (const float shift : {0.0f, 0.06f, -0.06f}) {
-          const float share = part + shift;
-          if (torch(climbs + rest * share,
-                    foot + share * castle.storey() + 2.2f)) {
-            break;
-          }
+  void AddLights() {
+    const int last = cone_ ? top_ : top_ - 1;
+    for (int storey = stair_ > 0.0f ? std::max(lowest_, tower_.from())
+                                    : lowest_;
+         storey <= last; ++storey) {
+      const float foot = FloorOf(castle_, storey);
+      for (const float shift : {0.5f, 0.36f, 0.64f, 0.2f}) {
+        if (AddTorchAt(landing_ + level_ * shift, foot + 2.3f)) {
+          break;
         }
       }
-    } else if (stair <= 0.0f) {
-      torch(landing + 0.6f, foot + 2.3f);
-    }
-    if (tower.rooms() && storey < tower.to()) {
-      lamps.push_back({.at = {middle.x, foot + 2.6f, middle.z},
-                       .reach = 5.0f,
-                       .power = 0.7f});
+      if (stair_ > 0.0f && storey < tower_.to()) {
+        AddFlightTorches(foot);
+      } else if (stair_ <= 0.0f) {
+        AddTorchAt(landing_ + 0.6f, foot + 2.3f);
+      }
+      if (tower_.rooms() && storey < tower_.to()) {
+        lamps_.push_back({.at = {middle_.x, foot + 2.6f, middle_.z},
+                          .reach = 5.0f,
+                          .power = 0.7f});
+      }
     }
   }
+
+  void AddFlightTorches(float foot) {
+    for (const float part : {0.3f, 0.75f}) {
+      for (const float shift : {0.0f, 0.06f, -0.06f}) {
+        const float share = part + shift;
+        if (AddTorchAt(climbs_ + rest_ * share,
+                       foot + share * castle_.storey() + 2.2f)) {
+          break;
+        }
+      }
+    }
+  }
+
+  // False where an opening is in the way.
+  bool AddTorchAt(float turn, float height) {
+    const float u = 2.0f * PI * ring_.inner * (turn - std::floor(turn));
+    const bool cut = std::ranges::any_of(gaps_, [&](const Gap& gap) {
+      return std::abs(gap.middle - u) < gap.half + 0.35f &&
+             gap.sill < height + 0.6f && gap.top > height - 0.6f;
+    });
+    if (!cut) {
+      AddTorch(works_, quarry_, wall_.At(u, height, 0.0f), wall_.Out(u),
+               lamps_);
+    }
+    return !cut;
+  }
+
+  Works& works_;
+  Masonry& main_;
+  const Quarry& quarry_;
+  const castle::Castle& castle_;
+  const CastleRing& ring_;
+  const castle::Tower& tower_;
+  std::vector<Lamp>& lamps_;
+  Vector3 middle_;
+  WallFrame wall_;
+  int lowest_;
+  int top_;
+  bool cone_;
+  // Of the wall, in meters.
+  float head_;
+  uint32_t seed_;
+  Skin stone_;
+  // Inner radius, or 0 without a stair.
+  float stair_;
+  // Turns.
+  float level_;
+  float landing_;
+  float climbs_ = 0.0f;
+  float rest_ = 0.0f;
+  std::vector<Gap> gaps_;
+};
+
+}  // namespace
+
+void AddTowerInside(Works& works, const Quarry& quarry,
+                    const castle::Castle& castle, const CastleRing& ring,
+                    std::vector<Lamp>& lamps) {
+  TowerInside(works, quarry, castle, ring, lamps).Build();
 }
 
 }  // namespace nanommo
