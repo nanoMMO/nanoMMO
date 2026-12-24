@@ -180,6 +180,20 @@ message Shoulder {
   float tall_fov = 8;
 }
 
+// The camera of the game, which gives way to houses and opens up the one that
+// the player is in.
+message Follow {
+  // Id in the shot.
+  uint32 player = 1;
+  // Where it looks, in degrees from +z toward +x, at the start and at the end.
+  float yaw = 2;
+  float yaw_end = 3;
+  // Degrees down. 22 if unset.
+  float tilt = 4;
+  // Meters. 15 if unset.
+  float back = 5;
+}
+
 // Patch of corrupted ground.
 message Patch {
   Point at = 1;
@@ -231,6 +245,8 @@ message Shot {
   bool lobby = 21;
   // Id of the faction whose flags the room has. The first by default.
   uint32 lobby_faction = 22;
+  // In place of the other cameras.
+  Follow follow = 23;
 }
 
 message Film {
