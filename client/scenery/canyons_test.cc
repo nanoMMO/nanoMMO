@@ -12,6 +12,8 @@
 #include "client/render/camera.h"
 #include "client/render/triangles.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/lobby.h"
+#include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -51,6 +53,23 @@ TEST_F(CanyonsTest, StandsItsColumnsOnTheRockOnly) {
   }
   EXPECT_GT(tall, 500);
   EXPECT_LT(triangles, 120000u);
+}
+
+TEST_F(CanyonsTest, KeepsItsColumnsUnderTheFloorOfTheLobby) {
+  const nanommo::Lobby lobby(nanommo::ReadContent(NANOMMO_CONTENT)->campus,
+                             terrain_);
+  int under = 0;
+  for (const nanommo::CanyonPiece& column :
+       nanommo::CanyonColumns(terrain_, land_.canyons())) {
+    if (!lobby.Inside(column.at.x, column.at.z)) {
+      continue;
+    }
+    ++under;
+    for (const nanommo::Face& face : column.faces) {
+      ASSERT_LT(std::max({face.a.y, face.b.y, face.c.y}), lobby.floor());
+    }
+  }
+  EXPECT_GT(under, 100);
 }
 
 TEST_F(CanyonsTest, OpensEachBaseToThreeWays) {
