@@ -344,9 +344,12 @@ void main() {
   added = added * (1.0 - mirror) + reflected * mirror;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - mirror);
 
+  // Whole triangles flash in the distance. Up close they'd fill the picture,
+  // where the ripples below glitter alone.
   float toward = max(dot(reflect(-normalize(sun), surface), eyeward), 0.0);
-  vec3 spark =
-      sunlight * glint * (3.0 * pow(toward, 160.0) + 0.15 * pow(toward, 12.0));
+  float distant = smoothstep(18.0, 50.0, depth);
+  vec3 spark = sunlight * sunned * glint * distant *
+               (3.0 * pow(toward, 160.0) + 0.15 * pow(toward, 12.0));
   if (glint > 0.0) {
     // A path of glitter to the sun or the moon, and to the fires by the shore.
     vec3 rippled = Rippled(world.xz);
