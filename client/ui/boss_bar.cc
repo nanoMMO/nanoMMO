@@ -1,29 +1,16 @@
 #include "client/ui/boss_bar.h"
 
 #include <algorithm>
-#include <cfloat>
 #include <cmath>
 #include <cstdint>
-#include <string>
 #include <vector>
 
 #include <imgui.h>
-#include "absl/strings/str_cat.h"
-#include "absl/strings/substitute.h"
 
-#include "client/i18n/translations.h"
 #include "client/ui/looks/fight.h"
-#include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
-
-namespace {
-
-constexpr float kWidth = 520.0f;
-constexpr float kHeight = 76.0f;
-
-}  // namespace
 
 const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
@@ -62,19 +49,20 @@ std::vector<float> PhasesOf(const MonsterTable& monsters, uint32_t kind) {
   return phases;
 }
 
+looks::TargetFace FaceOf(const Figure& boss, const MonsterTable& monsters) {
+  return {.name = boss.name,
+          .level = static_cast<int>(boss.level),
+          .health = static_cast<int>(boss.health),
+          .most = static_cast<int>(boss.max_health),
+          .phases = PhasesOf(monsters, boss.kind),
+          .phase = static_cast<int>(boss.phase)};
+}
+
 void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
                  const Box& place) {
-  ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const float width = std::min(Ui(kWidth), place.max.x - place.min.x);
-  const float left = (place.min.x + place.max.x - width) / 2.0f;
-  const float top = place.min.y;
-  looks::DrawTarget(draw, {left, top}, {left + width, top + Ui(kHeight)},
-                    {.name = boss.name,
-                     .level = static_cast<int>(boss.level),
-                     .health = static_cast<int>(boss.health),
-                     .most = static_cast<int>(boss.max_health),
-                     .phases = PhasesOf(monsters, boss.kind),
-                     .phase = static_cast<int>(boss.phase)});
+  looks::DrawTarget(ImGui::GetBackgroundDrawList(), {place.min.x, place.min.y},
+                    {place.max.x, place.min.y + Ui(looks::kTargetRow)},
+                    FaceOf(boss, monsters));
 }
 
 }  // namespace nanommo

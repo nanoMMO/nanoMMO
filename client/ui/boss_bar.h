@@ -6,6 +6,7 @@
 
 #include "client/figures/animator.h"
 #include "client/platform/touch.h"
+#include "client/ui/looks/fight.h"
 #include "common/content/monsters.h"
 
 namespace nanommo {
@@ -19,6 +20,9 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target);
 /// Phase thresholds as fractions of the boss's health.
 std::vector<float> PhasesOf(const MonsterTable& monsters, uint32_t kind);
 
+looks::TargetFace FaceOf(const Figure& boss, const MonsterTable& monsters);
+
+/// For a boss that isn't the target, while there is none.
 void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
                  const Box& place);
 

@@ -10,6 +10,7 @@
 #include <imgui.h>
 
 #include "client/platform/touch.h"
+#include "common/content/factions.pb.h"
 
 namespace nanommo::looks {
 
@@ -62,13 +63,22 @@ struct TargetFace {
   /// The telegraphed attack and its progress, [0, 1].
   std::string cast;
   float wound = 0.0f;
+  /// Has its emblem before the name.
+  const factions::Faction* faction = nullptr;
 };
 
 inline constexpr ImVec2 kTargetSize{560.0f, 100.0f};
+/// Of a target that shares the panel with a boss.
+inline constexpr float kTargetRow = 74.0f;
 inline constexpr ImVec2 kTargetOnTouch{384.0f, 82.0f};
 
 void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
                 const TargetFace& face);
+
+/// One panel with a row each, as wide as `target`.
+void DrawTargetOverBoss(ImDrawList* draw, const Box& target, const Box& boss,
+                        const TargetFace& target_face,
+                        const TargetFace& boss_face);
 
 inline constexpr float kMemberWide = 214.0f;
 inline constexpr float kMember = 36.0f;

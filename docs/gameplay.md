@@ -479,7 +479,8 @@ Bone Storm first.
   another as it does.
 - Its bar (`client/ui/boss_bar.h`) shows across the top while it is picked or within 30 m
   (`kBossBarReach`), with health, phase marks and the current phase, which worlds send as
-  `Monster.phase`. The mouse box of a monster scales with the height of its kind.
+  `Monster.phase`. Beside another target, its row stands under the target's in one panel, with bars of
+  the same width. The mouse box of a monster scales with the height of its kind.
 - The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`), as the Colossus is
   of the middle of the Meadows, before other goals, and back to it after a skill they run out of
   and after dying, which brings the bots of a world to it together.
