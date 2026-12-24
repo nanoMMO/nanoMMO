@@ -52,7 +52,7 @@ hour their pair of colors.
 |---|---|
 | Light | `sun` of the sun's light, 80%, with what the sky gives a face turned up |
 | Shade | `shade_depth` of the light, 70%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
-| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, which leaves a storm in greys |
+| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
 ## Rounded normals
@@ -126,9 +126,13 @@ The print adds inks, cuts, a sky and water to the flat color, in `print.glsl`. A
 day as it does the sky, and `PrintInks` pulls a surface's color to the ink whose hue by day is
 nearest, as that ink is at this hour. A color with little hue, such as stone, plaster and
 snow, is printed from the shadow's block, thinned to bare paper for white, and a color much darker
-than its ink has a little of the key ink over it. Figures take less of the pull (`figure_inks`)
+than its ink has a little of the key ink over it. `PrintShade` makes the dark side of an ink. A color
+with a hue is multiplied by itself, which keeps grass green and a banner red in the shade, and stone
+or snow takes the shadow's ink. Figures take less of the pull (`figure_inks`)
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
 window or a bulb, stays as the game lights it.
+
+![A wood at the edge of the Meadows, with grass and crowns in deep green shade, violet stone and a red banner](screens/shade.webp)
 
 ![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 

@@ -31,6 +31,19 @@ float PrintDice(float n) {
   return fract(sin(n * 91.345) * 47453.5453);
 }
 
+// The dark side of an ink. A color times itself keeps its hue as it darkens,
+// where green mixed with the violet of the shadow's block would turn gray. The
+// block prints the shade of what has little hue, such as stone and snow.
+vec3 PrintShade(vec3 ink) {
+  float most = max(ink.r, max(ink.g, ink.b));
+  float least = min(ink.r, min(ink.g, ink.b));
+  float hue = smoothstep(0.25, 0.55, (most - least) / max(most, 1e-3));
+  vec3 deep = mix(0.55 * ink * ink / max(StyleLuma(ink), 1e-3),
+                  styleInks[kKey], 0.25);
+  vec3 block = 0.8 * mix(ink, styleInks[kShadow], 0.75);
+  return mix(block, deep, hue);
+}
+
 // A color in the light and in the shade, as the ink nearest to it by day is
 // at this hour. `to` is from 0 to 1, how far it's pulled.
 void PrintInks(vec3 own, float to, out vec3 light, out vec3 shade) {
@@ -62,8 +75,7 @@ void PrintInks(vec3 own, float to, out vec3 light, out vec3 shade) {
                      smoothstep(0.22, 0.8, value)),
             plain);
   light = mix(own * styleLight, ink, to);
-  // The dark side of a form is one ink, with a little of its color in it.
-  shade = mix(own * styleShade, mix(ink, styleInks[kShadow], 0.62) * 0.92, to);
+  shade = mix(own * styleShade, PrintShade(ink), to);
 }
 
 // The same for what's known to be one ink, such as the turf.
@@ -71,7 +83,7 @@ void PrintInk(vec3 own, int which, float to, out vec3 light, out vec3 shade) {
   float its = max(StyleLuma(styleInksByDay[which]), 0.03);
   vec3 ink = styleInks[which] * clamp(StyleLuma(own) / its, 0.8, 1.2);
   light = mix(own * styleLight, ink, to);
-  shade = mix(own * styleShade, mix(ink, styleInks[kShadow], 0.62) * 0.92, to);
+  shade = mix(own * styleShade, PrintShade(ink), to);
 }
 
 // How far the edge of a shade is pushed into the light at a place, as strokes
