@@ -149,7 +149,7 @@ void App::Frame() {
     if (!Writing() && IsKeyPressed(KEY_N)) {
       nerd_.Toggle(settings_.graphics);
     }
-    glass_.Update(GetFrameTime(), nerd_.look(), {now_.here.x, now_.here.z},
+    glass_.Update(window_.step(), nerd_.look(), {now_.here.x, now_.here.z},
                   renderer_.wires());
     renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
     renderer_.set_parts(nerd_.parts());
@@ -170,11 +170,11 @@ void App::Frame() {
   }
 
   // Before Draw(), since a respawn is hidden by a dark frame.
-  death_screen_.Update(GetFrameTime(), now_.dead);
+  death_screen_.Update(window_.step(), now_.dead);
   frame_.logic = static_cast<float>(GetTime() - began);
   Draw();
-  loading_.Update(GetFrameTime());
-  sounds_.Play(GetFrameTime(), now_.in_world, loading_.covering(), land_,
+  loading_.Update(window_.step());
+  sounds_.Play(window_.step(), now_.in_world, loading_.covering(), land_,
                settings_.sound);
 }
 
@@ -205,7 +205,7 @@ void App::MoveLogin() {
     login_screen_.set_scene({}, 0.0f);
     return;
   }
-  const float seconds = std::min(GetFrameTime(), kLongest);
+  const float seconds = std::min(window_.step(), kLongest);
   login_shown_ = std::min(login_shown_ + seconds / kShown, 1.0f);
   login_scene_->Update(login_screen_.View(), seconds,
                        static_cast<float>(GetScreenWidth()),

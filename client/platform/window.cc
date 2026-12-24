@@ -64,7 +64,9 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
 #endif
   // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
   SetTargetFPS(kRate);
+#endif
   WakeSooner();
   return absl::WrapUnique(new Window());
 }
@@ -82,10 +84,14 @@ void Window::Close() { closing_ = true; }
 void Window::EndFrame() {
   // A browser and Android wait for the display.
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-  SetTargetFPS(clock_.TargetFor(ended_));
+  rlDrawRenderBatchActive();
+  const double ready = GetTime();
+  if (const double wait = clock_.ShowAt(ready) - ready; wait > 0.0) {
+    WaitTime(wait);
+  }
 #endif
   EndDrawing();
-  ended_ = GetTime();
+  clock_.Show(GetTime());
 }
 
 }  // namespace nanommo

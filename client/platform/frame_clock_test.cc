@@ -1,6 +1,8 @@
 #include "client/platform/frame_clock.h"
 
 #include <algorithm>
+#include <cmath>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -8,45 +10,69 @@ namespace {
 
 constexpr double kPeriod = 1.0 / 60.0;
 
-// Where a frame ends whose work takes `work` and whose sleep ends `late`.
-double EndOf(nanommo::FrameClock& clock, double began, double work,
-             double late) {
-  const double target = 1.0 / clock.TargetFor(began);
-  return began + (work < target ? target + late : work);
+double Frame(nanommo::FrameClock& clock, double began, double work,
+             double late = 0.0) {
+  const double ready = began + work;
+  const double at = clock.ShowAt(ready);
+  const double shown = at > ready ? at + late : ready;
+  clock.Show(shown);
+  return shown;
 }
 
 }  // namespace
 
-TEST(FrameClock, KeepsTheRateWithSleepsThatEndLate) {
+TEST(FrameClock, KeepsTheRateWithWaitsThatEndLate) {
   nanommo::FrameClock clock(60.0);
-  double now = 5.0;
+  double now = Frame(clock, 5.0, 0.006);
+  const double began = now;
   for (int frame = 0; frame < 600; ++frame) {
-    const double late = 0.001 * (1 + frame % 4);
-    now = EndOf(clock, now, 0.006, late);
+    now = Frame(clock, now, 0.006, 0.001 * (1 + frame % 4));
   }
-  EXPECT_NEAR(now, 5.0 + 600 * kPeriod, 0.005);
+  EXPECT_NEAR(now, began + 600 * kPeriod, 0.005);
 }
 
-TEST(FrameClock, CatchesUpAfterAFrameThatWasTooLong) {
+TEST(FrameClock, ShowsFramesEvenlyWhoseWorkVaries) {
   nanommo::FrameClock clock(60.0);
-  double now = EndOf(clock, 0.0, 0.006, 0.0);
-  now = EndOf(clock, now, 1.5 * kPeriod, 0.0);
-  now = EndOf(clock, now, 0.002, 0.0);
-  EXPECT_NEAR(now, 3.0 * kPeriod, 0.0005);
-}
-
-TEST(FrameClock, StartsAgainAfterALongPause) {
-  nanommo::FrameClock clock(60.0);
-  double now = EndOf(clock, 0.0, 2.0, 0.0);
-  for (int frame = 0; frame < 3; ++frame) {
-    const double next = EndOf(clock, now, 0.002, 0.0);
-    EXPECT_GT(next - now, 0.9 * kPeriod);
+  double now = Frame(clock, 5.0, 0.006);
+  for (int frame = 0; frame < 100; ++frame) {
+    const double next = Frame(clock, now, 0.002 * (1 + frame * 5 % 8));
+    EXPECT_NEAR(next - now, kPeriod, 1e-9) << frame;
     now = next;
   }
 }
 
-TEST(FrameClock, AsksForAThousandFramesAtMost) {
+TEST(FrameClock, CatchesUpAfterAFrameThatWasTooLong) {
   nanommo::FrameClock clock(60.0);
-  clock.TargetFor(0.0);
-  EXPECT_LE(clock.TargetFor(2.0 * kPeriod - 1e-7), 1000);
+  const double began = Frame(clock, 5.0, 0.006);
+  double now = Frame(clock, began, 1.5 * kPeriod);
+  now = Frame(clock, now, 0.002);
+  EXPECT_NEAR(now, began + 2.0 * kPeriod, 1e-9);
+}
+
+TEST(FrameClock, StartsAgainAfterALongPause) {
+  nanommo::FrameClock clock(60.0);
+  double now = Frame(clock, 5.0, 2.0);
+  EXPECT_DOUBLE_EQ(clock.now(), now);
+  for (int frame = 0; frame < 3; ++frame) {
+    const double next = Frame(clock, now, 0.002);
+    EXPECT_NEAR(next - now, kPeriod, 1e-9);
+    EXPECT_NEAR(clock.step(), kPeriod, 1e-9);
+    now = next;
+  }
+}
+
+TEST(FrameClock, StepsEvenlyThroughUnevenFrames) {
+  nanommo::FrameClock clock(60.0);
+  double now = Frame(clock, 5.0, 0.006);
+  double least = 1.0;
+  double most = 0.0;
+  for (int frame = 0; frame < 400; ++frame) {
+    now = Frame(clock, now, frame % 5 == 0 ? 2.0 * kPeriod : 1.02 * kPeriod);
+    if (frame > 20) {
+      least = std::min(least, clock.step());
+      most = std::max(most, clock.step());
+    }
+  }
+  EXPECT_LT(most - least, 0.15 * kPeriod);
+  EXPECT_NEAR(clock.now(), now, kPeriod);
 }
