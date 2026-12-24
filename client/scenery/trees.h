@@ -20,9 +20,14 @@ struct GrownTree {
   Butt butt;
 };
 
-/// The same for the same seed.
+/// Height of a wild tree's lowest leaves over its foot, in meters, which keeps
+/// them out of the view from behind a player.
+inline constexpr float kWildClear = 10.0f;
+
+/// The same for the same seed. The trunk is lengthened for the leaves to start
+/// `clear` meters up.
 GrownTree GrowTree(uint32_t seed, float metres = kTreeHeight,
-                   const world::Broadleaf& kind = {});
+                   const world::Broadleaf& kind = {}, float clear = kWildClear);
 
 uint32_t TreeSeed(const Tree& tree);
 

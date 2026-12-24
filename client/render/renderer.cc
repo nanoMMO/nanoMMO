@@ -23,6 +23,7 @@
 #include "client/render/reflections.h"
 #include "client/render/scene.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/castle/court_trees.h"
 #include "client/scenery/footbridge.h"
 #include "client/scenery/fountain.h"
 #include "client/scenery/gate.h"
@@ -695,6 +696,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const Lamplight lamplight(town.pieces, still);
   CrossingScene crossing = RaiseCrossing(terrain, own);
   std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
+  std::ranges::move(CourtTrees(own, look.trees),
+                    std::back_inserter(town.pieces));
   flames_ = std::move(crossing.flames);
   flame_lights_ = FlameLights(flames_);
   Scenery scenery =

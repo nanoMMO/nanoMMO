@@ -8,6 +8,7 @@
 #include <raymath.h>
 
 #include "client/render/steps.h"
+#include "client/scenery/castle/court_trees.h"
 #include "client/scenery/castle/parts.h"
 #include "common/terrain/noise.h"
 
@@ -651,62 +652,17 @@ void AddFitting(Works& works, const Quarry& quarry,
     case castle::Fitting::LAWN:
       break;
     case castle::Fitting::TREE: {
-      // An old yew in a stone ring.
+      // CourtTrees grows the tree.
+      const float inner = w - TreeRing::kThickness;
       lathe(0, 0, 0,
-            {{1.5f, 0.0f},
-             {1.5f, 0.5f},
-             {1.2f, 0.54f},
-             {1.2f, 0.4f},
-             {0.0f, 0.42f}},
-            10, quarry.trim, false);
-      const auto limb = [&](Vector3 from, Vector3 to, float thick, float thin) {
-        const Vector3 bend =
-            Vector3Add(Vector3Lerp(from, to, 0.5f), {0.0f, 0.12f * h, 0.0f});
-        AddLoft(main,
-                std::vector<Ring>{
-                    {from, thick, thick},
-                    {bend, (thick + thin) / 2.0f, (thick + thin) / 2.0f},
-                    {to, thin, thin}},
-                6, quarry.wood);
-      };
-      limb(own.At(0, 0.3f, 0), own.At(0.15f, 0.42f * h, 0.1f), 0.34f, 0.22f);
-      constexpr int kLimbs = 7;
-      for (int k = 0; k < kLimbs; ++k) {
-        const float angle = 2.0f * PI *
-                            (static_cast<float>(k) + 0.4f * Dice(seed, k, 21)) /
-                            kLimbs;
-        const float out = (0.24f + 0.12f * Dice(seed, k, 22)) * h;
-        const float up = (0.6f + 0.32f * Dice(seed, k, 23)) * h;
-        const Vector3 end =
-            own.At(out * std::cos(angle), up, out * std::sin(angle));
-        limb(own.At(0.12f, 0.38f * h, 0.08f), end, 0.15f, 0.06f);
-        constexpr int kLeaves = 90;
-        for (int leaf = 0; leaf < kLeaves; ++leaf) {
-          const auto roll = [&](int die) {
-            return Dice(seed + 31 * static_cast<uint32_t>(k), leaf, die) - 0.5f;
-          };
-          const Vector3 way =
-              Vector3Normalize({roll(1), roll(2) + 0.1f, roll(3)});
-          const float far = (0.13f + 0.05f * roll(4)) * h;
-          const Vector3 at = Vector3Add(end, Vector3Scale(way, far));
-          const Vector3 side = Vector3Normalize(
-              Vector3CrossProduct(way, {roll(5), roll(6), roll(7) + 0.01f}));
-          const Vector3 tip = Vector3CrossProduct(way, side);
-          Skin green = quarry.leaf;
-          green.tint = Tinted(green.tint, 0.7f + 0.7f * (roll(8) + 0.5f));
-          constexpr float kLeaf = 0.24f;
-          const auto corner = [&](float u, float v) {
-            return Masonry::Corner{
-                Vector3Add(at, Vector3Add(Vector3Scale(side, u * kLeaf),
-                                          Vector3Scale(tip, v * kLeaf))),
-                way,
-                {u, v},
-                green.tint};
-          };
-          main.Add(corner(-1, 0), corner(0, -0.6f), corner(1, 0),
-                   corner(0, 0.9f), green.stuff);
-        }
-      }
+            {{w, 0.0f},
+             {w, TreeRing::kSoil + 0.08f},
+             {inner, TreeRing::kSoil + 0.12f},
+             {inner, TreeRing::kSoil - 0.02f}},
+            20, quarry.trim, false);
+      lathe(0, 0, 0,
+            {{inner, TreeRing::kSoil - 0.02f}, {0.0f, TreeRing::kSoil}}, 20,
+            {.stuff = Stuff::kLawn, .tint = {92, 74, 54, 255}}, false);
       break;
     }
     default:

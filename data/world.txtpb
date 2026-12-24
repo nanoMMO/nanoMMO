@@ -1992,8 +1992,8 @@ lands {
     # Great court, with paths to the doors between four lawns.
     fittings { kind: FOUNTAIN x: -10.7 z: 12 width: 7.6 height: 4.2 }
     fittings { kind: LAWN x: -24.6 z: -0.5 width: 20 depth: 15 along: 2 every_x: 32.8 down: 2 every_z: 25 }
-    fittings { kind: TREE x: -29 z: -1 height: 8.5 }
-    fittings { kind: TREE x: -28 z: 26 height: 7.5 }
+    fittings { kind: TREE x: -29 z: -1 width: 5.2 height: 8.5 }
+    fittings { kind: TREE x: -28 z: 26 width: 5.2 height: 7.5 }
     fittings { kind: STATUE x: -12.5 z: 5.2 facing: 180 height: 3.6 }
     fittings { kind: STATUE x: -16 z: 18.8 height: 3.4 }
     fittings { kind: STATUE x: 4.8 z: 8 facing: 270 height: 3.4 }

@@ -23,9 +23,6 @@ constexpr float kSunk = 0.3f;
 
 constexpr float kStretch = 1.2f;
 
-// In meters, which keeps leaves out of the view from behind a player.
-constexpr float kClear = 10.0f;
-
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
 // The alphas world.frag reads as bark and as leaves.
@@ -235,7 +232,8 @@ float Taper(float up) {
 
 }  // namespace
 
-GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind) {
+GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
+                   float clear) {
   Dice dice(seed);
   std::vector<Face> faces;
   const Vector3 up{0.0f, 1.0f, 0.0f};
@@ -416,7 +414,7 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind) {
   const auto stand = [&](Vector3 at) {
     return Vector3{at.x / span, (at.y - lowest) / span, at.z / span};
   };
-  // Under kClear, a tree grows up to twice its size, and then a bare trunk.
+  // Under `clear`, a tree grows up to twice its size, and then a bare trunk.
   float lowest_leaves = 1.0f;
   for (Face& face : faces) {
     face = {.a = stand(face.a),
@@ -428,10 +426,10 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind) {
       lowest_leaves = std::min({lowest_leaves, face.a.y, face.b.y, face.c.y});
     }
   }
-  const float clear = kClear / (kStretch * metres);
+  const float wanted = clear / (kStretch * metres);
   const float grow =
-      std::clamp(1.0f + 0.8f * (clear - lowest_leaves), 1.0f, 2.0f);
-  const float lift = std::max(0.0f, clear - grow * lowest_leaves);
+      std::clamp(1.0f + 0.8f * (wanted - lowest_leaves), 1.0f, 2.0f);
+  const float lift = std::max(0.0f, wanted - grow * lowest_leaves);
   for (Face& face : faces) {
     for (Vector3* at : {&face.a, &face.b, &face.c}) {
       *at = Vector3Scale(*at, grow);
@@ -516,7 +514,7 @@ Butt AddWildTree(std::vector<Face>& faces, const world::Wild& wild,
     sized.set_bare(sized.bare() * tree.scale);
     butt = AddFir(grown, sized, FrameAt(at, tree.yaw), 0.0f,
                   Terrain::TrunkReach(tree), TreeSeed(tree),
-                  std::max(0.0f, kClear - sized.bare()))
+                  std::max(0.0f, kWildClear - sized.bare()))
                .butt;
   } else {
     const float metres = wild.broadleaf().height() * tree.scale;

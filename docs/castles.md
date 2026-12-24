@@ -10,6 +10,8 @@ the Meadows.
 
 ![The great hall of the castle in Candlemere, with long tables, candles and stained glass](screens/hall.webp)
 
+![The great court of the castle in Candlemere, with a tree in a stone ring on its lawn](screens/courtyard.webp)
+
 ## The schema
 
 ??? note "common/content/castle.proto"
@@ -95,6 +97,11 @@ off, a dark pane stands in each doorway in their place.
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
+- The trees in the courts are broad-leaved trees of the land, grown by `GrowTree` with the bark, roots and
+  crowns of wild ones and drawn in the land's mesh (`CourtTrees` in
+  `client/scenery/castle/court_trees.h`), where they give way to the camera as other trees do. Their
+  leaves start 4 m up, while a wild tree's start at 10 m. The castle draws the stone ring round a tree,
+  whose width is the fitting's `width` and blocks the way.
 - The walls of a room keep how much sky and how much torchlight reaches their corners, worked out once as
   the land loads (`Bake` in `client/scenery/castle/rooms.cc`). A torch then costs a pixel two numbers,
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
