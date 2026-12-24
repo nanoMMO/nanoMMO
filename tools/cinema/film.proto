@@ -115,6 +115,15 @@ message Monster {
   uint32 faction = 13;
 }
 
+message Npc {
+  // Id in npcs.txtpb.
+  uint32 kind = 1;
+  Point at = 2;
+  // Degrees from +z toward +x.
+  float yaw = 3;
+  repeated Leg legs = 4;
+}
+
 message Pack {
   uint32 kind = 1;
   Point center = 2;
@@ -247,6 +256,7 @@ message Shot {
   uint32 lobby_faction = 22;
   // In place of the other cameras.
   Follow follow = 23;
+  repeated Npc npcs = 24;
 }
 
 message Film {

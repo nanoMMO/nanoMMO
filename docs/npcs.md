@@ -14,6 +14,7 @@ ground isn't walkable, which another world seed can cause.
 | 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](gameplay.md#learning-skills)) |
 | 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](gameplay.md#factions)) |
 | 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
+| 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat |
 
 Campus Martius has no NPCs. The client draws an NPC name in green under the pointer, or always with
 NPCs on in the settings, and the mark of a quest for you either way. What an NPC says when a quest asks
@@ -34,7 +35,7 @@ players to meet it is in the quest's `meet` ([Quests and recipes](quests.md#peop
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
 | `sells` | both | The items it sells, by id, with the `price` of one in gold, which makes it a merchant |
 | `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
-| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed |
+| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal has a `body` of the monsters file and a `height` in meters instead |
 
 The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
 the middle of the land, facing `yaw` radians, on a `storey` of the land's
@@ -108,6 +109,7 @@ talking reach. The first of several players keeps it.
 |---|---|
 | Guard, Meadows | the road from the square to the eastern gate and back, 50 m |
 | Storyteller, Meadows | from the bookshop to the fountain and the fir |
+| Marmalade, Meadows | the square, the lane and the small square, at 0.5 m/s with long rests |
 | One of the two guards at each gate, Meadows and Candlemere | 8 m along the wall and back |
 | Ash Warden, Ashlands | the camp, 60 m |
 | Steward, Candlemere | the hall, beside the tables |
@@ -121,8 +123,8 @@ it on spawn, and an NPC with a stop that no path reaches stays at its place, wit
 The test `RoundOf.ReachesTheStopsOfTheGamesRoutes` walks the routes of the content folder in worlds of
 three seeds.
 
-A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), and each spawn names a kind
-and a land that exist. Across files, a kind's hair is in the figures file, what it wears and holds in
+A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), or a body with a height, and each
+spawn names a kind and a land that exist. Across files, a kind's body is in the monsters file, its hair in the figures file, what it wears and holds in
 the items file, what it teaches in the skills file, and what it sells in the items file at a price
 above 0 ([Content](content.md#reading-and-checking)).
 Kinds go into the content hash with their names, `talks`, looks, `teaches`, `sells` and `lines`, which makes
@@ -149,7 +151,8 @@ starts.
   longer, such as when you walk away, and a new land starts empty.
 - The client draws NPCs as people, on the players' characters, in what their kind wears and with
   their own skin and hair ([Characters](figures.md#characters)), and picks one by a box around
-  where a person stands. Until episode 45 they were balls of their kind's colour and size.
+  where a person stands. An NPC with a `body` gets it from the monsters file, with the walk and the
+  idles of its rig (`Renderer::LooksFor`).
 
 Sent by kind, the Meadows' four NPCs took 74 bytes per world message, half of what their names and
 looks took. An NPC that walks takes up to 10 bytes more, for the corner and the time.

@@ -21,6 +21,9 @@
 namespace nanommo {
 
 float Above(const Figure& figure) {
+  if (figure.npc && figure.height > 0.0f) {
+    return figure.height + 0.4f;
+  }
   return figure.monster ? std::max(1.9f, figure.height + 0.3f) : 2.35f;
 }
 

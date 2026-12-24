@@ -395,6 +395,12 @@ absl::Status CheckMonsterKinds(const Content& content) {
 absl::Status CheckNpcKinds(const Content& content) {
   for (const auto& [id, kind] : content.npcs.kinds) {
     const npcs::Look& look = kind.look();
+    if (!look.body().empty() &&
+        !content.monsters.bodies.contains(look.body())) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has a body \"", look.body(),
+                       "\" that isn't in the monsters file"));
+    }
     if (std::cmp_greater_equal(look.hair(), content.figures.hairs_size())) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " has a hair ", look.hair(),
