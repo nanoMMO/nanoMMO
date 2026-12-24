@@ -178,3 +178,18 @@ TEST(Skills, GlyphsAreDrawnInsideTheirBox) {
     }
   }
 }
+
+TEST(Skills, RefusesAnEmoteForAPetThatDoesntNameIt) {
+  auto with = [](std::string_view fields) {
+    return nanommo::ParseEmotes(
+               absl::StrCat(
+                   "emotes { id: 6 name: \"pet\" move { keys { at_ms: 100 } } ",
+                   fields, " }"))
+        .status();
+  };
+  EXPECT_TRUE(with("says: \"$0 pets their $1.\" needs_pet: true").ok());
+  EXPECT_EQ(with("says: \"$0 kneels.\" needs_pet: true").message(),
+            "the pet emote doesn't name the pet, as $1");
+  EXPECT_EQ(with("says: \"$0 pets their $1.\"").message(),
+            "the pet emote names a pet, which it doesn't need");
+}

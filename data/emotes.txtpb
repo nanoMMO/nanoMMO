@@ -246,3 +246,113 @@ emotes {
     }
   }
 }
+
+# Down on one knee, with a hand on the head of the pet.
+emotes {
+  id: 6
+  name: "pet"
+  icon: 0xf1b0
+  says: "$0 pets their $1."
+  needs_pet: true
+  move {
+    keys {
+      at_ms: 550
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
+      turns { joint: RIGHT_ARM pitch: -41 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys {
+      at_ms: 950
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 8 }
+      turns { joint: RIGHT_ARM pitch: -55 }
+      turns { joint: RIGHT_FOREARM pitch: -14 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys {
+      at_ms: 1350
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
+      turns { joint: RIGHT_ARM pitch: -37 }
+      turns { joint: RIGHT_FOREARM pitch: -38 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys {
+      at_ms: 1750
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 8 }
+      turns { joint: RIGHT_ARM pitch: -55 }
+      turns { joint: RIGHT_FOREARM pitch: -14 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys {
+      at_ms: 2150
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
+      turns { joint: RIGHT_ARM pitch: -37 }
+      turns { joint: RIGHT_FOREARM pitch: -38 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys {
+      at_ms: 2550
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 8 }
+      turns { joint: RIGHT_ARM pitch: -55 }
+      turns { joint: RIGHT_FOREARM pitch: -14 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys {
+      at_ms: 2850
+      lift: -0.43
+      turns { joint: CHEST pitch: 20 yaw: 14 }
+      turns { joint: HEAD pitch: 12 yaw: -7 roll: 0 }
+      turns { joint: RIGHT_ARM pitch: -41 }
+      turns { joint: RIGHT_FOREARM pitch: -30 }
+      turns { joint: LEFT_ARM pitch: -30 }
+      turns { joint: LEFT_FOREARM pitch: -40 }
+      turns { joint: LEFT_LEG pitch: -88 }
+      turns { joint: LEFT_KNEE pitch: 88 }
+      turns { joint: RIGHT_LEG pitch: 4 }
+      turns { joint: RIGHT_KNEE pitch: 98 }
+    }
+    keys { at_ms: 3400 }
+  }
+}

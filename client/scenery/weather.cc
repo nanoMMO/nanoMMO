@@ -84,6 +84,7 @@ constexpr Swarm kSparksOffLava = {
 
 constexpr float kRelease = 1.0f;
 constexpr float kFlakeLife = 2.4f;
+constexpr float kHeartLife = 1.5f;
 // In seconds, how long one that gathers flies, and in meters, from how far.
 constexpr float kFlight = 0.9f;
 constexpr float kFlownIn = 1.6f;
@@ -313,6 +314,25 @@ void Facing(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
        color, glow);
 }
 
+void HeartShape(Vector3 at, float half, Vector3 right, Vector3 up,
+                Color color) {
+  constexpr int kSides = 20;
+  const auto rim = [&](int k) {
+    const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
+    const float x = std::pow(std::sin(turn), 3.0f);
+    const float y = (13.0f * std::cos(turn) - 5.0f * std::cos(2.0f * turn) -
+                     2.0f * std::cos(3.0f * turn) - std::cos(4.0f * turn)) /
+                    16.0f;
+    return Vector3Add(at, Vector3Add(Vector3Scale(right, half * x),
+                                     Vector3Scale(up, half * y)));
+  };
+  for (int k = 0; k < kSides; ++k) {
+    Corner(at, color, 1.0f);
+    Corner(rim(k), color, 1.0f);
+    Corner(rim(k + 1), color, 1.0f);
+  }
+}
+
 // Hexagon.
 void Flake(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
            float glow) {
@@ -455,6 +475,7 @@ void Weather::set_land(const Terrain& terrain, int land) {
   molten_ = sea.plate > 0.0f;
   plunges_.clear();
   bursts_.clear();
+  hearts_.clear();
 }
 
 void Weather::Scatter(Vector3 at, float radius, float height,
@@ -474,6 +495,11 @@ void Weather::Gather(Vector3 at, float radius, float height,
   bursts_.back().gathers = true;
 }
 
+void Weather::Heart(Vector3 at) {
+  hearts_.push_back(
+      {.at = at, .start = clock_, .seed = Hash(seed_, ++scattered_)});
+}
+
 void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
                      const Camera3D& camera) {
   clock_ += seconds;
@@ -481,6 +507,9 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   on_ = on;
   std::erase_if(bursts_, [this](const Burst& burst) {
     return clock_ - burst.start > kRelease + kFlakeLife;
+  });
+  std::erase_if(hearts_, [this](const Rising& heart) {
+    return clock_ - heart.start > kHeartLife;
   });
 
   // Rain soaks the ground over a minute or so, and the sun dries it slower.
@@ -1149,7 +1178,7 @@ void Weather::DrawMotes(const Camera3D& camera,
 
 void Weather::DrawFlakes(const Camera3D& camera,
                          const Atmosphere& atmosphere) const {
-  if (bursts_.empty() || flakes_.colors().empty()) {
+  if ((bursts_.empty() || flakes_.colors().empty()) && hearts_.empty()) {
     return;
   }
   const Vector3 forward =
@@ -1175,6 +1204,9 @@ void Weather::DrawFlakes(const Camera3D& camera,
   SetFloat(shader_, "added", 0.0f);
   rlBegin(RL_TRIANGLES);
   for (const Burst& burst : bursts_) {
+    if (flakes_.colors().empty()) {
+      break;
+    }
     const float age = clock_ - burst.start;
     const auto count = static_cast<uint32_t>(
         std::ceil(burst.share * static_cast<float>(flakes_.count())));
@@ -1248,11 +1280,40 @@ void Weather::DrawFlakes(const Camera3D& camera,
       }
     }
   }
+  DrawHearts(right, up, lit);
   rlEnd();
   EndBlendMode();
   EndShaderMode();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
+}
+
+void Weather::DrawHearts(Vector3 right, Vector3 up,
+                         const std::array<float, 3>& lit) const {
+  constexpr Color kRed{232, 62, 84, 255};
+  constexpr Color kOutline{58, 16, 34, 255};
+  // Meters.
+  constexpr float kHalf = 0.055f;
+  constexpr float kRises = 0.55f;
+  const auto lit_by = [&lit](Color color) {
+    return Shade({lit[0] * color.r / 255.0f, lit[1] * color.g / 255.0f,
+                  lit[2] * color.b / 255.0f},
+                 1.0f);
+  };
+  for (const Rising& heart : hearts_) {
+    const float age = clock_ - heart.start;
+    const float aside = 2.0f * Unit(Hash(heart.seed, 1)) - 1.0f;
+    const float swing = 0.03f * std::sin(5.0f * age + 6.0f * aside);
+    const Vector3 at = Vector3Add(
+        heart.at, Vector3Add(Vector3Scale(right, 0.14f * aside + swing),
+                             Vector3Scale(up, kRises * age / kHeartLife)));
+    const float grown =
+        std::min({age / 0.18f, (kHeartLife - age) / 0.35f, 1.0f});
+    const float half =
+        kHalf * (0.75f + 0.5f * Unit(Hash(heart.seed, 2))) * grown;
+    HeartShape(at, 1.28f * half, right, up, lit_by(kOutline));
+    HeartShape(at, half, right, up, lit_by(kRed));
+  }
 }
 
 }  // namespace nanommo

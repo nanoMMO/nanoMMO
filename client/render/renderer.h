@@ -318,6 +318,10 @@ class Renderer {
     float since = 0.0f;
     std::optional<float> left;
     Figure figure;
+    /// Radians that its owner has turned to it.
+    float turned = 0.0f;
+    /// Risen since its owner began to stroke it.
+    int hearts = 0;
   };
 
   void Dress(const Content& content);
@@ -392,6 +396,7 @@ class Renderer {
   /// The steps of Animate().
   void AnimateFigures(float seconds);
   void MovePets(float seconds);
+  void SendHearts(Pet& pet);
   /// The pet item that `owner` wears, or 0.
   uint32_t PetWornBy(const Figure& owner) const;
   /// Of the water at the owner or at the pet, whichever is deeper.

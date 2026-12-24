@@ -221,9 +221,14 @@ struct Figure {
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
   uint32_t stance = 0;
   uint32_t emote = 0;
+  /// Its emote is for its pet.
+  bool pets = false;
+  /// A pet under its owner's hand.
+  bool petted = false;
   /// What the figure held before `to`, if `from` is idle.
   uint32_t from_stance = 0;
   uint32_t from_emote = 0;
+  bool from_petted = false;
   /// Each is drawn where it is, and the body without it.
   std::vector<Loose> loose;
   /// A player that a monster swings at, and where until the hit, with y in
@@ -249,9 +254,14 @@ uint64_t Who(const Figure& figure);
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
 
-/// Moves a pet after its owner. Its strides run on the clock of the distance
-/// that it covers.
+/// Moves a pet after its owner, or to the hand of one who `pets`. Its strides
+/// run on the clock of the distance that it covers.
 void Heel(Figure& pet, const Figure& owner, float seconds);
+
+/// Turns an owner who `pets` to the pet, and back to the yaw of the server
+/// afterwards. Radians on top of that yaw, from `turned` in the last frame.
+float TurnToPet(const Figure& owner, const Figure& pet, float turned,
+                float seconds);
 
 /// Where a pet takes its place, behind its owner.
 Vector3 HeelOf(const Figure& owner);

@@ -39,6 +39,14 @@ constexpr float kPetBrakes = 20.0f;
 // More of them behind a mount, clear of its hind legs.
 constexpr float kPetBehindMount = 0.9f;
 
+// The place under the hand of an owner who pets it.
+constexpr float kPetInReach = 0.8f;
+constexpr float kPetTooNear = 0.12f;
+// Cosine of the angle to its owner.
+constexpr float kPetFaces = 0.95f;
+// Radians a second.
+constexpr float kTurnsToPet = 7.0f;
+
 // Meters above the swimming depth over which the swimming pose blends in.
 constexpr float kFloating = 0.15f;
 
@@ -116,6 +124,9 @@ void Handle(Figure& figure, bool hurt, const skills::Fishing& fishing,
       stow.Update(false, false, seconds);
     }
     return;
+  }
+  if (figure.pets) {
+    figure.stows[0].rest = figure.stows[1].rest = Stow::kRest;
   }
   const bool fishes = figure.fishing || Fishing(fishing, figure.to_skill);
   const bool fights = figure.to == protocol::MOTION_ATTACK ||
@@ -412,7 +423,9 @@ Vector3 HeelOf(const Figure& owner) {
 }
 
 void Heel(Figure& pet, const Figure& owner, float seconds) {
-  const float near = kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
+  const bool called = owner.pets && owner.to == protocol::MOTION_IDLE;
+  const float near =
+      called ? kPetInReach : kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
@@ -423,17 +436,23 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   }
   const float dx = owner.position.x - pet.position.x;
   const float dz = owner.position.z - pet.position.z;
-  const float behind = std::hypot(dx, dz) - near;
+  float behind = std::hypot(dx, dz) - near;
+  float way = std::atan2(dx, dz);
+  if (called && behind < -kPetTooNear) {
+    way += std::numbers::pi_v<float>;
+    behind = -behind;
+  }
   const float leads = owner.to == protocol::MOTION_RUN    ? kRunSpeed
                       : owner.to == protocol::MOTION_WALK ? kWalkSpeed
                                                           : 0.0f;
+  const float sets_off = called ? kPetTooNear : kPetSetOff - kPetNear;
   const bool waits =
-      leads == 0.0f &&
-      behind <= (pet.speed > 0.0f ? 0.05f : kPetSetOff - kPetNear);
+      leads == 0.0f && behind <= (pet.speed > 0.0f ? 0.05f : sets_off);
   float speed = 0.0f;
   if (!waits) {
+    const float slowest = called ? kWalkSpeed : kPetSlowest;
     speed = std::clamp(leads + kPetCatchesUp * behind,
-                       leads > 0.0f ? 0.0f : kPetSlowest, kPetFastest);
+                       leads > 0.0f ? 0.0f : slowest, kPetFastest);
   }
   pet.speed += std::clamp(speed - pet.speed, -kPetBrakes * seconds,
                           kPetSpeedsUp * seconds);
@@ -444,6 +463,8 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
             ? protocol::MOTION_RUN
             : protocol::MOTION_WALK;
   }
+  const bool petted = called && motion == protocol::MOTION_IDLE &&
+                      std::cos(way - pet.yaw) > kPetFaces;
   const auto clock = [&](protocol::Motion of) {
     return of == protocol::MOTION_RUN
                ? seconds * StrideRate(pet.speed, kRunSpeed)
@@ -453,27 +474,38 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   };
   pet.from_time += clock(pet.from);
   pet.to_time += clock(pet.to);
-  if (motion != pet.to) {
+  if (motion != pet.to || petted != pet.petted) {
     pet.from = pet.to;
     pet.from_time = pet.to_time;
+    pet.from_petted = pet.petted;
     pet.to = motion;
     pet.to_time = 0.0f;
+    pet.petted = petted;
     pet.blend = 0.0f;
   }
   pet.blend = std::min(pet.blend + seconds / Animator::kBlendTime, 1.0f);
+  if (called || (motion != protocol::MOTION_IDLE && behind > 0.0f)) {
+    pet.yaw = Turn(pet.yaw, way, Animator::kTurnRate * seconds);
+  }
   if (motion == protocol::MOTION_IDLE) {
     return;
   }
-  const float to_owner = std::atan2(dx, dz);
-  if (behind > 0.0f) {
-    pet.yaw = Turn(pet.yaw, to_owner, Animator::kTurnRate * seconds);
-  }
   // Along its body, and no closer than half the distance that it keeps.
-  const float step = std::min(
-      pet.speed * seconds * std::max(0.0f, std::cos(to_owner - pet.yaw)),
-      std::max(0.0f, behind + 0.5f * near));
+  const float step =
+      std::min(pet.speed * seconds * std::max(0.0f, std::cos(way - pet.yaw)),
+               std::max(0.0f, behind + 0.5f * near));
   pet.position.x += step * std::sin(pet.yaw);
   pet.position.z += step * std::cos(pet.yaw);
+}
+
+float TurnToPet(const Figure& owner, const Figure& pet, float turned,
+                float seconds) {
+  const bool pets = owner.pets && owner.to == protocol::MOTION_IDLE;
+  const float to_pet = std::atan2(pet.position.x - owner.position.x,
+                                  pet.position.z - owner.position.z);
+  // From the last turn, since a pet right behind its owner is as far to the
+  // left as to the right.
+  return Turn(turned, pets ? to_pet - owner.yaw : 0.0f, kTurnsToPet * seconds);
 }
 
 namespace {
@@ -728,6 +760,8 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
     const uint32_t emoted = figure.emote;
     const uint32_t held = figure.stance;
     figure.emote = player.emote();
+    const auto struck = content_.emotes.find(figure.emote);
+    figure.pets = struck != content_.emotes.end() && struck->second.needs_pet();
     figure.burning = Afflicted(player, protocol::AFFLICTION_BURNING);
     figure.fishing.reset();
     figure.stance = 0;

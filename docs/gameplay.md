@@ -703,6 +703,11 @@ website shop sells them at the same prices.
   has fallen behind, up to 8 m/s. It sets off once a player who stands still is 2.1 m away, and is back
   behind them at once from more than 15 m, as after a teleport. Behind a rider it keeps 0.9 m more, clear
   of the mount's hind legs.
+- `/pet` ([Emotes](#emotes)) calls the pet to 0.95 m from its player, who turns to it (`TurnToPet`),
+  kneels and strokes its head. The pet plays the idle of its rig of the kind `PETTED`
+  ([Idles](characters.md#idles)), and up to six small hearts rise over it. The server knows the emote
+  alone. The way of the pet and the turn of the player are up to the clients, which show the player at
+  the server's yaw again afterwards.
 - It trots with diagonal pairs of legs, and gallops from 2.7 m/s. Its rig is made for the slow walk of a
   monster, which would have the legs of a kitten at six times their pace beside a walking player.
   `KeepingUp` (`client/figures/strides.cc`) gives it longer strides in place of faster ones, by the
@@ -1057,7 +1062,7 @@ the older one over it, and a third line pushes the oldest out. The speaker sees 
 
 ### Emotes
 
-`/wave`, `/bow`, `/cheer`, `/dance` and `/sit` strike a pose, which the players nearby see, and they
+`/wave`, `/bow`, `/cheer`, `/dance`, `/sit` and `/pet` strike a pose, which the players nearby see, and they
 read a sentence such as "Adrian waves." in gray in the chat. The Skills tab lists them under its
 skills, each with its icon, and they go on the hotbar as skills do, by a drag, a double click or a
 tap, to be struck with a number key, a click or a finger anywhere.
@@ -1069,12 +1074,15 @@ tap, to be struck with a number key, a click or a finger anywhere.
 | `/cheer` | `$0 cheers!` | 1.8 s, with a jump and both arms up | With its move |
 | `/dance` | `$0 dances.` | 1.6 s, played round again (`LOOP`) | When the player moves |
 | `/sit` | `$0 sits down.` | Down over a second, then held (`HOLD`) | When the player moves |
+| `/pet` | `$0 pets their $1.` | 3.4 s on one knee, with a hand on the pet's head | With its move |
 
 - The emotes are entries in `data/emotes.txtpb`, whose schema is `Emotes` in `skills.proto`. An
   entry has an id, the command without its slash as `name`, the English sentence as `says` with `$0`
   for the name, a `move` with keys over the stance of the human rig as a skill has, and an `ending` of
   `ONCE`, `HOLD` or `LOOP`. `ParseEmotes` refuses a missing or shared name, an empty `says`, and a move
   without keys or going back in time. A new emote needs no code.
+- An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence. `World::Emote` refuses
+  it without one and on a mount.
 - The client finds the command among the emotes and sends its id as `emote` (47) in the input, once.
   `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
   walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players

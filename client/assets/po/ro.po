@@ -3354,6 +3354,14 @@ msgstr "Gestul acesta nu există."
 msgid "You can't, while you're using a skill."
 msgstr "Nu se poate în timpul unei abilități."
 
+#: server/world/world.cc
+msgid "You need a pet in your pet slot for that."
+msgstr "E nevoie de un companion purtat pentru asta."
+
+#: server/world/world.cc
+msgid "You can't, while you're riding."
+msgstr "Nu se poate în timpul călăritului."
+
 #: server/world/world.cc server/world/world_movement.cc
 msgid "You aren't playing."
 msgstr "Personajul nu e în joc."
@@ -3580,6 +3588,12 @@ msgstr "$0 dansează."
 #: data/emotes.txtpb
 msgid "$0 sits down."
 msgstr "$0 se așază."
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#. $1 is the name of their pet.
+#: data/emotes.txtpb
+msgid "$0 pets their $1."
+msgstr "$0 își mângâie companionul, $1."
 
 #. Where someone stands, after their name.
 #: data/npcs.txtpb

@@ -2125,6 +2125,88 @@ rigs {
     }
   }
   idles {
+    name: "be petted"
+    kind: PETTED
+    weight: 1
+    move {
+      keys {}
+      keys {
+        at_ms: 550
+        turns { joint: HIPS pitch: -42 }
+        turns { joint: SPINE pitch: 6 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 8 roll: 0 }
+        turns { joint: HEAD pitch: 16 roll: 0 }
+        turns { bone: "Tail1" pitch: 62 }
+        turns { bone: "Tail2" pitch: -10 yaw: 30 }
+        turns { bone: "Tail3" yaw: 30 }
+        turns { bone: "Tail4" yaw: 30 }
+        lift: -0.185 ahead: 0.055
+      }
+      keys {
+        at_ms: 950
+        turns { joint: HIPS pitch: -42 }
+        turns { joint: SPINE pitch: 6 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 8 roll: 9 }
+        turns { joint: HEAD pitch: -4 roll: 18 }
+        turns { bone: "Tail1" pitch: 62 }
+        turns { bone: "Tail2" pitch: -10 yaw: -20 }
+        turns { bone: "Tail3" yaw: -20 }
+        turns { bone: "Tail4" yaw: -20 }
+        lift: -0.185 ahead: 0.055
+      }
+      keys {
+        at_ms: 1350
+        turns { joint: HIPS pitch: -42 }
+        turns { joint: SPINE pitch: 6 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 8 roll: -7 }
+        turns { joint: HEAD pitch: 8 roll: -14 }
+        turns { bone: "Tail1" pitch: 62 }
+        turns { bone: "Tail2" pitch: -10 yaw: 30 }
+        turns { bone: "Tail3" yaw: 30 }
+        turns { bone: "Tail4" yaw: 30 }
+        lift: -0.185 ahead: 0.055
+      }
+      keys {
+        at_ms: 1750
+        turns { joint: HIPS pitch: -42 }
+        turns { joint: SPINE pitch: 6 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 8 roll: 9 }
+        turns { joint: HEAD pitch: -6 roll: 18 }
+        turns { bone: "Tail1" pitch: 62 }
+        turns { bone: "Tail2" pitch: -10 yaw: -20 }
+        turns { bone: "Tail3" yaw: -20 }
+        turns { bone: "Tail4" yaw: -20 }
+        lift: -0.185 ahead: 0.055
+      }
+      keys {
+        at_ms: 2150
+        turns { joint: HIPS pitch: -42 }
+        turns { joint: SPINE pitch: 6 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 8 roll: -5 }
+        turns { joint: HEAD pitch: 8 roll: -10 }
+        turns { bone: "Tail1" pitch: 62 }
+        turns { bone: "Tail2" pitch: -10 yaw: 25 }
+        turns { bone: "Tail3" yaw: 25 }
+        turns { bone: "Tail4" yaw: 25 }
+        lift: -0.185 ahead: 0.055
+      }
+      keys { at_ms: 2700 }
+      tracks {
+        joint: "LeftHindFoot"
+        mirrored: true
+        places { at_ms: 150 }
+        places { at_ms: 500 at { x: 0.015 z: 0.12 } yaw: 14 arc: 0.02 }
+        places { at_ms: 2250 at { x: 0.015 z: 0.12 } yaw: 14 }
+        places { at_ms: 2600 arc: 0.02 }
+      }
+    }
+  }
+  idles {
     name: "lick a paw"
     weight: 5
     either_side: true
@@ -3518,6 +3600,113 @@ rigs {
         mirrored: true
         places { at_ms: 250 }
         places { at_ms: 750 at { x: 0.03 z: 0.19 } yaw: 16 arc: 0.03 }
+      }
+    }
+  }
+  idles {
+    name: "be petted"
+    kind: PETTED
+    weight: 1
+    move {
+      keys {}
+      keys {
+        at_ms: 550
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: 0 }
+        turns { joint: HEAD pitch: 14 roll: 0 }
+        turns { bone: "Tail1" pitch: 44 yaw: 28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 750
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: 4 }
+        turns { joint: HEAD pitch: 8 roll: 8 }
+        turns { bone: "Tail1" pitch: 44 yaw: -28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 950
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: 8 }
+        turns { joint: HEAD pitch: -2 roll: 16 }
+        turns { bone: "Tail1" pitch: 44 yaw: 28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 1150
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: 4 }
+        turns { joint: HEAD pitch: 2 roll: 8 }
+        turns { bone: "Tail1" pitch: 44 yaw: -28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 1350
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: -3 }
+        turns { joint: HEAD pitch: 6 roll: -6 }
+        turns { bone: "Tail1" pitch: 44 yaw: 28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 1550
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: -7 }
+        turns { joint: HEAD pitch: 2 roll: -14 }
+        turns { bone: "Tail1" pitch: 44 yaw: -28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 1750
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: -2 }
+        turns { joint: HEAD pitch: -2 roll: -4 }
+        turns { bone: "Tail1" pitch: 44 yaw: 28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 1950
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: 4 }
+        turns { joint: HEAD pitch: 2 roll: 8 }
+        turns { bone: "Tail1" pitch: 44 yaw: -28 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys {
+        at_ms: 2150
+        turns { joint: HIPS pitch: -38 }
+        turns { joint: SPINE pitch: 2 }
+        turns { joint: CHEST pitch: 8 }
+        turns { bone: "Neck" pitch: 10 roll: 2 }
+        turns { joint: HEAD pitch: 10 roll: 4 }
+        turns { bone: "Tail1" pitch: 44 yaw: 20 }
+        lift: -0.28 ahead: 0.07
+      }
+      keys { at_ms: 2700 }
+      tracks {
+        joint: "LeftHindFoot"
+        mirrored: true
+        places { at_ms: 150 }
+        places { at_ms: 500 at { x: 0.03 z: 0.19 } yaw: 16 arc: 0.03 }
+        places { at_ms: 2250 at { x: 0.03 z: 0.19 } yaw: 16 }
+        places { at_ms: 2600 arc: 0.03 }
       }
     }
   }
@@ -6224,6 +6413,70 @@ rigs {
         places { at_ms: 300 }
         places { at_ms: 1000 at { x: 0.1 z: 0.08 } yaw: 16 arc: 0.04 }
       }
+    }
+  }
+  idles {
+    name: "be petted"
+    kind: PETTED
+    weight: 1
+    move {
+      keys {}
+      keys {
+        at_ms: 550
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: 20 roll: 0 }
+        turns { joint: HEAD pitch: -6 roll: 0 }
+        turns { bone: "Tail1" yaw: 10 }
+        turns { bone: "Tail2" yaw: 10 }
+        turns { bone: "Tail3" yaw: 10 }
+        lift: -0.2
+      }
+      keys {
+        at_ms: 950
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: 14 roll: 10 }
+        turns { joint: HEAD pitch: -14 roll: 20 }
+        turns { bone: "Tail1" yaw: -14 }
+        turns { bone: "Tail2" yaw: -14 }
+        turns { bone: "Tail3" yaw: -14 }
+        lift: -0.2
+      }
+      keys {
+        at_ms: 1350
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: 20 roll: -6 }
+        turns { joint: HEAD pitch: -6 roll: -12 }
+        turns { bone: "Tail1" yaw: 14 }
+        turns { bone: "Tail2" yaw: 14 }
+        turns { bone: "Tail3" yaw: 14 }
+        lift: -0.2
+      }
+      keys {
+        at_ms: 1750
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: 14 roll: 10 }
+        turns { joint: HEAD pitch: -14 roll: 20 }
+        turns { bone: "Tail1" yaw: -14 }
+        turns { bone: "Tail2" yaw: -14 }
+        turns { bone: "Tail3" yaw: -14 }
+        lift: -0.2
+      }
+      keys {
+        at_ms: 2150
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 5 }
+        turns { bone: "Neck" pitch: 20 roll: -3 }
+        turns { joint: HEAD pitch: -8 roll: -6 }
+        turns { bone: "Tail1" yaw: 10 }
+        turns { bone: "Tail2" yaw: 10 }
+        turns { bone: "Tail3" yaw: 10 }
+        lift: -0.2
+      }
+      keys { at_ms: 2700 }
     }
   }
   idles {
