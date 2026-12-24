@@ -77,6 +77,10 @@ a joint the rig lacks.
   Its color fades to a `shade` at the root, and a `line` in the color `edge` is on the edge that shows. A row with
   `cover` has shorter feathers with an upper side alone, and lies on the row below it. The outline of a sheet or a
   feather takes the ink of the look, and the inside of it keeps to its own lines.
+- A skull (`client/figures/skull.cc`) has a cranium that narrows at the temples, sockets and a nose cut into the bone,
+  cheekbones, two rows of teeth and a jaw. The bone is a distance field that surface nets mesh once
+  (`client/figures/contour.cc`, which the bodies use too), and the `size` of the part scales it. All skeletons have
+  one.
 - Body parts are white, tinted by the skin, and heads have no face. The file lists skins, hair colours and
   hairstyles (Short to Bald), one of each chosen when
   [making a character](gameplay.md#making-a-character).
@@ -263,8 +267,8 @@ height that the server knows stays the same.
 - The silhouettes are drawn after the sea from the matrices that the figures were drawn with. Their vertices
   keep their places on the screen and take the depth of the surface, which has a bridge or a bank before the
   water hide them. They blend by the lesser of two colors (`RL_MIN`), and overlapping limbs keep one tone.
-- A pet paddles after its owner with its nose up. A mount levels its back as the water rises and swims from
-  a depth of 0.8 m, which keeps its head and back out of the water until its rider gets off at 1.3 m.
+- A mount levels its back as the water rises and swims from a depth of 0.8 m, which keeps its head and back
+  out of the water until its rider gets off at 1.3 m.
 - A cloak lies on the surface behind a swimmer, and streams along the body of a diver.
 
 #### The view from under the water

@@ -352,6 +352,7 @@ struct FlightRules {
   float thins = 1.0f;
   float over_town = 0.0f;
   float town_slope = 1.0f;
+  float wades = 0.0f;
 };
 
 /// See Dash in common/content/world.proto. Meters and seconds.

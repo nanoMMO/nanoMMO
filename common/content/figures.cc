@@ -120,10 +120,12 @@ absl::Status CheckPart(const figures::Part& part) {
       }
       return absl::OkStatus();
     case figures::Part::SHAPE_BALL:
+    case figures::Part::SHAPE_SKULL:
       if (part.size().x() <= 0.0f || part.size().y() <= 0.0f ||
           part.size().z() <= 0.0f) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("a ball on the ", bone, " needs a size each way"));
+        return absl::InvalidArgumentError(absl::StrCat(
+            part.shape() == figures::Part::SHAPE_BALL ? "a ball" : "a skull",
+            " on the ", bone, " needs a size each way"));
       }
       return absl::OkStatus();
     case figures::Part::SHAPE_SHELL:

@@ -89,8 +89,6 @@ constexpr float kDip = 0.12f;
 // Fog distance multiplier in the reflection.
 constexpr float kMistier = 0.7f;
 
-// Meters of a swimming pet under the surface.
-constexpr float kPetAfloat = 0.18f;
 // Radians, of an animal that swims.
 constexpr float kNoseUp = 0.2f;
 // Depth in meters from which a mount swims, which keeps its head and its back
@@ -1296,7 +1294,8 @@ void Renderer::MovePets(float seconds) {
     Pet pet = known ? std::move(was->second) : Pet{};
     const bool flies =
         owner.leap.aloft && (pet.item == 0 || owner.leap.wings > kCarried);
-    const uint32_t item = flies ? 0 : PetWornBy(owner);
+    const bool stays = !flies && PetWades(pet.item != 0, DepthBy(owner, pet));
+    const uint32_t item = stays ? PetWornBy(owner) : 0;
     const auto petals = [this, &pet, &owner](bool gather) {
       if (Vector3Distance(pet.figure.position, camera_.target) >= kNearBy) {
         return;
@@ -1339,13 +1338,19 @@ void Renderer::MovePets(float seconds) {
   pets_ = std::move(pets);
 }
 
-void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
-  const auto swims = [this, &owner](const Figure& swimmer) {
-    return terrain_ && terrain_->Depth({.x = swimmer.position.x,
-                                        .z = swimmer.position.z,
-                                        .storey = owner.storey}) > kPetAfloat;
+float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {
+  if (!terrain_) {
+    return 0.0f;
+  }
+  const auto depth = [this, &owner](Vector3 at) {
+    return terrain_->Depth({.x = at.x, .z = at.z, .storey = owner.storey});
   };
-  Heel(pet, owner, seconds, swims(pet));
+  return std::max(depth(owner.position),
+                  depth(pet.item != 0 ? pet.figure.position : HeelOf(owner)));
+}
+
+void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
+  Heel(pet, owner, seconds);
   pet.position.y = owner.position.y;
   if (terrain_ && (owner.riding || owner.elevation > 0.0f ||
                    owner.position.y <= terrain_->HeightUnder(owner.position.x,
@@ -1355,16 +1360,7 @@ void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
     pet.position.y =
         terrain_->HeightUnder(pet.position.x, owner.position.y, pet.position.z);
   }
-  pet.slope = 0.0f;
-  if (terrain_ && swims(pet)) {
-    const Vector3& at = pet.position;
-    pet.position.y =
-        Terrain::kSeaLevel - kPetAfloat +
-        WaterAt(*terrain_, LookOf(land_).sea, at.x, at.z, clock_).y;
-    pet.slope = kNoseUp;
-  } else {
-    pet.position.y += HopAfter(owner.leap);
-  }
+  pet.position.y += HopAfter(owner.leap);
 }
 
 void Renderer::ComeAndGo(float seconds) {

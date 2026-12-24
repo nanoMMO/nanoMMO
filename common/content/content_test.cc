@@ -432,6 +432,14 @@ TEST(Content, RefusesFiguresThatDontAddUp) {
                 .status()
                 .message(),
             "a ball on the Head needs a size each way");
+  EXPECT_TRUE(nanommo::ParseFigures("body { shape: SHAPE_SKULL bone: \"Head\" "
+                                    "size { x: 0.1 y: 0.1 z: 0.1 } }")
+                  .ok());
+  EXPECT_EQ(nanommo::ParseFigures("body { shape: SHAPE_SKULL bone: \"Head\" "
+                                  "size { x: 0.1 y: 0.1 } }")
+                .status()
+                .code(),
+            absl::StatusCode::kInvalidArgument);
   EXPECT_TRUE(nanommo::ParseFigures("hairs { parts { shape: SHAPE_BALL "
                                     "bone: \"Head\" size { x: 0.2 y: 0.1 "
                                     "z: 0.2 } } }")

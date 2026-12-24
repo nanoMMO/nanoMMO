@@ -308,7 +308,7 @@ class Renderer {
 
  private:
   /// The pet of a player, or 0 as `item` for one without. It takes the times of
-  /// a mount, see Saddled, and stays on the ground while its owner flies.
+  /// a mount, see Saddled, and is away while its owner flies or swims.
   struct Pet {
     uint32_t item = 0;
     float since = 0.0f;
@@ -377,7 +377,8 @@ class Renderer {
   void MovePets(float seconds);
   /// The pet item that `owner` wears, or 0.
   uint32_t PetWornBy(const Figure& owner) const;
-  /// Moves a pet after its owner, on the ground or on the water.
+  /// Of the water at the owner or at the pet, whichever is deeper.
+  float DepthBy(const Figure& owner, const Pet& pet) const;
   void Follow(Figure& pet, const Figure& owner, float seconds) const;
   /// Figures in arriving_, leaving_ and swallowed_.
   void ComeAndGo(float seconds);

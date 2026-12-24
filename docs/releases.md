@@ -21,7 +21,9 @@ it when major and minor match the servers' (`Compatible`). Other versions are re
 that names the version to get, and a client from before versions, which sends none, is told it is
 too old. The error is English, in the `error` field of `LoginReply`, which all clients read, and from
 0.96.0 also a sentence in `why`, which clients of 0.96.0 or later show in their player's language. A
-deploy that changes the minor version therefore refuses older clients at their next login.
+deploy that changes the minor version therefore refuses older clients at their next login. The reply has the
+version of the servers too, which newer clients show with the way to the newest client
+([Accounts](accounts.md)).
 
 ## Releases
 
