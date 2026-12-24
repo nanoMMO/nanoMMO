@@ -25,6 +25,7 @@
 #include "asio/ssl/context.hpp"
 #include "asio/steady_timer.hpp"
 
+#include "common/content/campus.h"
 #include "common/content/content.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
@@ -309,6 +310,8 @@ class Server {
   /// Minutes in the last countdown announcement.
   int64_t told_ = 0;
   std::chrono::steady_clock::time_point window_read_;
+  /// Redis's last answer, kept while it's unreachable.
+  Opening called_;
   bool warned_ = false;
   std::optional<protocol::WorldListing> home_;
   std::set<std::string> game_masters_;

@@ -1826,18 +1826,18 @@ void Server::ReadWindow() {
     return;
   }
   window_read_ = now;
-  // The schedule still applies if Redis is unreachable.
   int64_t called_fights = 0;
-  const absl::StatusOr<int64_t> called =
-      battles_->Called(name_, &called_fights);
-  if (!called.ok()) {
+  if (const absl::StatusOr<int64_t> called =
+          battles_->Called(name_, &called_fights);
+      called.ok()) {
+    called_ = {.fights = called_fights, .closes = *called};
+  } else {
     std::cerr << "couldn't read whether Campus Martius was called open: "
               << called.status() << "\n";
   }
   const int64_t unix_now = UnixMs() / 1000;
   const std::optional<Opening> window =
-      OpeningAt(copies_.content().campus, unix_now,
-                {.fights = called_fights, .closes = called.value_or(0)});
+      OpeningAt(copies_.content().campus, unix_now, called_);
   const std::optional<int64_t> closes =
       window ? std::optional<int64_t>(window->closes) : std::nullopt;
   if (closes != closes_) {

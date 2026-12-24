@@ -942,6 +942,23 @@ TEST_F(ServerTest, EachOpeningStartsTheFieldAgain) {
   EXPECT_EQ(BossOf(bob, 1), nullptr);
 }
 
+TEST_F(ServerTest, ACalledBattleStaysOpenThroughAFailedRead) {
+  const nanommo::Content content = Standards();
+  nanommo::Battles battles(*redis_);
+  ASSERT_TRUE(battles.Call(world_, Now() + 600).ok());
+  const std::unique_ptr<nanommo::Server> campus = Start(content, &battles);
+  ASSERT_TRUE(RunUntil([&] { return campus->closes() > 0; }));
+  const int64_t closes = campus->closes();
+
+  ASSERT_TRUE(redis_->Command({"SET", "campus:" + world_, "soon"}).ok());
+  ASSERT_FALSE(battles.Called(world_).ok());
+  EXPECT_FALSE(RunUntil([&] { return campus->closes() != closes; },
+                        std::chrono::milliseconds(2500)));
+
+  ASSERT_TRUE(redis_->Command({"DEL", "campus:" + world_}).ok());
+  EXPECT_TRUE(RunUntil([&] { return campus->closes() == 0; }));
+}
+
 nanommo::Content Towers() {
   nanommo::Content content = Standards();
   content.campus.clear_points();
