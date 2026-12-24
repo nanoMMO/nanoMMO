@@ -436,33 +436,13 @@ void Bot::Wander() {
   looks_ = false;
   hunting_ = 0;
   enemy_ = 0;
-  std::optional<protocol::GuildAction> action;
-  if (asked_in_) {
-    asked_in_ = false;
-    action.emplace().set_accept(true);
-  } else if (!asked_to_war_.empty()) {
-    if (guild_.rank() == protocol::RANK_LEADER) {
-      action.emplace().set_war(asked_to_war_);
-    }
-    asked_to_war_.clear();
-  } else if (side_) {
-    action = Enlist(*side_, guild_, recruit_);
-  }
-  if (action) {
-    protocol::Input keys = keys_;
-    *keys.mutable_guild() = *action;
-    Send(keys);
-  }
-  if (dead_) {
-    if (can_respawn_) {
+  AnswerGuild();
+  if (dead_ || still_) {
+    if (dead_ && can_respawn_) {
       protocol::Input respawn;
       respawn.set_respawn(true);
       Send(respawn);
     }
-    WanderIn(std::chrono::seconds(1));
-    return;
-  }
-  if (still_) {
     WanderIn(std::chrono::seconds(1));
     return;
   }
@@ -486,20 +466,52 @@ void Bot::Wander() {
     Stroll();
     return;
   }
-  // Charge once the side is complete, or after kMuster if some can't log in.
-  if (side_ && !charged_) {
-    const auto now = std::chrono::steady_clock::now();
-    const bool in = guild_.name() == side_->guild;
-    if (in && !joined_) {
-      joined_ = now;
+  if (Fight()) {
+    return;
+  }
+  Plan();
+  GoOn();
+}
+
+void Bot::AnswerGuild() {
+  std::optional<protocol::GuildAction> action;
+  if (asked_in_) {
+    asked_in_ = false;
+    action.emplace().set_accept(true);
+  } else if (!asked_to_war_.empty()) {
+    if (guild_.rank() == protocol::RANK_LEADER) {
+      action.emplace().set_war(asked_to_war_);
     }
-    charged_ = (in && guild_.members_size() >= side_->size) ||
-               (joined_ && now - *joined_ >= kMuster);
+    asked_to_war_.clear();
+  } else if (side_) {
+    action = Enlist(*side_, guild_, recruit_);
+  }
+  if (action) {
+    protocol::Input keys = keys_;
+    *keys.mutable_guild() = *action;
+    Send(keys);
+  }
+}
+
+bool Bot::Charges(const Side& side) {
+  const auto now = std::chrono::steady_clock::now();
+  const bool in = guild_.name() == side.guild;
+  if (in && !joined_) {
+    joined_ = now;
+  }
+  return (in && guild_.members_size() >= side.size) ||
+         (joined_ && now - *joined_ >= kMuster);
+}
+
+bool Bot::Fight() {
+  if (side_ && !charged_) {
+    const Side& side = *side_;
+    charged_ = Charges(side);
     if (!charged_) {
-      Trip camp{.to_x = side_->camp_x, .to_z = side_->camp_z, .there = 1.0f};
+      Trip camp{.to_x = side.camp_x, .to_z = side.camp_z, .there = 1.0f};
       Send(Travel(camp, x_, z_).value_or(protocol::Input()));
       WanderIn(std::chrono::seconds(1));
-      return;
+      return true;
     }
   }
   if (side_ && guild_.name() == side_->guild) {
@@ -508,46 +520,64 @@ void Bot::Wander() {
   const bool fighting = campus_ && Lands()[land_].battle;
   if (fighting && parts_.battle().lobby() > 0) {
     WalkTheLobby();
-    return;
+    return true;
   }
+  protocol::Input attack;
+  attack.set_attack(true);
   if (fighting) {
     const protocol::World seen = parts_.world();
     const uint32_t faction = FactionOf(seen);
     enemy_ =
         Defends(number_) ? NearestRival(faction, seen, x_, z_, kDefend) : 0;
-    if (const uint32_t boss =
-            Objective(content_, faction, seen, number_, x_, z_);
-        enemy_ == 0 && boss != 0) {
-      trip_.reset();
-      errand_.reset();
-      protocol::Input attack;
-      attack.set_attack(true);
+    const uint32_t boss = Objective(content_, faction, seen, number_, x_, z_);
+    if (enemy_ == 0 && boss != 0) {
       attack.set_target(boss);
-      Send(attack);
-      WanderIn(std::chrono::seconds(1));
-      return;
-    }
-    if (enemy_ == 0) {
+    } else if (enemy_ == 0) {
       enemy_ = NearestRival(faction, seen, x_, z_);
     }
   }
   if (enemy_ != 0) {
+    attack.set_target_player(enemy_);
+  }
+  if (enemy_ != 0 || attack.target() != 0) {
     trip_.reset();
     errand_.reset();
-    protocol::Input attack;
-    attack.set_attack(true);
-    attack.set_target_player(enemy_);
     Send(attack);
     WanderIn(std::chrono::seconds(1));
-    return;
+    return true;
   }
-  // The charges from the three bases meet in the middle.
   if (fighting) {
+    // The charges from the three bases meet in the middle.
     Trip middle{.to_x = 0.0f, .to_z = 0.0f};
     Send(Travel(middle, x_, z_).value_or(RandomDirection(random_)));
     WanderIn(std::chrono::seconds(1));
-    return;
+    return true;
   }
+  return false;
+}
+
+std::optional<Errand> Bot::ChooseErrand() {
+  const protocol::World seen = parts_.world();
+  const int land = static_cast<int>(land_);
+  std::optional<Errand> errand;
+  if (!swore_ && !Sworn(seen)) {
+    errand = Oath(content_, faction_, seen, land);
+  }
+  if (!errand && campus_) {
+    errand = March(content_, seen, land);
+  }
+  if (!errand) {
+    if (const std::optional<Place> loot =
+            gathering_.Next(you_, {.x = x_, .z = z_, .storey = storey_})) {
+      errand =
+          Errand{.kind = Errand::Kind::kGather, .x = loot->x, .z = loot->z};
+    }
+  }
+  return errand ? errand
+                : NextErrand(content_, quests_, seen, x_, z_, random_());
+}
+
+void Bot::Plan() {
   // A march comes before quests and rests.
   if (marches() && (!errand_ || errand_->kind != Errand::Kind::kMarch) &&
       March(content_, parts_.world(), static_cast<int>(land_))) {
@@ -555,109 +585,45 @@ void Bot::Wander() {
     errand_.reset();
     stay_ = 0;
   }
-  if (!trip_ && stay_ == 0) {
-    const protocol::World seen = parts_.world();
-    errand_ = !swore_ && !Sworn(seen)
-                  ? Oath(content_, faction_, seen, static_cast<int>(land_))
-                  : std::nullopt;
-    if (!errand_ && campus_) {
-      errand_ = March(content_, seen, static_cast<int>(land_));
-    }
-    if (!errand_) {
-      if (const std::optional<Place> loot =
-              gathering_.Next(you_, {.x = x_, .z = z_, .storey = storey_})) {
-        errand_ =
-            Errand{.kind = Errand::Kind::kGather, .x = loot->x, .z = loot->z};
-      }
-    }
-    if (!errand_) {
-      errand_ = NextErrand(content_, quests_, seen, x_, z_, random_());
-    }
-    if (errand_) {
-      trip_ = Trip{.to_x = errand_->x,
-                   .to_z = errand_->z,
-                   .there = errand_->kind == Errand::Kind::kHunt     ? kSwing
-                            : errand_->kind == Errand::Kind::kGather ? kBeside
-                                                                     : kTalk};
-    }
+  if (trip_ || stay_ != 0) {
+    return;
   }
-  if (!trip_ && stay_ == 0) {
-    asking_ =
-        storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
-    trip_ =
-        asking_ ? Trip{.to_x = storyteller_->drawn_x(),
-                       .to_z = storyteller_->drawn_z()}
-        : stroll_
-            ? NearTrip(random_, kHuntReach)
-            : RandomTrip(random_, RandomGate(random_, static_cast<int>(land_)));
+  errand_ = ChooseErrand();
+  if (errand_) {
+    trip_ = Trip{.to_x = errand_->x,
+                 .to_z = errand_->z,
+                 .there = errand_->kind == Errand::Kind::kHunt     ? kSwing
+                          : errand_->kind == Errand::Kind::kGather ? kBeside
+                                                                   : kTalk};
+    return;
   }
+  asking_ = storyteller_ && std::bernoulli_distribution(kAskForAStory)(random_);
+  trip_ = asking_   ? Trip{.to_x = storyteller_->drawn_x(),
+                           .to_z = storyteller_->drawn_z()}
+          : stroll_ ? NearTrip(random_, kHuntReach)
+                    : RandomTrip(random_,
+                                 RandomGate(random_, static_cast<int>(land_)));
+}
+
+void Bot::GoOn() {
   std::optional<protocol::Input> input;
-  std::string say;
-  std::optional<protocol::Talk> talk;
-  std::optional<uint32_t> through;
   if (trip_) {
     input = Travel(*trip_, x_, z_);
     if (!input && errand_) {
       // Travel also ends when stuck, at the sea or a lake.
       if (std::hypot(trip_->to_x - x_, trip_->to_z - z_) < trip_->there) {
-        input.emplace();
-        if (errand_->kind == Errand::Kind::kHunt) {
-          input->set_attack(true);
-          // Attack the chosen monster, not the nearest.
-          input->set_target(errand_->monster);
-          hunting_ = errand_->monster;
-          UseASkill(*input);
-        } else if (errand_->kind == Errand::Kind::kTake) {
-          *input->mutable_take() = errand_->quest;
-        } else if (errand_->kind == Errand::Kind::kHear) {
-          *input->mutable_hear() = errand_->quest;
-        } else if (errand_->kind == Errand::Kind::kSwear) {
-          // The herald may have come into view on the way.
-          const std::optional<Errand> oath =
-              errand_->herald != 0 ? errand_
-                                   : Oath(content_, faction_, parts_.world(),
-                                          static_cast<int>(land_));
-          if (oath && oath->herald != 0) {
-            input->set_enlist(oath->herald);
-          }
-          swore_ = true;
-        } else if (errand_->kind == Errand::Kind::kGather) {
-          // Tick() asks for it.
-          input->Clear();
-        } else if (errand_->kind == Errand::Kind::kMarch) {
-          const std::optional<Errand> march =
-              errand_->herald != 0
-                  ? errand_
-                  : March(content_, parts_.world(), static_cast<int>(land_));
-          if (march && march->herald != 0) {
-            input->set_march(march->herald);
-          }
-        } else {
-          *input->mutable_turn_in() = errand_->quest;
-        }
+        input = DoErrand(*errand_);
       } else {
         stay_ = std::uniform_int_distribution<int>(5, 15)(random_);
       }
       trip_.reset();
       errand_.reset();
     } else if (!input) {
-      through = trip_->through;
-      trip_.reset();
-      stay_ = std::uniform_int_distribution<int>(5, 15)(random_);
-      if (asking_ && storyteller_) {
-        asking_ = false;
-        talk.emplace();
-        talk->set_npc(storyteller_->id());
-        talk->set_words(RandomWords(random_));
-      } else if (std::bernoulli_distribution(0.25)(random_)) {
-        say = kLines[std::uniform_int_distribution<std::size_t>(
-            0, kLines.size() - 1)(random_)];
-      }
+      input = Rest(trip_->through);
     }
   }
   if (!input) {
-    --stay_;
-    input = RandomDirection(random_);
+    input = StandAbout();
   }
   // Generates saves and bag updates on the servers.
   const auto now = std::chrono::steady_clock::now();
@@ -669,15 +635,84 @@ void Bot::Wander() {
       drank_ = now;
     }
   }
-  input->set_say(say);
-  if (through) {
-    input->set_through(*through);
-  }
-  if (talk) {
-    *input->mutable_talk() = *talk;
-  }
   Send(*input);
   WanderIn(trip_ ? std::chrono::seconds(1) : RandomHold(random_));
+}
+
+protocol::Input Bot::DoErrand(const Errand& errand) {
+  protocol::Input input;
+  switch (errand.kind) {
+    case Errand::Kind::kHunt:
+      input.set_attack(true);
+      // Attack the chosen monster, not the nearest.
+      input.set_target(errand.monster);
+      hunting_ = errand.monster;
+      UseASkill(input);
+      break;
+    case Errand::Kind::kTake:
+      *input.mutable_take() = errand.quest;
+      break;
+    case Errand::Kind::kHear:
+      *input.mutable_hear() = errand.quest;
+      break;
+    case Errand::Kind::kSwear:
+      // The herald may have come into view on the way.
+      if (const std::optional<Errand> oath =
+              errand.herald != 0 ? errand
+                                 : Oath(content_, faction_, parts_.world(),
+                                        static_cast<int>(land_));
+          oath && oath->herald != 0) {
+        input.set_enlist(oath->herald);
+      }
+      swore_ = true;
+      break;
+    case Errand::Kind::kMarch:
+      if (const std::optional<Errand> march =
+              errand.herald != 0
+                  ? errand
+                  : March(content_, parts_.world(), static_cast<int>(land_));
+          march && march->herald != 0) {
+        input.set_march(march->herald);
+      }
+      break;
+    case Errand::Kind::kGather:
+      // Tick() asks for it.
+      break;
+    case Errand::Kind::kTurnIn:
+      *input.mutable_turn_in() = errand.quest;
+      break;
+  }
+  return input;
+}
+
+protocol::Input Bot::Rest(std::optional<uint32_t> through) {
+  trip_.reset();
+  stay_ = std::uniform_int_distribution<int>(5, 15)(random_);
+  std::string say;
+  std::optional<protocol::Talk> talk;
+  if (asking_ && storyteller_) {
+    asking_ = false;
+    talk.emplace();
+    talk->set_npc(storyteller_->id());
+    talk->set_words(RandomWords(random_));
+  } else if (std::bernoulli_distribution(0.25)(random_)) {
+    say = kLines[std::uniform_int_distribution<std::size_t>(
+        0, kLines.size() - 1)(random_)];
+  }
+  protocol::Input input = StandAbout();
+  input.set_say(say);
+  if (through) {
+    input.set_through(*through);
+  }
+  if (talk) {
+    *input.mutable_talk() = *talk;
+  }
+  return input;
+}
+
+protocol::Input Bot::StandAbout() {
+  --stay_;
+  return RandomDirection(random_);
 }
 
 void Bot::UseASkill(protocol::Input& input) {

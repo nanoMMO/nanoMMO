@@ -127,7 +127,24 @@ class Bot {
   void HelloOverUdp();
   void ReceiveOverUdp();
   void Receive(std::string_view bytes);
+  /// Decides what to do until the next call.
   void Wander();
+  /// Answers an invitation or a proposed war, or signs up for one.
+  void AnswerGuild();
+  /// Goes to a guild war or a battle of the factions. False without one.
+  bool Fight();
+  /// Once the side is complete, or after kMuster if some can't log in.
+  bool Charges(const Side& side);
+  /// Sets the trip, with the errand at its end, unless there is one already.
+  void Plan();
+  std::optional<Errand> ChooseErrand();
+  /// Sends the next input of the trip or of the rest after it.
+  void GoOn();
+  /// The input at the end of an errand's trip.
+  protocol::Input DoErrand(const Errand& errand);
+  /// Ends a trip, with a word to the storyteller or to the chat at times.
+  protocol::Input Rest(std::optional<uint32_t> through);
+  protocol::Input StandAbout();
   void WalkTheLobby();
   void Stroll();
   void GoToWar(const protocol::World& seen);
