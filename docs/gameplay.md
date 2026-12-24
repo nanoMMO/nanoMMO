@@ -699,6 +699,13 @@ website shop sells them at the same prices.
 - In water a pet floats at the surface, and waits there over a diver.
 - A pet sets off with its player in their gait, stands within 1.1 m of them, walks up once they're
   2 m away, runs from 5 m, and is back behind them at once from more than 15 m, as after a teleport.
+  Behind a rider it keeps 0.9 m more, clear of the mount's hind legs.
+- A pet can't fly. When its player takes off, it crumbles into petals where it stands, and it forms
+  again beside them after the landing. The same happens when the pet is put on or taken off, in the
+  times of a mount (`MovePets`, `client/render/renderer.cc`).
+
+![A Drakeling turns to petals on the grass as its owner takes off](screens/pet-petals.webp)
+
 - It walks in a straight line, through trees and walls, and stands on the ground or on the floor its
   player stands on.
 

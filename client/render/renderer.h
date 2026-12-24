@@ -251,6 +251,8 @@ class Renderer {
   const std::vector<std::pair<uint32_t, Figure>>& mounts() const {
     return mounts_;
   }
+  /// The pet of a player, or nullptr without one to see.
+  const Figure* PetOf(uint32_t player) const;
   /// Offset of a floating island on the move, for a body at `at` in the game's
   /// terrain, where the islands are at rest. figures() have theirs.
   float LiftAt(Vector3 at) const;
@@ -308,8 +310,12 @@ class Renderer {
   void set_heat(unsigned int framebuffer) { heat_ = framebuffer; }
 
  private:
+  /// The pet of a player, or 0 as `item` for one without. It takes the times of
+  /// a mount, see Saddled, and stays on the ground while its owner flies.
   struct Pet {
     uint32_t item = 0;
+    float since = 0.0f;
+    std::optional<float> left;
     Figure figure;
   };
 
@@ -375,8 +381,10 @@ class Renderer {
   /// The steps of Animate().
   void AnimateFigures(float seconds);
   void MovePets(float seconds);
-  /// The pet from `item`, which follows `figure`.
-  Pet PetOf(const Figure& figure, uint32_t item, float seconds) const;
+  /// The pet item that `owner` wears, or 0.
+  uint32_t PetWornBy(const Figure& owner) const;
+  /// Moves a pet after its owner, on the ground or on the water.
+  void Follow(Figure& pet, const Figure& owner, float seconds) const;
   /// Figures in arriving_, leaving_ and swallowed_.
   void ComeAndGo(float seconds);
   /// Light and storey of the castle.

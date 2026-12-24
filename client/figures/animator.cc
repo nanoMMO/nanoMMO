@@ -27,6 +27,8 @@ constexpr float kPetStand = 1.1f;
 constexpr float kPetSetOff = 2.0f;
 constexpr float kPetRun = 5.0f;
 constexpr float kPetReach = 15.0f;
+// More of them behind a mount, clear of its hind legs.
+constexpr float kPetBehindMount = 0.9f;
 
 // Meters above the swimming depth over which the swimming pose blends in.
 constexpr float kFloating = 0.15f;
@@ -389,13 +391,15 @@ Features FeaturesOf(const figures::Figures& figures,
 }
 
 void Heel(Figure& pet, const Figure& owner, float seconds, bool paddles) {
+  const float more = owner.riding ? kPetBehindMount : 0.0f;
+  const float near = kPetNear + more;
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
     pet.id = owner.id;
-    pet.position = {owner.position.x - kPetNear * std::sin(owner.yaw),
+    pet.position = {owner.position.x - near * std::sin(owner.yaw),
                     owner.position.y,
-                    owner.position.z - kPetNear * std::cos(owner.yaw)};
+                    owner.position.z - near * std::cos(owner.yaw)};
     pet.yaw = owner.yaw;
   }
   const float dx = owner.position.x - pet.position.x;
@@ -405,8 +409,9 @@ void Heel(Figure& pet, const Figure& owner, float seconds, bool paddles) {
     return figure.to == protocol::MOTION_WALK ||
            figure.to == protocol::MOTION_RUN;
   };
-  const float away = going(pet) ? (going(owner) ? kPetNear : kPetStand)
-                                : (going(owner) ? kPetStand : kPetSetOff);
+  const float away =
+      more + (going(pet) ? (going(owner) ? kPetNear : kPetStand)
+                         : (going(owner) ? kPetStand : kPetSetOff));
   const bool waits = distance <= away;
   protocol::Motion motion =
       paddles ? protocol::MOTION_WALK : protocol::MOTION_IDLE;
@@ -431,7 +436,7 @@ void Heel(Figure& pet, const Figure& owner, float seconds, bool paddles) {
   const float speed =
       (motion == protocol::MOTION_RUN ? kRunSpeed : kWalkSpeed) *
       std::clamp(distance / kPetSetOff, 0.5f, 1.5f);
-  const float step = std::min(speed * seconds, distance - kPetNear);
+  const float step = std::min(speed * seconds, distance - near);
   pet.position.x += dx / distance * step;
   pet.position.z += dz / distance * step;
   pet.yaw = Turn(pet.yaw, std::atan2(dx, dz), Animator::kTurnRate * seconds);

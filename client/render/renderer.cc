@@ -122,6 +122,11 @@ constexpr float kMounted = 2.0f * (kGathering + kMountForming);
 constexpr float kMountWide = 0.6f;
 constexpr float kMountTall = 1.5f;
 constexpr float kSwingOver = 0.25f;
+// Meters. Radius and height of a pet's petals.
+constexpr float kPetWide = 0.3f;
+constexpr float kPetTall = 0.6f;
+// Share of Leap::wings from which a leap is a flight, where a pet can't follow.
+constexpr float kCarried = 0.3f;
 // Minimum Loading::clear() before arrival particles show.
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
@@ -1284,52 +1289,103 @@ void Renderer::AnimateFigures(float seconds) {
   }
 }
 
+uint32_t Renderer::PetWornBy(const Figure& owner) const {
+  const auto worn = std::ranges::find_if(owner.wearing, [this](uint32_t item) {
+    return pet_looks_.contains(item);
+  });
+  return worn == owner.wearing.end() ? 0 : *worn;
+}
+
+const Figure* Renderer::PetOf(uint32_t player) const {
+  const auto found = pets_.find(Who(Figure{.id = player}));
+  return found == pets_.end() || found->second.item == 0 ||
+                 found->second.figure.dissolve >= 1.0f
+             ? nullptr
+             : &found->second.figure;
+}
+
 void Renderer::MovePets(float seconds) {
   std::map<uint64_t, Pet> pets;
-  for (const Figure& figure : figures_) {
-    const auto worn = std::ranges::find_if(
-        figure.wearing,
-        [this](uint32_t item) { return pet_looks_.contains(item); });
-    if (worn != figure.wearing.end()) {
-      pets.emplace(Who(figure), PetOf(figure, *worn, seconds));
+  for (const Figure& owner : figures_) {
+    if (owner.monster) {
+      continue;
     }
+    const uint64_t who = Who(owner);
+    const auto was = pets_.find(who);
+    // Players who come into view have their pet with them already.
+    const bool known = was != pets_.end();
+    Pet pet = known ? std::move(was->second) : Pet{};
+    const bool flies =
+        owner.leap.aloft && (pet.item == 0 || owner.leap.wings > kCarried);
+    const uint32_t item = flies ? 0 : PetWornBy(owner);
+    const auto petals = [this, &pet, &owner](bool gather) {
+      if (Vector3Distance(pet.figure.position, camera_.target) >= kNearBy) {
+        return;
+      }
+      if (gather) {
+        weather_->Gather(pet.figure.position, kPetWide, kPetTall,
+                         ThemeOf(owner));
+      } else {
+        weather_->Scatter(pet.figure.position, kPetWide, kPetTall,
+                          ThemeOf(owner));
+      }
+    };
+    if (pet.left && clock_ - *pet.left > Animator::kCrumble) {
+      pet = Pet{};
+    }
+    if (pet.item == 0 && item != 0) {
+      pet = {.item = item, .since = known ? clock_ : clock_ - kMounted};
+      Follow(pet.figure, owner, 0.0f);
+      if (known) {
+        petals(true);
+      }
+    } else if (pet.item != item && !pet.left) {
+      pet.left = clock_;
+      if (pet.figure.dissolve < 1.0f) {
+        petals(false);
+      }
+    }
+    if (pet.left) {
+      pet.figure.dissolve += seconds / Animator::kCrumble;
+    } else if (pet.item != 0) {
+      const float formed = clock_ - pet.since - kGathering;
+      if (formed > 0.0f) {
+        Follow(pet.figure, owner, seconds);
+      }
+      pet.figure.dissolve = std::max(
+          owner.dissolve, 1.0f - Clamp(formed / kMountForming, 0.0f, 1.0f));
+    }
+    pets.emplace(who, std::move(pet));
   }
   pets_ = std::move(pets);
 }
 
-Renderer::Pet Renderer::PetOf(const Figure& figure, uint32_t item,
-                              float seconds) const {
-  const auto was = pets_.find(Who(figure));
-  Pet pet = was != pets_.end() && was->second.item == item ? was->second
-                                                           : Pet{.item = item};
-  const auto swims = [this, &figure](const Figure& swimmer) {
+void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
+  const auto swims = [this, &owner](const Figure& swimmer) {
     return terrain_ && terrain_->Depth({.x = swimmer.position.x,
                                         .z = swimmer.position.z,
-                                        .storey = figure.storey}) > kPetAfloat;
+                                        .storey = owner.storey}) > kPetAfloat;
   };
-  Heel(pet.figure, figure, seconds, swims(pet.figure));
-  pet.figure.position.y = figure.position.y;
-  pet.figure.dissolve = figure.dissolve;
-  if (terrain_ &&
-      (figure.riding || figure.elevation > 0.0f ||
-       figure.position.y <= terrain_->HeightUnder(figure.position.x,
-                                                  figure.position.y,
-                                                  figure.position.z) +
-                                kOnTheGround)) {
-    pet.figure.position.y = terrain_->HeightUnder(
-        pet.figure.position.x, figure.position.y, pet.figure.position.z);
+  Heel(pet, owner, seconds, swims(pet));
+  pet.position.y = owner.position.y;
+  if (terrain_ && (owner.riding || owner.elevation > 0.0f ||
+                   owner.position.y <= terrain_->HeightUnder(owner.position.x,
+                                                             owner.position.y,
+                                                             owner.position.z) +
+                                           kOnTheGround)) {
+    pet.position.y =
+        terrain_->HeightUnder(pet.position.x, owner.position.y, pet.position.z);
   }
-  pet.figure.slope = 0.0f;
-  if (terrain_ && swims(pet.figure)) {
-    const Vector3& at = pet.figure.position;
-    pet.figure.position.y =
+  pet.slope = 0.0f;
+  if (terrain_ && swims(pet)) {
+    const Vector3& at = pet.position;
+    pet.position.y =
         Terrain::kSeaLevel - kPetAfloat +
         WaterAt(*terrain_, LookOf(land_).sea, at.x, at.z, clock_).y;
-    pet.figure.slope = kNoseUp;
+    pet.slope = kNoseUp;
   } else {
-    pet.figure.position.y += HopAfter(figure.leap);
+    pet.position.y += HopAfter(owner.leap);
   }
-  return pet;
 }
 
 void Renderer::ComeAndGo(float seconds) {
@@ -2063,6 +2119,9 @@ std::vector<Foot> Renderer::Feet() const {
     }
   }
   for (const auto& [owner, pet] : pets_) {
+    if (pet.item == 0 || pet.figure.dissolve >= 1.0f) {
+      continue;
+    }
     feet.push_back({.at = {pet.figure.position.x, pet.figure.position.z},
                     .radius = 0.3f,
                     .weight = 0.5f * kLean});

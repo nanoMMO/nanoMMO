@@ -151,6 +151,80 @@ TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
   EXPECT_EQ(renderer.mounts().size(), 1u);
 }
 
+TEST(Renderer, LeavesAPetOnTheGroundWhileItsOwnerFlies) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const auto pet = std::ranges::find_if(
+      content.items.by_id,
+      [](const auto& item) { return item.second.look().has_pet(); });
+  ASSERT_NE(pet, content.items.by_id.end());
+  nanommo::Renderer renderer(content);
+  renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
+                       0);
+  nanommo::Figure you;
+  you.id = 1;
+  you.you = true;
+  nanommo::Figure other;
+  other.id = 2;
+  other.wearing = {pet->first};
+  const auto step = [&](int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      renderer.set_figures({you, other});
+      renderer.Animate(0.05f);
+    }
+  };
+
+  step(1);
+  EXPECT_EQ(renderer.PetOf(1), nullptr);
+  ASSERT_NE(renderer.PetOf(2), nullptr);
+  EXPECT_EQ(renderer.PetOf(2)->dissolve, 0.0f);
+
+  you.wearing = {pet->first};
+  step(1);
+  EXPECT_EQ(renderer.PetOf(1), nullptr);
+  step(12);
+  ASSERT_NE(renderer.PetOf(1), nullptr);
+  EXPECT_GT(renderer.PetOf(1)->dissolve, 0.0f);
+  step(30);
+  EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
+
+  you.leap.aloft = true;
+  you.elevation = 0.5f;
+  step(2);
+  EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
+  you.leap.wings = 1.0f;
+  step(1);
+  const float left_at = renderer.PetOf(1)->position.x;
+  for (int frame = 0; frame < 10; ++frame) {
+    you.position.x += 0.5f;
+    you.elevation += 0.5f;
+    step(1);
+  }
+  ASSERT_NE(renderer.PetOf(1), nullptr);
+  EXPECT_GT(renderer.PetOf(1)->dissolve, 0.3f);
+  EXPECT_EQ(renderer.PetOf(1)->position.x, left_at);
+  step(40);
+  EXPECT_EQ(renderer.PetOf(1), nullptr);
+  EXPECT_NE(renderer.PetOf(2), nullptr);
+
+  you.leap = {};
+  you.elevation = 0.0f;
+  step(40);
+  ASSERT_NE(renderer.PetOf(1), nullptr);
+  EXPECT_EQ(renderer.PetOf(1)->dissolve, 0.0f);
+  EXPECT_NEAR(renderer.PetOf(1)->position.x, you.position.x, 2.0f);
+
+  you.wearing.clear();
+  step(10);
+  ASSERT_NE(renderer.PetOf(1), nullptr);
+  EXPECT_GT(renderer.PetOf(1)->dissolve, 0.3f);
+  step(20);
+  EXPECT_EQ(renderer.PetOf(1), nullptr);
+}
+
 TEST(Renderer, HasThoseWhoComeInFormOnceTheLoadingScreenLifts) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
