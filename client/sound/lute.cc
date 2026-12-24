@@ -237,6 +237,9 @@ void Even(Samples& loop) {
   constexpr std::size_t kAround = 3;
   Normalize(loop, 1.0f);
   const std::size_t steps = loop.size() / kStep;
+  if (steps == 0) {
+    return;
+  }
   std::vector<float> peaks(steps, kQuiet);
   for (std::size_t i = 0; i < loop.size(); ++i) {
     float& peak = peaks[std::min(i / kStep, steps - 1)];
