@@ -128,6 +128,7 @@ class Bot {
   void ReceiveOverUdp();
   void Receive(std::string_view bytes);
   void Wander();
+  void WalkTheLobby();
   void Stroll();
   void GoToWar(const protocol::World& seen);
   void Beside(const protocol::Player& them);

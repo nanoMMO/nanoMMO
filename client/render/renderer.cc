@@ -139,7 +139,7 @@ PointLight FireLight(Vector3 fire, bool in_town) {
           .reach = in_town ? kTownFireReach : kFireReach};
 }
 
-void DrawShadow(const Terrain& terrain, Vector3 at, float lift, float radius,
+void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
   constexpr int kSides = 16;
   auto corner = [&](float distance, int i, unsigned char alpha) {
@@ -148,7 +148,7 @@ void DrawShadow(const Terrain& terrain, Vector3 at, float lift, float radius,
     const float z = at.z + distance * std::sin(turn);
     rlColor4ub(0, 0, 0, alpha);
     // Offset against z-fighting.
-    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + lift + 0.03f, z);
+    rlVertex3f(x, terrain.HeightUnder(x, at.y, z) + 0.03f, z);
   };
   const float inner = 0.6f * radius;
   rlBegin(RL_TRIANGLES);
@@ -663,10 +663,14 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   UnloadTerrain();
   Empty();
   terrain_ = terrain;
+  if (terrain.sky() != nullptr) {
+    terrain_->set_drift(
+        std::vector<float>(terrain.sky()->islands().size(), 0.0f));
+  }
   land_ = land;
   atmosphere_ = look.atmosphere;
-  weather_->set_land(terrain, land);
-  limbs_.set_land(terrain);
+  weather_->set_land(*terrain_, land);
+  limbs_.set_land(*terrain_);
   const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
   for (const Shader& shader : {cube_shader_, character_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
@@ -700,7 +704,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   trunks_ = std::move(scenery.trunks);
   panes_ = std::make_unique<Panes>(terrain, own);
   if (own.has_castle()) {
-    castle_ = std::make_unique<Castle>(own.castle(), terrain, look);
+    castle_ = std::make_unique<Castle>(own.castle(), look);
     std::vector<Ray> spouts;
     spouts.reserve(castle_->spouts().size());
     for (const Spout& spout : castle_->spouts()) {
@@ -781,6 +785,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   bulks_ = BulksOf(placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
   std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
+  land_bulks_ = bulks_.size();
   std::vector<Sight> sights;
   town_lights_.clear();
   for (const StillLight& light : still) {
@@ -897,8 +902,8 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
   if (terrain_) {
     for (Figure& figure : figures) {
+      figure.position.y += LiftAt(figure.position);
       figure.slope = SlopeUnder(figure, *terrain_) + figure.leap.tilt;
-      figure.position.y += LiftUnder(figure.position);
     }
   }
   mounts_.clear();
@@ -1283,6 +1288,7 @@ void Renderer::Animate(float seconds) {
   if (sky_land_) {
     sky_land_->Update(seconds, {shown.wind_x(), shown.wind_z()},
                       {camera_.target.x, camera_.target.z}, Feet());
+    terrain_->set_drift(sky_land_->Lifts());
   }
   const Look look = LookOf(land_);
   atmosphere_ =
@@ -1389,6 +1395,20 @@ std::vector<Shader> Renderer::WorldShaders() const {
   return shaders;
 }
 
+void Renderer::set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks) {
+  if (!hall && !hall_) {
+    return;
+  }
+  hall_ = hall != nullptr;
+  castle_ = std::move(hall);
+  if (castle_) {
+    shadow_map_->Shade(castle_->shader(), 0.0f);
+  }
+  indoors_ = hall_ ? 1.0f : 0.0f;
+  bulks_.resize(land_bulks_);
+  std::ranges::move(bulks, std::back_inserter(bulks_));
+}
+
 void Renderer::UnloadTerrain() {
   blight_.Forget();
   panes_.reset();
@@ -1397,6 +1417,7 @@ void Renderer::UnloadTerrain() {
   trunks_.clear();
   fades_.Clear();
   castle_.reset();
+  hall_ = false;
   weather_->set_spouts({});
   sea_.reset();
   thrown_.reset();
@@ -2009,20 +2030,15 @@ std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
   return standing;
 }
 
-float Renderer::LiftUnder(Vector3 at) const {
-  // Meters over the top at which it fades and ends.
-  constexpr float kFades = 1.0f;
-  constexpr float kEnds = 3.0f;
-  if (!sky_land_ || !terrain_) {
-    return 0.0f;
+float Renderer::LiftAt(Vector3 at) const {
+  return sky_land_ ? sky_land_->Carry(at) : 0.0f;
+}
+
+void Renderer::set_drops(std::vector<LyingDrop> drops) {
+  drops_ = std::move(drops);
+  for (LyingDrop& drop : drops_) {
+    drop.at.y += LiftAt(drop.at);
   }
-  const std::optional<float> top = terrain_->sky()->Top(at.x, at.z);
-  if (!top || at.y < *top - 1.0f) {
-    return 0.0f;
-  }
-  const float share =
-      std::clamp((kEnds - (at.y - *top)) / (kEnds - kFades), 0.0f, 1.0f);
-  return share * sky_land_->LiftAt(at.x, at.z);
 }
 
 void Renderer::DrawIslands(const Matrix& view_projection,
@@ -2552,8 +2568,7 @@ void Renderer::Draw() const {
           break;
         }
         DrawShadow(
-            *terrain_, figure.position, LiftUnder(figure.position),
-            kShadowRadius,
+            *terrain_, figure.position, kShadowRadius,
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
@@ -2614,8 +2629,8 @@ void Renderer::Draw() const {
   if (falls_ && parts_.water) {
     falls_->Draw(camera_, seen, clock_);
     if (sky_land_) {
-      falls_->DrawSky(camera_, AboveLand(seen), clock_);
-      work_.draws += 2;
+      work_.draws +=
+          falls_->DrawSky(camera_, AboveLand(seen), clock_, sky_land_->Lifts());
     }
     ++work_.draws;
     work_.triangles += falls_->triangles();

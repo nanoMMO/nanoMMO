@@ -111,6 +111,9 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
 void AddFitting(Works& works, const Quarry& quarry,
                 const CastleFitting& fitting, std::vector<Lamp>& lamps,
                 uint32_t seed);
+/// At its wick, in meters.
+void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
+              float wide);
 void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
               std::vector<Lamp>& lamps);
 

@@ -507,6 +507,10 @@ class Terrain {
 
   /// nullptr without floating islands.
   const SkyIslands* sky() const { return sky_.get(); }
+  /// Raises each of sky()'s islands by meters, for a client that draws them on
+  /// the move. HeightUnder(), Under() and Top() follow it, here and in copies
+  /// made after the first call. Movement needs a terrain without it.
+  void set_drift(std::vector<float> lifts);
 
   /// Depth without a limit, for swimmers.
   static constexpr float kAnyDepth = std::numeric_limits<float>::infinity();
@@ -712,6 +716,8 @@ class Terrain {
  private:
   /// Interpolates a value per corner on the triangles of the rendered mesh.
   float Between(const std::vector<float>& corners, float x, float z) const;
+  /// Top of the island at x, z under set_drift(), if it's `from` or lower.
+  std::optional<float> DriftingTop(float x, float z, float from) const;
   /// Levels the ground at both ends of a bridge and sets its heights.
   void Resolve(Bridge& bridge);
   void Plant();
@@ -744,6 +750,7 @@ class Terrain {
   // Signed distances to the edge of a floating island, or empty.
   std::vector<float> out_;
   std::shared_ptr<const SkyIslands> sky_;
+  std::shared_ptr<std::vector<float>> drift_;
   std::vector<Tree> trees_;
   // Tree index by square, or -1.
   std::vector<int> tree_in_;

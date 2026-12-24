@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <random>
 
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
@@ -50,6 +51,11 @@ std::optional<Place> Muster(const Content& content, const protocol::World& seen,
 /// Player id, or 0. within is in meters.
 uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
                       float z, float within = kAnywhere);
+
+/// Next stop on a walk around the lobby, inside of its columns. The numbers of
+/// the bots alternate between the two directions.
+Place AroundTheLobby(const campus::Room& room, uint32_t number, float x,
+                     float z, std::mt19937& random);
 
 uint32_t Held(uint32_t faction, const protocol::World& seen);
 

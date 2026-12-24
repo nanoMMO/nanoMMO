@@ -30,13 +30,21 @@ towers { faction: 3 x: -33.2 z: 12.1 kind: 7 }
 towers { faction: 3 x: -27.1 z: 22.7 kind: 7 }
 tower_look { stone: 0x8E765EFF cut: 1 }
 lobby {
-  sides: 6
-  size: 30
-  wall_height: 5
-  wall_thickness: 1.2
-  columns: 6
-  ring: 11
-  column_thickness: 2.2
-  column_height: 11
+  sides: 16
+  size: 41
+  wall_thickness: 1.5
+  columns: 16
+  ring: 29
+  column_thickness: 2
+  column_height: 14
+  drum_height: 6.5
+  dome_height: 21
+  oculus: 4.5
 }
-lobby_look { wall: 0x8C8070FF floor: 0x4A4239FF column: 0xB5AA96FF }
+lobby_look {
+  stone: 0xCDB48CFF warm: 0xD2B384FF cool: 0xA9A08CFF
+  mortar: 0x8A7A62FF trim: 0xEBD6A8FF
+  slate: 0x6E6A66FF wood: 0x4A3526FF plaster: 0x6F8FA0FF
+  flags: 0xBDA67EFF moss: 0x5E6E3AFF ivy: 0x3F6B33FF
+  glass: 0xF0B45AFF cloth: 0x8C8070FF gold: 0xC9A24BFF
+}

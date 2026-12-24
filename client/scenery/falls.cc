@@ -203,8 +203,8 @@ class Sheets {
 };
 
 // A stream on a floating island, and its fall, which thins out in the air.
-std::vector<Sheets::Row> SkySheet(const Terrain& terrain,
-                                  const SkyStream& stream) {
+std::vector<Sheets::Row> SheetOf(const Terrain& terrain,
+                                 const SkyStream& stream) {
   constexpr int kColumns = 10;
   constexpr float kFastest = 15.0f;
   // Meters over the still water, and past the banks, which hide its sides.
@@ -337,11 +337,13 @@ Falls::Falls(const Terrain& terrain, const Look& look)
   }
   land_ = land.Load(shader_);
   if (terrain.sky() != nullptr) {
-    Sheets sky;
     for (const SkyStream& stream : terrain.sky()->streams()) {
-      sky.Add(SkySheet(terrain, stream));
+      Sheets sky;
+      sky.Add(SheetOf(terrain, stream));
+      if (const std::optional<Model> model = sky.Load(shader_)) {
+        sky_.push_back({.model = *model, .island = stream.island});
+      }
     }
-    sky_ = sky.Load(shader_);
   }
   const Liquid& liquid = look.sea;
   SetColor(shader_, "deep", liquid.deep);
@@ -357,37 +359,44 @@ Falls::Falls(const Terrain& terrain, const Look& look)
 
 // UnloadModel leaves the model's shader alone.
 Falls::~Falls() {
-  for (const std::optional<Model>* sheet : {&land_, &sky_}) {
-    if (*sheet) {
-      UnloadModel(**sheet);
-    }
+  if (land_) {
+    UnloadModel(*land_);
+  }
+  for (const SkySheet& sheet : sky_) {
+    UnloadModel(sheet.model);
   }
   UnloadShader(shader_);
 }
 
 int Falls::triangles() const {
-  return (land_ ? land_->meshes[0].triangleCount : 0) +
-         (sky_ ? sky_->meshes[0].triangleCount : 0);
+  int triangles = land_ ? land_->meshes[0].triangleCount : 0;
+  for (const SkySheet& sheet : sky_) {
+    triangles += sheet.model.meshes[0].triangleCount;
+  }
+  return triangles;
 }
 
 void Falls::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                  float seconds) const {
   constexpr float kStreaks = 1.4f;
   if (land_) {
-    Draw(*land_, kStreaks, Part::kAll, camera, atmosphere, seconds);
+    Draw(*land_, 0.0f, kStreaks, Part::kAll, camera, atmosphere, seconds);
   }
 }
 
-void Falls::DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
-                    float seconds) const {
+int Falls::DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
+                   float seconds, std::span<const float> lifts) const {
   constexpr float kStreaks = 2.3f;
-  if (sky_) {
-    Draw(*sky_, kStreaks, Part::kSolid, camera, atmosphere, seconds);
-    Draw(*sky_, kStreaks, Part::kThin, camera, atmosphere, seconds);
+  for (const Part part : {Part::kSolid, Part::kThin}) {
+    for (const SkySheet& sheet : sky_) {
+      Draw(sheet.model, lifts[sheet.island], kStreaks, part, camera, atmosphere,
+           seconds);
+    }
   }
+  return 2 * static_cast<int>(sky_.size());
 }
 
-void Falls::Draw(const Model& sheet, float streaks, Part part,
+void Falls::Draw(const Model& sheet, float lift, float streaks, Part part,
                  const Camera3D& camera, const Atmosphere& atmosphere,
                  float seconds) const {
   Set(shader_, "streaks", &streaks, SHADER_UNIFORM_FLOAT);
@@ -409,7 +418,7 @@ void Falls::Draw(const Model& sheet, float streaks, Part part,
     rlDisableDepthMask();
   }
   BeginBlendMode(BLEND_ALPHA);
-  DrawModel(sheet, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+  DrawModel(sheet, {0.0f, lift, 0.0f}, 1.0f, WHITE);
   EndBlendMode();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();

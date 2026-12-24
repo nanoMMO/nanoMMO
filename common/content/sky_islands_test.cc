@@ -83,14 +83,17 @@ TEST(SkyIslandContent, RefusesAFallTooNarrowOrTooWideForItsIsland) {
             "fall 9 m wide");
 }
 
-TEST(SkyIslandContent, RefusesAFallOffAnIslandThatMoves) {
-  EXPECT_EQ(Refusal([](auto& island) { island.set_bob(0.5f); }), "");
-  EXPECT_EQ(Refusal([](auto& island) {
-              island.set_bob(0.5f);
-              island.add_falls()->set_width(4.0f);
-            }),
-            "Meadows has a sky island at 40, -20 with a bob, which its falls "
-            "can't follow");
+TEST(SkyIslandContent, KeepsAnIslandClearOfTheSeaAtItsLowest) {
+  const auto high = [](float bob) {
+    return Refusal([bob](auto& island) {
+      island.set_height(island.deep() + 26.0f);
+      island.set_bob(bob);
+    });
+  };
+  EXPECT_EQ(high(1.5f), "");
+  EXPECT_EQ(high(3.0f),
+            "Meadows has a sky island at 40, -20, whose tip is 23 m over the "
+            "sea, which needs to be 24 or more");
 }
 
 TEST(SkyIslandContent, RefusesAnIslandOverACastle) {

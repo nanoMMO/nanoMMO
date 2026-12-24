@@ -473,7 +473,7 @@ void main() {
   fill = fill * work.sky + work.torchlight;
   open = 1.0;
   base = work.color;
-  sunlit *= Indoors(work, world, lightSpace, shadowStrength);
+  sunlit *= Indoors(work, face, world, lightSpace, shadowStrength);
 #endif
   // Eyes used to a lamp see little of the moon beside it.
   float lamps = still.x * lamplight;
@@ -547,7 +547,7 @@ void main() {
                  aglow + work.glow * mix(fill + sunlight, vec3(1.0), work.own),
                  world, local, facing,
                  min(min(shade, dimmed),
-                     Indoors(work, world, lightSpace, shadowStrength)),
+                     Indoors(work, face, world, lightSpace, shadowStrength)),
                  0.0, 1.0 - work.sky, kind);
 #else
     lit = Styled(lit, mass, lamped, aglow, world, local, facing,

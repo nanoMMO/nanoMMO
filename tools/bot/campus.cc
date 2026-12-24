@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <random>
 #include <vector>
 
 #include "common/terrain/lands.h"
@@ -69,6 +70,20 @@ uint32_t NearestRival(uint32_t faction, const protocol::World& seen, float x,
     }
   }
   return nearest;
+}
+
+Place AroundTheLobby(const campus::Room& room, uint32_t number, float x,
+                     float z, std::mt19937& random) {
+  constexpr float kOffTheColumns = 2.0f;
+  const float most = std::max(
+      room.ring() - room.column_thickness() / 2.0f - kOffTheColumns, 0.0f);
+  const float way = number % 2 == 0 ? 1.0f : -1.0f;
+  const float angle = std::atan2(x, z) +
+                      way * std::uniform_real_distribution(0.4f, 0.9f)(random);
+  const float from_middle =
+      most * std::uniform_real_distribution(0.3f, 1.0f)(random);
+  return {.x = from_middle * std::sin(angle),
+          .z = from_middle * std::cos(angle)};
 }
 
 uint32_t Held(uint32_t faction, const protocol::World& seen) {

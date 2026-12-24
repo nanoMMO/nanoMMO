@@ -56,7 +56,11 @@ class SkyLand {
 
   /// Vertical offset of the nearest island. See BobOf().
   float LiftAt(float x, float z) const;
+  /// The offset for a body, which fades with the distance to the island at
+  /// rest. That keeps a flyer's path smooth on the way in and out.
+  float Carry(Vector3 at) const;
   float Lift(int island) const { return BobOf(sky_.islands()[island], clock_); }
+  std::vector<float> Lifts() const;
 
   const SkyIslands& sky() const { return sky_; }
   const std::vector<Island>& islands() const { return islands_; }

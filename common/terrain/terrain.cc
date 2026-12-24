@@ -1334,7 +1334,26 @@ bool Terrain::Sees(Position a, Position b) const {
                           0.0f) >= 1.0f;
 }
 
+void Terrain::set_drift(std::vector<float> lifts) {
+  if (drift_ == nullptr) {
+    drift_ = std::make_shared<std::vector<float>>();
+  }
+  *drift_ = std::move(lifts);
+}
+
+std::optional<float> Terrain::DriftingTop(float x, float z, float from) const {
+  const int island = drift_ != nullptr ? sky_->At(x, z) : -1;
+  if (island < 0) {
+    return std::nullopt;
+  }
+  const float top = *sky_->Top(x, z) + (*drift_)[island];
+  return top <= from ? std::optional(top) : std::nullopt;
+}
+
 float Terrain::HeightUnder(float x, float y, float z) const {
+  if (const auto top = DriftingTop(x, z, y + Storeys::kStep)) {
+    return *top;
+  }
   const float ground = Height(x, z);
   if (storeys() == nullptr || !storeys()->Has(x, z)) {
     return ground;
@@ -1344,13 +1363,18 @@ float Terrain::HeightUnder(float x, float y, float z) const {
 
 Position Terrain::Under(float x, float y, float z) const {
   Position under{.x = x, .z = z};
-  if (storeys() != nullptr && storeys()->Has(x, z)) {
+  if (DriftingTop(x, z, y + Storeys::kStep)) {
+    under.storey = SkyIslands::kStorey;
+  } else if (storeys() != nullptr && storeys()->Has(x, z)) {
     under.storey = storeys()->Under(y, x, z, Height(x, z)).storey;
   }
   return under;
 }
 
 float Terrain::Top(float x, float z, float from) const {
+  if (const auto top = DriftingTop(x, z, from + Storeys::kShelter)) {
+    return *top;
+  }
   const float ground = Height(x, z);
   if (storeys() == nullptr) {
     return ground;

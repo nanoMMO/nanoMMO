@@ -753,12 +753,11 @@ The terrain test pins a fingerprint of the round island's heights and trees.
   with the 3 m where players arrive, or to where the lake can be, counting as far out from the lip
   as the corners of its hill's flat top or the width of its pool, whichever is further.
 - A floating island without an `across` or a `deep`, with a `wide` outside 0 to 1, a `ragged` of 1 or
-  more, `trees` or `rocks` over 1, a tip lower than 24 m over the sea, or an `open` circle that comes
+  more, `trees` or `rocks` over 1, a tip lower than 24 m over the sea at the bottom of its `bob`, or an `open` circle that comes
   within 3 m of the edge at its nearest.
 - A floating island that can reach within 4 m of another one, as the crow flies over the land, or
   further than 240 m from the middle of the land.
-- A fall off a floating island that is narrower than 2.5 m or wider than a fifth of the island, or one
-  off an island with a `bob`, whose water would stay behind as the island moves.
+- A fall off a floating island that is narrower than 2.5 m or wider than a fifth of the island.
 
 The checks hold for each seed, since the lake's angle is the one part that a seed moves. A campfire
 that a seed's island puts in the sea or in a tree isn't drawn (`CampfireSpots`).

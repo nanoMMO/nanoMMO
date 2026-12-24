@@ -70,9 +70,10 @@ absl::Status Check(const SkyIsland& island, const std::string& where) {
   if (island.trees > 1.0f || island.rocks > 1.0f) {
     return refuse(" with trees or rocks above 1, which are shares");
   }
-  if (island.height - island.deep < kClear) {
-    return refuse(", whose tip is ", island.height - island.deep,
-                  " m over the sea, which needs to be ", kClear, " or more");
+  if (const float tip = island.height - island.deep - island.bob;
+      tip < kClear) {
+    return refuse(", whose tip is ", tip, " m over the sea, which needs to be ",
+                  kClear, " or more");
   }
   const float narrow = 0.5f * island.across * island.wide;
   if (island.open > 0.0f &&
@@ -83,9 +84,6 @@ absl::Status Check(const SkyIsland& island, const std::string& where) {
   if (std::abs(island.x) + island.reach() > kWithin ||
       std::abs(island.z) + island.reach() > kWithin) {
     return refuse(", which reaches past the edge of the land");
-  }
-  if (island.bob > 0.0f && !island.falls.empty()) {
-    return refuse(" with a bob, which its falls can't follow");
   }
   for (const SkyIsland::Fall& fall : island.falls) {
     if (fall.width < kNarrowest) {

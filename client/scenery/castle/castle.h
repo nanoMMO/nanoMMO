@@ -11,7 +11,6 @@
 #include "client/scenery/castle/model.h"
 #include "client/scenery/castle/parts.h"
 #include "common/content/castle.pb.h"
-#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -31,8 +30,9 @@ struct CastlePart {
 /// A castle's meshes and lights, made from the plan its walkers go by.
 class Castle {
  public:
-  Castle(const castle::Castle& castle, const Terrain& terrain,
-         const Look& look);
+  Castle(const castle::Castle& castle, const Look& look);
+  /// `courts` is the height of the ground around it.
+  Castle(CastleModel model, const castle::Look& look, float courts);
   ~Castle();
 
   Castle(const Castle&) = delete;

@@ -28,8 +28,19 @@ struct Bench {
   }
 };
 
-void Flame(Works& works, const Quarry& quarry, Vector3 at, float tall,
-           float wide) {
+void Candle(Works& works, const Quarry& quarry, Vector3 at, float tall) {
+  Skin wax = quarry.plaster;
+  wax.tint = {222, 206, 172, 255};
+  AddLathe(works.main, at,
+           std::vector<Vector2>{{0.035f, 0.0f}, {0.03f, tall}, {0.0f, tall}}, 5,
+           true, wax);
+  AddFlame(works, quarry, {at.x, at.y + tall, at.z}, 0.14f, 0.055f);
+}
+
+}  // namespace
+
+void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
+              float wide) {
   // Its uv goes up from 0 at the wick to 1 at the tip.
   const std::vector<Vector2> outline = {
       {0.26f, 0.0f}, {0.5f, 0.2f}, {0.44f, 0.42f}, {0.2f, 0.72f}, {0.0f, 1.0f}};
@@ -56,17 +67,6 @@ void Flame(Works& works, const Quarry& quarry, Vector3 at, float tall,
   }
 }
 
-void Candle(Works& works, const Quarry& quarry, Vector3 at, float tall) {
-  Skin wax = quarry.plaster;
-  wax.tint = {222, 206, 172, 255};
-  AddLathe(works.main, at,
-           std::vector<Vector2>{{0.035f, 0.0f}, {0.03f, tall}, {0.0f, tall}}, 5,
-           true, wax);
-  Flame(works, quarry, {at.x, at.y + tall, at.z}, 0.14f, 0.055f);
-}
-
-}  // namespace
-
 void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
               std::vector<Lamp>& lamps) {
   const auto off = [&](float o, float up) {
@@ -84,7 +84,7 @@ void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
                                 {0.12f, 0.4f},
                                 {0.0f, 0.36f}},
            7, false, quarry.iron);
-  Flame(works, quarry, off(0.27f, 0.26f), 0.42f, 0.2f);
+  AddFlame(works, quarry, off(0.27f, 0.26f), 0.42f, 0.2f);
   lamps.push_back({.at = off(0.6f, 0.5f), .reach = 9.5f, .power = 0.85f});
 }
 
@@ -450,10 +450,10 @@ void AddFitting(Works& works, const Quarry& quarry,
             0.07f, 0.07f, quarry.wood);
       }
       for (int k = 0; k < 5; ++k) {
-        Flame(works, quarry,
-              own.At(open * (0.3f * static_cast<float>(k) - 0.6f), 0.16f,
-                     -0.08f + 0.1f * Dice(seed, k, 12)),
-              0.5f + 0.5f * Dice(seed, k, 13), 0.34f);
+        AddFlame(works, quarry,
+                 own.At(open * (0.3f * static_cast<float>(k) - 0.6f), 0.16f,
+                        -0.08f + 0.1f * Dice(seed, k, 12)),
+                 0.5f + 0.5f * Dice(seed, k, 13), 0.34f);
       }
       lamps.push_back(
           {.at = own.At(0, 1.0f, d + 1.3f), .reach = 12.0f, .power = 1.1f});

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -16,6 +17,7 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
+#include "client/scenery/castle/castle.h"
 #include "client/scenery/terminals.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
@@ -211,11 +213,23 @@ const Terrain& App::Settle(uint32_t seed, int land) {
 void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   const protocol::World& world = connection.world();
   const bool lobbied = Lands()[land_].battle && world.battle().lobby() > 0;
-  if (lobbied != lobby_.has_value()) {
+  if (lobbied != lobby_.has_value() || lobbied != renderer_.has_hall()) {
     if (lobbied) {
       lobby_.emplace(content_.campus, terrain);
+      const auto you = std::ranges::find(world.players(), world.you(),
+                                         &protocol::Player::id);
+      const auto faction = you != world.players().end()
+                               ? content_.factions.find(you->faction())
+                               : content_.factions.end();
+      renderer_.set_hall(std::make_unique<Castle>(
+                             lobby_->Model(faction != content_.factions.end()
+                                               ? faction->second
+                                               : factions::Faction()),
+                             content_.campus.lobby_look(), lobby_->floor()),
+                         lobby_->Bulks());
     } else {
       lobby_.reset();
+      renderer_.set_hall(nullptr);
     }
     prediction_.set_built(lobby_ ? lobby_->built() : Built{});
   }
@@ -281,7 +295,11 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                                       : std::nullopt);
     camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
                    CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
-    renderer_.set_camera(camera_.camera(), true);
+    Camera3D seen = camera_.camera();
+    const float lift = renderer_.LiftAt(you->position);
+    seen.position.y += lift;
+    seen.target.y += lift;
+    renderer_.set_camera(seen, true);
   }
   now_.here = you != figures.end() ? you->position : Vector3{0.0f, 0.0f, 0.0f};
   if (destination_) {
@@ -358,7 +376,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   renderer_.set_blighted(std::move(blighted));
   if (lobby_) {
-    renderer_.set_cubes(lobby_->cubes());
+    renderer_.set_cubes({});
   } else if (Lands()[land_].battle) {
     now_.standards =
         Banners(content_.campus, world.battle(), content_.factions);
@@ -399,11 +417,13 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
   const protocol::World& world = connection.world();
   const bool rod = RodReach(content_.items, connection.inventory()) > 0.0f;
+  // The game's terrain and drops are at rest, and the figures are as drawn.
   const Ray ray = GetScreenToWorldRay(*pointer, camera_.camera());
-  const Figure* npc = PickNpc(renderer_.figures(), ray, now_.here);
+  const Ray drawn = GetScreenToWorldRay(*pointer, renderer_.camera());
+  const Figure* npc = PickNpc(renderer_.figures(), drawn, now_.here);
   const Figure* monster =
       npc == nullptr
-          ? PickMonster(renderer_.figures(), ray, Opponent(connection.duel()),
+          ? PickMonster(renderer_.figures(), drawn, Opponent(connection.duel()),
                         connection.guild().war().enemy(), now_.rival_of)
           : nullptr;
   if (npc == nullptr && monster == nullptr) {
@@ -425,7 +445,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
     now_.pointing = Pointing::kTerminal;
     now_.terminal = *glass;
   }
-  if (const Figure* anyone = PickAnyone(renderer_.figures(), ray)) {
+  if (const Figure* anyone = PickAnyone(renderer_.figures(), drawn)) {
     now_.pointed = Who(*anyone);
   }
   if (ClickedWorld()) {

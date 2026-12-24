@@ -505,6 +505,10 @@ void Bot::Wander() {
     enemy_ = NearestEnemy(*side_, parts_.world(), x_, z_);
   }
   const bool fighting = campus_ && Lands()[land_].battle;
+  if (fighting && parts_.battle().lobby() > 0) {
+    WalkTheLobby();
+    return;
+  }
   if (fighting) {
     const protocol::World seen = parts_.world();
     const uint32_t faction = FactionOf(seen);
@@ -879,6 +883,31 @@ void Bot::Challenge(std::string name,
   challenging_ = std::move(name);
   challenge_until_ = until;
   asked_ = {};
+}
+
+void Bot::WalkTheLobby() {
+  errand_.reset();
+  protocol::Input input;
+  if (stay_ > 0) {
+    --stay_;
+  } else {
+    if (!trip_) {
+      const Place to =
+          AroundTheLobby(content_.campus.lobby(), number_, x_, z_, random_);
+      trip_ = Trip{.to_x = to.x, .to_z = to.z, .there = 1.0f};
+    }
+    if (const auto walk = Travel(*trip_, x_, z_)) {
+      input = *walk;
+      input.set_run(false);
+    } else {
+      trip_.reset();
+      if (std::bernoulli_distribution(0.4)(random_)) {
+        stay_ = std::uniform_int_distribution<int>(3, 12)(random_);
+      }
+    }
+  }
+  Send(input);
+  WanderIn(std::chrono::milliseconds(500));
 }
 
 void Bot::Stroll() {

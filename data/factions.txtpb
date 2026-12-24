@@ -6,16 +6,19 @@ factions {
   name: "Concordia"
   color: 0x4A90E2FF
   herald: 7
+  emblem: EMBLEM_OLIVE
 }
 factions {
   id: 2
   name: "Fortuna"
   color: 0xE8C547FF
   herald: 8
+  emblem: EMBLEM_WHEEL
 }
 factions {
   id: 3
   name: "Victoria"
   color: 0xD93A49FF
   herald: 9
+  emblem: EMBLEM_LAUREL
 }
