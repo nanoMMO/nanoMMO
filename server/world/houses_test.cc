@@ -77,6 +77,22 @@ TEST(HouseWorld, IsWalkedFromTheSquareIntoEachRoomAndBack) {
   }
 }
 
+TEST(HouseWorld, PutsACharacterBackIntoTheRoomThatItLeftFrom) {
+  World land(1, Meadows(), testing::With(testing::Sword()), MeadowPaths());
+  for (const HouseRoom& room : Meadows().rooms()) {
+    const auto [x, z] = room.At(0.3f, -0.3f);
+    land.Join(1, {.x = x, .z = z});
+    const Position at = At(land.players().at(1));
+    EXPECT_EQ(at.storey, HouseRoom::kStorey);
+    EXPECT_EQ(at.x, Coordinate(x));
+    EXPECT_EQ(at.z, Coordinate(z));
+    land.WalkTo(1, {.x = 0.0f, .z = 6.0f});
+    land.Step(kTick);
+    EXPECT_FALSE(land.players().at(1).way.empty());
+    land.Leave(1);
+  }
+}
+
 TEST(HouseWorld, StandsTheTownsfolkAndTheMonstersOfTheFilesOutdoors) {
   const int index = LandNamed("Meadows");
   World land(1, Meadows(), std::make_shared<const Content>(Files()),
