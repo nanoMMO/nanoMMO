@@ -65,7 +65,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/christmas-tree.webp"><img src="docs/screens/christmas-tree.webp" alt="Elaine by the Christmas tree in the town square after sunset, a fir that wears lights, baubles, a star and presents"></a><br><sub>Elaine by the Christmas tree in the town square after sunset, a fir that wears lights, baubles, a star and presents</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/pets.webp"><img src="docs/screens/pets.webp" alt="Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup"></a><br><sub>Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/pets.webp"><img src="docs/screens/pets.webp" alt="Three players cross the square with their pets, a Kitten, a Drakeling and a Bone Pup"></a><br><sub>Three players cross the square with their pets, a Kitten, a Drakeling and a Bone Pup</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/griffin.webp"><img src="docs/screens/griffin.webp" alt="Adrian rides the Griffin over the meadows, below the floating islands"></a><br><sub>Adrian rides the Griffin over the meadows, below the floating islands</sub></td>

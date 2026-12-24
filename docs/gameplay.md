@@ -683,7 +683,7 @@ A pet is an item worn in the pet slot, which follows its player and adds nothing
 Merchant sells pets for gold, in the Meadows behind the market stall and in the Ashlands, and the
 website shop sells them at the same prices.
 
-![Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup](screens/pets.webp)
+![Three players cross the square with their pets, a Kitten, a Drakeling and a Bone Pup](screens/pets.webp)
 
 | Pet | Body | Height | Price |
 |---|---|---|---|
