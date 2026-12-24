@@ -688,15 +688,16 @@ class Builder {
     const Color light = ColorOf(ruin.light(), kLamplit);
     const float hook = arch.top() + 0.05f;
     const Vector3 lamp = at.At(0.0f, hook - 1.35f, 0.0f);
-    AddBar(parts.trim, at.At(0.0f, hook, 0.0f), at.At(0.0f, hook - 1.0f, 0.0f),
-           0.02f, kIron);
-    const Frame hung{.origin = lamp};
-    AddCone(parts.solid, hung, {0.0f, 0.24f, 0.0f}, 0.26f, 0.18f, 6, 0.0f,
+    Hung hung{.at = at.At(0.0f, hook, 0.0f), .along = at.right};
+    AddBar(hung.faces, hung.at, at.At(0.0f, hook - 1.0f, 0.0f), 0.02f, kIron);
+    const Frame flame{.origin = lamp};
+    AddCone(hung.faces, flame, {0.0f, 0.24f, 0.0f}, 0.26f, 0.18f, 6, 0.0f,
             kIron, kIron);
-    AddSolid(parts.solid, Around(hung, {0.0f, -0.22f, 0.0f}, 0.13f, 6, 0.0f),
-             Around(hung, {0.0f, 0.24f, 0.0f}, 0.2f, 6, 0.0f), light, kIron);
-    AddSolid(parts.solid, Around(hung, {0.0f, -0.3f, 0.0f}, 0.17f, 6, 0.0f),
-             Around(hung, {0.0f, -0.22f, 0.0f}, 0.17f, 6, 0.0f), kIron, kIron);
+    AddSolid(hung.faces, Around(flame, {0.0f, -0.22f, 0.0f}, 0.13f, 6, 0.0f),
+             Around(flame, {0.0f, 0.24f, 0.0f}, 0.2f, 6, 0.0f), light, kIron);
+    AddSolid(hung.faces, Around(flame, {0.0f, -0.3f, 0.0f}, 0.17f, 6, 0.0f),
+             Around(flame, {0.0f, -0.22f, 0.0f}, 0.17f, 6, 0.0f), kIron, kIron);
+    parts.lamps.push_back(std::move(hung));
     for (const float side : {-1.0f, 1.0f}) {
       const Vector3 wick = at.At(side * 1.55f, 0.0f, -1.15f);
       const float ground = std::max(terrain_.Height(wick.x, wick.z),

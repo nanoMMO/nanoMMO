@@ -320,10 +320,8 @@ class Mason {
     Grow(faces, from, green, 0.8f, seed_ + 95);
     // Crooked, as it hangs from the end of the beak.
     Carpenter smith(placed_.frame, seed_, 0.0f, snow_, parts_);
-    AddBar(parts_.trim, At(0.0f, top + 1.43f, 0.6f),
-           At(0.0f, top + 1.26f, 0.6f), 0.01f, Shade(metal, 0.7f));
     smith.Lantern({0.0f, top + 1.06f, 0.6f}, 0.24f, Shade(metal, 0.75f),
-                  {232, 194, 122, 255}, 13.0f, 1.2f);
+                  {232, 194, 122, 255}, 13.0f, 1.2f, 0.37f);
   }
 
   const world::Fountain& fountain_;

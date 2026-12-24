@@ -37,6 +37,11 @@ namespace nanommo {
 
 namespace {
 
+// Meters aside for each meter under the hook, in a wind of 3.4 m/s.
+// world.vert scales them by the wind.
+constexpr float kSignSwing = 0.18f;
+constexpr float kLampSwing = 0.2f;
+
 // With how far the wind swings each of their corners across `along`.
 template <typename Far>
 void AddSwaying(Triangles& triangles, const std::vector<Face>& faces,
@@ -51,10 +56,11 @@ void AddSwaying(Triangles& triangles, const std::vector<Face>& faces,
   }
 }
 
-void HangSign(Triangles& triangles, const HungSign& sign) {
-  constexpr float kSwing = 0.13f;
-  AddSwaying(triangles, sign.faces, sign.along, [&](Vector3 at) {
-    return kSwing * std::max(0.0f, sign.at.y - at.y);
+// Like a pendulum, by `swing` meters for each meter under the hook.
+void Hang(Triangles& triangles, const Hung& hung,
+          const std::vector<Face>& faces, float swing) {
+  AddSwaying(triangles, faces, hung.along, [&](Vector3 at) {
+    return swing * std::max(0.0f, hung.at.y - at.y);
   });
 }
 
@@ -289,6 +295,7 @@ class ChunkBuilder {
       for (const HungLine& line : piece.parts.lines) {
         HangLine(square.trim, line);
       }
+      HangLamps(piece.parts);
       square.built = true;
     }
   }
@@ -301,6 +308,7 @@ class ChunkBuilder {
       AddFaces(FineAt(bridge.at).triangles, bridge.parts.fine, MatrixIdentity(),
                WHITE);
       AddLeaves(square.land, square.stands, bridge.leaves);
+      HangLamps(bridge.parts);
       square.built = true;
     }
   }
@@ -345,11 +353,10 @@ class ChunkBuilder {
   }
 
   void AddLanterns() {
-    std::vector<Face> post;
     for (const Lantern& lantern : RoadLanterns(terrain_, own_)) {
-      post.clear();
-      AddLantern(post, lantern);
-      AddFaces(At(lantern.foot).land, post, MatrixIdentity(), WHITE);
+      const BuiltParts parts = BuildLantern(lantern);
+      AddFaces(At(lantern.foot).land, parts.solid, MatrixIdentity(), WHITE);
+      HangLamps(parts);
       Mark({lantern.foot.x, lantern.foot.z}, {1.0f, 0.0f}, 1.1f, 1.1f, 0.6f);
     }
   }
@@ -393,9 +400,9 @@ class ChunkBuilder {
           LoadPatch(fine.triangles, std::move(fine.stands), lamplight, shader));
     }
     for (const Raised& piece : town) {
-      for (const HungSign& sign : piece.parts.signs) {
+      for (const Hung& sign : piece.parts.signs) {
         Triangles hung;
-        HangSign(hung, sign);
+        Hang(hung, sign, sign.faces, kSignSwing);
         chunks[IndexAt(piece.at.x, piece.at.z)].signs.push_back(
             LoadPatch(hung, {}, lamplight, shader));
       }
@@ -416,6 +423,13 @@ class ChunkBuilder {
     Triangles triangles;
     std::vector<Chunk::Stand> stands;
   };
+
+  void HangLamps(const BuiltParts& parts) {
+    for (const Hung& lamp : parts.lamps) {
+      Hang(At(lamp.at).trim, lamp, lamp.faces, kLampSwing);
+      Hang(FineAt(lamp.at).triangles, lamp, lamp.fine, kLampSwing);
+    }
+  }
 
   int IndexAt(float x, float z) const {
     const auto along = [this](float at) {

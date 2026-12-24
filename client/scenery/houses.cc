@@ -509,7 +509,7 @@ class HouseBuilder {
            carpenter_.On(side, lamp, y + 0.28f, 0.34f), 0.02f, kIron);
     const float w = lamp;
     carpenter_.Lantern({w, y, side.out + 0.32f}, 0.2f, kIron,
-                       {232, 194, 122, 255}, 6.0f, 0.8f);
+                       {232, 194, 122, 255}, 6.0f, 0.8f, 0.28f);
   }
 
   void Passage(const Floor& floor, const Carpenter::Paint& paint, Color stone) {
@@ -583,10 +583,8 @@ class HouseBuilder {
     }
     // Over a rider's head.
     const float y = floor.high - 0.46f;
-    AddBar(parts_.trim, carpenter_.At(0.0f, floor.high - 0.1f, 0.0f),
-           carpenter_.At(0.0f, y + 0.25f, 0.0f), 0.015f, kIron);
     carpenter_.Lantern({0.0f, y, 0.0f}, 0.22f, kIron, {232, 194, 122, 255},
-                       8.0f, 1.0f);
+                       8.0f, 1.0f, 0.36f);
   }
 
   void UpperFloor(const Floor& floor, int level) {
@@ -1038,10 +1036,8 @@ class ClockTowerBuilder {
     }
     Arch(rise, over);
     carpenter_.Walls(-w_, w_, -d_, d_, over - 0.02f, shaft_, masonry);
-    AddBar(parts_.trim, carpenter_.At(0.0f, arch_top_, 0.0f),
-           carpenter_.At(0.0f, arch_top_ - 0.6f, 0.0f), 0.018f, kIron);
     carpenter_.Lantern({0.0f, arch_top_ - 0.95f, 0.0f}, 0.34f, kIron,
-                       {232, 194, 122, 255}, 9.0f, 1.1f);
+                       {232, 194, 122, 255}, 9.0f, 1.1f, 0.95f);
   }
 
   // The vault of the passage up to `over`, with a ring of stones at both ends.

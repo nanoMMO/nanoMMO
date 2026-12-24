@@ -542,14 +542,13 @@ class Builder {
              At(along, side * (half_ - 0.3f), 2.28f), 0.026f,
              Shade(wood_, 0.85f));
       const Vector3 flame = At(along, side * (half_ - kLanternArm), kLanternUp);
-      AddBar(trim, {flame.x, flame.y + 0.3f, flame.z},
-             {flame.x, arm.y, flame.z}, 0.01f, kIron);
       const Frame frame{.origin = {flame.x, flame.y, flame.z},
                         .right = right_,
                         .ahead = along_};
       Carpenter smith(frame, seed_ + (far_end ? 31 : 30), 0.0f, 0.0f,
                       built_.parts);
-      smith.Lantern({0.0f, 0.0f, 0.0f}, 0.25f, kIron, kGlass, 0.0f, 0.0f);
+      smith.Lantern({0.0f, 0.0f, 0.0f}, 0.25f, kIron, kGlass, 0.0f, 0.0f,
+                    arm.y - flame.y);
     }
   }
 

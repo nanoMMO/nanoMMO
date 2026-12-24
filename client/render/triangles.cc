@@ -276,8 +276,10 @@ Mesh Triangles::Upload() const {
   mesh.vertices = Copy(positions_);
   mesh.normals = Copy(normals_);
   mesh.colors = Copy(colors_);
-  if (extras_.size() == colors_.size()) {
-    mesh.tangents = Copy(extras_);
+  if (!extras_.empty()) {
+    std::vector<float> extras = extras_;
+    extras.resize(colors_.size());
+    mesh.tangents = Copy(extras);
   }
   RoundNormals(&mesh);
   for (const auto& [first, ball] : balls_) {

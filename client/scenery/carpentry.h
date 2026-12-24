@@ -23,11 +23,13 @@ struct StillLight {
   float strength = 1.0f;
 };
 
-/// A sign that hangs from a bracket, and the way the bracket points.
-struct HungSign {
+/// A sign or a lamp, its hook, and the level way that it doesn't swing.
+struct Hung {
   Vector3 at{};
   Vector3 along{};
   std::vector<Face> faces;
+  /// What shows up close.
+  std::vector<Face> fine;
 };
 
 /// A line that hangs between two places and sways across the way it goes.
@@ -50,7 +52,8 @@ struct BuiltParts {
   /// The tops of the chimneys that smoke.
   std::vector<Vector3> smoke;
   std::vector<StillLight> lights;
-  std::vector<HungSign> signs;
+  std::vector<Hung> signs;
+  std::vector<Hung> lamps;
   std::vector<HungLine> lines;
   /// Radius of the trunk, of a tree.
   float girth = 0.0f;
@@ -164,9 +167,10 @@ class Carpenter {
   /// Snow in a round-edged heap, where there is snow.
   void SnowOn(Vector3 low, Vector3 high);
 
-  /// A lantern, and its light when it's lit.
+  /// A lantern, and its light when it's lit. It hangs `drop` meters under a
+  /// hook, or stands when that's 0.
   void Lantern(Vector3 at, float size, Color iron, Color glass, float reach,
-               float strength);
+               float strength, float drop = 0.0f);
 
   /// The dark or the light of a window's pane.
   Color Pane(Color glass, int i) const;

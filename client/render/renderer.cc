@@ -2478,7 +2478,7 @@ void Renderer::ShadeFrame(const Frame& frame) const {
   }
   const float wind = std::hypot(shown_.wind_x(), shown_.wind_z());
   const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
-                         0.25f + 0.22f * std::min(wind, 6.0f)};
+                         0.35f + 0.1f * std::min(wind, 6.0f)};
   for (const Shader& shader : {cube_shader_, parting_shader_}) {
     SetShaderValue(shader, GetShaderLocation(shader, "swing"), &swing,
                    SHADER_UNIFORM_VEC2);

@@ -5,7 +5,7 @@
 
 #include <raylib.h>
 
-#include "client/render/triangles.h"
+#include "client/scenery/carpentry.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -33,7 +33,8 @@ struct Lantern {
 std::vector<Lantern> RoadLanterns(const Terrain& terrain,
                                   const world::Land& own);
 
-void AddLantern(std::vector<Face>& faces, const Lantern& lantern);
+/// Its post, with the lamp that hangs from its arm.
+BuiltParts BuildLantern(const Lantern& lantern);
 
 }  // namespace nanommo
 
