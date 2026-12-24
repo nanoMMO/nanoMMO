@@ -177,14 +177,15 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       const float scale =
           nanommo::InterfaceScale(desktop.size.y, desktop.player, 1.0f);
       const nanommo::Layout layout =
-          nanommo::LayOut(desktop.size, {}, false, scale, battle);
+          nanommo::LayOut(desktop.size, {}, false, scale, battle, !battle);
       const float half = 358.0f * scale;
       std::vector<std::pair<std::string, nanommo::Box>> pieces = {
           {"the hotbar",
            {{layout.hotbar.x - half, layout.hotbar.y - 150.0f * scale},
             {layout.hotbar.x + half, layout.hotbar.y}}},
           {"the target", layout.target_frame},
-          {"the minimap", layout.minimap},
+          {battle ? "the compass" : "the minimap",
+           battle ? layout.compass : layout.minimap},
           {"the chat", layout.chat},
           {"the events", layout.events},
           {"the party",
@@ -214,6 +215,16 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
       }
     }
   }
+}
+
+TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
+  const Vector2 size{1920.0f, 1080.0f};
+  const nanommo::Layout alone = nanommo::LayOut(size, {}, false, 1.0f, false);
+  const nanommo::Layout board = nanommo::LayOut(size, {}, false, 1.0f, true);
+  EXPECT_LT(board.board.max.x, size.x / 3.0f);
+  EXPECT_LT(board.board.max.y, size.y / 6.0f);
+  EXPECT_FLOAT_EQ(alone.announcements.y, 0.0f);
+  EXPECT_GE(board.announcements.y, board.board.max.y);
 }
 
 TEST(Layout, TellsAPhoneHeldUprightApart) {

@@ -17,6 +17,7 @@
 #include "absl/base/no_destructor.h"
 #include "absl/strings/str_cat.h"
 
+#include "client/figures/emblems.h"
 #include "client/i18n/names.h"
 #include "client/render/picking.h"
 #include "client/ui/looks/carve.h"
@@ -84,6 +85,39 @@ void DrawWedge(ImDrawList* draw, ImVec2 at) {
             Stroke(draw, wedge, Even(Ui(6.0f)), kInk, true);
             Fill(draw, wedge, kRed);
           });
+}
+
+// Swallowtail flag with its foot at `at`.
+void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
+                 float scale, float shown) {
+  const float half = Ui(16.0f) * scale;
+  const float tall = Ui(42.0f) * scale;
+  const float notch = Ui(8.0f) * scale;
+  const float rim = std::max(1.0f, Ui(2.0f) * scale);
+  const auto cloth = [&](float out, ImU32 color) {
+    const float left = at.x - half - out;
+    const float right = at.x + half + out;
+    const float top = at.y - tall - out;
+    const float foot = at.y + 1.4f * out;
+    draw->AddQuadFilled({left, top}, {at.x, top}, {at.x, foot - notch},
+                        {left, foot}, color);
+    draw->AddQuadFilled({at.x, top}, {right, top}, {right, foot},
+                        {at.x, foot - notch}, color);
+  };
+  const Color color = GetColor(faction.color());
+  const Color ink = EmblemInk(color);
+  cloth(rim, Faded(kInk, shown));
+  cloth(0.0f, Faded(IM_COL32(color.r, color.g, color.b, 255), shown));
+  const ImVec2 middle{at.x, at.y - 0.58f * tall};
+  const float size = 0.76f * half;
+  const auto on = [&](Vector2 point) {
+    return ImVec2{middle.x + size * point.x, middle.y - size * point.y};
+  };
+  TraceEmblem(
+      faction.emblem(), [&](Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
+        draw->AddQuadFilled(on(a), on(b), on(c), on(d),
+                            Faded(IM_COL32(ink.r, ink.g, ink.b, 255), shown));
+      });
 }
 
 struct Heads {
@@ -154,6 +188,7 @@ std::vector<ImVec4> TakenBy(const Layout& layout, bool party) {
   };
   take(layout.minimap);
   take(layout.target_frame);
+  take(layout.board);
   take(layout.buttons);
   if (!layout.touch) {
     take(layout.chat);
@@ -242,7 +277,9 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                                   Vector3Subtract(over, {0.0f, 0.5f, 0.0f}),
                                   heads.frame, seconds);
     }
-    plate.extent = Extent(font, size, figure.name);
+    plate.extent = noticed.emblems != nullptr && !figure.monster && !figure.npc
+                       ? ImVec2{Ui(36.0f), Ui(48.0f)}
+                       : Extent(font, size, figure.name);
     if (figure.monster && with.levels) {
       plate.extent.x += Extent(font, size, absl::StrCat(figure.level, "  ")).x;
     }
@@ -257,6 +294,18 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       continue;
     }
     ImVec2 at = plate.at;
+    if (noticed.emblems != nullptr && !figure.monster && !figure.npc) {
+      if (const auto side = noticed.emblems->find(figure.faction);
+          side != noticed.emblems->end()) {
+        DrawPennant(draw, at, side->second,
+                    1.0f - 0.5f * plate.away / kFarthest, plate.shown);
+        at.y -= Ui(52.0f);
+      }
+      if (plate.target) {
+        DrawWedge(draw, at);
+      }
+      continue;
+    }
     const ImU32 ink = NameInk(plate, enemy, rival_of);
     const ImU32 block = Faded(kInk, plate.shown);
     if (plate.target) {

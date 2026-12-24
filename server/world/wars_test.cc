@@ -229,7 +229,11 @@ TEST(Rivals, FactionsFightInCampusMartiusAlone) {
 
 TEST(Rivals, AKillThereCountsForTheKillersFaction) {
   const int field = nanommo::BattleLand();
-  nanommo::World world(1, nanommo::Terrain(), Swords());
+  nanommo::Content content = *Swords();
+  content.factions[1].set_name("Concordia");
+  content.factions[2].set_name("Fortuna");
+  nanommo::World world(1, nanommo::Terrain(),
+                       std::make_shared<const nanommo::Content>(content));
   world.Join(1, {.name = "alice", .faction = 1, .land = field});
   world.Join(
       2, {.name = "bob", .faction = 2, .x = 1.0f, .health = 10, .land = field});
@@ -248,7 +252,7 @@ TEST(Rivals, AKillThereCountsForTheKillersFaction) {
 
   std::vector<uint32_t> heard;
   for (const nanommo::Notice& notice : world.TakeNotices()) {
-    if (notice.text == "alice killed bob.") {
+    if (notice.text == "A fighter of Concordia killed a fighter of Fortuna.") {
       EXPECT_EQ(notice.channel, nanommo::protocol::CHANNEL_LAND);
       heard.push_back(notice.player);
     }

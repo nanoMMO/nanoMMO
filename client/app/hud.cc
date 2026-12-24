@@ -232,7 +232,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
        .target_player = target_player_,
        .land = &terrain,
        .party = &connection.party(),
-       .taken = looks::TakenBy(layout, connection.party().members_size() > 0)});
+       .taken = looks::TakenBy(layout, connection.party().members_size() > 0),
+       .emblems = Lands()[land_].battle ? &content_.factions : nullptr});
   if (settings_.ui.bubbles) {
     const bool target = target_ != 0 || target_player_ != 0;
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera(),
@@ -297,25 +298,24 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   if (DrawTargetFrame(renderer_.figures(), target_, target_player_,
                       layout.target_frame, content_.monsters,
-                      telegraphs_.shown()) &&
+                      telegraphs_.shown(),
+                      Lands()[land_].battle ? &content_.factions : nullptr) &&
       layout.touch) {
     LetGo();
   }
-  float bar = 0.0f;
   if (now_.board) {
-    bar = DrawBattleBoard(world.battle(), content_, layout.board);
+    DrawBattleBoard(world.battle(), content_, layout.board);
   } else if (connection.guild().war().left() > 0 && !layout.touch) {
-    bar = DrawWarBoard(connection.guild(),
-                       windows_.guild.WarLeft(connection.guild().war()),
-                       layout.board);
+    DrawWarBoard(connection.guild(),
+                 windows_.guild.WarLeft(connection.guild().war()),
+                 layout.board);
   }
   // The target frame already shows the phases of a targeted boss.
   if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
       boss != nullptr && boss->id != target_) {
     const bool free = target_ == 0 && target_player_ == 0;
     DrawBossBar(*boss, content_.monsters,
-                free ? layout.target_frame : layout.boss_bar,
-                layout.touch || free ? 0.0f : bar);
+                free ? layout.target_frame : layout.boss_bar);
   }
   Learn(world);
   std::optional<uint32_t> skill;

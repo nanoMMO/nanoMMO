@@ -17,6 +17,8 @@ uniform vec2 mist;
 uniform float drawn;
 // 1 to draw the smoke, 0 for what's written on it.
 uniform float wash;
+// 1 under a panel, 0 at the top of the screen.
+uniform float below;
 uniform vec3 smoke;
 uniform vec3 chalk;
 out vec4 pixel;
@@ -90,6 +92,9 @@ void main() {
     float thick = 1.0 - smoothstep(0.1, 1.05, away);
     thick *= (1.0 - smoothstep(0.72, 1.0, share.x)) *
              (1.0 - smoothstep(0.7, 1.0, share.y));
+    // The edge of the screen cuts it, and a panel thins it out.
+    thick *= mix(1.0, smoothstep(0.0, 0.3, share.y + 0.5 * (warp - 0.5)),
+                 below);
     float there = smoothstep(1.0 - 1.3 * mist.x, 1.4 - 1.3 * mist.x,
                              0.6 * body + 0.5 * thick);
     float gone = smoothstep(mist.y * 1.25 - 0.3, mist.y * 1.25, body);

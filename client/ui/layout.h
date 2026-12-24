@@ -14,10 +14,10 @@ namespace nanommo {
 ///
 /// ```
 ///  +----------------------------------------------------------------+
-///  | announcements        [ compass      ]               (         )|
-///  |                      [ target_frame ]               ( minimap )|
-///  |                      [ board        ]               (         )|
-///  | party                [ boss_bar     ]                          |
+///  | [ board ]            [ compass      ]               (         )|
+///  | announcements        [ target_frame ]               ( minimap )|
+///  |                      [ boss_bar     ]               (         )|
+///  | party                                                          |
 ///  |                                                                |
 ///  | [ chat        ]                                     [ events  ]|
 ///  | [ chat_button ]      [    hotbar    ]               [         ]|
@@ -63,7 +63,7 @@ struct Layout {
 };
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool battle, bool mapped = true);
+              bool board, bool mapped = true);
 
 /// Full-screen prompt to rotate the phone. time in seconds.
 void DrawSideways(float time);

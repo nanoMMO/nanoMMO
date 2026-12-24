@@ -19,9 +19,8 @@ const Figure* ShownBoss(const std::vector<Figure>& figures, uint32_t target);
 /// Phase thresholds as fractions of the boss's health.
 std::vector<float> PhasesOf(const MonsterTable& monsters, uint32_t kind);
 
-/// top is the minimum y in screen units.
 void DrawBossBar(const Figure& boss, const MonsterTable& monsters,
-                 const Box& place, float top = 0.0f);
+                 const Box& place);
 
 }  // namespace nanommo
 

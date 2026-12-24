@@ -1026,7 +1026,8 @@ events have windows over the world as well.
   over the player's health to tap.
 - Your health is over the hotbar, with its number large at the left, and your experience is a thin line
   along the foot of the screen. The target is at the top middle, and a boss has a carved skull beside
-  its bar, with marks where its phases change. A party member has a cloak in the color of theirs.
+  its bar, with marks where its phases change. The party's rows have the names, with a bar under those
+  who are hurt. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`).
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
@@ -1041,7 +1042,8 @@ events have windows over the world as well.
   fills their box and fades out within 24 points of it.
   `client/shaders/smoke.frag` shapes and shades it as the smoke of the announcements, from noise that is
   worked out once into a texture of 256 pixels a side.
-- The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks.
+- The compass (`client/ui/compass.h`) shows in lands without a minimap, since the minimap has its marks,
+  on the same smoke and with a larger N.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
   gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
   at its ends.
@@ -1907,7 +1909,8 @@ mesh in the world shader, with these parts.
 `Terrain::hovering()` marks the ground of the islands, which `Grass` and `Undergrowth` take in place
 of a land for a second set of tiles. They keep off the edge and the streams, and follow the grass
 setting. An island with a `bob` moves its mesh by a matrix and its grass and plants by an offset per
-tile (`lifts` in `grass.vert`), and figures on it move along (`Renderer::LiftUnder`).
+tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the camera move along
+(`Renderer::LiftAt`).
 
 - The islands are drawn in fog that starts and ends 3.2 times as far away as the land's, which keeps
   their outlines clear from the ground.

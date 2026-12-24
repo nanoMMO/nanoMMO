@@ -1,6 +1,7 @@
 #include "client/ui/battle_board.h"
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cstdint>
 #include <map>
@@ -37,26 +38,26 @@ uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
 }
 
 void DrawFaction(ImDrawList* draw, ImVec2 at, const Rank& rank,
-                 const factions::Faction& faction, bool lobbies) {
+                 const factions::Faction& faction, bool lobby) {
   const Fonts& fonts = GetFonts();
   const Color color = GetColor(faction.color());
   looks::Block(draw, {at.x + Ui(10.0f), at.y + Ui(3.0f)},
                {at.x + Ui(18.0f), at.y + Ui(39.0f)}, 550 + rank.faction,
                IM_COL32(color.r, color.g, color.b, 255));
-  const std::string large = absl::StrCat(lobbies ? rank.waiting : rank.score);
+  const std::string large = absl::StrCat(lobby ? rank.waiting : rank.score);
   const float size = Ui(large.size() > 3 ? 28.0f : 34.0f);
   const ImVec2 extent = looks::Extent(fonts.title, size, large);
   looks::Write(draw, fonts.title, size,
                {at.x + Ui(24.0f), at.y + Ui(20.0f) - extent.y / 2.0f},
                looks::kBone, large);
   const float right = at.x + Ui(24.0f) + extent.x + Ui(8.0f);
-  looks::Write(draw, fonts.bold, Ui(15.0f), {right, at.y + Ui(1.0f)},
+  looks::Write(draw, fonts.bold, Ui(17.0f), {right, at.y + Ui(1.0f)},
                looks::kBone, NameOf(faction));
   const std::string under =
-      lobbies ? std::string(ICON_FA_USERS)
-              : absl::StrCat(ICON_FA_SKULL " ", rank.kills,
-                             "   " ICON_FA_CHESS_ROOK " ", rank.towers);
-  looks::Write(draw, fonts.text, Ui(14.0f), {right, at.y + Ui(20.0f)},
+      lobby ? std::string(ICON_FA_USERS)
+            : absl::StrCat(ICON_FA_SKULL " ", rank.kills,
+                           "   " ICON_FA_CHESS_ROOK " ", rank.towers);
+  looks::Write(draw, fonts.text, Ui(15.0f), {right, at.y + Ui(21.0f)},
                looks::kWaiting, under);
 }
 
@@ -89,8 +90,8 @@ std::vector<std::pair<uint32_t, uint32_t>> Standards(
   return standards;
 }
 
-float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
-                      const Box& place) {
+void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
+                     const Box& place) {
   const std::map<uint32_t, factions::Faction>& factions = content.factions;
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Fonts& fonts = GetFonts();
@@ -101,17 +102,18 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
       Ui(kFactionWidth), (place.max.x - place.min.x) / factions_across);
   const float width = faction_width * factions_across;
   const ImVec2 min{(place.min.x + place.max.x - width) / 2.0f, place.min.y};
-  const ImVec2 max{min.x + width, place.max.y};
-  DrawPanel(draw, min, max, 1.0f);
+  const bool lobby = battle.lobby() > 0;
+  // The standards have no holders before the fight.
+  const ImVec2 max{min.x + width, lobby ? min.y + Ui(84.0f) : place.max.y};
+  looks::Dusk(min, max, 0.7f);
 
-  const bool lobbies = battle.lobby() > 0;
   const std::string name = LandName(Lands()[BattleLand()].name);
   const std::string title =
-      lobbies ? absl::StrCat(absl::Substitute(Tr("$0 lobbies"), name), "  ",
-                             TimeLeft(battle.lobby()))
-              : absl::StrCat(name, "  ", TimeLeft(battle.left()));
-  DrawTitle(draw, {(min.x + max.x) / 2.0f, min.y + Ui(2.0f)}, Ui(24.0f),
-            title.c_str());
+      lobby ? absl::StrCat(absl::Substitute(Tr("$0 lobby"), name), "  ",
+                           TimeLeft(battle.lobby()))
+            : absl::StrCat(name, "  ", TimeLeft(battle.left()));
+  looks::Write(draw, fonts.title, Ui(27.0f),
+               {min.x + Ui(10.0f), min.y + Ui(2.0f)}, looks::kOchre, title);
 
   const float line = min.y + Ui(36.0f);
   float left =
@@ -119,14 +121,14 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
       (width - faction_width * static_cast<float>(ranked.size())) / 2.0f;
   for (const Rank& rank : ranked) {
     const factions::Faction& faction = factions.at(rank.faction);
-    DrawFaction(draw, {left, line - Ui(2.0f)}, rank, faction, lobbies);
+    DrawFaction(draw, {left, line - Ui(2.0f)}, rank, faction, lobby);
     left += faction_width;
   }
 
   const std::vector<std::pair<uint32_t, uint32_t>> standards =
       Standards(battle, content.campus);
-  if (!standards.empty()) {
-    const float small = Ui(14.0f);
+  if (!lobby && !standards.empty()) {
+    const float small = Ui(15.0f);
     const float under = min.y + Ui(86.0f);
     const float each = width / static_cast<float>(standards.size());
     float at = min.x;
@@ -145,59 +147,59 @@ float DrawBattleBoard(const protocol::Battle& battle, const Content& content,
       const float from = at + (each - named) / 2.0f;
       looks::Block(draw, {from - Ui(3.0f), under + Ui(2.0f)},
                    {from + small * 0.6f, under + Ui(16.0f)}, 560 + id, mark);
-      DrawShadowedText(draw, fonts.bold, small,
-                       {from + small * 0.6f + Ui(8.0f), under}, colors::kPaper,
-                       name);
+      looks::Write(draw, fonts.bold, small,
+                   {from + small * 0.6f + Ui(8.0f), under}, looks::kBone, name);
       at += each;
     }
   }
-  return max.y + Ui(10.0f);
 }
 
-float DrawWarBoard(const protocol::Guild& yours, uint32_t left,
-                   const Box& place) {
-  constexpr float kScore = 46.0f;
-  constexpr float kName = 22.0f;
+void DrawWarBoard(const protocol::Guild& yours, uint32_t left,
+                  const Box& place) {
+  constexpr float kScore = 34.0f;
+  constexpr float kName = 20.0f;
+  constexpr float kRow = 34.0f;
   constexpr ImU32 kFriends = IM_COL32(190, 222, 122, 255);
   constexpr ImU32 kFoes = IM_COL32(255, 122, 92, 255);
   const protocol::GuildWar& war = yours.war();
   const Fonts& fonts = GetFonts();
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const std::string ours = absl::StrCat(war.kills());
-  const std::string theirs = absl::StrCat(war.enemy_kills());
-  const float name =
-      std::max(looks::Extent(fonts.bold, Ui(kName), yours.name()).x,
-               looks::Extent(fonts.bold, Ui(kName), war.enemy()).x);
-  const float score =
-      std::max(looks::Extent(fonts.title, Ui(kScore), ours).x,
-               looks::Extent(fonts.title, Ui(kScore), theirs).x);
-  const float half = name + score + Ui(44.0f);
-  const float middle = (place.min.x + place.max.x) / 2.0f;
-  const ImVec2 min{middle - half, place.min.y};
-  const ImVec2 max{middle + half, place.min.y + Ui(88.0f)};
-  looks::Dusk(min, max, 0.7f);
-  const std::string title = absl::StrCat(Tr("Guild war"), "  ", TimeLeft(left));
-  const ImVec2 titled = looks::Extent(fonts.title, Ui(24.0f), title);
-  looks::Write(draw, fonts.title, Ui(24.0f),
-               {middle - titled.x / 2.0f, min.y + Ui(2.0f)}, looks::kOchre,
-               title);
-  const float line = min.y + Ui(58.0f);
-  const auto write = [&](ImFont* font, float size, float x, float way,
-                         ImU32 color, const std::string& text) {
-    const ImVec2 extent = looks::Extent(font, Ui(size), text);
-    looks::Write(draw, font, Ui(size),
-                 {way < 0.0f ? x - extent.x : x, line - extent.y / 2.0f}, color,
-                 text);
+  struct Side {
+    std::string score;
+    const std::string& name;
+    ImU32 color;
   };
-  looks::Block(draw, {middle - Ui(2.0f), line - Ui(17.0f)},
-               {middle + Ui(2.0f), line + Ui(17.0f)}, 571, looks::kWaiting);
-  write(fonts.title, kScore, middle - Ui(12.0f), -1.0f, looks::kBone, ours);
-  write(fonts.title, kScore, middle + Ui(12.0f), 1.0f, looks::kBone, theirs);
-  write(fonts.bold, kName, middle - Ui(24.0f) - score, -1.0f, kFriends,
-        yours.name());
-  write(fonts.bold, kName, middle + Ui(24.0f) + score, 1.0f, kFoes,
-        war.enemy());
-  return max.y + Ui(10.0f);
+  const std::array<Side, 2> sides{
+      Side{absl::StrCat(war.kills()), yours.name(), kFriends},
+      Side{absl::StrCat(war.enemy_kills()), war.enemy(), kFoes}};
+  const std::string title = absl::StrCat(Tr("Guild war"), "  ", TimeLeft(left));
+  float scores = 0.0f;
+  float names = 0.0f;
+  for (const Side& side : sides) {
+    scores =
+        std::max(scores, looks::Extent(fonts.title, Ui(kScore), side.score).x);
+    names = std::max(names, looks::Extent(fonts.bold, Ui(kName), side.name).x);
+  }
+  const ImVec2 at{place.min.x + Ui(10.0f), place.min.y};
+  const float across = std::max(scores + Ui(12.0f) + names,
+                                looks::Extent(fonts.title, Ui(27.0f), title).x);
+  looks::Dusk({place.min.x, at.y},
+              {at.x + across + Ui(10.0f), at.y + Ui(36.0f + 2.0f * kRow)},
+              0.7f);
+  looks::Write(draw, fonts.title, Ui(27.0f), {at.x, at.y + Ui(2.0f)},
+               looks::kOchre, title);
+  float line = at.y + Ui(36.0f + kRow / 2.0f);
+  for (const Side& side : sides) {
+    const ImVec2 score = looks::Extent(fonts.title, Ui(kScore), side.score);
+    looks::Write(draw, fonts.title, Ui(kScore),
+                 {at.x + scores - score.x, line - score.y / 2.0f}, looks::kBone,
+                 side.score);
+    const ImVec2 name = looks::Extent(fonts.bold, Ui(kName), side.name);
+    looks::Write(draw, fonts.bold, Ui(kName),
+                 {at.x + scores + Ui(12.0f), line - name.y / 2.0f}, side.color,
+                 side.name);
+    line += Ui(kRow);
+  }
 }
 
 }  // namespace nanommo

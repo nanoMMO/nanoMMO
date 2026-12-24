@@ -38,6 +38,8 @@ struct Noticed {
   const Terrain* land = nullptr;
   const protocol::Party* party = nullptr;
   std::vector<ImVec4> taken;
+  /// In a battle, players have the emblem of their faction and no name.
+  const std::map<uint32_t, factions::Faction>* emblems = nullptr;
 };
 
 bool ShowsName(const Figure& figure, const Noticed& noticed);

@@ -24,8 +24,6 @@ namespace nanommo {
 
 namespace {
 
-constexpr float kGap = 10.0f;
-constexpr std::size_t kLarge = 5;
 constexpr std::size_t kHoods = 4;
 
 float Share(uint32_t value, uint32_t most) {
@@ -91,7 +89,6 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   if (!rows || others.empty()) {
     return action;
   }
-  const bool small = others.size() > kLarge;
   corner.x -= ImGui::GetStyle().WindowPadding.x;
   corner.y -= Ui(20.0f);
   ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_FirstUseEver);
@@ -106,10 +103,9 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
              0.0f);
   const ImGuiStyle& style = ImGui::GetStyle();
   const auto rows_shown = static_cast<float>(std::min(others.size(), kShown));
-  const float tall = small ? looks::kMemberSmall : looks::kMember;
   const float width = Ui(looks::kMemberWide);
   const float rows_tall =
-      rows_shown * Ui(tall) + (rows_shown - 1) * style.ItemSpacing.y;
+      rows_shown * Ui(looks::kMember) + (rows_shown - 1) * style.ItemSpacing.y;
   const ImVec2 at = ImGui::GetCursorScreenPos();
   looks::Dusk({at.x - Ui(14.0f), ImGui::GetWindowPos().y + Ui(14.0f)},
               {at.x + width, at.y + rows_tall}, 0.8f);
@@ -119,8 +115,8 @@ std::optional<protocol::PartyAction> PartyWindow::Build(
   const uint32_t leader = party.members(0).id();
   for (const protocol::PartyMember* member : others) {
     const ImVec2 at = ImGui::GetCursorScreenPos();
-    ImGui::Dummy({Ui(looks::kMemberWide), Ui(tall)});
-    looks::DrawMember(draw, at, small, FaceOf(*member, member->id() == leader));
+    ImGui::Dummy({Ui(looks::kMemberWide), Ui(looks::kMember)});
+    looks::DrawMember(draw, at, FaceOf(*member, member->id() == leader));
     MemberTip(*member);
   }
   looks::ShowMore();
