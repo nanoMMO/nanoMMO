@@ -25,15 +25,18 @@ struct Bulk {
   float high = 0.0f;
   float lean_x = 0.0f;
   float lean_z = 0.0f;
+  /// Index into Terrain::rooms() of its house, or -1.
+  int room = -1;
 };
 
 /// Meters along a ray to the rock round the canyons, or `far`. `way` is a unit
 /// vector.
 float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain);
 
-/// Meters along a ray to the first box, or `far`. `way` is a unit vector.
+/// Meters along a ray to the first box, or `far`. `way` is a unit vector. Goes
+/// through the boxes of the house at `inside`, unless it's -1.
 float ClearFor(Vector3 from, Vector3 way, float far,
-               std::span<const Bulk> bulks);
+               std::span<const Bulk> bulks, int inside = -1);
 
 /// Whether a box is between the eye and a player at `target`.
 bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target);
@@ -67,10 +70,11 @@ class FollowCamera {
   static constexpr float kHolds = 0.9f;
 
   /// Angles in radians. zoom is a relative change of the target distance.
-  /// Smoothing is exponential and independent of the frame rate.
+  /// Smoothing is exponential and independent of the frame rate. `inside` is
+  /// the player's house from HouseCut, or -1.
   void Update(Vector3 player, float turn, float tilt, float zoom,
               const Terrain& terrain, std::span<const Bulk> bulks,
-              float seconds);
+              float seconds, int inside = -1);
 
   /// Meters that the player is under the place where they would float. The
   /// camera follows a diver under the surface, and keeps clear of it otherwise.

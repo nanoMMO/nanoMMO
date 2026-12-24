@@ -1073,10 +1073,13 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
   for (const Placed& building : placed) {
     const float span =
         building.building.has_gatehouse() ? SpanOf(building, town) : 0.0f;
+    const Vector3& at = building.frame.origin;
     townscape.pieces.push_back(
-        {.at = building.frame.origin,
+        {.at = at,
          .parts = Build(building, span, town.snow(), townscape),
-         .stands = true});
+         .stands = true,
+         .room = building.building.has_house() ? terrain.RoomWith(at.x, at.z)
+                                               : -1});
   }
   const Paved paved(town.paving());
   for (std::vector<Raised> laid :
@@ -1088,11 +1091,16 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
   return townscape;
 }
 
-std::vector<Bulk> BulksOf(const std::vector<Placed>& placed) {
+std::vector<Bulk> BulksOf(const Terrain& terrain,
+                          const std::vector<Placed>& placed) {
   std::vector<Bulk> bulks;
   for (const Placed& building : placed) {
     if (building.building.has_house()) {
-      std::ranges::copy(BulksOfHouse(building), std::back_inserter(bulks));
+      const Vector3& at = building.frame.origin;
+      for (Bulk bulk : BulksOfHouse(building)) {
+        bulk.room = terrain.RoomWith(at.x, at.z);
+        bulks.push_back(bulk);
+      }
     } else if (building.building.has_clock_tower()) {
       std::ranges::copy(BulksOfClockTower(building), std::back_inserter(bulks));
     } else if (building.building.has_tower()) {

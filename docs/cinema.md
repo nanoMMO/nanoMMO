@@ -44,6 +44,8 @@ a land, a length and a camera.
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
   name, which repeats it between renders.
 - A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well.
+- `follow` films a player with the camera of the game, at a distance and a tilt and with a turn from `yaw` to
+  `yaw_end`, which gives way to houses and [opens up](buildings.md#the-camera-in-town) the one that the player is in.
 - `shoulder` puts the camera behind a player, at a height and to one side, looking past them at a
   far point and drifting in from `back` to `back_end`, with the player turned to the look point.
   `nanommo_cinema peaks <land>` and `shores <land>` list a dozen high places and places by the sea,

@@ -28,6 +28,7 @@
 #include "client/ui/looks/sight.h"
 #include "client/ui/theme.h"
 #include "client/ui/ui_state.h"
+#include "common/terrain/house_rooms.h"
 
 namespace nanommo::looks {
 
@@ -198,7 +199,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
   const Vector3 from = you != figures.end() ? you->position : camera.target;
   std::optional<Sight> sight;
   if (noticed.land != nullptr) {
-    sight.emplace(*noticed.land, camera.position, Parting(camera));
+    sight.emplace(*noticed.land, camera.position, Parting(camera),
+                  noticed.land->RoomWith(from.x, from.z, HouseRoom::kWall));
   }
   UiState& state = State();
   ++state.seen_frame;

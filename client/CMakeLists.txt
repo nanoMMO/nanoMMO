@@ -22,7 +22,7 @@ add_library(nanommo_client_core
   ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
-  render/camera.cc render/parting.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc platform/double_tap.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/inbox.cc
+  render/camera.cc render/parting.cc render/house_cut.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc platform/double_tap.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/inbox.cc
   ui/login_screen.cc ui/drop_names.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
   ui/bag_window.cc ui/guild_window.cc ui/trade_window.cc ui/duel_window.cc ui/party_window.cc ui/nerd_window.cc ui/craft_window.cc ui/skills_window.cc net/round_trip.cc net/prediction.cc
   net/interpolation.cc
@@ -36,7 +36,7 @@ add_library(nanommo_client_core
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/castle/castle.cc scenery/castle/court_trees.cc scenery/castle/courts.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/model.cc
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/rotunda.cc scenery/castle/towers.cc scenery/castle/walls.cc
-  scenery/carpentry.cc scenery/fountain.cc scenery/spills.cc scenery/automatons.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
+  scenery/carpentry.cc scenery/room_walls.cc scenery/doors.cc scenery/fountain.cc scenery/spills.cc scenery/automatons.cc scenery/houses.cc scenery/street.cc scenery/paving.cc scenery/crossing.cc scenery/knots.cc scenery/lamplight.cc
   scenery/lobby.cc
   render/loading.cc render/login_scene.cc scenery/arch.cc scenery/basalt.cc scenery/canyons.cc ui/death_screen.cc ui/key_prompt.cc ui/threshold.cc ui/logo.cc ui/proclamation.cc ui/announcements.cc ui/tips.cc render/cube.cc render/wires.cc render/standing_glass.cc render/tally.cc render/cursor.cc ui/map.cc
   render/style.cc render/graphics.cc render/instances.cc
@@ -290,7 +290,7 @@ add_executable(nanommo_client_tests
   render/glsl_test.cc render/wires_test.cc render/standing_glass_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/splashes_test.cc scenery/underwater_test.cc scenery/blaze_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/drop_models_test.cc figures/lying_drops_test.cc ui/drop_names_test.cc figures/footing_test.cc figures/characters_test.cc
   physics/physics_test.cc figures/limbs_test.cc figures/moves_test.cc figures/idles_test.cc figures/rigged_test.cc figures/rig_test.cc figures/wings_test.cc figures/plumes_test.cc figures/skull_test.cc figures/fx_test.cc figures/blows_test.cc figures/blasts_test.cc figures/telegraphs_test.cc figures/growth_test.cc
   render/triangles_test.cc render/style_test.cc
-  figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
+  figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/house_cut_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
   sound/jukebox_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/takes_test.cc sound/mixer_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
   scenery/castle/castle_test.cc scenery/castle/court_trees_test.cc scenery/castle/ivy_test.cc scenery/castle/rotunda_test.cc figures/emblems_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
@@ -304,7 +304,7 @@ add_executable(nanommo_client_tests
   scenery/daylight_test.cc sound/ambience_test.cc sound/loops_test.cc sound/violin_test.cc scenery/automatons_test.cc scenery/brooks_test.cc scenery/falls_test.cc scenery/fountain_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc platform/double_tap_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/frame_clock_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc platform/window_test.cc
-  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/knots_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/instances_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/footbridge_test.cc scenery/undergrowth_test.cc scenery/sky_land_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/terminals_test.cc scenery/blight_test.cc figures/corruption_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
+  net/server_address_test.cc net/authorities_test.cc scenery/meadow_test.cc scenery/houses_test.cc scenery/doors_test.cc scenery/paving_test.cc scenery/crossing_test.cc scenery/knots_test.cc scenery/tread_test.cc scenery/grass_test.cc scenery/ground_map_test.cc render/glow_test.cc render/instances_test.cc render/postprocess_test.cc scenery/roads_test.cc scenery/footbridge_test.cc scenery/undergrowth_test.cc scenery/sky_land_test.cc scenery/flocks_test.cc scenery/landmarks_test.cc scenery/terminals_test.cc scenery/blight_test.cc figures/corruption_test.cc scenery/roots_test.cc scenery/stone_wall_test.cc scenery/trees_test.cc scenery/rocks_test.cc figures/swords_test.cc figures/weapons_test.cc figures/slings_test.cc
 )
 target_link_libraries(nanommo_client_tests PRIVATE nanommo_client_core GTest::gtest_main)
 add_dependencies(nanommo_client_tests nanommo_client_assets)

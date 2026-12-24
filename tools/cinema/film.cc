@@ -181,16 +181,20 @@ absl::StatusOr<Film> ReadFilm(const std::string& path) {
       return absl::InvalidArgumentError(
           absl::StrCat(shot.id(), ": no land called ", shot.land()));
     }
-    if (shot.camera().empty() && !shot.has_orbit() && !shot.has_shoulder()) {
+    if (shot.camera().empty() && !shot.has_orbit() && !shot.has_shoulder() &&
+        !shot.has_follow()) {
       return absl::InvalidArgumentError(absl::StrCat(
-          shot.id(), ": no camera keys, no orbit and no shoulder"));
+          shot.id(), ": no camera keys, no orbit, no shoulder and no follow"));
     }
-    if (shot.has_shoulder() &&
+    if ((shot.has_shoulder() || shot.has_follow()) &&
         std::ranges::none_of(shot.players(), [&](const Player& p) {
-          return p.id() == shot.shoulder().player();
+          return p.id() == (shot.has_shoulder() ? shot.shoulder().player()
+                                                : shot.follow().player());
         })) {
       return absl::InvalidArgumentError(
-          absl::StrCat(shot.id(), ": no player ", shot.shoulder().player(),
+          absl::StrCat(shot.id(), ": no player ",
+                       shot.has_shoulder() ? shot.shoulder().player()
+                                           : shot.follow().player(),
                        " for the camera to look over"));
     }
   }

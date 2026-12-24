@@ -39,8 +39,8 @@ float HeightOf(const Footprint& building) {
 }  // namespace
 
 Sight::Sight(const Terrain& land, Vector3 eye,
-             const std::optional<Parting>& parting)
-    : land_(&land), eye_(eye), parting_(parting) {
+             const std::optional<Parting>& parting, int inside)
+    : land_(&land), eye_(eye), parting_(parting), inside_(inside) {
   for (const Tree& tree : land.trees()) {
     if (std::hypot(tree.x - eye.x, tree.z - eye.z) < kFarthest) {
       trees_.push_back(tree);
@@ -75,7 +75,8 @@ bool Sight::BehindABuilding(Vector3 head) const {
   const Vector3 way = Vector3Subtract(head, eye_);
   for (const Footprint& building : land_->footprints()) {
     const float tall = HeightOf(building);
-    if (tall <= 0.0f) {
+    if (tall <= 0.0f ||
+        (inside_ >= 0 && land_->rooms()[inside_].Has(building.x, building.z))) {
       continue;
     }
     const float reach =

@@ -67,7 +67,8 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
                     const world::Town& town);
 
 /// The boxes that a camera stays out of, one for each floor and each roof.
-std::vector<Bulk> BulksOf(const std::vector<Placed>& placed);
+std::vector<Bulk> BulksOf(const Terrain& terrain,
+                          const std::vector<Placed>& placed);
 
 /// The same for the wall round the town, open at its ways in.
 std::vector<Bulk> WallBulks(const Terrain& terrain);

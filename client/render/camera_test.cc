@@ -162,10 +162,44 @@ TEST(ClearFor, MeetsTheSlopeOfARoof) {
   EXPECT_FLOAT_EQ(clear({3.9f, 7.9f, 0.0f}, south), 20.0f);
 }
 
+TEST(ClearFor, GoesThroughTheHouseThatThePlayerIsIn) {
+  const std::vector<nanommo::Bulk> bulks = {
+      {.half_x = 2.0f, .half_z = 2.0f, .high = 6.0f, .room = 3},
+      {.at = {0.0f, 0.0f, 10.0f},
+       .half_x = 2.0f,
+       .half_z = 2.0f,
+       .high = 6.0f}};
+  const Vector3 chest = {0.0f, 1.4f, 0.0f};
+  const Vector3 south = {0.0f, 0.0f, 1.0f};
+  EXPECT_FLOAT_EQ(nanommo::ClearFor(chest, south, 20.0f, bulks), 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::ClearFor(chest, south, 20.0f, bulks, 3), 8.0f);
+}
+
+TEST(FollowCamera, KeepsItsDistanceToAPlayerInARoom) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(
+      terrain,
+      nanommo::PlaceBuildings(terrain, nanommo::LandOf(world, 0).town()));
+  int free = 0;
+  for (int k = 0; k < static_cast<int>(terrain.rooms().size()); ++k) {
+    const nanommo::HouseRoom& room = terrain.rooms()[k];
+    nanommo::FollowCamera camera;
+    camera.Face(room.yaw + PI);
+    for (int frame = 0; frame < 240; ++frame) {
+      camera.Update({room.x, room.level, room.z}, 0.0f, 0.0f, 0.0f, terrain,
+                    bulks, 1.0f / 60.0f, k);
+    }
+    free += camera.distance() > 6.0f ? 1 : 0;
+  }
+  EXPECT_GE(free, 24);
+}
+
 TEST(FollowCamera, SeesThePlayerFromEachPlaceInTheFilesTown) {
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
   std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(
+      terrain,
       nanommo::PlaceBuildings(terrain, nanommo::LandOf(world, 0).town()));
   ASSERT_GE(bulks.size(), 40u);
   std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
@@ -198,7 +232,7 @@ TEST(FollowCamera, StaysOutOfRoofsThatEndUnderTheTopsOfTheirFootprints) {
   const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
   const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
   std::vector<nanommo::Bulk> bulks =
-      nanommo::BulksOf(nanommo::PlaceBuildings(terrain, town));
+      nanommo::BulksOf(terrain, nanommo::PlaceBuildings(terrain, town));
   std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
   constexpr float kHigh = 1000.0f;
   int closed = 0;
@@ -220,7 +254,7 @@ TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
   const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
   const std::vector<nanommo::Placed> placed =
       nanommo::PlaceBuildings(terrain, town);
-  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(placed);
+  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(terrain, placed);
   std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
   const nanommo::Townscape raised = nanommo::RaiseTown(terrain, placed, town);
   std::vector<House> houses;
@@ -268,7 +302,7 @@ TEST(FollowCamera, SeesThePlayerUnderTheClockTower) {
   const nanommo::world::Town town = nanommo::LandOf(world, 0).town();
   const std::vector<nanommo::Placed> placed =
       nanommo::PlaceBuildings(terrain, town);
-  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(placed);
+  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(terrain, placed);
   std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
   const auto tower =
       std::ranges::find_if(placed, [](const nanommo::Placed& each) {

@@ -643,6 +643,15 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
     plans.push_back(PlanOf(bridge, ground));
     bridges_.push_back(std::move(bridge));
   }
+  for (HouseRoom room : shape.rooms) {
+    room.level = room.floor + HighestUnder(*this, {.x = room.x,
+                                                   .z = room.z,
+                                                   .half_x = room.half_x,
+                                                   .half_z = room.half_z,
+                                                   .yaw = room.yaw});
+    plans.push_back(PlanOf(room, ground));
+    rooms_.push_back(room);
+  }
   if (!shape.sky_islands.empty()) {
     sky_ = std::make_shared<const SkyIslands>(shape_);
     std::ranges::move(PlansOf(*sky_, *this), std::back_inserter(plans));
@@ -1090,7 +1099,7 @@ bool Terrain::Free(float x, float z, float ground, float deepest,
                    float level) const {
   if (std::abs(x) > edge() || std::abs(z) > edge() || !HasGround(x, z) ||
       ground < kSeaLevel - deepest || InATree(x, z) || OnABoulder(x, z) ||
-      InABuilding(x, z) || AtATerminal(x, z)) {
+      OnAFootprint(x, z, false) || AtATerminal(x, z)) {
     return false;
   }
   // The foot of the cliff is under water, which a swimmer reaches.
@@ -1152,6 +1161,9 @@ bool Terrain::Carry(float x, float z, float level, Room& room) const {
   if (std::abs(x) <= footprints_reach_ && std::abs(z) <= footprints_reach_) {
     for (std::size_t k = 0; k < footprints_.size(); ++k) {
       const Footprint& footprint = footprints_[k];
+      if (footprint.hollow) {
+        continue;
+      }
       const Past past = PastOf(footprint, x, z);
       if (past.inside && !passes(tops_[k], footprint.carries, past.away,
                                  past.off_x, past.off_z)) {
@@ -1490,12 +1502,28 @@ Place Terrain::WayIn(int way) const {
 }
 
 bool Terrain::InABuilding(float x, float z) const {
+  return OnAFootprint(x, z, true);
+}
+
+bool Terrain::OnAFootprint(float x, float z, bool hollow) const {
   if (std::abs(x) > footprints_reach_ || std::abs(z) > footprints_reach_) {
     return false;
   }
-  return std::ranges::any_of(footprints_, [x, z](const Footprint& footprint) {
-    return PastOf(footprint, x, z).inside;
+  return std::ranges::any_of(footprints_, [&](const Footprint& footprint) {
+    return (hollow || !footprint.hollow) && PastOf(footprint, x, z).inside;
   });
+}
+
+int Terrain::RoomWith(float x, float z, float grow) const {
+  if (std::abs(x) > footprints_reach_ || std::abs(z) > footprints_reach_) {
+    return -1;
+  }
+  for (std::size_t k = 0; k < rooms_.size(); ++k) {
+    if (rooms_[k].Has(x, z, grow)) {
+      return static_cast<int>(k);
+    }
+  }
+  return -1;
 }
 
 const Terminal* Terrain::TerminalAt(float x, float z) const {

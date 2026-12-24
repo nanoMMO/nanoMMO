@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -804,6 +805,37 @@ HouseFront FrontOf(const world::Building& filled) {
   return front;
 }
 
+float DoorHigh(const world::House& filled) {
+  return HouseFront::kPlinth + std::min(1.95f, 0.8f * filled.height()) - 0.05f;
+}
+
+std::optional<HouseRoom> RoomOf(const world::Building& filled) {
+  // Between the walls, for a body to turn in.
+  constexpr float kLeast = 2.4f;
+  const world::House& house = filled.house();
+  const float lintel = DoorHigh(house) - HouseFront::kFloor;
+  if (!filled.has_house() || house.passage() > 0.0f ||
+      std::min(house.width(), house.depth()) - 2.0f * HouseRoom::kWall <
+          kLeast ||
+      lintel < Storeys::kHead) {
+    return std::nullopt;
+  }
+  return HouseRoom{.x = filled.x(),
+                   .z = filled.z(),
+                   .yaw = filled.facing() * kDegree,
+                   .half_x = house.width() / 2.0f,
+                   .half_z = house.depth() / 2.0f,
+                   .door = FrontOf(filled).door,
+                   .opening = HouseFront::kOpening,
+                   .lintel = lintel,
+                   .floor = HouseFront::kFloor,
+                   .ceiling = HouseFront::kPlinth + house.height() -
+                              HouseFront::kJoists - HouseFront::kFloor,
+                   .stoop = HouseFront::kStoop / 2.0f,
+                   .stoop_out = HouseFront::kStoopOut,
+                   .top = TallOf(filled)};
+}
+
 Place PropReach(const world::Prop& filled) {
   const auto count = static_cast<float>(filled.count());
   switch (filled.kind()) {
@@ -959,6 +991,9 @@ std::vector<Footprint> OutlinesOf(const world::Building& filled,
       footprints.push_back(
           part(front.door, house.depth() / 2.0f + HouseFront::kStoopOut / 2.0f,
                HouseFront::kStoop / 2.0f, HouseFront::kStoopOut / 2.0f));
+      for (Footprint& footprint : footprints) {
+        footprint.hollow = RoomOf(filled).has_value();
+      }
       if (front.bay_width > 0.0f) {
         footprints.push_back(
             part(front.bay, house.depth() / 2.0f + HouseFront::kBayOut / 2.0f,

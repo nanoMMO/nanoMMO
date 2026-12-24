@@ -105,8 +105,18 @@ struct Cover {
   float half_z = 0.0f;
   float eaves = 0.0f;
   float ridge = 0.0f;
+  /// Unit vector of its x axis.
+  std::array<float, 2> along = {1.0f, 0.0f};
 
   std::optional<float> Height(float at_x, float at_z) const;
+};
+
+/// Squares of StoreyPaths, with the middle of one of them at x, z.
+struct Lattice {
+  float x = 0.0f;
+  float z = 0.0f;
+  /// Unit vector of its rows.
+  std::array<float, 2> along = {1.0f, 0.0f};
 };
 
 /// One structure, such as a castle or a bridge.
@@ -118,6 +128,11 @@ struct StoreyPlan {
   /// Entrances at ground level, used by Paths::Route(). Paths also cross a
   /// structure with several. Empty if the ground doesn't lead to its floors.
   std::vector<std::array<float, 2>> ways_in;
+  /// For paths through a narrow door at an angle. Along x and z without it.
+  std::optional<Lattice> lattice;
+  /// The client cuts it open around a player inside. Its walls and roof don't
+  /// stop the camera.
+  bool cutaway = false;
 };
 
 /// Levels of the soles that a body in the air can have at a place. Meters above
@@ -145,12 +160,12 @@ struct Room {
 };
 
 /// Floors, walls and roofs of a land's structures, on top of the terrain's
-/// height field. Each structure is a site with a grid. Sites can overlap if
-/// their storeys differ.
+/// height field. Each structure is a site with a grid. The floors of two sites
+/// can overlap if their storeys differ.
 ///
 /// ```
 ///   castle --PlanOf()--+
-///   bridges -----------+--> StoreyPlan, ... --> Storeys --> Terrain::Step()
+///   bridges, houses ---+--> StoreyPlan, ... --> Storeys --> Terrain::Step()
 ///   ...  --------------+                          |   |     Terrain::Meets()
 ///                                                 |   +---> StoreyPaths
 ///                                                 +-------> camera, picking
@@ -269,8 +284,9 @@ class Storeys {
                              float ground, bool swims) const;
 
   /// Fraction of the segment before the first solid within `room` meters.
+  /// `cut` leaves out the cutaway plans, for a camera.
   float Clear(const std::array<float, 3>& from, const std::array<float, 3>& to,
-              float room) const;
+              float room, bool cut = false) const;
 
   /// Height of the highest roof or floor up to kShelter above `from`, or
   /// nullopt in the open.
@@ -283,10 +299,10 @@ class Storeys {
   /// Heights by storey from kLowest. NaN without a floor or ground.
   using Heights = std::array<float, kMost>;
 
-  Heights At(float x, float z, bool swims = false) const;
-  bool Inside(float x, float y, float z, float room) const;
-  bool Crosses(const std::array<float, 3>& from,
-               const std::array<float, 3>& to) const;
+  Heights At(float x, float z, bool swims = false, bool cut = false) const;
+  bool Inside(float x, float y, float z, float room, bool cut) const;
+  bool Crosses(const std::array<float, 3>& from, const std::array<float, 3>& to,
+               bool cut) const;
 
   std::vector<Site> sites_;
   std::vector<int> storeys_;

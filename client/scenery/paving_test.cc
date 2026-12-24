@@ -180,6 +180,17 @@ TEST(Lamplight, FallsWithDistanceAndStopsAtAWall) {
   EXPECT_EQ(light.At({0.0f, 0.0f, 12.0f}, up).lamp, 0.0f);
 }
 
+TEST(Lamplight, KeepsTheLampsOfARoomInIt) {
+  const nanommo::Lamplight light({},
+                                 {{.at = {0.0f, 2.0f, 0.0f}, .indoors = true}});
+  const Vector3 up = {0.0f, 1.0f, 0.0f};
+  const Vector3 under = {0.0f, 0.0f, 0.0f};
+  using Where = nanommo::Lamplight::Where;
+  EXPECT_GT(light.At(under, up, Where::kIndoors).lamp, 0.3f);
+  EXPECT_GT(light.At(under, up, Where::kDoorway).lamp, 0.3f);
+  EXPECT_EQ(light.At(under, up, Where::kOutdoors).lamp, 0.0f);
+}
+
 TEST(Lamplight, SeesAsFarAsAWallAndPastItsEnd) {
   nanommo::Raised wall;
   nanommo::AddBox(wall.parts.solid, nanommo::Frame{}, {4.0f, 0.0f, -3.0f},

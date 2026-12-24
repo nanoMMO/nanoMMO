@@ -249,8 +249,8 @@ buildings {
 `ShapeOf` gives the terrain each building's footprint (`IslandShape::buildings`), a circle for a
 watchtower, a well, a fountain, a windmill, a flag's pole, a lamp's post, a heap of barrels, crates or sacks, and a tree,
 under the tips of a fir's lowest boughs or round a broad-leaved tree's trunk. A stall, a cart, a bench and the
-like block a rectangle, and a gatehouse its two towers with its passage open. A house blocks its walls, the
-steps up to its door and the bay of its shop window (`FrontOf`), while a house or a clock tower with a `passage`
+like block a rectangle, and a gatehouse its two towers with its passage open. A house blocks its walls and the
+bay of its shop window (`FrontOf`), and players enter it by its door, while a house or a clock tower with a `passage`
 blocks the two piers beside its arch, which players walk through. `Terrain::Walkable` turns players away within 0.3 m of
 a footprint (`Terrain::kBuildingRoom`), so that the server, the client's prediction, the paths that
 walks follow and the monsters' camps all go round them as they do round a tree. A gatehouse at one
@@ -318,6 +318,18 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | `flag` | `height`, `fly`, `drop`, `tails`, `emblem` | 6, 1.6, 0.9, 2, none | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8. With the `emblem` of a faction, its flag hangs from a bar in the color `cloth`, `drop` long |
 | | `cloth`, `band`, `pole` | blue, gold, brown | its colours, the band along the cloth's edges 0 for none |
 | `tree` | `species`, `fir`, `broadleaf` | | a tree of one of the world's species, by its name, its shape the species' with the parts its own `fir` or `broadleaf` gives in their place ([Trees and decorations](#trees-and-decorations)) |
+
+The ground floor of a house is a room (`HouseRoom` in `common/terrain/house_rooms.h`) where it leaves 2.4 m or more
+between the walls and its door is as high as a player. `PlanOf` turns the room into a `StoreyPlan`, as a bridge and
+a castle have one ([Storeys](castles.md#storeys)), with a floor of storey 1, four walls 16 cm thick with a doorway about
+1 m wide, and steps that slope down to the ground. A body keeps 0.3 m from the walls inside as it does
+outside. The footprint of such a house is `hollow`, which turns away a walk over the ground and leaves the way
+through the door to the storeys. The walls stand upright and square there, while the drawn ones lean by a few
+centimeters at the height of a player.
+
+`Route` finds the way into a room and out again. The spots that NPCs and monsters are placed on and the
+wanderings of the monsters keep to the ground outside, and a monster can follow a player it hunts through a door.
+Rain and snow end on the roof, for which the plan has a cover at the ceiling and another at the top of the house.
 
 A building of any kind can wear `decorations`, a star on its top, presents round its foot, and on a
 fir its lights and baubles ([Trees and decorations](#trees-and-decorations)).

@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_CARPENTRY_H_
 #define NANOMMO_CLIENT_SCENERY_CARPENTRY_H_
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -9,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/room_walls.h"
 #include "client/scenery/shapes.h"
 #include "common/content/world.pb.h"
 
@@ -21,6 +23,10 @@ struct StillLight {
   float reach = 8.0f;
   /// 1 for a street lantern.
   float strength = 1.0f;
+  /// In a room, whose walls keep it in.
+  bool indoors = false;
+  /// Reaches no figure, as a lamp on an upper floor.
+  bool walls_alone = false;
 };
 
 /// A sign or a lamp, its hook, and the level way that it doesn't swing.
@@ -41,6 +47,32 @@ struct HungLine {
   std::vector<Face> faces;
 };
 
+/// The part of a house that a face goes with when the client cuts the house
+/// open around a player inside. The first four are the sides of the ground
+/// floor by their quarter, and kShell is what's over it.
+enum class HousePart : uint8_t {
+  kFront,
+  kRight,
+  kBack,
+  kLeft,
+  kCeiling,
+  kShell,
+  kRoom
+};
+inline constexpr int kHouseParts = 7;
+
+/// A door as it hangs when closed.
+struct HungDoor {
+  std::vector<Face> faces;
+  /// The ends of its hinge line.
+  Vector3 foot{};
+  Vector3 head{};
+  /// Unit vectors on the plan, from the hinge to the latch and into the house.
+  Vector3 across{};
+  Vector3 inward{};
+  float wide = 0.0f;
+};
+
 /// What a building is made of.
 struct BuiltParts {
   /// Closed solids, which show from afar and cast shadows.
@@ -49,6 +81,32 @@ struct BuiltParts {
   std::vector<Face> trim;
   /// What shows up close.
   std::vector<Face> fine;
+  /// Behind the openings of the walls, shown with `fine`.
+  std::vector<Face> inside;
+  /// Panes that are seen through, shown with `fine`, and the opaque ones that
+  /// stand in for them and the inside from afar.
+  std::vector<Face> glass;
+  std::vector<Face> panes;
+  std::vector<HungDoor> doors;
+  /// The faces from these places on go with `part`. Empty for what isn't cut
+  /// open.
+  struct Cut {
+    HousePart part = HousePart::kShell;
+    std::size_t solid = 0;
+    std::size_t trim = 0;
+    std::size_t fine = 0;
+    std::size_t inside = 0;
+    std::size_t glass = 0;
+  };
+  std::vector<Cut> cuts;
+  void Begin(HousePart part) {
+    cuts.push_back({.part = part,
+                    .solid = solid.size(),
+                    .trim = trim.size(),
+                    .fine = fine.size(),
+                    .inside = inside.size(),
+                    .glass = glass.size()});
+  }
   /// The tops of the chimneys that smoke.
   std::vector<Vector3> smoke;
   std::vector<StillLight> lights;
@@ -69,6 +127,8 @@ struct Raised {
   BuiltParts parts;
   /// Gives way before the player, as what lies on the ground doesn't.
   bool stands = false;
+  /// Index into Terrain::rooms(), or -1.
+  int room = -1;
 };
 
 /// A wall's face. Its quarter counts from the front, 0, by way of the right, 1.
@@ -77,14 +137,6 @@ struct Side {
   /// In meters, half its length, and from the building's middle out to it.
   float half = 0.0f;
   float out = 0.0f;
-};
-
-/// In meters along a side and up it.
-struct Hole {
-  float left = 0.0f;
-  float right = 0.0f;
-  float low = 0.0f;
-  float high = 0.0f;
 };
 
 /// Builds in a building's own meters, x to the right of its front, y up from
@@ -156,8 +208,19 @@ class Carpenter {
     Color shutters = BLANK;
     Color flowers = BLANK;
     bool arched = false;
+    /// Nobody up, instead of a roll for the window.
+    std::optional<bool> dark;
   };
-  void Window(const Side& side, const Glazing& glazing);
+  struct Glazed {
+    WallOpening opening;
+    bool dark = false;
+  };
+  /// The wall has to leave the opening out.
+  Glazed Window(const Side& side, const Glazing& glazing);
+
+  /// A side as a wall `thick` meters deep, for its shell and the room behind.
+  RoomWall WallOf(const Side& side, float thick,
+                  std::vector<WallOpening> openings) const;
 
   /// A stack of `rings`, each its radius and height, closed at both ends.
   void Turned(std::vector<Face>& faces, float x, float z,
@@ -171,6 +234,10 @@ class Carpenter {
   /// hook, or stands when that's 0.
   void Lantern(Vector3 at, float size, Color iron, Color glass, float reach,
                float strength, float drop = 0.0f);
+
+  /// A lantern that hangs `drop` meters under a place indoors, of few faces.
+  void Lamp(Vector3 under, float drop, float size, Color iron, Color glass,
+            const StillLight& light);
 
   /// The dark or the light of a window's pane.
   Color Pane(Color glass, int i) const;
@@ -229,13 +296,16 @@ inline constexpr float kRoofThick = 0.12f;
 void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
              Color boards);
 
-/// The wall under a roof's gables, closed under its tiles.
-void AddGables(Carpenter& carpenter, const RoofShape& roof, Color walls);
+/// The wall under a roof's gables, closed under its tiles but for the openings,
+/// which are the same in both and in their middle.
+void AddGables(Carpenter& carpenter, const RoofShape& roof, Color walls,
+               const std::vector<WallOpening>& openings);
 
 /// A window under a little roof, on the side of the ridge that `side`,
 /// 1 or -1, says.
 void AddDormer(Carpenter& carpenter, const RoofShape& roof, float r, float side,
-               float wide, Color walls, Color beams, Color tiles, Color glass);
+               float wide, Color walls, Color beams, Color tiles, Color glass,
+               Color inside);
 
 /// A stack that rises over the ridge, where the last floor is `floor`.
 void AddChimney(Carpenter& carpenter, const RoofShape& roof, float r, float t,
@@ -254,8 +324,10 @@ struct Bay {
   Color paint{};
   Color glass{};
   Color tiles{};
+  bool dark = false;
 };
-void AddBay(Carpenter& carpenter, const Side& side, const Bay& bay);
+/// Returns the opening behind its glass.
+WallOpening AddBay(Carpenter& carpenter, const Side& side, const Bay& bay);
 
 /// A bracket that carries a floor, curved like a ship's knee.
 void AddBracket(Carpenter& carpenter, const Side& side, float u, float top,

@@ -20,6 +20,7 @@
 #include "absl/strings/str_cat.h"
 
 #include "client/figures/animator.h"
+#include "client/render/camera.h"
 #include "client/render/graphics.h"
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
@@ -29,6 +30,7 @@
 #include "client/scenery/daylight.h"
 #include "client/scenery/lobby.h"
 #include "common/terrain/blight.h"
+#include "common/terrain/house_rooms.h"
 #include "common/terrain/lands.h"
 #include "tools/cinema/film.h"
 #include "tools/cinema/soundtrack.h"
@@ -38,6 +40,9 @@ namespace nanommo::cinema {
 namespace {
 
 int DeckAt(const Terrain& terrain, float x, float z) {
+  if (terrain.RoomWith(x, z, HouseRoom::kWall) >= 0) {
+    return HouseRoom::kStorey;
+  }
   return std::ranges::any_of(terrain.bridges(),
                              [&](const Bridge& bridge) {
                                return bridge.Away(x, z, 0.0f) == 0.0f;
@@ -231,6 +236,8 @@ class Scene {
 
  private:
   std::vector<Figure> Figures();
+  // Moves the camera of the game on by a frame.
+  void Follow(const std::vector<Figure>& figures);
   float HeightOf(const Figure& figure) const;
   void TouchTerminal();
 
@@ -248,6 +255,8 @@ class Scene {
   Clock clock_;
   Stage stage_;
   StandingGlass glass_;
+  // Of a shot with `follow`.
+  FollowCamera follows_;
   bool touched_ = false;
   float moved_ = 0.0f;
 };
@@ -305,11 +314,35 @@ std::vector<Figure> Scene::Figures() {
   return figures;
 }
 
+void Scene::Follow(const std::vector<Figure>& figures) {
+  const cinema::Follow& follow = shot_.follow();
+  const auto player = std::ranges::find_if(figures, [&](const Figure& figure) {
+    return figure.id == follow.player() && !figure.monster && !figure.npc;
+  });
+  if (player == figures.end()) {
+    return;
+  }
+  const float share = clock_.film() / shot_.seconds();
+  follows_.Face(std::lerp(follow.yaw(), follow.yaw_end(), share) * DEG2RAD);
+  const float tilt = follow.tilt() > 0.0f ? follow.tilt() : 22.0f;
+  const float back = follow.back() > 0.0f ? follow.back() : 15.0f;
+  follows_.Update(player->position, 0.0f, tilt * DEG2RAD - follows_.pitch(),
+                  1.0f - back / follows_.wanted(), terrain_, renderer_.bulks(),
+                  moved_, renderer_.inside());
+}
+
 void Scene::Update() {
   const float now = clock_.film();
-  renderer_.set_figures(Figures());
+  std::vector<Figure> figures = Figures();
+  if (shot_.has_follow()) {
+    Follow(figures);
+  }
+  renderer_.set_figures(std::move(figures));
   renderer_.set_blighted(PatchesAt(shot_, now));
-  renderer_.set_camera(CameraAt(shot_, now, options_.tall, terrain_));
+  renderer_.set_camera(shot_.has_follow()
+                           ? follows_.camera()
+                           : CameraAt(shot_, now, options_.tall, terrain_),
+                       shot_.has_follow());
   if (const std::optional<protocol::Sky> shown = sky()) {
     renderer_.set_sky(*shown,
                       {.day_night = shot_.sky().has_day(), .weather = true});

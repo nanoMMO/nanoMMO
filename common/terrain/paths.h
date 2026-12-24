@@ -68,6 +68,8 @@ class Paths {
   bool Clear(Place from, Place to, std::span<const Shunned> shunned = {}) const;
 
   bool Open(Place place) const;
+  /// `place`, or the middle of the closest open square next to it.
+  Place OpenBy(Place place) const;
 
   /// Whether a path can swim there.
   bool Wet(Place place) const;
@@ -142,6 +144,8 @@ class Paths {
   bool arrived_ = false;
   // By site.
   std::vector<StoreyPaths> storeys_;
+  /// The ways in of each site, or a place by them on an open square.
+  std::vector<std::vector<Place>> gates_;
   std::vector<Link> links_;
 };
 

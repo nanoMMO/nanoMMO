@@ -289,7 +289,7 @@ void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
                         : std::nullopt);
   camera_.Update(you.position, input_.CameraTurn(window_.step()),
                  input_.CameraTilt(), input_.CameraZoom(), terrain,
-                 renderer_.bulks(), window_.step());
+                 renderer_.bulks(), window_.step(), renderer_.inside());
   Camera3D seen = camera_.camera();
   const float lift = renderer_.LiftAt(you.position);
   seen.position.y += lift;

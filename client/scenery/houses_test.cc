@@ -55,9 +55,10 @@ Corner CornerOf(Vector3 at) {
   return {round(at.x), round(at.y), round(at.z)};
 }
 
-// The edges that one side of them alone has a face on.
-int Open(const std::vector<nanommo::Face>& faces) {
-  std::map<std::pair<Corner, Corner>, int> edges;
+using Edges = std::map<std::pair<Corner, Corner>, int>;
+
+Edges EdgesOf(const std::vector<nanommo::Face>& faces) {
+  Edges edges;
   for (const nanommo::Face& face : faces) {
     const std::array<Corner, 3> corners = {CornerOf(face.a), CornerOf(face.b),
                                            CornerOf(face.c)};
@@ -71,8 +72,17 @@ int Open(const std::vector<nanommo::Face>& faces) {
       }
     }
   }
-  return static_cast<int>(std::ranges::count_if(
-      edges, [](const auto& edge) { return edge.second != 0; }));
+  std::erase_if(edges, [](const auto& edge) { return edge.second == 0; });
+  return edges;
+}
+
+int Open(const nanommo::BuiltParts& parts) {
+  const Edges inside = EdgesOf(parts.inside);
+  return static_cast<int>(
+      std::ranges::count_if(EdgesOf(parts.solid), [&](const auto& edge) {
+        const auto behind = inside.find(edge.first);
+        return behind == inside.end() || behind->second != -edge.second;
+      }));
 }
 
 const std::vector<std::string>& Kinds() {
@@ -107,10 +117,13 @@ TEST(Houses, CloseEachSolid) {
       }
       const nanommo::BuiltParts parts = Build(placed, 0.6f);
       ASSERT_GT(parts.solid.size(), 100u) << kind;
-      EXPECT_EQ(Open(parts.solid), 0) << kind << " with a seed of " << seed;
+      EXPECT_EQ(Open(parts), 0) << kind << " with a seed of " << seed;
       nanommo::BuiltParts holed = parts;
       holed.solid.pop_back();
-      EXPECT_EQ(Open(holed.solid), 3) << kind;
+      EXPECT_EQ(Open(holed), 3) << kind;
+      holed.solid = parts.solid;
+      holed.inside.clear();
+      EXPECT_GT(Open(holed), 20) << kind;
     }
   }
 }
@@ -188,6 +201,52 @@ TEST(Houses, LeaveAPassageClearForARider) {
             << to.x << ", " << to.y << ", " << to.z;
       }
     }
+  }
+}
+
+TEST(Houses, LightALampOrTwoInTheRoomThatPlayersWalkInto) {
+  for (const std::string& kind : Kinds()) {
+    nanommo::Placed placed = Placed(kind);
+    if (!placed.building.has_house()) {
+      continue;
+    }
+    for (const uint32_t seed : {3u, 4u, 5u, 6u}) {
+      placed.building.mutable_house()->set_seed(seed);
+      const nanommo::BuiltParts parts = Build(placed, 0.0f);
+      const auto lamps = std::ranges::count_if(
+          parts.lights, [](const nanommo::StillLight& light) {
+            return light.indoors && !light.walls_alone;
+          });
+      if (placed.building.house().passage() > 0.0f) {
+        EXPECT_EQ(lamps, 0) << kind;
+      } else {
+        EXPECT_GE(lamps, 1) << kind;
+        EXPECT_LE(lamps, 2) << kind;
+      }
+    }
+  }
+}
+
+TEST(Houses, CountTheFacesOfTheirPartsInOrder) {
+  for (const std::string& kind : Kinds()) {
+    const nanommo::Placed placed = Placed(kind);
+    const nanommo::BuiltParts parts = Build(placed, 0.6f);
+    ASSERT_EQ(parts.cuts.empty(), !placed.building.has_house()) << kind;
+    if (parts.cuts.empty()) {
+      continue;
+    }
+    EXPECT_EQ(parts.cuts.front().solid, 0u);
+    EXPECT_EQ(parts.cuts.front().inside, 0u);
+    for (std::size_t k = 1; k < parts.cuts.size(); ++k) {
+      const auto& before = parts.cuts[k - 1];
+      const auto& cut = parts.cuts[k];
+      EXPECT_LE(before.solid, cut.solid);
+      EXPECT_LE(before.trim, cut.trim);
+      EXPECT_LE(before.fine, cut.fine);
+      EXPECT_LE(before.inside, cut.inside);
+      EXPECT_LE(before.glass, cut.glass);
+    }
+    EXPECT_LE(parts.cuts.back().solid, parts.solid.size());
   }
 }
 

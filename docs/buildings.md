@@ -19,9 +19,10 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
 - Wood has the alpha 254, which gives it the world shader's grain, as the palisade's logs have.
   Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
   lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
-  to 1 at night. `WindowLights` (`client/scenery/ground_map.h`) finds the panes of each window in a
-  chunk's mesh by that alpha and puts one warm point light 0.9 m outside of it, which lights the
-  street in front of a house at night.
+  to 1 at night. The windows of houses are openings with [rooms](#rooms-behind-the-windows) behind
+  them. `WindowLights` (`client/scenery/ground_map.h`) finds the panes of each window in a chunk's
+  mesh by that alpha and puts one warm point light 0.9 m outside of it, which lights the street in
+  front of a house at night.
 - A planted fir and a wild one are drawn by `AddFir` (`client/scenery/firs.cc`), a trunk and tiers
   of drooping boughs, and a planted broad-leaved tree by `GrowTree`, as a wild one is.
   `AddDecorations` hangs what a building wears where `AddFir` says its boughs are, or on the highest
@@ -138,6 +139,9 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
   the fronts of timbers, shows from afar without casting a shadow. The `fine` ones, such as tiles,
   panes, stones, cobbles and the sides of timbers, are drawn in squares of 16 m within 46 m of the
   camera, or 24 m on a phone and in a browser.
+- Two more lists hold the `inside` of the rooms and the `glass` before them, which are drawn in the same
+  squares as the `fine` pieces. An outer wall and its inner face close together, which the test of the edges
+  checks as well.
 - `Renderer::DrawChunks` goes through the pieces from the nearest on, with what lies on a wall before the wall,
   which lets the GPU skip what they hide.
 
@@ -154,6 +158,46 @@ into its vertex, which grows with the depth under the hook, by 0.2 m a meter for
 `world.vert` scales it by two sines whose phase depends on the place, so that neighbors swing out of step, and
 by a strength from 0.35 in still air to 0.95 in a gale (`Renderer::ShadeFrame`). The light on the ground stays
 where it is, since the land is lit as it loads.
+
+### Rooms behind the windows
+
+Each storey of a house is a room with a floor of boards, plastered walls and beams under the ceiling, and it
+holds one or two lamps in the style of the lanterns outside. The attics, the dormers and the bays have a lamp
+or a niche behind their windows, and so has the shaft of the clock tower. The seed leaves some of the upper
+rooms dark, while the ground floor is always lit, since players walk into it.
+
+![A door that opens for a player at night, the same house from inside with its front wall left out, a shop window with the room behind it, and a room by day](screens/houses.webp)
+
+`RoomShell` (`client/scenery/room_walls.cc`) builds the walls of a room from the same `WallOpening`s that the
+outer walls are cut with. A `WallSheet` is the outer or the inner face of a wall with its openings left out,
+and the reveals between the two close the wall round a window. The lead and the bars of a window stand in the
+opening, with a pane behind them.
+
+| Distance from the camera | Window |
+|---|---|
+| Up to 16 m | Glass at 30% opacity, with the room behind it |
+| 16 to 37 m | The glass grows opaque until it looks as it does from afar |
+| From 37 m on | The pane alone, dark by day and glowing at night |
+
+A phone and a browser have about half of these distances, as they have for the `fine` pieces.
+`Renderer::DrawGlass` draws the near panes after what's solid, square by square from the far to the near.
+
+The lamps in the rooms burn by day too, at half of their strength at night (`kIndoors` in `world.frag`).
+[Lamplight](#lamplight) marks what's indoors with a share of light below 0, which also keeps the low sun and
+the wet of the rain off the walls and the floor of a room.
+
+### Doors
+
+A door swings into the room on hinges at its edge, up to 88 degrees, when a player comes within 2.6 m of it or
+an NPC walks by at that distance, and it closes after they leave. Each client works the angle out from the
+figures that it shows (`Swung` in `client/scenery/doors.cc`), which takes no message from the server, and the
+doorway is open to walk through on the server at all times. A leaf stops short of a body in its way and gives
+way to one that walks into it. The hinge line leans with the wall, and `Turned` moves a place on the door round
+it at the same height, which keeps the leaf clear of the frame of a crooked house. The doors of a town are one
+mesh, in which the corners of a door are written again while it moves.
+
+An NPC that stands by a door leaves it closed, since the merchants would hold theirs open all day. A monster
+beside a door leaves it closed as well, and pushes it open as it walks through after a player.
 
 ### Streets
 
@@ -267,6 +311,8 @@ between them dark. `Lamplight` (`client/scenery/lamplight.cc`) works their light
 on several threads. It fills a grid of 25 cm cubes with the town's solids, walks from each corner of the
 ground and the buildings to the lights in reach, and keeps the light that arrives and how shut in from the sky
 the corner is, as under eaves and in alleys, in the vertex attribute that holds a tangent in other games.
+The lamps in a room light its walls and its door, and `Lamplight::At` leaves them out of the light on the
+outer walls, the roofs and the street, which the lights in front of the windows stand for.
 `world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the sky's light by the rest, at the
 same cost for one lantern as for forty. Up to three quarters of the moonlight gives way to it, since a moon
 over a lamp would wash the pool of light out and draw a house's shadow through it.
@@ -292,6 +338,22 @@ away at its nearest (`kCornered`). In an archway it comes in as close as 1 m. Ch
 since the camera would jump in and out as the player walks past them, and they can hide the player for a moment.
 A sign that hangs between the two isn't drawn
 (`Hides`).
+
+A player in a house is looked at from the same distance as one outside, since a camera within a room of 4 m
+would show the back of their head. `ClearFor` leaves the boxes of the house out, and `HouseCut`
+(`client/render/house_cut.h`) opens the house up like a doll's house.
+
+| Part | Gone while the player is in the room |
+|---|---|
+| The roof, the storeys above, the chimneys and what hangs on the front | Always |
+| The ceiling | When the camera is less than 45 cm under it, or over it |
+| One of the four walls | When the camera is 15 cm or more behind it |
+
+A part takes a quarter of a second to go or to come back, in the dots that the world shader thins a crown with. A
+player counts as inside from the doorway on, and as outside again 80 cm in front of the wall, which keeps the
+house from changing back and forth under someone who stands on the steps. The parts of a house lie one after
+another in the mesh of its square (`Chunk::Stand`), and `Renderer::DrawCut` draws the ones that are left. The shadow map
+keeps the house whole, and the room stays in its shade.
 
 The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
 `--watch` redraws them, as it does the palisade.
