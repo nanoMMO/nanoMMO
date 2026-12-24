@@ -87,13 +87,13 @@ class Movers;
 ///         |
 ///         |  textures for world.frag and the other shaders
 ///         v
-///   opaque             frame_ of PostProcess, RGBA16F and depth
+///   DrawOpaque()       frame_ of PostProcess, RGBA16F and depth
 ///         |            sky, grass, land front to back, props, figures
 ///         v
-///   transparent        same target without depth writes
+///   DrawTransparent()  same target without depth writes
 ///         |            contact shadows, sea, weather, effects
 ///         v
-///   distortion         heat_ of PostProcess, shares its depth
+///   Fx::DrawBends()    heat_ of PostProcess, shares its depth
 ///         |
 ///         v
 ///   PostProcess::Draw()
@@ -372,10 +372,22 @@ class Renderer {
   int DrawBodies(Shader shader, bool shadows,
                  const std::function<bool(const Figure&)>& shown) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
-  /// Draws the silhouettes of swimmers over the sea.
-  void DrawSubmerged(
-      const Camera3D& camera, const Atmosphere& atmosphere,
-      const std::function<bool(Vector3 at, float reach)>& in_view) const;
+  /// The steps of Animate().
+  void AnimateFigures(float seconds);
+  void MovePets(float seconds);
+  /// The pet from `item`, which follows `figure`.
+  Pet PetOf(const Figure& figure, uint32_t item, float seconds) const;
+  /// Figures in arriving_, leaving_ and swallowed_.
+  void ComeAndGo(float seconds);
+  /// Light and storey of the castle.
+  void FollowIndoors(float seconds);
+  /// Things thrown into the water, fish and lilies.
+  void AnimateWater(float seconds);
+  /// Sets shown_.
+  void UpdateWeather(float seconds);
+  /// What the wind and the time of day move.
+  void AnimateScenery(float seconds);
+  void UpdateAtmosphere(float seconds);
   /// Moves swimmers up and down with the waves.
   void Float(const Terrain& terrain, std::vector<Figure>& figures) const;
   void Ride(Figure& rider);
@@ -403,20 +415,80 @@ class Renderer {
                        const Atmosphere& atmosphere) const;
   /// Circles where grass is pressed down, around figures and loot.
   std::vector<Foot> Feet() const;
+  /// What the passes of a Draw() share.
+  struct Frame {
+    /// With the zoom and the shake of heavy blows.
+    Camera3D camera{};
+    /// Set after BeginMode3D().
+    Matrix view_projection{};
+    Atmosphere atmosphere;
+    /// As the shaders get it, without fog if the part is off. Culling keeps
+    /// using `atmosphere`.
+    Atmosphere seen;
+    /// See Aloft().
+    float aloft = 0.0f;
+    /// See ShadowStrength().
+    float strength = 0.0f;
+    bool underwater = false;
+    /// Whether the style has outlines.
+    bool lined = false;
+    /// Whether reflections_ is from this frame.
+    bool reflected = false;
+  };
+
+  /// Sets the clip planes, and gathers the effects, figures and cubes.
+  Frame StartFrame() const;
+  void GatherEffects(const Atmosphere& atmosphere) const;
+  Camera3D ShakenCamera() const;
+  /// Shaders that get the wireframe and the style.
+  std::vector<Shader> FrameShaders() const;
+  /// Sets the uniforms that stay the same for the whole frame.
+  void ShadeFrame(const Frame& frame) const;
+  void CastLights(const Frame& frame) const;
+  void ShadeByClouds(const Frame& frame, std::span<const Shader> shaders) const;
+
+  bool InView(const Frame& frame, const BoundingBox& box) const;
+  /// Regardless of the fog.
+  static bool InView(const Frame& frame, Vector3 at, float reach);
+  /// Adds to work_.
+  void Count(int draws, int triangles) const;
+
+  /// Sky, land, props and figures.
+  void DrawOpaque(const Frame& frame) const;
+  /// Before the land, which it occludes. Grass casts no shadows.
+  void DrawVegetation(const Frame& frame) const;
+  void DrawGrass(Grass& grass, const Blight& blight, const Frame& frame) const;
   void DrawPlants(Undergrowth& undergrowth, const Grass* grass,
-                  const Blight& blight, const Camera3D& camera,
-                  const Matrix& view_projection, const Atmosphere& atmosphere,
-                  float shadow_strength) const;
-  void DrawGrass(Grass& grass, const Blight& blight, const Camera3D& camera,
-                 const Matrix& view_projection, const Atmosphere& atmosphere,
-                 float shadow_strength) const;
+                  const Blight& blight, const Frame& frame) const;
+  void DrawLand(const Frame& frame) const;
+  void DrawIslands(const Frame& frame) const;
+  /// Front to back for early depth rejection, details before their surfaces.
+  /// Returns the models that DrawParting() completes.
+  std::vector<const Model*> DrawChunks(const Frame& frame) const;
   /// Chunks to draw, the closest first, with their distance. From above, those
   /// further than kDetailFar are drawn from far_land_ and left out.
   std::vector<std::pair<float, const Chunk*>> DrawFarLand(
-      const Matrix& view_projection, const Atmosphere& atmosphere) const;
-  /// `atmosphere` is that of the land, which the shader keeps afterwards.
-  void DrawIslands(const Matrix& view_projection,
-                   const Atmosphere& atmosphere) const;
+      const Frame& frame) const;
+  /// Decals, which can overlap, without depth writes.
+  void DrawMarks(const Frame& frame) const;
+  void DrawProps(const Frame& frame) const;
+  void DrawFigures(const Frame& frame) const;
+  void DrawDrops(const Frame& frame) const;
+  /// Fish, birds and other meshes that Animate() rebuilds.
+  void DrawLiveMeshes() const;
+
+  /// Water, weather and effects, after everything opaque.
+  void DrawTransparent(const Frame& frame) const;
+  /// Shadows below the figures, impacts, the ring of a duel, and fog.
+  void DrawGroundMarks(const Frame& frame, const Terrain& terrain) const;
+  /// Shafts of light too if the camera is below its surface.
+  void DrawSea(const Frame& frame) const;
+  /// Draws the silhouettes of swimmers over the sea.
+  void DrawSubmerged(const Frame& frame) const;
+  void DrawLighthouses(const Frame& frame) const;
+  void DrawFallingWater(const Frame& frame) const;
+  void DrawWeather(const Frame& frame) const;
+  void DrawEffects(const Frame& frame) const;
   /// Fires, windows, knots, skills and lamps.
   std::vector<PointLight> Lights(const Atmosphere& atmosphere) const;
 

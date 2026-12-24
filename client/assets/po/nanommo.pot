@@ -569,11 +569,11 @@ msgid "Chat (Enter)"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "Earlier"
+msgid "For game masters"
 msgstr ""
 
 #: client/ui/chat_window.cc
-msgid "For game masters"
+msgid "Earlier"
 msgstr ""
 
 #: client/ui/chat_window.cc

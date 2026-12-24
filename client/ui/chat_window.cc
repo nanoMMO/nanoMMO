@@ -1029,9 +1029,7 @@ void ChatWindow::DrawLine(const protocol::Chat& line, const Content& content) {
   }
 }
 
-std::optional<std::string> ChatWindow::Build(
-    const std::deque<protocol::Chat>& lines, const Content& content,
-    const Box& home, const Box& button) {
+void ChatWindow::Listen(const std::deque<protocol::Chat>& lines) {
   for (const protocol::Chat& line : std::views::reverse(lines)) {
     if (line.channel() == protocol::CHANNEL_WHISPER && !line.name().empty() &&
         line.to().empty()) {
@@ -1059,47 +1057,48 @@ std::optional<std::string> ChatWindow::Build(
   if (!lines.empty()) {
     heard_ = lines.back();
   }
-  const bool enter = !ImGui::GetIO().WantTextInput &&
-                     ImGui::IsKeyPressed(ImGuiKey_Enter, false);
-  if (!open_) {
-    const float radius = Ui(kButton);
-    const float room = Ui(kRim);
-    ImGui::SetNextWindowPos({button.min.x, button.min.y}, ImGuiCond_Always);
-    ImGui::SetNextWindowSize(
-        {button.max.x - button.min.x, button.max.y - button.min.y});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
-    ImGui::Begin("Chat closed", nullptr,
-                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
-                     ImGuiWindowFlags_NoFocusOnAppearing |
-                     ImGuiWindowFlags_NoSavedSettings);
-    ImGui::PopStyleVar();
-    const ImVec2 corner = ImGui::GetWindowPos();
-    const ImVec2 centre{corner.x + room + radius, corner.y + Ui(6.0f) + radius};
-    ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
-    const bool clicked =
-        ImGui::InvisibleButton("##open", {radius * 2.0f, radius * 2.0f});
-    const bool hovered = ImGui::IsItemHovered();
-    if (hovered) {
-      Tooltip(Tr("Chat (Enter)"));
-    }
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    looks::DrawCornerButton(draw, {centre.x - radius, centre.y - radius},
-                            radius * 2.0f, "chat", false, hovered);
-    if (const std::size_t unread = Unread(lines, seen_, events_); unread > 0) {
-      const std::string count = unread > 99 ? "99+" : std::to_string(unread);
-      const ImVec2 badge{centre.x + radius * 0.75f, centre.y - radius * 0.75f};
-      looks::DrawBadge(draw, badge, count);
-    }
-    FadeWhenLeftAlone();
-    ImGui::End();
-    if (clicked || enter) {
-      open_ = true;
-      focus_ = enter;
-    }
-    return std::nullopt;
-  }
+}
 
+void ChatWindow::BuildButton(const std::deque<protocol::Chat>& lines,
+                             const Box& button, bool enter) {
+  const float radius = Ui(kButton);
+  const float room = Ui(kRim);
+  ImGui::SetNextWindowPos({button.min.x, button.min.y}, ImGuiCond_Always);
+  ImGui::SetNextWindowSize(
+      {button.max.x - button.min.x, button.max.y - button.min.y});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+  ImGui::Begin("Chat closed", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav |
+                   ImGuiWindowFlags_NoFocusOnAppearing |
+                   ImGuiWindowFlags_NoSavedSettings);
+  ImGui::PopStyleVar();
+  const ImVec2 corner = ImGui::GetWindowPos();
+  const ImVec2 centre{corner.x + room + radius, corner.y + Ui(6.0f) + radius};
+  ImGui::SetCursorScreenPos({centre.x - radius, centre.y - radius});
+  const bool clicked =
+      ImGui::InvisibleButton("##open", {radius * 2.0f, radius * 2.0f});
+  const bool hovered = ImGui::IsItemHovered();
+  if (hovered) {
+    Tooltip(Tr("Chat (Enter)"));
+  }
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  looks::DrawCornerButton(draw, {centre.x - radius, centre.y - radius},
+                          radius * 2.0f, "chat", false, hovered);
+  if (const std::size_t unread = Unread(lines, seen_, events_); unread > 0) {
+    const std::string count = unread > 99 ? "99+" : std::to_string(unread);
+    const ImVec2 badge{centre.x + radius * 0.75f, centre.y - radius * 0.75f};
+    looks::DrawBadge(draw, badge, count);
+  }
+  FadeWhenLeftAlone();
+  ImGui::End();
+  if (clicked || enter) {
+    open_ = true;
+    focus_ = enter;
+  }
+}
+
+Box ChatWindow::PlaceWindow(const Box& home) {
   const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
   // A window at its minimum size follows the minimum, for a change of scale.
   if (size_.x <= least_.x + 1.0f && size_.y <= least_.y + 1.0f &&
@@ -1109,33 +1108,34 @@ std::optional<std::string> ChatWindow::Build(
   }
   least_ = {least.x, least.y};
   size_ = {std::max(size_.x, least.x), std::max(size_.y, least.y)};
-  Box place{{home.min.x, home.max.y - size_.y},
-            {home.min.x + size_.x, home.max.y}};
+  const Box place{{home.min.x, home.max.y - size_.y},
+                  {home.min.x + size_.x, home.max.y}};
   ImGui::SetNextWindowPos({place.min.x, place.min.y}, ImGuiCond_Always);
   ImGui::SetNextWindowSize({size_.x, size_.y}, std::exchange(restore_, false)
                                                    ? ImGuiCond_Always
                                                    : ImGuiCond_Appearing);
   ImGui::SetNextWindowSizeConstraints(least, {least.x * 2.5f, least.y * 2.5f});
-  const bool using_it = typing_here_ || ImGui::IsMouseHoveringRect(
-                                            {place.min.x, place.min.y},
-                                            {place.max.x, place.max.y}, false);
-  // Without NoNavInputs, Space reopens the input after each line.
-  bool open = true;
-  BeginPanel("##Chat", &open,
-             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
-                 ImGuiWindowFlags_NoFocusOnAppearing |
-                 ImGuiWindowFlags_NoSavedSettings,
-             using_it ? 0.94f : 0.25f);
-  const ImVec2 at = ImGui::GetWindowPos();
-  const ImVec2 size = ImGui::GetWindowSize();
-  size_ = {size.x, size.y};
-  place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
+  return place;
+}
 
-  const bool bare = !using_it;
-  ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
-                      bare ? 0.0f : ImGui::GetStyle().Alpha);
-  Tabs(lines);
-  ImGui::PopStyleVar();
+void ChatWindow::DrawHelp() {
+  ImGui::PushStyleColor(ImGuiCol_Text, kServer);
+  for (const char* line : kHelp) {
+    ImGui::TextWrapped("%s", Tr(line));
+  }
+  if (game_master_) {
+    ImGui::Spacing();
+    ImGui::TextUnformatted(Tr("For game masters"));
+    for (const char* line : kGameMasterHelp) {
+      ImGui::TextWrapped("%s", Tr(line));
+    }
+  }
+  ImGui::PopStyleColor();
+}
+
+void ChatWindow::DrawLines(const std::deque<protocol::Chat>& lines,
+                           const Content& content, const Box& place,
+                           bool bare) {
   ImGui::BeginChild("Lines", {0.0f, -ImGui::GetFrameHeightWithSpacing()},
                     ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
   ImDrawList* lines_draw = ImGui::GetWindowDrawList();
@@ -1167,18 +1167,7 @@ std::optional<std::string> ChatWindow::Build(
   }
   strips.End();
   if (help_) {
-    ImGui::PushStyleColor(ImGuiCol_Text, kServer);
-    for (const char* line : kHelp) {
-      ImGui::TextWrapped("%s", Tr(line));
-    }
-    if (game_master_) {
-      ImGui::Spacing();
-      ImGui::TextUnformatted(Tr("For game masters"));
-      for (const char* line : kGameMasterHelp) {
-        ImGui::TextWrapped("%s", Tr(line));
-      }
-    }
-    ImGui::PopStyleColor();
+    DrawHelp();
   }
   if (bare && ImGui::GetCursorPosY() > Ui(20.0f)) {
     const float top = ImGui::GetWindowPos().y;
@@ -1194,7 +1183,10 @@ std::optional<std::string> ChatWindow::Build(
   lines_draw->ChannelsMerge();
   looks::ShowMore();
   ImGui::EndChild();
+}
 
+std::optional<std::string> ChatWindow::BuildField(const Box& place, bool bare,
+                                                  bool enter) {
   if (enter || focus_) {
     ImGui::SetKeyboardFocusHere();
     focus_ = false;
@@ -1213,7 +1205,6 @@ std::optional<std::string> ChatWindow::Build(
   ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32_BLACK_TRANS);
   ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
   ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
-  std::optional<std::string> said;
   const bool entered =
       TextField("##say", TouchScreen() ? Tr("Say something") : "", typing_,
                 ImGuiInputTextFlags_EnterReturnsTrue |
@@ -1230,19 +1221,57 @@ std::optional<std::string> ChatWindow::Build(
   }
   ImGui::PopStyleVar();
   ImGui::PopStyleColor(3);
-  if (entered && typing_[0] != '\0') {
-    said = typing_.data();
-    typing_.fill('\0');
-    history_.Add(*said);
-    help_ = *said == "/help";
-    design_ = *said == "/design";
-    mark_asked_ = *said == "/loc";
-    if (help_ || design_ || mark_asked_) {
-      said.reset();
-    } else if (said->starts_with("/r ") && !whisperer_.empty()) {
-      *said = absl::StrCat("/w ", whisperer_, " ", said->substr(3));
-    }
+  if (!entered || typing_[0] == '\0') {
+    return std::nullopt;
   }
+  std::string said = typing_.data();
+  typing_.fill('\0');
+  history_.Add(said);
+  help_ = said == "/help";
+  design_ = said == "/design";
+  mark_asked_ = said == "/loc";
+  if (help_ || design_ || mark_asked_) {
+    return std::nullopt;
+  }
+  if (said.starts_with("/r ") && !whisperer_.empty()) {
+    said = absl::StrCat("/w ", whisperer_, " ", said.substr(3));
+  }
+  return said;
+}
+
+std::optional<std::string> ChatWindow::Build(
+    const std::deque<protocol::Chat>& lines, const Content& content,
+    const Box& home, const Box& button) {
+  Listen(lines);
+  const bool enter = !ImGui::GetIO().WantTextInput &&
+                     ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+  if (!open_) {
+    BuildButton(lines, button, enter);
+    return std::nullopt;
+  }
+
+  Box place = PlaceWindow(home);
+  const bool using_it = typing_here_ || ImGui::IsMouseHoveringRect(
+                                            {place.min.x, place.min.y},
+                                            {place.max.x, place.max.y}, false);
+  // Without NoNavInputs, Space reopens the input after each line.
+  bool open = true;
+  BeginPanel("##Chat", &open,
+             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavInputs |
+                 ImGuiWindowFlags_NoFocusOnAppearing |
+                 ImGuiWindowFlags_NoSavedSettings,
+             using_it ? 0.94f : 0.25f);
+  const ImVec2 at = ImGui::GetWindowPos();
+  const ImVec2 size = ImGui::GetWindowSize();
+  size_ = {size.x, size.y};
+  place = {{at.x, at.y}, {at.x + size.x, at.y + size.y}};
+
+  ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
+                      using_it ? ImGui::GetStyle().Alpha : 0.0f);
+  Tabs(lines);
+  ImGui::PopStyleVar();
+  DrawLines(lines, content, place, !using_it);
+  std::optional<std::string> said = BuildField(place, !using_it, enter);
   EndPanel();
   open_ = open;
   if (!lines.empty()) {

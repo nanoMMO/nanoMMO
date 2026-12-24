@@ -7,6 +7,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -210,54 +211,52 @@ const Terrain& App::Settle(uint32_t seed, int land) {
   return terrain;
 }
 
-void App::UpdateWorld(Link& connection, const Terrain& terrain) {
-  const protocol::World& world = connection.world();
+void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
   const bool lobbied = Lands()[land_].battle && world.battle().lobby() > 0;
-  if (lobbied != lobby_.has_value() || lobbied != renderer_.has_hall()) {
-    if (lobbied) {
-      lobby_.emplace(content_.campus, terrain);
-      const auto you = std::ranges::find(world.players(), world.you(),
-                                         &protocol::Player::id);
-      const auto faction = you != world.players().end()
-                               ? content_.factions.find(you->faction())
-                               : content_.factions.end();
-      renderer_.set_hall(std::make_unique<Castle>(
-                             lobby_->Model(faction != content_.factions.end()
-                                               ? faction->second
-                                               : factions::Faction()),
-                             content_.campus.lobby_look(), lobby_->floor()),
-                         lobby_->Bulks());
-    } else {
-      lobby_.reset();
-      renderer_.set_hall(nullptr);
-    }
-    prediction_.set_built(lobby_ ? lobby_->built() : Built{});
+  if (lobbied == lobby_.has_value() && lobbied == renderer_.has_hall()) {
+    return;
   }
-  interpolation_.Add(world, GetTime());
-  // Reconciles to the server position plus the inputs after acked().
-  if (world.sent() != corrected_at_) {
-    corrected_at_ = world.sent();
-    for (const protocol::Player& player : world.players()) {
-      if (player.id() == world.you()) {
-        prediction_.set_pace(PaceWith(player, content_.items));
-        sits_ = Sits(content_.emotes, player.emote());
-        const auto [at, air] = OwnIn(world, player);
-        prediction_.Correct(terrain, at, world.acked(), kInputTick, air);
-        // The server turns players to the center of a crossing as they arrive.
-        if (std::exchange(turn_due_, false) &&
-            terrain.AtCrossing(at.x.metres(), at.z.metres())) {
-          camera_.Face(player.yaw());
-        }
+  if (lobbied) {
+    lobby_.emplace(content_.campus, terrain);
+    const auto you =
+        std::ranges::find(world.players(), world.you(), &protocol::Player::id);
+    const auto faction = you != world.players().end()
+                             ? content_.factions.find(you->faction())
+                             : content_.factions.end();
+    renderer_.set_hall(std::make_unique<Castle>(
+                           lobby_->Model(faction != content_.factions.end()
+                                             ? faction->second
+                                             : factions::Faction()),
+                           content_.campus.lobby_look(), lobby_->floor()),
+                       lobby_->Bulks());
+  } else {
+    lobby_.reset();
+    renderer_.set_hall(nullptr);
+  }
+  prediction_.set_built(lobby_ ? lobby_->built() : Built{});
+}
+
+void App::Correct(const protocol::World& world, const Terrain& terrain) {
+  if (world.sent() == corrected_at_) {
+    return;
+  }
+  corrected_at_ = world.sent();
+  for (const protocol::Player& player : world.players()) {
+    if (player.id() == world.you()) {
+      prediction_.set_pace(PaceWith(player, content_.items));
+      sits_ = Sits(content_.emotes, player.emote());
+      const auto [at, air] = OwnIn(world, player);
+      prediction_.Correct(terrain, at, world.acked(), kInputTick, air);
+      // The server turns players to the center of a crossing as they arrive.
+      if (std::exchange(turn_due_, false) &&
+          terrain.AtCrossing(at.x.metres(), at.z.metres())) {
+        camera_.Face(player.yaw());
       }
     }
   }
-  prediction_.Settle(window_.step());
-  // Extrapolate within the tick, or the camera would move in 20 Hz steps.
-  prediction_.Lead(terrain, keys_, input_clock_);
-  std::vector<Figure> figures = animator_.Update(
-      Predicted(interpolation_.Shown(world, window_.now(), &terrain),
-                prediction_, keys_.x, keys_.z, keys_.run),
-      window_.step(), &terrain);
+}
+
+void App::PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain) {
   for (Figure& figure : figures) {
     if (figure.you && prediction_.placed()) {
       figure.position.x = prediction_.shown_x();
@@ -279,35 +278,31 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                                         terrain, window_.step());
   }
   footing_.Tidy();
-  windows_.land_map.Follow(terrain, figures);
-  const auto you = std::ranges::find_if(figures, &Figure::you);
-  now_.dead = you != figures.end() && you->to == protocol::MOTION_DEAD;
-  swims_ = you != figures.end() && !now_.dead && you->swim != Swim::kNone;
-  if (you != figures.end() && Lands()[land_].battle) {
-    now_.rival_of = you->faction;
-  }
-  if (you != figures.end()) {
-    camera_.set_dive(you->swim == Swim::kUnder && !you->lava ? -you->elevation
-                                                             : 0.0f);
-    // The view goes along with wings.
-    camera_.set_aloft(you->leap.aloft ? std::optional(you->elevation *
-                                                      (1.0f - you->leap.wings))
-                                      : std::nullopt);
-    camera_.Update(you->position, input_.CameraTurn(window_.step()),
-                   input_.CameraTilt(), input_.CameraZoom(), terrain,
-                   renderer_.bulks(), window_.step());
-    Camera3D seen = camera_.camera();
-    const float lift = renderer_.LiftAt(you->position);
-    seen.position.y += lift;
-    seen.target.y += lift;
-    renderer_.set_camera(seen, true);
-  }
-  now_.here = you != figures.end() ? you->position : Vector3{0.0f, 0.0f, 0.0f};
+}
+
+void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
+  camera_.set_dive(you.swim == Swim::kUnder && !you.lava ? -you.elevation
+                                                         : 0.0f);
+  // The view goes along with wings.
+  camera_.set_aloft(you.leap.aloft
+                        ? std::optional(you.elevation * (1.0f - you.leap.wings))
+                        : std::nullopt);
+  camera_.Update(you.position, input_.CameraTurn(window_.step()),
+                 input_.CameraTilt(), input_.CameraZoom(), terrain,
+                 renderer_.bulks(), window_.step());
+  Camera3D seen = camera_.camera();
+  const float lift = renderer_.LiftAt(you.position);
+  seen.position.y += lift;
+  seen.target.y += lift;
+  renderer_.set_camera(seen, true);
+}
+
+void App::KeepWalking(Link& connection, const Figure* you) {
   if (destination_) {
     walking_for_ += window_.step();
     const bool there = std::hypot(now_.here.x - destination_->x,
                                   now_.here.z - destination_->z) < kThere;
-    const bool stopped = walking_for_ > kSetOff && you != figures.end() &&
+    const bool stopped = walking_for_ > kSetOff && you != nullptr &&
                          you->to == protocol::MOTION_IDLE;
     if (there || stopped || now_.dead) {
       destination_.reset();
@@ -324,10 +319,14 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     threshold_.Cancel();
   }
   renderer_.set_swallowed(threshold_.taken());
+}
+
+void App::ShowBlows(Link& connection, const Figure* you) {
+  const protocol::World& world = connection.world();
   for (const protocol::Event& event : connection.TakeEvents()) {
     combat_text_.Add(event, world.you());
     if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
-        you != figures.end() && you->max_health > 0) {
+        you != nullptr && you->max_health > 0) {
       const float share = static_cast<float>(event.amount()) /
                           static_cast<float>(you->max_health);
       constexpr float kHeavy = 0.25f;
@@ -340,14 +339,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   combat_text_.Update(window_.step());
-  bubbles_.Hear(connection.chat(), [this](const protocol::Chat& line) {
-    std::string text =
-        line.has_item() ? LinkedText(line.text(), line.item(), content_.items)
-                        : line.text();
-    return line.has_mark() ? MarkedText(text, line.mark()) : text;
-  });
-  bubbles_.Update(window_.step());
-  MarkQuestGivers(figures, content_, connection.quests());
+}
+
+void App::DropTargets(Link& connection, std::span<const Figure> figures) {
   if (std::ranges::none_of(figures, [this](const Figure& f) {
         return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD;
       })) {
@@ -361,11 +355,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       })) {
     target_player_ = 0;
   }
-  const std::optional<int> you_at = you != figures.end() && !now_.dead
-                                        ? std::optional(you->storey)
-                                        : std::nullopt;
-  renderer_.set_arrivals(true);
-  renderer_.set_figures(std::move(figures));
+}
+
+void App::ShowBlights(const protocol::World& world) {
   std::vector<Blighted> blighted;
   for (const protocol::Blight& patch : world.blights()) {
     blighted.push_back(
@@ -377,6 +369,63 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
          .fog = patch.fog()});
   }
   renderer_.set_blighted(std::move(blighted));
+}
+
+void App::UpdateDrops(Link& connection, const Terrain& terrain) {
+  lying_drops_.Update(connection.drops(), connection.TakeTaken(),
+                      renderer_.figures(), terrain, connection.world().you(),
+                      SeenDrops::Clock::now(), window_.step());
+  renderer_.set_drops(lying_drops_.shown());
+  if (const std::vector<bool> gathered = lying_drops_.TakeGathered();
+      !gathered.empty()) {
+    sounds_.PickUp(std::ranges::find(gathered, true) != gathered.end());
+  }
+}
+
+void App::UpdateWorld(Link& connection, const Terrain& terrain) {
+  const protocol::World& world = connection.world();
+  PrepareLobby(world, terrain);
+  interpolation_.Add(world, GetTime());
+  Correct(world, terrain);
+  prediction_.Settle(window_.step());
+  // Extrapolate within the tick, or the camera would move in 20 Hz steps.
+  prediction_.Lead(terrain, keys_, input_clock_);
+  std::vector<Figure> figures = animator_.Update(
+      Predicted(interpolation_.Shown(world, window_.now(), &terrain),
+                prediction_, keys_.x, keys_.z, keys_.run),
+      window_.step(), &terrain);
+  PlaceFigures(figures, terrain);
+  windows_.land_map.Follow(terrain, figures);
+  const auto found = std::ranges::find_if(figures, &Figure::you);
+  const Figure* you = found != figures.end() ? &*found : nullptr;
+  now_.dead = you != nullptr && you->to == protocol::MOTION_DEAD;
+  swims_ = you != nullptr && !now_.dead && you->swim != Swim::kNone;
+  now_.here = Vector3{0.0f, 0.0f, 0.0f};
+  std::optional<int> storey;
+  if (you != nullptr) {
+    if (Lands()[land_].battle) {
+      now_.rival_of = you->faction;
+    }
+    FollowWithCamera(*you, terrain);
+    now_.here = you->position;
+    if (!now_.dead) {
+      storey = you->storey;
+    }
+  }
+  KeepWalking(connection, you);
+  ShowBlows(connection, you);
+  bubbles_.Hear(connection.chat(), [this](const protocol::Chat& line) {
+    std::string text =
+        line.has_item() ? LinkedText(line.text(), line.item(), content_.items)
+                        : line.text();
+    return line.has_mark() ? MarkedText(text, line.mark()) : text;
+  });
+  bubbles_.Update(window_.step());
+  MarkQuestGivers(figures, content_, connection.quests());
+  DropTargets(connection, figures);
+  renderer_.set_arrivals(true);
+  renderer_.set_figures(std::move(figures));
+  ShowBlights(world);
   if (lobby_) {
     renderer_.set_cubes({});
   } else if (Lands()[land_].battle) {
@@ -384,16 +433,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
         Banners(content_.campus, world.battle(), content_.factions);
     renderer_.set_cubes(StandardCubes(terrain, now_.standards));
   }
-  lying_drops_.Update(connection.drops(), connection.TakeTaken(),
-                      renderer_.figures(), terrain, world.you(),
-                      SeenDrops::Clock::now(), window_.step());
-  renderer_.set_drops(lying_drops_.shown());
-  if (const std::vector<bool> gathered = lying_drops_.TakeGathered();
-      !gathered.empty()) {
-    sounds_.PickUp(std::ranges::find(gathered, true) != gathered.end());
-  }
-  if (you_at) {
-    now_.reached = lying_drops_.Near(now_.here, *you_at);
+  UpdateDrops(connection, terrain);
+  if (storey) {
+    now_.reached = lying_drops_.Near(now_.here, *storey);
   }
   renderer_.set_sky(world.sky(), {.day_night = settings_.graphics.day_night,
                                   .weather = settings_.graphics.weather});

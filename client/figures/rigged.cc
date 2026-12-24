@@ -1,6 +1,7 @@
 #include "client/figures/rigged.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <set>
@@ -325,55 +326,107 @@ void Rigging::Measure(RiggedMove& move, Vector3 tip, Model& model) const {
   move.blade = blade;
 }
 
-void Rigging::Pose(std::span<const PlayedMove> moves, const Bend& sway,
-                   Model& model, const Mark* mark) const {
-  Transform* pose = model.currentPose;
-  const Transform* bind = model.skeleton.bindPose;
+// One call of Rigging::Pose(), step by step. Its order is that of the diagram
+// in the header, as the later steps read the pose of the earlier ones.
+class Rigging::Posing {
+ public:
+  Posing(const Rigging& rig, std::span<const PlayedMove> moves,
+         const Mark* mark, Model& model)
+      : rig_(rig),
+        moves_(moves),
+        mark_(mark),
+        model_(model),
+        pose_(model.currentPose),
+        bind_(model.skeleton.bindPose) {}
+
+  void TurnBones(const Bend& sway);
+  void PlantFeet();
+  void SwingBlade();
+  void ReachWithHands();
+
+ private:
+  // The arm as it is, for a hand on its way.
+  struct Hanging {
+    Vector3 shoulder{};
+    // Direction from the shoulder to the fist.
+    Vector3 straight{};
+    // Direction of the elbow from the line between them.
+    Vector3 elbow{};
+  };
+
+  static const RiggedMove::Spot* TargetOf(const RiggedMove& move);
+  Vector3 Further(const RiggedMove& move, float ahead) const;
+  std::optional<Vector3> ElbowOf(const RiggedMove::Spot* spot) const;
+  Sample At(const RiggedMove::Path& path, const RiggedMove& move,
+            const Sample& base, const RiggedMove::Spot* spot) const;
+  Sample Sampled(const RiggedMove::Path& path, const PlayedMove& played,
+                 const Sample& base, const Hanging* arm = nullptr) const;
+  Sample FootOf(std::size_t leg) const;
+  float SinkFor(const LegBones& leg, const Sample& foot, Vector3 ankle) const;
+  void PlaceLeg(std::size_t i, const Sample& foot, const Step& step);
+  void ReachFor(const PlayedMove& played, const RiggedMove::Path& path);
+
+  const Rigging& rig_;
+  std::span<const PlayedMove> moves_;
+  const Mark* mark_;
+  Model& model_;
+  Transform* pose_;
+  const Transform* bind_;
+  // Largest share of a move that plants the feet.
+  float planted_ = 0.0f;
+  // Ankles before the moves turned the bones, or empty if none plants the feet.
+  std::vector<Transform> feet_;
+};
+
+// Where the blade lands, or nullptr for a move without a target.
+const RiggedMove::Spot* Rigging::Posing::TargetOf(const RiggedMove& move) {
+  const auto lands =
+      std::ranges::find_if(move.blade, &RiggedMove::Spot::target);
+  return lands != move.blade.end() ? &*lands : nullptr;
+}
+
+// Meters further than the move goes, for a point of it `ahead` of its start.
+Vector3 Rigging::Posing::Further(const RiggedMove& move, float ahead) const {
+  const RiggedMove::Spot* lands = TargetOf(move);
+  if (mark_ == nullptr || !mark_->at || ahead <= 0.0f || lands == nullptr) {
+    return {0.0f, 0.0f, 0.0f};
+  }
+  const Vector3 way = Vector3Scale(
+      Vector3Subtract(
+          Vector3Add(*mark_->at, Vector3Scale(lands->at, mark_->metre)),
+          move.strikes),
+      kLunges * std::min(ahead / std::max(move.ahead, 0.01f), 1.0f));
+  return {std::clamp(way.x, -kLungesAside, kLungesAside), 0.0f,
+          std::clamp(way.z, kLeastLunge, kMostLunge)};
+}
+
+void Rigging::Posing::TurnBones(const Bend& sway) {
+  constexpr Vector3 kNone{0.0f, 0.0f, 0.0f};
   std::array<Quaternion, kMostBones> turns;
-  std::fill_n(turns.begin(), names_.size(), QuaternionIdentity());
-  for (std::size_t joint = 0; joint < joints_.size(); ++joint) {
-    if (joints_[joint] >= 0) {
-      turns[joints_[joint]] = sway.turns[joint];
+  std::fill_n(turns.begin(), rig_.names_.size(), QuaternionIdentity());
+  for (std::size_t joint = 0; joint < rig_.joints_.size(); ++joint) {
+    if (rig_.joints_[joint] >= 0) {
+      turns[rig_.joints_[joint]] = sway.turns[joint];
     }
   }
-  // Meters further than the move goes, for a point of it `ahead` of its start.
-  const auto further = [&](const RiggedMove& move, float ahead) {
-    if (mark == nullptr || !mark->at || ahead <= 0.0f) {
-      return Vector3{0.0f, 0.0f, 0.0f};
-    }
-    const auto lands =
-        std::ranges::find_if(move.blade, &RiggedMove::Spot::target);
-    if (lands == move.blade.end()) {
-      return Vector3{0.0f, 0.0f, 0.0f};
-    }
-    const Vector3 way = Vector3Scale(
-        Vector3Subtract(
-            Vector3Add(*mark->at, Vector3Scale(lands->at, mark->metre)),
-            move.strikes),
-        kLunges * std::min(ahead / std::max(move.ahead, 0.01f), 1.0f));
-    return Vector3{std::clamp(way.x, -kLungesAside, kLungesAside), 0.0f,
-                   std::clamp(way.z, kLeastLunge, kMostLunge)};
-  };
   std::array<Vector3, kMostBones> slides{};
   Vector3 shift = sway.shift;
-  float planted = 0.0f;
-  for (const PlayedMove& played : moves) {
+  for (const PlayedMove& played : moves_) {
     const RiggedMove& move = *played.move;
-    planted = std::max(planted, move.plants ? played.share : 0.0f);
+    planted_ = std::max(planted_, move.plants ? played.share : 0.0f);
     if (move.keys.empty()) {
       continue;
     }
     const auto [from, to, t] = Around(move.keys, played.ms);
     for (std::size_t i = 0; i < move.bones.size(); ++i) {
-      const Vector3 none{0.0f, 0.0f, 0.0f};
       const Vector3 angle =
-          Vector3Scale(Vector3Lerp(from != nullptr ? from->angles[i] : none,
+          Vector3Scale(Vector3Lerp(from != nullptr ? from->angles[i] : kNone,
                                    to->angles[i], t),
                        played.share);
       Vector3& slide = slides[move.bones[i]];
       slide = Vector3Add(
           slide,
-          Vector3Scale(Vector3Lerp(from != nullptr ? from->slides[i] : none,
+          Vector3Scale(Vector3Lerp(from != nullptr ? from->slides[i] : kNone,
                                    to->slides[i], t),
                        played.share));
       Quaternion& turn = turns[move.bones[i]];
@@ -382,200 +435,229 @@ void Rigging::Pose(std::span<const PlayedMove> moves, const Bend& sway,
     }
     const auto shifted = [&](const RiggedMove::Key* key) {
       return key != nullptr
-                 ? Vector3Add(key->shift, further(move, key->shift.z))
-                 : Vector3{0.0f, 0.0f, 0.0f};
+                 ? Vector3Add(key->shift, Further(move, key->shift.z))
+                 : kNone;
     };
     shift = Vector3Add(
         shift,
         Vector3Scale(Vector3Lerp(shifted(from), shifted(to), t), played.share));
   }
-
-  std::vector<Transform> feet;
-  if (planted > 0.0f) {
-    for (const LegBones& leg : legs_) {
-      feet.push_back(pose[leg.ankle]);
+  if (planted_ > 0.0f) {
+    for (const LegBones& leg : rig_.legs_) {
+      feet_.push_back(pose_[leg.ankle]);
     }
   }
   slides[0] = Vector3Add(slides[0], shift);
-  Turn(turns, slides, model.skeleton, pose, hinges_);
+  Turn(turns, slides, model_.skeleton, pose_, rig_.hinges_);
+}
 
-  const auto elbow_of =
-      [&](const RiggedMove::Spot* spot) -> std::optional<Vector3> {
-    if (spot == nullptr || !spot->bend) {
-      return std::nullopt;
-    }
-    const int chest = joints_[skills::CHEST];
-    return chest >= 0
-               ? Vector3RotateByQuaternion(*spot->bend, pose[chest].rotation)
-               : *spot->bend;
-  };
-  // `straight` is the direction of the arm in `base` and `elbow` that of its
-  // elbow.
-  const auto sampled = [&](const RiggedMove::Path& path,
-                           const PlayedMove& played, const Sample& base,
-                           Vector3 shoulder = {}, Vector3 straight = {},
-                           Vector3 elbow = {}) {
-    const auto [from, to, t] = Around(path.spots, played.ms);
-    const auto at = [&](const RiggedMove::Spot* spot) {
-      if (spot == nullptr) {
-        return base;
-      }
-      Sample sample{.at = base.at,
-                    .pitch = base.pitch + spot->pitch,
-                    .yaw = base.yaw + spot->yaw,
-                    .loose = spot->loose,
-                    .carried = spot->on >= 0 ? 1.0f : 0.0f};
-      if (spot->on >= 0) {
-        const Transform& bone = pose[spot->on];
-        sample.at = Vector3Add(bone.translation, Vector3RotateByQuaternion(
-                                                     spot->at, bone.rotation));
-      } else {
-        sample.at = Vector3Add(base.at, spot->at);
-        if (path.foot && spot->at.z > kPivots) {
-          sample.at = Vector3Add(sample.at, further(*played.move, spot->at.z));
-        }
-      }
-      return sample;
-    };
-    const Sample a = at(from);
-    const Sample b = at(to);
-    const float share = played.share;
-    Vector3 way = Vector3Lerp(a.at, b.at, t);
-    way.y += 4.0f * to->arc * t * (1.0f - t);
-    if (path.foot && share < 1.0f) {
-      // Steps to where the feet stand without the move.
-      way.y += kBlendArc * std::hypot(way.x - base.at.x, way.z - base.at.z) *
-               (1.0f - share);
-    }
-    way = Vector3Lerp(base.at, way, share);
-    float turned = 0.0f;
-    if (!path.foot) {
-      const Vector3 axis = Vector3Normalize(Vector3Subtract(way, shoulder));
-      const Vector3 hangs = Vector3RotateByQuaternion(
-          elbow, QuaternionFromVector3ToVector3(straight, axis));
-      const std::optional<Vector3> first = elbow_of(from);
-      const std::optional<Vector3> second = elbow_of(to);
-      const float starts = first ? Between(hangs, *first, axis) : 0.0f;
-      const float ends = second ? Between(hangs, *second, axis) : 0.0f;
-      turned =
-          share * (starts + t * (first && second ? Wrap(ends - starts, -PI, PI)
-                                                 : ends - starts));
-    }
-    return Sample{
-        .at = way,
-        .pitch = Lerp(base.pitch, Lerp(a.pitch, b.pitch, t), share),
-        .yaw = Lerp(base.yaw, Lerp(a.yaw, b.yaw, t), share),
-        .loose = Lerp(base.loose, Lerp(a.loose, b.loose, t), share),
-        .carried = Lerp(base.carried, Lerp(a.carried, b.carried, t), share),
-        .turned = turned};
-  };
+std::optional<Vector3> Rigging::Posing::ElbowOf(
+    const RiggedMove::Spot* spot) const {
+  if (spot == nullptr || !spot->bend) {
+    return std::nullopt;
+  }
+  const int chest = rig_.joints_[skills::CHEST];
+  return chest >= 0
+             ? Vector3RotateByQuaternion(*spot->bend, pose_[chest].rotation)
+             : *spot->bend;
+}
 
-  std::vector<Sample> stands(feet.size());
-  std::vector<Step> steps(feet.size());
+// `base` is where the hand or the foot is without the move.
+Sample Rigging::Posing::At(const RiggedMove::Path& path, const RiggedMove& move,
+                           const Sample& base,
+                           const RiggedMove::Spot* spot) const {
+  if (spot == nullptr) {
+    return base;
+  }
+  Sample sample{.at = base.at,
+                .pitch = base.pitch + spot->pitch,
+                .yaw = base.yaw + spot->yaw,
+                .loose = spot->loose,
+                .carried = spot->on >= 0 ? 1.0f : 0.0f};
+  if (spot->on >= 0) {
+    const Transform& bone = pose_[spot->on];
+    sample.at = Vector3Add(bone.translation,
+                           Vector3RotateByQuaternion(spot->at, bone.rotation));
+    return sample;
+  }
+  sample.at = Vector3Add(base.at, spot->at);
+  if (path.foot && spot->at.z > kPivots) {
+    sample.at = Vector3Add(sample.at, Further(move, spot->at.z));
+  }
+  return sample;
+}
+
+// Without an arm for a foot.
+Sample Rigging::Posing::Sampled(const RiggedMove::Path& path,
+                                const PlayedMove& played, const Sample& base,
+                                const Hanging* arm) const {
+  const auto [from, to, t] = Around(path.spots, played.ms);
+  const Sample a = At(path, *played.move, base, from);
+  const Sample b = At(path, *played.move, base, to);
+  const float share = played.share;
+  Vector3 way = Vector3Lerp(a.at, b.at, t);
+  way.y += 4.0f * to->arc * t * (1.0f - t);
+  if (path.foot && share < 1.0f) {
+    // Steps to where the feet stand without the move.
+    way.y += kBlendArc * std::hypot(way.x - base.at.x, way.z - base.at.z) *
+             (1.0f - share);
+  }
+  way = Vector3Lerp(base.at, way, share);
+  float turned = 0.0f;
+  if (arm != nullptr) {
+    const Vector3 axis = Vector3Normalize(Vector3Subtract(way, arm->shoulder));
+    const Vector3 hangs = Vector3RotateByQuaternion(
+        arm->elbow, QuaternionFromVector3ToVector3(arm->straight, axis));
+    const std::optional<Vector3> first = ElbowOf(from);
+    const std::optional<Vector3> second = ElbowOf(to);
+    const float starts = first ? Between(hangs, *first, axis) : 0.0f;
+    const float ends = second ? Between(hangs, *second, axis) : 0.0f;
+    turned =
+        share * (starts + t * (first && second ? Wrap(ends - starts, -PI, PI)
+                                               : ends - starts));
+  }
+  return {.at = way,
+          .pitch = Lerp(base.pitch, Lerp(a.pitch, b.pitch, t), share),
+          .yaw = Lerp(base.yaw, Lerp(a.yaw, b.yaw, t), share),
+          .loose = Lerp(base.loose, Lerp(a.loose, b.loose, t), share),
+          .carried = Lerp(base.carried, Lerp(a.carried, b.carried, t), share),
+          .turned = turned};
+}
+
+void Rigging::Posing::PlantFeet() {
+  std::vector<Sample> stands(feet_.size());
+  std::vector<Step> steps(feet_.size());
   float sinks = 0.0f;
-  for (std::size_t i = 0; i < feet.size(); ++i) {
-    const LegBones& leg = legs_[i];
-    const Vector3 rests = bind[leg.ankle].translation;
-    // The point under the ankle, so that a pitched foot turns on the ground.
-    Sample& foot = stands[i];
-    foot.at = {rests.x, 0.0f, rests.z};
-    for (const PlayedMove& played : moves) {
-      for (const RiggedMove::Path& path : played.move->paths) {
-        if (path.foot && path.limb == static_cast<int>(i)) {
-          foot = sampled(path, played, foot);
-        }
-      }
-    }
-    steps[i] = PlaceFoot(leg, bind, foot.at, foot.pitch, foot.yaw);
+  for (std::size_t i = 0; i < feet_.size(); ++i) {
+    const LegBones& leg = rig_.legs_[i];
+    stands[i] = FootOf(i);
+    steps[i] =
+        PlaceFoot(leg, bind_, stands[i].at, stands[i].pitch, stands[i].yaw);
     // Relative to the standing foot, since the clip may have it elsewhere.
-    steps[i].ankle =
-        Vector3Add(feet[i].translation, Vector3Subtract(steps[i].ankle, rests));
-    // The body comes down to where the legs that carry it reach the ground.
-    const Vector3 hip = pose[leg.hip].translation;
-    const Vector3 ankle = steps[i].ankle;
-    const float reach = ReachOf(leg, bind);
-    const float across = std::hypot(ankle.x - hip.x, ankle.z - hip.z);
-    const float down =
-        std::sqrt(std::max(reach * reach - across * across, 0.0f));
-    const float carries = planted * (1.0f - foot.loose) *
-                          (1.0f - foot.carried) *
-                          std::clamp(1.0f - foot.at.y / kCarries, 0.0f, 1.0f);
-    sinks = std::max(sinks, carries * (hip.y - ankle.y - down));
+    steps[i].ankle = Vector3Add(
+        feet_[i].translation,
+        Vector3Subtract(steps[i].ankle, bind_[leg.ankle].translation));
+    sinks = std::max(sinks, SinkFor(leg, stands[i], steps[i].ankle));
   }
   if (sinks > 0.0f) {
-    for (std::size_t bone = 0; bone < names_.size(); ++bone) {
-      pose[bone].translation.y -= sinks;
+    for (std::size_t bone = 0; bone < rig_.names_.size(); ++bone) {
+      pose_[bone].translation.y -= sinks;
     }
   }
+  for (std::size_t i = 0; i < feet_.size(); ++i) {
+    steps[i].ankle.y -= stands[i].carried * sinks;
+    PlaceLeg(i, stands[i], steps[i]);
+  }
+}
 
-  for (std::size_t i = 0; i < feet.size(); ++i) {
-    const LegBones& leg = legs_[i];
-    const Sample& foot = stands[i];
-    Step& step = steps[i];
-    step.ankle.y -= foot.carried * sinks;
-    const float held = planted * (1.0f - foot.loose);
-    if (held <= 0.0f) {
+// The point under the ankle, for a pitched foot to turn on the ground.
+Sample Rigging::Posing::FootOf(std::size_t leg) const {
+  const Vector3 rests = bind_[rig_.legs_[leg].ankle].translation;
+  Sample foot{.at = {rests.x, 0.0f, rests.z}};
+  for (const PlayedMove& played : moves_) {
+    for (const RiggedMove::Path& path : played.move->paths) {
+      if (path.foot && path.limb == static_cast<int>(leg)) {
+        foot = Sampled(path, played, foot);
+      }
+    }
+  }
+  return foot;
+}
+
+// Meters that the body comes down for a leg that carries it to reach the
+// ground.
+float Rigging::Posing::SinkFor(const LegBones& leg, const Sample& foot,
+                               Vector3 ankle) const {
+  const Vector3 hip = pose_[leg.hip].translation;
+  const float reach = ReachOf(leg, bind_);
+  const float across = std::hypot(ankle.x - hip.x, ankle.z - hip.z);
+  const float down = std::sqrt(std::max(reach * reach - across * across, 0.0f));
+  const float carries = planted_ * (1.0f - foot.loose) * (1.0f - foot.carried) *
+                        std::clamp(1.0f - foot.at.y / kCarries, 0.0f, 1.0f);
+  return carries * (hip.y - ankle.y - down);
+}
+
+// A loose foot follows its leg, by its share.
+void Rigging::Posing::PlaceLeg(std::size_t i, const Sample& foot,
+                               const Step& step) {
+  const LegBones& leg = rig_.legs_[i];
+  const float held = planted_ * (1.0f - foot.loose);
+  if (held <= 0.0f) {
+    return;
+  }
+  const Quaternion turned =
+      QuaternionMultiply(FootTurn(leg, foot.pitch, foot.yaw),
+                         QuaternionInvert(FootTurn(leg, 0.0f, 0.0f)));
+  const std::array<int, 5> bones = {leg.hip, leg.knee, leg.ankle, leg.ball,
+                                    leg.tip};
+  std::array<Transform, 5> hangs;
+  for (std::size_t bone = 0; bone < bones.size(); ++bone) {
+    hangs[bone] = bones[bone] >= 0 ? pose_[bones[bone]] : Transform{};
+  }
+  ReachFoot(leg, bind_, step, QuaternionMultiply(turned, feet_[i].rotation),
+            pose_);
+  for (std::size_t bone = 0; held < 1.0f && bone < bones.size(); ++bone) {
+    if (bones[bone] < 0) {
       continue;
     }
-    const Quaternion turned =
-        QuaternionMultiply(FootTurn(leg, foot.pitch, foot.yaw),
-                           QuaternionInvert(FootTurn(leg, 0.0f, 0.0f)));
-    const std::array<int, 5> bones = {leg.hip, leg.knee, leg.ankle, leg.ball,
-                                      leg.tip};
-    std::array<Transform, 5> hangs;
-    for (std::size_t bone = 0; bone < bones.size(); ++bone) {
-      hangs[bone] = bones[bone] >= 0 ? pose[bones[bone]] : Transform{};
-    }
-    ReachFoot(leg, bind, step, QuaternionMultiply(turned, feet[i].rotation),
-              pose);
-    for (std::size_t bone = 0; held < 1.0f && bone < bones.size(); ++bone) {
-      if (bones[bone] < 0) {
-        continue;
-      }
-      Transform& reached = pose[bones[bone]];
-      reached.translation =
-          Vector3Lerp(hangs[bone].translation, reached.translation, held);
-      reached.rotation =
-          QuaternionSlerp(hangs[bone].rotation, reached.rotation, held);
+    Transform& reached = pose_[bones[bone]];
+    reached.translation =
+        Vector3Lerp(hangs[bone].translation, reached.translation, held);
+    reached.rotation =
+        QuaternionSlerp(hangs[bone].rotation, reached.rotation, held);
+  }
+}
+
+void Rigging::Posing::SwingBlade() {
+  for (const PlayedMove& played : moves_) {
+    if (mark_ != nullptr && !played.move->blade.empty()) {
+      rig_.Strike(played, *mark_, model_);
     }
   }
+}
 
-  for (const PlayedMove& played : moves) {
-    if (mark != nullptr && !played.move->blade.empty()) {
-      Strike(played, *mark, model);
-    }
-  }
-
-  for (std::size_t i = 0; i < arms_.size(); ++i) {
-    const ArmBones& arm = arms_[i];
-    for (const PlayedMove& played : moves) {
+void Rigging::Posing::ReachWithHands() {
+  for (std::size_t i = 0; i < rig_.arms_.size(); ++i) {
+    for (const PlayedMove& played : moves_) {
       for (const RiggedMove::Path& path : played.move->paths) {
-        if (path.foot || path.limb != static_cast<int>(i)) {
-          continue;
+        if (!path.foot && path.limb == static_cast<int>(i)) {
+          ReachFor(played, path);
         }
-        const float side = i == 0 ? -1.0f : 1.0f;
-        const Vector3 fist = Vector3Add(
-            pose[arm.hand].translation,
-            Vector3RotateByQuaternion({side * kFist.x, kFist.y, kFist.z},
-                                      pose[arm.hand].rotation));
-        const Vector3 shoulder = pose[arm.upper].translation;
-        const Vector3 axis = Vector3Normalize(Vector3Subtract(fist, shoulder));
-        const Vector3 upper =
-            Vector3Subtract(pose[arm.lower].translation, shoulder);
-        const Vector3 elbow = Vector3Normalize(Vector3Subtract(
-            upper, Vector3Scale(axis, Vector3DotProduct(upper, axis))));
-        const Sample hand =
-            sampled(path, played, {.at = fist}, shoulder, axis, elbow);
-        const Vector3 reaches =
-            Vector3Normalize(Vector3Subtract(hand.at, shoulder));
-        const Vector3 points = Vector3RotateByQuaternion(
-            Vector3RotateByQuaternion(
-                elbow, QuaternionFromVector3ToVector3(axis, reaches)),
-            QuaternionFromAxisAngle(reaches, hand.turned));
-        Reach(arm, fist, hand.at, {points, points}, 1.0f, model);
       }
     }
   }
+}
+
+void Rigging::Posing::ReachFor(const PlayedMove& played,
+                               const RiggedMove::Path& path) {
+  const ArmBones& arm = rig_.arms_.at(path.limb);
+  const float side = path.limb == 0 ? -1.0f : 1.0f;
+  const Vector3 fist =
+      Vector3Add(pose_[arm.hand].translation,
+                 Vector3RotateByQuaternion({side * kFist.x, kFist.y, kFist.z},
+                                           pose_[arm.hand].rotation));
+  const Vector3 shoulder = pose_[arm.upper].translation;
+  const Vector3 axis = Vector3Normalize(Vector3Subtract(fist, shoulder));
+  const Vector3 upper = Vector3Subtract(pose_[arm.lower].translation, shoulder);
+  const Vector3 elbow = Vector3Normalize(Vector3Subtract(
+      upper, Vector3Scale(axis, Vector3DotProduct(upper, axis))));
+  const Hanging hangs{.shoulder = shoulder, .straight = axis, .elbow = elbow};
+  const Sample hand = Sampled(path, played, {.at = fist}, &hangs);
+  const Vector3 reaches = Vector3Normalize(Vector3Subtract(hand.at, shoulder));
+  const Vector3 points = Vector3RotateByQuaternion(
+      Vector3RotateByQuaternion(elbow,
+                                QuaternionFromVector3ToVector3(axis, reaches)),
+      QuaternionFromAxisAngle(reaches, hand.turned));
+  Reach(arm, fist, hand.at, {points, points}, 1.0f, model_);
+}
+
+void Rigging::Pose(std::span<const PlayedMove> moves, const Bend& sway,
+                   Model& model, const Mark* mark) const {
+  Posing posing(*this, moves, mark, model);
+  posing.TurnBones(sway);
+  posing.PlantFeet();
+  posing.SwingBlade();
+  posing.ReachWithHands();
 }
 
 // The shoulder, the wrist and the tip of the blade form a triangle, with the

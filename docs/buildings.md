@@ -137,7 +137,7 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
   the fronts of timbers, shows from afar without casting a shadow. The `fine` ones, such as tiles,
   panes, stones, cobbles and the sides of timbers, are drawn in squares of 16 m within 46 m of the
   camera, or 24 m on a phone and in a browser.
-- `Renderer::Draw` goes through the pieces from the nearest on, with what lies on a wall before the wall,
+- `Renderer::DrawChunks` goes through the pieces from the nearest on, with what lies on a wall before the wall,
   which lets the GPU skip what they hide.
 - Signs and strings of lights sway on the GPU. `Triangles::Sway` gives a corner how far the wind moves it
   in its vertex, and `world.vert` moves it by the renderer's `swing`, which grows with the wind.

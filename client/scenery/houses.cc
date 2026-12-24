@@ -931,51 +931,126 @@ std::vector<Bulk> BulksOfHouse(const Placed& placed) {
   return HouseBuilder(placed, 0.0f, none).Bulks();
 }
 
-BuiltParts BuildClockTower(const Placed& placed, float snow,
-                           std::vector<ClockFace>& clocks) {
-  BuiltParts parts;
-  const world::ClockTower& tower = placed.building.clock_tower();
-  Carpenter carpenter(placed.frame, QuirksOf(placed.building), tower.crooked(),
-                      snow, parts);
-  const Color stone = ColorOf(tower.stone());
-  const Color walls = ColorOf(tower.walls());
-  const Color beams = ColorOf(tower.beams(), kWood);
-  const Color tiles = ColorOf(tower.roof());
-  const Color glass = {58, 62, 74, kLamplit};
-  const float w = tower.width() / 2.0f;
-  const float d = tower.depth() / 2.0f;
-  const float low = placed.foot - 0.4f;
-  const float height = tower.height();
-  // The stone goes up to where the bell room juts out over it.
-  const float shaft = kShaft * height;
-  const auto masonry = [&](int quarter, float u, float y) {
-    return Shade(
-        stone, 0.6f + 0.22f * carpenter.Dice(
-                                  static_cast<int>(4.0f * (u + 9.0f)) +
-                                      64 * static_cast<int>(4.0f * (y + 20.0f)),
-                                  quarter));
-  };
-  const float half = tower.passage() / 2.0f;
-  float arch_top = 0.0f;
-  if (half > 0.0f) {
-    const float rise = std::min(half, 1.4f);
-    arch_top = 2.4f + rise;
-    const float spring = arch_top - rise;
-    const float over = arch_top + 0.45f;
-    for (const float hand : {-1.0f, 1.0f}) {
-      carpenter.Walls(std::min(hand * half, hand * w),
-                      std::max(hand * half, hand * w), -d, d, low, over,
-                      masonry);
-      const Side inner = {
-          .quarter = hand > 0.0f ? 3 : 1, .half = d, .out = -half};
-      carpenter.Stones(
-          inner, {.left = -d, .right = d, .low = placed.foot, .high = over}, {},
-          stone, 0.34f);
+namespace {
+
+// A shaft of stone with a room for the clock on top, and a spire over both.
+class ClockTowerBuilder {
+ public:
+  ClockTowerBuilder(const Placed& placed, float snow, BuiltParts& parts,
+                    std::vector<ClockFace>& clocks)
+      : placed_(placed),
+        tower_(placed.building.clock_tower()),
+        parts_(parts),
+        clocks_(clocks),
+        carpenter_(placed.frame, QuirksOf(placed.building), tower_.crooked(),
+                   snow, parts),
+        stone_(ColorOf(tower_.stone())),
+        walls_(ColorOf(tower_.walls())),
+        beams_(ColorOf(tower_.beams(), kWood)),
+        tiles_(ColorOf(tower_.roof())),
+        w_(tower_.width() / 2.0f),
+        d_(tower_.depth() / 2.0f),
+        half_(tower_.passage() / 2.0f),
+        shaft_(kShaft * tower_.height()),
+        eaves_(tower_.height()),
+        middle_((shaft_ + eaves_) / 2.0f + 0.05f) {}
+
+  void Build() {
+    Shaft();
+    for (int quarter = 0; quarter < 4; ++quarter) {
+      ShaftSide(quarter);
     }
+    ClockRoom();
+    for (int quarter = 0; quarter < 4; ++quarter) {
+      Brackets(quarter);
+      const Side side = SideOf(quarter, kJut);
+      const float radius =
+          std::min(0.62f * side.half, 0.4f * (eaves_ - shaft_));
+      RoomTimbers(side, radius);
+      Dial(side, radius);
+      Gable(side);
+    }
+    Spire();
+  }
+
+ private:
+  // A square of the spire, by its half sizes and its height.
+  struct Ring {
+    float x = 0.0f;
+    float z = 0.0f;
+    float y = 0.0f;
+  };
+
+  // One of the four faces between two rings, from its lower left corner around.
+  struct SpireFace {
+    Vector3 a;
+    Vector3 b;
+    Vector3 c;
+    Vector3 e;
+    Vector3 out;
+    int ring = 0;
+    int face = 0;
+
+    Vector3 At(float across, float up, float lift) const {
+      return Vector3Add(
+          Vector3Lerp(Vector3Lerp(a, b, across), Vector3Lerp(e, c, across), up),
+          Vector3Scale(out, lift));
+    }
+  };
+
+  Side SideOf(int quarter, float grow) const {
+    return {.quarter = quarter,
+            .half = (quarter % 2 == 0 ? w_ : d_) + grow,
+            .out = (quarter % 2 == 0 ? d_ : w_) + grow};
+  }
+
+  Color Masonry(int quarter, float u, float y) const {
+    return Shade(
+        stone_,
+        0.6f + 0.22f * carpenter_.Dice(
+                           static_cast<int>(4.0f * (u + 9.0f)) +
+                               64 * static_cast<int>(4.0f * (y + 20.0f)),
+                           quarter));
+  }
+
+  // The stone goes up to where the room of the clock juts out over it.
+  void Shaft() {
+    const float low = placed_.foot - 0.4f;
+    const auto masonry = [this](int quarter, float u, float y) {
+      return Masonry(quarter, u, y);
+    };
+    if (half_ <= 0.0f) {
+      carpenter_.Walls(-w_, w_, -d_, d_, low, shaft_, masonry);
+      return;
+    }
+    const float rise = std::min(half_, 1.4f);
+    arch_top_ = 2.4f + rise;
+    const float over = arch_top_ + 0.45f;
+    for (const float hand : {-1.0f, 1.0f}) {
+      carpenter_.Walls(std::min(hand * half_, hand * w_),
+                       std::max(hand * half_, hand * w_), -d_, d_, low, over,
+                       masonry);
+      const Side inner = {
+          .quarter = hand > 0.0f ? 3 : 1, .half = d_, .out = -half_};
+      carpenter_.Stones(
+          inner, {.left = -d_, .right = d_, .low = placed_.foot, .high = over},
+          {}, stone_, 0.34f);
+    }
+    Arch(rise, over);
+    carpenter_.Walls(-w_, w_, -d_, d_, over - 0.02f, shaft_, masonry);
+    AddBar(parts_.trim, carpenter_.At(0.0f, arch_top_, 0.0f),
+           carpenter_.At(0.0f, arch_top_ - 0.6f, 0.0f), 0.018f, kIron);
+    carpenter_.Lantern({0.0f, arch_top_ - 0.95f, 0.0f}, 0.34f, kIron,
+                       {232, 194, 122, 255}, 9.0f, 1.1f);
+  }
+
+  // The vault of the passage up to `over`, with a ring of stones at both ends.
+  void Arch(float rise, float over) {
     constexpr int kSegments = 10;
+    const float spring = arch_top_ - rise;
     const auto arch = [&](int k, float grow) {
       const float turn = kPi * static_cast<float>(k) / kSegments;
-      return Vector2{(half + grow) * std::cos(turn),
+      return Vector2{(half_ + grow) * std::cos(turn),
                      spring + (rise + grow) * std::sin(turn)};
     };
     for (int k = 0; k < kSegments; ++k) {
@@ -983,233 +1058,243 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
       const Vector2 to = arch(k + 1, 0.0f);
       const auto slab = [&](float z) {
         return std::vector<Vector3>{
-            carpenter.At(from.x, from.y, z), carpenter.At(to.x, to.y, z),
-            carpenter.At(to.x, over, z), carpenter.At(from.x, over, z)};
+            carpenter_.At(from.x, from.y, z), carpenter_.At(to.x, to.y, z),
+            carpenter_.At(to.x, over, z), carpenter_.At(from.x, over, z)};
       };
-      AddSolid(parts.solid, slab(-d), slab(d), Shade(stone, 0.78f),
-               Shade(stone, 0.78f));
+      AddSolid(parts_.solid, slab(-d_), slab(d_), Shade(stone_, 0.78f),
+               Shade(stone_, 0.78f));
       for (const float face : {-1.0f, 1.0f}) {
         const Vector2 a = arch(k, -0.01f);
         const Vector2 b = arch(k + 1, -0.01f);
         const Vector2 c = arch(k + 1, 0.42f);
         const Vector2 e = arch(k, 0.42f);
         const auto ring = [&](float out) {
-          const float z = face * (d + out);
+          const float z = face * (d_ + out);
           return std::vector<Vector3>{
-              carpenter.At(a.x, a.y, z), carpenter.At(b.x, b.y, z),
-              carpenter.At(c.x, c.y, z), carpenter.At(e.x, e.y, z)};
+              carpenter_.At(a.x, a.y, z), carpenter_.At(b.x, b.y, z),
+              carpenter_.At(c.x, c.y, z), carpenter_.At(e.x, e.y, z)};
         };
-        const Color own = Shade(stone, 1.0f + 0.25f * carpenter.Dice(k, 81));
-        AddSolid(parts.trim, ring(-0.02f), ring(0.12f), own, own);
+        const Color own = Shade(stone_, 1.0f + 0.25f * carpenter_.Dice(k, 81));
+        AddSolid(parts_.trim, ring(-0.02f), ring(0.12f), own, own);
       }
     }
-    carpenter.Walls(-w, w, -d, d, over - 0.02f, shaft, masonry);
-    AddBar(parts.trim, carpenter.At(0.0f, arch_top, 0.0f),
-           carpenter.At(0.0f, arch_top - 0.6f, 0.0f), 0.018f, kIron);
-    carpenter.Lantern({0.0f, arch_top - 0.95f, 0.0f}, 0.34f, kIron,
-                      {232, 194, 122, 255}, 9.0f, 1.1f);
-  } else {
-    carpenter.Walls(-w, w, -d, d, low, shaft, masonry);
   }
-  const auto side_of = [&](int quarter, float grow) {
-    return Side{.quarter = quarter,
-                .half = (quarter % 2 == 0 ? w : d) + grow,
-                .out = (quarter % 2 == 0 ? d : w) + grow};
-  };
-  for (int quarter = 0; quarter < 4; ++quarter) {
-    const Side side = side_of(quarter, 0.0f);
+
+  // Stones and quoins, with a window where there's room over the arch.
+  void ShaftSide(int quarter) {
+    const Side side = SideOf(quarter, 0.0f);
     std::vector<Hole> leave;
-    if (quarter % 2 == 0 && half > 0.0f) {
-      leave.push_back({.left = -half - 0.2f,
-                       .right = half + 0.2f,
-                       .low = low,
-                       .high = arch_top + 0.3f});
+    if (quarter % 2 == 0 && half_ > 0.0f) {
+      leave.push_back({.left = -half_ - 0.2f,
+                       .right = half_ + 0.2f,
+                       .low = placed_.foot - 0.4f,
+                       .high = arch_top_ + 0.3f});
     }
-    const float sill = std::max(arch_top + 0.75f, 0.42f * height);
-    const bool window = shaft - sill > 1.3f;
-    if (window) {
+    const float sill = std::max(arch_top_ + 0.75f, 0.42f * tower_.height());
+    if (shaft_ - sill > 1.3f) {
       leave.push_back({.left = -0.5f,
                        .right = 0.5f,
                        .low = sill - 0.12f,
                        .high = sill + 1.35f});
-      carpenter.Window(side, {.u = 0.0f,
-                              .low = sill,
-                              .wide = 0.7f,
-                              .tall = 0.85f,
-                              .glass = glass,
-                              .frame = Shade(beams, 1.1f),
-                              .arched = true});
+      carpenter_.Window(side, {.u = 0.0f,
+                               .low = sill,
+                               .wide = 0.7f,
+                               .tall = 0.85f,
+                               .glass = {58, 62, 74, kLamplit},
+                               .frame = Shade(beams_, 1.1f),
+                               .arched = true});
     }
-    carpenter.Stones(side,
-                     {.left = -side.half + 0.24f,
-                      .right = side.half - 0.24f,
-                      .low = placed.foot,
-                      .high = shaft - 0.02f},
-                     leave, stone, 0.34f);
-    carpenter.Quoins(side, placed.foot, shaft, Shade(stone, 1.08f));
+    carpenter_.Stones(side,
+                      {.left = -side.half + 0.24f,
+                       .right = side.half - 0.24f,
+                       .low = placed_.foot,
+                       .high = shaft_ - 0.02f},
+                      leave, stone_, 0.34f);
+    carpenter_.Quoins(side, placed_.foot, shaft_, Shade(stone_, 1.08f));
   }
-  // The room of the clock, of timber, over a row of brackets.
-  const float eaves = height;
-  carpenter.Walls(
-      -w - kJut, w + kJut, -d - kJut, d + kJut, shaft, eaves,
-      [&](int quarter, float u, float y) {
-        return Shade(
-            walls,
-            0.94f + 0.09f * carpenter.Dice(static_cast<int>(3.0f * (u + 9.0f)) +
+
+  // Of timber, over a row of brackets.
+  void ClockRoom() {
+    const float x = w_ + kJut;
+    const float z = d_ + kJut;
+    carpenter_.Walls(
+        -x, x, -z, z, shaft_, eaves_, [this](int quarter, float u, float y) {
+          return Shade(walls_,
+                       0.94f + 0.09f * carpenter_.Dice(
+                                           static_cast<int>(3.0f * (u + 9.0f)) +
                                                64 * static_cast<int>(3.0f * y),
                                            84 + quarter));
-      });
-  carpenter.Box(
-      parts.trim, {-w - kJut - 0.04f, shaft - 0.16f, -d - kJut - 0.04f},
-      {w + kJut + 0.04f, shaft + 0.06f, d + kJut + 0.04f}, Shade(beams, 0.9f));
-  const float middle = (shaft + eaves) / 2.0f + 0.05f;
-  for (int quarter = 0; quarter < 4; ++quarter) {
-    const Side below = side_of(quarter, 0.0f);
-    const int brackets = 4;
-    for (int k = 0; k < brackets; ++k) {
+        });
+    carpenter_.Box(parts_.trim, {-x - 0.04f, shaft_ - 0.16f, -z - 0.04f},
+                   {x + 0.04f, shaft_ + 0.06f, z + 0.04f}, Shade(beams_, 0.9f));
+  }
+
+  void Brackets(int quarter) {
+    constexpr int kBrackets = 4;
+    const Side below = SideOf(quarter, 0.0f);
+    for (int k = 0; k < kBrackets; ++k) {
       const float u = (below.half - 0.15f) *
-                      (2.0f * static_cast<float>(k) / (brackets - 1) - 1.0f);
-      AddBracket(carpenter, below, u, shaft - 0.14f, kJut + 0.03f, 0.8f, beams);
+                      (2.0f * static_cast<float>(k) / (kBrackets - 1) - 1.0f);
+      AddBracket(carpenter_, below, u, shaft_ - 0.14f, kJut + 0.03f, 0.8f,
+                 beams_);
     }
-    const Side side = side_of(quarter, kJut);
-    const float radius = std::min(0.62f * side.half, 0.4f * (eaves - shaft));
-    for (const float y : {shaft + 0.12f, eaves - 0.12f}) {
-      carpenter.Timber(side, -side.half - 0.03f, y, side.half + 0.03f, y, 0.24f,
-                       beams);
+  }
+
+  // Around a dial of that radius.
+  void RoomTimbers(const Side& side, float radius) {
+    for (const float y : {shaft_ + 0.12f, eaves_ - 0.12f}) {
+      carpenter_.Timber(side, -side.half - 0.03f, y, side.half + 0.03f, y,
+                        0.24f, beams_);
     }
     for (const float hand : {-1.0f, 1.0f}) {
-      carpenter.Timber(side, hand * (side.half - 0.11f), shaft,
-                       hand * (side.half - 0.11f), eaves, 0.24f, beams);
+      carpenter_.Timber(side, hand * (side.half - 0.11f), shaft_,
+                        hand * (side.half - 0.11f), eaves_, 0.24f, beams_);
       const float in = radius + 0.28f;
       if (side.half - in > 0.3f) {
-        carpenter.Timber(side, hand * in, shaft, hand * in, eaves, 0.14f,
-                         beams);
+        carpenter_.Timber(side, hand * in, shaft_, hand * in, eaves_, 0.14f,
+                          beams_);
       }
       for (const float up : {-1.0f, 1.0f}) {
-        carpenter.Timber(side, hand * (side.half - 0.15f),
-                         middle + up * 0.44f * (eaves - shaft),
-                         hand * 0.5f * radius, middle + up * 0.98f * radius,
-                         0.13f, beams);
+        carpenter_.Timber(side, hand * (side.half - 0.15f),
+                          middle_ + up * 0.44f * (eaves_ - shaft_),
+                          hand * 0.5f * radius, middle_ + up * 0.98f * radius,
+                          0.13f, beams_);
       }
     }
+  }
+
+  void Dial(const Side& side, float radius) {
     constexpr int kRound = 16;
-    const auto rim = [&](int k, float reach, float off) {
-      const float turn = 2.0f * kPi * static_cast<float>(k) / kRound;
-      return carpenter.On(side, reach * std::cos(turn),
-                          middle + reach * std::sin(turn), off);
+    constexpr Color kGilt = {198, 154, 70, 255};
+    const auto on = [&](float turn, float reach, float off) {
+      return carpenter_.On(side, reach * std::cos(turn),
+                           middle_ + reach * std::sin(turn), off);
     };
-    const Vector3 behind = carpenter.On(side, 0.0f, middle, -3.0f);
-    Color face = ColorOf(tower.face());
+    const auto rim = [&](int k, float reach, float off) {
+      return on(2.0f * kPi * static_cast<float>(k) / kRound, reach, off);
+    };
+    const Vector3 behind = carpenter_.On(side, 0.0f, middle_, -3.0f);
+    Color face = ColorOf(tower_.face());
     face.a = kLamplit;
     for (int k = 0; k < kRound; ++k) {
-      AddFacing(parts.trim, carpenter.On(side, 0.0f, middle, 0.1f),
+      AddFacing(parts_.trim, carpenter_.On(side, 0.0f, middle_, 0.1f),
                 rim(k, radius, 0.1f), rim(k + 1, radius, 0.1f), behind, face);
       const auto ring = [&](float off) {
         return std::vector<Vector3>{
             rim(k, radius - 0.03f, off), rim(k + 1, radius - 0.03f, off),
             rim(k + 1, radius + 0.17f, off), rim(k, radius + 0.17f, off)};
       };
-      AddSolid(parts.trim, ring(-0.02f), ring(0.18f), {198, 154, 70, 255},
-               {198, 154, 70, 255});
+      AddSolid(parts_.trim, ring(-0.02f), ring(0.18f), kGilt, kGilt);
     }
     for (int hour = 0; hour < 12; ++hour) {
       const float turn = 2.0f * kPi * static_cast<float>(hour) / 12.0f;
       const float inner = (hour % 3 == 0 ? 0.68f : 0.8f) * radius;
-      const Vector3 from = carpenter.On(side, inner * std::cos(turn),
-                                        middle + inner * std::sin(turn), 0.12f);
-      const Vector3 to =
-          carpenter.On(side, 0.93f * radius * std::cos(turn),
-                       middle + 0.93f * radius * std::sin(turn), 0.12f);
-      AddBar(parts.trim, from, to, hour % 3 == 0 ? 0.035f : 0.022f,
-             ColorOf(tower.hands()));
+      AddBar(parts_.trim, on(turn, inner, 0.12f),
+             on(turn, 0.93f * radius, 0.12f), hour % 3 == 0 ? 0.035f : 0.022f,
+             ColorOf(tower_.hands()));
     }
-    const Vector3 at = carpenter.On(side, 0.0f, middle, 0.13f);
-    clocks.push_back({.at = at,
-                      .out = Vector3Normalize(Vector3Subtract(
-                          carpenter.On(side, 0.0f, middle, 1.13f), at)),
-                      .radius = radius});
-    // A gable over each clock, on the spire's foot.
-    const float peak = eaves + 1.15f * side.half;
+    const Vector3 at = carpenter_.On(side, 0.0f, middle_, 0.13f);
+    clocks_.push_back({.at = at,
+                       .out = Vector3Normalize(Vector3Subtract(
+                           carpenter_.On(side, 0.0f, middle_, 1.13f), at)),
+                       .radius = radius});
+  }
+
+  // Over a dial, on the foot of the spire.
+  void Gable(const Side& side) {
+    const float peak = eaves_ + 1.15f * side.half;
     const auto gablet = [&](float off) {
       return std::vector<Vector3>{
-          carpenter.On(side, -0.8f * side.half, eaves - 0.05f, off),
-          carpenter.On(side, 0.8f * side.half, eaves - 0.05f, off),
-          carpenter.On(side, 0.0f, peak, off)};
+          carpenter_.On(side, -0.8f * side.half, eaves_ - 0.05f, off),
+          carpenter_.On(side, 0.8f * side.half, eaves_ - 0.05f, off),
+          carpenter_.On(side, 0.0f, peak, off)};
     };
-    AddSolid(parts.solid, gablet(-side.out * 0.75f), gablet(0.02f),
-             Shade(tiles, 0.9f), walls);
+    AddSolid(parts_.solid, gablet(-side.out * 0.75f), gablet(0.02f),
+             Shade(tiles_, 0.9f), walls_);
     for (const float hand : {-1.0f, 1.0f}) {
       const auto board = [&](float off) {
         return std::vector<Vector3>{
-            carpenter.On(side, hand * 0.95f * side.half, eaves - 0.32f, off),
-            carpenter.On(side, 0.0f, peak + 0.02f, off),
-            carpenter.On(side, 0.0f, peak + 0.24f, off),
-            carpenter.On(side, hand * 0.95f * side.half, eaves - 0.1f, off)};
+            carpenter_.On(side, hand * 0.95f * side.half, eaves_ - 0.32f, off),
+            carpenter_.On(side, 0.0f, peak + 0.02f, off),
+            carpenter_.On(side, 0.0f, peak + 0.24f, off),
+            carpenter_.On(side, hand * 0.95f * side.half, eaves_ - 0.1f, off)};
       };
-      AddSolid(parts.solid, board(-side.out * 0.75f), board(0.22f),
-               Shade(tiles, 0.95f), Shade(beams, 1.1f));
-      if (snow > 0.2f) {
+      AddSolid(parts_.solid, board(-side.out * 0.75f), board(0.22f),
+               Shade(tiles_, 0.95f), Shade(beams_, 1.1f));
+      if (carpenter_.snow() > 0.2f) {
         const auto drift = [&](float off) {
           return std::vector<Vector3>{
-              carpenter.On(side, hand * 0.7f * side.half, eaves + 0.17f, off),
-              carpenter.On(side, 0.0f, peak + 0.22f, off),
-              carpenter.On(side, 0.0f, peak + 0.42f, off),
-              carpenter.On(side, hand * 0.66f * side.half, eaves + 0.36f, off)};
+              carpenter_.On(side, hand * 0.7f * side.half, eaves_ + 0.17f, off),
+              carpenter_.On(side, 0.0f, peak + 0.22f, off),
+              carpenter_.On(side, 0.0f, peak + 0.42f, off),
+              carpenter_.On(side, hand * 0.66f * side.half, eaves_ + 0.36f,
+                            off)};
         };
-        AddSolid(parts.trim, drift(-side.out * 0.5f), drift(0.18f), kSnowWhite,
+        AddSolid(parts_.trim, drift(-side.out * 0.5f), drift(0.18f), kSnowWhite,
                  kSnowWhite);
       }
     }
-    carpenter.Timber(side, -0.42f * side.half, eaves + 0.55f * side.half,
-                     0.42f * side.half, eaves + 0.55f * side.half, 0.12f,
-                     beams);
-    carpenter.Timber(side, 0.0f, eaves + 0.55f * side.half, 0.0f, peak, 0.12f,
-                     beams);
+    carpenter_.Timber(side, -0.42f * side.half, eaves_ + 0.55f * side.half,
+                      0.42f * side.half, eaves_ + 0.55f * side.half, 0.12f,
+                      beams_);
+    carpenter_.Timber(side, 0.0f, eaves_ + 0.55f * side.half, 0.0f, peak, 0.12f,
+                      beams_);
   }
-  // A spire that sweeps in from square eaves, with a kink near its tip.
-  const float reach_x = w + kJut + kSpireOut;
-  const float reach_z = d + kJut + kSpireOut;
-  struct Ring {
-    float x, z, y;
-  };
-  const float spire = tower.spire();
-  const float bent = 0.28f * tower.crooked() * (carpenter.Dice(5, 86) - 0.5f);
-  std::vector<Ring> rings = {{reach_x, reach_z, eaves - 0.16f},
-                             {reach_x, reach_z, eaves}};
-  constexpr int kRings = 9;
-  for (int k = 1; k <= kRings; ++k) {
-    const float up = static_cast<float>(k) / kRings;
-    const float in = std::pow(1.0f - up, 1.7f) * 0.92f + 0.045f * (1.0f - up);
-    rings.push_back({reach_x * in, reach_z * in, eaves + spire * up});
+
+  // Sweeps in from square eaves, with a kink near its tip.
+  void Spire() {
+    const float reach_x = w_ + kJut + kSpireOut;
+    const float reach_z = d_ + kJut + kSpireOut;
+    bent_ = 0.28f * tower_.crooked() * (carpenter_.Dice(5, 86) - 0.5f);
+    std::vector<Ring> rings = {{reach_x, reach_z, eaves_ - 0.16f},
+                               {reach_x, reach_z, eaves_}};
+    constexpr int kRings = 9;
+    for (int k = 1; k <= kRings; ++k) {
+      const float up = static_cast<float>(k) / kRings;
+      const float in = std::pow(1.0f - up, 1.7f) * 0.92f + 0.045f * (1.0f - up);
+      rings.push_back(
+          {reach_x * in, reach_z * in, eaves_ + tower_.spire() * up});
+    }
+    for (std::size_t k = 0; k + 1 < rings.size(); ++k) {
+      SpireStorey(rings[k], rings[k + 1], static_cast<int>(k));
+    }
+    const Vector3 under = carpenter_.At(0.0f, eaves_ - 0.16f, 0.0f);
+    for (int face = 0; face < 4; ++face) {
+      AddFacing(parts_.solid, under, SpireCorner(rings[0], face),
+                SpireCorner(rings[0], (face + 1) % 4),
+                carpenter_.At(0.0f, eaves_ + 2.0f, 0.0f), Shade(beams_, 0.7f));
+    }
+    Finial(rings.back().y);
   }
-  const auto corner = [&](const Ring& ring, int k) {
-    const float up = std::max(0.0f, (ring.y - eaves) / spire);
-    const float off = bent * up * up * spire * 0.5f;
+
+  Vector3 SpireCorner(const Ring& ring, int k) const {
+    const float spire = tower_.spire();
+    const float up = std::max(0.0f, (ring.y - eaves_) / spire);
+    const float off = bent_ * up * up * spire * 0.5f;
     const float sx = k == 0 || k == 3 ? -1.0f : 1.0f;
     const float sz = k < 2 ? -1.0f : 1.0f;
-    return carpenter.At(sx * ring.x + off, ring.y, sz * ring.z);
-  };
-  for (std::size_t k = 0; k + 1 < rings.size(); ++k) {
-    const Ring& from = rings[k];
-    const Ring& to = rings[k + 1];
+    return carpenter_.At(sx * ring.x + off, ring.y, sz * ring.z);
+  }
+
+  // The four faces between two rings, tiled over the lowest.
+  void SpireStorey(const Ring& from, const Ring& to, int k) {
     Vector3 inside{};
     for (int face = 0; face < 4; ++face) {
-      inside =
-          Vector3Add(inside, Vector3Add(corner(from, face), corner(to, face)));
+      inside = Vector3Add(
+          inside, Vector3Add(SpireCorner(from, face), SpireCorner(to, face)));
     }
     inside = Vector3Scale(inside, 1.0f / 8.0f);
     for (int face = 0; face < 4; ++face) {
       const int next = (face + 1) % 4;
-      const Vector3 a = corner(from, face);
-      const Vector3 b = corner(from, next);
-      const Vector3 c = corner(to, next);
-      const Vector3 e = corner(to, face);
-      const Color own = Shade(
-          tiles,
-          0.84f + 0.2f * carpenter.Dice(8 * static_cast<int>(k) + face, 87));
-      AddFacing(parts.solid, a, b, c, inside, own);
+      const Vector3 a = SpireCorner(from, face);
+      const Vector3 b = SpireCorner(from, next);
+      const Vector3 c = SpireCorner(to, next);
+      const Vector3 e = SpireCorner(to, face);
+      const Color own =
+          Shade(tiles_, 0.84f + 0.2f * carpenter_.Dice(8 * k + face, 87));
+      AddFacing(parts_.solid, a, b, c, inside, own);
       if (Vector3Distance(c, e) > 1e-3f) {
-        AddFacing(parts.solid, a, c, e, inside, own);
+        AddFacing(parts_.solid, a, c, e, inside, own);
       }
       if (k == 0) {
         continue;
@@ -1217,68 +1302,94 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
       const Vector3 out = Vector3Normalize(Vector3Subtract(
           Vector3Scale(Vector3Add(Vector3Add(a, b), Vector3Add(c, e)), 0.25f),
           inside));
-      constexpr int kRows = 3;
-      for (int row = 0; row < kRows; ++row) {
-        const float v0 = static_cast<float>(row) / kRows - 0.03f;
-        const float v1 = static_cast<float>(row + 1) / kRows;
-        const float wide =
-            Vector3Distance(Vector3Lerp(a, e, v0), Vector3Lerp(b, c, v0));
-        const int count = std::max(1, static_cast<int>(wide / 0.45f));
-        for (int tile = 0; tile < count; ++tile) {
-          const auto at = [&](float across, float v, float lift) {
-            return Vector3Add(Vector3Lerp(Vector3Lerp(a, b, across),
-                                          Vector3Lerp(e, c, across), v),
-                              Vector3Scale(out, lift));
-          };
-          const float u0 = static_cast<float>(tile) / static_cast<float>(count);
-          const float u1 =
-              static_cast<float>(tile + 1) / static_cast<float>(count);
-          const int i =
-              static_cast<int>(k) * 1024 + face * 256 + row * 32 + tile;
-          AddPanel(parts.fine,
-                   at(u0, v0, 0.07f + 0.03f * carpenter.Dice(i, 88)),
-                   at(u1, v0, 0.07f), at(u1, v1, 0.02f), at(u0, v1, 0.02f), out,
-                   Shade(tiles, 0.76f + 0.42f * carpenter.Dice(i, 89)));
-        }
-      }
-      if (snow > 0.2f && carpenter.Dice(8 * static_cast<int>(k) + face, 91) <
+      const SpireFace covered{
+          .a = a, .b = b, .c = c, .e = e, .out = out, .ring = k, .face = face};
+      SpireTiles(covered);
+      const float snow = carpenter_.snow();
+      if (snow > 0.2f && carpenter_.Dice(8 * k + face, 91) <
                              snow + 0.15f * static_cast<float>(k) - 0.1f) {
-        const auto at = [&](float across, float v, float lift) {
-          return Vector3Add(Vector3Lerp(Vector3Lerp(a, b, across),
-                                        Vector3Lerp(e, c, across), v),
-                            Vector3Scale(out, lift));
-        };
-        const float from_u =
-            0.04f + 0.25f * carpenter.Dice(static_cast<int>(k), 92 + face);
-        const std::vector<Vector3> foot = {
-            at(from_u, 0.2f, 0.02f), at(0.95f, 0.05f, 0.02f),
-            at(0.97f, 1.05f, 0.02f), at(0.03f, 1.05f, 0.02f)};
-        const std::vector<Vector3> crest = {
-            at(from_u + 0.08f, 0.32f, 0.15f), at(0.88f, 0.2f, 0.15f),
-            at(0.92f, 1.0f, 0.15f), at(0.08f, 1.0f, 0.15f)};
-        AddSolid(parts.trim, foot, crest, Shade(kSnowWhite, 0.95f), kSnowWhite,
-                 false);
+        SpireSnow(covered);
       }
     }
   }
-  const Vector3 under = carpenter.At(0.0f, eaves - 0.16f, 0.0f);
-  for (int face = 0; face < 4; ++face) {
-    AddFacing(parts.solid, under, corner(rings[0], face),
-              corner(rings[0], (face + 1) % 4),
-              carpenter.At(0.0f, eaves + 2.0f, 0.0f), Shade(beams, 0.7f));
+
+  void SpireTiles(const SpireFace& on) {
+    constexpr int kRows = 3;
+    for (int row = 0; row < kRows; ++row) {
+      const float v0 = static_cast<float>(row) / kRows - 0.03f;
+      const float v1 = static_cast<float>(row + 1) / kRows;
+      const float wide = Vector3Distance(Vector3Lerp(on.a, on.e, v0),
+                                         Vector3Lerp(on.b, on.c, v0));
+      const int count = std::max(1, static_cast<int>(wide / 0.45f));
+      for (int tile = 0; tile < count; ++tile) {
+        const float u0 = static_cast<float>(tile) / static_cast<float>(count);
+        const float u1 =
+            static_cast<float>(tile + 1) / static_cast<float>(count);
+        const int i = on.ring * 1024 + on.face * 256 + row * 32 + tile;
+        AddPanel(
+            parts_.fine, on.At(u0, v0, 0.07f + 0.03f * carpenter_.Dice(i, 88)),
+            on.At(u1, v0, 0.07f), on.At(u1, v1, 0.02f), on.At(u0, v1, 0.02f),
+            on.out, Shade(tiles_, 0.76f + 0.42f * carpenter_.Dice(i, 89)));
+      }
+    }
   }
-  const Ring& last = rings.back();
-  const float off = bent * spire * 0.5f;
-  const Vector3 tip = carpenter.At(off, last.y - 0.4f, 0.0f);
-  const Vector3 over = carpenter.At(off, last.y + 1.3f, 0.0f);
-  parts.tip = over;
-  AddBar(parts.trim, tip, over, 0.05f, kIron);
-  AddKnob(parts.trim, Vector3Lerp(tip, over, 0.4f), 0.17f, {214, 176, 74, 255});
-  AddKnob(parts.trim, Vector3Lerp(tip, over, 0.62f), 0.1f, {214, 176, 74, 255});
-  // Weathercock.
-  const Vector3 vane = Vector3Lerp(tip, over, 0.86f);
-  AddBar(parts.fine, Vector3Add(vane, {-0.45f, 0.0f, -0.2f}),
-         Vector3Add(vane, {0.45f, 0.0f, 0.2f}), 0.025f, {214, 176, 74, 255});
+
+  void SpireSnow(const SpireFace& on) {
+    const float from = 0.04f + 0.25f * carpenter_.Dice(on.ring, 92 + on.face);
+    const std::vector<Vector3> foot = {
+        on.At(from, 0.2f, 0.02f), on.At(0.95f, 0.05f, 0.02f),
+        on.At(0.97f, 1.05f, 0.02f), on.At(0.03f, 1.05f, 0.02f)};
+    const std::vector<Vector3> crest = {
+        on.At(from + 0.08f, 0.32f, 0.15f), on.At(0.88f, 0.2f, 0.15f),
+        on.At(0.92f, 1.0f, 0.15f), on.At(0.08f, 1.0f, 0.15f)};
+    AddSolid(parts_.trim, foot, crest, Shade(kSnowWhite, 0.95f), kSnowWhite,
+             false);
+  }
+
+  // Two knobs and a weathercock over the last ring of the spire.
+  void Finial(float top) {
+    constexpr Color kGold = {214, 176, 74, 255};
+    const float off = bent_ * tower_.spire() * 0.5f;
+    const Vector3 tip = carpenter_.At(off, top - 0.4f, 0.0f);
+    const Vector3 over = carpenter_.At(off, top + 1.3f, 0.0f);
+    parts_.tip = over;
+    AddBar(parts_.trim, tip, over, 0.05f, kIron);
+    AddKnob(parts_.trim, Vector3Lerp(tip, over, 0.4f), 0.17f, kGold);
+    AddKnob(parts_.trim, Vector3Lerp(tip, over, 0.62f), 0.1f, kGold);
+    const Vector3 vane = Vector3Lerp(tip, over, 0.86f);
+    AddBar(parts_.fine, Vector3Add(vane, {-0.45f, 0.0f, -0.2f}),
+           Vector3Add(vane, {0.45f, 0.0f, 0.2f}), 0.025f, kGold);
+  }
+
+  const Placed& placed_;
+  const world::ClockTower& tower_;
+  BuiltParts& parts_;
+  std::vector<ClockFace>& clocks_;
+  Carpenter carpenter_;
+  Color stone_;
+  Color walls_;
+  Color beams_;
+  Color tiles_;
+  // Half sizes of the shaft and of its passage.
+  float w_;
+  float d_;
+  float half_;
+  // Heights where the shaft and the room of the clock end.
+  float shaft_;
+  float eaves_;
+  // Height of the dials.
+  float middle_;
+  // Of the passage, or 0 without one.
+  float arch_top_ = 0.0f;
+  float bent_ = 0.0f;
+};
+
+}  // namespace
+
+BuiltParts BuildClockTower(const Placed& placed, float snow,
+                           std::vector<ClockFace>& clocks) {
+  BuiltParts parts;
+  ClockTowerBuilder(placed, snow, parts, clocks).Build();
   return parts;
 }
 

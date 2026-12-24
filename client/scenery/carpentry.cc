@@ -668,224 +668,274 @@ Vector3 OverPlan(const Carpenter& carpenter, const RoofShape& roof, float r,
 // Up from the boards under the tiles.
 constexpr float kUpThick = 1.5f * kRoofThick;
 
-}  // namespace
+class RoofBuilder {
+ public:
+  RoofBuilder(Carpenter& carpenter, const RoofShape& roof, Color tiles,
+              Color boards)
+      : carpenter_(carpenter),
+        parts_(carpenter.parts()),
+        roof_(roof),
+        tiles_(tiles),
+        boards_(boards),
+        seed_(carpenter.seed()),
+        slant_(std::hypot(roof.span(), roof.Drop(roof.span()))),
+        peak_(roof.hipped ? roof.run() - roof.span() : roof.run() + 0.2f) {}
 
-void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
-             Color boards) {
-  BuiltParts& parts = carpenter.parts();
-  const uint32_t seed = carpenter.seed();
-  const float width = roof.span();
-  const float rise = roof.Drop(width);
-  const float slant = std::hypot(width, rise);
-  const Color under = Shade(boards, 0.75f);
-  constexpr int kUp = 6;
-  const auto over = [&](int slope, float u, float v, float lift) {
-    const Vector2 plan = roof.Plan(slope, u, v);
-    return OverPlan(carpenter, roof, plan.x, roof.Height(plan.x, plan.y) + lift,
-                    plan.y);
-  };
-  for (int slope = 0; slope < roof.slopes(); ++slope) {
-    const Vector2 low_left = roof.Plan(slope, 0.0f, 0.0f);
-    const Vector2 low_right = roof.Plan(slope, 1.0f, 0.0f);
-    const float eaves = Vector2Distance(low_left, low_right);
+  void Build() {
+    for (int slope = 0; slope < roof_.slopes(); ++slope) {
+      const float eaves = Vector2Distance(roof_.Plan(slope, 0.0f, 0.0f),
+                                          roof_.Plan(slope, 1.0f, 0.0f));
+      AddDeck(slope, eaves);
+      AddCourses(slope);
+      if (carpenter_.snow() > 0.0f) {
+        AddSnow(slope, eaves);
+      }
+    }
+    AddRidge();
+    if (roof_.hipped) {
+      AddHips();
+      return;
+    }
+    for (const float end : {0.0f, 1.0f}) {
+      AddGableBoards(end);
+      AddFinial(end);
+    }
+  }
+
+ private:
+  // Parts of a slope from its eaves to the ridge.
+  static constexpr int kUp = 6;
+
+  // `u` along the eaves of a slope, `v` up to the ridge, both from 0 to 1.
+  Vector3 Over(int slope, float u, float v, float lift) const {
+    const Vector2 plan = roof_.Plan(slope, u, v);
+    return OverPlan(carpenter_, roof_, plan.x,
+                    roof_.Height(plan.x, plan.y) + lift, plan.y);
+  }
+
+  static void AddQuad(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
+                      Vector3 e, Vector3 away, Color color) {
+    if (Vector3Distance(a, b) > 1e-4f && Vector3Distance(b, c) > 1e-4f) {
+      AddFacing(faces, a, b, c, away, color);
+    }
+    if (Vector3Distance(c, e) > 1e-4f && Vector3Distance(e, a) > 1e-4f) {
+      AddFacing(faces, a, c, e, away, color);
+    }
+  }
+
+  // The boards with the ground of the tiles over them.
+  void AddDeck(int slope, float eaves) {
     const int across = std::max(2, static_cast<int>(std::lround(eaves)));
-    const auto share = [&](int k) {
+    const auto share = [across](int k) {
       return static_cast<float>(k) / static_cast<float>(across);
     };
     // Straight up from the middle of the slope, and out over its eaves.
-    const Vector3 inside_low = over(slope, 0.5f, 0.5f, -3.0f);
-    const Vector3 above = over(slope, 0.5f, 0.5f, 40.0f);
-    const auto quad = [&](std::vector<Face>& faces, Vector3 a, Vector3 b,
-                          Vector3 c, Vector3 e, Vector3 away, Color color) {
-      if (Vector3Distance(a, b) > 1e-4f && Vector3Distance(b, c) > 1e-4f) {
-        AddFacing(faces, a, b, c, away, color);
-      }
-      if (Vector3Distance(c, e) > 1e-4f && Vector3Distance(e, a) > 1e-4f) {
-        AddFacing(faces, a, c, e, away, color);
-      }
-    };
+    const Vector3 inside_low = Over(slope, 0.5f, 0.5f, -3.0f);
+    const Vector3 above = Over(slope, 0.5f, 0.5f, 40.0f);
+    const Color under = Shade(boards_, 0.75f);
     for (int j = 0; j < kUp; ++j) {
       const float v0 = static_cast<float>(j) / kUp;
       const float v1 = static_cast<float>(j + 1) / kUp;
       for (int i = 0; i < across; ++i) {
         const float u0 = share(i);
         const float u1 = share(i + 1);
-        const Color own =
-            Shade(tiles, 0.82f + 0.2f * Roll(seed, 64 * slope + 8 * j + i, 50));
-        quad(parts.solid, over(slope, u0, v0, kUpThick),
-             over(slope, u1, v0, kUpThick), over(slope, u1, v1, kUpThick),
-             over(slope, u0, v1, kUpThick), inside_low, own);
-        quad(parts.solid, over(slope, u0, v0, 0.0f), over(slope, u1, v0, 0.0f),
-             over(slope, u1, v1, 0.0f), over(slope, u0, v1, 0.0f), above,
-             under);
+        const Color own = Shade(
+            tiles_, 0.82f + 0.2f * Roll(seed_, 64 * slope + 8 * j + i, 50));
+        AddQuad(parts_.solid, Over(slope, u0, v0, kUpThick),
+                Over(slope, u1, v0, kUpThick), Over(slope, u1, v1, kUpThick),
+                Over(slope, u0, v1, kUpThick), inside_low, own);
+        AddQuad(parts_.solid, Over(slope, u0, v0, 0.0f),
+                Over(slope, u1, v0, 0.0f), Over(slope, u1, v1, 0.0f),
+                Over(slope, u0, v1, 0.0f), above, under);
       }
-      if (!roof.hipped) {
+      if (!roof_.hipped) {
         for (const float end : {0.0f, 1.0f}) {
-          quad(parts.solid, over(slope, end, v0, kUpThick),
-               over(slope, end, v1, kUpThick), over(slope, end, v1, 0.0f),
-               over(slope, end, v0, 0.0f), over(slope, 0.5f, 0.5f, 0.0f),
-               Shade(boards, 0.9f));
+          AddQuad(parts_.solid, Over(slope, end, v0, kUpThick),
+                  Over(slope, end, v1, kUpThick), Over(slope, end, v1, 0.0f),
+                  Over(slope, end, v0, 0.0f), Over(slope, 0.5f, 0.5f, 0.0f),
+                  Shade(boards_, 0.9f));
         }
       }
     }
     for (int i = 0; i < across; ++i) {
-      quad(parts.solid, over(slope, share(i), 0.0f, kUpThick),
-           over(slope, share(i + 1), 0.0f, kUpThick),
-           over(slope, share(i + 1), 0.0f, 0.0f),
-           over(slope, share(i), 0.0f, 0.0f), over(slope, 0.5f, 1.0f, 0.0f),
-           Shade(boards, 0.85f));
+      AddQuad(parts_.solid, Over(slope, share(i), 0.0f, kUpThick),
+              Over(slope, share(i + 1), 0.0f, kUpThick),
+              Over(slope, share(i + 1), 0.0f, 0.0f),
+              Over(slope, share(i), 0.0f, 0.0f), Over(slope, 0.5f, 1.0f, 0.0f),
+              Shade(boards_, 0.85f));
     }
+  }
 
-    const int courses = std::max(3, static_cast<int>(slant / 0.4f));
-    const auto each = static_cast<float>(courses);
+  // Of tiles, each course over the one under it.
+  void AddCourses(int slope) {
+    const int courses = std::max(3, static_cast<int>(slant_ / 0.4f));
     for (int course = 0; course < courses; ++course) {
-      const float v = static_cast<float>(course) / each;
-      const float long_way =
-          Vector2Distance(roof.Plan(slope, 0.0f, v), roof.Plan(slope, 1.0f, v));
-      const int count = std::max(1, static_cast<int>(long_way / 0.48f));
+      const float v = static_cast<float>(course) / static_cast<float>(courses);
+      const float length = Vector2Distance(roof_.Plan(slope, 0.0f, v),
+                                           roof_.Plan(slope, 1.0f, v));
+      const int count = std::max(1, static_cast<int>(length / 0.48f));
       float from = 0.0f;
       for (int k = 0; k < count; ++k) {
         const int i = 4096 * slope + 128 * course + k;
         const float to = k + 1 == count ? 1.0f
                                         : (static_cast<float>(k + 1) +
-                                           0.4f * (Roll(seed, i, 51) - 0.5f)) /
+                                           0.4f * (Roll(seed_, i, 51) - 0.5f)) /
                                               static_cast<float>(count);
-        const float low =
-            std::max(course == 0 ? -0.012f
-                                 : v - (0.1f + 0.3f * Roll(seed, i, 52)) / each,
-                     -0.012f);
-        const float high = std::min(v + 1.08f / each, 1.0f);
-        Color own = Shade(tiles, 0.76f + 0.42f * Roll(seed, i, 53));
-        const float tint = Roll(seed, i, 54);
-        own = tint > 0.93f   ? Mixed(own, kMoss, 0.45f)
-              : tint < 0.12f ? Mixed(own, {120, 96, 84, 255}, 0.35f)
-                             : own;
-        const float gap = 0.012f / std::max(long_way, 0.5f);
-        const float lift = kUpThick + 0.05f + 0.035f * Roll(seed, i, 55);
-        const Vector3 a = over(slope, from + gap, low, lift);
-        const Vector3 b = over(slope, to - gap, low, lift);
-        quad(parts.fine, a, b, over(slope, to - gap, high, kUpThick + 0.02f),
-             over(slope, from + gap, high, kUpThick + 0.02f), inside_low, own);
-        quad(parts.fine, a, b, over(slope, to - gap, low, kUpThick - 0.02f),
-             over(slope, from + gap, low, kUpThick - 0.02f),
-             over(slope, 0.5f, 1.0f, 0.0f), Shade(own, 0.7f));
+        const float gap = 0.012f / std::max(length, 0.5f);
+        AddTile(slope, course, static_cast<float>(courses), from + gap,
+                to - gap, i);
         from = to;
       }
     }
+  }
 
-    if (carpenter.snow() > 0.0f) {
-      const int snow_across = std::max(3, static_cast<int>(eaves / 0.42f));
-      const int snow_up = std::max(4, static_cast<int>(slant / 0.42f));
-      const float own_lot = 0.4f * (Roll(seed, slope, 61) - 0.5f);
-      const auto deep = [&](int i, int j) {
-        const float u = static_cast<float>(i) / static_cast<float>(snow_across);
-        const float v = static_cast<float>(j) / static_cast<float>(snow_up);
-        const Vector2 plan = roof.Plan(slope, u, v);
-        const float patchy =
-            0.7f * Noise(seed + 61, 0.55f * plan.x + 31.0f,
-                         0.55f * plan.y + 7.0f) +
-            0.4f * Noise(seed + 62, 1.7f * plan.x, 1.7f * plan.y + 5.0f);
-        // It slides off the eaves, and lies longest under the ridge.
-        return std::clamp(2.2f * carpenter.snow() - 1.95f + own_lot +
-                              0.95f * patchy + 1.1f * std::sqrt(v),
-                          0.0f, 1.0f);
-      };
-      const auto crest = [&](int i, int j, float depth) {
-        const float lift =
-            depth > 0.0f ? 0.09f + 0.15f * std::sqrt(depth) : 0.015f;
-        return over(slope,
-                    static_cast<float>(i) / static_cast<float>(snow_across),
-                    static_cast<float>(j) / static_cast<float>(snow_up),
-                    kUpThick + lift);
-      };
-      for (int j = 0; j < snow_up; ++j) {
-        for (int i = 0; i < snow_across; ++i) {
-          const std::array<float, 4> depths = {
-              deep(i, j), deep(i + 1, j), deep(i + 1, j + 1), deep(i, j + 1)};
-          if (j == 0) {
-            for (int k = 0; k < 2; ++k) {
-              const int die = 4096 * slope + 8 * i + k;
-              if (Roll(seed, die, 57) > carpenter.snow()) {
-                continue;
-              }
-              const float u = (static_cast<float>(i) + Roll(seed, die, 58)) /
-                              static_cast<float>(snow_across);
-              const float long_ice = 0.1f + 0.32f * Roll(seed, die, 59);
-              const Vector3 tip = over(slope, u, 0.004f, -long_ice);
-              const Vector3 hangs = over(slope, u, 0.004f, 0.06f);
-              std::array<Vector3, 3> root;
-              for (int side = 0; side < 3; ++side) {
-                const float turn = 2.0f * kPi * static_cast<float>(side) / 3.0f;
-                root.at(side) = {hangs.x + 0.03f * std::cos(turn), hangs.y,
-                                 hangs.z + 0.03f * std::sin(turn)};
-              }
-              for (int side = 0; side < 3; ++side) {
-                AddFacing(parts.fine, root.at(side), root.at((side + 1) % 3),
-                          tip, hangs, kIce);
-              }
-            }
-          }
-          if (*std::ranges::max_element(depths) <= 0.0f) {
-            continue;
-          }
-          const Vector3 a = crest(i, j, depths[0]);
-          const Vector3 b = crest(i + 1, j, depths[1]);
-          quad(parts.trim, a, b, crest(i + 1, j + 1, depths[2]),
-               crest(i, j + 1, depths[3]), inside_low, kSnowWhite);
-          if (j == 0) {
-            const auto foot = [&](int k) {
-              return over(
-                  slope,
-                  static_cast<float>(k) / static_cast<float>(snow_across), 0.0f,
-                  kUpThick - 0.03f);
-            };
-            quad(parts.trim, a, b, foot(i + 1), foot(i),
-                 over(slope, 0.5f, 1.0f, 0.0f), Shade(kSnowWhite, 0.93f));
-          }
+  void AddTile(int slope, int course, float courses, float left, float right,
+               int i) {
+    const float v = static_cast<float>(course) / courses;
+    const float low =
+        std::max(course == 0 ? -0.012f
+                             : v - (0.1f + 0.3f * Roll(seed_, i, 52)) / courses,
+                 -0.012f);
+    const float high = std::min(v + 1.08f / courses, 1.0f);
+    Color own = Shade(tiles_, 0.76f + 0.42f * Roll(seed_, i, 53));
+    const float tint = Roll(seed_, i, 54);
+    own = tint > 0.93f   ? Mixed(own, kMoss, 0.45f)
+          : tint < 0.12f ? Mixed(own, {120, 96, 84, 255}, 0.35f)
+                         : own;
+    const float lift = kUpThick + 0.05f + 0.035f * Roll(seed_, i, 55);
+    const Vector3 a = Over(slope, left, low, lift);
+    const Vector3 b = Over(slope, right, low, lift);
+    AddQuad(parts_.fine, a, b, Over(slope, right, high, kUpThick + 0.02f),
+            Over(slope, left, high, kUpThick + 0.02f),
+            Over(slope, 0.5f, 0.5f, -3.0f), own);
+    AddQuad(parts_.fine, a, b, Over(slope, right, low, kUpThick - 0.02f),
+            Over(slope, left, low, kUpThick - 0.02f),
+            Over(slope, 0.5f, 1.0f, 0.0f), Shade(own, 0.7f));
+  }
+
+  // In patches, with icicles along the eaves.
+  void AddSnow(int slope, float eaves) {
+    const int across = std::max(3, static_cast<int>(eaves / 0.42f));
+    const int up = std::max(4, static_cast<int>(slant_ / 0.42f));
+    const auto at = [&](int i, int j, float lift) {
+      return Over(slope, static_cast<float>(i) / static_cast<float>(across),
+                  static_cast<float>(j) / static_cast<float>(up), lift);
+    };
+    const auto deep = [&](int i, int j) {
+      return SnowAt(slope, static_cast<float>(i) / static_cast<float>(across),
+                    static_cast<float>(j) / static_cast<float>(up));
+    };
+    const auto crest = [&](int i, int j, float depth) {
+      return at(i, j,
+                kUpThick +
+                    (depth > 0.0f ? 0.09f + 0.15f * std::sqrt(depth) : 0.015f));
+    };
+    for (int j = 0; j < up; ++j) {
+      for (int i = 0; i < across; ++i) {
+        if (j == 0) {
+          AddIcicles(slope, i, across);
+        }
+        const std::array<float, 4> depths = {
+            deep(i, j), deep(i + 1, j), deep(i + 1, j + 1), deep(i, j + 1)};
+        if (*std::ranges::max_element(depths) <= 0.0f) {
+          continue;
+        }
+        const Vector3 a = crest(i, j, depths[0]);
+        const Vector3 b = crest(i + 1, j, depths[1]);
+        AddQuad(parts_.trim, a, b, crest(i + 1, j + 1, depths[2]),
+                crest(i, j + 1, depths[3]), Over(slope, 0.5f, 0.5f, -3.0f),
+                kSnowWhite);
+        if (j == 0) {
+          AddQuad(parts_.trim, a, b, at(i + 1, 0, kUpThick - 0.03f),
+                  at(i, 0, kUpThick - 0.03f), Over(slope, 0.5f, 1.0f, 0.0f),
+                  Shade(kSnowWhite, 0.93f));
         }
       }
     }
   }
 
-  const float peak = roof.hipped ? roof.run() - width : roof.run() + 0.2f;
-  const Color cap = Shade(tiles, 0.7f);
-  const int caps = std::max(1, static_cast<int>(peak / 0.25f));
-  const auto top = [&](float share) {
-    const float r = std::lerp(-peak, peak, share);
-    return OverPlan(carpenter, roof, r, roof.Height(r, 0.0f) + kUpThick + 0.05f,
-                    0.0f);
-  };
-  if (peak > 0.05f) {
-    for (int k = 0; k < caps; ++k) {
-      AddBar(parts.trim, top(static_cast<float>(k) / static_cast<float>(caps)),
-             top((static_cast<float>(k) + 0.96f) / static_cast<float>(caps)),
-             0.1f, Shade(cap, 0.85f + 0.3f * Roll(seed, k, 60)));
+  // Depth of the snow, from 0 to 1. It slides off the eaves, and lies longest
+  // under the ridge.
+  float SnowAt(int slope, float u, float v) const {
+    const float lot = 0.4f * (Roll(seed_, slope, 61) - 0.5f);
+    const Vector2 plan = roof_.Plan(slope, u, v);
+    const float patchy =
+        0.7f *
+            Noise(seed_ + 61, 0.55f * plan.x + 31.0f, 0.55f * plan.y + 7.0f) +
+        0.4f * Noise(seed_ + 62, 1.7f * plan.x, 1.7f * plan.y + 5.0f);
+    return std::clamp(2.2f * carpenter_.snow() - 1.95f + lot + 0.95f * patchy +
+                          1.1f * std::sqrt(v),
+                      0.0f, 1.0f);
+  }
+
+  void AddIcicles(int slope, int i, int across) {
+    for (int k = 0; k < 2; ++k) {
+      const int die = 4096 * slope + 8 * i + k;
+      if (Roll(seed_, die, 57) > carpenter_.snow()) {
+        continue;
+      }
+      const float u = (static_cast<float>(i) + Roll(seed_, die, 58)) /
+                      static_cast<float>(across);
+      const float length = 0.1f + 0.32f * Roll(seed_, die, 59);
+      const Vector3 tip = Over(slope, u, 0.004f, -length);
+      const Vector3 hangs = Over(slope, u, 0.004f, 0.06f);
+      std::array<Vector3, 3> root;
+      for (int side = 0; side < 3; ++side) {
+        const float turn = 2.0f * kPi * static_cast<float>(side) / 3.0f;
+        root.at(side) = {hangs.x + 0.03f * std::cos(turn), hangs.y,
+                         hangs.z + 0.03f * std::sin(turn)};
+      }
+      for (int side = 0; side < 3; ++side) {
+        AddFacing(parts_.fine, root.at(side), root.at((side + 1) % 3), tip,
+                  hangs, kIce);
+      }
     }
   }
-  if (roof.hipped) {
+
+  void AddRidge() {
+    if (peak_ <= 0.05f) {
+      return;
+    }
+    const int caps = std::max(1, static_cast<int>(peak_ / 0.25f));
+    const auto top = [&](float share) {
+      const float r = std::lerp(-peak_, peak_, share);
+      return OverPlan(carpenter_, roof_, r,
+                      roof_.Height(r, 0.0f) + kUpThick + 0.05f, 0.0f);
+    };
+    for (int k = 0; k < caps; ++k) {
+      AddBar(parts_.trim, top(static_cast<float>(k) / static_cast<float>(caps)),
+             top((static_cast<float>(k) + 0.96f) / static_cast<float>(caps)),
+             0.1f, Shade(Cap(), 0.85f + 0.3f * Roll(seed_, k, 60)));
+    }
+  }
+
+  Color Cap() const { return Shade(tiles_, 0.7f); }
+
+  // The four edges between the slopes of a hipped roof.
+  void AddHips() {
     for (const int slope : {0, 1}) {
       for (const float end : {0.0f, 1.0f}) {
         for (int j = 0; j < kUp; ++j) {
           AddBar(
-              parts.trim,
-              over(slope, end, static_cast<float>(j) / kUp, kUpThick + 0.04f),
-              over(slope, end, static_cast<float>(j + 1) / kUp,
+              parts_.trim,
+              Over(slope, end, static_cast<float>(j) / kUp, kUpThick + 0.04f),
+              Over(slope, end, static_cast<float>(j + 1) / kUp,
                    kUpThick + 0.04f),
-              0.075f, cap);
+              0.075f, Cap());
         }
       }
     }
-    return;
   }
-  for (const float end : {0.0f, 1.0f}) {
+
+  void AddGableBoards(float end) {
     const float outward = end > 0.5f ? 0.06f : -0.06f;
     for (int slope = 0; slope < 2; ++slope) {
+      const auto edge = [&](float v, float lift, float out) {
+        const Vector2 plan = roof_.Plan(slope, end, v);
+        return OverPlan(carpenter_, roof_, plan.x + out,
+                        roof_.Height(plan.x, plan.y) + lift, plan.y);
+      };
       for (int j = 0; j < kUp; ++j) {
-        const auto edge = [&](float v, float lift, float out) {
-          const Vector2 plan = roof.Plan(slope, end, v);
-          return OverPlan(carpenter, roof, plan.x + out,
-                          roof.Height(plan.x, plan.y) + lift, plan.y);
-        };
         const float v0 = static_cast<float>(j) / kUp;
         const float v1 = static_cast<float>(j + 1) / kUp;
         const auto ring = [&](float out) {
@@ -893,18 +943,39 @@ void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
               edge(v0, kUpThick + 0.05f, out), edge(v1, kUpThick + 0.05f, out),
               edge(v1, -0.17f, out), edge(v0, -0.17f, out)};
         };
-        AddSolid(parts.trim, ring(-0.2f * outward), ring(outward), boards,
-                 Shade(boards, 1.12f));
+        AddSolid(parts_.trim, ring(-0.2f * outward), ring(outward), boards_,
+                 Shade(boards_, 1.12f));
       }
     }
-    const float r = end > 0.5f ? peak : -peak;
-    const float y = roof.Height(r, 0.0f) + kUpThick;
-    const Vector3 foot = OverPlan(carpenter, roof, r, y - 0.55f, 0.0f);
-    const Vector3 tip = OverPlan(carpenter, roof, r, y + 0.6f, 0.0f);
-    AddBar(parts.trim, foot, tip, 0.045f, boards);
-    AddKnob(parts.trim, Along(foot, tip, 0.78f), 0.09f, boards);
-    AddKnob(parts.fine, tip, 0.06f, Shade(boards, 1.2f));
   }
+
+  void AddFinial(float end) {
+    const float r = end > 0.5f ? peak_ : -peak_;
+    const float y = roof_.Height(r, 0.0f) + kUpThick;
+    const Vector3 foot = OverPlan(carpenter_, roof_, r, y - 0.55f, 0.0f);
+    const Vector3 tip = OverPlan(carpenter_, roof_, r, y + 0.6f, 0.0f);
+    AddBar(parts_.trim, foot, tip, 0.045f, boards_);
+    AddKnob(parts_.trim, Along(foot, tip, 0.78f), 0.09f, boards_);
+    AddKnob(parts_.fine, tip, 0.06f, Shade(boards_, 1.2f));
+  }
+
+  const Carpenter& carpenter_;
+  BuiltParts& parts_;
+  const RoofShape& roof_;
+  Color tiles_;
+  Color boards_;
+  uint32_t seed_;
+  // From the eaves to the ridge, in meters.
+  float slant_;
+  // Half the length of the ridge.
+  float peak_;
+};
+
+}  // namespace
+
+void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
+             Color boards) {
+  RoofBuilder(carpenter, roof, tiles, boards).Build();
 }
 
 void AddGables(Carpenter& carpenter, const RoofShape& roof, Color walls) {

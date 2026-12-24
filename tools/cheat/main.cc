@@ -9,10 +9,12 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
 
+#include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/str_cat.h"
 #include "asio/ssl/context.hpp"
@@ -605,233 +607,301 @@ int War(Cheat cheat, const std::string& partner,
   return 0;
 }
 
+constexpr std::pair<std::string_view, Cheat> kCheats[] = {
+    {"walk", Cheat::kWalk},         {"speed", Cheat::kSpeed},
+    {"teleport", Cheat::kTeleport}, {"reach", Cheat::kReach},
+    {"fight", Cheat::kFight},       {"rapid", Cheat::kRapid},
+    {"swing", Cheat::kSwing},       {"cancel", Cheat::kCancel},
+    {"take", Cheat::kTake},         {"swap", Cheat::kSwap},
+    {"run", Cheat::kRun},           {"twice", Cheat::kTwice},
+    {"duel", Cheat::kDuel},         {"stale", Cheat::kStale},
+    {"feed", Cheat::kFeed},         {"farm", Cheat::kFarm},
+};
+
+std::optional<Cheat> CheatNamed(std::string_view name) {
+  for (const auto& [known, cheat] : kCheats) {
+    if (known == name) {
+      return cheat;
+    }
+  }
+  return std::nullopt;
+}
+
+bool Trades(Cheat cheat) {
+  return cheat == Cheat::kTake || cheat == Cheat::kSwap ||
+         cheat == Cheat::kRun || cheat == Cheat::kTwice;
+}
+
+bool Duels(Cheat cheat) {
+  return cheat == Cheat::kDuel || cheat == Cheat::kStale;
+}
+
+bool Wars(Cheat cheat) {
+  return cheat == Cheat::kFeed || cheat == Cheat::kFarm;
+}
+
+bool Fights(Cheat cheat) {
+  return cheat == Cheat::kReach || cheat == Cheat::kFight ||
+         cheat == Cheat::kRapid || cheat == Cheat::kSwing ||
+         cheat == Cheat::kCancel;
+}
+
+// Walks or fights with one player, and prints what the server allows.
+class Solo {
+ public:
+  Solo(Cheat cheat, std::string named,
+       std::unique_ptr<nanommo::Connection> connection)
+      : cheat_(cheat),
+        named_(std::move(named)),
+        fights_(Fights(cheat)),
+        connection_(std::move(connection)),
+        start_(std::chrono::steady_clock::now()),
+        tick_(start_),
+        second_(start_) {}
+
+  // Until the server closes the connection.
+  void Run() {
+    while (connection_->connected()) {
+      connection_->Poll();
+      const auto now = std::chrono::steady_clock::now();
+      Listen(now);
+      if (fights_) {
+        PickTarget();
+      }
+      if (now >= tick_) {
+        tick_ += kTick;
+        Press(now);
+        if (cheat_ == Cheat::kFight || cheat_ == Cheat::kRapid) {
+          UseSkill();
+        }
+      }
+      if (now - second_ >= std::chrono::seconds(1)) {
+        second_ = now;
+        Report(now);
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+  }
+
+ private:
+  using Time = std::chrono::steady_clock::time_point;
+
+  double Seconds(Time now) const {
+    return std::chrono::duration<double>(now - start_).count();
+  }
+
+  // Alternates 3 s of 1000 and 3 s of NaN, for which the server keeps the last
+  // keys.
+  std::optional<float> FarX(Time now) const {
+    const auto ways = (now - start_) / kEachWay;
+    if (ways % 2 != 0) {
+      return std::nullopt;
+    }
+    return (ways / 2) % 2 == 0 ? 1000.0f : -1000.0f;
+  }
+
+  void Listen(Time now) {
+    const nanommo::protocol::World& world = connection_->world();
+    const nanommo::protocol::Player* us = Us(world);
+    if (world.sent() != last_ && us != nullptr) {
+      last_ = world.sent();
+      speed_.Add(static_cast<double>(world.sent()) / 1e6, us->drawn_x(),
+                 us->drawn_z());
+    }
+    for (const nanommo::protocol::Event& event : connection_->TakeEvents()) {
+      if (event.kind() == nanommo::protocol::EVENT_HIT &&
+          event.player() == world.you()) {
+        hits_.Add(Seconds(now), event.amount());
+        if (cheat_ == Cheat::kCancel) {
+          TakeOff();
+        }
+      }
+    }
+    if (away_ && std::chrono::steady_clock::now() >= back_) {
+      connection_->Send(Move(*away_, Hand()));
+      away_.reset();
+      ++sent_;
+    }
+  }
+
+  static nanommo::protocol::Place Hand() {
+    nanommo::protocol::Place hand;
+    hand.set_worn(nanommo::items::SLOT_MAIN_HAND);
+    return hand;
+  }
+
+  // For two ticks, so the server sees one without the weapon.
+  void TakeOff() {
+    const nanommo::protocol::Inventory& bag = connection_->inventory();
+    const auto hand = static_cast<uint32_t>(nanommo::items::SLOT_MAIN_HAND);
+    if (away_ || !bag.worn().contains(hand)) {
+      return;
+    }
+    away_.emplace().set_bag(FreeSlot(bag));
+    connection_->Send(Move(Hand(), *away_));
+    back_ = std::chrono::steady_clock::now() + 2 * kTick;
+    ++sent_;
+  }
+
+  void PickTarget() {
+    const nanommo::protocol::World& world = connection_->world();
+    const nanommo::protocol::Player* us = Us(world);
+    const nanommo::protocol::Monster* picked = Monster(world, target_);
+    if (us != nullptr && (picked == nullptr || picked->health() == 0)) {
+      target_ = Pick(world, *us, cheat_ == Cheat::kReach ? 20.0f : 0.0f);
+    }
+  }
+
+  void Press(Time now) {
+    const int keys = cheat_ == Cheat::kSpeed ? 3 : 1;
+    for (int i = 0; i < keys; ++i) {
+      nanommo::protocol::Input input;
+      if (cheat_ == Cheat::kTeleport) {
+        input.set_x(
+            FarX(now).value_or(std::numeric_limits<float>::quiet_NaN()));
+        input.set_run(true);
+      } else if (fights_) {
+        input.set_target(target_);
+        input.set_attack(target_ != 0);
+      } else {
+        input.set_x((now - start_) / kEachWay % 2 == 0 ? 1.0f : -1.0f);
+        input.set_run(true);
+      }
+      input.set_sequence(++sequence_);
+      connection_->TellSeen(input);
+      connection_->Send(input);
+      ++sent_;
+    }
+  }
+
+  // Separate and unnumbered, like the client's.
+  void UseSkill() {
+    const nanommo::protocol::World& world = connection_->world();
+    if (target_ == 0 || world.skills_size() == 0) {
+      return;
+    }
+    const uint32_t skill = world.skills(0);
+    const bool ready = !world.cooldowns().contains(skill);
+    const int uses = cheat_ == Cheat::kRapid ? 10 : ready ? 1 : 0;
+    for (int i = 0; i < uses; ++i) {
+      nanommo::protocol::Input use;
+      use.set_skill(skill);
+      connection_->Send(use);
+      ++sent_;
+    }
+  }
+
+  void Report(Time now) {
+    std::cout << "cheat: " << named_ << " sent " << std::exchange(sent_, 0)
+              << " inputs a second, and " << std::fixed << std::setprecision(1);
+    if (cheat_ == Cheat::kTeleport) {
+      const std::optional<float> x = FarX(now);
+      std::cout << "with x "
+                << (!x          ? "not a number"
+                    : *x > 0.0f ? "1000"
+                                : "-1000")
+                << " ";
+    }
+    if (fights_) {
+      ReportFight(now);
+    } else {
+      std::cout << "ran " << speed_.MetresASecond() << " m/s";
+    }
+    std::cout << std::endl;
+  }
+
+  void ReportFight(Time now) const {
+    const nanommo::protocol::World& world = connection_->world();
+    const nanommo::protocol::Player* us = Us(world);
+    const nanommo::protocol::Monster* picked = Monster(world, target_);
+    if (picked != nullptr && us != nullptr) {
+      std::cout << "is "
+                << std::hypot(picked->drawn_x() - us->drawn_x(),
+                              picked->drawn_z() - us->drawn_z())
+                << " m from its monster, ";
+    }
+    const double seconds = Seconds(now);
+    std::cout << "hits " << hits_.PerSecond(seconds) << " times a second, "
+              << hits_.DamagePerSecond(seconds) << " damage a second";
+  }
+
+  Cheat cheat_;
+  std::string named_;
+  bool fights_;
+  std::unique_ptr<nanommo::Connection> connection_;
+  nanommo::Speedometer speed_;
+  nanommo::Hits hits_;
+  uint32_t sequence_ = 0;
+  uint32_t target_ = 0;
+  // Slot of the unequipped weapon, for cancel.
+  std::optional<nanommo::protocol::Place> away_;
+  Time back_;
+  // Inputs since the last report.
+  int sent_ = 0;
+  // Time of the last snapshot.
+  int64_t last_ = 0;
+  Time start_;
+  Time tick_;
+  Time second_;
+};
+
+absl::StatusOr<std::unique_ptr<nanommo::Connection>> Join(
+    asio::ssl::context& tls, const std::string& name,
+    const std::string& password) {
+  // The servers may still be starting.
+  absl::StatusOr<std::string> token;
+  for (int tries = 0; tries < 60; ++tries) {
+    token = Enter(tls, name, password);
+    if (token.ok()) {
+      return nanommo::Connection::Create("localhost", kWorldPort, tls, *token,
+                                         false);
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  }
+  return absl::Status(
+      token.status().code(),
+      absl::StrCat(name, " couldn't enter: ", token.status().message()));
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-  const std::string usage =
-      "usage: nanommo_cheat <name> <password> "
-      "<walk|speed|teleport|reach|fight|rapid|swing|cancel>\n"
-      "       nanommo_cheat <name> <password> "
-      "<take|swap|run|twice|duel|stale|feed|farm> <partner>\n";
-  if (argc != 4 && argc != 5) {
-    std::cerr << usage;
+  const std::optional<Cheat> cheat =
+      argc == 4 || argc == 5 ? CheatNamed(argv[3]) : std::nullopt;
+  if (!cheat ||
+      (Trades(*cheat) || Duels(*cheat) || Wars(*cheat)) != (argc == 5)) {
+    std::cerr << "usage: nanommo_cheat <name> <password> "
+                 "<walk|speed|teleport|reach|fight|rapid|swing|cancel>\n"
+                 "       nanommo_cheat <name> <password> "
+                 "<take|swap|run|twice|duel|stale|feed|farm> <partner>\n";
     return 2;
   }
   const std::string name = argv[1];
   const std::string password = argv[2];
-  const std::string named = argv[3];
-  Cheat cheat = Cheat::kWalk;
-  if (named == "walk") {
-    cheat = Cheat::kWalk;
-  } else if (named == "speed") {
-    cheat = Cheat::kSpeed;
-  } else if (named == "teleport") {
-    cheat = Cheat::kTeleport;
-  } else if (named == "reach") {
-    cheat = Cheat::kReach;
-  } else if (named == "fight") {
-    cheat = Cheat::kFight;
-  } else if (named == "rapid") {
-    cheat = Cheat::kRapid;
-  } else if (named == "swing") {
-    cheat = Cheat::kSwing;
-  } else if (named == "cancel") {
-    cheat = Cheat::kCancel;
-  } else if (named == "take") {
-    cheat = Cheat::kTake;
-  } else if (named == "swap") {
-    cheat = Cheat::kSwap;
-  } else if (named == "run") {
-    cheat = Cheat::kRun;
-  } else if (named == "twice") {
-    cheat = Cheat::kTwice;
-  } else if (named == "duel") {
-    cheat = Cheat::kDuel;
-  } else if (named == "stale") {
-    cheat = Cheat::kStale;
-  } else if (named == "feed") {
-    cheat = Cheat::kFeed;
-  } else if (named == "farm") {
-    cheat = Cheat::kFarm;
-  } else {
-    std::cerr << usage;
-    return 2;
-  }
-  const bool trades = cheat == Cheat::kTake || cheat == Cheat::kSwap ||
-                      cheat == Cheat::kRun || cheat == Cheat::kTwice;
-  const bool duels = cheat == Cheat::kDuel || cheat == Cheat::kStale;
-  const bool wars = cheat == Cheat::kFeed || cheat == Cheat::kFarm;
-  if ((trades || duels || wars) != (argc == 5)) {
-    std::cerr << usage;
-    return 2;
-  }
-  const bool fights = cheat == Cheat::kReach || cheat == Cheat::kFight ||
-                      cheat == Cheat::kRapid || cheat == Cheat::kSwing ||
-                      cheat == Cheat::kCancel;
-
   absl::StatusOr<asio::ssl::context> tls =
       nanommo::ClientTls(nanommo::FileSetting("NANOMMO_TLS_CA", "tls/ca.crt"));
   if (!tls.ok()) {
     std::cerr << "cheat: " << tls.status() << "\n";
     return 1;
   }
-  // The servers may still be starting.
-  absl::StatusOr<std::string> token;
-  for (int tries = 0; tries < 60; ++tries) {
-    token = Enter(*tls, name, password);
-    if (token.ok()) {
-      break;
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-  }
-  if (!token.ok()) {
-    std::cerr << "cheat: " << name << " couldn't enter: " << token.status()
-              << "\n";
-    return 1;
-  }
   absl::StatusOr<std::unique_ptr<nanommo::Connection>> connection =
-      nanommo::Connection::Create("localhost", kWorldPort, *tls, *token, false);
+      Join(*tls, name, password);
   if (!connection.ok()) {
     std::cerr << "cheat: " << connection.status() << "\n";
     return 1;
   }
-  std::cout << "cheat: " << name << " is in " << kWorld << ", trying " << named
-            << std::endl;
-  if (trades) {
-    return Trade(*tls, name, password, cheat, argv[4], *std::move(connection));
+  std::cout << "cheat: " << name << " is in " << kWorld << ", trying "
+            << argv[3] << std::endl;
+  if (Trades(*cheat)) {
+    return Trade(*tls, name, password, *cheat, argv[4], *std::move(connection));
   }
-  if (duels) {
-    return Duel(cheat, argv[4], *std::move(connection));
+  if (Duels(*cheat)) {
+    return Duel(*cheat, argv[4], *std::move(connection));
   }
-  if (wars) {
-    return War(cheat, argv[4], *std::move(connection));
+  if (Wars(*cheat)) {
+    return War(*cheat, argv[4], *std::move(connection));
   }
-
-  nanommo::Speedometer speed;
-  nanommo::Hits hits;
-  uint32_t sequence = 0;
-  uint32_t target = 0;
-  // Slot of the unequipped weapon, for cancel.
-  std::optional<nanommo::protocol::Place> away;
-  std::chrono::steady_clock::time_point back;
-  int sent = 0;
-  int64_t last = 0;
-  const auto start = std::chrono::steady_clock::now();
-  auto tick = start;
-  auto second = start;
-  while ((*connection)->connected()) {
-    (*connection)->Poll();
-    const auto now = std::chrono::steady_clock::now();
-    const double seconds = std::chrono::duration<double>(now - start).count();
-    const nanommo::protocol::World& world = (*connection)->world();
-    const nanommo::protocol::Player* us = Us(world);
-    if (world.sent() != last && us != nullptr) {
-      last = world.sent();
-      speed.Add(static_cast<double>(world.sent()) / 1e6, us->drawn_x(),
-                us->drawn_z());
-    }
-    for (const nanommo::protocol::Event& event : (*connection)->TakeEvents()) {
-      if (event.kind() == nanommo::protocol::EVENT_HIT &&
-          event.player() == world.you()) {
-        hits.Add(seconds, event.amount());
-        // Two ticks, so the server sees one without the weapon.
-        const nanommo::protocol::Inventory& bag = (*connection)->inventory();
-        const auto hand = static_cast<uint32_t>(nanommo::items::SLOT_MAIN_HAND);
-        if (cheat == Cheat::kCancel && !away && bag.worn().contains(hand)) {
-          nanommo::protocol::Place worn;
-          worn.set_worn(nanommo::items::SLOT_MAIN_HAND);
-          away.emplace();
-          away->set_bag(FreeSlot(bag));
-          (*connection)->Send(Move(worn, *away));
-          back = std::chrono::steady_clock::now() + 2 * kTick;
-          ++sent;
-        }
-      }
-    }
-    if (away && std::chrono::steady_clock::now() >= back) {
-      nanommo::protocol::Place worn;
-      worn.set_worn(nanommo::items::SLOT_MAIN_HAND);
-      (*connection)->Send(Move(*away, worn));
-      away.reset();
-      ++sent;
-    }
-    if (fights && us != nullptr) {
-      const nanommo::protocol::Monster* picked = Monster(world, target);
-      if (picked == nullptr || picked->health() == 0) {
-        target = Pick(world, *us, cheat == Cheat::kReach ? 20.0f : 0.0f);
-      }
-    }
-    const auto ways = (now - start) / kEachWay;
-    const bool east = ways % 2 == 0;
-    // Alternates 3 s of 1000 and 3 s of NaN, for which the server keeps the
-    // last keys.
-    const bool number = ways % 2 == 0;
-    const float far_x = (ways / 2) % 2 == 0 ? 1000.0f : -1000.0f;
-    if (now >= tick) {
-      tick += kTick;
-      const int keys = cheat == Cheat::kSpeed ? 3 : 1;
-      for (int i = 0; i < keys; ++i) {
-        nanommo::protocol::Input input;
-        if (cheat == Cheat::kTeleport) {
-          input.set_x(number ? far_x : std::numeric_limits<float>::quiet_NaN());
-          input.set_run(true);
-        } else if (fights) {
-          input.set_target(target);
-          input.set_attack(target != 0);
-        } else {
-          input.set_x(east ? 1.0f : -1.0f);
-          input.set_run(true);
-        }
-        input.set_sequence(++sequence);
-        (*connection)->TellSeen(input);
-        (*connection)->Send(input);
-        ++sent;
-      }
-      // Separate and unnumbered, like the client's.
-      const bool skills = cheat == Cheat::kFight || cheat == Cheat::kRapid;
-      if (skills && target != 0 && world.skills_size() > 0) {
-        const uint32_t skill = world.skills(0);
-        const bool ready = !world.cooldowns().contains(skill);
-        const int uses = cheat == Cheat::kRapid            ? 10
-                         : cheat == Cheat::kFight && ready ? 1
-                                                           : 0;
-        for (int i = 0; i < uses; ++i) {
-          nanommo::protocol::Input use;
-          use.set_skill(skill);
-          (*connection)->Send(use);
-          ++sent;
-        }
-      }
-    }
-    if (now - second >= std::chrono::seconds(1)) {
-      second = now;
-      std::cout << "cheat: " << named << " sent " << sent
-                << " inputs a second, and ";
-      if (cheat == Cheat::kTeleport) {
-        std::cout << "with x "
-                  << (number ? (far_x > 0 ? "1000" : "-1000") : "not a number")
-                  << " ran ";
-      }
-      std::cout << std::fixed << std::setprecision(1);
-      if (!fights) {
-        std::cout << (cheat == Cheat::kTeleport ? "" : "ran ")
-                  << speed.MetresASecond() << " m/s";
-      } else {
-        const nanommo::protocol::Monster* picked = Monster(world, target);
-        if (picked != nullptr && us != nullptr) {
-          std::cout << "is "
-                    << std::hypot(picked->drawn_x() - us->drawn_x(),
-                                  picked->drawn_z() - us->drawn_z())
-                    << " m from its monster, ";
-        }
-        std::cout << "hits " << hits.PerSecond(seconds) << " times a second, "
-                  << hits.DamagePerSecond(seconds) << " damage a second";
-      }
-      std::cout << std::endl;
-      sent = 0;
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
-  }
+  Solo(*cheat, argv[3], *std::move(connection)).Run();
   std::cout << "cheat: the server closed the connection" << std::endl;
   return 0;
 }

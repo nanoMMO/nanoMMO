@@ -181,48 +181,40 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
   }
 }
 
-void App::DrawHud(Link& connection, const Terrain& terrain) {
-  const Layout& layout = now_.layout;
+void App::CountFrame(Link& connection) {
   const protocol::World& world = connection.world();
-  if (nerd_.open() || numbers_file_ != nullptr) {
-    frame_.took = GetFrameTime();
-    frame_.work = renderer_.work();
-    frame_.figures = static_cast<int>(renderer_.figures().size());
-    frame_.width = GetRenderWidth();
-    frame_.height = GetRenderHeight();
-    frame_.online = !session_.offline();
-    frame_.players = world.players_size();
-    frame_.monsters = world.monsters_size();
-    frame_.held = world.held_players_size() + world.held_monsters_size();
-    frame_.sent = world.sent();
-    frame_.round_trip = round_trip_.milliseconds();
-    frame_.behind =
-        static_cast<float>(interpolation_.Delay(window_.now()) * 1000.0);
-    frame_.waiting = static_cast<int>(prediction_.pending());
-    frame_.traffic = connection.traffic();
-    if (nerd_.Add(frame_, GetTime()) && numbers_file_ != nullptr) {
-      std::ofstream(numbers_file_) << Listed(nerd_.numbers(), frame_);
-    }
+  frame_.took = GetFrameTime();
+  frame_.work = renderer_.work();
+  frame_.figures = static_cast<int>(renderer_.figures().size());
+  frame_.width = GetRenderWidth();
+  frame_.height = GetRenderHeight();
+  frame_.online = !session_.offline();
+  frame_.players = world.players_size();
+  frame_.monsters = world.monsters_size();
+  frame_.held = world.held_players_size() + world.held_monsters_size();
+  frame_.sent = world.sent();
+  frame_.round_trip = round_trip_.milliseconds();
+  frame_.behind =
+      static_cast<float>(interpolation_.Delay(window_.now()) * 1000.0);
+  frame_.waiting = static_cast<int>(prediction_.pending());
+  frame_.traffic = connection.traffic();
+  if (nerd_.Add(frame_, GetTime()) && numbers_file_ != nullptr) {
+    std::ofstream(numbers_file_) << Listed(nerd_.numbers(), frame_);
   }
-  if (nerd_.server_places()) {
-    DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
+}
+
+void App::DrawTouchControls(float dash_cooling) const {
+  const Layout& layout = now_.layout;
+  DrawStick(input_.fingers(), layout.controls);
+  if (swims_ || prediction_.flies()) {
+    DrawSwimDiscs(input_.fingers(), layout.controls);
+  } else {
+    DrawMoveDiscs(input_.fingers(), layout.controls, dash_cooling);
   }
-  looks::Stir(Busy(world), window_.step());
-  if (windows_.game_menu.open()) {
-    DrawUnderMenu(connection, terrain);
-    return;
-  }
-  const float cooldown = terrain.shape().dash.cooldown;
-  const float dash_cooling =
-      cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
-  if (layout.touch) {
-    DrawStick(input_.fingers(), layout.controls);
-    if (swims_ || prediction_.flies()) {
-      DrawSwimDiscs(input_.fingers(), layout.controls);
-    } else {
-      DrawMoveDiscs(input_.fingers(), layout.controls, dash_cooling);
-    }
-  }
+}
+
+void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
+  const Layout& layout = now_.layout;
   looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
       connection.guild().war().enemy(), now_.rival_of,
@@ -244,6 +236,10 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
       renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
       now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
       content_.items);
+}
+
+void App::OfferKey(Link& connection, const Terrain& terrain) {
+  const Layout& layout = now_.layout;
   const Vector2 over =
       layout.touch
           ? Vector2{(layout.player_frame.min.x + layout.player_frame.max.x) /
@@ -278,11 +274,10 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (now_.pointing == Pointing::kTerminal) {
     CentredTooltip(Tr("Standing glass"), {});
   }
-  if (death_screen_.Build(now_.dead, world.respawn())) {
-    protocol::Input respawn = sent_;
-    respawn.set_respawn(true);
-    connection.Send(respawn);
-  }
+}
+
+void App::DrawPinnedCompass() {
+  const Layout& layout = now_.layout;
   const std::optional<Vector3> pin = Pin();
   windows_.land_map.set_pin(
       pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
@@ -293,8 +288,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                              now_.standards, pin),
                 layout.compass);
   }
-  Announce(connection.quests(),
-           {layout.announcements.x, layout.announcements.y});
+}
+
+void App::DrawFrames(Link& connection) {
+  const Layout& layout = now_.layout;
+  const protocol::World& world = connection.world();
   if (layout.touch &&
       DrawPlayerOnTouch(renderer_.figures(), world, layout.player_frame)) {
     windows_.game_menu.Open(MenuTab::kCharacter);
@@ -320,7 +318,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     DrawBossBar(*boss, content_.monsters,
                 free ? layout.target_frame : layout.boss_bar);
   }
-  Learn(world);
+}
+
+void App::BuildHotbar(Link& connection) {
+  const Layout& layout = now_.layout;
+  const protocol::World& world = connection.world();
   std::optional<uint32_t> skill;
   if (!layout.touch) {
     skill = hotbar_.Build(input_, renderer_.figures(), world, target_,
@@ -344,13 +346,11 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (hotbar_.TakeRearranged()) {
     settings_.ui.hotbar = hotbar_.Order();
   }
-  if (!layout.touch &&
-      DrawPlayerOverHotbar(renderer_.figures(), world, hotbar_.box(),
-                           1.0f - dash_cooling)) {
-    windows_.game_menu.Open(MenuTab::kCharacter);
-  }
+}
+
+void App::DrawMinimapAndQuests(Link& connection) {
+  const Layout& layout = now_.layout;
   LandMap& land_map = windows_.land_map;
-  FollowParty(connection.party());
   const bool mapped = Lands()[land_].minimap;
   const bool minimap = mapped && settings_.ui.minimap;
   if (minimap &&
@@ -374,6 +374,48 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                               layout.quests, true)) {
     windows_.game_menu.Open(MenuTab::kQuests);
   }
+}
+
+void App::DrawHud(Link& connection, const Terrain& terrain) {
+  const Layout& layout = now_.layout;
+  const protocol::World& world = connection.world();
+  if (nerd_.open() || numbers_file_ != nullptr) {
+    CountFrame(connection);
+  }
+  if (nerd_.server_places()) {
+    DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
+  }
+  looks::Stir(Busy(world), window_.step());
+  if (windows_.game_menu.open()) {
+    DrawUnderMenu(connection, terrain);
+    return;
+  }
+  const float cooldown = terrain.shape().dash.cooldown;
+  const float dash_cooling =
+      cooldown > 0.0f ? prediction_.dash().cooldown / cooldown : 0.0f;
+  if (layout.touch) {
+    DrawTouchControls(dash_cooling);
+  }
+  DrawOverWorld(connection, terrain);
+  OfferKey(connection, terrain);
+  if (death_screen_.Build(now_.dead, world.respawn())) {
+    protocol::Input respawn = sent_;
+    respawn.set_respawn(true);
+    connection.Send(respawn);
+  }
+  DrawPinnedCompass();
+  Announce(connection.quests(),
+           {layout.announcements.x, layout.announcements.y});
+  DrawFrames(connection);
+  Learn(world);
+  BuildHotbar(connection);
+  if (!layout.touch &&
+      DrawPlayerOverHotbar(renderer_.figures(), world, hotbar_.box(),
+                           1.0f - dash_cooling)) {
+    windows_.game_menu.Open(MenuTab::kCharacter);
+  }
+  FollowParty(connection.party());
+  DrawMinimapAndQuests(connection);
   if (windows_.chat.TakeMarkAsked()) {
     ShareMark();
   }
