@@ -35,6 +35,7 @@ nav:
       - Translations: translations.md
   - Servers:
       - Overview: servers.md
+      - Services: services.md
       - Networking: networking.md
       - Accounts, logins and TLS: accounts.md
       - Saving and migrations: saving.md
