@@ -647,6 +647,7 @@ It holds its English, which is its key, with `$0` to `$9`, and its args.
 | `Chat` | `npc`, 5 | An NPC who speaks, in place of `name`, by its kind, as a storyteller does |
 | `Chat` | `item`, 7 | The stack a player links in the line, by its id with its rolls and serial, which the client names in its player's language where the text has `[]` ([Item links](gameplay.md#item-links)) |
 | `Chat` | `refused`, 11 | Set on a refusal of what the player asked for, which the client shows in red in the chat ([Chat](gameplay.md#chat)) |
+| `LoginReply` | `version`, 8 | The version of the servers, which a client from before 0.118.64 doesn't read |
 | `LoginReply` | `why`, 7 | The reason, as a `Message`, beside `error`, 3, its English, which a client from before 0.96.0 reads |
 
 A message is about the size of the plain line it replaced, with placeholders where the names were and

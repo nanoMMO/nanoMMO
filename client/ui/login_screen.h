@@ -57,7 +57,20 @@ class LoginScreen {
   /// What an error is about, which places it in the form.
   enum class About { kForm, kUsername, kPassword, kServer };
   void ShowError(std::string error, About about = About::kForm);
-  void ShowLost(std::string lost) { lost_ = std::move(lost); }
+  /// Asks for the worlds until the one played in is back after a restart, and
+  /// then goes in again.
+  ///
+  /// ```
+  ///  lost --> asks each 2 s --world not listed--> restarting --listed--> enter
+  ///             |                                     |
+  ///             +-------------- Continue -------------+----> step()
+  /// ```
+  ///
+  /// A world that stays listed has dropped this player alone, who goes on by
+  /// hand. Two clients of one character would else throw each other out.
+  void ShowLost(std::string lost);
+  /// The servers have another version of the game, or all worlds other content.
+  bool outdated() const;
 
   void set_server(const std::string& address, std::string hint);
   std::string server() const { return server_.data(); }
@@ -108,7 +121,9 @@ class LoginScreen {
 
   Request BuildAccount();
   void BuildQuestion();
-  void BuildLost();
+  Request BuildLost();
+  Request BuildOutdated();
+  void LeaveServer();
   Request BuildWorlds();
   Request BuildCharacters();
   Request BuildCreate();
@@ -130,7 +145,9 @@ class LoginScreen {
   void GoIn(const protocol::WorldListing& world);
   void Pick(uint32_t character);
   void LogOut();
-  bool Refresh();
+  bool Refresh(double every);
+  /// Takes in a list that came after a loss of the connection.
+  void FindWorldAgain();
   bool Busy() const { return connecting_ && !quiet_; }
   void StartCreating();
   void Take(const figures::Preset& preset);
@@ -147,6 +164,7 @@ class LoginScreen {
   Step step_ = Step::kAccount;
   ServerSettings last_;
   std::string session_;
+  std::string server_version_;
   std::vector<protocol::WorldListing> worlds_;
   std::vector<protocol::CharacterListing> characters_;
   /// Index into Entries() for the arrow keys.
@@ -175,6 +193,10 @@ class LoginScreen {
   std::string error_;
   About about_ = About::kForm;
   std::string lost_;
+  /// The world was missing from a list since.
+  bool restarting_ = false;
+  bool back_up_ = false;
+  uint32_t played_ = 0;
   LoginSpots spots_;
   float scene_ = 0.0f;
   /// Moves the keyboard to the form's first empty field.

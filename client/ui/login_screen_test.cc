@@ -1,5 +1,6 @@
 #include "client/ui/login_screen.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -190,6 +191,14 @@ class LoginScreens : public testing::Test {
     Wait();
   }
 
+  Built Next() {
+    Built asked;
+    for (int frame = 0; frame < 400 && !asked; ++frame) {
+      asked = frames_.Frame(build_);
+    }
+    return asked;
+  }
+
   Built Press(ImGuiKey key) { return frames_.Press(build_, key); }
   Built Click(const char* id) { return frames_.Click(build_, id); }
   void Type(const char* text) { frames_.Type(build_, text); }
@@ -209,6 +218,16 @@ class LoginScreens : public testing::Test {
 };
 
 constexpr char kLost[] = "The connection to the world was lost.";
+
+nanommo::protocol::LoginReply Without(const std::string& world) {
+  nanommo::protocol::LoginReply reply = LoggedIn();
+  auto& worlds = *reply.mutable_worlds();
+  worlds.erase(
+      std::ranges::remove(worlds, world, &nanommo::protocol::WorldListing::name)
+          .begin(),
+      worlds.end());
+  return reply;
+}
 
 }  // namespace
 
@@ -242,6 +261,72 @@ TEST_F(LoginScreens, AskNothingUntilTheLostNoticeIsRead) {
   ASSERT_TRUE(asked.has_value());
   EXPECT_EQ(asked->username(), "adrian");
   EXPECT_FALSE(asked->new_account());
+}
+
+TEST_F(LoginScreens, GoBackInAfterARestartOfTheWorld) {
+  Show(LoggedIn());
+  ASSERT_EQ(screen_.step(), Step::kCharacters);
+  screen_.ShowLost(kLost);
+  Built asked = Next();
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_EQ(asked->session(), "session");
+  EXPECT_FALSE(asked->enter());
+  screen_.Show(Without("Ember"));
+  asked = Next();
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_FALSE(asked->enter());
+  screen_.Show(LoggedIn());
+  asked = Next();
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->enter());
+  EXPECT_EQ(asked->character(), 11u);
+}
+
+TEST_F(LoginScreens, GoBackInOnceTheServerAnswersAgain) {
+  Show(LoggedIn());
+  screen_.ShowLost(kLost);
+  screen_.ShowError("no answer", nanommo::LoginScreen::About::kServer);
+  screen_.Show(LoggedIn());
+  const Built asked = Next();
+  ASSERT_TRUE(asked.has_value());
+  EXPECT_TRUE(asked->enter());
+}
+
+TEST_F(LoginScreens, WaitForThePlayerWhoseWorldNeverLeft) {
+  Show(LoggedIn());
+  screen_.ShowLost(kLost);
+  for (int times = 0; times < 3; ++times) {
+    const Built asked = Next();
+    ASSERT_TRUE(asked.has_value());
+    EXPECT_FALSE(asked->enter());
+    screen_.Show(LoggedIn());
+  }
+}
+
+TEST_F(LoginScreens, TellANewVersionFromTheContentOfTheWorlds) {
+  Show(LoggedIn());
+  EXPECT_FALSE(screen_.outdated());
+  screen_.ShowLost(kLost);
+  nanommo::protocol::LoginReply other = LoggedIn();
+  for (nanommo::protocol::WorldListing& world : *other.mutable_worlds()) {
+    world.set_content(kContent + 2);
+  }
+  Show(other);
+  EXPECT_TRUE(screen_.outdated());
+  Show(LoggedIn());
+  EXPECT_FALSE(screen_.outdated());
+}
+
+TEST_F(LoginScreens, TellANewVersionFromTheOneOfTheServers) {
+  nanommo::protocol::LoginReply refused;
+  refused.set_version("999.0.0");
+  refused.set_error("too old");
+  Show(refused);
+  EXPECT_TRUE(screen_.outdated());
+  screen_.GoBack();
+  Wait();
+  EXPECT_FALSE(screen_.outdated());
+  EXPECT_EQ(screen_.step(), Step::kAccount);
 }
 
 TEST_F(LoginScreens, GoFromTheUsernameToThePasswordOnEnter) {

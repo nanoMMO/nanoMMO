@@ -682,6 +682,8 @@ message LoginReply {
   // For the next LoginRequest.
   string session = 5;
   repeated CharacterListing characters = 6;
+  // Of the servers, such as 0.119.0.
+  string version = 8;
 }
 
 message Hello {

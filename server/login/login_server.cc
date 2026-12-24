@@ -128,6 +128,7 @@ absl::StatusOr<protocol::LoginReply> HandleLogin(
     const protocol::LoginRequest& request, Accounts& accounts, Tokens& tokens,
     Characters& characters) {
   protocol::LoginReply reply;
+  reply.set_version(kVersion);
   uint32_t account = 0;
   if (request.session().empty()) {
     // Other versions can't decode this version's messages.
