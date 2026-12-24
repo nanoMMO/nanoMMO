@@ -78,9 +78,9 @@ struct Ground {
   bool storm = false;
 };
 
-/// Where a bot of the faction goes, by its number: to a base from kStorm
-/// standards on, or to one of the closest standards that others have. nullopt
-/// with all held.
+/// Where a bot of the faction goes: to the base with the fewest towers left
+/// from kStorm standards on, or by its number to one of the closest standards
+/// that others have. nullopt with all held.
 std::optional<Ground> NextGround(const Content& content, uint32_t faction,
                                  const protocol::World& seen, uint32_t number);
 

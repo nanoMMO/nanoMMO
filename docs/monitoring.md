@@ -87,10 +87,11 @@ follow the `Move` there and back as for a handover (`tools/bot/campus.h`). There
 in this order.
 
 - One bot in two by number fights a rival within 6 m first.
-- The rest attack a standard boss not fighting for their faction, chosen by bot number to spread
-  the faction.
-- Once their faction holds two standards, they storm the nearest standing rival tower in sight.
-- Otherwise they chase the nearest rival in sight, or the field's middle.
+- The rest go for one of the three closest standards that others hold, chosen by bot number to spread
+  the faction, and attack its boss.
+- Once their faction holds two standards, all of its bots storm the base with the fewest towers left, since
+  a tower outlasts bots that come in ones and twos.
+- On the way they fight rivals within 25 m.
 
 With `town`, one bot logs in per name in the file, 2 s apart, whatever the third and fourth
 arguments say, as that name under an account of `v` and a hash of the name, with a build, skin and
