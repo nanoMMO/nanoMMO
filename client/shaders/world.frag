@@ -106,6 +106,8 @@ const int kReads = 8;
 const int kReads = 16;
 #endif
 const vec3 kLantern = vec3(1.9, 1.1, 0.5);
+// Of lamplight by day, for the lamps in a house.
+const float kIndoors = 0.5;
 // What water leaves of the color of hair and cloth, and what lava leaves.
 const vec3 kDamp = vec3(0.6, 0.64, 0.74);
 const vec3 kCoal = vec3(0.1, 0.07, 0.09);
@@ -305,14 +307,14 @@ float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
 #endif
 
 // What a window, a bulb or a star shines with over `lit`, its color in the
-// light that falls on it.
-vec3 Shine(vec3 lit, bool lamp, bool bulb) {
+// light that falls on it. `burns` is the lamplight there.
+vec3 Shine(vec3 lit, bool lamp, bool bulb, float burns) {
   if (lamp) {
     // Some rooms burn low and some bright, by the pane's color.
     float glow = 0.55 + 1.1 * dot(color.rgb, vec3(0.45, 0.4, 0.15)) / 0.42;
     vec3 flame = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.76, 0.4),
                      clamp(glow - 0.6, 0.0, 1.0));
-    return lamplight * max(flame * 1.25 * clamp(glow, 0.5, 1.5) - lit, 0.0);
+    return burns * max(flame * 1.25 * clamp(glow, 0.5, 1.5) - lit, 0.0);
   }
   // The last bits of a bulb's color set it twinkling out of step.
   float dice = fract(sin(dot(floor(color.rgb * 255.0 + 0.5),
@@ -359,7 +361,7 @@ void main() {
   vec3 across = dFdx(world);
   vec3 along = dFdy(world);
 #ifdef PARTING
-  float whole = Left(world, color);
+  float whole = min(Left(world, color), cutLeft);
   if (trunkLeft < 1.0 ? Covered(gl_FragCoord.xyz) : Parted(whole)) {
     discard;
   }
@@ -384,6 +386,10 @@ void main() {
                               smoothstep(0.0, 0.2, dot(facing, shadowSun))
                         : Shadowed(face, shadowTexel, towards, across, along);
 #ifndef MASONRY
+  // The walls of a room that the sun grazes are in its shade.
+  if (still.x < 0.0) {
+    shade *= shadowStrength * smoothstep(0.05, 0.25, dot(face, shadowSun));
+  }
   // Though lit as the ground is, it's in its shade on the side away from the
   // sun.
   if (grown > 0.0) {
@@ -462,7 +468,8 @@ void main() {
     over = max(world.y - spot.b, 0.0);
   }
   // Eyes used to a lamp see little of the moon beside it.
-  float lamps = still.x * lamplight;
+  float burns = still.x < 0.0 ? max(lamplight, kIndoors) : lamplight;
+  float lamps = abs(still.x) * burns;
   float dimmed = max(1.0 - 1.125 * lamps, 0.25);
   // What the fires, the lamps and the surface's glow add.
   vec3 near = Nearby(facing);
@@ -478,7 +485,7 @@ void main() {
   if (lamp || bulb || star) {
     aglow += Shine(own * (fill + lamped +
                           sunlight * shade * max(towards, 0.0) * dimmed),
-                   lamp, bulb);
+                   lamp, bulb, burns);
   }
 #endif
   vec3 view = normalize(eye - world);
@@ -512,6 +519,8 @@ void main() {
     float wet = wetness * smoothstep(0.55, 0.9, facing.y);
 #ifdef MASONRY
     wet *= work.outdoors;
+#else
+    wet *= step(0.0, still.x);
 #endif
     lit *= 1.0 - 0.24 * wet;
     // The puddles lie on the ground alone, where it's flat.

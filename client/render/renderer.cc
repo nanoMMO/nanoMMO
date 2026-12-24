@@ -10,6 +10,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <ranges>
 #include <span>
 #include <string>
 #include <utility>
@@ -26,6 +27,7 @@
 #include "client/scenery/buildings.h"
 #include "client/scenery/canyons.h"
 #include "client/scenery/castle/court_trees.h"
+#include "client/scenery/doors.h"
 #include "client/scenery/footbridge.h"
 #include "client/scenery/fountain.h"
 #include "client/scenery/gate.h"
@@ -148,6 +150,11 @@ constexpr float kFineFar = 24.0f;
 #else
 constexpr float kFineFar = 46.0f;
 #endif
+// Of the rooms behind the windows. The panes are clear up close, and opaque
+// where those that stand in for them take over.
+constexpr float kRoomsFar = 0.8f * kFineFar;
+constexpr float kClearTo = 0.35f * kFineFar;
+constexpr float kPane = 0.3f;
 constexpr float kFireReach = 15.0f;
 constexpr float kTownFireReach = 6.5f;
 
@@ -732,15 +739,18 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
                    : std::span<const Planted>();
   const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   Townscape town = RaiseTown(terrain, placed, own.town());
+  std::vector<HungDoor> doors;
   std::vector<StillLight> still;
   for (const Raised& piece : town.pieces) {
     std::ranges::copy(piece.parts.lights, std::back_inserter(still));
+    std::ranges::copy(piece.parts.doors, std::back_inserter(doors));
   }
   const Lamplight lamplight(town.pieces, still);
   if (own.has_canyons()) {
     std::ranges::move(StrongholdFlags(terrain, own.canyons()),
                       std::back_inserter(town.movers));
   }
+  doors_ = std::make_unique<Doors>(std::move(doors), lamplight, cube_shader_);
   CrossingScene crossing = RaiseCrossing(terrain, own);
   std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
   std::ranges::move(CourtTrees(own, look.trees),
@@ -830,7 +840,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   campfires_ = CampfireSpots(terrain, own.town());
   stones_ = CampfireCubes(campfires_);
-  bulks_ = BulksOf(placed);
+  bulks_ = BulksOf(terrain, placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
   std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
   if (own.has_canyons()) {
@@ -841,6 +851,9 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   std::vector<Sight> sights;
   town_lights_.clear();
   for (const StillLight& light : still) {
+    if (light.walls_alone) {
+      continue;
+    }
     sights.push_back(lamplight.SightFrom(light.at, light.reach));
     constexpr float kGlow = 1.3f;
     const float glow = kGlow * light.strength;
@@ -1444,7 +1457,23 @@ void Renderer::UpdateWeather(float seconds) {
   shown_ = std::move(shown);
 }
 
+void Renderer::MoveDoors(float seconds) {
+  std::vector<Passer> passers;
+  for (const Figure& figure : figures_) {
+    if (figure.to != protocol::MOTION_DEAD) {
+      passers.push_back(
+          {.at = figure.position,
+           .opens = !figure.monster &&
+                    (!figure.npc || figure.to == protocol::MOTION_WALK)});
+    }
+  }
+  doors_->Update(passers, seconds);
+}
+
 void Renderer::AnimateScenery(float seconds) {
+  if (doors_) {
+    MoveDoors(seconds);
+  }
   if (movers_) {
     movers_->Update(seconds, {shown_.wind_x(), shown_.wind_z()}, shown_.day());
   }
@@ -1521,6 +1550,12 @@ void Renderer::Animate(float seconds) {
   } else {
     fades_.Clear();
   }
+  if (follows_ && terrain_) {
+    cut_.Update(camera_.target, camera_.position, *terrain_, seconds);
+  } else {
+    cut_.Clear();
+  }
+  FindCut();
   wires_.Update(seconds);
   AnimateFigures(seconds);
   MovePets(seconds);
@@ -1590,7 +1625,7 @@ std::vector<Shader> Renderer::WorldShaders() const {
   if (terrain_) {
     shaders.push_back(bark_shader_);
   }
-  if (!parting_.empty()) {
+  if (!parting_.empty() || !gone_.empty()) {
     shaders.push_back(parting_shader_);
   }
   return shaders;
@@ -1614,6 +1649,12 @@ void Renderer::UnloadTerrain() {
   blight_.Forget();
   panes_.reset();
   parting_.clear();
+  gone_.clear();
+  windowed_.clear();
+  cut_.Clear();
+  cuttable_.clear();
+  cuttable_room_ = -1;
+  doors_.reset();
   UnloadChunks(chunks_);
   trunks_.clear();
   fades_.Clear();
@@ -1646,8 +1687,14 @@ void Renderer::DrawStill(const Model& model) const {
 void Renderer::Part(const Camera3D& camera) const {
   parting_.clear();
   gives_.reset();
+  gone_.clear();
   if (!follows_ || !parts_.land) {
     return;
+  }
+  for (const Cuttable& own : cuttable_) {
+    if (cut_.Left(own.stand.part) < 1.0f) {
+      gone_[own.model].emplace_back(own.stand.first, own.stand.count);
+    }
   }
   gives_.emplace(camera);
   const std::vector<int> fading = fades_.fading();
@@ -1656,6 +1703,10 @@ void Renderer::Part(const Camera3D& camera) const {
     std::vector<Chunk::Stand> giving;
     std::ranges::copy_if(stands, std::back_inserter(giving),
                          [&](const Chunk::Stand& stand) {
+                           if (stand.room >= 0 && stand.room == cut_.room() &&
+                               cut_.Left(stand.part) < 1.0f) {
+                             return false;
+                           }
                            return std::ranges::contains(fading, stand.trunk) ||
                                   gives_->Reaches(stand.box, stand.built);
                          });
@@ -1678,8 +1729,75 @@ void Renderer::Part(const Camera3D& camera) const {
     }
     for (const Chunk::Patch& patch : chunk.fine) {
       part(patch.model, patch.stands);
+      if (!patch.rooms) {
+        continue;
+      }
+      const Model& rooms = patch.rooms->model;
+      part(rooms, patch.rooms->stands);
+      // Panes are blended, not drawn in dots.
+      if (const auto giving = parting_.find(&rooms); giving != parting_.end()) {
+        std::erase_if(giving->second, [&](const Chunk::Stand& stand) {
+          if (stand.first < patch.rooms->glass) {
+            return false;
+          }
+          gone_[&rooms].emplace_back(stand.first, stand.count);
+          return true;
+        });
+        if (giving->second.empty()) {
+          parting_.erase(giving);
+        }
+      }
     }
   }
+}
+
+void Renderer::FindCut() {
+  if (cuttable_room_ == cut_.room()) {
+    return;
+  }
+  cuttable_room_ = cut_.room();
+  cuttable_.clear();
+  if (cuttable_room_ < 0) {
+    return;
+  }
+  const auto find = [&](const Model& model,
+                        const std::vector<Chunk::Stand>& stands,
+                        int glass = std::numeric_limits<int>::max()) {
+    for (const Chunk::Stand& stand : stands) {
+      if (stand.room == cuttable_room_) {
+        cuttable_.push_back(
+            {.model = &model, .stand = stand, .glass = stand.first >= glass});
+      }
+    }
+  };
+  for (const Chunk& chunk : chunks_) {
+    find(chunk.model, chunk.stands);
+    if (chunk.trim) {
+      find(*chunk.trim, chunk.trims);
+    }
+    for (const Chunk::Patch& patch : chunk.fine) {
+      find(patch.model, patch.stands);
+      if (patch.rooms) {
+        find(patch.rooms->model, patch.rooms->stands, patch.rooms->glass);
+      }
+    }
+  }
+}
+
+bool Renderer::CutAway(Vector3 at) const {
+  // Meters past the inner walls, and over the floor.
+  constexpr float kReach = 0.9f;
+  constexpr float kOver = 1.0f;
+  if (!terrain_ || cut_.room() < 0 || cut_.Left(HousePart::kShell) > 0.5f) {
+    return false;
+  }
+  const HouseRoom& room = terrain_->rooms()[cut_.room()];
+  return at.y > room.level + kOver && room.Has(at.x, at.z, kReach);
+}
+
+bool Renderer::Cuts(const Model& model) const {
+  return std::ranges::any_of(
+      cuttable_, [&](const Cuttable& own) { return own.model == &model; });
 }
 
 std::vector<Renderer::Run> Renderer::Kept(const Model& model, int from, int to,
@@ -1689,6 +1807,9 @@ std::vector<Renderer::Run> Renderer::Kept(const Model& model, int from, int to,
     for (const Chunk::Stand& stand : parting->second) {
       hidden.push_back({stand.first, stand.count});
     }
+  }
+  if (const auto gone = gone_.find(&model); gone != gone_.end()) {
+    std::ranges::copy(gone->second, std::back_inserter(hidden));
   }
   return Without(from, to, std::move(hidden));
 }
@@ -1741,6 +1862,8 @@ void Renderer::DrawParting(std::span<const Model* const> models) const {
   SetShaderValue(parting_shader_,
                  GetShaderLocation(parting_shader_, "trunkLeft"), &kWhole,
                  SHADER_UNIFORM_FLOAT);
+  SetShaderValue(parting_shader_, GetShaderLocation(parting_shader_, "cutLeft"),
+                 &kWhole, SHADER_UNIFORM_FLOAT);
   const auto draw = [&](bool built, bool bark) {
     for (const Model* model : models) {
       std::vector<std::pair<int, int>> ranges;
@@ -1779,6 +1902,74 @@ void Renderer::DrawParting(std::span<const Model* const> models) const {
     draw(built, true);
   }
   ResetExtras();
+}
+
+void Renderer::DrawCut() const {
+  if (gone_.empty() || !gives_) {
+    return;
+  }
+  gives_->Shade(parting_shader_, true);
+  constexpr float kWhole = 1.0f;
+  SetShaderValue(parting_shader_,
+                 GetShaderLocation(parting_shader_, "trunkLeft"), &kWhole,
+                 SHADER_UNIFORM_FLOAT);
+  for (int k = 0; k < kHouseParts; ++k) {
+    const auto part = static_cast<HousePart>(k);
+    const float left = cut_.Left(part);
+    if (left <= 0.0f || left >= 1.0f) {
+      continue;
+    }
+    SetShaderValue(parting_shader_,
+                   GetShaderLocation(parting_shader_, "cutLeft"), &left,
+                   SHADER_UNIFORM_FLOAT);
+    std::map<const Model*, std::vector<Run>> runs;
+    for (const Cuttable& own : cuttable_) {
+      if (own.stand.part == part && !own.glass) {
+        runs[own.model].emplace_back(own.stand.first, own.stand.count);
+      }
+    }
+    for (const auto& [model, ranges] : runs) {
+      Material material = model->materials[0];
+      material.shader = parting_shader_;
+      Mesh none = model->meshes[0];
+      none.vertexCount = 0;
+      DrawMesh(none, material, MatrixIdentity());
+      DrawRanges(none, parting_shader_, ranges);
+      work_.draws += static_cast<int>(ranges.size());
+    }
+  }
+  ResetExtras();
+}
+
+void Renderer::DrawGlass() const {
+  if (windowed_.empty()) {
+    return;
+  }
+  rlDisableDepthMask();
+  BeginBlendMode(BLEND_ALPHA);
+  for (const Chunk::Patch::Rooms* rooms : std::views::reverse(windowed_)) {
+    const Model& model = rooms->model;
+    const std::vector<Run> kept =
+        Kept(model, rooms->glass, model.meshes[0].triangleCount);
+    if (kept.empty()) {
+      continue;
+    }
+    const float away = Vector3Distance(
+        camera_.position,
+        Vector3Clamp(camera_.position, rooms->box.min, rooms->box.max));
+    const float dim =
+        Clamp((away - kClearTo) / (kRoomsFar - kClearTo), 0.0f, 1.0f);
+    Color& tint = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color;
+    tint.a = static_cast<unsigned char>(std::lround(
+        255.0f * std::lerp(kPane, 1.0f, dim * dim * (3.0f - 2.0f * dim))));
+    DrawRuns(model, kept);
+    tint.a = 255;
+    for (const auto& [first, count] : kept) {
+      Count(1, count);
+    }
+  }
+  EndBlendMode();
+  rlEnableDepthMask();
 }
 
 void Renderer::DrawFaded() const {
@@ -1922,6 +2113,10 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
     lilies_->Draw();
     ++work_.shadow_draws;
   }
+  if (parts_.land && doors_ && doors_->triangles() > 0) {
+    doors_->Draw();
+    ++work_.shadow_draws;
+  }
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
     ++work_.shadow_draws;
@@ -2037,6 +2232,10 @@ bool Renderer::DrawReflections(const Camera3D& camera,
   }
   if (parts_.effects) {
     fx_->DrawSolid(Billows::Pass::kReflection);
+  }
+  if (parts_.land && doors_ && doors_->triangles() > 0) {
+    doors_->Draw();
+    ++work_.reflected_draws;
   }
   if (parts_.props && movers_ && movers_->triangles() > 0) {
     movers_->Draw();
@@ -2608,6 +2807,7 @@ void Renderer::DrawLand(const Frame& frame) const {
   }
   // Last, since `discard` turns off early depth tests.
   DrawParting(giving);
+  DrawCut();
 }
 
 std::vector<const Model*> Renderer::DrawChunks(const Frame& frame) const {
@@ -2615,6 +2815,7 @@ std::vector<const Model*> Renderer::DrawChunks(const Frame& frame) const {
       parts_.land ? DrawFarLand(frame)
                   : std::vector<std::pair<float, const Chunk*>>();
   std::vector<const Model*> giving;
+  windowed_.clear();
   DrawBark(standing);
   const auto still = [&](const Model& model, int from = 0,
                          const std::vector<Run>& hidden = {}) {
@@ -2628,26 +2829,53 @@ std::vector<const Model*> Renderer::DrawChunks(const Frame& frame) const {
     }
   };
   for (const auto& [away, chunk] : standing) {
+    std::vector<Run> panes;
     for (const Chunk::Patch& patch : chunk->fine) {
+      const bool cut = Cuts(patch.model);
       if (InSight(patch.box, camera_.position, frame.view_projection,
-                  kFineFar)) {
+                  cut ? frame.atmosphere.fog_far : kFineFar)) {
         still(patch.model);
       }
+      if (patch.rooms &&
+          InSight(patch.rooms->box, camera_.position, frame.view_projection,
+                  cut ? frame.atmosphere.fog_far : kRoomsFar)) {
+        windowed_.push_back(&*patch.rooms);
+        panes.push_back(patch.panes);
+      }
     }
-    for (const Chunk::Patch& sign : chunk->signs) {
-      if (InView(frame, sign.box) &&
+    for (const Chunk::Sign& sign : chunk->signs) {
+      const bool cut = sign.room >= 0 && sign.room == cut_.room() &&
+                       cut_.Left(HousePart::kShell) < 0.5f;
+      if (!cut && InView(frame, sign.box) &&
           !Hides(sign.box, camera_.position, camera_.target)) {
         still(sign.model);
       }
     }
     if (chunk->trim) {
-      still(*chunk->trim);
+      still(*chunk->trim, 0, panes);
     }
     still(chunk->model, chunk->bark,
           HiddenFaces(*chunk, {camera_.position.x, camera_.position.y,
                                camera_.position.z, 1.0f}));
   }
+  DrawRooms(giving);
+  if (doors_ && parts_.land && doors_->triangles() > 0) {
+    doors_->Draw();
+    Count(1, doors_->triangles());
+  }
   return giving;
+}
+
+void Renderer::DrawRooms(std::vector<const Model*>& giving) const {
+  // After the walls, which hide most of them.
+  for (const Chunk::Patch::Rooms* rooms : windowed_) {
+    const Model& model = rooms->model;
+    DrawRuns(model, Kept(model, 0, rooms->glass));
+    if (parting_.contains(&model)) {
+      giving.push_back(&model);
+    }
+    Count(1, rooms->glass);
+  }
 }
 
 void Renderer::DrawMarks(const Frame& frame) const {
@@ -2684,7 +2912,9 @@ void Renderer::DrawProps(const Frame& frame) const {
   Count(knots, knots * knots_->triangles());
   if (automatons_) {
     const Instances::Drawn figures =
-        automatons_->Draw(character_shader_, in_view);
+        automatons_->Draw(character_shader_, [&](Vector3 at, float reach) {
+          return in_view(at, reach) && !CutAway(at);
+        });
     Count(figures.calls, figures.triangles);
   }
   if (flag_) {
@@ -2850,7 +3080,11 @@ void Renderer::DrawEffects(const Frame& frame) const {
     DrawCampfires(campfires_, *terrain_, frame.camera, frame.atmosphere, shown_,
                   weather_->wetness(), clock_);
     DrawFlames(flames_, frame.camera, frame.atmosphere, clock_);
-    DrawChimneys(chimneys_, frame.camera, frame.atmosphere, shown_, clock_);
+    std::vector<Chimney> smoking = chimneys_;
+    std::erase_if(smoking, [this](const Chimney& chimney) {
+      return CutAway(chimney.at);
+    });
+    DrawChimneys(smoking, frame.camera, frame.atmosphere, shown_, clock_);
     DrawAblaze(Ablazes(figures_), *terrain_, frame.camera, clock_);
   }
   fx_->DrawGhosts(*characters_, character_shader_);
@@ -2898,6 +3132,7 @@ void Renderer::DrawTransparent(const Frame& frame) const {
   DrawLighthouses(frame);
   // After the sea, which covers their lower ends.
   DrawFallingWater(frame);
+  DrawGlass();
   {
     const Mask faded(true);
     DrawFaded();

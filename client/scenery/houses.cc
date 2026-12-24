@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
@@ -19,8 +22,9 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kDegree = kPi / 180.0f;
 
-// Of the floor over the ground, and what the house stands on.
-constexpr float kPlinth = 0.28f;
+// Heights of what the house stands on and of its floor over the ground.
+constexpr float kPlinth = HouseFront::kPlinth;
+constexpr float kFloor = HouseFront::kFloor;
 constexpr Color kFootings = {122, 115, 106, 255};
 constexpr Color kIron = {46, 43, 44, 255};
 constexpr Color kPaving = {150, 143, 132, 255};
@@ -51,6 +55,16 @@ Bulk BulkAt(const Carpenter& carpenter, float half_x, float half_z, float low,
 
 constexpr float kTurret = 0.98f;
 
+// Share of the storeys with nobody up.
+constexpr float kDark = 0.18f;
+constexpr Color kFlame = {232, 194, 122, 255};
+
+Color Within(Color walls) {
+  Color plaster = ColorLerp(walls, {232, 208, 170, 255}, 0.45f);
+  plaster.a = 255;
+  return plaster;
+}
+
 // Of a clock tower, whose shaft ends at this share of the height to its eaves.
 constexpr float kShaft = 0.62f;
 constexpr float kJut = 0.38f;
@@ -76,7 +90,9 @@ class HouseBuilder {
 
   void Build() {
     MeasureFloors();
+    parts_.Begin(HousePart::kRoom);
     Foundations();
+    parts_.Begin(HousePart::kShell);
     for (int level = 0; level < static_cast<int>(floors_.size()); ++level) {
       const Floor& floor = floors_[level];
       carpenter_.Shift(floor.x, floor.z, floor.yaw);
@@ -90,6 +106,8 @@ class HouseBuilder {
     if (house_.turret()) {
       Turret();
     }
+    Rooms();
+    parts_.Begin(HousePart::kShell);
   }
 
   std::vector<Bulk> Bulks() {
@@ -137,8 +155,23 @@ class HouseBuilder {
   }
 
  private:
+  // What the rooms are made from once their windows are known.
+  struct Storey {
+    std::array<std::vector<WallOpening>, 4> openings;
+    bool dark = false;
+  };
+
+  static HousePart PartOf(int quarter) {
+    return static_cast<HousePart>(quarter);
+  }
+
   void MeasureFloors() {
     const int storeys = static_cast<int>(house_.storeys());
+    storeys_.resize(storeys);
+    for (int level = 0; level < storeys; ++level) {
+      // A light burns wherever someone can walk in.
+      storeys_[level].dark = level > 0 && carpenter_.Dice(level, 47) < kDark;
+    }
     Floor floor{.low = placed_.foot - 0.3f,
                 .high = kPlinth + house_.height(),
                 .half_x = house_.width() / 2.0f,
@@ -213,8 +246,9 @@ class HouseBuilder {
     return false;
   }
 
-  void Framing(const Floor& floor, const Side& side, int windows, bool ground,
+  void Framing(const Floor& floor, const Side& side, int windows, int level,
                const std::vector<Hole>& leave) {
+    const bool ground = level == 0;
     const float low = ground ? kPlinth : floor.low;
     const float high = floor.high;
     const float rail = low + 0.38f * (high - low);
@@ -279,41 +313,50 @@ class HouseBuilder {
         const bool roomy = each > 1.35f || bays <= 2;
         const bool boxed =
             house_.flowers() != 0 && carpenter_.Dice(die, 32) < 0.65f;
-        carpenter_.Window(
-            side, {.u = (from + to) / 2.0f,
-                   .low = rail + 0.13f,
-                   .wide = std::min(0.95f, each - (roomy ? 0.62f : 0.34f)),
-                   .tall = high - 0.34f - rail - 0.13f,
-                   .glass = glass_,
-                   .frame = timbered ? beams_ : ColorOf(house_.door(), kWood),
-                   .shutters = roomy ? paint_ : BLANK,
-                   .flowers = boxed ? ColorOf(house_.flowers()) : BLANK});
+        Window(level, side,
+               {.u = (from + to) / 2.0f,
+                .low = rail + 0.13f,
+                .wide = std::min(0.95f, each - (roomy ? 0.62f : 0.34f)),
+                .tall = high - 0.34f - rail - 0.13f,
+                .glass = glass_,
+                .frame = timbered ? beams_ : ColorOf(house_.door(), kWood),
+                .shutters = roomy ? paint_ : BLANK,
+                .flowers = boxed ? ColorOf(house_.flowers()) : BLANK});
       }
     }
+  }
+
+  void Window(int level, const Side& side, Carpenter::Glazing glazing) {
+    glazing.dark = storeys_[level].dark;
+    storeys_[level]
+        .openings.at(side.quarter)
+        .push_back(carpenter_.Window(side, glazing).opening);
+  }
+
+  Carpenter::Paint GroundPaint() const {
+    if (house_.stone() == 0) {
+      return Plaster();
+    }
+    return [this, mortar = Shade(ColorOf(house_.stone()), 0.62f)](
+               int quarter, float u, float y) {
+      return Shade(
+          mortar,
+          1.0f + 0.3f * carpenter_.Dice(
+                            static_cast<int>(5.0f * (u + 9.0f)) +
+                                64 * static_cast<int>(5.0f * (y + 20.0f)),
+                            34 + quarter));
+    };
   }
 
   void GroundFloor(const Floor& floor) {
     const Color stone = ColorOf(house_.stone());
     const bool of_stone = house_.stone() != 0;
-    const Color mortar = Shade(stone, 0.62f);
-    const Carpenter::Paint paint =
-        of_stone ? Carpenter::Paint([this, mortar](int quarter, float u,
-                                                   float y) {
-          return Shade(
-              mortar,
-              1.0f + 0.3f * carpenter_.Dice(
-                                static_cast<int>(5.0f * (u + 9.0f)) +
-                                    64 * static_cast<int>(5.0f * (y + 20.0f)),
-                                34 + quarter));
-        })
-                 : Plaster();
     if (house_.passage() > 0.0f) {
-      Passage(floor, paint, of_stone ? stone : kFootings);
+      Passage(floor, GroundPaint(), of_stone ? stone : kFootings);
       return;
     }
-    carpenter_.Walls(-floor.half_x, floor.half_x, -floor.half_z, floor.half_z,
-                     kPlinth - 0.1f, floor.high, paint);
-    const float door_high = kPlinth + std::min(1.95f, 0.8f * house_.height());
+    const float door_high = DoorHigh(house_) + 0.05f;
+    parts_.Begin(HousePart::kFront);
     std::vector<Hole> leave = {{.left = front_.door - 0.66f,
                                 .right = front_.door + 0.66f,
                                 .low = 0.0f,
@@ -323,26 +366,28 @@ class HouseBuilder {
                        .right = front_.bay + front_.bay_width / 2.0f + 0.05f,
                        .low = 0.0f,
                        .high = floor.high});
-      AddBay(carpenter_, SideOf(floor, 0),
-             {.u = front_.bay,
-              .wide = front_.bay_width,
-              .out = HouseFront::kBayOut - 0.06f,
-              .low = -0.12f,
-              .sill = kPlinth + 0.55f,
-              .head = floor.high - 0.42f,
-              .high = floor.high - 0.22f,
-              .paint = paint_,
-              .glass = glass_,
-              .tiles = Shade(tiles_, 0.95f)});
+      storeys_[0].openings[0].push_back(
+          AddBay(carpenter_, SideOf(floor, 0),
+                 {.u = front_.bay,
+                  .wide = front_.bay_width,
+                  .out = HouseFront::kBayOut - 0.06f,
+                  .low = -0.12f,
+                  .sill = kPlinth + 0.55f,
+                  .head = floor.high - 0.42f,
+                  .high = floor.high - 0.22f,
+                  .paint = paint_,
+                  .glass = glass_,
+                  .tiles = Shade(tiles_, 0.95f)}));
     }
     for (int quarter = 0; quarter < 4; ++quarter) {
+      parts_.Begin(PartOf(quarter));
       const Side side = SideOf(floor, quarter);
       const std::vector<Hole> own = quarter == 0 ? leave : std::vector<Hole>{};
       const int windows = quarter == 0   ? static_cast<int>(house_.windows())
                           : quarter == 2 ? static_cast<int>(house_.windows())
                                          : 1;
       if (!of_stone) {
-        Framing(floor, side, windows, true, own);
+        Framing(floor, side, windows, 0, own);
         continue;
       }
       std::vector<Hole> holes = own;
@@ -370,7 +415,9 @@ class HouseBuilder {
         }
       }
     }
+    parts_.Begin(HousePart::kFront);
     Door(floor, door_high);
+    parts_.Begin(HousePart::kShell);
   }
 
   // The windows of a stone floor, which stand deep in it.
@@ -400,17 +447,17 @@ class HouseBuilder {
       if (wide < 0.35f || !free(u)) {
         continue;
       }
-      carpenter_.Window(side,
-                        {.u = u,
-                         .low = low,
-                         .wide = wide,
-                         .tall = high - low - 0.22f * wide,
-                         .glass = glass_,
-                         .frame = Shade(beams_, 1.1f),
-                         .flowers = house_.flowers() != 0 && side.quarter == 0
-                                        ? ColorOf(house_.flowers())
-                                        : BLANK,
-                         .arched = true});
+      Window(0, side,
+             {.u = u,
+              .low = low,
+              .wide = wide,
+              .tall = high - low - 0.22f * wide,
+              .glass = glass_,
+              .frame = Shade(beams_, 1.1f),
+              .flowers = house_.flowers() != 0 && side.quarter == 0
+                             ? ColorOf(house_.flowers())
+                             : BLANK,
+              .arched = true});
       holes.push_back({.left = u - wide / 2.0f - 0.1f,
                        .right = u + wide / 2.0f + 0.1f,
                        .low = low - 0.1f,
@@ -420,45 +467,9 @@ class HouseBuilder {
 
   void Door(const Floor& floor, float high) {
     const Side side = SideOf(floor, 0);
-    constexpr float kHalf = HouseFront::kDoor / 2.0f - 0.07f;
-    constexpr int kPlanks = 5;
+    constexpr float kHalf = HouseFront::kOpening;
+    constexpr float kRise = 0.3f;
     const float spring = high - 0.05f;
-    const auto arch = [&](float u, float grow) {
-      const float share = std::clamp(u / (kHalf + grow), -1.0f, 1.0f);
-      return spring + (0.3f + grow) * std::sqrt(1.0f - share * share);
-    };
-    for (int k = 0; k < kPlanks; ++k) {
-      const float from =
-          kHalf * (2.0f * static_cast<float>(k) / kPlanks - 1.0f);
-      const float to =
-          kHalf * (2.0f * static_cast<float>(k + 1) / kPlanks - 1.0f);
-      const auto ring = [&](float off) {
-        return std::vector<Vector3>{
-            carpenter_.On(side, front_.door + from, kPlinth - 0.02f, off),
-            carpenter_.On(side, front_.door + to, kPlinth - 0.02f, off),
-            carpenter_.On(side, front_.door + to, arch(to, 0.0f), off),
-            carpenter_.On(side, front_.door + from, arch(from, 0.0f), off)};
-      };
-      const Color own = Shade(paint_, 0.86f + 0.26f * carpenter_.Dice(k, 35));
-      AddSolid(parts_.trim, ring(-0.02f), ring(0.045f), own, own);
-    }
-    for (const float y : {kPlinth + 0.35f, spring - 0.35f}) {
-      carpenter_.Plate(parts_.fine, side, front_.door - kHalf + 0.03f, y,
-                       front_.door + 0.55f * kHalf, y + 0.055f, 0.065f, kIron);
-    }
-    const float hand = carpenter_.Dice(3, 36) < 0.5f ? 1.0f : -1.0f;
-    AddKnob(
-        parts_.fine,
-        carpenter_.On(side, front_.door + hand * 0.33f, kPlinth + 0.95f, 0.09f),
-        0.05f, {214, 176, 74, 255});
-    // A pane in the door, which shows the hall is lit.
-    carpenter_.Plate(parts_.trim, side, front_.door - 0.16f, spring - 0.28f,
-                     front_.door + 0.16f, spring + 0.08f, 0.055f, glass_);
-    for (const float bar : {-0.17f, 0.0f, 0.17f}) {
-      carpenter_.Plate(parts_.fine, side, front_.door + bar - 0.015f,
-                       spring - 0.29f, front_.door + bar + 0.015f,
-                       spring + 0.09f, 0.07f, kIron);
-    }
     const Color jamb = house_.stone() != 0
                            ? Shade(ColorOf(house_.stone()), 1.2f)
                            : Shade(beams_, 1.05f);
@@ -481,12 +492,25 @@ class HouseBuilder {
       }
     }
     constexpr int kArch = 7;
+    // Up to just within the jambs, which hide its edge from outside.
+    constexpr float kWithin = 0.006f;
+    const WallOpening doorway = {
+        .hole = {.left = front_.door - kHalf + kWithin,
+                 .right = front_.door + kHalf - kWithin,
+                 .low = kFloor,
+                 .high = spring},
+        .rise = kRise - kWithin,
+        .segments = kArch,
+        .lining = Shade(jamb, 0.9f)};
+    storeys_[0].openings[0].push_back(doorway);
+    HangDoor(side, doorway);
+    DoorFrame(side, doorway);
     for (int k = 0; k < kArch; ++k) {
       const auto at = [&](float share, float grow, float off) {
         const float turn = kPi * share;
         return carpenter_.On(side,
                              front_.door + (kHalf + grow) * std::cos(turn),
-                             spring + (0.3f + grow) * std::sin(turn), off);
+                             spring + (kRise + grow) * std::sin(turn), off);
       };
       const float from = (static_cast<float>(k) + 0.03f) / kArch;
       const float to = (static_cast<float>(k) + 0.97f) / kArch;
@@ -510,6 +534,149 @@ class HouseBuilder {
     const float w = lamp;
     carpenter_.Lantern({w, y, side.out + 0.32f}, 0.2f, kIron,
                        {232, 194, 122, 255}, 6.0f, 0.8f, 0.28f);
+  }
+
+  // The leaf, in the depth of the wall, and what closes the doorway from afar.
+  void HangDoor(const Side& side, const WallOpening& doorway) {
+    const float spring = doorway.hole.high;
+    const float rise = doorway.rise;
+    constexpr float kOuter = -0.02f;
+    constexpr float kInner = -0.075f;
+    // Off the jambs and the floor by as much as it needs to swing.
+    constexpr float kHalf = HouseFront::kOpening - 0.02f;
+    constexpr float kLow = kFloor + 0.012f;
+    constexpr int kPlanks = 5;
+    // The hinge is at the closer corner of the room, for the open leaf to stand
+    // by the wall.
+    const float hinge = std::abs(front_.door) > 0.3f
+                            ? std::copysign(1.0f, front_.door)
+                        : carpenter_.Dice(3, 36) < 0.5f ? 1.0f
+                                                        : -1.0f;
+    // A flat board between the ends of the doorway, where the wall may bend.
+    const float high = spring + rise;
+    const auto on = [&](float u, float y, float off) {
+      const float at = front_.door + u;
+      return Vector3Lerp(carpenter_.On(side, at, kLow, off),
+                         carpenter_.On(side, at, high, off),
+                         (y - kLow) / (high - kLow));
+    };
+    HungDoor door;
+    for (int k = 0; k < kPlanks; ++k) {
+      const float from =
+          kHalf * (2.0f * static_cast<float>(k) / kPlanks - 1.0f);
+      const float to =
+          kHalf * (2.0f * static_cast<float>(k + 1) / kPlanks - 1.0f);
+      std::vector<float> stops = {to};
+      const std::vector<float> lines = doorway.Lines();
+      std::copy_if(lines.rbegin(), lines.rend(), std::back_inserter(stops),
+                   [&](float line) {
+                     return line - front_.door > from + 0.01f &&
+                            line - front_.door < to - 0.01f;
+                   });
+      std::for_each(stops.begin() + 1, stops.end(),
+                    [&](float& stop) { stop -= front_.door; });
+      stops.push_back(from);
+      const auto ring = [&](float off) {
+        std::vector<Vector3> round = {on(from, kLow, off), on(to, kLow, off)};
+        for (const float u : stops) {
+          round.push_back(on(u, doorway.Top(front_.door + u) - 0.02f, off));
+        }
+        return round;
+      };
+      const Color own = Shade(paint_, 0.86f + 0.26f * carpenter_.Dice(k, 35));
+      AddSolid(door.faces, ring(kInner), ring(kOuter), own, own);
+    }
+    // Bands, a pane and its bars go through the leaf, to show on both sides.
+    const auto through = [&](float left, float low, float right, float top,
+                             float proud, Color color) {
+      const auto ring = [&](float off) {
+        return std::vector<Vector3>{on(left, low, off), on(right, low, off),
+                                    on(right, top, off), on(left, top, off)};
+      };
+      AddSolid(door.faces, ring(kInner - proud), ring(kOuter + proud), color,
+               color);
+    };
+    for (const float y : {kPlinth + 0.35f, spring - 0.42f}) {
+      const float reach = hinge * 0.45f * kHalf;
+      through(std::min(-reach, hinge * (kHalf - 0.03f)), y,
+              std::max(-reach, hinge * (kHalf - 0.03f)), y + 0.055f, 0.012f,
+              kIron);
+    }
+    Color pane = glass_;
+    pane.a = storeys_[0].dark ? 255 : kLamplit;
+    through(-0.16f, spring - 0.28f, 0.16f, spring + 0.08f, 0.004f, pane);
+    for (const float bar : {-0.17f, 0.0f, 0.17f}) {
+      through(bar - 0.015f, spring - 0.29f, bar + 0.015f, spring + 0.09f,
+              0.014f, kIron);
+    }
+    for (const float off : {kInner - 0.045f, kOuter + 0.045f}) {
+      AddKnob(door.faces, on(-hinge * 0.36f, kPlinth + 0.95f, off), 0.045f,
+              {214, 176, 74, 255});
+    }
+    door.foot = on(hinge * kHalf, kLow, kInner);
+    door.head = on(hinge * kHalf, high, kInner);
+    const Vector3 latch = on(-hinge * kHalf, kLow, kInner);
+    const Vector3 deeper = on(hinge * kHalf, kLow, kInner - 1.0f);
+    door.across =
+        Vector3Normalize({latch.x - door.foot.x, 0.0f, latch.z - door.foot.z});
+    door.inward = {-door.across.z, 0.0f, door.across.x};
+    if (Vector3DotProduct(door.inward, Vector3Subtract(deeper, door.foot)) <
+        0.0f) {
+      door.inward = Vector3Negate(door.inward);
+    }
+    door.wide = 2.0f * kHalf;
+    parts_.doors.push_back(std::move(door));
+
+    constexpr float kBehind = -HouseRoom::kWall - 0.01f;
+    constexpr float kPast = HouseFront::kOpening + 0.04f;
+    AddPanel(parts_.panes, on(-kPast, kFloor - 0.05f, kBehind),
+             on(kPast, kFloor - 0.05f, kBehind),
+             on(kPast, spring + rise + 0.05f, kBehind),
+             on(-kPast, spring + rise + 0.05f, kBehind),
+             Vector3Subtract(on(0.0f, kFloor, 1.0f), on(0.0f, kFloor, 0.0f)),
+             pane);
+  }
+
+  // What the leaf closes against, in front of the gap around it.
+  void DoorFrame(const Side& side, const WallOpening& doorway) {
+    constexpr float kWide = 0.045f;
+    constexpr float kBack = -0.014f;
+    constexpr float kFront = 0.025f;
+    const Hole& hole = doorway.hole;
+    std::vector<Vector2> round = {{hole.left, hole.low}};
+    for (const float u : doorway.Lines()) {
+      round.push_back({u, doorway.Top(u)});
+    }
+    round.push_back({hole.right, hole.low});
+    const float middle = (hole.left + hole.right) / 2.0f;
+    const float shrink = 1.0f - 2.0f * kWide / (hole.right - hole.left);
+    const auto inner = [&](Vector2 at) {
+      return Vector2{
+          middle + (at.x - middle) * shrink,
+          at.y > hole.high
+              ? hole.high + (at.y - hole.high) * (1.0f - kWide / doorway.rise)
+              : at.y};
+    };
+    const auto on = [&](Vector2 at, float off) {
+      return carpenter_.On(side, at.x, at.y, off);
+    };
+    const Vector3 out = Vector3Subtract(on(round[0], 1.0f), on(round[0], 0.0f));
+    const Vector3 heart = on({middle, hole.high}, 0.0f);
+    const Color wood = Shade(beams_, 1.05f);
+    for (std::size_t k = 0; k + 1 < round.size(); ++k) {
+      const Vector2 a = round[k];
+      const Vector2 b = round[k + 1];
+      const Vector2 c = inner(b);
+      const Vector2 d = inner(a);
+      AddPanel(parts_.fine, on(a, kFront), on(b, kFront), on(c, kFront),
+               on(d, kFront), out, wood);
+      AddPanel(parts_.fine, on(a, kBack), on(b, kBack), on(c, kBack),
+               on(d, kBack), Vector3Negate(out), wood);
+      AddPanel(parts_.fine, on(d, kFront), on(c, kFront), on(c, kBack),
+               on(d, kBack),
+               Vector3Subtract(heart, on(Vector2Lerp(c, d, 0.5f), 0.0f)),
+               Shade(wood, 0.9f));
+    }
   }
 
   void Passage(const Floor& floor, const Carpenter::Paint& paint, Color stone) {
@@ -591,8 +758,6 @@ class HouseBuilder {
     const Floor& below = floors_[level - 1];
     const float half_x = floor.half_x;
     const float half_z = floor.half_z;
-    carpenter_.Walls(-half_x, half_x, -half_z, half_z, floor.low, floor.high,
-                     Plaster());
     carpenter_.Box(parts_.trim,
                    {-half_x - 0.02f, floor.low - 0.1f, -half_z - 0.02f},
                    {half_x + 0.02f, floor.low + 0.05f, half_z + 0.02f},
@@ -608,24 +773,26 @@ class HouseBuilder {
                          .right = u + wide / 2.0f + 0.05f,
                          .low = floor.low - 1.0f,
                          .high = floor.high});
-        AddBay(carpenter_, side,
-               {.u = u,
-                .wide = wide,
-                .out = 0.5f,
-                .low = floor.low + 0.35f,
-                .sill = floor.low + 0.75f,
-                .head = floor.high - 0.5f,
-                .high = floor.high - 0.34f,
-                .hung = true,
-                .paint = Shade(beams_, 1.15f),
-                .glass = glass_,
-                .tiles = tiles_});
+        storeys_[level].openings[0].push_back(
+            AddBay(carpenter_, side,
+                   {.u = u,
+                    .wide = wide,
+                    .out = 0.5f,
+                    .low = floor.low + 0.35f,
+                    .sill = floor.low + 0.75f,
+                    .head = floor.high - 0.5f,
+                    .high = floor.high - 0.34f,
+                    .hung = true,
+                    .paint = Shade(beams_, 1.15f),
+                    .glass = glass_,
+                    .tiles = tiles_,
+                    .dark = storeys_[level].dark}));
       }
       const int windows =
           quarter == 1 || quarter == 3
               ? 1
               : static_cast<int>(house_.windows()) + (quarter == 0 ? 1 : 0);
-      Framing(floor, side, windows, false, leave);
+      Framing(floor, side, windows, level, leave);
     }
     // The ends of the joists, and the brackets under them.
     carpenter_.Shift(below.x, below.z, below.yaw);
@@ -687,12 +854,13 @@ class HouseBuilder {
     const RoofShape roof = RoofOver(top);
     AddRoof(carpenter_, roof, tiles_, Shade(beams_, 0.95f));
     if (!roof.hipped) {
-      AddGables(carpenter_, roof, walls_);
+      std::vector<WallOpening> openings;
       for (const int quarter :
            roof.turned ? std::array{0, 2} : std::array{1, 3}) {
-        Gable(roof,
-              {.quarter = quarter, .half = roof.across, .out = roof.along});
+        openings = Gable(
+            roof, {.quarter = quarter, .half = roof.across, .out = roof.along});
       }
+      AddGables(carpenter_, roof, walls_, openings);
     }
     const int dormers = static_cast<int>(house_.dormers());
     for (int k = 0; k < dormers; ++k) {
@@ -704,7 +872,7 @@ class HouseBuilder {
         for (const float hand : {1.0f, -1.0f}) {
           if (hand > 0.0f || roof.turned || k % 2 == 0) {
             AddDormer(carpenter_, roof, r, hand, wide, walls_, beams_, tiles_,
-                      glass_);
+                      glass_, Within(walls_));
           }
         }
       }
@@ -737,7 +905,38 @@ class HouseBuilder {
     }
   }
 
-  void Gable(const RoofShape& roof, const Side& side) {
+  // The window in it, with a corner of the attic behind.
+  std::vector<WallOpening> Attic(const Side& side,
+                                 const Carpenter::Glazing& glazing) {
+    constexpr float kDeep = 0.9f;
+    const auto [opening, dark] = carpenter_.Window(side, glazing);
+    const RoomWall wall = carpenter_.WallOf(side, 0.0f, {opening});
+    AddNiche(parts_.inside, wall, opening, kDeep, Within(walls_));
+    if (!dark) {
+      const float top = opening.Top(glazing.u);
+      constexpr float kSize = 0.13f;
+      const Vector2 on = side.quarter == 0   ? Vector2{0.0f, side.out}
+                         : side.quarter == 1 ? Vector2{side.out, 0.0f}
+                         : side.quarter == 2 ? Vector2{0.0f, -side.out}
+                                             : Vector2{-side.out, 0.0f};
+      const float share = 1.0f - 0.6f * kDeep / side.out;
+      carpenter_.Lamp({on.x * share, top, on.y * share}, 0.1f, kSize, kIron,
+                      Lit(false),
+                      {.reach = 3.0f,
+                       .strength = 0.9f,
+                       .indoors = true,
+                       .walls_alone = true});
+    }
+    return {opening};
+  }
+
+  static Color Lit(bool dark) {
+    Color glass = dark ? Color{120, 108, 88, 255} : kFlame;
+    glass.a = dark ? 255 : kLamplit;
+    return glass;
+  }
+
+  std::vector<WallOpening> Gable(const RoofShape& roof, const Side& side) {
     const float low = roof.top - 0.1f;
     const auto under = [&](float u) {
       return roof.Height(roof.along, u) - 0.12f;
@@ -746,15 +945,15 @@ class HouseBuilder {
     const float tall = peak - low;
     if (!house_.timbered()) {
       if (tall > 1.4f) {
-        carpenter_.Window(side, {.u = 0.0f,
-                                 .low = low + 0.3f * tall,
-                                 .wide = 0.6f,
-                                 .tall = 0.7f,
-                                 .glass = glass_,
-                                 .frame = beams_,
-                                 .arched = true});
+        return Attic(side, {.u = 0.0f,
+                            .low = low + 0.3f * tall,
+                            .wide = 0.6f,
+                            .tall = 0.7f,
+                            .glass = glass_,
+                            .frame = beams_,
+                            .arched = true});
       }
-      return;
+      return {};
     }
     const float collar = low + 0.58f * tall;
     const auto reach = [&](float y) {
@@ -794,17 +993,17 @@ class HouseBuilder {
     }
     const float wide = std::min(0.8f, 2.0f * 0.5f * each + 0.1f);
     if (collar - low > 1.0f && wide > 0.4f) {
-      carpenter_.Window(side,
-                        {.u = 0.0f,
-                         .low = low + 0.32f,
-                         .wide = wide - 0.16f,
-                         .tall = collar - low - 0.52f,
-                         .glass = glass_,
-                         .frame = beams_,
-                         .flowers = house_.flowers() != 0 && side.quarter == 0
-                                        ? ColorOf(house_.flowers())
-                                        : BLANK});
+      return Attic(side, {.u = 0.0f,
+                          .low = low + 0.32f,
+                          .wide = wide - 0.16f,
+                          .tall = collar - low - 0.52f,
+                          .glass = glass_,
+                          .frame = beams_,
+                          .flowers = house_.flowers() != 0 && side.quarter == 0
+                                         ? ColorOf(house_.flowers())
+                                         : BLANK});
     }
+    return {};
   }
 
   Vector2 TurretAt(const Floor& last) const {
@@ -830,8 +1029,6 @@ class HouseBuilder {
                        {kRadius + 0.04f, low - 0.08f},
                        {kRadius + 0.04f, low + 0.06f}},
                       kSides, Shade(beams_, 1.05f), Shade(beams_, 1.05f));
-    carpenter_.Turned(parts_.solid, x, z, {{kRadius, low}, {kRadius, high}},
-                      kSides, walls_, walls_);
     carpenter_.Turned(parts_.solid, x, z,
                       {{kRadius + 0.38f, high - 0.12f},
                        {kRadius + 0.36f, high + 0.02f},
@@ -860,6 +1057,32 @@ class HouseBuilder {
     const auto on_face = [&](int k, float across, float y, float grow) {
       return Vector3Lerp(corner(k, grow, y), corner(k + 1, grow, y), across);
     };
+    // From one end of a face to the other, share 0 to 1.
+    constexpr float kFrom = 0.2f;
+    constexpr float kThick = 0.1f;
+    const float apothem = kRadius * std::cos(kPi / kSides);
+    const float half = kRadius * std::sin(kPi / kSides);
+    std::vector<RoomWall> walls;
+    const auto end = [x, z](int k, float scale) {
+      const float turn =
+          2.0f * kPi * (static_cast<float>(k % kSides) + 0.5f) / kSides;
+      return Vector2{x + kRadius * scale * std::cos(turn),
+                     z + kRadius * scale * std::sin(turn)};
+    };
+    for (int k = 0; k < kSides; ++k) {
+      walls.push_back(
+          {.at =
+               [this, k, end, apothem, half](float u, float y, float off) {
+                 const float scale = 1.0f + off / apothem;
+                 const float share = 0.5f + 0.5f * u / (half * scale);
+                 const Vector2 on =
+                     Vector2Lerp(end(k, scale), end(k + 1, scale), share);
+                 return carpenter_.At(on.x, y, on.y);
+               },
+           .half = half,
+           .inner = half * (1.0f - kThick / apothem),
+           .thick = kThick});
+    }
     for (int k = 0; k < kSides; ++k) {
       AddBar(parts_.trim, corner(k, 0.0f, low), corner(k, 0.0f, high), 0.055f,
              beams_);
@@ -880,24 +1103,214 @@ class HouseBuilder {
         const Vector3 away = Vector3Subtract(
             carpenter_.At(x + 2.0f * out.x, sill, z + 2.0f * out.z),
             carpenter_.At(x, sill, z));
+        const auto pane = [&](std::vector<Face>& faces, float x0, float y0,
+                              float x1, float y1, float grow, Color color) {
+          AddPanel(faces, on_face(k, x0, y0, grow), on_face(k, x1, y0, grow),
+                   on_face(k, x1, y1, grow), on_face(k, x0, y1, grow),
+                   &faces == &parts_.inside ? Vector3Negate(away) : away,
+                   color);
+        };
+        Color glass = glass_;
+        glass.a = storeys_[level].dark ? 255 : kLamplit;
+        pane(parts_.panes, kFrom, sill, 1.0f - kFrom, head, 0.02f, glass);
         constexpr int kRows = 4;
         constexpr int kColumns = 2;
         for (int row = 0; row < kRows; ++row) {
           for (int column = 0; column < kColumns; ++column) {
-            const float x0 = 0.2f + 0.3f * static_cast<float>(column) + 0.012f;
-            const float x1 =
-                0.2f + 0.3f * static_cast<float>(column + 1) - 0.012f;
-            const float y0 =
-                std::lerp(sill, head, static_cast<float>(row) / kRows);
-            const float y1 =
-                std::lerp(sill, head, static_cast<float>(row + 1) / kRows) -
-                0.03f;
-            AddPanel(parts_.trim, on_face(k, x0, y0, 0.03f),
-                     on_face(k, x1, y0, 0.03f), on_face(k, x1, y1, 0.03f),
-                     on_face(k, x0, y1, 0.03f), away,
-                     carpenter_.Pane(glass_, 512 + 64 * k + 8 * row + column));
+            pane(parts_.glass, kFrom + 0.3f * static_cast<float>(column),
+                 std::lerp(sill, head, static_cast<float>(row) / kRows),
+                 kFrom + 0.3f * static_cast<float>(column + 1),
+                 std::lerp(sill, head, static_cast<float>(row + 1) / kRows),
+                 0.025f,
+                 carpenter_.Pane(glass, 512 + 64 * k + 8 * row + column));
           }
         }
+        constexpr float kBar = 0.05f;
+        for (const float from : {kFrom - kBar, 1.0f - kFrom}) {
+          pane(parts_.trim, from, sill - 0.05f, from + kBar, head + 0.05f,
+               0.03f, beams_);
+        }
+        for (std::vector<Face>* faces : {&parts_.fine, &parts_.inside}) {
+          const float grow = faces == &parts_.fine ? 0.032f : 0.015f;
+          pane(*faces, 0.48f, sill, 0.52f, head, grow, beams_);
+          for (int row = 1; row < kRows; ++row) {
+            const float y =
+                std::lerp(sill, head, static_cast<float>(row) / kRows);
+            pane(*faces, kFrom, y - 0.015f, 1.0f - kFrom, y + 0.015f, grow,
+                 beams_);
+          }
+        }
+        walls[k].openings.push_back(
+            {.hole = {.left = -(1.0f - 2.0f * kFrom) * walls[k].half + 0.006f,
+                      .right = (1.0f - 2.0f * kFrom) * walls[k].half - 0.006f,
+                      .low = sill,
+                      .high = head},
+             .lining = Shade(beams_, 0.9f)});
+      }
+    }
+    const RoomShell shell(walls, false, low, high);
+    for (int k = 0; k < kSides; ++k) {
+      shell.AddWall(parts_.solid, k, [&](float, float) {
+        return Shade(walls_, k % 2 == 0 ? 1.0f : 0.94f);
+      });
+    }
+    shell.AddFloor(parts_.solid, Shade(walls_, 0.7f));
+    shell.AddCeiling(parts_.solid, walls_);
+    const Color plaster = Within(walls_);
+    for (std::size_t level = 1; level < floors_.size(); ++level) {
+      const Floor& floor = floors_[level];
+      const float ceiling = floor.high - 0.08f;
+      const RoomShell room(walls, true, floor.low + 0.25f, ceiling);
+      for (int k = 0; k < kSides; ++k) {
+        room.AddWall(parts_.inside, k, [&](float, float) { return plaster; });
+      }
+      room.AddFloor(parts_.inside, Shade(beams_, 1.2f));
+      room.AddCeiling(parts_.inside, Shade(plaster, 0.9f));
+      const bool dark = storeys_[level].dark;
+      // In front of the corner of the house, which is in its middle.
+      carpenter_.Lamp({x + 0.36f * hand, ceiling, z + 0.36f}, 0.08f, 0.15f,
+                      kIron, Lit(dark),
+                      {.reach = 3.0f,
+                       .strength = dark ? 0.0f : 0.9f,
+                       .indoors = true,
+                       .walls_alone = true});
+    }
+  }
+
+  void Rooms() {
+    for (int level = house_.passage() > 0.0f ? 1 : 0;
+         level < static_cast<int>(floors_.size()); ++level) {
+      Room(level);
+    }
+  }
+
+  // The shell of a storey and the room in it, once its windows are known.
+  void Room(int level) {
+    const Floor& floor = floors_[level];
+    const bool ground = level == 0;
+    carpenter_.Shift(floor.x, floor.z, floor.yaw);
+    std::vector<RoomWall> walls;
+    walls.reserve(4);
+    for (int quarter = 0; quarter < 4; ++quarter) {
+      walls.push_back(carpenter_.WallOf(SideOf(floor, quarter),
+                                        HouseRoom::kWall,
+                                        storeys_[level].openings.at(quarter)));
+    }
+    const float boards = ground ? kFloor - 0.01f : floor.low + 0.06f;
+    const float ceiling = floor.high - HouseFront::kJoists;
+    const RoomShell shell(walls, false, ground ? kPlinth - 0.1f : floor.low,
+                          floor.high);
+    const RoomShell room(walls, true, boards, ceiling);
+    const Carpenter::Paint paint = ground ? GroundPaint() : Plaster();
+    const Color plaster = Within(walls_);
+    for (int quarter = 0; quarter < 4; ++quarter) {
+      parts_.Begin(ground ? PartOf(quarter) : HousePart::kShell);
+      shell.AddWall(parts_.solid, quarter, [&](float u, float y) {
+        return paint(quarter, u + 0.4f, y);
+      });
+      room.AddWall(parts_.inside, quarter, [&](float u, float y) {
+        return Shade(plaster, 0.95f + 0.08f * carpenter_.Dice(
+                                                  static_cast<int>(7.0f * u) +
+                                                      16 * static_cast<int>(y),
+                                                  48 + quarter));
+      });
+      if (ground) {
+        WallTimbers(floor, quarter, boards, ceiling);
+      }
+    }
+    parts_.Begin(HousePart::kShell);
+    shell.AddFloor(parts_.solid, Shade(paint(0, 0.0f, floor.low), 0.6f));
+    shell.AddCeiling(parts_.solid, Shade(paint(0, 0.0f, floor.high), 0.6f));
+    parts_.Begin(ground ? HousePart::kRoom : HousePart::kShell);
+    const Color wood =
+        Shade(ColorLerp(beams_, {176, 128, 84, 255}, 0.55f), 1.0f);
+    room.AddFloor(parts_.inside, Shade(wood, 0.6f));
+    const float in_x = floor.half_x - HouseRoom::kWall;
+    const float in_z = floor.half_z - HouseRoom::kWall;
+    if (ground) {
+      Boards(in_x, in_z, boards + 0.007f, wood);
+    }
+    // Beams under the ceiling, with a lamp from one or two of them.
+    constexpr float kBeam = 0.12f;
+    const bool pair = floor.half_x > 2.45f;
+    const float aside = (pair ? 0.5f : 0.62f) * floor.half_x;
+    const bool dark = storeys_[level].dark;
+    for (const float x : {-aside, 0.0f, aside}) {
+      if (pair == (x != 0.0f)) {
+        carpenter_.Lamp({x, ceiling - kBeam, 0.1f}, 0.05f, 0.2f, kIron,
+                        Lit(dark),
+                        {.reach = 5.2f,
+                         .strength = dark   ? 0.0f
+                                     : pair ? 0.75f
+                                            : 1.0f,
+                         .indoors = true,
+                         .walls_alone = !ground});
+      }
+    }
+    parts_.Begin(ground ? HousePart::kCeiling : HousePart::kShell);
+    room.AddCeiling(parts_.inside, Shade(plaster, 0.92f));
+    for (const float x : {-aside, 0.0f, aside}) {
+      carpenter_.Box(parts_.inside, {x - 0.07f, ceiling - kBeam, -in_z},
+                     {x + 0.07f, ceiling + 0.02f, in_z}, Shade(beams_, 1.05f));
+    }
+  }
+
+  // The plate on a wall and the posts at its ends, which are its edges once the
+  // house is cut open. Two walls share a post.
+  void WallTimbers(const Floor& floor, int quarter, float low, float high) {
+    constexpr float kIn = 0.012f;
+    constexpr float kPost = HouseRoom::kWall + 0.13f;
+    constexpr int kPieces = 4;
+    const Side side = SideOf(floor, quarter);
+    const float end = side.half - kIn;
+    for (int k = 0; k < kPieces; ++k) {
+      const auto at = [&](int stop) {
+        return end * (2.0f * static_cast<float>(stop) / kPieces - 1.0f);
+      };
+      carpenter_.Slab(parts_.inside, side, at(k), high - 0.1f, at(k + 1),
+                      floor.high - (quarter % 2 == 0 ? 0.02f : 0.024f),
+                      -HouseRoom::kWall - 0.05f, -kIn, Shade(beams_, 1.05f));
+    }
+    // Along x at both ends of a wall, and along z by its quarter turn.
+    const auto span = [&](float half, float hand) {
+      const float outer = half - 1.5f * kIn;
+      const float inner = half - kPost;
+      return hand > 0.0f ? Vector2{inner, outer} : Vector2{-outer, -inner};
+    };
+    for (const float hand : {-1.0f, 1.0f}) {
+      const Vector2 corner = Vector2Rotate(
+          {hand, 1.0f}, -static_cast<float>(quarter) * kPi / 2.0f);
+      const Vector2 x = span(floor.half_x, corner.x);
+      const Vector2 z = span(floor.half_z, corner.y);
+      carpenter_.Box(parts_.inside, {x.x, low, z.x}, {x.y, high, z.y},
+                     Shade(beams_, 1.1f));
+    }
+  }
+
+  // A floor of boards, which lie across the front.
+  void Boards(float half_x, float half_z, float y, Color wood) {
+    constexpr float kGap = 0.008f;
+    const int rows = std::max(4, static_cast<int>(2.0f * half_z / 0.26f));
+    const float deep = 2.0f * half_z / static_cast<float>(rows);
+    const Vector3 up = {0.0f, 1.0f, 0.0f};
+    for (int row = 0; row < rows; ++row) {
+      const float z = -half_z + deep * static_cast<float>(row);
+      const int count = 2 + static_cast<int>(2.0f * carpenter_.Dice(row, 49));
+      const float each = 2.0f * half_x / static_cast<float>(count);
+      const float shift = 0.7f * each * (carpenter_.Dice(row, 50) - 0.5f);
+      const auto joint = [&](int k) {
+        return k == 0       ? -half_x
+               : k == count ? half_x
+                            : -half_x + each * static_cast<float>(k) + shift;
+      };
+      for (int k = 0; k < count; ++k) {
+        const float from = joint(k) + kGap;
+        const float to = joint(k + 1) - kGap;
+        AddPanel(parts_.inside, carpenter_.At(from, y, z + kGap),
+                 carpenter_.At(to, y, z + kGap),
+                 carpenter_.At(to, y, z + deep - kGap),
+                 carpenter_.At(from, y, z + deep - kGap), up,
+                 Shade(wood, 0.86f + 0.3f * carpenter_.Dice(8 * row + k, 51)));
       }
     }
   }
@@ -914,6 +1327,7 @@ class HouseBuilder {
   Color paint_;
   int pattern_ = 0;
   std::vector<Floor> floors_;
+  std::vector<Storey> storeys_;
 };
 
 }  // namespace
@@ -958,6 +1372,7 @@ class ClockTowerBuilder {
     for (int quarter = 0; quarter < 4; ++quarter) {
       ShaftSide(quarter);
     }
+    ShaftRoom();
     ClockRoom();
     for (int quarter = 0; quarter < 4; ++quarter) {
       Brackets(quarter);
@@ -1014,11 +1429,8 @@ class ClockTowerBuilder {
   // The stone goes up to where the room of the clock juts out over it.
   void Shaft() {
     const float low = placed_.foot - 0.4f;
-    const auto masonry = [this](int quarter, float u, float y) {
-      return Masonry(quarter, u, y);
-    };
+    foot_ = low;
     if (half_ <= 0.0f) {
-      carpenter_.Walls(-w_, w_, -d_, d_, low, shaft_, masonry);
       return;
     }
     const float rise = std::min(half_, 1.4f);
@@ -1027,7 +1439,9 @@ class ClockTowerBuilder {
     for (const float hand : {-1.0f, 1.0f}) {
       carpenter_.Walls(std::min(hand * half_, hand * w_),
                        std::max(hand * half_, hand * w_), -d_, d_, low, over,
-                       masonry);
+                       [this](int quarter, float u, float y) {
+                         return Masonry(quarter, u, y);
+                       });
       const Side inner = {
           .quarter = hand > 0.0f ? 3 : 1, .half = d_, .out = -half_};
       carpenter_.Stones(
@@ -1035,7 +1449,7 @@ class ClockTowerBuilder {
           {}, stone_, 0.34f);
     }
     Arch(rise, over);
-    carpenter_.Walls(-w_, w_, -d_, d_, over - 0.02f, shaft_, masonry);
+    foot_ = over - 0.02f;
     carpenter_.Lantern({0.0f, arch_top_ - 0.95f, 0.0f}, 0.34f, kIron,
                        {232, 194, 122, 255}, 9.0f, 1.1f, 0.95f);
   }
@@ -1086,20 +1500,25 @@ class ClockTowerBuilder {
                        .low = placed_.foot - 0.4f,
                        .high = arch_top_ + 0.3f});
     }
-    const float sill = std::max(arch_top_ + 0.75f, 0.42f * tower_.height());
+    std::vector<WallOpening> openings;
+    const float sill = ShaftSill();
     if (shaft_ - sill > 1.3f) {
       leave.push_back({.left = -0.5f,
                        .right = 0.5f,
                        .low = sill - 0.12f,
                        .high = sill + 1.35f});
-      carpenter_.Window(side, {.u = 0.0f,
-                               .low = sill,
-                               .wide = 0.7f,
-                               .tall = 0.85f,
-                               .glass = {58, 62, 74, kLamplit},
-                               .frame = Shade(beams_, 1.1f),
-                               .arched = true});
+      openings.push_back(carpenter_
+                             .Window(side, {.u = 0.0f,
+                                            .low = sill,
+                                            .wide = 0.7f,
+                                            .tall = 0.85f,
+                                            .glass = {58, 62, 74, kLamplit},
+                                            .frame = Shade(beams_, 1.1f),
+                                            .arched = true,
+                                            .dark = false})
+                             .opening);
     }
+    shaft_walls_.push_back(carpenter_.WallOf(side, 0.3f, std::move(openings)));
     carpenter_.Stones(side,
                       {.left = -side.half + 0.24f,
                        .right = side.half - 0.24f,
@@ -1107,6 +1526,36 @@ class ClockTowerBuilder {
                        .high = shaft_ - 0.02f},
                       leave, stone_, 0.34f);
     carpenter_.Quoins(side, placed_.foot, shaft_, Shade(stone_, 1.08f));
+  }
+
+  // Where there's room over the arch.
+  float ShaftSill() const {
+    return std::max(arch_top_ + 0.75f, 0.42f * tower_.height());
+  }
+
+  // The walls of the shaft, with a lit room behind their windows.
+  void ShaftRoom() {
+    const RoomShell shell(shaft_walls_, false, foot_, shaft_);
+    const float ceiling = shaft_ - 0.2f;
+    const RoomShell room(shaft_walls_, true,
+                         std::max(foot_ + 0.1f, ShaftSill() - 0.9f), ceiling);
+    for (int quarter = 0; quarter < 4; ++quarter) {
+      shell.AddWall(parts_.solid, quarter, [&](float u, float y) {
+        return Masonry(quarter, u + 0.4f, y);
+      });
+      room.AddWall(parts_.inside, quarter,
+                   [&](float, float) { return Shade(stone_, 0.95f); });
+    }
+    shell.AddFloor(parts_.solid, Shade(Masonry(0, 0.0f, foot_), 0.6f));
+    shell.AddCeiling(parts_.solid, Shade(Masonry(0, 0.0f, shaft_), 0.6f));
+    room.AddFloor(parts_.inside, beams_);
+    room.AddCeiling(parts_.inside, Shade(beams_, 1.2f));
+    carpenter_.Lamp({0.0f, ceiling, 0.0f}, 0.35f, 0.28f, kIron,
+                    {232, 194, 122, kLamplit},
+                    {.reach = 5.0f,
+                     .strength = 1.0f,
+                     .indoors = true,
+                     .walls_alone = true});
   }
 
   // Of timber, over a row of brackets.
@@ -1377,6 +1826,9 @@ class ClockTowerBuilder {
   float middle_;
   // Of the passage, or 0 without one.
   float arch_top_ = 0.0f;
+  // Of the shaft over its passage.
+  float foot_ = 0.0f;
+  std::vector<RoomWall> shaft_walls_;
   float bent_ = 0.0f;
 };
 

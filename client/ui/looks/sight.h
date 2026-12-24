@@ -16,9 +16,10 @@ namespace nanommo::looks {
 /// Approximate occlusion by terrain, buildings and trees, for nameplates.
 class Sight {
  public:
-  /// Valid for one frame. Geometry cut away by parting doesn't occlude.
+  /// Valid for one frame. Geometry cut away by parting doesn't occlude, nor
+  /// does the house at `inside`, an index into Terrain::rooms() or -1.
   Sight(const Terrain& land, Vector3 eye,
-        const std::optional<Parting>& parting = std::nullopt);
+        const std::optional<Parting>& parting = std::nullopt, int inside = -1);
 
   bool Hides(Vector3 head) const;
 
@@ -31,6 +32,7 @@ class Sight {
   const Terrain* land_;
   Vector3 eye_;
   std::optional<Parting> parting_;
+  int inside_ = -1;
   std::vector<Tree> trees_;
 };
 

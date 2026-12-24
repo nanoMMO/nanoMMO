@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -34,6 +35,9 @@ struct Chunk {
     bool built = false;
     /// Index into Scenery::trunks of the tree that it's the bark of, or -1.
     int trunk = -1;
+    /// Index into Terrain::rooms() of its house, or -1, and the part of it.
+    int room = -1;
+    HousePart part = HousePart::kShell;
   };
   /// What FarLand keeps of a tree or a boulder.
   struct Sketch {
@@ -71,10 +75,27 @@ struct Chunk {
     Model model;
     BoundingBox box;
     std::vector<Stand> stands;
+    /// The rooms behind the windows, in triangles, and from `glass` on the
+    /// panes in front.
+    struct Rooms {
+      Model model;
+      BoundingBox box;
+      std::vector<Stand> stands;
+      int glass = 0;
+    };
+    std::optional<Rooms> rooms;
+    /// Where Chunk::trim has the opaque panes that stand in for the rooms, as
+    /// the first triangle and how many.
+    std::pair<int, int> panes;
   };
   std::vector<Patch> fine;
   /// One each, to leave out of the player's way.
-  std::vector<Patch> signs;
+  struct Sign {
+    Model model;
+    BoundingBox box;
+    int room = -1;
+  };
+  std::vector<Sign> signs;
 };
 
 struct Scenery {

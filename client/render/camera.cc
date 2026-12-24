@@ -72,8 +72,11 @@ Camera3D GameCamera() {
 }
 
 float ClearFor(Vector3 from, Vector3 way, float far,
-               std::span<const Bulk> bulks) {
+               std::span<const Bulk> bulks, int inside) {
   for (const Bulk& bulk : bulks) {
+    if (inside >= 0 && bulk.room == inside) {
+      continue;
+    }
     const Vector3 to = Vector3Subtract(from, bulk.at);
     const Vector3& right = bulk.right;
     // Position in the box's frame, x along `right`, y above its base, z across.
@@ -162,7 +165,7 @@ void FollowCamera::Yielding::Update(float wanted, bool urgent, float in,
 
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                           const Terrain& terrain, std::span<const Bulk> bulks,
-                          float seconds) {
+                          float seconds, int inside) {
   yaw_ += turn;
   pitch_ = std::clamp(pitch_ + tilt, kLowest, kHighest);
   wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);
@@ -185,8 +188,8 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   const auto clear = [&](float pitch, float aside = 0.0f) {
     const Vector3 way = back(pitch, aside);
     return ClearFor(target, way,
-                    ClearFor(target, way, kFarthest + kShortOf, terrain),
-                    bulks) -
+                    ClearFor(target, way, kFarthest + kShortOf, terrain), bulks,
+                    inside) -
            kShortOf;
   };
   float pitch = pitch_;
@@ -222,9 +225,10 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     const Vector3 far = behind(kFarthest);
     float roofed = ClearFor(target, way, kFarthest, terrain);
     if (terrain.storeys() != nullptr) {
-      roofed = std::min(roofed, kFarthest * terrain.storeys()->Clear(
-                                                {target.x, target.y, target.z},
-                                                {far.x, far.y, far.z}, kRoom));
+      roofed =
+          std::min(roofed, kFarthest * terrain.storeys()->Clear(
+                                           {target.x, target.y, target.z},
+                                           {far.x, far.y, far.z}, kRoom, true));
     }
     room_ = std::max(
         std::min(roofed, room_ + (roofed - room_) *
@@ -239,10 +243,11 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                       std::min(kAboveGround, 0.3f * distance()));
   if (terrain.storeys() != nullptr) {
     // The raised position can be inside a ceiling.
-    position = Vector3Lerp(
-        target, position,
-        terrain.storeys()->Clear({target.x, target.y, target.z},
-                                 {position.x, position.y, position.z}, 0.0f));
+    position =
+        Vector3Lerp(target, position,
+                    terrain.storeys()->Clear(
+                        {target.x, target.y, target.z},
+                        {position.x, position.y, position.z}, 0.0f, true));
   }
   camera_.position = Submerge(position, target, terrain, seconds);
   camera_.target = target;

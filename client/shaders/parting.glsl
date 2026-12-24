@@ -13,6 +13,8 @@ uniform vec4 woodGives;
 
 // Opacity of the trunk that covers the player, 1 for what doesn't fade.
 uniform float trunkLeft;
+// Share of the dots that are left of a house's part while it's cut open.
+uniform float cutLeft;
 // Depth of the faded trunks alone.
 uniform highp sampler2D layerDepth;
 

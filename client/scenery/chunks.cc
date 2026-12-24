@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <span>
@@ -80,16 +82,46 @@ void HangLine(Triangles& triangles, const HungLine& line) {
 // From `first` on, in runs short enough for few of them to reach where they'd
 // have to give way.
 void Stand(const Triangles& triangles, int first,
-           std::vector<Chunk::Stand>& stands, bool built, int trunk = -1) {
+           std::vector<Chunk::Stand>& stands, Chunk::Stand as) {
   constexpr int kRun = 48;
   while (first < triangles.size()) {
-    const int count = std::min(kRun, triangles.size() - first);
-    stands.push_back({.first = first,
-                      .count = count,
-                      .box = triangles.Box(first, count),
-                      .built = built,
-                      .trunk = trunk});
-    first += count;
+    as.first = first;
+    as.count = std::min(kRun, triangles.size() - first);
+    as.box = triangles.Box(first, as.count);
+    stands.push_back(as);
+    first += as.count;
+  }
+}
+
+void Stand(const Triangles& triangles, int first,
+           std::vector<Chunk::Stand>& stands, bool built, int trunk = -1) {
+  Stand(triangles, first, stands, {.built = built, .trunk = trunk});
+}
+
+// One kind of a building's faces, each run in one of the parts that it can be
+// cut in.
+void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
+           const Raised& piece, const std::vector<Face>& faces,
+           std::size_t BuiltParts::Cut::*from) {
+  const std::vector<BuiltParts::Cut>& cuts = piece.parts.cuts;
+  std::vector<Face> part;
+  const auto add = [&](std::size_t first, std::size_t end, HousePart own) {
+    part.assign(faces.begin() + static_cast<std::ptrdiff_t>(first),
+                faces.begin() + static_cast<std::ptrdiff_t>(end));
+    const int before = triangles.size();
+    AddFaces(triangles, part, MatrixIdentity(), WHITE);
+    if (piece.stands) {
+      Stand(triangles, before, stands,
+            {.built = true, .room = piece.room, .part = own});
+    }
+  };
+  if (cuts.empty()) {
+    add(0, faces.size(), HousePart::kShell);
+    return;
+  }
+  for (std::size_t k = 0; k < cuts.size(); ++k) {
+    add(cuts[k].*from, k + 1 < cuts.size() ? cuts[k + 1].*from : faces.size(),
+        cuts[k].part);
   }
 }
 
@@ -315,27 +347,44 @@ class ChunkBuilder {
   }
 
   void AddTown(const std::vector<Raised>& town) {
+    using Cut = BuiltParts::Cut;
     for (std::size_t k = 0; k < town.size(); ++k) {
       const Raised& piece = town[k];
-      const auto add = [&piece](Triangles& triangles,
-                                std::vector<Chunk::Stand>& stands,
-                                const std::vector<Face>& faces) {
-        if (piece.stands) {
-          Stand(triangles, stands, faces, MatrixIdentity(), WHITE, true);
-        } else {
-          AddFaces(triangles, faces, MatrixIdentity(), WHITE);
-        }
-      };
+      const BuiltParts& parts = piece.parts;
       Square& square = At(piece.at);
       Fine& fine = FineAt(piece.at);
-      add(square.land, square.stands, solids_[k]);
-      add(square.trim, square.trims, piece.parts.trim);
-      add(fine.triangles, fine.stands, piece.parts.fine);
-      for (const HungLine& line : piece.parts.lines) {
+      Stand(square.land, square.stands, piece, solids_[k], &Cut::solid);
+      Stand(square.trim, square.trims, piece, parts.trim, &Cut::trim);
+      Stand(fine.triangles, fine.stands, piece, parts.fine, &Cut::fine);
+      Stand(fine.rooms, fine.rooms_stand, piece, parts.inside, &Cut::inside);
+      for (const HungLine& line : parts.lines) {
         HangLine(square.trim, line);
       }
-      HangLamps(piece.parts);
+      HangLamps(parts, piece.stands ? &piece : nullptr);
       square.built = true;
+    }
+    // Behind the rooms of the whole patch.
+    for (auto& [cell, fine] : fines_) {
+      fine.glass = fine.rooms.size();
+    }
+    for (const Raised& piece : town) {
+      Fine& fine = FineAt(piece.at);
+      Stand(fine.rooms, fine.rooms_stand, piece, piece.parts.glass,
+            &Cut::glass);
+    }
+  }
+
+  // In one run per patch, which is left out where the rooms are drawn.
+  void AddPanes(const std::vector<Raised>& town) {
+    std::map<std::pair<int, int>, std::vector<Face>> panes;
+    for (const Raised& piece : town) {
+      std::ranges::copy(piece.parts.panes,
+                        std::back_inserter(panes[CellAt(piece.at)]));
+    }
+    for (const auto& [cell, faces] : panes) {
+      Triangles& trim = squares_[IndexOf(cell)].trim;
+      fines_[cell].panes = {trim.size(), static_cast<int>(faces.size())};
+      AddFaces(trim, faces, MatrixIdentity(), WHITE);
     }
   }
 
@@ -435,7 +484,7 @@ class ChunkBuilder {
         Square& square = squares_[j * across_ + i];
         if (lamplight.Touches(
                 {{left, 0.0f, top}, {left + kSize, 0.0f, top + kSize}})) {
-          lamplight.Paint(square.land);
+          lamplight.Paint(square.land, {.walls = true});
           lamplight.Paint(square.trim);
         }
         chunks.push_back(LoadChunk(square, shader));
@@ -445,18 +494,23 @@ class ChunkBuilder {
       if (fine.triangles.size() == 0) {
         continue;
       }
-      const auto [z, x] = cell;
-      const int at = IndexAt((static_cast<float>(x) + 0.5f) * kPatch,
-                             (static_cast<float>(z) + 0.5f) * kPatch);
-      chunks[at].fine.push_back(
+      Chunk::Patch& patch = chunks[IndexOf(cell)].fine.emplace_back(
           LoadPatch(fine.triangles, std::move(fine.stands), lamplight, shader));
+      patch.panes = fine.panes;
+      if (fine.rooms.size() > 0) {
+        patch.rooms = LoadRooms(fine, lamplight, shader);
+      }
     }
     for (const Raised& piece : town) {
       for (const Hung& sign : piece.parts.signs) {
         Triangles hung;
         Hang(hung, sign, sign.faces, kSignSwing);
+        lamplight.Paint(hung);
+        const Mesh mesh = hung.Upload();
         chunks[IndexAt(piece.at.x, piece.at.z)].signs.push_back(
-            LoadPatch(hung, {}, lamplight, shader));
+            {.model = ModelWith(mesh, shader),
+             .box = GetMeshBoundingBox(mesh),
+             .room = piece.room});
       }
     }
     return {.chunks = std::move(chunks), .trunks = std::move(trunks_)};
@@ -474,12 +528,31 @@ class ChunkBuilder {
   struct Fine {
     Triangles triangles;
     std::vector<Chunk::Stand> stands;
+    // The rooms, and from `glass` on the panes before them.
+    Triangles rooms;
+    std::vector<Chunk::Stand> rooms_stand;
+    int glass = 0;
+    std::pair<int, int> panes;
   };
 
-  void HangLamps(const BuiltParts& parts) {
+  // The lamps of a house go with its front where it's cut open.
+  void HangLamps(const BuiltParts& parts, const Raised* house = nullptr) {
+    const auto hang = [house](Triangles& triangles,
+                              std::vector<Chunk::Stand>& stands,
+                              const Hung& lamp,
+                              const std::vector<Face>& faces) {
+      const int first = triangles.size();
+      Hang(triangles, lamp, faces, kLampSwing);
+      if (house != nullptr) {
+        Stand(triangles, first, stands,
+              {.built = true, .room = house->room, .part = HousePart::kFront});
+      }
+    };
     for (const Hung& lamp : parts.lamps) {
-      Hang(At(lamp.at).trim, lamp, lamp.faces, kLampSwing);
-      Hang(FineAt(lamp.at).triangles, lamp, lamp.fine, kLampSwing);
+      Square& square = At(lamp.at);
+      Fine& fine = FineAt(lamp.at);
+      hang(square.trim, square.trims, lamp, lamp.faces);
+      hang(fine.triangles, fine.stands, lamp, lamp.fine);
     }
   }
 
@@ -492,9 +565,18 @@ class ChunkBuilder {
   }
   Square& At(float x, float z) { return squares_[IndexAt(x, z)]; }
   Square& At(Vector3 at) { return At(at.x, at.z); }
-  Fine& FineAt(Vector3 at) {
-    return fines_[{static_cast<int>(std::floor(at.z / kPatch)),
-                   static_cast<int>(std::floor(at.x / kPatch))}];
+  // Row and column of its patch.
+  static std::pair<int, int> CellAt(Vector3 at) {
+    return {static_cast<int>(std::floor(at.z / kPatch)),
+            static_cast<int>(std::floor(at.x / kPatch))};
+  }
+
+  Fine& FineAt(Vector3 at) { return fines_[CellAt(at)]; }
+
+  // The square that a patch is in.
+  int IndexOf(std::pair<int, int> cell) const {
+    return IndexAt((static_cast<float>(cell.second) + 0.5f) * kPatch,
+                   (static_cast<float>(cell.first) + 0.5f) * kPatch);
   }
 
   // Pressed down or bare, by a share of the earth.
@@ -615,6 +697,19 @@ class ChunkBuilder {
     return chunk;
   }
 
+  static Chunk::Patch::Rooms LoadRooms(Fine& fine, const Lamplight& lamplight,
+                                       Shader shader) {
+    lamplight.Paint(fine.rooms, {.where = Lamplight::Where::kIndoors,
+                                 .walls = true,
+                                 .end = fine.glass});
+    lamplight.Paint(fine.rooms, {.first = fine.glass});
+    const Mesh mesh = fine.rooms.Upload();
+    return {.model = ModelWith(mesh, shader),
+            .box = GetMeshBoundingBox(mesh),
+            .stands = std::move(fine.rooms_stand),
+            .glass = fine.glass};
+  }
+
   static Chunk::Patch LoadPatch(Triangles& triangles,
                                 std::vector<Chunk::Stand> stands,
                                 const Lamplight& lamplight, Shader shader) {
@@ -670,6 +765,7 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
   builder.MarkPlants(plants, biome);
   builder.AddLanterns();
   builder.MarkGathering(land);
+  builder.AddPanes(town);
   return builder.Load(town, lamplight, shader);
 }
 
@@ -682,11 +778,14 @@ void UnloadChunks(std::vector<Chunk>& chunks) {
     if (chunk.trim) {
       UnloadModel(*chunk.trim);
     }
-    for (const std::vector<Chunk::Patch>* patches :
-         {&chunk.fine, &chunk.signs}) {
-      for (const Chunk::Patch& patch : *patches) {
-        UnloadModel(patch.model);
+    for (const Chunk::Patch& patch : chunk.fine) {
+      UnloadModel(patch.model);
+      if (patch.rooms) {
+        UnloadModel(patch.rooms->model);
       }
+    }
+    for (const Chunk::Sign& sign : chunk.signs) {
+      UnloadModel(sign.model);
     }
   }
   chunks.clear();

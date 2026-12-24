@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include <raylib.h>
@@ -33,12 +34,26 @@ class Lamplight {
     float lamp = 0.0f;
     float shut = 0.0f;
   };
-  Mood At(Vector3 at, Vector3 normal) const;
+  /// The lamps in rooms light what's in them, and the doors in between.
+  enum class Where { kOutdoors, kDoorway, kIndoors };
+  Mood At(Vector3 at, Vector3 normal, Where where = Where::kDoorway) const;
 
   Sight SightFrom(Vector3 at, float reach) const;
 
+  struct Painting {
+    /// Lamps burn by day too on what's indoors, which world.frag has from a
+    /// share under 0.
+    Where where = Where::kOutdoors;
+    /// Lit from corner to corner. Other small triangles, as those of a stone or
+    /// a pane, are each in one light.
+    bool walls = false;
+    /// From the triangle `first` to before `end`.
+    int first = 0;
+    int end = std::numeric_limits<int>::max();
+  };
   /// Paints it on each triangle, on several threads.
-  void Paint(Triangles& triangles) const;
+  void Paint(Triangles& triangles, const Painting& as) const;
+  void Paint(Triangles& triangles) const { Paint(triangles, Painting()); }
 
  private:
   bool Full(Vector3 at) const;

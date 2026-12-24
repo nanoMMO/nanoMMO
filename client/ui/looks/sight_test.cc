@@ -1,6 +1,7 @@
 #include "client/ui/looks/sight.h"
 
 #include <algorithm>
+#include <optional>
 
 #include <raylib.h>
 #include "gtest/gtest.h"
@@ -57,6 +58,15 @@ TEST(Sight, HidesAHeadBehindAHouse) {
     return;
   }
   FAIL() << "the town has no houses";
+}
+
+TEST(Sight, LooksIntoTheHouseThatThePlayerIsIn) {
+  ASSERT_FALSE(Land().rooms().empty());
+  const nanommo::HouseRoom& room = Land().rooms().front();
+  const Vector3 head = Over(room.x, room.z, kHead);
+  const Vector3 eye = Over(room.x + 9.0f, room.z, 6.0f);
+  EXPECT_TRUE(Sight(Land(), eye).Hides(head));
+  EXPECT_FALSE(Sight(Land(), eye, std::nullopt, 0).Hides(head));
 }
 
 TEST(Sight, HidesAHeadUnderTheGround) {

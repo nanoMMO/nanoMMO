@@ -32,6 +32,7 @@
 #include "client/render/depth_layer.h"
 #include "client/render/glow.h"
 #include "client/render/graphics.h"
+#include "client/render/house_cut.h"
 #include "client/render/instances.h"
 #include "client/render/parting.h"
 #include "client/render/reflections.h"
@@ -75,6 +76,7 @@
 
 namespace nanommo {
 
+class Doors;
 class Movers;
 
 /// Draws the world. Draw() runs these passes in order.
@@ -164,6 +166,8 @@ class Renderer {
   void set_reflections(bool on) { reflections_on_ = on; }
   /// Collision boxes of the town for FollowCamera.
   const std::vector<Bulk>& bulks() const { return bulks_; }
+  /// Index of the player's house for FollowCamera, or -1.
+  int inside() const { return cut_.inside(); }
 
   void set_grass(GrassDetail detail) { grass_detail_ = detail; }
 
@@ -345,6 +349,18 @@ class Renderer {
   /// The bark at the front of the chunks' meshes.
   void DrawBark(std::span<const std::pair<float, const Chunk*>> standing) const;
   void DrawParting(std::span<const Model* const> models) const;
+  /// Finds what HouseCut can leave out, once per house.
+  void FindCut();
+  /// The parts of a house that are on their way out or back, in dots.
+  void DrawCut() const;
+  /// Whether something at a place hangs on the house that's cut open.
+  bool CutAway(Vector3 at) const;
+  /// Whether the model has a part of the house that's cut open.
+  bool Cuts(const Model& model) const;
+  /// The rooms of windowed_. Adds the models that DrawParting() completes.
+  void DrawRooms(std::vector<const Model*>& giving) const;
+  /// The panes of windowed_, over the rooms behind them.
+  void DrawGlass() const;
   /// Blends the trunks that cover the player over what's behind them, without
   /// a trace in the depth buffer.
   void DrawFaded() const;
@@ -391,6 +407,8 @@ class Renderer {
   void UpdateWeather(float seconds);
   /// What the wind and the time of day move.
   void AnimateScenery(float seconds);
+  /// Swings the doors open for the figures close by.
+  void MoveDoors(float seconds);
   void UpdateAtmosphere(float seconds);
   /// Moves swimmers up and down with the waves.
   void Float(const Terrain& terrain, std::vector<Figure>& figures) const;
@@ -595,6 +613,19 @@ class Renderer {
   std::vector<Trunk> trunks_;
   mutable DepthLayer faded_depth_;
   mutable std::map<const Model*, std::vector<Chunk::Stand>> parting_;
+  /// The rooms in a frame whose windows are clear.
+  mutable std::vector<const Chunk::Patch::Rooms*> windowed_;
+  HouseCut cut_;
+  struct Cuttable {
+    const Model* model = nullptr;
+    Chunk::Stand stand;
+    bool glass = false;
+  };
+  /// Of the house at HouseCut::room().
+  std::vector<Cuttable> cuttable_;
+  int cuttable_room_ = -1;
+  /// Triangles that cut_ or gives_ leaves out of a frame.
+  mutable std::map<const Model*, std::vector<Run>> gone_;
   bool shadows_ = true;
   bool soft_light_ = true;
   bool reflections_on_ = true;
@@ -634,6 +665,7 @@ class Renderer {
   std::unique_ptr<LowClouds> low_clouds_;
   GrassDetail grass_detail_ = GrassDetail::kHigh;
   std::unique_ptr<Movers> movers_;
+  std::unique_ptr<Doors> doors_;
   std::unique_ptr<Automatons> automatons_;
   std::optional<double> wall_clock_;
   /// Middle of the falling water of each.
