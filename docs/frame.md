@@ -122,7 +122,7 @@ The terminals of a land ([Fields of an island](world.md#fields-of-an-island)) se
 without its window (`StandingGlass`, `client/render/standing_glass.h`).
 
 - Within 4 m the F key, a click or a tap starts a wave at the terminal, which leaves the picture with
-  the wires over it behind. A line over the hotbar offers it (`DrawKeyPrompt`), after loot and gates in
+  the wires over it behind. A line over the hotbar offers it (`DrawKeyPrompt`), after gates in
   reach, and the pointer turns into a hand over the terminal.
 - Ten seconds after the click the wave runs back from 320 m to the terminal (`Wires::Recall`), in the
   three seconds or so that it took on the way out, and leaves the picture. The terminal can be used
