@@ -17,8 +17,8 @@ class Proclamation {
   static constexpr double kFade = 0.9;
   static constexpr double kGleamTakes = 1.1;
 
-  /// under may be empty. now as ImGui::GetTime().
-  void Proclaim(std::string title, std::string under, double now);
+  /// now as ImGui::GetTime().
+  void Proclaim(std::string title, double now);
 
   void Hold(bool held, double now);
 
@@ -37,7 +37,6 @@ class Proclamation {
   void DrawAt(double since, float left, float height_share) const;
 
   std::string title_;
-  std::string under_;
   double started_ = -1e9;
   bool held_ = false;
   double let_go_ = -1e9;

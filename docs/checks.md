@@ -204,7 +204,7 @@ The pages in `docs/` are also a site at
 
 | File | Role |
 |---|---|
-| `docs/theme/overrides`, `docs/assets/stylesheets/theme.css` | the look, in the game colours, with fonts from `client/assets/fonts` |
+| `docs/theme/overrides`, `docs/assets/stylesheets/theme.css` | the look, in the game colours, with fonts from `client/assets/fonts` and `docs/theme/fonts` |
 | `docs/theme/hooks.py` | adds the postmortems and decisions to the menu, from their folders and the decision index groups, adds the API reference, and points links that leave `docs/` at GitHub |
 | `docs/theme/api.py` | makes the API reference, a page per area of the code, from the headers' comments through Doxygen's XML |
 | `docs/theme/api.yml` | the API reference's areas, with each area's headers and the guide page that explains it |
