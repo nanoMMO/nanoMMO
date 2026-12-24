@@ -698,13 +698,13 @@ website shop sells them at the same prices.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
   (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly
   different places on two screens.
-- In water a pet floats at the surface, and waits there over a diver.
 - A pet sets off with its player in their gait, stands within 1.1 m of them, walks up once they're
   2 m away, runs from 5 m, and is back behind them at once from more than 15 m, as after a teleport.
   Behind a rider it keeps 0.9 m more, clear of the mount's hind legs.
-- A pet can't fly. When its player takes off, it crumbles into petals where it stands, and it forms
-  again beside them after the landing. The same happens when the pet is put on or taken off, in the
-  times of a mount (`MovePets`, `client/render/renderer.cc`).
+- A pet can't fly or swim. When its player takes off, it crumbles into petals where it stands, and it forms
+  again beside them after the landing. It leaves in the same way at the water's edge, once the water at its
+  player or at the pet is 25 cm deep, and comes back where it is less than 10 cm (`PetWades`). Putting it on
+  and taking it off looks the same, in the times of a mount (`MovePets`, `client/render/renderer.cc`).
 
 ![A Drakeling turns to petals on the grass as its owner takes off](screens/pet-petals.webp)
 

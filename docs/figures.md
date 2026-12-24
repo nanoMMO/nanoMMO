@@ -263,8 +263,8 @@ height that the server knows stays the same.
 - The silhouettes are drawn after the sea from the matrices that the figures were drawn with. Their vertices
   keep their places on the screen and take the depth of the surface, which has a bridge or a bank before the
   water hide them. They blend by the lesser of two colors (`RL_MIN`), and overlapping limbs keep one tone.
-- A pet paddles after its owner with its nose up. A mount levels its back as the water rises and swims from
-  a depth of 0.8 m, which keeps its head and back out of the water until its rider gets off at 1.3 m.
+- A mount levels its back as the water rises and swims from a depth of 0.8 m, which keeps its head and back
+  out of the water until its rider gets off at 1.3 m.
 - A cloak lies on the surface behind a swimmer, and streams along the body of a diver.
 
 #### The view from under the water
