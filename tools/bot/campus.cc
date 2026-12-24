@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <random>
@@ -94,9 +95,10 @@ uint32_t Held(uint32_t faction, const protocol::World& seen) {
 }
 
 uint32_t NearestTower(const Content& content, uint32_t faction,
-                      const protocol::World& seen, float x, float z) {
+                      const protocol::World& seen, float x, float z,
+                      float within) {
   uint32_t nearest = 0;
-  float best = kAnywhere;
+  float best = within;
   for (const protocol::Monster& monster : seen.monsters()) {
     const auto kind = content.monsters.kinds.find(monster.kind());
     const float away = std::hypot(monster.drawn_x() - x, monster.drawn_z() - z);
@@ -110,31 +112,66 @@ uint32_t NearestTower(const Content& content, uint32_t faction,
   return nearest;
 }
 
-uint32_t Objective(const Content& content, uint32_t faction,
-                   const protocol::World& seen, uint32_t number, float x,
-                   float z) {
-  if (faction == 0) {
-    return 0;
+std::optional<Ground> NextGround(const Content& content, uint32_t faction,
+                                 const protocol::World& seen, uint32_t number) {
+  const std::optional<Place> home = BaseOf(content.campus, faction);
+  if (!home) {
+    return std::nullopt;
   }
+  // Independent of the faction and of Defends(), which go by number too.
+  const std::size_t turn =
+      number / (2 * std::max<std::size_t>(content.factions.size(), 1));
   if (Held(faction, seen) >= kStorm) {
-    if (const uint32_t tower = NearestTower(content, faction, seen, x, z);
-        tower != 0) {
-      return tower;
+    std::vector<Place> bases;
+    for (const campus::Base& base : content.campus.bases()) {
+      const auto standing = seen.battle().towers().find(base.faction());
+      if (base.faction() != faction &&
+          standing != seen.battle().towers().end() && standing->second > 0) {
+        bases.push_back({.x = base.x(), .z = base.z()});
+      }
+    }
+    if (!bases.empty()) {
+      return Ground{.at = bases[turn % bases.size()], .storm = true};
     }
   }
-  std::vector<uint32_t> bosses;
+  std::vector<Place> standards;
+  for (const campus::Point& point : content.campus.points()) {
+    const auto held = seen.battle().points().find(point.id());
+    if (held == seen.battle().points().end() || held->second != faction) {
+      standards.push_back({.x = point.x(), .z = point.z()});
+    }
+  }
+  if (standards.empty()) {
+    return std::nullopt;
+  }
+  std::ranges::stable_sort(standards, {}, [&home](const Place& at) {
+    return std::hypot(at.x - home->x, at.z - home->z);
+  });
+  // The one across the field is left to the others until it's the last.
+  return Ground{
+      .at = standards[turn % std::min<std::size_t>(standards.size(), 3)]};
+}
+
+uint32_t Objective(const Content& content, uint32_t faction,
+                   const protocol::World& seen, const Ground& ground, float x,
+                   float z) {
+  if (ground.storm) {
+    return std::hypot(ground.at.x - x, ground.at.z - z) < kAtABase
+               ? NearestTower(content, faction, seen, x, z, kAtABase)
+               : 0;
+  }
+  uint32_t boss = 0;
+  float best = kAtAStandard;
   for (const protocol::Monster& monster : seen.monsters()) {
+    const float away = std::hypot(monster.drawn_x() - ground.at.x,
+                                  monster.drawn_z() - ground.at.z);
     if (monster.phase() != 0 && monster.faction() != faction &&
-        monster.motion() != protocol::MOTION_DEAD) {
-      bosses.push_back(monster.id());
+        monster.motion() != protocol::MOTION_DEAD && away < best) {
+      best = away;
+      boss = monster.id();
     }
   }
-  if (bosses.empty()) {
-    return 0;
-  }
-  std::ranges::sort(bosses);
-  // number / 2, so that defenders (odd) and attackers (even) spread alike.
-  return bosses[(number / 2) % bosses.size()];
+  return boss;
 }
 
 }  // namespace nanommo

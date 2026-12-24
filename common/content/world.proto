@@ -1025,6 +1025,37 @@ message Dash {
 }
 
 // Unset fields take the whole message from World.defaults.
+// Ways and courts cut into a plateau of rock, which nobody gets onto.
+message Canyons {
+  // Heights over the sea.
+  float floor = 1;
+  float top = 2;
+  // Width of the walls, from their foot to the plateau.
+  float cliff = 3;
+  // Noise amplitude of the walls' foot.
+  float ragged = 4;
+  message Way {
+    float width = 1;
+    repeated Place through = 2;
+  }
+  repeated Way ways = 5;
+  message Court {
+    float x = 1;
+    float z = 2;
+    float radius = 3;
+    // Round and level, without the noise.
+    bool even = 4;
+    // Of a faction, whose base this is, with a wall, arches and flags.
+    factions.Emblem emblem = 5;
+    uint32 cloth = 6;
+    uint32 stone = 7;
+  }
+  repeated Court courts = 6;
+  // Columns that cover the walls, with a glint on some of their tops.
+  uint32 sides = 7;
+  uint32 tops = 8;
+}
+
 message Land {
   // Identifies the land in saves. The protocol uses the index in World.lands.
   string name = 1;
@@ -1086,6 +1117,7 @@ message Land {
   castle.Castle castle = 30;
   // The name is used without "the".
   bool proper = 31;
+  Canyons canyons = 61;
 }
 
 // Same values as protocol.Weather.

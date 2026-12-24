@@ -108,6 +108,27 @@ float ClearFor(Vector3 from, Vector3 way, float far,
   return far;
 }
 
+float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain) {
+  constexpr float kStep = 0.5f;
+  // Over the rubble on the floor, and under the tallest columns.
+  constexpr float kRubble = 1.2f;
+  constexpr float kColumns = 3.5f;
+  const Canyons& canyons = terrain.shape().canyons;
+  if (canyons.empty()) {
+    return far;
+  }
+  for (float along = kStep; along < far; along += kStep) {
+    const Vector3 at = Vector3Add(from, Vector3Scale(way, along));
+    if (at.y > canyons.top + kColumns) {
+      break;
+    }
+    if (terrain.Height(at.x, at.z) > canyons.floor + kRubble) {
+      return along - kStep;
+    }
+  }
+  return far;
+}
+
 bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target) {
   constexpr float kRoom = 0.35f;
   const Vector3 middle = Vector3Lerp(box.min, box.max, 0.5f);
@@ -162,7 +183,10 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                    std::cos(pitch) * std::cos(yaw)};
   };
   const auto clear = [&](float pitch, float aside = 0.0f) {
-    return ClearFor(target, back(pitch, aside), kFarthest + kShortOf, bulks) -
+    const Vector3 way = back(pitch, aside);
+    return ClearFor(target, way,
+                    ClearFor(target, way, kFarthest + kShortOf, terrain),
+                    bulks) -
            kShortOf;
   };
   float pitch = pitch_;
@@ -191,14 +215,17 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   const auto behind = [&](float distance) {
     return Vector3Add(target, Vector3Scale(way, distance));
   };
-  if (terrain.storeys() == nullptr) {
+  if (terrain.storeys() == nullptr && terrain.shape().canyons.empty()) {
     room_ = std::numeric_limits<float>::max();
   } else {
     // In immediately, which avoids clipping through the wall, and out smoothly.
     const Vector3 far = behind(kFarthest);
-    const float roofed =
-        kFarthest * terrain.storeys()->Clear({target.x, target.y, target.z},
-                                             {far.x, far.y, far.z}, kRoom);
+    float roofed = ClearFor(target, way, kFarthest, terrain);
+    if (terrain.storeys() != nullptr) {
+      roofed = std::min(roofed, kFarthest * terrain.storeys()->Clear(
+                                                {target.x, target.y, target.z},
+                                                {far.x, far.y, far.z}, kRoom));
+    }
     room_ = std::max(
         std::min(roofed, room_ + (roofed - room_) *
                                      (1.0f - std::exp(-kLetOut * seconds))),

@@ -204,6 +204,51 @@ float CragHeight(uint32_t seed, const Crag& crag, float x, float z,
   return std::min(land, crag.bed + (land - crag.bed) * shore);
 }
 
+struct Cut {
+  // From the foot of the walls, negative on the floor.
+  float out = 0.0f;
+  // From the closest even court, negative inside.
+  float even = 0.0f;
+};
+
+Cut CutAt(uint32_t seed, const Canyons& canyons, float x, float z) {
+  float ragged = std::numeric_limits<float>::max();
+  float even = ragged;
+  for (const Canyons::Court& court : canyons.courts) {
+    const float dx = x - court.middle.x;
+    const float dz = z - court.middle.z;
+    float& out = court.even ? even : ragged;
+    out = std::min(out, std::sqrt(dx * dx + dz * dz) - court.radius);
+  }
+  for (const Canyons::Way& way : canyons.ways) {
+    ragged = std::min(ragged, FromRoute(way.through, x, z).first - way.half);
+  }
+  ragged += canyons.ragged * Fractal(seed + 5300, x / 9.0f, z / 9.0f, 2);
+  return {.out = std::min(even, ragged), .even = even};
+}
+
+// How far the plateau reaches, and the width of its slope to the land.
+constexpr float kPlateau = 32.0f;
+constexpr float kPlateauFalls = 26.0f;
+
+float CanyonHeight(uint32_t seed, const Canyons& canyons, float x, float z,
+                   float land) {
+  const auto [out, even] = CutAt(seed, canyons, x, z);
+  // Rubble along the walls. The even courts are level.
+  const float floor =
+      canyons.floor +
+      Smooth(even / 6.0f) *
+          (0.35f * Fractal(seed + 5310, x / 11.0f, z / 11.0f, 2) +
+           0.45f * Smooth((out + 1.8f) / 1.8f));
+  if (out <= 0.0f) {
+    return floor;
+  }
+  const float top =
+      canyons.top + 3.2f * Fractal(seed + 5320, x / 16.0f, z / 16.0f, 3);
+  const float rock = floor + (top - floor) * Smooth(out / canyons.cliff);
+  return rock + (land - rock) * Smooth((out - kPlateau) / kPlateauFalls);
+}
+
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
                    const IslandShape& shape) {
   const float from_middle = std::sqrt(x * x + z * z);
@@ -356,6 +401,9 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   if (shape.crag.top > 0.0f) {
     land = CragHeight(seed, shape.crag, x, z, land);
   }
+  if (!shape.canyons.empty()) {
+    land = CanyonHeight(seed, shape.canyons, x, z, land);
+  }
   for (const Pad& pad : shape.pads) {
     const float dx = x - pad.x;
     const float dz = z - pad.z;
@@ -367,7 +415,8 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
              : land;
 }
 
-// Areas without trees and rocks, on the crag, the pads and at the bridges.
+// Areas without trees and rocks, on the crag, the canyons with their plateau,
+// the pads and at the bridges.
 bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
   constexpr float kBeforeBridge = 4.0f;
   constexpr float kBesideBridge = 2.0f;
@@ -378,6 +427,10 @@ bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
   }
   if (shape.crag.top > 0.0f &&
       OutOfCrag(seed, shape.crag, x, z) < shape.crag.cliff) {
+    return true;
+  }
+  if (!shape.canyons.empty() &&
+      CutAt(seed, shape.canyons, x, z).out < kPlateau + kPlateauFalls) {
     return true;
   }
   return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
@@ -1193,9 +1246,14 @@ float Terrain::FromCrag(float x, float z) const {
                                 : std::numeric_limits<float>::infinity();
 }
 
+float Terrain::FromCanyons(float x, float z) const {
+  return shape_.canyons.empty() ? -std::numeric_limits<float>::infinity()
+                                : CutAt(seed_, shape_.canyons, x, z).out;
+}
+
 bool Terrain::OnTheCliff(float x, float z) const {
   const float out = FromCrag(x, z);
-  return out > 0.0f && out < shape_.crag.cliff;
+  return (out > 0.0f && out < shape_.crag.cliff) || FromCanyons(x, z) > 0.0f;
 }
 
 float Terrain::Height(Position at) const {

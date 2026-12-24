@@ -774,6 +774,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
       figure.tower = look.tower();
       figure.spider = look.spider();
+      figure.bones = look.bones();
       Aim(figure, players, kind->second, monster, seconds);
       if (figure.aim && terrain != nullptr) {
         const auto ground = [&](const Vector3& at) {

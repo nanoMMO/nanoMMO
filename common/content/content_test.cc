@@ -21,6 +21,7 @@
 #include "common/content/items.h"
 #include "common/content/rig.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -1740,7 +1741,7 @@ TEST(Content, RefusesBasesThatDontAddUp) {
             "Campus Martius has a base for a faction 4 that isn't in the "
             "factions file");
   nanommo::Content woods = content;
-  woods.campus.mutable_bases(0)->set_z(-60.0f);
+  woods.campus.mutable_bases(0)->set_z(-160.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
             "Concordia's base in Campus Martius is past its field");
 }
@@ -1765,7 +1766,7 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
   ASSERT_TRUE(nanommo::CheckContent(content).ok());
 
   nanommo::Content woods = content;
-  woods.campus.mutable_points(0)->set_x(60.0f);
+  woods.campus.mutable_points(0)->set_x(160.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
             "Campus Martius's Eagle is past its field");
   nanommo::Content unknown = content;
@@ -1785,7 +1786,7 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
             "calls up adds");
 }
 
-TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
+TEST(Content, PutsFiveTowersInEachBaseInEveryWorld) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
   std::map<uint32_t, int> by_faction;
@@ -1793,10 +1794,9 @@ TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
     ++by_faction[tower.faction()];
     const nanommo::Place base =
         *nanommo::BaseOf(content.campus, tower.faction());
-    EXPECT_NEAR(std::hypot(tower.x() - base.x, tower.z() - base.z), 8.0f, 0.1f);
-    EXPECT_LT(std::hypot(tower.x(), tower.z()), std::hypot(base.x, base.z));
+    EXPECT_LT(std::hypot(tower.x() - base.x, tower.z() - base.z), 23.0f);
   }
-  EXPECT_EQ(by_faction, (std::map<uint32_t, int>{{1, 3}, {2, 3}, {3, 3}}));
+  EXPECT_EQ(by_faction, (std::map<uint32_t, int>{{1, 5}, {2, 5}, {3, 5}}));
   for (const uint32_t seed : {1, 2}) {
     const nanommo::Terrain campus(
         seed + field.seed,
@@ -1805,6 +1805,32 @@ TEST(Content, PutsThreeTowersByEachBaseOnTheFieldInEveryWorld) {
       EXPECT_TRUE(campus.Walkable(tower.x(), tower.z()))
           << "the tower at " << tower.x() << ", " << tower.z() << " on seed "
           << seed;
+    }
+  }
+}
+
+TEST(Content, JoinsTheBasesAndTheStandardsByCanyonsInEveryWorld) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const nanommo::Land& field = nanommo::Lands()[nanommo::BattleLand()];
+  for (const uint32_t seed : {1, 2}) {
+    const nanommo::Terrain campus(
+        seed + field.seed,
+        nanommo::ShapeOf(content.world, nanommo::BattleLand()));
+    nanommo::Paths paths(campus);
+    for (const nanommo::campus::Base& base : content.campus.bases()) {
+      for (const nanommo::campus::Point& point : content.campus.points()) {
+        const std::vector<nanommo::Place> path = paths.Find(
+            {.x = base.x(), .z = base.z()}, {.x = point.x(), .z = point.z()});
+        ASSERT_FALSE(path.empty());
+        EXPECT_NEAR(path.back().x, point.x(), 1.0f)
+            << base.faction() << " to the " << point.name();
+        EXPECT_NEAR(path.back().z, point.z(), 1.0f)
+            << base.faction() << " to the " << point.name();
+        for (const nanommo::Place& at : path) {
+          EXPECT_LT(campus.Height(at.x, at.z), 4.0f);
+        }
+      }
+      EXPECT_FALSE(campus.Walkable(1.28f * base.x(), 1.28f * base.z()));
     }
   }
 }
@@ -1819,18 +1845,19 @@ TEST(Content, RefusesTowersThatDontAddUp) {
             "Campus Martius has a tower for a faction 9 that isn't in the "
             "factions file");
   nanommo::Content woods = content;
-  woods.campus.mutable_towers(0)->set_z(-60.0f);
+  woods.campus.mutable_towers(0)->set_z(-160.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
-            "Concordia's tower at 0, -60 is past Campus Martius's field");
+            "Concordia's tower at -8, -160 is past Campus Martius's field");
   nanommo::Content unknown = content;
   unknown.campus.mutable_towers(0)->set_kind(99);
   EXPECT_EQ(nanommo::CheckContent(unknown).message(),
-            "Concordia's tower at 0, -32 is a kind 99 that isn't in the "
+            "Concordia's tower at -8, -89.3 is a kind 99 that isn't in the "
             "monsters file");
   nanommo::Content skeleton = content;
   skeleton.campus.mutable_towers(0)->set_kind(1);
-  EXPECT_EQ(nanommo::CheckContent(skeleton).message(),
-            "Concordia's tower at 0, -32 is a Skeleton, which isn't a tower");
+  EXPECT_EQ(
+      nanommo::CheckContent(skeleton).message(),
+      "Concordia's tower at -8, -89.3 is a Skeleton, which isn't a tower");
 }
 
 TEST(Content, RefusesQuestsThatDontAddUp) {

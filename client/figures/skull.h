@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// Triangles of a SHAPE_SKULL part in the bind pose, three corners each.
+/// Triangles of a skull, three corners each, which faces along z.
 ///
 /// ```
 ///      .-"""-.        cranium, 2 wide by definition
@@ -23,8 +23,11 @@ namespace nanommo {
 ///       '---'         jaw, apart from the rest
 /// ```
 ///
-/// Worked out once and scaled by the size of the part, which is the half width
-/// of the cranium by axis.
+/// Worked out once.
+const std::vector<SkinCorner>& CarvedSkull();
+
+/// Of a SHAPE_SKULL part in the bind pose, scaled by the size of the part,
+/// which is the half width of the cranium by axis.
 std::vector<SkinCorner> Skull(const Model& model, const figures::Part& part,
                               float metre);
 

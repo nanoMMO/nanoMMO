@@ -1706,19 +1706,143 @@ lands {
   # It would reveal the enemy's positions.
   minimap: false
   biome: "campus"
-  clearing: 56
+  clearing: 140
   coast { warp: 25 }
-  ring: 120
-  # Trodden ground around the standards and in the bases.
-  pastures { x: 0 z: 0 across: 13 grass: BARE }
-  pastures { x: 24.2 z: -14 across: 13 grass: BARE }
-  pastures { x: 0 z: 28 across: 13 grass: BARE }
-  pastures { x: -24.2 z: -14 across: 13 grass: BARE }
-  pastures { x: 0 z: -40 across: 24 grass: BARE }
-  pastures { x: 34.6 z: 20 across: 24 grass: BARE }
-  pastures { x: -34.6 z: 20 across: 24 grass: BARE }
-  # Low grass in the fighting area, tall patches near the woods.
-  pastures { x: 0 z: 0 across: 100 grass: LOW }
+  canyons {
+    floor: 2.2
+    top: 14
+    cliff: 2.4
+    ragged: 1.6
+    sides: 0x2A2438FF
+    tops: 0x4A4168FF
+    # From the bases to the Eagle.
+    ways {
+      width: 15
+      through { x: 0 z: -110 }
+      through { x: 0 z: -73.3 }
+      through { x: -11.4 z: -48.9 }
+      through { x: 10.3 z: -24.4 }
+      through { x: 0 z: 0 }
+    }
+    ways {
+      width: 15
+      through { x: 95.3 z: 55 }
+      through { x: 63.5 z: 36.7 }
+      through { x: 48 z: 14.6 }
+      through { x: 16 z: 21.1 }
+      through { x: 0 z: 0 }
+    }
+    ways {
+      width: 15
+      through { x: -95.3 z: 55 }
+      through { x: -63.5 z: 36.7 }
+      through { x: -36.7 z: 34.3 }
+      through { x: -26.3 z: 3.3 }
+      through { x: 0 z: 0 }
+    }
+    # From the bases to the bosses between them.
+    ways {
+      width: 12
+      through { x: 0 z: -110 }
+      through { x: 33 z: -93.9 }
+      through { x: 56.2 z: -70.2 }
+      through { x: 67.3 z: -38.9 }
+    }
+    ways {
+      width: 12
+      through { x: 0 z: -110 }
+      through { x: -33 z: -93.9 }
+      through { x: -56.2 z: -70.2 }
+      through { x: -67.3 z: -38.9 }
+    }
+    ways {
+      width: 12
+      through { x: 95.3 z: 55 }
+      through { x: 64.9 z: 75.5 }
+      through { x: 32.7 z: 83.7 }
+      through { x: 0 z: 77.7 }
+    }
+    ways {
+      width: 12
+      through { x: 95.3 z: 55 }
+      through { x: 97.8 z: 18.4 }
+      through { x: 88.8 z: -13.6 }
+      through { x: 67.3 z: -38.9 }
+    }
+    ways {
+      width: 12
+      through { x: -95.3 z: 55 }
+      through { x: -97.8 z: 18.4 }
+      through { x: -88.8 z: -13.6 }
+      through { x: -67.3 z: -38.9 }
+    }
+    ways {
+      width: 12
+      through { x: -95.3 z: 55 }
+      through { x: -64.9 z: 75.5 }
+      through { x: -32.7 z: 83.7 }
+      through { x: 0 z: 77.7 }
+    }
+    # From those bosses to the Eagle.
+    ways {
+      width: 8.5
+      through { x: 67.3 z: -38.9 }
+      through { x: 47.9 z: -33.6 }
+      through { x: 37 z: -13.6 }
+      through { x: 13.8 z: -15 }
+      through { x: 0 z: 0 }
+    }
+    ways {
+      width: 8.5
+      through { x: 0 z: 77.7 }
+      through { x: 5.2 z: 58.3 }
+      through { x: -6.7 z: 38.9 }
+      through { x: 6.2 z: 19.4 }
+      through { x: 0 z: 0 }
+    }
+    ways {
+      width: 8.5
+      through { x: -67.3 z: -38.9 }
+      through { x: -53.1 z: -24.7 }
+      through { x: -30.3 z: -25.3 }
+      through { x: -19.9 z: -4.4 }
+      through { x: 0 z: 0 }
+    }
+    courts { x: 0 z: 0 radius: 22 }
+    courts { x: 67.3 z: -38.9 radius: 17 }
+    courts { x: 0 z: 77.7 radius: 17 }
+    courts { x: -67.3 z: -38.9 radius: 17 }
+    # The bases, in the colors and at the places of data/factions.txtpb and
+    # data/campus.txtpb.
+    courts {
+      x: 0
+      z: -110
+      radius: 25
+      even: true
+      emblem: EMBLEM_OLIVE
+      cloth: 0x4A90E2FF
+      stone: 0xB9A27EFF
+    }
+    courts {
+      x: 95.3
+      z: 55
+      radius: 25
+      even: true
+      emblem: EMBLEM_WHEEL
+      cloth: 0xE8C547FF
+      stone: 0xB9A27EFF
+    }
+    courts {
+      x: -95.3
+      z: 55
+      radius: 25
+      even: true
+      emblem: EMBLEM_LAUREL
+      cloth: 0xD93A49FF
+      stone: 0xB9A27EFF
+    }
+  }
+  pastures { x: 0 z: 0 across: 400 grass: BARE }
   stones {
     color: 0x8E765EFF
     top: 0xA8A068FF

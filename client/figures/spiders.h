@@ -9,16 +9,29 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/render/triangles.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
 
-/// A unit sphere, or a unit cylinder from y = 0 to 1.
 struct SpiderPart {
+  enum class Shape {
+    /// A unit sphere.
+    kBall,
+    /// A unit cylinder from y = 0 to 1.
+    kLimb,
+    /// CarvedSkull().
+    kSkull,
+  };
   Matrix transform;
-  bool ball = true;
+  Shape shape = Shape::kBall;
   Color color = WHITE;
+  /// From 0 to 1, what shines without light.
+  float glow = 0.0f;
 };
+
+/// The mesh of SpiderPart::Shape::kSkull.
+Triangles SkullFaces();
 
 /// The feet stay planted on the ground until they step.
 struct WalkingSpider {

@@ -9,6 +9,7 @@
 
 #include <raymath.h>
 
+#include "client/scenery/canyons.h"
 #include "client/scenery/ground_paint.h"
 #include "common/terrain/noise.h"
 
@@ -117,7 +118,8 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
   const auto corner = [&](int i, int j) {
     const float x = i * Terrain::kCell - half_size;
     const float z = j * Terrain::kCell - half_size;
-    return Vector3{x, terrain.Corner(i, j) - SunkFor(paved, x, z), z};
+    const float y = UnderColumns(terrain, x, z, terrain.Corner(i, j));
+    return Vector3{x, y - SunkFor(paved, x, z), z};
   };
   const auto face = [&](std::array<std::pair<int, int>, 3> ij, uint32_t hash) {
     const float own_shade =

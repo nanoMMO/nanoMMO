@@ -54,6 +54,8 @@ message Look {
   bool spider = 8;
   // Overrides the material of the body. Read by the client only.
   optional Material material = 9;
+  // Of a spider, whose skeleton it is, with a person's skull.
+  bool bones = 10;
 }
 
 // Body part that comes off at low health. Visual, handled by the client.

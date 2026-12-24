@@ -141,6 +141,8 @@ struct Figure {
   float hit = 0.0f;
   bool tower = false;
   bool spider = false;
+  /// Of a spider, whose skeleton it is.
+  bool bones = false;
   bool corrupted = false;
   uint32_t weapon = 0;
   std::vector<uint32_t> wearing;

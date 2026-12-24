@@ -30,6 +30,14 @@ inline constexpr float kAnywhere = std::numeric_limits<float>::infinity();
 /// Meters. Defenders fight rivals this close first.
 inline constexpr float kDefend = 6.0f;
 
+/// Meters, about the radius of a standard's court and of a base with the way
+/// in.
+inline constexpr float kAtAStandard = 20.0f;
+inline constexpr float kAtABase = 40.0f;
+
+/// Meters at which a bot without a target goes for a rival.
+inline constexpr float kRival = 25.0f;
+
 /// Half of the bots defend against rivals, the others go for the bosses.
 inline bool Defends(uint32_t number) { return number % 2 == 1; }
 
@@ -59,13 +67,26 @@ Place AroundTheLobby(const campus::Room& room, uint32_t number, float x,
 
 uint32_t Held(uint32_t faction, const protocol::World& seen);
 
-/// Monster id, or 0. Towers are recognized by their look.
+/// Monster id, or 0. Towers are recognized by their look. within is in meters.
 uint32_t NearestTower(const Content& content, uint32_t faction,
-                      const protocol::World& seen, float x, float z);
+                      const protocol::World& seen, float x, float z,
+                      float within = kAnywhere);
 
-/// Id of the tower or boss to attack, or 0.
+struct Ground {
+  Place at;
+  /// An enemy's base with towers left, instead of a standard.
+  bool storm = false;
+};
+
+/// Where a bot of the faction goes, by its number: to a base from kStorm
+/// standards on, or to one of the closest standards that others have. nullopt
+/// with all held.
+std::optional<Ground> NextGround(const Content& content, uint32_t faction,
+                                 const protocol::World& seen, uint32_t number);
+
+/// Id of the tower or boss to attack there, or 0 until it's in sight.
 uint32_t Objective(const Content& content, uint32_t faction,
-                   const protocol::World& seen, uint32_t number, float x,
+                   const protocol::World& seen, const Ground& ground, float x,
                    float z);
 
 }  // namespace nanommo

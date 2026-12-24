@@ -1546,12 +1546,29 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 | Lobbies | a room for each faction, with six walls and six columns round its middle (`lobby` in `data/campus.txtpb`) |
 | Level | all fight with the health and the extra damage of level 20, and with their own gear and skills (`level` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
-| Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, a 56 m clearing (`clearing` in `data/world.txtpb`) |
-| Bases | 40 m from the centre, Concordia's north, Fortuna's south-east, Victoria's south-west |
+| Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, canyons in a plateau of volcanic glass ([Canyons](island.md#canyons)) |
+| Bases | 110 m from the center, Concordia's north, Fortuna's south-east, Victoria's south-west |
 | Respawn | at your base, at full health, 10 s after death |
 | Admin | can open it out of hours ([Deployment](deployment.md#campus-martius)) |
 
-![Two factions fight in front of the towers of Fortuna in Campus Martius](screens/campus-martius.webp)
+![The base of Concordia in Campus Martius from above, with its wall, arches, flags and towers among the canyons](screens/campus-martius.webp)
+
+```
+                 Concordia
+               /     |     \
+            Boar     |     Wolf        main canyons, 15 m wide
+           /    \    |    /    \       side canyons, 12 m
+          |       - Eagle -      |     passes, 8.5 m
+          |      /   |    \      |
+        Victoria     |     Fortuna
+               \   Horse   /
+```
+
+A base is a round court 50 m across, behind a wall with an arch over each of its three ways out. A
+main canyon goes from it to the Eagle in the middle, and one on each side to the boss that it shares
+with the next base. From those bosses, narrow passes lead to the Eagle as well. The walls are too steep to climb,
+and riding, flight and gates are off here, which leaves the canyons as the way for everyone. At a run
+it takes about 40 s from a base to the Eagle.
 
 Campus Martius opens with its lobbies, which hold the players of each faction in a separate room,
 away from the field and the other factions, while they gather. A herald sends its own sworn
@@ -1580,7 +1597,8 @@ Players of another faction are hostile there (`Rivals`, which `World::Hostile` c
 duellists and wars), and they can be picked like a monster. Players are anonymous in Campus Martius.
 A flag in the color of their faction with its `emblem` (`data/factions.txtpb`) hangs over their heads
 in place of a name. The flag has one cut, from `TraceFlag` in `client/figures/emblems.cc`, over the
-heads, on the board, between the columns of the lobby and behind the heralds in the town. The target's frame has the name of the faction, and so do the lines in the chat
+heads, on the board, between the columns of the lobby, on the walls of the bases and behind the heralds
+in the town. The target's frame has the name of the faction, and so do the lines in the chat
 about kills. A blow kills as in a
 war, for no experience or loot, while your own faction can't be hurt. Duels and guild wars go on as
 elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning, and at
@@ -1606,14 +1624,17 @@ A guardian's kills count for no faction.
 
 #### Standards
 
-Four standards (`points` in `campus.txtpb`) are rings of stones around a pole whose cloth takes its
-holder's colour, or grey under a warden. The Eagle stands at the centre, 40 m from each base, while
-the Wolf (between Concordia and Fortuna), the Horse (Fortuna and Victoria) and the Boar (Victoria and
-Concordia) are 28 m out. The compass, map and minimap mark each one.
+Four standards (`points` in `campus.txtpb`) are the courts where the canyons meet, each held by its
+boss, a [spider of bones](ai/spiders.md#spiders-of-bones) with a person's skull. Its heart and the
+stain of its bones have the color of the faction that it fights for, and a warden's glow like embers.
+The Eagle is at the center, while the Wolf (between Concordia and Fortuna), the Horse (Fortuna and
+Victoria) and the Boar (Victoria and Concordia) are 78 m out. The compass and the map mark each one.
+
+![A guardian of Fortuna, a spider of bones, in its court](screens/guardian.webp)
 
 | Boss | Health | Skills | Behaviour |
 |---|---|---|---|
-| Warden of Mars | 2,000 | the Bone Colossus's slam, and its sweep from 50% health | holds the standard at the opening, attacks within 8 m, goes home healed once its attackers are 12 m from the standard |
+| Warden of Mars | 2,000 | the Bone Colossus's slam, and its sweep from 50% health | holds the standard at the opening, attacks within 11 m, goes home healed once its attackers are 12 m from the standard |
 | Guardian | 3,000 | slam, sweep, and the Bone Lance from 40% health | rises 5 s (`kLies`) after a capture in the taker's colours, attacks the taker's rivals, can't be picked or hurt by its own faction |
 
 A standard goes to the faction that dealt the most damage to its boss over the fight, whoever landed
@@ -1623,13 +1644,14 @@ experience or loot.
 
 #### Towers
 
-Three towers stand by each base (`towers` in `campus.txtpb`), 8 m from it towards the centre and
-50° apart, where the base's dead come back to defend them. A tower has 3,000 health and takes damage
+Five towers stand in each base (`towers` in `campus.txtpb`), two by the front arch, one by each side
+arch and one in front of the place where the base's dead come back to defend them. A tower has 9,000
+health and takes damage
 from other factions' players alone, by a swing or a skill. It heals fully 60 s (`kMends`) after its last hit. Once its health runs out it falls to the faction that dealt the most
 damage since it was last whole, with the standards' tie rule, and stays a stump until the next
 opening. The last tower to fall breaks its base, which adds to the score and has no other effect. The map
 and minimap draw towers as squares in their faction's colour, and a fallen one as an outline.
-Players walk through towers and the standards' stones.
+Players walk through towers.
 
 A tower throws balls of energy at the players who hit it (`Battlefield::Defend`), one at a time.
 

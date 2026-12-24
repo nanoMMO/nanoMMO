@@ -32,6 +32,17 @@ raised, and stabs them down ahead as the blow lands, 0.6 s into the Spider's swi
 its kind's `fight` times it for another kind. Dead, it sinks onto the ground over 0.8 s with its legs
 folding in one after another, and it stands again when its figure comes back.
 
+## Spiders of bones
+
+The bosses of [Campus Martius](../gameplay.md#standards) walk on the same controller, with `bones` in their
+look. `AddSkeleton` in `client/figures/spiders.cc` replaces the ellipsoids with a spine of ten vertebrae that
+arches over six pairs of ribs, a heart that glows between them, and the [skull](../figures.md) of
+the skeletons at the front, four times as wide. Legs get a knuckle at each end of their bones. The
+heart has the color of the boss's faction, or of embers without one, and the bones are stained with
+40% of it.
+
+## Cost
+
 `nanommo_spiders_bench` (`tools/bench/spiders`) walks a crowd of spiders after figures going round in
 circles, as the client does, and prints what they cost a frame.
 

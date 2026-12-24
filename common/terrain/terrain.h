@@ -82,6 +82,27 @@ struct Size {
   float spread = 0.0f;
 };
 
+/// See Canyons in common/content/world.proto.
+struct Canyons {
+  struct Way {
+    float half = 0.0f;
+    std::vector<Place> through;
+  };
+  struct Court {
+    Place middle;
+    float radius = 0.0f;
+    bool even = false;
+  };
+  float floor = 0.0f;
+  float top = 0.0f;
+  float cliff = 0.0f;
+  float ragged = 0.0f;
+  std::vector<Way> ways;
+  std::vector<Court> courts;
+
+  bool empty() const { return ways.empty() && courts.empty(); }
+};
+
 /// See Lake in common/content/world.proto.
 struct Lake {
   float across = 0.0f;
@@ -412,6 +433,7 @@ struct IslandShape {
   std::vector<Fall> falls;
   std::vector<SkyIsland> sky_islands;
   Crag crag;
+  Canyons canyons;
   std::vector<Pad> pads;
   Crossing crossing;
   /// Floors and walls above the ground, a plan for each structure. The castle's
@@ -666,6 +688,11 @@ class Terrain {
   /// Meters to the crag's edge, negative on top. Infinity without a crag.
   float FromCrag(float x, float z) const;
 
+  /// Meters into the rock beside the canyons, negative on their floor and
+  /// without canyons.
+  float FromCanyons(float x, float z) const;
+
+  /// On a cliff of the crag, or on the rock around the canyons.
   bool OnTheCliff(float x, float z) const;
   bool InABuilding(float x, float z) const;
   bool AtATerminal(float x, float z) const {

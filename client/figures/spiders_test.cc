@@ -116,7 +116,7 @@ TEST(Spiders, DrawsEachLimbBetweenItsEnds) {
   const std::vector<SpiderPart> parts = spiders.Parts(figure);
   int limbs = 0;
   for (std::size_t i = 0; i + 2 < parts.size(); ++i) {
-    if (parts[i].ball) continue;
+    if (parts[i].shape != SpiderPart::Shape::kLimb) continue;
     ++limbs;
     const Matrix& m = parts[i].transform;
     const Vector3 from = Vector3Transform({0, 0, 0}, m);

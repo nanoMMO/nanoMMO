@@ -20,7 +20,7 @@ in [The world boss](gameplay.md#the-world-boss).
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](gameplay.md#jumping-over-a-blow)) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
-| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md)), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
+| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), with `bones` for its skeleton alone), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows, below |
 | `phases` | both | The stages of a boss, below |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
@@ -249,7 +249,7 @@ The skeleton's body starts with its pieces.
 | | `RightClaw` | 30% | |
 
 The kinds drawn with a body share its pieces, which gives the skeleton's to the Ash Skeleton, the
-Crypt Skeleton, the Bone Colossus, the Warden of Mars and the Guardian at their own heights. A piece
+Crypt Skeleton and the Bone Colossus at their own heights. A piece
 stays clear of what the kind fights with, which is why the skeleton keeps its sword arm, the hound
 its jaw and the scorpion its tail.
 

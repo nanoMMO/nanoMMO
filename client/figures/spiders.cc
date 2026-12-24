@@ -4,6 +4,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <map>
 #include <numbers>
 #include <vector>
@@ -11,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/figures/idles.h"
+#include "client/figures/skull.h"
 
 namespace nanommo {
 
@@ -517,14 +519,128 @@ void AddLimb(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
   const Vector3 other = Vector3CrossProduct(side, axis);
   const Vector3 a = Vector3Scale(side, radius);
   const Vector3 c = Vector3Scale(other, radius);
-  parts.push_back(
-      {.transform = Columns(a, span, c, from), .ball = false, .color = color});
+  parts.push_back({.transform = Columns(a, span, c, from),
+                   .shape = SpiderPart::Shape::kLimb,
+                   .color = color});
   for (const Vector3 end : {from, to}) {
     AddBall(parts, end, a, Vector3Scale(axis, radius), c, color);
   }
 }
 
+// With a knuckle at each end.
+void AddBoneLimb(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
+                 float knuckle, float thin, float far_knuckle, Color color) {
+  const std::size_t first = parts.size();
+  AddLimb(parts, from, to, thin, color);
+  const auto grow = [&parts](std::size_t ball, float times) {
+    Matrix& m = parts[ball].transform;
+    for (float* share :
+         {&m.m0, &m.m1, &m.m2, &m.m4, &m.m5, &m.m6, &m.m8, &m.m9, &m.m10}) {
+      *share *= times;
+    }
+  };
+  grow(first + 1, knuckle / thin);
+  grow(first + 2, far_knuckle / thin);
+}
+
+constexpr std::array<float, 3> kBone = {0.9f, 0.86f, 0.76f};
+
+// In meters from the thorax's middle, with x ahead and z up.
+//
+//        .-+-+-+-.        kSpine, a tail that arches over the ribs
+//      +'  | | |  '+
+//  O--+    ) ) )    \     the skull, the plate that the legs are on, 6 pairs
+//  skull   ribs    tip    of ribs around the heart
+constexpr std::array<Vector3, 10> kSpine = {{{0.085f, 0.0f, 0.03f},
+                                             {0.045f, 0.0f, 0.032f},
+                                             {0.0f, 0.0f, 0.035f},
+                                             {-0.045f, 0.0f, 0.045f},
+                                             {-0.09f, 0.0f, 0.066f},
+                                             {-0.135f, 0.0f, 0.085f},
+                                             {-0.18f, 0.0f, 0.09f},
+                                             {-0.225f, 0.0f, 0.078f},
+                                             {-0.265f, 0.0f, 0.048f},
+                                             {-0.295f, 0.0f, 0.005f}}};
+constexpr Vector3 kHeartAt = {-0.165f, 0.0f, 0.005f};
+constexpr float kHeart = 0.026f;
+constexpr Vector3 kSkullAt = {0.125f, 0.0f, 0.045f};
+constexpr float kSkull = 0.062f;
+
+void AddSkeleton(std::vector<SpiderPart>& parts, const Frame& f, Color bone,
+                 Color heart) {
+  const float scale = f.scale;
+  for (std::size_t k = 0; k < kSpine.size(); ++k) {
+    const float size = k == 0 || k + 1 == kSpine.size() ? 0.009f : 0.0135f;
+    AddBall(parts, Into(f, kSpine[k]), Vector3Scale(f.ahead, size * scale),
+            Vector3Scale(f.left, 1.25f * size * scale),
+            Vector3Scale(f.up, size * scale), bone);
+    if (k + 1 < kSpine.size()) {
+      AddLimb(parts, Into(f, kSpine[k]), Into(f, kSpine[k + 1]), 0.006f * scale,
+              bone);
+    }
+    // The spines on its back lean to the rear.
+    const float tall = k < 2 ? 0.02f : 0.042f;
+    AddLimb(parts, Into(f, kSpine[k]),
+            Into(f, Vector3Add(kSpine[k], {-0.5f * tall, 0.0f, tall})),
+            0.0042f * scale, bone);
+  }
+  // From hip to hip, across the body.
+  for (int leg = 0; leg < kLegs / 2; ++leg) {
+    const Mount& left = kMounts[leg];
+    const Mount& right = kMounts[leg + kLegs / 2];
+    const Vector3 middle{0.8f * left.x, 0.0f, 0.03f};
+    AddLimb(parts, Into(f, middle), Into(f, {left.x, left.y, 0.0f}),
+            0.0085f * scale, bone);
+    AddLimb(parts, Into(f, middle), Into(f, {right.x, right.y, 0.0f}),
+            0.0085f * scale, bone);
+  }
+  constexpr std::array<float, 6> kWide = {0.058f, 0.076f, 0.086f,
+                                          0.084f, 0.07f,  0.048f};
+  for (std::size_t k = 0; k < kWide.size(); ++k) {
+    const Vector3 root = kSpine[k + 3];
+    const float wide = kWide[k];
+    const float deep = 1.5f * wide;
+    for (const float side : {1.0f, -1.0f}) {
+      // Down and round to the front, open below.
+      const auto on = [&](float turn) {
+        return Vector3{root.x + 0.03f * std::sin(0.5f * turn),
+                       side * wide * std::sin(turn),
+                       root.z - 0.5f * deep * (1.0f - std::cos(turn))};
+      };
+      constexpr int kBends = 5;
+      constexpr float kRound = 0.84f * kPi;
+      for (int bend = 0; bend < kBends; ++bend) {
+        const float share = static_cast<float>(bend) / kBends;
+        AddLimb(parts, Into(f, on(kRound * share)),
+                Into(f, on(kRound * (share + 1.0f / kBends))),
+                (0.0075f - 0.0035f * share) * scale, bone);
+      }
+    }
+  }
+  const float beat = kHeart * scale;
+  AddBall(parts, Into(f, kHeartAt), Vector3Scale(f.ahead, beat),
+          Vector3Scale(f.left, beat), Vector3Scale(f.up, beat), heart);
+  parts.back().glow = 0.75f;
+  const float skull = kSkull * scale;
+  AddBall(parts, Into(f, kSkullAt), Vector3Scale(f.left, skull),
+          Vector3Scale(f.up, skull), Vector3Scale(f.ahead, skull), bone);
+  parts.back().shape = SpiderPart::Shape::kSkull;
+}
+
 }  // namespace
+
+Triangles SkullFaces() {
+  const std::vector<SkinCorner>& corners = CarvedSkull();
+  Triangles skull;
+  for (std::size_t k = 0; k + 2 < corners.size(); k += 3) {
+    const SkinCorner& a = corners[k];
+    const SkinCorner& b = corners[k + 1];
+    const SkinCorner& c = corners[k + 2];
+    skull.Add({a.at, b.at, c.at}, {a.normal, b.normal, c.normal},
+              {a.color, b.color, c.color});
+  }
+  return skull;
+}
 
 void Spiders::Update(const std::vector<Figure>& figures, float seconds,
                      const Terrain* terrain) {
@@ -568,11 +684,19 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
             Vector3Scale(f.left, size.y * f.scale),
             Vector3Scale(f.up, size.z * f.scale), Shade(rgb, tint));
   };
-  ellipsoid({}, kThorax, kThoraxColor);
-  ellipsoid(kAbdomenAt, kAbdomen, kAbdomenColor);
-  for (const float side : {1.0f, -1.0f}) {
-    ellipsoid({kEyeAt.x, side * kEyeAt.y, kEyeAt.z}, {kEye, kEye, kEye},
-              kEyeColor);
+  // Stained with a faction's color, not dyed.
+  const bool held = figure.faction_color.a > 0;
+  const Color bone = Shade(kBone, held ? ColorLerp(WHITE, tint, 0.4f) : tint);
+  if (figure.bones) {
+    constexpr Color kEmber{255, 122, 40, 255};
+    AddSkeleton(parts, f, bone, held ? figure.faction_color : kEmber);
+  } else {
+    ellipsoid({}, kThorax, kThoraxColor);
+    ellipsoid(kAbdomenAt, kAbdomen, kAbdomenColor);
+    for (const float side : {1.0f, -1.0f}) {
+      ellipsoid({kEyeAt.x, side * kEyeAt.y, kEyeAt.z}, {kEye, kEye, kEye},
+                kEyeColor);
+    }
   }
   for (int leg = 0; leg < kLegs; ++leg) {
     const Mount& m = kMounts[leg];
@@ -590,6 +714,13 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
     const Bent bent = Reach(to, m.angle);
     const Vector3 knee = Vector3Add(hip, Turned(f, bent.knee));
     const Vector3 foot = Vector3Add(hip, Turned(f, bent.foot));
+    if (figure.bones) {
+      AddBoneLimb(parts, hip, knee, 0.016f * f.scale, 0.0085f * f.scale,
+                  0.017f * f.scale, bone);
+      AddBoneLimb(parts, knee, foot, 0.013f * f.scale, 0.0065f * f.scale,
+                  kTibiaRadius * f.scale, bone);
+      continue;
+    }
     const float coxa = kCoxa * f.scale;
     AddBall(parts, hip, Vector3Scale(f.ahead, coxa), Vector3Scale(f.left, coxa),
             Vector3Scale(f.up, coxa), Shade(kCoxaColor, tint));
