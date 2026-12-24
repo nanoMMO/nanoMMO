@@ -220,6 +220,22 @@ void AddCloud(std::vector<Face>& faces, Dice& dice, Vector3 centre,
 
 enum class Habit { kForked, kSpreading, kTall };
 
+Habit HabitOf(float roll) {
+  return roll < 0.5f    ? Habit::kForked
+         : roll < 0.78f ? Habit::kSpreading
+                        : Habit::kTall;
+}
+
+const Leaves& LeavesOf(float roll) {
+  for (const Leaves& kind : kLeaves) {
+    if (roll < kind.share) {
+      return kind;
+    }
+    roll -= kind.share;
+  }
+  return kLeaves.back();
+}
+
 struct Tip {
   Vector3 at;
   float size;
@@ -230,32 +246,16 @@ float Taper(float up) {
   return 1.0f - 0.62f * std::pow(std::clamp(up, 0.0f, 1.0f), 0.9f);
 }
 
-}  // namespace
+// In the units of the model until StandUp().
+struct Trunk {
+  std::vector<Vector3> path;
+  // Radius of the foot.
+  float base = 0.0f;
+  float turn = 0.0f;
+};
 
-GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
-                   float clear) {
-  Dice dice(seed);
-  std::vector<Face> faces;
-  const Vector3 up{0.0f, 1.0f, 0.0f};
-  // 0 for a tree of the usual size, up to 1 for the tallest giants.
-  const float big = std::clamp((metres - 7.0f) / 23.0f, 0.0f, 1.0f);
-
-  const float habit_roll = dice.Between(0.0f, 1.0f);
-  const Habit habit = habit_roll < 0.5f    ? Habit::kForked
-                      : habit_roll < 0.78f ? Habit::kSpreading
-                                           : Habit::kTall;
-  float leaves_roll = dice.Between(0.0f, 1.0f);
-  const Leaves* leaves = &kLeaves.back();
-  for (const Leaves& kind : kLeaves) {
-    if (leaves_roll < kind.share) {
-      leaves = &kind;
-      break;
-    }
-    leaves_roll -= kind.share;
-  }
-  int cloud = static_cast<int>(dice.Between(0.0f, 3.0f));
-  const auto next_color = [&] { return leaves->colors[cloud++ % 3]; };
-
+// `big` is 0 for a tree of the usual size, up to 1 for the tallest giants.
+Trunk GrowTrunk(uint32_t seed, Dice& dice, Habit habit, float big) {
   const float lean_way = dice.Between(0.0f, kTurn);
   const Vector3 lean =
       Vector3Scale({std::cos(lean_way), 0.0f, std::sin(lean_way)},
@@ -277,11 +277,11 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
   const Vector3 lean_out = Vector3Normalize({lean.x + 1e-6f, 0.0f, lean.z});
   constexpr std::array<float, 9> kUp = {0.0f,  0.04f, 0.12f, 0.25f, 0.4f,
                                         0.55f, 0.7f,  0.85f, 1.0f};
-  std::vector<Vector3> trunk;
+  std::vector<Vector3> path;
   for (std::size_t k = 0; k < kUp.size(); ++k) {
     const float t = kUp[k];
     if (k < 2) {
-      trunk.push_back({0.0f, height * t, 0.0f});
+      path.push_back({0.0f, height * t, 0.0f});
       continue;
     }
     const float wobble = wobbles[0] * std::sin(PI * std::min(t * 1.5f, 1.0f)) +
@@ -291,135 +291,177 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
     at = Vector3Add(at, Vector3Scale(kink_out, bend * kink * std::sin(PI * t)));
     const float out = 1.0f - std::pow(1.0f - t, 4.0f);
     at = Vector3Add(at, Vector3Scale(lean_out, bend * foot * out));
-    trunk.push_back(at);
+    path.push_back(at);
   }
   const float base = dice.Between(0.034f, 0.046f) + 0.012f * big;
-  const float trunk_turn = dice.Between(0.0f, kTurn);
-  const Vector3 top = trunk.back();
+  return {
+      .path = std::move(path), .base = base, .turn = dice.Between(0.0f, kTurn)};
+}
 
-  // In the units of the model until it's stood up. Boughs start far enough
-  // along for the moss of the trunk's foot to stay off them.
-  constexpr float kOff = 12.0f;
-  Wood bark{.color = kind.has_trunk() ? ColorOf(kind.trunk(), kBark.a) : kBark,
-            .rind = RindOf(kind.bark(), Rind::kGrooved)};
-  const auto wood_of = [&](float thick) {
-    bark.grooves = GroovesOf(thick * metres);
-    bark.from += kOff / metres;
-    return bark;
-  };
-  std::vector<Tip> tips;
-  float way = dice.Between(0.0f, kTurn);
+// Adds the limbs of a tree to its trunk, one after another round it, and keeps
+// where they end for the leaves.
+class Crown {
+ public:
+  Crown(Dice& dice, const Trunk& trunk, const Wood& bark, float metres,
+        std::vector<Face>& faces)
+      : dice_(dice),
+        trunk_(trunk),
+        bark_(bark),
+        metres_(metres),
+        faces_(faces),
+        way_(dice.Between(0.0f, kTurn)) {}
+
   // t is the share of the way up, and tilt is in radians from straight up.
-  const auto bough = [&](float t, float tilt, float length, float curl,
-                         float tip, float twig_chance) {
-    const Vector3 out{std::cos(way), 0.0f, std::sin(way)};
-    const Vector3 setting = Vector3Add(Vector3Scale(up, std::cos(tilt)),
+  void Bough(float t, float tilt, float length, float curl, float tip,
+             float twig_chance) {
+    const Vector3 out{std::cos(way_), 0.0f, std::sin(way_)};
+    const Vector3 setting = Vector3Add(Vector3Scale(kUp, std::cos(tilt)),
                                        Vector3Scale(out, std::sin(tilt)));
     const std::vector<Vector3> path =
-        Grow(Along(trunk, t), setting, up, curl, length, 4);
-    const float thick = base * Taper(t) * dice.Between(0.5f, 0.62f);
+        Grow(Along(trunk_.path, t), setting, kUp, curl, length, 4);
+    const float thick = trunk_.base * Taper(t) * dice_.Between(0.5f, 0.62f);
     const std::vector<float> radii = {thick, thick * 0.78f, thick * 0.6f,
                                       thick * 0.45f, thick * 0.32f};
-    AddLimb(faces, path, radii, dice.Between(0.0f, kTurn), kBoughSides,
-            wood_of(thick));
-    tips.push_back({path.back(), tip});
-    if (dice.Between(0.0f, 1.0f) < twig_chance) {
-      const float fork = dice.Between(0.4f, 0.62f);
+    AddLimb(faces_, path, radii, dice_.Between(0.0f, kTurn), kBoughSides,
+            WoodOf(thick));
+    tips_.push_back({path.back(), tip});
+    if (dice_.Between(0.0f, 1.0f) < twig_chance) {
+      const float fork = dice_.Between(0.4f, 0.62f);
       const Vector3 from = Along(path, fork);
       const Vector3 heading =
           Vector3Normalize(Vector3Subtract(Along(path, fork + 0.1f), from));
-      const float side = dice.Between(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
-      const Vector3 across = Vector3CrossProduct(heading, up);
+      const float side = dice_.Between(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
+      const Vector3 across = Vector3CrossProduct(heading, kUp);
       const Vector3 twig_way =
-          Vector3Add(Vector3Add(heading, Vector3Scale(up, 0.9f)),
-                     Vector3Scale(across, side * dice.Between(0.5f, 0.9f)));
-      const std::vector<Vector3> twig =
-          Grow(from, twig_way, up, 0.3f, length * dice.Between(0.38f, 0.5f), 2);
+          Vector3Add(Vector3Add(heading, Vector3Scale(kUp, 0.9f)),
+                     Vector3Scale(across, side * dice_.Between(0.5f, 0.9f)));
+      const std::vector<Vector3> twig = Grow(
+          from, twig_way, kUp, 0.3f, length * dice_.Between(0.38f, 0.5f), 2);
       const float twig_thick = thick * (1.0f - 0.55f * fork) * 0.62f;
-      AddLimb(faces, twig, {twig_thick, twig_thick * 0.65f, twig_thick * 0.35f},
-              dice.Between(0.0f, kTurn), kTwigSides, wood_of(twig_thick));
-      tips.push_back({twig.back(), tip * dice.Between(0.62f, 0.78f)});
+      AddLimb(faces_, twig,
+              {twig_thick, twig_thick * 0.65f, twig_thick * 0.35f},
+              dice_.Between(0.0f, kTurn), kTwigSides, WoodOf(twig_thick));
+      tips_.push_back({twig.back(), tip * dice_.Between(0.62f, 0.78f)});
     }
-    way += dice.Between(1.7f, 2.6f);
-  };
-  const auto leader = [&](float tilt, float length, float tip) {
-    const Vector3 out{std::cos(way), 0.0f, std::sin(way)};
-    const Vector3 setting = Vector3Add(Vector3Scale(up, std::cos(tilt)),
-                                       Vector3Scale(out, std::sin(tilt)));
-    const std::vector<Vector3> path = Grow(top, setting, up, 0.35f, length, 3);
-    const float thick = base * Taper(1.0f) * dice.Between(0.78f, 0.9f);
-    AddLimb(faces, path, {thick, thick * 0.72f, thick * 0.48f, thick * 0.28f},
-            dice.Between(0.0f, kTurn), kBoughSides, wood_of(thick));
-    tips.push_back({path.back(), tip});
-  };
+    way_ += dice_.Between(1.7f, 2.6f);
+  }
 
+  // Goes on from the top of the trunk.
+  void Leader(float tilt, float length, float tip) {
+    const Vector3 out{std::cos(way_), 0.0f, std::sin(way_)};
+    const Vector3 setting = Vector3Add(Vector3Scale(kUp, std::cos(tilt)),
+                                       Vector3Scale(out, std::sin(tilt)));
+    const std::vector<Vector3> path =
+        Grow(trunk_.path.back(), setting, kUp, 0.35f, length, 3);
+    const float thick = trunk_.base * Taper(1.0f) * dice_.Between(0.78f, 0.9f);
+    AddLimb(faces_, path, {thick, thick * 0.72f, thick * 0.48f, thick * 0.28f},
+            dice_.Between(0.0f, kTurn), kBoughSides, WoodOf(thick));
+    tips_.push_back({path.back(), tip});
+  }
+
+  void Turn(float by) { way_ += by; }
+
+  const std::vector<Tip>& tips() const { return tips_; }
+
+ private:
+  static constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
+
+  // Limbs start far enough along the bark for the moss of the trunk's foot to
+  // stay off them.
+  const Wood& WoodOf(float thick) {
+    constexpr float kOff = 12.0f;
+    bark_.grooves = GroovesOf(thick * metres_);
+    bark_.from += kOff / metres_;
+    return bark_;
+  }
+
+  Dice& dice_;
+  const Trunk& trunk_;
+  Wood bark_;
+  float metres_;
+  std::vector<Face>& faces_;
+  float way_;
+  std::vector<Tip> tips_;
+};
+
+void GrowCrown(Crown& crown, Dice& dice, Habit habit, float big) {
   const int more = static_cast<int>(std::lround(3.0f * big));
   const float leafy = 1.0f - 0.3f * big;
   switch (habit) {
     case Habit::kForked: {
       const int leaders = dice.Between(0.0f, 1.0f) < 0.65f ? 2 : 3;
       for (int k = 0; k < leaders; ++k) {
-        leader(dice.Between(0.32f, 0.6f), dice.Between(0.16f, 0.24f),
-               dice.Between(0.14f, 0.18f) * leafy);
-        way += kTurn / static_cast<float>(leaders) + dice.Between(-0.4f, 0.4f) -
-               dice.Between(1.7f, 2.6f) * 0.0f;
+        crown.Leader(dice.Between(0.32f, 0.6f), dice.Between(0.16f, 0.24f),
+                     dice.Between(0.14f, 0.18f) * leafy);
+        crown.Turn(kTurn / static_cast<float>(leaders) +
+                   dice.Between(-0.4f, 0.4f) - dice.Between(1.7f, 2.6f) * 0.0f);
       }
       const int boughs = (dice.Between(0.0f, 1.0f) < 0.6f ? 1 : 2) + more;
       for (int k = 0; k < boughs; ++k) {
-        bough(dice.Between(0.38f, 0.7f), dice.Between(0.9f, 1.15f),
-              dice.Between(0.22f, 0.3f), 0.55f,
-              dice.Between(0.11f, 0.14f) * leafy, 0.8f);
+        crown.Bough(dice.Between(0.38f, 0.7f), dice.Between(0.9f, 1.15f),
+                    dice.Between(0.22f, 0.3f), 0.55f,
+                    dice.Between(0.11f, 0.14f) * leafy, 0.8f);
       }
       break;
     }
     case Habit::kSpreading: {
-      leader(dice.Between(0.0f, 0.2f), dice.Between(0.08f, 0.12f),
-             dice.Between(0.15f, 0.19f) * leafy);
+      crown.Leader(dice.Between(0.0f, 0.2f), dice.Between(0.08f, 0.12f),
+                   dice.Between(0.15f, 0.19f) * leafy);
       const int boughs = (dice.Between(0.0f, 1.0f) < 0.5f ? 3 : 4) + more;
       for (int k = 0; k < boughs; ++k) {
-        bough(dice.Between(0.6f, 0.95f), dice.Between(0.95f, 1.2f),
-              dice.Between(0.26f, 0.34f), 0.6f,
-              dice.Between(0.13f, 0.17f) * leafy, 0.55f);
+        crown.Bough(dice.Between(0.6f, 0.95f), dice.Between(0.95f, 1.2f),
+                    dice.Between(0.26f, 0.34f), 0.6f,
+                    dice.Between(0.13f, 0.17f) * leafy, 0.55f);
       }
       break;
     }
     case Habit::kTall: {
       const int leaders = dice.Between(0.0f, 1.0f) < 0.5f ? 2 : 3;
       for (int k = 0; k < leaders; ++k) {
-        leader(dice.Between(0.2f, 0.38f), dice.Between(0.13f, 0.18f),
-               dice.Between(0.13f, 0.16f) * leafy);
-        way += kTurn / static_cast<float>(leaders) + dice.Between(-0.4f, 0.4f);
+        crown.Leader(dice.Between(0.2f, 0.38f), dice.Between(0.13f, 0.18f),
+                     dice.Between(0.13f, 0.16f) * leafy);
+        crown.Turn(kTurn / static_cast<float>(leaders) +
+                   dice.Between(-0.4f, 0.4f));
       }
       for (int k = 0; k < 1 + more; ++k) {
-        bough(dice.Between(0.72f, 0.88f), dice.Between(0.85f, 1.05f),
-              dice.Between(0.16f, 0.22f), 0.5f,
-              dice.Between(0.1f, 0.13f) * leafy, 0.5f);
+        crown.Bough(dice.Between(0.72f, 0.88f), dice.Between(0.85f, 1.05f),
+                    dice.Between(0.16f, 0.22f), 0.5f,
+                    dice.Between(0.1f, 0.13f) * leafy, 0.5f);
       }
       break;
     }
   }
-  for (const Tip& tip : tips) {
-    AddCloud(faces, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
-             tip.size, next_color());
-  }
+}
 
+// Takes a tree from the units it grew in to a meter tall on y = 0.
+struct Standing {
   float lowest = 0.0f;
-  float tallest = top.y;
+  float span = 1.0f;
+  float scale = 1.0f;
+  float grow = 1.0f;
+  float lift = 0.0f;
+
+  Vector3 Stand(Vector3 at) const {
+    return {at.x / span, (at.y - lowest) / span, at.z / span};
+  }
+};
+
+// Under `clear`, a tree grows up to twice its size, and then a bare trunk.
+Standing StandUp(std::vector<Face>& faces, const Trunk& trunk, float metres,
+                 float clear) {
+  float lowest = 0.0f;
+  float tallest = trunk.path.back().y;
   for (const Face& face : faces) {
     lowest = std::min({lowest, face.a.y, face.b.y, face.c.y});
     tallest = std::max({tallest, face.a.y, face.b.y, face.c.y});
   }
-  const float span = tallest - lowest;
-  const float scale = 1.0f / span;
-  const auto stand = [&](Vector3 at) {
-    return Vector3{at.x / span, (at.y - lowest) / span, at.z / span};
-  };
-  // Under `clear`, a tree grows up to twice its size, and then a bare trunk.
+  Standing tree{.lowest = lowest, .span = tallest - lowest};
+  tree.scale = 1.0f / tree.span;
   float lowest_leaves = 1.0f;
   for (Face& face : faces) {
-    face = {.a = stand(face.a),
-            .b = stand(face.b),
-            .c = stand(face.c),
+    face = {.a = tree.Stand(face.a),
+            .b = tree.Stand(face.b),
+            .c = tree.Stand(face.c),
             .color = face.color,
             .grain = face.grain};
     if (face.color.a != kBark.a) {
@@ -427,21 +469,25 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
     }
   }
   const float wanted = clear / (kStretch * metres);
-  const float grow =
-      std::clamp(1.0f + 0.8f * (wanted - lowest_leaves), 1.0f, 2.0f);
-  const float lift = std::max(0.0f, wanted - grow * lowest_leaves);
+  tree.grow = std::clamp(1.0f + 0.8f * (wanted - lowest_leaves), 1.0f, 2.0f);
+  tree.lift = std::max(0.0f, wanted - tree.grow * lowest_leaves);
   for (Face& face : faces) {
     for (Vector3* at : {&face.a, &face.b, &face.c}) {
-      *at = Vector3Scale(*at, grow);
-      at->y += lift;
+      *at = Vector3Scale(*at, tree.grow);
+      at->y += tree.lift;
     }
     for (Vector2& at : face.grain) {
-      at.y *= scale * grow * metres;
+      at.y *= tree.scale * tree.grow * metres;
     }
   }
+  return tree;
+}
 
+// Puts the trunk and its roots before the other faces.
+Butt AddTrunk(std::vector<Face>& faces, uint32_t seed, const Trunk& trunk,
+              const Standing& tree, Wood bark, float metres) {
   // The foot's sizes are in meters, and the model is a meter tall.
-  const float girth = base * scale * grow;
+  const float girth = trunk.base * tree.scale * tree.grow;
   const Butt butt =
       BroadleafButt(seed, girth * metres,
                     Terrain::TrunkReach({.scale = metres / kTreeHeight}));
@@ -453,14 +499,14 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
   }
   const float flared = stem.back().y + 0.8f * butt.girth / tall;
   for (const float share : {0.5f, 0.8f}) {
-    if (lift * share > flared) {
-      stem.push_back({0.0f, lift * share, 0.0f});
+    if (tree.lift * share > flared) {
+      stem.push_back({0.0f, tree.lift * share, 0.0f});
     }
   }
-  for (const Vector3& at : trunk) {
-    const Vector3 placed = Vector3Scale(stand(at), grow);
-    if (placed.y + lift > flared) {
-      stem.push_back({placed.x, placed.y + lift, placed.z});
+  for (const Vector3& at : trunk.path) {
+    const Vector3 placed = Vector3Scale(tree.Stand(at), tree.grow);
+    if (placed.y + tree.lift > flared) {
+      stem.push_back({placed.x, placed.y + tree.lift, placed.z});
     }
   }
   const float stem_top = stem.back().y;
@@ -473,7 +519,7 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
   std::vector<Face> wood;
   bark.grooves = GroovesOf(butt.girth);
   bark.from = -kSunk / tall;
-  AddLimb(wood, stem, radii, trunk_turn, kTrunkSides, bark);
+  AddLimb(wood, stem, radii, trunk.turn, kTrunkSides, bark);
   for (Face& face : wood) {
     for (Vector2& at : face.grain) {
       at.y *= tall;
@@ -487,6 +533,33 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
     }
   }
   faces.insert(faces.begin(), wood.begin(), wood.end());
+  return butt;
+}
+
+}  // namespace
+
+GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
+                   float clear) {
+  Dice dice(seed);
+  std::vector<Face> faces;
+  const float big = std::clamp((metres - 7.0f) / 23.0f, 0.0f, 1.0f);
+  const Habit habit = HabitOf(dice.Between(0.0f, 1.0f));
+  const Leaves& leaves = LeavesOf(dice.Between(0.0f, 1.0f));
+  int cloud = static_cast<int>(dice.Between(0.0f, 3.0f));
+
+  const Trunk trunk = GrowTrunk(seed, dice, habit, big);
+  const Wood bark{
+      .color = kind.has_trunk() ? ColorOf(kind.trunk(), kBark.a) : kBark,
+      .rind = RindOf(kind.bark(), Rind::kGrooved)};
+  Crown crown(dice, trunk, bark, metres, faces);
+  GrowCrown(crown, dice, habit, big);
+  for (const Tip& tip : crown.tips()) {
+    AddCloud(faces, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
+             tip.size, leaves.colors[cloud++ % 3]);
+  }
+
+  const Standing tree = StandUp(faces, trunk, metres, clear);
+  const Butt butt = AddTrunk(faces, seed, trunk, tree, bark, metres);
   return {.faces = std::move(faces), .butt = butt};
 }
 

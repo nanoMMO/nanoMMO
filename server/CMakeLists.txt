@@ -40,7 +40,7 @@ target_link_libraries(nanommo_tracing
 )
 
 add_library(nanommo_server_core
-  world/tick.cc net/listen.cc world/copies.cc net/session.cc
+  world/tick.cc net/listen.cc world/copies.cc net/session.cc net/heartbeat.cc
   net/server.cc net/clients.cc net/held_players.cc net/guild_service.cc net/chat_service.cc net/party_service.cc
   net/campus_martius.cc net/game_masters.cc net/player_actions.cc net/updates.cc net/snapshots.cc
   telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
