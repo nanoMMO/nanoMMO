@@ -1076,13 +1076,13 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
       continue;
     }
     impacts_.emplace_back(telegraph, clock_);
-    constexpr float kNear = 30.0f;
-    if (alive->phase > 0 &&
-        std::hypot(telegraph.at.x - camera_.target.x,
-                   telegraph.at.z - camera_.target.z) < kNear) {
-      Jolt(0.8f);
-    }
     const monsters::Skill& skill = telegraph.skill;
+    constexpr float kBeside = 2.0f;
+    if (alive->phase > 0 && std::hypot(telegraph.at.x - camera_.target.x,
+                                       telegraph.at.z - camera_.target.z) <
+                                skill.size() + kBeside) {
+      Jolt(0.5f);
+    }
     const float reach =
         skill.shape() == monsters::CONE ? skill.size() / 2.0f : 0.0f;
     const Vector3 middle = {telegraph.at.x + reach * std::sin(telegraph.yaw),
@@ -2308,7 +2308,7 @@ void Renderer::Draw() const {
   const float zoom = std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
   camera.position =
       Vector3Add(camera.position, Vector3Scale(Vector3Normalize(toward), zoom));
-  const Vector3 shake = fx_->Shake(camera_.position);
+  const Vector3 shake = Vector3Scale(fx_->Shake(), heavy_blows_);
   camera.position = Vector3Add(camera.position, shake);
   camera.target = Vector3Add(camera.target, shake);
   Part(camera);

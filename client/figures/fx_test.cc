@@ -221,16 +221,20 @@ TEST_F(FxTest, KeepsABlastWhereItsFirstBlowWas) {
   EXPECT_EQ(lights[0].at.x, 4.0f);
 }
 
-TEST_F(FxTest, ShakesTheCameraByTheDistanceToTheBlast) {
+TEST_F(FxTest, ShakesTheCameraOfTheCasterAlone) {
   const std::unique_ptr<Fx> fx = Of(kBomb);
-  Figure player = Casting(1, 0.21f);
-  player.target = 7;
-  const Figure wolf = {
-      .id = 7, .monster = true, .position = {60.0f, 0.0f, 0.0f}};
-  fx->Update({player, wolf}, 0.0f);
+  Figure caster = Casting(1, 0.21f);
+  fx->Update({caster}, 0.0f);
+  EXPECT_EQ(Vector3Length(fx->Shake()), 0.0f);
 
-  EXPECT_EQ(Vector3Length(fx->Shake({0.0f, 0.0f, 0.0f})), 0.0f);
-  EXPECT_GT(Vector3Length(fx->Shake({60.0f, 0.0f, 0.0f})), 0.0f);
+  caster.you = true;
+  fx->Update({caster}, 0.0f);
+  const float alone = Vector3Length(fx->Shake());
+  EXPECT_GT(alone, 0.0f);
+  EXPECT_LT(alone, 0.2f);
+
+  fx->Update({caster, Casting(2, 0.21f), Casting(3, 0.21f)}, 0.0f);
+  EXPECT_FLOAT_EQ(Vector3Length(fx->Shake()), alone);
 }
 
 TEST_F(FxTest, LightsTheGroundByAFewOfTheCastsInACrowd) {

@@ -28,7 +28,7 @@ out vec4 finalColor;
 // As a share of the frame, the most the heat moves it.
 const float kBend = 0.004;
 // A blow's wave moves it further, and doesn't rise as the heat does.
-const float kBlow = 0.03;
+const float kBlow = 0.015;
 // As a share of the frame, how far a jolt splits red and blue.
 const float kSplit = 0.014;
 

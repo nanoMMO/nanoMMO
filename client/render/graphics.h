@@ -38,7 +38,8 @@ struct GraphicsSettings {
   GrassDetail grass = GrassDetail::kHigh;
 #endif
 
-  /// Strength of the vignette and chromatic aberration of heavy hits, [0, 1].
+  /// Strength of the vignette, chromatic aberration and camera shake of heavy
+  /// hits, [0, 1].
   float heavy_blows = 1.0f;
 
   /// Index into Styles(). The default is Woodblock print.

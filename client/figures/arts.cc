@@ -497,7 +497,7 @@ void DrawShock(const Moment& m, Canvas& canvas) {
         .side = Vector3Add(Vector3Scale(way, 0.45f), {0.0f, 0.32f, 0.0f}),
         .along = 0.0f,
         .color = {byte(seen.x), byte(seen.y), 0,
-                  static_cast<unsigned char>(255.0f * left * left)}};
+                  static_cast<unsigned char>(255.0f * left * left * m.many)}};
   }
   canvas.strokes.Use({.style = Strokes::Style::kBend});
   canvas.strokes.Strip(ribs);

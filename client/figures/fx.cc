@@ -673,28 +673,32 @@ void Fx::Lights(const Camera3D& camera, const Terrain& terrain,
   }
 }
 
-Vector3 Fx::Shake(Vector3 camera) const {
-  Vector3 shake{0.0f, 0.0f, 0.0f};
+Vector3 Fx::Shake() const {
+  // Meters per `size`, which also sets how heavy the blow sounds.
+  constexpr float kMeters = 0.2f;
+  float strongest = 0.0f;
+  float at = 0.0f;
   for (const auto& [id, cast] : casts_) {
+    if (!cast.figure.you) {
+      continue;
+    }
     for (const skills::Fx& fx : skills_.at(cast.figure.to_skill).look().fx()) {
       const float age = cast.clock - static_cast<float>(fx.from_ms()) / 1000.0f;
       const float span = static_cast<float>(fx.for_ms()) / 1000.0f;
       if (fx.kind() != skills::Fx::SHAKE || age < 0.0f || age > span) {
         continue;
       }
-      const Vector3 from = fx.at() == skills::Fx::TARGET && cast.target
-                               ? *cast.target
-                               : cast.figure.position;
-      const float near = std::clamp(
-          1.0f - (Vector3Distance(camera, from) - 15.0f) / 25.0f, 0.0f, 1.0f);
-      const float size = fx.size() * std::pow(1.0f - age / span, 2.0f) * near;
-      shake =
-          Vector3Add(shake, Vector3{size * std::sin(age * 71.0f),
-                                    0.6f * size * std::sin(age * 53.0f + 1.3f),
-                                    size * std::sin(age * 67.0f + 2.1f)});
+      const float size =
+          kMeters * fx.size() * std::pow(1.0f - age / span, 2.0f);
+      if (size > strongest) {
+        strongest = size;
+        at = age;
+      }
     }
   }
-  return shake;
+  return {strongest * std::sin(at * 71.0f),
+          0.6f * strongest * std::sin(at * 53.0f + 1.3f),
+          strongest * std::sin(at * 67.0f + 2.1f)};
 }
 
 std::optional<Fx::Impact> Fx::Flash() const {

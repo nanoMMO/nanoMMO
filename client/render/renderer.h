@@ -169,6 +169,7 @@ class Renderer {
   void set_poses(Poses poses);
   /// Index into Styles().
   void set_style(int style) { style_ = style; }
+  void set_heavy_blows(float share) { heavy_blows_ = share; }
 
   /// Parts of the scene that Draw() can skip, for profiling and debugging.
   struct Parts {
@@ -471,6 +472,7 @@ class Renderer {
   float clear_ = 1.0f;
   unsigned int heat_ = 0;
   float clock_ = 0.0f;
+  float heavy_blows_ = 1.0f;
   float jolt_ = 0.0f;
   float jolted_at_ = -10.0f;
   mutable Work work_;

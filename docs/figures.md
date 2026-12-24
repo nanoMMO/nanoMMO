@@ -430,7 +430,7 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 
 | Kind in `fx` | What it does besides its [sound](sound.md#sound-effects) |
 |---|---|
-| `SHAKE` | camera shake for players within 15 m of the caster or the target, by its place, fading out to 40 m |
+| `SHAKE` | the caster's camera shakes by 0.2 m per `size`, fading out over `for_ms`. Of several casts at once the strongest counts |
 | `ZOOM` | the caster's camera in by `size` metres and back, stopping short of what it looks at |
 | `SPLASH` | a ring spreading `size` metres over the water and `count` drops thrown up that fall back, for a line landing and a fish biting |
 

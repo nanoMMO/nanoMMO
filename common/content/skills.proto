@@ -164,7 +164,8 @@ message Fx {
     RING = 2;
     SPARKS = 3;
     MOTES = 4;
-    // Camera shake with an amplitude of `size` meters.
+    // Shakes the caster's camera by 0.2 m per `size`, which also sets how heavy
+    // the blow sounds.
     SHAKE = 5;
     SHARDS = 6;
     // Spikes from the ground, up to `size` from the center.

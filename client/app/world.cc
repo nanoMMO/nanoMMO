@@ -329,8 +329,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
         you != figures.end() && you->max_health > 0) {
       const float share = static_cast<float>(event.amount()) /
                           static_cast<float>(you->max_health);
-      if (share >= 0.1f) {
-        renderer_.Jolt(std::min(0.5f + 2.0f * (share - 0.1f), 1.0f));
+      constexpr float kHeavy = 0.25f;
+      if (share >= kHeavy) {
+        renderer_.Jolt(std::min(0.4f + 1.2f * (share - kHeavy), 1.0f));
       }
     }
     if (event.kind() == protocol::EVENT_HIT) {
