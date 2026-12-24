@@ -166,6 +166,9 @@ message Part {
     SHAPE_SHEET = 4;
     // Row of feathers, described by `plumes`.
     SHAPE_PLUMES = 5;
+    // Skull with its jaw. `size` is the half width of the cranium by axis, and
+    // the joint is under it.
+    SHAPE_SKULL = 6;
   }
   Shape shape = 1;
   // Name of a joint in the rig, such as "LeftArm".

@@ -5,12 +5,12 @@
 #include <cmath>
 #include <functional>
 #include <numeric>
-#include <utility>
 #include <vector>
 
 #include <meshoptimizer.h>
 #include <raymath.h>
 
+#include "client/figures/contour.h"
 #include "client/render/spread.h"
 
 namespace nanommo {
@@ -93,51 +93,9 @@ std::vector<SkinCorner> Skin(const std::vector<Solid>& solids, float blend) {
       high = Vector3Max(high, Vector3Add(end, by));
     }
   }
-  const Vector3 size = Vector3Scale(Vector3Subtract(high, low), 1.0f / cell);
-  const int nx = static_cast<int>(size.x) + 2;
-  const int ny = static_cast<int>(size.y) + 2;
-  const int nz = static_cast<int>(size.z) + 2;
-  auto place = [&](float x, float y, float z) {
-    return Vector3Add(low, {x * cell, y * cell, z * cell});
-  };
-
-  std::vector<float> density(static_cast<std::size_t>(nx) * ny * nz);
-  Spread(nz, [&](int z) {
-    for (int y = 0; y < ny; ++y) {
-      for (int x = 0; x < nx; ++x) {
-        density[x + nx * (y + ny * z)] = Density(solids, place(x, y, z), blend);
-      }
-    }
-  });
-
-  std::vector<Vector3> points;
-  std::vector<unsigned int> faces;
-  std::vector<int> corner(density.size(), -1);
-  auto in_cell = [&](int i) {
-    if (corner[i] < 0) {
-      corner[i] = static_cast<int>(points.size());
-      const int layer = i / (nx * ny);
-      points.push_back(place(i % nx + 0.5f, i / nx % ny + 0.5f, layer + 0.5f));
-    }
-    return static_cast<unsigned int>(corner[i]);
-  };
-  const std::array<int, 3> stride = {1, nx, nx * ny};
-  for (int i = 0; i + stride[2] < std::ssize(density); ++i) {
-    const bool inside = density[i] > 1.0f;
-    for (int axis = 0; axis < 3; ++axis) {
-      if (inside == (density[i + stride[axis]] > 1.0f)) {
-        continue;
-      }
-      int u = stride[(axis + 1) % 3];
-      int v = stride[(axis + 2) % 3];
-      if (!inside) {
-        std::swap(u, v);
-      }
-      const unsigned int a = in_cell(i);
-      const unsigned int c = in_cell(i - u - v);
-      faces.insert(faces.end(), {a, in_cell(i - u), c, a, c, in_cell(i - v)});
-    }
-  }
+  auto [points, faces] =
+      ContourOf([&](Vector3 p) { return Density(solids, p, blend) - 1.0f; },
+                low, high, cell);
   Spread(static_cast<int>(points.size()),
          [&](int i) { points[i] = OntoSkin(solids, points[i], blend); });
   faces.resize(meshopt_simplify(
