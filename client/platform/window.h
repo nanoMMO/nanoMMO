@@ -32,6 +32,10 @@ class Window {
   /// Shows what was drawn since BeginDrawing() and waits for the next frame.
   void EndFrame();
 
+  /// See FrameClock, in seconds.
+  float step() const { return static_cast<float>(clock_.step()); }
+  double now() const { return clock_.now(); }
+
  private:
   Window();
 
@@ -40,8 +44,6 @@ class Window {
   rlRenderBatch batch_;
 
   FrameClock clock_;
-  /// Seconds, when the last frame ended.
-  double ended_ = 0.0;
 
   bool closing_ = false;
 };

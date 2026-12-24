@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 #ifdef __APPLE__
 #include <mach/mach.h>
@@ -12,19 +13,36 @@ namespace nanommo {
 
 namespace {
 
-// Frames per second, for a frame that is due already.
-constexpr double kFastest = 1000.0;
+// Periods. A longer frame is a pause, such as a land that loads.
+constexpr double kPause = 8.0;
 
 }  // namespace
 
-int FrameClock::TargetFor(double began) {
+FrameClock::FrameClock(double rate) : period_(1.0 / rate), step_(period_) {
+  took_.fill(period_);
+}
+
+double FrameClock::ShowAt(double ready) {
   due_ += period_;
-  if (due_ < began || due_ > began + 2.0 * period_) {
-    due_ = began + period_;
+  if (std::abs(ready - due_) > 2.0 * period_) {
+    due_ = ready;
   }
-  // Rounded up, since raylib takes whole numbers and a sleep is never short.
-  return static_cast<int>(
-      std::ceil(std::min(1.0 / std::max(due_ - began, 1e-6), kFastest)));
+  return std::max(due_, ready);
+}
+
+void FrameClock::Show(double at) {
+  const double took = at - shown_;
+  shown_ = at;
+  if (took > kPause * period_) {
+    took_.fill(period_);
+    step_ = took;
+    now_ = at;
+    return;
+  }
+  took_[next_] = took;
+  next_ = (next_ + 1) % took_.size();
+  step_ = std::accumulate(took_.begin(), took_.end(), 0.0) / kSteps;
+  now_ += step_;
 }
 
 void WakeSooner() {

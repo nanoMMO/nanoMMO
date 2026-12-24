@@ -197,7 +197,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     frame_.sent = world.sent();
     frame_.round_trip = round_trip_.milliseconds();
     frame_.behind =
-        static_cast<float>(interpolation_.Delay(GetTime()) * 1000.0);
+        static_cast<float>(interpolation_.Delay(window_.now()) * 1000.0);
     frame_.waiting = static_cast<int>(prediction_.pending());
     frame_.traffic = connection.traffic();
     if (nerd_.Add(frame_, GetTime()) && numbers_file_ != nullptr) {
@@ -207,7 +207,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   if (nerd_.server_places()) {
     DrawServerPlaces(world, renderer_.figures(), terrain, renderer_.camera());
   }
-  looks::Stir(Busy(world), GetFrameTime());
+  looks::Stir(Busy(world), window_.step());
   if (windows_.game_menu.open()) {
     DrawUnderMenu(connection, terrain);
     return;

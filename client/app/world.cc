@@ -110,13 +110,13 @@ void App::SendKeys(Link& connection) {
   sent_.set_target_player(target_player_);
   sent_.set_talks_to(windows_.TalksTo());
   // At most kMostBehind inputs in one frame, see server/world/inputs.h.
-  input_clock_ = std::min(input_clock_ + GetFrameTime(), kInputTick * 3);
+  input_clock_ = std::min(input_clock_ + window_.step(), kInputTick * 3);
   while (input_clock_ >= kInputTick) {
     input_clock_ -= kInputTick;
     protocol::Input numbered = sent_;
     numbered.set_sequence(++sequence_);
     connection.TellSeen(numbered);
-    numbered.set_drawn(interpolation_.Drawn(GetTime()));
+    numbered.set_drawn(interpolation_.Drawn(window_.now()));
     connection.Send(numbered);
     round_trip_.Sent(sequence_, GetTime());
     attack_due_ = false;
@@ -133,7 +133,7 @@ void App::SendKeys(Link& connection) {
 
 void App::PressDash(Vector3 direction) {
   const std::optional<int> tapped =
-      double_tap_.Update(MovementKeys(), GetFrameTime());
+      double_tap_.Update(MovementKeys(), window_.step());
   const bool held = Dashing();
   const bool pressed = held && !dash_held_;
   dash_held_ = held;
@@ -251,13 +251,13 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       }
     }
   }
-  prediction_.Settle(GetFrameTime());
+  prediction_.Settle(window_.step());
   // Extrapolate within the tick, or the camera would move in 20 Hz steps.
   prediction_.Lead(terrain, keys_, input_clock_);
   std::vector<Figure> figures = animator_.Update(
-      Predicted(interpolation_.Shown(world, GetTime(), &terrain), prediction_,
-                keys_.x, keys_.z, keys_.run),
-      GetFrameTime(), &terrain);
+      Predicted(interpolation_.Shown(world, window_.now(), &terrain),
+                prediction_, keys_.x, keys_.z, keys_.run),
+      window_.step(), &terrain);
   for (Figure& figure : figures) {
     if (figure.you && prediction_.placed()) {
       figure.position.x = prediction_.shown_x();
@@ -276,7 +276,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
                           up
                     : footing_.HeightOf(Who(figure), figure.position.x,
                                         figure.position.z, figure.storey,
-                                        terrain, GetFrameTime());
+                                        terrain, window_.step());
   }
   footing_.Tidy();
   windows_.land_map.Follow(terrain, figures);
@@ -293,8 +293,8 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     camera_.set_aloft(you->leap.aloft ? std::optional(you->elevation *
                                                       (1.0f - you->leap.wings))
                                       : std::nullopt);
-    camera_.Update(you->position, CameraTurn(GetFrameTime()), CameraTilt(),
-                   CameraZoom(), terrain, renderer_.bulks(), GetFrameTime());
+    camera_.Update(you->position, CameraTurn(window_.step()), CameraTilt(),
+                   CameraZoom(), terrain, renderer_.bulks(), window_.step());
     Camera3D seen = camera_.camera();
     const float lift = renderer_.LiftAt(you->position);
     seen.position.y += lift;
@@ -303,7 +303,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   now_.here = you != figures.end() ? you->position : Vector3{0.0f, 0.0f, 0.0f};
   if (destination_) {
-    walking_for_ += GetFrameTime();
+    walking_for_ += window_.step();
     const bool there = std::hypot(now_.here.x - destination_->x,
                                   now_.here.z - destination_->z) < kThere;
     const bool stopped = walking_for_ > kSetOff && you != figures.end() &&
@@ -313,7 +313,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     }
   }
   if (const std::optional<uint32_t> to =
-          threshold_.Update(GetFrameTime(), land_,
+          threshold_.Update(window_.step(), land_,
                             {.x = now_.here.x, .z = now_.here.z}, now_.dead)) {
     protocol::Input through = sent_;
     through.set_through(*to);
@@ -338,14 +338,14 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       renderer_.Struck(event.monster(), event.player());
     }
   }
-  combat_text_.Update(GetFrameTime());
+  combat_text_.Update(window_.step());
   bubbles_.Hear(connection.chat(), [this](const protocol::Chat& line) {
     std::string text =
         line.has_item() ? LinkedText(line.text(), line.item(), content_.items)
                         : line.text();
     return line.has_mark() ? MarkedText(text, line.mark()) : text;
   });
-  bubbles_.Update(GetFrameTime());
+  bubbles_.Update(window_.step());
   MarkQuestGivers(figures, content_, connection.quests());
   if (std::ranges::none_of(figures, [this](const Figure& f) {
         return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD;
@@ -385,7 +385,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   }
   lying_drops_.Update(connection.drops(), connection.TakeTaken(),
                       renderer_.figures(), terrain, world.you(),
-                      SeenDrops::Clock::now(), GetFrameTime());
+                      SeenDrops::Clock::now(), window_.step());
   renderer_.set_drops(lying_drops_.shown());
   if (const std::vector<bool> gathered = lying_drops_.TakeGathered();
       !gathered.empty()) {
@@ -400,7 +400,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       std::chrono::duration<double>(
           std::chrono::system_clock::now().time_since_epoch())
           .count());
-  renderer_.Animate(GetFrameTime());
+  renderer_.Animate(window_.step());
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky(), settings_.graphics);
   if (!glass_.idle()) {
@@ -602,7 +602,7 @@ void App::Show(Link& connection, const Terrain& terrain) {
     flag = Vector3{at.x.metres(), terrain.Height(at), at.z.metres()};
   }
   renderer_.set_flag(flag);
-  telegraphs_.Update(connection.world(), GetFrameTime(), now_.rival_of);
+  telegraphs_.Update(connection.world(), window_.step(), now_.rival_of);
   renderer_.set_telegraphs(telegraphs_.shown());
 }
 
