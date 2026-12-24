@@ -52,8 +52,8 @@ them the monsters, the storage and the programs that run beside the worlds.
 1. The next input of each player is applied to their land.
 2. `GuildService::ReadWars` asks for the wars again once five seconds have passed, and `CampusMartius::Step`
    opens, starts or closes the battle.
-3. `Copies::Step` moves the lands on, which is where movement, fights and monsters happen. The rules for
-   those are in `World` (`server/world/world.h`), which knows neither clients nor storage.
+3. `Copies::Step` moves the lands on, which is where movement, fights and monsters happen, by the rules in
+   [the parts of a world](#the-parts-of-a-world).
 4. The notices that came out of the step go to their players, and the events go to Redis.
 5. `HeldPlayers::SaveChanged` saves the players who changed, and `RenewLeases` keeps them on this instance.
 6. `Snapshots` sends the units in view, before the messages of `Updates`, `ChatService`, `GuildService` and
@@ -61,6 +61,29 @@ them the monsters, the storage and the programs that run beside the worlds.
 
 A message from a client is handled between two ticks, by `Server::HandleInput`, which hands it to the
 service it's meant for.
+
+## The parts of a world
+
+A land is a `World` (`server/world/world.h`), which has the rules of the game and knows neither clients nor
+storage. The client runs one as well when a player is offline. `World` steps the players and the monsters,
+with their movement, skills and blows, because a blow touches both sides at once. The other subjects are
+classes that `World` holds, and a service reaches them through it, as in `land.trading().Ask(id, name)`.
+
+| Part | What it does | What it keeps | Guide |
+|---|---|---|---|
+| `Trading` | Trades between two players in reach of each other | The offers, and who asked whom | [Trading](gameplay.md#trading) |
+| `Dueling` | Duels, from the request to the winner | The duels, their countdowns and flags | [Duels](gameplay.md#duels) |
+| `GuildWars` | Tells whether two players are at war | The wars of the guilds, and the kills in them until the server takes them | [Guild wars](gameplay.md#guild-wars) |
+| `Bags` | Moves, wears, uses, throws away and picks up items | What lies on the ground | [The bag](gameplay.md#the-bag), [loot and gold](gameplay.md#loot-and-gold) |
+| `Professions` | Crafting and fishing | What a player makes or fishes for, in their `Player` | [Crafting](gameplay.md#crafting), [fishing](gameplay.md#fishing) |
+| `Townsfolk` | Walks the NPCs, teaches skills, sells items and swears players to a faction | The NPCs | [NPCs](npcs.md) |
+| `Quests` | Gives quests, counts the kills and the people met, and hands out the prizes | The quests a player is on and has done, in their `Player` | [Quests](quests.md) |
+| `Battlefield` | Hands over the standards and towers of Campus Martius | The field, the captures and the towers that fell | [Campus Martius](factions.md#campus-martius) |
+
+What they share is in `Scene` (`server/world/scene.h`), which has the ground, the players, the clock, the
+random numbers, and the notices and events that the server takes after a step. A part gets the scene in its
+constructor, and another part where it needs one, such as `Bags` asking `Trading` whether an item is on
+offer.
 
 ## Adding one
 

@@ -102,7 +102,7 @@ TEST(Corruption, MultipliesHealthDamageAndRewards) {
     }
     experience.push_back(world.players().at(1).experience);
     gold.push_back(0);
-    for (const auto& [drop, left] : world.drops().all()) {
+    for (const auto& [drop, left] : world.bags().drops().all()) {
       gold.back() += left.gold;
     }
   }
@@ -165,9 +165,9 @@ TEST(Corruption, LeavesTheFieldsBossesAlone) {
   content.corruption.mutable_creatures()->set_chance(1.0f);
   nanommo::World field(1, nanommo::Terrain(),
                        std::make_shared<const nanommo::Content>(content));
-  field.ResetField();
+  field.battlefield().Reset();
   int bosses = 0;
-  field.field()->units().view<const nanommo::Monster>().each(
+  field.battlefield().field()->units().view<const nanommo::Monster>().each(
       [&](const nanommo::Monster& boss) {
         EXPECT_FALSE(boss.corrupted);
         ++bosses;

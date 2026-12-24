@@ -313,8 +313,10 @@ TEST(CastleWorld, TalksToAnNpcOnTheirFloorAlone) {
                                       .sells = {{1, 2}}});
   land.Join(1, {.x = under.x, .z = under.z, .storey = under.storey});
   land.Join(2, {.x = under.x, .z = under.z, .storey = under.storey + 1});
-  EXPECT_NE(land.Buy(1, npc, 1).code(), absl::StatusCode::kOutOfRange);
-  EXPECT_EQ(land.Buy(2, npc, 1).code(), absl::StatusCode::kOutOfRange);
+  EXPECT_NE(land.townsfolk().Buy(1, npc, 1).code(),
+            absl::StatusCode::kOutOfRange);
+  EXPECT_EQ(land.townsfolk().Buy(2, npc, 1).code(),
+            absl::StatusCode::kOutOfRange);
 }
 
 TEST(CastleWorld, PicksUpFromTheirFloorAlone) {
@@ -323,15 +325,15 @@ TEST(CastleWorld, PicksUpFromTheirFloorAlone) {
   land.Join(1, {.x = under.x, .z = under.z, .storey = under.storey});
   Dropped dropped{.gold = 5, .at = under, .expires = std::chrono::hours(1)};
   ++dropped.at.storey;
-  const uint32_t above = land.drops().Add(dropped);
-  EXPECT_EQ(land.PickUpItem(1, above).code(), absl::StatusCode::kOutOfRange);
-  EXPECT_EQ(land.PickUpAll(1).code(), absl::StatusCode::kNotFound);
+  const uint32_t above = land.bags().drops().Add(dropped);
+  EXPECT_EQ(land.bags().PickUp(1, above).code(), absl::StatusCode::kOutOfRange);
+  EXPECT_EQ(land.bags().PickUpAll(1).code(), absl::StatusCode::kNotFound);
   dropped.at.storey = under.storey;
-  const uint32_t beside = land.drops().Add(dropped);
-  EXPECT_TRUE(land.PickUpItem(1, beside).ok());
-  land.drops().Add(dropped);
-  EXPECT_TRUE(land.PickUpAll(1).ok());
-  EXPECT_NE(land.drops().Find(above), nullptr);
+  const uint32_t beside = land.bags().drops().Add(dropped);
+  EXPECT_TRUE(land.bags().PickUp(1, beside).ok());
+  land.bags().drops().Add(dropped);
+  EXPECT_TRUE(land.bags().PickUpAll(1).ok());
+  EXPECT_NE(land.bags().drops().Find(above), nullptr);
 }
 
 TEST(CastleWorld, LeavesLootOnTheFloorItsMonsterDiedOn) {
@@ -350,11 +352,11 @@ TEST(CastleWorld, LeavesLootOnTheFloorItsMonsterDiedOn) {
   for (int tick = 0; tick < 40; ++tick) {
     land.Step(kTick);
   }
-  ASSERT_EQ(land.drops().all().size(), 1u);
-  const Position at = land.drops().all().begin()->second.at;
+  ASSERT_EQ(land.bags().drops().all().size(), 1u);
+  const Position at = land.bags().drops().all().begin()->second.at;
   EXPECT_EQ(at.storey, over.storey);
   EXPECT_TRUE(Candlemere().Walkable(at));
-  EXPECT_TRUE(land.PickUpAll(1).ok());
+  EXPECT_TRUE(land.bags().PickUpAll(1).ok());
 }
 
 TEST(CastleWorld, HasItsPeopleAndMonstersWhereAPlayerCanWalkToThem) {
@@ -374,14 +376,14 @@ TEST(CastleWorld, HasItsPeopleAndMonstersWhereAPlayerCanWalkToThem) {
     ASSERT_FALSE(way.empty());
     EXPECT_EQ(way.back(), at) << at.x << ", " << at.z << " on " << at.storey;
   };
-  EXPECT_EQ(castle.npcs().size(),
+  EXPECT_EQ(castle.townsfolk().all().size(),
             std::ranges::count(content.npcs.spawns, land,
                                [](const npcs::Spawn& spawn) {
                                  return LandNamed(spawn.land());
                                }));
-  EXPECT_GE(castle.npcs().size(), 4u);
+  EXPECT_GE(castle.townsfolk().all().size(), 4u);
   EXPECT_GE(castle.monsters().size(), 10u);
-  for (const auto& [id, npc] : castle.npcs()) {
+  for (const auto& [id, npc] : castle.townsfolk().all()) {
     reached(npc);
   }
   for (const auto& [id, monster] : castle.monsters()) {

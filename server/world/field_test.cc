@@ -129,11 +129,10 @@ constexpr uint32_t kConcordia = 1;
 constexpr uint32_t kFortuna = 2;
 constexpr uint32_t kVictoria = 3;
 
-nanommo::World Campus() {
-  nanommo::World world(1, nanommo::Terrain(), Field());
-  world.ResetField();
-  return world;
-}
+class Campus : public nanommo::World {
+ public:
+  Campus() : World(1, nanommo::Terrain(), Field()) { battlefield().Reset(); }
+};
 
 nanommo::Player Sworn(uint32_t faction, float x, float z = 0.0f) {
   return {.name = faction == kConcordia ? "arthur"
@@ -148,7 +147,7 @@ nanommo::Player Sworn(uint32_t faction, float x, float z = 0.0f) {
 
 entt::entity At(const nanommo::World& world, uint32_t point) {
   entt::entity found = entt::null;
-  world.field()->units().view<const nanommo::Holds>().each(
+  world.battlefield().field()->units().view<const nanommo::Holds>().each(
       [&](entt::entity unit, const nanommo::Holds& holds) {
         if (holds.point == point) {
           found = unit;
@@ -158,11 +157,16 @@ entt::entity At(const nanommo::World& world, uint32_t point) {
 }
 
 uint32_t IdAt(const nanommo::World& world, uint32_t point) {
-  return world.field()->units().get<nanommo::Unit>(At(world, point)).id;
+  return world.battlefield()
+      .field()
+      ->units()
+      .get<nanommo::Unit>(At(world, point))
+      .id;
 }
 
 const nanommo::Monster& BossAt(const nanommo::World& world, uint32_t point) {
-  return world.field()->units().get<nanommo::Monster>(At(world, point));
+  return world.battlefield().field()->units().get<nanommo::Monster>(
+      At(world, point));
 }
 
 void Strike(nanommo::World& world, uint32_t player, uint32_t unit,
@@ -182,7 +186,8 @@ void Smite(nanommo::World& world, uint32_t player, int times = 1) {
 
 std::vector<uint32_t> TowersOf(const nanommo::World& world, uint32_t faction) {
   std::vector<uint32_t> towers;
-  world.field()
+  world.battlefield()
+      .field()
       ->units()
       .view<const nanommo::Unit, const nanommo::Tower, const nanommo::Side>()
       .each([&](const nanommo::Unit& unit, const nanommo::Tower&,
@@ -196,11 +201,13 @@ std::vector<uint32_t> TowersOf(const nanommo::World& world, uint32_t faction) {
 }
 
 const nanommo::Tower& TowerOf(const nanommo::World& world, uint32_t id) {
-  return world.field()->units().get<nanommo::Tower>(world.field()->Find(id));
+  return world.battlefield().field()->units().get<nanommo::Tower>(
+      world.battlefield().field()->Find(id));
 }
 
 bool Razed(const nanommo::World& world, uint32_t id) {
-  return world.field()->units().all_of<nanommo::Razed>(world.field()->Find(id));
+  return world.battlefield().field()->units().all_of<nanommo::Razed>(
+      world.battlefield().field()->Find(id));
 }
 
 std::vector<std::string> Heard(nanommo::World& world, uint32_t player) {
@@ -216,16 +223,17 @@ std::vector<std::string> Heard(nanommo::World& world, uint32_t player) {
 }  // namespace
 
 TEST(Field, AStandardGoesToTheFactionThatHurtItsWardenMost) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   world.Join(2, Sworn(kFortuna, -4.5f));
-  EXPECT_EQ(world.field()->Holder(1), 0u);
+  EXPECT_EQ(world.battlefield().field()->Holder(1), 0u);
 
   Smite(world, 1, 6);
   Smite(world, 2, 4);
   EXPECT_EQ(BossAt(world, 1).motion, nanommo::Motion::kDead);
-  EXPECT_EQ(world.field()->Holder(1), kConcordia);
-  const std::vector<nanommo::Capture> captures = world.TakeCaptures();
+  EXPECT_EQ(world.battlefield().field()->Holder(1), kConcordia);
+  const std::vector<nanommo::Capture> captures =
+      world.battlefield().TakeCaptures();
   ASSERT_EQ(captures.size(), 1u);
   EXPECT_EQ(captures[0].point, 1u);
   EXPECT_EQ(captures[0].from, 0u);
@@ -235,13 +243,13 @@ TEST(Field, AStandardGoesToTheFactionThatHurtItsWardenMost) {
 }
 
 TEST(Field, ATieGoesToWhicheverStruckLast) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   world.Join(2, Sworn(kFortuna, -4.5f));
 
   Smite(world, 1, 5);
   Smite(world, 2, 5);
-  EXPECT_EQ(world.field()->Holder(1), kFortuna);
+  EXPECT_EQ(world.battlefield().field()->Holder(1), kFortuna);
 
   nanommo::Contest level;
   level.by_faction[kConcordia] = {.health = 50, .last = 9};
@@ -253,7 +261,7 @@ TEST(Field, ATieGoesToWhicheverStruckLast) {
 }
 
 TEST(Field, AFactionsDamageCountsAfterItsPlayersHaveGone) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   world.Join(2, Sworn(kFortuna, -4.5f));
 
@@ -262,17 +270,17 @@ TEST(Field, AFactionsDamageCountsAfterItsPlayersHaveGone) {
   world.Leave(1);
   Smite(world, 2, 3);
   EXPECT_EQ(BossAt(world, 1).motion, nanommo::Motion::kDead);
-  EXPECT_EQ(world.field()->Holder(1), kConcordia);
+  EXPECT_EQ(world.battlefield().field()->Holder(1), kConcordia);
 }
 
 TEST(Field, TheTakersGuardianRisesAtFullHealthOnceTheWardenHasLain) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   const uint32_t warden = IdAt(world, 1);
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 20, 20));
   Smite(world, 1, 10);
-  ASSERT_EQ(world.field()->Holder(1), kConcordia);
+  ASSERT_EQ(world.battlefield().field()->Holder(1), kConcordia);
 
   RunFor(world, nanommo::Field::kLies - std::chrono::milliseconds(200));
   EXPECT_EQ(IdAt(world, 1), warden);
@@ -282,12 +290,16 @@ TEST(Field, TheTakersGuardianRisesAtFullHealthOnceTheWardenHasLain) {
   const uint32_t guardian = IdAt(world, 1);
   EXPECT_NE(guardian, warden);
   EXPECT_NE(guardian, skeleton);
-  EXPECT_EQ(world.field()->Find(warden), entt::null);
+  EXPECT_EQ(world.battlefield().field()->Find(warden), entt::null);
   const nanommo::Monster& boss = BossAt(world, 1);
   EXPECT_EQ(boss.kind, 2u);
   EXPECT_EQ(boss.health, 150);
   EXPECT_EQ(boss.x, 0.0f);
-  EXPECT_EQ(world.field()->units().get<nanommo::Side>(At(world, 1)).faction,
+  EXPECT_EQ(world.battlefield()
+                .field()
+                ->units()
+                .get<nanommo::Side>(At(world, 1))
+                .faction,
             kConcordia);
   EXPECT_NE(
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 20, 20)),
@@ -295,7 +307,7 @@ TEST(Field, TheTakersGuardianRisesAtFullHealthOnceTheWardenHasLain) {
 }
 
 TEST(Field, AGuardianFightsItsRivalsAndSparesItsOwn) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   Smite(world, 1, 10);
   RunFor(world, nanommo::Field::kLies);
@@ -311,7 +323,8 @@ TEST(Field, AGuardianFightsItsRivalsAndSparesItsOwn) {
 
   Smite(world, 3, 2);
   EXPECT_EQ(BossAt(world, 1).health, 150);
-  EXPECT_FALSE(world.field()
+  EXPECT_FALSE(world.battlefield()
+                   .field()
                    ->units()
                    .get<nanommo::Contest>(At(world, 1))
                    .by_faction.contains(kConcordia));
@@ -320,17 +333,18 @@ TEST(Field, AGuardianFightsItsRivalsAndSparesItsOwn) {
 }
 
 TEST(Field, ARivalBeatingTheGuardianTakesTheStandardFromItsFaction) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   Smite(world, 1, 10);
   RunFor(world, nanommo::Field::kLies);
-  world.TakeCaptures();
+  world.battlefield().TakeCaptures();
   world.TakeNotices();
 
   world.Join(2, Sworn(kFortuna, -4.5f));
   Smite(world, 2, 15);
-  EXPECT_EQ(world.field()->Holder(1), kFortuna);
-  const std::vector<nanommo::Capture> captures = world.TakeCaptures();
+  EXPECT_EQ(world.battlefield().field()->Holder(1), kFortuna);
+  const std::vector<nanommo::Capture> captures =
+      world.battlefield().TakeCaptures();
   ASSERT_EQ(captures.size(), 1u);
   EXPECT_EQ(captures[0].from, kConcordia);
   EXPECT_EQ(captures[0].to, kFortuna);
@@ -340,7 +354,7 @@ TEST(Field, ARivalBeatingTheGuardianTakesTheStandardFromItsFaction) {
 }
 
 TEST(Field, ABossThatGoesHomeStartsItsContestAgain) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   world.Join(2, Sworn(kFortuna, -4.5f));
 
@@ -348,25 +362,26 @@ TEST(Field, ABossThatGoesHomeStartsItsContestAgain) {
   world.Leave(1);
   RunFor(world, std::chrono::seconds(3));
   EXPECT_EQ(BossAt(world, 1).health, 100);
-  EXPECT_TRUE(world.field()
+  EXPECT_TRUE(world.battlefield()
+                  .field()
                   ->units()
                   .get<nanommo::Contest>(At(world, 1))
                   .by_faction.empty());
 
   Smite(world, 2, 10);
-  EXPECT_EQ(world.field()->Holder(1), kFortuna);
+  EXPECT_EQ(world.battlefield().field()->Holder(1), kFortuna);
 }
 
 TEST(Field, StartsAgainWithEachOpening) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, 4.5f));
   Smite(world, 1, 10);
   RunFor(world, nanommo::Field::kLies);
   const uint32_t guardian = IdAt(world, 1);
 
-  world.ResetField();
-  EXPECT_EQ(world.field()->Holder(1), 0u);
-  EXPECT_TRUE(world.field()->holders().empty());
+  world.battlefield().Reset();
+  EXPECT_EQ(world.battlefield().field()->Holder(1), 0u);
+  EXPECT_TRUE(world.battlefield().field()->holders().empty());
   EXPECT_NE(IdAt(world, 1), guardian);
   EXPECT_EQ(BossAt(world, 1).kind, 1u);
   EXPECT_EQ(BossAt(world, 1).health, 100);
@@ -374,11 +389,11 @@ TEST(Field, StartsAgainWithEachOpening) {
 
 TEST(Field, OnlyTheBattleLandHasOne) {
   const nanommo::World meadows(1, nanommo::Terrain(), Field());
-  EXPECT_EQ(meadows.field(), nullptr);
+  EXPECT_EQ(meadows.battlefield().field(), nullptr);
 }
 
 TEST(Field, ATowerFallsToTheFactionThatHurtItMost) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
   world.Join(3, Sworn(kVictoria, -4.5f, -1.0f));
   const uint32_t tower = TowersOf(world, kConcordia)[0];
@@ -386,7 +401,8 @@ TEST(Field, ATowerFallsToTheFactionThatHurtItMost) {
   Strike(world, 2, tower, 6);
   Strike(world, 3, tower, 4);
   EXPECT_TRUE(Razed(world, tower));
-  const std::vector<nanommo::Razing> razings = world.TakeRazings();
+  const std::vector<nanommo::Razing> razings =
+      world.battlefield().TakeRazings();
   ASSERT_EQ(razings.size(), 1u);
   EXPECT_EQ(razings[0].from, kConcordia);
   EXPECT_EQ(razings[0].to, kFortuna);
@@ -404,7 +420,7 @@ TEST(Field, ATowerFallsToTheFactionThatHurtItMost) {
 }
 
 TEST(Field, ARazedTowerStaysDownAsADeadMonster) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
   const uint32_t tower = TowersOf(world, kConcordia)[0];
   Strike(world, 2, tower, 10);
@@ -430,29 +446,32 @@ TEST(Field, ARazedTowerStaysDownAsADeadMonster) {
 }
 
 TEST(Field, ATowersOwnFactionCantHurtIt) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(1, Sworn(kConcordia, -4.5f, -1.0f));
   world.Join(2, Sworn(kFortuna, 4.5f, -2.0f));
   const uint32_t tower = TowersOf(world, kConcordia)[0];
 
   Strike(world, 1, tower, 3);
   EXPECT_EQ(TowerOf(world, tower).health, 100);
-  EXPECT_TRUE(world.field()
-                  ->units()
-                  .get<nanommo::Contest>(world.field()->Find(tower))
-                  .by_faction.empty());
+  EXPECT_TRUE(
+      world.battlefield()
+          .field()
+          ->units()
+          .get<nanommo::Contest>(world.battlefield().field()->Find(tower))
+          .by_faction.empty());
   Strike(world, 2, tower, 1);
   EXPECT_EQ(TowerOf(world, tower).health, 90);
 }
 
 TEST(Field, ATowerMendsAMinuteAfterItsLastBlowAndNotBefore) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
   const uint32_t tower = TowersOf(world, kConcordia)[0];
   const auto contest = [&] {
-    return world.field()
+    return world.battlefield()
+        .field()
         ->units()
-        .get<nanommo::Contest>(world.field()->Find(tower))
+        .get<nanommo::Contest>(world.battlefield().field()->Find(tower))
         .by_faction;
   };
 
@@ -470,17 +489,18 @@ TEST(Field, ATowerMendsAMinuteAfterItsLastBlowAndNotBefore) {
 }
 
 TEST(Field, TheLastTowerOfABaseBreaksIt) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(2, Sworn(kFortuna, 4.5f, -2.0f));
   const std::vector<uint32_t> towers = TowersOf(world, kConcordia);
   ASSERT_EQ(towers.size(), 2u);
-  EXPECT_EQ(world.field()->Standing().at(kConcordia), 2u);
+  EXPECT_EQ(world.battlefield().field()->Standing().at(kConcordia), 2u);
 
   Strike(world, 2, towers[0], 10);
-  EXPECT_EQ(world.field()->Standing().at(kConcordia), 1u);
+  EXPECT_EQ(world.battlefield().field()->Standing().at(kConcordia), 1u);
   Strike(world, 2, towers[1], 10);
-  EXPECT_EQ(world.field()->Standing().at(kConcordia), 0u);
-  const std::vector<nanommo::Razing> razings = world.TakeRazings();
+  EXPECT_EQ(world.battlefield().field()->Standing().at(kConcordia), 0u);
+  const std::vector<nanommo::Razing> razings =
+      world.battlefield().TakeRazings();
   ASSERT_EQ(razings.size(), 2u);
   EXPECT_FALSE(razings[0].last);
   EXPECT_TRUE(razings[1].last);
@@ -491,13 +511,13 @@ TEST(Field, TheLastTowerOfABaseBreaksIt) {
 }
 
 TEST(Field, EveryTowerStandsAgainWithEachOpening) {
-  nanommo::World world = Campus();
+  Campus world;
   world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
   const uint32_t tower = TowersOf(world, kConcordia)[0];
   Strike(world, 2, tower, 10);
   ASSERT_TRUE(Razed(world, tower));
 
-  world.ResetField();
+  world.battlefield().Reset();
   const std::vector<uint32_t> towers = TowersOf(world, kConcordia);
   ASSERT_EQ(towers.size(), 2u);
   EXPECT_NE(towers[0], tower);
@@ -506,37 +526,37 @@ TEST(Field, EveryTowerStandsAgainWithEachOpening) {
     EXPECT_FALSE(Razed(world, id));
     EXPECT_EQ(TowerOf(world, id).health, 100);
   }
-  EXPECT_EQ(world.field()->Standing().at(kConcordia), 2u);
+  EXPECT_EQ(world.battlefield().field()->Standing().at(kConcordia), 2u);
 }
 
 TEST(Field, TheScoreAddsUp) {
-  nanommo::World world = Campus();
+  Campus world;
   nanommo::Player victim = Sworn(kConcordia, 4.5f);
   victim.health = 10;
   world.Join(1, victim);
   world.Join(2, Sworn(kFortuna, -4.5f));
   world.Join(3, Sworn(kFortuna, 4.5f, -2.0f));
-  EXPECT_TRUE(world.field()->score().empty());
+  EXPECT_TRUE(world.battlefield().field()->score().empty());
 
   world.Pick(2, 0, 1);
   world.UseSkill(2, 1);
   RunFor(world, std::chrono::milliseconds(150));
   ASSERT_EQ(world.players().at(1).motion, nanommo::Motion::kDead);
-  EXPECT_EQ(world.field()->score().at(kFortuna), 1u);
+  EXPECT_EQ(world.battlefield().field()->score().at(kFortuna), 1u);
 
   Smite(world, 2, 10);
-  ASSERT_EQ(world.field()->Holder(1), kFortuna);
-  EXPECT_EQ(world.field()->score().at(kFortuna), 11u);
+  ASSERT_EQ(world.battlefield().field()->Holder(1), kFortuna);
+  EXPECT_EQ(world.battlefield().field()->score().at(kFortuna), 11u);
 
   const std::vector<uint32_t> towers = TowersOf(world, kConcordia);
   Strike(world, 3, towers[0], 10);
-  EXPECT_EQ(world.field()->score().at(kFortuna), 36u);
+  EXPECT_EQ(world.battlefield().field()->score().at(kFortuna), 36u);
   Strike(world, 3, towers[1], 10);
-  EXPECT_EQ(world.field()->score(),
+  EXPECT_EQ(world.battlefield().field()->score(),
             (std::map<uint32_t, uint32_t>{{kFortuna, 111}}));
 
-  world.ResetField();
-  EXPECT_TRUE(world.field()->score().empty());
+  world.battlefield().Reset();
+  EXPECT_TRUE(world.battlefield().field()->score().empty());
 }
 
 TEST(Field, ALobbyIsARoomOfWallsWithColumnsRoundItsMiddle) {

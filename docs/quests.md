@@ -50,7 +50,7 @@ stage, for the server, the client and the bots.
 
 ### Starting quests
 
-A character gets a quest with `starts` as it enters the world (`World::GiveStarting`), whether it is
+A character gets a quest with `starts` as it enters the world (`Quests::GiveStarting`), whether it is
 new or was made before the quest existed. The world then sets the flag `offered_<id>` on the player.
 A player who gives the quest up keeps the flag, and gets the quest again from its giver when they
 ask. Flags are saved with the quests, and a server from before this feature saves flags it doesn't

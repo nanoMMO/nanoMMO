@@ -930,16 +930,17 @@ TEST(World, LearnsSkillsFromATrainerFromTheirLevel) {
   world.Join(2, {});
   world.Join(3, {.x = -2.0f, .experience = 100});
 
-  EXPECT_TRUE(world.Learn(1, trainer, 1).ok());
-  EXPECT_EQ(world.Learn(1, trainer, 1).message(), "You know Kick already.");
+  EXPECT_TRUE(world.townsfolk().Learn(1, trainer, 1).ok());
+  EXPECT_EQ(world.townsfolk().Learn(1, trainer, 1).message(),
+            "You know Kick already.");
   world.UseSkill(1, 1);
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kSkill);
 
-  EXPECT_EQ(world.Learn(2, trainer, 1).message(),
+  EXPECT_EQ(world.townsfolk().Learn(2, trainer, 1).message(),
             "You can learn Kick from level 2.");
   EXPECT_FALSE(world.players().at(2).skills.contains(1));
-  EXPECT_EQ(world.Learn(3, trainer, 1).message(),
+  EXPECT_EQ(world.townsfolk().Learn(3, trainer, 1).message(),
             "You're too far away to learn from the Trainer.");
 }
 
@@ -957,27 +958,28 @@ TEST(World, BuysFromAMerchantForGoldAndWearsAPet) {
   world.Join(2, {.x = -2.0f});
 
   ASSERT_TRUE(world.GiveGold(1, 149).ok());
-  EXPECT_EQ(world.Buy(1, merchant, 31).message(),
+  EXPECT_EQ(world.townsfolk().Buy(1, merchant, 31).message(),
             "The Kitten costs 150 gold, and you have less.");
   EXPECT_EQ(world.players().at(1).inventory.gold(), 149u);
   ASSERT_TRUE(world.GiveGold(1, 1).ok());
-  ASSERT_TRUE(world.Buy(1, merchant, 31).ok());
+  ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 31).ok());
   EXPECT_EQ(world.players().at(1).inventory.gold(), 0u);
   const nanommo::items::Stack* bought =
       world.players().at(1).inventory.At(nanommo::InBag(0));
   ASSERT_NE(bought, nullptr);
   EXPECT_EQ(bought->item(), 31u);
 
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::InBag(0),
-                            nanommo::Worn(nanommo::items::SLOT_PET), 0)
+  ASSERT_TRUE(world.bags()
+                  .Move(1, nanommo::InBag(0),
+                        nanommo::Worn(nanommo::items::SLOT_PET), 0)
                   .ok());
   EXPECT_EQ(nanommo::WornOf(world.players().at(1)),
             (std::vector<uint32_t>{31}));
 
-  EXPECT_EQ(world.Buy(1, merchant, 1).message(), "Nobody here sells that.");
+  EXPECT_EQ(world.townsfolk().Buy(1, merchant, 1).message(),
+            "Nobody here sells that.");
   ASSERT_TRUE(world.GiveGold(2, 150).ok());
-  EXPECT_EQ(world.Buy(2, merchant, 31).message(),
+  EXPECT_EQ(world.townsfolk().Buy(2, merchant, 31).message(),
             "You're too far away to buy from the Merchant.");
   EXPECT_EQ(world.players().at(2).inventory.gold(), 150u);
 }
@@ -1008,7 +1010,7 @@ TEST(World, CarriesAPlayerAtThePaceOfTheMountTheyWear) {
       nanommo::Worn(nanommo::items::SLOT_MOUNT);
 
   EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
-  ASSERT_TRUE(world.MoveItem(1, nanommo::InBag(0), saddle, 0).ok());
+  ASSERT_TRUE(world.bags().Move(1, nanommo::InBag(0), saddle, 0).ok());
   EXPECT_TRUE(nanommo::WornOf(world.players().at(1)).empty());
   EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
 
@@ -1022,7 +1024,7 @@ TEST(World, CarriesAPlayerAtThePaceOfTheMountTheyWear) {
   EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
 
   ASSERT_TRUE(world.Ride(1).ok());
-  ASSERT_TRUE(world.MoveItem(1, saddle, nanommo::InBag(0), 0).ok());
+  ASSERT_TRUE(world.bags().Move(1, saddle, nanommo::InBag(0), 0).ok());
   EXPECT_NEAR(pace(true), nanommo::World::kRunSpeed, 0.01f);
 }
 
@@ -1038,9 +1040,9 @@ TEST(World, ThrowsARiderOffInAFight) {
   world.Join(1, {});
   EXPECT_EQ(world.Ride(1).message(), "You have no mount to ride.");
   ASSERT_TRUE(world.GiveItem(1, "Horse", 1).ok());
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::InBag(0),
-                            nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+  ASSERT_TRUE(world.bags()
+                  .Move(1, nanommo::InBag(0),
+                        nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
                   .ok());
   ASSERT_TRUE(world.Ride(1).ok());
   world.SetInput(1, 0.0f, 0.0f, false, true);
@@ -1067,9 +1069,9 @@ TEST(World, KeepsTheGoldOfAPlayerWithNoRoomForWhatTheyBuy) {
   const uint32_t slots = nanommo::Inventory::kBagSlots;
   ASSERT_TRUE(world.GiveGold(1, 10 * (slots + 1)).ok());
   for (uint32_t bought = 0; bought < slots; ++bought) {
-    ASSERT_TRUE(world.Buy(1, merchant, 1).ok());
+    ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 1).ok());
   }
-  EXPECT_EQ(world.Buy(1, merchant, 1).message(),
+  EXPECT_EQ(world.townsfolk().Buy(1, merchant, 1).message(),
             "Your bag is full. Make room for a Sword first.");
   EXPECT_EQ(world.players().at(1).inventory.gold(), 10u);
 }
@@ -1092,36 +1094,36 @@ TEST(World, SwearsPlayersToAHeraldsFactionForGood) {
   world.Join(1, {});
   world.Join(2, {.x = -4.0f});
 
-  EXPECT_EQ(world.Enlist(1, guard).message(),
+  EXPECT_EQ(world.townsfolk().Enlist(1, guard).message(),
             "Nobody here swears players to a faction.");
-  EXPECT_EQ(world.Enlist(1, 99).message(),
+  EXPECT_EQ(world.townsfolk().Enlist(1, 99).message(),
             "Nobody here swears players to a faction.");
-  EXPECT_EQ(world.Enlist(2, concordia).message(),
+  EXPECT_EQ(world.townsfolk().Enlist(2, concordia).message(),
             "You're too far away to talk to the Herald of Concordia.");
   EXPECT_EQ(world.players().at(1).faction, 0u);
   EXPECT_EQ(world.players().at(2).faction, 0u);
 
-  ASSERT_TRUE(world.Enlist(1, concordia).ok());
+  ASSERT_TRUE(world.townsfolk().Enlist(1, concordia).ok());
   EXPECT_EQ(world.players().at(1).faction, 1u);
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 1u);
   EXPECT_EQ(notices[0].player, 1u);
   EXPECT_EQ(notices[0].text, "You've joined Concordia.");
 
-  EXPECT_EQ(world.Enlist(1, concordia).message(),
+  EXPECT_EQ(world.townsfolk().Enlist(1, concordia).message(),
             "You're sworn to Concordia already.");
-  EXPECT_EQ(world.Enlist(1, fortuna).message(),
+  EXPECT_EQ(world.townsfolk().Enlist(1, fortuna).message(),
             "You're sworn to Concordia already.");
   EXPECT_EQ(world.players().at(1).faction, 1u);
   EXPECT_TRUE(world.TakeNotices().empty());
 
-  ASSERT_TRUE(world.Enlist(2, fortuna).ok());
+  ASSERT_TRUE(world.townsfolk().Enlist(2, fortuna).ok());
   EXPECT_EQ(world.players().at(2).faction, 2u);
 
   world.Leave(1);
   world.Join(1, {.faction = 1});
   EXPECT_EQ(world.players().at(1).faction, 1u);
-  EXPECT_EQ(world.Enlist(1, fortuna).message(),
+  EXPECT_EQ(world.townsfolk().Enlist(1, fortuna).message(),
             "You're sworn to Concordia already.");
 }
 
@@ -1143,16 +1145,16 @@ TEST(World, AHeraldSendsTheirOwnToCampusMartius) {
   world.Join(3, {.x = 1.5f});
   world.Join(4, {.faction = 1, .x = -4.0f});
 
-  EXPECT_TRUE(world.MayMarch(1, concordia).ok());
-  EXPECT_EQ(world.MayMarch(2, concordia).message(),
+  EXPECT_TRUE(world.townsfolk().MayMarch(1, concordia).ok());
+  EXPECT_EQ(world.townsfolk().MayMarch(2, concordia).message(),
             "Only those sworn to Concordia go to Campus Martius with the "
             "Herald of Concordia.");
-  EXPECT_EQ(world.MayMarch(3, concordia).message(),
+  EXPECT_EQ(world.townsfolk().MayMarch(3, concordia).message(),
             "Only those sworn to Concordia go to Campus Martius with the "
             "Herald of Concordia.");
-  EXPECT_EQ(world.MayMarch(4, concordia).message(),
+  EXPECT_EQ(world.townsfolk().MayMarch(4, concordia).message(),
             "You're too far away to talk to the Herald of Concordia.");
-  EXPECT_EQ(world.MayMarch(1, guard).message(),
+  EXPECT_EQ(world.townsfolk().MayMarch(1, guard).message(),
             "Nobody here sends players to Campus Martius.");
 }
 
@@ -1434,9 +1436,10 @@ TEST(World, GivesEachNewPlayerTheKitOnce) {
   world.Leave(1);
   world.Join(1, through);
   EXPECT_EQ(world.players().at(1).inventory.items().bag_size(), 1);
-  ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(0)).ok());
-  ASSERT_TRUE(
-      world.DestroyItem(1, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND)).ok());
+  ASSERT_TRUE(world.bags().Destroy(1, nanommo::InBag(0)).ok());
+  ASSERT_TRUE(world.bags()
+                  .Destroy(1, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND))
+                  .ok());
   through = world.players().at(1);
   world.Leave(1);
   world.Join(1, through);
@@ -1462,23 +1465,24 @@ TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUpOnceItsSaved) {
   away.x = 5.0f;
   world.Join(3, away);
 
-  ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
+  ASSERT_TRUE(world.bags().Drop(1, nanommo::InBag(0)).ok());
   EXPECT_EQ(world.players().at(1).inventory.At(nanommo::InBag(0)), nullptr);
-  const std::vector<nanommo::protocol::GroundItem> ground = world.GroundNear(1);
+  const std::vector<nanommo::protocol::GroundItem> ground =
+      world.bags().Near(1);
   ASSERT_EQ(ground.size(), 1u);
   EXPECT_EQ(ground[0].stack().item(), kBlade);
   EXPECT_EQ(ground[0].x_cm(), world.players().at(1).x.centimetres());
   EXPECT_EQ(ground[0].z_cm(), world.players().at(1).z.centimetres());
 
-  EXPECT_EQ(world.PickUpItem(2, ground[0].id()).code(),
+  EXPECT_EQ(world.bags().PickUp(2, ground[0].id()).code(),
             absl::StatusCode::kNotFound);
-  world.drops().Saved(1);
-  EXPECT_EQ(world.PickUpItem(3, ground[0].id()).code(),
+  world.bags().drops().Saved(1);
+  EXPECT_EQ(world.bags().PickUp(3, ground[0].id()).code(),
             absl::StatusCode::kOutOfRange);
-  EXPECT_EQ(world.GroundNear(1).size(), 1u);
+  EXPECT_EQ(world.bags().Near(1).size(), 1u);
 
-  ASSERT_TRUE(world.PickUpItem(2, ground[0].id()).ok());
-  EXPECT_TRUE(world.GroundNear(1).empty());
+  ASSERT_TRUE(world.bags().PickUp(2, ground[0].id()).ok());
+  EXPECT_TRUE(world.bags().Near(1).empty());
   const nanommo::items::Stack* picked =
       world.players().at(2).inventory.At(nanommo::InBag(1));
   ASSERT_NE(picked, nullptr);
@@ -1486,7 +1490,7 @@ TEST(World, DropsAnItemOnTheGroundForWhoeverPicksItUpOnceItsSaved) {
   EXPECT_EQ(picked->serial(), 7u);
   ASSERT_EQ(picked->rolls_size(), 1);
   EXPECT_EQ(picked->rolls(0).amount(), 3);
-  EXPECT_EQ(world.PickUpItem(2, ground[0].id()).code(),
+  EXPECT_EQ(world.bags().PickUp(2, ground[0].id()).code(),
             absl::StatusCode::kNotFound);
 }
 
@@ -1507,16 +1511,16 @@ TEST(World, LeavesOnTheGroundWhatDoesntFitInTheBag) {
   world.Join(1, alice);
   world.Join(2, maria);
 
-  ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
-  world.drops().Saved(1);
-  const uint32_t ground = world.GroundNear(2).at(0).id();
-  EXPECT_EQ(world.PickUpItem(2, ground).message(),
+  ASSERT_TRUE(world.bags().Drop(1, nanommo::InBag(0)).ok());
+  world.bags().drops().Saved(1);
+  const uint32_t ground = world.bags().Near(2).at(0).id();
+  EXPECT_EQ(world.bags().PickUp(2, ground).message(),
             "Your bag is full, so you left 3 Potions behind.");
   EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(0))->count(),
             10u);
-  ASSERT_EQ(world.GroundNear(2).size(), 1u);
-  EXPECT_EQ(world.GroundNear(2)[0].stack().count(), 3u);
-  EXPECT_EQ(world.PickUpItem(2, ground).code(),
+  ASSERT_EQ(world.bags().Near(2).size(), 1u);
+  EXPECT_EQ(world.bags().Near(2)[0].stack().count(), 3u);
+  EXPECT_EQ(world.bags().PickUp(2, ground).code(),
             absl::StatusCode::kResourceExhausted);
 }
 
@@ -1524,14 +1528,14 @@ TEST(World, WhatsOnTheGroundIsGoneAfterFiveMinutes) {
   nanommo::World world(1, nanommo::Terrain(),
                        nanommo::testing::With(nanommo::testing::Gear()));
   world.Join(1, With(kBone));
-  ASSERT_TRUE(world.DropItem(1, nanommo::InBag(0)).ok());
+  ASSERT_TRUE(world.bags().Drop(1, nanommo::InBag(0)).ok());
 
   for (int second = 1; second < 5 * 60; ++second) {
     RunOneSecond(world);
   }
-  EXPECT_EQ(world.GroundNear(1).size(), 1u);
+  EXPECT_EQ(world.bags().Near(1).size(), 1u);
   RunOneSecond(world);
-  EXPECT_TRUE(world.GroundNear(1).empty());
+  EXPECT_TRUE(world.bags().Near(1).empty());
 }
 
 TEST(World, SaysWhatEachPlayerWears) {
@@ -1543,10 +1547,10 @@ TEST(World, SaysWhatEachPlayerWears) {
   EXPECT_EQ(nanommo::WornOf(world.players().at(1)),
             std::vector<uint32_t>{kCap});
   EXPECT_TRUE(nanommo::WornOf(world.players().at(2)).empty());
-  ASSERT_TRUE(world
-                  .MoveItem(2, nanommo::InBag(0),
-                            nanommo::Worn(nanommo::items::SLOT_HEAD))
-                  .ok());
+  ASSERT_TRUE(
+      world.bags()
+          .Move(2, nanommo::InBag(0), nanommo::Worn(nanommo::items::SLOT_HEAD))
+          .ok());
   EXPECT_EQ(nanommo::WornOf(world.players().at(2)),
             std::vector<uint32_t>{kCap});
 }
@@ -1561,9 +1565,9 @@ TEST(World, FightsWithWhatTheyWear) {
   nanommo::Player alice;
   alice.inventory.Add(nanommo::testing::Gear(), blade);
   world.Join(1, alice);
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::InBag(0),
-                            nanommo::Worn(nanommo::items::SLOT_MAIN_HAND))
+  ASSERT_TRUE(world.bags()
+                  .Move(1, nanommo::InBag(0),
+                        nanommo::Worn(nanommo::items::SLOT_MAIN_HAND))
                   .ok());
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
@@ -1579,9 +1583,9 @@ TEST(World, ASecondSwordInTheOffHandAddsHalfItsDamage) {
                        nanommo::testing::With(nanommo::testing::Gear()));
   world.Join(1, {});
   ASSERT_TRUE(world.GiveItem(1, "Sword", 1).ok());
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::InBag(1),
-                            nanommo::Worn(nanommo::items::SLOT_OFF_HAND))
+  ASSERT_TRUE(world.bags()
+                  .Move(1, nanommo::InBag(1),
+                        nanommo::Worn(nanommo::items::SLOT_OFF_HAND))
                   .ok());
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
@@ -1608,9 +1612,9 @@ TEST(World, SwingsOnlyWithAWeaponInHand) {
   EXPECT_NE(world.players().at(1).motion, nanommo::Motion::kSkill);
   EXPECT_EQ(world.players().at(2).motion, nanommo::Motion::kSkill);
 
-  ASSERT_TRUE(world
-                  .MoveItem(2, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND),
-                            nanommo::InBag(5))
+  ASSERT_TRUE(world.bags()
+                  .Move(2, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND),
+                        nanommo::InBag(5))
                   .ok());
   EXPECT_NE(world.players().at(2).motion, nanommo::Motion::kSkill);
   RunOneSecond(world);
@@ -1633,14 +1637,14 @@ TEST(World, PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner) {
   }
   ASSERT_LT(world.monsters().at(skeleton).health, 50);
 
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND),
-                            nanommo::InBag(5))
+  ASSERT_TRUE(world.bags()
+                  .Move(1, nanommo::Worn(nanommo::items::SLOT_MAIN_HAND),
+                        nanommo::InBag(5))
                   .ok());
   world.Step(kTick);
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::InBag(5),
-                            nanommo::Worn(nanommo::items::SLOT_MAIN_HAND))
+  ASSERT_TRUE(world.bags()
+                  .Move(1, nanommo::InBag(5),
+                        nanommo::Worn(nanommo::items::SLOT_MAIN_HAND))
                   .ok());
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kSkill);
@@ -1670,10 +1674,10 @@ TEST(World, ArmourTakesTheBlowsAndHealthComesWithIt) {
   world.Join(1, With(kCap, true));
   EXPECT_EQ(world.players().at(1).health, 110);
   EXPECT_EQ(nanommo::MaxHealthOf(world.players().at(1)), 110);
-  ASSERT_TRUE(world
-                  .MoveItem(1, nanommo::Worn(nanommo::items::SLOT_HEAD),
-                            nanommo::InBag(1))
-                  .ok());
+  ASSERT_TRUE(
+      world.bags()
+          .Move(1, nanommo::Worn(nanommo::items::SLOT_HEAD), nanommo::InBag(1))
+          .ok());
   EXPECT_EQ(world.players().at(1).health, 100);
 }
 
@@ -1686,25 +1690,25 @@ TEST(World, UsesWhatsInTheBagOnceItsCooledDown) {
     return world.players().at(1).inventory.At(nanommo::InBag(0))->count();
   };
 
-  ASSERT_TRUE(world.UseItem(1, 0).ok());
+  ASSERT_TRUE(world.bags().Use(1, 0).ok());
   EXPECT_EQ(world.players().at(1).health, 90);
   EXPECT_EQ(potions(), 2u);
-  EXPECT_EQ(world.UseItem(1, 0).message(),
+  EXPECT_EQ(world.bags().Use(1, 0).message(),
             "You can use another Potion in 10 s.");
   for (int second = 0; second < 10; ++second) {
     RunOneSecond(world);
   }
-  ASSERT_TRUE(world.UseItem(1, 0).ok());
+  ASSERT_TRUE(world.bags().Use(1, 0).ok());
   EXPECT_EQ(world.players().at(1).health, 100);
   EXPECT_EQ(potions(), 1u);
   for (int second = 0; second < 10; ++second) {
     RunOneSecond(world);
   }
-  EXPECT_EQ(world.UseItem(1, 0).message(), "You're at full health already.");
+  EXPECT_EQ(world.bags().Use(1, 0).message(), "You're at full health already.");
   EXPECT_EQ(potions(), 1u);
 
-  EXPECT_EQ(world.UseItem(1, 5).message(), "There's nothing there.");
-  EXPECT_EQ(world.UseItem(2, 0).message(), "You can't use the Bone.");
+  EXPECT_EQ(world.bags().Use(1, 5).message(), "There's nothing there.");
+  EXPECT_EQ(world.bags().Use(2, 0).message(), "You can't use the Bone.");
 }
 
 namespace {
@@ -1724,7 +1728,7 @@ nanommo::MonsterTable Looted() {
 
 std::vector<const nanommo::Dropped*> OnTheGround(const nanommo::World& world) {
   std::vector<const nanommo::Dropped*> dropped;
-  for (const auto& [id, drop] : world.drops().all()) {
+  for (const auto& [id, drop] : world.bags().drops().all()) {
     dropped.push_back(&drop);
   }
   return dropped;
@@ -1749,7 +1753,8 @@ TEST(World, LeavesWhatAMonsterDropsOnTheGroundForItsKiller) {
 
   const nanommo::Inventory& bag = world.players().at(1).inventory;
   EXPECT_EQ(bag.At(nanommo::InBag(1)), nullptr);
-  const std::vector<nanommo::protocol::GroundItem> ground = world.GroundNear(1);
+  const std::vector<nanommo::protocol::GroundItem> ground =
+      world.bags().Near(1);
   ASSERT_EQ(ground.size(), 2u);
   EXPECT_EQ(ground[0].stack().item(), kBone);
   EXPECT_EQ(ground[0].stack().count(), 2u);
@@ -1762,10 +1767,10 @@ TEST(World, LeavesWhatAMonsterDropsOnTheGroundForItsKiller) {
                        ground[0].z_cm() - ground[1].z_cm()),
             40);
 
-  ASSERT_TRUE(world.PickUpItem(1, ground[0].id()).ok());
-  EXPECT_EQ(world.GroundNear(1).size(), 1u);
-  ASSERT_TRUE(world.PickUpItem(1, ground[1].id()).ok());
-  EXPECT_TRUE(world.GroundNear(1).empty());
+  ASSERT_TRUE(world.bags().PickUp(1, ground[0].id()).ok());
+  EXPECT_EQ(world.bags().Near(1).size(), 1u);
+  ASSERT_TRUE(world.bags().PickUp(1, ground[1].id()).ok());
+  EXPECT_TRUE(world.bags().Near(1).empty());
   ASSERT_NE(bag.At(nanommo::InBag(1)), nullptr);
   EXPECT_EQ(bag.At(nanommo::InBag(1))->item(), kBone);
   EXPECT_EQ(bag.At(nanommo::InBag(1))->count(), 2u);
@@ -1794,13 +1799,13 @@ TEST(World, TakesAllInReachAtOnce) {
   nanommo::Dropped far{.at = {.x = nanommo::kGatherReach + 0.1f},
                        .expires = std::chrono::hours(1)};
   far.stack = One(kCap);
-  const uint32_t beyond = world.drops().Add(far);
+  const uint32_t beyond = world.bags().drops().Add(far);
 
-  ASSERT_TRUE(world.PickUpAll(1).ok());
-  ASSERT_EQ(world.drops().all().size(), 1u);
-  EXPECT_NE(world.drops().Find(beyond), nullptr);
+  ASSERT_TRUE(world.bags().PickUpAll(1).ok());
+  ASSERT_EQ(world.bags().drops().all().size(), 1u);
+  EXPECT_NE(world.bags().drops().Find(beyond), nullptr);
   EXPECT_NE(world.players().at(1).inventory.At(nanommo::InBag(2)), nullptr);
-  EXPECT_EQ(world.PickUpAll(1).message(), "There's nothing there.");
+  EXPECT_EQ(world.bags().PickUpAll(1).message(), "There's nothing there.");
 }
 
 TEST(World, KeepsADropForItsOwnerForAMinute) {
@@ -1810,20 +1815,21 @@ TEST(World, KeepsADropForItsOwnerForAMinute) {
   world.Join(2, {});
   nanommo::Dropped dropped{.owner = 1, .expires = std::chrono::hours(1)};
   dropped.stack = One(kBone);
-  const uint32_t first = world.drops().Add(dropped);
-  const uint32_t second = world.drops().Add(dropped);
+  const uint32_t first = world.bags().drops().Add(dropped);
+  const uint32_t second = world.bags().drops().Add(dropped);
 
-  EXPECT_EQ(world.PickUpItem(2, first).message(),
+  EXPECT_EQ(world.bags().PickUp(2, first).message(),
             "Somebody else earned that. Others can take it in a minute.");
-  EXPECT_EQ(world.PickUpAll(2).code(), absl::StatusCode::kPermissionDenied);
-  EXPECT_TRUE(world.PickUpItem(1, first).ok());
+  EXPECT_EQ(world.bags().PickUpAll(2).code(),
+            absl::StatusCode::kPermissionDenied);
+  EXPECT_TRUE(world.bags().PickUp(1, first).ok());
   for (int second = 1; second < nanommo::kOwnersTime.count(); ++second) {
     RunOneSecond(world);
   }
-  EXPECT_EQ(world.PickUpItem(2, second).message(),
+  EXPECT_EQ(world.bags().PickUp(2, second).message(),
             "Somebody else earned that. Others can take it in 1 second.");
   RunOneSecond(world);
-  EXPECT_TRUE(world.PickUpItem(2, second).ok());
+  EXPECT_TRUE(world.bags().PickUp(2, second).ok());
 }
 
 TEST(World, GivesADropToOneOfTwoTakers) {
@@ -1835,10 +1841,10 @@ TEST(World, GivesADropToOneOfTwoTakers) {
   nanommo::Dropped dropped{.expires = std::chrono::hours(1)};
   dropped.stack = One(kBlade);
   dropped.stack.set_serial(7);
-  const uint32_t blade = world.drops().Add(dropped);
+  const uint32_t blade = world.bags().drops().Add(dropped);
 
-  EXPECT_TRUE(world.PickUpItem(2, blade).ok());
-  EXPECT_EQ(world.PickUpItem(1, blade).code(), absl::StatusCode::kNotFound);
+  EXPECT_TRUE(world.bags().PickUp(2, blade).ok());
+  EXPECT_EQ(world.bags().PickUp(1, blade).code(), absl::StatusCode::kNotFound);
   int blades = 0;
   for (const auto& [id, player] : world.players()) {
     for (const auto& [slot, stack] : player.inventory.items().bag()) {
@@ -1854,19 +1860,20 @@ TEST(World, TheDeadPickNothingUp) {
       nanommo::testing::With(nanommo::testing::Gear(), {}, Looted()));
   world.Join(1, {});
   Kill(world, 1);
-  const uint32_t bones = world.GroundNear(1).at(0).id();
+  const uint32_t bones = world.bags().Near(1).at(0).id();
   nanommo::Player dead = world.players().at(1);
   dead.motion = nanommo::Motion::kDead;
   nanommo::Player alive = world.players().at(1);
   world.Leave(1);
   world.Join(1, dead);
-  EXPECT_EQ(world.PickUpItem(1, bones).message(),
+  EXPECT_EQ(world.bags().PickUp(1, bones).message(),
             "You can't, while you're dead.");
-  EXPECT_EQ(world.PickUpAll(1).message(), "You can't, while you're dead.");
+  EXPECT_EQ(world.bags().PickUpAll(1).message(),
+            "You can't, while you're dead.");
   world.Leave(1);
   world.Join(1, alive);
-  EXPECT_TRUE(world.PickUpItem(1, bones).ok());
-  EXPECT_TRUE(world.PickUpAll(1).ok());
+  EXPECT_TRUE(world.bags().PickUp(1, bones).ok());
+  EXPECT_TRUE(world.bags().PickUpAll(1).ok());
 }
 
 TEST(World, WhatAMonsterDroppedIsGoneAfterThreeMinutes) {
@@ -1901,7 +1908,7 @@ TEST(World, EachItemHasASerialOfItsOwn) {
   EXPECT_EQ(serial(1, nanommo::InBag(0)), 0u);
 
   Kill(world, 1);
-  ASSERT_TRUE(world.PickUpAll(1).ok());
+  ASSERT_TRUE(world.bags().PickUpAll(1).ok());
   EXPECT_EQ(serial(1, nanommo::InBag(1)), 0u);
   serials.insert(serial(1, nanommo::InBag(2)));
 
@@ -1930,18 +1937,18 @@ TEST(World, LeavesOnTheGroundWhatAMonsterDroppedForAFullBag) {
   world.Join(1, alice);
   Kill(world, 1);
 
-  EXPECT_EQ(world.PickUpAll(1).message(),
+  EXPECT_EQ(world.bags().PickUpAll(1).message(),
             "Your bag is full, so you left 2 Bones and a Blade behind.");
   EXPECT_EQ(OnTheGround(world).size(), 2u);
 
-  ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(0)).ok());
-  EXPECT_EQ(world.PickUpAll(1).message(),
+  ASSERT_TRUE(world.bags().Destroy(1, nanommo::InBag(0)).ok());
+  EXPECT_EQ(world.bags().PickUpAll(1).message(),
             "Your bag is full, so you left a Blade behind.");
   ASSERT_EQ(OnTheGround(world).size(), 1u);
   EXPECT_EQ(OnTheGround(world)[0]->stack.item(), kBlade);
 
-  ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(1)).ok());
-  EXPECT_TRUE(world.PickUpAll(1).ok());
+  ASSERT_TRUE(world.bags().Destroy(1, nanommo::InBag(1)).ok());
+  EXPECT_TRUE(world.bags().PickUpAll(1).ok());
   EXPECT_TRUE(OnTheGround(world).empty());
 }
 
@@ -1955,9 +1962,9 @@ TEST(World, DeliversWhatTheWebshopSoldForItsGold) {
   }
   world.Join(1, alice);
 
-  EXPECT_TRUE(world.Deliver(1, kBlade, 1, 20).ok());
-  EXPECT_TRUE(absl::IsResourceExhausted(world.Deliver(1, kCap, 1, 5)));
-  EXPECT_TRUE(absl::IsFailedPrecondition(world.Deliver(1, kCap, 1, 20)));
+  EXPECT_TRUE(world.bags().Deliver(1, kBlade, 1, 20).ok());
+  EXPECT_TRUE(absl::IsResourceExhausted(world.bags().Deliver(1, kCap, 1, 5)));
+  EXPECT_TRUE(absl::IsFailedPrecondition(world.bags().Deliver(1, kCap, 1, 20)));
 }
 
 TEST(World, MonstersDropGold) {
@@ -1973,7 +1980,7 @@ TEST(World, MonstersDropGold) {
   EXPECT_EQ(world.players().at(1).inventory.gold(), 0u);
   ASSERT_EQ(OnTheGround(world).size(), 3u);
   EXPECT_EQ(OnTheGround(world)[2]->stack.item(), 0u);
-  ASSERT_TRUE(world.PickUpAll(1).ok());
+  ASSERT_TRUE(world.bags().PickUpAll(1).ok());
 
   const uint32_t carried = world.players().at(1).inventory.gold();
   EXPECT_GE(carried, 4u);
@@ -1997,7 +2004,7 @@ TEST(World, MonstersDropGold) {
   }
   world.Join(2, full);
   Kill(world, 2);
-  EXPECT_EQ(world.PickUpAll(2).message(),
+  EXPECT_EQ(world.bags().PickUpAll(2).message(),
             "Your bag is full, so you left 2 Bones and a Blade behind.");
   EXPECT_GE(world.players().at(2).inventory.gold(), 4u);
 
@@ -2005,12 +2012,12 @@ TEST(World, MonstersDropGold) {
   rich.inventory.AddGold(nanommo::Inventory::kMostGold - 1);
   world.Join(3, rich);
   const uint32_t coins =
-      world.drops().Add({.gold = 5, .expires = std::chrono::hours(1)});
-  EXPECT_EQ(world.PickUpItem(3, coins).message(),
+      world.bags().drops().Add({.gold = 5, .expires = std::chrono::hours(1)});
+  EXPECT_EQ(world.bags().PickUp(3, coins).message(),
             "That's more gold than can be carried.");
   EXPECT_EQ(world.players().at(3).inventory.gold(),
             nanommo::Inventory::kMostGold);
-  EXPECT_EQ(world.drops().Find(coins)->gold, 4u);
+  EXPECT_EQ(world.bags().drops().Find(coins)->gold, 4u);
 }
 
 namespace {
@@ -2041,20 +2048,20 @@ TEST(World, StopsAnNpcForAPlayerInReach) {
       .round = {{.at = {.x = 3.0f, .z = 2.0f}}, {.at = {.x = 3.0f}}}});
   world.Join(1, {});
   world.Join(2, {.x = -2.0f});
-  world.Attend(2, guard);
+  world.townsfolk().Attend(2, guard);
   world.Step(kTick);
-  EXPECT_TRUE(world.npcs().at(guard).walks);
-  world.Attend(1, guard);
+  EXPECT_TRUE(world.townsfolk().all().at(guard).walks);
+  world.townsfolk().Attend(1, guard);
   world.Step(kTick);
-  EXPECT_FALSE(world.npcs().at(guard).walks);
-  EXPECT_TRUE(world.npcs().at(guard).news);
-  EXPECT_EQ(world.npcs().at(guard).heeds, 1u);
+  EXPECT_FALSE(world.townsfolk().all().at(guard).walks);
+  EXPECT_TRUE(world.townsfolk().all().at(guard).news);
+  EXPECT_EQ(world.townsfolk().all().at(guard).heeds, 1u);
   world.Step(kTick);
-  EXPECT_FALSE(world.npcs().at(guard).news);
-  for (auto time = kTick; time < nanommo::World::kStays; time += kTick) {
+  EXPECT_FALSE(world.townsfolk().all().at(guard).news);
+  for (auto time = kTick; time < nanommo::Townsfolk::kStays; time += kTick) {
     world.Step(kTick);
   }
-  EXPECT_TRUE(world.npcs().at(guard).walks);
+  EXPECT_TRUE(world.townsfolk().all().at(guard).walks);
 }
 
 TEST(World, CountsTheKillsForAQuestFromItsGiver) {
@@ -2069,14 +2076,15 @@ TEST(World, CountsTheKillsForAQuestFromItsGiver) {
   world.Join(1, {});
   world.Join(2, {.x = -2.0f});
 
-  EXPECT_EQ(world.TakeQuest(1, healer, 1).message(),
+  EXPECT_EQ(world.quests().Take(1, healer, 1).message(),
             "Nobody here gives that quest.");
-  EXPECT_EQ(world.TakeQuest(2, guard, 1).message(),
+  EXPECT_EQ(world.quests().Take(2, guard, 1).message(),
             "You're too far away to talk to the Guard.");
-  EXPECT_EQ(world.TakeQuest(1, guard, 2).message(),
+  EXPECT_EQ(world.quests().Take(1, guard, 2).message(),
             "Nobody here gives that quest.");
-  ASSERT_TRUE(world.TakeQuest(1, guard, 1).ok());
-  EXPECT_EQ(world.TakeQuest(1, guard, 1).message(), "You're on Bones already.");
+  ASSERT_TRUE(world.quests().Take(1, guard, 1).ok());
+  EXPECT_EQ(world.quests().Take(1, guard, 1).message(),
+            "You're on Bones already.");
   EXPECT_EQ(world.players().at(1).quests.at(1), 0u);
 
   KillAndRest(world, 1);
@@ -2114,10 +2122,11 @@ TEST(World, TurnsAQuestInForItsExperienceAndPrizes) {
     return kit != nullptr ? kit->count() : 0u;
   };
 
-  EXPECT_EQ(world.TurnIn(1, guard, 1).message(), "You're not on Bones.");
-  ASSERT_TRUE(world.TakeQuest(1, guard, 1).ok());
+  EXPECT_EQ(world.quests().TurnIn(1, guard, 1).message(),
+            "You're not on Bones.");
+  ASSERT_TRUE(world.quests().Take(1, guard, 1).ok());
   KillAndRest(world, 1);
-  EXPECT_EQ(world.TurnIn(1, guard, 1).message(),
+  EXPECT_EQ(world.quests().TurnIn(1, guard, 1).message(),
             "Bones asks for 3, and you've killed 1.");
   world.TakeNotices();
   KillAndRest(world, 1);
@@ -2128,7 +2137,7 @@ TEST(World, TurnsAQuestInForItsExperienceAndPrizes) {
                 "Bones: 3 of 3 Skeletons killed. Go back to the Guard."}));
   const uint32_t experience = world.players().at(1).experience;
 
-  ASSERT_TRUE(world.TurnIn(1, guard, 1).ok());
+  ASSERT_TRUE(world.quests().TurnIn(1, guard, 1).ok());
   EXPECT_EQ(world.players().at(1).experience, experience + 100);
   EXPECT_EQ(potions(), 5u);
   EXPECT_FALSE(world.players().at(1).quests.contains(1));
@@ -2136,7 +2145,7 @@ TEST(World, TurnsAQuestInForItsExperienceAndPrizes) {
   EXPECT_EQ(QuestLines(world),
             std::vector<std::string>{
                 "You've done Bones, for 100 experience and 2 Potions."});
-  EXPECT_EQ(world.TakeQuest(1, guard, 1).message(),
+  EXPECT_EQ(world.quests().Take(1, guard, 1).message(),
             "You've done Bones already.");
 }
 
@@ -2154,7 +2163,7 @@ TEST(World, KeepsAQuestWhosePrizesDontFit) {
   alice.quests[1] = 3;
   world.Join(1, alice);
 
-  EXPECT_EQ(world.TurnIn(1, guard, 1).message(),
+  EXPECT_EQ(world.quests().TurnIn(1, guard, 1).message(),
             "Your bag is full. Make room for the prizes first.");
   EXPECT_EQ(world.players().at(1).quests.at(1), 3u);
   EXPECT_FALSE(world.players().at(1).quests_done.contains(1));
@@ -2175,10 +2184,10 @@ TEST(World, GivesAQuestOnceAnotherSetsTheFlagItNeeds) {
   alice.quests[1] = 3;
   world.Join(1, alice);
 
-  EXPECT_EQ(world.TakeQuest(1, guard, 2).message(),
+  EXPECT_EQ(world.quests().Take(1, guard, 2).message(),
             "Nobody here gives that quest.");
-  ASSERT_TRUE(world.TurnIn(1, guard, 1).ok());
-  EXPECT_TRUE(world.TakeQuest(1, guard, 2).ok());
+  ASSERT_TRUE(world.quests().TurnIn(1, guard, 1).ok());
+  EXPECT_TRUE(world.quests().Take(1, guard, 2).ok());
 }
 
 namespace {
@@ -2215,19 +2224,19 @@ TEST(World, CountsEachPersonOnceForAQuestToMeetThem) {
   world.Join(1, {});
   world.Join(2, {.x = -4.0f});
 
-  EXPECT_EQ(world.Hear(1, people.guard, kFaces).message(),
+  EXPECT_EQ(world.quests().Hear(1, people.guard, kFaces).message(),
             "There's somebody else to meet first.");
-  EXPECT_EQ(world.Hear(2, people.storyteller, kFaces).message(),
+  EXPECT_EQ(world.quests().Hear(2, people.storyteller, kFaces).message(),
             "You're too far away to talk to the Storyteller.");
-  ASSERT_TRUE(world.Hear(1, people.storyteller, kFaces).ok());
-  EXPECT_EQ(world.Hear(1, people.storyteller, kFaces).message(),
+  ASSERT_TRUE(world.quests().Hear(1, people.storyteller, kFaces).ok());
+  EXPECT_EQ(world.quests().Hear(1, people.storyteller, kFaces).message(),
             "You've met the Storyteller already.");
   EXPECT_EQ(world.players().at(1).quests.at(kFaces), 0b001u);
-  ASSERT_TRUE(world.Hear(1, people.healer, kFaces).ok());
+  ASSERT_TRUE(world.quests().Hear(1, people.healer, kFaces).ok());
   EXPECT_EQ(world.players().at(1).quests.at(kFaces), 0b101u);
-  EXPECT_EQ(world.TurnIn(1, people.storyteller, kFaces).message(),
+  EXPECT_EQ(world.quests().TurnIn(1, people.storyteller, kFaces).message(),
             "Faces has 3 people to meet, and you've met 2.");
-  ASSERT_TRUE(world.Hear(1, people.guard, kFaces).ok());
+  ASSERT_TRUE(world.quests().Hear(1, people.guard, kFaces).ok());
   EXPECT_EQ(QuestLines(world),
             (std::vector<std::string>{
                 "You've met 1 of 3 for Faces.", "You've met 2 of 3 for Faces.",
@@ -2242,12 +2251,12 @@ TEST(World, HearsNobodyOutForAQuestTheyArentIn) {
       world.Spawn(nanommo::Npc{.name = "Merchant", .kind = 2, .x = 2.0f});
   world.Join(1, {});
 
-  EXPECT_EQ(world.Hear(1, merchant, kFaces).message(),
+  EXPECT_EQ(world.quests().Hear(1, merchant, kFaces).message(),
             "Nobody here has a word on that quest.");
-  EXPECT_EQ(world.Hear(1, people.guard, 9).message(),
+  EXPECT_EQ(world.quests().Hear(1, people.guard, 9).message(),
             "Nobody here has a word on that quest.");
-  ASSERT_TRUE(world.GiveUp(1, kFaces).ok());
-  EXPECT_EQ(world.Hear(1, people.storyteller, kFaces).message(),
+  ASSERT_TRUE(world.quests().GiveUp(1, kFaces).ok());
+  EXPECT_EQ(world.quests().Hear(1, people.storyteller, kFaces).message(),
             "You're not on Faces.");
 }
 
@@ -2268,13 +2277,13 @@ TEST(World, TurnsInAQuestToMeetPeopleForItsGold) {
   const uint32_t experience = world.players().at(1).experience;
   const uint64_t gold = world.players().at(1).inventory.items().gold();
 
-  ASSERT_TRUE(world.TurnIn(1, people.storyteller, kFaces).ok());
+  ASSERT_TRUE(world.quests().TurnIn(1, people.storyteller, kFaces).ok());
   EXPECT_EQ(world.players().at(1).experience, experience + 100);
   EXPECT_EQ(world.players().at(1).inventory.items().gold(), gold + 50);
   EXPECT_EQ(QuestLines(world),
             std::vector<std::string>{
                 "You've done Faces, for 100 experience and 50 gold."});
-  EXPECT_EQ(world.TakeQuest(1, people.storyteller, kFaces).message(),
+  EXPECT_EQ(world.quests().Take(1, people.storyteller, kFaces).message(),
             "You've done Faces already.");
 }
 
@@ -2290,10 +2299,10 @@ TEST(World, GivesAStartingQuestOnceToNewAndOldPlayers) {
             (std::map<uint32_t, uint32_t>{{kFaces, 0}}));
   EXPECT_EQ(world.players().at(2).quests,
             (std::map<uint32_t, uint32_t>{{kFaces, 0}}));
-  EXPECT_EQ(world.TakeQuest(1, people.storyteller, kFaces).message(),
+  EXPECT_EQ(world.quests().Take(1, people.storyteller, kFaces).message(),
             "You're on Faces already.");
 
-  ASSERT_TRUE(world.Hear(1, people.storyteller, kFaces).ok());
+  ASSERT_TRUE(world.quests().Hear(1, people.storyteller, kFaces).ok());
   const nanommo::Player saved = world.players().at(1);
   world.Leave(1);
   world.Join(1, saved);
@@ -2304,12 +2313,12 @@ TEST(World, GivesAStartingQuestBackOnlyWhenAsked) {
   nanommo::World world(1, nanommo::Terrain(), Town());
   const People people = Settle(world);
   world.Join(1, {});
-  ASSERT_TRUE(world.GiveUp(1, kFaces).ok());
+  ASSERT_TRUE(world.quests().GiveUp(1, kFaces).ok());
   const nanommo::Player saved = world.players().at(1);
   world.Leave(1);
   world.Join(1, saved);
   EXPECT_TRUE(world.players().at(1).quests.empty());
-  EXPECT_TRUE(world.TakeQuest(1, people.storyteller, kFaces).ok());
+  EXPECT_TRUE(world.quests().Take(1, people.storyteller, kFaces).ok());
 }
 
 TEST(World, RecordsWhatPlayersDoForTheAnalytics) {
@@ -2320,9 +2329,9 @@ TEST(World, RecordsWhatPlayersDoForTheAnalytics) {
   const uint32_t guard =
       world.Spawn(nanommo::Npc{.name = "Guard", .kind = 1, .x = 3.0f});
   world.Join(1, {.name = "alice", .land = 1});
-  ASSERT_TRUE(world.TakeQuest(1, guard, 1).ok());
+  ASSERT_TRUE(world.quests().Take(1, guard, 1).ok());
   Kill(world, 1);
-  ASSERT_TRUE(world.PickUpAll(1).ok());
+  ASSERT_TRUE(world.bags().PickUpAll(1).ok());
 
   std::vector<nanommo::Event> events = world.TakeEvents();
   std::erase_if(events, [](const nanommo::Event& event) {
@@ -2350,7 +2359,7 @@ TEST(World, RecordsTheBlowsAndTheHealingForThePlayersToSee) {
   world.Join(1, {.health = 50});
   const uint32_t skeleton =
       world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
-  ASSERT_TRUE(world.UseItem(1, 0).ok());
+  ASSERT_TRUE(world.bags().Use(1, 0).ok());
   world.Pick(1, skeleton);
   world.SetInput(1, 0.0f, 0.0f, false, true);
   RunOneSecond(world);

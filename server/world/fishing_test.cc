@@ -92,20 +92,20 @@ TEST(Fishing, ARodCastsIntoTheWaterWithinItsReach) {
   world.Join(1, Angler(terrain, false));
   world.Join(2, Angler(terrain, true));
 
-  EXPECT_EQ(world.Cast(1, {.x = shore + 4.0f}).code(),
+  EXPECT_EQ(world.professions().Cast(1, {.x = shore + 4.0f}).code(),
             absl::StatusCode::kFailedPrecondition);
-  EXPECT_EQ(world.Cast(2, {.x = shore - 10.0f}).code(),
+  EXPECT_EQ(world.professions().Cast(2, {.x = shore - 10.0f}).code(),
             absl::StatusCode::kInvalidArgument);
-  EXPECT_EQ(world.Cast(2, {.x = shore + 20.0f}).code(),
+  EXPECT_EQ(world.professions().Cast(2, {.x = shore + 20.0f}).code(),
             absl::StatusCode::kOutOfRange);
   EXPECT_FALSE(world.players().at(2).fishing);
 
-  ASSERT_TRUE(world.Cast(2, {.x = shore + 4.0f}).ok());
+  ASSERT_TRUE(world.professions().Cast(2, {.x = shore + 4.0f}).ok());
   ASSERT_TRUE(world.players().at(2).fishing);
   EXPECT_EQ(world.players().at(2).fishing->x, shore + 4.0f);
-  EXPECT_GE(world.players().at(2).bite, nanommo::World::kSoonestBite);
-  EXPECT_LE(world.players().at(2).bite, nanommo::World::kLatestBite);
-  EXPECT_EQ(world.Cast(2, {.x = shore + 4.0f}).code(),
+  EXPECT_GE(world.players().at(2).bite, nanommo::Professions::kSoonestBite);
+  EXPECT_LE(world.players().at(2).bite, nanommo::Professions::kLatestBite);
+  EXPECT_EQ(world.professions().Cast(2, {.x = shore + 4.0f}).code(),
             absl::StatusCode::kAlreadyExists);
 }
 
@@ -114,9 +114,9 @@ TEST(Fishing, ReelsInAMinnowAfterABiteForExperienceInFishing) {
   nanommo::World world(1, terrain, Tackle());
   world.Join(1, Angler(terrain, true));
 
-  ASSERT_TRUE(world.Cast(1, {.x = Shore(terrain) + 4.0f}).ok());
+  ASSERT_TRUE(world.professions().Cast(1, {.x = Shore(terrain) + 4.0f}).ok());
   WaitForABite(world, 1);
-  ASSERT_TRUE(world.Reel(1).ok());
+  ASSERT_TRUE(world.professions().Reel(1).ok());
 
   const nanommo::Player& player = world.players().at(1);
   EXPECT_FALSE(player.fishing);
@@ -130,15 +130,17 @@ TEST(Fishing, LosesTheFishReeledInTooSoonOrTooLate) {
   world.Join(1, Angler(terrain, true));
   const float water = Shore(terrain) + 4.0f;
 
-  ASSERT_TRUE(world.Cast(1, {.x = water}).ok());
-  EXPECT_EQ(world.Reel(1).code(), absl::StatusCode::kFailedPrecondition);
+  ASSERT_TRUE(world.professions().Cast(1, {.x = water}).ok());
+  EXPECT_EQ(world.professions().Reel(1).code(),
+            absl::StatusCode::kFailedPrecondition);
   EXPECT_FALSE(world.players().at(1).fishing);
-  EXPECT_EQ(world.Reel(1).code(), absl::StatusCode::kFailedPrecondition);
+  EXPECT_EQ(world.professions().Reel(1).code(),
+            absl::StatusCode::kFailedPrecondition);
 
-  ASSERT_TRUE(world.Cast(1, {.x = water}).ok());
+  ASSERT_TRUE(world.professions().Cast(1, {.x = water}).ok());
   WaitForABite(world, 1);
   for (auto run = std::chrono::nanoseconds::zero();
-       run <= nanommo::World::kReelTime; run += kTick) {
+       run <= nanommo::Professions::kReelTime; run += kTick) {
     world.Step(kTick);
   }
   EXPECT_FALSE(world.players().at(1).fishing);

@@ -606,7 +606,7 @@ the world, as the milliseconds left for each skill that isn't ready, by id.
 
 ### Learning skills
 
-A trainer is an NPC whose kind has `teaches` in the content. `World::Learn` teaches one of its skills
+A trainer is an NPC whose kind has `teaches` in the content. `Townsfolk::Learn` teaches one of its skills
 to a player who has reached the skill's level, stands within four metres (talking reach) and doesn't
 know it yet, or returns the reason as a sentence the server can send the player. The world gives all
 players the starting skills as they join, whatever was saved, which keeps that list out of the
@@ -689,8 +689,8 @@ website shop sells them at the same prices.
 | Drakeling | Ash Drake | 0.6 m | 500 gold |
 
 - A click on the Merchant lists what it sells. The client sends `Input`'s `buy` with the NPC id and the
-  item id, and `World::Buy` checks that the player is in reach, takes the gold and puts one in the bag.
-  Too little gold or a full bag greys the Buy button, whose tooltip gives the reason. `World::Buy`
+  item id, and `Townsfolk::Buy` checks that the player is in reach, takes the gold and puts one in the bag.
+  Too little gold or a full bag greys the Buy button, whose tooltip gives the reason. `Townsfolk::Buy`
   refuses such a purchase with a chat line, and leaves the gold where it was.
 - Pets move between players through trades, as other items do, once they're out of the slot.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
@@ -822,16 +822,16 @@ off.
 | It is gone | 3 minutes after the kill, or 5 minutes after a player dropped it from their bag | `kLootTime`, `kGroundTime` |
 | Drops in a land | 500, where one more removes the oldest | `Drops::kMost` |
 | Reach of a click | 4 m, on the same floor | `kTalkReach` |
-| In water | It floats at the surface, up from a diver who drops it | `World::DropItem`, `client/figures/lying_drops.cc` |
+| In water | It floats at the surface, up from a diver who drops it | `Bags::Drop`, `client/figures/lying_drops.cc` |
 | Reach of the key | 3 m on the server, and 2.5 m in the client, which leaves room for a player who still runs | `kGatherReach`, `kPromptReach` |
 
 - The client names a drop (`ItemAction.pick_up`) or asks for all in reach (`pick_up_all`), and
-  `World::PickUpItem` and `World::PickUpAll` check that the drop still lies there, that the player is
+  `Bags::PickUp` and `Bags::PickUpAll` check that the drop still lies there, that the player is
   alive, near and on its floor, that they earned it or its minute is over, and that the bag has room.
 - An item without room stays where it lies, and the chat says that the bag is full and what was left
   behind. Of a stack, what fits is taken.
 - The drops lie on a sunflower spiral around the monster, 0.55 m apart, at places that a player can
-  walk to from it (`World::PlaceNear`), which keeps them out of walls and water and on the floor of a
+  walk to from it (`Bags::PlaceNear`), which keeps them out of walls and water and on the floor of a
   castle that the monster died on.
 - What a player drops from their bag belongs to nobody, and others can take it once the bag without it
   is saved ([Saving players](saving.md#items-on-the-ground)).
@@ -876,13 +876,13 @@ Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
   that the quest can be taken or turned in, or says why not in a chat line from nobody.
 - A click on an NPC left to meet opens `TalkWindow` (`client/ui/talk_window.h`) on what it says, a
   page at a time. The client sends `Input`'s `hear` once, with the NPC id and the quest id, as the
-  last page shows. `World::Hear` checks reach, that the player is on the quest and that the person is
+  last page shows. `Quests::Hear` checks reach, that the player is on the quest and that the person is
   in the current stage, counts each person once, and sends a chat line of progress. The last page
   also leads to the quests, wares or stories of the NPC.
 - A character has the quests with `starts` from its first login, or from the next one if it is older
   than the quest ([Starting quests](quests.md#starting-quests)).
 - Giving up sends `Input`'s `give_up` with the quest id, once, and needs no NPC near. The world
-  removes the quest and its progress (`World::GiveUp`), and its giver shows a `!` again. Taking it again
+  removes the quest and its progress (`Quests::GiveUp`), and its giver shows a `!` again. Taking it again
   starts from zero. A quest the player isn't on is refused, and one turned in stays done.
 - A kill counts for each quest in progress that asks for its kind, up to the count, with a chat line
   of progress, the last naming who to go back to. The killing blow counts, as for experience and
@@ -892,7 +892,7 @@ Quests tab of the menu (`QuestLog`, `client/ui/quest_window.h`).
   all of them gets none and the quest waits. A quest turned in is done and can't be taken again.
 - A flag is a short name set on a player. Turning a quest in sets the flags in its `sets`, and a
   giver gives a quest to a player with the flags in its `needs` and none of those in its `unless`,
-  which `World::TakeQuest` checks, while the client follows the same rule for the `!` and the quest
+  which `Quests::Take` checks, while the client follows the same rule for the `!` and the quest
   window. An NPC's `lines` show over its quests by that rule too (`Meets`,
   `common/content/quests.h`).
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
@@ -1133,7 +1133,7 @@ these.
 |---|---|
 | `/tp x z` | Teleports them to x metres east and z south, as the map corner shows. `World::Teleport` refuses an unwalkable place, such as lava or a tree, and a dead player, and cancels a walk under way |
 | `/summon bob`, `/summon bob to carol` | Brings the player of that name to 1.5 m east of the game master, or of the player named after `to`, both playing on this instance. A player in another land goes there as through a gate (`Copies::Summon`), and lands on the spot of the other player when the place beside them is unwalkable. The server refuses a dead player, and tells the game master alone that it worked |
-| `/side bob with carol` | Swears the player of that name to the faction of the player named after `with`, both playing on this instance, whether the first was sworn to another or not (`World::Swear`). The first player hears that they joined it, and the server turns the command down when the second is sworn to no faction |
+| `/side bob with carol` | Swears the player of that name to the faction of the player named after `with`, both playing on this instance, whether the first was sworn to another or not (`Townsfolk::Swear`). The first player hears that they joined it, and the server turns the command down when the second is sworn to no faction |
 | `/invisible` | Toggles hiding from monsters and players until they leave. A monster fighting them forgets them, as `Spot` skips hidden players, and the server leaves them out of what other players get, though other game masters still see them |
 | `/invincible` | Toggles invincibility, which is on as they join. `World::Hit` and `World::Hurt` skip an invincible player, whether a monster or a player struck |
 | `/battle`, `/battle 10`, `/battle 5 10` | Opens the Campus Martius of the world with the same Redis call as `scripts/campus.sh`. `/battle` gives its usual 30 minutes of lobbies and 30 of fighting, one number sets the minutes of fighting after the usual lobbies, and two set the minutes of lobbies and then of fighting, up to a day each, which makes `/battle 0 10` ten minutes of fighting without lobbies. Sworn players hear it open within a few seconds |
@@ -1244,7 +1244,7 @@ without a party.
 ## Trading
 
 Two players in the same land trade items and gold. `/trade` and a name, whatever its case, asks that
-player within talking reach, four metres (`World::kTradeReach`), who gets a chat line with the
+player within talking reach, four metres (`Trading::kReach`), who gets a chat line with the
 `/trade` that accepts. Once each has asked the other, the trade window and the bag open on both
 screens.
 
@@ -1384,9 +1384,9 @@ The catches are entries of a biome in `data/world.txtpb` (see [World](world.md#b
 Campus Martius has fish to see and none to catch. The Minnows go into Health Potions, the Ember Eel
 into a Strength Potion and the Golden Eel into a Greater Health Potion, as the recipes above say.
 
-`World::Cast` refuses a cast from a dead player, a swimmer or one using a skill, a second line, a player
+`Professions::Cast` refuses a cast from a dead player, a swimmer or one using a skill, a second line, a player
 without a rod, a place beyond the rod's reach, dry land and a biome without catches, and the chat
-line from nobody says which. `World::Reel` refuses before the bite, which also ends the try, and
+line from nobody says which. `Professions::Reel` refuses before the bite, which also ends the try, and
 a catch with the bag full, which lets the fish go. A caught item is a `catch` analytics event, with
 the item and count.
 

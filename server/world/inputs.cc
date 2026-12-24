@@ -41,7 +41,7 @@ void Inputs::Take(World& land, uint32_t id, const protocol::Input& input) {
                   input.dash_yaw());
     land.Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
-      land.Attend(id, input.talks_to());
+      land.townsfolk().Attend(id, input.talks_to());
     }
     land.SetSaw(id, std::chrono::nanoseconds::zero());
   }
@@ -80,7 +80,7 @@ void Inputs::Apply(const std::function<World*(uint32_t)>& land_of) {
                    input.dash_yaw());
     land->Pick(id, input.target(), input.target_player());
     if (input.talks_to() != 0) {
-      land->Attend(id, input.talks_to());
+      land->townsfolk().Attend(id, input.talks_to());
     }
     land->SetBehind(id, Since(input.drawn()));
     land->SetSaw(id, Since(input.seen()));
@@ -107,18 +107,18 @@ absl::Status DoItem(World& land, uint32_t id,
                     const protocol::ItemAction& action) {
   switch (action.action_case()) {
     case protocol::ItemAction::kMove:
-      return land.MoveItem(id, action.move().from(), action.move().to(),
-                           action.move().count());
+      return land.bags().Move(id, action.move().from(), action.move().to(),
+                              action.move().count());
     case protocol::ItemAction::kUse:
-      return land.UseItem(id, action.use());
+      return land.bags().Use(id, action.use());
     case protocol::ItemAction::kDestroy:
-      return land.DestroyItem(id, action.destroy());
+      return land.bags().Destroy(id, action.destroy());
     case protocol::ItemAction::kDrop:
-      return land.DropItem(id, action.drop());
+      return land.bags().Drop(id, action.drop());
     case protocol::ItemAction::kPickUp:
-      return land.PickUpItem(id, action.pick_up());
+      return land.bags().PickUp(id, action.pick_up());
     case protocol::ItemAction::kPickUpAll:
-      return land.PickUpAll(id);
+      return land.bags().PickUpAll(id);
     case protocol::ItemAction::ACTION_NOT_SET:
       break;
   }
@@ -129,9 +129,9 @@ absl::Status DoCraft(World& land, uint32_t id,
                      const protocol::CraftAction& action) {
   switch (action.action_case()) {
     case protocol::CraftAction::kStart:
-      return land.Craft(id, action.start());
+      return land.professions().Craft(id, action.start());
     case protocol::CraftAction::kStop:
-      land.StopCrafting(id);
+      land.professions().StopCrafting(id);
       break;
     case protocol::CraftAction::ACTION_NOT_SET:
       break;
@@ -143,9 +143,9 @@ absl::Status DoFish(World& land, uint32_t id,
                     const protocol::FishAction& action) {
   switch (action.action_case()) {
     case protocol::FishAction::kCast:
-      return land.Cast(id, FromProtocol(action.cast()));
+      return land.professions().Cast(id, FromProtocol(action.cast()));
     case protocol::FishAction::kReel:
-      return land.Reel(id);
+      return land.professions().Reel(id);
     case protocol::FishAction::ACTION_NOT_SET:
       break;
   }

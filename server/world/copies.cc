@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <optional>
 #include <random>
 #include <set>
@@ -32,6 +33,12 @@ namespace {
 constexpr float kSummonOffset = 1.5f;
 
 }  // namespace
+
+Copy::Copy(int index, Terrain terrain, std::shared_ptr<const Content> content,
+           std::shared_ptr<Paths> paths)
+    : land(index),
+      world(std::random_device()(), std::move(terrain), std::move(content),
+            std::move(paths)) {}
 
 Copies::Copies(uint32_t seed, Content content, bool battle)
     : content_(std::make_shared<const Content>(std::move(content))),
@@ -172,7 +179,7 @@ std::vector<Event> Copies::TakeEvents() {
 std::map<uint32_t, std::vector<DropChange>> Copies::TakeDropChanges() {
   std::map<uint32_t, std::vector<DropChange>> changes;
   for (auto& [id, copy] : copies_) {
-    changes[id] = copy.world.drops().TakeChanges();
+    changes[id] = copy.world.bags().drops().TakeChanges();
   }
   return changes;
 }
@@ -180,20 +187,20 @@ std::map<uint32_t, std::vector<DropChange>> Copies::TakeDropChanges() {
 // The player may have left the land where they threw something away.
 void Copies::BagSaved(uint32_t id) {
   for (auto& [copy_id, copy] : copies_) {
-    copy.world.drops().Saved(id);
+    copy.world.bags().drops().Saved(id);
   }
 }
 
 void Copies::BagLost(uint32_t id) {
   for (auto& [copy_id, copy] : copies_) {
-    copy.world.drops().Lost(id);
+    copy.world.bags().drops().Lost(id);
   }
 }
 
 std::set<uint32_t> Copies::TakeTradeNews() {
   std::set<uint32_t> news;
   for (auto& [id, copy] : copies_) {
-    news.merge(copy.world.TakeTradeNews());
+    news.merge(copy.world.trading().TakeNews());
   }
   return news;
 }
@@ -201,7 +208,7 @@ std::set<uint32_t> Copies::TakeTradeNews() {
 std::set<uint32_t> Copies::TakeDuelNews() {
   std::set<uint32_t> news;
   for (auto& [id, copy] : copies_) {
-    news.merge(copy.world.TakeDuelNews());
+    news.merge(copy.world.dueling().TakeNews());
   }
   return news;
 }
@@ -209,14 +216,14 @@ std::set<uint32_t> Copies::TakeDuelNews() {
 void Copies::SetWars(const std::vector<War>& wars) {
   wars_ = wars;
   for (auto& [id, copy] : copies_) {
-    copy.world.SetWars(wars_);
+    copy.world.wars().Set(wars_);
   }
 }
 
 std::vector<WarKill> Copies::TakeWarKills() {
   std::vector<WarKill> kills;
   for (auto& [id, copy] : copies_) {
-    std::ranges::move(copy.world.TakeWarKills(), std::back_inserter(kills));
+    std::ranges::move(copy.world.wars().TakeKills(), std::back_inserter(kills));
   }
   return kills;
 }
@@ -224,7 +231,8 @@ std::vector<WarKill> Copies::TakeWarKills() {
 std::vector<BattleKill> Copies::TakeBattleKills() {
   std::vector<BattleKill> kills;
   for (auto& [id, copy] : copies_) {
-    std::ranges::move(copy.world.TakeBattleKills(), std::back_inserter(kills));
+    std::ranges::move(copy.world.battlefield().TakeKills(),
+                      std::back_inserter(kills));
   }
   return kills;
 }
@@ -232,7 +240,8 @@ std::vector<BattleKill> Copies::TakeBattleKills() {
 std::vector<Capture> Copies::TakeCaptures() {
   std::vector<Capture> captures;
   for (auto& [id, copy] : copies_) {
-    std::ranges::move(copy.world.TakeCaptures(), std::back_inserter(captures));
+    std::ranges::move(copy.world.battlefield().TakeCaptures(),
+                      std::back_inserter(captures));
   }
   return captures;
 }
@@ -240,7 +249,8 @@ std::vector<Capture> Copies::TakeCaptures() {
 std::vector<Razing> Copies::TakeRazings() {
   std::vector<Razing> razings;
   for (auto& [id, copy] : copies_) {
-    std::ranges::move(copy.world.TakeRazings(), std::back_inserter(razings));
+    std::ranges::move(copy.world.battlefield().TakeRazings(),
+                      std::back_inserter(razings));
   }
   return razings;
 }
@@ -248,8 +258,9 @@ std::vector<Razing> Copies::TakeRazings() {
 void Copies::ResetField(bool lobby) {
   for (auto& [id, copy] : copies_) {
     if (Lands()[copy.land].battle && copy.lobby == 0) {
-      copy.world.ResetField();
-      copy.world.field()->set_phase(lobby ? Phase::kLobby : Phase::kFight);
+      copy.world.battlefield().Reset();
+      copy.world.battlefield().field()->set_phase(lobby ? Phase::kLobby
+                                                        : Phase::kFight);
     }
   }
 }
@@ -277,7 +288,7 @@ std::vector<uint32_t> Copies::Muster() {
       mustered.push_back(id);
     }
   }
-  battle.field()->set_phase(Phase::kFight);
+  battle.battlefield().field()->set_phase(Phase::kFight);
   return mustered;
 }
 
@@ -293,7 +304,8 @@ std::map<uint32_t, uint32_t> Copies::Waiting() const {
 
 const Field* Copies::field() const {
   for (const auto& [id, copy] : copies_) {
-    if (const Field* field = copy.world.field(); field != nullptr) {
+    if (const Field* field = copy.world.battlefield().field();
+        field != nullptr) {
       return field;
     }
   }
@@ -316,8 +328,8 @@ void Copies::Step(std::chrono::nanoseconds time) {
     if (!Lands()[copy.land].dungeon || !copy.world.players().empty()) {
       copy.empty = std::chrono::nanoseconds::zero();
       copy.world.Step(time);
-      if (copy.world.npcs_crossed()) {
-        copy.npc_cells = CellsOf(copy.world.npcs());
+      if (copy.world.townsfolk().crossed()) {
+        copy.npc_cells = CellsOf(copy.world.townsfolk().all());
       }
       thinking_.monsters += copy.world.thinking().monsters;
       thinking_.took += copy.world.thinking().took;
@@ -364,22 +376,19 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
     }
   }
   const uint32_t made = next_++;
-  Copy& copy = copies_
-                   .emplace(made, Copy{.land = land,
-                                       .world = World(std::random_device()(),
-                                                      terrains_[land], content_,
-                                                      paths_[land]),
-                                       .owner = owner})
-                   .first->second;
-  copy.world.SetWars(wars_);
+  Copy& copy =
+      copies_.try_emplace(made, land, terrains_[land], content_, paths_[land])
+          .first->second;
+  copy.owner = owner;
+  copy.world.wars().Set(wars_);
   SpawnMonsters(copy.world, land, content_->monsters);
   SpawnNpcs(copy.world, land, content_->npcs);
   LightFires(copy.world, land, content_->world);
   SetBlights(copy.world, land, *content_);
   if (Lands()[land].battle) {
-    copy.world.ResetField();
+    copy.world.battlefield().Reset();
   }
-  copy.npc_cells = CellsOf(copy.world.npcs());
+  copy.npc_cells = CellsOf(copy.world.townsfolk().all());
   if (owner != 0) {
     LOG(INFO) << "made player " << owner << " a copy of the "
               << Lands()[land].name;
@@ -395,14 +404,11 @@ uint32_t Copies::Lobby(uint32_t faction) {
   }
   const int land = BattleLand();
   const uint32_t made = next_++;
-  Copy& copy = copies_
-                   .emplace(made, Copy{.land = land,
-                                       .world = World(std::random_device()(),
-                                                      terrains_[land], content_,
-                                                      paths_[land]),
-                                       .lobby = faction})
-                   .first->second;
-  copy.world.SetWars(wars_);
+  Copy& copy =
+      copies_.try_emplace(made, land, terrains_[land], content_, paths_[land])
+          .first->second;
+  copy.lobby = faction;
+  copy.world.wars().Set(wars_);
   copy.world.Build(RoomOf(content_->campus.lobby()));
   LOG(INFO) << "made faction " << faction << " a lobby";
   return made;

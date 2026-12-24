@@ -45,10 +45,10 @@ std::shared_ptr<const nanommo::Content> Swords() {
 }
 
 void StartDuel(nanommo::World& world) {
-  ASSERT_TRUE(world.AskToDuel(1, "bob").ok());
-  ASSERT_TRUE(world.AnswerDuel(2, true).ok());
+  ASSERT_TRUE(world.dueling().Ask(1, "bob").ok());
+  ASSERT_TRUE(world.dueling().Answer(2, true).ok());
   Wait(world, nanommo::Duels::kCountdown);
-  ASSERT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_FIGHTING);
+  ASSERT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_FIGHTING);
   world.TakeNotices();
 }
 
@@ -69,36 +69,37 @@ TEST(Duels, AChallengeWaitsForAYes) {
   world.Join(1, {.name = "alice", .x = -2.0f});
   world.Join(2, {.name = "bob", .x = 3.0f});
 
-  ASSERT_TRUE(world.AskToDuel(1, "BOB").ok());
+  ASSERT_TRUE(world.dueling().Ask(1, "BOB").ok());
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 2u);
   EXPECT_EQ(notices[0].player, 2u);
   EXPECT_EQ(notices[0].text,
             "alice asks you to duel. Type /duel yes to say yes.");
   EXPECT_EQ(notices[1].text, "You asked bob to duel.");
-  EXPECT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_ASKING);
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_ASKED);
-  EXPECT_EQ(world.DuelOf(2).opponent(), "alice");
-  EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
+  EXPECT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_ASKING);
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_ASKED);
+  EXPECT_EQ(world.dueling().Of(2).opponent(), "alice");
+  EXPECT_EQ(world.dueling().TakeNews(), (std::set<uint32_t>{1, 2}));
 
   Wait(world, std::chrono::seconds(10));
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_ASKED);
-  EXPECT_EQ(world.AnswerDuel(1, true).message(), "Nobody's asked you to duel.");
-  ASSERT_TRUE(world.AnswerDuel(2, true).ok());
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_ASKED);
+  EXPECT_EQ(world.dueling().Answer(1, true).message(),
+            "Nobody's asked you to duel.");
+  ASSERT_TRUE(world.dueling().Answer(2, true).ok());
 
-  nanommo::protocol::Duel duel = world.DuelOf(2);
+  nanommo::protocol::Duel duel = world.dueling().Of(2);
   EXPECT_EQ(duel.state(), nanommo::protocol::DUEL_COUNTDOWN);
   EXPECT_EQ(duel.countdown(), 3000u);
   EXPECT_EQ(duel.flag().x_cm(), -200);
-  EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
+  EXPECT_EQ(world.dueling().TakeNews(), (std::set<uint32_t>{1, 2}));
 
   Wait(world, std::chrono::seconds(1));
-  EXPECT_EQ(world.DuelOf(1).countdown(), 2000u);
-  EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
+  EXPECT_EQ(world.dueling().Of(1).countdown(), 2000u);
+  EXPECT_EQ(world.dueling().TakeNews(), (std::set<uint32_t>{1, 2}));
   Wait(world, std::chrono::milliseconds(1950));
-  EXPECT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_COUNTDOWN);
+  EXPECT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_COUNTDOWN);
   world.Step(kTick);
-  duel = world.DuelOf(1);
+  duel = world.dueling().Of(1);
   EXPECT_EQ(duel.state(), nanommo::protocol::DUEL_FIGHTING);
   EXPECT_EQ(duel.opponent_id(), 2u);
 }
@@ -107,9 +108,9 @@ TEST(Duels, TooFarToChallenge) {
   nanommo::World world = Island();
   world.Join(1, {.name = "alice"});
   world.Join(2, {.name = "bob", .x = 10.5f});
-  EXPECT_EQ(world.AskToDuel(1, "bob").message(),
+  EXPECT_EQ(world.dueling().Ask(1, "bob").message(),
             "You're too far away to duel bob.");
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_NONE);
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_NONE);
   EXPECT_TRUE(world.TakeNotices().empty());
 }
 
@@ -117,39 +118,40 @@ TEST(Duels, NearEnoughToChallenge) {
   nanommo::World world = Island();
   world.Join(1, {.name = "alice"});
   world.Join(2, {.name = "bob", .x = 10.0f});
-  ASSERT_TRUE(world.AskToDuel(1, "bob").ok());
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_ASKED);
+  ASSERT_TRUE(world.dueling().Ask(1, "bob").ok());
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_ASKED);
 }
 
 TEST(Duels, AnAskRunsOutAfterThirtySeconds) {
   nanommo::World world = Island();
   world.Join(1, {.name = "alice"});
   world.Join(2, {.name = "bob", .x = 3.0f});
-  ASSERT_TRUE(world.AskToDuel(1, "bob").ok());
+  ASSERT_TRUE(world.dueling().Ask(1, "bob").ok());
   world.TakeNotices();
-  world.TakeDuelNews();
+  world.dueling().TakeNews();
 
   Wait(world, std::chrono::milliseconds(29950));
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_ASKED);
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_ASKED);
   world.Step(kTick);
-  EXPECT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_NONE);
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_NONE);
-  EXPECT_EQ(world.TakeDuelNews(), (std::set<uint32_t>{1, 2}));
+  EXPECT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_NONE);
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_NONE);
+  EXPECT_EQ(world.dueling().TakeNews(), (std::set<uint32_t>{1, 2}));
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 1u);
   EXPECT_EQ(notices[0].player, 1u);
   EXPECT_EQ(notices[0].text, "bob didn't answer, so there's no duel.");
-  EXPECT_EQ(world.AnswerDuel(2, true).message(), "Nobody's asked you to duel.");
+  EXPECT_EQ(world.dueling().Answer(2, true).message(),
+            "Nobody's asked you to duel.");
 }
 
 TEST(Duels, LeavingTheFlagLosesTheDuel) {
   nanommo::World world = Island();
   world.Join(1, {.name = "alice"});
   world.Join(2, {.name = "bob", .x = 3.0f});
-  ASSERT_TRUE(world.AskToDuel(1, "bob").ok());
-  ASSERT_TRUE(world.AnswerDuel(2, true).ok());
+  ASSERT_TRUE(world.dueling().Ask(1, "bob").ok());
+  ASSERT_TRUE(world.dueling().Answer(2, true).ok());
   Wait(world, nanommo::Duels::kCountdown);
-  ASSERT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_FIGHTING);
+  ASSERT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_FIGHTING);
   world.TakeNotices();
 
   const nanommo::Place away{.x = 40.0f, .z = 0.0f};
@@ -160,11 +162,11 @@ TEST(Duels, LeavingTheFlagLosesTheDuel) {
     return std::hypot(bob.x.metres(), bob.z.metres());
   };
   for (int tick = 0; from_flag() <= nanommo::Duels::kFlagReach; ++tick) {
-    ASSERT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_FIGHTING);
+    ASSERT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_FIGHTING);
     ASSERT_LT(tick, 400) << "bob didn't get far enough";
     world.Step(kTick);
   }
-  EXPECT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_NONE);
+  EXPECT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_NONE);
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 3u);
   EXPECT_EQ(notices[0].player, 2u);
@@ -196,7 +198,7 @@ TEST(Duels, DuelistsHitEachOther) {
     }
   }
   EXPECT_EQ(hurt, 2);
-  EXPECT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_FIGHTING);
+  EXPECT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_FIGHTING);
 }
 
 TEST(Duels, OthersCantHitADuelist) {
@@ -240,7 +242,7 @@ TEST(Duels, ADuelEndsAtOneHealthAndNobodyDies) {
   const nanommo::Player& bob = world.players().at(2);
   EXPECT_EQ(bob.health, 1);
   EXPECT_NE(bob.motion, nanommo::Motion::kDead);
-  EXPECT_EQ(world.DuelOf(2).state(), nanommo::protocol::DUEL_NONE);
+  EXPECT_EQ(world.dueling().Of(2).state(), nanommo::protocol::DUEL_NONE);
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 2u);
   EXPECT_EQ(notices[0].player, 2u);

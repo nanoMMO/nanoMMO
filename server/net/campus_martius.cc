@@ -161,7 +161,7 @@ protocol::Battle CampusMartius::Shown() const {
 
 void CampusMartius::Enlist(uint32_t id, uint32_t npc) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status sworn = land.Enlist(id, npc);
+  const absl::Status sworn = land.townsfolk().Enlist(id, npc);
   if (!sworn.ok()) {
     clients_.Refuse(id, SentenceOf(sworn));
     return;
@@ -172,7 +172,7 @@ void CampusMartius::Enlist(uint32_t id, uint32_t npc) {
 
 void CampusMartius::March(uint32_t id, uint32_t npc) {
   World& land = *copies_.WorldOf(id);
-  if (const absl::Status may = land.MayMarch(id, npc); !may.ok()) {
+  if (const absl::Status may = land.townsfolk().MayMarch(id, npc); !may.ok()) {
     clients_.Refuse(id, SentenceOf(may));
     return;
   }
@@ -192,9 +192,9 @@ void CampusMartius::March(uint32_t id, uint32_t npc) {
     return;
   }
   // Cancels the trade and the duel, which notifies the other player.
-  land.CancelTrade(id);
+  land.trading().Cancel(id);
   const Player& player = land.players().at(id);
-  if (const uint32_t other = land.CallOffDuel(id); other != 0) {
+  if (const uint32_t other = land.dueling().CallOff(id); other != 0) {
     clients_.Notify(other,
                     Msg("$0 has gone, so the duel's off.", Name(player.name)));
   }

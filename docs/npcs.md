@@ -94,14 +94,14 @@ along straight legs.
 ```
          rest is over               corner with a rest
 stands ---------------> walks ----------------------> stands
-   \                      /
-    +-- World::Attend() -+
+   \                        /
+    +- Townsfolk::Attend() -+
     v
 faces the player, until 4 s after the last input or the player is 6 m away
 ```
 
 `Input.talks_to` names the NPC whose window a player has open. The NPC stops, turns to the player and
-goes on 4 s after the last such input (`World::kStays`), or once the player is more than 2 m past
+goes on 4 s after the last such input (`Townsfolk::kStays`), or once the player is more than 2 m past
 talking reach. The first of several players keeps it.
 
 | NPC | Round |

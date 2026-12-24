@@ -39,9 +39,26 @@ bool FallenTo(const Monster& monster, const monsters::Phase& phase) {
 
 }  // namespace
 
+bool Rivals(const Player& player, const Player& other) {
+  return Lands()[player.land].battle && player.faction != 0 &&
+         other.faction != 0 && player.faction != other.faction;
+}
+
+bool World::Hostile(uint32_t id, uint32_t other) const {
+  const auto player = scene_.players().find(id);
+  const auto them = scene_.players().find(other);
+  if (player == scene_.players().end() || them == scene_.players().end() ||
+      other == id) {
+    return false;
+  }
+  return other == dueling_.Opponent(id) ||
+         wars_.Between(player->second, them->second) != nullptr ||
+         Rivals(player->second, them->second);
+}
+
 void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
-  const auto found = players_.find(id);
-  if (found == players_.end()) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
     return;
   }
   const bool hostile = player != 0 && Hostile(id, player);
@@ -50,20 +67,21 @@ void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
 }
 
 void World::SetSaw(uint32_t id, std::chrono::nanoseconds ago) {
-  if (const auto found = players_.find(id); found != players_.end()) {
-    found->second.saw = clock_ - ago;
-    found->second.heard = clock_;
+  if (const auto found = scene_.players().find(id);
+      found != scene_.players().end()) {
+    found->second.saw = scene_.clock() - ago;
+    found->second.heard = scene_.clock();
   }
 }
 
 void World::UseSkill(uint32_t id, uint32_t skill) {
-  const auto found = players_.find(id);
-  if (found == players_.end()) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
     return;
   }
-  if (const absl::Status stands = Stands(terrain_, found->second);
+  if (const absl::Status stands = Stands(scene_.terrain(), found->second);
       skill != 0 && !stands.ok()) {
-    Refuse(id, SentenceOf(stands));
+    scene_.Refuse(id, SentenceOf(stands));
     return;
   }
   found->second.input_skill = skill;
@@ -72,18 +90,19 @@ void World::UseSkill(uint32_t id, uint32_t skill) {
 absl::Status World::Design(uint32_t id, const protocol::Design& design) {
   std::map<skills::Part::Kind, uint32_t> kinds;
   for (const uint32_t part : design.parts()) {
-    const auto found = content_->skills.parts.find(part);
-    if (found == content_->skills.parts.end() ||
+    const auto found = scene_.content().skills.parts.find(part);
+    if (found == scene_.content().skills.parts.end() ||
         !kinds.emplace(found->second.kind(), part).second) {
       kinds.clear();
       break;
     }
   }
-  const auto player = players_.find(id);
-  const auto designed = content_->skills.designs.find(
+  const auto player = scene_.players().find(id);
+  const auto designed = scene_.content().skills.designs.find(
       DesignedId(kinds[skills::Part::SHAPE], kinds[skills::Part::ELEMENT],
                  kinds[skills::Part::MODIFIER]));
-  if (player == players_.end() || designed == content_->skills.designs.end()) {
+  if (player == scene_.players().end() ||
+      designed == scene_.content().skills.designs.end()) {
     return Refusal(
         absl::StatusCode::kInvalidArgument,
         Msg("A skill takes a shape, an element and at most one modifier."));
@@ -112,12 +131,12 @@ absl::Status World::Design(uint32_t id, const protocol::Design& design) {
   }
   player->second.skills.insert(designed->first);
   player->second.designs[designed->first] = name;
-  Tell(id, Msg("You've designed $0.", Name(name)));
+  scene_.Tell(id, Msg("You've designed $0.", Name(name)));
   return absl::OkStatus();
 }
 
 const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
-  const skills::Skill* found = FindSkill(content_->skills, id);
+  const skills::Skill* found = FindSkill(scene_.content().skills, id);
   if (found == nullptr || !player.skills.contains(id) ||
       player.cooldowns.contains(id)) {
     return nullptr;
@@ -130,49 +149,16 @@ const skills::Skill* World::Usable(const Player& player, uint32_t id) const {
   return found;
 }
 
-skills::Effect World::EffectOf(const Player& player,
-                               const skills::Skill& skill) const {
-  skills::Effect effect = skill.effect();
-  const items::Weapon* weapon = player.stats.weapon;
-  if (effect.weapon() && weapon != nullptr) {
-    const float pace = effect.pace() > 0.0f ? effect.pace() : 1.0f;
-    auto paced = [pace](uint32_t whole) {
-      return static_cast<uint32_t>(
-          std::lround(pace * static_cast<float>(whole)));
-    };
-    effect.set_reach(weapon->reach());
-    effect.set_damage(std::max(paced(weapon->damage()), 1u));
-    effect.set_cast_ms(paced(weapon->swing_ms()));
-    effect.set_hit_ms(paced(weapon->hit_ms()));
-  }
-  return effect;
-}
-
 void World::Start(Player& player, const skills::Skill& skill) {
-  player.motion = Motion::kSkill;
-  player.chase.clear();
-  player.chase_left = std::chrono::nanoseconds::zero();
-  player.skill = skill.id();
-  player.cast = std::chrono::nanoseconds::zero();
-  player.chain = 0;
-  ++player.casts;
-  player.effect = EffectOf(player, skill);
-  player.cast_weapon = player.stats.weapon;
-  if (skill.cooldown_ms() > 0) {
-    player.cooldowns[skill.id()] =
-        std::chrono::milliseconds(skill.cooldown_ms());
-  }
+  Begin(player, skill);
   Aim(player, player.effect.reach());
-  player.cast_x = player.x;
-  player.cast_z = player.z;
-  player.blast.reset();
 }
 
 void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                  const skills::Blow& blow, int index, int blows) {
   const int level = FightingLevel(player);
   if (index == 0) {
-    Heal(id, player, static_cast<int>(effect.heal()));
+    scene_.Heal(id, player, static_cast<int>(effect.heal()));
   }
   if (effect.damage() == 0) {
     return;
@@ -204,7 +190,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   for (auto& [monster_id, monster] : monsters_) {
     if (strikes(player.target, monster_id, At(monster)) &&
         monster.motion != Motion::kDead && !monster.evading &&
-        Reaches(middle, At(monster), reach)) {
+        scene_.Reaches(middle, At(monster), reach)) {
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
         // The target stands in the middle of its blast, and goes back.
@@ -222,10 +208,12 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
       Hurt(id, player, monster_id, monster, damage);
     }
   }
-  if (field_ != nullptr) {
-    field_->units().view<const Unit, Monster, const Side, Contest>().each(
-        [&](const Unit& unit, Monster& boss, const Side& side,
-            Contest& contest) {
+  if (battlefield_.field() != nullptr) {
+    battlefield_.field()
+        ->units()
+        .view<const Unit, Monster, const Side, Contest>()
+        .each([&](const Unit& unit, Monster& boss, const Side& side,
+                  Contest& contest) {
           if (strikes(player.target, unit.id, At(boss)) &&
               Fights(side.faction, player.faction) &&
               boss.motion != Motion::kDead && !boss.evading &&
@@ -233,7 +221,8 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
             Wound(id, player, unit.id, boss, contest, damage);
           }
         });
-    field_->units()
+    battlefield_.field()
+        ->units()
         .view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
         .each([&](const Unit& unit, Tower& tower, const Side& side,
                   Contest& contest) {
@@ -246,17 +235,17 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
         });
   }
   // Players are hit at their lag-compensated position, monsters at the current.
-  if (duels_.Opponent(id) == 0 && !wars_.contains(player.guild) &&
+  if (dueling_.Opponent(id) == 0 && !wars_.AtWar(player.guild) &&
       !Lands()[player.land].battle) {
     return;
   }
-  for (auto& [other, them] : players_) {
+  for (auto& [other, them] : scene_.players()) {
     if (them.motion == Motion::kDead || !Hostile(id, other)) {
       continue;
     }
     const Position seen = Seen(player, other);
     if (strikes(player.target_player, other, seen) &&
-        Reaches(middle, seen, reach)) {
+        scene_.Reaches(middle, seen, reach)) {
       Hurt(id, other, them, damage);
     }
   }
@@ -268,8 +257,8 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
   }
   const auto before = std::chrono::ceil<std::chrono::seconds>(monster.burning);
   monster.burning -= time;
-  const auto player = players_.find(monster.burnt_by);
-  if (player == players_.end() || monster.motion == Motion::kDead ||
+  const auto player = scene_.players().find(monster.burnt_by);
+  if (player == scene_.players().end() || monster.motion == Motion::kDead ||
       monster.evading) {
     monster.burning = std::chrono::nanoseconds::zero();
   } else if (std::chrono::ceil<std::chrono::seconds>(monster.burning) <
@@ -301,10 +290,12 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
                      std::chrono::duration<float>(kPushTime);
   const float eased = 1.0f - (1.0f - done) * (1.0f - done);
   Position at = At(monster);
-  Prowl(terrain_, at,
-        InsideEdge(terrain_, monster.pushed_from_x + monster.push_x * eased),
-        InsideEdge(terrain_, monster.pushed_from_z + monster.push_z * eased),
-        DeepestFor(monster, terrain_));
+  Prowl(scene_.terrain(), at,
+        InsideEdge(scene_.terrain(),
+                   monster.pushed_from_x + monster.push_x * eased),
+        InsideEdge(scene_.terrain(),
+                   monster.pushed_from_z + monster.push_z * eased),
+        DeepestFor(monster, scene_.terrain()));
   MoveTo(monster, at);
   return true;
 }
@@ -361,7 +352,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   const int taken = std::min(damage, monster.health);
   monster.threat[id] += taken;
   monster.health -= taken;
-  Event& hit = Record(Event::Kind::kHit, id, player);
+  Event& hit = scene_.Record(Event::Kind::kHit, id, player);
   hit.monster = monster.kind;
   hit.monster_id = monster_id;
   hit.amount = static_cast<uint32_t>(damage);
@@ -389,8 +380,8 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   int taken_most = 0;
   int helped = 0;
   for (const auto& [helper, threat] : monster.threat) {
-    const auto found = players_.find(helper);
-    if (found == players_.end() ||
+    const auto found = scene_.players().find(helper);
+    if (found == scene_.players().end() ||
         threat * 100 < monster.max_health * kEnoughHelp) {
       continue;
     }
@@ -452,7 +443,7 @@ void World::Credit(uint32_t id, const Player& player, uint32_t unit,
   faction.health += taken;
   faction.last = steps_;
   faction.player = id;
-  Event& hit = Record(Event::Kind::kHit, id, player);
+  Event& hit = scene_.Record(Event::Kind::kHit, id, player);
   hit.monster = kind;
   hit.monster_id = unit;
   hit.amount = static_cast<uint32_t>(damage);
@@ -460,31 +451,32 @@ void World::Credit(uint32_t id, const Player& player, uint32_t unit,
 
 void World::Reward(uint32_t id, Player& player, uint32_t monster_id,
                    const Monster& monster) {
-  Record(Event::Kind::kKill, id, player).monster = monster.kind;
+  scene_.Record(Event::Kind::kKill, id, player).monster = monster.kind;
   const uint32_t experience =
       monster.corrupted
-          ? Times(monster.experience, content_->corruption.creatures().reward())
+          ? Times(monster.experience,
+                  scene_.content().corruption.creatures().reward())
           : monster.experience;
   if (Gain(player, experience)) {
-    Record(Event::Kind::kLevel, id, player).level =
+    scene_.Record(Event::Kind::kLevel, id, player).level =
         static_cast<uint32_t>(LevelFor(player.experience).number);
   }
-  Loot(id, player, monster_id, monster);
-  Count(id, player, monster);
+  bags_.Loot(id, player, monster_id, monster);
+  quests_.Count(id, player, monster);
 }
 
 void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   if (player.invincible) {
     return;
   }
-  Interrupt(id, player);
-  Dismount(player);
-  player.no_mount = players_.at(from).no_mount = kNoMount;
+  scene_.Interrupt(id, player);
+  scene_.Dismount(player);
+  player.no_mount = scene_.players().at(from).no_mount = kNoMount;
   // No experience or loot. Kills score for the killer's guild or faction.
-  if (from != duels_.Opponent(id)) {
+  if (from != dueling_.Opponent(id)) {
     const int taken = std::min(damage, player.health);
     player.health -= taken;
-    Record(Event::Kind::kHurt, id, player).amount =
+    scene_.Record(Event::Kind::kHurt, id, player).amount =
         static_cast<uint32_t>(taken);
     if (player.health > 0) {
       return;
@@ -492,30 +484,30 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
     player.motion = Motion::kDead;
     player.respawn = kRespawnTime;
     player.way.clear();
-    Record(Event::Kind::kDeath, id, player);
-    const Player& killer = players_.at(from);
-    if (const War* war = WarBetween(killer, player); war != nullptr) {
-      war_kills_.push_back({.war = war->id,
-                            .killer = from,
-                            .victim = id,
-                            .guild = killer.guild});
+    scene_.Record(Event::Kind::kDeath, id, player);
+    const Player& killer = scene_.players().at(from);
+    if (const War* war = wars_.Between(killer, player); war != nullptr) {
+      wars_.Count({.war = war->id,
+                   .killer = from,
+                   .victim = id,
+                   .guild = killer.guild});
     }
     if (Rivals(killer, player)) {
-      battle_kills_.push_back(
+      battlefield_.Count(
           {.killer = from, .victim = id, .faction = killer.faction});
-      if (field_ != nullptr) {
-        field_->Score(killer.faction, Field::kKillScore);
+      if (battlefield_.field() != nullptr) {
+        battlefield_.field()->Score(killer.faction, Field::kKillScore);
       }
       const auto side = [this](uint32_t number) {
-        const auto faction = content_->factions.find(number);
-        return faction != content_->factions.end() ? Of(faction->second)
-                                                   : Name("");
+        const auto faction = scene_.content().factions.find(number);
+        return faction != scene_.content().factions.end() ? Of(faction->second)
+                                                          : Name("");
       };
       // Without names, as over their heads.
       const Sentence killed = Msg("A fighter of $0 killed a fighter of $1.",
                                   side(killer.faction), side(player.faction));
-      for (const auto& [other, them] : players_) {
-        Tell(other, killed, protocol::CHANNEL_LAND);
+      for (const auto& [other, them] : scene_.players()) {
+        scene_.Tell(other, killed, protocol::CHANNEL_LAND);
       }
     }
     return;
@@ -524,35 +516,26 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player, int damage) {
   const int taken = std::min(damage, player.health - 1);
   if (taken > 0) {
     player.health -= taken;
-    Record(Event::Kind::kHurt, id, player).amount =
+    scene_.Record(Event::Kind::kHurt, id, player).amount =
         static_cast<uint32_t>(taken);
   }
   if (taken < damage) {
-    Lose(id);
+    dueling_.Lose(id);
   }
-}
-
-void World::Heal(uint32_t id, Player& player, int health) {
-  const int healed = std::min(health, MaxHealthOf(player) - player.health);
-  if (healed <= 0) {
-    return;
-  }
-  player.health += healed;
-  Record(Event::Kind::kHeal, id, player).amount = static_cast<uint32_t>(healed);
 }
 
 void World::Hit(uint32_t id, Player& player, uint32_t kind, int blow) {
   if (player.invincible) {
     return;
   }
-  Interrupt(id, player);
-  Dismount(player);
+  scene_.Interrupt(id, player);
+  scene_.Dismount(player);
   Suffer(id, player, std::max(blow - player.stats.armour, 1), kind);
 }
 
 void World::Suffer(uint32_t id, Player& player, int damage, uint32_t monster) {
   player.health = std::max(player.health - damage, 0);
-  Event& hurt = Record(Event::Kind::kHurt, id, player);
+  Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
   hurt.monster = monster;
   hurt.amount = static_cast<uint32_t>(damage);
   if (player.health > 0) {
@@ -562,7 +545,7 @@ void World::Suffer(uint32_t id, Player& player, int damage, uint32_t monster) {
   player.respawn = kRespawnTime;
   player.way.clear();
   player.burning = std::chrono::nanoseconds::zero();
-  Record(Event::Kind::kDeath, id, player).monster = monster;
+  scene_.Record(Event::Kind::kDeath, id, player).monster = monster;
 }
 
 void World::Ignite(uint32_t id, Player& player, int burn,
@@ -581,9 +564,10 @@ void World::Ignite(uint32_t id, Player& player, int burn,
 
 void World::Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const Position at = At(player);
-  if (const SwimRules& liquid = terrain_.shape().liquid;
-      liquid.lava() && terrain_.Depth(at) > 0.0f) {
-    const float share = terrain_.Dives(at) ? liquid.burn_dived : liquid.burn;
+  if (const SwimRules& liquid = scene_.terrain().shape().liquid;
+      liquid.lava() && scene_.terrain().Depth(at) > 0.0f) {
+    const float share =
+        scene_.terrain().Dives(at) ? liquid.burn_dived : liquid.burn;
     const int burn = std::max(
         static_cast<int>(
             std::lround(share * static_cast<float>(MaxHealthOf(player)))),
@@ -627,7 +611,7 @@ void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     player.sickened = std::chrono::nanoseconds::zero();
     return;
   }
-  if (nanommo::InTheAir(terrain_, at, player.air)) {
+  if (nanommo::InTheAir(scene_.terrain(), at, player.air)) {
     return;
   }
   player.sickened += time;

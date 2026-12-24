@@ -234,25 +234,25 @@ TEST(Trades, PlayersTradeWithinReachInTheirWorld) {
                        nanommo::testing::With(nanommo::testing::Gear()));
   world.Join(1, {.name = "alice"});
   world.Join(2, {.name = "bob", .x = 5.0f});
-  EXPECT_EQ(world.AskToTrade(1, "bob").message(),
+  EXPECT_EQ(world.trading().Ask(1, "bob").message(),
             "You're too far away to trade with bob.");
-  EXPECT_EQ(world.AskToTrade(1, "carol").message(),
+  EXPECT_EQ(world.trading().Ask(1, "carol").message(),
             "Nobody of that name is here.");
   world.Leave(2);
   world.Join(2, {.name = "bob", .x = 2.0f});
 
-  ASSERT_TRUE(world.AskToTrade(1, "BOB").ok());
+  ASSERT_TRUE(world.trading().Ask(1, "BOB").ok());
   std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 2u);
   EXPECT_EQ(notices[0].player, 2u);
   EXPECT_EQ(notices[0].text,
             "alice asks to trade. Type /trade alice to say yes.");
-  ASSERT_TRUE(world.AskToTrade(2, "alice").ok());
+  ASSERT_TRUE(world.trading().Ask(2, "alice").ok());
 
-  ASSERT_TRUE(world.OfferToTrade(1, Offer({0})).ok());
-  EXPECT_EQ(world.TradeOf(2).revision(), 1u);
-  EXPECT_EQ(world.ReadyToTrade(1, true, 1).value_or(1), 0u);
-  EXPECT_EQ(world.ReadyToTrade(2, true, 1).value_or(0), 1u);
+  ASSERT_TRUE(world.trading().Offer(1, Offer({0})).ok());
+  EXPECT_EQ(world.trading().Of(2).revision(), 1u);
+  EXPECT_EQ(world.trading().Ready(1, true, 1).value_or(1), 0u);
+  EXPECT_EQ(world.trading().Ready(2, true, 1).value_or(0), 1u);
   EXPECT_EQ(world.players().at(1).inventory.At(nanommo::InBag(0)), nullptr);
   EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(0))->count(), 6u);
   notices = world.TakeNotices();
@@ -262,14 +262,14 @@ TEST(Trades, PlayersTradeWithinReachInTheirWorld) {
   EXPECT_EQ(notices[1].player, 1u);
   EXPECT_EQ(notices[1].text, "You traded with bob.");
 
-  ASSERT_TRUE(world.AskToTrade(1, "bob").ok());
-  ASSERT_TRUE(world.AskToTrade(2, "alice").ok());
+  ASSERT_TRUE(world.trading().Ask(1, "bob").ok());
+  ASSERT_TRUE(world.trading().Ask(2, "alice").ok());
   world.TakeNotices();
   world.Leave(2);
   notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 1u);
   EXPECT_EQ(notices[0].text, "bob has gone, so the trade's off.");
-  EXPECT_EQ(world.ReadyToTrade(1, true, 0).status().message(),
+  EXPECT_EQ(world.trading().Ready(1, true, 0).status().message(),
             "You're not trading with anyone.");
 }
 
@@ -280,21 +280,24 @@ TEST(Trades, WhatsOfferedStaysWhereItIsUntilTheTradesOver) {
   world.Join(2, {.name = "bob", .x = 2.0f});
   const nanommo::protocol::Place hand =
       nanommo::Worn(nanommo::items::SLOT_MAIN_HAND);
-  ASSERT_TRUE(world.MoveItem(1, hand, nanommo::InBag(1)).ok());
-  ASSERT_TRUE(world.AskToTrade(1, "bob").ok());
-  ASSERT_TRUE(world.AskToTrade(2, "alice").ok());
-  ASSERT_TRUE(world.OfferToTrade(1, Offer({1})).ok());
+  ASSERT_TRUE(world.bags().Move(1, hand, nanommo::InBag(1)).ok());
+  ASSERT_TRUE(world.trading().Ask(1, "bob").ok());
+  ASSERT_TRUE(world.trading().Ask(2, "alice").ok());
+  ASSERT_TRUE(world.trading().Offer(1, Offer({1})).ok());
 
   const std::string held = "You can't, while it's offered in your trade.";
-  EXPECT_EQ(world.MoveItem(1, nanommo::InBag(1), hand).message(), held);
-  EXPECT_EQ(world.MoveItem(1, nanommo::InBag(1), nanommo::InBag(5)).message(),
-            held);
-  EXPECT_EQ(world.UseItem(1, 1).message(), held);
-  EXPECT_EQ(world.DestroyItem(1, nanommo::InBag(1)).message(), held);
-  EXPECT_EQ(world.MoveItem(1, nanommo::InBag(0), nanommo::InBag(1)).message(),
-            held);
-  EXPECT_TRUE(world.MoveItem(1, nanommo::InBag(0), nanommo::InBag(5), 1).ok());
+  EXPECT_EQ(world.bags().Move(1, nanommo::InBag(1), hand).message(), held);
+  EXPECT_EQ(
+      world.bags().Move(1, nanommo::InBag(1), nanommo::InBag(5)).message(),
+      held);
+  EXPECT_EQ(world.bags().Use(1, 1).message(), held);
+  EXPECT_EQ(world.bags().Destroy(1, nanommo::InBag(1)).message(), held);
+  EXPECT_EQ(
+      world.bags().Move(1, nanommo::InBag(0), nanommo::InBag(1)).message(),
+      held);
+  EXPECT_TRUE(
+      world.bags().Move(1, nanommo::InBag(0), nanommo::InBag(5), 1).ok());
 
-  world.CancelTrade(2);
-  EXPECT_TRUE(world.MoveItem(1, nanommo::InBag(1), hand).ok());
+  world.trading().Cancel(2);
+  EXPECT_TRUE(world.bags().Move(1, nanommo::InBag(1), hand).ok());
 }

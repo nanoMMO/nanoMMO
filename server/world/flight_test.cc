@@ -98,9 +98,9 @@ class Rider {
       : world_(1, terrain, Winged()) {
     world_.Join(1, {.name = "alice", .x = x});
     EXPECT_TRUE(world_.GiveItem(1, "Crane", 1).ok());
-    EXPECT_TRUE(world_
-                    .MoveItem(1, nanommo::InBag(0),
-                              nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+    EXPECT_TRUE(world_.bags()
+                    .Move(1, nanommo::InBag(0),
+                          nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
                     .ok());
     EXPECT_TRUE(world_.Ride(1).ok());
     For(1, 0.0f, 0.0f);
@@ -287,21 +287,21 @@ TEST(Flight, TakesWhoBuysTheWhiteCraneUpToAFloatingIsland) {
   nanommo::World world(1, meadows, content);
   nanommo::SpawnNpcs(world, land, content->npcs);
   const auto merchant =
-      std::ranges::find_if(world.npcs(), [](const auto& entry) {
+      std::ranges::find_if(world.townsfolk().all(), [](const auto& entry) {
         return entry.second.sells.contains(kWhiteCrane);
       });
-  ASSERT_NE(merchant, world.npcs().end());
+  ASSERT_NE(merchant, world.townsfolk().all().end());
   const nanommo::Position shop = nanommo::At(merchant->second);
   world.Join(1, {.name = "alice", .x = shop.x, .z = shop.z});
   ASSERT_TRUE(world.GiveGold(1, 2399).ok());
-  EXPECT_FALSE(world.Buy(1, merchant->first, kWhiteCrane).ok());
+  EXPECT_FALSE(world.townsfolk().Buy(1, merchant->first, kWhiteCrane).ok());
   ASSERT_TRUE(world.GiveGold(1, 1).ok());
-  ASSERT_TRUE(world.Buy(1, merchant->first, kWhiteCrane).ok());
+  ASSERT_TRUE(world.townsfolk().Buy(1, merchant->first, kWhiteCrane).ok());
   bool worn = false;
   for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
-    worn = world
-               .MoveItem(1, nanommo::InBag(slot),
-                         nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+    worn = world.bags()
+               .Move(1, nanommo::InBag(slot),
+                     nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
                .ok();
   }
   ASSERT_TRUE(worn);
@@ -336,15 +336,15 @@ TEST(Flight, IsClosedToDuelists) {
   Rider rider(Plain());
   rider.world().Join(2, {.name = "bob", .x = 2.0f});
   rider.Climb(1.5f);
-  ASSERT_TRUE(rider.world().AskToDuel(2, "alice").ok());
+  ASSERT_TRUE(rider.world().dueling().Ask(2, "alice").ok());
   EXPECT_TRUE(rider.player().riding);
-  ASSERT_TRUE(rider.world().AnswerDuel(1, true).ok());
+  ASSERT_TRUE(rider.world().dueling().Answer(1, true).ok());
   EXPECT_FALSE(rider.player().riding);
   rider.For(40, 0.0f, 0.0f);
   ASSERT_EQ(rider.height(), 0.0f);
   EXPECT_EQ(rider.world().Ride(1).message(),
             "You can't get on in a fight with another player.");
-  ASSERT_TRUE(rider.world().Yield(1).ok());
+  ASSERT_TRUE(rider.world().dueling().GiveUp(1).ok());
   EXPECT_TRUE(rider.world().Ride(1).ok());
 }
 
@@ -352,8 +352,8 @@ TEST(Flight, IsClosedForAWhileAfterABlowFromAPlayer) {
   Rider rider(Plain());
   ASSERT_TRUE(rider.world().Ride(1).ok());
   rider.world().Join(2, {.name = "bob", .x = 1.0f});
-  ASSERT_TRUE(rider.world().AskToDuel(2, "alice").ok());
-  ASSERT_TRUE(rider.world().AnswerDuel(1, true).ok());
+  ASSERT_TRUE(rider.world().dueling().Ask(2, "alice").ok());
+  ASSERT_TRUE(rider.world().dueling().Answer(1, true).ok());
   rider.For(70, 0.0f, 0.0f);
   const int full = rider.player().health;
   rider.world().Pick(2, 0, 1);
@@ -363,7 +363,7 @@ TEST(Flight, IsClosedForAWhileAfterABlowFromAPlayer) {
   }
   rider.world().SetInput(2, 0.0f, 0.0f, false, false);
   ASSERT_LT(rider.player().health, full);
-  ASSERT_TRUE(rider.world().Yield(1).ok());
+  ASSERT_TRUE(rider.world().dueling().GiveUp(1).ok());
   EXPECT_EQ(rider.world().Ride(1).message(),
             "You can't get on in a fight with another player.");
   EXPECT_GT(rider.world().players().at(2).no_mount.count(), 0);

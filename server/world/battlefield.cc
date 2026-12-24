@@ -1,3 +1,5 @@
+#include "server/world/battlefield.h"
+
 #include <chrono>
 #include <memory>
 #include <utility>
@@ -7,28 +9,27 @@
 #include "common/protocol/messages.h"
 #include "server/world/field.h"
 #include "server/world/monsters.h"
-#include "server/world/world.h"
 
 namespace nanommo {
 
-std::vector<BattleKill> World::TakeBattleKills() {
-  return std::exchange(battle_kills_, {});
-}
+Battlefield::Battlefield(Scene& scene) : scene_(scene) {}
 
-void World::ResetField() {
+Battlefield::~Battlefield() = default;
+
+void Battlefield::Reset() {
   // Fresh ids, since a reused id would read as the same unit on the clients.
   field_ = std::make_unique<Field>();
-  for (const campus::Point& point : content_->campus.points()) {
+  for (const campus::Point& point : scene_.content().campus.points()) {
     Raise(point, 0);
   }
   entt::registry& units = field_->units();
-  for (const campus::Tower& tower : content_->campus.towers()) {
-    const auto kind = content_->monsters.kinds.find(tower.kind());
-    if (kind == content_->monsters.kinds.end()) {
+  for (const campus::Tower& tower : scene_.content().campus.towers()) {
+    const auto kind = scene_.content().monsters.kinds.find(tower.kind());
+    if (kind == scene_.content().monsters.kinds.end()) {
       continue;
     }
     const auto health = static_cast<int>(kind->second.max_health());
-    const entt::entity unit = field_->Make(NextId());
+    const entt::entity unit = field_->Make(scene_.NextUnit());
     units.emplace<Tower>(unit,
                          Tower{.kind = tower.kind(),
                                .level = static_cast<int>(kind->second.level()),
@@ -41,32 +42,24 @@ void World::ResetField() {
   }
 }
 
-void World::Raise(const campus::Point& point, uint32_t faction) {
-  const auto kind = content_->monsters.kinds.find(
-      faction == 0 ? point.warden() : point.guardian());
-  if (kind == content_->monsters.kinds.end()) {
-    return;
-  }
-  Monster boss = MonsterOf(kind->second, point.x(), point.z());
-  boss.home_x = boss.x;
-  boss.home_z = boss.z;
-  boss.health = boss.max_health;
-  boss.rest = RandomRest(random_);
-  entt::registry& units = field_->units();
-  const entt::entity unit = field_->Make(NextId());
-  units.emplace<Monster>(unit, std::move(boss));
-  units.emplace<Holds>(unit, point.id());
-  units.emplace<Side>(unit, faction);
-  units.emplace<Contest>(unit);
+void Battlefield::Settle(std::chrono::nanoseconds time) {
+  SettleStandards(time);
+  Raze();
 }
 
-std::vector<Capture> World::TakeCaptures() {
-  return std::exchange(captures_, {});
+void Battlefield::Mend(std::chrono::nanoseconds time) {
+  field_->units()
+      .view<Tower, Contest>(entt::exclude<Razed>)
+      .each([time](Tower& tower, Contest& contest) {
+        tower.quiet += time;
+        if (tower.quiet >= Field::kMends && tower.health < tower.max_health) {
+          tower.health = tower.max_health;
+          contest.by_faction.clear();
+        }
+      });
 }
 
-std::vector<Razing> World::TakeRazings() { return std::exchange(razings_, {}); }
-
-void World::Settle(std::chrono::nanoseconds time) {
+void Battlefield::SettleStandards(std::chrono::nanoseconds time) {
   entt::registry& units = field_->units();
   std::vector<entt::entity> fell;
   units.view<const Monster>(entt::exclude<Fallen>)
@@ -87,32 +80,33 @@ void World::Settle(std::chrono::nanoseconds time) {
     field_->Hold(point, to);
     field_->Score(to, Field::kStandardScore);
     captures_.push_back({.point = point, .from = from, .to = to});
-    const campus::Point* standard = PointOf(content_->campus, point);
-    const auto taker = content_->factions.find(to);
-    if (standard == nullptr || taker == content_->factions.end()) {
+    const campus::Point* standard = PointOf(scene_.content().campus, point);
+    const auto taker = scene_.content().factions.find(to);
+    if (standard == nullptr || taker == scene_.content().factions.end()) {
       continue;
     }
     // The event names the player of the faction with the most damage.
     uint32_t most = 0;
     int took = 0;
     for (const auto& [helper, threat] : boss.threat) {
-      const auto found = players_.find(helper);
-      if (found != players_.end() && found->second.faction == to &&
+      const auto found = scene_.players().find(helper);
+      if (found != scene_.players().end() && found->second.faction == to &&
           threat > took) {
         most = helper;
         took = threat;
       }
     }
     if (most != 0) {
-      Event& captured = Record(Event::Kind::kCapture, most, players_.at(most));
+      Event& captured =
+          scene_.Record(Event::Kind::kCapture, most, scene_.players().at(most));
       captured.monster = boss.kind;
       captured.faction = to;
       captured.x = standard->x();
       captured.z = standard->z();
     }
-    const auto held = content_->factions.find(from);
+    const auto held = scene_.content().factions.find(from);
     Sentence taken;
-    if (held == content_->factions.end()) {
+    if (held == scene_.content().factions.end()) {
       // Translators: $0 is the faction that took it, as "Concordia", and $1
       // a standard in Campus Martius, as "Eagle".
       taken = Msg("$0 has taken the $1.", Of(taker->second), Of(*standard));
@@ -123,8 +117,8 @@ void World::Settle(std::chrono::nanoseconds time) {
       taken = Msg("$0 has taken the $1 from $2.", Of(taker->second),
                   Of(*standard), Of(held->second));
     }
-    for (const auto& [id, player] : players_) {
-      Tell(id, taken, protocol::CHANNEL_LAND);
+    for (const auto& [id, player] : scene_.players()) {
+      scene_.Tell(id, taken, protocol::CHANNEL_LAND);
     }
   }
   std::vector<entt::entity> lain;
@@ -138,13 +132,14 @@ void World::Settle(std::chrono::nanoseconds time) {
     const uint32_t point = units.get<Holds>(unit).point;
     const uint32_t faction = units.get<Fallen>(unit).faction;
     field_->Destroy(unit);
-    if (const campus::Point* standard = PointOf(content_->campus, point)) {
+    if (const campus::Point* standard =
+            PointOf(scene_.content().campus, point)) {
       Raise(*standard, faction);
     }
   }
 }
 
-void World::Raze() {
+void Battlefield::Raze() {
   entt::registry& units = field_->units();
   std::vector<entt::entity> fell;
   units.view<const Tower>(entt::exclude<Razed>)
@@ -164,15 +159,17 @@ void World::Raze() {
     if (to != 0) {
       field_->Score(to, Field::kTowerScore + (last ? Field::kBaseScore : 0));
     }
-    const auto taker = content_->factions.find(to);
-    const auto held = content_->factions.find(from);
-    if (taker == content_->factions.end() || held == content_->factions.end()) {
+    const auto taker = scene_.content().factions.find(to);
+    const auto held = scene_.content().factions.find(from);
+    if (taker == scene_.content().factions.end() ||
+        held == scene_.content().factions.end()) {
       continue;
     }
     // The event names the last player of the faction to hit the tower.
-    const auto struck = players_.find(contest.by_faction.at(to).player);
-    if (struck != players_.end()) {
-      Event& taken = Record(Event::Kind::kTower, struck->first, struck->second);
+    const auto struck = scene_.players().find(contest.by_faction.at(to).player);
+    if (struck != scene_.players().end()) {
+      Event& taken =
+          scene_.Record(Event::Kind::kTower, struck->first, struck->second);
       taken.monster = tower.kind;
       taken.faction = to;
       taken.x = tower.x;
@@ -190,22 +187,29 @@ void World::Raze() {
       said = Msg("$0 has taken a tower of $1.", Of(taker->second),
                  Of(held->second));
     }
-    for (const auto& [id, player] : players_) {
-      Tell(id, said, protocol::CHANNEL_LAND);
+    for (const auto& [id, player] : scene_.players()) {
+      scene_.Tell(id, said, protocol::CHANNEL_LAND);
     }
   }
 }
 
-void World::Mend(std::chrono::nanoseconds time) {
-  field_->units()
-      .view<Tower, Contest>(entt::exclude<Razed>)
-      .each([time](Tower& tower, Contest& contest) {
-        tower.quiet += time;
-        if (tower.quiet >= Field::kMends && tower.health < tower.max_health) {
-          tower.health = tower.max_health;
-          contest.by_faction.clear();
-        }
-      });
+void Battlefield::Raise(const campus::Point& point, uint32_t faction) {
+  const auto kind = scene_.content().monsters.kinds.find(
+      faction == 0 ? point.warden() : point.guardian());
+  if (kind == scene_.content().monsters.kinds.end()) {
+    return;
+  }
+  Monster boss = MonsterOf(kind->second, point.x(), point.z());
+  boss.home_x = boss.x;
+  boss.home_z = boss.z;
+  boss.health = boss.max_health;
+  boss.rest = RandomRest(scene_.rng());
+  entt::registry& units = field_->units();
+  const entt::entity unit = field_->Make(scene_.NextUnit());
+  units.emplace<Monster>(unit, std::move(boss));
+  units.emplace<Holds>(unit, point.id());
+  units.emplace<Side>(unit, faction);
+  units.emplace<Contest>(unit);
 }
 
 }  // namespace nanommo

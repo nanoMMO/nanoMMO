@@ -70,40 +70,41 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
         world.UseSkill(id, input.ConsumeIntegralInRange<uint32_t>(0, 5));
         break;
       case 4:
-        world
+        world.townsfolk()
             .Learn(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
                    input.ConsumeIntegralInRange<uint32_t>(0, 5))
             .IgnoreError();
         break;
       case 5:
-        world
+        world.townsfolk()
             .Buy(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
                  input.ConsumeIntegralInRange<uint32_t>(0, 34))
             .IgnoreError();
-        world
-            .MoveItem(id, any_place(), any_place(),
-                      input.ConsumeIntegralInRange<uint32_t>(0, 60))
+        world.bags()
+            .Move(id, any_place(), any_place(),
+                  input.ConsumeIntegralInRange<uint32_t>(0, 60))
             .IgnoreError();
         break;
       case 6:
-        world.UseItem(id, input.ConsumeIntegralInRange<uint32_t>(0, 30))
+        world.bags()
+            .Use(id, input.ConsumeIntegralInRange<uint32_t>(0, 30))
             .IgnoreError();
         break;
       case 7:
-        world.DestroyItem(id, any_place()).IgnoreError();
+        world.bags().Destroy(id, any_place()).IgnoreError();
         break;
       case 8:
-        world
-            .TakeQuest(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
-                       input.ConsumeIntegralInRange<uint32_t>(0, 5))
+        world.quests()
+            .Take(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
+                  input.ConsumeIntegralInRange<uint32_t>(0, 5))
             .IgnoreError();
-        world
+        world.quests()
             .Hear(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
                   input.ConsumeIntegralInRange<uint32_t>(0, 5))
             .IgnoreError();
         break;
       case 9:
-        world
+        world.quests()
             .TurnIn(id, input.ConsumeIntegralInRange<uint32_t>(0, 9),
                     input.ConsumeIntegralInRange<uint32_t>(0, 5))
             .IgnoreError();

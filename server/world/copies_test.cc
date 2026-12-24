@@ -347,7 +347,7 @@ TEST(Copies, CampusMartiusHoldsEachFactionInALobbyUntilTheFight) {
   EXPECT_EQ(campus.field()->phase(), nanommo::Phase::kFight);
   for (const uint32_t id : {7u, 8u, 9u}) {
     EXPECT_EQ(campus.Of(id)->lobby, 0u);
-    EXPECT_NE(campus.Of(id)->world.field(), nullptr);
+    EXPECT_NE(campus.Of(id)->world.battlefield().field(), nullptr);
   }
   EXPECT_EQ(campus.Of(7)->world.players().at(7).z, -40.0f);
   EXPECT_EQ(campus.Of(8)->world.players().at(8).x, 34.6f);

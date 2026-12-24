@@ -86,9 +86,9 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
     EXPECT_TRUE(world.GiveItem(1, "Crane", 1).ok());
     bool worn = false;
     for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
-      worn = world
-                 .MoveItem(1, nanommo::InBag(slot),
-                           nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
+      worn = world.bags()
+                 .Move(1, nanommo::InBag(slot),
+                       nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
                  .ok();
     }
     EXPECT_TRUE(worn);

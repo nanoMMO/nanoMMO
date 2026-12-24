@@ -23,6 +23,9 @@
 namespace nanommo {
 
 struct Copy {
+  Copy(int index, Terrain terrain, std::shared_ptr<const Content> content,
+       std::shared_ptr<Paths> paths);
+
   int land = 0;
   World world;
   Cells npc_cells;

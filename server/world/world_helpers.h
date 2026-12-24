@@ -20,8 +20,6 @@
 // Shared by the world*.cc files, which define the members of World.
 namespace nanommo {
 
-inline constexpr float kAnyDistance = std::numeric_limits<float>::infinity();
-
 inline float Distance(const Player& player, const Monster& monster) {
   return std::hypot(monster.x - player.x, monster.z - player.z);
 }
