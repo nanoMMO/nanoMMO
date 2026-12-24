@@ -25,19 +25,19 @@ Controls
   wings Space climbs and V sinks. Campus Martius, duels and the 10 seconds after a blow between players
   refuse mounts.
 - F picks up what monsters drop, which lies on the ground until then
-  ([Drops on the ground](docs/graphics.md#drops-on-the-ground)).
+  ([Drops on the ground](docs/figures.md#drops-on-the-ground)).
 - The gates to other lands stand outside the town, and a key or a click takes a player through.
 
 World
 
 - The village has houses, lanes, shops and a clock tower built from data
-  ([Buildings](docs/graphics.md#buildings)), with walls three times as high and three wooden bridges over
+  ([Buildings](docs/buildings.md#buildings)), with walls three times as high and three wooden bridges over
   the river. Guards and townspeople walk rounds, and a clockwork violinist plays in the square.
 - Candlemere is a new land with a castle, whose floors and stairs players walk and fight on. A position
   on the wire has a storey for this.
-- Islands to land on float over the Meadows ([Floating islands](docs/graphics.md#floating-islands)).
+- Islands to land on float over the Meadows ([Floating islands](docs/scenery.md#floating-islands)).
 - Corrupted creatures are stronger, corrupted ground hurts, and a few standing glasses show the world as
-  wireframes for ten seconds ([Corruption](docs/graphics.md#corruption)).
+  wireframes for ten seconds ([Corruption](docs/scenery.md#corruption)).
 - New players start with a quest that has them meet the people of the town.
 - Monsters stand in larger camps, chase whoever hurt them, and drop pieces of their bodies as their
   health falls, which Jolt Physics moves.
@@ -45,14 +45,14 @@ World
 Look and sound
 
 - The Settings have a choice of art styles, with the woodblock print as the default and the look from
-  before as Original ([Art styles](docs/graphics.md#art-styles)).
+  before as Original ([Art styles](docs/art-styles.md#art-styles)).
 - Skills, the interface, the maps and the logo are drawn anew. One full-screen menu with tabs holds the
   windows, and items show as their models.
 - Characters come from presets, and wear hooded suits, sets of armor, cloaks and pets. Weapons not in
   use go on the back or the hip.
 - Blows, steps, swimming, dashes and the violin sound from code
-  ([Sound effects](docs/graphics.md#sound-effects)).
-- N shows stats for nerds ([Stats for nerds](docs/graphics.md#stats-for-nerds)).
+  ([Sound effects](docs/sound.md#sound-effects)).
+- N shows stats for nerds ([Stats for nerds](docs/frame.md#stats-for-nerds)).
 
 Guilds and bots
 
@@ -107,7 +107,7 @@ client and the servers say to each other.
 ## 0.118.60 (2026-12-21)
 
 The logo is a brighter cut, whole letters of gold with a few deep cracks and embers burning in the
-last ones, in place of the one that blew away as dust ([The logo](docs/graphics.md#the-logo)). What
+last ones, in place of the one that blew away as dust ([The logo](docs/interface.md#the-logo)). What
 the client and the servers say to each other stays as it was.
 
 - `scripts/logo.py` draws the fire in the cracks and its glow, and the picture is 0.75 MB.
@@ -115,7 +115,7 @@ the client and the servers say to each other stays as it was.
 ## 0.118.59 (2026-12-21)
 
 The game has new music, nine orchestral and chamber songs in place of the track from Pixabay,
-which it plays in a shuffled order ([Music](docs/graphics.md#music)). What the client and the servers
+which it plays in a shuffled order ([Music](docs/sound.md#music)). What the client and the servers
 say to each other stays as it was.
 
 - The songs are in `client/assets/music`, in git and in the downloads, since they're ours, made with
@@ -149,7 +149,7 @@ client of 0.118.57 has no pets in its content and stays out of a world that has 
 
 The game has a logo, carved gold letters that crack and blow away as dust, over the login and on a
 loading screen that is now plain dark, and both the loading screen and the death screen show a tip
-([The logo](docs/graphics.md#the-logo), [The loading screen](docs/graphics.md#the-loading-screen)).
+([The logo](docs/interface.md#the-logo), [The loading screen](docs/interface.md#the-loading-screen)).
 What the client and the servers say to each other stays as it was.
 
 - `scripts/logo.py` draws the logo from Cinzel Bold, and the client ships its picture in `images`,
@@ -169,7 +169,7 @@ and walls in the way, while the characters that follow a player in a stream's to
 them and keep to their places round them without jostling ([Strike](docs/gameplay.md#strike),
 [Monitoring and load](docs/monitoring.md#monitoring-and-load)). The shadows of a low sun stay within
 about twice the height of what casts them, and fade as it sets
-([Post-processing](docs/graphics.md#post-processing)). What the client and the servers say to each
+([Post-processing](docs/shaders.md#post-processing)). What the client and the servers say to each
 other stays as it was.
 
 - With nobody picked, Space doesn't swing, as Strike's effect hurts one foe, and the server drops a
@@ -212,7 +212,7 @@ each other stays as it was.
 
 The land a player arrives in, a level they reach and the words of a death are proclaimed across the
 screen in Cinzel Decorative, while guards keep the gates of the Meadows, the merchant stands at the
-market stall and the heralds round the watchtower ([The interface](docs/graphics.md#the-interface),
+market stall and the heralds round the watchtower ([The interface](docs/interface.md#the-interface),
 [NPCs](docs/npcs.md)). Campfires set players on fire, and the town's
 wall and the gates' pillars stand in players' way. The chat grows dice, map marks, tabs, a menu on
 names, a field that remembers and completes, the last lines for players who log in and word of the
@@ -294,7 +294,7 @@ the client hash covers, so the client and the servers need this version together
 
 Falls drop down a notch cut into their cliff, the town in the Meadows grows, and the windows of the
 interface fade when they're left alone ([Falls](docs/island.md#falls),
-[The interface](docs/graphics.md#the-interface)). The ground of the lands changes with the falls and
+[The interface](docs/interface.md#the-interface)). The ground of the lands changes with the falls and
 the town, which the client and the servers build from the same code, so both need this version.
 
 - A fall drops down a notch cut 2.5 m back into its cliff, 2 m wider than its stream on each side,
@@ -317,7 +317,7 @@ Players say lines to the players around them, which also show in speech bubbles 
 strike emotes, form parties and link items in the chat ([Nearby chat](docs/gameplay.md#nearby-chat),
 [Speech bubbles](docs/gameplay.md#speech-bubbles), [Emotes](docs/gameplay.md#emotes),
 [Item links](docs/gameplay.md#item-links), [Parties](docs/gameplay.md#parties)), while shadows get soft
-edges ([Graphics](docs/graphics.md#post-processing)). The client and the server need this version
+edges ([Graphics](docs/shaders.md#post-processing)). The client and the server need this version
 together, since the input, the chat line, the player and the world carry new fields, and the emotes
 join the content that the client hash covers.
 
@@ -417,7 +417,7 @@ together.
 
 ## 0.118.46 (2026-12-18)
 
-Wading leaves rings on the water ([Graphics](docs/graphics.md#post-processing)). The client draws
+Wading leaves rings on the water ([Graphics](docs/shaders.md#post-processing)). The client draws
 them alone, so this client plays with servers of 0.118.45.
 
 - A ring spreads where a player, an NPC or a monster steps into the water, another each step it
@@ -572,7 +572,7 @@ hash, so clients and servers are built together.
   1.2 m in front of the player and flat to the camera, `size` metres tall with its middle `up`
   metres high. A point of light runs along the strokes at an even speed over all but the last
   0.45 s, and each bit of a stroke is white hot as the point passes and fades out over the 0.45 s
-  after it ([Fx](docs/graphics.md#fx)).
+  after it ([Fx](docs/figures.md#fx)).
 - The letters are strokes in a box a unit tall, in the order a hand cuts them, in
   `common/content/glyphs.cc`, which has Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ and Ω. `ParseSkills` refuses a
   glyph whose letter isn't one of them, naming the skill, which
@@ -694,14 +694,14 @@ client and servers of 0.118.32 play together, since the content hash leaves the 
   frame in the colour of the skill's element, past white into the bloom, while a plain swing leaves a
   faint white one. A skill's look names its element by the id of its part (`element` in
   `common/content/skills.proto`), which Earthsplitter, Frost Nova, Searing Arc, Stormcaller and
-  Tempest Flurry now have, and a designed skill takes its element's ([Fx](docs/graphics.md#fx)).
+  Tempest Flurry now have, and a designed skill takes its element's ([Fx](docs/figures.md#fx)).
 - Motes drift in the air round the camera in all weathers, as pollen in the Meadows, sparks rising
   off the Ashlands, dust in the Crypt and golden dust over Campus Martius, from each biome's `motes`
   in `data/world.txtpb`. They catch the light and thin out in rain
-  ([The weather](docs/graphics.md#the-weather)).
+  ([The weather](docs/sky.md#the-weather)).
 - Each biome grades the frame in the last pass with a lift, a gamma and a gain, a `grade` by day and
   a `night_grade` that the day turns to, which gives the Ashlands warm shadows, the Crypt cold ones
-  and the nights a cooler blue ([Post-processing](docs/graphics.md#post-processing)).
+  and the nights a cooler blue ([Post-processing](docs/shaders.md#post-processing)).
 - A hit that takes a tenth of the player's health or more, or a boss's special landing near the
   camera, darkens the edges of the screen and splits the colours apart for 0.45 s, which the new
   Heavy blows setting in Graphics turns down or off.
@@ -711,7 +711,7 @@ client and servers of 0.118.32 play together, since the content hash leaves the 
   darker patches and a phase that changes from night to night, over eight nights of the wall clock.
   Each biome's `discs` say how they grow and their colours, with the Ashlands' big red sun and the
   Crypt's pale moon, and the nights' discs are a little wider, which lets the moon's face show
-  ([The sky](docs/graphics.md#the-sky)).
+  ([The sky](docs/sky.md#the-sky)).
 - `kDayMs`, the length of a day, moved to `common/content/world.h`, where the client counts the
   moon's nights by it.
 
@@ -794,7 +794,7 @@ play together.
   page, [Reinforcement learning](docs/ai/reinforcement-learning.md), from the spider page, with a plan
   for monsters that learn, and [Agents in the world](docs/ai/agents.md), the plan for a harness that
   serves MCP, through which an agent or a swarm reads a world and adds quests, items and events while
-  it runs. How the client walks the game's spiders is in [Spiders](docs/spiders.md), under Client.
+  it runs. How the client walks the game's spiders is in [Spiders](docs/ai/spiders.md), under Client.
 
 ## 0.118.28 (2026-12-17)
 
@@ -807,7 +807,7 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
 - The sun casts light shafts past the trees, through mist and over the edges of hills, as a radial
   blur of the frame's bright pixels towards where the sun is on screen, in a frame a quarter as wide
   and high (`client/shaders/shafts.frag`). They fade out as the sun leaves the screen and as it sets
-  ([Post-processing](docs/graphics.md#post-processing)).
+  ([Post-processing](docs/shaders.md#post-processing)).
 - The world shader lights a pixel with a cool fill from the sky above and a warm bounce from the
   ground below, blended by its normal, where it used to add one flat ambient colour, and the sun's
   light wraps a little past the side turned to it. `Paint` (`client/scenery/daylight.h`) warms the
@@ -830,15 +830,15 @@ sea, which the client alone draws, which lets this client and servers of 0.118.2
 - The weather eases from one kind into the next over 8 s, after a game master's `/weather` as well
   as when the server turns it, with what falls from the old one thinning out before the new one
   starts while the clouds, the fog, the light and the wind drift across (`SkyBlend` in
-  `client/scenery/weather.h`, [The weather](docs/graphics.md#the-weather)). The server already
+  `client/scenery/weather.h`, [The weather](docs/sky.md#the-weather)). The server already
   ramped its own spells over 90 s.
 - A player or an NPC whose body or legs are bare wears the Linen Shirt in their colour and
   the Cloth Trousers, drawn by the client, where they used to show bare skin
-  ([Figures](docs/graphics.md#figures)).
+  ([Figures](docs/figures.md#figures)).
 - A dead player or monster crumbles as it falls, from 0.15 s into the death move until 0.3 s after
   it, where a monster used to lie still for half a second first and a player didn't crumble, and
   its flakes take the colours of who it was, a player's shirt or a monster's tint
-  ([Crumbling away](docs/graphics.md#crumbling-away)). A dead player's nameplate goes once the body
+  ([Crumbling away](docs/figures.md#crumbling-away)). A dead player's nameplate goes once the body
   has crumbled away, and a player or a monster back from the dead forms again over 0.8 s, which
   keeps the whole figure from flashing up where it fell before it moves to where it rose.
 - A monster's skill shows as the monster glowing brighter in the skill's colour while it winds up,
@@ -862,7 +862,7 @@ servers built together, while the protocol stays as it was and MySQL stays at V2
   string literals in the renderer, the sky, the sea, the weather, the fx, the
   post-processing and the spider viewer. CMake embeds the files into the client as it builds,
   through `cmake/embed_shaders.cmake`, and `LoadGlslFiles` loads a pair by their names
-  ([Shaders](docs/graphics.md#shaders)).
+  ([Shaders](docs/shaders.md#shaders)).
 - With `--watch`, a saved `.vert` or `.frag` in `client/shaders` loads again while the game runs,
   in the renderer, the sky, the sea, the weather, the fx and the post-processing. A pair that
   doesn't compile is named on standard error and leaves the last of its files that compiled in
@@ -871,7 +871,7 @@ servers built together, while the protocol stays as it was and MySQL stays at V2
   false, which Campus Martius sets, as they would give away the other side in its lobbies and on
   its field. M and Tab leave the map shut there, and the HUD's top row takes the minimap's room,
   which gives the battle board on a phone more width
-  ([The map and the minimap](docs/graphics.md#the-map-and-the-minimap),
+  ([The map and the minimap](docs/interface.md#the-map-and-the-minimap),
   [Lands and gates](docs/world.md#lands-and-gates)). `ParseWorld` refuses defaults that set it
   ([Checks](docs/world.md#checks)).
 - Tests check that the build embeds `world.frag` as the file has it, that a phone's battle board
@@ -912,7 +912,7 @@ together, while the protocol stays as it was and MySQL stays at V22.
   a second, through two layers of noise over the world position in the world shader, which drops
   its pixels where the noise falls under a bar that rises as it crumbles and lights the edge of
   what is left in the colour of the biome's flakes. Towers stay standing
-  ([Crumbling away](docs/graphics.md#crumbling-away)).
+  ([Crumbling away](docs/figures.md#crumbling-away)).
 - A player who drops out of the world the client is sent, on logging out or going out of range,
   crumbles away over a second where it was last drawn, in place of vanishing.
 - As a body starts to crumble, or a player to leave, it throws off a burst of flakes that set off
@@ -935,7 +935,7 @@ stay as they were.
 - `main.cc` reads the arguments and the content, opens the window and runs the loop, which calls
   `App::Frame()` (`client/app/app.h`) until the window closes. `App` holds what `main` kept in
   locals and goes through a frame in the order its parts need each other
-  ([A frame of the client](docs/graphics.md#a-frame-of-the-client)).
+  ([A frame of the client](docs/frame.md#a-frame-of-the-client)).
 - `Session` (`client/app/session.h`) holds the login and the connections, from the requests of the
   login screen and the answers about a server's authority to entering a world, moving to its next
   instance, a lost connection and logging out.
@@ -1006,7 +1006,7 @@ stays at V22.
 - A `Move` to the next instance of a world, in a handover or to and from Campus Martius, connects on
   another thread and keeps the loading screen up until that instance has sent the world, where the
   client used to connect within the frame and keep drawing the world it was leaving
-  ([The loading screen](docs/graphics.md#the-loading-screen)). Logging out during a move drops the
+  ([The loading screen](docs/interface.md#the-loading-screen)). Logging out during a move drops the
   connection to the next instance as well.
 - A lost connection, to the world or to the next instance, replaces the login screen with a panel
   that says so until the player presses Continue, in place of a line of red text under the login.

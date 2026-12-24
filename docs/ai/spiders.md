@@ -2,7 +2,7 @@
 
 The game's spiders walk on a controller written by hand, a gait with inverse kinematics for their
 legs, while their body and their gait come from the spider that learned to walk by
-[reinforcement learning](ai/reinforcement-learning.md).
+[reinforcement learning](reinforcement-learning.md).
 
 The Spider is a monster of the Meadows (kind 8 in `data/monsters.txtpb`), two near the start and
 sixteen at a camp, which the server moves as it moves the skeletons, at 1.8 m/s when it walks and 3.1

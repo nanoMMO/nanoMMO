@@ -196,7 +196,7 @@ Taking away an item, skill, quest or NPC kind that the player holds or has open 
 client, which looks them up by id, while changing and adding entries is safe.
 
 The client also watches the shaders in the `client/shaders` beside the folder, and loads them again
-once one is saved ([Shaders](graphics.md#shaders)).
+once one is saved ([Shaders](shaders.md#shaders)).
 
 ## The content pack
 

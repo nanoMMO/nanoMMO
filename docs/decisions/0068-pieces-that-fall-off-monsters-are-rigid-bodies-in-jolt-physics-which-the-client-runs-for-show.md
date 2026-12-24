@@ -40,7 +40,7 @@ oldest of which goes as one more is dropped.
 
 `Limbs::Update` among a hundred skeletons takes 0.001 ms of a frame while all of them are whole,
 0.012 ms while 10 pieces fall and 0.038 ms while 40 fall, and 0.002 ms once the 40 lie asleep,
-on an M4 Pro ([Pieces that fall off monsters](../graphics.md#pieces-that-fall-off-monsters)). The
+on an M4 Pro ([Pieces that fall off monsters](../figures.md#pieces-that-fall-off-monsters)). The
 numbers are the medians of a run outside the repo, which called `Limbs::Update` with the hulls of
 the skeleton on the ground of the Meadows, and a run beside other work on the same computer took
 about twice as long.

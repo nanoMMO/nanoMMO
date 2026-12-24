@@ -26,13 +26,24 @@ nav:
       - Figures and the rig: characters.md
   - Client:
       - Overview: client.md
-      - Graphics and sound: graphics.md
+      - A frame of the client: frame.md
+      - The interface: interface.md
+      - Sound: sound.md
       - Cinema: cinema.md
-      - Spiders: spiders.md
-      - In a browser: web.md
-      - Phones: phones.md
-      - Android: android.md
       - Translations: translations.md
+      - Graphics:
+          - Overview: graphics.md
+          - Figures and moves: figures.md
+          - Buildings and streets: buildings.md
+          - Grass, plants and islands: scenery.md
+          - Sky and weather: sky.md
+          - Art styles: art-styles.md
+          - Shaders: shaders.md
+      - Where it runs:
+          - In a browser: web.md
+          - Phones: phones.md
+          - Android: android.md
+          - Without a window: headless.md
   - Servers:
       - Overview: servers.md
       - Services: services.md
@@ -44,6 +55,7 @@ nav:
       - Overview: ai/README.md
       - The storyteller: ai/storyteller.md
       - Reinforcement learning: ai/reinforcement-learning.md
+      - Spiders: ai/spiders.md
       - Agents in the world: ai/agents.md
   - Operations:
       - Deployment: deployment.md

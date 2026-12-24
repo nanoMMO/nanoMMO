@@ -25,8 +25,14 @@ the renderer puts on the screen, while the keys go back to the server once a tic
 | Tips | Shows a tip on the game on the loading screen, and on staying alive on the death screen, the next in its list each time from a random start | `client/ui/tips.h` |
 | Translations | Shows the words of the client in the language in use, from the PO files, with the servers' sentences translated as they arrive | `client/i18n/`, `client/assets/po/` |
 
+AI shows in the client in two places. Its spiders walk with a body and a gait that came from
+[reinforcement learning](ai/reinforcement-learning.md), on a controller written by hand
+([Spiders](ai/spiders.md)), while the stories that an NPC tells are written on the servers
+([The storyteller](ai/storyteller.md)). [Without a window](headless.md) has the ways to play, draw and test when
+there's no screen.
+
 The app is the library `nanommo_client_app`, which the client links on computers, in browsers and on
 Android alike, while `client/main.cc` reads the arguments and the content, opens the window and makes
-the `App` ([A frame of the client](graphics.md#a-frame-of-the-client)). The website of the series draws
+the `App` ([A frame of the client](frame.md#a-frame-of-the-client)). The website of the series draws
 the whole game, from the clients to the storage and the monitoring, on
 [its home page](https://nanommo.github.io).

@@ -38,7 +38,7 @@ a land, a length and a camera.
 | `lobby` | the hall in which a faction waits for a battle in Campus Martius, with the flags of `lobby_faction` |
 
 - A `sky` can set a time of day and weather as the server sends them (see
-  [Day and night](graphics.md#day-and-night)). `day` is the start time and `days` the rate in days per
+  [Day and night](sky.md#day-and-night)). `day` is the start time and `days` the rate in days per
   film second (1/60 is a day a minute). `weather` is `RAIN`, `STORM`, `MIST`, `ASH` or `FIRE`, with
   `strength`, and `strength_to` for weather that comes or goes. `wetness` starts the ground wet. The
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
@@ -78,11 +78,11 @@ hands the client's animator the world as the server would send it.
 ## Sound
 
 A shot's sound runs through the client's `Soundboard` and `Mixer` during filming
-([Sound effects](graphics.md#sound-effects)), with the hits, swings, skills and steps that the client would
+([Sound effects](sound.md#sound-effects)), with the hits, swings, skills and steps that the client would
 play, heard from the camera's look point. In slow motion a sound plays slower and lower, by less than the
 picture slows.
 
-A shot with a time of day or weather has the [weather's sounds](graphics.md#the-weathers-sounds)
+A shot with a time of day or weather has the [weather's sounds](sound.md#the-weathers-sounds)
 underneath at the look point, with thunder after each bolt. `music` lays one of the game's songs under
 it all, from 0 to 1 of the game's full volume, starting `music_from` seconds into it and fading in and
 out with the shot. `song` names it by its file, such as `old-europe`, or it's the first in name order.

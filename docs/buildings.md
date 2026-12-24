@@ -1,0 +1,321 @@
+# Buildings and streets
+
+The towns are built from data by code, a house and a street at a time. [Castles](castles.md) have a page to
+themselves.
+
+## Buildings
+
+A town's buildings and its stone wall are built in code from the numbers and colours of the town in
+`data/world.txtpb` ([Town buildings](world.md#town-buildings)), in the flat-shaded low-poly style of
+the trees and the palisade. `client/scenery/shapes.cc` has the pieces they share, such as a block, a
+frustum between two outlines of as many corners, a bar between two points and a cone, each turned
+by a building's frame, whose x runs across its front, y up and z out of its front.
+
+- `PlaceBuildings` stands each building on the ground. Its floor is the highest ground under its
+  footprint, and its footings reach down past the lowest, so that a house on a slope stands on a
+  plinth of stone. A gatehouse at a way in stands on the street where the wall crosses the way.
+- Stone comes in courses, a block or a ring's face at a time, each a little lighter or darker by a
+  hash of its place, which reads as masonry from near and as one surface from afar.
+- Wood has the alpha 254, which gives it the world shader's grain, as the palisade's logs have.
+  Windows and arrow slits have the alpha 251 (`kLamplit`), and the shader mixes them towards a warm
+  lamp's light as night falls, from the atmosphere's `lamplight`, which `Paint` raises from 0 by day
+  to 1 at night. `WindowLights` (`client/scenery/ground_map.h`) finds the panes of each window in a
+  chunk's mesh by that alpha and puts one warm point light 0.9 m outside of it, which lights the
+  street in front of a house at night.
+- A planted fir and a wild one are drawn by `AddFir` (`client/scenery/firs.cc`), a trunk and tiers
+  of drooping boughs, and a planted broad-leaved tree by `GrowTree`, as a wild one is.
+  `AddDecorations` hangs what a building wears where `AddFir` says its boughs are, or on the highest
+  of a building's faces over its middle. A fir's bulbs have the alpha 250 and a star 249, which the
+  shader draws in their own colour, brighter as `lamplight` rises, and the bulbs twinkle by the
+  renderer's `clock`, out of step with one another, from a hash of the last bits of their colours,
+  which `AddBulb` nudges from one bulb to the next. At night a fir that wears lights also casts a
+  warm light round it (`TreeLights`), which is among the town's [lamplight](#lamplight).
+- What stands still goes into the chunk it stands in, with the ground and the trees, which draws it
+  in the chunk's one draw call, culls it with the chunk and casts its shadow into the shadow map.
+  The ground round each building's foot is marked bare earth.
+- A windmill's sails, the cloth of the flags and of the watchtowers' pennants, and the hands of a clock
+  tower, which tell the land's time of day, move (`Movers`), in a mesh that `Renderer::Animate` fills again each frame. The sails turn at the windmill's
+  `turns`, faster in a stronger wind. The cloth is a grid that flies out the way the wind blows,
+  easing round over a few seconds, ripples in a wave from the pole to its free end, faster in a
+  stronger wind, and hangs down the pole in a calm. A pennant narrows to its tip, and a flag's end
+  is cut into its tails. Smoke rises from the chimneys in soft sprites that swell, drift downwind and
+  fade (`DrawChimneys`).
+
+### Fountains
+
+`BuildFountain` (`client/scenery/fountain.cc`) builds a town's fountain into the chunk it stands in, with a basin of
+coursed blocks, a coping, a tiled bottom with coins on it, a turned stem, scalloped bowls and moss, which grows thickest
+where the water runs. The heron's lantern is lit at night with the windows.
+
+- `WaterOf` gives the surfaces (`Pool`) and the sheets of falling water (`Spill`), which `Spills`
+  (`client/scenery/spills.h`) draws as one mesh with `spill.frag`.
+- A sheet leaves the lip at `kSpillSpeed` in the curve of a falling stream, narrows on its way down and is torn into
+  strands. A pool takes rings from where the sheets land, and is clear enough elsewhere to show its tiles and coins.
+- The print style draws the water in two tones of the ink that the sea takes at that hour, with long strokes of bare paper
+  that move down with the water and thin arcs that spread over the pools. Lamps and lit windows color the strokes at
+  night. The sheets are opaque there and write depth, while the other styles blend them over what is behind.
+- `Spills::Draw` lowers the frame's alpha by how much the water hides, which keeps the outlines of a style off it.
+
+### Clockwork figures
+
+`Automatons` (`client/scenery/automatons.h`) draws the figures of `data/automatons.txtpb` that a town places
+([Automatons](world.md#automatons)), through the same `Instances` calls as the players and monsters.
+
+![A clockwork violinist plays in the square for Elaine and Nimue](screens/automatons.webp)
+
+- `CueAt` turns the time since the program started into an act, a clockwork time that runs at the rate of the act in
+  steps, and the weight of the act before while the two blend.
+- `Rigging::Pose` poses the players' rig with the moves of the act, the same as for a skill, and turns the joints that spin.
+  The hands are held on the bow, the broom or a pawn by the inverse kinematics of the skills' `tracks`.
+- A figure is one mesh, in which a piece is rigid on a single joint and what stands still, such as the plinth and the chess
+  table, is on bone 0. The matrices are uploaded when the clockwork has moved, which it does up to 70 m from the camera, and
+  a figure is drawn up to 140 m away.
+- The programs start and repeat by the time since the Unix epoch, which the client passes to `Renderer::set_wall_clock`. All
+  clients show the same bow stroke at the same time, as far as their clocks agree.
+- `Renderer::playing` tells the sounds which loops play, where and how far into them the figures are.
+
+### The town's wall
+
+`StoneWall` (`client/scenery/stone_wall.cc`) builds a town's wall from the numbers in its entry as the land
+loads, in pieces of 2 m that go into the chunks they stand in. Its collision, the camera's boxes along it
+and the maps come from the terrain's outline of the wall alone, which the relief stays within half a meter of.
+
+| Part | Where | What it does |
+|---|---|---|
+| The line | `WallLine`, `client/scenery/wall_line.h` | Holds the wall's center line, its normal and the ground under it at steps of 0.1 m, by the distance along the wall, and the runs between the gates |
+| The faces | `WallShape`, `client/scenery/wall_line.h` | Gives the edges of the courses, how the wall narrows toward its top, where courses have fallen, and the buttresses |
+| The stones | `Mason`, `client/scenery/stone_wall.cc` | Lays the blocks, the boulders at the foot, the slabs and merlons on top, buttresses, spouts and the piers at the gates over a core of mortar |
+| The ivy | `GrowCreepers`, `client/scenery/creepers.h` | Covers stretches of the wall with leaves, from the foot up |
+| The plants in the joints | `GrowTuft`, `client/scenery/creepers.h` | Grows grass, ferns and flowers in joints and in the holes of fallen blocks |
+| The moss | `BlendWall`, `client/scenery/stone_wall.h` | Has the ground climb the foot, as it climbs a trunk, and turn into moss above it |
+| The plants along the foot | `PlaceVerges`, `client/scenery/undergrowth.h` | Adds the wall's `verges` to the undergrowth |
+
+- The courses follow the ground along the wall's line, evened out over a few meters, and low courses
+  are the tallest. Noise moves an edge of a course up and down along the wall, a thick course is laid as two
+  thin ones in places, and joints keep 11 cm from the ones under them.
+- A block is an outline of four corners moved at random, with a chipped corner in some, and a front that
+  stands up to 6 cm proud of the face or 1 cm behind it, with a bevel round it. The bevels on top are lighter
+  than those below, which draws the relief without a texture.
+- The leaves of the ivy lie over one another in clumps of about 0.6 m. A clump bulges by up to 15 cm, and
+  its leaves take the normals of the bulge, which gives the styles one shape to shade in place of each leaf.
+  Behind them lies a layer in a darker green.
+- A leaf has the alpha 248 (`kCreeping`), which the world shader reads as the surface `kCreeper`. It is lit
+  by the sun and shaded by what stands in front of the wall, while its reads of the shadow map start 0.2 m
+  off the wall, which leaves out the shadows of the leaves on one another. The print draws it in the
+  ink of the foliage, and the styles with lines draw none inside a clump.
+- The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
+- The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
+- The two faces of the wall lie apart in the mesh of a chunk, in pieces 2 m long that `TakeFaces` splits off. The
+  renderer leaves out the pieces that the wall hides from the camera, and in the shadow map those it hides from the
+  sun (`BehindWall`). That is 30 to 45% of the triangles of the wall in view.
+
+### Houses
+
+`HouseBuilder` (`client/scenery/houses.cc`) builds a house from the numbers in its entry with a
+`Carpenter` (`client/scenery/carpentry.cc`), which measures in the house's own meters and moves each
+corner as the house leans, bends and twists with its height. What touches the ground stays on the
+footprint, and a test holds the walls to it up to a player's head. The quirks roll from the house's
+`seed` with integer hashes, which come out alike on each machine.
+
+The two divide the work as the [Builder](https://www.geeksforgeeks.org/system-design/builder-design-pattern/)
+pattern does. `Carpenter` has the steps, such as walls, timbers and windows, which add their faces to
+the `BuiltParts`, and `HouseBuilder` is the director that calls them in order, from the footings to the
+roof. The lamps and the props of a street are made with the same `Carpenter`
+(`client/scenery/street.cc`).
+
+- Each floor over the ground floor stands a few degrees out of line with the one under it and juts out
+  on brackets. Its walls are panels about a meter across, for the bend to show, under timbers in one of
+  six patterns or plaster with quoins. The ground floor is laid in stones with an arch round the door.
+- `RoofShape` gives the height of a roof at each place in plan, with the ridge hanging in the middle and
+  the eaves sweeping out. `AddRoof` lays courses of tiles over it, `AddDormer` and `AddChimney` cut into
+  it, and `AddGables` closes the walls up to its underside.
+- Where the town has `snow`, it lies longest under the ridge and slides off the eaves in ragged edges, by
+  a noise over each slope. Sills, signs, lamps and carts wear a cap of it, icicles hang from the eaves,
+  and `DriftSnow` heaps it on the ground along the walls that face away from the sun.
+- `BuiltParts` keeps what a building is made of in three lists. The `solid` ones, such as walls, roofs
+  and chimneys, are closed, which a test checks edge by edge, and cast shadows. The `trim`, such as
+  the fronts of timbers, shows from afar without casting a shadow. The `fine` ones, such as tiles,
+  panes, stones, cobbles and the sides of timbers, are drawn in squares of 16 m within 46 m of the
+  camera, or 24 m on a phone and in a browser.
+- `Renderer::Draw` goes through the pieces from the nearest on, with what lies on a wall before the wall,
+  which lets the GPU skip what they hide.
+- Signs and strings of lights sway on the GPU. `Triangles::Sway` gives a corner how far the wind moves it
+  in its vertex, and `world.vert` moves it by the renderer's `swing`, which grows with the wind.
+
+### Streets
+
+`LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
+a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
+(`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. A cobble has a
+flat top with sides that slope down to the joint. One in seven stands about 2 cm higher and is lighter in
+color, and nearly one in five has settled lower and is darker, which makes the relief readable from the height
+of the camera. In the Meadows a road goes on from the end of the lane at each of the four ways in.
+
+A lane that ends in the open goes on for 8 m (`Paved::kFrays`), where it narrows to 40% of its width
+(`Paved::Frayed`). The bed stops, the ground comes back up over the first third, more and more cobbles are
+missing, and the ones left are smaller, mossier and further apart.
+
+### A crossing
+
+`RaiseCrossing` (`client/scenery/crossing.cc`) builds the platform a land gathers its gates on
+([Crossings](world.md#crossings)) once, as the land loads, in the pieces that carry the town's buildings to the
+chunks of the land.
+
+- Stones lie in rings round a medallion, a row at a time. `Outside` cuts them where a path or the yard of a gate
+  crosses them, into convex pieces, which `Slab` insets for the joints.
+- `Growth` puts moss and tufts in the joints, more of them toward the edge.
+- A taper is a six-sided stone in six courses, which leans a little and thins to half its width at the top, where an
+  iron bowl holds the fire.
+- `DrawFlames` draws the fires of the tapers and the ruin as two layers of a flame shape that turns to the
+  camera, in one batch. By night each one is a point light, whose reach comes from the height of its flame.
+- `CrossingScene::bulks` has the boxes of the basalt, which the follow camera stays in front of.
+- A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
+  `client/scenery/gate.cc`).
+
+### The magic of a gate
+
+A knot of strands hangs 2 m over the platform of a gate, in the `magic` of the biome it leads to
+([Biomes](world.md#biomes)). `Knots` (`client/scenery/knots.cc`) builds one mesh of about 7,000 triangles for all
+gates and draws it once per gate in view. The vertices hold which part they belong to and where on it they lie,
+and `knot.vert` works out their places on each frame from three numbers.
+
+| Uniform | Range | Meaning |
+|---|---|---|
+| `phase` | s | how long the knot has moved, which runs at 0.8 of the clock at rest and at 1.7 near a player |
+| `anger` | 0 to 1 | how close the player is, from 11 m down to 2.5 m, eased over about a third of a second |
+| `gulp` | 0 to 1 | how far the knot is into swallowing a figure |
+
+| Part | How it moves |
+|---|---|
+| 10 tongues | Two follow each other round each of five closed loops, tilted at different angles. A stretch of a loop leaves the knot at irregular times and returns |
+| 5 whips | Shoot out of the core, come loose at the foot and return. All five reach for a figure that goes in |
+| Core | A ball whose spikes change places nine times a second |
+| 14 shards | Fly off and shrink |
+| 3 bolts | Reach one of the crystals over the pillars for a tenth of a beat, two times out of three |
+
+`knot.frag` gives them three flat tones, with an edge of ink where a surface turns away from the camera and cracks
+of light in the dark core. The tones don't depend on the time of day. Between two poses of a figure the knot keeps
+its shape too when the game holds poses (`Knots::set_rate`).
+
+A player who arrives stands with the gate behind them, where the camera looks through its knot. The strands keep
+1.4 m off the line from the camera to the chest of the player there, the core shrinks to nothing and what still
+crosses the line is discarded, which leaves the player in the middle of a wreath. A strand also thins from 2.6 m
+off the camera and is gone at 0.7 m. A click goes through a knot that stands between the camera and the player.
+
+A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
+(`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
+
+### Bridges
+
+`BuildFootbridges` (`client/scenery/footbridge.cc`) builds the mesh of each of the land's
+[bridges](island.md#bridges) from the deck that players walk on, with rolls from a seed that its place
+gives. The whole of it goes into the meshes of the chunk that its middle is in.
+
+| Part | How it's made |
+|---|---|
+| Deck | Planks 17 to 33 cm wide laid across, with gaps of 1 to 6 cm, ends that stick out by 5 to 27 cm, and a slight skew and tilt. Two are newer wood |
+| Beams | Two under the planks, hewn, with a thickness that changes along them |
+| Rails | Posts about every 1.9 m that lean a little, a handrail that dips between them and lies on their inside, a thinner rail at half the height, and one or two braces in most bays |
+| Piles | Round logs, darker and green up to 16 to 26 cm over the water, with a beam across their heads, a cross between the two of a pair and struts up to the beams |
+| Ends | Stones along the bank at both sides, and a taller post with a lantern of the town's kind on opposite sides |
+| Growth | Moss from the ends of some planks inward, in some seams and on some posts, more of it in damp stretches, of which a bridge has at least two, and ivy up three posts and along the rail beside them, whose leaves sway as those on the town's wall do |
+
+The planks, rails, piles and posts cast shadows and show in the river's mirror. The nails, cracks and moss
+are in the fine meshes, which are drawn within reach of the camera. The bridge lanterns light up with
+those of the roads (`BridgeLanterns`).
+
+### Lamplight
+
+A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
+between them dark. `Lamplight` (`client/scenery/lamplight.cc`) works their light out once as the land loads,
+on several threads. It fills a grid of 25 cm cubes with the town's solids, walks from each corner of the
+ground and the buildings to the lights in reach, and keeps the light that arrives and how shut in from the sky
+the corner is, as under eaves and in alleys, in the vertex attribute that holds a tangent in other games.
+`world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the sky's light by the rest, at the
+same cost for one lantern as for forty. Up to three quarters of the moonlight gives way to it, since a moon
+over a lamp would wash the pool of light out and draw a house's shadow through it.
+
+Figures, grass and puddles get the same lights from the `GlowMap` ([Post-processing](shaders.md#post-processing)) when
+soft light is on. The map keeps the share of its light that the land is painted with in the alpha of its
+colors, which `world.frag` leaves out where it draws the land. A light for the figures alone has twice
+its share there, which grass and plants leave out as well. `Lamplight::SightFrom` walks the grid from each
+light on 48 ways round it, and a row of a small texture holds how far it gets before a wall on each, which
+stops the light in the map there as well. A town's campfires, which flicker and burn by day too, are in the
+map alone, with their own sight and a reach of 6.5 m where a fire in the wild has 15 m.
+
+The windows glow in colors a little apart, since panes differ from each other, and some rooms are dark.
+
+### The camera in town
+
+`BulksOf` gives the camera a box for each floor of a house, which juts out and leans as the floor does
+(`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
+The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
+open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once,
+backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 1.6 m
+away at its nearest (`kCornered`). In an archway it comes in as close as 1 m. Chimneys and dormers have no box,
+since the camera would jump in and out as the player walks past them, and they can hide the player for a moment.
+A sign that hangs between the two isn't drawn
+(`Hides`).
+
+The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
+`--watch` redraws them, as it does the palisade.
+
+### What gives way to the camera
+
+A camera that follows the player from 4 to 40 m passes through the crowns of the woods. `Parting`
+(`client/render/parting.h`) says how much is left of a leaf, a trunk or a wall at a place, and
+`parting.glsl` has the same sum for the GPU.
+
+- Near the lens a surface thins out and is gone before the camera reaches it, which keeps the camera from
+  showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
+  at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
+- Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
+  soft edge that narrows toward the lens and grows with the distance of the camera. Walls stay solid there, since
+  the camera moves in front of them. What stands beside the player or behind them stays whole.
+- A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
+  (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
+- Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
+  from 9 m on, so that a crown doesn't leave its branches in the air.
+
+| Left | Leaves | Trunks and boughs | Buildings and the town's wall |
+|---|---|---|---|
+| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 0.6 m |
+| Gone | 0.35 of that | 0.3 m | 0.25 m |
+| Half the width of the thinned part at the player | 1 + 0.13 d | | |
+| Half its height | 1.4 + 0.13 d | | |
+
+`TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
+counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
+It stays solid for half a second, long enough for a player to run past it, and then fades within a quarter of a
+second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
+fade at once, those nearest to the middle.
+
+`Renderer::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`
+(`client/render/depth_layer.h`) first takes the depth of the faded trunks alone, and `parting.frag` then draws the
+pixels that match it, which blends the nearest surface of a trunk once, independent of the order of its triangles. The
+trunk leaves no depth in the frame, and the outlines that a style finds in the depth belong to what stands behind
+it. `LayerEdge` in `parting.glsl` draws the outline of the trunk from the layer, at the same strength as its wood. With a
+trunk 4 m in front of the player this and the thinned leaves take 0.4 ms of the GPU on an M4 Pro at 1920 by 1028.
+
+Leaves, and all wood close to the lens, are drawn in dots a pixel wide and without blending. Which dots go first comes
+from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
+(`Parted` in `parting.glsl`). They keep still while the camera moves, and what's behind shows through as if
+through a veil. Where several leaves lie behind each other, the dots of the nearest one that is left win, which
+saves sorting them. An art style with drawn lines would put one round each dot, and the dots write the same mark
+into the frame as a blade of grass does, which tells it to leave them out.
+
+The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](frame.md#crowds).
+`parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where the
+mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`). For
+each frame `Renderer::Part` picks the runs that reach the lens or the thinned part and those of a trunk that
+fades, `DrawWhole` and `DrawBark` leave them out of their chunk, and `DrawParting` draws them after the rest of
+the land, where the depth of what is nearer already hides some of them. The shadow map and the mirror in the
+water draw the whole chunk, so a tree that dissolves or fades keeps its shadow. On an M4 Pro at 2560 by 1440
+this takes from 0 to 0.35 ms of the GPU in the woods and in the lanes, and about 0.6 ms while the lens is in the
+middle of a fir, where a part of it goes to the land that the needles hid before.
+
+`Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
+cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
+name shows through leaves that have thinned in front of it (`Sight` in
+`client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
+1.8 m.

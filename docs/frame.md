@@ -1,0 +1,158 @@
+# A frame of the client
+
+The client draws a frame in the order its parts need one another. This page has that order, what a crowd costs
+in it, and the window with the numbers of a frame.
+
+`client/main.cc` reads the arguments and the content, opens the window and makes an `App`
+(`client/app/app.h`), whose `Frame()` the loop calls until the window closes. The `App` holds what
+the game keeps from one frame to the next, and a frame goes through its parts in the order they
+need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past 1,400 lines.
+
+A call of `Frame()` is a turn of the [Game Loop](https://gameprogrammingpatterns.com/game-loop.html)
+that Game Programming Patterns describes. It takes the input, moves the client on by the time since
+the last frame and draws. A world played offline steps inside it at 20 ticks a second, as many ticks as
+the time that has passed asks for and five at most (`LocalConnection::Poll`), which is the fixed update
+with variable rendering that the chapter ends on.
+
+| Part | Where | What it does in a frame |
+|---|---|---|
+| Input | `App::Frame` | Lays the HUD out for the screen, reads touches, text fields and Escape, and runs the servers' answers that came back through the main loop's queue |
+| Hot reload | `HotReload` | Reads the content folder of `--watch` again once a file in it is saved, for the renderer, the animator, the hotbar and the sounds, and loads the shaders again once one in `client/shaders` is saved ([Shaders](shaders.md#shaders)) |
+| Connection | `Session` | Enters the world behind the loading screen, polls it, moves to the next instance a `Move` names and goes back to the login screen when the connection is lost |
+| World | `world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
+| Windows | `Windows` | Closes the window on top at Escape, opens the others by their keys and draws the previews of the character and the items before the frame |
+| Drawing | `App::Draw` | Draws the world into an offscreen frame for the post-processing, or the scene of the login screens ([The login scene](interface.md#the-login-scene)), then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
+| Sound | `Sounds` | Plays the music, the ambience and the gates once the frame is drawn |
+
+The app's files are the library `nanommo_client_app`, which the client links on computers, in
+browsers and on Android alike. A line typed in the chat turns into the input it sends in `ChatLine`
+(`client/ui/chat_window.h`), which tests call without a window.
+
+### Crowds
+
+- What a player wears is joined into one mesh the first time it is drawn (`Outfits`,
+  `client/figures/outfits.h`), with the colors of the skin, the hair and the clothes in it. A player is
+  then one draw call for the body and one each for the weapon and the cloak, where the body, the hair
+  and each piece of clothing took one each. `Weld` keeps a corner that several faces share once, which
+  takes the 75,000 corners of a dressed player to about a fifth. The 256 outfits drawn last are kept.
+- `Instances` (`client/render/instances.h`) draws the figures, pets and mounts with what they hold and
+  their cloaks, and the cubes of a land that have a plain color. `Renderer::Gather` poses a figure once
+  per frame and writes the matrices of its bones, its color and its glow into a texture of 32-bit
+  floats, which the shadow map, the reflections and the view all draw from. A vertex fetches its bones
+  from there by `gl_InstanceID` (`client/shaders/instances.glsl`), and the figures and weapons that
+  share a mesh are one instanced call. The passes used to pose the figures again and to send up to 128
+  matrices as uniforms per figure, with a raylib call that bound the shader, the texture and the
+  vertices and unbound them again. With 60 players, 40 pets and 50 monsters in the town, the main
+  thread's part of the drawing went from 7.9 to 3.1 ms and the calls from 1,864 to 614.
+- Figures, pets and mounts out of the camera's sight are left out of the view, and those outside the
+  shadow map's square out of the map (`Renderer::DrawBodies`).
+- What is solid is drawn with blending turned off (`Solid` in `client/render/renderer.cc`), and the
+  world's shader has no `discard` in it. A GPU that sorts a frame in tiles, as Apple's and those of
+  phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
+  a forest, this halved the time of a frame. The parts of trees and buildings that give way to the camera
+  are the exception ([What gives way to the camera](buildings.md#what-gives-way-to-the-camera)).
+- `Cloaks::Update` works out the cloaks in sight once per frame. With more than six of them it spreads
+  them over up to eight threads, and it sends the vertices to the GPU from the main thread afterwards.
+- `Window` gives raylib a batch of 32 vertex buffers in turn. With one, the interface and the names
+  waited for the GPU at each flush, which took over half of the main thread's time.
+- `FrameClock` (`client/platform/frame_clock.h`) keeps the average at 60 frames a second on computers.
+  A frame that is done early sleeps, and macOS ends a sleep late to wake several threads at once, by
+  2.5 to 3.3 ms in the middle case and up to 4.5 ms. raylib gives each frame a fixed length, which adds
+  the delay to all of them. The game in a full town spent half of its time asleep at 48 frames a second.
+  The clock ends each frame at a multiple of 1/60 s, which takes a delay off the next one, and
+  `WakeSooner` asks macOS for a delay of 2 ms at most.
+- The bot's `town` mode with a file of 100 names fills the town to try this.
+
+## Stats for nerds
+
+N opens a window that shows how the client draws a frame and what the server sends it, and Escape or
+N closes it again (`NerdWindow`, `client/ui/nerd_window.h`). It stays readable while the other
+windows fade when left alone, and closing it puts the world back as it was.
+
+![Stats for nerds, with the times of a frame, the network and the triangles of the town](screens/stats-for-nerds.webp)
+
+| Row | Where it comes from |
+|---|---|
+| Frames a second, a frame's milliseconds and the worst frame | The time between frames over the last half second, with the last 160 frames as a graph |
+| The game's own work, drawing the world, drawing the interface | Timers in `App::Frame` and `App::Draw`, which measure the main thread before the GPU does its part |
+| Draw calls and triangles | `DrawnSoFar` (`client/render/tally.h`), which counts where raylib calls OpenGL, with the shadow map and the mirror of the water apart |
+| Characters and pixels | The figures the renderer was given and the size of the frame |
+| To the server and back | `RoundTrip`, from an input's number to the world that answers it |
+| Everyone else is drawn | `Interpolation::Delay`, the 60 to 150 ms in the past that the link needs ([Everyone else, a moment in the past](networking.md#everyone-else-a-moment-in-the-past)) |
+| Updates a second, received and sent | `Link::traffic()`, which `Connection` counts as bytes and messages over TCP and UDP |
+| An update | The bytes of the worlds divided by how many came |
+| Held back for the budget | The players and monsters that a world left for a later tick ([A budget for each client](networking.md#a-budget-for-each-client)) |
+| Inputs without an answer | The moves that `Prediction` still keeps to play again over the server's next answer |
+
+"Where the server has everyone" draws a ring on the ground at the place of each player and monster
+in the newest world, while the figures stand where the interpolation has them a moment earlier
+([Everyone else, a moment in the past](networking.md#everyone-else-a-moment-in-the-past)).
+
+The window counts draw calls on computers. A browser and a phone call OpenGL without the pointers
+that `tally.cc` listens at, and there the row shows the renderer's own count of the land.
+
+### The world as its wires
+
+"Show the world as" has the picture, the picture with the wires over it and the wires alone, in
+which a triangle is dark with its edges in the color it would have had.
+
+![A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with](screens/wires.webp)
+
+- The fragment shaders draw the wires, since `glPolygonMode` is part of desktop OpenGL and absent
+  from OpenGL ES and WebGL. A vertex says which corner of its triangle it is, as (1, 0, 0),
+  (0, 1, 0) or (0, 0, 1), and a pixel is on an edge where one of the three numbers it gets is close
+  to zero.
+- A mesh without an index gets its corners from `gl_VertexID % 3` in `world.vert`. A cloak, a
+  waterfall and an outfit share vertices between triangles, and say the corner in `vertexTangent` with a
+  `w` of 2, which sets them apart from raylib's default tangent. `Weld` numbers an outfit's corners
+  face by face, and keeps a second copy of a corner where two faces can't agree on its number. A blade
+  of grass carries its corner in `vertexPosition.z`.
+- `client/shaders/wires.glsl` holds the edge's width, the look and the wave, and the shaders of the
+  ground, the figures, the grass with its plants, the sea, the falls, the sky and the clouds pull it in
+  with `#include "wires.glsl"` ([Shaders](shaders.md#shaders)). The width is 1.1 pixels on a frame 1,080 high,
+  and triangles smaller than a few pixels get thinner edges, which keeps a far tree from filling in.
+- A change of look crosses the world as a wave from the player, which `Wires`
+  (`client/render/wires.h`) moves at 16 m a second and faster as it goes, to 320 m in about three
+  seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
+  wave ends.
+
+### The standing glass
+
+The terminals of a land ([Fields of an island](world.md#fields-of-an-island)) set off the same view
+without its window (`StandingGlass`, `client/render/standing_glass.h`).
+
+- Within 4 m the F key, a click or a tap starts a wave at the terminal, which leaves the picture with
+  the wires over it behind. A line over the hotbar offers it (`DrawKeyPrompt`), after loot and gates in
+  reach, and the pointer turns into a hand over the terminal.
+- Ten seconds after the click the wave runs back from 320 m to the terminal (`Wires::Recall`), in the
+  three seconds or so that it took on the way out, and leaves the picture. The terminal can be used
+  again from then on.
+- With the view on by N, the terminal leaves the look as the player has it.
+- The cells of its pane light up faintly behind the cracks meanwhile (`Panes`,
+  `client/scenery/terminals.h`), and a low hum from `Ambience` fades over 18 m. At rest a pane is
+  dark, apart from one cell that lights for 0.7 s once in about three minutes.
+- The view belongs to the client that clicked. The server and the other players get no message.
+
+### Parts of a frame
+
+The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), and those under
+"With" turn a pass off for as long as the window is open, without changing the settings.
+
+| Checkbox | What it leaves out |
+|---|---|
+| Sky | The dome with its sun, moon and stars, and the clouds |
+| Land | The ground, the trees and the buildings |
+| Grass | The blades |
+| Water | The sea, the falls, the fish, the lilies and the mirror pass |
+| Props | Gates, campfires, drops and what else stands on the land |
+| Characters | Players, monsters, pets and mounts |
+| Cloaks | The cloth of the cloaks |
+| Effects | Skills, fires and marks on the ground |
+| Weather | Rain, snow and what the wind carries |
+| Fog, Shadows, Reflections, Soft light, Bloom, Light shafts, Anti-aliasing | The pass of that name |
+
+The draw calls and the triangles change with each checkbox, which shows what a part costs. On its
+first day the window showed a round trip of six seconds, with 20 worlds a second sent and 10 read
+([Reading the worlds](networking.md#reading-the-worlds)), and 23 ms of the game's own work, which
+the grass spent writing its tread into a texture that the last frame still drew with
+([Grass](scenery.md#grass)).

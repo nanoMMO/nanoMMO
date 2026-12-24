@@ -185,7 +185,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | O | Settings |
 | X | Gets on the mount in the mount slot, and off it |
 | Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |
-| N | Stats for nerds, a window with the numbers of the frame and of the network, which also shows the world as its wires ([Stats for nerds](graphics.md#stats-for-nerds)) |
+| N | Stats for nerds, a window with the numbers of the frame and of the network, which also shows the world as its wires ([Stats for nerds](frame.md#stats-for-nerds)) |
 | Enter | The chat, with `/g` and a space first for the guild |
 | Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party and guild, and the settings with Log out |
 | Q and E, or the arrows, in the menu | Turn its tabs |

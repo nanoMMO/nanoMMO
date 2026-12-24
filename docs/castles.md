@@ -102,7 +102,7 @@ off, a dark pane stands in each doorway in their place.
 - Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
   torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/renderer.cc`). The torches
   shine on them from their own sides on top of that, by way of the `GlowMap`
-  ([Post-processing](graphics.md#post-processing)).
+  ([Post-processing](shaders.md#post-processing)).
 - The glow map is seen from above and would light one floor by the torches of another. While the player is
   indoors, `Castle::Lights` puts the lights between the floor and the ceiling of their storey in it
   (`StoreyAt`), which for a hall goes up to the roof, and it lets lights further up or down a stair tower
@@ -113,7 +113,7 @@ off, a dark pane stands in each doorway in their place.
 - Clouds cast their shadows outdoors alone.
 
 The land around it takes its plants, birds and road from the world file as other lands do
-([Undergrowth](graphics.md#undergrowth)). `Survey` in `client/scenery/survey.h` marks the top of the crag, the way
+([Undergrowth](scenery.md#undergrowth)). `Survey` in `client/scenery/survey.h` marks the top of the crag, the way
 in, the wings and the towers as taken, which keeps drifts of heather and lantern posts off the courts,
 and counts the lake round the crag as fresh water, for bulrushes and cotton grass to grow along its shore.
 
