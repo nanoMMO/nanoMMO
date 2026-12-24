@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -85,6 +86,7 @@ nanommo::MonsterTable Bosses() {
       name: "Tower"
       level: 10
       max_health: 100
+      fight { damage: 5 swing_ms: 1000 hit_ms: 500 reach: 8 }
       look { tower: true height: 6 }
     }
   )pb");
@@ -461,6 +463,82 @@ TEST(Field, ATowersOwnFactionCantHurtIt) {
           .by_faction.empty());
   Strike(world, 2, tower, 1);
   EXPECT_EQ(TowerOf(world, tower).health, 90);
+}
+
+TEST(Field, ATowerThrowsAtThePlayersWhoHitIt) {
+  Campus world;
+  world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
+  world.Join(3, Sworn(kVictoria, -3.5f, -2.0f));
+  const uint32_t tower = TowersOf(world, kConcordia)[0];
+  const int whole = world.players().at(2).health;
+  RunFor(world, std::chrono::seconds(2));
+  EXPECT_EQ(world.players().at(2).health, whole);
+
+  Strike(world, 2, tower);
+  const nanommo::protocol::Monster shown =
+      nanommo::ToProtocol(tower, TowerOf(world, tower), false);
+  EXPECT_EQ(shown.motion(), nanommo::protocol::MOTION_ATTACK);
+  EXPECT_EQ(shown.target(), 2u);
+  EXPECT_FLOAT_EQ(shown.yaw(), 0.0f);
+  world.TakeEvents();
+  RunFor(world, std::chrono::milliseconds(300));
+  EXPECT_EQ(world.players().at(2).health, whole);
+  RunFor(world, std::chrono::milliseconds(200));
+  EXPECT_LT(world.players().at(2).health, whole);
+  EXPECT_EQ(world.players().at(3).health, whole);
+  const std::vector<nanommo::Event> events = world.TakeEvents();
+  const auto hurt = std::ranges::find(events, nanommo::Event::Kind::kHurt,
+                                      &nanommo::Event::kind);
+  ASSERT_NE(hurt, events.end());
+  EXPECT_EQ(hurt->player_id, 2u);
+  EXPECT_EQ(hurt->monster, 3u);
+
+  RunFor(world, nanommo::Field::kAnswers + std::chrono::seconds(1));
+  EXPECT_EQ(TowerOf(world, tower).target, 0u);
+  EXPECT_EQ(nanommo::ToProtocol(tower, TowerOf(world, tower), false).motion(),
+            nanommo::protocol::MOTION_IDLE);
+}
+
+TEST(Field, ATowerPicksAmongItsAttackersInReach) {
+  Campus world;
+  world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
+  world.Join(3, Sworn(kVictoria, -3.5f, -2.0f));
+  world.Join(4, Sworn(kFortuna, -4.5f, 4.5f));
+  const uint32_t tower = TowersOf(world, kConcordia)[0];
+  std::set<uint32_t> targets;
+  for (const uint32_t player : {4u, 2u, 3u}) {
+    Strike(world, player, tower);
+    targets.insert(TowerOf(world, tower).target);
+  }
+  EXPECT_EQ(targets, (std::set<uint32_t>{0, 2}));
+  for (int second = 0; second < 5; ++second) {
+    RunFor(world, std::chrono::seconds(1));
+    targets.insert(TowerOf(world, tower).target);
+  }
+  EXPECT_EQ(targets, (std::set<uint32_t>{0, 2, 3}));
+}
+
+TEST(Field, ATowerStopsOnceItsTargetLeavesOrItFalls) {
+  Campus world;
+  world.Join(2, Sworn(kFortuna, -4.5f, -2.0f));
+  world.Join(3, Sworn(kFortuna, 4.5f, -2.0f));
+  const uint32_t tower = TowersOf(world, kConcordia)[0];
+  const uint32_t other = TowersOf(world, kConcordia)[1];
+  Strike(world, 2, tower);
+  ASSERT_EQ(TowerOf(world, tower).target, 2u);
+  world.Leave(2);
+  RunFor(world, std::chrono::seconds(2));
+  EXPECT_EQ(TowerOf(world, tower).target, 0u);
+
+  Strike(world, 3, other, 10);
+  ASSERT_TRUE(Razed(world, other));
+  const nanommo::protocol::Monster shown =
+      nanommo::ToProtocol(other, TowerOf(world, other), true);
+  EXPECT_EQ(shown.motion(), nanommo::protocol::MOTION_DEAD);
+  EXPECT_EQ(shown.target(), 0u);
+  const int left = world.players().at(3).health;
+  RunFor(world, std::chrono::seconds(1));
+  EXPECT_GE(world.players().at(3).health, left);
 }
 
 TEST(Field, ATowerMendsAMinuteAfterItsLastBlowAndNotBefore) {

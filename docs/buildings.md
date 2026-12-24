@@ -205,6 +205,29 @@ off the camera and is gone at 0.7 m. A click goes through a knot that stands bet
 A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
 (`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
 
+### Towers of Campus Martius
+
+`TowerCubes` (`client/scenery/towers.cc`) builds a [tower](gameplay.md#towers) from cubes, with three courses of
+stone that narrow toward the top, banners and crystals in the faction's color, and four claws round the place of
+its magic. Once it falls, a stump stays.
+
+`TowerMagic` (`client/scenery/tower_magic.cc`) works out a list of knots per frame, which `Knots::Draw` draws with
+the mesh and shader of the gates.
+
+```
+ into the swing   0 ------- 0.45 s ------- hit_ms ------- + 0.3 s
+ ball             | grows over the tower | flies at the player | bursts |
+```
+
+| Knot | Size, against a gate's | What it follows |
+|---|---|---|
+| Vortex | 0.85 | Hangs between the claws. Its `anger` rises to 0.35 once the tower has lost health and to 1 while it throws, and it shrinks to nothing in half a second as the tower falls |
+| Ball | 0.32 | Has a bright core (`hot`), and its whips stream out behind it. It aims at the player until it lands |
+| Burst | up to 0.45 | Opens and closes round the player, with petals in the faction's color |
+
+- A vortex and a ball are point lights too (`Knots::LightOf`).
+- `Soundboard::Burst` plays the landing at the place of the player, synthesized with `Boom`.
+
 ### Bridges
 
 `BuildFootbridges` (`client/scenery/footbridge.cc`) builds the mesh of each of the land's

@@ -75,67 +75,69 @@ void TowerMagic::Update(const std::vector<Figure>& figures, float seconds,
     tower.anger += (angry - tower.anger) * (1.0f - std::exp(-4.0f * seconds));
     tower.phase += seconds * (0.8f + 1.1f * tower.anger);
 
-    const Vector3 over = VortexOver(figure.position);
     if (tower.stands > 0.0f) {
       Knot vortex = In(figure.color);
-      vortex.at = over;
+      vortex.at = VortexOver(figure.position);
       vortex.size = kVortex * Smooth(tower.stands);
       vortex.anger = tower.anger;
       vortex.phase = tower.phase;
       vortex.shown = Held(tower.phase);
       knots_.push_back(vortex);
     }
-    if (!throws) {
-      tower.into = 0.0f;
-      continue;
-    }
-
-    const float into = std::fmod(figure.to_time, figure.swing);
-    const Vector3 chest =
-        Vector3Add(figure.position,
-                   {figure.aim->x - figure.position.x, figure.aim->y + kChest,
-                    figure.aim->z - figure.position.z});
-    if (burst && tower.into < figure.hit && into >= figure.hit) {
-      burst(chest, figure.color);
-    }
-    tower.into = into;
-    if (into >= figure.hit + kBursts) {
-      continue;
-    }
-    Knot ball = In(figure.color);
-    ball.anger = 1.0f;
-    ball.hot = 1.0f;
-    ball.phase = 2.0f * tower.phase + 5.0f;
-    ball.shown = Held(ball.phase);
-    if (into < kGathers) {
-      ball.at = over;
-      ball.size = kBall * Smooth(into / kGathers);
-    } else if (into < figure.hit) {
-      // Slow at first.
-      const float way = (into - kGathers) / (figure.hit - kGathers);
-      const auto at = [&](float share) {
-        Vector3 between =
-            Vector3Lerp(over, chest, share * (0.4f + 0.6f * share));
-        between.y += kArc * std::sin(PI * share);
-        return between;
-      };
-      ball.at = at(way);
-      ball.size = kBall;
-      // The whips stream out behind it.
-      ball.swallowed = 0.5f * Knots::kSwallow;
-      ball.from = Vector3Subtract(
-          ball.at,
-          Vector3Scale(Vector3Subtract(at(way + 0.05f), ball.at), 20.0f));
+    if (throws && figure.aim) {
+      Throw(figure, *figure.aim, tower, burst);
     } else {
-      const float share = (into - figure.hit) / kBursts;
-      ball.at = chest;
-      ball.size = kBurst * std::sin(PI * std::sqrt(std::max(share, 0.12f)));
-    }
-    if (ball.size > 0.02f) {
-      knots_.push_back(ball);
+      tower.into = 0.0f;
     }
   }
   std::erase_if(towers_, [](const auto& entry) { return !entry.second.seen; });
+}
+
+void TowerMagic::Throw(const Figure& figure, Vector3 aim, Tower& tower,
+                       const std::function<void(Vector3, Color)>& burst) {
+  const Vector3 over = VortexOver(figure.position);
+  const float into = std::fmod(figure.to_time, figure.swing);
+  const Vector3 chest = Vector3Add(
+      figure.position,
+      {aim.x - figure.position.x, aim.y + kChest, aim.z - figure.position.z});
+  if (burst && tower.into < figure.hit && into >= figure.hit) {
+    burst(chest, figure.color);
+  }
+  tower.into = into;
+  if (into >= figure.hit + kBursts) {
+    return;
+  }
+  Knot ball = In(figure.color);
+  ball.anger = 1.0f;
+  ball.hot = 1.0f;
+  ball.phase = 2.0f * tower.phase + 5.0f;
+  ball.shown = Held(ball.phase);
+  if (into < kGathers) {
+    ball.at = over;
+    ball.size = kBall * Smooth(into / kGathers);
+  } else if (into < figure.hit) {
+    // Slow at first.
+    const float way = (into - kGathers) / (figure.hit - kGathers);
+    const auto at = [&](float share) {
+      Vector3 between = Vector3Lerp(over, chest, share * (0.4f + 0.6f * share));
+      between.y += kArc * std::sin(PI * share);
+      return between;
+    };
+    ball.at = at(way);
+    ball.size = kBall;
+    // The whips stream out behind it.
+    ball.swallowed = 0.5f * Knots::kSwallow;
+    ball.from = Vector3Subtract(
+        ball.at,
+        Vector3Scale(Vector3Subtract(at(way + 0.05f), ball.at), 20.0f));
+  } else {
+    const float share = (into - figure.hit) / kBursts;
+    ball.at = chest;
+    ball.size = kBurst * std::sin(PI * std::sqrt(std::max(share, 0.12f)));
+  }
+  if (ball.size > 0.02f) {
+    knots_.push_back(ball);
+  }
 }
 
 }  // namespace nanommo

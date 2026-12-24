@@ -33,6 +33,7 @@ using nanommo::Takes;
 
 constexpr float kFrame = 1.0f / 60.0f;
 constexpr uint32_t kSkeleton = 1;
+constexpr uint32_t kTower = 7;
 constexpr uint32_t kHorse = 25;
 constexpr uint32_t kLivingArmor = 26;
 constexpr uint32_t kStrike = 5;
@@ -157,6 +158,27 @@ TEST(Soundboard, PlaysTheAirOfASwingAheadOfItsBlow) {
     EXPECT_EQ(board.mixer().Count(Role::kYourSkill), 1u);
     EXPECT_EQ(board.mixer().Count(Role::kYourHit), 0u);
   }
+}
+
+TEST(Soundboard, PlaysTheBallOfATowerOnceItLands) {
+  Soundboard board(Data(), Takes::On::kWork);
+  Figure tower = Monster(9, kTower, 6.0f);
+  tower.tower = true;
+  tower.swing = 2.4f;
+  tower.hit = 1.1f;
+  tower.to = nanommo::protocol::MOTION_ATTACK;
+  tower.aim = Vector3{0.0f, 0.0f, 1.0f};
+  float before = 0.0f;
+  float after = 0.0f;
+  while (tower.to_time < 1.5f) {
+    const float peak = nanommo::Peak(Heard(board, {.figures = {You(), tower}}));
+    (tower.to_time < 1.05f ? before : after) =
+        std::max(tower.to_time < 1.05f ? before : after, peak);
+    tower.to_time += kFrame;
+  }
+  EXPECT_EQ(board.mixer().Count(Role::kSkill), 1u);
+  EXPECT_LT(before, 0.01f);
+  EXPECT_GT(after, 0.1f);
 }
 
 TEST(Soundboard, PlaysWhatGoesIntoTheBag) {

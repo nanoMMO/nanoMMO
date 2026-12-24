@@ -79,8 +79,8 @@ std::vector<TowerHit> Battlefield::Defend(std::chrono::nanoseconds time) {
       tower.into += time;
       if (flies && tower.into >= hit && reaches(tower.target)) {
         hits.push_back({.player = tower.target,
-                         .kind = tower.kind,
-                         .damage = static_cast<int>(fight.damage())});
+                        .kind = tower.kind,
+                        .damage = static_cast<int>(fight.damage())});
       }
       if (tower.into < std::chrono::milliseconds(fight.swing_ms())) {
         return;
@@ -102,9 +102,7 @@ std::vector<TowerHit> Battlefield::Defend(std::chrono::nanoseconds time) {
     const Player& target = scene_.players().at(tower.target);
     tower.yaw = std::atan2(target.x - tower.x, target.z - tower.z);
   };
-  field_->units()
-      .view<Tower, const Side>(entt::exclude<Razed>)
-      .each(defend);
+  field_->units().view<Tower, const Side>(entt::exclude<Razed>).each(defend);
   return hits;
 }
 

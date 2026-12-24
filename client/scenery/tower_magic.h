@@ -49,6 +49,9 @@ class TowerMagic {
     bool seen = false;
   };
 
+  /// The ball on its way to `aim`, whose height is from the tower's foot.
+  void Throw(const Figure& figure, Vector3 aim, Tower& tower,
+             const std::function<void(Vector3, Color)>& burst);
   float Held(float phase) const;
 
   std::map<uint32_t, Tower> towers_;

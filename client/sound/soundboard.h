@@ -117,6 +117,8 @@ class Soundboard {
   bool Falls(const Figure& monster) const;
 
   void Cast(const Scene& scene, const Figure& figure);
+  /// The ball of a tower, where and when it lands.
+  void Burst(const Scene& scene, const Figure& tower);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);
   void Strike(const Scene& scene, const Contact& contact);
   void Hit(const Figure& attacker, const Contact& contact,

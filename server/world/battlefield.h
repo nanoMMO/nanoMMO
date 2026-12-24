@@ -43,8 +43,8 @@ class Battlefield {
   /// Hands over the standards and towers that fell to the attacks.
   void Settle(std::chrono::nanoseconds time);
 
-  /// Towers throw at a random player in reach out of those who hit them. Returns
-  /// the balls that land in this step.
+  /// Towers throw at a random player in reach out of those who hit them.
+  /// Returns the balls that land in this step.
   std::vector<TowerHit> Defend(std::chrono::nanoseconds time);
 
   /// Restores towers that nobody has hit for a while.
