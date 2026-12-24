@@ -1,3 +1,5 @@
+#include "server/net/player_actions.h"
+
 #include <optional>
 #include <set>
 #include <string>
@@ -10,18 +12,83 @@
 #include "absl/time/time.h"
 
 #include "common/protocol/chat.h"
-#include "common/protocol/framing.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
-#include "server/net/server.h"
 #include "server/telemetry/tracing.h"
 #include "server/world/inputs.h"
 #include "server/world/stories.h"
 
 namespace nanommo {
 
-void Server::Talk(uint32_t id, const protocol::Talk& talk) {
-  const World& land = *WorldOf(id);
+PlayerActions::PlayerActions(Copies& copies, Clients& clients,
+                             HeldPlayers& held, Storyteller& storyteller,
+                             Deliveries* deliveries, Metrics& metrics)
+    : copies_(copies),
+      clients_(clients),
+      held_(held),
+      storyteller_(storyteller),
+      deliveries_(deliveries),
+      metrics_(metrics) {}
+
+void PlayerActions::ActWithNpcs(uint32_t id, const protocol::Input& input) {
+  if (input.has_talk()) {
+    Talk(id, input.talk());
+  }
+  if (input.has_learn()) {
+    Learn(id, input.learn());
+  }
+  if (input.has_buy()) {
+    Buy(id, input.buy());
+  }
+  if (input.has_design()) {
+    if (const absl::Status designed =
+            copies_.WorldOf(id)->Design(id, input.design());
+        !designed.ok()) {
+      clients_.Refuse(id, SentenceOf(designed));
+    }
+  }
+  if (input.has_take()) {
+    TakeQuest(id, input.take());
+  }
+  if (input.has_hear()) {
+    Hear(id, input.hear());
+  }
+  if (input.has_turn_in()) {
+    TurnIn(id, input.turn_in());
+  }
+  if (input.give_up() != 0) {
+    GiveUp(id, input.give_up());
+  }
+}
+
+void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
+  if (input.has_trade()) {
+    Trade(id, input.trade());
+  }
+  if (input.has_duel()) {
+    Duel(id, input.duel());
+  }
+  if (input.has_craft()) {
+    Craft(id, input.craft());
+  }
+  if (input.has_fish()) {
+    Fish(id, input.fish());
+  }
+  if (input.ride()) {
+    if (const absl::Status done = copies_.WorldOf(id)->Ride(id); !done.ok()) {
+      clients_.Refuse(id, SentenceOf(done));
+    }
+  }
+  if (input.has_through()) {
+    if (const absl::Status gone = copies_.GoThrough(id, input.through());
+        !gone.ok()) {
+      clients_.Refuse(id, SentenceOf(gone));
+    }
+  }
+}
+
+void PlayerActions::Talk(uint32_t id, const protocol::Talk& talk) {
+  const World& land = *copies_.WorldOf(id);
   const Player& player = land.players().at(id);
   // NPC ids are per land.
   const auto found = land.npcs().find(talk.npc());
@@ -32,7 +99,7 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
   const Npc& npc = found->second;
   if (!land.Reaches(At(player), At(npc), World::kTalkReach)) {
     metrics_.AddStory("refused");
-    Refuse(id, Msg("You're too far away to talk to the $0.", Of(npc)));
+    clients_.Refuse(id, Msg("You're too far away to talk to the $0.", Of(npc)));
     return;
   }
   const std::optional<std::string> words = CleanChat(talk.words());
@@ -43,10 +110,11 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
     return;
   }
   const auto asked = std::chrono::steady_clock::now();
-  if (!limits_.at(id).story.Take(asked)) {
+  if (!clients_.Allow(id, Limit::kStory)) {
     metrics_.AddStory("refused");
     // Translators: $0 is an NPC who tells stories.
-    Refuse(id, Msg("The $0 needs a moment before the next story.", Of(npc)));
+    clients_.Refuse(
+        id, Msg("The $0 needs a moment before the next story.", Of(npc)));
     return;
   }
   LOG(INFO) << player.name << " asked the " << npc.name
@@ -74,51 +142,47 @@ void Server::Talk(uint32_t id, const protocol::Talk& talk) {
           Msg("I can't think of a story right now.").message;
     }
     // The player may have disconnected during inference.
-    const auto session = sessions_.find(id);
-    if (session == sessions_.end()) {
-      return;
-    }
     if (!told.chat().empty()) {
-      session->second->Send(Frame(told));
+      clients_.Send(id, told);
     }
   });
 }
 
-void Server::Learn(uint32_t id, const protocol::Learn& learn) {
-  World& land = *WorldOf(id);
+void PlayerActions::Learn(uint32_t id, const protocol::Learn& learn) {
+  World& land = *copies_.WorldOf(id);
   const absl::Status learned = land.Learn(id, learn.npc(), learn.skill());
   if (!learned.ok()) {
-    Refuse(id, SentenceOf(learned));
+    clients_.Refuse(id, SentenceOf(learned));
     return;
   }
   LOG(INFO) << land.players().at(id).name << " learned skill " << learn.skill();
 }
 
-void Server::Buy(uint32_t id, const protocol::Buy& buy) {
-  World& land = *WorldOf(id);
+void PlayerActions::Buy(uint32_t id, const protocol::Buy& buy) {
+  World& land = *copies_.WorldOf(id);
   const absl::Status bought = land.Buy(id, buy.npc(), buy.item());
   if (!bought.ok()) {
-    Refuse(id, SentenceOf(bought));
+    clients_.Refuse(id, SentenceOf(bought));
     return;
   }
   LOG(INFO) << land.players().at(id).name << " bought item " << buy.item();
 }
 
-void Server::TakeQuest(uint32_t id, const protocol::Quest& quest) {
-  World& land = *WorldOf(id);
+void PlayerActions::TakeQuest(uint32_t id, const protocol::Quest& quest) {
+  World& land = *copies_.WorldOf(id);
   const absl::Status taken = land.TakeQuest(id, quest.npc(), quest.quest());
   if (!taken.ok()) {
-    Refuse(id, SentenceOf(taken));
+    clients_.Refuse(id, SentenceOf(taken));
     return;
   }
   LOG(INFO) << land.players().at(id).name << " took quest " << quest.quest();
 }
 
-void Server::Hear(uint32_t id, const protocol::Quest& quest) {
-  World& land = *WorldOf(id);
+void PlayerActions::Hear(uint32_t id, const protocol::Quest& quest) {
+  World& land = *copies_.WorldOf(id);
   const absl::Status heard = land.Hear(id, quest.npc(), quest.quest());
   if (!heard.ok()) {
-    Refuse(id, SentenceOf(heard));
+    clients_.Refuse(id, SentenceOf(heard));
     return;
   }
   const Player& player = land.players().at(id);
@@ -126,51 +190,51 @@ void Server::Hear(uint32_t id, const protocol::Quest& quest) {
             << " for quest " << quest.quest();
 }
 
-void Server::TurnIn(uint32_t id, const protocol::Quest& quest) {
-  World& land = *WorldOf(id);
+void PlayerActions::TurnIn(uint32_t id, const protocol::Quest& quest) {
+  World& land = *copies_.WorldOf(id);
   const absl::Status turned = land.TurnIn(id, quest.npc(), quest.quest());
   if (!turned.ok()) {
-    Refuse(id, SentenceOf(turned));
+    clients_.Refuse(id, SentenceOf(turned));
     return;
   }
   LOG(INFO) << land.players().at(id).name << " turned in quest "
             << quest.quest();
 }
 
-void Server::GiveUp(uint32_t id, uint32_t quest) {
-  World& land = *WorldOf(id);
+void PlayerActions::GiveUp(uint32_t id, uint32_t quest) {
+  World& land = *copies_.WorldOf(id);
   const absl::Status given_up = land.GiveUp(id, quest);
   if (!given_up.ok()) {
-    Refuse(id, SentenceOf(given_up));
+    clients_.Refuse(id, SentenceOf(given_up));
     return;
   }
   LOG(INFO) << land.players().at(id).name << " gave up quest " << quest;
 }
 
-void Server::Item(uint32_t id, const protocol::ItemAction& action) {
+void PlayerActions::Item(uint32_t id, const protocol::ItemAction& action) {
   // The next instance has already loaded the bag.
-  if (handing_over_) {
+  if (stopped_) {
     return;
   }
-  if (!limits_.at(id).item.Take(std::chrono::steady_clock::now())) {
-    Refuse(id, Msg("You're moving things too fast."));
+  if (!clients_.Allow(id, Limit::kItem)) {
+    clients_.Refuse(id, Msg("You're moving things too fast."));
     return;
   }
-  const absl::Status done = DoItem(*WorldOf(id), id, action);
+  const absl::Status done = DoItem(*copies_.WorldOf(id), id, action);
   if (!done.ok()) {
-    Refuse(id, SentenceOf(done));
+    clients_.Refuse(id, SentenceOf(done));
   }
 }
 
-void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
-  if (handing_over_) {
+void PlayerActions::Trade(uint32_t id, const protocol::TradeAction& action) {
+  if (stopped_) {
     return;
   }
-  if (!limits_.at(id).item.Take(std::chrono::steady_clock::now())) {
-    Refuse(id, Msg("You're moving things too fast."));
+  if (!clients_.Allow(id, Limit::kItem)) {
+    clients_.Refuse(id, Msg("You're moving things too fast."));
     return;
   }
-  World& land = *WorldOf(id);
+  World& land = *copies_.WorldOf(id);
   absl::Status done;
   switch (action.action_case()) {
     case protocol::TradeAction::kAsk:
@@ -201,7 +265,7 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
       span.SetAttribute("nanommo.partner", *traded);
       // Disconnect both on a failed save, or the items would be duplicated.
       const absl::StatusOr<std::set<uint32_t>> lost =
-          Save({id, *traded}, record);
+          held_.Save({id, *traded}, record);
       if (!lost.ok() || !lost->empty()) {
         span.SetError(lost.ok()
                           ? "a side's lease isn't this instance's any more"
@@ -209,10 +273,12 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
         // Dropped without saving. Both reload their last state from Redis.
         const std::string name = land.players().at(id).name;
         const std::string partner = land.players().at(*traded).name;
-        Drop(id, "trade",
-             absl::StrCat("their trade with ", partner, " couldn't be saved"));
-        Drop(*traded, "trade",
-             absl::StrCat("their trade with ", name, " couldn't be saved"));
+        held_.Drop(
+            id, "trade",
+            absl::StrCat("their trade with ", partner, " couldn't be saved"));
+        held_.Drop(
+            *traded, "trade",
+            absl::StrCat("their trade with ", name, " couldn't be saved"));
         return;
       }
       break;
@@ -224,19 +290,19 @@ void Server::Trade(uint32_t id, const protocol::TradeAction& action) {
       return;
   }
   if (!done.ok()) {
-    Refuse(id, SentenceOf(done));
+    clients_.Refuse(id, SentenceOf(done));
   }
 }
 
-void Server::Duel(uint32_t id, const protocol::DuelAction& action) {
-  if (handing_over_) {
+void PlayerActions::Duel(uint32_t id, const protocol::DuelAction& action) {
+  if (stopped_) {
     return;
   }
-  if (!limits_.at(id).duel.Take(std::chrono::steady_clock::now())) {
-    Refuse(id, Msg("You're asking for duels too fast."));
+  if (!clients_.Allow(id, Limit::kDuel)) {
+    clients_.Refuse(id, Msg("You're asking for duels too fast."));
     return;
   }
-  World& land = *WorldOf(id);
+  World& land = *copies_.WorldOf(id);
   absl::Status done;
   switch (action.action_case()) {
     case protocol::DuelAction::kAsk:
@@ -255,39 +321,39 @@ void Server::Duel(uint32_t id, const protocol::DuelAction& action) {
       return;
   }
   if (!done.ok()) {
-    Refuse(id, SentenceOf(done));
+    clients_.Refuse(id, SentenceOf(done));
   }
 }
 
-void Server::Craft(uint32_t id, const protocol::CraftAction& action) {
-  if (handing_over_) {
+void PlayerActions::Craft(uint32_t id, const protocol::CraftAction& action) {
+  if (stopped_) {
     return;
   }
-  if (!limits_.at(id).craft.Take(std::chrono::steady_clock::now())) {
-    Refuse(id, Msg("You're crafting too fast."));
+  if (!clients_.Allow(id, Limit::kCraft)) {
+    clients_.Refuse(id, Msg("You're crafting too fast."));
     return;
   }
-  const absl::Status done = DoCraft(*WorldOf(id), id, action);
+  const absl::Status done = DoCraft(*copies_.WorldOf(id), id, action);
   if (!done.ok()) {
-    Refuse(id, SentenceOf(done));
+    clients_.Refuse(id, SentenceOf(done));
   }
 }
 
-void Server::Fish(uint32_t id, const protocol::FishAction& action) {
-  if (handing_over_) {
+void PlayerActions::Fish(uint32_t id, const protocol::FishAction& action) {
+  if (stopped_) {
     return;
   }
-  if (!limits_.at(id).craft.Take(std::chrono::steady_clock::now())) {
-    Refuse(id, Msg("You're fishing too fast."));
+  if (!clients_.Allow(id, Limit::kCraft)) {
+    clients_.Refuse(id, Msg("You're fishing too fast."));
     return;
   }
-  const absl::Status done = DoFish(*WorldOf(id), id, action);
+  const absl::Status done = DoFish(*copies_.WorldOf(id), id, action);
   if (!done.ok()) {
-    Refuse(id, SentenceOf(done));
+    clients_.Refuse(id, SentenceOf(done));
   }
 }
 
-void Server::Claim(std::set<uint32_t> ids) {
+void PlayerActions::Claim(std::set<uint32_t> ids) {
   if (deliveries_ == nullptr || ids.empty()) {
     return;
   }
@@ -304,9 +370,9 @@ void Server::Claim(std::set<uint32_t> ids) {
       });
 }
 
-void Server::Deliver(const Delivery& delivery) {
+void PlayerActions::Deliver(const Delivery& delivery) {
   const uint32_t id = delivery.player;
-  World* land = leases_.contains(id) && !handing_over_ ? WorldOf(id) : nullptr;
+  World* land = held_.Holds(id) && !stopped_ ? copies_.WorldOf(id) : nullptr;
   if (land == nullptr) {
     deliveries_->Return(delivery.id, false);
     return;
@@ -320,9 +386,9 @@ void Server::Deliver(const Delivery& delivery) {
   }
   const bool waits = absl::IsResourceExhausted(handed);
   if (!waits) {
-    Refuse(id, SentenceOf(handed));
+    clients_.Refuse(id, SentenceOf(handed));
   } else if (waiting_.insert(delivery.id).second) {
-    Notify(id, SentenceOf(handed));
+    clients_.Notify(id, SentenceOf(handed));
   }
   deliveries_->Return(delivery.id, !waits);
 }

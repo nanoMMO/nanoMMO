@@ -26,7 +26,7 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
 |---|---|---|
 | Talking reach | 4 m, checked by client and server | `kTalkReach`, `common/content/npcs.h` |
 | Words used | the first 3, lowercased | `kStoryWords`, `server/world/stories.h` |
-| Rate | one story per 10 s per player, from a token bucket | `kStoryBurst`, `kStoryRefill`, `server/net/server.cc` |
+| Rate | one story per 10 s per player, from a token bucket | `BucketFor`, `server/net/clients.cc` |
 | Tokens | 100 at most | `kMaxTokens`, `server/world/storyteller.cc` |
 | Requests in flight | 16 server threads | `kThreads`, `server/world/storyteller.cc` (class in `server/world/storyteller.h`) |
 | Timeout | 10 s | `kTimeoutSeconds`, `server/world/storyteller.cc` |

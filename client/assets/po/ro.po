@@ -1028,7 +1028,7 @@ msgstr[2] "Sălile de așteptare ale Câmpului lui Marte mai sunt deschise $0 de
 msgid "To Campus Martius"
 msgstr "Spre Câmpul lui Marte"
 
-#: client/ui/herald_window.cc server/net/server_campus.cc
+#: client/ui/herald_window.cc server/net/campus_martius.cc
 msgid "The lobbies of Campus Martius close in under a minute."
 msgstr "Sălile de așteptare ale Câmpului lui Marte se închid în mai puțin de un minut."
 
@@ -1039,7 +1039,7 @@ msgstr[0] "Câmpul lui Marte mai e deschis $0 minut."
 msgstr[1] "Câmpul lui Marte mai e deschis $0 minute."
 msgstr[2] "Câmpul lui Marte mai e deschis $0 de minute."
 
-#: client/ui/herald_window.cc server/net/server_campus.cc
+#: client/ui/herald_window.cc server/net/campus_martius.cc
 msgid "Campus Martius closes in under a minute."
 msgstr "Câmpul lui Marte se închide în mai puțin de un minut."
 
@@ -2431,52 +2431,7 @@ msgstr "Serverul n-a putut face asta. Se poate încerca din nou mai târziu."
 msgid "The server couldn't list the worlds. Try again later."
 msgstr "Serverul n-a putut afla lumile. Se poate încerca din nou mai târziu."
 
-#: server/net/server.cc
-msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
-msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
-msgstr[0] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minut."
-msgstr[1] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minute."
-msgstr[2] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 de minute."
-
-#: server/net/server.cc server/net/server_chat.cc server/net/server_masters.cc
-msgid "That didn't work. Try again."
-msgstr "N-a mers. Se poate încerca din nou."
-
-#: server/net/server.cc
-msgid "The duel's off, as the world moves to its next instance."
-msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
-
-#. $0 is an NPC, as "Guard".
-#: server/net/server_actions.cc server/world/world_npcs.cc
-msgid "You're too far away to talk to the $0."
-msgstr "Prea departe de $0 pentru o discuție."
-
-#. $0 is an NPC who tells stories.
-#: server/net/server_actions.cc
-msgid "The $0 needs a moment before the next story."
-msgstr "$0 are nevoie de o clipă până la următoarea poveste."
-
-#: server/net/server_actions.cc
-msgid "I can't think of a story right now."
-msgstr "Acum nu-mi vine în minte nicio poveste."
-
-#: server/net/server_actions.cc
-msgid "You're moving things too fast."
-msgstr "Obiectele se mută prea repede."
-
-#: server/net/server_actions.cc
-msgid "You're asking for duels too fast."
-msgstr "Provocările la duel vin prea repede."
-
-#: server/net/server_actions.cc
-msgid "You're crafting too fast."
-msgstr "Se făurește prea repede."
-
-#: server/net/server_actions.cc
-msgid "You're fishing too fast."
-msgstr "Se pescuiește prea repede."
-
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
 msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
 msgstr[0] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 minut, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
@@ -2484,264 +2439,309 @@ msgstr[1] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $
 msgstr[2] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 de minute, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 
 # To check: "își trimite oamenii", sends its people, for "its own".
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
 msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
 msgstr[0] "Câmpul lui Marte e deschis timp de $0 minut. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[1] "Câmpul lui Marte e deschis timp de $0 minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[2] "Câmpul lui Marte e deschis timp de $0 de minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
+msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
+msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
+msgstr[0] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minut."
+msgstr[1] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minute."
+msgstr[2] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 de minute."
+
+#: server/net/campus_martius.cc
 msgid "Campus Martius is closed."
 msgstr "Câmpul lui Marte e închis."
 
-#: server/net/server_campus.cc server/world/world.cc
+#: server/net/campus_martius.cc server/world/world.cc
 msgid "$0 has gone, so the duel's off."
 msgstr "$0 a plecat, așa că duelul se anulează."
 
-# To check: "$1 fell in a fight with $0", which reads the same for a man or a
-# woman, where "$0 l-a ucis pe $1" took the one killed as a man.
-#: server/net/server_campus.cc
-msgid "$0 killed $1."
-msgstr "$1 a căzut în luptă cu $0."
-
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius closes in a minute."
 msgstr "Câmpul lui Marte se închide într-un minut."
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "The fight starts in $0 minute."
 msgid_plural "The fight starts in $0 minutes."
 msgstr[0] "Lupta începe peste $0 minut."
 msgstr[1] "Lupta începe peste $0 minute."
 msgstr[2] "Lupta începe peste $0 de minute."
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "The lobbies have closed, and the fight has started."
 msgstr "Sălile de așteptare s-au închis, iar lupta a început."
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius has closed."
 msgstr "Câmpul lui Marte s-a închis."
 
 # To check: "cu scorul $0", on a score of, as the line before it has "cu
 # conducerea împărțită".
 #. $0 is the score the factions ahead have.
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius has closed, with the lead shared, on a score of $0."
 msgstr "Câmpul lui Marte s-a închis, cu conducerea împărțită, cu scorul $0."
 
 # To check: "cu scorul $1" after "cu facțiunea $0 în frunte", two "cu" in a
 # row; or "la scorul de $1"?
 #. $0 is a faction, as "Concordia", and $1 its score.
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
 msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1."
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc
 msgid "You're talking too fast, so nobody heard that."
 msgstr "Mesajele vin prea repede, așa că pe acesta nu l-a auzit nimeni."
 
-#: server/net/server_chat.cc server/net/server_guilds.cc server/net/server_masters.cc server/net/server_parties.cc
+#: server/net/chat_service.cc server/world/guilds.cc
+msgid "You're in no guild."
+msgstr "Personajul nu e în nicio breaslă."
+
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
 msgid "Nobody of that name is playing in $0 now."
 msgstr "Nimeni cu acest nume nu joacă acum în $0."
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc server/net/clients.cc server/net/game_masters.cc
+msgid "That didn't work. Try again."
+msgstr "N-a mers. Se poate încerca din nou."
+
+#: server/net/chat_service.cc
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr "$0 nu e în joc și va primi șoapta la intrare, dacă intră într-o zi."
 
-#: server/net/server_chat.cc server/net/server_guilds.cc server/net/server_masters.cc server/net/server_parties.cc
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
 msgid "You're doing that too fast."
 msgstr "Asta se face prea repede."
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc
 msgid "You don't have that item, so nobody heard that."
 msgstr "Personajul nu are obiectul acesta, așa că mesajul nu l-a auzit nimeni."
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc
 msgid "You're muted for $0 more minute."
 msgid_plural "You're muted for $0 more minutes."
 msgstr[0] "Mesajele nu ajung la nimeni încă $0 minut."
 msgstr[1] "Mesajele nu ajung la nimeni încă $0 minute."
 msgstr[2] "Mesajele nu ajung la nimeni încă $0 de minute."
 
-#: server/net/server_chat.cc server/world/guilds.cc
-msgid "You're in no guild."
-msgstr "Personajul nu e în nicio breaslă."
-
-#: server/net/server_guilds.cc
-msgid "$0 is in a guild already."
-msgstr "$0 e deja într-o breaslă."
-
-#: server/net/server_guilds.cc
-msgid "You asked $0 to join $1."
-msgstr "Invitație trimisă lui $0 în breasla $1."
-
-#: server/net/server_guilds.cc
-msgid "$0 joined $1."
-msgstr "$0 a intrat în breasla $1."
-
-#. $2 is who leads the guild after them.
-#: server/net/server_guilds.cc
-msgid "$0 left $1. $2 leads it now."
-msgstr "$0 a ieșit din breasla $1. Acum o conduce $2."
-
-#: server/net/server_guilds.cc
-msgid "$0 left $1."
-msgstr "$0 a ieșit din breasla $1."
-
-#: server/net/server_guilds.cc
-msgid "You were the last in $0, so it's no more."
-msgstr "În breasla $0 nu mai rămăsese nimeni altcineva, așa că s-a desființat."
-
-#: server/net/server_guilds.cc
-msgid "You left $0."
-msgstr "Ieșire din breasla $0."
-
-#: server/net/server_guilds.cc
-msgid "$0 is an officer now."
-msgstr "$0 e acum ofițer."
-
-#: server/net/server_guilds.cc
-msgid "$0 is a member now."
-msgstr "$0 e acum membru."
-
-#: server/net/server_guilds.cc
-msgid "You were removed from $0."
-msgstr "Excludere din breasla $0."
-
-# To check: "l-a" takes the one removed as a man; a woman would be "a exclus-o".
-#: server/net/server_guilds.cc
-msgid "$0 removed $1 from $2."
-msgstr "$0 l-a exclus pe $1 din breasla $2."
-
-#: server/net/server_guilds.cc
-msgid "$0 disbanded $1."
-msgstr "$0 a desființat breasla $1."
-
-#. /war is the chat's command, which stays as it is, and $0 the guild that asks.
-#: server/net/server_guilds.cc
-msgid "$0 asks $1 to war. Your leader types /war $0 to say yes."
-msgstr "Breasla $0 provoacă breasla $1 la război. Liderul acceptă scriind /war $0."
-
-#: server/net/server_guilds.cc
-msgid "You asked $0 to war."
-msgstr "Provocare la război trimisă breslei $0."
-
-#: server/net/server_guilds.cc
-msgid "$0 and $1 are at war, for $2 minute."
-msgid_plural "$0 and $1 are at war, for $2 minutes."
-msgstr[0] "$0 și $1 sunt în război, pentru $2 minut."
-msgstr[1] "$0 și $1 sunt în război, pentru $2 minute."
-msgstr[2] "$0 și $1 sunt în război, pentru $2 de minute."
-
-#: server/net/server_guilds.cc
-msgid "The war between $0 and $1 is over."
-msgstr "Războiul dintre $0 și $1 s-a încheiat."
-
-#: server/net/server_guilds.cc
-msgid "$0 came online."
-msgstr "$0 a intrat în joc."
-
-#: server/net/server_guilds.cc
-msgid "$0 went offline."
-msgstr "$0 a ieșit din joc."
-
-#: server/net/server_guilds.cc
-msgid "Nobody else in your guild is online."
-msgstr "Din breaslă nu mai e nimeni în joc acum."
-
-#: server/net/server_guilds.cc
-msgid "$0 of your guild is online."
-msgid_plural "$0 of your guild are online."
-msgstr[0] "Din breaslă e în joc $0."
-msgstr[1] "Din breaslă sunt în joc $0."
-msgstr[2] "Din breaslă sunt în joc $0."
-
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've summoned $0."
 msgstr "$0 a venit la chemare."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "$0 isn't sworn to a faction."
 msgstr "$0 nu a jurat credință niciunei facțiuni."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've sworn $0 to $1."
 msgstr "$0 a jurat credință facțiunii $1."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've called Campus Martius open for $0 minute."
 msgid_plural "You've called Campus Martius open for $0 minutes."
 msgstr[0] "Câmpul lui Marte a fost deschis pentru $0 minut."
 msgstr[1] "Câmpul lui Marte a fost deschis pentru $0 minute."
 msgstr[2] "Câmpul lui Marte a fost deschis pentru $0 de minute."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've called the lobbies of Campus Martius open for $0, and its fight for $1 after them."
 msgstr "Sălile de așteptare ale Câmpului lui Marte au fost deschise pentru $0, iar lupta pentru $1 după ele."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "$0 minute"
 msgid_plural "$0 minutes"
 msgstr[0] "$0 minut"
 msgstr[1] "$0 minute"
 msgstr[2] "$0 de minute"
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've kicked $0 out of $1."
 msgstr "$0 nu mai e în $1."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've muted $0 for $1 minute."
 msgid_plural "You've muted $0 for $1 minutes."
 msgstr[0] "$0 nu poate vorbi timp de $1 minut."
 msgstr[1] "$0 nu poate vorbi timp de $1 minute."
 msgstr[2] "$0 nu poate vorbi timp de $1 de minute."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've banned $0."
 msgstr "Contul personajului $0 a fost blocat."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've lifted the ban on $0."
 msgstr "Contul personajului $0 a fost deblocat."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "A report needs a name, then what they did."
 msgstr "Pentru un raport e nevoie de un nume, apoi de ce a făcut jucătorul."
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've reported $0 to the game masters."
 msgstr "Raportul despre $0 a ajuns la maeștrii de joc."
 
-#: server/net/server_parties.cc
-msgid "$0 joined the party."
-msgstr "$0 a intrat în grup."
+#: server/net/guild_service.cc
+msgid "$0 is in a guild already."
+msgstr "$0 e deja într-o breaslă."
 
-#: server/net/server_parties.cc
-msgid "$0 said no to your party."
-msgstr "$0 a refuzat invitația în grup."
+#: server/net/guild_service.cc
+msgid "You asked $0 to join $1."
+msgstr "Invitație trimisă lui $0 în breasla $1."
 
-#: server/net/server_parties.cc
+#: server/net/guild_service.cc
+msgid "$0 joined $1."
+msgstr "$0 a intrat în breasla $1."
+
+#. $2 is who leads the guild after them.
+#: server/net/guild_service.cc
+msgid "$0 left $1. $2 leads it now."
+msgstr "$0 a ieșit din breasla $1. Acum o conduce $2."
+
+#: server/net/guild_service.cc
+msgid "$0 left $1."
+msgstr "$0 a ieșit din breasla $1."
+
+#: server/net/guild_service.cc
+msgid "You were the last in $0, so it's no more."
+msgstr "În breasla $0 nu mai rămăsese nimeni altcineva, așa că s-a desființat."
+
+#: server/net/guild_service.cc
+msgid "You left $0."
+msgstr "Ieșire din breasla $0."
+
+#: server/net/guild_service.cc
+msgid "$0 is an officer now."
+msgstr "$0 e acum ofițer."
+
+#: server/net/guild_service.cc
+msgid "$0 is a member now."
+msgstr "$0 e acum membru."
+
+#: server/net/guild_service.cc
+msgid "You were removed from $0."
+msgstr "Excludere din breasla $0."
+
+# To check: "l-a" takes the one removed as a man; a woman would be "a exclus-o".
+#: server/net/guild_service.cc
+msgid "$0 removed $1 from $2."
+msgstr "$0 l-a exclus pe $1 din breasla $2."
+
+#: server/net/guild_service.cc
+msgid "$0 disbanded $1."
+msgstr "$0 a desființat breasla $1."
+
+#. /war is the chat's command, which stays as it is, and $0 the guild that asks.
+#: server/net/guild_service.cc
+msgid "$0 asks $1 to war. Your leader types /war $0 to say yes."
+msgstr "Breasla $0 provoacă breasla $1 la război. Liderul acceptă scriind /war $0."
+
+#: server/net/guild_service.cc
+msgid "You asked $0 to war."
+msgstr "Provocare la război trimisă breslei $0."
+
+#: server/net/guild_service.cc
+msgid "$0 and $1 are at war, for $2 minute."
+msgid_plural "$0 and $1 are at war, for $2 minutes."
+msgstr[0] "$0 și $1 sunt în război, pentru $2 minut."
+msgstr[1] "$0 și $1 sunt în război, pentru $2 minute."
+msgstr[2] "$0 și $1 sunt în război, pentru $2 de minute."
+
+#: server/net/guild_service.cc
+msgid "The war between $0 and $1 is over."
+msgstr "Războiul dintre $0 și $1 s-a încheiat."
+
+#: server/net/guild_service.cc
+msgid "$0 came online."
+msgstr "$0 a intrat în joc."
+
+#: server/net/guild_service.cc
+msgid "$0 went offline."
+msgstr "$0 a ieșit din joc."
+
+#: server/net/guild_service.cc
+msgid "Nobody else in your guild is online."
+msgstr "Din breaslă nu mai e nimeni în joc acum."
+
+#: server/net/guild_service.cc
+msgid "$0 of your guild is online."
+msgid_plural "$0 of your guild are online."
+msgstr[0] "Din breaslă e în joc $0."
+msgstr[1] "Din breaslă sunt în joc $0."
+msgstr[2] "Din breaslă sunt în joc $0."
+
+# To check: "$1 fell in a fight with $0", which reads the same for a man or a
+# woman, where "$0 l-a ucis pe $1" took the one killed as a man.
+#: server/net/guild_service.cc
+msgid "$0 killed $1."
+msgstr "$1 a căzut în luptă cu $0."
+
+#: server/net/party_service.cc
 msgid "You're in no party."
 msgstr "Personajul nu e în niciun grup."
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
 msgid "You left the party."
 msgstr "Ieșire din grup."
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
 msgid "$0 is in a party already."
 msgstr "$0 e deja într-un grup."
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
 msgid "You asked $0 to join your party."
 msgstr "Invitație trimisă lui $0 în grup."
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
+msgid "$0 joined the party."
+msgstr "$0 a intrat în grup."
+
+#: server/net/party_service.cc
+msgid "$0 said no to your party."
+msgstr "$0 a refuzat invitația în grup."
+
+#: server/net/party_service.cc
 msgid "$0 left the party."
 msgstr "$0 a ieșit din grup."
+
+#. $0 is an NPC, as "Guard".
+#: server/net/player_actions.cc server/world/world_npcs.cc
+msgid "You're too far away to talk to the $0."
+msgstr "Prea departe de $0 pentru o discuție."
+
+#. $0 is an NPC who tells stories.
+#: server/net/player_actions.cc
+msgid "The $0 needs a moment before the next story."
+msgstr "$0 are nevoie de o clipă până la următoarea poveste."
+
+#: server/net/player_actions.cc
+msgid "I can't think of a story right now."
+msgstr "Acum nu-mi vine în minte nicio poveste."
+
+#: server/net/player_actions.cc
+msgid "You're moving things too fast."
+msgstr "Obiectele se mută prea repede."
+
+#: server/net/player_actions.cc
+msgid "You're asking for duels too fast."
+msgstr "Provocările la duel vin prea repede."
+
+#: server/net/player_actions.cc
+msgid "You're crafting too fast."
+msgstr "Se făurește prea repede."
+
+#: server/net/player_actions.cc
+msgid "You're fishing too fast."
+msgstr "Se pescuiește prea repede."
+
+#: server/net/server.cc
+msgid "The duel's off, as the world moves to its next instance."
+msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
 
 #: server/storage/players.cc
 msgid "Nobody in $0 is called that."

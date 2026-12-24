@@ -1013,7 +1013,7 @@ msgstr[1] ""
 msgid "To Campus Martius"
 msgstr ""
 
-#: client/ui/herald_window.cc server/net/server_campus.cc
+#: client/ui/herald_window.cc server/net/campus_martius.cc
 msgid "The lobbies of Campus Martius close in under a minute."
 msgstr ""
 
@@ -1023,7 +1023,7 @@ msgid_plural "Campus Martius is open for $0 more minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: client/ui/herald_window.cc server/net/server_campus.cc
+#: client/ui/herald_window.cc server/net/campus_martius.cc
 msgid "Campus Martius closes in under a minute."
 msgstr ""
 
@@ -2402,298 +2402,298 @@ msgstr ""
 msgid "The server couldn't list the worlds. Try again later."
 msgstr ""
 
-#: server/net/server.cc
-msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
-msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
-msgstr[0] ""
-msgstr[1] ""
-
-#: server/net/server.cc server/net/server_chat.cc server/net/server_masters.cc
-msgid "That didn't work. Try again."
-msgstr ""
-
-#: server/net/server.cc
-msgid "The duel's off, as the world moves to its next instance."
-msgstr ""
-
-#. $0 is an NPC, as "Guard".
-#: server/net/server_actions.cc server/world/world_npcs.cc
-msgid "You're too far away to talk to the $0."
-msgstr ""
-
-#. $0 is an NPC who tells stories.
-#: server/net/server_actions.cc
-msgid "The $0 needs a moment before the next story."
-msgstr ""
-
-#: server/net/server_actions.cc
-msgid "I can't think of a story right now."
-msgstr ""
-
-#: server/net/server_actions.cc
-msgid "You're moving things too fast."
-msgstr ""
-
-#: server/net/server_actions.cc
-msgid "You're asking for duels too fast."
-msgstr ""
-
-#: server/net/server_actions.cc
-msgid "You're crafting too fast."
-msgstr ""
-
-#: server/net/server_actions.cc
-msgid "You're fishing too fast."
-msgstr ""
-
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
 msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
 msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
+msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
+msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/campus_martius.cc
 msgid "Campus Martius is closed."
 msgstr ""
 
-#: server/net/server_campus.cc server/world/world.cc
+#: server/net/campus_martius.cc server/world/world.cc
 msgid "$0 has gone, so the duel's off."
 msgstr ""
 
-#: server/net/server_campus.cc
-msgid "$0 killed $1."
-msgstr ""
-
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius closes in a minute."
 msgstr ""
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "The fight starts in $0 minute."
 msgid_plural "The fight starts in $0 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "The lobbies have closed, and the fight has started."
 msgstr ""
 
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius has closed."
 msgstr ""
 
 #. $0 is the score the factions ahead have.
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius has closed, with the lead shared, on a score of $0."
 msgstr ""
 
 #. $0 is a faction, as "Concordia", and $1 its score.
-#: server/net/server_campus.cc
+#: server/net/campus_martius.cc
 msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
 msgstr ""
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc
 msgid "You're talking too fast, so nobody heard that."
 msgstr ""
 
-#: server/net/server_chat.cc server/net/server_guilds.cc server/net/server_masters.cc server/net/server_parties.cc
+#: server/net/chat_service.cc server/world/guilds.cc
+msgid "You're in no guild."
+msgstr ""
+
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
 msgid "Nobody of that name is playing in $0 now."
 msgstr ""
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc server/net/clients.cc server/net/game_masters.cc
+msgid "That didn't work. Try again."
+msgstr ""
+
+#: server/net/chat_service.cc
 msgid "$0 is offline, and reads your whisper on logging in, within a day."
 msgstr ""
 
-#: server/net/server_chat.cc server/net/server_guilds.cc server/net/server_masters.cc server/net/server_parties.cc
+#: server/net/chat_service.cc server/net/game_masters.cc server/net/guild_service.cc server/net/party_service.cc
 msgid "You're doing that too fast."
 msgstr ""
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc
 msgid "You don't have that item, so nobody heard that."
 msgstr ""
 
-#: server/net/server_chat.cc
+#: server/net/chat_service.cc
 msgid "You're muted for $0 more minute."
 msgid_plural "You're muted for $0 more minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_chat.cc server/world/guilds.cc
-msgid "You're in no guild."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 is in a guild already."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "You asked $0 to join $1."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 joined $1."
-msgstr ""
-
-#. $2 is who leads the guild after them.
-#: server/net/server_guilds.cc
-msgid "$0 left $1. $2 leads it now."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 left $1."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "You were the last in $0, so it's no more."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "You left $0."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 is an officer now."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 is a member now."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "You were removed from $0."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 removed $1 from $2."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 disbanded $1."
-msgstr ""
-
-#. /war is the chat's command, which stays as it is, and $0 the guild that asks.
-#: server/net/server_guilds.cc
-msgid "$0 asks $1 to war. Your leader types /war $0 to say yes."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "You asked $0 to war."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 and $1 are at war, for $2 minute."
-msgid_plural "$0 and $1 are at war, for $2 minutes."
-msgstr[0] ""
-msgstr[1] ""
-
-#: server/net/server_guilds.cc
-msgid "The war between $0 and $1 is over."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 came online."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 went offline."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "Nobody else in your guild is online."
-msgstr ""
-
-#: server/net/server_guilds.cc
-msgid "$0 of your guild is online."
-msgid_plural "$0 of your guild are online."
-msgstr[0] ""
-msgstr[1] ""
-
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've summoned $0."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "$0 isn't sworn to a faction."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've sworn $0 to $1."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've called Campus Martius open for $0 minute."
 msgid_plural "You've called Campus Martius open for $0 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've called the lobbies of Campus Martius open for $0, and its fight for $1 after them."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "$0 minute"
 msgid_plural "$0 minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've kicked $0 out of $1."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've muted $0 for $1 minute."
 msgid_plural "You've muted $0 for $1 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've banned $0."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've lifted the ban on $0."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "A report needs a name, then what they did."
 msgstr ""
 
-#: server/net/server_masters.cc
+#: server/net/game_masters.cc
 msgid "You've reported $0 to the game masters."
 msgstr ""
 
-#: server/net/server_parties.cc
-msgid "$0 joined the party."
+#: server/net/guild_service.cc
+msgid "$0 is in a guild already."
 msgstr ""
 
-#: server/net/server_parties.cc
-msgid "$0 said no to your party."
+#: server/net/guild_service.cc
+msgid "You asked $0 to join $1."
 msgstr ""
 
-#: server/net/server_parties.cc
+#: server/net/guild_service.cc
+msgid "$0 joined $1."
+msgstr ""
+
+#. $2 is who leads the guild after them.
+#: server/net/guild_service.cc
+msgid "$0 left $1. $2 leads it now."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 left $1."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "You were the last in $0, so it's no more."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "You left $0."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 is an officer now."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 is a member now."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "You were removed from $0."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 removed $1 from $2."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 disbanded $1."
+msgstr ""
+
+#. /war is the chat's command, which stays as it is, and $0 the guild that asks.
+#: server/net/guild_service.cc
+msgid "$0 asks $1 to war. Your leader types /war $0 to say yes."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "You asked $0 to war."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 and $1 are at war, for $2 minute."
+msgid_plural "$0 and $1 are at war, for $2 minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/guild_service.cc
+msgid "The war between $0 and $1 is over."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 came online."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 went offline."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "Nobody else in your guild is online."
+msgstr ""
+
+#: server/net/guild_service.cc
+msgid "$0 of your guild is online."
+msgid_plural "$0 of your guild are online."
+msgstr[0] ""
+msgstr[1] ""
+
+#: server/net/guild_service.cc
+msgid "$0 killed $1."
+msgstr ""
+
+#: server/net/party_service.cc
 msgid "You're in no party."
 msgstr ""
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
 msgid "You left the party."
 msgstr ""
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
 msgid "$0 is in a party already."
 msgstr ""
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
 msgid "You asked $0 to join your party."
 msgstr ""
 
-#: server/net/server_parties.cc
+#: server/net/party_service.cc
+msgid "$0 joined the party."
+msgstr ""
+
+#: server/net/party_service.cc
+msgid "$0 said no to your party."
+msgstr ""
+
+#: server/net/party_service.cc
 msgid "$0 left the party."
+msgstr ""
+
+#. $0 is an NPC, as "Guard".
+#: server/net/player_actions.cc server/world/world_npcs.cc
+msgid "You're too far away to talk to the $0."
+msgstr ""
+
+#. $0 is an NPC who tells stories.
+#: server/net/player_actions.cc
+msgid "The $0 needs a moment before the next story."
+msgstr ""
+
+#: server/net/player_actions.cc
+msgid "I can't think of a story right now."
+msgstr ""
+
+#: server/net/player_actions.cc
+msgid "You're moving things too fast."
+msgstr ""
+
+#: server/net/player_actions.cc
+msgid "You're asking for duels too fast."
+msgstr ""
+
+#: server/net/player_actions.cc
+msgid "You're crafting too fast."
+msgstr ""
+
+#: server/net/player_actions.cc
+msgid "You're fishing too fast."
+msgstr ""
+
+#: server/net/server.cc
+msgid "The duel's off, as the world moves to its next instance."
 msgstr ""
 
 #: server/storage/players.cc

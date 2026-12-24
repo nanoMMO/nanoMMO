@@ -1,8 +1,9 @@
+#include "server/net/snapshots.h"
+
 #include <algorithm>
 #include <array>
 #include <map>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -20,7 +21,6 @@
 #include "common/protocol/positions.h"
 #include "common/terrain/lands.h"
 #include "server/net/interest.h"
-#include "server/net/server.h"
 #include "server/net/shown.h"
 #include "server/world/field.h"
 #include "server/world/weather.h"
@@ -34,71 +34,64 @@ constexpr int kFullEvery = 20;
 
 }  // namespace
 
-void Server::SendDrops() {
-  ZoneScoped;
-  const std::map<uint32_t, std::vector<DropChange>> changes =
-      copies_.TakeDropChanges();
-  for (const auto& [copy_id, copy] : copies_.all()) {
-    for (const auto& [id, player] : copy.world.players()) {
-      const auto session = sessions_.find(id);
-      if (session == sessions_.end() || !take_drops_.contains(id)) {
-        continue;
-      }
-      std::optional<protocol::Drops> news =
-          DropNews(copy.world, copy_id, CellOf(player.x, player.z),
-                   changes.at(copy_id), told_drops_[id]);
-      if (!news) {
-        continue;
-      }
-      protocol::World message;
-      *message.mutable_drops() = *std::move(news);
-      std::string frame = Frame(message);
-      metrics_.AddBytesSent(frame.size());
-      session->second->Send(std::move(frame));
-    }
+Snapshots::Snapshots(uint32_t seed, Copies& copies, Clients& clients,
+                     Sources sources, asio::ip::udp::socket& udp,
+                     Metrics& metrics)
+    : seed_(seed),
+      copies_(copies),
+      clients_(clients),
+      sources_(sources),
+      udp_(udp),
+      metrics_(metrics) {}
+
+void Snapshots::Add(uint32_t id, bool changes) {
+  // Force a full snapshot, which carries the NPCs and designs.
+  ticks_ = 0;
+  if (changes) {
+    take_changes_.insert(id);
   }
 }
 
-void Server::Broadcast() {
+void Snapshots::Remove(uint32_t id) {
+  remembered_.erase(id);
+  take_changes_.erase(id);
+  addresses_.erase(id);
+}
+
+void Snapshots::Heard(uint32_t id, const protocol::Input& input) {
+  Remembered& remembered = remembered_[id];
+  remembered.Heard(input.seen());
+  for (const uint32_t before : input.seen_before()) {
+    remembered.Heard(input.seen() - before);
+  }
+}
+
+void Snapshots::SetAddress(uint32_t id,
+                           const asio::ip::udp::endpoint& address) {
+  addresses_[id] = address;
+}
+
+void Snapshots::Send() {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
   // NPCs go out once per second, and when they turn or stop. Clients keep them
   // in between.
-  const bool full = broadcasts_ == 0;
-  broadcasts_ = (broadcasts_ + 1) % kFullEvery;
-  protocol::Battle battle;
-  const int64_t now = UnixMs() / 1000;
-  if (const int64_t left = closes() - now; left > 0) {
-    battle.set_left(static_cast<uint32_t>(left));
-    if (const int64_t fights = this->fights(); fights != 0) {
-      battle.set_lobby(
-          static_cast<uint32_t>(std::max<int64_t>(fights - now, 0)));
-    }
-    const std::map<uint32_t, uint32_t> waiting = copies_.Waiting();
-    battle.mutable_waiting()->insert(waiting.begin(), waiting.end());
-    battle.mutable_kills()->insert(kills_.begin(), kills_.end());
-    if (const Field* field = copies_.field(); field != nullptr) {
-      battle.mutable_points()->insert(field->holders().begin(),
-                                      field->holders().end());
-      battle.mutable_score()->insert(field->score().begin(),
-                                     field->score().end());
-      const std::map<uint32_t, uint32_t> towers = field->Standing();
-      battle.mutable_towers()->insert(towers.begin(), towers.end());
-    }
-  }
+  const bool full = ticks_ == 0;
+  ticks_ = (ticks_ + 1) % kFullEvery;
+  const protocol::Battle battle = sources_.campus.Shown();
   std::chrono::nanoseconds delta{0};
   Tally tally;
   for (const auto& [id, copy] : copies_.all()) {
-    delta += BroadcastCopy(id, copy, full, battle, tally);
+    delta += SendCopy(id, copy, full, battle, tally);
   }
   metrics_.ObserveBroadcast(std::chrono::steady_clock::now() - start, delta);
   metrics_.AddPieces(tally.whole, tally.moved, tally.still, tally.held);
 }
 
-std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
-                                               const Copy& copy, bool full,
-                                               const protocol::Battle& battle,
-                                               Tally& tally) {
+std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
+                                             bool full,
+                                             const protocol::Battle& battle,
+                                             Tally& tally) {
   const World& land = copy.world;
   if (land.players().empty()) {
     return {};
@@ -118,10 +111,9 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       if (player.unseen) {
         unseen.insert(id);
       }
-      const auto member = members_.find(id);
+      const Membership* member = sources_.guilds.Of(id);
       units.emplace(
-          id, Serialize(id, player,
-                        member != members_.end() ? member->second.name : ""));
+          id, Serialize(id, player, member != nullptr ? member->name : ""));
     }
     for (const auto& [id, monster] : land.monsters()) {
       units.emplace(kMonsterKeys + id, Serialize(id, monster));
@@ -162,7 +154,8 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     }
   }
   const int64_t sent = NowMicros();
-  const protocol::Sky sky = SkyAt(copy.land, UnixMs(), skies_[copy.land]);
+  const protocol::Sky sky =
+      SkyAt(copy.land, UnixMs(), sources_.game_masters.SkyOf(copy.land));
   std::chrono::nanoseconds delta{0};
   {
     ZoneScopedN("views");
@@ -172,8 +165,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
     const std::vector<const Serialized*> in_view = UnitsIn(view, units);
     for (const uint32_t id : view.here) {
       ZoneScopedN("client");
-      const auto session = sessions_.find(id);
-      if (session == sessions_.end()) {
+      if (!clients_.Has(id)) {
         continue;
       }
       std::vector<std::string> ground;
@@ -182,7 +174,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       const Position middle = MiddleOf(cell);
       const Origin origin{.x_cm = middle.x.centimetres(),
                           .z_cm = middle.z.centimetres()};
-      const bool game_master = game_masters_.contains(player.name);
+      const bool game_master = sources_.game_masters.Contains(player.name);
       // The view is shared by the cell, so copy it to remove hidden units.
       std::span<const Serialized* const> seen = in_view;
       std::vector<const Serialized*> hiding;
@@ -212,8 +204,9 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         // Piece holds views into ground, so fill it first. windows.h defines
         // near.
         const std::vector<protocol::GroundItem> lying =
-            take_drops_.contains(id) ? std::vector<protocol::GroundItem>()
-                                     : land.GroundNear(id);
+            sources_.updates.TakesDrops(id)
+                ? std::vector<protocol::GroundItem>()
+                : land.GroundNear(id);
         ground.reserve(lying.size() + 1);
         for (const protocol::GroundItem& item : lying) {
           ground.push_back(Unplaced(item));
@@ -232,7 +225,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         }
       }
       protocol::World you = YouIn(id, player, seed_ + Lands()[copy.land].seed,
-                                  copy.land, inputs_.acked(id), middle);
+                                  copy.land, sources_.inputs.acked(id), middle);
       if (game_master) {
         you.mutable_game_master()->set_invisible(player.unseen);
         you.mutable_game_master()->set_invincible(player.invincible);
@@ -245,8 +238,8 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
       std::string own = you.SerializeAsString();
       // The own part is repeated in each datagram and counted each time.
       std::size_t world = 0;
-      const auto udp = udp_clients_.find(id);
-      if (udp != udp_clients_.end()) {
+      const auto udp = addresses_.find(id);
+      if (udp != addresses_.end()) {
         std::vector<std::string> parts;
         {
           ZoneScopedN("split");
@@ -260,6 +253,7 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
           world += bytes->size() + own.size();
           SendTo(udp->second, bytes, own);
         }
+        metrics_.AddBytesSent(world);
       } else {
         ZoneScopedN("send");
         protocol::World stamp;
@@ -271,19 +265,18 @@ std::chrono::nanoseconds Server::BroadcastCopy(uint32_t copy_id,
         const auto whole =
             std::make_shared<const std::string>(std::move(bytes));
         world = kHeaderSize + whole->size() + own.size();
-        session->second->Send(whole, std::move(own));
+        clients_.Send(id, whole, std::move(own));
       }
-      metrics_.AddBytesSent(world);
       metrics_.ObserveWorld(world);
     }
   }
   return delta;
 }
 
-Chosen Server::Delta(uint32_t id, uint32_t copy_id,
-                     std::span<const Serialized* const> units,
-                     const Player& player, Origin origin, int64_t sent,
-                     Tally& tally) {
+Chosen Snapshots::Delta(uint32_t id, uint32_t copy_id,
+                        std::span<const Serialized* const> units,
+                        const Player& player, Origin origin, int64_t sent,
+                        Tally& tally) {
   ZoneScoped;
   Remembered& remembered = remembered_[id];
   remembered.Start(sent, copy_id);
@@ -291,80 +284,9 @@ Chosen Server::Delta(uint32_t id, uint32_t copy_id,
                 take_changes_.contains(id), tally);
 }
 
-void Server::SendBags() {
-  ZoneScoped;
-  for (const auto& [copy_id, copy] : copies_.all()) {
-    for (const auto& [id, player] : copy.world.players()) {
-      const uint32_t revision = player.inventory.revision();
-      const auto session = sessions_.find(id);
-      // Over TCP, since a bag is sent once per change.
-      if (session == sessions_.end() || sent_bags_[id] == revision) {
-        continue;
-      }
-      std::string frame = Frame(BagOf(player));
-      metrics_.AddBytesSent(frame.size());
-      session->second->Send(std::move(frame));
-      sent_bags_[id] = revision;
-    }
-  }
-}
-
-void Server::SendQuests() {
-  ZoneScoped;
-  for (const auto& [copy_id, copy] : copies_.all()) {
-    for (const auto& [id, player] : copy.world.players()) {
-      const auto session = sessions_.find(id);
-      const auto sent = sent_quests_.find(id);
-      // Revisions restart at 0 on login, so an empty quest list is sent too.
-      if (session == sessions_.end() ||
-          (sent != sent_quests_.end() &&
-           sent->second == player.quests_revision)) {
-        continue;
-      }
-      std::string frame = Frame(QuestsOf(player));
-      metrics_.AddBytesSent(frame.size());
-      session->second->Send(std::move(frame));
-      sent_quests_[id] = player.quests_revision;
-    }
-  }
-}
-
-void Server::SendTrades() {
-  ZoneScoped;
-  // An empty Trade ends the trade on the client.
-  for (const uint32_t id : copies_.TakeTradeNews()) {
-    const auto session = sessions_.find(id);
-    const World* land = WorldOf(id);
-    if (session == sessions_.end() || land == nullptr) {
-      continue;
-    }
-    protocol::World news;
-    *news.mutable_trade() = land->TradeOf(id);
-    std::string frame = Frame(news);
-    metrics_.AddBytesSent(frame.size());
-    session->second->Send(std::move(frame));
-  }
-}
-
-void Server::SendDuels() {
-  ZoneScoped;
-  // An empty Duel ends the duel on the client.
-  for (const uint32_t id : copies_.TakeDuelNews()) {
-    const auto session = sessions_.find(id);
-    const World* land = WorldOf(id);
-    if (session == sessions_.end() || land == nullptr) {
-      continue;
-    }
-    protocol::World news;
-    *news.mutable_duel() = land->DuelOf(id);
-    std::string frame = Frame(news);
-    metrics_.AddBytesSent(frame.size());
-    session->second->Send(std::move(frame));
-  }
-}
-
-void Server::SendTo(const asio::ip::udp::endpoint& client,
-                    std::shared_ptr<const std::string> part, std::string own) {
+void Snapshots::SendTo(const asio::ip::udp::endpoint& client,
+                       std::shared_ptr<const std::string> part,
+                       std::string own) {
   auto tail = std::make_shared<const std::string>(std::move(own));
   const std::array buffers{asio::buffer(*part), asio::buffer(*tail)};
   // The handler owns the buffers until the send completes.
