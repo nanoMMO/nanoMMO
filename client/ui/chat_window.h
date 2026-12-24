@@ -217,6 +217,20 @@ class ChatWindow {
   std::optional<protocol::Chat> heard_;
   bool listening_ = false;
 
+  /// Remembers who whispered last and who named the player.
+  void Listen(const std::deque<protocol::Chat>& lines);
+  /// Opens the window on a click or with Enter.
+  void BuildButton(const std::deque<protocol::Chat>& lines, const Box& button,
+                   bool enter);
+  /// Sizes the next window, which grows up from the lower left of `home`.
+  Box PlaceWindow(const Box& home);
+  /// `bare` for a window that isn't in use, with a shade behind its lines.
+  void DrawLines(const std::deque<protocol::Chat>& lines,
+                 const Content& content, const Box& place, bool bare);
+  void DrawHelp();
+  /// Returns what the player said, except for commands of the window.
+  std::optional<std::string> BuildField(const Box& place, bool bare,
+                                        bool enter);
   void DrawLine(const protocol::Chat& line, const Content& content);
   void Tabs(const std::deque<protocol::Chat>& lines);
   std::string picked_;
