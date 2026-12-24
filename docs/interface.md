@@ -276,7 +276,9 @@ a click on the Map walks to the storey it shows.
 | Monsters and other players | the picked monster | all |
 | Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |
 | Past the edge | the picked monster and quests wait on the rim | |
-| Up | north, or the camera heading (Interface page) | north |
+| Up | north, or the camera heading (Interface page), with a plain N in chalk where north is | north |
+
+![The minimap in the Ashlands, with the N at the top](screens/minimap.webp)
 
 - "Show the minimap" on the Interface page hides it, moving the quests up into the corner.
 - A land whose entry in the world file says `minimap: false` hides both maps, as Campus Martius does in
