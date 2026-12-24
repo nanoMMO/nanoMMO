@@ -49,11 +49,6 @@ void Blur(std::vector<float>& values, int across, int reach) {
   }
 }
 
-float Smooth(float edge0, float edge1, float x) {
-  const float t = std::clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
-  return t * t * (3.0f - 2.0f * t);
-}
-
 template <typename Visit>
 void EachFace(const Mesh& mesh, Visit visit) {
   const auto corner = [&](int k) {

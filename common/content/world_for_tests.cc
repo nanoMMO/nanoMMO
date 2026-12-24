@@ -12,7 +12,7 @@ class WorldFile : public ::testing::Environment {
   }
 };
 
-[[maybe_unused]] ::testing::Environment* const kWorldFile =
+[[maybe_unused]] const ::testing::Environment* const kWorldFile =
     ::testing::AddGlobalTestEnvironment(new WorldFile);
 
 }  // namespace
