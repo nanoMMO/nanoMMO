@@ -1570,8 +1570,77 @@ body {
   margin-left: 0.8rem;
 }
 
+/* ─── Winter (winter.js) ──────────────────────────────────────────────────── */
+
+:root {
+  --docs-snow: #a9b8cc;
+}
+[data-md-color-scheme="slate"] {
+  --docs-snow: #b9c4d6;
+}
+
+/* Under the text and the panels, over the page's color. */
+.docs-snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  color: var(--docs-snow);
+  pointer-events: none;
+}
+/* From the header's edge at the top of the page, scrolling away with the page. */
+.docs-lights {
+  position: absolute;
+  inset: var(--docs-nav-height) 0 auto;
+  z-index: 1;
+  height: 19px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.docs-lights svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.docs-wire {
+  fill: none;
+  stroke: #2f5a41;
+  stroke-width: 1.3;
+}
+.docs-lit {
+  animation: docs-twinkle 5.2s ease-in-out infinite alternate;
+}
+.docs-lit:nth-child(3) {
+  animation-duration: 6.4s;
+  animation-delay: -2.1s;
+}
+.docs-lit:nth-child(4) {
+  animation-duration: 4.6s;
+  animation-delay: -3.4s;
+}
+.docs-lit:nth-child(5) {
+  animation-duration: 7.1s;
+  animation-delay: -1.3s;
+}
+@keyframes docs-twinkle {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-lit {
+    animation: none;
+  }
+}
+
 @media print {
-  .docs-foot {
+  .docs-foot,
+  .docs-snow,
+  .docs-lights {
     display: none;
   }
 }
