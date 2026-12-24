@@ -43,18 +43,36 @@ void Session::Read() {
           return;
         }
         self->reader_.Append({self->buffer_.data(), size});
-        while (const auto message = self->reader_.Next()) {
-          self->on_message_(*self, *message);
-          if (self->closed_) {
-            return;
-          }
-        }
-        if (!self->reader_.status().ok()) {
-          self->Close();
-          return;
-        }
-        self->Read();
+        self->Drain();
       });
+}
+
+void Session::Drain() {
+  while (!paused_) {
+    const auto message = reader_.Next();
+    if (!message) {
+      break;
+    }
+    on_message_(*this, *message);
+    if (closed_) {
+      return;
+    }
+  }
+  if (!reader_.status().ok()) {
+    Close();
+    return;
+  }
+  if (!paused_) {
+    Read();
+  }
+}
+
+void Session::Resume() {
+  if (!paused_ || closed_) {
+    return;
+  }
+  paused_ = false;
+  Drain();
 }
 
 void Session::Send(std::string bytes) {

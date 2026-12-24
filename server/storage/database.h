@@ -29,7 +29,7 @@ struct Result {
   uint64_t affected_rows = 0;
 };
 
-/// Bounds how long a query can block the tick.
+/// Bounds how long a query can hold the storage thread.
 struct MysqlTimeouts {
   std::chrono::seconds connect{1};
   /// Longer than the 2 s lock wait timeout.

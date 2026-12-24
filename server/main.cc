@@ -41,6 +41,7 @@
 #include "server/storage/deliveries.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"
+#include "server/storage/storage_thread.h"
 #include "server/telemetry/logging.h"
 #include "server/telemetry/metrics.h"
 #include "server/telemetry/tracing.h"
@@ -151,17 +152,24 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   const std::unique_ptr<nanommo::Database> shop = *std::move(shop_or);
-  absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis_or =
-      nanommo::Redis::Create(
-          nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
+  const auto connect_redis = [] {
+    return nanommo::Redis::Create(
+        nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
+  };
+  absl::StatusOr<std::unique_ptr<nanommo::Redis>> redis_or = connect_redis();
   if (!redis_or.ok()) {
     LOG(ERROR) << redis_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Redis> redis = *std::move(redis_or);
+  redis_or = connect_redis();
+  if (!redis_or.ok()) {
+    LOG(ERROR) << redis_or.status();
+    return 1;
+  }
+  const std::unique_ptr<nanommo::Redis> storage_redis = *std::move(redis_or);
   nanommo::Tokens tokens(*redis);
-  nanommo::Players players(*database, *redis);
-  nanommo::Guilds guilds(*database, *redis);
+  nanommo::PlayerCache players(*redis);
   nanommo::Events events(*redis);
   nanommo::Battles battles(*redis);
   nanommo::ChatLog chat_log(*redis);
@@ -169,6 +177,7 @@ int main(int argc, char* argv[]) {
   asio::io_context io;
   nanommo::Storyteller storyteller(
       io, nanommo::Setting("NANOMMO_STORYTELLER_HOST", "127.0.0.1"));
+  nanommo::StorageThread storage(io, *database, *storage_redis, metrics);
   nanommo::Deliveries deliveries(io, *shop);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> server_or =
       nanommo::Server::Create(
@@ -177,8 +186,8 @@ int main(int argc, char* argv[]) {
           {.metrics = metrics,
            .tokens = tokens,
            .players = players,
-           .guilds = guilds,
            .events = events,
+           .storage = storage,
            .storyteller = storyteller,
            .battles = campus ? &battles : nullptr,
            .caller = &battles,

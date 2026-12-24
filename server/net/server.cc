@@ -62,18 +62,18 @@ Server::Server(asio::io_context& io, asio::ssl::context& tls, Settings settings,
       interval_(settings.interval),
       name_(std::move(settings.name)),
       metrics_(services.metrics),
-      tokens_(services.tokens),
       players_(services.players),
       events_(services.events),
+      storage_(services.storage),
       copies_(settings.seed, content, services.battles != nullptr),
       clients_(metrics_),
-      held_(name_, players_, tokens_, copies_, clients_, metrics_),
-      guilds_(name_, services.guilds, copies_, clients_),
-      chat_(name_, services.chat_log, players_, copies_, clients_, guilds_,
+      held_(name_, players_, services.tokens, copies_, clients_, metrics_),
+      guilds_(name_, storage_, copies_, clients_),
+      chat_(name_, services.chat_log, storage_, copies_, clients_, guilds_,
             metrics_),
       parties_(name_, copies_, clients_),
       campus_(name_, services.battles, copies_, clients_, held_),
-      game_masters_(name_, services.caller, players_, copies_, clients_, chat_),
+      game_masters_(name_, services.caller, storage_, copies_, clients_, chat_),
       actions_(copies_, clients_, held_, parties_, services.storyteller,
                services.deliveries, metrics_),
       updates_(copies_, clients_),
@@ -137,42 +137,42 @@ absl::Status Server::Start(uint16_t port) {
 }
 
 void Server::Accept() {
-  acceptor_.async_accept(
-      [this](std::error_code error, asio::ip::tcp::socket socket) {
-        if (!error) {
-          auto id = std::make_shared<uint32_t>(0);
+  acceptor_.async_accept([this](std::error_code error,
+                                asio::ip::tcp::socket socket) {
+    if (!error) {
+      auto id = std::make_shared<uint32_t>(0);
 
-          const auto on_message = [this, id](Session& session,
-                                             const std::string& bytes) {
-            ZoneScopedN("message");
-            metrics_.AddMessageReceived();
-            if (*id == 0) {
-              *id = HandleHello(session, bytes);
-              return;
-            }
-            // Ignore input from players already moved to another instance.
-            protocol::Input input;
-            if (held_.Holds(*id) && copies_.Of(*id) != nullptr &&
-                input.ParseFromString(bytes)) {
-              HandleInput(*id, input);
-            }
-          };
-          const auto on_close = [this, id] {
-            if (*id != 0) {
-              Leave(*id);
-            }
-          };
-          const auto on_full = [this, id] {
-            LOG(WARNING) << "player " << *id
-                         << " stopped reading, so the server let them go";
-            metrics_.AddStalled();
-          };
-          std::make_shared<Session>(std::move(socket), tls_, on_message,
-                                    on_close, on_full)
-              ->Start();
+      const auto on_message = [this, id](Session& session,
+                                         const std::string& bytes) {
+        ZoneScopedN("message");
+        metrics_.AddMessageReceived();
+        if (*id == 0) {
+          HandleHello({.session = session.shared_from_this(), .id = id}, bytes);
+          return;
         }
-        Accept();
-      });
+        // Ignore input from players already moved to another instance.
+        protocol::Input input;
+        if (held_.Holds(*id) && copies_.Of(*id) != nullptr &&
+            input.ParseFromString(bytes)) {
+          HandleInput(*id, input);
+        }
+      };
+      const auto on_close = [this, id] {
+        if (*id != 0) {
+          Leave(*id);
+        }
+      };
+      const auto on_full = [this, id] {
+        LOG(WARNING) << "player " << *id
+                     << " stopped reading, so the server let them go";
+        metrics_.AddStalled();
+      };
+      std::make_shared<Session>(std::move(socket), tls_, on_message, on_close,
+                                on_full)
+          ->Start();
+    }
+    Accept();
+  });
 }
 
 void Server::HandleInput(uint32_t id, const protocol::Input& input) {
@@ -209,16 +209,37 @@ void Server::HandleInput(uint32_t id, const protocol::Input& input) {
   game_masters_.Moderate(id, input);
 }
 
-uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
-  // The parent span is stored with the token, so it's known after Redeem.
-  const absl::Time arrived = absl::Now();
-  protocol::Hello hello;
-  SpanContext issuer;
-  const absl::StatusOr<uint32_t> id =
-      hello.ParseFromString(bytes) ? tokens_.Redeem(hello.token(), &issuer)
-                                   : absl::InvalidArgumentError("not a hello");
-  Span span = StartSpan("hello", SpanKind::kServer, issuer, arrived);
-  if (!id.ok() || copies_.Of(*id) != nullptr) {
+void Server::HandleHello(Greeting greeting, const std::string& bytes) {
+  greeting.arrived = absl::Now();
+  if (!greeting.hello.ParseFromString(bytes)) {
+    LOG(WARNING) << "refused a client: not a hello";
+    greeting.session->Close();
+    return;
+  }
+  greeting.session->Pause();
+  struct Redeemed {
+    absl::StatusOr<uint32_t> id;
+    SpanContext issuer;
+  };
+  // Copied first, since the arguments of a call have no order.
+  const std::string token = greeting.hello.token();
+  storage_.Run(
+      [token](Stores& stores) {
+        SpanContext issuer;
+        absl::StatusOr<uint32_t> id = stores.tokens.Redeem(token, &issuer);
+        return Redeemed{.id = std::move(id), .issuer = issuer};
+      },
+      [this, greeting = std::move(greeting)](const Redeemed& redeemed) mutable {
+        greeting.issuer = redeemed.issuer;
+        Admit(std::move(greeting), redeemed.id);
+      });
+}
+
+void Server::Admit(Greeting greeting, const absl::StatusOr<uint32_t>& id) {
+  // A second lease would take the first's place, so the check comes before it.
+  if (!id.ok() || copies_.Of(*id) != nullptr || joining_.contains(*id)) {
+    Span span = StartSpan("hello", SpanKind::kServer, greeting.issuer,
+                          greeting.arrived);
     // Redis being unreachable is a server error, unlike a bad token.
     if (!id.ok() && !absl::IsNotFound(id.status()) &&
         !absl::IsInvalidArgument(id.status())) {
@@ -228,60 +249,92 @@ uint32_t Server::HandleHello(Session& session, const std::string& bytes) {
       LOG(WARNING) << "refused a client: unknown token, or already playing";
       span.SetAttribute("nanommo.refused", "unknown token, or already playing");
     }
-    session.Close();
-    return 0;
+    greeting.session->Close();
+    return;
   }
-  span.SetAttribute("nanommo.player", *id);
-  const absl::StatusOr<std::string> lease =
-      players_.Lease(name_, *id, instance_);
+  joining_.insert(*id);
+  const SpanContext issuer = greeting.issuer;
+  const absl::Time arrived = greeting.arrived;
+  storage_.Run(
+      [world = name_, instance = instance_, id = *id, issuer,
+       arrived](Stores& stores) {
+        return Load(stores, world, instance, id, issuer, arrived);
+      },
+      [this, id = *id,
+       greeting = std::move(greeting)](absl::StatusOr<Loaded> loaded) {
+        joining_.erase(id);
+        if (!loaded.ok()) {
+          greeting.session->Close();
+          return;
+        }
+        Join(greeting, id, *std::move(loaded));
+      });
+}
+
+absl::StatusOr<Server::Loaded> Server::Load(
+    Stores& stores, const std::string& world, const std::string& instance,
+    uint32_t id, const SpanContext& issuer, absl::Time arrived) {
+  Span span = StartSpan("hello", SpanKind::kServer, issuer, arrived);
+  span.SetAttribute("nanommo.player", id);
+  absl::StatusOr<std::string> lease = stores.cache.Lease(world, id, instance);
   if (!lease.ok()) {
     if (absl::IsFailedPrecondition(lease.status())) {
-      LOG(WARNING) << "refused player " << *id << ": "
+      LOG(WARNING) << "refused player " << id << ": "
                    << lease.status().message();
       span.SetAttribute("nanommo.refused", lease.status().message());
     } else {
-      LOG(ERROR) << "couldn't lease player " << *id << ": " << lease.status();
+      LOG(ERROR) << "couldn't lease player " << id << ": " << lease.status();
       span.SetError(lease.status().ToString());
     }
-    session.Close();
-    return 0;
+    return lease.status();
   }
-  absl::StatusOr<Player> player = players_.Load(name_, *id);
+  absl::StatusOr<Player> player = stores.players.Load(world, id);
   if (!player.ok()) {
-    LOG(ERROR) << "couldn't load player " << *id << ": " << player.status();
+    LOG(ERROR) << "couldn't load player " << id << ": " << player.status();
     span.SetError(player.status().ToString());
-    players_.Release(name_, *id, *lease).IgnoreError();
-    session.Close();
-    return 0;
+    stores.cache.Release(world, id, *lease).IgnoreError();
+    return player.status();
   }
+  return Loaded{.lease = *std::move(lease),
+                .player = *std::move(player),
+                .guild = stores.guilds.Of(id)};
+}
+
+void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
+  Player& player = loaded.player;
   std::optional<Return> back;
-  if (campus_.runs_here()) {
-    back = campus_.PlaceAtBase(*player);
-    if (!back) {
-      LOG(WARNING) << "refused player " << *id << ": sworn to no faction";
-      span.SetAttribute("nanommo.refused", "sworn to no faction");
-      players_.Release(name_, *id, *lease).IgnoreError();
-      session.Close();
-      return 0;
-    }
+  std::string_view refused;
+  // A world that has handed its players over ticks no more.
+  if (handing_over_ || greeting.session->closed()) {
+    refused = "disconnected, or the world is handing over";
+  } else if (campus_.runs_here()) {
+    back = campus_.PlaceAtBase(player);
+    refused = back ? "" : "sworn to no faction";
   }
-  const bool game_master = game_masters_.Contains(player->name);
-  player->invincible = !campus_.runs_here() && game_master;
-  copies_.Join(*id, *player);
-  clients_.Add(*id, session.shared_from_this());
-  held_.Add(*id, *player, *lease, back);
-  guilds_.Load(*id);
-  parties_.JoinLiveParty(*id, player->name, game_master);
-  updates_.Add(*id, hello.drops());
-  snapshots_.Add(*id, hello.changes());
-  udp_tokens_[hello.token()] = *id;
-  actions_.Claim({*id});
-  guilds_.Announce(*id, true);
-  chat_.SendEarlier(*id);
-  campus_.Greet(*id);
-  LOG(INFO) << player->name << " joined, as player " << *id << ", with lease "
-            << *lease;
-  return *id;
+  if (!refused.empty()) {
+    LOG(WARNING) << "refused player " << id << ": " << refused;
+    players_.Release(name_, id, loaded.lease).IgnoreError();
+    greeting.session->Close();
+    return;
+  }
+  const bool game_master = game_masters_.Contains(player.name);
+  player.invincible = !campus_.runs_here() && game_master;
+  *greeting.id = id;
+  copies_.Join(id, player);
+  clients_.Add(id, greeting.session);
+  held_.Add(id, player, loaded.lease, back);
+  guilds_.Add(id, loaded.guild);
+  parties_.JoinLiveParty(id, player.name, game_master);
+  updates_.Add(id, greeting.hello.drops());
+  snapshots_.Add(id, greeting.hello.changes());
+  udp_tokens_[greeting.hello.token()] = id;
+  actions_.Claim({id});
+  guilds_.Announce(id, true);
+  chat_.SendEarlier(id);
+  campus_.Greet(id);
+  LOG(INFO) << player.name << " joined, as player " << id << ", with lease "
+            << loaded.lease;
+  greeting.session->Resume();
 }
 
 void Server::Leave(uint32_t id) {

@@ -407,9 +407,9 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
   return player;
 }
 
-absl::StatusOr<std::string> Players::Lease(const std::string& world,
-                                           uint32_t id,
-                                           const std::string& instance) {
+absl::StatusOr<std::string> PlayerCache::Lease(const std::string& world,
+                                               uint32_t id,
+                                               const std::string& instance) {
   Span span = StartChildSpan("lease player", SpanKind::kInternal);
   absl::StatusOr<std::string> lease = redis_.Command(
       {"EVAL", kTake, "2", LeaseKey(world, id), FencingKey(world), instance,
@@ -426,7 +426,7 @@ absl::StatusOr<std::string> Players::Lease(const std::string& world,
   return lease;
 }
 
-absl::StatusOr<std::set<uint32_t>> Players::Renew(
+absl::StatusOr<std::set<uint32_t>> PlayerCache::Renew(
     const std::string& world, const std::map<uint32_t, std::string>& leases) {
   if (leases.empty()) {
     return std::set<uint32_t>();
@@ -447,13 +447,13 @@ absl::StatusOr<std::set<uint32_t>> Players::Renew(
   return Leased(lost->front());
 }
 
-absl::Status Players::Release(const std::string& world, uint32_t id,
-                              const std::string& lease) {
+absl::Status PlayerCache::Release(const std::string& world, uint32_t id,
+                                  const std::string& lease) {
   return redis_.Command({"EVAL", kRelease, "1", LeaseKey(world, id), lease})
       .status();
 }
 
-absl::StatusOr<std::set<uint32_t>> Players::Pass(
+absl::StatusOr<std::set<uint32_t>> PlayerCache::Pass(
     const std::string& world, const std::map<uint32_t, std::string>& leases,
     const std::string& next) {
   Span span = StartChildSpan("pass leases", SpanKind::kInternal);
@@ -474,7 +474,7 @@ absl::StatusOr<std::set<uint32_t>> Players::Pass(
   return Leased(passed->front());
 }
 
-absl::StatusOr<std::set<uint32_t>> Players::Save(
+absl::StatusOr<std::set<uint32_t>> PlayerCache::Save(
     const std::string& world, const std::map<uint32_t, Progress>& changed,
     const std::map<uint32_t, protocol::Inventory>& bags,
     const std::map<uint32_t, std::string>& leases,

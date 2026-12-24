@@ -17,12 +17,13 @@
 
 namespace nanommo {
 
-ChatService::ChatService(std::string world, ChatLog* log, Players& players,
-                         Copies& copies, Clients& clients, GuildService& guilds,
+ChatService::ChatService(std::string world, ChatLog* log,
+                         StorageThread& storage, Copies& copies,
+                         Clients& clients, GuildService& guilds,
                          Metrics& metrics)
     : world_(std::move(world)),
       log_(log),
-      players_(players),
+      storage_(storage),
       copies_(copies),
       clients_(clients),
       guilds_(guilds),
@@ -135,47 +136,72 @@ void ChatService::Whisper(uint32_t id, const protocol::Input& input) {
     SendOffline(id, input.whisper().name(), *std::move(line));
     return;
   }
+  Deliver(id, heard, *std::move(line));
+}
+
+void ChatService::Deliver(uint32_t id, uint32_t heard, protocol::Chat line) {
   metrics_.AddChatLine("whispered");
   const std::string& to = copies_.PlayerOf(heard).name;
   // Log the names but not the text, since whispers are private.
-  LOG(INFO) << line->name() << " whispered to " << to;
+  LOG(INFO) << line.name() << " whispered to " << to;
   protocol::World said;
-  *said.add_chat() = *std::move(line);
+  *said.add_chat() = std::move(line);
   clients_.Send(heard, said);
   said.mutable_chat(0)->set_to(to);
   clients_.Send(id, said);
 }
 
+void ChatService::RefuseUnknown(uint32_t id) {
+  metrics_.AddChatLine("refused");
+  clients_.Refuse(
+      id, Msg("Nobody of that name is playing in $0 now.", Name(world_)),
+      protocol::CHANNEL_WHISPER);
+}
+
 void ChatService::SendOffline(uint32_t id, const std::string& name,
                               protocol::Chat line) {
-  const absl::StatusOr<std::string> named =
-      log_ != nullptr ? players_.NameOf(world_, name)
-                      : absl::NotFoundError("no chat log");
-  if (!named.ok()) {
-    metrics_.AddChatLine("refused");
-    clients_.Refuse(
-        id, Msg("Nobody of that name is playing in $0 now.", Name(world_)),
-        protocol::CHANNEL_WHISPER);
+  if (log_ == nullptr) {
+    RefuseUnknown(id);
     return;
   }
+  storage_.Run(
+      [world = world_, name](Stores& stores) {
+        return stores.players.NameOf(world, name);
+      },
+      [this, id,
+       line = std::move(line)](const absl::StatusOr<std::string>& named) {
+        if (!named.ok()) {
+          RefuseUnknown(id);
+          return;
+        }
+        // They may have logged in during the read.
+        if (const uint32_t heard = copies_.PlayerNamed(*named); heard != 0) {
+          Deliver(id, heard, line);
+          return;
+        }
+        KeepWhisper(id, *named, line);
+      });
+}
+
+void ChatService::KeepWhisper(uint32_t id, const std::string& to,
+                              protocol::Chat line) {
   line.set_at(UnixMs() / 1000);
-  if (const absl::Status waits = log_->Wait(world_, *named, line);
-      !waits.ok()) {
+  if (const absl::Status waits = log_->Wait(world_, to, line); !waits.ok()) {
     LOG(ERROR) << "couldn't keep a whisper: " << waits;
     clients_.Refuse(id, Msg("That didn't work. Try again."));
     return;
   }
   metrics_.AddChatLine("whispered");
-  LOG(INFO) << line.name() << " whispered to " << *named << ", offline";
+  LOG(INFO) << line.name() << " whispered to " << to << ", offline";
   protocol::World said;
   *said.add_chat() = std::move(line);
-  said.mutable_chat(0)->set_to(*named);
+  said.mutable_chat(0)->set_to(to);
   clients_.Send(id, said);
   clients_.Notify(
       id,
       Msg("$0 is offline, and reads your whisper on logging in, within a "
           "day.",
-          Name(*named)),
+          Name(to)),
       protocol::CHANNEL_WHISPER);
 }
 

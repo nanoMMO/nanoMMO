@@ -8,24 +8,37 @@
 #include <string>
 #include <vector>
 
+#include "absl/status/statusor.h"
+
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/clients.h"
+#include "server/storage/storage_thread.h"
 #include "server/world/copies.h"
 #include "server/world/guilds.h"
 #include "server/world/wars.h"
 
 namespace nanommo {
 
-/// Guild actions, membership and wars of the players here. Guilds has the
-/// copy in MySQL.
+/// Guild actions, membership and wars of the players here. MySQL has the
+/// original, since other instances change guilds too.
+///
+/// ```
+///  Act() --> Guilds::Create(), Kick()... on the storage thread
+///                    |
+///                    +-- refused --> Clients::Refuse
+///                    +-- done -----> members_, World::SetGuild, Tell
+///                                       |
+///  SendNews() <-- the players changed --+
+///      +--> Guilds::Roster() on the storage thread --> World{guild}
+/// ```
 class GuildService {
  public:
-  GuildService(std::string world, Guilds& guilds, Copies& copies,
+  GuildService(std::string world, StorageThread& storage, Copies& copies,
                Clients& clients);
 
-  /// Always from MySQL, since other instances change guilds too.
-  void Load(uint32_t id);
+  /// At login. NotFound for a player without a guild.
+  void Add(uint32_t id, const absl::StatusOr<Membership>& membership);
 
   void Leave(uint32_t id);
 
@@ -51,26 +64,48 @@ class GuildService {
   void SendNews();
 
  private:
-  void Found(uint32_t id, const std::string& name);
+  /// Who asked for a change. They may have left by the time MySQL answers.
+  struct Actor {
+    uint32_t id = 0;
+    std::string name;
+  };
+
+  /// Runs change(Guilds&) on the storage thread. If it succeeds, calls
+  /// done(actor, result), and otherwise tells the player why it didn't.
+  template <typename Change, typename Done>
+  void Run(uint32_t id, Change change, Done done);
+
   void Ask(uint32_t id, const std::string& name);
-  void Join(uint32_t id);
-  void Quit(uint32_t id);
-  void SetRank(uint32_t id, uint32_t player, protocol::Rank rank);
-  void Kick(uint32_t id, uint32_t player);
-  void Disband(uint32_t id);
-  void AskToWar(uint32_t id, const std::string& name);
+  void Founded(const Actor& actor, const Membership& founded);
+  void Joined(const Actor& actor, const Membership& joined);
+  void Quit(const Actor& actor, const Left& left);
+  void Promoted(uint32_t player, protocol::Rank rank, const Changed& changed);
+  void Kicked(const Actor& actor, uint32_t player, const Changed& kicked);
+  void Disbanded(const Actor& actor, const Membership& ended);
+  void Challenged(const Actor& actor, const War& war);
+  void TakeWars(std::vector<War> read);
+
+  using Rosters = std::map<uint32_t, std::vector<protocol::GuildMember>>;
+
+  /// An empty Guild tells the client that the player has none.
+  void Show(uint32_t id, const Rosters& rosters);
+
+  /// No effect if the player has left.
+  void SetGuild(uint32_t id, uint32_t guild);
   void Refresh(uint32_t guild);
   const War* WarOf(uint32_t guild) const;
-  std::vector<protocol::GuildMember> Roster(uint32_t guild);
 
   std::string world_;
-  Guilds& guilds_;
+  StorageThread& storage_;
   Copies& copies_;
   Clients& clients_;
   std::map<uint32_t, Membership> members_;
   std::set<uint32_t> news_;
   std::vector<War> wars_;
   std::chrono::steady_clock::time_point wars_read_;
+  /// While the storage thread reads them, one read at a time.
+  bool reading_wars_ = false;
+  bool reading_rosters_ = false;
 };
 
 }  // namespace nanommo

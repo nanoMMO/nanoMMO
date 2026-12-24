@@ -96,9 +96,10 @@ The records by what they're about, each group in the order they were written.
 | [0010](0010-mysql-as-the-source-of-truth.md) | MySQL as the source of truth | Accepted | 5 |
 | [0013](0013-save-players-through-redis.md) | Save the players through Redis, and a saver that takes them to MySQL | Accepted | 13 |
 | [0015](0015-migrations-with-flyway.md) | Change the tables with Flyway's migrations | Accepted | 18 |
-| [0021](0021-guilds-in-mysql-transactions.md) | Guild changes as MySQL transactions, and invitations in Redis | Accepted | 66, 67 |
+| [0021](0021-guilds-in-mysql-transactions.md) | Guild changes as MySQL transactions, and invitations in Redis | Accepted, amended by [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | 66, 67 |
 | [0027](0027-gold-in-the-bag.md) | Gold in the bag's message, with its revision | Accepted | 74 |
 | [0028](0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | A trade is checked against the bags, and saved as one | Accepted | 75 |
+| [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | MySQL and the logins run on a thread beside the tick | Accepted | 0.119 |
 
 ### Accounts and security
 

@@ -133,7 +133,8 @@ TEST_F(PlayersTest, StartsANewPlayerInTheMiddle) {
 
 TEST_F(PlayersTest, LoadsWhereThePlayerWasSavedInThatWorld) {
   nanommo::Players players(*database_, *redis_);
-  ASSERT_TRUE(players.Save("Ember", {{id_, {.x = 2.5f, .z = -4.0f}}}).ok());
+  nanommo::PlayerCache cache(*redis_);
+  ASSERT_TRUE(cache.Save("Ember", {{id_, {.x = 2.5f, .z = -4.0f}}}).ok());
   const nanommo::Progress later = {.x = 3.5f,
                                    .z = -1.0f,
                                    .experience = 40,
@@ -141,7 +142,7 @@ TEST_F(PlayersTest, LoadsWhereThePlayerWasSavedInThatWorld) {
                                    .land = 1,
                                    .weapon = 1,
                                    .skills = {1, 3}};
-  ASSERT_TRUE(players.Save("Ember", {{id_, later}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, later}}).ok());
 
   const absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
@@ -162,6 +163,7 @@ TEST_F(PlayersTest, LoadsWhereThePlayerWasSavedInThatWorld) {
 
 TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const nanommo::Progress progress = {.x = 1.5f,
                                       .z = 2.0f,
                                       .experience = 70,
@@ -169,8 +171,8 @@ TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
                                       .land = 1,
                                       .weapon = 1,
                                       .skills = {1, 2}};
-  ASSERT_TRUE(players.Save("Frost", {{frost_, progress}}).ok());
-  ASSERT_TRUE(players.Save("Frost", {{0, {.x = 1.0f}}}).ok());
+  ASSERT_TRUE(cache.Save("Frost", {{frost_, progress}}).ok());
+  ASSERT_TRUE(cache.Save("Frost", {{0, {.x = 1.0f}}}).ok());
   const std::string ember = "player:Ember:" + std::to_string(id_);
   ASSERT_TRUE(redis_
                   ->Pipeline({{"HSET", ember, "world", "Ember", "account",
@@ -201,9 +203,10 @@ TEST_F(PlayersTest, FlushesThePlayersToMySQL) {
 
 TEST_F(PlayersTest, CountsThePlayersWaitingForAFlush) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const absl::StatusOr<int> before = players.Unsaved();
   ASSERT_TRUE(before.ok()) << before.status();
-  ASSERT_TRUE(players.Save("Ember", {{id_, {.x = 1.0f}}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, {.x = 1.0f}}}).ok());
   EXPECT_EQ(players.Unsaved().value_or(0), *before + 1);
 
   ASSERT_TRUE(players.Flush().ok());
@@ -212,9 +215,10 @@ TEST_F(PlayersTest, CountsThePlayersWaitingForAFlush) {
 
 TEST_F(PlayersTest, ABatchASaverDiedWithIsSavedByTheNextFlush) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const std::string key = "player:Frost:" + std::to_string(frost_);
   ASSERT_TRUE(
-      players
+      cache
           .Save("Frost",
                 {{frost_, {.x = 4.5f, .experience = 30, .items_revision = 3}}},
                 {{frost_, Bag(3)}})
@@ -239,29 +243,31 @@ TEST_F(PlayersTest, ABatchASaverDiedWithIsSavedByTheNextFlush) {
 
 TEST_F(PlayersTest, CountsThePlayersInABatchAndMarkedAgainOnce) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const std::string key = "player:Frost:" + std::to_string(frost_);
   const absl::StatusOr<int> before = players.Unsaved();
   ASSERT_TRUE(before.ok()) << before.status();
-  ASSERT_TRUE(players.Save("Frost", {{frost_, {.x = 1.0f}}}).ok());
+  ASSERT_TRUE(cache.Save("Frost", {{frost_, {.x = 1.0f}}}).ok());
   ASSERT_TRUE(
       redis_->Command({"SMOVE", "players:unsaved", "players:saving", key})
           .ok());
-  ASSERT_TRUE(players.Save("Frost", {{frost_, {.x = 2.0f}}}).ok());
+  ASSERT_TRUE(cache.Save("Frost", {{frost_, {.x = 2.0f}}}).ok());
 
   EXPECT_EQ(players.Unsaved().value_or(0), *before + 1);
 }
 
 TEST_F(PlayersTest, LoadsTheBagTheyLeftWith) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const absl::StatusOr<nanommo::Player> before = players.Load("Ember", id_);
   ASSERT_TRUE(before.ok());
   EXPECT_EQ(before->inventory.revision(), 0u);
 
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, Bag(2)}})
+      cache.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, Bag(2)}})
           .ok());
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.x = 1.0f, .items_revision = 2}}}).ok());
+      cache.Save("Ember", {{id_, {.x = 1.0f, .items_revision = 2}}}).ok());
   const absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->x, 1.0f);
@@ -271,6 +277,7 @@ TEST_F(PlayersTest, LoadsTheBagTheyLeftWith) {
 
 TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const std::string id = std::to_string(id_);
   const auto rows = [&] {
     return database_
@@ -281,7 +288,7 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
         ->rows;
   };
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, Bag(2)}})
+      cache.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, Bag(2)}})
           .ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(rows(),
@@ -303,15 +310,14 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
                         {id})
                   .ok());
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.x = 2.0f, .items_revision = 2}}}).ok());
+      cache.Save("Ember", {{id_, {.x = 2.0f, .items_revision = 2}}}).ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(rows().front()[2], "7");
 
   nanommo::protocol::Inventory empty;
   empty.set_revision(3);
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.items_revision = 3}}}, {{id_, empty}})
-          .ok());
+      cache.Save("Ember", {{id_, {.items_revision = 3}}}, {{id_, empty}}).ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_TRUE(rows().empty());
   ASSERT_TRUE(redis_->Command({"DEL", "player:Ember:" + id}).ok());
@@ -323,11 +329,12 @@ TEST_F(PlayersTest, FlushesTheBagsThatChangedToMySQL) {
 
 TEST_F(PlayersTest, KeepsSerials) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   nanommo::protocol::Inventory bag = Bag(2);
   (*bag.mutable_worn())[nanommo::items::SLOT_MAIN_HAND].set_serial(
       0xFEDCBA9876543210);
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
+      cache.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok()) << player.status();
   EXPECT_TRUE(Same(player->inventory.items(), bag))
@@ -375,7 +382,8 @@ TEST_F(PlayersTest, FlushesMoreRowsOfBagsThanAStatementTakes) {
     bags[id] = full;
   }
   nanommo::Players players(*database_, *redis_);
-  ASSERT_TRUE(players.Save("Ember", changed, bags).ok());
+  nanommo::PlayerCache cache(*redis_);
+  ASSERT_TRUE(cache.Save("Ember", changed, bags).ok());
   ASSERT_GT(
       kPlayers * (nanommo::Inventory::kBagSlots + nanommo::items::Slot_MAX),
       nanommo::Players::kItemRows);
@@ -403,9 +411,10 @@ TEST_F(PlayersTest, FlushesMoreRowsOfBagsThanAStatementTakes) {
 
 TEST_F(PlayersTest, KeepsTheQuestsTheyreOnAndHaveDone) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const std::string id = std::to_string(id_);
   const nanommo::Progress progress = {.quests = {{2, 3}}, .quests_done = {1}};
-  ASSERT_TRUE(players.Save("Ember", {{id_, progress}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, progress}}).ok());
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->quests, (std::map<uint32_t, uint32_t>{{2, 3}}));
@@ -427,10 +436,11 @@ TEST_F(PlayersTest, KeepsTheQuestsTheyreOnAndHaveDone) {
 
 TEST_F(PlayersTest, KeepsWhoTheyveMetAndTheQuestTheyStartedWith) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   // All 32 people of a quest, the highest number JSON has to keep.
   const nanommo::Progress progress = {.quests = {{4, 0b101}, {5, 0xFFFFFFFF}},
                                       .flags = {"offered_4"}};
-  ASSERT_TRUE(players.Save("Ember", {{id_, progress}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, progress}}).ok());
   const auto kept = [&] {
     const absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
     ASSERT_TRUE(player.ok()) << player.status();
@@ -446,11 +456,12 @@ TEST_F(PlayersTest, KeepsWhoTheyveMetAndTheQuestTheyStartedWith) {
 
 TEST_F(PlayersTest, LoadsAPlayerWithManyQuestsFromMySQL) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   nanommo::Progress progress;
   for (uint32_t quest = 1; quest <= 200; ++quest) {
     progress.quests_done.insert(quest);
   }
-  ASSERT_TRUE(players.Save("Ember", {{id_, progress}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, progress}}).ok());
   ASSERT_TRUE(players.Flush().ok());
   const std::string key = "player:Ember:" + std::to_string(id_);
   ASSERT_TRUE(redis_->Command({"DEL", key}).ok());
@@ -461,12 +472,13 @@ TEST_F(PlayersTest, LoadsAPlayerWithManyQuestsFromMySQL) {
 
 TEST_F(PlayersTest, KeepsTheFactionForGood) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const std::string id = std::to_string(id_);
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->faction, 0u);
 
-  ASSERT_TRUE(players.Save("Ember", {{id_, {.faction = 2}}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, {.faction = 2}}}).ok());
   player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->faction, 2u);
@@ -478,9 +490,9 @@ TEST_F(PlayersTest, KeepsTheFactionForGood) {
   };
   EXPECT_EQ(faction(), (std::vector<std::vector<std::string>>{{"2"}}));
 
-  ASSERT_TRUE(players.Save("Ember", {{id_, {.faction = 3}}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, {.faction = 3}}}).ok());
   ASSERT_TRUE(players.Flush().ok());
-  ASSERT_TRUE(players.Save("Ember", {{id_, {.x = 1.0f}}}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {{id_, {.x = 1.0f}}}).ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(faction(), (std::vector<std::vector<std::string>>{{"2"}}));
   ASSERT_TRUE(redis_->Command({"DEL", "player:Ember:" + id}).ok());
@@ -491,11 +503,12 @@ TEST_F(PlayersTest, KeepsTheFactionForGood) {
 
 TEST_F(PlayersTest, SavesGoldWithTheBag) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const std::string id = std::to_string(id_);
   nanommo::protocol::Inventory bag = Bag(2);
   bag.set_gold(120);
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
+      cache.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
   absl::StatusOr<nanommo::Player> player = players.Load("Ember", id_);
   ASSERT_TRUE(player.ok());
   EXPECT_EQ(player->inventory.gold(), 120u);
@@ -507,7 +520,7 @@ TEST_F(PlayersTest, SavesGoldWithTheBag) {
   EXPECT_EQ(rows->rows, (std::vector<std::vector<std::string>>{{"2", "120"}}));
 
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.x = 2.0f, .items_revision = 2}}}).ok());
+      cache.Save("Ember", {{id_, {.x = 2.0f, .items_revision = 2}}}).ok());
   ASSERT_TRUE(players.Flush().ok());
   ASSERT_TRUE(redis_->Command({"DEL", "player:Ember:" + id}).ok());
   player = players.Load("Ember", id_);
@@ -519,20 +532,21 @@ TEST_F(PlayersTest, SavesGoldWithTheBag) {
 
 TEST_F(PlayersTest, AnInstanceThatLostThePlayerCantSaveThem) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const absl::StatusOr<std::string> first =
-      players.Lease("Ember", id_, "Ember-7777");
+      cache.Lease("Ember", id_, "Ember-7777");
   ASSERT_TRUE(first.ok()) << first.status();
   EXPECT_TRUE(absl::IsFailedPrecondition(
-      players.Lease("Ember", id_, "Ember-7877").status()));
+      cache.Lease("Ember", id_, "Ember-7877").status()));
   const auto saved = [&](float x, const std::string& lease) {
-    return players.Save("Ember", {{id_, {.x = x}}}, {}, {{id_, lease}})
+    return cache.Save("Ember", {{id_, {.x = x}}}, {}, {{id_, lease}})
         .value_or(std::set<uint32_t>{0});
   };
   EXPECT_TRUE(saved(1.0f, *first).empty());
 
   ASSERT_TRUE(redis_->Command({"DEL", Lease()}).ok());
   const absl::StatusOr<std::string> second =
-      players.Lease("Ember", id_, "Ember-7877");
+      cache.Lease("Ember", id_, "Ember-7877");
   ASSERT_TRUE(second.ok()) << second.status();
   EXPECT_GT(Fence(*second), Fence(*first));
 
@@ -548,6 +562,7 @@ TEST_F(PlayersTest, AnInstanceThatLostThePlayerCantSaveThem) {
 
 TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const absl::StatusOr<uint32_t> other =
       nanommo::Characters(*database_).Create(account_, "Ember", name_ + "b");
   ASSERT_TRUE(other.ok()) << other.status();
@@ -562,7 +577,7 @@ TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
   (*trade.player_gave.mutable_bag())[0] = blade;
   giver.mutable_worn()->erase(nanommo::items::SLOT_MAIN_HAND);
   const auto save = [&] {
-    return players.Save(
+    return cache.Save(
         "Ember",
         {{id_, {.items_revision = 3}}, {*other, {.items_revision = 2}}},
         {{id_, giver}, {*other, taker}}, {}, trade);
@@ -594,6 +609,7 @@ TEST_F(PlayersTest, AFlushTriedTwiceRecordsATradeOnce) {
 
 TEST_F(PlayersTest, TheSaverCarriesOnATradesTrace) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const absl::StatusOr<uint32_t> other =
       nanommo::Characters(*database_).Create(account_, "Ember", name_ + "c");
   ASSERT_TRUE(other.ok()) << other.status();
@@ -612,7 +628,7 @@ TEST_F(PlayersTest, TheSaverCarriesOnATradesTrace) {
     const nanommo::Span trade =
         nanommo::StartSpan("trade", nanommo::SpanKind::kServer);
     EXPECT_TRUE(
-        players
+        cache
             .Save(
                 "Ember", {{id_, {.x = 1.0f}}, {*other, {.x = 2.0f}}}, {}, {},
                 nanommo::Traded{.id = name_, .player = id_, .partner = *other})
@@ -715,11 +731,12 @@ class WarKillsTest : public PlayersTest {
 
 TEST_F(WarKillsTest, AFlushAddsTheWarKillsToEachSidesScore) {
   nanommo::Players players(*database_, *redis_);
-  ASSERT_TRUE(players
+  nanommo::PlayerCache cache(*redis_);
+  ASSERT_TRUE(cache
                   .Save("Ember", {{id_, {.x = 1.0f}}}, {}, {}, std::nullopt,
                         {Kill(0), Kill(0)})
                   .ok());
-  ASSERT_TRUE(players.Save("Ember", {}, {}, {}, std::nullopt, {Kill(1)}).ok());
+  ASSERT_TRUE(cache.Save("Ember", {}, {}, {}, std::nullopt, {Kill(1)}).ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(Score(), (std::vector<std::string>{"2", "1"}));
   EXPECT_TRUE(Waiting().empty());
@@ -727,8 +744,9 @@ TEST_F(WarKillsTest, AFlushAddsTheWarKillsToEachSidesScore) {
 
 TEST_F(WarKillsTest, KillsTheSaverReadsAgainScoreOnce) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   ASSERT_TRUE(
-      players.Save("Ember", {}, {}, {}, std::nullopt, {Kill(0), Kill(1)}).ok());
+      cache.Save("Ember", {}, {}, {}, std::nullopt, {Kill(0), Kill(1)}).ok());
   const std::vector<nanommo::Redis::Entry> read = Waiting();
   ASSERT_EQ(read.size(), 2u);
   ASSERT_TRUE(players.Flush().ok());
@@ -746,6 +764,7 @@ TEST_F(WarKillsTest, KillsTheSaverReadsAgainScoreOnce) {
 
 TEST_F(PlayersTest, CountsTheSerialsHeldTwice) {
   nanommo::Players players(*database_, *redis_);
+  nanommo::PlayerCache cache(*redis_);
   const absl::StatusOr<int> before = players.Duplicates();
   ASSERT_TRUE(before.ok()) << before.status();
 
@@ -754,9 +773,9 @@ TEST_F(PlayersTest, CountsTheSerialsHeldTwice) {
       ->at(nanommo::items::SLOT_MAIN_HAND)
       .set_serial(nanommo::NewSerial());
   ASSERT_TRUE(
-      players.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
+      cache.Save("Ember", {{id_, {.items_revision = 2}}}, {{id_, bag}}).ok());
   ASSERT_TRUE(
-      players.Save("Frost", {{frost_, {.items_revision = 2}}}, {{frost_, bag}})
+      cache.Save("Frost", {{frost_, {.items_revision = 2}}}, {{frost_, bag}})
           .ok());
   ASSERT_TRUE(players.Flush().ok());
   EXPECT_EQ(players.Duplicates().value_or(0), *before + 1);

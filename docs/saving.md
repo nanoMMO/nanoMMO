@@ -145,7 +145,7 @@ therefore plays on the one instance that holds their lease.
 |---|---|
 | Key | `playing:<world>:<character>` |
 | Value | The instance id as Consul names it, from world and port, and a fencing number from the counter `fencing:<world>`, higher for each lease, as in `Ember-7777 42` |
-| Lasts | 10 s (`Players::kLease`), renewed once a second |
+| Lasts | 10 s (`PlayerCache::kLease`), renewed once a second |
 
 - The instance takes the lease on hello, before loading the player, in a Lua script. A free lease
   becomes its own with the next number. A lease held elsewhere turns the player away with
@@ -164,7 +164,7 @@ therefore plays on the one instance that holds their lease.
 
 An instance that stops renewing for ten seconds, as a stopped process or a swapping machine does,
 loses its leases, and another instance can take the player with a higher number. The first learns of
-it at its next call to Redis, which is why the leases fence its saves. `Players::Save` writes the
+it at its next call to Redis, which is why the leases fence its saves. `PlayerCache::Save` writes the
 players if each lease, instance and number, is still the one taken, which the writing script checks
 first (`Redis::TransactionIf`), and writes none of the save otherwise. An instance that finds a lease
 gone, while saving or renewing, drops that player unsaved, logs "couldn't save mordred, as their lease
@@ -200,8 +200,8 @@ MySQL alone, with each change a transaction.
   key. Joining deletes it once the player has joined or can't, which keeps it for a retry after a
   passing MySQL failure, and saying no deletes it.
 - The world server reads a player's guild on join and keeps its players' guilds.
-- Lock waits are capped at two seconds, against MySQL's default fifty, since a world tick waits on
-  them. The statement then fails as `Aborted` and the player is told to try again.
+- Lock waits are capped at two seconds, against MySQL's default fifty, since the logins to a world wait
+  behind them. The statement then fails as `Aborted` and the player is told to try again.
 
 ```bash
 docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM guilds'

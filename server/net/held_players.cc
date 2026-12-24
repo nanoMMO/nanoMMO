@@ -68,8 +68,9 @@ Progress ProgressOf(const Player& player, const Return* back) {
   return progress;
 }
 
-HeldPlayers::HeldPlayers(std::string world, Players& players, Tokens& tokens,
-                         Copies& copies, Clients& clients, Metrics& metrics)
+HeldPlayers::HeldPlayers(std::string world, PlayerCache& players,
+                         Tokens& tokens, Copies& copies, Clients& clients,
+                         Metrics& metrics)
     : world_(std::move(world)),
       players_(players),
       tokens_(tokens),

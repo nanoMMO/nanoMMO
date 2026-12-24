@@ -139,7 +139,7 @@ absl::Status Database::Connect() {
     failing_until_ = std::chrono::steady_clock::now() + timeouts_.fail_fast;
     return status;
   }
-  // Seconds. The tick blocks on this, and the default is 50.
+  // Seconds. Logins wait behind a locked query, and the default is 50.
   if (mysql_query(mysql, "SET SESSION innodb_lock_wait_timeout = 2") != 0) {
     const absl::Status status = Error(mysql_errno(mysql), mysql_error(mysql));
     mysql_close(mysql);

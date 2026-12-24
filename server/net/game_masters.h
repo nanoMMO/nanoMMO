@@ -11,7 +11,7 @@
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/chat_service.h"
 #include "server/net/clients.h"
-#include "server/storage/players.h"
+#include "server/storage/storage_thread.h"
 #include "server/world/battles.h"
 #include "server/world/copies.h"
 #include "server/world/weather.h"
@@ -22,7 +22,7 @@ namespace nanommo {
 class GameMasters {
  public:
   /// caller runs /battle in a regular world, nullptr without Campus Martius.
-  GameMasters(std::string world, Battles* caller, Players& players,
+  GameMasters(std::string world, Battles* caller, StorageThread& storage,
               Copies& copies, Clients& clients, ChatService& chat);
 
   /// Character names.
@@ -55,7 +55,7 @@ class GameMasters {
 
   std::string world_;
   Battles* caller_;
-  Players& players_;
+  StorageThread& storage_;
   Copies& copies_;
   Clients& clients_;
   ChatService& chat_;

@@ -23,6 +23,7 @@ are made.
 | `nanommo_world_bytes` | | Each client's world a tick, its datagrams with the client's own part (histogram) |
 | `nanommo_world_pieces_total` | `how` | Players and monsters in the clients' worlds, sent `whole`, sent as a place alone when they `moved`, `still` as the client has them, or `held` back by the budget |
 | `nanommo_save_duration_seconds` | | Saving players, a tick |
+| `nanommo_storage_duration_seconds` | | From asking the storage thread for a login or a MySQL change to its answer, with the wait in its queue |
 | `nanommo_bytes_sent_total`, `nanommo_messages_received_total` | | Bytes sent, messages received |
 | `nanommo_chat_lines_total` | `result` | Chat lines, said, whispered, nearby, rolled or refused |
 | `nanommo_stories_total`, `nanommo_story_duration_seconds` | `result` | Stories asked for, told, refused or failed, and their time |
@@ -427,6 +428,16 @@ keeps its prepared reads and reruns one in a round trip.
 | A statement | 4.7 ms | 2.4 ms |
 | A hello | 19 ms | 9.9 ms |
 | A handover's 100 hellos, blocking the next instance's tick | 1.95 s | 0.97 s |
+
+Since 0.119 a dedicated thread loads the players ([Decision
+71](decisions/0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)). A test with MySQL behind a proxy
+that held its replies back measured the longest gap on the world's thread, on a Mac.
+
+| MySQL's replies | Logins at once | Before 0.119 | From 0.119 |
+|---|---|---|---|
+| 100 ms late | 1 | 414 to 417 ms | 6 to 9 ms |
+| 2 ms late | 100 | 39 to 43 ms | 13 to 32 ms |
+| Not delayed | 100 | 11 to 12 ms | 11 to 12 ms |
 
 netem, from the Dockerfile's `netem` stage, delays MySQL's replies.
 

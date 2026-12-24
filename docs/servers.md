@@ -24,6 +24,7 @@ services it shares with the worlds.
 | Services | Take the messages of the players by subject, such as chat, guilds, parties and trades, and send back what comes of them ([Services](services.md)) | `server/net/` |
 | Broadcast | Sends a player the players and monsters in their 32 m cell and two cells out in all directions, from pieces serialized once a tick, leaving out what their client has already, within 48 KB a second | `server/net/interest.h`, `server/net/remembered.h`, `server/net/budget.h` |
 | Players | Load a player who joins from MySQL, with what Redis has on top, and save the players who changed into Redis after a tick, in one round trip | `server/storage/players.h` |
+| Storage thread | Runs the calls to MySQL and the logins in order, on connections that it alone uses, and posts the answers to the game's thread | `server/storage/storage_thread.h` |
 | Leases | Hold a player on one instance, with a lease in Redis that the instance renews once a second and that runs out after 10 s | `server/storage/players.h` |
 | Events | Add the events of the game to a Redis stream, which keeps the tick from waiting on the analytics | `server/telemetry/events.h` |
 | Heartbeat | Registers the world with Consul and sends it heartbeats two seconds apart, on another thread, which keeps a slow Consul from holding up a tick | `server/login/consul.h` |

@@ -35,6 +35,11 @@ class Session : public std::enable_shared_from_this<Session> {
   void Send(std::shared_ptr<const std::string> shared, std::string own);
 
   void Close();
+  bool closed() const { return closed_; }
+
+  /// Keeps the messages that follow until Resume(), for on_message to call.
+  void Pause() { paused_ = true; }
+  void Resume();
 
  private:
   struct Outgoing {
@@ -48,6 +53,8 @@ class Session : public std::enable_shared_from_this<Session> {
   };
 
   void Read();
+  /// Hands over the messages read, then reads on.
+  void Drain();
   void Send(Outgoing outgoing);
   void Write();
 
@@ -60,6 +67,7 @@ class Session : public std::enable_shared_from_this<Session> {
   std::deque<Outgoing> outbox_;
   std::size_t waiting_ = 0;
   bool closed_ = false;
+  bool paused_ = false;
 };
 
 }  // namespace nanommo

@@ -54,6 +54,8 @@ class Metrics {
   void AddStory(const char* result);
 
   void ObserveStory(std::chrono::nanoseconds time);
+  /// Thread-safe.
+  void ObserveStorage(std::chrono::nanoseconds time);
 
   /// "lease" or "trade".
   void AddDropped(const char* why);
@@ -95,6 +97,7 @@ class Metrics {
   prometheus::Family<prometheus::Counter>& chat_lines_;
   prometheus::Family<prometheus::Counter>& stories_;
   prometheus::Histogram& story_seconds_;
+  prometheus::Histogram& storage_seconds_;
   prometheus::Family<prometheus::Counter>& dropped_;
   prometheus::Counter& war_kills_;
   prometheus::Family<prometheus::Counter>& battle_kills_;

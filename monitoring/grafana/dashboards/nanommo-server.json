@@ -743,6 +743,52 @@
       ]
     },
     {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Logins and MySQL changes, from asking to the answer",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, world) (rate(nanommo_storage_duration_seconds_bucket[1m])))",
+          "legendFormat": "p50 {{world}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.99, sum by (le, world) (rate(nanommo_storage_duration_seconds_bucket[1m])))",
+          "legendFormat": "p99 {{world}}"
+        }
+      ]
+    },
+    {
       "id": 12,
       "type": "logs",
       "title": "What the servers say",
@@ -752,7 +798,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 63,
+        "y": 72,
         "w": 24,
         "h": 12
       },
@@ -779,7 +825,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 75,
+        "y": 84,
         "w": 24,
         "h": 16
       },
