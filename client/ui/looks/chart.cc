@@ -435,10 +435,11 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
   }
 }
 
-void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing) {
+void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing,
+               float over) {
   const ImVec2 middle{(min.x + max.x) / 2.0f, (min.y + max.y) / 2.0f};
   const ImVec2 way{std::sin(bearing), -std::cos(bearing)};
-  const float half = (max.x - min.x) / 2.0f - Ui(20.0f);
+  const float half = (max.x - min.x) / 2.0f + over;
   const float out = half / std::max({std::abs(way.x), std::abs(way.y), 0.01f});
   const ImVec2 at{middle.x + way.x * out, middle.y + way.y * out};
   ImFont* font = GetFonts().bold;

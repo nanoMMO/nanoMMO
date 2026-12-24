@@ -67,8 +67,10 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks);
 
-/// bearing in radians, clockwise from up.
-void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing);
+/// bearing in radians, clockwise from up. `over` is how far past the edge of
+/// the map its middle is, in pixels.
+void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing,
+               float over);
 
 }  // namespace nanommo::looks
 
