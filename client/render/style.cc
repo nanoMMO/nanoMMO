@@ -167,8 +167,8 @@ std::array<float, 3> InkOf(const Atmosphere& atmosphere, Ink ink) {
   // Overcast desaturates and darkens the inks.
   const float gray = Luma(shown);
   for (float& part : shown) {
-    part = std::lerp(part, gray, 0.4f * atmosphere.overcast) *
-           (1.0f - 0.12f * atmosphere.overcast);
+    part = std::lerp(part, gray, 0.15f * atmosphere.overcast) *
+           (1.0f - 0.2f * atmosphere.overcast);
   }
   return shown;
 }
