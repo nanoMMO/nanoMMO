@@ -59,8 +59,14 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   A frame that is done early sleeps, and macOS ends a sleep late to wake several threads at once, by
   2.5 to 3.3 ms in the middle case and up to 4.5 ms. raylib gives each frame a fixed length, which adds
   the delay to all of them. The game in a full town spent half of its time asleep at 48 frames a second.
-  The clock ends each frame at a multiple of 1/60 s, which takes a delay off the next one, and
-  `WakeSooner` asks macOS for a delay of 2 ms at most.
+  The clock ends each frame at a multiple of 1/60 s (`ShowAt`), which takes a delay off the next one, and
+  `WakeSooner` asks macOS for a delay of 2 ms at most. `Window` waits between the drawing and the swap,
+  which puts frames on the screen at even times however long their work took.
+- The game moves by `FrameClock::step`, the average length of the last eight frames, whose sum keeps up with
+  the time. The length of a single frame is known once it has been shown, too late to move by, and a camera
+  that follows it jumps ahead after a late frame and falls back after an early one.
+- `Weather` draws the drops and flakes in the camera's view (`InView` in `client/scenery/weather.cc`), and looks up
+  the ground under a drop while its splash shows.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
 
 ## Stats for nerds
