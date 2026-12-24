@@ -63,6 +63,9 @@ struct Return {
   Coordinate z;
 };
 
+/// What is saved of a player. `back` replaces a place in Campus Martius.
+Progress ProgressOf(const Player& player, const Return* back);
+
 /// A world server. One thread runs the io_context with the sessions, the 20 Hz
 /// tick and the calls to Redis and MySQL.
 ///
