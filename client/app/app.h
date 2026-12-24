@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -132,6 +133,23 @@ class App {
   void PressDash(Vector3 direction);
   void Arrive(Link& connection);
   void UpdateWorld(Link& connection, const Terrain& terrain);
+  /// Builds the hall of a battle's lobby, or removes it.
+  void PrepareLobby(const protocol::World& world, const Terrain& terrain);
+  /// Reconciles to the server position plus the inputs after acked().
+  void Correct(const protocol::World& world, const Terrain& terrain);
+  /// Puts the figures on the ground, a floor or the water, and the player where
+  /// the prediction is.
+  void PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain);
+  void FollowWithCamera(const Figure& you, const Terrain& terrain);
+  /// Ends the walk to destination_ on arrival, and goes through a gate at its
+  /// end. `you` is nullptr before the first snapshot with the player.
+  void KeepWalking(Link& connection, const Figure* you);
+  /// Damage numbers and the camera's shake.
+  void ShowBlows(Link& connection, const Figure* you);
+  /// Forgets targets that died, left or are no longer enemies.
+  void DropTargets(Link& connection, std::span<const Figure> figures);
+  void ShowBlights(const protocol::World& world);
+  void UpdateDrops(Link& connection, const Terrain& terrain);
   void Click(Link& connection, const Terrain& terrain);
   /// Starts the wave at a terminal of the land, by index.
   void Touch(int terminal);
@@ -147,6 +165,19 @@ class App {
 
   // hud.cc
   void DrawHud(Link& connection, const Terrain& terrain);
+  /// For the stats window and the file of NANOMMO_NUMBERS_FILE.
+  void CountFrame(Link& connection);
+  void DrawTouchControls(float dash_cooling) const;
+  /// Nameplates, speech bubbles, damage numbers and names of drops.
+  void DrawOverWorld(Link& connection, const Terrain& terrain);
+  /// Gates, standing glass and drops share the F key, in this order.
+  void OfferKey(Link& connection, const Terrain& terrain);
+  void DrawPinnedCompass();
+  /// Player on touch screens, target, battle or war, and boss.
+  void DrawFrames(Link& connection);
+  /// Sends the skill or emote that was used.
+  void BuildHotbar(Link& connection);
+  void DrawMinimapAndQuests(Link& connection);
   void Announce(const protocol::Quests& quests, ImVec2 corner);
   void DrawUnderMenu(Link& connection, const Terrain& terrain);
   void ShareMark();

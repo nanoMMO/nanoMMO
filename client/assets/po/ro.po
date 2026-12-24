@@ -581,12 +581,12 @@ msgid "Chat (Enter)"
 msgstr "Chat (Enter)"
 
 #: client/ui/chat_window.cc
-msgid "Earlier"
-msgstr "Mai devreme"
-
-#: client/ui/chat_window.cc
 msgid "For game masters"
 msgstr "Pentru maeștrii de joc"
+
+#: client/ui/chat_window.cc
+msgid "Earlier"
+msgstr "Mai devreme"
 
 #: client/ui/chat_window.cc
 msgid "Say something"
