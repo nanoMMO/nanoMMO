@@ -191,7 +191,6 @@ class LoginScreens : public testing::Test {
     Wait();
   }
 
-  // The next request of the screen, which asks at least once in five seconds.
   Built Next() {
     Built asked;
     for (int frame = 0; frame < 400 && !asked; ++frame) {
