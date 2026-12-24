@@ -124,7 +124,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Files | Beside the program | Fonts, translations and models preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
 | A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
-| The music | The licensed track in `client/assets/music`, when present | Left out, as its licence forbids redistribution |
+| The music | Read from `music/` beside the program | The same songs, downloaded from `music/` beside the page as each is picked ([Music](sound.md#music)) |
 | Weather sound effects | Rain, fire, gust and teleport in `client/assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
 | The violin in the town square | Synthesized on a separate thread at startup ([The violin](sound.md#the-violin)) | Silent, as the page has one thread |
 

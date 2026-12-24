@@ -82,6 +82,14 @@ if(ANDROID)
     ${ANDROID_NDK}/sources/android/native_app_glue)
 endif()
 
+if(EMSCRIPTEN)
+  file(GLOB songs CONFIGURE_DEPENDS
+    RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/assets/music assets/music/*.ogg)
+  list(JOIN songs "," songs)
+  set_source_files_properties(sound/audio.cc
+    PROPERTIES COMPILE_DEFINITIONS "NANOMMO_SONGS=\"${songs}\"")
+endif()
+
 file(GLOB content_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/data/*.txtpb)
 add_custom_target(nanommo_client_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
@@ -170,7 +178,8 @@ if(NANOMMO_PACK_CONTENT)
   add_dependencies(nanommo_client nanommo_client_pack)
 endif()
 
-# No music, for the download size. SHELL: stops CMake from deduplicating
+# The page downloads its songs one by one from music/ beside it, since they
+# are larger than the game. SHELL: stops CMake from deduplicating
 # --preload-file. Asyncify lets raylib's blocking wait yield to the browser.
 if(EMSCRIPTEN)
   set_target_properties(nanommo_client PROPERTIES SUFFIX ".html")

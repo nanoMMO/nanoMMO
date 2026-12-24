@@ -42,6 +42,7 @@ address, plays the Meadows, a world the page holds alone.
 | `nanommo_client.html` | The page, with the game's canvas |
 | `nanommo_client.js`, `nanommo_client.wasm` | The game, as JavaScript and WebAssembly |
 | `nanommo_client.data` | The files the game reads, with its content, fonts, translations and figures |
+| `music/` | The songs, which the page downloads one at a time during the game |
 
-The page leaves out the music, for its size, and the weather's sound effects, which are licensed, and
-makes the weather's sounds from numbers.
+The page leaves out the weather's sound effects, which are licensed, and makes the weather's sounds
+from numbers.

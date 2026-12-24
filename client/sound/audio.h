@@ -23,6 +23,12 @@ std::string MusicFolder();
 /// Song paths, sorted by name.
 std::vector<std::string> Songs();
 
+enum class SongFile { kReady, kComing, kMissing };
+
+/// In a browser, downloads the song on the first call. Poll until it isn't
+/// kComing.
+SongFile Fetch(const std::string& song);
+
 std::string SoundsFolder();
 
 /// Resampled to kRate. nullopt if the file is missing. Works without an audio
