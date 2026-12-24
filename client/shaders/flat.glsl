@@ -31,7 +31,7 @@ vec3 FlatGlow(vec3 lamps) {
   float much = StyleLuma(lamps);
   // By night a pool is most of the light there is, and stands out further.
   float dark = 1.0 - smoothstep(0.35, 0.8, StyleLuma(styleLight));
-  float most = mix(0.6, 1.15, dark);
+  float most = mix(0.15, 1.15, dark);
   // A print lets a lamp's own glass burn.
   float hot = Printed() ? 0.45 : 1.0;
   float kept = most * much / (much + 0.4) +
