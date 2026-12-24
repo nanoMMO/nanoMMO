@@ -550,6 +550,7 @@ float SkyLand::Carry(Vector3 at) const {
 
 std::vector<float> SkyLand::Lifts() const {
   std::vector<float> lifts;
+  lifts.reserve(sky_.islands().size());
   for (int k = 0; k < std::ssize(sky_.islands()); ++k) {
     lifts.push_back(Lift(k));
   }

@@ -1346,7 +1346,11 @@ std::optional<float> Terrain::DriftingTop(float x, float z, float from) const {
   if (island < 0) {
     return std::nullopt;
   }
-  const float top = *sky_->Top(x, z) + (*drift_)[island];
+  const std::optional<float> rest = sky_->Top(x, z);
+  if (!rest) {
+    return std::nullopt;
+  }
+  const float top = *rest + (*drift_)[island];
   return top <= from ? std::optional(top) : std::nullopt;
 }
 

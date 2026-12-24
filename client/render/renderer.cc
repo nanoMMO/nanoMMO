@@ -1385,7 +1385,7 @@ void Renderer::Animate(float seconds) {
   if (undergrowth_) {
     undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
   }
-  if (sky_land_) {
+  if (sky_land_ && terrain_) {
     sky_land_->Update(seconds, {shown.wind_x(), shown.wind_z()},
                       {camera_.target.x, camera_.target.z}, Feet());
     terrain_->set_drift(sky_land_->Lifts());
