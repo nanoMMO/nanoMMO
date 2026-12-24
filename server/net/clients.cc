@@ -23,13 +23,13 @@ TokenBucket BucketFor(Limit limit) {
       return {1, std::chrono::seconds(10)};
     case Limit::kItem:
       return {10, std::chrono::milliseconds(100)};
-    // The tick blocks on a MySQL transaction per guild action.
+    // A MySQL transaction per guild action, on the storage thread.
     case Limit::kGuild:
     case Limit::kDuel:
     case Limit::kCraft:
       return {3, std::chrono::seconds(1)};
     case Limit::kReport:
-      // The tick blocks on a MySQL INSERT per report.
+      // A MySQL INSERT per report, on the storage thread.
       return {3, std::chrono::minutes(1)};
   }
   return {1, std::chrono::seconds(1)};

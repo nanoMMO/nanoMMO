@@ -37,7 +37,7 @@ Progress ProgressOf(const Player& player, const Return* back);
 /// leases and passes them to another instance.
 class HeldPlayers {
  public:
-  HeldPlayers(std::string world, Players& players, Tokens& tokens,
+  HeldPlayers(std::string world, PlayerCache& players, Tokens& tokens,
               Copies& copies, Clients& clients, Metrics& metrics);
 
   void Add(uint32_t id, const Player& loaded, std::string lease,
@@ -72,7 +72,7 @@ class HeldPlayers {
   const Return* ReturnOf(uint32_t id) const;
 
   std::string world_;
-  Players& players_;
+  PlayerCache& players_;
   Tokens& tokens_;
   Copies& copies_;
   Clients& clients_;

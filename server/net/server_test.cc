@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <optional>
@@ -305,7 +306,12 @@ class ServerTest : public ::testing::Test {
     alice_ = NewAccount();
     bob_ = NewAccount();
     tokens_ = std::make_unique<nanommo::Tokens>(*redis_);
-    players_ = std::make_unique<nanommo::Players>(*database_, *redis_);
+    players_ = std::make_unique<nanommo::PlayerCache>(*redis_);
+    storage_database_ = nanommo::testing::TestDatabase();
+    storage_redis_ = nanommo::testing::TestRedis(nanommo::RedisTimeouts{});
+    ASSERT_TRUE(storage_database_ && storage_redis_);
+    storage_ = std::make_unique<nanommo::StorageThread>(
+        io_, *storage_database_, *storage_redis_, metrics_);
     guilds_ = std::make_unique<nanommo::Guilds>(*database_, *redis_);
     events_ = std::make_unique<nanommo::Events>(*redis_);
     storyteller_ = std::make_unique<nanommo::Storyteller>(io_, "127.0.0.1");
@@ -425,12 +431,23 @@ class ServerTest : public ::testing::Test {
     RunUntil([] { return false; }, std::chrono::milliseconds(300));
   }
 
+  std::unique_ptr<std::promise<void>> HoldStorage() {
+    auto held = std::make_unique<std::promise<void>>();
+    storage_->Run(
+        [until = held->get_future()](nanommo::Stores&) {
+          until.wait();
+          return true;
+        },
+        [](bool) {});
+    return held;
+  }
+
   nanommo::Server::Services Services(nanommo::Battles* battles = nullptr) {
     return {.metrics = metrics_,
             .tokens = *tokens_,
             .players = *players_,
-            .guilds = *guilds_,
             .events = *events_,
+            .storage = *storage_,
             .storyteller = *storyteller_,
             .battles = battles};
   }
@@ -504,7 +521,7 @@ class ServerTest : public ::testing::Test {
   uint32_t alice_ = 0;
   uint32_t bob_ = 0;
   std::unique_ptr<nanommo::Tokens> tokens_;
-  std::unique_ptr<nanommo::Players> players_;
+  std::unique_ptr<nanommo::PlayerCache> players_;
   std::unique_ptr<nanommo::Guilds> guilds_;
   std::unique_ptr<nanommo::Events> events_;
   std::unique_ptr<nanommo::Storyteller> storyteller_;
@@ -513,6 +530,9 @@ class ServerTest : public ::testing::Test {
   nanommo::Metrics metrics_;
   absl::StatusOr<asio::ssl::context> server_tls_;
   absl::StatusOr<asio::ssl::context> client_tls_;
+  std::unique_ptr<nanommo::Database> storage_database_;
+  std::unique_ptr<nanommo::Redis> storage_redis_;
+  std::unique_ptr<nanommo::StorageThread> storage_;
   std::unique_ptr<nanommo::Server> server_;
   std::vector<std::unique_ptr<TestPlayer>> left_;
 };
@@ -1166,6 +1186,91 @@ TEST_F(ServerTest, AnAccountPlaysOnceAtATime) {
   ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
   TestPlayer later(io_, *client_tls_, server_->port(), Token(alice_));
   EXPECT_TRUE(RunUntil([&] { return later.Sees(alice_); }));
+}
+
+TEST_F(ServerTest, OneOfTwoLoginsAtOnceGetsIn) {
+  const std::unique_ptr<std::promise<void>> storage = HoldStorage();
+  TestPlayer first(io_, *client_tls_, server_->port(), Token(alice_));
+  TestPlayer second(io_, *client_tls_, server_->port(), Token(alice_));
+  Settle();
+  storage->set_value();
+
+  ASSERT_TRUE(RunUntil([&] { return first.closed() || second.closed(); }));
+  EXPECT_NE(first.closed(), second.closed());
+  EXPECT_TRUE(
+      RunUntil([&] { return first.Sees(alice_) || second.Sees(alice_); }));
+  EXPECT_FALSE(RunUntil([&] { return server_->players() != 1; },
+                        std::chrono::milliseconds(1500)));
+}
+
+TEST_F(ServerTest, KeepsWhatAClientSendsDuringItsLogin) {
+  const std::unique_ptr<std::promise<void>> storage = HoldStorage();
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  Settle();
+  nanommo::protocol::Input said;
+  said.set_say("first");
+  nanommo::protocol::Input again;
+  again.set_say("second");
+  alice.SendTogether({said, again});
+  Settle();
+  EXPECT_EQ(server_->players(), 0);
+
+  storage->set_value();
+  ASSERT_TRUE(RunUntil([&] { return alice.heard().size() == 2; }));
+  EXPECT_EQ(alice.heard()[0].text(), "first");
+  EXPECT_EQ(alice.heard()[1].text(), "second");
+}
+
+TEST_F(ServerTest, TheWorldGoesOnWhileMySqlTakesItsTime) {
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
+  const std::unique_ptr<std::promise<void>> storage = HoldStorage();
+  nanommo::protocol::Input found;
+  found.mutable_guild()->set_create("Iron Wolves");
+  alice.Send(found);
+
+  std::set<int64_t> snapshots;
+  RunUntil(
+      [&] {
+        snapshots.insert(alice.world().sent());
+        return false;
+      },
+      std::chrono::seconds(1));
+  EXPECT_GE(snapshots.size(), 10u);
+  EXPECT_EQ(alice.guild()->name(), "");
+
+  storage->set_value();
+  EXPECT_TRUE(RunUntil([&] { return alice.guild()->name() == "Iron Wolves"; }));
+}
+
+TEST_F(ServerTest, AFounderWhoLeavesBeforeMySqlAnswersHasTheGuildLater) {
+  auto alice = std::make_unique<TestPlayer>(io_, *client_tls_, server_->port(),
+                                            Token(alice_));
+  ASSERT_TRUE(RunUntil([&] { return alice->guild().has_value(); }));
+  const std::unique_ptr<std::promise<void>> storage = HoldStorage();
+  nanommo::protocol::Input found;
+  found.mutable_guild()->set_create("Iron Wolves");
+  alice->Send(found);
+  Settle();
+  alice->Leave();
+  ASSERT_TRUE(RunUntil([&] { return server_->players() == 0; }));
+  storage->set_value();
+
+  TestPlayer back(io_, *client_tls_, server_->port(), Token(alice_));
+  EXPECT_TRUE(RunUntil(
+      [&] { return back.guild() && back.guild()->name() == "Iron Wolves"; }));
+}
+
+TEST_F(ServerTest, ALoginDuringAHandoverIsTurnedAwayWithoutItsLease) {
+  const std::unique_ptr<std::promise<void>> storage = HoldStorage();
+  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  Settle();
+  EXPECT_EQ(server_->HandOver("127.0.0.1", 1), 0);
+  storage->set_value();
+
+  EXPECT_TRUE(RunUntil([&] { return alice.closed(); }));
+  EXPECT_EQ(server_->players(), 0);
+  EXPECT_EQ(LeasedTo(alice_), "");
 }
 
 TEST_F(ServerTest, AnInstanceDropsAPlayerWhoseLeaseItsLost) {
@@ -2228,7 +2333,7 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
   EXPECT_EQ(field("killer"), absl::StrCat(alice_));
   EXPECT_EQ(field("victim"), absl::StrCat(bob_));
   EXPECT_EQ(field("guild"), absl::StrCat(guilds_->Of(alice_)->guild));
-  ASSERT_TRUE(players_->Flush().ok());
+  ASSERT_TRUE(nanommo::Players(*database_, *redis_).Flush().ok());
   const auto scored = [&] {
     return alice.guild()->war().kills() == 1 &&
            bob.guild()->war().enemy_kills() == 1;

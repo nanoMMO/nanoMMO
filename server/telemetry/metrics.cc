@@ -21,6 +21,11 @@ prometheus::Histogram::BucketBoundaries MonsterBuckets() {
 }
 
 // Seconds.
+prometheus::Histogram::BucketBoundaries StorageBuckets() {
+  return {0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05,
+          0.1,    0.25,  0.5,    1,     2.5,  5,     10};
+}
+
 prometheus::Histogram::BucketBoundaries StoryBuckets() {
   return {0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 7.5, 10};
 }
@@ -117,6 +122,12 @@ Metrics::Metrics()
                          .Help("Time from asking for a story to its telling")
                          .Register(*registry_)
                          .Add({}, StoryBuckets())),
+      storage_seconds_(prometheus::BuildHistogram()
+                           .Name("nanommo_storage_duration_seconds")
+                           .Help("Time from asking the storage thread for a "
+                                 "login or a MySQL change to its answer")
+                           .Register(*registry_)
+                           .Add({}, StorageBuckets())),
       dropped_(prometheus::BuildCounter()
                    .Name("nanommo_players_dropped_total")
                    .Help("Players let go of without saving them, by why")
@@ -229,6 +240,10 @@ void Metrics::AddStory(const char* result) {
 
 void Metrics::ObserveStory(std::chrono::nanoseconds time) {
   story_seconds_.Observe(std::chrono::duration<double>(time).count());
+}
+
+void Metrics::ObserveStorage(std::chrono::nanoseconds time) {
+  storage_seconds_.Observe(std::chrono::duration<double>(time).count());
 }
 
 void Metrics::AddDropped(const char* why) {

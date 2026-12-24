@@ -13,6 +13,7 @@
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "absl/time/time.h"
 #include "asio/io_context.hpp"
 #include "asio/ip/tcp.hpp"
 #include "asio/ip/udp.hpp"
@@ -37,8 +38,10 @@
 #include "server/storage/chat_log.h"
 #include "server/storage/deliveries.h"
 #include "server/storage/players.h"
+#include "server/storage/storage_thread.h"
 #include "server/telemetry/events.h"
 #include "server/telemetry/metrics.h"
+#include "server/telemetry/tracing.h"
 #include "server/world/battles.h"
 #include "server/world/copies.h"
 #include "server/world/guilds.h"
@@ -50,7 +53,7 @@
 namespace nanommo {
 
 /// A world server. One thread runs the io_context with the sessions, the 20 Hz
-/// tick and the calls to Redis and MySQL.
+/// tick and its saves to Redis. StorageThread has the calls to MySQL.
 ///
 /// ```
 ///  client --Input, TCP--> Inputs::Take(), queued per player
@@ -58,7 +61,7 @@ namespace nanommo {
 ///  Tick()                          v
 ///  +----------------------------------------------------------+
 ///  | ApplyInputs         one queued input per player          |
-///  | GuildService        reads the wars from MySQL, every 5 s |
+///  | GuildService        asks for the wars, every 5 s         |
 ///  | Copies::Step        World::Step() per copy               |
 ///  | RecordEvents        XADD events -------> Redis, recorder |
 ///  | HeldPlayers         HSET player:<id> --> Redis, saver    |
@@ -69,8 +72,8 @@ namespace nanommo {
 ///  +----------------------------------------------------------+
 /// ```
 ///
-/// Stories, Consul and deliveries run on other threads, and post their results
-/// back to the io_context.
+/// Storage, stories, Consul and deliveries run on other threads, and post their
+/// results back to the io_context.
 ///
 /// The server owns the sockets, the logins and the order of the tick. The parts
 /// above own the data of their subject, and reach players through Clients and
@@ -87,10 +90,11 @@ class Server {
   /// All of these outlive the server.
   struct Services {
     Metrics& metrics;
+    /// Over a Redis connection of the io_context thread, for the tick's saves.
     Tokens& tokens;
-    Players& players;
-    Guilds& guilds;
+    PlayerCache& players;
     Events& events;
+    StorageThread& storage;
     Storyteller& storyteller;
     /// Makes the server run Campus Martius in place of a regular world.
     Battles* battles = nullptr;
@@ -147,8 +151,43 @@ class Server {
 
   absl::Status Start(uint16_t port);
   void Accept();
-  /// Returns the player's id, or 0 for a client it turned down.
-  uint32_t HandleHello(Session& session, const std::string& bytes);
+
+  /// A login under way.
+  struct Greeting {
+    std::shared_ptr<Session> session;
+    /// The session's player, 0 until Join().
+    std::shared_ptr<uint32_t> id;
+    protocol::Hello hello;
+    absl::Time arrived;
+    /// Parent span, stored with the token.
+    SpanContext issuer;
+  };
+
+  /// What a login takes from Redis and MySQL.
+  struct Loaded {
+    std::string lease;
+    Player player;
+    absl::StatusOr<Membership> guild;
+  };
+
+  /// Redeems the token, takes the lease and loads the player on the storage
+  /// thread. The session reads nothing more until then.
+  ///
+  /// ```
+  ///  io_context thread                      storage thread
+  ///   Hello --> HandleHello: Pause()
+  ///               |--Redeem(token)--------------->|
+  ///             Admit <---------------------------|  refuses a second login
+  ///               |--Lease, Load, Guilds::Of----->|
+  ///             Join <----------------------------|  Resume()
+  /// ```
+  void HandleHello(Greeting greeting, const std::string& bytes);
+  void Admit(Greeting greeting, const absl::StatusOr<uint32_t>& id);
+  static absl::StatusOr<Loaded> Load(Stores& stores, const std::string& world,
+                                     const std::string& instance, uint32_t id,
+                                     const SpanContext& issuer,
+                                     absl::Time arrived);
+  void Join(const Greeting& greeting, uint32_t id, Loaded loaded);
   void HandleInput(uint32_t id, const protocol::Input& input);
   void Leave(uint32_t id);
   void Receive();
@@ -175,9 +214,11 @@ class Server {
   /// Name of this instance in Consul and in the leases.
   std::string instance_;
   Metrics& metrics_;
-  Tokens& tokens_;
-  Players& players_;
+  PlayerCache& players_;
   Events& events_;
+  StorageThread& storage_;
+  /// Players whose login is under way.
+  std::set<uint32_t> joining_;
   std::map<std::string, uint32_t> udp_tokens_;
   bool handing_over_ = false;
   std::chrono::steady_clock::time_point claimed_;

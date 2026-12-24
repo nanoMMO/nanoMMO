@@ -50,7 +50,7 @@ them the monsters, the storage and the programs that run beside the worlds.
 `Server::Tick` calls them in this order, 20 times a second.
 
 1. The next input of each player is applied to their land.
-2. `GuildService::ReadWars` reads the wars again once five seconds have passed, and `CampusMartius::Step`
+2. `GuildService::ReadWars` asks for the wars again once five seconds have passed, and `CampusMartius::Step`
    opens, starts or closes the battle.
 3. `Copies::Step` moves the lands on, which is where movement, fights and monsters happen. The rules for
    those are in `World` (`server/world/world.h`), which knows neither clients nor storage.
@@ -67,5 +67,6 @@ service it's meant for.
 A new subject gets a class in `server/net/` that takes `Copies` and `Clients` in its constructor. `Server`
 holds it as a member, calls it from `HandleInput` for the messages of its subject, and from `Tick` if it has
 something to do there. The class drops the data of a player when `Server::Leave` tells it that they left. A
-call that waits on another machine goes to another thread and posts its result back, as `Deliveries` does
-(`server/storage/deliveries.h`), since a slow call on the game's thread makes the tick late for all players.
+call to MySQL goes through `StorageThread::Run` (`server/storage/storage_thread.h`), with a function for the
+query and another that gets the answer on the game's thread, where the player may have left in the
+meantime. A slow call on the game's thread would make the tick late for all players.

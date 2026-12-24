@@ -1195,8 +1195,8 @@ and a character is in one guild at most.
   online." The others read "Morgan went offline." when they leave, but for a handover to the next
   instance, where they go on playing (`GuildService::Announce`). These lines go to the guild's channel,
   green under `[Guild]`, in the Guild tab and the Server tab.
-- Each guild action is a MySQL transaction, which the world tick waits for, which limits a player to
-  three at once, then one a second.
+- Each guild action is a MySQL transaction on the storage thread, where logins wait behind it. This
+  limits a player to three at once, then one a second.
 
 ## Parties
 

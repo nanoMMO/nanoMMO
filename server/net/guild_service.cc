@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,18 +26,18 @@ constexpr std::chrono::seconds kReadWarsEvery{5};
 
 }  // namespace
 
-GuildService::GuildService(std::string world, Guilds& guilds, Copies& copies,
-                           Clients& clients)
+GuildService::GuildService(std::string world, StorageThread& storage,
+                           Copies& copies, Clients& clients)
     : world_(std::move(world)),
-      guilds_(guilds),
+      storage_(storage),
       copies_(copies),
       clients_(clients) {}
 
-void GuildService::Load(uint32_t id) {
-  const absl::StatusOr<Membership> membership = guilds_.Of(id);
+void GuildService::Add(uint32_t id,
+                       const absl::StatusOr<Membership>& membership) {
   if (membership.ok()) {
     members_[id] = *membership;
-    copies_.WorldOf(id)->SetGuild(id, membership->guild);
+    SetGuild(id, membership->guild);
     Refresh(membership->guild);
   } else if (!absl::IsNotFound(membership.status())) {
     LOG(ERROR) << "couldn't load player " << id
@@ -59,6 +60,28 @@ const Membership* GuildService::Of(uint32_t id) const {
   return member != members_.end() ? &member->second : nullptr;
 }
 
+void GuildService::SetGuild(uint32_t id, uint32_t guild) {
+  if (World* land = copies_.WorldOf(id); land != nullptr) {
+    land->SetGuild(id, guild);
+  }
+}
+
+template <typename Change, typename Done>
+void GuildService::Run(uint32_t id, Change change, Done done) {
+  storage_.Run(
+      [change = std::move(change)](Stores& stores) {
+        return change(stores.guilds);
+      },
+      [this, actor = Actor{.id = id, .name = copies_.PlayerOf(id).name},
+       done = std::move(done)](const auto& changed) {
+        if (!changed.ok()) {
+          clients_.Refuse(actor.id, changed.status());
+          return;
+        }
+        done(actor, *changed);
+      });
+}
+
 void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
   if (!clients_.Allow(id, Limit::kGuild)) {
     clients_.Refuse(id, Msg("You're doing that too fast."));
@@ -66,36 +89,81 @@ void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
   }
   switch (action.action_case()) {
     case protocol::GuildAction::kCreate:
-      Found(id, action.create());
+      Run(
+          id,
+          [world = world_, id, name = action.create()](Guilds& guilds) {
+            return guilds.Create(world, id, name);
+          },
+          [this](const Actor& actor, const Membership& founded) {
+            Founded(actor, founded);
+          });
       break;
     case protocol::GuildAction::kInvite:
       Ask(id, action.invite());
       break;
     case protocol::GuildAction::kAccept:
-      Join(id);
+      Run(
+          id, [id](Guilds& guilds) { return guilds.Accept(id); },
+          [this](const Actor& actor, const Membership& joined) {
+            Joined(actor, joined);
+          });
       break;
     case protocol::GuildAction::kDecline:
-      if (const absl::Status declined = guilds_.Decline(id); !declined.ok()) {
-        clients_.Refuse(id, declined);
-      }
+      storage_.Run([id](Stores& stores) { return stores.guilds.Decline(id); },
+                   [this, id](const absl::Status& declined) {
+                     if (!declined.ok()) {
+                       clients_.Refuse(id, declined);
+                     }
+                   });
       break;
     case protocol::GuildAction::kLeave:
-      Quit(id);
+      Run(
+          id, [id](Guilds& guilds) { return guilds.Leave(id); },
+          [this](const Actor& actor, const Left& left) { Quit(actor, left); });
       break;
     case protocol::GuildAction::kPromote:
-      SetRank(id, action.promote(), protocol::RANK_OFFICER);
+    case protocol::GuildAction::kDemote: {
+      const bool up = action.has_promote();
+      const uint32_t player = up ? action.promote() : action.demote();
+      const protocol::Rank rank =
+          up ? protocol::RANK_OFFICER : protocol::RANK_MEMBER;
+      Run(
+          id,
+          [id, player, rank](Guilds& guilds) {
+            return guilds.SetRank(id, player, rank);
+          },
+          [this, player, rank](const Actor&, const Changed& changed) {
+            Promoted(player, rank, changed);
+          });
       break;
-    case protocol::GuildAction::kDemote:
-      SetRank(id, action.demote(), protocol::RANK_MEMBER);
-      break;
+    }
     case protocol::GuildAction::kKick:
-      Kick(id, action.kick());
+      Run(
+          id,
+          [id, player = action.kick()](Guilds& guilds) {
+            return guilds.Kick(id, player);
+          },
+          [this, player = action.kick()](const Actor& actor,
+                                         const Changed& kicked) {
+            Kicked(actor, player, kicked);
+          });
       break;
     case protocol::GuildAction::kDisband:
-      Disband(id);
+      Run(
+          id, [id](Guilds& guilds) { return guilds.Disband(id); },
+          [this](const Actor& actor, const Membership& ended) {
+            Disbanded(actor, ended);
+          });
       break;
     case protocol::GuildAction::kWar:
-      AskToWar(id, action.war());
+      Run(
+          id,
+          [world = world_, id, name = action.war()](Guilds& guilds) {
+            return guilds.AskToWar(world, id, name);
+          },
+          [this](const Actor& actor, const War& war) {
+            Challenged(actor, war);
+          });
       break;
     case protocol::GuildAction::kSay:
     case protocol::GuildAction::ACTION_NOT_SET:
@@ -103,16 +171,13 @@ void GuildService::Act(uint32_t id, const protocol::GuildAction& action) {
   }
 }
 
-void GuildService::Found(uint32_t id, const std::string& name) {
-  const absl::StatusOr<Membership> founded = guilds_.Create(world_, id, name);
-  if (!founded.ok()) {
-    clients_.Refuse(id, founded.status());
-    return;
+void GuildService::Founded(const Actor& actor, const Membership& founded) {
+  if (clients_.Has(actor.id)) {
+    members_[actor.id] = founded;
+    SetGuild(actor.id, founded.guild);
+    news_.insert(actor.id);
   }
-  members_[id] = *founded;
-  copies_.WorldOf(id)->SetGuild(id, founded->guild);
-  news_.insert(id);
-  LOG(INFO) << copies_.PlayerOf(id).name << " founded " << founded->name;
+  LOG(INFO) << actor.name << " founded " << founded.name;
 }
 
 void GuildService::Ask(uint32_t id, const std::string& name) {
@@ -122,165 +187,146 @@ void GuildService::Ask(uint32_t id, const std::string& name) {
         id, Msg("Nobody of that name is playing in $0 now.", Name(world_)));
     return;
   }
-  const std::string& asked_name = copies_.PlayerOf(asked).name;
+  const std::string asked_name = copies_.PlayerOf(asked).name;
   if (members_.contains(asked)) {
     clients_.Refuse(id, Msg("$0 is in a guild already.", Name(asked_name)));
     return;
   }
-  const absl::StatusOr<Membership> guild = guilds_.Invite(id, asked);
-  if (!guild.ok()) {
-    clients_.Refuse(id, guild.status());
-    return;
-  }
-  protocol::World question;
-  question.mutable_invite()->set_guild(guild->name);
-  question.mutable_invite()->set_from(copies_.PlayerOf(id).name);
-  clients_.Send(asked, question);
-  clients_.Notify(
-      id, Msg("You asked $0 to join $1.", Name(asked_name), Name(guild->name)));
+  Run(
+      id, [id, asked](Guilds& guilds) { return guilds.Invite(id, asked); },
+      [this, asked, asked_name](const Actor& actor, const Membership& guild) {
+        protocol::World question;
+        question.mutable_invite()->set_guild(guild.name);
+        question.mutable_invite()->set_from(actor.name);
+        clients_.Send(asked, question);
+        clients_.Notify(actor.id, Msg("You asked $0 to join $1.",
+                                      Name(asked_name), Name(guild.name)));
+      });
 }
 
-void GuildService::Join(uint32_t id) {
-  const absl::StatusOr<Membership> joined = guilds_.Accept(id);
-  if (!joined.ok()) {
-    clients_.Refuse(id, joined.status());
-    return;
+void GuildService::Joined(const Actor& actor, const Membership& joined) {
+  if (clients_.Has(actor.id)) {
+    members_[actor.id] = joined;
+    SetGuild(actor.id, joined.guild);
   }
-  members_[id] = *joined;
-  copies_.WorldOf(id)->SetGuild(id, joined->guild);
-  Refresh(joined->guild);
-  Tell(joined->guild, Msg("$0 joined $1.", Name(copies_.PlayerOf(id).name),
-                          Name(joined->name)));
+  Refresh(joined.guild);
+  Tell(joined.guild, Msg("$0 joined $1.", Name(actor.name), Name(joined.name)));
 }
 
-void GuildService::Quit(uint32_t id) {
-  const absl::StatusOr<Left> left = guilds_.Leave(id);
-  if (!left.ok()) {
-    clients_.Refuse(id, left.status());
-    return;
+void GuildService::Quit(const Actor& actor, const Left& left) {
+  if (members_.erase(actor.id) > 0) {
+    SetGuild(actor.id, 0);
+    news_.insert(actor.id);
   }
-  members_.erase(id);
-  copies_.WorldOf(id)->SetGuild(id, 0);
-  news_.insert(id);
-  Refresh(left->guild);
-  const Part who = Name(copies_.PlayerOf(id).name);
-  const Part guild = Name(left->name);
-  if (left->successor != 0) {
-    if (const auto next = members_.find(left->successor);
+  Refresh(left.guild);
+  const Part who = Name(actor.name);
+  const Part guild = Name(left.name);
+  if (left.successor != 0) {
+    if (const auto next = members_.find(left.successor);
         next != members_.end()) {
       next->second.rank = protocol::RANK_LEADER;
-      news_.insert(left->successor);
+      news_.insert(left.successor);
     }
     // Translators: $2 is who leads the guild after them.
-    Tell(left->guild, Msg("$0 left $1. $2 leads it now.", who, guild,
-                          Name(left->successor_name)));
+    Tell(left.guild, Msg("$0 left $1. $2 leads it now.", who, guild,
+                         Name(left.successor_name)));
   } else {
-    Tell(left->guild, Msg("$0 left $1.", who, guild));
+    Tell(left.guild, Msg("$0 left $1.", who, guild));
   }
-  clients_.Notify(
-      id, left->ended ? Msg("You were the last in $0, so it's no more.", guild)
+  clients_.Notify(actor.id,
+                  left.ended
+                      ? Msg("You were the last in $0, so it's no more.", guild)
                       : Msg("You left $0.", guild));
 }
 
-void GuildService::SetRank(uint32_t id, uint32_t player, protocol::Rank rank) {
-  const absl::StatusOr<Changed> changed = guilds_.SetRank(id, player, rank);
-  if (!changed.ok()) {
-    clients_.Refuse(id, changed.status());
-    return;
-  }
+void GuildService::Promoted(uint32_t player, protocol::Rank rank,
+                            const Changed& changed) {
   if (const auto member = members_.find(player); member != members_.end()) {
     member->second.rank = rank;
   }
-  Refresh(changed->guild);
-  const Part who = Name(changed->player_name);
-  Tell(changed->guild, rank == protocol::RANK_OFFICER
-                           ? Msg("$0 is an officer now.", who)
-                           : Msg("$0 is a member now.", who));
+  Refresh(changed.guild);
+  const Part who = Name(changed.player_name);
+  Tell(changed.guild, rank == protocol::RANK_OFFICER
+                          ? Msg("$0 is an officer now.", who)
+                          : Msg("$0 is a member now.", who));
 }
 
-void GuildService::Kick(uint32_t id, uint32_t player) {
-  const absl::StatusOr<Changed> kicked = guilds_.Kick(id, player);
-  if (!kicked.ok()) {
-    clients_.Refuse(id, kicked.status());
-    return;
-  }
+void GuildService::Kicked(const Actor& actor, uint32_t player,
+                          const Changed& kicked) {
   if (members_.erase(player) > 0) {
-    copies_.WorldOf(player)->SetGuild(player, 0);
+    SetGuild(player, 0);
     news_.insert(player);
     clients_.Notify(player,
-                    Msg("You were removed from $0.", Name(kicked->guild_name)));
+                    Msg("You were removed from $0.", Name(kicked.guild_name)));
   }
-  Refresh(kicked->guild);
-  Tell(kicked->guild,
-       Msg("$0 removed $1 from $2.", Name(copies_.PlayerOf(id).name),
-           Name(kicked->player_name), Name(kicked->guild_name)));
+  Refresh(kicked.guild);
+  Tell(kicked.guild, Msg("$0 removed $1 from $2.", Name(actor.name),
+                         Name(kicked.player_name), Name(kicked.guild_name)));
 }
 
-void GuildService::Disband(uint32_t id) {
-  const absl::StatusOr<Membership> ended = guilds_.Disband(id);
-  if (!ended.ok()) {
-    clients_.Refuse(id, ended.status());
-    return;
-  }
-  Tell(ended->guild, Msg("$0 disbanded $1.", Name(copies_.PlayerOf(id).name),
-                         Name(ended->name)));
+void GuildService::Disbanded(const Actor& actor, const Membership& ended) {
+  Tell(ended.guild,
+       Msg("$0 disbanded $1.", Name(actor.name), Name(ended.name)));
   std::erase_if(members_, [&](const auto& member) {
-    if (member.second.guild != ended->guild) {
+    if (member.second.guild != ended.guild) {
       return false;
     }
-    copies_.WorldOf(member.first)->SetGuild(member.first, 0);
+    SetGuild(member.first, 0);
     news_.insert(member.first);
     return true;
   });
 }
 
-void GuildService::AskToWar(uint32_t id, const std::string& name) {
-  const absl::StatusOr<War> war = guilds_.AskToWar(world_, id, name);
-  if (!war.ok()) {
-    clients_.Refuse(id, war.status());
-    return;
-  }
-  if (war->id == 0) {
+void GuildService::Challenged(const Actor& actor, const War& war) {
+  if (war.id == 0) {
     // Translators: /war is the chat's command, which stays as it is, and $0
     // the guild that asks.
-    Tell(war->challenged,
+    Tell(war.challenged,
          Msg("$0 asks $1 to war. Your leader types /war $0 to say yes.",
-             Name(war->challenger_name), Name(war->challenged_name)),
+             Name(war.challenger_name), Name(war.challenged_name)),
          protocol::CHANNEL_GUILD);
-    clients_.Notify(id,
-                    Msg("You asked $0 to war.", Name(war->challenged_name)));
+    clients_.Notify(actor.id,
+                    Msg("You asked $0 to war.", Name(war.challenged_name)));
     return;
   }
-  LOG(INFO) << war->challenger_name << " and " << war->challenged_name
+  LOG(INFO) << war.challenger_name << " and " << war.challenged_name
             << " went to war";
-  wars_.push_back(*war);
+  wars_.push_back(war);
   copies_.SetWars(wars_);
   const uint64_t minutes = Guilds::kWarLength.count();
   const Sentence news =
       MsgN("$0 and $1 are at war, for $2 minute.",
            "$0 and $1 are at war, for $2 minutes.", minutes,
-           Name(war->challenger_name), Name(war->challenged_name), minutes);
-  for (const uint32_t guild : {war->challenger, war->challenged}) {
+           Name(war.challenger_name), Name(war.challenged_name), minutes);
+  for (const uint32_t guild : {war.challenger, war.challenged}) {
     Tell(guild, news, protocol::CHANNEL_GUILD);
     Refresh(guild);
   }
 }
 
 void GuildService::ReadWars() {
-  ZoneScoped;
   const auto now = std::chrono::steady_clock::now();
-  if (now - wars_read_ < kReadWarsEvery) {
+  if (reading_wars_ || now - wars_read_ < kReadWarsEvery) {
     return;
   }
   wars_read_ = now;
-  absl::StatusOr<std::vector<War>> read = guilds_.Wars(world_);
-  if (!read.ok()) {
-    LOG(ERROR) << "couldn't read the wars: " << read.status();
-    return;
-  }
+  reading_wars_ = true;
+  storage_.Run(
+      [world = world_](Stores& stores) { return stores.guilds.Wars(world); },
+      [this](absl::StatusOr<std::vector<War>> read) {
+        reading_wars_ = false;
+        if (!read.ok()) {
+          LOG(ERROR) << "couldn't read the wars: " << read.status();
+          return;
+        }
+        TakeWars(*std::move(read));
+      });
+}
+
+void GuildService::TakeWars(std::vector<War> read) {
   // Wars no longer in MySQL have ended.
   for (const War& war : wars_) {
-    if (std::ranges::find(*read, war.id, &War::id) != read->end()) {
+    if (std::ranges::find(read, war.id, &War::id) != read.end()) {
       continue;
     }
     const Sentence news =
@@ -291,7 +337,7 @@ void GuildService::ReadWars() {
       Refresh(guild);
     }
   }
-  for (const War& war : *read) {
+  for (const War& war : read) {
     const auto before = std::ranges::find(wars_, war.id, &War::id);
     if (before == wars_.end() ||
         before->challenger_kills != war.challenger_kills ||
@@ -300,7 +346,7 @@ void GuildService::ReadWars() {
       Refresh(war.challenged);
     }
   }
-  wars_ = *std::move(read);
+  wars_ = std::move(read);
   copies_.SetWars(wars_);
 }
 
@@ -369,46 +415,6 @@ void GuildService::Send(uint32_t guild, const protocol::World& message) {
   }
 }
 
-void GuildService::SendNews() {
-  ZoneScoped;
-  // Reads each guild's roster at most once per call.
-  std::map<uint32_t, std::vector<protocol::GuildMember>> rosters;
-  for (const uint32_t id : news_) {
-    // Roster reads MySQL, so skip those who left.
-    if (!clients_.Has(id)) {
-      continue;
-    }
-    // An empty Guild tells the client that the player has none.
-    protocol::World news;
-    protocol::Guild* guild = news.mutable_guild();
-    if (const auto member = members_.find(id); member != members_.end()) {
-      guild->set_name(member->second.name);
-      guild->set_rank(member->second.rank);
-      auto roster = rosters.find(member->second.guild);
-      if (roster == rosters.end()) {
-        roster =
-            rosters.emplace(member->second.guild, Roster(member->second.guild))
-                .first;
-      }
-      guild->mutable_members()->Add(roster->second.begin(),
-                                    roster->second.end());
-      if (const War* war = WarOf(member->second.guild); war != nullptr) {
-        const bool challenger = war->challenger == member->second.guild;
-        protocol::GuildWar* shown = guild->mutable_war();
-        shown->set_enemy(challenger ? war->challenged_name
-                                    : war->challenger_name);
-        shown->set_kills(challenger ? war->challenger_kills
-                                    : war->challenged_kills);
-        shown->set_enemy_kills(challenger ? war->challenged_kills
-                                          : war->challenger_kills);
-        shown->set_left(static_cast<uint32_t>(war->left.count()));
-      }
-    }
-    clients_.Send(id, news);
-  }
-  news_.clear();
-}
-
 void GuildService::TellKills(const std::vector<WarKill>& kills) {
   for (const WarKill& kill : kills) {
     const Sentence news =
@@ -426,22 +432,84 @@ void GuildService::TellKills(const std::vector<WarKill>& kills) {
   }
 }
 
-std::vector<protocol::GuildMember> GuildService::Roster(uint32_t guild) {
-  absl::StatusOr<std::vector<protocol::GuildMember>> roster =
-      guilds_.Roster(guild);
-  if (!roster.ok()) {
-    LOG(ERROR) << "couldn't read guild " << guild
-               << "'s roster: " << roster.status();
-    return {};
+void GuildService::SendNews() {
+  ZoneScoped;
+  // The players who change meanwhile wait for the next read.
+  if (news_.empty() || reading_rosters_) {
+    return;
   }
-  for (protocol::GuildMember& member : *roster) {
-    if (World* land = copies_.WorldOf(member.id()); land != nullptr) {
-      member.set_online(true);
-      member.set_level(static_cast<uint32_t>(
-          LevelFor(land->players().at(member.id()).experience).number));
+  std::set<uint32_t> guilds;
+  std::vector<uint32_t> readers;
+  for (const uint32_t id : std::exchange(news_, {})) {
+    if (const Membership* member = Of(id); member != nullptr) {
+      guilds.insert(member->guild);
+      readers.push_back(id);
+    } else {
+      Show(id, {});
     }
   }
-  return *std::move(roster);
+  if (guilds.empty()) {
+    return;
+  }
+  reading_rosters_ = true;
+  storage_.Run(
+      [guilds = std::move(guilds)](Stores& stores) {
+        Rosters rosters;
+        for (const uint32_t guild : guilds) {
+          absl::StatusOr<std::vector<protocol::GuildMember>> roster =
+              stores.guilds.Roster(guild);
+          if (!roster.ok()) {
+            LOG(ERROR) << "couldn't read guild " << guild
+                       << "'s roster: " << roster.status();
+          }
+          rosters[guild] = roster.ok() ? *std::move(roster)
+                                       : std::vector<protocol::GuildMember>();
+        }
+        return rosters;
+      },
+      [this, readers = std::move(readers)](Rosters rosters) {
+        reading_rosters_ = false;
+        for (auto& [guild, roster] : rosters) {
+          for (protocol::GuildMember& member : roster) {
+            if (copies_.Of(member.id()) != nullptr) {
+              member.set_online(true);
+              member.set_level(static_cast<uint32_t>(
+                  LevelFor(copies_.PlayerOf(member.id()).experience).number));
+            }
+          }
+        }
+        for (const uint32_t id : readers) {
+          Show(id, rosters);
+        }
+      });
+}
+
+void GuildService::Show(uint32_t id, const Rosters& rosters) {
+  protocol::World news;
+  protocol::Guild* guild = news.mutable_guild();
+  if (const Membership* member = Of(id); member != nullptr) {
+    const auto roster = rosters.find(member->guild);
+    if (roster == rosters.end()) {
+      // They changed guilds during the read.
+      news_.insert(id);
+      return;
+    }
+    guild->set_name(member->name);
+    guild->set_rank(member->rank);
+    guild->mutable_members()->Add(roster->second.begin(), roster->second.end());
+    if (const War* war = WarOf(member->guild); war != nullptr) {
+      const bool challenger = war->challenger == member->guild;
+      protocol::GuildWar* shown = guild->mutable_war();
+      shown->set_enemy(challenger ? war->challenged_name
+                                  : war->challenger_name);
+      shown->set_kills(challenger ? war->challenger_kills
+                                  : war->challenged_kills);
+      shown->set_enemy_kills(challenger ? war->challenged_kills
+                                        : war->challenger_kills);
+      shown->set_left(static_cast<uint32_t>(war->left.count()));
+    }
+  }
+  clients_.Send(id, news);
 }
 
 }  // namespace nanommo

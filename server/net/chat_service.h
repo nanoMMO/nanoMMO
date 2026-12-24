@@ -11,7 +11,7 @@
 #include "server/net/clients.h"
 #include "server/net/guild_service.h"
 #include "server/storage/chat_log.h"
-#include "server/storage/players.h"
+#include "server/storage/storage_thread.h"
 #include "server/telemetry/metrics.h"
 #include "server/world/copies.h"
 
@@ -21,8 +21,9 @@ namespace nanommo {
 class ChatService {
  public:
   /// Without a log, whispers to players who are offline are refused.
-  ChatService(std::string world, ChatLog* log, Players& players, Copies& copies,
-              Clients& clients, GuildService& guilds, Metrics& metrics);
+  ChatService(std::string world, ChatLog* log, StorageThread& storage,
+              Copies& copies, Clients& clients, GuildService& guilds,
+              Metrics& metrics);
 
   void Act(uint32_t id, const protocol::Input& input);
 
@@ -55,13 +56,17 @@ class ChatService {
 
   bool Muted(uint32_t id);
 
+  /// Looks the name up first, since MySQL has its spelling.
   void SendOffline(uint32_t id, const std::string& name, protocol::Chat line);
+  void Deliver(uint32_t id, uint32_t heard, protocol::Chat line);
+  void KeepWhisper(uint32_t id, const std::string& to, protocol::Chat line);
+  void RefuseUnknown(uint32_t id);
 
   void SendNearby(uint32_t id, const protocol::World& told);
 
   std::string world_;
   ChatLog* log_;
-  Players& players_;
+  StorageThread& storage_;
   Copies& copies_;
   Clients& clients_;
   GuildService& guilds_;

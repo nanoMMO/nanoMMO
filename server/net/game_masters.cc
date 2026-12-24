@@ -15,11 +15,12 @@
 
 namespace nanommo {
 
-GameMasters::GameMasters(std::string world, Battles* caller, Players& players,
-                         Copies& copies, Clients& clients, ChatService& chat)
+GameMasters::GameMasters(std::string world, Battles* caller,
+                         StorageThread& storage, Copies& copies,
+                         Clients& clients, ChatService& chat)
     : world_(std::move(world)),
       caller_(caller),
-      players_(players),
+      storage_(storage),
       copies_(copies),
       clients_(clients),
       chat_(chat) {}
@@ -238,19 +239,26 @@ void GameMasters::Mute(uint32_t id, const protocol::Mute& mute) {
 }
 
 void GameMasters::Ban(uint32_t id, const std::string& name, bool banned) {
-  if (const absl::Status done = players_.Ban(world_, name, banned);
-      !done.ok()) {
-    clients_.Refuse(id, done);
-    return;
-  }
-  clients_.Notify(id, banned ? Msg("You've banned $0.", Name(name))
-                             : Msg("You've lifted the ban on $0.", Name(name)));
-  LOG(INFO) << copies_.PlayerOf(id).name
-            << (banned ? " banned " : " lifted the ban on ") << name;
-  if (const uint32_t player = copies_.PlayerNamed(name);
-      banned && player != 0) {
-    clients_.Close(player);
-  }
+  storage_.Run(
+      [world = world_, name, banned](Stores& stores) {
+        return stores.players.Ban(world, name, banned);
+      },
+      [this, id, name, banned,
+       master = copies_.PlayerOf(id).name](const absl::Status& done) {
+        if (!done.ok()) {
+          clients_.Refuse(id, done);
+          return;
+        }
+        clients_.Notify(
+            id, banned ? Msg("You've banned $0.", Name(name))
+                       : Msg("You've lifted the ban on $0.", Name(name)));
+        LOG(INFO) << master << (banned ? " banned " : " lifted the ban on ")
+                  << name;
+        if (const uint32_t player = copies_.PlayerNamed(name);
+            banned && player != 0) {
+          clients_.Close(player);
+        }
+      });
 }
 
 void GameMasters::Report(uint32_t id, const protocol::Report& report) {
@@ -263,16 +271,21 @@ void GameMasters::Report(uint32_t id, const protocol::Report& report) {
     clients_.Refuse(id, Msg("A report needs a name, then what they did."));
     return;
   }
-  if (const absl::Status kept =
-          players_.Report(world_, id, report.name(), *reason);
-      !kept.ok()) {
-    clients_.Refuse(id, kept);
-    return;
-  }
-  clients_.Notify(
-      id, Msg("You've reported $0 to the game masters.", Name(report.name())));
-  LOG(INFO) << copies_.PlayerOf(id).name << " reported " << report.name()
-            << ": " << *reason;
+  storage_.Run(
+      [world = world_, id, name = report.name(),
+       reason = *reason](Stores& stores) {
+        return stores.players.Report(world, id, name, reason);
+      },
+      [this, id, name = report.name(), reason = *reason,
+       reporter = copies_.PlayerOf(id).name](const absl::Status& kept) {
+        if (!kept.ok()) {
+          clients_.Refuse(id, kept);
+          return;
+        }
+        clients_.Notify(
+            id, Msg("You've reported $0 to the game masters.", Name(name)));
+        LOG(INFO) << reporter << " reported " << name << ": " << reason;
+      });
 }
 
 }  // namespace nanommo
