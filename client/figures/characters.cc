@@ -991,8 +991,8 @@ void Characters::PoseBody(const Character& character,
     const Pose rest = PoseFor(character, protocol::MOTION_IDLE, figure.to_time);
     Model seated = character.model;
     Blend(*rest.clip, rest.frame, *rest.clip, rest.frame, 1.0f, seated);
-    Apply(BendAt(ride_, 0.0f), character.joints, 1.0f / character.scale,
-          seated);
+    Apply(Partly(BendAt(ride_, 0.0f), figure.seated), character.joints,
+          1.0f / character.scale, seated);
     return;
   }
   if (const float afloat = Afloat(figure);

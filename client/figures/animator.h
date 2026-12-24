@@ -168,6 +168,8 @@ struct Figure {
   float lean_yaw = 0.0f;
   float slope = 0.0f;
   bool riding = false;
+  /// From 0 to 1, how far a rider is from standing to the saddle.
+  float seated = 1.0f;
   /// Meters from the surface of the water or lava down to the soles. 0 if dry.
   float depth = 0.0f;
   /// Meters, protocol::Player::height_cm() interpolated. 0 on foot and at the

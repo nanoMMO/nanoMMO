@@ -108,6 +108,19 @@ constexpr float kGathering = 0.35f;
 constexpr float kForming = 1.1f;
 // Meters from the camera's target.
 constexpr float kNearBy = 40.0f;
+
+// Seconds. A rider gets on once enough of the mount has formed.
+constexpr float kMountForming = 0.9f;
+constexpr float kGettingOnFrom = 0.3f;
+constexpr float kGettingOn = 0.4f;
+constexpr float kGettingOff = 0.35f;
+// Seconds. A mount has formed by then.
+constexpr float kMounted = 2.0f * (kGathering + kMountForming);
+// Meters. Radius and height of a mount's petals, and how far a rider rises over
+// the way to the saddle.
+constexpr float kMountWide = 0.6f;
+constexpr float kMountTall = 1.5f;
+constexpr float kSwingOver = 0.25f;
 // Minimum Loading::clear() before arrival particles show.
 constexpr float kSeen = 0.3f;
 // Fraction of the body's particles for a detached limb.
@@ -444,6 +457,8 @@ float HeightOf(const Figure& figure) {
   return figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
 }
 
+float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
+
 // Color of the arrival and leaving particles.
 Color ThemeOf(const Figure& figure) {
   return figure.monster || figure.npc ? figure.color
@@ -516,6 +531,7 @@ void Renderer::Reload(const Content& content) {
   limbs_.Forget();
   pet_looks_.clear();
   mount_looks_.clear();
+  saddled_.clear();
   world_ = content.world;
   clockwork_ = content.automatons;
   rig_ = content.rig;
@@ -820,6 +836,7 @@ void Renderer::Empty() {
   figures_.clear();
   leaving_.clear();
   arriving_.clear();
+  saddled_.clear();
   swallowed_.clear();
   knots_->Clear();
   new_land_ = true;
@@ -911,6 +928,7 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   for (Figure& figure : figures) {
     Ride(figure);
   }
+  Dismount();
   figures_ = std::move(figures);
 }
 
@@ -928,32 +946,111 @@ void Renderer::Float(const Terrain& terrain,
   }
 }
 
+uint32_t Renderer::MountOf(const Figure& rider) const {
+  if (rider.to == protocol::MOTION_DEAD) {
+    return 0;
+  }
+  const auto worn = std::ranges::find_if(rider.wearing, [this](uint32_t item) {
+    return mount_looks_.contains(item);
+  });
+  return worn == rider.wearing.end() ? 0 : *worn;
+}
+
 void Renderer::Ride(Figure& rider) {
-  for (const uint32_t item : rider.wearing) {
-    const auto mount = mount_looks_.find(item);
-    if (mount == mount_looks_.end() || rider.to == protocol::MOTION_DEAD) {
-      continue;
+  const uint64_t who = Who(rider);
+  const uint32_t item = MountOf(rider);
+  auto saddled = saddled_.find(who);
+  if (item == 0) {
+    if (saddled == saddled_.end()) {
+      return;
     }
-    // In the saddle until the mount is gone.
-    rider.afloat = 0.0f;
-    rider.position.y += std::max(rider.depth - kMountSwims, 0.0f);
-    rider.slope =
-        std::lerp(rider.slope, kNoseUp,
-                  std::clamp(1.6f * rider.depth / kMountSwims, 0.0f, 1.0f));
-    mounts_.emplace_back(item, rider);
-    const Torso back = mount->second->TorsoOf(rider);
-    const bool winged = mount->second->winged();
-    const float barrel = winged ? kWingedBarrel : kBarrel;
-    const float below = winged ? kWingedBelow : kBarrelBelow;
-    const Vector3 lower{0.0f, kBarrel - below - barrel, 0.0f};
-    saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, barrel};
-    const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
-    rider.riding = true;
-    const Vector3 hips = characters_->TorsoOf(rider).hips;
-    rider.position = rider.position + seat - hips;
-    rider.position.y += kSaddle;
+    Saddled& last = saddled->second;
+    const float off = (clock_ - last.left.value_or(clock_)) / kGettingOff;
+    if (off < 1.0f && rider.to != protocol::MOTION_DEAD) {
+      Figure under = last.mount;
+      under.position = rider.position;
+      under.yaw = rider.yaw;
+      Seat(rider, last.item, under, 1.0f - Eased(off));
+    }
     return;
   }
+  if (saddled == saddled_.end() || saddled->second.item != item ||
+      saddled->second.left) {
+    // Riders who come into view are in the saddle already.
+    const bool known = std::ranges::contains(figures_, who, Who);
+    saddled = saddled_
+                  .insert_or_assign(
+                      who, Saddled{.item = item,
+                                   .since = known ? clock_ : clock_ - kMounted})
+                  .first;
+    if (known && Vector3Distance(rider.position, camera_.target) < kNearBy) {
+      weather_->Gather(rider.position, kMountWide, kMountTall, ThemeOf(rider));
+    }
+  }
+  Saddled& own = saddled->second;
+  own.seen = true;
+  const float formed = clock_ - own.since - kGathering;
+  if (formed <= 0.0f) {
+    return;
+  }
+  // In the saddle until the mount is gone.
+  rider.afloat = 0.0f;
+  rider.position.y += std::max(rider.depth - kMountSwims, 0.0f);
+  rider.slope =
+      std::lerp(rider.slope, kNoseUp,
+                std::clamp(1.6f * rider.depth / kMountSwims, 0.0f, 1.0f));
+  own.mount = rider;
+  own.mount.dissolve =
+      std::max(rider.dissolve, 1.0f - std::min(formed / kMountForming, 1.0f));
+  mounts_.emplace_back(item, own.mount);
+  if (formed > kGettingOnFrom) {
+    Seat(rider, item, own.mount,
+         Eased(std::min((formed - kGettingOnFrom) / kGettingOn, 1.0f)));
+  }
+}
+
+void Renderer::Seat(Figure& rider, uint32_t item, const Figure& mount,
+                    float seated) {
+  const Characters& looks = *mount_looks_.at(item);
+  const Torso back = looks.TorsoOf(mount);
+  if (seated >= 1.0f) {
+    const float barrel = looks.winged() ? kWingedBarrel : kBarrel;
+    const float below = looks.winged() ? kWingedBelow : kBarrelBelow;
+    const Vector3 lower{0.0f, kBarrel - below - barrel, 0.0f};
+    saddles_[Who(rider)] = {back.hips + lower, back.neck + lower, barrel};
+  }
+  const Vector3 seat = Vector3Lerp(back.hips, back.neck, 0.45f);
+  rider.riding = true;
+  rider.seated = seated;
+  const Vector3 hips = characters_->TorsoOf(rider).hips;
+  const Vector3 up{0.0f, kSaddle, 0.0f};
+  rider.position = rider.position + Vector3Scale(seat - hips + up, seated);
+  // Over its back.
+  rider.position.y += kSwingOver * std::sin(PI * seated);
+}
+
+void Renderer::Dismount() {
+  for (auto& [who, last] : saddled_) {
+    if (!last.seen && !last.left) {
+      last.left = clock_;
+      if (last.mount.dissolve <= 0.0f) {
+        weather_->Scatter(last.mount.position, kMountWide, kMountTall,
+                          ThemeOf(last.mount));
+      }
+    }
+    if (last.left) {
+      Figure mount = last.mount;
+      mount.dissolve += (clock_ - *last.left) / Animator::kCrumble;
+      if (mount.dissolve < 1.0f) {
+        mounts_.emplace_back(last.item, mount);
+      }
+    }
+    last.seen = false;
+  }
+  std::erase_if(saddled_, [this](const auto& entry) {
+    const std::optional<float>& left = entry.second.left;
+    return left && clock_ - *left > Animator::kCrumble;
+  });
 }
 
 void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {

@@ -245,6 +245,10 @@ class Renderer {
   const Work& work() const { return work_; }
 
   const std::vector<Figure>& figures() const { return figures_; }
+  /// By item. Those whose rider is off stay until they have crumbled.
+  const std::vector<std::pair<uint32_t, Figure>>& mounts() const {
+    return mounts_;
+  }
   /// Offset of a floating island on the move, for a body at `at` in the game's
   /// terrain, where the islands are at rest. figures() have theirs.
   float LiftAt(Vector3 at) const;
@@ -373,6 +377,12 @@ class Renderer {
   /// Moves swimmers up and down with the waves.
   void Float(const Terrain& terrain, std::vector<Figure>& figures) const;
   void Ride(Figure& rider);
+  /// The mount that a rider wears, or 0.
+  uint32_t MountOf(const Figure& rider) const;
+  /// Puts the rider `seated` of the way into the saddle.
+  void Seat(Figure& rider, uint32_t item, const Figure& mount, float seated);
+  /// Leaves the mounts to the petals whose riders got off or are gone.
+  void Dismount();
   void Scatter(const Figure& figure);
   /// False if no knot is close enough.
   bool Swallow(const Figure& figure);
@@ -567,6 +577,27 @@ class Renderer {
   std::unique_ptr<DropModels> drop_models_;
   std::map<uint32_t, std::unique_ptr<Characters>> mount_looks_;
   std::vector<std::pair<uint32_t, Figure>> mounts_;
+  /// ```
+  ///  clock_   since       + kGathering       + kMountForming
+  ///  petals   |-- gather --|
+  ///  mount                 |------ forms ------|
+  ///  rider                      |- gets on -|
+  ///
+  ///  clock_   left          + kCrumble
+  ///  petals   |-- scatter ---|
+  ///  mount    |-- crumbles --|
+  ///  rider    |- gets off -|
+  /// ```
+  struct Saddled {
+    uint32_t item = 0;
+    float since = 0.0f;
+    std::optional<float> left;
+    /// As last drawn.
+    Figure mount;
+    bool seen = true;
+  };
+  /// Keyed by Who() of the rider.
+  std::map<uint64_t, Saddled> saddled_;
   std::vector<Contact> contacts_;
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
