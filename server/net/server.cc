@@ -388,7 +388,7 @@ int Server::HandOver(const std::string& host, uint16_t port) {
   const Sentence off =
       Msg("The duel's off, as the world moves to its next instance.");
   for (const uint32_t id : everyone) {
-    if (const uint32_t other = copies_.WorldOf(id)->CallOffDuel(id);
+    if (const uint32_t other = copies_.WorldOf(id)->dueling().CallOff(id);
         other != 0) {
       clients_.Notify(id, off);
       clients_.Notify(other, off);

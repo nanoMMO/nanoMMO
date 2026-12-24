@@ -12,8 +12,8 @@ target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 
 # World simulation, without database or network code. The offline client runs it too.
 add_library(nanommo_world
-  world/world.cc world/world_campus.cc world/world_combat.cc world/world_crafting.cc world/world_duels.cc world/world_items.cc
-  world/world_masters.cc world/world_monsters.cc world/world_movement.cc world/world_npcs.cc world/world_trades.cc
+  world/world.cc world/world_combat.cc world/world_masters.cc world/world_monsters.cc world/world_movement.cc
+  world/units.cc world/scene.cc world/trading.cc world/dueling.cc world/guild_wars.cc world/bags.cc world/professions.cc world/townsfolk.cc world/quests.cc world/battlefield.cc
   world/drops.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/strolls.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc net/drop_news.cc
   world/weather.cc world/field.cc world/blights.cc
 )

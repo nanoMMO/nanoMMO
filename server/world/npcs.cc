@@ -63,7 +63,7 @@ void SetBlights(World& land, int index, const Content& content) {
         {.middle = {.x = monster.home_x.metres(), .z = monster.home_z.metres()},
          .reach = spawns});
   }
-  for (const auto& [id, npc] : land.npcs()) {
+  for (const auto& [id, npc] : land.townsfolk().all()) {
     clear.push_back({.middle = {.x = npc.x.metres(), .z = npc.z.metres()},
                      .reach = spawns});
   }

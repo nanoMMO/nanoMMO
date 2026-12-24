@@ -55,7 +55,7 @@ TEST(Wars, MembersOfGuildsAtWarHitEachOther) {
 
   world.Pick(1, 0, 2);
   EXPECT_EQ(world.players().at(1).target_player, 0u);
-  world.SetWars({War()});
+  world.wars().Set({War()});
   EXPECT_TRUE(world.Hostile(1, 2));
   EXPECT_TRUE(world.Hostile(2, 1));
 
@@ -68,7 +68,7 @@ TEST(Wars, MembersOfGuildsAtWarHitEachOther) {
   EXPECT_EQ(world.players().at(1).health, 100 - 15);
   EXPECT_EQ(world.players().at(2).health, 100 - 15);
 
-  world.SetWars({});
+  world.wars().Set({});
   EXPECT_FALSE(world.Hostile(1, 2));
   world.Pick(1, 0, 2);
   world.Pick(2, 0, 1);
@@ -84,7 +84,7 @@ TEST(Wars, NobodyElseCanHurtAPlayer) {
   world.Join(2, {.name = "bob", .guild = 2, .x = 1.0f});
   world.Join(3, {.name = "carol", .guild = 1, .x = -1.0f});
   world.Join(4, {.name = "dave", .guild = 3, .z = 1.0f, .skills = {1}});
-  world.SetWars({War()});
+  world.wars().Set({War()});
 
   world.Pick(3, 0, 1);
   world.Pick(4, 0, 1);
@@ -106,7 +106,7 @@ TEST(Wars, AnEnemysBlowKillsAndCountsForTheirSide) {
   nanommo::World world(1, nanommo::Terrain(), Swords());
   world.Join(1, {.name = "alice", .guild = 1});
   world.Join(2, {.name = "bob", .guild = 2, .x = 1.0f, .health = 10});
-  world.SetWars({War()});
+  world.wars().Set({War()});
   world.TakeEvents();
 
   world.Pick(1, 0, 2);
@@ -123,13 +123,13 @@ TEST(Wars, AnEnemysBlowKillsAndCountsForTheirSide) {
   }
   EXPECT_EQ(deaths, 1);
 
-  const std::vector<nanommo::WarKill> kills = world.TakeWarKills();
+  const std::vector<nanommo::WarKill> kills = world.wars().TakeKills();
   ASSERT_EQ(kills.size(), 1u);
   EXPECT_EQ(kills[0].war, 7u);
   EXPECT_EQ(kills[0].killer, 1u);
   EXPECT_EQ(kills[0].victim, 2u);
   EXPECT_EQ(kills[0].guild, 1u);
-  EXPECT_TRUE(world.TakeWarKills().empty());
+  EXPECT_TRUE(world.wars().TakeKills().empty());
   EXPECT_EQ(world.players().at(1).experience, 0u);
   EXPECT_TRUE(world.players().at(1).inventory.items().bag().empty());
 
@@ -144,25 +144,25 @@ TEST(Wars, ADuellistAnEnemyKillsLosesTheDuel) {
   world.Join(1, {.name = "alice", .guild = 1, .health = 10});
   world.Join(2, {.name = "bob", .guild = 2, .x = 1.0f});
   world.Join(3, {.name = "carol", .x = -1.0f});
-  world.SetWars({War()});
-  ASSERT_TRUE(world.AskToDuel(1, "carol").ok());
-  ASSERT_TRUE(world.AnswerDuel(3, true).ok());
+  world.wars().Set({War()});
+  ASSERT_TRUE(world.dueling().Ask(1, "carol").ok());
+  ASSERT_TRUE(world.dueling().Answer(3, true).ok());
   Wait(world, nanommo::Duels::kCountdown);
-  ASSERT_EQ(world.DuelOf(1).state(), nanommo::protocol::DUEL_FIGHTING);
+  ASSERT_EQ(world.dueling().Of(1).state(), nanommo::protocol::DUEL_FIGHTING);
   world.TakeNotices();
 
   world.Pick(2, 0, 1);
   world.SetInput(2, 0.0f, 0.0f, false, true);
   Wait(world, std::chrono::seconds(1));
   EXPECT_EQ(world.players().at(1).motion, nanommo::Motion::kDead);
-  EXPECT_EQ(world.DuelOf(3).state(), nanommo::protocol::DUEL_NONE);
+  EXPECT_EQ(world.dueling().Of(3).state(), nanommo::protocol::DUEL_NONE);
   const std::vector<nanommo::Notice> notices = world.TakeNotices();
   ASSERT_EQ(notices.size(), 2u);
   EXPECT_EQ(notices[0].player, 1u);
   EXPECT_EQ(notices[0].text, "carol won the duel.");
   EXPECT_EQ(notices[1].player, 3u);
   EXPECT_EQ(notices[1].text, "You won the duel against alice.");
-  const std::vector<nanommo::WarKill> kills = world.TakeWarKills();
+  const std::vector<nanommo::WarKill> kills = world.wars().TakeKills();
   ASSERT_EQ(kills.size(), 1u);
   EXPECT_EQ(kills[0].killer, 2u);
   EXPECT_EQ(kills[0].guild, 2u);
@@ -173,7 +173,7 @@ TEST(Wars, ABlowOnAnEnemyIsCheckedWhereTheAttackerSawThem) {
     nanommo::World world(1, nanommo::Terrain(), Swords());
     world.Join(1, {.name = "alice", .guild = 1});
     world.Join(2, {.name = "bob", .guild = 2, .x = 1.0f});
-    world.SetWars({War()});
+    world.wars().Set({War()});
     world.SetBehind(1, behind);
     SwingAsBobRunsOff(world);
     return world.players().at(2);
@@ -243,12 +243,13 @@ TEST(Rivals, AKillThereCountsForTheKillersFaction) {
   world.SetInput(1, 0.0f, 0.0f, false, true);
   Wait(world, std::chrono::seconds(1));
   EXPECT_EQ(world.players().at(2).motion, nanommo::Motion::kDead);
-  const std::vector<nanommo::BattleKill> kills = world.TakeBattleKills();
+  const std::vector<nanommo::BattleKill> kills =
+      world.battlefield().TakeKills();
   ASSERT_EQ(kills.size(), 1u);
   EXPECT_EQ(kills[0].killer, 1u);
   EXPECT_EQ(kills[0].victim, 2u);
   EXPECT_EQ(kills[0].faction, 1u);
-  EXPECT_TRUE(world.TakeWarKills().empty());
+  EXPECT_TRUE(world.wars().TakeKills().empty());
 
   std::vector<uint32_t> heard;
   for (const nanommo::Notice& notice : world.TakeNotices()) {

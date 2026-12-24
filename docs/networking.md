@@ -173,7 +173,7 @@ between, such as who hit whom and for how much, or a potion drunk as a skeleton 
 events, delivered once each, which the client floats over their unit as combat text.
 
 - The world records hits a player lands, hits a monster lands on a player, health given back by a
-  potion or a skill, and new levels as events (`Event` in `server/world/world.h`), with the player id, the
+  potion or a skill, and new levels as events (`Event` in `server/world/units.h`), with the player id, the
   monster id for a hit, and the amount. Analytics uses the same events, keeping the kinds it counts
   (`ForAnalytics`) and dropping the blows, which come a second or so apart per player in a fight.
 - After the world, the server sends a player the events in their copy of the land from cells near

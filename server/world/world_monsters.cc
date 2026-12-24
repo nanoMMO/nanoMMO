@@ -31,8 +31,8 @@ uint32_t World::Spawn(Monster monster) {
   monster.home_storey = monster.storey;
   Corrupt(monster);
   // Random rest, to desynchronize the monsters of a camp.
-  monster.rest = RandomRest(random_);
-  const uint32_t id = NextId();
+  monster.rest = RandomRest(scene_.rng());
+  const uint32_t id = scene_.NextUnit();
   monsters_.insert_or_assign(id, std::move(monster));
   return id;
 }
@@ -42,17 +42,16 @@ void World::Corrupt(Monster& monster) {
     monster.corrupted = false;
     monster.max_health = monster.sound_health;
   }
-  const corruption::Creatures& creatures = content_->corruption.creatures();
+  const corruption::Creatures& creatures =
+      scene_.content().corruption.creatures();
   if (creatures.chance() > 0.0f && !monster.boss() && monster.called_by == 0 &&
-      std::bernoulli_distribution(creatures.chance())(random_)) {
+      std::bernoulli_distribution(creatures.chance())(scene_.rng())) {
     monster.corrupted = true;
     monster.sound_health = monster.max_health;
     monster.max_health = Times(monster.max_health, creatures.health());
   }
   monster.health = monster.max_health;
 }
-
-uint32_t World::NextId() { return next_monster_++; }
 
 void World::Act(Monster& monster, const std::vector<uint32_t>& around,
                 std::chrono::nanoseconds time, uint32_t side) {
@@ -68,7 +67,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
       return;
     }
     const std::chrono::nanoseconds before = monster.respawn;
-    Revive(monster, time, random_);
+    Revive(monster, time, scene_.rng());
     if (monster.motion != Motion::kDead) {
       Corrupt(monster);
     }
@@ -117,7 +116,8 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
     monster.motion = Motion::kIdle;
     return;
   }
-  Hunt(monster, players_, around, terrain_, time, random_, paths_.get());
+  Hunt(monster, scene_.players(), around, scene_.terrain(), time, scene_.rng(),
+       paths_.get());
 }
 
 void World::CallAdds(uint32_t id, std::size_t phase) {
@@ -127,8 +127,8 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
     return;
   }
   for (const monsters::Add& add : boss.phases[phase].adds()) {
-    const auto kind = content_->monsters.kinds.find(add.kind());
-    if (kind == content_->monsters.kinds.end()) {
+    const auto kind = scene_.content().monsters.kinds.find(add.kind());
+    if (kind == scene_.content().monsters.kinds.end()) {
       continue;
     }
     for (uint32_t i = 0; i < add.count(); ++i) {
@@ -138,7 +138,7 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
       Position at{.x = boss.x + kAddsAround * std::sin(angle),
                   .z = boss.z + kAddsAround * std::cos(angle),
                   .storey = boss.storey};
-      if (!terrain_.Walkable(at)) {
+      if (!scene_.terrain().Walkable(at)) {
         at = At(boss);
       }
       Monster called = MonsterOf(kind->second, at.x, at.z, at.storey);
@@ -152,13 +152,13 @@ void World::CallAdds(uint32_t id, std::size_t phase) {
 
 void World::Announce(const Monster& boss,
                      const std::function<Sentence(Part boss)>& news) {
-  const auto kind = content_->monsters.kinds.find(boss.kind);
-  if (kind == content_->monsters.kinds.end()) {
+  const auto kind = scene_.content().monsters.kinds.find(boss.kind);
+  if (kind == scene_.content().monsters.kinds.end()) {
     return;
   }
   const Sentence line = news(Of(kind->second));
-  for (const auto& [id, player] : players_) {
-    Tell(id, line, protocol::CHANNEL_LAND);
+  for (const auto& [id, player] : scene_.players()) {
+    scene_.Tell(id, line, protocol::CHANNEL_LAND);
   }
 }
 
@@ -192,8 +192,8 @@ void World::Spread() {
 }
 
 void World::Shift(Monster& monster, float dx, float dz) {
-  const auto found = players_.find(monster.prey);
-  if (found == players_.end()) {
+  const auto found = scene_.players().find(monster.prey);
+  if (found == scene_.players().end()) {
     return;
   }
   const Player& player = found->second;
@@ -207,21 +207,21 @@ void World::Shift(Monster& monster, float dx, float dz) {
     z *= most / away;
   }
   Position at = At(monster);
-  Prowl(terrain_, at, player.x + x, player.z + z,
-        DeepestFor(monster, terrain_));
+  Prowl(scene_.terrain(), at, player.x + x, player.z + z,
+        DeepestFor(monster, scene_.terrain()));
   MoveTo(monster, at);
   monster.yaw = std::atan2(player.x - monster.x, player.z - monster.z);
 }
 
 void World::Hit(Monster& monster) {
-  const auto found = players_.find(monster.prey);
-  if (found == players_.end()) {
+  const auto found = scene_.players().find(monster.prey);
+  if (found == scene_.players().end()) {
     return;
   }
   Player& player = found->second;
   if (player.motion == Motion::kDead ||
-      !Reaches(At(monster), At(player),
-               monster.reach + terrain_.Inset(At(player)))) {
+      !scene_.Reaches(At(monster), At(player),
+                      monster.reach + scene_.terrain().Inset(At(player)))) {
     return;
   }
   Strike(found->first, player, monster, monster.damage, monster.low);
@@ -230,7 +230,7 @@ void World::Hit(Monster& monster) {
 void World::Strike(uint32_t id, Player& player, const Monster& monster,
                    int blow, float low) {
   if (monster.corrupted) {
-    blow = Times(blow, content_->corruption.creatures().damage());
+    blow = Times(blow, scene_.content().corruption.creatures().damage());
   }
   if (low <= 0.0f) {
     Hit(id, player, monster.kind, blow);
@@ -240,27 +240,28 @@ void World::Strike(uint32_t id, Player& player, const Monster& monster,
                     .kind = monster.kind,
                     .damage = blow,
                     .low = low,
-                    .at = clock_});
+                    .at = scene_.clock()});
 }
 
 void World::Judge() {
   // The age of a snapshot is measured with a jitter below half a tick.
   static constexpr std::chrono::milliseconds kJitter{25};
   std::erase_if(blows_, [this](const Blow& blow) {
-    const auto found = players_.find(blow.player);
-    if (found == players_.end() || found->second.motion == Motion::kDead) {
+    const auto found = scene_.players().find(blow.player);
+    if (found == scene_.players().end() ||
+        found->second.motion == Motion::kDead) {
       return true;
     }
     Player& player = found->second;
     // Bots answer at once.
     const bool saw = player.saw + kJitter >= blow.at;
-    if (!saw && clock_ - blow.at < kMostRewind) {
+    if (!saw && scene_.clock() - blow.at < kMostRewind) {
       return false;
     }
     const Position at = At(player);
     const bool over = (saw || player.heard > blow.at) &&
                       at.height.metres() > blow.low &&
-                      nanommo::InTheAir(terrain_, at, player.air);
+                      nanommo::InTheAir(scene_.terrain(), at, player.air);
     if (!over) {
       Hit(blow.player, player, blow.kind, blow.damage);
     }
@@ -271,13 +272,13 @@ void World::Judge() {
 void World::LandSkill(const Monster& monster, uint32_t side) {
   const Position aimed{
       .x = monster.cast_x, .z = monster.cast_z, .storey = monster.cast_storey};
-  for (auto& [id, player] : players_) {
+  for (auto& [id, player] : scene_.players()) {
     const Position at = At(player);
     if (player.motion != Motion::kDead && Fights(side, player.faction) &&
         InShape(monster.casting, aimed, monster.yaw, at) &&
-        (terrain_.Meets(aimed, at) ||
+        (scene_.terrain().Meets(aimed, at) ||
          Shoots(monster.casting, monster.casting.size(), aimed, at,
-                terrain_))) {
+                scene_.terrain()))) {
       Strike(id, player, monster, static_cast<int>(monster.casting.damage()),
              monster.casting.low());
     }

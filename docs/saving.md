@@ -27,7 +27,7 @@ transaction before either hears of it, and a player who leaves is saved on the w
 handover a leaving player is not saved, because the next instance has loaded them already.
 
 Items that don't stack carry `items.Stack.serial`, 64 random bits from `std::random_device`, set by
-`World::Give` and on a new player's kit. An item saved before serials gets one when next loaded,
+`Scene::Give` and on a new player's kit. An item saved before serials gets one when next loaded,
 which moves the bag revision for saving. Potions and bones stack and have none. The serial follows
 the item through moves and trades into the row's `state` in MySQL, a field that needed no migration,
 and tells a copy from its original.
@@ -45,7 +45,7 @@ minutes of loot and leaves one copy of an item at most.
 | Moment | Where the item is |
 |---|---|
 | The kill | A new serial, on the ground |
-| Picked up | In the bag, and off the ground in the same call of `World::PickUpItem`, which gives it to the first of two takers in a tick |
+| Picked up | In the bag, and off the ground in the same call of `Bags::PickUp`, which gives it to the first of two takers in a tick |
 | The end of that tick | Saved with the bag |
 | A crash before that | In no bag, and gone with the world |
 | Dropped from a bag | On the ground, where others can't take it until the bag without it is saved (`Dropped::unsaved`) |
@@ -276,7 +276,7 @@ that took the gold would see the world write it back, which is why the website a
   intervals, on a dedicated MySQL connection and thread (`Deliveries`,
   `server/storage/deliveries.h`), as the storyteller has its own threads, which keeps MySQL out of
   the tick. A claim is an `UPDATE` of the row `WHERE delivered_at IS NULL`, which one instance wins.
-- The claimed rows come back to the tick's thread between ticks, where `World::Deliver` takes the
+- The claimed rows come back to the tick's thread between ticks, where `Bags::Deliver` takes the
   price from a copy of the bag, puts the items in the copy and swaps it in once both worked. The gold
   and the items then travel together in the bag message, into Redis at the next tick and into MySQL
   with the saver.

@@ -288,14 +288,19 @@ TEST(Swimming, RefusesAnEmoteACraftACastAndARide) {
   world.Join(1, {.name = "alice", .x = kMidRiver, .z = kRiverZ});
   ASSERT_TRUE(world.GiveItem(1, "Chestnut Horse", 1).ok());
   uint32_t slot = 0;
-  while (!world.MoveItem(1, InBag(slot), Worn(items::SLOT_MOUNT), 0).ok()) {
+  while (!world.bags().Move(1, InBag(slot), Worn(items::SLOT_MOUNT), 0).ok()) {
     ASSERT_LT(++slot, kBagSlots);
   }
   const std::string no = "You can't, while you're swimming.";
   EXPECT_EQ(world.Emote(1, content->emotes.begin()->first).status().message(),
             no);
-  EXPECT_EQ(world.Craft(1, content->recipes.begin()->first).message(), no);
-  EXPECT_EQ(world.Cast(1, {.x = kMidRiver + 1.0f, .z = kRiverZ}).message(), no);
+  EXPECT_EQ(
+      world.professions().Craft(1, content->recipes.begin()->first).message(),
+      no);
+  EXPECT_EQ(world.professions()
+                .Cast(1, {.x = kMidRiver + 1.0f, .z = kRiverZ})
+                .message(),
+            no);
   EXPECT_EQ(world.Ride(1).message(), "You can't ride here.");
 }
 
@@ -406,14 +411,14 @@ TEST(Swimming, WhatADiverDropsFloatsUpToASwimmer) {
   const Player& alice = world.players().at(1);
   ASSERT_LT(alice.height.metres(), -1.1f);
 
-  ASSERT_TRUE(world.DropItem(1, InBag(0)).ok());
-  const auto& [drop, dropped] = *world.drops().all().begin();
+  ASSERT_TRUE(world.bags().Drop(1, InBag(0)).ok());
+  const auto& [drop, dropped] = *world.bags().drops().all().begin();
   const uint32_t id = drop;
   EXPECT_EQ(dropped.at.height, Coordinate());
-  EXPECT_FALSE(world.PickUpItem(1, id).ok());
+  EXPECT_FALSE(world.bags().PickUp(1, id).ok());
   world.SetInput(1, 0.0f, 0.0f, false, false, 1.0f);
   Pass(world, 3.0f);
-  EXPECT_TRUE(world.PickUpItem(1, id).ok());
+  EXPECT_TRUE(world.bags().PickUp(1, id).ok());
 }
 
 struct Burnt {

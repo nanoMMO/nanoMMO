@@ -90,7 +90,7 @@ std::vector<std::string> Lines(nanommo::World& world, uint32_t id) {
 }
 
 bool BindsTheBlade(nanommo::World& world, uint32_t id) {
-  if (!world.Craft(id, kBindABlade).ok()) {
+  if (!world.professions().Craft(id, kBindABlade).ok()) {
     return false;
   }
   RunFor(world, std::chrono::seconds(10));
@@ -107,7 +107,7 @@ TEST(Crafting, MakesWhatTheRecipeMakesOnceItsTimeIsUp) {
   const nanommo::Inventory before = world.players().at(1).inventory;
   const uint64_t sword = before.At(nanommo::InBag(0))->serial();
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
   RunFor(world, std::chrono::seconds(9));
   EXPECT_EQ(world.players().at(1).crafting, kBindABlade);
   EXPECT_TRUE(Same(world.players().at(1).inventory, before));
@@ -139,14 +139,15 @@ TEST(Crafting, MakesWhatTheRecipeMakesOnceItsTimeIsUp) {
 TEST(Crafting, RefusesWhatTheyCantMake) {
   nanommo::World world(1, nanommo::Terrain(), Recipes());
   world.Join(1, Crafter("alice"));
-  EXPECT_EQ(world.Craft(1, 9).message(), "There's no such recipe.");
+  EXPECT_EQ(world.professions().Craft(1, 9).message(),
+            "There's no such recipe.");
 
-  EXPECT_EQ(world.Craft(1, kCarveACap).message(),
+  EXPECT_EQ(world.professions().Craft(1, kCarveACap).message(),
             "You can make a Cap from level 2 in Armorsmithing.");
   nanommo::Player bob = Crafter("bob");
   bob.professions[nanommo::recipes::ARMOURSMITHING] = 100;
   world.Join(2, bob);
-  EXPECT_TRUE(world.Craft(2, kCarveACap).ok());
+  EXPECT_TRUE(world.professions().Craft(2, kCarveACap).ok());
 
   nanommo::Player carol = Crafter("carol");
   ASSERT_TRUE(carol.inventory
@@ -154,22 +155,22 @@ TEST(Crafting, RefusesWhatTheyCantMake) {
                         nanommo::Worn(nanommo::items::SLOT_MAIN_HAND))
                   .ok());
   world.Join(3, carol);
-  EXPECT_EQ(world.Craft(3, kBindABlade).message(),
+  EXPECT_EQ(world.professions().Craft(3, kBindABlade).message(),
             "You need a Sword in your bag to make a Blade.");
   world.Join(4, Crafter("dave", 9));
-  EXPECT_EQ(world.Craft(4, kBindABlade).message(),
+  EXPECT_EQ(world.professions().Craft(4, kBindABlade).message(),
             "You need 10 Bones in your bag to make a Blade.");
 
   nanommo::Player erin = Crafter("erin");
   erin.motion = nanommo::Motion::kDead;
   world.Join(5, erin);
-  EXPECT_EQ(world.Craft(5, kBindABlade).message(),
+  EXPECT_EQ(world.professions().Craft(5, kBindABlade).message(),
             "You can't, while you're dead.");
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
-  EXPECT_EQ(world.Craft(1, kBindABlade).message(),
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
+  EXPECT_EQ(world.professions().Craft(1, kBindABlade).message(),
             "You're making something already.");
-  world.StopCrafting(1);
+  world.professions().StopCrafting(1);
   EXPECT_EQ(Lines(world, 1),
             std::vector<std::string>{"You stopped making a Blade."});
   EXPECT_TRUE(BindsTheBlade(world, 1));
@@ -183,7 +184,7 @@ TEST(Crafting, MakingTakesTheirProfessionToTheNextRecipesLevel) {
 
   ASSERT_TRUE(BindsTheBlade(world, 1));
   EXPECT_EQ(Lines(world, 1).back(), "You're level 2 in Armorsmithing now.");
-  EXPECT_TRUE(world.Craft(1, kCarveACap).ok());
+  EXPECT_TRUE(world.professions().Craft(1, kCarveACap).ok());
 }
 
 TEST(Crafting, NeedsRoomForWhatItMakesOnceWhatItTakesIsGone) {
@@ -199,7 +200,7 @@ TEST(Crafting, NeedsRoomForWhatItMakesOnceWhatItTakesIsGone) {
   };
   nanommo::World world(1, nanommo::Terrain(), Recipes());
   world.Join(1, full(7));
-  const absl::Status refused = world.Craft(1, kCarveACap);
+  const absl::Status refused = world.professions().Craft(1, kCarveACap);
   EXPECT_EQ(refused.message(), "Your bag is full. Make room for a Cap first.");
   const nanommo::protocol::Message why = nanommo::SentenceOf(refused).message;
   EXPECT_EQ(why.text(), "Your bag is full. Make room for $0 first.");
@@ -208,7 +209,7 @@ TEST(Crafting, NeedsRoomForWhatItMakesOnceWhatItTakesIsGone) {
   EXPECT_EQ(why.args(0).count(), 1u);
 
   world.Join(2, full(5));
-  ASSERT_TRUE(world.Craft(2, kCarveACap).ok());
+  ASSERT_TRUE(world.professions().Craft(2, kCarveACap).ok());
   RunFor(world, std::chrono::seconds(1));
   EXPECT_EQ(world.players().at(2).inventory.At(nanommo::InBag(0))->item(),
             kCap);
@@ -218,23 +219,23 @@ TEST(Crafting, WhatsOfferedInATradeIsntThereToMakeFrom) {
   nanommo::World world(1, nanommo::Terrain(), Recipes());
   world.Join(1, Crafter("alice"));
   world.Join(2, {.name = "bob", .x = 1.0f});
-  ASSERT_TRUE(world.AskToTrade(1, "bob").ok());
-  ASSERT_TRUE(world.AskToTrade(2, "alice").ok());
+  ASSERT_TRUE(world.trading().Ask(1, "bob").ok());
+  ASSERT_TRUE(world.trading().Ask(2, "alice").ok());
 
   nanommo::protocol::TradeOffer bones;
   bones.add_bag(1);
-  ASSERT_TRUE(world.OfferToTrade(1, bones).ok());
-  EXPECT_EQ(world.Craft(1, kBindABlade).message(),
+  ASSERT_TRUE(world.trading().Offer(1, bones).ok());
+  EXPECT_EQ(world.professions().Craft(1, kBindABlade).message(),
             "You need 10 Bones in your bag to make a Blade.");
-  ASSERT_TRUE(world.OfferToTrade(1, {}).ok());
+  ASSERT_TRUE(world.trading().Offer(1, {}).ok());
   EXPECT_TRUE(BindsTheBlade(world, 1));
 }
 
 TEST(Crafting, ChecksTheBagAgainOnceItsMade) {
   nanommo::World world(1, nanommo::Terrain(), Recipes());
   world.Join(1, Crafter("alice"));
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
-  ASSERT_TRUE(world.DestroyItem(1, nanommo::InBag(1)).ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.bags().Destroy(1, nanommo::InBag(1)).ok());
   const nanommo::Inventory before = world.players().at(1).inventory;
 
   RunFor(world, std::chrono::seconds(10));
@@ -251,7 +252,7 @@ TEST(Crafting, MovingASwingOrASkillStopsIt) {
   world.Join(1, Crafter("alice"));
   const nanommo::Inventory before = world.players().at(1).inventory;
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
   world.SetInput(1, 1.0f, 0.0f, false);
   world.Step(kTick);
   world.SetInput(1, 0.0f, 0.0f, false);
@@ -259,7 +260,7 @@ TEST(Crafting, MovingASwingOrASkillStopsIt) {
   EXPECT_EQ(Lines(world, 1),
             std::vector<std::string>{"You stopped making a Blade."});
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
   world.WalkTo(1, {.x = 3.0f, .z = 0.0f});
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).crafting, 0u);
@@ -273,7 +274,7 @@ TEST(Crafting, SpaceWithNobodyPickedLeavesItGoing) {
   nanommo::World world(1, nanommo::Terrain(), Recipes());
   world.Join(1, Crafter("alice"));
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
   world.SetInput(1, 0.0f, 0.0f, false, true);
   world.Step(kTick);
   EXPECT_EQ(world.players().at(1).crafting, kBindABlade);
@@ -288,7 +289,7 @@ TEST(Crafting, ABlowStopsItAndSoDoesDying) {
     world.Join(1, alice);
     const nanommo::Inventory before = world.players().at(1).inventory;
     world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
-    ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+    ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
 
     for (int tick = 0; tick < 200 && world.players().at(1).health == health;
          ++tick) {
@@ -307,24 +308,24 @@ TEST(Crafting, ATradeOrADuelStopsItOnceItStarts) {
   world.Join(1, Crafter("alice"));
   world.Join(2, {.name = "bob", .x = 1.0f});
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
-  ASSERT_TRUE(world.AskToTrade(2, "alice").ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.trading().Ask(2, "alice").ok());
   EXPECT_EQ(world.players().at(1).crafting, kBindABlade);
-  ASSERT_TRUE(world.AskToTrade(1, "bob").ok());
+  ASSERT_TRUE(world.trading().Ask(1, "bob").ok());
   EXPECT_EQ(world.players().at(1).crafting, 0u);
-  world.CancelTrade(1);
+  world.trading().Cancel(1);
 
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
-  ASSERT_TRUE(world.AskToDuel(2, "alice").ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.dueling().Ask(2, "alice").ok());
   EXPECT_EQ(world.players().at(1).crafting, kBindABlade);
-  ASSERT_TRUE(world.AnswerDuel(1, true).ok());
+  ASSERT_TRUE(world.dueling().Answer(1, true).ok());
   EXPECT_EQ(world.players().at(1).crafting, 0u);
 }
 
 TEST(Crafting, LeavingStopsIt) {
   nanommo::World world(1, nanommo::Terrain(), Recipes());
   world.Join(1, Crafter("alice"));
-  ASSERT_TRUE(world.Craft(1, kBindABlade).ok());
+  ASSERT_TRUE(world.professions().Craft(1, kBindABlade).ok());
   RunFor(world, std::chrono::seconds(5));
 
   nanommo::Player alice = world.players().at(1);

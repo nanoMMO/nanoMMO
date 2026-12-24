@@ -135,7 +135,7 @@ void GameMasters::SideWith(uint32_t id, const protocol::Side& side) {
     return;
   }
   World& land = *copies_.WorldOf(sided);
-  land.Swear(sided, faction->second);
+  land.townsfolk().Swear(sided, faction->second);
   const std::string& sided_name = land.players().at(sided).name;
   clients_.Notify(
       id, Msg("You've sworn $0 to $1.", Name(sided_name), Of(faction->second)));

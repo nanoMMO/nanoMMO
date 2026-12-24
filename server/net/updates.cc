@@ -110,7 +110,7 @@ void Updates::SendTrades() {
       continue;
     }
     protocol::World news;
-    *news.mutable_trade() = land->TradeOf(id);
+    *news.mutable_trade() = land->trading().Of(id);
     clients_.Send(id, news);
   }
 }
@@ -124,7 +124,7 @@ void Updates::SendDuels() {
       continue;
     }
     protocol::World news;
-    *news.mutable_duel() = land->DuelOf(id);
+    *news.mutable_duel() = land->dueling().Of(id);
     clients_.Send(id, news);
   }
 }

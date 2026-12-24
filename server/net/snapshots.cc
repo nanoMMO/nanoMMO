@@ -119,7 +119,7 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
       units.emplace(kMonsterKeys + id, Serialize(id, monster));
     }
     // Field units are sent as monsters and share their id space.
-    if (const Field* field = land.field(); field != nullptr) {
+    if (const Field* field = land.battlefield().field(); field != nullptr) {
       const entt::registry& fighting = field->units();
       fighting.view<const Unit, const Monster, const Side>().each(
           [&](const Unit& unit, const Monster& boss, const Side& side) {
@@ -139,7 +139,7 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
             field_cells_[CellOf(tower.x, tower.z)].push_back(unit.id);
           });
     }
-    for (const auto& [id, npc] : land.npcs()) {
+    for (const auto& [id, npc] : land.townsfolk().all()) {
       if (full || npc.news) {
         const protocol::Npc entry = ToProtocol(id, npc);
         npcs.emplace(id, std::pair(entry, Unplaced(entry)));
@@ -206,7 +206,7 @@ std::chrono::nanoseconds Snapshots::SendCopy(uint32_t copy_id, const Copy& copy,
         const std::vector<protocol::GroundItem> lying =
             sources_.updates.TakesDrops(id)
                 ? std::vector<protocol::GroundItem>()
-                : land.GroundNear(id);
+                : land.bags().Near(id);
         ground.reserve(lying.size() + 1);
         for (const protocol::GroundItem& item : lying) {
           ground.push_back(Unplaced(item));

@@ -22,7 +22,7 @@ uint32_t Drop(nanommo::World& land, float x) {
                            .expires = std::chrono::minutes(3)};
   dropped.stack.set_item(1);
   dropped.stack.set_serial(99);
-  return land.drops().Add(dropped);
+  return land.bags().drops().Add(dropped);
 }
 }  // namespace
 
@@ -30,8 +30,8 @@ TEST(DropNews, SendsADropOnce) {
   nanommo::World land;
   std::optional<nanommo::DropsTold> told;
   const uint32_t before = Drop(land, 1.0f);
-  std::optional<nanommo::protocol::Drops> news =
-      nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  std::optional<nanommo::protocol::Drops> news = nanommo::DropNews(
+      land, 1, kHere, land.bags().drops().TakeChanges(), told);
   ASSERT_TRUE(news);
   EXPECT_TRUE(news->fresh());
   ASSERT_EQ(news->items_size(), 1);
@@ -40,7 +40,8 @@ TEST(DropNews, SendsADropOnce) {
 
   const uint32_t after = Drop(land, 2.0f);
   Drop(land, 300.0f);
-  news = nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  news = nanommo::DropNews(land, 1, kHere, land.bags().drops().TakeChanges(),
+                           told);
   ASSERT_TRUE(news);
   EXPECT_FALSE(news->fresh());
   ASSERT_EQ(news->items_size(), 1);
@@ -57,21 +58,21 @@ TEST(DropNews, SaysWhoTookADropAndWhichExpired) {
   const uint32_t taken = Drop(land, 1.0f);
   const uint32_t expired = Drop(land, 2.0f);
   const uint32_t far = Drop(land, 300.0f);
-  nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  nanommo::DropNews(land, 1, kHere, land.bags().drops().TakeChanges(), told);
 
-  land.drops().Take(taken, 5);
-  land.drops().Take(far, 5);
-  const std::optional<nanommo::protocol::Drops> first =
-      nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  land.bags().drops().Take(taken, 5);
+  land.bags().drops().Take(far, 5);
+  const std::optional<nanommo::protocol::Drops> first = nanommo::DropNews(
+      land, 1, kHere, land.bags().drops().TakeChanges(), told);
   ASSERT_TRUE(first);
   ASSERT_EQ(first->taken_size(), 1);
   EXPECT_EQ(first->taken(0), taken);
   EXPECT_EQ(first->takers(0), 5u);
   EXPECT_EQ(first->gone_size(), 0);
 
-  land.drops().Step(std::chrono::minutes(3));
-  const std::optional<nanommo::protocol::Drops> second =
-      nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  land.bags().drops().Step(std::chrono::minutes(3));
+  const std::optional<nanommo::protocol::Drops> second = nanommo::DropNews(
+      land, 1, kHere, land.bags().drops().TakeChanges(), told);
   ASSERT_TRUE(second);
   EXPECT_EQ(second->taken_size(), 0);
   ASSERT_EQ(second->gone_size(), 1);
@@ -83,7 +84,7 @@ TEST(DropNews, FollowsAPlayerFromCellToCell) {
   std::optional<nanommo::DropsTold> told;
   const uint32_t here = Drop(land, 1.0f);
   const uint32_t there = Drop(land, 300.0f);
-  nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  nanommo::DropNews(land, 1, kHere, land.bags().drops().TakeChanges(), told);
 
   std::optional<nanommo::protocol::Drops> news =
       nanommo::DropNews(land, 1, kFar, {}, told);
@@ -103,11 +104,11 @@ TEST(DropNews, ForgetsWhatWasTakenWhileThePlayerWalkedAway) {
   nanommo::World land;
   std::optional<nanommo::DropsTold> told;
   const uint32_t here = Drop(land, 1.0f);
-  nanommo::DropNews(land, 1, kHere, land.drops().TakeChanges(), told);
+  nanommo::DropNews(land, 1, kHere, land.bags().drops().TakeChanges(), told);
 
-  land.drops().Take(here, 5);
+  land.bags().drops().Take(here, 5);
   const std::optional<nanommo::protocol::Drops> news =
-      nanommo::DropNews(land, 1, kFar, land.drops().TakeChanges(), told);
+      nanommo::DropNews(land, 1, kFar, land.bags().drops().TakeChanges(), told);
   ASSERT_TRUE(news);
   EXPECT_EQ(news->taken_size(), 0);
   ASSERT_EQ(news->gone_size(), 1);

@@ -74,7 +74,8 @@ class LocalConnection final : public Link {
 
   int land_;
   std::shared_ptr<const Content> content_;
-  World world_;
+  /// Made anew by Reload().
+  std::unique_ptr<World> world_;
   // Weather and time set with the game master commands.
   SkyOverride sky_;
   Inputs inputs_;

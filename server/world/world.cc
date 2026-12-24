@@ -21,82 +21,12 @@
 
 namespace nanommo {
 
-namespace {
-
-void Add(Stats& stats, const items::Modifier& modifier) {
-  switch (modifier.stat()) {
-    case items::STAT_DAMAGE:
-      stats.damage += modifier.amount();
-      break;
-    case items::STAT_HEALTH:
-      stats.health += modifier.amount();
-      break;
-    case items::STAT_ARMOUR:
-      stats.armour += modifier.amount();
-      break;
-    default:
-      break;
-  }
-}
-
-}  // namespace
-
-int FightingLevel(const Player& player) {
-  return player.fights_at != 0 ? player.fights_at
-                               : LevelFor(player.experience).number;
-}
-
-int MaxHealthOf(const Player& player) {
-  return MaxHealth(FightingLevel(player)) + player.stats.health;
-}
-
-int HealthOffTheField(const Player& player, int health) {
-  const int most =
-      MaxHealth(LevelFor(player.experience).number) + player.stats.health;
-  return std::max(health * most / MaxHealthOf(player), 1);
-}
-
-Part Of(const Npc& npc) {
-  protocol::Arg arg;
-  arg.set_npc(npc.kind);
-  return {.arg = std::move(arg), .english = npc.name};
-}
-
-uint32_t MainHandOf(const Player& player) {
-  const items::Stack* held = player.inventory.At(Worn(items::SLOT_MAIN_HAND));
-  return held != nullptr ? held->item() : 0;
-}
-
-std::vector<uint32_t> WornOf(const Player& player) {
-  std::vector<uint32_t> worn;
-  for (const items::Slot slot :
-       {items::SLOT_OFF_HAND, items::SLOT_HEAD, items::SLOT_BODY,
-        items::SLOT_LEGS, items::SLOT_FEET, items::SLOT_PET, items::SLOT_BACK,
-        items::SLOT_MOUNT}) {
-    if (slot == items::SLOT_MOUNT && !player.riding) {
-      continue;
-    }
-    if (const items::Stack* item = player.inventory.At(Worn(slot))) {
-      worn.push_back(item->item());
-    }
-  }
-  return worn;
-}
-
 World::World(uint32_t seed, Terrain terrain,
              std::shared_ptr<const Content> content,
              std::shared_ptr<Paths> paths)
-    : terrain_(std::move(terrain)),
-      content_(std::move(content)),
+    : scene_(seed, std::move(terrain), std::move(content)),
       paths_(paths != nullptr ? std::move(paths)
-                              : std::make_shared<Paths>(terrain_)),
-      random_(seed) {}
-
-World::~World() = default;
-
-World::World(World&&) noexcept = default;
-
-World& World::operator=(World&&) noexcept = default;
+                              : std::make_shared<Paths>(scene_.terrain())) {}
 
 void World::Join(uint32_t id, Player player) {
   player.target = 0;
@@ -106,9 +36,9 @@ void World::Join(uint32_t id, Player player) {
   player.fishing.reset();
   // Afloat in the water. The saved position can be blocked if the terrain seed
   // has changed.
-  SetDown(player, terrain_.Placed(At(player)).value_or(Position{}));
+  SetDown(player, scene_.terrain().Placed(At(player)).value_or(Position{}));
   // Revision 0 is a new character, which gets the starting items.
-  const ItemTable& items = content_->items;
+  const ItemTable& items = scene_.content().items;
   if (player.inventory.revision() == 0) {
     for (const items::Stack& stack : items.starting) {
       if (!player.inventory.Wear(items, stack)) {
@@ -117,114 +47,37 @@ void World::Join(uint32_t id, Player player) {
     }
   }
   player.inventory.Number(items);
-  Dress(player);
+  scene_.Dress(player);
   const bool battle = Lands()[player.land].battle;
-  player.fights_at = battle ? static_cast<int>(content_->campus.level()) : 0;
+  player.fights_at =
+      battle ? static_cast<int>(scene_.content().campus.level()) : 0;
   // 0 if never saved.
   if (player.health <= 0 || player.fights_at != 0) {
     player.health = MaxHealthOf(player);
   }
-  player.skills.insert(content_->skills.starting.begin(),
-                       content_->skills.starting.end());
-  GiveStarting(id, player);
-  players_.insert_or_assign(id, std::move(player));
-}
-
-void World::GiveStarting(uint32_t id, Player& player) {
-  for (const auto& [quest, starting] : content_->quests) {
-    if (!starting.starts() || player.quests.contains(quest) ||
-        player.quests_done.contains(quest) ||
-        !Meets(player.flags, starting.needs(), starting.unless())) {
-      continue;
-    }
-    // Kept after the quest is given up. A flag, since older servers save flags
-    // they don't know.
-    if (!player.flags.insert(absl::StrCat("offered_", quest)).second) {
-      continue;
-    }
-    player.quests[quest] = 0;
-    ++player.quests_revision;
-    Record(Event::Kind::kTake, id, player).quest = quest;
-  }
+  player.skills.insert(scene_.content().skills.starting.begin(),
+                       scene_.content().skills.starting.end());
+  quests_.GiveStarting(id, player);
+  scene_.players().insert_or_assign(id, std::move(player));
 }
 
 void World::Leave(uint32_t id) {
-  const Part gone = Name(players_.at(id).name);
-  if (const uint32_t other = trades_.End(id); other != 0) {
-    Tell(other, Msg("$0 has gone, so the trade's off.", gone));
-  }
-  if (const uint32_t other = duels_.End(id); other != 0) {
-    Tell(other, Msg("$0 has gone, so the duel's off.", gone));
-  }
-  players_.erase(id);
+  trading_.Leave(id);
+  dueling_.Leave(id);
+  scene_.players().erase(id);
   history_.Leave(id);
 }
 
 void World::SetGuild(uint32_t id, uint32_t guild) {
-  const auto found = players_.find(id);
-  if (found != players_.end()) {
+  const auto found = scene_.players().find(id);
+  if (found != scene_.players().end()) {
     found->second.guild = guild;
   }
 }
 
-void World::Dress(Player& player) const {
-  const items::Weapon* before = player.stats.weapon;
-  bool landed = false;
-  if (player.motion == Motion::kSkill) {
-    const skills::Effect& effect = player.effect;
-    const uint32_t first =
-        effect.blows_size() > 0 ? effect.blows(0).at_ms() : effect.hit_ms();
-    landed = player.cast >= std::chrono::milliseconds(first);
-  }
-  player.stats = {};
-  for (const auto& [slot, stack] : player.inventory.items().worn()) {
-    const auto item = content_->items.by_id.find(stack.item());
-    if (item == content_->items.by_id.end()) {
-      continue;
-    }
-    for (const items::Modifier& modifier : item->second.equip().modifiers()) {
-      Add(player.stats, modifier);
-    }
-    for (const items::Modifier& roll : stack.rolls()) {
-      Add(player.stats, roll);
-    }
-    if (slot == items::SLOT_MAIN_HAND && item->second.has_weapon()) {
-      player.stats.weapon = &item->second.weapon();
-    }
-    if (player.riding && item->second.has_mount()) {
-      player.stats.pace = PaceOf(item->second.mount());
-    }
-    if (slot == items::SLOT_OFF_HAND && item->second.has_weapon()) {
-      player.stats.damage +=
-          static_cast<int>(item->second.weapon().damage()) / 2;
-    }
-  }
-  for (const auto& boost : player.boosts) {
-    const auto item = content_->items.by_id.find(boost.first);
-    if (item == content_->items.by_id.end()) {
-      continue;
-    }
-    for (const items::Modifier& modifier : item->second.use().modifiers()) {
-      Add(player.stats, modifier);
-    }
-  }
-  // A weapon change cancels an attack that hasn't hit yet.
-  player.health = std::min(player.health, MaxHealthOf(player));
-  if (player.motion == Motion::kSkill && player.stats.weapon != before &&
-      !landed && player.effect.weapon()) {
-    player.motion = Motion::kIdle;
-  }
-}
-
-uint32_t World::Spawn(Npc npc) {
-  const uint32_t id = next_npc_++;
-  npcs_[id] = std::move(npc);
-  return id;
-}
-
 void World::Respawn(uint32_t id) {
-  const auto found = players_.find(id);
-  if (found == players_.end()) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
     return;
   }
   Player& player = found->second;
@@ -233,8 +86,8 @@ void World::Respawn(uint32_t id) {
     return;
   }
   const Place back =
-      Lands()[player.land].battle && built_.walls.empty()
-          ? BaseOf(content_->campus, player.faction).value_or(Place{})
+      Lands()[player.land].battle && scene_.built().walls.empty()
+          ? BaseOf(scene_.content().campus, player.faction).value_or(Place{})
           : Place{};
   SetDown(player, PositionOf(back));
   player.motion = Motion::kIdle;
@@ -243,10 +96,10 @@ void World::Respawn(uint32_t id) {
 
 void World::Step(std::chrono::nanoseconds time) {
   ZoneScoped;
-  clock_ += time;
-  drops_.Step(clock_);
-  blights_.Step(time, terrain_, random_);
-  for (auto& [id, player] : players_) {
+  scene_.Advance(time);
+  bags_.Step();
+  blights_.Step(time, scene_.terrain(), scene_.rng());
+  for (auto& [id, player] : scene_.players()) {
     Act(id, player, time);
     player.waits = false;
   }
@@ -256,15 +109,14 @@ void World::Step(std::chrono::nanoseconds time) {
     CallAdds(boss, phase);
   }
   // After the attacks, or the last kill's blow would also hit the new boss.
-  if (field_ != nullptr) {
-    Settle(time);
-    Raze();
+  if (battlefield_.field() != nullptr) {
+    battlefield_.Settle(time);
   }
   {
     ZoneScopedN("monsters");
     const auto start = std::chrono::steady_clock::now();
     // Monsters outside the interest area of all players update less often.
-    players_in_.Fill(players_);
+    players_in_.Fill(scene_.players());
     watched_.Fill(players_in_);
     thinking_ = {};
     for (auto& [id, monster] : monsters_) {
@@ -282,11 +134,11 @@ void World::Step(std::chrono::nanoseconds time) {
     Spread();
     thinking_.took = std::chrono::steady_clock::now() - start;
   }
-  StepNpcs(time);
-  if (field_ != nullptr) {
+  townsfolk_.Step(time);
+  if (battlefield_.field() != nullptr) {
     ZoneScopedN("field");
     const auto start = std::chrono::steady_clock::now();
-    field_->units().view<Monster, const Side, Contest>().each(
+    battlefield_.field()->units().view<Monster, const Side, Contest>().each(
         [&](Monster& boss, const Side& side, Contest& contest) {
           if (boss.motion == Motion::kDead) {
             return;
@@ -294,14 +146,14 @@ void World::Step(std::chrono::nanoseconds time) {
           std::vector<uint32_t> around =
               Around(players_in_, CellOf(boss.x, boss.z));
           std::erase_if(around, [&](uint32_t id) {
-            return !Fights(side.faction, players_.at(id).faction);
+            return !Fights(side.faction, scene_.players().at(id).faction);
           });
           Act(boss, around, time, side.faction);
           if (boss.threat.empty()) {
             contest.by_faction.clear();
           }
         });
-    Mend(time);
+    battlefield_.Mend(time);
     thinking_.field = std::chrono::steady_clock::now() - start;
   }
   ++steps_;
@@ -315,9 +167,9 @@ void World::Step(std::chrono::nanoseconds time) {
     return found == monsters_.end() ||
            (found->second.motion != Motion::kDead && found->second.phase == 0);
   });
-  Referee(time);
-  for (const auto& [id, player] : players_) {
-    history_.Record(id, clock_, At(player));
+  dueling_.Step(time);
+  for (const auto& [id, player] : scene_.players()) {
+    history_.Record(id, scene_.clock(), At(player));
   }
 }
 
@@ -329,12 +181,12 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       std::max(player.no_mount - time, std::chrono::nanoseconds::zero());
   if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||
       !CanRide(player)) {
-    Dismount(player);
+    scene_.Dismount(player);
   }
   const std::size_t boosted = player.boosts.size();
   RunDown(player.boosts, time);
   if (player.boosts.size() < boosted) {
-    Dress(player);
+    scene_.Dress(player);
   }
   if (player.motion != Motion::kDead) {
     Scorch(id, player, time);
@@ -342,7 +194,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   player.steered =
       player.motion == Motion::kSkill || player.motion == Motion::kDead;
-  const bool on_foot = Stands(terrain_, player).ok();
+  const bool on_foot = Stands(scene_.terrain(), player).ok();
   if (player.motion == Motion::kDead) {
     Drift(player, time);
     player.input_skill = 0;
@@ -379,14 +231,15 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
       return;
     }
     player.motion = Motion::kIdle;
-    const skills::Skill& done = *FindSkill(content_->skills, player.skill);
+    const skills::Skill& done =
+        *FindSkill(scene_.content().skills, player.skill);
     player.chain = done.next();
     player.chain_left = std::chrono::milliseconds(done.window_ms());
   }
   player.chain_left =
       std::max(player.chain_left - time, std::chrono::nanoseconds::zero());
   if (!on_foot) {
-    Interrupt(id, player);
+    scene_.Interrupt(id, player);
     player.input_skill = 0;
   }
   // The attack key continues the combo while chain_left lasts.
@@ -395,7 +248,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
         player.chain != 0 &&
                 player.chain_left > std::chrono::nanoseconds::zero()
             ? player.chain
-            : content_->skills.attack;
+            : scene_.content().skills.attack;
   }
   // Drop an unusable skill first, or it would interrupt the current action.
   if (player.input_skill != 0 &&
@@ -406,7 +259,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   const bool jumps = player.input_jumps != player.air.presses;
   const bool stands =
       (jumps || player.input_dashes != player.air.dash.presses) &&
-      Sits(content_->emotes, player.emote);
+      Sits(scene_.content().emotes, player.emote);
   if (stands) {
     player.air.presses = player.input_jumps;
   }
@@ -417,10 +270,9 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   if (walking || jumps || stands || dashing || !player.way.empty() ||
       player.input_skill != 0) {
-    Interrupt(id, player);
+    scene_.Interrupt(id, player);
   } else {
-    Make(id, player, time);
-    Fish(id, player, time);
+    professions_.Step(id, player, time);
     if (player.emote_left > std::chrono::nanoseconds::zero()) {
       player.emote_left -= time;
       if (player.emote_left <= std::chrono::nanoseconds::zero()) {
@@ -437,7 +289,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   }
   // A skill waits for the landing, and for the end of a dash.
   if (player.input_skill != 0 && !dashing &&
-      !nanommo::InTheAir(terrain_, At(player), player.air)) {
+      !nanommo::InTheAir(scene_.terrain(), At(player), player.air)) {
     const skills::Skill* skill = Usable(player, player.input_skill);
     const skills::Effect effect =
         skill != nullptr ? EffectOf(player, *skill) : skills::Effect();
@@ -465,9 +317,10 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
 }
 
 absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
-  const auto found = players_.find(id);
-  const auto struck = content_->emotes.find(emote);
-  if (found == players_.end() || struck == content_->emotes.end()) {
+  const auto found = scene_.players().find(id);
+  const auto struck = scene_.content().emotes.find(emote);
+  if (found == scene_.players().end() ||
+      struck == scene_.content().emotes.end()) {
     return Refusal(absl::StatusCode::kNotFound, Msg("There's no such emote."));
   }
   Player& player = found->second;
@@ -478,10 +331,10 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're using a skill."));
   }
-  if (absl::Status stands = Stands(terrain_, player); !stands.ok()) {
+  if (absl::Status stands = Stands(scene_.terrain(), player); !stands.ok()) {
     return stands;
   }
-  Interrupt(id, player);
+  scene_.Interrupt(id, player);
   player.way.clear();
   player.emote = emote;
   const std::chrono::milliseconds length(
@@ -495,8 +348,8 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
 }
 
 absl::StatusOr<Sentence> World::Roll(uint32_t id, uint32_t most) {
-  const auto found = players_.find(id);
-  if (found == players_.end()) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
     return Refusal(absl::StatusCode::kNotFound, Msg("You aren't playing."));
   }
   if (most < 2 || most > kMostRolled) {
@@ -505,55 +358,8 @@ absl::StatusOr<Sentence> World::Roll(uint32_t id, uint32_t most) {
         Msg("A roll goes from 1 up to a number from 2 to $0.", kMostRolled));
   }
   const uint32_t rolled =
-      std::uniform_int_distribution<uint32_t>(1, most)(random_);
+      std::uniform_int_distribution<uint32_t>(1, most)(scene_.rng());
   return Msg("$0 rolls $1 (1 to $2).", Name(found->second.name), rolled, most);
-}
-
-void World::Pose(Player& player, uint32_t skill) {
-  if (const skills::Skill* found = FindSkill(content_->skills, skill)) {
-    Start(player, *found);
-  }
-}
-
-void World::Interrupt(uint32_t id, Player& player) {
-  player.emote = 0;
-  if (player.fishing) {
-    player.fishing.reset();
-    Tell(id, Msg("You stopped fishing."));
-  }
-  const auto found = content_->recipes.find(player.crafting);
-  if (found == content_->recipes.end()) {
-    return;
-  }
-  const recipes::ItemCount& output = found->second.output();
-  Tell(id, Msg("You stopped making $0.",
-               Of(content_->items, output.item(), output.count())));
-  player.crafting = 0;
-}
-
-std::vector<Notice> World::TakeNotices() { return std::exchange(notices_, {}); }
-
-void World::Tell(uint32_t player, Sentence said, protocol::Channel channel) {
-  notices_.push_back({.player = player,
-                      .text = std::move(said.english),
-                      .message = std::move(said.message),
-                      .channel = channel});
-}
-
-void World::Refuse(uint32_t player, Sentence why) {
-  Tell(player, std::move(why));
-  notices_.back().refused = true;
-}
-
-std::vector<Event> World::TakeEvents() { return std::exchange(events_, {}); }
-
-Event& World::Record(Event::Kind kind, uint32_t id, const Player& player) {
-  return events_.emplace_back(Event{.kind = kind,
-                                    .player = player.name,
-                                    .player_id = id,
-                                    .land = player.land,
-                                    .x = player.x,
-                                    .z = player.z});
 }
 
 }  // namespace nanommo

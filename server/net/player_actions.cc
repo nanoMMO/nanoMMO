@@ -94,13 +94,13 @@ void PlayerActions::Talk(uint32_t id, const protocol::Talk& talk) {
   const World& land = *copies_.WorldOf(id);
   const Player& player = land.players().at(id);
   // NPC ids are per land.
-  const auto found = land.npcs().find(talk.npc());
-  if (found == land.npcs().end() || !found->second.talks) {
+  const auto found = land.townsfolk().all().find(talk.npc());
+  if (found == land.townsfolk().all().end() || !found->second.talks) {
     metrics_.AddStory("refused");
     return;
   }
   const Npc& npc = found->second;
-  if (!land.Reaches(At(player), At(npc), World::kTalkReach)) {
+  if (!land.Reaches(At(player), At(npc), kTalkReach)) {
     metrics_.AddStory("refused");
     clients_.Refuse(id, Msg("You're too far away to talk to the $0.", Of(npc)));
     return;
@@ -153,7 +153,8 @@ void PlayerActions::Talk(uint32_t id, const protocol::Talk& talk) {
 
 void PlayerActions::Learn(uint32_t id, const protocol::Learn& learn) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status learned = land.Learn(id, learn.npc(), learn.skill());
+  const absl::Status learned =
+      land.townsfolk().Learn(id, learn.npc(), learn.skill());
   if (!learned.ok()) {
     clients_.Refuse(id, SentenceOf(learned));
     return;
@@ -163,7 +164,7 @@ void PlayerActions::Learn(uint32_t id, const protocol::Learn& learn) {
 
 void PlayerActions::Buy(uint32_t id, const protocol::Buy& buy) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status bought = land.Buy(id, buy.npc(), buy.item());
+  const absl::Status bought = land.townsfolk().Buy(id, buy.npc(), buy.item());
   if (!bought.ok()) {
     clients_.Refuse(id, SentenceOf(bought));
     return;
@@ -173,7 +174,7 @@ void PlayerActions::Buy(uint32_t id, const protocol::Buy& buy) {
 
 void PlayerActions::TakeQuest(uint32_t id, const protocol::Quest& quest) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status taken = land.TakeQuest(id, quest.npc(), quest.quest());
+  const absl::Status taken = land.quests().Take(id, quest.npc(), quest.quest());
   if (!taken.ok()) {
     clients_.Refuse(id, SentenceOf(taken));
     return;
@@ -183,19 +184,21 @@ void PlayerActions::TakeQuest(uint32_t id, const protocol::Quest& quest) {
 
 void PlayerActions::Hear(uint32_t id, const protocol::Quest& quest) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status heard = land.Hear(id, quest.npc(), quest.quest());
+  const absl::Status heard = land.quests().Hear(id, quest.npc(), quest.quest());
   if (!heard.ok()) {
     clients_.Refuse(id, SentenceOf(heard));
     return;
   }
   const Player& player = land.players().at(id);
-  LOG(INFO) << player.name << " met the " << land.npcs().at(quest.npc()).name
-            << " for quest " << quest.quest();
+  LOG(INFO) << player.name << " met the "
+            << land.townsfolk().all().at(quest.npc()).name << " for quest "
+            << quest.quest();
 }
 
 void PlayerActions::TurnIn(uint32_t id, const protocol::Quest& quest) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status turned = land.TurnIn(id, quest.npc(), quest.quest());
+  const absl::Status turned =
+      land.quests().TurnIn(id, quest.npc(), quest.quest());
   if (!turned.ok()) {
     clients_.Refuse(id, SentenceOf(turned));
     return;
@@ -206,7 +209,7 @@ void PlayerActions::TurnIn(uint32_t id, const protocol::Quest& quest) {
 
 void PlayerActions::GiveUp(uint32_t id, uint32_t quest) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status given_up = land.GiveUp(id, quest);
+  const absl::Status given_up = land.quests().GiveUp(id, quest);
   if (!given_up.ok()) {
     clients_.Refuse(id, SentenceOf(given_up));
     return;
@@ -241,16 +244,16 @@ void PlayerActions::Trade(uint32_t id, const protocol::TradeAction& action) {
   absl::Status done;
   switch (action.action_case()) {
     case protocol::TradeAction::kAsk:
-      done = land.AskToTrade(id, action.ask());
+      done = land.trading().Ask(id, action.ask());
       break;
     case protocol::TradeAction::kOffer:
-      done = land.OfferToTrade(id, action.offer());
+      done = land.trading().Offer(id, action.offer());
       break;
     case protocol::TradeAction::kReady: {
       const absl::Time asked = absl::Now();
-      const protocol::Trade offers = land.TradeOf(id);
+      const protocol::Trade offers = land.trading().Of(id);
       const absl::StatusOr<uint32_t> traded =
-          land.ReadyToTrade(id, action.ready(), action.revision());
+          land.trading().Ready(id, action.ready(), action.revision());
       done = traded.status();
       // Save both bags in one transaction before confirming.
       if (traded.value_or(0) == 0) {
@@ -287,7 +290,7 @@ void PlayerActions::Trade(uint32_t id, const protocol::TradeAction& action) {
       break;
     }
     case protocol::TradeAction::kCancel:
-      land.CancelTrade(id);
+      land.trading().Cancel(id);
       break;
     case protocol::TradeAction::ACTION_NOT_SET:
       return;
@@ -309,16 +312,16 @@ void PlayerActions::Duel(uint32_t id, const protocol::DuelAction& action) {
   absl::Status done;
   switch (action.action_case()) {
     case protocol::DuelAction::kAsk:
-      done = land.AskToDuel(id, action.ask());
+      done = land.dueling().Ask(id, action.ask());
       break;
     case protocol::DuelAction::kAccept:
-      done = land.AnswerDuel(id, true);
+      done = land.dueling().Answer(id, true);
       break;
     case protocol::DuelAction::kDecline:
-      done = land.AnswerDuel(id, false);
+      done = land.dueling().Answer(id, false);
       break;
     case protocol::DuelAction::kYield:
-      done = land.Yield(id);
+      done = land.dueling().GiveUp(id);
       break;
     case protocol::DuelAction::ACTION_NOT_SET:
       return;
@@ -381,7 +384,7 @@ void PlayerActions::Deliver(const Delivery& delivery) {
     return;
   }
   const absl::Status handed =
-      land->Deliver(id, delivery.item, delivery.count, delivery.price);
+      land->bags().Deliver(id, delivery.item, delivery.count, delivery.price);
   if (handed.ok()) {
     LOG(INFO) << land->players().at(id).name << " got delivery " << delivery.id;
     waiting_.erase(delivery.id);
