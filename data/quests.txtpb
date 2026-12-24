@@ -58,7 +58,7 @@ quests {
     npc: 3
     stage: 1
     text: "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one does its work. If you do fall out there, you'll wake up back here in town."
-    text: "I used to pick my herbs out past the gate. Last week there was a black plate lying in the grass there, with corners too square for a hand to have made it. It isn't magic, and the elders have no answer either. I've been picking closer to the wall since."
+    text: "I used to pick my herbs out past the gate. Last week I found the corruption in the grass there, a black patch with corners too square for a hand to have made them. The elders say the corruption isn't magic, and they have no better answer. I've been picking closer to the wall since."
   }
   meet {
     npc: 2
