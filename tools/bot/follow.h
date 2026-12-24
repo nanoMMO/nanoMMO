@@ -40,8 +40,9 @@ struct Gait {
 };
 
 /// The gate that a player last seen at (x, z) of a land went through, or
-/// nullptr. Leaves out dungeons, which each player has a copy of.
-const Gate* GateTaken(int land, float x, float z);
+/// nullptr. A dungeon counts with `together` alone, for the player's party,
+/// which shares a copy.
+const Gate* GateTaken(int land, float x, float z, bool together = false);
 
 /// State after walk_to, which arrives at running speed.
 KeepingUp AtARun(Place place, float x, float z);

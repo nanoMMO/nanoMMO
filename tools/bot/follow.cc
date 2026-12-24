@@ -49,9 +49,10 @@ Place FollowPlace(uint32_t number, float x, float z) {
   return {.x = x + std::cos(angle) * ring, .z = z + std::sin(angle) * ring};
 }
 
-const Gate* GateTaken(int land, float x, float z) {
+const Gate* GateTaken(int land, float x, float z, bool together) {
   const Gate* gate = GateInReach(land, x, z, kPassageReach + kPassageLead);
-  return gate != nullptr && !Lands()[gate->to].dungeon ? gate : nullptr;
+  return gate != nullptr && (together || !Lands()[gate->to].dungeon) ? gate
+                                                                     : nullptr;
 }
 
 KeepingUp AtARun(Place place, float x, float z) {

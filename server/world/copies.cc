@@ -8,6 +8,7 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -97,7 +98,8 @@ absl::Status Copies::Summon(uint32_t id, uint32_t to) {
   return land.Teleport(id, at);
 }
 
-absl::Status Copies::GoThrough(uint32_t id, uint32_t to) {
+absl::Status Copies::GoThrough(uint32_t id, uint32_t to,
+                               std::span<const uint32_t> party) {
   const Copy& copy = copies_.at(where_.at(id));
   const Player& player = copy.world.players().at(id);
   const Gate* gate = GateBetween(copy.land, static_cast<int>(to));
@@ -116,7 +118,7 @@ absl::Status Copies::GoThrough(uint32_t id, uint32_t to) {
   }
   LOG(INFO) << player.name << " went to the " << Lands()[gate->to].name;
   const Place arrival = Arrival(*gate, player.yaw);
-  Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z},
+  Carry(id, For(gate->to, id, party), {.x = arrival.x, .z = arrival.z},
         ArrivalYaw(*gate, player.yaw));
   return absl::OkStatus();
 }
@@ -307,11 +309,31 @@ void Copies::Step(std::chrono::nanoseconds time) {
   }
 }
 
-uint32_t Copies::For(int land, uint32_t id) {
-  const uint32_t owner = Lands()[land].dungeon ? id : 0;
-  for (const auto& [copy_id, copy] : copies_) {
-    if (copy.land == land && copy.owner == owner && copy.lobby == 0) {
-      return copy_id;
+uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
+  const bool dungeon = Lands()[land].dungeon;
+  const uint32_t owner = dungeon ? id : 0;
+  if (dungeon) {
+    for (const uint32_t member : party) {
+      const auto where = where_.find(member);
+      if (where != where_.end() && copies_.at(where->second).land == land) {
+        return where->second;
+      }
+    }
+  }
+  const auto made_by = [&](uint32_t player) {
+    return std::ranges::find_if(copies_, [&](const auto& entry) {
+      const Copy& copy = entry.second;
+      return copy.land == land && copy.owner == player && copy.lobby == 0;
+    });
+  };
+  if (const auto own = made_by(owner); own != copies_.end()) {
+    return own->first;
+  }
+  if (dungeon) {
+    for (const uint32_t member : party) {
+      if (const auto theirs = made_by(member); theirs != copies_.end()) {
+        return theirs->first;
+      }
     }
   }
   const uint32_t made = next_++;

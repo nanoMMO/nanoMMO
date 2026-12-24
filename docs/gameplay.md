@@ -1212,11 +1212,15 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
   replaces it. Not now, or closing the question, tells the asker that the player said no.
 - Joining and leaving are told to the party in the chat. When the leader leaves, the player who
   joined next leads, and a party ends once one player is left.
+- A party shares one copy of a dungeon, with the same monsters for all its players (see
+  [Worlds and lands](worlds.md#lands)).
 - Parties live in the memory of the world server (`server/world/parties.h`) while their players stay
   logged in, which means a handover to the next instance or a march to Campus Martius drops them.
 - A row has the player's cloak in its color, the name, with a crown for the leader and faint while
   dead, and a red bar of health, with the level and health in a tooltip. Past five the rows get
   smaller, and the last line counts the ones without a row. A phone shows four cloaks with a bar each.
+
+![A party fights a Plague Rat in the Crypt](screens/crypt.webp)
 
 | Field | Message | What it holds |
 |---|---|---|

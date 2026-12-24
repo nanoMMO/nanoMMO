@@ -213,6 +213,7 @@ class Bot {
   std::optional<protocol::Move> move_;
   std::optional<Side> side_;
   protocol::Guild guild_;
+  protocol::Party party_;
   std::size_t recruit_ = 0;
   std::string following_;
   std::chrono::steady_clock::time_point follow_until_;

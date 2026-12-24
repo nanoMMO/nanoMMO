@@ -319,7 +319,12 @@ void Server::Accept() {
             }
           }
           if (input.has_through()) {
-            const absl::Status gone = copies_.GoThrough(*id, input.through());
+            const auto party = parties_.all().find(parties_.Of(*id));
+            const absl::Status gone = copies_.GoThrough(
+                *id, input.through(),
+                party != parties_.all().end()
+                    ? std::span<const uint32_t>(party->second.members)
+                    : std::span<const uint32_t>());
             if (!gone.ok()) {
               Refuse(*id, SentenceOf(gone));
             }
