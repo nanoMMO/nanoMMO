@@ -42,6 +42,7 @@
 #include "client/ui/hotbar.h"
 #include "client/ui/layout.h"
 #include "client/ui/login_screen.h"
+#include "client/ui/looks/crystal.h"
 #include "client/ui/nerd_window.h"
 #include "client/ui/player_frame.h"
 #include "client/ui/settings.h"
@@ -215,6 +216,7 @@ class App {
   Animator animator_;
   Telegraphs telegraphs_;
   CombatText combat_text_;
+  looks::Crystal crystal_;
   Bubbles bubbles_;
   Loading loading_;
   Tips loading_tips_{LoadingTips()};

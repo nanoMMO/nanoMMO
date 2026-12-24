@@ -62,31 +62,6 @@ ImU32 NameInk(const Plate& plate, std::string_view enemy, uint32_t rival_of) {
   }
 }
 
-void DrawTick(ImDrawList* draw, ImVec2 at, ImU32 color, float shown) {
-  Stamped(
-      draw, {std::round(at.x), std::round(at.y)},
-      StampKey("tick", 720, Faded(color, shown)), [&](ImVec2 to) {
-        Stroke(
-            draw, Between({to.x, to.y - Ui(11.0f)}, to, 4),
-            [](float s) { return Ui(4.4f) * (1.0f - s); }, Faded(kInk, shown));
-        Stroke(
-            draw, Between({to.x, to.y - Ui(9.0f)}, {to.x, to.y - Ui(2.5f)}, 4),
-            [](float s) { return Ui(2.2f) * (1.0f - s); }, Faded(color, shown));
-      });
-}
-
-void DrawWedge(ImDrawList* draw, ImVec2 at) {
-  Stamped(draw, {std::round(at.x), std::round(at.y)},
-          StampKey("wedge", 700, kRed), [&](ImVec2 to) {
-            const Path wedge = Knifed({{to.x - Ui(13.0f), to.y - Ui(26.0f)},
-                                       {to.x + Ui(13.0f), to.y - Ui(26.0f)},
-                                       {to.x, to.y}},
-                                      700, Ui(8.0f), Ui(1.2f));
-            Stroke(draw, wedge, Even(Ui(6.0f)), kInk, true);
-            Fill(draw, wedge, kRed);
-          });
-}
-
 Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
   if (figure.you) {
     return Plate::Kind::kYou;
@@ -288,19 +263,15 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
         DrawPennant(draw, at, side->second,
                     1.0f - 0.5f * plate.away / kFarthest,
                     plate.shown * EmblemShown(figure));
-        at.y -= Ui(52.0f);
       }
-      if (plate.target) {
-        DrawWedge(draw, at);
-      }
+      continue;
+    }
+    // Has the crystal, and the target frame for the rest.
+    if (plate.target) {
       continue;
     }
     const ImU32 ink = NameInk(plate, enemy, rival_of);
     const ImU32 block = Faded(kInk, plate.shown);
-    if (plate.target) {
-      DrawWedge(draw, at);
-      continue;
-    }
     const bool hurt = figure.health < figure.max_health;
     if (plate.kind == Plate::Kind::kFoe) {
       const auto cast = telegraphs.find(figure.id);
@@ -317,8 +288,6 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                                     : 0.0f,
               710, kRed);
         at.y -= Ui(10.0f);
-      } else if (!plate.named && cast == telegraphs.end()) {
-        DrawTick(draw, at, kRed, plate.shown);
       }
     }
     float top = at.y;
@@ -344,10 +313,6 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
         WriteCut(draw, font, small, {at.x - guild.x / 2.0f, top},
                  Faded(kWaiting, plate.shown), block, Ui(2.2f), figure.guild);
       }
-    } else if (plate.kind == Plate::Kind::kPlayer ||
-               plate.kind == Plate::Kind::kAlly) {
-      DrawTick(draw, at, ink, plate.shown);
-      top -= Ui(12.0f);
     }
     if (figure.npc && figure.mark == kToMeet) {
       const float side = Ui(30.0f);
