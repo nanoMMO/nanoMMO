@@ -31,7 +31,7 @@ that an item's copy can't be told from the item. Nothing kept a record of trades
   which is higher for each lease. A lease reads `Ember-7777 42` (`server/storage/players.h`).
 - `Server::HandleHello` takes the lease before it loads the player, and turns them away if another
   instance has it, with `refused player 7: they're playing on Ember-7777`. A lease lasts ten seconds
-  (`Players::kLease`), and `Server::RenewLeases` renews all of an instance's leases each second,
+  (`Players::kLease`), and `HeldPlayers::RenewLeases` renews all of an instance's leases each second,
   in one round trip. `Server::Leave` saves the player and lets go of their lease.
 - `Server::HandOver` saves its players, hands each lease to the next instance, with a new number,
   and only then tells the clients to move. An instance takes a lease handed to it as its own.

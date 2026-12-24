@@ -41,8 +41,9 @@ target_link_libraries(nanommo_tracing
 
 add_library(nanommo_server_core
   world/tick.cc net/listen.cc world/copies.cc net/session.cc
-  net/server.cc net/server_actions.cc net/server_broadcast.cc net/server_campus.cc net/server_chat.cc
-  net/server_guilds.cc net/server_masters.cc net/server_parties.cc net/server_saving.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
+  net/server.cc net/clients.cc net/held_players.cc net/guild_service.cc net/chat_service.cc net/party_service.cc
+  net/campus_martius.cc net/game_masters.cc net/player_actions.cc net/updates.cc net/snapshots.cc
+  telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
   login/accounts.cc login/characters.cc world/guilds.cc world/parties.cc storage/players.cc storage/redis.cc login/tokens.cc
   login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
   world/battles.cc storage/chat_log.cc net/remembered.cc net/serialized.cc net/budget.cc storage/deliveries.cc

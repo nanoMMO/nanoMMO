@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <string_view>
 #include <vector>
 
 #include "absl/status/status.h"
@@ -55,6 +56,16 @@ class Copies {
   void Leave(uint32_t id);
 
   Copy* Of(uint32_t id);
+  const Copy* Of(uint32_t id) const;
+
+  /// The world the player is in, nullptr without one.
+  World* WorldOf(uint32_t id);
+
+  /// The player must be here.
+  const Player& PlayerOf(uint32_t id) const;
+
+  /// Ignores case. 0 if nobody here has that name.
+  uint32_t PlayerNamed(std::string_view name) const;
 
   absl::Status Summon(uint32_t id, uint32_t to);
 

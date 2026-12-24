@@ -1,3 +1,5 @@
+#include "server/net/held_players.h"
+
 #include <algorithm>
 #include <map>
 #include <optional>
@@ -8,17 +10,12 @@
 #include <vector>
 
 #include "absl/log/log.h"
-#include "absl/time/clock.h"
-#include "absl/time/time.h"
 #include "tracy/Tracy.hpp"
 
-#include "common/protocol/framing.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/nanommo.pb.h"
-#include "server/net/interest.h"
-#include "server/net/server.h"
-#include "server/net/shown.h"
-#include "server/telemetry/tracing.h"
+#include "common/terrain/lands.h"
+#include "server/login/consul.h"
 
 namespace nanommo {
 
@@ -71,7 +68,47 @@ Progress ProgressOf(const Player& player, const Return* back) {
   return progress;
 }
 
-void Server::SaveChanged(const std::vector<WarKill>& kills) {
+HeldPlayers::HeldPlayers(std::string world, Players& players, Tokens& tokens,
+                         Copies& copies, Clients& clients, Metrics& metrics)
+    : world_(std::move(world)),
+      players_(players),
+      tokens_(tokens),
+      copies_(copies),
+      clients_(clients),
+      metrics_(metrics) {}
+
+void HeldPlayers::Add(uint32_t id, const Player& loaded, std::string lease,
+                      const std::optional<Return>& back) {
+  if (back) {
+    returns_[id] = *back;
+  }
+  saved_[id] = ProgressOf(loaded, ReturnOf(id));
+  leases_[id] = std::move(lease);
+}
+
+void HeldPlayers::Release(uint32_t id) {
+  if (const auto lease = leases_.find(id); lease != leases_.end()) {
+    const absl::Status released = players_.Release(world_, id, lease->second);
+    if (!released.ok()) {
+      LOG(ERROR) << "couldn't release player " << id
+                 << "'s lease: " << released;
+    }
+    leases_.erase(lease);
+  }
+  saved_.erase(id);
+  returns_.erase(id);
+}
+
+std::vector<uint32_t> HeldPlayers::Ids() const {
+  std::vector<uint32_t> ids;
+  ids.reserve(leases_.size());
+  for (const auto& [id, lease] : leases_) {
+    ids.push_back(id);
+  }
+  return ids;
+}
+
+void HeldPlayers::SaveChanged(const std::vector<WarKill>& kills) {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
   std::vector<uint32_t> everyone;
@@ -94,7 +131,7 @@ void Server::SaveChanged(const std::vector<WarKill>& kills) {
   metrics_.ObserveSave(std::chrono::steady_clock::now() - start);
 }
 
-void Server::RenewLeases() {
+void HeldPlayers::RenewLeases() {
   ZoneScoped;
   const auto now = std::chrono::steady_clock::now();
   if (now - renewed_ < kRenewEvery) {
@@ -103,7 +140,7 @@ void Server::RenewLeases() {
   renewed_ = now;
   // One round trip for all leases, since it blocks the tick.
   const absl::StatusOr<std::set<uint32_t>> lost =
-      players_.Renew(name_, leases_);
+      players_.Renew(world_, leases_);
   if (!lost.ok()) {
     LOG(ERROR) << "couldn't renew " << leases_.size()
                << " leases: " << lost.status();
@@ -111,13 +148,13 @@ void Server::RenewLeases() {
   }
   // Another instance holds these leases and saves the players from here on.
   for (const uint32_t id : *lost) {
-    LOG(WARNING) << WorldOf(id)->players().at(id).name << "'s lease isn't "
+    LOG(WARNING) << copies_.PlayerOf(id).name << "'s lease isn't "
                  << leases_.at(id) << " any more";
     Drop(id, "lease", "their lease isn't this instance's any more");
   }
 }
 
-absl::StatusOr<std::set<uint32_t>> Server::Save(
+absl::StatusOr<std::set<uint32_t>> HeldPlayers::Save(
     const std::vector<uint32_t>& ids, const std::optional<Traded>& traded,
     const std::vector<WarKill>& kills) {
   std::map<uint32_t, Progress> changed;
@@ -128,7 +165,7 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
     if (lease == leases_.end()) {
       continue;
     }
-    const Player& player = WorldOf(id)->players().at(id);
+    const Player& player = copies_.PlayerOf(id);
     const Progress progress = ProgressOf(player, ReturnOf(id));
     if (progress != saved_[id]) {
       // Skip the bag unless its revision changed.
@@ -140,14 +177,14 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
     }
   }
   const absl::StatusOr<std::set<uint32_t>> lost =
-      players_.Save(name_, changed, bags, leases, traded, kills);
+      players_.Save(world_, changed, bags, leases, traded, kills);
   if (!lost.ok()) {
     LOG(ERROR) << "couldn't save " << changed.size()
                << " players: " << lost.status();
     return lost.status();
   }
   for (const uint32_t id : *lost) {
-    LOG(ERROR) << "couldn't save " << WorldOf(id)->players().at(id).name
+    LOG(ERROR) << "couldn't save " << copies_.PlayerOf(id).name
                << ", as their lease isn't " << leases.at(id) << " any more";
   }
   if (lost->empty()) {
@@ -161,63 +198,69 @@ absl::StatusOr<std::set<uint32_t>> Server::Save(
   return *lost;
 }
 
-void Server::Drop(uint32_t id, const char* kind, std::string_view why) {
-  LOG(WARNING) << "dropped " << WorldOf(id)->players().at(id).name
+void HeldPlayers::Drop(uint32_t id, const char* kind, std::string_view why) {
+  LOG(WARNING) << "dropped " << copies_.PlayerOf(id).name
                << " without saving them, as " << why;
   metrics_.AddDropped(kind);
   copies_.BagLost(id);
   // Erase the lease first, so that Leave skips the save.
   if (const auto lease = leases_.find(id); lease != leases_.end()) {
-    players_.Release(name_, id, lease->second).IgnoreError();
+    players_.Release(world_, id, lease->second).IgnoreError();
     leases_.erase(lease);
   }
-  sessions_.at(id)->Close();
+  clients_.Close(id);
 }
 
-void Server::RecordEvents(const std::vector<Event>& happened) {
-  ZoneScoped;
-  if (happened.empty()) {
-    return;
-  }
-  const absl::Time now = absl::Now();
-  std::vector<std::string> rows;
-  rows.reserve(happened.size());
-  for (const Event& event : happened) {
-    if (ForAnalytics(event.kind)) {
-      rows.push_back(Row(event, copies_.content(), name_, now));
-    }
-  }
-  if (rows.empty()) {
-    return;
-  }
-  const absl::Status added = events_.Add(rows);
-  if (!added.ok()) {
-    LOG(ERROR) << "couldn't record " << rows.size() << " events: " << added;
-  }
+const Return* HeldPlayers::ReturnOf(uint32_t id) const {
+  const auto back = returns_.find(id);
+  return back != returns_.end() ? &back->second : nullptr;
 }
 
-void Server::ShowEvents(const std::vector<Event>& happened) {
-  ZoneScoped;
-  std::map<uint32_t, protocol::World> shown;
-  for (const Event& event : happened) {
-    const std::optional<protocol::Event> for_players = ForPlayers(event);
-    const auto copy = copies_.all().find(event.copy);
-    if (!for_players || copy == copies_.all().end()) {
+int HeldPlayers::Move(const std::vector<uint32_t>& ids, const std::string& host,
+                      uint16_t port) {
+  if (!Save(ids).ok()) {
+    return 0;
+  }
+  // Tokens before leases, so a failure leaves the players here.
+  std::map<uint32_t, std::string> tokens;
+  std::map<uint32_t, std::string> leases;
+  for (const uint32_t id : ids) {
+    const auto lease = leases_.find(id);
+    if (lease == leases_.end()) {
       continue;
     }
-    const protocol::Event& seen = *for_players;
-    const Cell cell = CellOf(event.x, event.z);
-    for (const auto& [id, player] : copy->second.world.players()) {
-      if (sessions_.contains(id) && Near(CellOf(player.x, player.z), cell)) {
-        *shown[id].add_events() = seen;
-      }
+    absl::StatusOr<std::string> token = tokens_.Issue(id);
+    if (!token.ok()) {
+      LOG(ERROR) << "couldn't move player " << id << ": " << token.status();
+      continue;
     }
+    tokens[id] = *std::move(token);
+    leases[id] = lease->second;
   }
-  for (const auto& [id, events] : shown) {
-    std::string frame = Frame(events);
-    metrics_.AddBytesSent(frame.size());
-    sessions_.at(id)->Send(std::move(frame));
+  // The next instance rejects a Hello while the lease names this one.
+  const absl::StatusOr<std::set<uint32_t>> passed =
+      players_.Pass(world_, leases, InstanceId({.name = world_, .port = port}));
+  if (!passed.ok()) {
+    LOG(ERROR) << "couldn't pass the leases on: " << passed.status();
+    return 0;
   }
+  int told = 0;
+  for (const auto& [id, token] : tokens) {
+    if (!passed->contains(id)) {
+      LOG(ERROR) << "couldn't move player " << id
+                 << ": their lease isn't this instance's";
+      continue;
+    }
+    // Held by the next instance now, so Leave must not release it.
+    leases_.erase(id);
+    protocol::World move;
+    move.mutable_move()->set_host(host);
+    move.mutable_move()->set_port(port);
+    move.mutable_move()->set_token(token);
+    clients_.Send(id, move);
+    ++told;
+  }
+  return told;
 }
 
 }  // namespace nanommo
