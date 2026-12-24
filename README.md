@@ -32,6 +32,7 @@ Long-term questions:
  * Can we develop an engaging educational project that can be leveraged in courses of incremental levels of difficulty (from high school to university or other venues)?
  * Can we build an MMO A.I. harness in a framework flexible enough that the world can evolve in a way that allows an agent (or multiple) to adapt the world to its players and create on the fly while being able to dynamically and efficiently streaming the needed to players?
  * Can we incorporate effectively other elements of machine learning such as using Reinforcement Learning for training monsters to act in the world, and create a process for doing that in an educational and scalable manner?
+ * Is it possible to have a long-term, hosted, community developed MMO, with AI in-the loop even at runtime, that both humans and AI would play? Incorporated with streaming technology for edutainment?
  
 ## Contents
 
