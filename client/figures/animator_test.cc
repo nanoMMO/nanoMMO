@@ -100,14 +100,12 @@ TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   EXPECT_EQ(pet.to, nanommo::protocol::MOTION_RUN);
 }
 
-TEST(Animator, PaddlesAPetThatWaitsInTheWater) {
-  const nanommo::Figure owner{.id = 1};
-  nanommo::Figure pet;
-  nanommo::Heel(pet, owner, 0.1f, true);
-  const Vector3 at = pet.position;
-  nanommo::Heel(pet, owner, 0.1f, true);
-  EXPECT_EQ(pet.to, nanommo::protocol::MOTION_WALK);
-  EXPECT_FLOAT_EQ(pet.position.z, at.z);
+TEST(Animator, KeepsAPetOutOfDeepWater) {
+  EXPECT_TRUE(nanommo::PetWades(true, 0.0f));
+  EXPECT_TRUE(nanommo::PetWades(true, 0.2f));
+  EXPECT_FALSE(nanommo::PetWades(true, 0.3f));
+  EXPECT_FALSE(nanommo::PetWades(false, 0.2f));
+  EXPECT_TRUE(nanommo::PetWades(false, 0.05f));
 }
 
 TEST(Animator, KeepsPlayersAndMonstersApart) {
