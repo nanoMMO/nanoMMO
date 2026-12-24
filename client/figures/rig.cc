@@ -387,7 +387,8 @@ rig::Rig Hunched(rig::Rig rig, float degrees) {
   for (const skills::Joint arm : {skills::LEFT_ARM, skills::RIGHT_ARM}) {
     pitch(arm, -1.1f * degrees);
   }
-  for (const skills::Joint arm : {skills::LEFT_FOREARM, skills::RIGHT_FOREARM}) {
+  for (const skills::Joint arm :
+       {skills::LEFT_FOREARM, skills::RIGHT_FOREARM}) {
     pitch(arm, -0.4f * degrees);
   }
   key.set_lift(-0.0015f * degrees);
