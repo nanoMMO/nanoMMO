@@ -27,7 +27,7 @@ services:
       retries: 30
 
   flyway:
-    image: flyway/flyway:13.13.0
+    image: flyway/flyway:13.15.0
     command: ["migrate"]
     environment:
       FLYWAY_URL: jdbc:mysql://mysql:3306/nanommo?useSsl=true&trustServerCertificate=true
@@ -42,7 +42,7 @@ services:
         condition: service_healthy
 
   redis:
-    image: redis:8.10.3
+    image: redis:8.12.1
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis:/data
@@ -54,7 +54,7 @@ services:
       retries: 30
 
   clickhouse:
-    image: clickhouse/clickhouse-server:26.10.9.12
+    image: clickhouse/clickhouse-server:26.12.2.9
     environment:
       CLICKHOUSE_DB: nanommo
       CLICKHOUSE_USER: nanommo
@@ -74,7 +74,7 @@ services:
       retries: 30
 
   consul:
-    image: hashicorp/consul:2.1.0
+    image: hashicorp/consul:2.1.1
     command: ["agent", "-dev", "-client=0.0.0.0", "-log-level=warn"]
     ports:
       - "127.0.0.1:8500:8500"
@@ -312,7 +312,7 @@ services:
       start_period: 5m
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     logging: *logs
     # 31 days, to cover the 30-day error budget. Tempo writes span metrics with exemplars.
     command:
@@ -346,19 +346,19 @@ services:
     logging: *logs
 
   alertmanager:
-    image: prom/alertmanager:v0.35.0
+    image: prom/alertmanager:v0.35.1
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     ports:
       - "127.0.0.1:9093:9093"
 
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.35.1
     ports:
       - "127.0.0.1:8025:8025"
 
   loki:
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     command: ["-config.file=/etc/loki/loki.yaml"]
     volumes:
       - ./monitoring/loki.yaml:/etc/loki/loki.yaml:ro
@@ -368,13 +368,13 @@ services:
       - "127.0.0.1:3100:3100"
 
   pyroscope:
-    image: grafana/pyroscope:2.4.4
+    image: grafana/pyroscope:2.5.1
     logging: *logs
     ports:
       - "127.0.0.1:4040:4040"
 
   tempo:
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     command: ["-config.file=/etc/tempo/tempo.yaml"]
     volumes:
       - ./monitoring/tempo.yaml:/etc/tempo/tempo.yaml:ro
@@ -385,7 +385,7 @@ services:
       - prometheus
 
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.23.0
     command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     # For the eBPF profiler, which reads the processes of the other containers.
     privileged: true
@@ -404,7 +404,7 @@ services:
       - tempo
 
   grafana:
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.4.0
     logging: *logs
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
@@ -464,7 +464,7 @@ services:
       - test
 
   alerts:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     entrypoint: ["promtool"]
     command: ["test", "rules", "/etc/prometheus/alerts_test.yml"]
     volumes:
