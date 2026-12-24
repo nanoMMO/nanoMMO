@@ -22,7 +22,7 @@ the worlds over UDP where they can (decision 12).
   open proxy.
 - In a browser, a world comes over the same WebSocket, a reliable stream, as there's no UDP.
 - The client's message handling (`Inbox`) is shared by `Connection` and `WebSocketLink`; a page
-  opened with `?gateway=` logs in, and one opened without plays offline.
+  opens on the login screen with the gateway it was built for, or the one in `?gateway=`.
 - The page reaches the gateway with `ws://` on this machine. Over the internet, a reverse proxy with
   a public certificate puts `wss://` in front of it, as a browser trusts no other.
 

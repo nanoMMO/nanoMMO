@@ -93,11 +93,8 @@ class NetworkServers final : public Servers {
 
 }  // namespace
 
-// An APK without a bundled authority trusts one on first use.
-bool CanReachServers() { return true; }
-
-std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
-                                        const std::string& last) {
+ServerRow FirstServerRow(const std::optional<std::string>& host,
+                         const std::string& last) {
 #ifdef __ANDROID__
   const std::string computer(kEmulatorsComputer);
   // Another app can pass a host. The saved address has priority.

@@ -1,8 +1,9 @@
 # The client in a browser
 
 The client builds to WebAssembly with Emscripten and draws with WebGL 2 from the same C++. Browser
-gaps sit behind a small seam, and a few settings differ. A page reaches the servers through the
-gateway, and plays offline in a local world without one.
+gaps sit behind a small seam, and a few settings differ. A page opens on the login screen, as the
+desktop client does, and reaches the servers through the gateway. Play offline on that screen starts
+a local world in the page.
 
 ## Build it
 
@@ -32,8 +33,9 @@ unchanged without copying server code. `LocalConnection` is an
 interface that the client expects of a server. `Send` turns an input into calls on the world, and the
 state of the world comes back as the messages of the protocol.
 
-A page without a gateway plays offline from the start, as `CanReachServers()` is false. On a
-computer, `./build/bin/nanommo_client --offline` does the same, without servers or a certificate.
+Play offline on the login screen starts it. `nanommo_client.html?offline=1` skips that screen, as
+`./build/bin/nanommo_client --offline` does on a computer, and both run without servers or a
+certificate.
 
 | Offline | Server-side, absent offline |
 |---|---|
@@ -61,8 +63,16 @@ does, and relays game messages unchanged both ways, which leaves the servers as 
 - The log has a line per page on open (with the target), on close (with reason and duration), and
   per refusal.
 
-The page takes the gateway from its address. With the stack up (`docker compose up -d`), open the
-following and log in.
+The login screen starts with the gateway the page was built for, `NANOMMO_GATEWAY` in
+`client/CMakeLists.txt`, which is our server at `wss://79.72.78.254`. A build for another server
+changes it.
+
+```bash
+emcmake cmake --preset web -DNANOMMO_GATEWAY=wss://play.example.com
+```
+
+`?gateway=` in the address of the page takes priority. With the stack up (`docker compose up -d`),
+open the following and log in.
 
 ```
 http://localhost:8000/nanommo_client.html?gateway=ws://localhost:8090

@@ -68,10 +68,8 @@ App::App(const Args& args, Content content, uint64_t content_hash,
         hotbar_.FromNine(std::exchange(settings_.ui.hotbar_of_nine, {}));
   }
   hotbar_.Arrange(settings_.ui.hotbar);
-  if (const std::optional<ServerRow> row =
-          FirstServerRow(args_.host, settings_.servers.last)) {
-    login_screen_.set_server(row->address, row->hint);
-  }
+  const ServerRow row = FirstServerRow(args_.host, settings_.servers.last);
+  login_screen_.set_server(row.address, row.hint);
   login_screen_.Remember(settings_.servers);
 }
 

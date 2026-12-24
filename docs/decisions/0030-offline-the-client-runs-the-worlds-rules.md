@@ -24,8 +24,8 @@ player's inputs do and what they're shown were in `server/net/server.cc`.
   NPCs, and one player, at the server's 50-millisecond tick. Its inputs go through `Inputs` and
   `DoItem`, and its worlds through `ToProtocol`, `YouIn`, `BagOf` and `QuestsOf`, the server's own,
   so nothing is copied.
-- A browser plays offline from the start (`CanReachServers()` is false there), and a computer does
-  with `nanommo_client --offline`. Whatever lives on the servers, the storyteller, guilds, trades
+- Play offline on the login screen starts it, on a computer and in a browser, and so do
+  `nanommo_client --offline` and `?offline=1` in the address of the page. Whatever lives on the servers, the storyteller, guilds, trades
   and the other lands, says so in the chat. Nothing is saved.
 - Online, nothing changes. The server decides, and the client's copy of the rules is only used
   offline.

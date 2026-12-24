@@ -309,6 +309,7 @@ few static files that a web server serves as they are, which is all a page needs
 page reaches the servers through the gateway, which a deploy starts with the rest, on port 8090 over
 `ws://`. A page served over HTTPS may open `wss://` alone, with a certificate the browser trusts, which
 your own authority's isn't. The gateway therefore needs a reverse proxy with a public certificate in
-front of it, such as Caddy, taking `wss://` on port 443 and passing it to 8090, and the page names the
-proxy in its address as `?gateway=wss://` and its host. A deploy serves neither the page nor the
+front of it, such as Caddy, taking `wss://` on port 443 and passing it to 8090, and the page is built
+for the proxy ([Online, through the gateway](web.md#online-through-the-gateway)) or names it in its
+address as `?gateway=wss://` and its host. A deploy serves neither the page nor the
 proxy.

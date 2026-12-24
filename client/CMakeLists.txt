@@ -65,6 +65,10 @@ target_link_libraries(nanommo_client_core PRIVATE Jolt)
 # The web build uses WebSocket, since browsers have no raw sockets.
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
+  set(NANOMMO_GATEWAY "wss://79.72.78.254" CACHE STRING
+    "The gateway a page logs in through, unless its URL has ?gateway=")
+  set_source_files_properties(net/servers_web.cc
+    PROPERTIES COMPILE_DEFINITIONS "NANOMMO_GATEWAY=\"${NANOMMO_GATEWAY}\"")
 else()
   target_sources(nanommo_client_core PRIVATE net/authorities.cc net/connection.cc net/datagrams.cc net/servers.cc)
 endif()

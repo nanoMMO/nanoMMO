@@ -34,7 +34,8 @@ Args ArgsFromCommandLine(std::span<const char* const> words);
 Args ArgsFromExtras(std::optional<std::string> host,
                     std::optional<std::string> transport, bool offline);
 
-/// Reads the command line, or the intent extras on Android.
+/// Reads the command line, the intent extras on Android, or ?gateway= and
+/// ?offline=1 of the page URL in a browser.
 Args StartedWith(int argc, char* argv[]);
 
 }  // namespace nanommo

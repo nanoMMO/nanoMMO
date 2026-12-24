@@ -70,13 +70,16 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    // The launch argument -gateway is available through UserDefaults.
+    // The launch arguments -gateway and -offline are available through UserDefaults.
     var page = URLComponents()
     page.scheme = GameFiles.scheme
     page.host = "game"
     page.path = "/nanommo_client.html"
     if let gateway = UserDefaults.standard.string(forKey: "gateway") {
       page.queryItems = [URLQueryItem(name: "gateway", value: gateway)]
+    }
+    if UserDefaults.standard.bool(forKey: "offline") {
+      page.queryItems = (page.queryItems ?? []) + [URLQueryItem(name: "offline", value: "1")]
     }
     webView.load(URLRequest(url: page.url!))
   }

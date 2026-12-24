@@ -122,7 +122,7 @@ cd build-web/bin && python3 -m http.server 8000 --bind 0.0.0.0
 The phone opens `http://<the computer's address>:8000/nanommo_client.html?gateway=ws://<the
 computer's address>:8090`, with a LAN address such as `192.168.1.20`. Over HTTP the page may use
 `ws://`, which sends the password in plain text, as the login screen warns. Without `?gateway=` it
-plays offline. The Server field, under its link, starts with the gateway and is editable. In
+starts with the gateway it was built for, and `?offline=1` plays offline. The Server field, under its link, starts with the gateway and is editable. In
 landscape the login sets its rows closer to fit a low screen, and in portrait it has the lower half
 of the screen, under the town.
 
@@ -180,7 +180,7 @@ xcrun simctl launch --console booted com.nenuadrian.nanommo
 start forwards to Swift, and these carry the client log. Offline, the page logs `in the Meadows`
 once loaded. Safari's Web Inspector attaches to the web view from its Develop menu.
 
-`client/ports/ios/smoke.sh` installs the app, starts it offline and waits for `in the Meadows`, starts it
+`client/ports/ios/smoke.sh` installs the app, starts it with `-offline YES` and waits for `in the Meadows`, starts it
 against the gateway, and screenshots both. It runs by hand, since it needs a Mac with Xcode and CI
 builds in Docker on Linux.
 
