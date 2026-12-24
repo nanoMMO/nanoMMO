@@ -1152,9 +1152,47 @@ msgstr "Anulare"
 msgid "Trust"
 msgstr "Încredere"
 
+#. $0 is a world and $1 a character, both by name.
+#: client/ui/login_screen.cc
+msgid "$0 is restarting. $1 goes back in as soon as it's up."
+msgstr "$0 repornește. $1 intră la loc imediat ce lumea e din nou disponibilă."
+
 #: client/ui/login_screen.cc
 msgid "Continue"
 msgstr "Continuare"
+
+#: client/ui/login_screen.cc
+msgid "Out of step with the servers"
+msgstr "Versiuni diferite"
+
+#: client/ui/login_screen.cc
+msgid "The servers have another version of the game."
+msgstr "Serverele au altă versiune a jocului."
+
+#. Both are versions, such as 0.119.0.
+#: client/ui/login_screen.cc
+msgid "The servers have version $0, and this client is $1."
+msgstr "Serverele au versiunea $0, iar clientul e la $1."
+
+#: client/ui/login_screen.cc
+msgid "Reload the page to get the newest client."
+msgstr "Cel mai nou client vine odată cu reîncărcarea paginii."
+
+#: client/ui/login_screen.cc
+msgid "Get the newest client to play here."
+msgstr "Pentru joc e nevoie de cel mai nou client."
+
+#: client/ui/login_screen.cc
+msgid "Reload"
+msgstr "Reîncărcare"
+
+#: client/ui/login_screen.cc
+msgid "Download"
+msgstr "Descărcare"
+
+#: client/ui/login_screen.cc
+msgid "Back"
+msgstr "Înapoi"
 
 #: client/ui/login_screen.cc
 msgid "No worlds are up."
@@ -1177,16 +1215,12 @@ msgstr[1] "$0 jucători"
 msgstr[2] "$0 de jucători"
 
 #: client/ui/login_screen.cc
-msgid "other content"
-msgstr "alt conținut"
+msgid "another version"
+msgstr "altă versiune"
 
 #: client/ui/login_screen.cc
 msgid "$0 of your characters"
 msgstr "$0 dintre personajele contului"
-
-#: client/ui/login_screen.cc
-msgid "Back"
-msgstr "Înapoi"
 
 #: client/ui/login_screen.cc client/ui/settings_page.cc
 msgid "Log out"
@@ -1197,8 +1231,8 @@ msgid "$0 is offline."
 msgstr "$0 e offline."
 
 #: client/ui/login_screen.cc
-msgid "$0 has other content than this client, so they can't play together."
-msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreună."
+msgid "$0 has another version of the game than this client."
+msgstr "$0 are altă versiune a jocului decât acest client."
 
 #: client/ui/login_screen.cc
 msgid "Delete $0 for good?"
@@ -5439,6 +5473,12 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "other content"
+#~ msgstr "alt conținut"
+
+#~ msgid "$0 has other content than this client, so they can't play together."
+#~ msgstr "$0 are alt conținut decât acest client, așa că nu pot juca împreună."
 
 #~ msgid "Original"
 #~ msgstr "Original"

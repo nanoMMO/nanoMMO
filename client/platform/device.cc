@@ -58,4 +58,20 @@ float PixelsPerPoint() {
 #endif
 }
 
+bool OnThePage() {
+#ifdef __EMSCRIPTEN__
+  return true;
+#else
+  return false;
+#endif
+}
+
+void GetNewestClient() {
+#ifdef __EMSCRIPTEN__
+  emscripten_run_script("window.location.reload()");
+#else
+  OpenURL("https://github.com/nanoMMO/nanoMMO/releases/latest");
+#endif
+}
+
 }  // namespace nanommo

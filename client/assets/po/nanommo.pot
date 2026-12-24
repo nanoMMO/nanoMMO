@@ -1135,8 +1135,46 @@ msgstr ""
 msgid "Trust"
 msgstr ""
 
+#. $0 is a world and $1 a character, both by name.
+#: client/ui/login_screen.cc
+msgid "$0 is restarting. $1 goes back in as soon as it's up."
+msgstr ""
+
 #: client/ui/login_screen.cc
 msgid "Continue"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Out of step with the servers"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "The servers have another version of the game."
+msgstr ""
+
+#. Both are versions, such as 0.119.0.
+#: client/ui/login_screen.cc
+msgid "The servers have version $0, and this client is $1."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Reload the page to get the newest client."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Get the newest client to play here."
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Reload"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Download"
+msgstr ""
+
+#: client/ui/login_screen.cc
+msgid "Back"
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1159,15 +1197,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: client/ui/login_screen.cc
-msgid "other content"
+msgid "another version"
 msgstr ""
 
 #: client/ui/login_screen.cc
 msgid "$0 of your characters"
-msgstr ""
-
-#: client/ui/login_screen.cc
-msgid "Back"
 msgstr ""
 
 #: client/ui/login_screen.cc client/ui/settings_page.cc
@@ -1179,7 +1213,7 @@ msgid "$0 is offline."
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "$0 has other content than this client, so they can't play together."
+msgid "$0 has another version of the game than this client."
 msgstr ""
 
 #: client/ui/login_screen.cc

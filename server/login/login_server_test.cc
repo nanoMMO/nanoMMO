@@ -83,6 +83,7 @@ TEST_F(LoginTest, ANewAccountGetsASessionAndNoCharacters) {
   EXPECT_TRUE(tokens_->AccountOf(reply.session()).ok());
   EXPECT_TRUE(reply.token().empty());
   EXPECT_EQ(reply.characters_size(), 0);
+  EXPECT_EQ(reply.version(), nanommo::kVersion);
 }
 
 TEST_F(LoginTest, MakesCharactersAndEntersAsOne) {
