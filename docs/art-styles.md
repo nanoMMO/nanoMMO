@@ -151,6 +151,8 @@ or snow takes the shadow's ink. Figures take less of the pull (`figure_inks`)
 than the land (`inks`), which keeps players, monsters and items readable. What glows, such as a lit
 window or a bulb, stays as the game lights it.
 
+![A wood at the edge of the Meadows, with grass and crowns in deep green shade, violet stone and a red banner](screens/shade.webp)
+
 ![The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file](screens/high-street.webp)
 
 `PrintCut` cuts the edge of a shade into tapered strokes. On a figure the strokes are placed by the
