@@ -38,7 +38,6 @@ struct Fonts {
   ImFont* text = nullptr;
   ImFont* bold = nullptr;
   ImFont* title = nullptr;
-  ImFont* proclamation = nullptr;
   ImFont* number = nullptr;
 };
 const Fonts& GetFonts();

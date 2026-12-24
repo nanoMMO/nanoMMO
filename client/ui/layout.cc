@@ -214,7 +214,7 @@ void DrawSideways(float time) {
   ImDrawList* draw = ImGui::GetForegroundDrawList();
   const ImVec2 size = ImGui::GetIO().DisplaySize;
   gilded::DrawBackdrop(draw, size, time);
-  ImFont* text = gilded::GetFonts().text;
+  ImFont* text = GetFonts().text;
   const float icon = Ui(64.0f);
   const ImVec2 extent =
       text->CalcTextSizeA(icon, size.x, 0.0f, ICON_FA_MOBILE_SCREEN_BUTTON);

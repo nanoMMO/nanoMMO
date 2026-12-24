@@ -23,8 +23,8 @@ constexpr float kButtonWidth = 260.0f;
 // Center of the title as a fraction of the screen height.
 constexpr float kWordsAt = 0.4f;
 
-constexpr float kButtonUnder = 110.0f;
-constexpr float kTipUnder = 196.0f;
+constexpr float kButtonUnder = 138.0f;
+constexpr float kTipUnder = 224.0f;
 
 }  // namespace
 
@@ -32,7 +32,7 @@ void DeathScreen::Update(float seconds, bool dead) {
   const float time = std::min(seconds, kLongestFrame);
   clock_ += seconds;
   if (dead && !was_dead_) {
-    words_.Proclaim(Tr("Carpe diem"), "", clock_);
+    words_.Proclaim(Tr("Carpe diem"), clock_);
   }
   words_.Hold(dead, clock_);
   tips_.Follow(dead, TouchScreen());

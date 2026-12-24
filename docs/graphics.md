@@ -33,8 +33,8 @@ Quaternius's skeleton in 0.116.8.
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
 | Hits, swings, skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
-The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
-Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
+The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner
+and Alegreya Sans, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
 carries, the game's own [music](#music), and Pixabay's recordings of
 [the weather's sounds](#the-weathers-sounds).
 
@@ -887,7 +887,8 @@ land mid-frame.
 ## The logo
 
 The logo is the name in Cinzel Bold, white with a black edge, which reads over a bright land and a
-dark sky alike. `scripts/logo.py` draws it from the outlines of the font and needs skia-python. It
+dark sky alike. `scripts/logo.py` draws it from the outlines of the font, which is in `docs/theme/fonts`
+since the client ships the picture alone, and needs skia-python. It
 writes the picture that the client shows over the login and on the loading screen,
 `client/assets/images/logo.png` (`DrawLogo` in `client/ui/logo.h`), and the one on the docs home,
 `docs/assets/logo-letters.svg`.
@@ -965,7 +966,6 @@ their licenses, and the build copies them next to the client.
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
   it, with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
-- The loading screen has its tip in Cinzel, the font of the logo, from `client/ui/gilded.h`.
 
 ### The menu
 
@@ -1065,9 +1065,8 @@ events have windows over the world as well.
     and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
   Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
-  (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a rule with a diamond in the middle
-  and a curl at each end draws itself out under them. Once the letters are in, a gleam whitens them
-  in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
+  (`kStagger`) over 0.5 s each (`kRise`) above a dark band. Once the letters are in, a gleam whitens
+  them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 
 ### How it's drawn
@@ -1085,6 +1084,9 @@ events have windows over the world as well.
 | The maps, and the texture they're printed on | `chart.cc`, `town_print.cc`, `castle_print.cc`, `woodblock.cc` |
 | Item places, stories and tallies | `pages.cc` |
 | The picture over a quest | `headpiece.cc` |
+
+
+![Carpe diem across the screen after a death in the Ash](screens/carpe-diem.webp)
 
 - An edge takes its cuts from a seed, which differs from one shape to the next and stays the same from
   frame to frame. A shape is cut once and kept as vertices, by kind, seed, size and color (`Stamped`),
