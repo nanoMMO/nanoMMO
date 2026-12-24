@@ -701,16 +701,6 @@ msgstr ""
 msgid "Design"
 msgstr ""
 
-#: client/ui/drop_names.cc
-msgid "$0 more"
-msgid_plural "$0 more"
-msgstr[0] ""
-msgstr[1] ""
-
-#: client/ui/drop_names.cc
-msgid "Pick up"
-msgstr ""
-
 #: client/ui/duel_window.cc
 msgid "Fight!"
 msgstr ""

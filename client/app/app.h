@@ -134,7 +134,8 @@ class App {
   void Click(Link& connection, const Terrain& terrain);
   /// Starts the wave at a terminal of the land, by index.
   void Touch(int terminal);
-  void PickUp(bool clicked);
+  /// Those in reach, or the clicked one once it is.
+  void PickUp(bool all);
   void WalkTo(Link& connection, const Terrain& terrain, Position to);
   bool InReach(const Figure& target) const;
   bool Attacking() const;

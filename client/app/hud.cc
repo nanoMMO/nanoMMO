@@ -250,26 +250,29 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
                         2.0f,
                     layout.player_frame.min.y - Ui(12.0f)}
           : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
-  PickUp(DrawPickUp(now_.reached, content_.items, over, layout.touch));
-  if (const std::optional<int> to = threshold_.Offered(!now_.reached.empty())) {
+  const std::optional<int> to = threshold_.Offered();
+  const std::optional<int> near =
+      !to && !now_.dead && glass_.idle()
+          ? TerminalNear(content_.world.lands(land_), now_.here)
+          : std::nullopt;
+  const bool pressed = !Typing() && IsKeyPressed(KEY_F);
+  // Drops are the last to take the key.
+  PickUp(pressed && !to && !near);
+  if (to) {
     const bool clicked = DrawPrompt(Lands()[*to], over, layout.touch);
     const Gate* gate = GateBetween(land_, *to);
-    if (gate != nullptr && (clicked || (!Typing() && IsKeyPressed(KEY_F)))) {
+    if (gate != nullptr && (clicked || pressed)) {
       GoThrough(connection, terrain, *gate);
     }
-  } else if (now_.reached.empty() && !now_.dead && glass_.idle()) {
-    if (const std::optional<int> near =
-            TerminalNear(content_.world.lands(land_), now_.here)) {
-      // Translators: The F key with a hand laid on something, which "Standing
-      // glass" follows.
-      const std::string verb = Tr("Touch");
-      // Translators: The name of a frame of dark metal around a pane of black
-      // glass, which stands in the wild.
-      const std::string name = Tr("Standing glass");
-      if (DrawKeyPrompt("Glass", verb, name, over, layout.touch) ||
-          (!Typing() && IsKeyPressed(KEY_F))) {
-        Touch(*near);
-      }
+  } else if (near) {
+    // Translators: The F key with a hand laid on something, which "Standing
+    // glass" follows.
+    const std::string verb = Tr("Touch");
+    // Translators: The name of a frame of dark metal around a pane of black
+    // glass, which stands in the wild.
+    const std::string name = Tr("Standing glass");
+    if (DrawKeyPrompt("Glass", verb, name, over, layout.touch) || pressed) {
+      Touch(*near);
     }
   }
   if (now_.pointing == Pointing::kTerminal) {

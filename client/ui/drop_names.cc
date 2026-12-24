@@ -11,12 +11,10 @@
 
 #include <imgui.h>
 #include <raymath.h>
-#include "absl/strings/str_join.h"
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
-#include "client/ui/key_prompt.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/hand.h"
@@ -32,7 +30,6 @@ constexpr float kFades = 1.5f;
 constexpr float kOver = 0.18f;
 
 constexpr std::size_t kMostNames = 8;
-constexpr int kMostListed = 3;
 
 constexpr float kNameSize = 17.0f;
 
@@ -60,33 +57,6 @@ std::string NameOfDrop(const LyingDrop& drop, const ItemTable& items) {
   }
   return drop.count > 1 ? NameOf(item->second, drop.count)
                         : NameOf(item->second);
-}
-
-std::vector<std::string> SumDrops(const std::vector<LyingDrop>& drops,
-                                  const ItemTable& items, int most) {
-  std::vector<LyingDrop> sums;
-  for (const LyingDrop& drop : drops) {
-    const auto sum = std::ranges::find(sums, drop.item, &LyingDrop::item);
-    if (sum == sums.end()) {
-      sums.push_back(drop);
-    } else {
-      sum->count += drop.count;
-    }
-  }
-  // Gold last.
-  std::ranges::stable_partition(
-      sums, [](const LyingDrop& sum) { return sum.item != 0; });
-  std::vector<std::string> names;
-  const auto listed = static_cast<std::size_t>(most);
-  const std::size_t shown = sums.size() > listed ? listed - 1 : sums.size();
-  names.reserve(shown + 1);
-  for (std::size_t i = 0; i < shown; ++i) {
-    names.push_back(NameOfDrop(sums[i], items));
-  }
-  if (const auto more = static_cast<int>(sums.size() - shown); more > 0) {
-    names.push_back(absl::Substitute(TrN("$0 more", "$0 more", more), more));
-  }
-  return names;
 }
 
 void SpreadUp(std::vector<Box>& boxes, float gap) {
@@ -170,16 +140,6 @@ void DrawDropNames(const std::vector<LyingDrop>& drops,
     looks::WriteOver(draw, font, size, {box.min.x, box.min.y},
                      Seen(looks::kChalk, shown[i]), names[i]);
   }
-}
-
-bool DrawPickUp(const std::vector<LyingDrop>& reached, const ItemTable& items,
-                Vector2 under, bool touch) {
-  if (reached.empty()) {
-    return false;
-  }
-  return DrawKeyPrompt(
-      "Pick up", Tr("Pick up"),
-      absl::StrJoin(SumDrops(reached, items, kMostListed), ", "), under, touch);
 }
 
 }  // namespace nanommo
