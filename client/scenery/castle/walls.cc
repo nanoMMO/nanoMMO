@@ -16,10 +16,7 @@ namespace nanommo {
 namespace {
 
 constexpr float kUnderground = 1.5f;
-constexpr float kPlinth = 0.28f;
 
-constexpr std::array<Vector2, 3> kPlinthProfile = {
-    {{-1.6f, kPlinth}, {0.95f, kPlinth}, {1.3f, 0.0f}}};
 constexpr std::array<Vector2, 4> kString = {
     {{-0.12f, 0.0f}, {-0.02f, 0.14f}, {0.12f, 0.14f}, {0.22f, 0.0f}}};
 constexpr std::array<Vector2, 5> kCornice = {{{-0.62f, 0.0f},
@@ -129,7 +126,6 @@ Quarry::Quarry(const castle::Look& look) {
   cloth = skin(Stuff::kCloth, look.cloth());
   gold = skin(Stuff::kMetal, look.gold());
   iron = skin(Stuff::kMetal, 0x24262BFF);
-  leaf = skin(Stuff::kLeaf, look.ivy());
   rock = skin(Stuff::kRock, look.cool());
   dark = skin(Stuff::kDark, 0x0A0A0CFF);
   flame = skin(Stuff::kFlame, 0xFFA848FF);
@@ -356,9 +352,9 @@ void AddWing(Works& works, const Quarry& quarry, const castle::Castle& castle,
     Skin skin = quarry.stone;
     skin.shift = {13.7f * static_cast<float>(side + 4 * index), 0.0f};
     AddFace(works.main, frame, shape, skin);
-    const float grow = corners ? kPlinth : 0.0f;
+    const float grow = corners ? kWallFoot.front().y : 0.0f;
     Course(works.main, frame, u0 - grow, u1 + grow, plan.ground, gaps,
-           kPlinthProfile, quarry.stone);
+           kWallFoot, quarry.stone);
     const float past = corners ? 0.14f : 0.0f;
     if (wing.hall() > 0.0f) {
       Course(works.main, frame, u0 - past, u1 + past,
@@ -601,7 +597,7 @@ void AddRampart(Works& works, const Quarry& quarry, const CastleWall& wall) {
              .step_u = 6.0f},
             skin);
     const float ground = wall.low + 2.0f * kUnderground;
-    Course(works.main, frame, 0.0f, length, ground, gaps, kPlinthProfile,
+    Course(works.main, frame, 0.0f, length, ground, gaps, kWallFoot,
            quarry.stone);
     Course(works.main, frame, 0.0f, length, wall.high - 0.35f, gaps, kCornice,
            quarry.trim);

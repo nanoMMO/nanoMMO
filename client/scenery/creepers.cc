@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -43,18 +44,53 @@ struct Spot {
   float up = 0.0f;
 };
 
-// The plants on one side of a wall.
+// One side of a town's wall, 1 for the outer and -1 for the inner one.
+class TownFace : public Trellis {
+ public:
+  TownFace(const WallLine& line, const WallShape& shape, float footing,
+           float side)
+      : line_(line), shape_(shape), footing_(footing), side_(side) {}
+
+  float length() const override { return line_.length(); }
+  std::span<const WallLine::Run> runs() const override { return line_.runs(); }
+  Vector3 At(float along, float out, float up) const override {
+    return line_.At(along, side_ * out, up);
+  }
+  Vector3 Outward(float along) const override {
+    return Vector3Scale(line_.Outward(along), side_);
+  }
+  Vector3 Along(float along) const override {
+    const Vector3 out = line_.Outward(along);
+    return {-out.z, 0.0f, out.x};
+  }
+  float Face(float up) const override { return shape_.Face(up); }
+  // Over the blocks, and over the boulders at the foot.
+  float Surface(float along, float up) const override {
+    const float skin =
+        0.05f + 0.13f * Smooth(1.15f * footing_, 0.35f * footing_, up);
+    const float relief = side_ > 0.0f ? 1.1f * shape_.Relief(along, up) : 0.0f;
+    return shape_.Face(up) + std::max(skin, relief + 0.04f);
+  }
+  float Top(float along) const override { return shape_.Top(along); }
+  bool Crested() const override { return true; }
+  bool Stands(float along) const override { return line_.Stands(along); }
+
+ private:
+  const WallLine& line_;
+  const WallShape& shape_;
+  float footing_;
+  float side_;
+};
+
+// The plants on one face of a wall.
 class Climber {
  public:
-  Climber(const WallLine& line, const WallShape& shape,
-          const world::StoneWall& wall, float side, const LeafSink& sink)
-      : line_(line),
-        shape_(shape),
-        creeper_(wall.creeper()),
-        side_(side),
-        seed_(wall.seed() + (side > 0.0f ? 2001 : 3001)),
-        footing_(wall.footing()),
-        stem_(ColorOf(wall.creeper().stem())),
+  Climber(const Trellis& trellis, const world::Creeper& creeper, uint32_t seed,
+          const LeafSink& sink)
+      : trellis_(trellis),
+        creeper_(creeper),
+        seed_(seed),
+        stem_(ColorOf(creeper.stem())),
         sink_(sink) {
     for (const uint32_t color : creeper_.leaves()) {
       colors_.push_back(ColorOf(color, kCreeping));
@@ -67,14 +103,14 @@ class Climber {
 
   void Grow() {
     int nth = 0;
-    for (const WallLine::Run& run : line_.runs()) {
+    for (const WallLine::Run& run : trellis_.runs()) {
       const float to = run.to - kClear;
       float next = run.from + kClear;
       for (int row = 0; next < to; ++row) {
         const float along = next;
         next += kPlot;
         Rolls rolls(seed_ + 2, nth++);
-        if (!line_.Stands(along)) {
+        if (!trellis_.Stands(along)) {
           continue;
         }
         Cover(rolls, along, row);
@@ -82,7 +118,7 @@ class Climber {
         if (over <= 0.0f) {
           continue;
         }
-        const float top = shape_.Top(along);
+        const float top = trellis_.Top(along);
         if (over > top - 0.15f) {
           Crest(rolls, along, run);
         } else if (rolls.Chance(0.6f)) {
@@ -92,7 +128,7 @@ class Climber {
                 rolls.Between(0.16f, 0.4f), run, 0);
         }
         // Rooted in the top.
-        if (rolls.Chance(0.09f)) {
+        if (trellis_.Crested() && rolls.Chance(0.09f)) {
           Crest(rolls, along, run);
         }
       }
@@ -106,12 +142,14 @@ class Climber {
 
   // The noise that `share` of the wall is over.
   void FindStretches() {
+    // Of a short wall, more or less than the share can be covered.
+    constexpr float kLeast = 200.0f;
     std::vector<float> values;
-    for (const float along : Steps(0.0f, line_.length(), 0.5f)) {
+    for (const float along :
+         Steps(0.0f, std::max(trellis_.length(), kLeast), 0.5f)) {
       values.push_back(NoiseAt(seed_, along));
     }
-    const float share = std::clamp(
-        creeper_.share() * (side_ > 0.0f ? 1.0f : 0.45f), 0.0f, 1.0f);
+    const float share = std::clamp(creeper_.share(), 0.0f, 1.0f);
     const auto place = static_cast<std::ptrdiff_t>(
         (1.0f - share) * static_cast<float>(values.size() - 1));
     std::ranges::nth_element(values, values.begin() + place);
@@ -135,15 +173,15 @@ class Climber {
         Smooth(0.12f, 0.4f, Noise(seed_ + 31, along / 5.0f, 3.5f));
     const float tongues = Noise(seed_ + 32, along / 1.5f, 4.5f) +
                           0.45f * Noise(seed_ + 33, along / 0.5f, 5.5f);
-    return creeper_.height() * (side_ > 0.0f ? 1.0f : 0.7f) * vigor *
-           (0.62f + 1.15f * old) * (1.0f + 0.62f * tongues);
+    return creeper_.height() * vigor * (0.62f + 1.15f * old) *
+           (1.0f + 0.62f * tongues);
   }
 
   // The leaves of one column of plots, in clumps that overlap from the top
   // down.
   void Cover(Rolls& rolls, float along, int row) {
     const float middle = along + 0.5f * kPlot;
-    const float reach = std::min(Reach(middle), shape_.Top(middle) + 0.05f);
+    const float reach = std::min(Reach(middle), trellis_.Top(middle) + 0.05f);
     if (reach <= 0.0f) {
       return;
     }
@@ -219,29 +257,13 @@ class Climber {
 
   Color Dark() const { return Shade(colors_.front(), 0.72f); }
 
-  // Over the blocks, and over the boulders at the foot.
-  float Skin(float up) const {
-    return 0.05f + 0.13f * Smooth(1.15f * footing_, 0.35f * footing_, up);
-  }
-
   Vector3 On(Spot at, float deep) const {
-    const float relief =
-        side_ > 0.0f ? 1.1f * shape_.Relief(at.along, at.up) : 0.0f;
-    return line_.At(at.along,
-                    side_ * (shape_.Face(at.up) +
-                             std::max(Skin(at.up), relief + 0.04f) + deep),
-                    at.up);
+    return trellis_.At(at.along, trellis_.Surface(at.along, at.up) + deep,
+                       at.up);
   }
 
-  // Unit vector toward higher values of `along`.
-  Vector3 Along(float along) const {
-    const Vector3 out = line_.Outward(along);
-    return {-out.z, 0.0f, out.x};
-  }
-
-  Vector3 Outward(float along) const {
-    return Vector3Scale(line_.Outward(along), side_);
-  }
+  Vector3 Along(float along) const { return trellis_.Along(along); }
+  Vector3 Outward(float along) const { return trellis_.Outward(along); }
 
   void Emit(float along, std::array<Vector3, 3> at, Vector3 facing,
             Vector3 normal, Color color, std::array<float, 3> sway) const {
@@ -338,7 +360,7 @@ class Climber {
           wide * std::pow(1.0f - t, 0.6f) * rolls.Between(0.7f, 1.35f) *
               (level == 0 ? 1.0f + 0.7f * std::exp(-at.up / 0.5f) : 1.0f) +
           0.06f;
-      if (next.up > shape_.Top(next.along) - 0.05f) {
+      if (next.up > trellis_.Top(next.along) - 0.05f) {
         if (level == 0 || rolls.Chance(0.5f)) {
           Crest(rolls, next.along, run);
         }
@@ -397,6 +419,9 @@ class Climber {
 
   // Leaves over the edge of the top, with a few stems that hang from it.
   void Crest(Rolls& rolls, float along, const WallLine::Run& run) {
+    if (!trellis_.Crested()) {
+      return;
+    }
     along = std::clamp(along, run.from + kClear, run.to - kClear);
     const float half = rolls.Between(0.25f, 0.6f);
     const int leaves =
@@ -404,16 +429,17 @@ class Climber {
     for (int k = 0; k < leaves; ++k) {
       const float right = half * (rolls.Between(-1.0f, 1.0f));
       const float place = along + right;
-      const float top = shape_.Top(place) + 0.16f;
+      const float top = trellis_.Top(place) + 0.16f;
       const float in = rolls.Between(-0.12f, 0.5f);
       const float size = creeper_.leaf() * rolls.Between(0.8f, 1.35f);
       const float turn = rolls.Between(-1.3f, 1.3f);
-      const float face = shape_.Face(top);
+      const float face = trellis_.Face(top);
       const auto point = [&](float across, float ahead, float up) {
         const float x = across * std::cos(turn) + ahead * std::sin(turn);
         const float out = ahead * std::cos(turn) - across * std::sin(turn);
-        return line_.At(place + size * x, side_ * (face - in + size * out),
-                        top + size * up + 0.06f - 0.25f * std::max(0.0f, -in));
+        return trellis_.At(
+            place + size * x, face - in + size * out,
+            top + size * up + 0.06f - 0.25f * std::max(0.0f, -in));
       };
       const float tilt = rolls.Between(-0.35f, 0.1f);
       const Vector3 up{0.0f, 1.0f, 0.0f};
@@ -436,7 +462,7 @@ class Climber {
 
   void Hang(Rolls& rolls, float along, float length) {
     constexpr float kEach = 0.1f;
-    const float top = shape_.Top(along) + 0.08f;
+    const float top = trellis_.Top(along) + 0.08f;
     const float deep = rolls.Between(0.05f, 0.1f);
     Spot at{along, top};
     float wander = 0.0f;
@@ -472,12 +498,9 @@ class Climber {
     }
   }
 
-  const WallLine& line_;
-  const WallShape& shape_;
+  const Trellis& trellis_;
   const world::Creeper& creeper_;
-  float side_;
   uint32_t seed_;
-  float footing_;
   Color stem_;
   const LeafSink& sink_;
   std::vector<Color> colors_;
@@ -486,11 +509,22 @@ class Climber {
 
 }  // namespace
 
+void GrowCreepers(const Trellis& trellis, const world::Creeper& creeper,
+                  uint32_t seed, const LeafSink& sink) {
+  Climber(trellis, creeper, seed, sink).Grow();
+}
+
 void GrowCreepers(const WallLine& line, const WallShape& shape,
                   const world::StoneWall& wall, const LeafSink& sink) {
-  for (const float side : {1.0f, -1.0f}) {
-    Climber(line, shape, wall, side, sink).Grow();
-  }
+  Climber(TownFace(line, shape, wall.footing(), 1.0f), wall.creeper(),
+          wall.seed() + 2001, sink)
+      .Grow();
+  world::Creeper inside = wall.creeper();
+  inside.set_share(0.45f * inside.share());
+  inside.set_height(0.7f * inside.height());
+  Climber(TownFace(line, shape, wall.footing(), -1.0f), inside,
+          wall.seed() + 3001, sink)
+      .Grow();
 }
 
 void GrowTuft(const WallLine& line, const WallShape& shape, uint32_t seed,

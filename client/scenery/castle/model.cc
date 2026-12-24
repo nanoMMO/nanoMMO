@@ -175,12 +175,6 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
     model.parts.push_back(
         {.works = std::move(cloisters), .near = 0.0f, .inside = false});
   }
-  {
-    Works ivy;
-    AddIvy(ivy, quarry, castle, plan);
-    model.parts.push_back(
-        {.works = std::move(ivy), .near = 0.0f, .inside = false});
-  }
   if (castle.has_bridge()) {
     Works bridge;
     AddBridge(bridge, quarry, castle, model.lanterns);

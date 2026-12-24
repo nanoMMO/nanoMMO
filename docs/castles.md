@@ -86,7 +86,7 @@ A unit's storey goes with its place ([Only what's changed](networking.md#only-wh
 ## Drawing
 
 `ModelOf` (`client/scenery/castle/model.h`) builds the meshes in parts when the land loads. Wings,
-towers, walls, cloisters, ivy, the bridge and the courts are each a part that's seen from afar, with a
+towers, walls, cloisters, the bridge and the courts are each a part that's seen from afar, with a
 second mesh of fine work, such as corbels, tracery and quoins, that's drawn from nearby. The cellar is
 groined in stone from the heads of its pillars, a bay to each (`AddVault`). The rooms of
 each floor are separate parts, drawn from 26 m, or from 48 m where a door leads outside. Further
@@ -97,6 +97,13 @@ off, a dark pane stands in each doorway in their place.
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
+- The ivy is the creeper of [a town's wall](graphics.md#the-towns-wall) on the faces of the castle, since
+  `GrowCreepers` climbs what a `Trellis` describes (`client/scenery/creepers.h`). `CastleIvy`
+  (`client/scenery/castle/ivy.h`) gives it the outer walls, the ramparts and the towers with their
+  plinths and courses, and leaves out the leaves over doors and windows. It goes into the land's mesh.
+
+  ![Ivy up the wall of the west range in the castle's court, between a window and a buttress](screens/castle-ivy.webp)
+
 - The trees in the courts are broad-leaved trees of the land, grown by `GrowTree` with the bark, roots and
   crowns of wild ones and drawn in the land's mesh (`CourtTrees` in
   `client/scenery/castle/court_trees.h`), where they give way to the camera as other trees do. Their
