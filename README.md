@@ -5,13 +5,16 @@ Learn how a Massive Multiplayer Online Role-Playing Game brings together the mos
 To accomplish this, A.I. is used extensively throughout the development project, including the process of making the videos. However, this is done with attention to detail, care, dedication, and continuous improvement, with little left to chance. I would like anyone who digs into the project even a little bit, or watches even one video, to feel like they have learnt something.
 
 <p align="center">
-  <a href="docs/getting-started.md#binaries">Play</a> ·
+  <a href="https://github.com/nanoMMO/nanoMMO/releases/latest"><img src="https://img.shields.io/github/v/release/nanoMMO/nanoMMO?style=for-the-badge&amp;label=Download&amp;color=e8553e" alt="Download the latest release"></a>
+  <a href="https://nanommo.github.io/play/"><img src="https://img.shields.io/badge/LIVE-Web%20Client-2ea44f?style=for-the-badge" alt="LIVE Web Client"></a>
+</p>
+
+<p align="center">
   <a href="docs/getting-started.md">Build locally</a> ·
   <a href="docs/networking.md">Explore the architecture</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
   <a href="https://nanommo.github.io">Website</a> ·
-  <a href="https://nanommo.github.io/nanoMMO/">Documentation</a> ·
-  <a href="docs/web.md#offline">Offline browser client</a>
+  <a href="https://nanommo.github.io/nanoMMO/">Documentation</a>
 </p>
 
 <div align="center">
