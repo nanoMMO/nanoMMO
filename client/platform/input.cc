@@ -6,29 +6,19 @@
 #include <cstddef>
 #include <numbers>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <imgui.h>
 #include <imgui_internal.h>
-#include "absl/base/no_destructor.h"
 
 #include "client/platform/device.h"
 #include "client/platform/text_field.h"
 #include "client/platform/touch.h"
 
-#ifdef __ANDROID__
-#include "client/ports/android/keyboard.h"
-#endif
-
-#ifdef __EMSCRIPTEN__
-#include <emscripten/html5.h>
-#endif
-
 namespace nanommo {
 
 namespace {
-
-bool menu_has_keys = false;
 
 constexpr float kTurnSpeed = std::numbers::pi_v<float>;
 
@@ -54,34 +44,6 @@ constexpr std::array<MovementKey, DoubleTap::kKeys> kMovement{{
 
 int KeyOf(int slot) { return slot == 9 ? KEY_ZERO : KEY_ONE + slot; }
 
-Fingers& Touching() {
-  static absl::NoDestructor<Fingers> fingers;
-  return *fingers;
-}
-
-float wheel = 0.0f;
-
-#ifdef __EMSCRIPTEN__
-// Emscripten's GLFW rounds each wheel event up to a whole notch.
-float turned = 0.0f;
-
-bool OnWheel(int /*type*/, const EmscriptenWheelEvent* event, void* /*data*/) {
-  // One notch is about 100 pixels or three lines. deltaY is positive downward.
-  switch (event->deltaMode) {
-    case DOM_DELTA_PIXEL:
-      turned -= static_cast<float>(event->deltaY) / 100.0f;
-      break;
-    case DOM_DELTA_LINE:
-      turned -= static_cast<float>(event->deltaY) / 3.0f;
-      break;
-    default:
-      turned -= static_cast<float>(event->deltaY);
-      break;
-  }
-  return true;
-}
-#endif
-
 // Not NoInputs, a mask that includes the NoNav flags the HUD windows set.
 std::vector<Box> Windows() {
   std::vector<Box> windows;
@@ -98,112 +60,8 @@ std::vector<Box> Windows() {
 
 }  // namespace
 
-void ReadTouch(const TouchControls& controls) {
-#ifdef __ANDROID__
-  if (android::TakeCancelled()) {
-    Touching().Cancel();
-  }
-#endif
-  std::vector<TouchPoint> points;
-  if (TouchScreen()) {
-    for (int i = 0; i < GetTouchPointCount(); ++i) {
-      points.push_back({.id = GetTouchPointId(i), .at = GetTouchPosition(i)});
-    }
-  }
-  Touching().Update(points,
-                    {.windows = Windows(),
-                     .buttons = controls.Buttons(),
-                     .stick = controls.stick},
-                    GetFrameTime());
-}
-
-const Fingers& TouchFingers() { return Touching(); }
-
-void ReadWheel() {
-#ifdef __EMSCRIPTEN__
-  static const bool listening =
-      emscripten_set_wheel_callback("#canvas", nullptr, false, OnWheel) ==
-      EMSCRIPTEN_RESULT_SUCCESS;
-  if (listening) {
-    wheel = turned;
-    turned = 0.0f;
-    return;
-  }
-#endif
-  wheel = GetMouseWheelMove();
-}
-
-float WheelMove() { return wheel; }
-
 bool Writing() {
   return ImGui::GetIO().WantTextInput || PageFields().editing().has_value();
-}
-
-bool Typing() { return menu_has_keys || Writing(); }
-
-void GiveKeysToMenu(bool given) { menu_has_keys = given; }
-
-bool EscapePressed() {
-#ifdef __ANDROID__
-  if (android::TakeBack()) {
-    return true;
-  }
-#endif
-  return IsKeyPressed(KEY_ESCAPE);
-}
-
-std::array<bool, DoubleTap::kKeys> MovementKeys() {
-  std::array<bool, DoubleTap::kKeys> down{};
-  if (!Typing()) {
-    std::ranges::transform(kMovement, down.begin(), [](const MovementKey& of) {
-      return IsKeyDown(of.key) || IsKeyDown(of.arrow);
-    });
-  }
-  return down;
-}
-
-Vector3 MovementOf(int key) {
-  const MovementKey& of = kMovement[static_cast<std::size_t>(key)];
-  return {of.x, 0.0f, of.z};
-}
-
-Vector3 Movement() {
-  Vector3 direction{0.0f, 0.0f, 0.0f};
-  if (const Finger* thumb = Touching().Owned(Owner::kStick)) {
-    direction = StickMovement(thumb->landed, thumb->at);
-  }
-  const std::array<bool, DoubleTap::kKeys> down = MovementKeys();
-  for (std::size_t key = 0; key < down.size(); ++key) {
-    if (down[key]) {
-      direction.x += kMovement[key].x;
-      direction.z += kMovement[key].z;
-    }
-  }
-  return direction;
-}
-
-bool Running() {
-  if (const Finger* thumb = Touching().Owned(Owner::kStick);
-      thumb != nullptr && StickRunning(thumb->landed, thumb->at)) {
-    return true;
-  }
-  return !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
-}
-
-bool AttackDiscHeld() { return Touching().Held(kAttackButton); }
-
-bool Jumping() {
-  return Touching().Held(kJumpButton) || (!Typing() && IsKeyDown(KEY_SPACE));
-}
-
-bool Dashing() {
-  return Touching().Held(kDashButton) || (!Typing() && IsKeyDown(KEY_V));
-}
-
-float Rising() { return (Jumping() ? 1.0f : 0.0f) - (Dashing() ? 1.0f : 0.0f); }
-
-std::optional<int> HotbarKey() {
-  return Typing() ? std::nullopt : PressedHotbarKey();
 }
 
 std::optional<int> PressedHotbarKey() {
@@ -216,16 +74,9 @@ std::optional<int> PressedHotbarKey() {
   return std::nullopt;
 }
 
-bool HotbarKeyHeld(int slot) {
-  return !Typing() && IsKeyDown(KeyOf(slot % kHotbarKeys));
-}
-
-bool ClickedWorld() {
-  if (TouchScreen()) {
-    return Touching().tap().has_value();
-  }
-  return !ImGui::GetIO().WantCaptureMouse &&
-         IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+Vector3 MovementOf(int key) {
+  const MovementKey& of = kMovement[static_cast<std::size_t>(key)];
+  return {of.x, 0.0f, of.z};
 }
 
 bool ClickHeld() {
@@ -233,12 +84,144 @@ bool ClickHeld() {
          IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 }
 
-std::optional<Vector2> PointerPosition() {
+#ifdef __EMSCRIPTEN__
+Input::Input()
+    : listening_(
+          emscripten_set_wheel_callback("#canvas", this, false, OnWheel) ==
+          EMSCRIPTEN_RESULT_SUCCESS) {}
+
+Input::~Input() {
+  emscripten_set_wheel_callback("#canvas", nullptr, false, nullptr);
+}
+
+bool Input::OnWheel(int /*type*/, const EmscriptenWheelEvent* event,
+                    void* input) {
+  float& turned = static_cast<Input*>(input)->turned_;
+  // One notch is about 100 pixels or three lines. deltaY is positive downward.
+  switch (event->deltaMode) {
+    case DOM_DELTA_PIXEL:
+      turned -= static_cast<float>(event->deltaY) / 100.0f;
+      break;
+    case DOM_DELTA_LINE:
+      turned -= static_cast<float>(event->deltaY) / 3.0f;
+      break;
+    default:
+      turned -= static_cast<float>(event->deltaY);
+      break;
+  }
+  return true;
+}
+#else
+Input::Input() = default;
+Input::~Input() = default;
+#endif
+
+void Input::Read(const TouchControls& controls) {
+#ifdef __ANDROID__
+  if (keyboard_.TakeCancelled()) {
+    fingers_.Cancel();
+  }
+#endif
+  std::vector<TouchPoint> points;
   if (TouchScreen()) {
-    if (const std::optional<Vector2> tapped = Touching().tap()) {
+    for (int i = 0; i < GetTouchPointCount(); ++i) {
+      points.push_back({.id = GetTouchPointId(i), .at = GetTouchPosition(i)});
+    }
+  }
+  fingers_.Update(points,
+                  {.windows = Windows(),
+                   .buttons = controls.Buttons(),
+                   .stick = controls.stick,
+                   .pixels_per_point = controls.pixels_per_point},
+                  GetFrameTime());
+#ifdef __EMSCRIPTEN__
+  if (listening_) {
+    wheel_ = std::exchange(turned_, 0.0f);
+    return;
+  }
+#endif
+  wheel_ = GetMouseWheelMove();
+}
+
+bool Input::EscapePressed() {
+#ifdef __ANDROID__
+  if (keyboard_.TakeBack()) {
+    return true;
+  }
+#endif
+  return IsKeyPressed(KEY_ESCAPE);
+}
+
+std::array<bool, DoubleTap::kKeys> Input::MovementKeys() const {
+  std::array<bool, DoubleTap::kKeys> down{};
+  if (!Typing()) {
+    std::ranges::transform(kMovement, down.begin(), [](const MovementKey& of) {
+      return IsKeyDown(of.key) || IsKeyDown(of.arrow);
+    });
+  }
+  return down;
+}
+
+Vector3 Input::Movement() const {
+  Vector3 direction{0.0f, 0.0f, 0.0f};
+  if (const Finger* thumb = fingers_.Owned(Owner::kStick)) {
+    direction = StickMovement(thumb->landed, thumb->at, PixelsPerPoint());
+  }
+  const std::array<bool, DoubleTap::kKeys> down = MovementKeys();
+  for (std::size_t key = 0; key < down.size(); ++key) {
+    if (down[key]) {
+      direction.x += kMovement[key].x;
+      direction.z += kMovement[key].z;
+    }
+  }
+  return direction;
+}
+
+bool Input::Running() const {
+  if (const Finger* thumb = fingers_.Owned(Owner::kStick);
+      thumb != nullptr &&
+      StickRunning(thumb->landed, thumb->at, PixelsPerPoint())) {
+    return true;
+  }
+  return !Typing() && (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
+}
+
+bool Input::AttackDiscHeld() const { return fingers_.Held(kAttackButton); }
+
+bool Input::Jumping() const {
+  return fingers_.Held(kJumpButton) || (!Typing() && IsKeyDown(KEY_SPACE));
+}
+
+bool Input::Dashing() const {
+  return fingers_.Held(kDashButton) || (!Typing() && IsKeyDown(KEY_V));
+}
+
+float Input::Rising() const {
+  return (Jumping() ? 1.0f : 0.0f) - (Dashing() ? 1.0f : 0.0f);
+}
+
+std::optional<int> Input::HotbarKey() const {
+  return Typing() ? std::nullopt : PressedHotbarKey();
+}
+
+bool Input::HotbarKeyHeld(int slot) const {
+  return !Typing() && IsKeyDown(KeyOf(slot % kHotbarKeys));
+}
+
+bool Input::ClickedWorld() const {
+  if (TouchScreen()) {
+    return fingers_.tap().has_value();
+  }
+  return !ImGui::GetIO().WantCaptureMouse &&
+         IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+std::optional<Vector2> Input::PointerPosition() const {
+  if (TouchScreen()) {
+    if (const std::optional<Vector2> tapped = fingers_.tap()) {
       return tapped;
     }
-    if (const Finger* finger = Touching().Owned(Owner::kWorld)) {
+    if (const Finger* finger = fingers_.Owned(Owner::kWorld)) {
       return finger->at;
     }
     return std::nullopt;
@@ -249,15 +232,15 @@ std::optional<Vector2> PointerPosition() {
   return GetMousePosition();
 }
 
-bool WalkHere() {
+bool Input::WalkHere() const {
   if (TouchScreen()) {
-    return Touching().tap().has_value();
+    return fingers_.tap().has_value();
   }
   return !ImGui::GetIO().WantCaptureMouse &&
          ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 }
 
-float CameraTurn(float seconds) {
+float Input::CameraTurn(float seconds) const {
   float turn = 0.0f;
   if (!Typing() && IsKeyDown(KEY_Q)) {
     turn += kTurnSpeed * seconds;
@@ -267,7 +250,7 @@ float CameraTurn(float seconds) {
   }
   // On the web raylib maps a second finger to the right mouse button.
   if (TouchScreen()) {
-    return turn - Touching().drag().x / PixelsPerPoint() * kDragTurn;
+    return turn - fingers_.drag().x / PixelsPerPoint() * kDragTurn;
   }
   if (!ImGui::GetIO().WantCaptureMouse &&
       IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -276,9 +259,9 @@ float CameraTurn(float seconds) {
   return turn;
 }
 
-float CameraTilt() {
+float Input::CameraTilt() const {
   if (TouchScreen()) {
-    return Touching().drag().y / PixelsPerPoint() * kDragTurn;
+    return fingers_.drag().y / PixelsPerPoint() * kDragTurn;
   }
   if (ImGui::GetIO().WantCaptureMouse ||
       !IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
@@ -287,15 +270,15 @@ float CameraTilt() {
   return GetMouseDelta().y * kDragTurn;
 }
 
-float CameraZoom() {
+float Input::CameraZoom() const {
   if (TouchScreen()) {
-    return 1.0f - 1.0f / Touching().pinch();
+    return 1.0f - 1.0f / fingers_.pinch();
   }
   if (ImGui::GetIO().WantCaptureMouse) {
     return 0.0f;
   }
   // Exponential, for equal notches in and out to cancel.
-  return 1.0f - std::pow(1.0f - kZoomStep, wheel);
+  return 1.0f - std::pow(1.0f - kZoomStep, wheel_);
 }
 
 }  // namespace nanommo

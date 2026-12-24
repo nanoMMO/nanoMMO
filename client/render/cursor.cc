@@ -34,7 +34,7 @@ int GuiCursor() {
 
 }  // namespace
 
-void UpdateCursor(Pointing pointing) {
+void Cursor::Update(Pointing pointing) {
   if (TouchScreen()) {
     return;
   }
@@ -48,10 +48,9 @@ void UpdateCursor(Pointing pointing) {
     cursor = MOUSE_CURSOR_CROSSHAIR;
   }
   // Skip redundant calls, since each one goes to the window system.
-  static int shown = -1;
-  if (cursor != shown) {
+  if (cursor != shown_) {
     SetMouseCursor(cursor);
-    shown = cursor;
+    shown_ = cursor;
   }
 }
 

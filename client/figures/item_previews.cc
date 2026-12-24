@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <utility>
 #include <vector>
 
@@ -12,12 +13,11 @@
 #include "client/figures/animator.h"
 #include "client/figures/swords.h"
 #include "client/render/glsl.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo {
 
 namespace {
-
-ItemPreviews* shown = nullptr;
 
 constexpr int kMeasured = 128;
 constexpr int kDrawn = 1024;
@@ -107,12 +107,9 @@ ItemPreviews::ItemPreviews(ItemTable items)
     : items_(std::move(items)),
       shader_(LoadGlslFiles(nullptr, "print.frag")),
       small_(LoadRenderTexture(kMeasured, kMeasured)),
-      model_(LoadWithDepth(kDrawn)) {
-  shown = this;
-}
+      model_(LoadWithDepth(kDrawn)) {}
 
 ItemPreviews::~ItemPreviews() {
-  shown = nullptr;
   Clear();
   UnloadRenderTexture(model_);
   UnloadRenderTexture(small_);
@@ -124,6 +121,7 @@ void ItemPreviews::Clear() {
     UnloadRenderTexture(print);
   }
   prints_.clear();
+  State().prints.clear();
 }
 
 void ItemPreviews::Reload(ItemTable items) {
@@ -144,7 +142,10 @@ void ItemPreviews::Render(const Renderer& renderer) {
   int made = 0;
   for (const auto& [id, item] : items_.by_id) {
     if (HasPreview(item) && !prints_.contains(id)) {
-      prints_.emplace(id, Print(renderer, *you, id));
+      const RenderTexture2D print = Print(renderer, *you, id);
+      prints_.emplace(id, print);
+      State().prints.insert_or_assign(
+          id, ItemPrint{.slot = item.equip().slot(), .picture = print.texture});
       if (++made == kEachFrame) {
         return;
       }
@@ -264,23 +265,16 @@ RenderTexture2D ItemPreviews::Print(const Renderer& renderer, const Figure& you,
 }
 
 std::optional<Texture2D> ItemPreviews::Of(uint32_t item) {
-  if (shown == nullptr) {
-    return std::nullopt;
-  }
-  const auto found = shown->prints_.find(item);
-  return found != shown->prints_.end() ? std::optional(found->second.texture)
-                                       : std::nullopt;
+  const std::map<uint32_t, ItemPrint>& prints = State().prints;
+  const auto found = prints.find(item);
+  return found != prints.end() ? std::optional(found->second.picture)
+                               : std::nullopt;
 }
 
 std::optional<Texture2D> ItemPreviews::Of(items::Slot slot) {
-  if (shown == nullptr) {
-    return std::nullopt;
-  }
-  for (const auto& [id, item] : shown->items_.by_id) {
-    if (item.equip().slot() == slot) {
-      if (const std::optional<Texture2D> print = Of(id)) {
-        return print;
-      }
+  for (const auto& [id, print] : State().prints) {
+    if (print.slot == slot) {
+      return print.picture;
     }
   }
   return std::nullopt;

@@ -7,27 +7,23 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <raylib.h>
-#include "absl/base/no_destructor.h"
 
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo {
 
 namespace {
-
-Fonts fonts;
-float scale = 1.0f;
 
 // With merge, adds the missing glyphs to the previous font.
 ImFont* AddFont(const std::string& folder, const char* file, bool merge) {
@@ -62,10 +58,11 @@ ImU32 Mixed(ImU32 from, ImU32 to, float share) {
 }
 
 const Fonts& GetFonts() {
-  if (fonts.text != nullptr) {
-    return fonts;
+  UiState& state = State();
+  if (state.fonts.text != nullptr) {
+    return state.fonts;
   }
-  static Fonts fallback;
+  Fonts& fallback = state.fallback;
   fallback.text = fallback.bold = fallback.title = fallback.number =
       ImGui::GetFont();
   return fallback;
@@ -86,6 +83,7 @@ ImFont* LoadFont(const std::string& folder, const char* file,
 }
 
 void LoadFonts(const std::string& folder) {
+  Fonts& fonts = State().fonts;
   constexpr const char* kLetters = "AlegreyaSans-Medium.ttf";
   constexpr const char* kBoldLetters = "AlegreyaSans-Bold.ttf";
   fonts.title = LoadFont(folder, "GrenzeGotisch-SemiBold.ttf", kBoldLetters);
@@ -97,6 +95,7 @@ void LoadFonts(const std::string& folder) {
 }
 
 void ShareIcons() {
+  const Fonts& fonts = State().fonts;
   if (fonts.text == nullptr || fonts.text->Sources.empty() ||
       !fonts.text->Sources.back()->MergeMode) {
     return;
@@ -128,7 +127,7 @@ float InterfaceScale(float height, float player, float pixels_per_point) {
          pixels_per_point;
 }
 
-float UiScale() { return scale; }
+float UiScale() { return State().scale; }
 
 void ApplyTheme(float at) {
   ImGuiStyle style;
@@ -166,7 +165,7 @@ void ApplyTheme(float at) {
   style.FontScaleMain = at;
   looks::Dress(style, looks::Ground::kInk);
   ImGui::GetStyle() = style;
-  scale = at;
+  State().scale = at;
 }
 
 void DrawDiamond(ImDrawList* draw, ImVec2 centre, float radius, ImU32 fill,
@@ -264,7 +263,7 @@ void KeepSmall() {
 void KeepInside() {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
-  const float now = screen.x * 7.0f + screen.y * 3.0f + scale * 1000.0f;
+  const float now = screen.x * 7.0f + screen.y * 3.0f + UiScale() * 1000.0f;
   const ImGuiID seen = ImGui::GetID("##seen");
   const ImGuiID settling = ImGui::GetID("##settling");
   int left = window->StateStorage.GetInt(settling);
@@ -292,14 +291,8 @@ void KeepInside() {
 
 float CloseSize() { return Ui(20.0f); }
 
-namespace {
-
-looks::Ground next_ground = looks::Ground::kSlab;
-
-}  // namespace
-
 bool BeginSheet(const char* name, bool* open, ImGuiWindowFlags flags) {
-  next_ground = looks::Ground::kPaper;
+  State().next_ground = looks::Ground::kPaper;
   return BeginPanel(name, open, flags);
 }
 
@@ -330,8 +323,8 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   // Windows without focus are part of the HUD, drawn with ink on the world.
   looks::EnterGround((flags & ImGuiWindowFlags_NoFocusOnAppearing) != 0
                          ? looks::Ground::kInk
-                         : next_ground);
-  next_ground = looks::Ground::kSlab;
+                         : State().next_ground);
+  State().next_ground = looks::Ground::kSlab;
   looks::DrawGround(draw,
                     {.min = min,
                      .max = max,
@@ -380,12 +373,6 @@ void EndPanel(bool fades) {
 
 namespace {
 
-float kept = 1.0f;
-std::unordered_map<ImGuiID, double>& Touched() {
-  static absl::NoDestructor<std::unordered_map<ImGuiID, double>> touched;
-  return *touched;
-}
-
 void Thin(ImGuiWindow* window, float share) {
   for (ImDrawVert& vertex : window->DrawList->VtxBuffer) {
     const auto alpha =
@@ -403,7 +390,7 @@ void Thin(ImGuiWindow* window, float share) {
 
 }  // namespace
 
-void SetFaded(float share) { kept = std::clamp(share, 0.0f, 1.0f); }
+void SetFaded(float share) { State().faded = std::clamp(share, 0.0f, 1.0f); }
 
 float Showing(double seconds, float faded) {
   const auto fading = static_cast<float>(
@@ -415,7 +402,7 @@ float Showing(double seconds, float faded) {
 void FadeWhenLeftAlone() {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   const double now = ImGui::GetTime();
-  const auto found = Touched().try_emplace(window->ID, now).first;
+  const auto found = State().touched.try_emplace(window->ID, now).first;
   const bool in_use =
       ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows |
                              ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) ||
@@ -425,11 +412,12 @@ void FadeWhenLeftAlone() {
     found->second = now;
   }
   // The ink style is unreadable at half opacity.
-  if (kept >= 1.0f || looks::GroundNow() == looks::Ground::kInk) {
+  const float faded = State().faded;
+  if (faded >= 1.0f || looks::GroundNow() == looks::Ground::kInk) {
     return;
   }
   constexpr float kLeast = 0.95f;
-  const float share = Showing(now - found->second, std::max(kept, kLeast));
+  const float share = Showing(now - found->second, std::max(faded, kLeast));
   if (share < 1.0f) {
     Thin(window, share);
   }

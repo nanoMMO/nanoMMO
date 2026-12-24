@@ -7,8 +7,6 @@
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
 
-#include "client/platform/device.h"
-
 namespace nanommo {
 
 namespace {
@@ -58,10 +56,6 @@ absl::StatusOr<std::unique_ptr<Window>> Window::Create(const std::string& title,
   if (!IsWindowReady()) {
     return absl::UnavailableError("couldn't open the window");
   }
-#ifdef __ANDROID__
-  // GetWindowScaleDPI() is the density over 160 dpi here.
-  SetPixelsPerPoint(GetWindowScaleDPI().y);
-#endif
   // raylib closes the window on Escape by default.
   SetExitKey(KEY_NULL);
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)

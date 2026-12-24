@@ -131,7 +131,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
                             const Content& content, const Layout& layout,
                             const std::optional<protocol::ItemAction>& pick_up,
                             Settings& settings, bool* reset_hotbar,
-                            Hotbar& hotbar) {
+                            Hotbar& hotbar, const Input& input) {
   const protocol::World& world = connection.world();
   const bool under = game_menu.open();
   const bool events_apart = settings.ui.events && !layout.touch;
@@ -259,7 +259,7 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
     connection.Send(ask);
   }
   const Menu::Choice choice = BuildMenu(connection, sent, figures, shown,
-                                        settings, reset_hotbar, hotbar);
+                                        settings, reset_hotbar, hotbar, input);
   if (layout.touch && !under) {
     bool opens = false;
     menu.BuildTouchButtons(bag.mutable_visible(), &opens, layout.buttons);
@@ -267,7 +267,6 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
       game_menu.Open();
     }
   }
-  GiveKeysToMenu(game_menu.open());
   return choice;
 }
 
@@ -323,7 +322,7 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
                                 const std::vector<Figure>& figures,
                                 const protocol::Inventory& shown,
                                 Settings& settings, bool* reset_hotbar,
-                                Hotbar& hotbar) {
+                                Hotbar& hotbar, const Input& input) {
   const protocol::World& world = connection.world();
   const auto you = std::ranges::find_if(figures, &Figure::you);
   MenuHealth health;
@@ -364,7 +363,7 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       skills.BuildPage(*page, hotbar, world);
       break;
     case MenuTab::kMap:
-      land_map.BuildPage(*page, figures);
+      land_map.BuildPage(*page, figures, input.wheel());
       break;
     case MenuTab::kCrafting:
       if (const std::optional<protocol::CraftAction> crafted = craft.BuildPage(

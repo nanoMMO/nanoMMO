@@ -89,12 +89,11 @@ void App::Frame() {
       LayOut({static_cast<float>(GetScreenWidth()), height}, ScreenSafeArea(),
              TouchScreen(),
              InterfaceScale(height, settings_.ui.scale, PixelsPerPoint()),
-             board, Lands()[land_].minimap);
-  ReadTouch(now_.layout.controls);
+             board, Lands()[land_].minimap, PixelsPerPoint());
+  input_.Read(now_.layout.controls);
   const double began = GetTime();
-  ReadWheel();
-  ReadTextFields();
-  now_.escape = EscapePressed();
+  ReadTextFields(input_);
+  now_.escape = input_.EscapePressed();
   session_.RunQueued();
   FollowLanguage();
   WriteFrameRate();
@@ -143,7 +142,7 @@ void App::Frame() {
     }
     Show(connection, terrain);
     windows_.Keys();
-    if (!Typing() && IsKeyPressed(KEY_Z)) {
+    if (!input_.Typing() && IsKeyPressed(KEY_Z)) {
       photo_ = !photo_;
     }
     if (!Writing() && IsKeyPressed(KEY_N)) {
@@ -153,7 +152,7 @@ void App::Frame() {
                   renderer_.wires());
     renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
     renderer_.set_parts(nerd_.parts());
-    if (!Typing() && IsKeyPressed(KEY_X)) {
+    if (!input_.Typing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
       ride.set_ride(true);
       connection.Send(ride);
@@ -251,15 +250,17 @@ void App::Draw() {
   } else {
     renderer_.Clear();
   }
-  gui_.Begin(settings_.ui.scale);
+  gui_.Begin(input_.fingers(), settings_.ui.scale);
   SetFaded(now_.in_world ? kFaded : 1.0f);
   if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
     DrawHud(connection, *terrain_);
     bool reset_hotbar = false;
-    switch (windows_.Build(connection, sent_, renderer_.figures(), content_,
-                           now_.layout, now_.pick_up, settings_, &reset_hotbar,
-                           hotbar_)) {
+    const Menu::Choice choice = windows_.Build(
+        connection, sent_, renderer_.figures(), content_, now_.layout,
+        now_.pick_up, settings_, &reset_hotbar, hotbar_, input_);
+    input_.GiveKeysToMenu(windows_.game_menu.open());
+    switch (choice) {
       case Menu::Choice::kLogOut:
         session_.LogOut();
         windows_.game_menu.Close();
@@ -288,7 +289,7 @@ void App::Draw() {
     loading_ = Loading();
   }
   DrawLoading();
-  UpdateCursor(now_.pointing);
+  cursor_.Update(now_.pointing);
   KeepSettings();
   DrawTyping();
   if (now_.layout.portrait) {

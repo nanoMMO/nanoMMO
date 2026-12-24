@@ -11,7 +11,6 @@
 #include <vector>
 
 #include <imgui.h>
-#include "absl/base/no_destructor.h"
 #include "absl/hash/hash.h"
 
 #include "client/ui/looks/dark.h"
@@ -20,25 +19,15 @@
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/parts.h"
 #include "client/ui/theme.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo::looks {
 
 namespace {
 
-struct Stamp {
-  std::vector<ImDrawVert> vertices;
-  std::vector<ImDrawIdx> indices;
-  int used = 0;
-};
-
 // Frames until an unused entry is dropped, once the cache holds kMost.
 constexpr int kIdle = 240;
 constexpr std::size_t kMost = 1500;
-
-std::unordered_map<uint64_t, Stamp>& Stamps() {
-  static absl::NoDestructor<std::unordered_map<uint64_t, Stamp>> stamps;
-  return *stamps;
-}
 
 float Steps(float share) { return std::round(share * 200.0f) / 200.0f; }
 
@@ -59,8 +48,9 @@ uint64_t StampKey(std::string_view kind, uint32_t seed, ImU32 color, float a,
 }
 
 bool PrintStamp(ImDrawList* draw, ImVec2 at, uint64_t key) {
-  const auto found = Stamps().find(key);
-  if (found == Stamps().end()) {
+  std::unordered_map<uint64_t, Stamp>& stamps = State().stamps;
+  const auto found = stamps.find(key);
+  if (found == stamps.end()) {
     return false;
   }
   Stamp& stamp = found->second;
@@ -95,7 +85,7 @@ StampStart StartStamp(const ImDrawList* draw) {
 
 void KeepStamp(const ImDrawList* draw, ImVec2 at, uint64_t key,
                const StampStart& start) {
-  std::unordered_map<uint64_t, Stamp>& stamps = Stamps();
+  std::unordered_map<uint64_t, Stamp>& stamps = State().stamps;
   const int now = ImGui::GetFrameCount();
   if (stamps.size() >= kMost) {
     std::erase_if(stamps, [now](const auto& entry) {

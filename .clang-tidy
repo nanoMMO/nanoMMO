@@ -11,6 +11,7 @@ Checks: >
   -clang-analyzer-optin.cplusplus.VirtualCall,
   concurrency-*,
   -concurrency-mt-unsafe,
+  cppcoreguidelines-avoid-non-const-global-variables,
   google-*,
   clang-diagnostic-exit-time-destructors,
   performance-*,

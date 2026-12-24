@@ -15,7 +15,6 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
-#include "client/platform/input.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/chart.h"
@@ -233,7 +232,7 @@ void LandMap::Zoom(float by, ImVec2 at, ImVec2 origin, float across) {
 }
 
 void LandMap::BuildPage(const MenuPage& page,
-                        const std::vector<Figure>& figures) {
+                        const std::vector<Figure>& figures, float wheel) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
   const std::string land(LandName(Lands()[land_].name));
@@ -259,7 +258,7 @@ void LandMap::BuildPage(const MenuPage& page,
   ImGui::PopItemFlag();
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 mouse = ImGui::GetMousePos();
-  if (const float wheel = WheelMove(); hovered && wheel != 0.0f) {
+  if (hovered && wheel != 0.0f) {
     Zoom(std::pow(1.25f, wheel), mouse, origin, across);
   }
   const float scale = across * wide_ / (2.0f * half_);

@@ -8,7 +8,6 @@
 #include <vector>
 
 #include <imgui.h>
-#include "absl/base/no_destructor.h"
 
 #include "client/render/steps.h"
 #include "client/ui/looks/carve.h"
@@ -16,15 +15,11 @@
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/theme.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo::looks {
 
 namespace {
-
-std::vector<Ground>& Grounds() {
-  static absl::NoDestructor<std::vector<Ground>> grounds;
-  return *grounds;
-}
 
 // From the size, for the same shape in each frame.
 uint32_t SeedOf(ImVec2 min, ImVec2 max) {
@@ -132,26 +127,27 @@ void DrawGrip(ImDrawList* draw, const PanelFace& face, ImU32 color) {
 }  // namespace
 
 Ground GroundNow() {
-  return Grounds().empty() ? Ground::kInk : Grounds().back();
+  const std::vector<Ground>& grounds = State().grounds;
+  return grounds.empty() ? Ground::kInk : grounds.back();
 }
 
 void EnterGround(Ground ground) {
-  Grounds().push_back(ground);
+  State().grounds.push_back(ground);
   Dress(ImGui::GetStyle(), ground);
 }
 
 void LeaveGround() {
-  if (!Grounds().empty()) {
-    Grounds().pop_back();
+  if (std::vector<Ground>& grounds = State().grounds; !grounds.empty()) {
+    grounds.pop_back();
   }
   Dress(ImGui::GetStyle(), GroundNow());
 }
 
 OnSheet::OnSheet(const ImDrawList* draw) : drawn_(draw) {
-  Grounds().push_back(Ground::kPaper);
+  State().grounds.push_back(Ground::kPaper);
 }
 
-OnSheet::~OnSheet() { Grounds().pop_back(); }
+OnSheet::~OnSheet() { State().grounds.pop_back(); }
 
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground) {
   if (ground != Ground::kPaper) {

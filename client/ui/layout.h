@@ -63,7 +63,7 @@ struct Layout {
 };
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool board, bool mapped = true);
+              bool board, bool mapped = true, float pixels_per_point = 1.0f);
 
 /// Full-screen prompt to rotate the phone. time in seconds.
 void DrawSideways(float time);

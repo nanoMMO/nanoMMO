@@ -124,7 +124,7 @@ void PlaceOnDesk(Vector2 display, float scale, bool board, bool mapped,
 }  // namespace
 
 Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
-              bool board, bool mapped) {
+              bool board, bool mapped, float pixels_per_point) {
   const auto ui = [scale](float points) { return points * scale; };
   const auto sized = [scale](Vector2 points) {
     return Vector2{points.x * scale, points.y * scale};
@@ -134,7 +134,7 @@ Layout LayOut(Vector2 display, SafeArea safe, bool touch, float scale,
   layout.portrait = touch && display.y > display.x;
   const Box screen{.min = {safe.left, safe.top},
                    .max = {display.x - safe.right, display.y - safe.bottom}};
-  layout.controls = TouchControlsIn(screen);
+  layout.controls = TouchControlsIn(screen, pixels_per_point);
   layout.announcements = screen.min;
   if (!touch) {
     PlaceOnDesk(display, scale, board, mapped, layout);

@@ -9,6 +9,7 @@
 #include "client/figures/item_previews.h"
 #include "client/net/link.h"
 #include "client/net/predicted_bag.h"
+#include "client/platform/input.h"
 #include "client/render/renderer.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/character_screen.h"
@@ -65,12 +66,14 @@ struct Windows {
                      const std::vector<Figure>& figures, const Content& content,
                      const Layout& layout,
                      const std::optional<protocol::ItemAction>& pick_up,
-                     Settings& settings, bool* reset_hotbar, Hotbar& hotbar);
+                     Settings& settings, bool* reset_hotbar, Hotbar& hotbar,
+                     const Input& input);
 
   Menu::Choice BuildMenu(Link& connection, const protocol::Input& sent,
                          const std::vector<Figure>& figures,
                          const protocol::Inventory& shown, Settings& settings,
-                         bool* reset_hotbar, Hotbar& hotbar);
+                         bool* reset_hotbar, Hotbar& hotbar,
+                         const Input& input);
 
   void BuildMeetings(Link& connection, const protocol::Input& sent,
                      const std::vector<Figure>& figures);

@@ -14,7 +14,6 @@
 #include <raylib.h>
 #include <raymath.h>
 
-#include "client/platform/device.h"
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/theme.h"
@@ -44,8 +43,6 @@ constexpr uint32_t kArrowUp = 0xf062;
 constexpr uint32_t kArrowDown = 0xf063;
 constexpr uint32_t kWind = 0xf72e;
 
-float OnScreen(float points) { return points * PixelsPerPoint(); }
-
 void Own(Finger& finger, const Zones& zones) {
   if (std::ranges::any_of(zones.windows, [&](const Box& box) {
         return box.Contains(finger.landed);
@@ -72,9 +69,9 @@ Vector2 OnArc(Vector2 centre, float radius, float degrees) {
 
 ImVec2 Im(Vector2 point) { return {point.x, point.y}; }
 
-bool Tapped(const Finger& finger) {
+bool Tapped(const Finger& finger, float still) {
   return finger.owner == Owner::kWorld && finger.held <= kTapSeconds &&
-         finger.strayed < OnScreen(kStill);
+         finger.strayed < still;
 }
 
 }  // namespace
@@ -90,6 +87,7 @@ bool Circle::Contains(Vector2 point) const {
 
 void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
                      float seconds) {
+  const float still = kStill * zones.pixels_per_point;
   std::vector<Finger> down;
   std::optional<Vector2> long_press;
   for (const TouchPoint& point : points) {
@@ -108,7 +106,7 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
     finger.held += seconds;
     finger.strayed =
         std::max(finger.strayed, Vector2Distance(finger.landed, point.at));
-    if (finger.owner == Owner::kWindow && finger.strayed < OnScreen(kStill) &&
+    if (finger.owner == Owner::kWindow && finger.strayed < still &&
         finger.held >= kLongPress && known->held < kLongPress) {
       long_press = finger.at;
     }
@@ -122,7 +120,7 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
       continue;
     }
     lifted_ = finger.at;
-    if (Tapped(finger)) {
+    if (Tapped(finger, still)) {
       tap_ = finger.landed;
     }
   }
@@ -139,7 +137,7 @@ void Fingers::Update(std::span<const TouchPoint> points, const Zones& zones,
   }
   drag_ = {0.0f, 0.0f};
   pinch_ = 1.0f;
-  if (world.size() == 1 && world[0]->strayed >= OnScreen(kStill)) {
+  if (world.size() == 1 && world[0]->strayed >= still) {
     drag_ = Vector2Subtract(world[0]->at, world[0]->was);
   }
   if (world.size() == 2) {
@@ -168,14 +166,14 @@ bool Fingers::Held(int button) const {
   });
 }
 
-Vector2 StickKnob(Vector2 base, Vector2 thumb) {
+Vector2 StickKnob(Vector2 base, Vector2 thumb, float pixels_per_point) {
   return Vector2Add(base, Vector2ClampValue(Vector2Subtract(thumb, base), 0.0f,
-                                            OnScreen(kStickReach)));
+                                            kStickReach * pixels_per_point));
 }
 
-Vector3 StickMovement(Vector2 base, Vector2 thumb) {
+Vector3 StickMovement(Vector2 base, Vector2 thumb, float pixels_per_point) {
   const Vector2 pushed = Vector2Subtract(thumb, base);
-  if (Vector2Length(pushed) < kDeadZone * OnScreen(kStickReach)) {
+  if (Vector2Length(pushed) < kDeadZone * kStickReach * pixels_per_point) {
     return {0.0f, 0.0f, 0.0f};
   }
   // Screen y maps to world z in camera space.
@@ -183,8 +181,8 @@ Vector3 StickMovement(Vector2 base, Vector2 thumb) {
   return {way.x, 0.0f, way.y};
 }
 
-bool StickRunning(Vector2 base, Vector2 thumb) {
-  return Vector2Distance(base, thumb) > kRun * OnScreen(kStickReach);
+bool StickRunning(Vector2 base, Vector2 thumb, float pixels_per_point) {
+  return Vector2Distance(base, thumb) > kRun * kStickReach * pixels_per_point;
 }
 
 std::vector<Circle> TouchControls::Buttons() const {
@@ -193,16 +191,19 @@ std::vector<Circle> TouchControls::Buttons() const {
   return buttons;
 }
 
-TouchControls TouchControlsIn(Box screen) {
-  TouchControls controls;
-  const float attack = OnScreen(kAttackRadius);
-  const float skill = OnScreen(kSkillRadius);
-  const Vector2 corner{screen.max.x - OnScreen(kEdge) - attack,
-                       screen.max.y - OnScreen(kEdge) - attack};
+TouchControls TouchControlsIn(Box screen, float pixels_per_point) {
+  const auto on_screen = [pixels_per_point](float points) {
+    return points * pixels_per_point;
+  };
+  TouchControls controls{.pixels_per_point = pixels_per_point};
+  const float attack = on_screen(kAttackRadius);
+  const float skill = on_screen(kSkillRadius);
+  const Vector2 corner{screen.max.x - on_screen(kEdge) - attack,
+                       screen.max.y - on_screen(kEdge) - attack};
   controls.attack = {.centre = corner, .radius = attack};
   for (const float degrees : kInner) {
     controls.skills.push_back(
-        {.centre = OnArc(corner, OnScreen(kInnerArc), degrees),
+        {.centre = OnArc(corner, on_screen(kInnerArc), degrees),
          .radius = skill});
   }
   controls.jump = controls.skills.back();
@@ -211,7 +212,7 @@ TouchControls TouchControlsIn(Box screen) {
   controls.skills.erase(controls.skills.begin());
   for (const float degrees : kOuter) {
     controls.skills.push_back(
-        {.centre = OnArc(corner, OnScreen(kOuterArc), degrees),
+        {.centre = OnArc(corner, on_screen(kOuterArc), degrees),
          .radius = skill});
   }
   controls.page = controls.skills.back();
@@ -220,24 +221,26 @@ TouchControls TouchControlsIn(Box screen) {
   const float height = screen.max.y - screen.min.y;
   controls.stick = {.min = {screen.min.x, screen.min.y + height * 0.25f},
                     .max = {screen.min.x + width * 0.4f, screen.max.y}};
-  const float rest = OnScreen(kEdge + kStickReach + 28.0f);
+  const float rest = on_screen(kEdge + kStickReach + 28.0f);
   controls.stick_rest = {.centre = {screen.min.x + rest, screen.max.y - rest},
-                         .radius = OnScreen(kStickReach)};
+                         .radius = on_screen(kStickReach)};
   return controls;
 }
 
 void DrawStick(const Fingers& fingers, const TouchControls& controls) {
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   const Finger* thumb = fingers.Owned(Owner::kStick);
-  const float reach = OnScreen(kStickReach);
+  const float reach = kStickReach * controls.pixels_per_point;
   looks::StickFace face{
       .rest = Im(thumb != nullptr ? thumb->landed
                                   : fingers.last_stick().value_or(
                                         controls.stick_rest.centre)),
       .reach = reach};
   if (thumb != nullptr) {
-    face.knob = Im(StickKnob(thumb->landed, thumb->at));
-    face.running = StickRunning(thumb->landed, thumb->at);
+    face.knob =
+        Im(StickKnob(thumb->landed, thumb->at, controls.pixels_per_point));
+    face.running =
+        StickRunning(thumb->landed, thumb->at, controls.pixels_per_point);
   }
   looks::DrawStick(draw, face);
 }

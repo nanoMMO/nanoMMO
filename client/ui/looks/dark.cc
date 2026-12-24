@@ -19,6 +19,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/theme.h"
+#include "client/ui/ui_state.h"
 
 namespace nanommo::looks {
 
@@ -28,9 +29,6 @@ namespace {
 constexpr float kLingers = 4.0f;
 constexpr float kRises = 0.25f;
 constexpr float kSinks = 1.2f;
-
-float quiet_for = 0.0f;
-float stirred = 1.0f;
 
 struct Smoke {
   ImVec2 min;
@@ -329,13 +327,18 @@ float Trailing(const char* id, float share) {
 }
 
 void Stir(bool busy, float seconds) {
-  quiet_for = busy ? 0.0f : quiet_for + seconds;
-  stirred = std::clamp(
-      stirred + (quiet_for < kLingers ? seconds / kRises : -seconds / kSinks),
+  UiState& state = State();
+  state.quiet_for = busy ? 0.0f : state.quiet_for + seconds;
+  state.stirred = std::clamp(
+      state.stirred +
+          (state.quiet_for < kLingers ? seconds / kRises : -seconds / kSinks),
       0.0f, 1.0f);
 }
 
-float Stirred() { return stirred * stirred * (3.0f - 2.0f * stirred); }
+float Stirred() {
+  const float stirred = State().stirred;
+  return stirred * stirred * (3.0f - 2.0f * stirred);
+}
 
 void ShowMore() {
   ImDrawList* draw = ImGui::GetWindowDrawList();

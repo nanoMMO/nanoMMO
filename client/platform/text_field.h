@@ -15,6 +15,8 @@
 
 namespace nanommo {
 
+class Input;
+
 struct ShownField {
   ImGuiID id = 0;
   Box box;
@@ -63,10 +65,11 @@ class TextFields {
   std::optional<ImGuiID> editing_;
 };
 
+/// Those of the current ImGui context.
 TextFields& PageFields();
 
-/// Once per frame, after ReadTouch() and before ImGui's frame.
-void ReadTextFields();
+/// Once per frame, after Input::Read() and before ImGui's frame.
+void ReadTextFields(Input& input);
 
 /// Draws the TextBar on Android. No-op elsewhere.
 void DrawTyping();
