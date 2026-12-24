@@ -4,7 +4,6 @@
 #include <csignal>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -13,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/ascii.h"
 #include "absl/strings/numbers.h"
@@ -41,6 +41,7 @@
 #include "server/storage/deliveries.h"
 #include "server/storage/players.h"
 #include "server/storage/redis.h"
+#include "server/telemetry/logging.h"
 #include "server/telemetry/metrics.h"
 #include "server/telemetry/tracing.h"
 #include "server/world/battles.h"
@@ -60,46 +61,46 @@ std::optional<uint16_t> ParsePort(std::string_view text) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
-  std::cout << "nanommo server: version " << nanommo::kVersion << std::endl;
+  nanommo::StartLogging();
+  LOG(INFO) << "nanommo server " << nanommo::kVersion;
   constexpr int kTicksPerSecond = 20;
   const absl::StatusOr<std::chrono::nanoseconds> interval =
       nanommo::TickInterval(kTicksPerSecond);
   if (!interval.ok()) {
-    std::cerr << "nanommo server: " << interval.status() << "\n";
+    LOG(ERROR) << interval.status();
     return 1;
   }
   const std::optional<uint16_t> port =
       argc > 1 ? ParsePort(argv[1]) : uint16_t{7777};
   if (!port) {
-    std::cerr
-        << "nanommo server: the port should be a number from 1 to 65535, not "
-        << argv[1] << "\n";
+    LOG(ERROR) << "the port should be a number from 1 to 65535, not "
+               << argv[1];
     return 1;
   }
   const std::string metrics_setting =
       nanommo::Setting("NANOMMO_METRICS_PORT", "9464");
   const std::optional<uint16_t> metrics_port = ParsePort(metrics_setting);
   if (!metrics_port) {
-    std::cerr << "nanommo server: NANOMMO_METRICS_PORT should be a number from "
-                 "1 to 65535, not "
-              << metrics_setting << "\n";
+    LOG(ERROR) << "NANOMMO_METRICS_PORT should be a number from "
+                  "1 to 65535, not "
+               << metrics_setting;
     return 1;
   }
 
   const std::string name = nanommo::Setting("NANOMMO_WORLD", "Ember");
   if (name.empty() || name.size() > 16 ||
       !std::ranges::all_of(name, absl::ascii_isalnum)) {
-    std::cerr << "nanommo server: NANOMMO_WORLD should be up to 16 letters "
-                 "and digits, not "
-              << name << "\n";
+    LOG(ERROR) << "NANOMMO_WORLD should be up to 16 letters "
+                  "and digits, not "
+               << name;
     return 1;
   }
   uint32_t seed = 1;
   const std::string seed_setting = nanommo::Setting("NANOMMO_WORLD_SEED", "1");
   if (!absl::SimpleAtoi(seed_setting, &seed)) {
-    std::cerr << "nanommo server: NANOMMO_WORLD_SEED should be a whole number "
-                 "from 0 to 4294967295, not "
-              << seed_setting << "\n";
+    LOG(ERROR) << "NANOMMO_WORLD_SEED should be a whole number "
+                  "from 0 to 4294967295, not "
+               << seed_setting;
     return 1;
   }
   // Runs the battle land of Campus Martius alone.
@@ -107,7 +108,7 @@ int main(int argc, char* argv[]) {
   const absl::StatusOr<nanommo::Content> content = nanommo::ReadContent(
       nanommo::FileSetting("NANOMMO_CONTENT", "data", "content"));
   if (!content.ok()) {
-    std::cerr << "nanommo server: " << content.status() << "\n";
+    LOG(ERROR) << content.status();
     return 1;
   }
 
@@ -115,7 +116,7 @@ int main(int argc, char* argv[]) {
       nanommo::FileSetting("NANOMMO_TLS_CERTIFICATE", "tls/server.crt"),
       nanommo::FileSetting("NANOMMO_TLS_KEY", "tls/server.key"));
   if (!tls.ok()) {
-    std::cerr << "nanommo server: " << tls.status() << "\n";
+    LOG(ERROR) << tls.status();
     return 1;
   }
 
@@ -125,10 +126,10 @@ int main(int argc, char* argv[]) {
   try {
     exposer.emplace("0.0.0.0:" + std::to_string(*metrics_port));
   } catch (const std::exception& error) {
-    std::cerr << "nanommo server: couldn't serve metrics on port "
-              << *metrics_port << " (" << error.what()
-              << "). Is another server running here? Another world needs a "
-                 "different port, and a different NANOMMO_METRICS_PORT too\n";
+    LOG(ERROR) << "couldn't serve metrics on port " << *metrics_port << " ("
+               << error.what()
+               << "). Is another server running here? Another world needs a "
+                  "different port, and a different NANOMMO_METRICS_PORT too";
     return 1;
   }
   exposer->RegisterCollectable(metrics.registry());
@@ -140,13 +141,13 @@ int main(int argc, char* argv[]) {
   };
   absl::StatusOr<std::unique_ptr<nanommo::Database>> database_or = connect();
   if (!database_or.ok()) {
-    std::cerr << "nanommo server: " << database_or.status() << "\n";
+    LOG(ERROR) << database_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Database> database = *std::move(database_or);
   absl::StatusOr<std::unique_ptr<nanommo::Database>> shop_or = connect();
   if (!shop_or.ok()) {
-    std::cerr << "nanommo server: " << shop_or.status() << "\n";
+    LOG(ERROR) << shop_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Database> shop = *std::move(shop_or);
@@ -154,7 +155,7 @@ int main(int argc, char* argv[]) {
       nanommo::Redis::Create(
           nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
   if (!redis_or.ok()) {
-    std::cerr << "nanommo server: " << redis_or.status() << "\n";
+    LOG(ERROR) << redis_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Redis> redis = *std::move(redis_or);
@@ -174,7 +175,7 @@ int main(int argc, char* argv[]) {
                               metrics, tokens, players, guilds, events,
                               storyteller, campus ? &battles : nullptr);
   if (!server_or.ok()) {
-    std::cerr << "nanommo server: " << server_or.status() << "\n";
+    LOG(ERROR) << server_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Server> server = *std::move(server_or);
@@ -184,19 +185,17 @@ int main(int argc, char* argv[]) {
   server->SetCaller(&battles);
   server->SetDeliveries(&deliveries);
   server->SetChatLog(&chat_log);
-  std::cout << "nanommo server: " << name << ", listening on port " << *port
-            << ", " << kTicksPerSecond << " ticks/s, "
+  LOG(INFO) << name << ", listening on port " << *port << ", "
+            << kTicksPerSecond << " ticks/s, "
             << absl::FormatDuration(absl::FromChrono(*interval)) << " per tick"
-            << ", world seed " << seed << std::endl;
+            << ", world seed " << seed;
   if (campus) {
-    std::cout << "nanommo server: " << name << "'s Campus Martius" << std::endl;
+    LOG(INFO) << name << "'s Campus Martius";
   }
   const uint64_t content_hash = nanommo::ClientHash(*content);
-  std::cout << "nanommo server: content "
-            << absl::StrCat(absl::Hex(content_hash, absl::kZeroPad16))
-            << std::endl;
-  std::cout << "nanommo server: metrics on port " << *metrics_port
-            << ", at /metrics" << std::endl;
+  LOG(INFO) << "content "
+            << absl::StrCat(absl::Hex(content_hash, absl::kZeroPad16));
+  LOG(INFO) << "metrics on port " << *metrics_port << ", at /metrics";
 
   nanommo::Consul consul(nanommo::Setting("NANOMMO_CONSUL_HOST", "127.0.0.1"));
   nanommo::WorldRegistration registration{
@@ -213,7 +212,7 @@ int main(int argc, char* argv[]) {
   if (!collector.empty()) {
     nanommo::StartTracing(instance, nanommo::PostTo(collector),
                           metrics.registry().get());
-    std::cout << "nanommo server: sending spans to " << collector << std::endl;
+    LOG(INFO) << "sending spans to " << collector;
   }
   asio::thread_pool consul_thread(1);
   asio::post(consul_thread, [] { nanommo::NameThisThread("consul"); });
@@ -272,13 +271,16 @@ int main(int argc, char* argv[]) {
               // Consul loses its services on a restart, so register again.
               listed.reset();
             }
-            const std::string news = status.ok()
-                                         ? "registered with Consul as " +
-                                               nanommo::InstanceId(registration)
-                                         : status.ToString();
+            // Log changes of state, not each heartbeat.
+            const std::string news = status.ToString();
             if (news != said) {
               said = news;
-              std::cout << "nanommo server: " << news << std::endl;
+              if (status.ok()) {
+                LOG(INFO) << "registered with Consul as "
+                          << nanommo::InstanceId(registration);
+              } else {
+                LOG(ERROR) << "couldn't register with Consul: " << status;
+              }
             }
             waiting = false;
           });
@@ -310,7 +312,7 @@ int main(int argc, char* argv[]) {
     consul_thread.join();
     const absl::Status deregistered = consul.Deregister(instance);
     if (!deregistered.ok()) {
-      std::cerr << "nanommo server: " << deregistered << "\n";
+      LOG(ERROR) << deregistered;
     }
     // On a deploy the next instance is already registered, and it's the newest.
     const absl::StatusOr<std::vector<nanommo::protocol::WorldListing>> worlds =
@@ -327,14 +329,13 @@ int main(int argc, char* argv[]) {
     }
     const int told =
         server->HandOver(next->host(), static_cast<uint16_t>(next->port()));
-    std::cout << "nanommo server: handing " << told
-              << (told == 1 ? " player" : " players") << " over to "
-              << next->host() << ":" << next->port() << std::endl;
+    LOG(INFO) << "handing " << told << (told == 1 ? " player" : " players")
+              << " over to " << next->host() << ":" << next->port();
     deadline = std::chrono::steady_clock::now() + kHandOverTime;
     wait({});
   });
   io.run();
   nanommo::StopTracing();
-  std::cout << "nanommo server: stopped" << std::endl;
+  LOG(INFO) << "stopped";
   return 0;
 }

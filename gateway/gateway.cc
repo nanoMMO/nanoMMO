@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -14,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/memory/memory.h"
 #include "absl/status/status.h"
 #include "absl/strings/numbers.h"
@@ -159,9 +159,8 @@ class Session : public std::enable_shared_from_this<Session> {
           ToPage(Accept(key));
           opened_ = std::chrono::steady_clock::now();
           relaying_ = true;
-          std::cout << "nanommo gateway: " << peer_ << " opened " << path_
-                    << ", to " << upstream.host << ":" << upstream.port
-                    << std::endl;
+          LOG(INFO) << peer_ << " opened " << path_ << ", to " << upstream.host
+                    << ":" << upstream.port;
           Relay();
           ReadPage();
           ReadUpstream();
@@ -169,8 +168,7 @@ class Session : public std::enable_shared_from_this<Session> {
   }
 
   void TurnDown(const absl::Status& why) {
-    std::cerr << "nanommo gateway: turned " << peer_ << " down: " << why
-              << "\n";
+    LOG(WARNING) << "turned " << peer_ << " down: " << why;
     closing_ = true;
     ToPage(Refuse(HttpStatus(why), why.message()));
   }
@@ -315,9 +313,8 @@ class Session : public std::enable_shared_from_this<Session> {
     if (relaying_) {
       const std::chrono::duration<double> lasted =
           std::chrono::steady_clock::now() - opened_;
-      std::cout << "nanommo gateway: " << peer_ << " closed " << path_
-                << " after " << absl::StrFormat("%.1f", lasted.count())
-                << " s: " << why << std::endl;
+      LOG(INFO) << peer_ << " closed " << path_ << " after "
+                << absl::StrFormat("%.1f", lasted.count()) << " s: " << why;
     }
     std::error_code ignored;
     idle_.cancel();

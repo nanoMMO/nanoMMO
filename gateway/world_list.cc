@@ -1,11 +1,11 @@
 #include "gateway/world_list.h"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 #include "asio/post.hpp"
@@ -48,8 +48,7 @@ void WorldList::Ask() {
 void WorldList::Take(absl::StatusOr<std::vector<ListedWorld>> worlds,
                      Clock::time_point at) {
   if (!worlds.ok()) {
-    std::cerr << "nanommo gateway: couldn't list the worlds: "
-              << worlds.status() << "\n";
+    LOG(ERROR) << "couldn't list the worlds: " << worlds.status();
     return;
   }
   worlds_ = *std::move(worlds);

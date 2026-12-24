@@ -2,11 +2,12 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <numbers>
 #include <utility>
 #include <vector>
+
+#include "absl/log/log.h"
 
 #include "common/terrain/lands.h"
 #include "server/world/strolls.h"
@@ -80,8 +81,8 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
     // Another terrain seed can put water or a tree at the position.
     if (!land.terrain().Walkable(
             {.x = place.x, .z = place.z, .storey = place.storey})) {
-      std::cerr << "no " << kind.name() << " at " << place.x << ", " << place.z
-                << ": the ground isn't walkable there\n";
+      LOG(ERROR) << "no " << kind.name() << " at " << place.x << ", " << place.z
+                 << ": the ground isn't walkable there";
       continue;
     }
     std::vector<Corner> round;
@@ -91,9 +92,8 @@ void SpawnNpcs(World& land, int index, const NpcTable& table) {
       if (found.ok()) {
         round = *std::move(found);
       } else {
-        std::cerr << "the " << kind.name() << " at " << place.x << ", "
-                  << place.z << " stays there: " << found.status().message()
-                  << '\n';
+        LOG(WARNING) << "the " << kind.name() << " at " << place.x << ", "
+                     << place.z << " stays there: " << found.status().message();
       }
     }
     std::map<uint32_t, uint32_t> sells;

@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -12,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "tracy/Tracy.hpp"
 
@@ -114,8 +114,7 @@ absl::Status Copies::GoThrough(uint32_t id, uint32_t to) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
                    Msg("You can't, while you're dead."));
   }
-  std::cout << player.name << " went to the " << Lands()[gate->to].name
-            << std::endl;
+  LOG(INFO) << player.name << " went to the " << Lands()[gate->to].name;
   const Place arrival = Arrival(*gate, player.yaw);
   Carry(id, For(gate->to, id), {.x = arrival.x, .z = arrival.z},
         ArrivalYaw(*gate, player.yaw));
@@ -302,8 +301,8 @@ void Copies::Step(std::chrono::nanoseconds time) {
       ++it;
       continue;
     }
-    std::cout << "dropped player " << copy.owner << "'s copy of the "
-              << Lands()[copy.land].name << std::endl;
+    LOG(INFO) << "dropped player " << copy.owner << "'s copy of the "
+              << Lands()[copy.land].name;
     it = copies_.erase(it);
   }
 }
@@ -333,8 +332,8 @@ uint32_t Copies::For(int land, uint32_t id) {
   }
   copy.npc_cells = CellsOf(copy.world.npcs());
   if (owner != 0) {
-    std::cout << "made player " << owner << " a copy of the "
-              << Lands()[land].name << std::endl;
+    LOG(INFO) << "made player " << owner << " a copy of the "
+              << Lands()[land].name;
   }
   return made;
 }
@@ -356,7 +355,7 @@ uint32_t Copies::Lobby(uint32_t faction) {
                    .first->second;
   copy.world.SetWars(wars_);
   copy.world.Build(RoomOf(content_->campus.lobby()));
-  std::cout << "made faction " << faction << " a lobby" << std::endl;
+  LOG(INFO) << "made faction " << faction << " a lobby";
   return made;
 }
 

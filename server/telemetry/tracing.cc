@@ -6,7 +6,6 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <mutex>
 #include <span>
@@ -18,6 +17,7 @@
 #include <vector>
 
 #include <httplib.h>
+#include "absl/log/log.h"
 #include "absl/random/random.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
@@ -206,8 +206,11 @@ class Exporter {
     const std::string news = sent.ok() ? "" : sent.ToString();
     if (news != said_) {
       said_ = news;
-      std::cerr << "nanommo tracing: "
-                << (sent.ok() ? "sending spans again" : news) << "\n";
+      if (sent.ok()) {
+        LOG(INFO) << "sending spans again";
+      } else {
+        LOG(ERROR) << "couldn't send spans: " << sent;
+      }
     }
   }
 

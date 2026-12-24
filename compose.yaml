@@ -1,6 +1,6 @@
 name: nanommo
 
-# For the most verbose containers. Docker doesn't rotate logs by default.
+# For our servers and the most verbose containers. Docker doesn't rotate logs by default.
 x-logs: &logs
   driver: json-file
   options:
@@ -95,6 +95,7 @@ services:
     build:
       context: .
       target: login
+    logging: *logs
     environment:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_REDIS_HOST: redis
@@ -121,6 +122,7 @@ services:
     build:
       context: .
       target: gateway
+    logging: *logs
     environment:
       NANOMMO_LOGIN_HOST: login
       NANOMMO_CONSUL_HOST: consul
@@ -139,6 +141,7 @@ services:
     build:
       context: .
       target: server
+    logging: *logs
     environment:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_REDIS_HOST: redis
@@ -255,6 +258,7 @@ services:
     build:
       context: .
       target: saver
+    logging: *logs
     environment:
       NANOMMO_MYSQL_HOST: mysql
       NANOMMO_REDIS_HOST: redis
@@ -269,6 +273,7 @@ services:
     build:
       context: .
       target: recorder
+    logging: *logs
     environment:
       NANOMMO_REDIS_HOST: redis
       NANOMMO_CLICKHOUSE_HOST: clickhouse

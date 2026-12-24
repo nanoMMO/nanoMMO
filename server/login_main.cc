@@ -1,12 +1,12 @@
 #include <csignal>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
 #include <utility>
 
+#include "absl/log/log.h"
 #include "absl/status/statusor.h"
 #include "asio/io_context.hpp"
 #include "asio/signal_set.hpp"
@@ -23,17 +23,19 @@
 #include "server/login/tokens.h"
 #include "server/storage/database.h"
 #include "server/storage/redis.h"
+#include "server/telemetry/logging.h"
 #include "server/telemetry/metrics.h"
 #include "server/telemetry/tracing.h"
 
 int main() {
-  std::cout << "nanommo login: version " << nanommo::kVersion << std::endl;
+  nanommo::StartLogging();
+  LOG(INFO) << "nanommo login " << nanommo::kVersion;
   constexpr uint16_t kPort = 7778;
   absl::StatusOr<asio::ssl::context> tls = nanommo::ServerTls(
       nanommo::FileSetting("NANOMMO_TLS_CERTIFICATE", "tls/server.crt"),
       nanommo::FileSetting("NANOMMO_TLS_KEY", "tls/server.key"));
   if (!tls.ok()) {
-    std::cerr << "nanommo login: " << tls.status() << "\n";
+    LOG(ERROR) << tls.status();
     return 1;
   }
 
@@ -43,7 +45,7 @@ int main() {
           nanommo::Setting("NANOMMO_MYSQL_HOST", "127.0.0.1"), "nanommo",
           nanommo::Setting("NANOMMO_MYSQL_PASSWORD", "nanommo"), "nanommo");
   if (!database_or.ok()) {
-    std::cerr << "nanommo login: " << database_or.status() << "\n";
+    LOG(ERROR) << database_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Database> database = *std::move(database_or);
@@ -51,7 +53,7 @@ int main() {
       nanommo::Redis::Create(
           nanommo::Setting("NANOMMO_REDIS_HOST", "127.0.0.1"));
   if (!redis_or.ok()) {
-    std::cerr << "nanommo login: " << redis_or.status() << "\n";
+    LOG(ERROR) << redis_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::Redis> redis = *std::move(redis_or);
@@ -67,19 +69,18 @@ int main() {
   try {
     exposer.emplace("0.0.0.0:" + metrics_port);
   } catch (const std::exception& error) {
-    std::cerr << "nanommo login: couldn't serve metrics on port "
-              << metrics_port << " (" << error.what() << ")\n";
+    LOG(ERROR) << "couldn't serve metrics on port " << metrics_port << " ("
+               << error.what() << ")";
     return 1;
   }
   exposer->RegisterCollectable(metrics.registry());
-  std::cout << "nanommo login: metrics on port " << metrics_port
-            << ", at /metrics" << std::endl;
+  LOG(INFO) << "metrics on port " << metrics_port << ", at /metrics";
 
   const std::string collector = nanommo::Setting("NANOMMO_OTLP_ENDPOINT", "");
   if (!collector.empty()) {
     nanommo::StartTracing("login", nanommo::PostTo(collector),
                           metrics.registry().get());
-    std::cout << "nanommo login: sending spans to " << collector << std::endl;
+    LOG(INFO) << "sending spans to " << collector;
   }
 
   asio::io_context io;
@@ -87,16 +88,16 @@ int main() {
       nanommo::LoginServer::Create(io, kPort, *tls, accounts, tokens,
                                    characters, consul, metrics);
   if (!server_or.ok()) {
-    std::cerr << "nanommo login: " << server_or.status() << "\n";
+    LOG(ERROR) << server_or.status();
     return 1;
   }
   const std::unique_ptr<nanommo::LoginServer> server = *std::move(server_or);
-  std::cout << "nanommo login: listening on port " << kPort << std::endl;
+  LOG(INFO) << "listening on port " << kPort;
 
   asio::signal_set signals(io, SIGINT, SIGTERM);
   signals.async_wait([&io](std::error_code, int) { io.stop(); });
   io.run();
   nanommo::StopTracing();
-  std::cout << "nanommo login: stopped" << std::endl;
+  LOG(INFO) << "stopped";
   return 0;
 }

@@ -1,12 +1,12 @@
 #include "server/storage/deliveries.h"
 
 #include <cstdint>
-#include <iostream>
 #include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_cat.h"
 #include "asio/post.hpp"
@@ -39,8 +39,8 @@ void Deliveries::Return(uint32_t id, bool refused) {
                 : "UPDATE deliveries SET delivered_at = NULL WHERE id = ?",
         {absl::StrCat(id)});
     if (!returned.ok()) {
-      std::cerr << "couldn't return delivery " << id << ": "
-                << returned.status() << "\n";
+      LOG(ERROR) << "couldn't return delivery " << id << ": "
+                 << returned.status();
     }
   });
 }
@@ -69,8 +69,8 @@ absl::StatusOr<std::vector<Delivery>> Deliveries::Take(
         "WHERE id = ? AND delivered_at IS NULL AND refused_at IS NULL",
         {row[0]});
     if (!claimed.ok()) {
-      std::cerr << "couldn't claim delivery " << delivery.id << ": "
-                << claimed.status() << "\n";
+      LOG(ERROR) << "couldn't claim delivery " << delivery.id << ": "
+                 << claimed.status();
       break;
     }
     if (claimed->affected_rows == 1) {

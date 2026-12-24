@@ -245,7 +245,22 @@ docker compose run --rm alerts
 
 ## Logs
 
-The servers log joins, leaves, chat, learned skills and errors to their output.
+The servers log joins, leaves, chat, learned skills and errors with Abseil's
+[`LOG()`](https://abseil.io/docs/cpp/guides/logging), which `StartLogging`
+(`server/telemetry/logging.h`) sends to their output, with an entry per line.
+
+```
+I1224 11:04:05.123456    1234 server.cc:592] bob left
+```
+
+A line starts with its level, the month and day, the time, the thread and the place in the code.
+
+| Level | Stream | `level` in Loki | Covers |
+|---|---|---|---|
+| `INFO` | `stdout` | `info` | The game's events, and requests refused for a player's mistake, such as a wrong password |
+| `WARNING` | `stdout` | `warning` | Trouble a server recovers from, such as ticks let go, a client that stopped reading or a player whose lease went to another instance |
+| `ERROR` | `stderr` | `error` | Work that failed, such as a save, or a call to MySQL, Redis or Consul |
+
 [Loki](https://github.com/grafana/loki) keeps the logs of all game containers past the container's
 life, and Grafana queries them beside the metrics.
 
@@ -255,14 +270,18 @@ life, and Grafana queries them beside the metrics.
   unless `COMPOSE_PROJECT_NAME` names another, through the read-only Docker socket at a 5 s interval
   and streams their output to Loki
   (`monitoring/config.alloy`), labelled `service` (`server`, `saver`, ...) and `stream` (`stdout`,
-  `stderr`). Our servers write errors to `stderr`, which Alloy labels `level` `error`, and the rest
-  to `stdout`, labelled `info`. Other images such as MySQL write all to `stderr`.
+  `stderr`). Lines of our servers get the `level` of the table above, from their stream and, for
+  warnings, the `W` they start with. Other images such as MySQL write all to `stderr` and have no
+  `level`.
+- Docker keeps the last 30 MB of the log of each of our servers, in three files (`x-logs` in
+  `compose.yaml`).
 - Explore, http://localhost:3000/explore, searches Loki with LogQL.
 
 ```
 {service="server"}                       # the world server's lines
 {service="server"} |= "joined"           # the ones that say joined
-{service=~"server|login|saver", stream="stderr"}   # what went wrong
+{service=~"server|login|saver", level="error"}     # what went wrong
+{service="server", level="warning"}                # what the world server recovered from
 ```
 
 The server dashboard ends with errors a minute by service (`count_over_time` over `stderr`) and the

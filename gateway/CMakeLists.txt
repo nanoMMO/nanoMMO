@@ -2,7 +2,7 @@ add_library(nanommo_gateway_core websocket.cc gateway.cc world_list.cc)
 target_include_directories(nanommo_gateway_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_gateway_core PUBLIC
   nanommo_protocol asio OpenSSL::Crypto
-  absl::status absl::statusor absl::strings absl::str_format
+  absl::log absl::status absl::statusor absl::strings absl::str_format
 )
 
 add_executable(nanommo_gateway main.cc)

@@ -737,7 +737,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (service) (count_over_time({service=~\"server|frost|server-next|frost-next|campus|frost-campus|login|saver\", stream=\"stderr\"}[1m]))",
+          "expr": "sum by (service) (count_over_time({service=~\"server|frost|server-next|frost-next|campus|frost-campus|login|gateway|saver|recorder\", stream=\"stderr\"}[1m]))",
           "legendFormat": "{{service}}"
         }
       ]
@@ -765,7 +765,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=~\"server|frost|server-next|frost-next|campus|frost-campus|login|saver\"}"
+          "expr": "{service=~\"server|frost|server-next|frost-next|campus|frost-campus|login|gateway|saver|recorder\"}"
         }
       ]
     },

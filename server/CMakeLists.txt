@@ -18,7 +18,7 @@ add_library(nanommo_world
 target_include_directories(nanommo_world PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_world PUBLIC
   nanommo_inventory nanommo_walking nanommo_protocol nanommo_content nanommo_terrain
-  absl::status absl::strings absl::flat_hash_map EnTT::EnTT
+  absl::log absl::status absl::strings absl::flat_hash_map EnTT::EnTT
 )
 
 # No servers in the browser and phone builds. The world needs Tracy's header there.
@@ -28,11 +28,12 @@ if(NANOMMO_CLIENT_ONLY)
 endif()
 target_link_libraries(nanommo_world PUBLIC Tracy::TracyClient)
 
-add_library(nanommo_tracing telemetry/tracing.cc)
+add_library(nanommo_tracing telemetry/tracing.cc telemetry/logging.cc)
 target_include_directories(nanommo_tracing PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_tracing
-  PUBLIC prometheus-cpp::core absl::status absl::statusor absl::time
+  PUBLIC prometheus-cpp::core absl::log absl::log_entry absl::log_sink absl::status absl::statusor absl::time
   PRIVATE httplib::httplib nlohmann_json::nlohmann_json absl::random_random
+    absl::log_globals absl::log_initialize absl::log_severity absl::log_sink_registry absl::no_destructor
     absl::strings
 )
 
@@ -70,10 +71,10 @@ add_executable(nanommo_server_tests
   world/levels_test.cc world/inputs_test.cc net/shown_test.cc net/drop_news_test.cc world/weather_test.cc telemetry/metrics_test.cc login/password_test.cc
   storage/database_test.cc login/accounts_test.cc world/guilds_test.cc storage/players_test.cc storage/redis_test.cc login/tokens_test.cc
   login/login_server_test.cc login/consul_test.cc net/token_bucket_test.cc world/id_map_test.cc world/stories_test.cc
-  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc world/battles_test.cc world/parties_test.cc storage/chat_log_test.cc net/remembered_test.cc net/budget_test.cc
+  telemetry/events_test.cc telemetry/recorder_test.cc telemetry/tracing_test.cc telemetry/logging_test.cc world/battles_test.cc world/parties_test.cc storage/chat_log_test.cc net/remembered_test.cc net/budget_test.cc
   net/listen_test.cc net/server_test.cc
 )
-target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gtest_main)
+target_link_libraries(nanommo_server_tests PRIVATE nanommo_server_core GTest::gmock GTest::gtest_main)
 # The TLS test uses the certificates generated for the protocol tests.
 add_dependencies(nanommo_server_tests nanommo_test_certificates)
 target_compile_definitions(nanommo_server_tests PRIVATE

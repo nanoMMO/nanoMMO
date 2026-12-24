@@ -1,12 +1,12 @@
 #include <csignal>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "absl/log/log.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/numbers.h"
 #include "asio/io_context.hpp"
@@ -19,21 +19,23 @@
 #include "gateway/gateway.h"
 #include "gateway/world_list.h"
 #include "server/login/consul.h"
+#include "server/telemetry/logging.h"
 
 // Listens without TLS. A reverse proxy in front terminates wss://.
 int main() {
-  std::cout << "nanommo gateway: version " << nanommo::kVersion << std::endl;
+  nanommo::StartLogging();
+  LOG(INFO) << "nanommo gateway " << nanommo::kVersion;
   uint32_t port = 0;
   if (!absl::SimpleAtoi(nanommo::Setting("NANOMMO_GATEWAY_PORT", "8090"),
                         &port) ||
       port > 65535) {
-    std::cerr << "nanommo gateway: NANOMMO_GATEWAY_PORT isn't a port\n";
+    LOG(ERROR) << "NANOMMO_GATEWAY_PORT isn't a port";
     return 1;
   }
   absl::StatusOr<asio::ssl::context> tls =
       nanommo::ClientTls(nanommo::FileSetting("NANOMMO_TLS_CA", "tls/ca.crt"));
   if (!tls.ok()) {
-    std::cerr << "nanommo gateway: " << tls.status() << "\n";
+    LOG(ERROR) << tls.status();
     return 1;
   }
   const std::string login = nanommo::Setting("NANOMMO_LOGIN_HOST", "localhost");
@@ -67,15 +69,15 @@ int main() {
                                    nanommo::WorldList::Clock::now());
               }));
   if (!gateway.ok()) {
-    std::cerr << "nanommo gateway: " << gateway.status() << "\n";
+    LOG(ERROR) << gateway.status();
     return 1;
   }
-  std::cout << "nanommo gateway: listening on " << (*gateway)->port()
-            << ", for the login server at " << login << std::endl;
+  LOG(INFO) << "listening on " << (*gateway)->port()
+            << ", for the login server at " << login;
 
   asio::signal_set signals(io, SIGINT, SIGTERM);
   signals.async_wait([&io](std::error_code, int) { io.stop(); });
   io.run();
-  std::cout << "nanommo gateway: stopped" << std::endl;
+  LOG(INFO) << "stopped";
   return 0;
 }
