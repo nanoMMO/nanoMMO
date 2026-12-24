@@ -37,7 +37,7 @@ constexpr float kOpens = 1.4f;
 
 // Meters from the middle, where bolts end. See Knot::struck.
 constexpr Vector3 kCrystal{3.0f, 2.55f, 3.0f};
-constexpr Vector3 kEdge{0.9f, 0.1f - kUp, 0.9f};
+constexpr Vector3 kPaving{1.1f, -kUp, 1.1f};
 
 // Meters closer to the camera than the player, for a knot between the two.
 constexpr float kBetween = 1.0f;
@@ -191,7 +191,7 @@ void Knots::Hang(const Terrain& terrain, int land) {
         {.to = gate.to,
          .at = {place.x, terrain.Height(place.x, place.z) + kUp, place.z},
          .yaw = gate.facing.value_or(0.0f),
-         .struck = gate.facing ? kEdge : kCrystal,
+         .struck = gate.facing ? kPaving : kCrystal,
          .color = ColorOf(magic.strands()),
          .shade = ColorOf(magic.shade()),
          .sparks = ColorOf(magic.sparks()),

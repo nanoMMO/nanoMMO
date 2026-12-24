@@ -20,7 +20,7 @@ struct Knot {
   /// Radians. Turns with the pillars.
   float yaw = 0.0f;
   /// Meters from `at` to where its bolts end, on each side. A crystal over a
-  /// pillar, or the edge of the platform for a gate without them.
+  /// pillar, or the paving of a crossing.
   Vector3 struck{};
   Color color = WHITE;
   Color shade = BLACK;

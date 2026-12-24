@@ -3,10 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <span>
 #include <vector>
 
 #include "client/scenery/atmosphere.h"
@@ -109,28 +106,14 @@ void AddPillars(std::vector<Cube>& cubes, Vector3 middle, Color rock,
   }
 }
 
-// Turns a gate on a crossing to its center.
-void Turn(std::span<Cube> cubes, const Place& middle, float facing) {
-  const float x = std::sin(facing);
-  const float z = std::cos(facing);
-  for (Cube& cube : cubes) {
-    const float across = cube.position.x - middle.x;
-    const float ahead = cube.position.z - middle.z;
-    cube.position.x = middle.x + across * z + ahead * x;
-    cube.position.z = middle.z - across * x + ahead * z;
-    cube.yaw += facing * RAD2DEG;
-  }
-}
-
 }  // namespace
 
 std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
   std::vector<Cube> cubes;
   for (const Gate& gate : Gates()) {
-    if (gate.land != land) {
+    if (gate.land != land || gate.facing) {
       continue;
     }
-    const std::size_t first = cubes.size();
     const Place& place = gate.place;
     const Color rock = LookOf(land).rock;
     const float ground = terrain.Height(place.x, place.z);
@@ -148,10 +131,7 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
             [platform](float dx, float dz) {
               return std::hypot(dx, dz) < platform;
             });
-    // A crossing has columns round all of its gates.
-    if (!gate.facing) {
-      AddPillars(cubes, {place.x, lower, place.z}, rock, Shaded(there, 1.25f));
-    }
+    AddPillars(cubes, {place.x, lower, place.z}, rock, Shaded(there, 1.25f));
     const float across = 2 * platform;
     cubes.push_back({.position = {place.x, upper - 0.1f, place.z},
                      .size = {across, kPlatform, across},
@@ -161,9 +141,6 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
                      .size = {2 * kGateRadius, kInside, 2 * kGateRadius},
                      .color = there,
                      .shape = Shape::kDisc});
-    if (const std::optional<float> facing = gate.facing; facing) {
-      Turn(std::span(cubes).subspan(first), place, *facing);
-    }
   }
   return cubes;
 }

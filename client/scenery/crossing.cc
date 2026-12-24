@@ -30,6 +30,8 @@ constexpr float kPi = std::numbers::pi_v<float>;
 // Meters.
 constexpr float kMedallion = 2.1f;
 constexpr float kPathHalf = 0.95f;
+// Past the middle of its gate.
+constexpr float kPathEnd = 0.95f;
 constexpr float kJoint = 0.035f;
 constexpr float kSlab = 1.25f;
 constexpr int kSteps = 3;
@@ -136,10 +138,9 @@ class Builder {
       if (AtCrossing(crossing_, gate)) {
         gates_.push_back(&gate);
         const GateAxes axes = AxesOf(crossing_, gate);
-        yards_.push_back(Square(axes, kGateYard, -kGateYard, kGateYard));
         const float out =
             std::hypot(gate.x() - middle_.x, gate.z() - middle_.y);
-        paths_.push_back(Square(axes, kPathHalf, kMedallion - out, -kGateYard));
+        paths_.push_back(Square(axes, kPathHalf, kMedallion - out, kPathEnd));
       }
     }
   }
@@ -313,14 +314,12 @@ class Builder {
       for (int k = 0; k < count; ++k) {
         std::vector<Outline> pieces = {
             Wedge(seams[k], seams[k + 1], near, far)};
-        for (const std::vector<std::vector<Edge>>* areas : {&yards_, &paths_}) {
-          for (const std::vector<Edge>& area : *areas) {
-            std::vector<Outline> left;
-            for (const Outline& piece : pieces) {
-              std::ranges::move(Outside(piece, area), std::back_inserter(left));
-            }
-            pieces = std::move(left);
+        for (const std::vector<Edge>& path : paths_) {
+          std::vector<Outline> left;
+          for (const Outline& piece : pieces) {
+            std::ranges::move(Outside(piece, path), std::back_inserter(left));
           }
+          pieces = std::move(left);
         }
         for (const Outline& piece : pieces) {
           Slab(piece, Shade(stone_, band ? 0.84f : 1.0f));
@@ -330,7 +329,7 @@ class Builder {
     }
   }
 
-  // The path to each gate, and the border round its steps.
+  // Each ends under the magic of its gate.
   void Paths() {
     for (const world::Gate* gate : gates_) {
       const GateAxes axes = AxesOf(crossing_, *gate);
@@ -349,29 +348,15 @@ class Builder {
       };
       const float from =
           kMedallion - std::hypot(gate->x() - middle_.x, gate->z() - middle_.y);
-      const int rows = std::max(
-          1, static_cast<int>(std::lround((-kGateYard - from) / 0.72f)));
-      const float deep = (-kGateYard - from) / static_cast<float>(rows);
+      const int rows =
+          std::max(1, static_cast<int>(std::lround((kPathEnd - from) / 0.72f)));
+      const float deep = (kPathEnd - from) / static_cast<float>(rows);
       for (int row = 0; row < rows; ++row) {
         const float near = from + deep * static_cast<float>(row);
         const float seam =
             (row % 2 == 0 ? 0.32f : -0.32f) + 0.1f * (Dice(row, 24) - 0.5f);
         block(-kPathHalf, seam, near, near + deep, inlay);
         block(seam, kPathHalf, near, near + deep, inlay);
-      }
-      constexpr int kBlocks = 8;
-      constexpr float kIn = 3.5f;
-      const float wide = 2.0f * kGateYard / kBlocks;
-      for (int k = 0; k < kBlocks; ++k) {
-        const float left = wide * static_cast<float>(k) - kGateYard;
-        const float right = left + wide;
-        const Color own = k % 2 == 0 ? inlay : ColorLerp(inlay, stone_, 0.55f);
-        block(left, right, -kGateYard, -kIn, own);
-        block(left, right, kIn, kGateYard, own);
-        if (k > 0 && k + 1 < kBlocks) {
-          block(-kGateYard, -kIn, left, right, own);
-          block(kIn, kGateYard, left, right, own);
-        }
       }
     }
   }
@@ -438,7 +423,7 @@ class Builder {
         return std::ranges::all_of(
             area, [&](const Edge& edge) { return edge.Past(at) < 0.1f; });
       };
-      if (std::ranges::any_of(yards_, in) || std::ranges::any_of(paths_, in) ||
+      if (std::ranges::any_of(paths_, in) ||
           Dice(k, 42) > 1.2f * out / half_ - 0.2f) {
         continue;
       }
@@ -910,7 +895,6 @@ class Builder {
   Color joint_;
   Color moss_;
   std::vector<const world::Gate*> gates_;
-  std::vector<std::vector<Edge>> yards_;
   std::vector<std::vector<Edge>> paths_;
   std::map<std::pair<int, int>, Raised> ground_;
   int slabs_ = 1000;
