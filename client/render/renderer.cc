@@ -386,6 +386,32 @@ class Solid {
   Solid& operator=(const Solid&) = delete;
 };
 
+// Whether draws in its scope write the alpha channel, a mask that marks grass
+// for the outlines of a style. Transparent draws keep it. The sea writes it,
+// which removes outlines below water.
+class Mask {
+ public:
+  // Without lines, the mask has no use and stays as it is.
+  Mask(bool lined, bool written) : lined_(lined), written_(written) {
+    Set(written_);
+  }
+  ~Mask() { Set(!written_); }
+
+  Mask(const Mask&) = delete;
+  Mask& operator=(const Mask&) = delete;
+
+ private:
+  void Set(bool written) const {
+    if (lined_) {
+      rlDrawRenderBatchActive();
+      rlColorMask(true, true, true, written);
+    }
+  }
+
+  bool lined_;
+  bool written_;
+};
+
 // Runs from `from` up to `to` without those that are gone, as the first
 // triangle and the count.
 std::vector<std::pair<int, int>> Without(
@@ -1230,13 +1256,7 @@ void Renderer::Pull(Figure& figure) const {
   figure.dissolve = std::max(figure.dissolve, drawn * drawn);
 }
 
-void Renderer::Animate(float seconds) {
-  if (follows_) {
-    fades_.Update(camera_, trunks_, seconds);
-  } else {
-    fades_.Clear();
-  }
-  wires_.Update(seconds);
+void Renderer::AnimateFigures(float seconds) {
   fx_->Update(figures_, seconds);
   contacts_ = fx_->TakeContacts();
   reactions_.Update(seconds);
@@ -1262,53 +1282,57 @@ void Renderer::Animate(float seconds) {
     weather_->Scatter(crumb.at, crumb.reach, crumb.reach, crumb.color,
                       kLimbFlakes);
   }
+}
+
+void Renderer::MovePets(float seconds) {
   std::map<uint64_t, Pet> pets;
   for (const Figure& figure : figures_) {
     const auto worn = std::ranges::find_if(
         figure.wearing,
         [this](uint32_t item) { return pet_looks_.contains(item); });
-    if (worn == figure.wearing.end()) {
-      continue;
+    if (worn != figure.wearing.end()) {
+      pets.emplace(Who(figure), PetOf(figure, *worn, seconds));
     }
-    const auto was = pets_.find(Who(figure));
-    Pet pet = was != pets_.end() && was->second.item == *worn
-                  ? was->second
-                  : Pet{.item = *worn};
-    const auto swims = [this, &figure](const Figure& swimmer) {
-      return terrain_ &&
-             terrain_->Depth({.x = swimmer.position.x,
-                              .z = swimmer.position.z,
-                              .storey = figure.storey}) > kPetAfloat;
-    };
-    Heel(pet.figure, figure, seconds, swims(pet.figure));
-    pet.figure.position.y = figure.position.y;
-    pet.figure.dissolve = figure.dissolve;
-    if (terrain_ &&
-        (figure.riding || figure.elevation > 0.0f ||
-         figure.position.y <= terrain_->HeightUnder(figure.position.x,
-                                                    figure.position.y,
-                                                    figure.position.z) +
-                                  kOnTheGround)) {
-      pet.figure.position.y = terrain_->HeightUnder(
-          pet.figure.position.x, figure.position.y, pet.figure.position.z);
-    }
-    pet.figure.slope = 0.0f;
-    if (terrain_ && swims(pet.figure)) {
-      const Vector3& at = pet.figure.position;
-      pet.figure.position.y =
-          Terrain::kSeaLevel - kPetAfloat +
-          WaterAt(*terrain_, LookOf(land_).sea, at.x, at.z, clock_).y;
-      pet.figure.slope = kNoseUp;
-    } else {
-      pet.figure.position.y += HopAfter(figure.leap);
-    }
-    pets.emplace(Who(figure), std::move(pet));
   }
   pets_ = std::move(pets);
-  knots_->Update(seconds, camera_.target);
-  tower_magic_.Update(figures_, seconds, [this](Vector3 at, Color color) {
-    weather_->Scatter(at, 1.2f, 0.8f, color);
-  });
+}
+
+Renderer::Pet Renderer::PetOf(const Figure& figure, uint32_t item,
+                              float seconds) const {
+  const auto was = pets_.find(Who(figure));
+  Pet pet = was != pets_.end() && was->second.item == item ? was->second
+                                                           : Pet{.item = item};
+  const auto swims = [this, &figure](const Figure& swimmer) {
+    return terrain_ && terrain_->Depth({.x = swimmer.position.x,
+                                        .z = swimmer.position.z,
+                                        .storey = figure.storey}) > kPetAfloat;
+  };
+  Heel(pet.figure, figure, seconds, swims(pet.figure));
+  pet.figure.position.y = figure.position.y;
+  pet.figure.dissolve = figure.dissolve;
+  if (terrain_ &&
+      (figure.riding || figure.elevation > 0.0f ||
+       figure.position.y <= terrain_->HeightUnder(figure.position.x,
+                                                  figure.position.y,
+                                                  figure.position.z) +
+                                kOnTheGround)) {
+    pet.figure.position.y = terrain_->HeightUnder(
+        pet.figure.position.x, figure.position.y, pet.figure.position.z);
+  }
+  pet.figure.slope = 0.0f;
+  if (terrain_ && swims(pet.figure)) {
+    const Vector3& at = pet.figure.position;
+    pet.figure.position.y =
+        Terrain::kSeaLevel - kPetAfloat +
+        WaterAt(*terrain_, LookOf(land_).sea, at.x, at.z, clock_).y;
+    pet.figure.slope = kNoseUp;
+  } else {
+    pet.figure.position.y += HopAfter(figure.leap);
+  }
+  return pet;
+}
+
+void Renderer::ComeAndGo(float seconds) {
   for (auto& [who, swallowed] : swallowed_) {
     swallowed.seconds += seconds;
   }
@@ -1330,19 +1354,21 @@ void Renderer::Animate(float seconds) {
   });
   std::erase_if(leaving_,
                 [](const Figure& figure) { return figure.dissolve >= 1.0f; });
-  clock_ += seconds;
-  if (castle_) {
-    // Smoothed over about half a second.
-    const std::optional<Vector2> storey = castle_->StoreyAt(camera_.target);
-    const float inside = storey ? 1.0f : 0.0f;
-    const float share = 1.0f - std::exp(-6.0f * seconds);
-    if (storey) {
-      storey_ =
-          indoors_ < 0.05f ? *storey : Vector2Lerp(storey_, *storey, share);
-    }
-    indoors_ += (inside - indoors_) * share;
-    torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
+}
+
+void Renderer::FollowIndoors(float seconds) {
+  // Smoothed over about half a second.
+  const std::optional<Vector2> storey = castle_->StoreyAt(camera_.target);
+  const float inside = storey ? 1.0f : 0.0f;
+  const float share = 1.0f - std::exp(-6.0f * seconds);
+  if (storey) {
+    storey_ = indoors_ < 0.05f ? *storey : Vector2Lerp(storey_, *storey, share);
   }
+  indoors_ += (inside - indoors_) * share;
+  torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
+}
+
+void Renderer::AnimateWater(float seconds) {
   if (thrown_ && terrain_) {
     const auto surface = [this, sea = LookOf(land_).sea](float x, float z) {
       return Terrain::kSeaLevel + WaterAt(*terrain_, sea, x, z, clock_).y;
@@ -1357,6 +1383,9 @@ void Renderer::Animate(float seconds) {
     lilies_->Update(seconds, clock_, *terrain_, camera_.position, figures_,
                     wake_.ripples());
   }
+}
+
+void Renderer::UpdateWeather(float seconds) {
   if (sky_) {
     blend_.Update(seconds, *sky_);
   }
@@ -1367,18 +1396,21 @@ void Renderer::Animate(float seconds) {
   }
   weather_->Update(seconds, shown, sky_.has_value() && showing_.weather,
                    camera_);
-  shown_ = shown;
+  shown_ = std::move(shown);
+}
+
+void Renderer::AnimateScenery(float seconds) {
   if (movers_) {
-    movers_->Update(seconds, {shown.wind_x(), shown.wind_z()}, shown.day());
+    movers_->Update(seconds, {shown_.wind_x(), shown_.wind_z()}, shown_.day());
   }
   if (automatons_) {
-    automatons_->Update(wall_clock_.value_or(clock_), shown.day(),
+    automatons_->Update(wall_clock_.value_or(clock_), shown_.day(),
                         camera_.position);
   }
   cloaks_->Update(figures_, *characters_, saddles_, camera_,
-                  {shown.wind_x(), 0, shown.wind_z()}, seconds);
+                  {shown_.wind_x(), 0, shown_.wind_z()}, seconds);
   if (grass_ && grass_detail_ != GrassDetail::kOff) {
-    grass_->Update(seconds, {shown.wind_x(), shown.wind_z()},
+    grass_->Update(seconds, {shown_.wind_x(), shown_.wind_z()},
                    {camera_.target.x, camera_.target.z}, Feet());
   }
   if (terrain_) {
@@ -1388,13 +1420,16 @@ void Renderer::Animate(float seconds) {
                    });
   }
   if (undergrowth_) {
-    undergrowth_->Update(seconds, {shown.wind_x(), shown.wind_z()});
+    undergrowth_->Update(seconds, {shown_.wind_x(), shown_.wind_z()});
   }
   if (sky_land_ && terrain_) {
-    sky_land_->Update(seconds, {shown.wind_x(), shown.wind_z()},
+    sky_land_->Update(seconds, {shown_.wind_x(), shown_.wind_z()},
                       {camera_.target.x, camera_.target.z}, Feet());
     terrain_->set_drift(sky_land_->Lifts());
   }
+}
+
+void Renderer::UpdateAtmosphere(float seconds) {
   const Look look = LookOf(land_);
   atmosphere_ =
       sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
@@ -1410,7 +1445,7 @@ void Renderer::Animate(float seconds) {
   }
   const bool turns =
       sky_.has_value() && showing_.day_night && BiomeOf(land_).has_night();
-  const float dark = turns ? Darkness(shown.day()) : 0.0f;
+  const float dark = turns ? Darkness(shown_.day()) : 0.0f;
   Paint(atmosphere_, BiomeOf(land_), dark);
   if (flocks_ && terrain_) {
     flocks_->Update(seconds, *terrain_, camera_.position, dark, figures_);
@@ -1426,13 +1461,37 @@ void Renderer::Animate(float seconds) {
         glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
   const bool rainy =
-      showing_.weather && (shown.weather() == protocol::WEATHER_RAIN ||
-                           shown.weather() == protocol::WEATHER_STORM);
-  atmosphere_.raining = rainy ? shown.strength() : 0.0f;
+      showing_.weather && (shown_.weather() == protocol::WEATHER_RAIN ||
+                           shown_.weather() == protocol::WEATHER_STORM);
+  atmosphere_.raining = rainy ? shown_.strength() : 0.0f;
   if (turns && atmosphere_.moon <= 0.0f) {
     atmosphere_.rainbow =
         Rainbow(atmosphere_.wetness, atmosphere_.raining, atmosphere_.sun[1]);
   }
+}
+
+void Renderer::Animate(float seconds) {
+  if (follows_) {
+    fades_.Update(camera_, trunks_, seconds);
+  } else {
+    fades_.Clear();
+  }
+  wires_.Update(seconds);
+  AnimateFigures(seconds);
+  MovePets(seconds);
+  knots_->Update(seconds, camera_.target);
+  tower_magic_.Update(figures_, seconds, [this](Vector3 at, Color color) {
+    weather_->Scatter(at, 1.2f, 0.8f, color);
+  });
+  ComeAndGo(seconds);
+  clock_ += seconds;
+  if (castle_) {
+    FollowIndoors(seconds);
+  }
+  AnimateWater(seconds);
+  UpdateWeather(seconds);
+  AnimateScenery(seconds);
+  UpdateAtmosphere(seconds);
   Strike();
 }
 
@@ -2051,37 +2110,31 @@ std::vector<Foot> Renderer::Feet() const {
 }
 
 void Renderer::DrawGrass(Grass& grass, const Blight& blight,
-                         const Camera3D& camera, const Matrix& view_projection,
-                         const Atmosphere& atmosphere,
-                         float shadow_strength) const {
+                         const Frame& frame) const {
   const Shader shader = grass.shader();
-  SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
+  SetAtmosphere(shader, frame.seen);
   glow_map_->Shade(shader);
   ground_map_->Shade(shader);
-  sky_dome_->Shade(shader, atmosphere);
-  shadow_map_->Shade(shader, shadow_strength);
+  sky_dome_->Shade(shader, frame.atmosphere);
+  shadow_map_->Shade(shader, frame.strength);
   blight.Shade(shader);
-  grass.Draw(camera, view_projection, atmosphere, grass_detail_);
-  work_.draws += grass.draws();
-  work_.triangles += grass.triangles();
+  grass.Draw(frame.camera, frame.view_projection, frame.atmosphere,
+             grass_detail_);
+  Count(grass.draws(), grass.triangles());
 }
 
 void Renderer::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
-                          const Blight& blight, const Camera3D& camera,
-                          const Matrix& view_projection,
-                          const Atmosphere& atmosphere,
-                          float shadow_strength) const {
+                          const Blight& blight, const Frame& frame) const {
   const Shader shader = undergrowth.shader();
-  SetAtmosphere(shader, parts_.fog ? atmosphere : Unfogged(atmosphere));
+  SetAtmosphere(shader, frame.seen);
   glow_map_->Shade(shader);
   ground_map_->Shade(shader);
-  sky_dome_->Shade(shader, atmosphere);
-  shadow_map_->Shade(shader, shadow_strength);
-  undergrowth.Draw(camera, view_projection, atmosphere,
+  sky_dome_->Shade(shader, frame.atmosphere);
+  shadow_map_->Shade(shader, frame.strength);
+  undergrowth.Draw(frame.camera, frame.view_projection, frame.atmosphere,
                    grass != nullptr ? &grass->tread() : nullptr, blight,
                    grass_detail_);
-  work_.draws += undergrowth.draws();
-  work_.triangles += undergrowth.triangles();
+  Count(undergrowth.draws(), undergrowth.triangles());
 }
 
 float Renderer::Aloft() const {
@@ -2097,7 +2150,7 @@ float Renderer::Aloft() const {
 }
 
 std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
-    const Matrix& view_projection, const Atmosphere& atmosphere) const {
+    const Frame& frame) const {
   // Meters.
   constexpr float kDetailFar = 125.0f;
   const auto away = [&](const BoundingBox& box) {
@@ -2105,7 +2158,7 @@ std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
                            Vector3Clamp(camera_.position, box.min, box.max));
   };
   std::vector<bool> coarse(chunks_.size());
-  if (Aloft() > 0.0f) {
+  if (frame.aloft > 0.0f) {
     for (const FarLand::Sector& sector : far_land_->sectors()) {
       if (away(sector.box) < kDetailFar) {
         continue;
@@ -2113,8 +2166,7 @@ std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
       for (const int nth : sector.chunks) {
         coarse[nth] = true;
       }
-      if (InSight(sector.box, camera_.position, view_projection,
-                  atmosphere.fog_far)) {
+      if (InView(frame, sector.box)) {
         for (const Model& model : sector.models) {
           DrawCounted(model.meshes[0], model.materials[0], MatrixIdentity());
         }
@@ -2125,8 +2177,7 @@ std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
   std::vector<std::pair<float, const Chunk*>> standing;
   for (std::size_t i = 0; i < chunks_.size(); ++i) {
     const Chunk& chunk = chunks_[i];
-    if (!coarse[i] && InSight(chunk.box, camera_.position, view_projection,
-                              atmosphere.fog_far)) {
+    if (!coarse[i] && InView(frame, chunk.box)) {
       standing.emplace_back(away(chunk.box), &chunk);
     }
   }
@@ -2146,9 +2197,8 @@ void Renderer::set_drops(std::vector<LyingDrop> drops) {
   }
 }
 
-void Renderer::DrawIslands(const Matrix& view_projection,
-                           const Atmosphere& atmosphere) const {
-  const Atmosphere above = AboveLand(atmosphere);
+void Renderer::DrawIslands(const Frame& frame) const {
+  const Atmosphere above = AboveLand(frame.seen);
   const std::array<Shader, 2> shaders = {bark_shader_, cube_shader_};
   for (const Shader& shader : shaders) {
     SetFog(shader, above);
@@ -2156,7 +2206,7 @@ void Renderer::DrawIslands(const Matrix& view_projection,
   std::vector<std::pair<float, int>> nearest;
   for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
     const BoundingBox& box = sky_land_->islands()[k].box;
-    if (InSight(box, camera_.position, view_projection, above.fog_far)) {
+    if (InSight(box, camera_.position, frame.view_projection, above.fog_far)) {
       nearest.emplace_back(
           Vector3Distance(camera_.position,
                           Vector3Clamp(camera_.position, box.min, box.max)),
@@ -2185,7 +2235,7 @@ void Renderer::DrawIslands(const Matrix& view_projection,
   }
   ResetExtras();
   for (const Shader& shader : shaders) {
-    SetFog(shader, atmosphere);
+    SetFog(shader, frame.seen);
   }
 }
 
@@ -2276,41 +2326,54 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   return lights;
 }
 
-void Renderer::Draw() const {
-  work_ = {};
-  const Tally before = DrawnSoFar();
-  const float aloft = Aloft();
+Renderer::Frame Renderer::StartFrame() const {
+  Frame frame;
+  frame.aloft = Aloft();
+  frame.lined = StyleAt(style_).lines > 0.0f;
   // Meters. Steps of the depth buffer at 200 m are 5 cm with the first and 1 cm
   // with the second.
   constexpr double kNearAloft = 0.25;
   // Past the sea's far edge.
   constexpr double kFarAloft = 13000.0;
-  rlSetClipPlanes(
-      std::lerp(RL_CULL_DISTANCE_NEAR, kNearAloft, static_cast<double>(aloft)),
-      std::lerp(RL_CULL_DISTANCE_FAR, kFarAloft, static_cast<double>(aloft)));
+  const auto aloft = static_cast<double>(frame.aloft);
+  rlSetClipPlanes(std::lerp(RL_CULL_DISTANCE_NEAR, kNearAloft, aloft),
+                  std::lerp(RL_CULL_DISTANCE_FAR, kFarAloft, aloft));
   const Liquid sea = LookOf(land_).sea;
   const float down = terrain_ && sea_ && parts_.water
                          ? Submerged(*terrain_, sea, camera_.position, clock_)
                          : 0.0f;
-  const bool underwater = down > 0.0f;
-  const Atmosphere air =
-      AirAloft(StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_)), aloft);
-  const Atmosphere atmosphere = underwater ? Underwater(air, sea, down) : air;
-  const float strength = ShadowStrength(atmosphere);
-  if (terrain_) {
-    fx_->Gather({.terrain = *terrain_,
-                 .characters = *characters_,
-                 .atmosphere = atmosphere,
-                 .look = LookOf(land_),
-                 .wind = {shown_.wind_x(), shown_.wind_z()}},
-                camera_);
-    for (const Shader& shader : fx_->shaders()) {
-      SetAtmosphere(shader, atmosphere);
-      SetShaderValue(shader, GetShaderLocation(shader, "eye"),
-                     &camera_.position, SHADER_UNIFORM_VEC3);
-    }
-    fx_->set_light(StyleAt(style_), atmosphere);
+  frame.underwater = down > 0.0f;
+  const Atmosphere air = AirAloft(
+      StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_)), frame.aloft);
+  frame.atmosphere = frame.underwater ? Underwater(air, sea, down) : air;
+  frame.seen = parts_.fog ? frame.atmosphere : Unfogged(frame.atmosphere);
+  frame.strength = ShadowStrength(frame.atmosphere);
+  GatherEffects(frame.atmosphere);
+  frame.camera = ShakenCamera();
+  Part(frame.camera);
+  Gather();
+  return frame;
+}
+
+void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
+  if (!terrain_) {
+    return;
   }
+  fx_->Gather({.terrain = *terrain_,
+               .characters = *characters_,
+               .atmosphere = atmosphere,
+               .look = LookOf(land_),
+               .wind = {shown_.wind_x(), shown_.wind_z()}},
+              camera_);
+  for (const Shader& shader : fx_->shaders()) {
+    SetAtmosphere(shader, atmosphere);
+    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
+                   SHADER_UNIFORM_VEC3);
+  }
+  fx_->set_light(StyleAt(style_), atmosphere);
+}
+
+Camera3D Renderer::ShakenCamera() const {
   Camera3D camera = camera_;
   const Vector3 toward = Vector3Subtract(camera_.target, camera_.position);
   const float zoom = std::min(fx_->Zoom(), 0.6f * Vector3Length(toward));
@@ -2319,90 +2382,77 @@ void Renderer::Draw() const {
   const Vector3 shake = Vector3Scale(fx_->Shake(), heavy_blows_);
   camera.position = Vector3Add(camera.position, shake);
   camera.target = Vector3Add(camera.target, shake);
-  Part(camera);
-  Gather();
-  if (strength > 0.0f) {
-    DrawShadowMap(atmosphere);
-  }
-  // Flush raylib's batch for correct counts.
-  rlDrawRenderBatchActive();
-  work_.shadows = DrawnSoFar() - before;
-  if (underwater) {
-    ClearBackground(ColorFromNormalized(
-        {atmosphere.sky[0], atmosphere.sky[1], atmosphere.sky[2], 1.0f}));
-  } else {
-    Clear();
-  }
-  // Culling keeps using `atmosphere`, with the original fog.
-  const Atmosphere seen = parts_.fog ? atmosphere : Unfogged(atmosphere);
-  std::vector<Shader> wired = WorldShaders();
-  for (const Shader& shader : wired) {
-    SetAtmosphere(shader, seen);
-  }
-  wired.push_back(sky_dome_->dome_shader());
-  wired.push_back(sky_dome_->cloud_shader());
+  return camera;
+}
+
+std::vector<Shader> Renderer::FrameShaders() const {
+  std::vector<Shader> shaders = WorldShaders();
+  shaders.push_back(sky_dome_->dome_shader());
+  shaders.push_back(sky_dome_->cloud_shader());
   if (grass_) {
-    wired.push_back(grass_->shader());
+    shaders.push_back(grass_->shader());
   }
   if (undergrowth_) {
-    wired.push_back(undergrowth_->shader());
+    shaders.push_back(undergrowth_->shader());
   }
   if (sky_land_ && sky_land_->grass() != nullptr) {
-    wired.push_back(sky_land_->grass()->shader());
+    shaders.push_back(sky_land_->grass()->shader());
   }
   if (sky_land_ && sky_land_->undergrowth() != nullptr) {
-    wired.push_back(sky_land_->undergrowth()->shader());
+    shaders.push_back(sky_land_->undergrowth()->shader());
   }
   if (low_clouds_) {
-    wired.push_back(low_clouds_->shader());
+    shaders.push_back(low_clouds_->shader());
   }
   if (sea_) {
-    wired.push_back(sea_->shader());
-    wired.push_back(submerged_shader_);
+    shaders.push_back(sea_->shader());
+    shaders.push_back(submerged_shader_);
   }
   if (falls_) {
-    wired.push_back(falls_->shader());
+    shaders.push_back(falls_->shader());
+  }
+  shaders.insert(shaders.end(), cell_shaders_.begin(), cell_shaders_.end());
+  if (spills_) {
+    shaders.push_back(spills_->shader());
+  }
+  if (!knots_->all().empty() || !tower_magic_.knots().empty()) {
+    shaders.push_back(knots_->shader());
+  }
+  return shaders;
+}
+
+void Renderer::ShadeFrame(const Frame& frame) const {
+  const std::vector<Shader> world = WorldShaders();
+  for (const Shader& shader : world) {
+    SetAtmosphere(shader, frame.seen);
   }
   for (const Shader& shader : cell_shaders_) {
-    SetAtmosphere(shader, seen);
+    SetAtmosphere(shader, frame.seen);
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
                    SHADER_UNIFORM_VEC3);
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
     SetShaderValue(shader, GetShaderLocation(shader, "hairline"), &hairline_,
                    SHADER_UNIFORM_VEC3);
-    wired.push_back(shader);
   }
-  if (spills_) {
-    wired.push_back(spills_->shader());
-  }
-  if (!knots_->all().empty() || !tower_magic_.knots().empty()) {
-    wired.push_back(knots_->shader());
-  }
-  for (const Shader& shader : wired) {
+  for (const Shader& shader : FrameShaders()) {
     wires_.Shade(shader, GetRenderHeight());
-    ShadeStyle(shader, StyleAt(style_), atmosphere, camera_, clock_);
+    ShadeStyle(shader, StyleAt(style_), frame.atmosphere, camera_, clock_);
   }
-  std::vector<PointLight> lights =
-      underwater ? std::vector<PointLight>() : Lights(atmosphere);
-  if (castle_ && soft_light_) {
-    castle_->Lights(camera_.target, indoors_, storey_, atmosphere.lamplight,
-                    clock_, lights);
-  }
-  glow_map_->Cast(camera_, lights);
-  if (ground_map_) {
-    ground_map_->Bind();
-  }
-  for (const Shader& shader : WorldShaders()) {
+  CastLights(frame);
+  const float below = frame.underwater ? LightUnder(frame.atmosphere) : 0.0f;
+  for (const Shader& shader : world) {
     glow_map_->Shade(shader);
     if (ground_map_) {
       ground_map_->Shade(shader);
     }
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
-    const float below = underwater ? LightUnder(atmosphere) : 0.0f;
     SetShaderValue(shader, GetShaderLocation(shader, "underwater"), &below,
                    SHADER_UNIFORM_FLOAT);
+    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
+                   SHADER_UNIFORM_VEC3);
+    shadow_map_->Shade(shader, frame.strength);
   }
   const float wind = std::hypot(shown_.wind_x(), shown_.wind_z());
   const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
@@ -2413,65 +2463,118 @@ void Renderer::Draw() const {
   }
   if (castle_) {
     // Castle walls have baked light, figures don't.
-    SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
-  }
-  for (const Shader& shader : WorldShaders()) {
-    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
-                   SHADER_UNIFORM_VEC3);
-    shadow_map_->Shade(shader, strength);
+    SetAtmosphere(character_shader_, Indoors(frame.seen, indoors_, torchlit_));
   }
   if (terrain_) {
-    sky_dome_->CastShade(camera, atmosphere, clock_);
-    for (const Shader& shader : WorldShaders()) {
-      sky_dome_->Shade(shader, atmosphere);
+    ShadeByClouds(frame, world);
+  }
+}
+
+void Renderer::CastLights(const Frame& frame) const {
+  std::vector<PointLight> lights;
+  if (!frame.underwater) {
+    lights = Lights(frame.atmosphere);
+  }
+  if (castle_ && soft_light_) {
+    castle_->Lights(camera_.target, indoors_, storey_,
+                    frame.atmosphere.lamplight, clock_, lights);
+  }
+  glow_map_->Cast(camera_, lights);
+  if (ground_map_) {
+    ground_map_->Bind();
+  }
+}
+
+void Renderer::ShadeByClouds(const Frame& frame,
+                             std::span<const Shader> shaders) const {
+  sky_dome_->CastShade(frame.camera, frame.atmosphere, clock_);
+  for (const Shader& shader : shaders) {
+    sky_dome_->Shade(shader, frame.atmosphere);
+  }
+  // No cloud shadow under a roof.
+  if (castle_ && indoors_ > 0.5f) {
+    constexpr float kNone = 0.0f;
+    for (const Shader& shader : {character_shader_, castle_->shader()}) {
+      SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNone,
+                     SHADER_UNIFORM_FLOAT);
     }
-    // No cloud shadow under a roof.
-    if (castle_ && indoors_ > 0.5f) {
-      constexpr float kNone = 0.0f;
-      for (const Shader& shader : {character_shader_, castle_->shader()}) {
-        SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNone,
-                       SHADER_UNIFORM_FLOAT);
-      }
-    }
   }
-  rlDrawRenderBatchActive();
-  const Tally unmirrored = DrawnSoFar();
-  const bool reflected = DrawReflections(camera, atmosphere);
-  rlDrawRenderBatchActive();
-  work_.mirror = DrawnSoFar() - unmirrored;
-  BeginMode3D(camera);
-  auto solid = std::make_optional<Solid>();
-  if (terrain_ && parts_.sky && !underwater) {
-    sky_dome_->Draw(camera, atmosphere, clock_);
+}
+
+bool Renderer::InView(const Frame& frame, const BoundingBox& box) const {
+  return InSight(box, camera_.position, frame.view_projection,
+                 frame.atmosphere.fog_far);
+}
+
+bool Renderer::InView(const Frame& frame, Vector3 at, float reach) {
+  const Vector3 room{reach, reach, reach};
+  return InSight({Vector3Subtract(at, room), Vector3Add(at, room)},
+                 frame.camera.position, frame.view_projection,
+                 std::numeric_limits<float>::max());
+}
+
+void Renderer::Count(int draws, int triangles) const {
+  work_.draws += draws;
+  work_.triangles += triangles;
+}
+
+void Renderer::DrawVegetation(const Frame& frame) const {
+  if (!parts_.grass || grass_detail_ == GrassDetail::kOff) {
+    return;
   }
-  // The matrices of BeginMode3D().
-  const Matrix view_projection =
-      MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
-  // Before the terrain, which it occludes. Grass casts no shadows.
-  if (grass_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
-    DrawGrass(*grass_, blight_, camera, view_projection, atmosphere, strength);
+  if (grass_) {
+    DrawGrass(*grass_, blight_, frame);
   }
-  if (undergrowth_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
-    DrawPlants(*undergrowth_, grass_.get(), blight_, camera, view_projection,
-               atmosphere, strength);
+  if (undergrowth_) {
+    DrawPlants(*undergrowth_, grass_.get(), blight_, frame);
   }
-  if (sky_land_ && parts_.grass && grass_detail_ != GrassDetail::kOff) {
+  if (sky_land_) {
     // The patches of the land don't reach the islands over them.
     const Blight none;
     if (Grass* grass = sky_land_->grass()) {
-      DrawGrass(*grass, none, camera, view_projection, atmosphere, strength);
+      DrawGrass(*grass, none, frame);
     }
     if (Undergrowth* undergrowth = sky_land_->undergrowth()) {
-      DrawPlants(*undergrowth, sky_land_->grass(), none, camera,
-                 view_projection, atmosphere, strength);
+      DrawPlants(*undergrowth, sky_land_->grass(), none, frame);
     }
   }
+}
+
+void Renderer::DrawLand(const Frame& frame) const {
   if (sky_land_ && parts_.land) {
-    DrawIslands(view_projection, seen);
+    DrawIslands(frame);
   }
-  // Front to back for early depth rejection, details before their surfaces.
+  const std::vector<const Model*> giving = DrawChunks(frame);
+  if (parts_.land) {
+    if (castle_) {
+      castle_->Draw(
+          camera_.position, kCastleFine,
+          [&](const BoundingBox& box) { return InView(frame, box); },
+          [this](const Mesh& mesh, const Material& material) {
+            DrawCounted(mesh, material, MatrixIdentity());
+          });
+    }
+    const auto shown = [&](const BoundingBox& box) {
+      return InView(frame, box);
+    };
+    if (!blight_.empty()) {
+      const int triangles = blight_.Draw(cell_shaders_[1], shown);
+      Count(triangles > 0 ? 1 : 0, triangles);
+    }
+    if (panes_) {
+      work_.draws += panes_->Draw(cell_shaders_[1], clock_, shown);
+    }
+  }
+  if (low_clouds_ && parts_.sky) {
+    low_clouds_->Draw(frame.camera, frame.seen, clock_, frame.aloft);
+  }
+  // Last, since `discard` turns off early depth tests.
+  DrawParting(giving);
+}
+
+std::vector<const Model*> Renderer::DrawChunks(const Frame& frame) const {
   const std::vector<std::pair<float, const Chunk*>> standing =
-      parts_.land ? DrawFarLand(view_projection, atmosphere)
+      parts_.land ? DrawFarLand(frame)
                   : std::vector<std::pair<float, const Chunk*>>();
   std::vector<const Model*> giving;
   DrawBark(standing);
@@ -2481,21 +2584,20 @@ void Renderer::Draw() const {
     if (parting_.contains(&model)) {
       giving.push_back(&model);
     }
-    ++work_.draws;
-    work_.triangles += model.meshes[0].triangleCount;
+    Count(1, model.meshes[0].triangleCount);
     for (const auto& [first, count] : hidden) {
       work_.triangles -= count;
     }
   };
   for (const auto& [away, chunk] : standing) {
     for (const Chunk::Patch& patch : chunk->fine) {
-      if (InSight(patch.box, camera_.position, view_projection, kFineFar)) {
+      if (InSight(patch.box, camera_.position, frame.view_projection,
+                  kFineFar)) {
         still(patch.model);
       }
     }
     for (const Chunk::Patch& sign : chunk->signs) {
-      if (InSight(sign.box, camera_.position, view_projection,
-                  atmosphere.fog_far) &&
+      if (InView(frame, sign.box) &&
           !Hides(sign.box, camera_.position, camera_.target)) {
         still(sign.model);
       }
@@ -2507,49 +2609,17 @@ void Renderer::Draw() const {
           HiddenFaces(*chunk, {camera_.position.x, camera_.position.y,
                                camera_.position.z, 1.0f}));
   }
-  if (castle_ && parts_.land) {
-    castle_->Draw(
-        camera_.position, kCastleFine,
-        [&](const BoundingBox& box) {
-          return InSight(box, camera_.position, view_projection,
-                         atmosphere.fog_far);
-        },
-        [this](const Mesh& mesh, const Material& material) {
-          DrawCounted(mesh, material, MatrixIdentity());
-        });
-  }
-  if (parts_.land && !blight_.empty()) {
-    const int triangles =
-        blight_.Draw(cell_shaders_[1], [&](const BoundingBox& box) {
-          return InSight(box, camera_.position, view_projection,
-                         atmosphere.fog_far);
-        });
-    work_.draws += triangles > 0 ? 1 : 0;
-    work_.triangles += triangles;
-  }
-  if (parts_.land && panes_) {
-    work_.draws +=
-        panes_->Draw(cell_shaders_[1], clock_, [&](const BoundingBox& box) {
-          return InSight(box, camera_.position, view_projection,
-                         atmosphere.fog_far);
-        });
-  }
-  if (low_clouds_ && parts_.sky) {
-    low_clouds_->Draw(camera, seen, clock_, aloft);
-  }
-  // Last, since `discard` turns off early depth tests.
-  DrawParting(giving);
-  solid.reset();
-  // Decals can overlap, without depth writes.
+  return giving;
+}
+
+void Renderer::DrawMarks(const Frame& frame) const {
   rlDisableDepthMask();
   const auto fray = [this](float share) {
     SetShaderValue(cube_shader_, ragged_at_, &share, SHADER_UNIFORM_FLOAT);
   };
   fray(1.0f);
   for (const Chunk& chunk : chunks_) {
-    if (parts_.land && chunk.marks &&
-        InSight(chunk.box, camera_.position, view_projection,
-                atmosphere.fog_far)) {
+    if (parts_.land && chunk.marks && InView(frame, chunk.box)) {
       DrawCounted(chunk.marks->meshes[0], chunk.marks->materials[0],
                   MatrixIdentity());
     }
@@ -2557,230 +2627,277 @@ void Renderer::Draw() const {
   fray(0.0f);
   rlDrawRenderBatchActive();
   rlEnableDepthMask();
+}
+
+void Renderer::DrawProps(const Frame& frame) const {
+  if (castle_) {
+    SetAtmosphere(character_shader_, frame.seen);
+  }
   const auto in_view = [&](Vector3 at, float reach) {
-    const Vector3 room{reach, reach, reach};
-    return InSight({Vector3Subtract(at, room), Vector3Add(at, room)},
-                   camera.position, view_projection,
-                   std::numeric_limits<float>::max());
+    return InView(frame, at, reach);
   };
-  if (parts_.props) {
-    if (castle_) {
-      SetAtmosphere(character_shader_, seen);
-    }
-    DrawCubes(character_shader_, in_view);
-    const auto magic_in_view = [&](const BoundingBox& box) {
-      return InSight(box, camera_.position, view_projection,
-                     atmosphere.fog_far);
-    };
-    const int knots =
-        knots_->Draw(camera_, seen, follows_, magic_in_view) +
-        knots_->Draw(tower_magic_.knots(), camera_, seen, false, magic_in_view);
-    work_.draws += knots;
-    work_.triangles += knots * knots_->triangles();
-    if (automatons_) {
-      const Instances::Drawn figures =
-          automatons_->Draw(character_shader_, in_view);
-      work_.draws += figures.calls;
-      work_.triangles += figures.triangles;
-    }
-    if (flag_) {
-      DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
-                  {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
-    }
+  const auto magic_in_view = [&](const BoundingBox& box) {
+    return InView(frame, box);
+  };
+  DrawCubes(character_shader_, in_view);
+  const int knots = knots_->Draw(camera_, frame.seen, follows_, magic_in_view) +
+                    knots_->Draw(tower_magic_.knots(), camera_, frame.seen,
+                                 false, magic_in_view);
+  Count(knots, knots * knots_->triangles());
+  if (automatons_) {
+    const Instances::Drawn figures =
+        automatons_->Draw(character_shader_, in_view);
+    Count(figures.calls, figures.triangles);
   }
+  if (flag_) {
+    DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
+                {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
+  }
+}
+
+void Renderer::DrawFigures(const Frame& frame) const {
+  if (castle_) {
+    SetAtmosphere(character_shader_, Indoors(frame.seen, indoors_, torchlit_));
+  }
+  // Hide the player if the camera is inside the head.
+  const bool shown =
+      Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
+  work_.draws +=
+      DrawBodies(character_shader_, false, [&](const Figure& figure) {
+        if (figure.you && !shown) {
+          return false;
+        }
+        return figure.tower ||
+               InView(frame, figure.position,
+                      std::max(kFigureReach, 1.5f * figure.height));
+      });
+}
+
+void Renderer::DrawDrops(const Frame& frame) const {
+  const auto shown = [&](Vector3 at) {
+    return Vector3Distance(at, camera_.position) < kDropsFar &&
+           InView(frame, at, kDropReach);
+  };
+  for (const DropModels::Work& work :
+       {drop_models_->Draw(drops_, shown),
+        drop_models_->DrawGlints(drops_, frame.camera, shown)}) {
+    Count(work.draws, work.triangles);
+  }
+}
+
+void Renderer::DrawLiveMeshes() const {
+  const auto draw = [this](bool part, const auto& mesh) {
+    if (part && mesh && mesh->triangles() > 0) {
+      mesh->Draw();
+      Count(1, mesh->triangles());
+    }
+  };
+  draw(parts_.water, fish_);
+  draw(parts_.water, thrown_);
+  draw(parts_.effects, blaze_);
+  draw(parts_.props, flocks_);
+  draw(parts_.water, lilies_);
+  draw(parts_.props, movers_);
+}
+
+void Renderer::DrawGroundMarks(const Frame& frame,
+                               const Terrain& terrain) const {
+  rlDisableDepthMask();
+  BeginBlendMode(BLEND_ALPHA);
   if (parts_.figures) {
-    if (castle_) {
-      SetAtmosphere(character_shader_, Indoors(seen, indoors_, torchlit_));
-    }
-    // Hide the player if the camera is inside the head.
-    const bool shown =
-        Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
-    work_.draws +=
-        DrawBodies(character_shader_, false, [&](const Figure& figure) {
-          if (figure.you && !shown) {
-            return false;
-          }
-          return figure.tower ||
-                 in_view(figure.position,
-                         std::max(kFigureReach, 1.5f * figure.height));
-        });
-  }
-  if (parts_.props) {
-    const auto lies_in_view = [&](Vector3 at) {
-      return Vector3Distance(at, camera_.position) < kDropsFar &&
-             InSight({Vector3SubtractValue(at, kDropReach),
-                      Vector3AddValue(at, kDropReach)},
-                     camera.position, view_projection,
-                     std::numeric_limits<float>::max());
-    };
-    for (const DropModels::Work& work :
-         {drop_models_->Draw(drops_, lies_in_view),
-          drop_models_->DrawGlints(drops_, camera, lies_in_view)}) {
-      work_.draws += work.draws;
-      work_.triangles += work.triangles;
-    }
-  }
-  if (terrain_ && parts_.effects) {
-    fx_->DrawSolid();
-  }
-  solid.emplace();
-  if (parts_.water && fish_ && fish_->triangles() > 0) {
-    fish_->Draw();
-    ++work_.draws;
-    work_.triangles += fish_->triangles();
-  }
-  if (parts_.water && thrown_ && thrown_->triangles() > 0) {
-    thrown_->Draw();
-    ++work_.draws;
-    work_.triangles += thrown_->triangles();
-  }
-  if (parts_.effects && blaze_ && blaze_->triangles() > 0) {
-    blaze_->Draw();
-    ++work_.draws;
-    work_.triangles += blaze_->triangles();
-  }
-  if (parts_.props && flocks_ && flocks_->triangles() > 0) {
-    flocks_->Draw();
-    ++work_.draws;
-    work_.triangles += flocks_->triangles();
-  }
-  if (parts_.water && lilies_ && lilies_->triangles() > 0) {
-    lilies_->Draw();
-    ++work_.draws;
-    work_.triangles += lilies_->triangles();
-  }
-  if (parts_.props && movers_ && movers_->triangles() > 0) {
-    movers_->Draw();
-    ++work_.draws;
-    work_.triangles += movers_->triangles();
-  }
-  solid.reset();
-  // Transparent draws keep the alpha channel, a mask that marks grass for the
-  // outlines of a style. The sea writes it, which removes outlines below
-  // water.
-  const bool lined = StyleAt(style_).lines > 0.0f;
-  const auto mark = [lined](bool written) {
-    if (lined) {
-      rlDrawRenderBatchActive();
-      rlColorMask(true, true, true, written);
-    }
-  };
-  mark(false);
-  // Transparent pass, without depth writes.
-  if (terrain_) {
-    rlDisableDepthMask();
-    BeginBlendMode(BLEND_ALPHA);
     const auto darkness = static_cast<unsigned char>(
-        std::lerp(kShadowDarkness, kContactDarkness, strength));
+        std::lerp(kShadowDarkness, kContactDarkness, frame.strength));
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
-        if (!parts_.figures) {
-          break;
-        }
         DrawShadow(
-            *terrain_, figure.position, kShadowRadius,
+            terrain, figure.position, kShadowRadius,
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
+  }
+  if (parts_.effects) {
     for (const auto& [telegraph, landed] : impacts_) {
-      if (parts_.effects) {
-        DrawImpact(*terrain_, telegraph, (clock_ - landed) / kImpactTime);
-      }
+      DrawImpact(terrain, telegraph, (clock_ - landed) / kImpactTime);
     }
-    if (flag_ && parts_.props) {
-      DrawRing(*terrain_, *flag_, kRingInner, kRingOuter, kFlag);
-      DrawRing(*terrain_, *flag_, Duels::kFlagReach - 0.2f, Duels::kFlagReach,
-               kFlagEdge);
-    }
-    // Flush the batch before the depth mask changes.
-    rlDrawRenderBatchActive();
-    if (parts_.land) {
-      work_.draws +=
-          blight_.DrawFog(cell_shaders_[2], [&](const BoundingBox& box) {
-            return InSight(box, camera_.position, view_projection,
-                           atmosphere.fog_far);
-          });
-    }
-    EndBlendMode();
-    rlEnableDepthMask();
   }
-  mark(true);
+  if (flag_ && parts_.props) {
+    DrawRing(terrain, *flag_, kRingInner, kRingOuter, kFlag);
+    DrawRing(terrain, *flag_, Duels::kFlagReach - 0.2f, Duels::kFlagReach,
+             kFlagEdge);
+  }
+  // Flush the batch before the depth mask changes.
+  rlDrawRenderBatchActive();
+  if (parts_.land) {
+    work_.draws += blight_.DrawFog(
+        cell_shaders_[2],
+        [&](const BoundingBox& box) { return InView(frame, box); });
+  }
+  EndBlendMode();
+  rlEnableDepthMask();
+}
+
+void Renderer::DrawSea(const Frame& frame) const {
   if (sea_ && parts_.water) {
+    const Mask mask(frame.lined, true);
     glow_map_->Shade(sea_->shader());
-    shadow_map_->Shade(sea_->shader(), strength);
-    sea_->Draw(camera_, seen, clock_, heat_, wake_.ripples(),
-               reflected ? reflections_->texture() : 0, underwater);
-    ++work_.draws;
-    work_.triangles += sea_->triangles();
+    shadow_map_->Shade(sea_->shader(), frame.strength);
+    sea_->Draw(camera_, frame.seen, clock_, heat_, wake_.ripples(),
+               frame.reflected ? reflections_->texture() : 0, frame.underwater);
+    Count(1, sea_->triangles());
   }
-  mark(false);
-  if (underwater) {
+  if (frame.underwater) {
     rlDisableDepthMask();
     BeginBlendMode(BLEND_ALPHA);
-    DrawShafts(camera, atmosphere, clock_);
+    DrawShafts(frame.camera, frame.atmosphere, clock_);
     EndBlendMode();
     rlEnableDepthMask();
   } else if (sea_ && parts_.water && parts_.figures) {
-    DrawSubmerged(camera, atmosphere, in_view);
+    DrawSubmerged(frame);
+  }
+}
+
+void Renderer::DrawLighthouses(const Frame& frame) const {
+  if (!parts_.effects) {
+    return;
   }
   for (const Lamp& lamp : lighthouses_) {
     const float away = Vector3Distance(lamp.at, camera_.position);
     const float strength =
-        atmosphere.lamplight *
-        std::clamp(1.2f - away / (1.6f * atmosphere.fog_far), 0.0f, 1.0f);
-    if (parts_.effects && strength > 0.0f) {
+        frame.atmosphere.lamplight *
+        std::clamp(1.2f - away / (1.6f * frame.atmosphere.fog_far), 0.0f, 1.0f);
+    if (strength > 0.0f) {
       constexpr float kRound = 0.35f;
       DrawBeams(lamp.at, kRound * clock_, lamp.light, strength,
                 camera_.position);
       ++work_.draws;
     }
   }
-  // After the sea, which covers their lower ends.
-  if (falls_ && parts_.water) {
-    falls_->Draw(camera_, seen, clock_);
+}
+
+void Renderer::DrawFallingWater(const Frame& frame) const {
+  if (!parts_.water) {
+    return;
+  }
+  if (falls_) {
+    falls_->Draw(camera_, frame.seen, clock_);
     if (sky_land_) {
-      work_.draws +=
-          falls_->DrawSky(camera_, AboveLand(seen), clock_, sky_land_->Lifts());
+      work_.draws += falls_->DrawSky(camera_, AboveLand(frame.seen), clock_,
+                                     sky_land_->Lifts());
     }
-    ++work_.draws;
-    work_.triangles += falls_->triangles();
+    Count(1, falls_->triangles());
   }
-  if (spills_ && parts_.water) {
-    mark(true);
+  if (spills_) {
+    const Mask mask(frame.lined, true);
     glow_map_->Shade(spills_->shader());
-    spills_->Draw(camera_, seen, clock_, StyleAt(style_).inks > 0.0f);
-    mark(false);
-    ++work_.draws;
-    work_.triangles += spills_->triangles();
+    spills_->Draw(camera_, frame.seen, clock_, StyleAt(style_).inks > 0.0f);
+    Count(1, spills_->triangles());
   }
-  mark(true);
-  DrawFaded();
-  mark(false);
-  if (parts_.weather && !underwater) {
-    const Style& style = StyleAt(style_);
-    weather_->Draw(camera, atmosphere,
-                   style.surface == Style::Surface::kOwn  ? RainStrokes::kFine
-                   : style.inks * atmosphere.inked > 0.5f ? RainStrokes::kCarved
-                                                          : RainStrokes::kFlat);
+}
+
+void Renderer::DrawWeather(const Frame& frame) const {
+  if (!parts_.weather || frame.underwater) {
+    return;
   }
-  if (terrain_ && parts_.effects) {
-    DrawCampfires(campfires_, *terrain_, camera, atmosphere, shown_,
+  const Style& style = StyleAt(style_);
+  weather_->Draw(frame.camera, frame.atmosphere,
+                 style.surface == Style::Surface::kOwn ? RainStrokes::kFine
+                 : style.inks * frame.atmosphere.inked > 0.5f
+                     ? RainStrokes::kCarved
+                     : RainStrokes::kFlat);
+}
+
+void Renderer::DrawEffects(const Frame& frame) const {
+  if (!parts_.effects) {
+    return;
+  }
+  if (terrain_) {
+    DrawCampfires(campfires_, *terrain_, frame.camera, frame.atmosphere, shown_,
                   weather_->wetness(), clock_);
-    DrawFlames(flames_, camera, atmosphere, clock_);
-    DrawChimneys(chimneys_, camera, atmosphere, shown_, clock_);
-    DrawAblaze(Ablazes(figures_), *terrain_, camera, clock_);
+    DrawFlames(flames_, frame.camera, frame.atmosphere, clock_);
+    DrawChimneys(chimneys_, frame.camera, frame.atmosphere, shown_, clock_);
+    DrawAblaze(Ablazes(figures_), *terrain_, frame.camera, clock_);
   }
-  if (parts_.effects) {
-    fx_->DrawGhosts(*characters_, character_shader_);
-  }
-  if (terrain_ && parts_.effects) {
-    fx_->DrawLight(atmosphere, lined);
+  fx_->DrawGhosts(*characters_, character_shader_);
+  if (terrain_) {
+    fx_->DrawLight(frame.atmosphere, frame.lined);
     // The alpha of a distortion is its kind, read by combine.frag.
-    mark(true);
+    const Mask mask(frame.lined, true);
     fx_->DrawBends(heat_);
     work_.triangles += fx_->triangles();
   }
-  mark(true);
+}
+
+void Renderer::DrawOpaque(const Frame& frame) const {
+  {
+    const Solid solid;
+    if (terrain_ && parts_.sky && !frame.underwater) {
+      sky_dome_->Draw(frame.camera, frame.atmosphere, clock_);
+    }
+    DrawVegetation(frame);
+    DrawLand(frame);
+  }
+  DrawMarks(frame);
+  if (parts_.props) {
+    DrawProps(frame);
+  }
+  if (parts_.figures) {
+    DrawFigures(frame);
+  }
+  if (parts_.props) {
+    DrawDrops(frame);
+  }
+  if (terrain_ && parts_.effects) {
+    fx_->DrawSolid();
+  }
+  const Solid solid;
+  DrawLiveMeshes();
+}
+
+void Renderer::DrawTransparent(const Frame& frame) const {
+  const Mask mask(frame.lined, false);
+  if (terrain_) {
+    DrawGroundMarks(frame, *terrain_);
+  }
+  DrawSea(frame);
+  DrawLighthouses(frame);
+  // After the sea, which covers their lower ends.
+  DrawFallingWater(frame);
+  {
+    const Mask faded(frame.lined, true);
+    DrawFaded();
+  }
+  DrawWeather(frame);
+  DrawEffects(frame);
+}
+
+void Renderer::Draw() const {
+  work_ = {};
+  const Tally before = DrawnSoFar();
+  Frame frame = StartFrame();
+  if (frame.strength > 0.0f) {
+    DrawShadowMap(frame.atmosphere);
+  }
+  // Flush raylib's batch for correct counts.
+  rlDrawRenderBatchActive();
+  work_.shadows = DrawnSoFar() - before;
+  if (frame.underwater) {
+    const std::array<float, 3>& deep = frame.atmosphere.sky;
+    ClearBackground(ColorFromNormalized({deep[0], deep[1], deep[2], 1.0f}));
+  } else {
+    Clear();
+  }
+  ShadeFrame(frame);
+  rlDrawRenderBatchActive();
+  const Tally unmirrored = DrawnSoFar();
+  frame.reflected = DrawReflections(frame.camera, frame.atmosphere);
+  rlDrawRenderBatchActive();
+  work_.mirror = DrawnSoFar() - unmirrored;
+  BeginMode3D(frame.camera);
+  // The matrices of BeginMode3D().
+  frame.view_projection =
+      MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+  DrawOpaque(frame);
+  DrawTransparent(frame);
   EndMode3D();
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
 }
@@ -3146,9 +3263,7 @@ int Renderer::DrawBodies(
   return drawn;
 }
 
-void Renderer::DrawSubmerged(
-    const Camera3D& camera, const Atmosphere& atmosphere,
-    const std::function<bool(Vector3 at, float reach)>& in_view) const {
+void Renderer::DrawSubmerged(const Frame& frame) const {
   if (std::ranges::none_of(figures_, [](const Figure& figure) {
         return figure.swim != Swim::kNone;
       })) {
@@ -3160,12 +3275,12 @@ void Renderer::DrawSubmerged(
     SetShaderValue(submerged_shader_,
                    GetShaderLocation(submerged_shader_, name), value, type);
   };
-  set("eye", &camera.position, SHADER_UNIFORM_VEC3);
+  set("eye", &frame.camera.position, SHADER_UNIFORM_VEC3);
   set("seconds", &clock_, SHADER_UNIFORM_FLOAT);
   set("height", &sea.height, SHADER_UNIFORM_FLOAT);
   set("deep", &deep, SHADER_UNIFORM_VEC4);
-  set("sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
-  set("ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
+  set("sunlight", frame.atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
+  set("ambient", frame.atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
   rlDrawRenderBatchActive();
   rlDisableDepthMask();
   rlSetBlendFactors(RL_ONE, RL_ONE, RL_MIN);
@@ -3176,8 +3291,8 @@ void Renderer::DrawSubmerged(
         const Body& body = bodies_[group];
         const Figure& figure = *body.figure;
         return body.seen && figure.swim != Swim::kNone &&
-               in_view(figure.position,
-                       std::max(kFigureReach, 1.5f * figure.height));
+               InView(frame, figure.position,
+                      std::max(kFigureReach, 1.5f * figure.height));
       },
       Instances::Blending::kCallers);
   EndBlendMode();
