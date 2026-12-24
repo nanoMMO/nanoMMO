@@ -50,6 +50,9 @@ absl::Status CheckPiece(const Piece& piece, std::string_view whose,
   switch (piece.shape()) {
     case Piece::TURNED:
       return needs(piece.radii_size() >= 1, "a radius");
+    case Piece::BOWL:
+      return needs(piece.radii_size() >= 2 && piece.has_up(),
+                   "2 radii and a flat side");
     case Piece::GEAR:
       return needs(piece.radii_size() == 1 && piece.teeth() >= 3,
                    "a radius and 3 teeth");
@@ -193,12 +196,22 @@ absl::Status CheckAutomatons(const automatons::Automatons& file,
     }
   }
   for (const world::Land& land : world.lands()) {
+    std::vector<std::string> placed;
     for (const world::Building& building : land.town().buildings()) {
-      if (building.has_automaton() &&
-          !names.contains(building.automaton().name())) {
-        return absl::InvalidArgumentError(absl::StrCat(
-            land.name(), " has an automaton \"", building.automaton().name(),
-            "\" that isn't in the automatons file"));
+      if (building.has_automaton()) {
+        placed.push_back(building.automaton().name());
+      }
+    }
+    for (const castle::Fitting& fitting : land.castle().fittings()) {
+      if (fitting.kind() == castle::Fitting::AUTOMATON) {
+        placed.push_back(fitting.name());
+      }
+    }
+    for (const std::string& name : placed) {
+      if (!names.contains(name)) {
+        return absl::InvalidArgumentError(
+            absl::StrCat(land.name(), " has an automaton \"", name,
+                         "\" that isn't in the automatons file"));
       }
     }
   }

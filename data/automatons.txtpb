@@ -1574,3 +1574,517 @@ automatons {
   acts { moves: "sinks" ms: 3400 starts: 1 ends: 0 blend_ms: 3000 }
   acts { moves: "sinks" ms: 13000 starts: 0 ends: 0 }
 }
+
+# The moves follow the notes of the lullaby in client/sound/tune.cc, 24 bars of 6/8 at 320 ms an
+# eighth.
+automatons {
+  name: "bard"
+  scale: 1.04
+  body: "skeleton"
+  joints { name: "Lute" parent: "Spine2" at { x: -0.085 y: 1.135 z: 0.235 } }
+  joints { name: "Cape" parent: "Spine2" at { y: 1.4 z: -0.12 } }
+  # Keg to sit on.
+  pieces {
+    from { z: -0.25 } to { y: 0.45 z: -0.25 } radii: [0.165, 0.19, 0.2, 0.2, 0.19, 0.165] sides: 12
+    color: 0x8A5A34FF worn: 0.3
+  }
+  pieces {
+    from { y: 0.07 z: -0.25 } to { y: 0.1 z: -0.25 } radii: [0.187, 0.193] sides: 12
+    color: 0x55575EFF worn: 0.1
+  }
+  pieces {
+    from { y: 0.35 z: -0.25 } to { y: 0.38 z: -0.25 } radii: [0.193, 0.187] sides: 12
+    color: 0x55575EFF worn: 0.1
+  }
+  # Lute.
+  pieces {
+    shape: BOWL joint: "Lute" from { x: -0.294 y: 1.041 z: 0.213 } to { x: 0.124 y: 1.229 z: 0.257 }
+    radii: [0.034, 0.122, 0.152, 0.158, 0.15, 0.134, 0.112, 0.086, 0.06, 0.035]
+    up { x: -0.152 y: 0.108 z: 0.982 } flatten: 0.86 sides: 9 color: 0xB4642EFF
+  }
+  pieces {
+    shape: PLATE joint: "Lute" from { x: -0.294 y: 1.042 z: 0.216 } to { x: 0.124 y: 1.229 z: 0.26 }
+    size { y: 0.006 } up { x: -0.152 y: 0.108 z: 0.982 } outline { x: -0.039 }
+    outline { x: -0.127 y: 0.051 } outline { x: -0.157 y: 0.102 } outline { x: -0.163 y: 0.153 }
+    outline { x: -0.155 y: 0.204 } outline { x: -0.139 y: 0.256 } outline { x: -0.117 y: 0.307 }
+    outline { x: -0.091 y: 0.358 } outline { x: -0.066 y: 0.409 } outline { x: -0.04 y: 0.46 }
+    outline { x: 0.04 y: 0.46 } outline { x: 0.066 y: 0.409 } outline { x: 0.091 y: 0.358 }
+    outline { x: 0.117 y: 0.307 } outline { x: 0.139 y: 0.256 } outline { x: 0.155 y: 0.204 }
+    outline { x: 0.163 y: 0.153 } outline { x: 0.157 y: 0.102 } outline { x: 0.127 y: 0.051 }
+    outline { x: 0.039 } color: 0x34231FFF
+  }
+  pieces {
+    shape: PLATE joint: "Lute" from { x: -0.295 y: 1.042 z: 0.22 } to { x: 0.123 y: 1.229 z: 0.264 }
+    size { y: 0.004 } up { x: -0.152 y: 0.108 z: 0.982 } outline { x: -0.031 }
+    outline { x: -0.119 y: 0.051 } outline { x: -0.149 y: 0.102 } outline { x: -0.155 y: 0.153 }
+    outline { x: -0.147 y: 0.204 } outline { x: -0.131 y: 0.256 } outline { x: -0.109 y: 0.307 }
+    outline { x: -0.083 y: 0.358 } outline { x: -0.057 y: 0.409 } outline { x: -0.032 y: 0.46 }
+    outline { x: 0.032 y: 0.46 } outline { x: 0.057 y: 0.409 } outline { x: 0.083 y: 0.358 }
+    outline { x: 0.109 y: 0.307 } outline { x: 0.131 y: 0.256 } outline { x: 0.147 y: 0.204 }
+    outline { x: 0.155 y: 0.153 } outline { x: 0.149 y: 0.102 } outline { x: 0.119 y: 0.051 }
+    outline { x: 0.031 } color: 0xE4BE7EFF
+  }
+  pieces {
+    joint: "Lute" from { x: -0.018 y: 1.166 z: 0.25 } to { x: -0.019 y: 1.167 z: 0.253 }
+    radii: [0.05, 0.05] sides: 16 color: 0xB98548FF
+  }
+  pieces {
+    joint: "Lute" from { x: -0.018 y: 1.166 z: 0.251 } to { x: -0.019 y: 1.167 z: 0.254 }
+    radii: [0.044, 0.044] sides: 16 color: 0x2A1B18FF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.059 y: 1.15 z: 0.25 } to { x: 0.017 y: 1.142 z: 0.263 }
+    size { x: 0.006 y: 0.002 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xD2A05CFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.054 y: 1.192 z: 0.246 } to { x: 0.022 y: 1.184 z: 0.259 }
+    size { x: 0.006 y: 0.002 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xD2A05CFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.053 y: 1.193 z: 0.246 } to { x: -0.023 y: 1.123 z: 0.259 }
+    size { x: 0.006 y: 0.002 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xD2A05CFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.015 y: 1.21 z: 0.25 } to { x: 0.015 y: 1.14 z: 0.263 }
+    size { x: 0.006 y: 0.002 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xD2A05CFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.012 y: 1.21 z: 0.251 } to { x: -0.058 y: 1.148 z: 0.25 }
+    size { x: 0.006 y: 0.002 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xD2A05CFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.021 y: 1.186 z: 0.258 } to { x: -0.025 y: 1.123 z: 0.258 }
+    size { x: 0.006 y: 0.002 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xD2A05CFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.235 y: 1.141 z: 0.225 } to { x: -0.184 y: 1.022 z: 0.246 }
+    size { x: 0.02 y: 0.011 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0x34231FFF
+  }
+  pieces {
+    shape: BOWL joint: "Lute" from { x: 0.096 y: 1.217 z: 0.258 } to { x: 0.396 y: 1.351 z: 0.29 }
+    radii: [0.038, 0.029] up { x: -0.152 y: 0.108 z: 0.982 } flatten: 0.8 sides: 4 color: 0xB4642EFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.086 y: 1.213 z: 0.262 } to { x: 0.395 y: 1.352 z: 0.294 }
+    size { x: 0.058 y: 0.007 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0x34231FFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.349 y: 1.364 z: 0.291 } to { x: 0.372 y: 1.31 z: 0.3 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.317 y: 1.35 z: 0.287 } to { x: 0.34 y: 1.295 z: 0.297 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.287 y: 1.336 z: 0.284 } to { x: 0.31 y: 1.282 z: 0.294 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.258 y: 1.323 z: 0.281 } to { x: 0.282 y: 1.269 z: 0.291 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.231 y: 1.311 z: 0.278 } to { x: 0.255 y: 1.257 z: 0.288 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.206 y: 1.3 z: 0.275 } to { x: 0.229 y: 1.246 z: 0.285 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.182 y: 1.289 z: 0.273 } to { x: 0.205 y: 1.235 z: 0.283 }
+    size { x: 0.004 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.23 y: 1.127 z: 0.232 } to { x: 0.386 y: 1.371 z: 0.298 }
+    size { x: 0.003 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.222 y: 1.109 z: 0.235 } to { x: 0.389 y: 1.364 z: 0.3 }
+    size { x: 0.003 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.214 y: 1.091 z: 0.239 } to { x: 0.392 y: 1.356 z: 0.301 }
+    size { x: 0.003 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.207 y: 1.073 z: 0.242 } to { x: 0.396 y: 1.349 z: 0.302 }
+    size { x: 0.003 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.199 y: 1.055 z: 0.245 } to { x: 0.399 y: 1.341 z: 0.304 }
+    size { x: 0.003 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: -0.191 y: 1.037 z: 0.248 } to { x: 0.402 y: 1.333 z: 0.305 }
+    size { x: 0.003 y: 0.003 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.38 y: 1.376 z: 0.294 } to { x: 0.402 y: 1.325 z: 0.302 }
+    size { x: 0.008 y: 0.012 } up { x: -0.152 y: 0.108 z: 0.982 } color: 0xF4E9CCFF
+  }
+  pieces {
+    shape: BOX joint: "Lute" from { x: 0.395 y: 1.352 z: 0.299 } to { x: 0.463 y: 1.353 z: 0.135 }
+    size { x: 0.054 y: 0.024 } up { x: 0.838 y: 0.421 z: 0.347 } color: 0x34231FFF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.401 y: 1.376 z: 0.256 } to { x: 0.387 y: 1.409 z: 0.25 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.421 y: 1.329 z: 0.264 } to { x: 0.435 y: 1.296 z: 0.27 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.412 y: 1.376 z: 0.23 } to { x: 0.398 y: 1.409 z: 0.224 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.432 y: 1.329 z: 0.239 } to { x: 0.446 y: 1.296 z: 0.244 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.423 y: 1.376 z: 0.204 } to { x: 0.409 y: 1.409 z: 0.199 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.443 y: 1.329 z: 0.213 } to { x: 0.457 y: 1.296 z: 0.218 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.433 y: 1.376 z: 0.178 } to { x: 0.419 y: 1.409 z: 0.173 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.453 y: 1.329 z: 0.187 } to { x: 0.468 y: 1.296 z: 0.193 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.444 y: 1.376 z: 0.153 } to { x: 0.43 y: 1.409 z: 0.147 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  pieces {
+    joint: "Lute" from { x: 0.464 y: 1.329 z: 0.161 } to { x: 0.478 y: 1.296 z: 0.167 }
+    radii: [0.005, 0.005, 0.013, 0.011] sides: 6 color: 0x7A3A20FF
+  }
+  # Quill that plucks.
+  pieces {
+    shape: BOX joint: "RightHand" from { x: -0.8 y: 1.415 } to { x: -0.824 y: 1.34 z: -0.014 }
+    size { x: 0.009 y: 0.003 } color: 0xF1E7D2FF
+  }
+  # Hat with a feather, a mantle and a short cape.
+  pieces {
+    joint: "Head" from { y: 1.785 z: -0.035 } to { x: -0.004 y: 1.825 z: -0.04 }
+    radii: [0.148, 0.148] sides: 12 color: 0xD9A441FF
+  }
+  pieces {
+    joint: "Head" from { x: -0.004 y: 1.815 z: -0.04 } to { x: -0.045 y: 1.965 z: -0.085 }
+    radii: [0.15, 0.212, 0.216, 0.19, 0.13, 0.03] sides: 12 color: 0x3F6B4AFF
+  }
+  pieces {
+    shape: PLATE joint: "Head" from { x: 0.14 y: 1.815 z: -0.03 } to { x: 0.215 y: 2.07 z: -0.26 }
+    size { y: 0.006 } up { x: 1 z: 0.35 } outline { x: -0.006 } outline { x: 0.006 }
+    outline { x: 0.03 y: 0.08 } outline { x: 0.036 y: 0.17 } outline { x: 0.028 y: 0.26 }
+    outline { y: 0.335 } outline { x: -0.022 y: 0.27 } outline { x: -0.028 y: 0.17 }
+    outline { x: -0.022 y: 0.08 } color: 0xF1E7D2FF
+  }
+  pieces {
+    joint: "Spine2" from { y: 1.515 z: -0.03 } to { y: 1.375 z: -0.025 }
+    radii: [0.062, 0.085, 0.15, 0.205, 0.222] up { z: 1 } flatten: 0.72 sides: 14 color: 0x8E2F3AFF
+  }
+  pieces {
+    joint: "Spine2" from { y: 1.378 z: -0.025 } to { y: 1.362 z: -0.025 } radii: [0.226, 0.228]
+    up { z: 1 } flatten: 0.72 sides: 14 color: 0xD9A441FF
+  }
+  pieces {
+    shape: PLATE joint: "Cape" from { x: -0.115 y: 1.4 z: -0.095 } to { x: -0.17 y: 0.86 z: -0.17 }
+    size { y: 0.014 } up { x: -0.35 y: 0.1 z: -1 } outline { x: -0.07 } outline { x: 0.07 }
+    outline { x: 0.1 y: 0.53 } outline { y: 0.56 } outline { x: -0.1 y: 0.53 } color: 0x8E2F3AFF
+  }
+  pieces {
+    shape: PLATE joint: "Cape" from { y: 1.4 z: -0.125 } to { y: 0.86 z: -0.225 } size { y: 0.014 }
+    up { y: 0.1 z: -1 } outline { x: -0.07 } outline { x: 0.07 } outline { x: 0.1 y: 0.53 }
+    outline { y: 0.56 } outline { x: -0.1 y: 0.53 } color: 0x7E2833FF
+  }
+  pieces {
+    shape: PLATE joint: "Cape" from { x: 0.115 y: 1.4 z: -0.095 } to { x: 0.17 y: 0.86 z: -0.17 }
+    size { y: 0.014 } up { x: 0.35 y: 0.1 z: -1 } outline { x: -0.07 } outline { x: 0.07 }
+    outline { x: 0.1 y: 0.53 } outline { y: 0.56 } outline { x: -0.1 y: 0.53 } color: 0x8E2F3AFF
+  }
+  pieces {
+    shape: BALL joint: "Spine2" from { y: 1.475 z: 0.045 } size { x: 0.024 y: 0.024 z: 0.014 }
+    sides: 8 color: 0xD9A441FF
+  }
+  # Bowl with a few coins.
+  pieces {
+    from { x: -0.42 z: 0.5 } to { x: -0.42 y: 0.075 z: 0.5 } radii: [0.06, 0.1, 0.118] sides: 10
+    color: 0x7A4B2CFF worn: 0.2
+  }
+  pieces {
+    from { x: -0.45 y: 0.076 z: 0.49 } to { x: -0.446 y: 0.084 z: 0.49 } radii: [0.026, 0.026]
+    sides: 8 color: 0xE2B23CFF
+  }
+  pieces {
+    from { x: -0.4 y: 0.078 z: 0.53 } to { x: -0.396 y: 0.086 z: 0.53 } radii: [0.026, 0.026]
+    sides: 8 color: 0xE2B23CFF
+  }
+  pieces {
+    from { x: -0.39 y: 0.08 z: 0.47 } to { x: -0.386 y: 0.088 z: 0.47 } radii: [0.026, 0.026]
+    sides: 8 color: 0xE2B23CFF
+  }
+  pieces {
+    from { x: -0.43 y: 0.077 z: 0.545 } to { x: -0.426 y: 0.085 z: 0.545 } radii: [0.026, 0.026]
+    sides: 8 color: 0xE2B23CFF
+  }
+  # Upright on the keg, one leg stretched.
+  moves {
+    name: "sits"
+    move {
+      keys { at_ms: 0 lift: -0.42 ahead: -0.25 turns { joint: LEFT_LEG pitch: -86 yaw: 8 roll: 6 } turns { joint: RIGHT_LEG pitch: -88 yaw: -9 roll: -5 } turns { joint: LEFT_KNEE pitch: 64 } turns { joint: RIGHT_KNEE pitch: 88 } turns { bone: "LeftFoot" pitch: 12 } }
+    }
+  }
+  # Crosses the strings on each eighth of the tune, down and up in turn.
+  moves {
+    name: "plucks"
+    move {
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 110 on: "Lute" at { x: -0.154 y: 1.086 z: 0.312 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 230 on: "Lute" at { x: -0.167 y: 1.114 z: 0.317 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 320 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 430 on: "Lute" at { x: -0.181 y: 1.15 z: 0.301 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 550 on: "Lute" at { x: -0.183 y: 1.152 z: 0.311 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 640 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 750 on: "Lute" at { x: -0.165 y: 1.111 z: 0.308 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 870 on: "Lute" at { x: -0.161 y: 1.1 z: 0.32 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 960 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1070 on: "Lute" at { x: -0.187 y: 1.164 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1190 on: "Lute" at { x: -0.183 y: 1.151 z: 0.311 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1280 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1390 on: "Lute" at { x: -0.165 y: 1.113 z: 0.307 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1510 on: "Lute" at { x: -0.165 y: 1.111 z: 0.318 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1600 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1710 on: "Lute" at { x: -0.183 y: 1.153 z: 0.3 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1830 on: "Lute" at { x: -0.196 y: 1.179 z: 0.32 } bend { x: -0.9 y: -0.35 z: -0.1 } repeat { last: 18 times: 6 every_ms: 1920 } }
+        places { at_ms: 13440 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 13550 on: "Lute" at { x: -0.154 y: 1.086 z: 0.312 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 13670 on: "Lute" at { x: -0.167 y: 1.114 z: 0.317 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 13760 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 13870 on: "Lute" at { x: -0.181 y: 1.15 z: 0.301 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 13990 on: "Lute" at { x: -0.185 y: 1.154 z: 0.324 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 14400 on: "Lute" at { x: -0.199 y: 1.106 z: 0.348 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15040 on: "Lute" at { x: -0.21 y: 1.155 z: 0.341 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15270 on: "Lute" at { x: -0.195 y: 1.178 z: 0.31 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15360 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15470 on: "Lute" at { x: -0.154 y: 1.086 z: 0.312 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15590 on: "Lute" at { x: -0.167 y: 1.114 z: 0.317 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15680 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15790 on: "Lute" at { x: -0.181 y: 1.15 z: 0.301 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 15910 on: "Lute" at { x: -0.183 y: 1.152 z: 0.311 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16000 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16110 on: "Lute" at { x: -0.165 y: 1.111 z: 0.308 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16230 on: "Lute" at { x: -0.161 y: 1.1 z: 0.32 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16320 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16430 on: "Lute" at { x: -0.187 y: 1.164 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16550 on: "Lute" at { x: -0.183 y: 1.151 z: 0.311 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16640 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16750 on: "Lute" at { x: -0.165 y: 1.113 z: 0.307 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16870 on: "Lute" at { x: -0.165 y: 1.111 z: 0.318 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 16960 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 17070 on: "Lute" at { x: -0.183 y: 1.153 z: 0.3 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 17190 on: "Lute" at { x: -0.196 y: 1.179 z: 0.32 } bend { x: -0.9 y: -0.35 z: -0.1 } repeat { last: 18 times: 14 every_ms: 1920 } }
+        places { at_ms: 44160 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 44270 on: "Lute" at { x: -0.154 y: 1.086 z: 0.312 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 44390 on: "Lute" at { x: -0.167 y: 1.114 z: 0.317 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 44480 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 44590 on: "Lute" at { x: -0.181 y: 1.15 z: 0.301 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 44710 on: "Lute" at { x: -0.185 y: 1.154 z: 0.324 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 45120 on: "Lute" at { x: -0.199 y: 1.106 z: 0.348 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 45760 on: "Lute" at { x: -0.21 y: 1.155 z: 0.341 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 45990 on: "Lute" at { x: -0.195 y: 1.178 z: 0.31 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 46080 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+      }
+    }
+  }
+  # Up and down the neck with the chords and the melody.
+  moves {
+    name: "frets"
+    move {
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 790 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 950 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 1750 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 1910 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 2710 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 2870 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 3670 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 3830 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 4630 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 4790 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 6550 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 6710 on: "Lute" at { x: 0.309 y: 1.242 z: 0.272 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 7510 on: "Lute" at { x: 0.309 y: 1.242 z: 0.272 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 7670 on: "Lute" at { x: 0.252 y: 1.226 z: 0.265 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 8470 on: "Lute" at { x: 0.252 y: 1.226 z: 0.265 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 8630 on: "Lute" at { x: 0.306 y: 1.25 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 9430 on: "Lute" at { x: 0.306 y: 1.25 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 9590 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 10390 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 10550 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 12310 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 12470 on: "Lute" at { x: 0.322 y: 1.252 z: 0.273 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 13270 on: "Lute" at { x: 0.322 y: 1.252 z: 0.273 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 13430 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 14230 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 14390 on: "Lute" at { x: 0.338 y: 1.255 z: 0.275 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 15190 on: "Lute" at { x: 0.338 y: 1.255 z: 0.275 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 15350 on: "Lute" at { x: 0.205 y: 1.204 z: 0.26 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 16150 on: "Lute" at { x: 0.205 y: 1.204 z: 0.26 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 16310 on: "Lute" at { x: 0.228 y: 1.215 z: 0.262 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 17110 on: "Lute" at { x: 0.228 y: 1.215 z: 0.262 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 17270 on: "Lute" at { x: 0.162 y: 1.185 z: 0.255 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 18070 on: "Lute" at { x: 0.162 y: 1.185 z: 0.255 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 18230 on: "Lute" at { x: 0.228 y: 1.215 z: 0.262 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 19030 on: "Lute" at { x: 0.228 y: 1.215 z: 0.262 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 19190 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 19990 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 20150 on: "Lute" at { x: 0.228 y: 1.215 z: 0.262 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 20950 on: "Lute" at { x: 0.228 y: 1.215 z: 0.262 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 21110 on: "Lute" at { x: 0.265 y: 1.231 z: 0.266 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 21910 on: "Lute" at { x: 0.265 y: 1.231 z: 0.266 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 22070 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 23830 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 23990 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 24790 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 24950 on: "Lute" at { x: 0.32 y: 1.256 z: 0.272 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 25750 on: "Lute" at { x: 0.32 y: 1.256 z: 0.272 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 25910 on: "Lute" at { x: 0.322 y: 1.252 z: 0.273 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 26710 on: "Lute" at { x: 0.322 y: 1.252 z: 0.273 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 26870 on: "Lute" at { x: 0.336 y: 1.261 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 27670 on: "Lute" at { x: 0.336 y: 1.261 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 27830 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 28630 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 28790 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 29590 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 29750 on: "Lute" at { x: 0.323 y: 1.249 z: 0.273 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 30550 on: "Lute" at { x: 0.323 y: 1.249 z: 0.273 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 30710 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 31510 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 31670 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 32470 on: "Lute" at { x: 0.307 y: 1.248 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 32630 on: "Lute" at { x: 0.336 y: 1.261 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 33430 on: "Lute" at { x: 0.336 y: 1.261 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 33590 on: "Lute" at { x: 0.252 y: 1.226 z: 0.265 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 34390 on: "Lute" at { x: 0.252 y: 1.226 z: 0.265 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 34550 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 35350 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 35510 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 36310 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 36470 on: "Lute" at { x: 0.307 y: 1.246 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 37270 on: "Lute" at { x: 0.307 y: 1.246 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 37430 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 38230 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 38390 on: "Lute" at { x: 0.252 y: 1.226 z: 0.265 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 39190 on: "Lute" at { x: 0.252 y: 1.226 z: 0.265 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 39350 on: "Lute" at { x: 0.306 y: 1.25 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 40150 on: "Lute" at { x: 0.306 y: 1.25 z: 0.271 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 40310 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 41110 on: "Lute" at { x: 0.278 y: 1.237 z: 0.268 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 41270 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 43030 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 43190 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 44950 on: "Lute" at { x: 0.337 y: 1.259 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 45110 on: "Lute" at { x: 0.338 y: 1.255 z: 0.275 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 45910 on: "Lute" at { x: 0.338 y: 1.255 z: 0.275 } bend { x: 0.75 y: -1 z: -0.1 } }
+        places { at_ms: 46080 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+      }
+    }
+  }
+  # From side to side over two bars, eyes on the neck or up where a chord rings.
+  moves {
+    name: "sways"
+    move {
+      keys { at_ms: 0 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 1920 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 3840 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 5760 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 7680 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 9600 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 11520 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 13440 turns { joint: SPINE pitch: -3 roll: -1 } turns { joint: CHEST pitch: -1 yaw: -1 roll: 1 } turns { joint: HEAD pitch: -9 yaw: -6 roll: -5 } turns { bone: "Cape" } }
+      keys { at_ms: 14400 turns { joint: SPINE pitch: -3 roll: -1 } turns { joint: CHEST pitch: -1 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: -10 yaw: -9 roll: -6 } turns { bone: "Cape" } }
+      keys { at_ms: 15360 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 17280 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 19200 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 21120 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 23040 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 24960 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 26880 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 28800 turns { joint: SPINE pitch: -3 roll: -1 } turns { joint: CHEST pitch: -1 yaw: -1 roll: 1 } turns { joint: HEAD pitch: -9 yaw: -6 roll: -5 } turns { bone: "Cape" } }
+      keys { at_ms: 29760 turns { joint: SPINE pitch: -3 roll: -1 } turns { joint: CHEST pitch: -1 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: -10 yaw: -9 roll: -6 } turns { bone: "Cape" } }
+      keys { at_ms: 30720 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 32640 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 34560 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 36480 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 38400 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 40320 turns { joint: SPINE pitch: -1 roll: -1.2 } turns { joint: CHEST pitch: 5 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: 12 yaw: 5 roll: -3 } turns { bone: "Cape" pitch: 4 } }
+      keys { at_ms: 42240 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 44160 turns { joint: SPINE pitch: -3 roll: -1 } turns { joint: CHEST pitch: -1 yaw: -1 roll: 1 } turns { joint: HEAD pitch: -9 yaw: -6 roll: -5 } turns { bone: "Cape" } }
+      keys { at_ms: 45120 turns { joint: SPINE pitch: -3 roll: -1 } turns { joint: CHEST pitch: -1 yaw: -2 roll: 1.5 } turns { joint: HEAD pitch: -10 yaw: -9 roll: -6 } turns { bone: "Cape" } }
+      keys { at_ms: 46080 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+    }
+  }
+  # The foot beats the dotted quarters.
+  moves {
+    name: "taps"
+    move {
+      keys { at_ms: 0 turns { bone: "RightFoot" } }
+      keys { at_ms: 160 turns { bone: "RightFoot" } }
+      keys { at_ms: 680 turns { bone: "RightFoot" pitch: -15 } }
+      keys { at_ms: 960 turns { bone: "RightFoot" } repeat { last: 3 times: 47 every_ms: 960 } }
+    }
+  }
+  # A bow from the seat with the quill held out, then a look round the court.
+  moves {
+    name: "thanks"
+    move {
+      keys { at_ms: 0 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 1200 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 2300 turns { joint: SPINE pitch: 7 } turns { joint: CHEST pitch: 12 yaw: -4 } turns { joint: HEAD pitch: 27 } turns { bone: "Cape" pitch: -6 } turns { bone: "Lute" pitch: -13 } }
+      keys { at_ms: 3200 turns { joint: SPINE pitch: 7 } turns { joint: CHEST pitch: 12 yaw: -4 } turns { joint: HEAD pitch: 27 } turns { bone: "Cape" pitch: -6 } turns { bone: "Lute" pitch: -13 } }
+      keys { at_ms: 4500 turns { joint: SPINE pitch: -2 } turns { joint: CHEST pitch: 1 } turns { joint: HEAD pitch: -3 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 5600 turns { joint: SPINE pitch: -2 } turns { joint: CHEST pitch: 1 yaw: 6 } turns { joint: HEAD pitch: -3 yaw: 28 roll: 2 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 6600 turns { joint: SPINE pitch: -2 } turns { joint: CHEST pitch: 1 yaw: 6 } turns { joint: HEAD pitch: -3 yaw: 28 roll: 2 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 8000 turns { joint: SPINE pitch: -2 } turns { joint: CHEST pitch: 1 yaw: -6 } turns { joint: HEAD pitch: -3 yaw: -26 roll: -2 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 8900 turns { joint: SPINE pitch: -2 } turns { joint: CHEST pitch: 1 yaw: -6 } turns { joint: HEAD pitch: -3 yaw: -26 roll: -2 } turns { bone: "Cape" pitch: 2 } }
+      keys { at_ms: 10000 turns { joint: SPINE pitch: -2 roll: 1.2 } turns { joint: CHEST pitch: 3 yaw: 3 roll: -1.5 } turns { joint: HEAD pitch: 9 yaw: 13 roll: 3 } turns { bone: "Cape" pitch: 2 } }
+      tracks {
+        joint: "RightHand"
+        places { at_ms: 0 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 1200 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 2300 on: "Lute" at { x: -0.52 y: 1.2 z: 0.3 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 3200 on: "Lute" at { x: -0.52 y: 1.2 z: 0.3 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 4500 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+        places { at_ms: 10000 on: "Lute" at { x: -0.172 y: 1.131 z: 0.298 } bend { x: -0.9 y: -0.35 z: -0.1 } }
+      }
+      tracks {
+        joint: "LeftHand"
+        places { at_ms: 0 on: "Lute" at { x: 0.335 y: 1.263 z: 0.274 } bend { x: 0.75 y: -1 z: -0.1 } }
+      }
+    }
+  }
+  # Palm of the right hand over the strings, the left one round the neck.
+  moves {
+    name: "holds"
+    move {
+      keys { at_ms: 0 turns { joint: RIGHT_HAND pitch: 34 yaw: 12 roll: 105 } turns { bone: "LeftHand" pitch: -72 yaw: 13 roll: -106 } }
+    }
+  }
+  # Twice through the lullaby.
+  acts { moves: "sits" moves: "holds" moves: "plucks" moves: "frets" moves: "sways" moves: "taps" ms: 92160 sound: "lute" }
+  acts { moves: "sits" moves: "holds" moves: "thanks" ms: 10000 }
+}

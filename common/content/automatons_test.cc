@@ -1,12 +1,15 @@
 #include "common/content/automatons.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
+#include "common/content/castle.h"
 #include "common/content/content.h"
 
 namespace {
@@ -17,6 +20,21 @@ const nanommo::Content& Files() {
   static const nanommo::Content& content =
       *new nanommo::Content(*nanommo::ReadContent(NANOMMO_CONTENT));
   return content;
+}
+
+nanommo::world::World WithoutTowns() {
+  nanommo::world::World world = Files().world;
+  for (nanommo::world::Land& land : *world.mutable_lands()) {
+    land.clear_town();
+  }
+  return world;
+}
+
+const nanommo::castle::Castle& TheCastle() {
+  const auto land = std::ranges::find_if(
+      Files().world.lands(),
+      [](const nanommo::world::Land& each) { return each.has_castle(); });
+  return land->castle();
 }
 
 std::string Check(const std::function<void(Automaton&)>& change) {
@@ -104,6 +122,83 @@ TEST(Automatons, TownsPlaceThoseOfTheFile) {
             std::string::npos);
 }
 
+TEST(Automatons, CastlesPlaceThoseOfTheFile) {
+  nanommo::automatons::Automatons file = Files().automatons;
+  const nanommo::world::World world = WithoutTowns();
+  EXPECT_TRUE(nanommo::CheckAutomatons(file, Files().rig, world).ok());
+  for (Automaton& automaton : *file.mutable_automatons()) {
+    if (automaton.name() == "bard") {
+      automaton.set_name("minstrel");
+    }
+  }
+  EXPECT_NE(nanommo::CheckAutomatons(file, Files().rig, world)
+                .message()
+                .find("has an automaton \"bard\""),
+            std::string::npos);
+}
+
+TEST(Automatons, BowlsNeedTwoRadiiAndAFlatSide) {
+  const auto bowl = [](Automaton& automaton) {
+    nanommo::automatons::Piece* piece = automaton.add_pieces();
+    piece->set_shape(nanommo::automatons::Piece::BOWL);
+    piece->mutable_to()->set_z(0.1f);
+    piece->add_radii(0.1f);
+    return piece;
+  };
+  EXPECT_NE(Check([&](Automaton& automaton) {
+              bowl(automaton)->mutable_up()->set_y(1.0f);
+            }),
+            "");
+  EXPECT_NE(
+      Check([&](Automaton& automaton) { bowl(automaton)->add_radii(0.1f); }),
+      "");
+  EXPECT_EQ(Check([&](Automaton& automaton) {
+              nanommo::automatons::Piece* piece = bowl(automaton);
+              piece->add_radii(0.1f);
+              piece->mutable_up()->set_y(1.0f);
+            }),
+            "");
+}
+
+TEST(Automatons, BardSitsClearOfTheWaysThroughTheCourt) {
+  const nanommo::castle::Castle& castle = TheCastle();
+  const std::vector<nanommo::CastleFitting> fittings =
+      nanommo::PlanOf(castle).fittings;
+  const auto bard = std::ranges::find(fittings, std::string("bard"),
+                                      &nanommo::CastleFitting::name);
+  ASSERT_NE(bard, fittings.end());
+  const float x = bard->x - castle.x();
+  const float z = bard->z - castle.z();
+  const float reach = 0.5f * bard->width;
+  constexpr float kWalker = 1.0f;
+  for (const nanommo::castle::Door& door : castle.doors()) {
+    EXPECT_TRUE(door.storey() != 0 ||
+                std::hypot(door.x() - x, door.z() - z) > 6.0f);
+  }
+  const float gate_z = 36.7f;
+  const float porch_x = -5.0f;
+  const float porch_z = -12.2f;
+  const float along = std::clamp(
+      (x * porch_x + (z - gate_z) * (porch_z - gate_z)) /
+          (porch_x * porch_x + (porch_z - gate_z) * (porch_z - gate_z)),
+      0.0f, 1.0f);
+  EXPECT_GT(
+      std::hypot(x - along * porch_x, z - gate_z - along * (porch_z - gate_z)),
+      reach + 2.0f * kWalker);
+  for (const nanommo::CastleFitting& other : fittings) {
+    if (other.storey != bard->storey || &other == &*bard ||
+        other.kind == nanommo::castle::Fitting::LAWN) {
+      continue;
+    }
+    const float beside = std::abs(other.x - bard->x) - 0.5f * other.width;
+    const float before = std::abs(other.z - bard->z) - 0.5f * other.depth;
+    EXPECT_GT(std::max(beside, before), reach) << other.x << " " << other.z;
+  }
+  for (const auto& spawn : Files().monsters.spawns) {
+    EXPECT_GT(std::hypot(spawn.x() - bard->x, spawn.z() - bard->z), 10.0f);
+  }
+}
+
 TEST(Automatons, MirroredPiecesGetARightHandCopy) {
   Automaton automaton;
   nanommo::automatons::Piece* piece = Ball(automaton);
@@ -128,5 +223,19 @@ TEST(Automatons, ViolinistPlaysTheTuneTwice) {
     const uint32_t length =
         nanommo::LengthOf(nanommo::FindMove(*violinist, name)->move());
     EXPECT_TRUE(length == 0 || std::abs(length - tune) < 1.0) << name;
+  }
+}
+
+TEST(Automatons, BardPlaysTheLullabyTwice) {
+  const Automaton* bard = nanommo::FindAutomaton(Files().automatons, "bard");
+  ASSERT_NE(bard, nullptr);
+  const nanommo::automatons::Act& act = bard->acts(0);
+  EXPECT_EQ(act.sound(), "lute");
+  constexpr uint32_t kTune = 24 * 6 * 320;
+  EXPECT_EQ(nanommo::LengthOf(*bard, act), 2 * kTune);
+  for (const std::string& name : act.moves()) {
+    const uint32_t length =
+        nanommo::LengthOf(nanommo::FindMove(*bard, name)->move());
+    EXPECT_TRUE(length == 0 || length == kTune) << name << " " << length;
   }
 }

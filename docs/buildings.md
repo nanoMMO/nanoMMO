@@ -60,7 +60,7 @@ where the water runs. The heron's lantern is lit at night with the windows.
 
 ### Clockwork figures
 
-`Automatons` (`client/scenery/automatons.h`) draws the figures of `data/automatons.txtpb` that a town places
+`Automatons` (`client/scenery/automatons.h`) draws the figures of `data/automatons.txtpb` that a town or a castle places
 ([Automatons](world.md#automatons)), through the same `Instances` calls as the players and monsters.
 
 ![A clockwork violinist plays in the square for Elaine and Nimue](screens/automatons.webp)

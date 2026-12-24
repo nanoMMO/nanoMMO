@@ -263,8 +263,8 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 
 ### Loops at a place
 
-`Loops` (`client/sound/loops.h`) plays loops that come from a place, such as a fountain and the violinist, into the stream of the
-ambience.
+`Loops` (`client/sound/loops.h`) plays loops that come from a place, such as a fountain, the violinist and the bard, into the
+stream of the ambience.
 
 - A loop is at full volume up to 5 m from the player, at half at 12 m and silent from 30 m on (`Carries`), and pans by the angle
   to the camera's right.
@@ -272,7 +272,7 @@ ambience.
   stall, fades out for a moment and goes on from there, which keeps the violin in step with the bow.
 - `Loops::Use` sets the samples of a name. `fountain` is synthesized at startup (`FountainSound`) from two bands of noise for the
   sheets of water and about 230 bubbles a second that ring with a rising pitch.
-- `Loops::Make` synthesizes a loop on a separate thread, as `violin` needs. The loop is silent until the first frame that finds it
+- `Loops::Make` synthesizes a loop on a separate thread, as `violin` and `lute` need. The loop is silent until the first frame that finds it
   ready, where `Hear` takes the samples over. As the client quits, the synthesis stops early and the thread is joined.
 - A loop has 16 bits a sample in memory, as the takes of the [sound effects](#sound-effects) do.
 - A loop peaks at 0.8 and plays at half of that, which puts the violin at a median of -17 LUFS within 5 m, 1 dB above the
@@ -306,3 +306,27 @@ notes --> hands --> 4 strings --> force on the bridge --> body --+--> echo --> l
 - On one core of an M4 Pro the loop takes 1.1 s. It needs 31 MB until it is done and 7.8 MB from then on.
 - The violinist is silent in a browser and in the iOS app, which runs the web build, since that build has one thread and the
   synthesis would hold up its frames. The Android build has the thread.
+
+### The lute
+
+`LuteSound` (`client/sound/lute.h`) synthesizes the lullaby that the bard in the castle of Candlemere plays, 24 bars of 6/8 in
+D Dorian. `client/sound/tune.cc` has its notes in two voices, by the eighth that they are plucked at.
+
+```text
+tune --> plucks --> string: +--> delay of a period --> low pass --+--> body --> echo --> level --> loop
+                            |                                     |
+                            +-------------- loss <----------------+
+```
+
+| Part | Model |
+|---|---|
+| Plucks | The bass 22 ms ahead of the top note above it, up to 7 ms of unevenness, and a phrase of four bars that swells toward its middle. A note rings until its course is plucked again |
+| String | The algorithm of Karplus and Strong, a delay line of one period with a low pass at 6.5 kHz in its loop. The quill plucks at 17% of the length, louder notes with a sharper edge. Five of the six courses have two strings, 1.3 cents apart |
+| Body | Eight resonances from 118 Hz to 1.75 kHz with a Q of 3 to 9, which color the strings without a ring that lasts, and a rise of 6 ms at the start of a note |
+| Echo | Seven reflections 71 to 367 ms late, each duller than the one before |
+| Level | The gain follows the peaks within 30 ms to the power of -0.35, which brings the median from -23 to -19 LUFS at a peak of 0.8 |
+
+- Plucks, body and echo go round the loop, and what still rings at its end sounds under its start. The loop is 2,032,128
+  samples or 46.08 s long.
+- The seed of the random numbers is fixed. On one core of an M4 Pro the loop takes 0.2 s, and it needs 4.1 MB from then on.
+- The bard is silent in a browser and in the iOS app, as the violinist is.

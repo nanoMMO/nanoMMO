@@ -33,7 +33,7 @@ courts, up from 1 and down from -1.
 | `doors` | Cut through the walls at a place and a storey, open, with wooden leaves or a portcullis |
 | `partitions`, `slabs`, `steps` | Walls between rooms, galleries and holes in floors, and straight flights |
 | `cloisters` | Lean-to roofs on arches along a court |
-| `fittings` | What stands in the rooms and the courts, one at a time or in rows and grids. Tables, beds, statues and the like block the way with the size they show |
+| `fittings` | What stands in the rooms and the courts, one at a time or in rows and grids. Tables, beds, statues and the like block the way with the size they show. An `AUTOMATON` has the `name` of a clockwork figure ([Automatons](world.md#automatons)), such as the bard in the great court |
 | `look` | The colors of its materials, and the share of its walls' feet with ivy on them |
 
 Candlemere's castle is 124 m wide and 96 m deep, with four floors over a cellar in its west range and

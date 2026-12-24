@@ -19,6 +19,7 @@
 #include "client/scenery/campfires.h"
 #include "client/scenery/weather.h"
 #include "client/sound/foley.h"
+#include "client/sound/lute.h"
 #include "client/sound/tune.h"
 #include "client/sound/violin.h"
 
@@ -56,6 +57,9 @@ Sounds::Sounds(const Content& content) {
 #if !defined(__EMSCRIPTEN__)
   loops_->Make("violin", [](const std::atomic<bool>& stop) {
     return ViolinSound(Waltz(), stop);
+  });
+  loops_->Make("lute", [](const std::atomic<bool>& stop) {
+    return LuteSound(Lullaby(), stop);
   });
 #endif
   ambience_stream_ = Stream::Open(*audio_);

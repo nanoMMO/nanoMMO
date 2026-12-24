@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SOUND_TUNE_H_
 #define NANOMMO_CLIENT_SOUND_TUNE_H_
 
+#include <array>
 #include <cstddef>
 #include <span>
 
@@ -34,6 +35,20 @@ double SecondsOf(std::span<const Note> tune);
 /// 32 bars of 3/4 in D minor, 88.69 s long. The violinist's moves in
 /// data/automatons.txtpb follow its notes.
 std::span<const Note> Waltz();
+
+/// Seconds, at 62.5 dotted quarters a minute.
+constexpr double kEighth = 0.32;
+
+/// A bar of 6/8 for a lute in two voices, as MIDI note numbers by the eighth
+/// that they are plucked at. 0 for none.
+struct LuteBar {
+  std::array<int, 6> top;
+  std::array<int, 6> low;
+};
+
+/// 24 bars in D Dorian, 46.08 s long. The bard's moves in data/automatons.txtpb
+/// follow its notes.
+std::span<const LuteBar> Lullaby();
 
 }  // namespace nanommo
 

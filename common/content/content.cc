@@ -230,6 +230,17 @@ absl::Status CheckBodies(const Content& content) {
 }
 
 absl::Status CheckMachines(const Content& content) {
+  for (const automatons::Automaton& automaton :
+       content.automatons.automatons()) {
+    const auto body = content.monsters.bodies.find(automaton.body());
+    if (!automaton.body().empty() && (body == content.monsters.bodies.end() ||
+                                      !body->second.rig().empty())) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the automaton \"", automaton.name(), "\" has a body \"",
+          automaton.body(),
+          "\" that isn't in the monsters file on the players' rig"));
+    }
+  }
   return CheckAutomatons(content.automatons, content.rig, content.world);
 }
 
