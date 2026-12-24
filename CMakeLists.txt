@@ -79,8 +79,8 @@ set(protobuf_WITH_ZLIB OFF)
 set(protobuf_MSVC_STATIC_RUNTIME OFF)
 FetchContent_Declare(
   protobuf
-  URL https://github.com/protocolbuffers/protobuf/archive/refs/tags/v36.2.tar.gz
-  URL_HASH SHA256=7e7eaf580ec77f1a392ff1ab1013c13d3b04a6716f002f697f67f3c1113f0530
+  URL https://github.com/protocolbuffers/protobuf/archive/refs/tags/v37.1.tar.gz
+  URL_HASH SHA256=8925a1372fbf57fdacf5968eb957f8f0812b25bbe4a683021cee06ce1073fad7
   SYSTEM
 )
 FetchContent_MakeAvailable(protobuf)
@@ -119,8 +119,8 @@ FetchContent_Declare(
 )
 FetchContent_Declare(
   imgui
-  URL https://github.com/ocornut/imgui/archive/refs/tags/v1.93.0.tar.gz
-  URL_HASH SHA256=f7bf6bc76e5d79d40d751096663e6c5d18daf08129dd52e7f7b09e4251c8eeee
+  URL https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1.tar.gz
+  URL_HASH SHA256=ab054563b427b32d3096a1bd975813d355aaabecfeb537f13cfda9d1dedfe2af
 )
 FetchContent_Declare(
   rlimgui
@@ -153,8 +153,8 @@ endif()
 
 FetchContent_Declare(
   asio
-  URL https://github.com/chriskohlhoff/asio/archive/refs/tags/asio-1-39-0.tar.gz
-  URL_HASH SHA256=cc27087fad4b6d85c6b8e4c896c57144b417cfc5a5eab9e204565f51adaec1de
+  URL https://github.com/chriskohlhoff/asio/archive/refs/tags/asio-1-40-0.tar.gz
+  URL_HASH SHA256=804a4650416f63be74d429ce1ce72d39df9409ed8af4ab23346193561ff5bb97
 )
 FetchContent_MakeAvailable(asio)
 add_library(asio INTERFACE)
@@ -170,8 +170,8 @@ endif()
 set(TRACY_ON_DEMAND ON)
 FetchContent_Declare(
   tracy
-  URL https://github.com/wolfpld/tracy/archive/refs/tags/v0.15.0.tar.gz
-  URL_HASH SHA256=3d57da54aa67d7875da1e8fecd0bd5957675cef73c27dd52bffb6ab8d290a5e6
+  URL https://github.com/wolfpld/tracy/archive/refs/tags/v0.15.1.tar.gz
+  URL_HASH SHA256=a76f40ad734dcbf1f0fcb9b010b20be7aa61799ccd1f0cfd9204d741055625a4
   SYSTEM
 )
 FetchContent_MakeAvailable(tracy)
@@ -195,8 +195,8 @@ set(MUJOCO_WASM_THREADS OFF CACHE BOOL "" FORCE)
 set(MUJOCO_ENABLE_LTO OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
   mujoco
-  URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.1.0.tar.gz
-  URL_HASH SHA256=9d99e3066fa5901b6cdaf98efd768779b1f6fff18d2f4765ee30f8e2f374b59e
+  URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.2.0.tar.gz
+  URL_HASH SHA256=b0cb9ba06c00a66ae0b58b86d1ac5558b2b0973f6e84dacba130266da8dbd695
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/mujoco-static.patch
   SYSTEM
 )
@@ -216,8 +216,8 @@ option(NANOMMO_RL_TRAINING "Build the reinforcement learning trainer, with LibTo
 set(HNE_BUILD_TRAINING ${NANOMMO_RL_TRAINING} CACHE BOOL "" FORCE)
 FetchContent_Declare(
   hne
-  URL https://github.com/nenuadrian/hades-neural-engine/archive/4109a65f874a823680456fa25172195c7c631da7.tar.gz
-  URL_HASH SHA256=823e28c4c172ba2c70f9781b28739bfa6a47a72c0759f5b0864e30b46b6dad96
+  URL https://github.com/nenuadrian/hades-neural-engine/archive/3dac9058a6a8735aa90588055d5c5139cd8e5f87.tar.gz
+  URL_HASH SHA256=f594109ba616e19ced1fc447cb27b87edb2a29d1d6bc90e60272cb269e3c3f8f
   SYSTEM
 )
 FetchContent_MakeAvailable(hne)
@@ -246,8 +246,8 @@ FetchContent_MakeAvailable(jolt)
 
 FetchContent_Declare(
   meshoptimizer
-  URL https://github.com/zeux/meshoptimizer/archive/refs/tags/v0.22.tar.gz
-  URL_HASH SHA256=e296cf0685b6421f84bd8a44d0a3cca82a219500f11c793dfbb6087ec86bb1a3
+  URL https://github.com/zeux/meshoptimizer/archive/refs/tags/v1.3.tar.gz
+  URL_HASH SHA256=ca4f47d451201593904b9e3067fa54b65db94bc34ab5173864950862b748a145
   SYSTEM
 )
 FetchContent_MakeAvailable(meshoptimizer)
@@ -291,8 +291,8 @@ if(NANOMMO_SANITIZE MATCHES "thread")
 endif()
 FetchContent_Declare(
   httplib
-  URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.67.0.tar.gz
-  URL_HASH SHA256=be711ddaf7a3655d8f23aa5655709250b24d247aedd4b2629989d18b6164e5be
+  URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.72.0.tar.gz
+  URL_HASH SHA256=9de44ef21c61ed0ab09d2f3d3ee31fb3d51b7c2926c6da4623f409df8ba2f510
   SYSTEM
 )
 FetchContent_MakeAvailable(httplib)
@@ -300,8 +300,8 @@ FetchContent_MakeAvailable(httplib)
 # Content checks as a graph (common/content/graph.h). Builds with our Abseil and httplib.
 FetchContent_Declare(
   smollergraph
-  URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.20.2.tar.gz
-  URL_HASH SHA256=224f3c41da983a5849c177188e5bed450704f6d34a4143b4e3acd50b000ebeb5
+  URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.21.0.tar.gz
+  URL_HASH SHA256=fa5fbb8d72b38ca40a487baacb06ce182e3a4374c43147ad01cef0152ac2d975
   SYSTEM
   EXCLUDE_FROM_ALL
 )
