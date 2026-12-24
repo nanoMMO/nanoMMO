@@ -24,6 +24,10 @@ float Above(const Figure& figure);
 /// A name comes once a second, and a dead monster has no plate.
 bool HasNameplate(const Figure& figure);
 
+/// Opacity of the emblem over a player in a battle. Fades from the moment of
+/// death.
+float EmblemShown(const Figure& figure);
+
 /// std::nullopt for no faction, or for one this client doesn't know.
 std::optional<Color> FactionMark(const Figure& figure);
 

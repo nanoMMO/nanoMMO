@@ -38,6 +38,13 @@ bool HasNameplate(const Figure& figure) {
          figure.dissolve < 1.0f;
 }
 
+float EmblemShown(const Figure& figure) {
+  constexpr float kFade = 0.5f;
+  return figure.to == protocol::MOTION_DEAD
+             ? std::clamp(1.0f - figure.to_time / kFade, 0.0f, 1.0f)
+             : 1.0f;
+}
+
 bool ShowsName(const Figure& figure, const Noticed& noticed) {
   if (noticed.pointed && *noticed.pointed == Who(figure)) {
     return true;

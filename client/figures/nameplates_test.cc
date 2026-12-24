@@ -19,6 +19,18 @@ TEST(Nameplates, LeaveTheDeadMonstersBare) {
   EXPECT_FALSE(nanommo::HasNameplate(nanommo::Figure{.monster = true}));
 }
 
+TEST(Nameplates, FadeTheEmblemOfAPlayerFromTheMomentOfDeath) {
+  nanommo::Figure alice{.name = "alice", .to_time = 9.0f};
+  EXPECT_FLOAT_EQ(nanommo::EmblemShown(alice), 1.0f);
+  alice.to = nanommo::protocol::MOTION_DEAD;
+  alice.to_time = 0.0f;
+  EXPECT_FLOAT_EQ(nanommo::EmblemShown(alice), 1.0f);
+  alice.to_time = 0.25f;
+  EXPECT_FLOAT_EQ(nanommo::EmblemShown(alice), 0.5f);
+  alice.to_time = 2.0f;
+  EXPECT_FLOAT_EQ(nanommo::EmblemShown(alice), 0.0f);
+}
+
 TEST(Nameplates, MarkTheSwornAndTheHeraldsInTheirFactionsColours) {
   constexpr Color kGold{232, 197, 71, 255};
   const nanommo::Figure alice{

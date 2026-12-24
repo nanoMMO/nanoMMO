@@ -298,7 +298,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
           side != noticed.emblems->end()) {
         DrawPennant(draw, at, side->second,
                     1.0f - 0.5f * plate.away / kFarthest,
-                    plate.shown);
+                    plate.shown * EmblemShown(figure));
         at.y -= Ui(52.0f);
       }
       if (plate.target) {
