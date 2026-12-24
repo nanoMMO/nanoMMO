@@ -1,11 +1,7 @@
-// The world's looks, which the player picks in the settings. A look draws the
-// surfaces with its functions, in a separate file, and a shader hands
-// what it has lit to one of the functions below just before the fog. Style in
-// style.h has what goes in these, and finish.glsl has what a look does to the
-// whole frame.
+// The look of the world. flat.glsl has the surfaces, print.glsl the inks of a
+// land, and finish.glsl the lines and the paper of the whole frame. The values
+// come from Style in style.h.
 
-// 0 for the game's own and 1 for flat color.
-uniform int style;
 // On a white surface, the light in the open and the shade's own color.
 uniform vec3 styleLight;
 uniform vec3 styleShade;
@@ -16,21 +12,10 @@ uniform vec3 styleSun;
 // Where the light comes from, which a low sun leaves higher than its disc.
 uniform vec3 styleFrom;
 uniform vec3 styleEye;
-// 1 for a look with lines, which the grass stays bare of.
-uniform float styleLined;
 // In seconds.
 uniform float styleClock;
-// From 0 to 1, how much paint the land takes, with its figures left flat.
-uniform float stylePaint;
 
-bool Painted() {
-  return stylePaint > 0.0;
-}
-
-const int kOwn = 0;
-const int kFlat = 1;
-
-// What a surface is, which a look can draw in its own way.
+// What a surface is.
 const float kLand = 0.0;
 const float kFigure = 1.0;
 const float kLeaves = 2.0;
@@ -70,61 +55,26 @@ float StyleNoise(vec3 p) {
 #endif
 #include "print.glsl"
 #include "flat.glsl"
-#include "paint.glsl"
 
-// The normal a look lights by, which is the shape's rounded one for flat color.
+// The rounded normal, on the side of the face that is seen.
 vec3 StyleFacing(vec3 facing, vec3 rounded) {
-  if (style != kFlat) {
-    return facing;
-  }
   vec3 round = normalize(rounded);
   return dot(round, facing) < 0.0 ? -round : round;
 }
-
-// `own` is the surface's color unlit, as it is among its neighbors, `lamps`
-// is the light on it that isn't the sun's or the sky's, `aglow` is what it
-// shines with, `facing` is what it was lit by, `sunny` is what the shadows
-// leave of the sun there, `sheen` is 1 on hair and under 0 on paper, by the
-// light it lets through, and `shut` is how shut in from the sky a place that
-// stands still is, from 0 to 1.
-vec3 Styled(vec3 lit, vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
-            vec3 facing, float sunny, float sheen, float shut, float kind) {
-  if (style == kFlat) {
-    if (Painted() && kind != kFigure) {
-      return PaintSurface(own, lamps, aglow, at, facing, sunny, shut, kind);
-    }
-    return FlatSurface(own, lamps, aglow, at, anchor, facing, sunny, sheen,
-                       kind);
-  }
-  return lit;
-}
-
-// How much of the fog's color a place takes, from 0 to 1. `high` is how far
-// over the sea the place is and `away` how far from the camera, in meters.
-float StyledFog(float fog, float high, float away) {
-  if (style == kFlat) {
-    return FlatFog(fog, high, away);
-  }
-  return fog;
-}
-
 
 // A blade's color as the vertex shader lit and fogged it, and its own. The
 // rest is as FlatGrass takes it.
 vec3 StyledGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
                  vec2 where, float fogged, vec2 placed) {
-  if (style == kFlat) {
-    return mix(FlatGrass(shown, blade, mass, lightly, lamps, where), shown,
-               FlatFog(fogged, placed.x, placed.y));
-  }
-  return shown;
+  return mix(FlatGrass(shown, blade, mass, lightly, lamps, where), shown,
+             FlatFog(fogged, placed.x, placed.y));
 }
 
 #ifdef BARK
 // A log's bark over what StyledGrass gave.
 vec3 StyledLog(vec3 shown, Bark bark) {
   vec3 cut = shown * 0.5;
-  if (style == kFlat && Printed()) {
+  if (Printed()) {
     cut = mix(cut, styleInks[kKey], 0.35);
   }
   return mix(shown * (1.0 + 0.1 * bark.tone + 0.14 * bark.edge), cut,
@@ -132,50 +82,15 @@ vec3 StyledLog(vec3 shown, Bark bark) {
 }
 #endif
 
-// What a blade writes for its alpha, which finish.glsl reads.
-float StyledGrassMark() {
-  return style != kOwn && styleLined > 0.5 ? 0.25 : 1.0;
-}
+// The alpha of the frame is a mask for the lines of finish.glsl. Grass takes
+// none, crowns and creepers one round their outline, and the water none at its
+// folds.
+const float kGrassMark = 0.25;
 
-// The same for a surface of the world. A crown of leaves is 4% short of
-// opaque, which tells the lines to keep to its outline.
-// What a pixel leaves in the frame's alpha for finish.glsl, which draws no
-// line inside a crown and, for a painted land, a cleaner one round a figure.
 float StyledMark(float kind) {
-  if (style == kOwn || styleLined < 0.5) {
-    return 1.0;
-  }
-  return kind == kLeaves || kind == kCreeper ? 0.96
-         : kind == kFigure && Painted()      ? 0.98
-                                             : 1.0;
+  return kind == kLeaves || kind == kCreeper ? 0.96 : 1.0;
 }
 
-// How much the water hides of what's under it, which a look with lines keeps
-// a tenth short of all. That tells finish.glsl to draw no folds on it.
 float StyledWaterMark(float hidden) {
-  return style != kOwn && styleLined > 0.5 ? min(hidden, 0.9) : hidden;
-}
-
-// `added` is the water's color times how much it hides of what's under it.
-vec3 StyledWater(vec3 added, float hidden, vec3 at) {
-  if (style == kFlat) {
-    return FlatWater(added / hidden, at) * hidden;
-  }
-  return added;
-}
-
-// `clear` is the share of the sky that a ceiling of cloud leaves open.
-vec3 StyledSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
-  if (style == kFlat) {
-    return FlatSky(sky, look, horizon, zenith, clear);
-  }
-  return sky;
-}
-
-// A cloud's color lit, its own, and the way out of the ball it's a part of.
-vec3 StyledCloud(vec3 lit, vec3 own, vec3 out_of, vec3 toward) {
-  if (style == kFlat) {
-    return FlatCloud(own, out_of, toward);
-  }
-  return lit;
+  return min(hidden, 0.9);
 }

@@ -220,7 +220,7 @@ Spills::~Spills() {
 }
 
 void Spills::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-                  float seconds, bool opaque) const {
+                  float seconds) const {
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
@@ -231,15 +231,11 @@ void Spills::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
-  if (!opaque) {
-    rlDisableDepthMask();
-  }
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
                             RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
   rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
   DrawModel(model_, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
   rlSetBlendMode(RL_BLEND_ALPHA);
-  rlEnableDepthMask();
   rlEnableBackfaceCulling();
 }
 

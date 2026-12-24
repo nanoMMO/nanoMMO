@@ -71,17 +71,9 @@ struct Detail {
 };
 
 Detail DetailOf(GrassDetail detail) {
-  switch (detail) {
-    case GrassDetail::kOff:
-      return {.share = 0.0f, .near = 1.0f, .reach = 0.0f};
-    case GrassDetail::kLow:
-      return {.share = 0.4f, .near = 7.5f, .reach = 40.0f};
-    case GrassDetail::kMedium:
-      return {.share = 0.7f, .near = 9.0f, .reach = 58.0f};
-    case GrassDetail::kHigh:
-      break;
-  }
-  return {.share = 1.0f, .near = 10.0f, .reach = 78.0f};
+  return detail == GrassDetail::kLow
+             ? Detail{.share = 0.4f, .near = 7.5f, .reach = 40.0f}
+             : Detail{.share = 1.0f, .near = 10.0f, .reach = 78.0f};
 }
 
 float Unit(uint32_t hash) {
@@ -427,9 +419,6 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
                  const Atmosphere& atmosphere, GrassDetail detail) {
   draws_ = 0;
   triangles_ = 0;
-  if (detail == GrassDetail::kOff) {
-    return;
-  }
   Gather(camera, view_projection, atmosphere, detail);
 
   const Detail own = DetailOf(detail);

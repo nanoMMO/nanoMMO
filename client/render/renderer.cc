@@ -293,8 +293,6 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  atmosphere.ground_tint.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "bounce"),
                  atmosphere.bounce.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "rim"),
-                 atmosphere.rim.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "haze"), &atmosphere.haze,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader, GetShaderLocation(shader, "hazeHeight"),
@@ -316,9 +314,6 @@ Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
   }
   for (float& light : atmosphere.sunlight) {
     light *= std::lerp(1.0f, kSun, indoors);
-  }
-  for (float& light : atmosphere.rim) {
-    light *= 1.0f - 0.8f * indoors;
   }
   return atmosphere;
 }
@@ -387,28 +382,22 @@ class Solid {
 };
 
 // Whether draws in its scope write the alpha channel, a mask that marks grass
-// for the outlines of a style. Transparent draws keep it. The sea writes it,
-// which removes outlines below water.
+// for the outlines. Transparent draws keep it. The sea writes it, which removes
+// outlines below water.
 class Mask {
  public:
-  // Without lines, the mask has no use and stays as it is.
-  Mask(bool lined, bool written) : lined_(lined), written_(written) {
-    Set(written_);
-  }
+  explicit Mask(bool written) : written_(written) { Set(written_); }
   ~Mask() { Set(!written_); }
 
   Mask(const Mask&) = delete;
   Mask& operator=(const Mask&) = delete;
 
  private:
-  void Set(bool written) const {
-    if (lined_) {
-      rlDrawRenderBatchActive();
-      rlColorMask(true, true, true, written);
-    }
+  static void Set(bool written) {
+    rlDrawRenderBatchActive();
+    rlColorMask(true, true, true, written);
   }
 
-  bool lined_;
   bool written_;
 };
 
@@ -772,9 +761,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   sea_ = std::make_unique<Sea>(terrain, look);
   thrown_ = std::make_unique<Splashes>(look.sea, own.liquid().has_burn(),
                                        cube_shader_);
-  thrown_->set_rate(poses_);
   blaze_ = std::make_unique<Blaze>(cube_shader_);
-  blaze_->set_rate(poses_);
   shadow_map_->Shade(sea_->shader(), 0.0f);
   falls_ = std::make_unique<Falls>(terrain, look);
   if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
@@ -1131,20 +1118,6 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
   }
 }
 
-void Renderer::set_poses(Poses poses) {
-  constexpr std::array<float, 3> kRates = {0.0f, 12.0f, 8.0f};
-  const float rate = kRates[static_cast<std::size_t>(poses)];
-  held_poses_.set_rate(rate);
-  fx_->set_poses(rate);
-  knots_->set_rate(rate);
-  tower_magic_.set_rate(rate);
-  poses_ = rate;
-  if (thrown_) {
-    thrown_->set_rate(rate);
-    blaze_->set_rate(rate);
-  }
-}
-
 void Renderer::Jolt(float strength) {
   if (strength >= jolt()) {
     jolt_ = std::clamp(strength, 0.0f, 1.0f);
@@ -1409,7 +1382,7 @@ void Renderer::AnimateScenery(float seconds) {
   }
   cloaks_->Update(figures_, *characters_, saddles_, camera_,
                   {shown_.wind_x(), 0, shown_.wind_z()}, seconds);
-  if (grass_ && grass_detail_ != GrassDetail::kOff) {
+  if (grass_) {
     grass_->Update(seconds, {shown_.wind_x(), shown_.wind_z()},
                    {camera_.target.x, camera_.target.z}, Feet());
   }
@@ -1512,10 +1485,6 @@ Color Renderer::GroundUnder(const Terrain& terrain, float x, float z) const {
                    kTurf * grass_->meadow().At(x, z).cover);
 }
 
-bool Renderer::BoltCasts() const {
-  return StyleAt(style_).surface == Style::Surface::kOwn;
-}
-
 void Renderer::Strike() {
   const float flash = weather_->flash();
   if (flash <= 0.0f) {
@@ -1525,13 +1494,9 @@ void Renderer::Strike() {
   const Vector3 from = weather_->StruckFrom(camera_.target);
   atmosphere_.flash = flash;
   atmosphere_.strike = {from.x, from.y, from.z};
-  if (BoltCasts()) {
-    // Directional light from the bolt, with shadows.
-    atmosphere_.light_from = ShadowSun(atmosphere_.strike);
-  }
-  const float direct = BoltCasts() ? 1.0f : 0.3f;
+  constexpr float kDirect = 0.3f;
   for (int c = 0; c < 3; ++c) {
-    atmosphere_.sunlight[c] += direct * flash * kBolt[c];
+    atmosphere_.sunlight[c] += kDirect * flash * kBolt[c];
     atmosphere_.sky[c] += flash * 0.28f * kBolt[c];
     atmosphere_.zenith[c] += flash * 0.16f * kBolt[c];
     atmosphere_.ambient[c] += flash * 0.14f * kBolt[c];
@@ -1815,8 +1780,7 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
   const float rise = std::clamp(
       (sun[1] / length - kShadowsFrom) / (kShadowsFull - kShadowsFrom), 0.0f,
       1.0f);
-  return std::max(rise * rise * (3.0f - 2.0f * rise),
-                  BoltCasts() ? std::min(2.0f * atmosphere.flash, 1.0f) : 0.0f);
+  return rise * rise * (3.0f - 2.0f * rise);
 }
 
 void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
@@ -2275,7 +2239,7 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
                         .reach = 11.0f});
     }
   }
-  if (undergrowth_ && grass_detail_ != GrassDetail::kOff) {
+  if (undergrowth_) {
     constexpr std::size_t kPlantLights = 48;
     for (const PlantLight& light :
          NearestLights(undergrowth_->lights(), camera_.target, kPlantLights)) {
@@ -2329,7 +2293,6 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
 Renderer::Frame Renderer::StartFrame() const {
   Frame frame;
   frame.aloft = Aloft();
-  frame.lined = StyleAt(style_).lines > 0.0f;
   // Meters. Steps of the depth buffer at 200 m are 5 cm with the first and 1 cm
   // with the second.
   constexpr double kNearAloft = 0.25;
@@ -2343,8 +2306,8 @@ Renderer::Frame Renderer::StartFrame() const {
                          ? Submerged(*terrain_, sea, camera_.position, clock_)
                          : 0.0f;
   frame.underwater = down > 0.0f;
-  const Atmosphere air = AirAloft(
-      StyledAir(StyleAt(style_), Lifted(atmosphere_, clear_)), frame.aloft);
+  const Atmosphere air =
+      AirAloft(StyledAir(Lifted(atmosphere_, clear_)), frame.aloft);
   frame.atmosphere = frame.underwater ? Underwater(air, sea, down) : air;
   frame.seen = parts_.fog ? frame.atmosphere : Unfogged(frame.atmosphere);
   frame.strength = ShadowStrength(frame.atmosphere);
@@ -2370,7 +2333,7 @@ void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
     SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
                    SHADER_UNIFORM_VEC3);
   }
-  fx_->set_light(StyleAt(style_), atmosphere);
+  fx_->set_light(atmosphere);
 }
 
 Camera3D Renderer::ShakenCamera() const {
@@ -2437,7 +2400,7 @@ void Renderer::ShadeFrame(const Frame& frame) const {
   }
   for (const Shader& shader : FrameShaders()) {
     wires_.Shade(shader, GetRenderHeight());
-    ShadeStyle(shader, StyleAt(style_), frame.atmosphere, camera_, clock_);
+    ShadeStyle(shader, frame.atmosphere, camera_, clock_);
   }
   CastLights(frame);
   const float below = frame.underwater ? LightUnder(frame.atmosphere) : 0.0f;
@@ -2519,7 +2482,7 @@ void Renderer::Count(int draws, int triangles) const {
 }
 
 void Renderer::DrawVegetation(const Frame& frame) const {
-  if (!parts_.grass || grass_detail_ == GrassDetail::kOff) {
+  if (!parts_.grass) {
     return;
   }
   if (grass_) {
@@ -2738,7 +2701,7 @@ void Renderer::DrawGroundMarks(const Frame& frame,
 
 void Renderer::DrawSea(const Frame& frame) const {
   if (sea_ && parts_.water) {
-    const Mask mask(frame.lined, true);
+    const Mask mask(true);
     glow_map_->Shade(sea_->shader());
     shadow_map_->Shade(sea_->shader(), frame.strength);
     sea_->Draw(camera_, frame.seen, clock_, heat_, wake_.ripples(),
@@ -2787,9 +2750,9 @@ void Renderer::DrawFallingWater(const Frame& frame) const {
     Count(1, falls_->triangles());
   }
   if (spills_) {
-    const Mask mask(frame.lined, true);
+    const Mask mask(true);
     glow_map_->Shade(spills_->shader());
-    spills_->Draw(camera_, frame.seen, clock_, StyleAt(style_).inks > 0.0f);
+    spills_->Draw(camera_, frame.seen, clock_);
     Count(1, spills_->triangles());
   }
 }
@@ -2798,10 +2761,8 @@ void Renderer::DrawWeather(const Frame& frame) const {
   if (!parts_.weather || frame.underwater) {
     return;
   }
-  const Style& style = StyleAt(style_);
   weather_->Draw(frame.camera, frame.atmosphere,
-                 style.surface == Style::Surface::kOwn ? RainStrokes::kFine
-                 : style.inks * frame.atmosphere.inked > 0.5f
+                 kStyle.inks * frame.atmosphere.inked > 0.5f
                      ? RainStrokes::kCarved
                      : RainStrokes::kFlat);
 }
@@ -2819,9 +2780,9 @@ void Renderer::DrawEffects(const Frame& frame) const {
   }
   fx_->DrawGhosts(*characters_, character_shader_);
   if (terrain_) {
-    fx_->DrawLight(frame.atmosphere, frame.lined);
+    fx_->DrawLight(frame.atmosphere);
     // The alpha of a distortion is its kind, read by combine.frag.
-    const Mask mask(frame.lined, true);
+    const Mask mask(true);
     fx_->DrawBends(heat_);
     work_.triangles += fx_->triangles();
   }
@@ -2854,7 +2815,7 @@ void Renderer::DrawOpaque(const Frame& frame) const {
 }
 
 void Renderer::DrawTransparent(const Frame& frame) const {
-  const Mask mask(frame.lined, false);
+  const Mask mask(false);
   if (terrain_) {
     DrawGroundMarks(frame, *terrain_);
   }
@@ -2863,7 +2824,7 @@ void Renderer::DrawTransparent(const Frame& frame) const {
   // After the sea, which covers their lower ends.
   DrawFallingWater(frame);
   {
-    const Mask faded(frame.lined, true);
+    const Mask faded(true);
     DrawFaded();
   }
   DrawWeather(frame);
@@ -2934,7 +2895,7 @@ void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
   SetAtmosphere(character_shader_, preview);
   LightAlone();
   for (const Shader& shader : {cube_shader_, character_shader_}) {
-    ShadeStyle(shader, StyleAt(style_), preview, camera, clock_);
+    ShadeStyle(shader, preview, camera, clock_);
   }
   BeginMode3D(camera);
 }

@@ -19,7 +19,6 @@
 #include "google/protobuf/text_format.h"
 
 #include "client/platform/files.h"
-#include "client/render/style.h"
 #include "client/settings.pb.h"
 #include "common/content/text.h"
 
@@ -85,38 +84,8 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
     loaded.sound.muted = sound.muted();
   }
   const settings::Graphics& graphics = file.graphics();
-  if (graphics.has_bloom()) {
-    loaded.graphics.bloom = graphics.bloom();
-  }
-  if (graphics.has_antialias()) {
-    loaded.graphics.antialias = graphics.antialias();
-  }
-  if (graphics.has_day_night()) {
-    loaded.graphics.day_night = graphics.day_night();
-  }
-  if (graphics.has_weather()) {
-    loaded.graphics.weather = graphics.weather();
-  }
-  if (graphics.has_shadows()) {
-    loaded.graphics.shadows = graphics.shadows();
-  }
-  if (graphics.has_light_shafts()) {
-    loaded.graphics.light_shafts = graphics.light_shafts();
-  }
-  if (graphics.has_soft_light()) {
-    loaded.graphics.soft_light = graphics.soft_light();
-  }
-  if (graphics.has_reflections()) {
-    loaded.graphics.reflections = graphics.reflections();
-  }
-  if (graphics.has_grass() && settings::Grass_IsValid(graphics.grass())) {
-    loaded.graphics.grass = static_cast<GrassDetail>(graphics.grass());
-  }
-  if (graphics.has_style()) {
-    loaded.graphics.style = StyleOf(graphics.style());
-  }
-  if (graphics.has_poses() && settings::Poses_IsValid(graphics.poses())) {
-    loaded.graphics.poses = static_cast<Poses>(graphics.poses());
+  if (graphics.has_quality() && settings::Quality_IsValid(graphics.quality())) {
+    loaded.graphics.quality = static_cast<Quality>(graphics.quality());
   }
   if (graphics.has_heavy_blows() && !std::isnan(graphics.heavy_blows())) {
     loaded.graphics.heavy_blows =
@@ -162,9 +131,6 @@ absl::StatusOr<Settings> LoadSettings(const std::string& path) {
   shown.players = plates.has_players() ? plates.players() : shown.players;
   shown.npcs = plates.has_npcs() ? plates.npcs() : shown.npcs;
   shown.yours = plates.has_yours() ? plates.yours() : shown.yours;
-  shown.health = plates.has_health() ? plates.health() : shown.health;
-  shown.levels = plates.has_levels() ? plates.levels() : shown.levels;
-  shown.guilds = plates.has_guilds() ? plates.guilds() : shown.guilds;
   if (file.servers().has_last()) {
     loaded.servers.last = file.servers().last();
   }
@@ -180,20 +146,9 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   file.mutable_sound()->set_music(player.sound.music);
   file.mutable_sound()->set_effects(player.sound.effects);
   file.mutable_sound()->set_muted(player.sound.muted);
-  file.mutable_graphics()->set_bloom(player.graphics.bloom);
-  file.mutable_graphics()->set_antialias(player.graphics.antialias);
-  file.mutable_graphics()->set_day_night(player.graphics.day_night);
-  file.mutable_graphics()->set_weather(player.graphics.weather);
-  file.mutable_graphics()->set_shadows(player.graphics.shadows);
-  file.mutable_graphics()->set_light_shafts(player.graphics.light_shafts);
-  file.mutable_graphics()->set_soft_light(player.graphics.soft_light);
-  file.mutable_graphics()->set_reflections(player.graphics.reflections);
-  file.mutable_graphics()->set_grass(
-      static_cast<settings::Grass>(player.graphics.grass));
-  file.mutable_graphics()->set_poses(
-      static_cast<settings::Poses>(player.graphics.poses));
+  file.mutable_graphics()->set_quality(
+      static_cast<settings::Quality>(player.graphics.quality));
   file.mutable_graphics()->set_heavy_blows(player.graphics.heavy_blows);
-  file.mutable_graphics()->set_style(StyleAt(player.graphics.style).key);
   file.mutable_ui()->set_scale(player.ui.scale);
   file.mutable_ui()->set_minimap(player.ui.minimap);
   file.mutable_ui()->set_minimap_turns(player.ui.minimap_turns);
@@ -215,9 +170,6 @@ absl::Status SaveSettings(const std::string& path, const Settings& player) {
   plates.set_players(shown.players);
   plates.set_npcs(shown.npcs);
   plates.set_yours(shown.yours);
-  plates.set_health(shown.health);
-  plates.set_levels(shown.levels);
-  plates.set_guilds(shown.guilds);
   if (!player.servers.last.empty()) {
     file.mutable_servers()->set_last(player.servers.last);
   }

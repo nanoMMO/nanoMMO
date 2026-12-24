@@ -86,13 +86,11 @@ TEST(NerdWindow, ClosingItPutsThePictureBack) {
 
 TEST(NerdWindow, ThePlayersOwnSettingsApplyWhileItsClosed) {
   nanommo::NerdWindow window;
-  nanommo::GraphicsSettings graphics;
-  graphics.bloom = false;
-  graphics.grass = nanommo::GrassDetail::kLow;
+  nanommo::Drawing drawing = nanommo::DrawingOf(nanommo::Quality::kLow);
 
-  EXPECT_EQ(window.Applied(graphics), graphics);
-  window.Toggle(graphics);
-  graphics.grass = nanommo::GrassDetail::kMedium;
+  EXPECT_EQ(window.Applied(drawing), drawing);
+  window.Toggle(drawing);
+  drawing.grass = nanommo::GrassDetail::kHigh;
 
-  EXPECT_EQ(window.Applied(graphics), graphics);
+  EXPECT_EQ(window.Applied(drawing), drawing);
 }

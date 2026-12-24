@@ -152,9 +152,8 @@ TEST_F(KnotsTest, OpenInFrontOfThePlayerTheCameraFollows) {
   }
 }
 
-TEST_F(KnotsTest, HoldEachPoseAtASetRate) {
+TEST_F(KnotsTest, HoldEachPose) {
   const nanommo::Knot& knot = knots_->all().front();
-  knots_->set_rate(12.0f);
   int poses = 0;
   float last = knot.shown;
   for (int i = 0; i < 60; ++i) {

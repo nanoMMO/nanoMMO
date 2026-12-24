@@ -193,8 +193,6 @@ class Scene {
     renderer_.set_terrain(terrain_, land_);
     renderer_.set_gates();
     renderer_.set_adjust([&shot](Atmosphere& sky) { Adjust(shot.sky(), sky); });
-    renderer_.set_style(graphics_.style);
-    renderer_.set_poses(graphics_.poses);
     // Same lightning in each render of the shot.
     renderer_.weather().set_seed(seed());
     if (shot.sky().has_wetness()) {
@@ -246,7 +244,6 @@ class Scene {
   protocol::Weather weather_ = protocol::WEATHER_CLEAR;
   Animator animator_;
   PostProcess post_;
-  const GraphicsSettings graphics_;
   RenderTexture2D picture_;
   Clock clock_;
   Stage stage_;
@@ -333,7 +330,7 @@ void Scene::TouchTerminal() {
 }
 
 Image Scene::Draw() {
-  post_.Begin(graphics_, options_.width, options_.height);
+  post_.Begin(Drawing{}, options_.width, options_.height);
   post_.set_sun(renderer_.camera(), renderer_.atmosphere());
   const auto flash = renderer_.flash();
   post_.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,

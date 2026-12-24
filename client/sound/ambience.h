@@ -30,9 +30,7 @@ struct Hearing {
   float hum = 0.0f;
 };
 
-/// With the weather off, the sound follows the time of day alone.
-Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water,
-                  bool weather);
+Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water);
 
 /// The weather and the time of day, as loops with birds, owls and thunder.
 class Ambience {

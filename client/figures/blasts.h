@@ -31,9 +31,6 @@ Vector3 ClearOf(const Canvas& canvas, Vector3 chest, Vector3 at, float radius);
 /// Age of an explosion that stands still at its peak, in seconds.
 float Frozen(float age);
 
-/// Rounds a time down to the last held pose. `poses` is per second, 0 for none.
-float Posed(float seconds, float poses);
-
 /// How many of `count` pieces to draw for an eye that is `away` meters off.
 int Seen(int count, float away);
 

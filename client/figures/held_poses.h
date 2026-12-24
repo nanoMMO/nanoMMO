@@ -16,6 +16,9 @@
 
 namespace nanommo {
 
+/// Rate of the poses, "on twos" in drawn animation.
+inline constexpr float kPosesASecond = 12.0f;
+
 /// Limited animation. A figure keeps its pose for several frames, while its
 /// position and yaw change on each one.
 ///
@@ -26,9 +29,6 @@ namespace nanommo {
 /// A new motion, a new cast, a dash and a landed hit start a new pose at once.
 class HeldPoses {
  public:
-  /// Poses a second, or 0 for one on each frame.
-  void set_rate(float rate) { rate_ = rate; }
-
   /// Gives both a new pose in the next Apply.
   void Hit(uint32_t monster, uint32_t player);
 
@@ -52,7 +52,6 @@ class HeldPoses {
     bool seen = false;
   };
 
-  float rate_ = 0.0f;
   std::map<uint64_t, Held> held_;
   std::vector<uint32_t> monsters_hit_;
   std::vector<uint32_t> players_hit_;

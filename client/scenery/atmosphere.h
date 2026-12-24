@@ -68,7 +68,6 @@ struct Atmosphere {
   std::array<float, 3> sky_tint = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> ground_tint = {1.0f, 1.0f, 1.0f};
   std::array<float, 3> bounce = {};
-  std::array<float, 3> rim = {};
   /// The height over the sea at which it thins out to a third, in meters.
   float haze = 0.0f;
   float haze_height = 4.0f;

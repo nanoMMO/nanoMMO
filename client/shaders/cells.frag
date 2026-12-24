@@ -58,21 +58,18 @@ void main() {
   // As dark as the night round it.
   vec3 shown = tone * shift *
                clamp(dot(ambient + sunlight, vec3(0.5)), 0.35, 1.0);
-  float mark = StyledGrassMark();
+  float mark = kGrassMark;
   if (kind == kCut || kind == kBare) {
     vec3 own = color.rgb;
     float lit = 0.72 + 0.28 * smoothstep(-0.05, 0.05, dot(facing, sun));
-    shown = own * (ambient + sunlight * max(dot(facing, normalize(sun)), 0.0));
-    if (style != kOwn) {
-      vec3 light = own * styleLight;
-      vec3 shade = own * styleShade;
-      if (Printed()) {
-        PrintInks(own, stylePrint.x, light, shade);
-        light = kind == kBare ? styleInks[kPaper] : light;
-      }
-      shown = facing.y > 0.5 || dot(facing, styleFrom) > 0.0 ? light : shade;
-      shown = kind == kBare && facing.y <= 0.5 ? shown * lit : shown;
+    vec3 light = own * styleLight;
+    vec3 shade = own * styleShade;
+    if (Printed()) {
+      PrintInks(own, stylePrint.x, light, shade);
+      light = kind == kBare ? styleInks[kPaper] : light;
     }
+    shown = facing.y > 0.5 || dot(facing, styleFrom) > 0.0 ? light : shade;
+    shown = kind == kBare && facing.y <= 0.5 ? shown * lit : shown;
   }
   // An ink line round the larger faces, in the pixels where they have room.
   float ink = min(min(high.x, low.x), min(high.y, low.y));
@@ -81,6 +78,6 @@ void main() {
   shown = mix(shown, hairline, kind == kFrame ? 1.0 : drawn);
   shown = kind == kLit ? hairline * color.rgb : shown;
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  fog = StyledFog(fog, world.y, depth);
+  fog = FlatFog(fog, world.y, depth);
   pixel = vec4(mix(shown, fogColor, fog), mark);
 }

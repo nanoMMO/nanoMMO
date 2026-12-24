@@ -11,6 +11,7 @@
 #include <raymath.h>
 
 #include "client/figures/billows.h"
+#include "client/figures/held_poses.h"
 #include "client/scenery/ground.h"
 
 namespace nanommo {
@@ -113,10 +114,6 @@ float Frozen(float age) {
   return age - (1.0f - kCreep) * kFreeze;
 }
 
-float Posed(float seconds, float poses) {
-  return poses > 0.0f ? std::floor(seconds * poses + 1e-3f) / poses : seconds;
-}
-
 void DrawFireball(const Moment& m, Canvas& canvas) {
   // A few large lobes are the body, the next ones fill the gaps between them,
   // the small ones break out of the rim and the low ones roll over the ground.
@@ -133,7 +130,7 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
              .middle = {0xFF, 0xF4, 0xD6, 0xFF}});
   }
   // The pose holds what a lobe looks like, and its place moves on.
-  const float posed = Posed(t, canvas.poses);
+  const float posed = std::floor(t * kPosesASecond + 1e-3f) / kPosesASecond;
   const Vector3 chest = Vector3Add(m.feet, {0.0f, 0.9f, 0.0f});
   const Vector3 core = Vector3Add(middle, {0.0f, 0.4f * reach, 0.0f});
   // The mass lifts off the ground within half a second, which clears the view

@@ -126,12 +126,12 @@ void DrawPlace(ImDrawList* draw, const Terrain& terrain, const Camera3D& camera,
 
 }  // namespace
 
-void NerdWindow::Toggle(const GraphicsSettings& graphics) {
+void NerdWindow::Toggle(const Drawing& drawing) {
   open_ = !open_;
   if (open_) {
     look_ = WireLook::kOver;
     parts_ = {};
-    graphics_ = graphics;
+    drawing_ = drawing;
     server_places_ = false;
   }
 }
@@ -196,17 +196,12 @@ bool NerdWindow::Add(const NerdFrame& frame, double now) {
   return true;
 }
 
-GraphicsSettings NerdWindow::Applied(const GraphicsSettings& graphics) const {
+Drawing NerdWindow::Applied(const Drawing& drawing) const {
   if (!open_) {
-    return graphics;
+    return drawing;
   }
-  GraphicsSettings applied = graphics;
-  applied.bloom = graphics_.bloom;
-  applied.antialias = graphics_.antialias;
-  applied.shadows = graphics_.shadows;
-  applied.light_shafts = graphics_.light_shafts;
-  applied.soft_light = graphics_.soft_light;
-  applied.reflections = graphics_.reflections;
+  Drawing applied = drawing_;
+  applied.grass = drawing.grass;
   return applied;
 }
 
@@ -305,15 +300,15 @@ void NerdWindow::Build() {
   ImGui::SeparatorText(Tr("With"));
   ImGui::Checkbox(TrLabel("Fog"), &parts_.fog);
   ImGui::SameLine(second);
-  ImGui::Checkbox(TrLabel("Shadows"), &graphics_.shadows);
+  ImGui::Checkbox(TrLabel("Shadows"), &drawing_.shadows);
   ImGui::SameLine(third);
-  ImGui::Checkbox(TrLabel("Reflections"), &graphics_.reflections);
-  ImGui::Checkbox(TrLabel("Soft light"), &graphics_.soft_light);
+  ImGui::Checkbox(TrLabel("Reflections"), &drawing_.reflections);
+  ImGui::Checkbox(TrLabel("Soft light"), &drawing_.soft_light);
   ImGui::SameLine(second);
-  ImGui::Checkbox(TrLabel("Bloom"), &graphics_.bloom);
+  ImGui::Checkbox(TrLabel("Bloom"), &drawing_.bloom);
   ImGui::SameLine(third);
-  ImGui::Checkbox(TrLabel("Light shafts"), &graphics_.light_shafts);
-  ImGui::Checkbox(TrLabel("Anti-aliasing"), &graphics_.antialias);
+  ImGui::Checkbox(TrLabel("Light shafts"), &drawing_.light_shafts);
+  ImGui::Checkbox(TrLabel("Anti-aliasing"), &drawing_.antialias);
   // No fading, to keep the numbers readable while playing.
   EndPanel(false);
 }

@@ -211,26 +211,6 @@ msgstr "ws:// transmite parola ca text simplu."
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
 
-#: client/render/style.cc
-msgid "Original"
-msgstr "Original"
-
-#: client/render/style.cc
-msgid "Flat color"
-msgstr "Culori plate"
-
-#: client/render/style.cc
-msgid "Flat color with lines"
-msgstr "Culori plate cu contur"
-
-#: client/render/style.cc
-msgid "Painted"
-msgstr "Pictat"
-
-#: client/render/style.cc
-msgid "Woodblock print"
-msgstr "Xilogravură"
-
 # To check: galbeni, the old gold coins; or "$0 aur"?
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 gold"
@@ -344,7 +324,7 @@ msgstr "Război între bresle"
 msgid "Level $0, of $1"
 msgstr "Nivelul $0, din breasla $1"
 
-#: client/ui/character_screen.cc client/ui/settings_page.cc
+#: client/ui/character_screen.cc
 msgid "Health"
 msgstr "Viața"
 
@@ -1585,34 +1565,6 @@ msgstr "Un obiect ținut apăsat"
 msgid "Its menu, with Split for half a stack"
 msgstr "Meniul lui, cu Împărțire pentru jumătate din stivă"
 
-#: client/ui/menu.h
-msgid "Off"
-msgstr "Oprită"
-
-#: client/ui/menu.h
-msgid "Low"
-msgstr "Scăzută"
-
-#: client/ui/menu.h
-msgid "Medium"
-msgstr "Medie"
-
-#: client/ui/menu.h
-msgid "High"
-msgstr "Ridicată"
-
-#: client/ui/menu.h
-msgid "Smooth"
-msgstr "Fluidă"
-
-#: client/ui/menu.h
-msgid "On twos"
-msgstr "12 poziții pe secundă"
-
-#: client/ui/menu.h
-msgid "On threes"
-msgstr "8 poziții pe secundă"
-
 #: client/ui/merchant_window.cc
 msgid "Take your time, and tell me what you like."
 msgstr "Fără grabă, marfa e la vedere."
@@ -1781,7 +1733,7 @@ msgstr "Cer"
 msgid "Land"
 msgstr "Pământ"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Grass"
 msgstr "Iarbă"
 
@@ -1801,7 +1753,7 @@ msgstr "Pelerine"
 msgid "Effects"
 msgstr "Efecte"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Weather"
 msgstr "Vremea"
 
@@ -1813,28 +1765,28 @@ msgstr "Cu"
 msgid "Fog"
 msgstr "Ceață"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Shadows"
 msgstr "Umbre"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Reflections"
 msgstr "Reflexii"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Soft light"
 msgstr "Lumină blândă"
 
 # To check: bloom is the glow round what's bright; or keep "Bloom"?
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Bloom"
 msgstr "Strălucire"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Light shafts"
 msgstr "Raze de lumină"
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Anti-aliasing"
 msgstr "Margini netede"
 
@@ -1973,26 +1925,34 @@ msgstr "Limbă"
 msgid "Size"
 msgstr "Mărime"
 
+#: client/ui/settings_page.cc
+msgid "Off"
+msgstr "Oprită"
+
+#: client/ui/settings_page.cc
+msgid "North up"
+msgstr "Cu nordul sus"
+
+#: client/ui/settings_page.cc
+msgid "Turns with the camera"
+msgstr "Se rotește odată cu camera"
+
 # To check: "harta mică" for the minimap, or "minimapa", as players say?
 #: client/ui/settings_page.cc
-msgid "Show the minimap"
-msgstr "Afișare hartă mică"
+msgid "Minimap"
+msgstr "Hartă mică"
 
 #: client/ui/settings_page.cc
-msgid "Turn the minimap with the camera"
-msgstr "Harta mică se rotește odată cu camera"
+msgid "Events window"
+msgstr "Fereastră pentru evenimente"
 
 #: client/ui/settings_page.cc
-msgid "Show events in a separate window"
-msgstr "Evenimentele într-o fereastră separată"
+msgid "Speech bubbles"
+msgstr "Replici deasupra capetelor"
 
 #: client/ui/settings_page.cc
-msgid "Show speech bubbles over heads"
-msgstr "Afișare baloane de dialog deasupra capului"
-
-#: client/ui/settings_page.cc
-msgid "Show when chat lines were said"
-msgstr "Afișare oră la rândurile din chat"
+msgid "Times in the chat"
+msgstr "Ora în chat"
 
 #: client/ui/settings_page.cc
 msgid "Put the hotbar back in order"
@@ -2023,32 +1983,24 @@ msgid "You"
 msgstr "Propriul personaj"
 
 #: client/ui/settings_page.cc
-msgid "With a name goes"
-msgstr "Lângă nume apare"
+msgid "Low"
+msgstr "Scăzută"
 
 #: client/ui/settings_page.cc
-msgid "Levels"
-msgstr "Nivelul"
+msgid "Medium"
+msgstr "Medie"
 
 #: client/ui/settings_page.cc
-msgid "Guilds"
-msgstr "Breasla"
+msgid "High"
+msgstr "Ridicată"
 
 #: client/ui/settings_page.cc
-msgid "Art style"
-msgstr "Stil grafic"
+msgid "Quality"
+msgstr "Calitate"
 
 #: client/ui/settings_page.cc
-msgid "Animation"
-msgstr "Animație"
-
-#: client/ui/settings_page.cc
-msgid "Heavy blows"
-msgstr "Lovituri grele"
-
-#: client/ui/settings_page.cc
-msgid "Day and night"
-msgstr "Zi și noapte"
+msgid "Screen shake"
+msgstr "Tremurul imaginii"
 
 #: client/ui/settings_page.cc
 msgid "Interface"
@@ -5487,6 +5439,64 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Original"
+#~ msgstr "Original"
+
+#~ msgid "Flat color"
+#~ msgstr "Culori plate"
+
+#~ msgid "Flat color with lines"
+#~ msgstr "Culori plate cu contur"
+
+#~ msgid "Painted"
+#~ msgstr "Pictat"
+
+#~ msgid "Woodblock print"
+#~ msgstr "Xilogravură"
+
+#~ msgid "Smooth"
+#~ msgstr "Fluidă"
+
+#~ msgid "On twos"
+#~ msgstr "12 poziții pe secundă"
+
+#~ msgid "On threes"
+#~ msgstr "8 poziții pe secundă"
+
+# To check: "harta mică" for the minimap, or "minimapa", as players say?
+#~ msgid "Show the minimap"
+#~ msgstr "Afișare hartă mică"
+
+#~ msgid "Turn the minimap with the camera"
+#~ msgstr "Harta mică se rotește odată cu camera"
+
+#~ msgid "Show events in a separate window"
+#~ msgstr "Evenimentele într-o fereastră separată"
+
+#~ msgid "Show when chat lines were said"
+#~ msgstr "Afișare oră la rândurile din chat"
+
+#~ msgid "With a name goes"
+#~ msgstr "Lângă nume apare"
+
+#~ msgid "Levels"
+#~ msgstr "Nivelul"
+
+#~ msgid "Guilds"
+#~ msgstr "Breasla"
+
+#~ msgid "Art style"
+#~ msgstr "Stil grafic"
+
+#~ msgid "Animation"
+#~ msgstr "Animație"
+
+#~ msgid "Heavy blows"
+#~ msgstr "Lovituri grele"
+
+#~ msgid "Day and night"
+#~ msgstr "Zi și noapte"
 
 #~ msgid "$0 more"
 #~ msgid_plural "$0 more"

@@ -146,7 +146,7 @@ void App::Frame() {
       photo_ = !photo_;
     }
     if (!Writing() && IsKeyPressed(KEY_N)) {
-      nerd_.Toggle(settings_.graphics);
+      nerd_.Toggle(DrawingOf(settings_.graphics.quality));
     }
     glass_.Update(window_.step(), nerd_.look(), {now_.here.x, now_.here.z},
                   renderer_.wires());
@@ -210,31 +210,29 @@ void App::MoveLogin() {
                        static_cast<float>(GetScreenWidth()),
                        static_cast<float>(GetScreenHeight()));
   login_screen_.set_scene(login_scene_->spots(), login_shown_);
-  sounds_.HearLogin(renderer_, *terrain_, land_, login_scene_->here(),
-                    settings_.graphics);
+  sounds_.HearLogin(renderer_, *terrain_, land_, login_scene_->here());
 }
 
 void App::Draw() {
   const double began = GetTime();
   ResetTally();
   if (now_.in_world || login_scene_) {
-    const GraphicsSettings graphics = nerd_.Applied(settings_.graphics);
-    renderer_.set_shadows(graphics.shadows);
-    renderer_.set_soft_light(graphics.soft_light);
-    renderer_.set_reflections(graphics.reflections);
-    renderer_.set_grass(graphics.grass);
-    renderer_.set_poses(graphics.poses);
-    renderer_.set_style(graphics.style);
+    const GraphicsSettings& graphics = settings_.graphics;
+    const Drawing drawing = nerd_.Applied(DrawingOf(graphics.quality));
+    renderer_.set_shadows(drawing.shadows);
+    renderer_.set_soft_light(drawing.soft_light);
+    renderer_.set_reflections(drawing.reflections);
+    renderer_.set_grass(drawing.grass);
     renderer_.set_heavy_blows(graphics.heavy_blows);
     renderer_.set_clear(now_.in_world ? loading_.clear() : 1.0f);
-    post_.Begin(graphics);
+    post_.Begin(drawing);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());
     post_.set_aloft(renderer_.Aloft());
     post_.set_wires(renderer_.wires());
-    post_.set_jolt(renderer_.jolt() * settings_.graphics.heavy_blows);
+    post_.set_jolt(renderer_.jolt() * graphics.heavy_blows);
     const std::optional<Fx::Impact> flash = renderer_.flash();
     post_.set_flash(flash ? flash->light : WHITE, flash ? flash->dark : BLACK,
-                    flash ? settings_.graphics.heavy_blows : 0.0f);
+                    flash ? graphics.heavy_blows : 0.0f);
     renderer_.set_heat(post_.heat());
     renderer_.Draw();
     post_.End();

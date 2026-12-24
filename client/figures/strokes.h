@@ -95,9 +95,9 @@ class Strokes {
   }
 
   /// Inside BeginMode3D, after what's solid. `tall` is the frame's height in
-  /// pixels. With `lined`, the ink clears the frame's alpha, the mask of the
-  /// outlines, which are for what is behind it.
-  void Draw(const Atmosphere& atmosphere, float tall, bool lined = false);
+  /// pixels. The ink clears the frame's alpha, the mask of the outlines, which
+  /// are for what is behind it.
+  void Draw(const Atmosphere& atmosphere, float tall);
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
 

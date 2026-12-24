@@ -32,13 +32,7 @@ void HeldPoses::Hit(uint32_t monster, uint32_t player) {
 }
 
 void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
-  if (rate_ <= 0.0f) {
-    held_.clear();
-    monsters_hit_.clear();
-    players_hit_.clear();
-    return;
-  }
-  const float step = 1.0f / rate_;
+  constexpr float kStep = 1.0f / kPosesASecond;
   for (auto& [who, held] : held_) {
     held.seen = false;
   }
@@ -63,9 +57,9 @@ void HeldPoses::Apply(std::vector<Figure>& figures, float seconds) {
       continue;
     }
     if (fresh) {
-      held.left = step * Offset(figure.id);
+      held.left = kStep * Offset(figure.id);
     } else {
-      held.left = hit || moved ? step : std::max(held.left + step, 0.0f);
+      held.left = hit || moved ? kStep : std::max(held.left + kStep, 0.0f);
     }
     held.pose = PoseOf(figure);
     held.casts = figure.casts;

@@ -31,9 +31,6 @@ class Splashes {
 
   Splashes(const Liquid& liquid, bool lava, Shader shader);
 
-  /// Pictures a second, or 0 for one on each frame.
-  void set_rate(float rate) { rate_ = rate; }
-
   /// Splashes where a figure starts to swim, dives, comes up or kicks. Divers
   /// leave bubbles, wet figures drip and burning ones throw embers.
   void Follow(const std::vector<Figure>& figures);
@@ -98,7 +95,6 @@ class Splashes {
   bool lava_;
   Color pale_;
   Color tint_;
-  float rate_ = 0.0f;
   float clock_ = 0.0f;
   float followed_ = 0.0f;
   /// Seconds since the last picture.

@@ -30,5 +30,5 @@ void main() {
   }
 #endif
   color = vec4(Wired(blade, ink, which, Behind(where), fogged),
-               StyledGrassMark());
+               kGrassMark);
 }

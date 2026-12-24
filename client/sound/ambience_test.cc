@@ -48,48 +48,41 @@ float Loudness(std::span<const float> samples) {
 TEST(Ambience, HearsEachLandsOwnWeather) {
   using nanommo::protocol::WEATHER_FIRE;
   using nanommo::protocol::WEATHER_RAIN;
-  const nanommo::Hearing rain = nanommo::HearingOf(
-      kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f), false, true);
+  const nanommo::Hearing rain =
+      nanommo::HearingOf(kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f), false);
   EXPECT_FLOAT_EQ(rain.rain, 0.8f);
   EXPECT_FLOAT_EQ(rain.water, 0.0f);
   EXPECT_FLOAT_EQ(rain.fire, 0.0f);
   EXPECT_FLOAT_EQ(
-      nanommo::HearingOf(kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f), true, true)
+      nanommo::HearingOf(kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f), true)
           .water,
       0.8f);
 
-  const nanommo::Hearing fire = nanommo::HearingOf(
-      kAshlandsLand, At(0.5f, WEATHER_FIRE, 0.6f), false, true);
+  const nanommo::Hearing fire =
+      nanommo::HearingOf(kAshlandsLand, At(0.5f, WEATHER_FIRE, 0.6f), false);
   EXPECT_FLOAT_EQ(fire.fire, 0.6f);
   EXPECT_FLOAT_EQ(fire.rain, 0.0f);
   EXPECT_GT(fire.lava, 0.0f);
 
   EXPECT_GT(
-      nanommo::HearingOf(kCryptLand, At(0.5f, WEATHER_RAIN, 1.0f), false, true)
-          .drips,
+      nanommo::HearingOf(kCryptLand, At(0.5f, WEATHER_RAIN, 1.0f), false).drips,
       0.0f);
-
-  EXPECT_FLOAT_EQ(nanommo::HearingOf(kMeadowsLand, At(0.5f, WEATHER_RAIN, 0.8f),
-                                     false, false)
-                      .rain,
-                  0.0f);
 }
 
 TEST(Ambience, HasBirdsByDayAndCricketsAndOwlsByNight) {
   using nanommo::protocol::WEATHER_CLEAR;
-  const nanommo::Hearing day = nanommo::HearingOf(
-      kMeadowsLand, At(0.35f, WEATHER_CLEAR, 0.0f), false, true);
-  const nanommo::Hearing night = nanommo::HearingOf(
-      kMeadowsLand, At(0.0f, WEATHER_CLEAR, 0.0f), false, true);
+  const nanommo::Hearing day =
+      nanommo::HearingOf(kMeadowsLand, At(0.35f, WEATHER_CLEAR, 0.0f), false);
+  const nanommo::Hearing night =
+      nanommo::HearingOf(kMeadowsLand, At(0.0f, WEATHER_CLEAR, 0.0f), false);
   EXPECT_GT(day.birds, 0.5f);
   EXPECT_FLOAT_EQ(day.crickets, 0.0f);
   EXPECT_FLOAT_EQ(night.birds, 0.0f);
   EXPECT_GT(night.crickets, 0.5f);
   EXPECT_GT(night.owls, 0.5f);
   EXPECT_FLOAT_EQ(
-      nanommo::HearingOf(kMeadowsLand,
-                         At(0.0f, nanommo::protocol::WEATHER_STORM, 1.0f),
-                         false, true)
+      nanommo::HearingOf(
+          kMeadowsLand, At(0.0f, nanommo::protocol::WEATHER_STORM, 1.0f), false)
           .crickets,
       0.0f);
 }

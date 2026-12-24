@@ -19,8 +19,8 @@ void main() {
   if (under < 0.0) {
     discard;
   }
-  vec3 water = StyledWater(deep.rgb * (ambient + 0.6 * sunlight), 1.0,
-                           vec3(world.x, 0.0, world.z));
+  vec3 water = FlatWater(deep.rgb * (ambient + 0.6 * sunlight),
+                         vec3(world.x, 0.0, world.z));
   float shown = exp(-under / kClear);
   pixel = vec4(water * mix(1.1, 0.42, shown), 1.0);
 }

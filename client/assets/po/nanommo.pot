@@ -204,26 +204,6 @@ msgstr ""
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr ""
 
-#: client/render/style.cc
-msgid "Original"
-msgstr ""
-
-#: client/render/style.cc
-msgid "Flat color"
-msgstr ""
-
-#: client/render/style.cc
-msgid "Flat color with lines"
-msgstr ""
-
-#: client/render/style.cc
-msgid "Painted"
-msgstr ""
-
-#: client/render/style.cc
-msgid "Woodblock print"
-msgstr ""
-
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 gold"
 msgid_plural "$0 gold"
@@ -332,7 +312,7 @@ msgstr ""
 msgid "Level $0, of $1"
 msgstr ""
 
-#: client/ui/character_screen.cc client/ui/settings_page.cc
+#: client/ui/character_screen.cc
 msgid "Health"
 msgstr ""
 
@@ -1567,34 +1547,6 @@ msgstr ""
 msgid "Its menu, with Split for half a stack"
 msgstr ""
 
-#: client/ui/menu.h
-msgid "Off"
-msgstr ""
-
-#: client/ui/menu.h
-msgid "Low"
-msgstr ""
-
-#: client/ui/menu.h
-msgid "Medium"
-msgstr ""
-
-#: client/ui/menu.h
-msgid "High"
-msgstr ""
-
-#: client/ui/menu.h
-msgid "Smooth"
-msgstr ""
-
-#: client/ui/menu.h
-msgid "On twos"
-msgstr ""
-
-#: client/ui/menu.h
-msgid "On threes"
-msgstr ""
-
 #: client/ui/merchant_window.cc
 msgid "Take your time, and tell me what you like."
 msgstr ""
@@ -1763,7 +1715,7 @@ msgstr ""
 msgid "Land"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Grass"
 msgstr ""
 
@@ -1783,7 +1735,7 @@ msgstr ""
 msgid "Effects"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Weather"
 msgstr ""
 
@@ -1795,27 +1747,27 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Shadows"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Reflections"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Soft light"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Bloom"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Light shafts"
 msgstr ""
 
-#: client/ui/nerd_window.cc client/ui/settings_page.cc
+#: client/ui/nerd_window.cc
 msgid "Anti-aliasing"
 msgstr ""
 
@@ -1949,23 +1901,31 @@ msgid "Size"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Show the minimap"
+msgid "Off"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Turn the minimap with the camera"
+msgid "North up"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Show events in a separate window"
+msgid "Turns with the camera"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Show speech bubbles over heads"
+msgid "Minimap"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Show when chat lines were said"
+msgid "Events window"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Speech bubbles"
+msgstr ""
+
+#: client/ui/settings_page.cc
+msgid "Times in the chat"
 msgstr ""
 
 #: client/ui/settings_page.cc
@@ -1997,31 +1957,23 @@ msgid "You"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "With a name goes"
+msgid "Low"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Levels"
+msgid "Medium"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Guilds"
+msgid "High"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Art style"
+msgid "Quality"
 msgstr ""
 
 #: client/ui/settings_page.cc
-msgid "Animation"
-msgstr ""
-
-#: client/ui/settings_page.cc
-msgid "Heavy blows"
-msgstr ""
-
-#: client/ui/settings_page.cc
-msgid "Day and night"
+msgid "Screen shake"
 msgstr ""
 
 #: client/ui/settings_page.cc

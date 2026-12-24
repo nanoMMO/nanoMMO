@@ -57,7 +57,7 @@ The Grass setting has Off, Low, Medium and High.
 ## Corruption
 
 Corrupted monsters and corrupted ground are covered in cells, which are square, near black and set on a
-strict grid. The cells are drawn alike in all of the art styles. A face has one of three dark values, for
+strict grid. The print leaves the cells as they are. A face has one of three dark values, for
 the top, the side toward the sun and the side away from it, and the larger faces have an ink line
 round them. Some of the cells that stand out have a hairline of one cold color along an edge.
 
@@ -168,7 +168,7 @@ ground's square, which adds no draw call and no work per frame on the CPU.
   bits and the height in 8, as a number below 0, which tells the two apart.
 - `world.frag` compares that height with noise. Where the height is less, the pixel takes the ground's
   color and is lit by the ground's normal, which puts moss, sand, ash or snow on the foot of a trunk by
-  the land it stands in. The styles draw such a pixel as they draw the ground (`kClimbed`).
+  the land it stands in. Such a pixel is drawn as the ground is (`kClimbed`).
 - The ground climbs at most 70 cm of a trunk of the usual girth and 1.7 m of a giant's, and mostly
   about a third of that. It keeps lower on roots, where the bark shows along the back, and on a rock
   it is a hem of at most 14% of the rock's size.

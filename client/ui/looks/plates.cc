@@ -219,7 +219,6 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
   ImFont* font = GetFonts().bold;
   const float size = std::round(Ui(18.0f));
   const float small = std::round(Ui(15.0f));
-  const NameplateSettings& with = noticed.settings;
   const Vector3 forward =
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const auto you = std::ranges::find_if(figures, &Figure::you);
@@ -242,7 +241,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     Plate plate{.kind = KindOf(figure, noticed), .figure = &figure};
     plate.target = Picked(figure, noticed.target, noticed.target_player);
     const bool pointed = noticed.pointed && *noticed.pointed == Who(figure);
-    if (figure.you && !with.yours && !pointed) {
+    if (figure.you && !noticed.settings.yours && !pointed) {
       continue;
     }
     plate.asked = !plate.target && ShowsName(figure, noticed);
@@ -269,7 +268,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     plate.extent = noticed.emblems != nullptr && !figure.monster && !figure.npc
                        ? ImVec2{Ui(36.0f), Ui(48.0f)}
                        : Extent(font, size, figure.name);
-    if (figure.monster && with.levels) {
+    if (figure.monster) {
       plate.extent.x += Extent(font, size, absl::StrCat(figure.level, "  ")).x;
     }
     plates.push_back(plate);
@@ -310,7 +309,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
               {at.x + Ui(30.0f), at.y}, cast->second.Filled(), 712, kOchre);
         at.y -= Ui(10.0f);
       }
-      if (with.health && (hurt || plate.named)) {
+      if (hurt || plate.named) {
         Meter(draw, {at.x - Ui(30.0f), at.y - Ui(9.0f)},
               {at.x + Ui(30.0f), at.y},
               figure.max_health > 0 ? static_cast<float>(figure.health) /
@@ -325,7 +324,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     float top = at.y;
     if (plate.named) {
       const std::string level =
-          figure.monster && with.levels ? absl::StrCat(figure.level, "  ") : "";
+          figure.monster ? absl::StrCat(figure.level, "  ") : "";
       const std::optional<Color> faction = FactionMark(figure);
       const float marked = faction ? size * 0.8f : 0.0f;
       const float wide = plate.extent.x + marked;
@@ -339,7 +338,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                Faded(ink, plate.shown), block, Ui(2.6f),
                absl::StrCat(level, figure.name));
       top = min.y;
-      if (plate.asked && with.guilds && !figure.guild.empty()) {
+      if (plate.asked && !figure.guild.empty()) {
         const ImVec2 guild = Extent(font, small, figure.guild);
         top -= guild.y - Ui(2.0f);
         WriteCut(draw, font, small, {at.x - guild.x / 2.0f, top},

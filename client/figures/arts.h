@@ -43,8 +43,6 @@ struct Canvas {
   float daylight = 1.0f;
   /// The land's colors, for ground that breaks.
   std::optional<Look> look;
-  /// Held poses per second, 0 for a new one on each frame.
-  float poses = 0.0f;
 };
 
 /// One art of a cast at one moment.

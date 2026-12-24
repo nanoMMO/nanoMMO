@@ -63,6 +63,11 @@ float FlatPatch(vec2 at) {
          0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
 }
 
+// `own` is the surface's color unlit, as it is among its neighbors, `lamps`
+// is the light on it that isn't the sun's or the sky's, `aglow` is what it
+// shines with, `facing` is what it is lit by, `sunny` is what the shadows
+// leave of the sun there, and `sheen` is 1 on hair and under 0 on paper, by the
+// light it lets through.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                  vec3 facing, float sunny, float sheen, float kind) {
   vec3 sun = normalize(styleFrom);
@@ -115,11 +120,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   }
 #endif
   float away = distance(at, styleEye);
-  // A figure on a painted land keeps more of its own colors than the land
-  // does, with half of the sun's tint.
-  vec3 sunned = mix(styleLight, vec3(dot(styleLight, vec3(0.3, 0.59, 0.11))),
-                    0.5 * stylePaint);
-  vec3 light = own * sunned;
+  vec3 light = own * styleLight;
   vec3 shade = own * styleShade;
   if (Printed()) {
     // Strokes cut across the edge of the shade, which stay where they are on
@@ -176,8 +177,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     float against = max(dot(-view, sun), 0.0);
     float side = smoothstep(
         0.0, 0.3, dot(facing, normalize(sun + vec3(0.0, 0.5, 0.0))));
-    float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side *
-                (Painted() ? 0.0 : 1.0);
+    float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
     vec3 bright = light * 1.3 + 0.1 * styleLight;
     shown = mix(shown, bright, rim * open);
     // A band of light round the hair, with a ragged edge.
@@ -200,7 +200,10 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
   return shown + own * FlatGlow(lamps) + aglow;
 }
 
-// The far land in flat layers, each lighter and bluer than the one before it.
+// How much of the fog's color a place takes, from 0 to 1. `high` is how far
+// over the sea the place is and `away` how far from the camera, in meters.
+// The far land lies in flat layers, each lighter and bluer than the one before
+// it.
 // A print has fewer of them, with mist lying at the foot of what's far.
 float FlatFog(float fog, float high, float away) {
   float layers = Printed() ? 4.0 : 6.0;
@@ -250,12 +253,6 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   // One in seven stands a little darker at its foot.
   own *= 1.0 - 0.07 * (1.0 - smoothstep(0.12, 0.14, dice)) *
                    (1.0 - smoothstep(0.3, 0.5, mass.a));
-  if (Painted()) {
-    // Yellower in some places and bluer in others, as a painted field is.
-    own *= mix(vec3(0.8, 0.94, 0.98), vec3(0.98, 0.97, 0.8),
-               FlatNoise(where * 0.09 + 5.0)) *
-           (0.94 + 0.12 * FlatNoise(where * 0.7));
-  }
   vec3 light = own * styleLight;
   vec3 shade = own * styleShade;
   if (Printed()) {
@@ -264,8 +261,8 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   return mix(shade, light, tone) + own * FlatGlow(lamps);
 }
 
-// In flat steps, which turns the light on it into shapes, with glints that
-// each hold for a moment.
+// `water` is its color lit. Flat steps turn the light on it into shapes, with
+// glints that each hold for a moment.
 vec3 FlatWater(vec3 water, vec3 at) {
   float full = max(StyleLuma(styleFull), 1e-3);
   if (Printed()) {
@@ -382,6 +379,7 @@ vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
   return nearest;
 }
 
+// `clear` is the share of the sky that a ceiling of cloud leaves open.
 // The sky in three clear steps, with two banks of cumulus along the horizon,
 // each white where the sun is on it and in one tone of shade elsewhere.
 vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
@@ -395,14 +393,6 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   if (Printed()) {
     color = PrintSky(sky, own, look, clear);
   }
-  if (Painted()) {
-    // A deep blue overhead that pales to the horizon, laid on unevenly.
-    float laid = StyleNoise(look * 3.0) - 0.5;
-    vec3 deep = zenith * vec3(0.62, 0.86, 1.18);
-    color = sky + (mix(horizon * vec3(0.96, 1.02, 1.08), deep,
-                       smoothstep(0.02, 0.5, max(look.y, 0.0) + 0.06 * laid)) -
-                   own) * clear;
-  }
   float level = max(length(look.xz), 0.05);
   float high = look.y / level;
   if (high < -0.03 || high > 0.7 || clear <= 0.0) {
@@ -411,12 +401,6 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, float clear) {
   float turn = styleClock * 0.003;
   vec2 at = vec2(atan(look.z, look.x) + turn, high);
   float pixel = 0.75 * max(fwidth(at.y), 1e-4);
-  if (Painted()) {
-    // Soft at the edge and uneven along it, as a cloud is painted.
-    pixel = 0.016;
-    at += 0.03 * (vec2(StyleNoise(look * 9.0), StyleNoise(look * 9.0 + 13.0)) -
-                  0.5);
-  }
   float sun_turn = atan(styleSun.z, styleSun.x) + turn;
   // The way to the sun across the sky, by which a cloud's lit side is found
   // as what its own shape, moved from the sun, leaves bare.

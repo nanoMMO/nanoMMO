@@ -1,13 +1,10 @@
 #include "client/ui/settings.h"
 
 #include <fstream>
-#include <iterator>
 #include <string>
 
 #include <raylib.h>
 #include "gtest/gtest.h"
-
-#include "client/render/style.h"
 
 namespace {
 std::string TestPath(const std::string& name) {
@@ -20,13 +17,7 @@ TEST(Settings, KeepsThemBetweenRuns) {
   const std::string path = TestPath("kept.txtpb");
   const nanommo::Settings settings = {
       .sound = {.master = 0.5f, .music = 0.25f, .muted = true},
-      .graphics = {.bloom = false,
-                   .antialias = false,
-                   .day_night = false,
-                   .weather = false,
-                   .reflections = false,
-                   .grass = nanommo::GrassDetail::kLow,
-                   .poses = nanommo::Poses::kOnTwos},
+      .graphics = {.quality = nanommo::Quality::kLow, .heavy_blows = 0.5f},
       .ui = {.scale = 1.25f,
              .minimap_turns = true,
              .chat_width = 420.0f,
@@ -76,39 +67,23 @@ TEST(Settings, TakesTheDefaultsForWhatTheFileLeavesOut) {
   EXPECT_FALSE(nanommo::LoadSettings(path).ok());
 }
 
-TEST(Settings, KeepsTheGrassOff) {
-  const std::string path = TestPath("grass.txtpb");
-  nanommo::Settings settings;
-  settings.graphics.grass = nanommo::GrassDetail::kOff;
-  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
-  EXPECT_EQ(nanommo::LoadSettings(path)->graphics.grass,
-            nanommo::GrassDetail::kOff);
-}
-
-TEST(Settings, KeepsTheWorldsLookByItsKey) {
-  const std::string path = TestPath("style.txtpb");
-  nanommo::Settings settings;
-  settings.graphics.style = nanommo::StyleOf("inked");
-  ASSERT_GT(settings.graphics.style, 0);
-  ASSERT_TRUE(nanommo::SaveSettings(path, settings).ok());
-
-  EXPECT_EQ(nanommo::LoadSettings(path)->graphics.style,
-            settings.graphics.style);
-  std::ifstream file(path);
-  const std::string text((std::istreambuf_iterator<char>(file)),
-                         std::istreambuf_iterator<char>());
-  EXPECT_NE(text.find("style: \"inked\""), std::string::npos) << text;
-}
-
-TEST(Settings, TakesTheGamesOwnLookForAKeyItDoesntKnow) {
-  const std::string path = TestPath("unknown_style.txtpb");
+TEST(Settings, SkipsTheSwitchesOfAnOlderFile) {
+  const std::string path = TestPath("switches.txtpb");
   MakeDirectory(GetDirectoryPath(path.c_str()));
-  std::ofstream(path) << "graphics { style: \"watercolor\" }";
+  std::ofstream(path) << "graphics { bloom: false antialias: true "
+                         "day_night: false weather: false shadows: false "
+                         "light_shafts: true soft_light: true heavy_blows: 0.5 "
+                         "reflections: true grass: GRASS_MEDIUM "
+                         "style: \"print\" poses: POSES_ON_TWOS } "
+                         "ui { nameplates { npcs: true health: false "
+                         "levels: true guilds: true } }";
 
   const absl::StatusOr<nanommo::Settings> loaded = nanommo::LoadSettings(path);
 
   ASSERT_TRUE(loaded.ok()) << loaded.status();
-  EXPECT_EQ(loaded->graphics.style, 0);
+  EXPECT_EQ(loaded->graphics.quality, nanommo::GraphicsSettings().quality);
+  EXPECT_EQ(loaded->graphics.heavy_blows, 0.5f);
+  EXPECT_TRUE(loaded->ui.nameplates.npcs);
 }
 
 TEST(Settings, SkipsALookThatAnOldFileKept) {

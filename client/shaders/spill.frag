@@ -142,7 +142,7 @@ void main() {
   vec3 water = mix(shallow.rgb, deep.rgb, 0.4) * light;
   vec3 color;
   float alpha;
-  if (style == kFlat && Printed()) {
+  if (Printed()) {
     // It writes depth, which hides the outlines behind it.
     if (body < 0.5) {
       discard;

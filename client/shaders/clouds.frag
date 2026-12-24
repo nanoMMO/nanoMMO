@@ -1,5 +1,5 @@
 #version 330
-// Lit face by face, as the rest of the world is low-poly too.
+// A ball with a light side and one in shade.
 
 in vec3 world;
 in vec3 corner;
@@ -22,9 +22,7 @@ void main() {
   vec3 across = cross(dFdx(world), dFdy(world));
   float size = length(across);
   vec3 normal = size > 1e-10 ? across / size : vec3(0.0, 1.0, 0.0);
-  float sunlit = max(dot(normal, normalize(sun)), 0.0);
-  vec3 color = clouds * (0.62 + 0.1 * normal.y + 0.42 * sunlit);
-  color = StyledCloud(color, clouds, puffed, normalize(sun));
+  vec3 color = FlatCloud(clouds, puffed, normalize(sun));
   float below = max(dot(normal, normalize(vec3(sun.x, -0.6, sun.z))), 0.0);
   color += under * (0.12 + 0.75 * below);
   float far = smoothstep(fadeNear, fadeFar, length(world.xz - eye.xz));

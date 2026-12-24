@@ -37,7 +37,7 @@ nav:
           - Buildings and streets: buildings.md
           - Grass, plants and islands: scenery.md
           - Sky and weather: sky.md
-          - Art styles: art-styles.md
+          - Art style: art-styles.md
           - Shaders: shaders.md
       - Where it runs:
           - In a browser: web.md

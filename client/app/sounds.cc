@@ -97,8 +97,7 @@ void Sounds::HearFigures(Renderer& renderer, const Terrain& terrain, int land,
 }
 
 void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
-                  Vector3 here, const Camera3D& eye, protocol::Sky sky,
-                  const GraphicsSettings& graphics) {
+                  Vector3 here, const Camera3D& eye, const protocol::Sky& sky) {
   if (!soundboard_) {
     return;
   }
@@ -114,10 +113,7 @@ void Sounds::Hear(Renderer& renderer, const Terrain& terrain, int land,
     by_water = by_water ||
                terrain.Height(here.x + dx, here.z + dz) < Terrain::kSeaLevel;
   }
-  if (!graphics.day_night) {
-    sky.set_day(0.5f);
-  }
-  hearing_ = HearingOf(land, sky, by_water, graphics.weather);
+  hearing_ = HearingOf(land, sky, by_water);
   hearing_.fire = std::max(
       hearing_.fire,
       Crackle(renderer.campfires(), here, renderer.weather().wetness()));
@@ -160,9 +156,8 @@ void Sounds::Hum(float level, float away) {
 }
 
 void Sounds::HearLogin(Renderer& renderer, const Terrain& terrain, int land,
-                       Vector3 here, const GraphicsSettings& graphics) {
-  Hear(renderer, terrain, land, here, renderer.camera(), renderer.shown_sky(),
-       graphics);
+                       Vector3 here) {
+  Hear(renderer, terrain, land, here, renderer.camera(), renderer.shown_sky());
   at_login_ = true;
 }
 

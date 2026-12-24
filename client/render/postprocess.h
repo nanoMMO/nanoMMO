@@ -46,9 +46,9 @@ class PostProcess {
 
   void Reshade();
 
-  void Begin(const GraphicsSettings& graphics);
+  void Begin(const Drawing& drawing);
   /// Size in pixels.
-  void Begin(const GraphicsSettings& graphics, int width, int height);
+  void Begin(const Drawing& drawing, int width, int height);
   void End();
 
   /// Projects the sun for the shafts. Also takes bloom and grade parameters.
@@ -101,7 +101,7 @@ class PostProcess {
   Shader combine_;
   Shader fxaa_;
   Shader shafts_shader_;
-  GraphicsSettings graphics_;
+  Drawing drawing_;
   RenderTexture2D frame_{};
   std::array<RenderTexture2D, kHalves> halves_{};
   RenderTexture2D shafts_{};
@@ -125,8 +125,6 @@ class PostProcess {
   Color flash_dark_ = BLACK;
   Wires wires_;
   Camera3D camera_{};
-  /// Whether frame_ has a depth texture, needed by Style::finishes().
-  bool sampled_ = false;
   float veil_ = 0.0f;
   float veil_until_ = 1.0f;
   RenderTexture2D picture_{};

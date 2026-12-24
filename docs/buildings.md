@@ -51,10 +51,10 @@ where the water runs. The heron's lantern is lit at night with the windows.
   (`client/scenery/spills.h`) draws as one mesh with `spill.frag`.
 - A sheet leaves the lip at `kSpillSpeed` in the curve of a falling stream, narrows on its way down and is torn into
   strands. A pool takes rings from where the sheets land, and is clear enough elsewhere to show its tiles and coins.
-- The print style draws the water in two tones of the ink that the sea takes at that hour, with long strokes of bare paper
+- In a land with inks the water is in two tones of the ink that the sea takes at that hour, with long strokes of bare paper
   that move down with the water and thin arcs that spread over the pools. Lamps and lit windows color the strokes at
-  night. The sheets are opaque there and write depth, while the other styles blend them over what is behind.
-- `Spills::Draw` lowers the frame's alpha by how much the water hides, which keeps the outlines of a style off it.
+  night. The sheets are opaque there and write depth, while a land without inks blends them over what is behind.
+- `Spills::Draw` lowers the frame's alpha by how much the water hides, which keeps the outlines off it.
 
 ### Clockwork figures
 
@@ -324,7 +324,7 @@ Leaves, and all wood close to the lens, are drawn in dots a pixel wide and witho
 from the place of the pixel on the screen, by a sequence that spreads them evenly at each share
 (`Parted` in `parting.glsl`). They keep still while the camera moves, and what's behind shows through as if
 through a veil. Where several leaves lie behind each other, the dots of the nearest one that is left win, which
-saves sorting them. An art style with drawn lines would put one round each dot, and the dots write the same mark
+saves sorting them. The lines of the print would go round each dot, and the dots write the same mark
 into the frame as a blade of grass does, which tells it to leave them out.
 
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](frame.md#crowds).

@@ -8,6 +8,8 @@
 
 #include <raymath.h>
 
+#include "client/figures/held_poses.h"
+
 namespace nanommo {
 
 namespace {
@@ -59,7 +61,7 @@ void Blaze::Update(const std::vector<Figure>& figures, const Camera3D& camera,
                    float seconds) {
   clock_ += seconds;
   held_ += seconds;
-  if (rate_ > 0.0f && held_ < 1.0f / rate_ && mesh_.triangles() > 0) {
+  if (held_ < 1.0f / kPosesASecond && mesh_.triangles() > 0) {
     return;
   }
   held_ = 0.0f;

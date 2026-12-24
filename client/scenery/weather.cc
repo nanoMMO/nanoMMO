@@ -250,8 +250,6 @@ struct RainLook {
 
 RainLook LookOf(RainStrokes strokes) {
   switch (strokes) {
-    case RainStrokes::kFine:
-      return {.length = 0.7f, .width = 0.03f, .alpha = 0.42f, .tail = 0.0f};
     case RainStrokes::kFlat:
       return {.length = 1.1f, .width = 0.034f, .alpha = 0.7f, .tail = 0.35f};
     case RainStrokes::kCarved:

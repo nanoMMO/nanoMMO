@@ -108,7 +108,7 @@ void Strokes::DrawAll(const VertexStream& stream) const {
   rlDisableShader();
 }
 
-void Strokes::Draw(const Atmosphere& atmosphere, float tall, bool lined) {
+void Strokes::Draw(const Atmosphere& atmosphere, float tall) {
   if (corners_.empty() && inks_.empty()) {
     return;
   }
@@ -128,19 +128,14 @@ void Strokes::Draw(const Atmosphere& atmosphere, float tall, bool lined) {
   rlDisableDepthMask();
   rlSetBlendMode(RL_BLEND_ALPHA_PREMULTIPLY);
   if (!inks_.empty()) {
-    if (lined) {
-      rlColorMask(true, true, true, true);
-      rlSetBlendFactorsSeparate(RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
-                                RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD,
-                                RL_FUNC_ADD);
-      rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
-    }
+    rlColorMask(true, true, true, true);
+    rlSetBlendFactorsSeparate(RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
+                              RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
     inked_.Send(inks_.data(), static_cast<int>(inks_.size()));
     DrawAll(inked_);
-    if (lined) {
-      rlColorMask(true, true, true, false);
-      rlSetBlendMode(RL_BLEND_ALPHA_PREMULTIPLY);
-    }
+    rlColorMask(true, true, true, false);
+    rlSetBlendMode(RL_BLEND_ALPHA_PREMULTIPLY);
   }
   if (!corners_.empty()) {
     light_.Send(corners_.data(), static_cast<int>(corners_.size()));

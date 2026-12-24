@@ -92,14 +92,8 @@ struct Detail {
 };
 
 Detail DetailOf(GrassDetail detail) {
-  switch (detail) {
-    case GrassDetail::kLow:
-      return {.share = 0.5f, .reach = 0.6f};
-    case GrassDetail::kMedium:
-      return {.share = 0.8f, .reach = 0.8f};
-    default:
-      return {.share = 1.0f, .reach = 1.0f};
-  }
+  return detail == GrassDetail::kLow ? Detail{.share = 0.5f, .reach = 0.6f}
+                                     : Detail{.share = 1.0f, .reach = 1.0f};
 }
 
 Color GlowColor(const world::Plant& plant, int color) {
@@ -517,9 +511,6 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
                        const Blight& blight, GrassDetail detail) {
   draws_ = 0;
   triangles_ = 0;
-  if (detail == GrassDetail::kOff) {
-    return;
-  }
   Gather(camera, view_projection, atmosphere, tread, blight, detail);
   upload_.clear();
   for (const Kind& kind : kinds_) {

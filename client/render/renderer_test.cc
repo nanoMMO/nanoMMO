@@ -51,7 +51,7 @@ TEST(Renderer, DrawsACubeInTheMiddle) {
   target.Render(renderer);
 
   const nanommo::Pixel middle = target.ReadPixel(32, 32);
-  EXPECT_GT(middle.r, 100);
+  EXPECT_GT(middle.r, 30);
   EXPECT_EQ(middle.g, 0);
   EXPECT_EQ(middle.b, 0);
   EXPECT_EQ(target.ReadPixel(0, 0), (nanommo::Pixel{30, 144, 255, 255}));

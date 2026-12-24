@@ -20,8 +20,6 @@ nanommo::Figure Walker(uint32_t id) {
 
 class HeldPosesTest : public ::testing::Test {
  protected:
-  void SetUp() override { poses_.set_rate(12.0f); }
-
   float Frame() {
     figure_.to_time += kFrame;
     figure_.position.x += kFrame;
@@ -109,13 +107,6 @@ TEST_F(HeldPosesTest, SpreadsACrowdOverTheFrames) {
     most = std::max(most, fresh);
   }
   EXPECT_LT(most, 20);
-}
-
-TEST_F(HeldPosesTest, LeavesThePosesAloneWithoutARate) {
-  poses_.set_rate(0.0f);
-  for (int i = 0; i < 20; ++i) {
-    EXPECT_EQ(Frame(), figure_.to_time);
-  }
 }
 
 }  // namespace
