@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cfloat>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -22,6 +21,7 @@
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/plates.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
 
@@ -37,27 +37,35 @@ uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
   return found != counts.end() ? found->second : 0;
 }
 
-void DrawFaction(ImDrawList* draw, ImVec2 at, const Rank& rank,
-                 const factions::Faction& faction, bool lobby) {
+// In the middle of a column between left and right.
+void DrawFaction(ImDrawList* draw, float left, float right, float top,
+                 const Rank& rank, const factions::Faction& faction,
+                 bool lobby) {
+  constexpr float kPennant = 0.86f;
   const Fonts& fonts = GetFonts();
-  const Color color = GetColor(faction.color());
-  looks::Block(draw, {at.x + Ui(10.0f), at.y + Ui(3.0f)},
-               {at.x + Ui(18.0f), at.y + Ui(39.0f)}, 550 + rank.faction,
-               IM_COL32(color.r, color.g, color.b, 255));
   const std::string large = absl::StrCat(lobby ? rank.waiting : rank.score);
   const float size = Ui(large.size() > 3 ? 28.0f : 34.0f);
-  const ImVec2 extent = looks::Extent(fonts.title, size, large);
-  looks::Write(draw, fonts.title, size,
-               {at.x + Ui(24.0f), at.y + Ui(20.0f) - extent.y / 2.0f},
-               looks::kBone, large);
-  const float right = at.x + Ui(24.0f) + extent.x + Ui(8.0f);
-  looks::Write(draw, fonts.bold, Ui(17.0f), {right, at.y + Ui(1.0f)},
-               looks::kBone, NameOf(faction));
+  const std::string name = NameOf(faction);
   const std::string under =
       lobby ? std::string(ICON_FA_USERS)
             : absl::StrCat(ICON_FA_SKULL " ", rank.kills,
                            "   " ICON_FA_CHESS_ROOK " ", rank.towers);
-  looks::Write(draw, fonts.text, Ui(15.0f), {right, at.y + Ui(21.0f)},
+  const float cloth = Ui(32.0f) * kPennant;
+  const float gap = Ui(9.0f);
+  const ImVec2 count = looks::Extent(fonts.title, size, large);
+  const float text = std::max(looks::Extent(fonts.bold, Ui(17.0f), name).x,
+                              looks::Extent(fonts.text, Ui(15.0f), under).x);
+  const float width = cloth + count.x + text + 2.0f * gap;
+  float at = std::max(left, (left + right - width) / 2.0f);
+  looks::DrawPennant(draw, {at + cloth / 2.0f, top + Ui(40.0f)}, faction,
+                     kPennant, 1.0f);
+  at += cloth + gap;
+  looks::Write(draw, fonts.title, size, {at, top + Ui(20.0f) - count.y / 2.0f},
+               looks::kBone, large);
+  at += count.x + gap;
+  looks::Write(draw, fonts.bold, Ui(17.0f), {at, top + Ui(1.0f)}, looks::kBone,
+               name);
+  looks::Write(draw, fonts.text, Ui(15.0f), {at, top + Ui(21.0f)},
                looks::kWaiting, under);
 }
 
@@ -103,8 +111,7 @@ void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
   const float width = faction_width * factions_across;
   const ImVec2 min{(place.min.x + place.max.x - width) / 2.0f, place.min.y};
   const bool lobby = battle.lobby() > 0;
-  // The standards have no holders before the fight.
-  const ImVec2 max{min.x + width, lobby ? min.y + Ui(84.0f) : place.max.y};
+  const ImVec2 max{min.x + width, place.max.y};
   looks::Dusk(min, max, 0.7f);
 
   const std::string name = LandName(Lands()[BattleLand()].name);
@@ -112,45 +119,18 @@ void DrawBattleBoard(const protocol::Battle& battle, const Content& content,
       lobby ? absl::StrCat(absl::Substitute(Tr("$0 lobby"), name), "  ",
                            TimeLeft(battle.lobby()))
             : absl::StrCat(name, "  ", TimeLeft(battle.left()));
+  const float titled = looks::Extent(fonts.title, Ui(27.0f), title).x;
   looks::Write(draw, fonts.title, Ui(27.0f),
-               {min.x + Ui(10.0f), min.y + Ui(2.0f)}, looks::kOchre, title);
+               {(min.x + max.x - titled) / 2.0f, min.y + Ui(2.0f)},
+               looks::kOchre, title);
 
-  const float line = min.y + Ui(36.0f);
   float left =
       min.x +
       (width - faction_width * static_cast<float>(ranked.size())) / 2.0f;
   for (const Rank& rank : ranked) {
-    const factions::Faction& faction = factions.at(rank.faction);
-    DrawFaction(draw, {left, line - Ui(2.0f)}, rank, faction, lobby);
+    DrawFaction(draw, left, left + faction_width, min.y + Ui(38.0f), rank,
+                factions.at(rank.faction), lobby);
     left += faction_width;
-  }
-
-  const std::vector<std::pair<uint32_t, uint32_t>> standards =
-      Standards(battle, content.campus);
-  if (!lobby && !standards.empty()) {
-    const float small = Ui(15.0f);
-    const float under = min.y + Ui(86.0f);
-    const float each = width / static_cast<float>(standards.size());
-    float at = min.x;
-    for (const auto& [id, holder] : standards) {
-      const campus::Point* point = PointOf(content.campus, id);
-      const auto faction = factions.find(holder);
-      ImU32 mark = colors::kMuted;
-      if (faction != factions.end()) {
-        const Color color = GetColor(faction->second.color());
-        mark = IM_COL32(color.r, color.g, color.b, 255);
-      }
-      const char* name = NameOf(*point);
-      const float named =
-          small * 0.6f + Ui(8.0f) +
-          fonts.bold->CalcTextSizeA(small, FLT_MAX, 0.0f, name).x;
-      const float from = at + (each - named) / 2.0f;
-      looks::Block(draw, {from - Ui(3.0f), under + Ui(2.0f)},
-                   {from + small * 0.6f, under + Ui(16.0f)}, 560 + id, mark);
-      looks::Write(draw, fonts.bold, small,
-                   {from + small * 0.6f + Ui(8.0f), under}, looks::kBone, name);
-      at += each;
-    }
   }
 }
 

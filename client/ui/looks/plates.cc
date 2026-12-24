@@ -87,7 +87,34 @@ void DrawWedge(ImDrawList* draw, ImVec2 at) {
           });
 }
 
-// Swallowtail flag with its foot at `at`.
+struct Heads {
+  Seen seen;
+  int frame = 0;
+};
+
+Heads& Known() {
+  static absl::NoDestructor<Heads> heads;
+  return *heads;
+}
+
+Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
+  if (figure.you) {
+    return Plate::Kind::kYou;
+  }
+  if (figure.npc) {
+    return Plate::Kind::kNpc;
+  }
+  if (figure.monster) {
+    return Plate::Kind::kFoe;
+  }
+  const bool ally = noticed.party != nullptr &&
+                    std::ranges::contains(noticed.party->members(), figure.id,
+                                          &protocol::PartyMember::id);
+  return ally ? Plate::Kind::kAlly : Plate::Kind::kPlayer;
+}
+
+}  // namespace
+
 void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
                  float scale, float shown) {
   const float half = Ui(16.0f) * scale;
@@ -119,34 +146,6 @@ void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
                             Faded(IM_COL32(ink.r, ink.g, ink.b, 255), shown));
       });
 }
-
-struct Heads {
-  Seen seen;
-  int frame = 0;
-};
-
-Heads& Known() {
-  static absl::NoDestructor<Heads> heads;
-  return *heads;
-}
-
-Plate::Kind KindOf(const Figure& figure, const Noticed& noticed) {
-  if (figure.you) {
-    return Plate::Kind::kYou;
-  }
-  if (figure.npc) {
-    return Plate::Kind::kNpc;
-  }
-  if (figure.monster) {
-    return Plate::Kind::kFoe;
-  }
-  const bool ally = noticed.party != nullptr &&
-                    std::ranges::contains(noticed.party->members(), figure.id,
-                                          &protocol::PartyMember::id);
-  return ally ? Plate::Kind::kAlly : Plate::Kind::kPlayer;
-}
-
-}  // namespace
 
 void Settle(std::vector<Plate>& plates, const std::vector<ImVec4>& taken) {
   const auto rank = [](const Plate& plate) {
@@ -298,7 +297,8 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
       if (const auto side = noticed.emblems->find(figure.faction);
           side != noticed.emblems->end()) {
         DrawPennant(draw, at, side->second,
-                    1.0f - 0.5f * plate.away / kFarthest, plate.shown);
+                    1.0f - 0.5f * plate.away / kFarthest,
+                    plate.shown);
         at.y -= Ui(52.0f);
       }
       if (plate.target) {

@@ -46,7 +46,7 @@ constexpr float kCompassOnTouch = 14.0f;
 constexpr float kTargetTop = 68.0f;
 constexpr float kTargetAlone = 26.0f;
 // From battle_board.cc, 150 per faction, and boss_bar.cc.
-constexpr Vector2 kBoard{450.0f, 114.0f};
+constexpr Vector2 kBoard{450.0f, 88.0f};
 constexpr float kBoardTop = 22.0f;
 constexpr float kBossTop = 172.0f;
 constexpr Vector2 kBossBar{520.0f, 46.0f};
