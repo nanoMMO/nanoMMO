@@ -126,6 +126,9 @@ class Rigging {
   const std::array<ArmBones, 2>& arms() const { return arms_; }
 
  private:
+  /// The steps of Pose().
+  class Posing;
+
   /// Scale of points on a bone, across and in depth.
   struct Girth {
     float across = 1.0f;
