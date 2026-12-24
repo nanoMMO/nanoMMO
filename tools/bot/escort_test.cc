@@ -23,10 +23,10 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 constexpr float kTick = 0.05f;
-constexpr Pace kCrane{.walk = 1.8f,
-                      .run = 5.4f,
-                      .leap = 0.85f,
-                      .wings = {.ahead = 9.0f, .climb = 4.0f, .sink = 6.0f}};
+constexpr Pace kGriffin{.walk = 1.8f,
+                        .run = 5.4f,
+                        .leap = 0.85f,
+                        .wings = {.ahead = 9.0f, .climb = 4.0f, .sink = 6.0f}};
 
 const Terrain& Meadows() {
   static const auto* const kTerrain = [] {
@@ -52,7 +52,7 @@ struct Rider {
 
   void Go(const Terrain& terrain) {
     const Position before = at;
-    Move(terrain, at, air, keys, kTick, nullptr, riding ? kCrane : Pace{});
+    Move(terrain, at, air, keys, kTick, nullptr, riding ? kGriffin : Pace{});
     const bool still =
         std::hypot(at.x - before.x, at.z - before.z) < 0.01f &&
         std::abs(terrain.Level(at) - terrain.Level(before)) < 0.01f;

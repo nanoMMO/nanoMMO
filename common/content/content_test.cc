@@ -549,7 +549,7 @@ TEST(Content, RefusesARowOfFeathersThatDoesntAddUp) {
 
 TEST(Content, RefusesWingsThatDontAddUp) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  const nanommo::rig::Rig& winged = content.monsters.rigs.at("crane");
+  const nanommo::rig::Rig& winged = content.monsters.rigs.at("griffin");
   const auto message = [&](auto change) {
     nanommo::rig::Rig rig = winged;
     change(*rig.mutable_wings());

@@ -4425,17 +4425,17 @@ msgstr[2] "$0 de perechi de Cizme negre"
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 54"
-msgid "White Crane"
-msgstr "Cocor alb"
+msgid "Griffin"
+msgstr "Grifon"
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 54"
-msgid "a White Crane"
-msgid_plural "$0 White Cranes"
-msgstr[0] "un Cocor alb"
-msgstr[1] "$0 Cocori albi"
-msgstr[2] "$0 de Cocori albi"
+msgid "a Griffin"
+msgid_plural "$0 Griffins"
+msgstr[0] "un Grifon"
+msgstr[1] "$0 Grifoni"
+msgstr[2] "$0 de Grifoni"
 
 #. A skill's name.
 #: data/skills.txtpb

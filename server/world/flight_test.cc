@@ -23,7 +23,7 @@
 namespace {
 
 constexpr std::chrono::milliseconds kTick(50);
-constexpr uint32_t kWhiteCrane = 54;
+constexpr uint32_t kGriffin = 54;
 
 nanommo::Terrain Plain(float town = 0.0f) {
   nanommo::IslandShape shape;
@@ -52,11 +52,11 @@ nanommo::Terrain Plain(float town = 0.0f) {
 std::shared_ptr<const nanommo::Content> Winged() {
   auto content = std::make_shared<nanommo::Content>(
       *nanommo::testing::With(nanommo::testing::Sword()));
-  nanommo::items::Item& crane = content->items.by_id[54];
-  crane.set_id(54);
-  crane.set_name("Crane");
-  crane.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
-  nanommo::items::Mount& mount = *crane.mutable_mount();
+  nanommo::items::Item& griffin = content->items.by_id[54];
+  griffin.set_id(54);
+  griffin.set_name("Griffin");
+  griffin.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
+  nanommo::items::Mount& mount = *griffin.mutable_mount();
   mount.set_walk(1.8f);
   mount.set_run(5.4f);
   mount.mutable_wings()->set_ahead(9.0f);
@@ -97,7 +97,7 @@ class Rider {
   explicit Rider(const nanommo::Terrain& terrain, float x = 0.0f)
       : world_(1, terrain, Winged()) {
     world_.Join(1, {.name = "alice", .x = x});
-    EXPECT_TRUE(world_.GiveItem(1, "Crane", 1).ok());
+    EXPECT_TRUE(world_.GiveItem(1, "Griffin", 1).ok());
     EXPECT_TRUE(world_.bags()
                     .Move(1, nanommo::InBag(0),
                           nanommo::Worn(nanommo::items::SLOT_MOUNT), 0)
@@ -278,7 +278,7 @@ TEST(Flight, GoesOnOverATownWhereRidingEndsOnTheGround) {
   EXPECT_TRUE(over);
 }
 
-TEST(Flight, TakesWhoBuysTheWhiteCraneUpToAFloatingIsland) {
+TEST(Flight, TakesWhoBuysAGriffinUpToAFloatingIsland) {
   const auto content = std::make_shared<const nanommo::Content>(
       *nanommo::ReadContent(NANOMMO_CONTENT));
   const int land = nanommo::LandNamed("Meadows");
@@ -286,17 +286,16 @@ TEST(Flight, TakesWhoBuysTheWhiteCraneUpToAFloatingIsland) {
   const nanommo::Terrain meadows(1 + nanommo::Lands()[land].seed, shape);
   nanommo::World world(1, meadows, content);
   nanommo::SpawnNpcs(world, land, content->npcs);
-  const auto merchant =
-      std::ranges::find_if(world.townsfolk().all(), [](const auto& entry) {
-        return entry.second.sells.contains(kWhiteCrane);
-      });
+  const auto merchant = std::ranges::find_if(
+      world.townsfolk().all(),
+      [](const auto& entry) { return entry.second.sells.contains(kGriffin); });
   ASSERT_NE(merchant, world.townsfolk().all().end());
   const nanommo::Position shop = nanommo::At(merchant->second);
   world.Join(1, {.name = "alice", .x = shop.x, .z = shop.z});
   ASSERT_TRUE(world.GiveGold(1, 2399).ok());
-  EXPECT_FALSE(world.townsfolk().Buy(1, merchant->first, kWhiteCrane).ok());
+  EXPECT_FALSE(world.townsfolk().Buy(1, merchant->first, kGriffin).ok());
   ASSERT_TRUE(world.GiveGold(1, 1).ok());
-  ASSERT_TRUE(world.townsfolk().Buy(1, merchant->first, kWhiteCrane).ok());
+  ASSERT_TRUE(world.townsfolk().Buy(1, merchant->first, kGriffin).ok());
   bool worn = false;
   for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
     worn = world.bags()

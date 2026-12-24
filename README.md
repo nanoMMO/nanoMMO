@@ -68,8 +68,8 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/pets.webp"><img src="docs/screens/pets.webp" alt="Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup"></a><br><sub>Elaine, Adrian and Morgan walk past the fountain with their pets, a Kitten, a Drakeling and a Bone Pup</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/crane.webp"><img src="docs/screens/crane.webp" alt="Adrian rides the White Crane over Kindlewick to the floating islands"></a><br><sub>Adrian rides the White Crane over Kindlewick to the floating islands</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/islands.webp"><img src="docs/screens/islands.webp" alt="The White Crane passes a floating island, whose stream falls off its edge"></a><br><sub>The White Crane passes a floating island, whose stream falls off its edge</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/griffin.webp"><img src="docs/screens/griffin.webp" alt="Adrian rides the Griffin over the meadows, below the floating islands"></a><br><sub>Adrian rides the Griffin over the meadows, below the floating islands</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/islands.webp"><img src="docs/screens/islands.webp" alt="A floating island, whose stream falls off its edge"></a><br><sub>A floating island, whose stream falls off its edge</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/castle.webp"><img src="docs/screens/castle.webp" alt="The castle of Candlemere, at the end of its bridge"></a><br><sub>The castle of Candlemere, at the end of its bridge</sub></td>
@@ -116,7 +116,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/character-window.webp"><img src="docs/screens/character-window.webp" alt="Adrian’s gear, health and experience"></a><br><sub>Adrian’s gear, health and experience</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="Adrian’s bag, with the White Crane picked"></a><br><sub>Adrian’s bag, with the White Crane picked</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/bag.webp"><img src="docs/screens/bag.webp" alt="Adrian’s bag, with his mount picked"></a><br><sub>Adrian’s bag, with his mount picked</sub></td>
     <td width="50%" align="center"><a href="docs/screens/crafting.webp"><img src="docs/screens/crafting.webp" alt="The recipe for a Bone Buckler"></a><br><sub>The recipe for a Bone Buckler</sub></td>
   </tr>
   <tr>

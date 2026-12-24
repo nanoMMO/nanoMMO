@@ -46,16 +46,16 @@ struct Corrections {
   int on_islands = 0;
 };
 
-constexpr uint32_t kCrane = 1000;
+constexpr uint32_t kGriffin = 1000;
 
-std::shared_ptr<const nanommo::Content> WithACrane() {
+std::shared_ptr<const nanommo::Content> WithAGriffin() {
   auto content = std::make_shared<nanommo::Content>(
       *nanommo::ReadContent(NANOMMO_CONTENT));
-  nanommo::items::Item& crane = content->items.by_id[kCrane];
-  crane.set_id(kCrane);
-  crane.set_name("Crane");
-  crane.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
-  nanommo::items::Mount& mount = *crane.mutable_mount();
+  nanommo::items::Item& griffin = content->items.by_id[kGriffin];
+  griffin.set_id(kGriffin);
+  griffin.set_name("Griffin");
+  griffin.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
+  nanommo::items::Mount& mount = *griffin.mutable_mount();
   mount.set_walk(1.8f);
   mount.set_run(5.4f);
   mount.set_jump(0.85f);
@@ -65,14 +65,14 @@ std::shared_ptr<const nanommo::Content> WithACrane() {
   return content;
 }
 
-const std::shared_ptr<const nanommo::Content>& Crane() {
-  static const auto kContent = WithACrane();
+const std::shared_ptr<const nanommo::Content>& Griffin() {
+  static const auto kContent = WithAGriffin();
   return kContent;
 }
 
 Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
                 float lost, unsigned seed, bool flies = false) {
-  const std::shared_ptr<const nanommo::Content>& content = Crane();
+  const std::shared_ptr<const nanommo::Content>& content = Griffin();
   const int land = nanommo::LandNamed(name);
   const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
                                  nanommo::ShapeOf(content->world, land));
@@ -83,7 +83,7 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
   nanommo::Inputs inputs;
   nanommo::Prediction prediction;
   if (flies) {
-    EXPECT_TRUE(world.GiveItem(1, "Crane", 1).ok());
+    EXPECT_TRUE(world.GiveItem(1, "Griffin", 1).ok());
     bool worn = false;
     for (uint32_t slot = 0; !worn && slot < 20; ++slot) {
       worn = world.bags()
@@ -94,7 +94,7 @@ Corrections Hop(const std::string& name, nanommo::Position from, int jitter,
     EXPECT_TRUE(worn);
     EXPECT_TRUE(world.Ride(1).ok());
     prediction.set_pace(
-        nanommo::PaceOf(content->items.by_id.at(kCrane).mount()));
+        nanommo::PaceOf(content->items.by_id.at(kGriffin).mount()));
   }
   prediction.Correct(terrain, from, 0, kTick);
   std::deque<std::pair<int, nanommo::protocol::Input>> up;
@@ -568,7 +568,7 @@ TEST(Prediction, FliesWithTheServerOverLatencyAndLoss) {
 
 TEST(Prediction, FliesBetweenFloatingIslandsWithTheServer) {
   const nanommo::IslandShape shape =
-      nanommo::ShapeOf(Crane()->world, nanommo::LandNamed("Meadows"));
+      nanommo::ShapeOf(Griffin()->world, nanommo::LandNamed("Meadows"));
   int on_islands = 0;
   for (const nanommo::SkyIsland& island : shape.sky_islands) {
     if (island.open <= 0.0f) {
