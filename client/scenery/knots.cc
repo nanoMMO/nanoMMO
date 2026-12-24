@@ -8,6 +8,7 @@
 #include <functional>
 #include <limits>
 #include <numbers>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -253,9 +254,16 @@ Vector3 Knots::Path(Vector3 knot, Vector3 from, float drawn) {
 int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                 bool follows,
                 const std::function<bool(const BoundingBox&)>& in_view) const {
+  return Draw(knots_, camera, atmosphere, follows, in_view);
+}
+
+int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
+                const Atmosphere& atmosphere, bool follows,
+                const std::function<bool(const BoundingBox&)>& in_view) const {
   int draws = 0;
-  for (const Knot& knot : knots_) {
-    const Vector3 room{kReach, kReach, kReach};
+  for (const Knot& knot : knots) {
+    const float reach = kReach * knot.size;
+    const Vector3 room{reach, reach, reach};
     if (!in_view({Vector3Subtract(knot.at, room), Vector3Add(knot.at, room)})) {
       continue;
     }
@@ -268,8 +276,11 @@ int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
       Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
       Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
     }
-    const Matrix turn = MatrixRotateY(knot.yaw);
-    const Matrix back = MatrixRotateY(-knot.yaw);
+    const Matrix turn = MatrixMultiply(
+        MatrixScale(knot.size, knot.size, knot.size), MatrixRotateY(knot.yaw));
+    const Matrix back = MatrixMultiply(
+        MatrixRotateY(-knot.yaw),
+        MatrixScale(1.0f / knot.size, 1.0f / knot.size, 1.0f / knot.size));
     const auto within = [&](Vector3 point) {
       return Vector3Transform(Vector3Subtract(point, knot.at), back);
     };
@@ -277,7 +288,7 @@ int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     const Vector3 toward = Vector3Normalize(within(knot.from));
     const Vector3 chest = within(camera.target);
     const float gulp = GulpOf(knot);
-    const float opens = follows ? kOpens * (1.0f - gulp) : 0.0f;
+    const float opens = follows ? kOpens * (1.0f - gulp) / knot.size : 0.0f;
     Set(shader_, "eyeAt", &eye, SHADER_UNIFORM_VEC3);
     Set(shader_, "toward", &toward, SHADER_UNIFORM_VEC3);
     Set(shader_, "struck", &knot.struck, SHADER_UNIFORM_VEC3);
@@ -291,6 +302,7 @@ int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     }
     Set(shader_, "phase", &knot.shown, SHADER_UNIFORM_FLOAT);
     Set(shader_, "anger", &knot.anger, SHADER_UNIFORM_FLOAT);
+    Set(shader_, "hot", &knot.hot, SHADER_UNIFORM_FLOAT);
     Set(shader_, "gulp", &gulp, SHADER_UNIFORM_FLOAT);
     DrawMesh(
         mesh_, material_,
@@ -303,23 +315,27 @@ int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
 }
 
 std::vector<PointLight> Knots::Lights(float lamplight) const {
+  std::vector<PointLight> lights;
+  lights.reserve(knots_.size());
+  for (const Knot& knot : knots_) {
+    lights.push_back(LightOf(knot, lamplight));
+  }
+  return lights;
+}
+
+PointLight Knots::LightOf(const Knot& knot, float lamplight) {
   constexpr float kShine = 0.9f;
   constexpr float kNight = 1.1f;
   constexpr float kFar = 9.0f;
-  std::vector<PointLight> lights;
-  for (const Knot& knot : knots_) {
-    const Vector4 color = ColorNormalize(knot.color);
-    const float shine = (kShine + kNight * lamplight) *
-                        (0.8f + 0.5f * knot.anger) *
-                        (1.0f + 0.16f * std::sin(5.3f * knot.phase) *
-                                    std::sin(2.1f * knot.phase + 1.0f));
-    lights.push_back(
-        {.at = knot.at,
-         .color = {shine * color.x * color.x, shine * color.y * color.y,
-                   shine * color.z * color.z},
-         .reach = kFar});
-  }
-  return lights;
+  const Vector4 color = ColorNormalize(knot.color);
+  const float shine = (kShine + kNight * lamplight) *
+                      (0.8f + 0.5f * knot.anger) *
+                      (1.0f + 0.16f * std::sin(5.3f * knot.phase) *
+                                  std::sin(2.1f * knot.phase + 1.0f));
+  return {.at = knot.at,
+          .color = {shine * color.x * color.x, shine * color.y * color.y,
+                    shine * color.z * color.z},
+          .reach = kFar * std::min(knot.size + 0.2f, 1.0f)};
 }
 
 const Knot* PickKnot(const std::vector<Knot>& knots, const Ray& ray,
