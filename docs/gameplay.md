@@ -1565,8 +1565,11 @@ the close the faction ahead on score, or a shared lead.
 #### Score
 
 Scores and kills are kept in memory by `Field` (`server/world/field.h`) and start from zero at each
-opening. The board in the top left corner lists the factions by score, with their kills and standing
-towers, and a third line holds the standards in their holders' colours. A score wins nothing yet.
+opening. The board in the top left corner lists the factions by score under the time that is left, each with its
+emblem, kills and standing towers. In the lobby it counts the players who wait. The compass marks the
+standards in the colors of their holders. A score wins nothing yet.
+
+![The board of the battle over the one of the lobby](screens/board.webp)
 
 | Event | Points | Constant |
 |---|---|---|

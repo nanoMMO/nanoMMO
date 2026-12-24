@@ -46,6 +46,11 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 std::string_view enemy, uint32_t rival_of,
                 const Noticed& noticed);
 
+/// Swallowtail flag of a faction with its emblem, 42 px tall at a scale of 1.
+/// Its foot is at `at`.
+void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
+                 float scale, float shown);
+
 void DrawBubble(ImDrawList* draw, ImVec2 min, ImVec2 max, ImVec2 tip,
                 bool pointed, ImFont* font, float size,
                 const std::vector<std::string>& rows, float alpha);
