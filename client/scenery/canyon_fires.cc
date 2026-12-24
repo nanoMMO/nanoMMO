@@ -74,11 +74,16 @@ std::vector<Frame> FiresOf(const Terrain& terrain,
     for (int k = 0; k + 1 < way.through_size(); ++k) {
       const Vector2 from{way.through(k).x(), way.through(k).z()};
       const Vector2 to{way.through(k + 1).x(), way.through(k + 1).z()};
-      const float length = Vector2Distance(from, to);
+      const int metres = static_cast<int>(std::ceil(Vector2Distance(from, to)));
       const Vector2 ahead = Vector2Normalize(Vector2Subtract(to, from));
-      for (float on = 0.0f; on < length; on += 1.0f) {
-        const Vector2 at = Vector2Add(from, Vector2Scale(ahead, on));
-        if (in_court(at) || (walked += 1.0f) < apart) {
+      for (int on = 0; on < metres; ++on) {
+        const Vector2 at =
+            Vector2Add(from, Vector2Scale(ahead, static_cast<float>(on)));
+        if (in_court(at)) {
+          continue;
+        }
+        walked += 1.0f;
+        if (walked < apart) {
           continue;
         }
         hang(at, {-ahead.y * side, ahead.x * side},
