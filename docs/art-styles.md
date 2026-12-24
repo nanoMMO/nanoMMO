@@ -41,6 +41,8 @@ phones and in the browser. The window for nerds turns single parts off, for a co
 | Medium | On | Fewer blades, over a shorter distance | Off |
 | High | On | Full | On |
 
+![The graphics part of the Settings tab, with the quality and the strength of the screen shake](screens/settings.webp)
+
 ## Light and shade
 
 `LightOf` works out the light and the shade from the atmosphere of the hour, which gives a land and an
