@@ -12,7 +12,9 @@ target_link_libraries(nanommo_walking PUBLIC nanommo_terrain)
 
 # World simulation, without database or network code. The offline client runs it too.
 add_library(nanommo_world
-  world/world.cc world/drops.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/strolls.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc net/drop_news.cc
+  world/world.cc world/world_campus.cc world/world_combat.cc world/world_crafting.cc world/world_duels.cc world/world_items.cc
+  world/world_masters.cc world/world_monsters.cc world/world_movement.cc world/world_npcs.cc world/world_trades.cc
+  world/drops.cc world/trades.cc world/duels.cc world/history.cc world/monsters.cc world/npcs.cc world/strolls.cc world/levels.cc net/interest.cc world/inputs.cc net/shown.cc net/drop_news.cc
   world/weather.cc world/field.cc world/blights.cc
 )
 target_include_directories(nanommo_world PUBLIC ${PROJECT_SOURCE_DIR})
@@ -39,7 +41,8 @@ target_link_libraries(nanommo_tracing
 
 add_library(nanommo_server_core
   world/tick.cc net/listen.cc world/copies.cc net/session.cc
-  net/server.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
+  net/server.cc net/server_actions.cc net/server_broadcast.cc net/server_campus.cc net/server_chat.cc
+  net/server_guilds.cc net/server_masters.cc net/server_parties.cc net/server_saving.cc telemetry/metrics.cc login/password.cc storage/database.cc telemetry/events.cc
   login/accounts.cc login/characters.cc world/guilds.cc world/parties.cc storage/players.cc storage/redis.cc login/tokens.cc
   login/login_server.cc login/consul.cc net/token_bucket.cc world/stories.cc world/storyteller.cc telemetry/recorder.cc
   world/battles.cc storage/chat_log.cc net/remembered.cc net/serialized.cc net/budget.cc storage/deliveries.cc

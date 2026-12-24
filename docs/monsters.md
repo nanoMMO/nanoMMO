@@ -308,7 +308,7 @@ A monster has a small chance to be corrupted each time it comes up, which `creat
 | `damage` | 1.6 | times the damage of its blows and of its skills |
 | `reward` | 2.5 | times its experience and its gold |
 
-- `World::Corrupt` (`server/world/world.cc`) rolls it with the random generator of the world. Bosses,
+- `World::Corrupt` (`server/world/world_monsters.cc`) rolls it with the random generator of the world. Bosses,
   the monsters that a boss calls up, and the wardens, guardians and towers of Campus Martius are left
   out.
 - `Monster.corrupted` goes to a client with the name part of the monster

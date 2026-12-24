@@ -131,10 +131,10 @@ player on and stop the others after 0.1 s.
 
 Keep stops on a live server short, or use breakpoints that don't stop it.
 
-- `break server/world/world.cc:1146 if id == 14` stops for one player, with the id the log prints on join,
+- `break server/world/world.cc:325 if id == 14` stops for one player, with the id the log prints on join,
   "bot14 joined, as player 14". `break nanommo::World::Act if id == 14` would also match the monster
   `Act`, which has no `id`, and gdb disables that location.
-- `dprintf server/world/world.cc:1608,"%s hit monster %u, %d left\n", $_as_string(player.name), monster_id, monster.health`
+- `dprintf server/world/world_combat.cc:364,"%s hit monster %u, %d left\n", $_as_string(player.name), monster_id, monster.health`
   prints a line and continues, though the server still stops for gdb to print. With 30 bots on a
   boss it printed 128 lines in six seconds, and the average tick went from 4 ms to 17.6 ms.
 - SIGINT, from `^C` or `kill -INT 1`, stops the server without reaching it, since gdb keeps it by
