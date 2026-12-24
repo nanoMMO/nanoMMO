@@ -1801,6 +1801,11 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
   shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
   color times its `glow`, which the bloom spreads.
+- Logs and stumps keep one mesh at all distances. A trunk has ten sides and seven rings with random radii,
+  tapers to its broken end, and mixes moss into its bark by how far a side faces up.
+
+![A fallen trunk in the Meadows, bent and mossy, with its end broken off](screens/fallen-trunk.webp)
+
 - The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
   lights of the world. The light of the furthest fades as another gets as near.
 - Bushes, logs and crystals darken the ground under them with the same marks as boulders.
