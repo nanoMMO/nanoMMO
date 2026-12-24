@@ -8107,40 +8107,47 @@ bodies {
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.047 y: 0.032 z: 0.055 } size { x: 0.018 y: 0.018 z: 0.018 } color: 0x9CFF5AFF mirrored: true }
 }
 # --8<-- [end:rat-body]
-# --8<-- [start:crane-rig]
+# --8<-- [start:griffin-rig]
 rigs {
-  name: "crane"
+  name: "griffin"
   height: 2.6
-  joints { name: "Hips" at { y: 1.25 z: -0.45 } }
-  joints { name: "Spine" parent: "Hips" at { y: 1.25 z: -0.1 } }
-  joints { name: "Spine2" parent: "Spine" at { y: 1.25 z: 0.35 } }
-  joints { name: "Neck" parent: "Spine2" at { y: 1.3 z: 0.78 } }
-  joints { name: "Neck2" parent: "Neck" at { y: 1.5 z: 1.03 } }
-  joints { name: "Neck3" parent: "Neck2" at { y: 1.76 z: 1.16 } }
-  joints { name: "Neck4" parent: "Neck3" at { y: 2.02 z: 1.15 } }
-  joints { name: "Neck5" parent: "Neck4" at { y: 2.25 z: 1.11 } }
-  joints { name: "Head" parent: "Neck5" at { y: 2.47 z: 1.2 } }
-  joints { name: "Tail1" parent: "Hips" at { y: 1.26 z: -0.98 } }
-  joints { name: "LeftTail" parent: "Tail1" at { x: 0.05 y: 1.26 z: -0.98 } mirrored: true }
-  joints { name: "LeftWing1" parent: "Spine" at { x: 0.31 y: 1.42 z: -0.2 } mirrored: true }
-  joints { name: "LeftWing2" parent: "LeftWing1" at { x: 0.989 y: 1.42 z: -0.369 } mirrored: true }
-  joints { name: "LeftWing3" parent: "LeftWing2" at { x: 1.802 y: 1.42 z: 0.063 } mirrored: true }
-  joints { name: "LeftWingTip" parent: "LeftWing3" at { x: 2.336 y: 1.42 z: -0.013 } mirrored: true }
-  joints { name: "LeftFeather1" parent: "LeftWing1" at { x: 0.392 y: 1.42 z: -0.22 } mirrored: true }
-  joints { name: "LeftFeather2" parent: "LeftWing1" at { x: 0.853 y: 1.42 z: -0.335 } mirrored: true }
-  joints { name: "LeftFeather3" parent: "LeftWing2" at { x: 1.282 y: 1.42 z: -0.214 } mirrored: true }
-  joints { name: "LeftFeather4" parent: "LeftWing2" at { x: 1.574 y: 1.42 z: -0.058 } mirrored: true }
-  joints { name: "LeftFeather5" parent: "LeftWing3" at { x: 1.802 y: 1.42 z: 0.063 } mirrored: true }
-  joints { name: "LeftFeather6" parent: "LeftWing3" at { x: 1.962 y: 1.42 z: 0.04 } mirrored: true }
-  joints { name: "LeftFeather7" parent: "LeftWing3" at { x: 2.122 y: 1.42 z: 0.017 } mirrored: true }
-  joints { name: "LeftFeather8" parent: "LeftWing3" at { x: 2.256 y: 1.42 z: -0.001 } mirrored: true }
-  joints { name: "LeftFeather9" parent: "LeftWing3" at { x: 2.336 y: 1.42 z: -0.013 } mirrored: true }
-  joints { name: "LeftThigh" parent: "Hips" at { x: 0.15 y: 1.02 z: -0.08 } mirrored: true }
-  joints { name: "LeftShin" parent: "LeftThigh" at { x: 0.16 y: 0.74 z: 0.16 } mirrored: true }
-  joints { name: "LeftHeel" parent: "LeftShin" at { x: 0.16 y: 0.4 z: -0.1 } mirrored: true }
-  joints { name: "LeftBall" parent: "LeftHeel" at { x: 0.16 y: 0.03 z: 0.04 } mirrored: true }
-  joints { name: "LeftToe" parent: "LeftBall" at { x: 0.16 z: 0.3 } mirrored: true }
-  legs { hip: "LeftThigh" knee: "LeftShin" ankle: "LeftHeel" ball: "LeftBall" tip: "LeftToe" mirrored: true }
+  joints { name: "Hips" at { y: 1.26 z: -0.62 } }
+  joints { name: "Spine" parent: "Hips" at { y: 1.27 z: -0.2 } }
+  joints { name: "Spine2" parent: "Spine" at { y: 1.3 z: 0.24 } }
+  joints { name: "Neck" parent: "Spine2" at { y: 1.46 z: 0.5 } }
+  joints { name: "Neck2" parent: "Neck" at { y: 1.74 z: 0.68 } }
+  joints { name: "Head" parent: "Neck2" at { y: 2.02 z: 0.78 } }
+  joints { name: "Jaw" parent: "Head" at { y: 1.97 z: 0.86 } }
+  joints { name: "Tail1" parent: "Hips" at { y: 1.3 z: -0.95 } }
+  joints { name: "Tail2" parent: "Tail1" at { y: 1.16 z: -1.22 } }
+  joints { name: "Tail3" parent: "Tail2" at { y: 0.94 z: -1.46 } }
+  joints { name: "Tail4" parent: "Tail3" at { y: 0.86 z: -1.76 } }
+  joints { name: "TailTip" parent: "Tail4" at { y: 1 z: -2.02 } }
+  joints { name: "LeftWing1" parent: "Spine" at { x: 0.29 y: 1.52 z: 0.06 } mirrored: true }
+  joints { name: "LeftWing2" parent: "LeftWing1" at { x: 0.969 y: 1.52 z: -0.109 } mirrored: true }
+  joints { name: "LeftWing3" parent: "LeftWing2" at { x: 1.782 y: 1.52 z: 0.323 } mirrored: true }
+  joints { name: "LeftWingTip" parent: "LeftWing3" at { x: 2.316 y: 1.52 z: 0.247 } mirrored: true }
+  joints { name: "LeftFeather1" parent: "LeftWing1" at { x: 0.372 y: 1.52 z: 0.04 } mirrored: true }
+  joints { name: "LeftFeather2" parent: "LeftWing1" at { x: 0.833 y: 1.52 z: -0.075 } mirrored: true }
+  joints { name: "LeftFeather3" parent: "LeftWing2" at { x: 1.262 y: 1.52 z: 0.046 } mirrored: true }
+  joints { name: "LeftFeather4" parent: "LeftWing2" at { x: 1.554 y: 1.52 z: 0.202 } mirrored: true }
+  joints { name: "LeftFeather5" parent: "LeftWing3" at { x: 1.782 y: 1.52 z: 0.323 } mirrored: true }
+  joints { name: "LeftFeather6" parent: "LeftWing3" at { x: 1.942 y: 1.52 z: 0.3 } mirrored: true }
+  joints { name: "LeftFeather7" parent: "LeftWing3" at { x: 2.102 y: 1.52 z: 0.277 } mirrored: true }
+  joints { name: "LeftFeather8" parent: "LeftWing3" at { x: 2.236 y: 1.52 z: 0.259 } mirrored: true }
+  joints { name: "LeftFeather9" parent: "LeftWing3" at { x: 2.316 y: 1.52 z: 0.247 } mirrored: true }
+  joints { name: "LeftHindUpLeg" parent: "Hips" at { x: 0.17 y: 1.12 z: -0.62 } mirrored: true }
+  joints { name: "LeftHindLeg" parent: "LeftHindUpLeg" at { x: 0.2 y: 0.8 z: -0.4 } mirrored: true }
+  joints { name: "LeftHindFoot" parent: "LeftHindLeg" at { x: 0.18 y: 0.42 z: -0.8 } mirrored: true }
+  joints { name: "LeftHindPaw" parent: "LeftHindFoot" at { x: 0.18 y: 0.08 z: -0.7 } mirrored: true }
+  joints { name: "LeftHindToe" parent: "LeftHindPaw" at { x: 0.18 z: -0.5 } mirrored: true }
+  joints { name: "LeftFrontUpLeg" parent: "Spine2" at { x: 0.18 y: 1.12 z: 0.36 } mirrored: true }
+  joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.21 y: 0.78 z: 0.18 } mirrored: true }
+  joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.19 y: 0.42 z: 0.32 } mirrored: true }
+  joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.19 y: 0.07 z: 0.36 } mirrored: true }
+  joints { name: "LeftFrontToe" parent: "LeftFrontPaw" at { x: 0.19 z: 0.58 } mirrored: true }
+  legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" tip: "LeftHindToe" mirrored: true }
+  legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" tip: "LeftFrontToe" mirrored: true backward: true }
   wings {
     arm { joint: "LeftWing1" open: -14 folded: -78 }
     arm { joint: "LeftWing2" open: 28 folded: 80 }
@@ -8165,325 +8172,370 @@ rigs {
     beat { at: 0.64 open: 0.72 raise: 8 curl: -52 twist: -20 flex: -4 spread: 0.7 }
     beat { at: 0.85 open: 0.84 raise: 48 curl: -50 twist: -20 flex: -6 spread: 0.75 }
   }
-  stance {
-    turns { bone: "Tail1" pitch: 6 }
-    turns { bone: "LeftTail" yaw: 9 roll: -15 }
-    turns { bone: "RightTail" yaw: -9 roll: 15 }
-  }
   idle {
     keys {}
     keys {
-      at_ms: 1200 lift: -0.01
-      turns { bone: "Neck2" pitch: 3 }
-      turns { bone: "Head" pitch: -4 }
-      turns { bone: "Tail1" pitch: -3 }
+      at_ms: 1500 lift: -0.01
+      turns { bone: "Neck" pitch: 2 }
+      turns { joint: HEAD pitch: -3 }
+      turns { bone: "Tail2" yaw: 7 }
+      turns { bone: "Tail3" yaw: 9 }
+      turns { bone: "Tail4" yaw: 12 }
     }
     keys {
-      at_ms: 2600
-      turns { bone: "Neck" yaw: 6 }
-      turns { bone: "Neck3" yaw: 8 }
-      turns { bone: "Head" yaw: 14 }
+      at_ms: 3000
+      turns { bone: "Neck" yaw: 5 }
+      turns { joint: HEAD yaw: 10 roll: 6 }
+      turns { bone: "Tail2" yaw: -7 }
+      turns { bone: "Tail3" yaw: -9 }
+      turns { bone: "Tail4" yaw: -12 }
     }
-    keys { at_ms: 3600 }
+    keys { at_ms: 4200 }
   }
   walk {
-    speed: 1.5
-    cycle_ms: 980
+    speed: 1.6
+    cycle_ms: 1040
     stance: 0.62
-    lift: 0.2
-    width: 0.26
-    crouch: 0.03
-    bob: 0.025
-    sway: 0.03
+    lift: 0.13
+    width: 0.3
+    crouch: 0.05
+    bob: 0.018
+    sway: 0.015
     toe_off: 30
-    lands: [ 0, 0.5 ]
+    lands: [ 0, 0.5, 0.25, 0.75 ]
     move {
-      keys {
-        turns { bone: "Neck" pitch: 6 }
-        turns { bone: "Neck2" pitch: -6 }
-        turns { bone: "Tail1" pitch: 2 }
-      }
-      keys {
-        at_ms: 245
-        turns { bone: "Neck" pitch: -5 }
-        turns { bone: "Neck2" pitch: 5 }
-        turns { bone: "Tail1" pitch: -2 }
-      }
-      keys {
-        at_ms: 490
-        turns { bone: "Neck" pitch: 6 }
-        turns { bone: "Neck2" pitch: -6 }
-        turns { bone: "Tail1" pitch: 2 }
-      }
-      keys {
-        at_ms: 735
-        turns { bone: "Neck" pitch: -5 }
-        turns { bone: "Neck2" pitch: 5 }
-        turns { bone: "Tail1" pitch: -2 }
-      }
-      keys {
-        at_ms: 980
-        turns { bone: "Neck" pitch: 6 }
-        turns { bone: "Neck2" pitch: -6 }
-        turns { bone: "Tail1" pitch: 2 }
-      }
+      keys { turns { bone: "Neck" pitch: 5 } turns { joint: HEAD pitch: -4 } turns { bone: "Tail2" yaw: -8 } turns { bone: "Tail3" yaw: -10 } }
+      keys { at_ms: 260 turns { bone: "Neck" pitch: -3 } turns { joint: HEAD pitch: 3 } }
+      keys { at_ms: 520 turns { bone: "Neck" pitch: 5 } turns { joint: HEAD pitch: -4 } turns { bone: "Tail2" yaw: 8 } turns { bone: "Tail3" yaw: 10 } }
+      keys { at_ms: 780 turns { bone: "Neck" pitch: -3 } turns { joint: HEAD pitch: 3 } }
+      keys { at_ms: 1040 turns { bone: "Neck" pitch: 5 } turns { joint: HEAD pitch: -4 } turns { bone: "Tail2" yaw: -8 } turns { bone: "Tail3" yaw: -10 } }
     }
   }
   run {
-    speed: 5
-    cycle_ms: 620
-    stance: 0.36
-    lift: 0.3
-    width: 0.24
+    speed: 5.4
+    cycle_ms: 560
+    stance: 0.3
+    lift: 0.2
+    width: 0.26
     crouch: 0.07
-    bob: 0.06
-    sway: 0.02
-    toe_off: 34
-    lands: [ 0, 0.5 ]
+    bob: 0.05
+    toe_off: 28
+    lands: [ 0, 0.1, 0.46, 0.56 ]
     move {
       keys {
-        turns { joint: HIPS pitch: 5 }
+        turns { joint: HIPS pitch: -5 }
         turns { bone: "Neck" pitch: 20 }
-        turns { bone: "Neck2" pitch: -8 }
-        turns { bone: "Tail1" pitch: -8 }
+        turns { joint: HEAD pitch: -12 }
+        turns { bone: "Tail1" pitch: 26 }
+        turns { bone: "Tail2" pitch: 14 }
       }
       keys {
-        at_ms: 310
+        at_ms: 280
         turns { joint: HIPS pitch: 6 }
-        turns { bone: "Neck" pitch: 25 }
-        turns { bone: "Neck2" pitch: -13 }
-        turns { bone: "Tail1" pitch: -13 }
+        turns { bone: "Neck" pitch: 28 }
+        turns { joint: HEAD pitch: -24 }
+        turns { bone: "Tail1" pitch: 36 }
+        turns { bone: "Tail2" pitch: 4 }
       }
       keys {
-        at_ms: 620
-        turns { joint: HIPS pitch: 5 }
+        at_ms: 560
+        turns { joint: HIPS pitch: -5 }
         turns { bone: "Neck" pitch: 20 }
-        turns { bone: "Neck2" pitch: -8 }
-        turns { bone: "Tail1" pitch: -8 }
+        turns { joint: HEAD pitch: -12 }
+        turns { bone: "Tail1" pitch: 26 }
+        turns { bone: "Tail2" pitch: 14 }
       }
     }
   }
   death {
     keys {}
-    keys {
-      at_ms: 300 ease: SNAP lift: 0.04
-      turns { bone: "Neck" pitch: -20 }
-    }
-    keys {
-      at_ms: 1100 lift: -0.95
-      turns { joint: HIPS roll: 74 }
-      turns { bone: "Neck" pitch: 50 }
-      turns { bone: "Neck2" pitch: 30 }
-      turns { bone: "LeftThigh" pitch: 30 }
-      turns { bone: "RightThigh" pitch: 30 }
-      turns { bone: "LeftShin" pitch: 26 }
-      turns { bone: "RightShin" pitch: 26 }
-      turns { bone: "LeftHeel" pitch: -10 }
-      turns { bone: "RightHeel" pitch: -10 }
-      turns { bone: "LeftBall" pitch: 30 }
-      turns { bone: "RightBall" pitch: 30 }
-    }
+    keys { at_ms: 900 lift: -0.95 turns { joint: HIPS roll: 84 } turns { bone: "Neck" pitch: 24 } }
   }
   leaps {
     stand {
-      keys {
-        lift: -0.2
-        turns { bone: "Neck" pitch: 14 }
-        turns { bone: "Neck2" pitch: 0 }
+      keys { lift: -0.12 turns { bone: "Neck" pitch: 8 } }
+      keys { at_ms: 120 ease: SNAP turns { bone: "Neck" pitch: -4 } }
+      keys { at_ms: 340 turns { bone: "Neck" pitch: 10 } turns { bone: "Tail1" pitch: 24 } }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.12 z: 0.04 } pitch: 40 }
+        places { at_ms: 120 at { y: 0.32 z: 0.08 } pitch: 60 }
+        places { at_ms: 340 at { y: 0.36 z: 0.1 } pitch: 64 }
       }
-      keys {
-        at_ms: 110 ease: SNAP lift: 0.02
-        turns { bone: "Neck" pitch: -6 }
-        turns { bone: "Neck2" pitch: 0 }
-      }
-      keys {
-        at_ms: 360
-        turns { bone: "Neck" pitch: 10 }
-        turns { bone: "Neck2" pitch: 0 }
-        turns { bone: "LeftThigh" pitch: 30 }
-        turns { bone: "RightThigh" pitch: 30 }
-        turns { bone: "LeftShin" pitch: 26 }
-        turns { bone: "RightShin" pitch: 26 }
-        turns { bone: "LeftHeel" pitch: -10 }
-        turns { bone: "RightHeel" pitch: -10 }
-        turns { bone: "LeftBall" pitch: 30 }
-        turns { bone: "RightBall" pitch: 30 }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places {}
+        places { at_ms: 120 at { y: 0.03 z: -0.2 } pitch: 40 }
+        places { at_ms: 340 at { y: 0.2 z: -0.16 } pitch: 50 }
       }
     }
     run {
-      keys {
-        lift: -0.12
-        turns { joint: HIPS pitch: -4 }
-        turns { bone: "Neck" pitch: 20 }
-        turns { bone: "Neck2" pitch: 0 }
+      keys { lift: -0.1 turns { joint: HIPS pitch: -6 } turns { bone: "Neck" pitch: 10 } }
+      keys { at_ms: 120 ease: SNAP turns { bone: "Neck" pitch: 12 } turns { bone: "Tail1" pitch: 24 } }
+      keys { at_ms: 340 turns { bone: "Neck" pitch: 22 } turns { joint: HEAD pitch: -10 } turns { bone: "Tail1" pitch: 34 } }
+      tracks {
+        joint: "LeftFrontFoot" mirrored: true
+        places { at { y: 0.14 z: 0.06 } pitch: 50 }
+        places { at_ms: 120 at { y: 0.34 z: 0.12 } pitch: 66 }
+        places { at_ms: 340 at { y: 0.38 z: 0.16 } pitch: 70 }
       }
-      keys {
-        at_ms: 110 ease: SNAP lift: 0.02
-        turns { joint: HIPS pitch: -8 }
-        turns { bone: "Neck" pitch: 14 }
-        turns { bone: "Neck2" pitch: 0 }
-      }
-      keys {
-        at_ms: 360
-        turns { joint: HIPS pitch: -6 }
-        turns { bone: "Neck" pitch: 26 }
-        turns { bone: "Neck2" pitch: 0 }
-        turns { bone: "LeftThigh" pitch: 30 }
-        turns { bone: "RightThigh" pitch: 30 }
-        turns { bone: "LeftShin" pitch: 26 }
-        turns { bone: "RightShin" pitch: 26 }
-        turns { bone: "LeftHeel" pitch: -10 }
-        turns { bone: "RightHeel" pitch: -10 }
-        turns { bone: "LeftBall" pitch: 30 }
-        turns { bone: "RightBall" pitch: 30 }
+      tracks {
+        joint: "LeftHindFoot" mirrored: true
+        places { at { z: -0.1 } pitch: 10 }
+        places { at_ms: 120 at { y: 0.04 z: -0.34 } pitch: 46 }
+        places { at_ms: 340 at { y: 0.22 z: -0.24 } pitch: 56 }
       }
     }
     fall {
-      keys {
-        turns { joint: HIPS pitch: -8 }
-        turns { bone: "Neck" pitch: 6 }
-        turns { bone: "Neck2" pitch: 0 }
-        turns { bone: "Tail1" pitch: -10 }
-        turns { bone: "LeftTail" yaw: 14 }
-        turns { bone: "RightTail" yaw: -14 }
-        turns { bone: "LeftThigh" pitch: -12 }
-        turns { bone: "RightThigh" pitch: -12 }
-        turns { bone: "LeftShin" pitch: 14 }
-        turns { bone: "RightShin" pitch: 14 }
-      }
+      keys { turns { joint: HIPS pitch: -6 } turns { bone: "Neck" pitch: 8 } turns { bone: "Tail1" pitch: 30 } }
+      tracks { joint: "LeftFrontFoot" mirrored: true places { at { y: 0.12 z: 0.2 } pitch: 10 } }
+      tracks { joint: "LeftHindFoot" mirrored: true places { at { y: 0.16 z: 0.06 } pitch: 36 } }
     }
     land {
-      keys {
-        lift: -0.12
-        turns { joint: HIPS pitch: -6 }
-        turns { bone: "Neck" pitch: -4 }
-        turns { bone: "Neck2" pitch: 0 }
-        turns { bone: "LeftTail" yaw: 16 }
-        turns { bone: "RightTail" yaw: -16 }
-      }
-      keys {
-        at_ms: 120 lift: -0.24
-        turns { joint: HIPS pitch: 4 }
-        turns { bone: "Neck" pitch: 18 }
-        turns { bone: "Neck2" pitch: 0 }
-      }
-      keys { at_ms: 520 }
+      keys { lift: -0.08 turns { bone: "Neck" pitch: 6 } }
+      keys { at_ms: 110 lift: -0.17 turns { bone: "Neck" pitch: 18 } }
+      keys { at_ms: 420 }
     }
   }
   flight {
     glide {
       keys {
-        turns { bone: "Neck" pitch: 14 }
+        turns { bone: "Neck" pitch: 26 }
         turns { bone: "Neck2" pitch: 12 }
-        turns { bone: "Neck3" pitch: 14 }
-        turns { bone: "Neck4" pitch: 8 }
-        turns { bone: "Neck5" pitch: -12 }
-        turns { bone: "Head" pitch: -30 }
-        turns { bone: "Tail1" pitch: -4 }
-        turns { bone: "LeftTail" yaw: 12 }
-        turns { bone: "RightTail" yaw: -12 }
-        turns { bone: "LeftThigh" pitch: 112 }
-        turns { bone: "RightThigh" pitch: 112 }
-        turns { bone: "LeftShin" pitch: -78 }
-        turns { bone: "RightShin" pitch: -78 }
-        turns { bone: "LeftHeel" pitch: 58 }
-        turns { bone: "RightHeel" pitch: 58 }
-        turns { bone: "LeftBall" pitch: 24 }
-        turns { bone: "RightBall" pitch: 24 }
+        turns { joint: HEAD pitch: -26 }
+        turns { bone: "Tail1" pitch: 34 }
+        turns { bone: "Tail2" pitch: 18 }
+        turns { bone: "Tail3" pitch: 6 }
+        turns { bone: "Tail4" pitch: -10 }
+        turns { bone: "LeftHindUpLeg" pitch: 62 }
+        turns { bone: "RightHindUpLeg" pitch: 62 }
+        turns { bone: "LeftHindLeg" pitch: -20 }
+        turns { bone: "RightHindLeg" pitch: -20 }
+        turns { bone: "LeftHindFoot" pitch: 50 }
+        turns { bone: "RightHindFoot" pitch: 50 }
+        turns { bone: "LeftHindPaw" pitch: 40 }
+        turns { bone: "RightHindPaw" pitch: 40 }
+        turns { bone: "LeftFrontUpLeg" pitch: -52 }
+        turns { bone: "RightFrontUpLeg" pitch: -52 }
+        turns { bone: "LeftFrontLeg" pitch: 112 }
+        turns { bone: "RightFrontLeg" pitch: 112 }
+        turns { bone: "LeftFrontFoot" pitch: 30 }
+        turns { bone: "RightFrontFoot" pitch: 30 }
+        turns { bone: "LeftFrontPaw" pitch: 40 }
+        turns { bone: "RightFrontPaw" pitch: 40 }
       }
     }
     beat {
-      keys {
-        lift: -0.09
-        turns { joint: HIPS pitch: 2 }
-        turns { bone: "Neck" pitch: 3 }
-        turns { bone: "Neck2" pitch: -2 }
-        turns { bone: "Tail1" pitch: -5 }
-      }
-      keys {
-        at_ms: 260 lift: 0.01
-        turns { bone: "Neck" pitch: -1 }
-        turns { bone: "Neck2" pitch: 1 }
-      }
-      keys {
-        at_ms: 570 lift: 0.1
-        turns { joint: HIPS pitch: -3 }
-        turns { bone: "Neck" pitch: -4 }
-        turns { bone: "Neck2" pitch: 3 }
-        turns { bone: "Tail1" pitch: 6 }
-        turns { bone: "LeftTail" yaw: 5 }
-        turns { bone: "RightTail" yaw: -5 }
-      }
-      keys {
-        at_ms: 900 lift: 0.02
-        turns { bone: "Neck" pitch: 0 }
-        turns { bone: "Neck2" pitch: 1 }
-      }
-      keys {
-        at_ms: 1300 lift: -0.09
-        turns { joint: HIPS pitch: 2 }
-        turns { bone: "Neck" pitch: 3 }
-        turns { bone: "Neck2" pitch: -2 }
-        turns { bone: "Tail1" pitch: -5 }
-      }
+      keys { lift: -0.09 turns { joint: HIPS pitch: 2 } turns { bone: "Neck" pitch: 3 } turns { joint: HEAD pitch: -3 } turns { bone: "Tail2" pitch: -4 } }
+      keys { at_ms: 260 lift: 0.01 turns { bone: "Neck" pitch: -1 } }
+      keys { at_ms: 570 lift: 0.1 turns { joint: HIPS pitch: -3 } turns { bone: "Neck" pitch: -4 } turns { joint: HEAD pitch: 4 } turns { bone: "Tail2" pitch: 6 } turns { bone: "Tail3" pitch: 6 } }
+      keys { at_ms: 900 lift: 0.02 }
+      keys { at_ms: 1300 lift: -0.09 turns { joint: HIPS pitch: 2 } turns { bone: "Neck" pitch: 3 } turns { joint: HEAD pitch: -3 } turns { bone: "Tail2" pitch: -4 } }
     }
     sink {
       keys {
-        turns { joint: HIPS pitch: -6 }
-        turns { bone: "Neck" pitch: 10 }
-        turns { bone: "Neck2" pitch: 9 }
-        turns { bone: "Neck3" pitch: 10 }
-        turns { bone: "Neck4" pitch: 6 }
-        turns { bone: "Neck5" pitch: -9 }
-        turns { bone: "Head" pitch: -22 }
-        turns { bone: "Tail1" pitch: -12 }
-        turns { bone: "LeftTail" yaw: 20 }
-        turns { bone: "RightTail" yaw: -20 }
-        turns { bone: "LeftThigh" pitch: 60 }
-        turns { bone: "RightThigh" pitch: 60 }
-        turns { bone: "LeftShin" pitch: -30 }
-        turns { bone: "RightShin" pitch: -30 }
-        turns { bone: "LeftHeel" pitch: 30 }
-        turns { bone: "RightHeel" pitch: 30 }
-        turns { bone: "LeftBall" pitch: 20 }
-        turns { bone: "RightBall" pitch: 20 }
+        turns { joint: HIPS pitch: -8 }
+        turns { bone: "Neck" pitch: 24 }
+        turns { bone: "Neck2" pitch: 10 }
+        turns { joint: HEAD pitch: -16 }
+        turns { bone: "Tail1" pitch: 24 }
+        turns { bone: "Tail2" pitch: 10 }
+        turns { bone: "LeftHindUpLeg" pitch: 24 }
+        turns { bone: "RightHindUpLeg" pitch: 24 }
+        turns { bone: "LeftHindFoot" pitch: 24 }
+        turns { bone: "RightHindFoot" pitch: 24 }
+        turns { bone: "LeftFrontUpLeg" pitch: -36 }
+        turns { bone: "RightFrontUpLeg" pitch: -36 }
+        turns { bone: "LeftFrontLeg" pitch: 40 }
+        turns { bone: "RightFrontLeg" pitch: 40 }
       }
     }
   }
 }
-# --8<-- [end:crane-rig]
-# --8<-- [start:crane-body]
+# --8<-- [end:griffin-rig]
+# --8<-- [start:griffin-body]
 bodies {
-  name: "crane"
-  rig: "crane"
-  blend: 0.06
-  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.06 z: -0.12 } size { x: 0.27 y: 0.27 z: 0.58 } color: 0xDEE1E8FF }
-  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.08 z: 0.12 } size { x: 0.27 y: 0.3 z: 0.42 } color: 0xDEE1E8FF }
-  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.02 z: -0.2 } size { x: 0.2 y: 0.19 z: 0.42 } color: 0xDEE1E8FF }
-  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.02 z: 0.2 } to: "Neck" start_radius: 0.23 end_radius: 0.15 color: 0xDEE1E8FF }
-  parts { shape: SHAPE_LIMB bone: "Neck" to: "Neck2" start_radius: 0.15 end_radius: 0.112 color: 0xDEE1E8FF }
-  parts { shape: SHAPE_LIMB bone: "Neck2" to: "Neck3" start_radius: 0.112 end_radius: 0.088 color: 0xDEE1E8FF }
-  parts { shape: SHAPE_LIMB bone: "Neck3" to: "Neck4" start_radius: 0.088 end_radius: 0.074 color: 0xDEE1E8FF }
-  parts { shape: SHAPE_LIMB bone: "Neck4" to: "Neck5" start_radius: 0.074 end_radius: 0.067 color: 0xDEE1E8FF }
-  parts { shape: SHAPE_LIMB bone: "Neck5" to: "Head" start_radius: 0.067 end_radius: 0.067 color: 0xDEE1E8FF }
-  parts { shape: SHAPE_BALL bone: "Spine" from_offset { x: 0.2 y: 0.06 z: -0.12 } size { x: 0.13 y: 0.13 z: 0.3 } color: 0xDEE1E8FF mirrored: true }
-  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.02 z: 0.03 } size { x: 0.085 y: 0.09 z: 0.125 } color: 0xDEE1E8FF }
-  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.085 z: 0.03 } size { x: 0.055 y: 0.035 z: 0.08 } color: 0xD9382EFF }
-  parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.074 y: 0.03 z: 0.075 } size { x: 0.014 y: 0.02 z: 0.02 } color: 0x22222CFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: 0.01 z: 0.12 } to: "Head" to_offset { y: -0.05 z: 0.5 } start_radius: 0.042 end_radius: 0.008 flatten: 0.8 color: 0xE8B04AFF }
-  parts { shape: SHAPE_LIMB bone: "LeftThigh" from_offset { y: 0.06 } to: "LeftShin" start_radius: 0.11 end_radius: 0.055 color: 0xDEE1E8FF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftShin" to: "LeftHeel" start_radius: 0.032 end_radius: 0.024 color: 0x4A4A5AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftHeel" to: "LeftBall" start_radius: 0.024 end_radius: 0.022 color: 0x4A4A5AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftBall" to: "LeftToe" start_radius: 0.024 end_radius: 0.01 color: 0x4A4A5AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftBall" to: "LeftBall" to_offset { x: 0.12 y: -0.02 z: 0.2 } start_radius: 0.022 end_radius: 0.01 color: 0x4A4A5AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftBall" to: "LeftBall" to_offset { x: -0.12 y: -0.02 z: 0.2 } start_radius: 0.022 end_radius: 0.01 color: 0x4A4A5AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftWing1" to: "LeftWing2" start_radius: 0.085 end_radius: 0.06 flatten: 0.7 color: 0xDEE1E8FF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftWing2" to: "LeftWing3" start_radius: 0.06 end_radius: 0.045 flatten: 0.7 color: 0xDEE1E8FF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftWing3" to: "LeftWingTip" start_radius: 0.045 end_radius: 0.02 flatten: 0.7 color: 0xDEE1E8FF mirrored: true }
+  name: "griffin"
+  rig: "griffin"
+  blend: 0.045
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.07 z: -0.02 } size { x: 0.27 y: 0.28 z: 0.52 } color: 0xC98A4BFF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.09 z: 0.06 } size { x: 0.27 y: 0.31 z: 0.34 } color: 0xC98A4BFF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.04 z: -0.02 } size { x: 0.25 y: 0.26 z: 0.36 } color: 0xC98A4BFF }
+  parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" from_offset { y: 0.02 z: 0.02 } to: "LeftHindLeg" start_radius: 0.19 end_radius: 0.115 color: 0xC98A4BFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.1 end_radius: 0.052 color: 0xC98A4BFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindFoot" to: "LeftHindPaw" to_offset { y: 0.02 } start_radius: 0.052 end_radius: 0.056 color: 0xC98A4BFF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindPaw" from_offset { y: -0.005 z: 0.1 } size { x: 0.088 y: 0.062 z: 0.14 } color: 0xE2B37AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: 0.04 z: -0.26 } to: "Tail2" start_radius: 0.05 end_radius: 0.034 color: 0xC98A4BFF }
+  parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.034 end_radius: 0.03 color: 0xC98A4BFF }
+  parts { shape: SHAPE_LIMB bone: "Tail3" to: "Tail4" start_radius: 0.03 end_radius: 0.028 color: 0xC98A4BFF }
+  parts { shape: SHAPE_LIMB bone: "Tail4" from_offset { z: -0.02 } to: "TailTip" to_offset { y: 0.02 z: 0.02 } start_radius: 0.05 end_radius: 0.085 color: 0x5E371FFF }
+  parts { shape: SHAPE_LIMB bone: "TailTip" from_offset { y: 0.02 z: 0.02 } to: "TailTip" to_offset { y: 0.07 z: -0.16 } start_radius: 0.085 end_radius: 0.02 color: 0x5E371FFF }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: 0.02 z: 0.12 } to: "Neck" start_radius: 0.24 end_radius: 0.19 color: 0xF3E7D0FF }
+  parts { shape: SHAPE_LIMB bone: "Neck" to: "Neck2" start_radius: 0.19 end_radius: 0.135 color: 0xF3E7D0FF }
+  parts { shape: SHAPE_LIMB bone: "Neck2" to: "Head" to_offset { y: -0.02 } start_radius: 0.135 end_radius: 0.12 color: 0xF3E7D0FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.03 z: 0.06 } size { x: 0.128 y: 0.112 z: 0.175 } color: 0xF3E7D0FF }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" from_offset { y: 0.02 z: 0.02 } to: "LeftFrontLeg" start_radius: 0.15 end_radius: 0.1 color: 0xF3E7D0FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" to_offset { y: 0.08 } start_radius: 0.1 end_radius: 0.06 color: 0xF3E7D0FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontFoot" from_offset { y: 0.1 } to: "LeftFrontPaw" to_offset { y: 0.02 } start_radius: 0.036 end_radius: 0.034 color: 0xE3A02FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" from_offset { y: -0.01 z: 0.02 } to: "LeftFrontPaw" to_offset { y: -0.03 z: 0.23 } start_radius: 0.034 end_radius: 0.024 color: 0xE3A02FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" from_offset { y: -0.01 z: 0.02 } to: "LeftFrontPaw" to_offset { x: 0.12 y: -0.03 z: 0.17 } start_radius: 0.034 end_radius: 0.022 color: 0xE3A02FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" from_offset { y: -0.01 z: 0.02 } to: "LeftFrontPaw" to_offset { x: -0.12 y: -0.03 z: 0.17 } start_radius: 0.034 end_radius: 0.022 color: 0xE3A02FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontPaw" from_offset { y: -0.01 } to: "LeftFrontPaw" to_offset { y: -0.03 z: -0.12 } start_radius: 0.03 end_radius: 0.018 color: 0xE3A02FFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftWing1" to: "LeftWing2" start_radius: 0.085 end_radius: 0.06 flatten: 0.7 color: 0x9A5F33FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftWing2" to: "LeftWing3" start_radius: 0.06 end_radius: 0.045 flatten: 0.7 color: 0x9A5F33FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftWing3" to: "LeftWingTip" start_radius: 0.045 end_radius: 0.02 flatten: 0.7 color: 0x9A5F33FF mirrored: true }
   parts {
-    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xDDE2ECFF mirrored: true
+    shape: SHAPE_SHEET bone: "Head" color: 0xF0AE36FF mirrored: true
+    sheet {
+      back: 0xC77A22FF
+      facets { corners { y: 0.115 z: 0.215 } corners { x: 0.112 y: 0.035 z: 0.2 } corners { x: 0.072 y: 0.035 z: 0.32 } corners { y: 0.105 z: 0.33 } }
+      facets { corners { y: 0.105 z: 0.33 } corners { x: 0.072 y: 0.035 z: 0.32 } corners { x: 0.038 z: 0.4 } corners { y: 0.045 z: 0.43 } }
+      facets { corners { x: 0.112 y: 0.035 z: 0.2 } corners { x: 0.105 y: -0.05 z: 0.17 } corners { x: 0.068 y: -0.052 z: 0.31 } corners { x: 0.072 y: 0.035 z: 0.32 } }
+      facets { corners { x: 0.072 y: 0.035 z: 0.32 } corners { x: 0.068 y: -0.052 z: 0.31 } corners { x: 0.036 y: -0.06 z: 0.385 } corners { x: 0.038 z: 0.4 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x5E371FFF mirrored: true
+    sheet {
+      back: 0x5E371FFF
+      facets { corners { y: 0.045 z: 0.43 } corners { x: 0.038 z: 0.4 } corners { y: -0.045 z: 0.465 } }
+      facets { corners { x: 0.038 z: 0.4 } corners { x: 0.036 y: -0.06 z: 0.385 } corners { y: -0.15 z: 0.435 } corners { y: -0.045 z: 0.465 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Jaw" color: 0xC77A22FF mirrored: true
+    sheet {
+      back: 0xC77A22FF
+      facets { corners { x: 0.09 y: -0.006 z: 0.09 } corners { x: 0.06 y: -0.065 z: 0.09 } corners { x: 0.036 y: -0.058 z: 0.22 } corners { x: 0.052 y: -0.012 z: 0.24 } }
+      facets { corners { x: 0.06 y: -0.065 z: 0.09 } corners { y: -0.08 z: 0.1 } corners { y: -0.07 z: 0.23 } corners { x: 0.036 y: -0.058 z: 0.22 } }
+      facets { corners { x: 0.052 y: -0.012 z: 0.24 } corners { x: 0.036 y: -0.058 z: 0.22 } corners { y: -0.07 z: 0.23 } corners { y: -0.035 z: 0.285 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "LeftFrontPaw" color: 0x2B2320FF mirrored: true
+    sheet {
+      back: 0x2B2320FF
+      facets { corners { x: 0.018 y: -0.02 z: 0.23 } corners { y: -0.065 z: 0.32 } corners { y: 0.005 z: 0.23 } }
+      facets { corners { y: 0.005 z: 0.23 } corners { y: -0.065 z: 0.32 } corners { x: -0.018 y: -0.02 z: 0.23 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "LeftFrontPaw" color: 0x2B2320FF mirrored: true
+    sheet {
+      back: 0x2B2320FF
+      facets { corners { x: 0.138 y: -0.02 z: 0.17 } corners { x: 0.12 y: -0.065 z: 0.26 } corners { x: 0.12 y: 0.005 z: 0.17 } }
+      facets { corners { x: 0.12 y: 0.005 z: 0.17 } corners { x: 0.12 y: -0.065 z: 0.26 } corners { x: 0.102 y: -0.02 z: 0.17 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "LeftFrontPaw" color: 0x2B2320FF mirrored: true
+    sheet {
+      back: 0x2B2320FF
+      facets { corners { x: -0.102 y: -0.02 z: 0.17 } corners { x: -0.12 y: -0.065 z: 0.26 } corners { x: -0.12 y: 0.005 z: 0.17 } }
+      facets { corners { x: -0.12 y: 0.005 z: 0.17 } corners { x: -0.12 y: -0.065 z: 0.26 } corners { x: -0.138 y: -0.02 z: 0.17 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0xF6C033FF mirrored: true
+    sheet {
+      back: 0xF6C033FF
+      facets { corners { x: 0.145 y: 0.062 z: 0.085 } corners { x: 0.15 y: 0.022 z: 0.095 } corners { x: 0.129 y: 0.012 z: 0.15 } corners { x: 0.108 y: 0.036 z: 0.185 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x1B1512FF mirrored: true
+    sheet {
+      back: 0x1B1512FF
+      facets { corners { x: 0.145 y: 0.052 z: 0.115 } corners { x: 0.148 y: 0.022 z: 0.118 } corners { x: 0.134 y: 0.02 z: 0.15 } corners { x: 0.129 y: 0.042 z: 0.158 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x9A5F33FF mirrored: true
+    sheet {
+      back: 0x5E371FFF
+      facets { corners { x: 0.129 y: 0.104 z: 0.02 } corners { x: 0.157 y: 0.085 z: 0.035 } corners { x: 0.15 y: 0.08 z: 0.103 } }
+      facets { corners { x: 0.129 y: 0.104 z: 0.02 } corners { x: 0.15 y: 0.08 z: 0.103 } corners { x: 0.118 y: 0.108 z: 0.09 } }
+      facets { corners { x: 0.157 y: 0.085 z: 0.035 } corners { x: 0.172 y: 0.066 z: 0.05 } corners { x: 0.164 y: 0.052 z: 0.115 } }
+      facets { corners { x: 0.157 y: 0.085 z: 0.035 } corners { x: 0.164 y: 0.052 z: 0.115 } corners { x: 0.15 y: 0.08 z: 0.103 } }
+      facets { corners { x: 0.118 y: 0.108 z: 0.09 } corners { x: 0.15 y: 0.08 z: 0.103 } corners { x: 0.135 y: 0.065 z: 0.16 } }
+      facets { corners { x: 0.118 y: 0.108 z: 0.09 } corners { x: 0.135 y: 0.065 z: 0.16 } corners { x: 0.104 y: 0.094 z: 0.155 } }
+      facets { corners { x: 0.15 y: 0.08 z: 0.103 } corners { x: 0.164 y: 0.052 z: 0.115 } corners { x: 0.148 y: 0.036 z: 0.165 } }
+      facets { corners { x: 0.15 y: 0.08 z: 0.103 } corners { x: 0.148 y: 0.036 z: 0.165 } corners { x: 0.135 y: 0.065 z: 0.16 } }
+      facets { corners { x: 0.104 y: 0.094 z: 0.155 } corners { x: 0.135 y: 0.065 z: 0.16 } corners { x: 0.101 y: 0.043 z: 0.22 } }
+      facets { corners { x: 0.104 y: 0.094 z: 0.155 } corners { x: 0.101 y: 0.043 z: 0.22 } corners { x: 0.063 y: 0.062 z: 0.225 } }
+      facets { corners { x: 0.135 y: 0.065 z: 0.16 } corners { x: 0.148 y: 0.036 z: 0.165 } corners { x: 0.117 y: 0.024 z: 0.215 } }
+      facets { corners { x: 0.135 y: 0.065 z: 0.16 } corners { x: 0.117 y: 0.024 z: 0.215 } corners { x: 0.101 y: 0.043 z: 0.22 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x9A5F33FF mirrored: true
+    sheet {
+      back: 0x5E371FFF
+      facets { corners { x: 0.055 y: 0.11 } corners { x: 0.115 y: 0.085 z: -0.02 } corners { x: 0.13 y: 0.29 z: -0.12 } }
+      facets { corners { x: 0.115 y: 0.085 z: -0.02 } corners { x: 0.075 y: 0.07 z: -0.09 } corners { x: 0.13 y: 0.29 z: -0.12 } }
+      facets { corners { x: 0.075 y: 0.07 z: -0.09 } corners { x: 0.055 y: 0.11 } corners { x: 0.13 y: 0.29 z: -0.12 } }
+    }
+  }
+  parts {
+    shape: SHAPE_PLUMES bone: "Neck2" color: 0xF3E7D0FF mirrored: true
     plumes {
-      count: 13 shade: 0x8FA6D8FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 6
+      count: 9 shade: 0xFFFBEFFF edge: 0x9A5F33FF line: 0.012 sheer: 0.55 up { x: 1 y: 0.35 } tilt: 8 cover: true
+      roots { at { x: 0.004 y: 0.202 z: -0.07 } tip { y: -0.12 z: -0.084 } bend { z: -0.03 } width: 0.12 }
+      roots { at { x: 0.087 y: 0.19 z: -0.035 } tip { x: 0.035 y: -0.138 z: -0.06 } bend { x: -0.014 z: -0.03 } width: 0.12 }
+      roots { at { x: 0.122 y: 0.16 z: 0.05 } tip { x: 0.05 y: -0.18 z: -0.002 } bend { x: -0.02 z: -0.03 } width: 0.12 }
+      roots { at { x: 0.087 y: 0.13 z: 0.135 } tip { x: 0.035 y: -0.222 z: 0.056 } bend { x: -0.014 z: -0.03 } width: 0.12 }
+      roots { at { x: 0.004 y: 0.118 z: 0.17 } tip { y: -0.24 z: 0.08 } bend { z: -0.03 } width: 0.12 }
+    }
+  }
+  parts {
+    shape: SHAPE_PLUMES bone: "Neck2" color: 0xF3E7D0FF mirrored: true
+    plumes {
+      count: 10 shade: 0xFFFBEFFF edge: 0x9A5F33FF line: 0.012 sheer: 0.55 up { x: 1 y: 0.35 } tilt: 8 cover: true
+      roots { at { x: 0.004 y: 0.033 z: -0.15 } tip { y: -0.135 z: -0.095 } bend { z: -0.03 } width: 0.14 }
+      roots { at { x: 0.107 y: 0.017 z: -0.106 } tip { x: 0.042 y: -0.155 z: -0.069 } bend { x: -0.014 z: -0.03 } width: 0.14 }
+      roots { at { x: 0.149 y: -0.02 } tip { x: 0.06 y: -0.203 z: -0.007 } bend { x: -0.02 z: -0.03 } width: 0.14 }
+      roots { at { x: 0.107 y: -0.057 z: 0.106 } tip { x: 0.042 y: -0.25 z: 0.054 } bend { x: -0.014 z: -0.03 } width: 0.14 }
+      roots { at { x: 0.004 y: -0.072 z: 0.15 } tip { y: -0.27 z: 0.08 } bend { z: -0.03 } width: 0.14 }
+    }
+  }
+  parts {
+    shape: SHAPE_PLUMES bone: "Neck" color: 0xF3E7D0FF mirrored: true
+    plumes {
+      count: 11 shade: 0xF9EFDCFF edge: 0x9A5F33FF line: 0.012 sheer: 0.55 up { x: 1 y: 0.35 } tilt: 8 cover: true
+      roots { at { x: 0.004 y: 0.163 z: -0.17 } tip { y: -0.16 z: -0.112 } bend { z: -0.03 } width: 0.17 }
+      roots { at { x: 0.131 y: 0.145 z: -0.114 } tip { x: 0.049 y: -0.183 z: -0.084 } bend { x: -0.014 z: -0.03 } width: 0.17 }
+      roots { at { x: 0.184 y: 0.1 z: 0.02 } tip { x: 0.07 y: -0.24 z: -0.016 } bend { x: -0.02 z: -0.03 } width: 0.17 }
+      roots { at { x: 0.131 y: 0.055 z: 0.154 } tip { x: 0.049 y: -0.297 z: 0.052 } bend { x: -0.014 z: -0.03 } width: 0.17 }
+      roots { at { x: 0.004 y: 0.037 z: 0.21 } tip { y: -0.32 z: 0.08 } bend { z: -0.03 } width: 0.17 }
+    }
+  }
+  parts {
+    shape: SHAPE_PLUMES bone: "Neck" color: 0xE6C79AFF mirrored: true
+    plumes {
+      count: 12 shade: 0xF3E7D0FF edge: 0x9A5F33FF line: 0.012 sheer: 0.55 up { x: 1 y: 0.35 } tilt: 8 cover: true
+      roots { at { x: 0.004 y: -0.003 z: -0.29 } tip { y: -0.18 z: -0.126 } bend { z: -0.03 } width: 0.2 }
+      roots { at { x: 0.163 y: -0.026 z: -0.223 } tip { x: 0.057 y: -0.206 z: -0.096 } bend { x: -0.014 z: -0.03 } width: 0.2 }
+      roots { at { x: 0.229 y: -0.08 z: -0.06 } tip { x: 0.08 y: -0.27 z: -0.023 } bend { x: -0.02 z: -0.03 } width: 0.2 }
+      roots { at { x: 0.163 y: -0.134 z: 0.103 } tip { x: 0.057 y: -0.334 z: 0.05 } bend { x: -0.014 z: -0.03 } width: 0.2 }
+      roots { at { x: 0.004 y: -0.157 z: 0.17 } tip { y: -0.36 z: 0.08 } bend { z: -0.03 } width: 0.2 }
+    }
+  }
+  parts {
+    shape: SHAPE_PLUMES bone: "Spine2" color: 0xD9A565FF mirrored: true
+    plumes {
+      count: 13 shade: 0xEBCB98FF edge: 0x5E371FFF line: 0.012 sheer: 0.55 up { x: 1 y: 0.35 } tilt: 8 cover: true
+      roots { at { x: 0.004 y: 0.125 z: -0.21 } tip { y: -0.2 z: -0.24 } bend { z: -0.03 } width: 0.24 }
+      roots { at { x: 0.18 y: 0.105 z: -0.158 } tip { x: 0.053 y: -0.219 z: -0.209 } bend { x: -0.012 z: -0.03 } width: 0.24 }
+      roots { at { x: 0.289 y: 0.052 z: -0.023 } tip { x: 0.086 y: -0.269 z: -0.129 } bend { x: -0.019 z: -0.03 } width: 0.24 }
+      roots { at { x: 0.289 y: -0.012 z: 0.143 } tip { x: 0.086 y: -0.331 z: -0.031 } bend { x: -0.019 z: -0.03 } width: 0.24 }
+      roots { at { x: 0.18 y: -0.065 z: 0.278 } tip { x: 0.053 y: -0.381 z: 0.049 } bend { x: -0.012 z: -0.03 } width: 0.24 }
+      roots { at { x: 0.004 y: -0.085 z: 0.33 } tip { y: -0.4 z: 0.08 } bend { z: -0.03 } width: 0.24 }
+    }
+  }
+  parts {
+    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0x6B3F22FF mirrored: true
+    plumes {
+      count: 13 shade: 0xB9804AFF edge: 0x3A2114FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 6
       roots { tip { x: -0.12 z: -0.852 } bend { y: -0.043 } width: 0.27 }
       roots { bone: "LeftFeather2" tip { x: -0.055 z: -1.059 } bend { y: -0.053 } width: 0.29 }
       roots { bone: "LeftFeather3" tip { x: 0.02 z: -1.14 } bend { y: -0.057 } width: 0.29 }
@@ -8492,9 +8544,9 @@ bodies {
     }
   }
   parts {
-    shape: SHAPE_PLUMES bone: "LeftFeather5" color: 0xDDE2ECFF mirrored: true
+    shape: SHAPE_PLUMES bone: "LeftFeather5" color: 0x4A2A18FF mirrored: true
     plumes {
-      count: 10 shade: 0x8FA6D8FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 6
+      count: 10 shade: 0xA86E3CFF edge: 0x2E1A10FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 6
       roots { at { y: -0.012 } tip { x: 0.414 z: -1.274 } bend { y: -0.067 z: -0.083 } width: 0.28 }
       roots { bone: "LeftFeather6" at { y: -0.012 } tip { x: 0.837 z: -1.34 } bend { y: -0.079 z: -0.167 } width: 0.27 }
       roots { bone: "LeftFeather7" at { y: -0.012 } tip { x: 1.316 z: -1.228 } bend { y: -0.09 z: -0.263 } width: 0.25 }
@@ -8503,9 +8555,9 @@ bodies {
     }
   }
   parts {
-    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xDDE2ECFF mirrored: true
+    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xA86A38FF mirrored: true
     plumes {
-      count: 21 shade: 0x8FA6D8FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 8 cover: true
+      count: 21 shade: 0x7A4826FF edge: 0x4A2A18FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 8 cover: true
       roots { at { x: 0.003 y: 0.03 z: 0.02 } tip { x: -0.06 z: -0.426 } bend { y: -0.026 } width: 0.232 }
       roots { bone: "LeftFeather2" at { x: 0.001 y: 0.03 z: 0.02 } tip { x: -0.028 z: -0.529 } bend { y: -0.032 } width: 0.249 }
       roots { bone: "LeftFeather3" at { y: 0.03 z: 0.02 } tip { x: 0.01 z: -0.57 } bend { y: -0.034 z: -0.001 } width: 0.249 }
@@ -8518,9 +8570,9 @@ bodies {
     }
   }
   parts {
-    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xDDE2ECFF mirrored: true
+    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xD9A565FF mirrored: true
     plumes {
-      count: 21 shade: 0xB3C2E2FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 8 cover: true
+      count: 21 shade: 0xA86A38FF edge: 0x6B3F22FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 8 cover: true
       roots { at { x: 0.007 y: 0.055 z: 0.05 } tip { x: -0.038 z: -0.273 } bend { y: -0.022 } width: 0.2 }
       roots { bone: "LeftFeather2" at { x: 0.003 y: 0.055 z: 0.05 } tip { x: -0.018 z: -0.339 } bend { y: -0.027 } width: 0.215 }
       roots { bone: "LeftFeather3" at { x: -0.001 y: 0.055 z: 0.05 } tip { x: 0.006 z: -0.365 } bend { y: -0.029 z: -0.001 } width: 0.215 }
@@ -8533,9 +8585,9 @@ bodies {
     }
   }
   parts {
-    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xDDE2ECFF mirrored: true
+    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xF3E1BEFF mirrored: true
     plumes {
-      count: 19 shade: 0xEBD8BAFF edge: 0x6A80B8FF line: 0.013 sheer: 0.55 up { y: 1 } tilt: 8 cover: true
+      count: 19 shade: 0xD9A565FF edge: 0x9A5F33FF line: 0.013 sheer: 0.55 up { y: 1 } tilt: 8 cover: true
       roots { at { x: 0.012 y: 0.07 z: 0.084 } tip { x: -0.02 z: -0.145 } bend { y: -0.02 } width: 0.167 }
       roots { bone: "LeftFeather2" at { x: 0.004 y: 0.07 z: 0.085 } tip { x: -0.009 z: -0.18 } bend { y: -0.025 } width: 0.18 }
       roots { bone: "LeftFeather3" at { x: -0.001 y: 0.07 z: 0.085 } tip { x: 0.003 z: -0.194 } bend { y: -0.027 } width: 0.18 }
@@ -8548,9 +8600,9 @@ bodies {
     }
   }
   parts {
-    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xDDE2ECFF mirrored: true
+    shape: SHAPE_PLUMES bone: "LeftFeather1" color: 0xE9CFA2FF mirrored: true
     plumes {
-      count: 15 shade: 0x8FA6D8FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: -1 } tilt: 8 cover: true
+      count: 15 shade: 0xF3E7D0FF edge: 0x9A5F33FF line: 0.016 sheer: 0.55 up { y: -1 } tilt: 8 cover: true
       roots { at { x: 0.006 y: -0.035 z: 0.04 } tip { x: -0.05 z: -0.358 } bend { y: 0.018 } width: 0.243 }
       roots { bone: "LeftFeather2" at { x: 0.002 y: -0.035 z: 0.04 } tip { x: -0.023 z: -0.445 } bend { y: 0.022 } width: 0.261 }
       roots { bone: "LeftFeather3" at { x: -0.001 y: -0.035 z: 0.04 } tip { x: 0.008 z: -0.479 } bend { y: 0.024 z: -0.001 } width: 0.261 }
@@ -8562,32 +8614,5 @@ bodies {
       roots { bone: "LeftFeather9" at { x: -0.039 y: -0.035 z: 0.008 } tip { x: 0.707 z: -0.15 } bend { y: 0.036 z: -0.071 } width: 0.171 }
     }
   }
-  parts {
-    shape: SHAPE_PLUMES bone: "Tail1" color: 0xDDE2ECFF mirrored: true
-    plumes {
-      count: 6 shade: 0x8FA6D8FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 6
-      roots { at { z: 0.1 } tip { y: 0.02 z: -1 } bend { y: -0.05 } width: 0.2 }
-      roots { bone: "LeftTail" at { x: 0.03 z: 0.1 } tip { x: 0.12 z: -0.98 } bend { x: 0.03 y: -0.05 } width: 0.2 }
-      roots { bone: "LeftTail" at { x: 0.07 y: -0.01 z: 0.1 } tip { x: 0.42 z: -0.86 } bend { x: 0.05 y: -0.05 } width: 0.19 }
-    }
-  }
-  parts {
-    shape: SHAPE_PLUMES bone: "Tail1" color: 0xDDE2ECFF mirrored: true
-    plumes {
-      count: 5 shade: 0x8FA6D8FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { y: 1 } tilt: 6 cover: true
-      roots { at { y: 0.035 z: 0.1 } tip { y: 0.02 z: -0.6 } bend { y: -0.05 } width: 0.17 }
-      roots { bone: "LeftTail" at { x: 0.03 y: 0.035 z: 0.1 } tip { x: 0.065 z: -0.588 } bend { x: 0.03 y: -0.05 } width: 0.17 }
-      roots { bone: "LeftTail" at { x: 0.07 y: 0.025 z: 0.1 } tip { x: 0.227 z: -0.516 } bend { x: 0.05 y: -0.05 } width: 0.162 }
-    }
-  }
-  parts {
-    shape: SHAPE_PLUMES bone: "Spine" color: 0xDDE2ECFF mirrored: true
-    plumes {
-      count: 5 shade: 0xBECAE4FF edge: 0x6A80B8FF line: 0.016 sheer: 0.55 up { x: 0.45 y: 1 } tilt: 6 cover: true
-      roots { at { x: 0.06 y: 0.17 z: -0.12 } tip { x: 0.05 y: -0.05 z: -0.62 } bend { y: -0.06 } width: 0.22 }
-      roots { at { x: 0.18 y: 0.16 z: -0.06 } tip { x: 0.08 y: -0.06 z: -0.6 } bend { y: -0.07 } width: 0.22 }
-      roots { at { x: 0.29 y: 0.1 } tip { x: 0.07 y: -0.05 z: -0.5 } bend { y: -0.05 } width: 0.2 }
-    }
-  }
 }
-# --8<-- [end:crane-body]
+# --8<-- [end:griffin-body]

@@ -17,7 +17,7 @@ class WingsTest : public testing::Test {
  protected:
   WingsTest()
       : content_(*nanommo::ReadContent(NANOMMO_CONTENT)),
-        rig_(content_.monsters.rigs.at("crane")),
+        rig_(content_.monsters.rigs.at("griffin")),
         model_(nanommo::RigModel(nanommo::Skeleton(rig_, -1))),
         wings_(rig_.wings(), model_) {}
   ~WingsTest() override { UnloadModel(model_); }

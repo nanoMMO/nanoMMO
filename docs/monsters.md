@@ -117,9 +117,9 @@ their sores glowing.
 --8<-- "data/monsters.txtpb:scorpion-rig"
 ```
 
-The `crane` is the body of a mount, the White Crane, and no monster has it. Its body and neck share one skin, and
-rows of feathers make up its wings and its tail ([The figures](characters.md)). Five joints between the chest and the head
-bend the neck, since fewer show as kinks in flight. Its rig has `wings` and a
+The `griffin` is the body of a mount, the Griffin, which has an eagle's head, talons and wings on the hindquarters and
+tail of a lion. Its body, neck and legs share one skin, and rows of feathers make up its wings and the ruff round its
+neck ([The figures](characters.md)). Its rig has `wings` and a
 `flight` ([Flight](characters.md#flight)), which fold the wings along the body on the ground and beat them in the air.
 
 A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the

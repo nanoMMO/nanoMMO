@@ -4249,14 +4249,14 @@ msgstr[1] ""
 #. An item's name.
 #: data/items.txtpb
 msgctxt "item 54"
-msgid "White Crane"
+msgid "Griffin"
 msgstr ""
 
 #. So many of an item, as the servers say it: $0 is how many.
 #: data/items.txtpb
 msgctxt "item 54"
-msgid "a White Crane"
-msgid_plural "$0 White Cranes"
+msgid "a Griffin"
+msgid_plural "$0 Griffins"
 msgstr[0] ""
 msgstr[1] ""
 

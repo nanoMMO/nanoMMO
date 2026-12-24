@@ -226,7 +226,7 @@ front of the mesh of a chunk, `DrawBark` draws it for the chunks in view, and `D
 the server and the client share ([Floating islands](island.md#floating-islands)). An island is one
 mesh in the world shader, with these parts.
 
-![The White Crane passes a floating island, whose stream falls off its edge](screens/islands.webp)
+![A floating island, whose stream falls off its edge](screens/islands.webp)
 
 | Part | Built by | How |
 |---|---|---|

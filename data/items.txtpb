@@ -2757,19 +2757,19 @@ items {
     }
   }
 }
-# --8<-- [start:white-crane]
+# --8<-- [start:griffin]
 items {
   id: 54
-  name: "White Crane"
+  name: "Griffin"
   equip { slot: SLOT_MOUNT }
   mount {
-    body: "crane"
+    body: "griffin"
     height: 2.6
     walk: 1.8
     run: 5.4
     jump: 0.85
     wings { ahead: 9 climb: 4 sink: 6 }
   }
-  look { tint: 0xDDE2ECFF }
+  look { tint: 0xC98A4BFF }
 }
-# --8<-- [end:white-crane]
+# --8<-- [end:griffin]
