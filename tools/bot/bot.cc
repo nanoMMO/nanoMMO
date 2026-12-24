@@ -336,6 +336,7 @@ void Bot::Receive(std::string_view bytes) {
     return;
   }
   if (world.has_party()) {
+    party_ = world.party();
     return;
   }
   if (world.has_drops()) {
@@ -984,7 +985,9 @@ void Bot::Stroll() {
     if (!lost_since_) {
       lost_since_ = now;
       if (const Gate* gate =
-              GateTaken(static_cast<int>(land_), last_seen_.x, last_seen_.z);
+              GateTaken(static_cast<int>(land_), last_seen_.x, last_seen_.z,
+                        std::ranges::contains(party_.members(), followed_,
+                                              &protocol::PartyMember::id));
           gate != nullptr && followed_ != 0) {
         trip_ = GateTrip(*gate);
       }

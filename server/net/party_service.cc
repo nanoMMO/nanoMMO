@@ -185,4 +185,12 @@ void PartyService::SendNews() {
   news_.clear();
 }
 
+std::span<const uint32_t> PartyService::MembersWith(uint32_t id) const {
+  const auto party = parties_.all().find(parties_.Of(id));
+  if (party == parties_.all().end()) {
+    return {};
+  }
+  return party->second.members;
+}
+
 }  // namespace nanommo

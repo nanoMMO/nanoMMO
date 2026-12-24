@@ -7,6 +7,7 @@
 #include "common/protocol/nanommo.pb.h"
 #include "server/net/clients.h"
 #include "server/net/held_players.h"
+#include "server/net/party_service.h"
 #include "server/storage/deliveries.h"
 #include "server/telemetry/metrics.h"
 #include "server/world/copies.h"
@@ -18,8 +19,8 @@ namespace nanommo {
 class PlayerActions {
  public:
   PlayerActions(Copies& copies, Clients& clients, HeldPlayers& held,
-                Storyteller& storyteller, Deliveries* deliveries,
-                Metrics& metrics);
+                const PartyService& parties, Storyteller& storyteller,
+                Deliveries* deliveries, Metrics& metrics);
 
   /// Refuses item changes, once the next instance loads the bags.
   void Stop() { stopped_ = true; }
@@ -51,6 +52,7 @@ class PlayerActions {
   Copies& copies_;
   Clients& clients_;
   HeldPlayers& held_;
+  const PartyService& parties_;
   Storyteller& storyteller_;
   Deliveries* deliveries_;
   Metrics& metrics_;

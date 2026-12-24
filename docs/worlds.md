@@ -106,10 +106,13 @@ missed.
 
 The world server runs its lands as copies in its one tick loop, each a `World` with its own players
 and monsters (`server/world/copies.h`). An open land has one copy shared by the world. A dungeon has one
-per player who enters, made at its gate, with its own monsters, which keeps others out.
+per party, or per player without a party, made at its gate with separate monsters, which keeps others out.
 
+- `Copies::For` picks the copy for a player at the gate of a dungeon. It takes the one a member of the party
+  is in, else the one the player made before, else one that a member made, and makes a new copy otherwise.
+  Leaving the party inside doesn't move a player out.
 - An empty dungeon copy stops, its monsters stay where they are and don't respawn, and it waits five
-  minutes for its player, who finds it as they left it, before it goes.
+  minutes for its players, who find it as they left it, before it goes.
 - Players in a dungeon are saved three metres out of its gate in the land it leads to, as the copy may
   be gone when they return. After a deploy it is, having run in the previous instance, which puts a
   dungeon player outside its gate in the next instance.
@@ -147,8 +150,9 @@ per player who enters, made at its gate, with its own monsters, which keeps othe
   also lets older servers keep saving during a deploy's migration.
 - The players-online metric has a `land` label, and the dashboard shows each world's lands apart.
 - The bots go through one of their land's gates on one trip in five, which spreads them over the lands,
-  and each that enters the Crypt gets its own copy. A bot that follows a player who is gone at a gate to an
-  open land goes through it as well (`GateTaken` in `tools/bot/follow.h`).
+  and each that enters the Crypt without a party gets a separate copy. A bot that follows a player who is
+  gone at a gate goes through it as well, into a dungeon if both are in one party (`GateTaken` in
+  `tools/bot/follow.h`).
 
 With the copies in one process, a trip through a gate is a move from one `World` to another within a
 tick. A server per land would let each land have its own machine, and a trip would hand the player

@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -25,7 +26,7 @@ struct Copy {
   int land = 0;
   World world;
   Cells npc_cells;
-  /// Player id for a dungeon copy, 0 for an open land.
+  /// Id of the player who made a dungeon copy, 0 for an open land.
   uint32_t owner = 0;
   std::chrono::nanoseconds empty{0};
   /// Faction id for a lobby of Campus Martius, 0 for the battlefield.
@@ -33,10 +34,10 @@ struct Copy {
 };
 
 /// The lands of one server. An open land has one shared copy, a dungeon one per
-/// player who enters.
+/// party, or per player without a party.
 ///
 /// ```
-///  GoThrough(id, to) --For(to, id)--> copy id, created if missing
+///  GoThrough(id, to) --For(to, id, party)--> copy id, created if missing
 ///        |                               |
 ///        +--Carry(): from.Leave(id) --Player--> to.Join(id)
 /// ```
@@ -70,8 +71,10 @@ class Copies {
   absl::Status Summon(uint32_t id, uint32_t to);
 
   /// Takes a player through the gate to the land with index `to`. Fails for the
-  /// dead and out of the gate's reach.
-  absl::Status GoThrough(uint32_t id, uint32_t to);
+  /// dead and out of the gate's reach. A dungeon is shared with `party`, the
+  /// members' player ids.
+  absl::Status GoThrough(uint32_t id, uint32_t to,
+                         std::span<const uint32_t> party = {});
 
   /// Also drops expired dungeons.
   void Step(std::chrono::nanoseconds time);
@@ -120,7 +123,9 @@ class Copies {
   const Thinking& thinking() const { return thinking_; }
 
  private:
-  uint32_t For(int land, uint32_t id);
+  /// Copy of a dungeon by priority: where a member of the party is, made by the
+  /// player, made by a member, a new one.
+  uint32_t For(int land, uint32_t id, std::span<const uint32_t> party = {});
   uint32_t Lobby(uint32_t faction);
   void Carry(uint32_t id, uint32_t to, Position at,
              std::optional<float> yaw = std::nullopt);

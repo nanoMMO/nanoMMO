@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -29,6 +30,9 @@ class PartyService {
   void Leave(uint32_t id);
 
   void SendNews();
+
+  /// The members of the player's party, empty without one.
+  std::span<const uint32_t> MembersWith(uint32_t id) const;
 
  private:
   void Invite(uint32_t id, const std::string& name);

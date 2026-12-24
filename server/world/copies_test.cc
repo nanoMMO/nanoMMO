@@ -211,6 +211,43 @@ TEST(Copies, GiveEachPlayerADungeonOfTheirOwn) {
   EXPECT_EQ(copies.players(), 2);
 }
 
+TEST(Copies, ShareADungeonWithinAParty) {
+  nanommo::Copies copies(1, {});
+  const nanommo::Place gate = GateTo(kCrypt);
+  for (const uint32_t id : {7, 8, 9}) {
+    copies.Join(id, {.name = "alice", .x = gate.x, .z = gate.z});
+  }
+  const std::vector<uint32_t> party{7, 8};
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt, party).ok());
+  ASSERT_TRUE(copies.GoThrough(8, kCrypt, party).ok());
+  ASSERT_TRUE(copies.GoThrough(9, kCrypt).ok());
+  EXPECT_EQ(CopyOf(copies, 7), CopyOf(copies, 8));
+  EXPECT_NE(CopyOf(copies, 7), CopyOf(copies, 9));
+
+  const uint32_t shared = CopyOf(copies, 7);
+  copies.Leave(7);
+  copies.Leave(8);
+  copies.Join(8, {.name = "bob", .x = gate.x, .z = gate.z});
+  ASSERT_TRUE(copies.GoThrough(8, kCrypt, party).ok());
+  EXPECT_EQ(CopyOf(copies, 8), shared);
+}
+
+TEST(Copies, JoinAPartyWhereItIsOverACopyMadeBefore) {
+  nanommo::Copies copies(1, {});
+  const nanommo::Place gate = GateTo(kCrypt);
+  copies.Join(7, {.name = "alice", .x = gate.x, .z = gate.z});
+  copies.Join(8, {.name = "bob", .x = gate.x, .z = gate.z});
+  ASSERT_TRUE(copies.GoThrough(8, kCrypt).ok());
+  const uint32_t before = CopyOf(copies, 8);
+  copies.Leave(8);
+  copies.Join(8, {.name = "bob", .x = gate.x, .z = gate.z});
+  const std::vector<uint32_t> party{7, 8};
+  ASSERT_TRUE(copies.GoThrough(7, kCrypt).ok());
+  ASSERT_TRUE(copies.GoThrough(8, kCrypt, party).ok());
+  EXPECT_NE(CopyOf(copies, 8), before);
+  EXPECT_EQ(CopyOf(copies, 7), CopyOf(copies, 8));
+}
+
 TEST(Copies, KeepAnEmptyDungeonForItsPlayerForAWhile) {
   nanommo::Copies copies(1, {});
   const nanommo::Place gate = GateTo(kCrypt);

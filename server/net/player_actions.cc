@@ -21,11 +21,13 @@
 namespace nanommo {
 
 PlayerActions::PlayerActions(Copies& copies, Clients& clients,
-                             HeldPlayers& held, Storyteller& storyteller,
-                             Deliveries* deliveries, Metrics& metrics)
+                             HeldPlayers& held, const PartyService& parties,
+                             Storyteller& storyteller, Deliveries* deliveries,
+                             Metrics& metrics)
     : copies_(copies),
       clients_(clients),
       held_(held),
+      parties_(parties),
       storyteller_(storyteller),
       deliveries_(deliveries),
       metrics_(metrics) {}
@@ -80,7 +82,8 @@ void PlayerActions::Act(uint32_t id, const protocol::Input& input) {
     }
   }
   if (input.has_through()) {
-    if (const absl::Status gone = copies_.GoThrough(id, input.through());
+    if (const absl::Status gone =
+            copies_.GoThrough(id, input.through(), parties_.MembersWith(id));
         !gone.ok()) {
       clients_.Refuse(id, SentenceOf(gone));
     }

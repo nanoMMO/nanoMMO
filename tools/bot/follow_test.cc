@@ -97,6 +97,7 @@ TEST(Follow, GoesThroughTheGateThatTookThem) {
     const bool dungeon = nanommo::Lands()[gate.to].dungeon;
     EXPECT_EQ(nanommo::GateTaken(gate.land, x + 1.0f, z),
               dungeon ? nullptr : &gate);
+    EXPECT_EQ(nanommo::GateTaken(gate.land, x + 1.0f, z, true), &gate);
     EXPECT_EQ(nanommo::GateTaken(gate.land, x + 5.0f, z), nullptr);
   }
 }
