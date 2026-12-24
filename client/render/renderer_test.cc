@@ -84,6 +84,72 @@ TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   EXPECT_LT(renderer.work().draws, 128);
 }
 
+TEST(Renderer, FormsAMountUnderItsRiderAndLeavesItBehind) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const auto mount = std::ranges::find_if(
+      content.items.by_id,
+      [](const auto& item) { return item.second.has_mount(); });
+  ASSERT_NE(mount, content.items.by_id.end());
+  nanommo::Renderer renderer(content);
+  renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
+                       0);
+  nanommo::Figure you;
+  you.id = 1;
+  you.you = true;
+  nanommo::Figure rider = you;
+  rider.id = 2;
+  rider.you = false;
+  rider.wearing = {mount->first};
+  const auto step = [&renderer](const std::vector<nanommo::Figure>& figures) {
+    renderer.set_figures(figures);
+    renderer.Animate(0.05f);
+  };
+
+  step({you, rider});
+  ASSERT_EQ(renderer.mounts().size(), 1u);
+  EXPECT_EQ(renderer.mounts()[0].second.dissolve, 0.0f);
+  EXPECT_EQ(renderer.figures()[1].seated, 1.0f);
+  const float ground = renderer.figures()[0].position.y;
+  const float saddle = renderer.figures()[1].position.y;
+  EXPECT_GT(saddle, ground + 0.2f);
+
+  you.wearing = {mount->first};
+  step({you, rider});
+  EXPECT_FALSE(renderer.figures()[0].riding);
+  EXPECT_EQ(renderer.mounts().size(), 1u);
+  float formed = 1.0f;
+  for (int frame = 0; frame < 40; ++frame) {
+    step({you, rider});
+    if (renderer.mounts().size() > 1) {
+      EXPECT_LE(renderer.mounts()[0].second.dissolve, formed);
+      formed = renderer.mounts()[0].second.dissolve;
+    }
+  }
+  EXPECT_EQ(formed, 0.0f);
+  EXPECT_NEAR(renderer.figures()[0].position.y, saddle, 0.05f);
+
+  you.wearing.clear();
+  step({you, rider});
+  EXPECT_TRUE(renderer.figures()[0].riding);
+  for (int frame = 0; frame < 10; ++frame) {
+    you.position.x += 0.3f;
+    step({you, rider});
+  }
+  EXPECT_FALSE(renderer.figures()[0].riding);
+  EXPECT_NEAR(renderer.figures()[0].position.y, ground, 0.3f);
+  ASSERT_EQ(renderer.mounts().size(), 2u);
+  EXPECT_NEAR(renderer.mounts()[1].second.position.x, 0.0f, 1e-4f);
+  EXPECT_GT(renderer.mounts()[1].second.dissolve, 0.3f);
+  for (int frame = 0; frame < 20; ++frame) {
+    step({you, rider});
+  }
+  EXPECT_EQ(renderer.mounts().size(), 1u);
+}
+
 TEST(Renderer, HasThoseWhoComeInFormOnceTheLoadingScreenLifts) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
