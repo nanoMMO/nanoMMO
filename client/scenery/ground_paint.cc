@@ -8,6 +8,7 @@
 
 #include <raymath.h>
 
+#include "client/scenery/canyons.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/plants.h"
 #include "client/scenery/shapes.h"
@@ -114,6 +115,18 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
       if (road > 0.0f && height > -0.2f) {
         color = Toward(color, ColorOf(survey.earth(x, z), 255), 0.92f * road);
       }
+    }
+  }
+}
+
+void GroundPaint::AddRock(const Terrain& terrain,
+                          const world::Canyons& canyons) {
+  for (int j = 0; j < across_; ++j) {
+    for (int i = 0; i < across_; ++i) {
+      Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
+      color = BesideColumns(terrain, canyons,
+                            i * Terrain::kCell - terrain.half_size(),
+                            j * Terrain::kCell - terrain.half_size(), color);
     }
   }
 }

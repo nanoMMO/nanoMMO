@@ -22,6 +22,9 @@ class GroundPaint {
   GroundPaint(const Terrain& terrain, const Look& look,
               const world::Biome& biome, const Survey& survey);
 
+  /// In the colors of the rock behind the walls of the canyons.
+  void AddRock(const Terrain& terrain, const world::Canyons& canyons);
+
   /// From 0 to the terrain's cells() along each side.
   Color At(int i, int j) const { return colors_[j * across_ + i]; }
 

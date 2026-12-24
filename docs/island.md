@@ -177,6 +177,34 @@ place of the land's loose rocks, and the client leans them with the face and set
 (`RockTransform` in `client/scenery/rocks.cc`), which it does for rocks on slopes steeper than 45 degrees
 in the other lands too.
 
+## Canyons
+
+A land with `canyons` ([The world file](world.md#fields-of-an-island)) is a plateau of rock with ways
+and courts cut into it, as Campus Martius is. `CanyonHeight` in `common/terrain/terrain.cc` shapes it
+from the distance to the closest way or court, `out`.
+
+```
+  height
+  top    |          ___....----....____
+         |         /                    \.
+         |        /                       ".
+  floor  |_______/                          "-.__ the land's own height
+         +-------+--+-------------------+--------+----> out
+                 0  cliff               32 m     58 m
+```
+
+- Ways are routes with a width, and courts are circles. A court that is `even` is level and round,
+  while noise moves the foot of the other walls by up to `ragged` meters, which has to stay under half
+  the width of a way.
+- `Terrain::OnTheCliff` counts all ground with `out` above 0, which keeps players, monsters and paths
+  on the floor. Trees and rocks stay off the canyons and their plateau.
+- The client covers the walls and the first 7.5 m of the plateau with six-sided columns 2.2 m thick
+  (`CanyonColumns` in `client/scenery/canyons.cc`), in the colors `sides` and `tops`, with some short
+  ones at the foot of the walls. The alpha 247 marks their faces as glass for `world.frag`, which mirrors
+  the sky and the sun in them.
+- A court with the `emblem` of a faction gets a wall with battlements, an arch over each way into it,
+  flags and the emblem in its floor (`Strongholds`). `GatewaysOf` finds the ways by walking round the court.
+
 ## Falls
 
 A land's `falls` ([The world file](world.md#fields-of-an-island)) shape the ground after its

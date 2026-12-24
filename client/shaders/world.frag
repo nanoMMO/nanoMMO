@@ -392,13 +392,15 @@ void main() {
   }
 #endif
 
-  // The color's alpha marks wood, leaves, bark, windows, bulbs and stars.
+  // The color's alpha marks wood, leaves, bark, windows, bulbs, stars and
+  // volcanic glass.
   bool wood = abs(color.a * 255.0 - 254.0) < 0.5;
   bool bark = abs(color.a * 255.0 - 253.0) < 0.5;
   bool leaves = abs(color.a * 255.0 - 252.0) < 0.5;
   bool lamp = abs(color.a * 255.0 - 251.0) < 0.5;
   bool bulb = abs(color.a * 255.0 - 250.0) < 0.5;
   bool star = abs(color.a * 255.0 - 249.0) < 0.5;
+  bool glass = rimmed < 0.5 && abs(color.a * 255.0 - 247.0) < 0.5;
   // On a figure, from 192 to 247, the share of the light that paper lets
   // through to its side in the shade.
   bool sheer = rimmed > 0.5 && color.a > 191.5 / 255.0 &&
@@ -539,6 +541,17 @@ void main() {
     lit += sunlight * shade *
            (0.45 * wet * pow(shine, 60.0) + 1.5 * pool * pow(shine, 240.0));
   }
+#ifndef MASONRY
+  if (glass) {
+    vec3 bounced = reflect(-view, facing);
+    vec3 mirrored = mix(fogColor, zenith, smoothstep(0.0, 0.7, bounced.y));
+    float flatly = pow(1.0 - max(dot(facing, view), 0.0), 3.0);
+    lit = mix(lit, mirrored,
+              (0.07 + 0.45 * flatly) * smoothstep(-0.15, 0.25, bounced.y));
+    lit += sunlight * shade * 0.8 *
+           smoothstep(0.94, 0.97, dot(bounced, toward));
+  }
+#endif
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   float lying = exp(-max(world.y, 0.0) * 1.1 / hazeHeight) *
                 (1.0 + 1.5 * spot.a * exp(-over / 1.5));
@@ -563,7 +576,8 @@ void main() {
   }
   pixel = vec4(shown,
                colDiffuse.a * StyledMark(sheer ? kLeaves : kind) *
-                   (wood || bark || leaves || lamp || bulb || star || creeper || sheer
+                   (wood || bark || leaves || lamp || bulb || star || creeper ||
+                            sheer || glass
                         ? 1.0
                         : color.a));
   if (underwater > 0.0) {

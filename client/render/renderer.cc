@@ -24,6 +24,7 @@
 #include "client/render/scene.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/buildings.h"
+#include "client/scenery/canyons.h"
 #include "client/scenery/castle/court_trees.h"
 #include "client/scenery/footbridge.h"
 #include "client/scenery/fountain.h"
@@ -505,6 +506,7 @@ Renderer::Renderer(const Content& content)
       rock_(LoadModelFromMesh(GenMeshSphere(0.5f, 5, 7))),
       crystal_(LoadModelFromMesh(Crystal().Upload())),
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
+      skull_(LoadModelFromMesh(SkullFaces().Upload())),
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items)),
@@ -677,6 +679,7 @@ Renderer::~Renderer() {
   UnloadModel(disc_);
   UnloadModel(spire_);
   UnloadModel(ball_);
+  UnloadModel(skull_);
   UnloadModel(rock_);
   UnloadModel(crystal_);
   UnloadModel(limb_);
@@ -716,7 +719,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   Survey survey(terrain, own, land);
   const std::vector<Brook> brooks = BrooksOf(terrain, survey);
   survey.Add(brooks);
-  const GroundPaint paint(terrain, look, BiomeOf(land), survey);
+  GroundPaint paint(terrain, look, BiomeOf(land), survey);
+  if (own.has_canyons()) {
+    paint.AddRock(terrain, own.canyons());
+  }
   if (!BiomeOf(land).plants().empty()) {
     undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
                                                  own.town());
@@ -731,6 +737,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     std::ranges::copy(piece.parts.lights, std::back_inserter(still));
   }
   const Lamplight lamplight(town.pieces, still);
+  if (own.has_canyons()) {
+    std::ranges::move(StrongholdFlags(terrain, own.canyons()),
+                      std::back_inserter(town.movers));
+  }
   CrossingScene crossing = RaiseCrossing(terrain, own);
   std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
   std::ranges::move(CourtTrees(own, look.trees),
@@ -823,6 +833,10 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   bulks_ = BulksOf(placed);
   std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
   std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
+  if (own.has_canyons()) {
+    std::ranges::copy(StrongholdBulks(terrain, own.canyons()),
+                      std::back_inserter(bulks_));
+  }
   land_bulks_ = bulks_.size();
   std::vector<Sight> sights;
   town_lights_.clear();
@@ -3121,8 +3135,10 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
   if (figure.spider) {
     const std::vector<SpiderPart> parts = spiders_.Parts(figure);
     for (const SpiderPart& part : parts) {
-      into.Add((part.ball ? ball_ : limb_).meshes[0], part.transform,
-               {.color = part.color, .dissolve = figure.dissolve});
+      into.Add(MeshOf(part), part.transform,
+               {.color = part.color,
+                .emission = part.glow,
+                .dissolve = figure.dissolve});
     }
     if (figure.corrupted && cells != nullptr) {
       AddSpiderCells(figure, parts, *cells);
@@ -3149,13 +3165,25 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
           figure.dissolve, into);
 }
 
+const Mesh& Renderer::MeshOf(const SpiderPart& part) const {
+  switch (part.shape) {
+    case SpiderPart::Shape::kLimb:
+      return limb_.meshes[0];
+    case SpiderPart::Shape::kSkull:
+      return skull_.meshes[0];
+    case SpiderPart::Shape::kBall:
+      break;
+  }
+  return ball_.meshes[0];
+}
+
 void Renderer::AddSpiderCells(const Figure& figure,
                               std::span<const SpiderPart> parts,
                               Instances& into) const {
   std::vector<RigidPart> rigid;
   rigid.reserve(parts.size());
   for (const SpiderPart& part : parts) {
-    rigid.push_back({.mesh = &(part.ball ? ball_ : limb_).meshes[0],
+    rigid.push_back({.mesh = &MeshOf(part),
                      .transform = part.transform,
                      .color = part.color});
   }

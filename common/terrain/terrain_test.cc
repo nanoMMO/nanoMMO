@@ -231,7 +231,7 @@ TEST(Terrain, GrowsNoTreeInTheClearing) {
     const nanommo::Terrain campus(
         seed + nanommo::Lands()[nanommo::BattleLand()].seed, round);
     EXPECT_FLOAT_EQ(island.shape().clearing, 16.0f);
-    EXPECT_FLOAT_EQ(field.clearing, 56.0f);
+    EXPECT_FLOAT_EQ(field.clearing, 140.0f);
     EXPECT_TRUE(std::ranges::none_of(island.trees(), [&](const auto& tree) {
       return std::hypot(tree.x, tree.z) < island.shape().clearing;
     }));
@@ -312,7 +312,8 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                   .channels = own.channels,
                                   .crag = own.crag,
                                   .pads = own.pads,
-                                  .bridges = own.bridges});
+                                  .bridges = own.bridges,
+                                  .canyons = own.canyons});
     const nanommo::Terrain shaped = Island(1, land);
     const std::string& name = nanommo::Lands()[land].name;
     for (int i = -16; i <= 16; ++i) {
@@ -442,8 +443,10 @@ TEST(Terrain, LaysRocksAndBouldersOutsideTheMiddleTheSeaAndTheTrunks) {
         };
         in_a_trunk += std::ranges::any_of(island.trees(), trunk) ? 1 : 0;
       }
-      EXPECT_GT(smaller, 300) << name;
-      EXPECT_GT(boulders, 40) << name;
+      if (island.shape().canyons.empty()) {
+        EXPECT_GT(smaller, 300) << name;
+        EXPECT_GT(boulders, 40) << name;
+      }
       EXPECT_LT(boulders, smaller) << name;
       EXPECT_EQ(in_the_middle, 0) << name;
       EXPECT_EQ(in_the_sea, 0) << name;

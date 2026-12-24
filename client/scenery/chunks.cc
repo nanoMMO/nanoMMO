@@ -15,6 +15,7 @@
 #include "client/scenery/bark.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
+#include "client/scenery/canyons.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/castle/ivy.h"
 #include "client/scenery/firs.h"
@@ -351,6 +352,19 @@ class ChunkBuilder {
     }
   }
 
+  void AddCanyons() {
+    if (!own_.has_canyons()) {
+      return;
+    }
+    for (const std::vector<CanyonPiece>& pieces :
+         {CanyonColumns(terrain_, own_.canyons()),
+          Strongholds(terrain_, own_.canyons())}) {
+      for (const CanyonPiece& piece : pieces) {
+        AddFaces(At(piece.at).land, piece.faces, MatrixIdentity(), WHITE);
+      }
+    }
+  }
+
   void AddLandmarks() {
     if (own_.has_castle()) {
       for (const IvyPatch& patch : CastleIvy(own_.castle())) {
@@ -651,6 +665,7 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
   builder.MarkBuildings(placed);
   builder.AddTown(town);
   builder.AddFootbridges();
+  builder.AddCanyons();
   builder.AddLandmarks();
   builder.MarkPlants(plants, biome);
   builder.AddLanterns();

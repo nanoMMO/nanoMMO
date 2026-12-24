@@ -27,6 +27,10 @@ struct Bulk {
   float lean_z = 0.0f;
 };
 
+/// Meters along a ray to the rock round the canyons, or `far`. `way` is a unit
+/// vector.
+float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain);
+
 /// Meters along a ray to the first box, or `far`. `way` is a unit vector.
 float ClearFor(Vector3 from, Vector3 way, float far,
                std::span<const Bulk> bulks);

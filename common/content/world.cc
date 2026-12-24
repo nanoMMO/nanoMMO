@@ -272,6 +272,29 @@ absl::Status CheckDash(const world::Land& land) {
   return absl::OkStatus();
 }
 
+absl::Status CheckCanyons(const world::Land& land) {
+  const world::Canyons& canyons = land.canyons();
+  const auto wrong = [&land](std::string_view what) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(land.name(), " has canyons ", what));
+  };
+  if (canyons.floor() <= 0.0f || canyons.top() <= canyons.floor() ||
+      canyons.cliff() <= 0.0f) {
+    return wrong("without a dry floor, a plateau above it or walls");
+  }
+  for (const world::Canyons::Way& way : canyons.ways()) {
+    if (way.width() <= 2.0f * canyons.ragged() || way.through_size() < 2) {
+      return wrong("with a way that is closed or leads nowhere");
+    }
+  }
+  for (const world::Canyons::Court& court : canyons.courts()) {
+    if (court.radius() <= canyons.ragged()) {
+      return wrong("with a court that is closed");
+    }
+  }
+  return absl::OkStatus();
+}
+
 absl::Status CheckLand(const world::Land& land) {
   const std::string_view name = land.name();
   if (const absl::Status sizes = NoneBelowZero(land, name, ""); !sizes.ok()) {
@@ -392,6 +415,11 @@ absl::Status CheckLand(const world::Land& land) {
   }
   if (const absl::Status crossing = CheckCrossing(land); !crossing.ok()) {
     return crossing;
+  }
+  if (land.has_canyons()) {
+    if (absl::Status canyons = CheckCanyons(land); !canyons.ok()) {
+      return canyons;
+    }
   }
   if (const absl::Status sky = CheckSkyIslands(land); !sky.ok()) {
     return sky;
@@ -932,6 +960,26 @@ Relief ReliefOf(const world::Land& land, const IslandShape& plain) {
           .beach_top = relief.beach_top()};
 }
 
+Canyons CanyonsOf(const world::Canyons& from) {
+  Canyons canyons{.floor = from.floor(),
+                  .top = from.top(),
+                  .cliff = from.cliff(),
+                  .ragged = from.ragged()};
+  for (const world::Canyons::Way& way : from.ways()) {
+    Canyons::Way& cut =
+        canyons.ways.emplace_back(Canyons::Way{.half = way.width() / 2.0f});
+    for (const world::Place& place : way.through()) {
+      cut.through.push_back({.x = place.x(), .z = place.z()});
+    }
+  }
+  for (const world::Canyons::Court& court : from.courts()) {
+    canyons.courts.push_back({.middle = {.x = court.x(), .z = court.z()},
+                              .radius = court.radius(),
+                              .even = court.even()});
+  }
+  return canyons;
+}
+
 IslandShape ShapeFrom(const world::Land& land) {
   const world::Coast& coast = land.coast();
   const world::Volcano& volcano = land.volcano();
@@ -1007,6 +1055,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .falls = std::move(falls),
       .sky_islands = SkyIslandsOf(land),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
+      .canyons = CanyonsOf(land.canyons()),
       .pads = std::move(pads),
       .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
       .storeys = std::move(storeys),

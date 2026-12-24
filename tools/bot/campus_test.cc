@@ -6,6 +6,7 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <utility>
 
 #include "gtest/gtest.h"
 
@@ -123,88 +124,112 @@ TEST(Campus, FightsARivalNearFirst) {
       7u);
 }
 
-TEST(Campus, GoesForAStandardsBossThatIsntItsFactions) {
+TEST(Campus, GoesForTheCloseStandardsThatOthersHold) {
+  const nanommo::Content content = Content();
+  EXPECT_FALSE(nanommo::NextGround(content, 0, Seen(0, 600), 0));
+  for (const auto& entry : content.factions) {
+    const uint32_t faction = entry.first;
+    nanommo::protocol::World seen = Seen(faction, 600);
+    const nanommo::Place base = *nanommo::BaseOf(content.campus, faction);
+    std::set<std::pair<float, float>> defended;
+    std::set<std::pair<float, float>> attacked;
+    for (uint32_t number = 1; number <= 100; ++number) {
+      if (nanommo::FactionFor(content, number) != faction) continue;
+      const auto ground = nanommo::NextGround(content, faction, seen, number);
+      ASSERT_TRUE(ground);
+      EXPECT_FALSE(ground->storm);
+      EXPECT_LT(std::hypot(ground->at.x - base.x, ground->at.z - base.z),
+                115.0f);
+      (nanommo::Defends(number) ? defended : attacked)
+          .insert({ground->at.x, ground->at.z});
+    }
+    EXPECT_EQ(defended.size(), 3u) << "faction " << faction;
+    EXPECT_EQ(attacked, defended) << "faction " << faction;
+  }
+}
+
+TEST(Campus, FightsTheBossOfTheStandardThatItGoesTo) {
   const nanommo::Content content = Content();
   nanommo::protocol::World seen = Seen(kConcordia, 600);
-  const auto add = [&seen](uint32_t id, uint32_t faction, uint32_t phase) {
+  const auto add = [&seen](uint32_t id, uint32_t faction, uint32_t phase,
+                           float x) {
     nanommo::protocol::Monster* monster = seen.add_monsters();
     monster->set_id(id);
     monster->set_faction(faction);
     monster->set_phase(phase);
+    monster->set_drawn_x(x);
     return monster;
   };
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 0u);
-
-  add(13, kVictoria, 1);
-  add(10, 0, 1);
-  add(11, kConcordia, 1);
-  add(12, kVictoria, 1)->set_motion(nanommo::protocol::MOTION_DEAD);
-  add(14, 0, 0);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 1, 0, 0), 10u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 2, 0, 0), 13u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 4, 0, 0), 10u);
-  EXPECT_EQ(nanommo::Objective(content, kVictoria, seen, 2, 0, 0), 11u);
-  EXPECT_EQ(nanommo::Objective(content, 0, seen, 0, 0, 0), 0u);
-}
-
-TEST(Campus, EachStandardHasBotsWhoDefendItAndBotsWhoDont) {
-  const nanommo::Content content = Content();
-  for (const auto& entry : content.factions) {
-    const uint32_t faction = entry.first;
-    nanommo::protocol::World seen = Seen(faction, 600);
-    for (uint32_t id = 10; id < 14; ++id) {
-      nanommo::protocol::Monster* warden = seen.add_monsters();
-      warden->set_id(id);
-      warden->set_phase(1);
-    }
-    std::set<uint32_t> defended;
-    std::set<uint32_t> attacked;
-    for (uint32_t number = 1; number <= 100; ++number) {
-      if (nanommo::FactionFor(content, number) == faction) {
-        (nanommo::Defends(number) ? defended : attacked)
-            .insert(nanommo::Objective(content, faction, seen, number, 0, 0));
-      }
-    }
-    const std::set<uint32_t> all = {10, 11, 12, 13};
-    EXPECT_EQ(defended, all) << "faction " << faction;
-    EXPECT_EQ(attacked, all) << "faction " << faction;
-  }
+  const nanommo::Ground ground{.at = {.x = 50.0f, .z = 0.0f}};
+  const auto objective = [&](float x) {
+    return nanommo::Objective(content, kConcordia, seen, ground, x, 0.0f);
+  };
+  add(10, 0, 1, 0.0f);
+  EXPECT_EQ(objective(0.0f), 0u);
+  add(11, kConcordia, 1, 50.0f);
+  add(12, kVictoria, 1, 51.0f)->set_motion(nanommo::protocol::MOTION_DEAD);
+  add(13, 0, 0, 50.0f);
+  EXPECT_EQ(objective(0.0f), 0u);
+  add(14, kVictoria, 1, 44.0f);
+  EXPECT_EQ(objective(0.0f), 14u);
+  EXPECT_EQ(objective(60.0f), 14u);
 }
 
 TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
   const nanommo::Content content = Content();
   nanommo::protocol::World seen = Seen(kConcordia, 600);
-  const auto add = [&seen](uint32_t id, uint32_t kind, uint32_t faction,
-                           float x) {
+  auto& holders = *seen.mutable_battle()->mutable_points();
+  auto& towers = *seen.mutable_battle()->mutable_towers();
+  towers[kConcordia] = 5;
+  towers[2] = 5;
+  towers[kVictoria] = 1;
+  const auto next = [&](uint32_t number) {
+    return *nanommo::NextGround(content, kConcordia, seen, number);
+  };
+  holders[1] = kConcordia;
+  holders[2] = kVictoria;
+  EXPECT_EQ(nanommo::Held(kConcordia, seen), 1u);
+  EXPECT_FALSE(next(0).storm);
+
+  holders[3] = kConcordia;
+  EXPECT_EQ(nanommo::Held(kConcordia, seen), 2u);
+  EXPECT_TRUE(next(0).storm);
+  EXPECT_FLOAT_EQ(next(0).at.x, 95.3f);
+  EXPECT_FLOAT_EQ(next(6).at.x, -95.3f);
+  towers[2] = 0;
+  EXPECT_FLOAT_EQ(next(0).at.x, -95.3f);
+  towers[kVictoria] = 0;
+  EXPECT_FALSE(next(0).storm);
+  for (const uint32_t point : {1, 2, 3, 4}) {
+    holders[point] = kConcordia;
+  }
+  EXPECT_FALSE(nanommo::NextGround(content, kConcordia, seen, 0));
+}
+
+TEST(Campus, StormsTheNearestTowerThatStands) {
+  const nanommo::Content content = Content();
+  nanommo::protocol::World seen = Seen(kConcordia, 600);
+  const auto add = [&seen](uint32_t id, uint32_t faction, float x) {
     nanommo::protocol::Monster* monster = seen.add_monsters();
     monster->set_id(id);
-    monster->set_kind(kind);
+    monster->set_kind(7);
     monster->set_faction(faction);
     monster->set_drawn_x(x);
     return monster;
   };
-  add(10, 5, 0, 0.0f)->set_phase(1);
-  add(20, 7, kVictoria, 12.0f);
-  add(21, 7, kVictoria, 8.0f)->set_motion(nanommo::protocol::MOTION_DEAD);
-  add(22, 7, 2, 20.0f);
-  add(23, 7, kConcordia, 1.0f);
-
-  (*seen.mutable_battle()->mutable_points())[1] = kConcordia;
-  (*seen.mutable_battle()->mutable_points())[2] = kVictoria;
-  EXPECT_EQ(nanommo::Held(kConcordia, seen), 1u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
-
-  (*seen.mutable_battle()->mutable_points())[3] = kConcordia;
-  EXPECT_EQ(nanommo::Held(kConcordia, seen), 2u);
+  add(20, kVictoria, 12.0f);
+  add(21, kVictoria, 8.0f)->set_motion(nanommo::protocol::MOTION_DEAD);
+  add(22, 2, 20.0f);
+  add(23, kConcordia, 1.0f);
   EXPECT_EQ(nanommo::NearestTower(content, kConcordia, seen, 0, 0), 20u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 20u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 19.0f, 0), 22u);
-
-  seen.mutable_monsters(1)->set_motion(nanommo::protocol::MOTION_DEAD);
-  seen.mutable_monsters(3)->set_motion(nanommo::protocol::MOTION_DEAD);
-  EXPECT_EQ(nanommo::NearestTower(content, kConcordia, seen, 0, 0), 0u);
-  EXPECT_EQ(nanommo::Objective(content, kConcordia, seen, 0, 0, 0), 10u);
+  EXPECT_EQ(nanommo::NearestTower(content, kConcordia, seen, 0, 0, 10.0f), 0u);
+  const nanommo::Ground base{.at = {.x = 10.0f}, .storm = true};
+  const auto objective = [&](float x) {
+    return nanommo::Objective(content, kConcordia, seen, base, x, 0.0f);
+  };
+  EXPECT_EQ(objective(0.0f), 20u);
+  EXPECT_EQ(objective(19.0f), 22u);
+  EXPECT_EQ(objective(-60.0f), 0u);
 }
 
 TEST(Campus, CallsATownShortlyBeforeTheFight) {

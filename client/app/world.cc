@@ -426,12 +426,9 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   renderer_.set_arrivals(true);
   renderer_.set_figures(std::move(figures));
   ShowBlights(world);
-  if (lobby_) {
-    renderer_.set_cubes({});
-  } else if (Lands()[land_].battle) {
+  if (!lobby_ && Lands()[land_].battle) {
     now_.standards =
         Banners(content_.campus, world.battle(), content_.factions);
-    renderer_.set_cubes(StandardCubes(terrain, now_.standards));
   }
   UpdateDrops(connection, terrain);
   if (storey) {

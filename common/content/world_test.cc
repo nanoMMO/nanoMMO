@@ -59,7 +59,7 @@ TEST(World, ReadsEachLandWithTheDefaultsWhereItIsSilent) {
   EXPECT_FLOAT_EQ(ashlands.town.radius, 0.0f);
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 2).stretch, 1.6f);
   EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, nanommo::BattleLand()).clearing,
-                  56.0f);
+                  140.0f);
 
   const nanommo::IslandShape plain = nanommo::PlainShape(world);
   EXPECT_FLOAT_EQ(plain.clearing, 16.0f);

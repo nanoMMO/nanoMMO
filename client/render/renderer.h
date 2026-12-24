@@ -360,6 +360,7 @@ class Renderer {
   void AddCube(const Cube& cube, float dissolve, Instances& into) const;
   void AddFigure(const Figure& figure, Instances& into,
                  Instances* cells = nullptr) const;
+  const Mesh& MeshOf(const SpiderPart& part) const;
   void AddSpiderCells(const Figure& figure, std::span<const SpiderPart> parts,
                       Instances& into) const;
   /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
@@ -605,6 +606,7 @@ class Renderer {
   Model rock_;
   Model crystal_;
   Model limb_;
+  Model skull_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   Wake wake_;

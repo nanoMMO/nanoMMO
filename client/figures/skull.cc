@@ -250,9 +250,13 @@ std::vector<SkinCorner> Carve() {
 
 }  // namespace
 
+const std::vector<SkinCorner>& CarvedSkull() {
+  static const absl::NoDestructor<std::vector<SkinCorner>> kCarved(Carve());
+  return *kCarved;
+}
+
 std::vector<SkinCorner> Skull(const Model& model, const figures::Part& part,
                               float metre) {
-  static const absl::NoDestructor<std::vector<SkinCorner>> kCarved(Carve());
   const int bone = BoneNamed(model, part.bone().c_str());
   if (bone < 0) {
     return {};
@@ -264,7 +268,7 @@ std::vector<SkinCorner> Skull(const Model& model, const figures::Part& part,
       {part.from_offset().x() * metre, part.from_offset().y() * metre,
        part.from_offset().z() * metre});
   const Color color = GetColor(part.color());
-  std::vector<SkinCorner> skull = *kCarved;
+  std::vector<SkinCorner> skull = CarvedSkull();
   for (SkinCorner& corner : skull) {
     corner.at = Vector3Add(from, Vector3Multiply(corner.at, size));
     corner.normal = Vector3Normalize(Vector3Divide(corner.normal, size));

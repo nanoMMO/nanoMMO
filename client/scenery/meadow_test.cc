@@ -158,7 +158,11 @@ TEST(Meadow, KeepsOffWaterBuildingsGatesAndFires) {
         EXPECT_GT(std::hypot(fire.x - x, fire.z - z), 1.5f);
       }
     });
-    EXPECT_GT(grown, 100);
+    if (sown.terrain.shape().canyons.empty()) {
+      EXPECT_GT(grown, 100);
+    } else {
+      EXPECT_EQ(grown, 0);
+    }
   }
 }
 

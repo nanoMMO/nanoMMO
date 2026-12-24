@@ -7,27 +7,34 @@ minutes: 30
 lobby_minutes: 30
 level: 20
 
-# 40 m from the center, 120 degrees apart.
-bases { faction: 1 x: 0 z: -40 }
-bases { faction: 2 x: 34.6 z: 20 }
-bases { faction: 3 x: -34.6 z: 20 }
+# 110 m from the center, 120 degrees apart.
+bases { faction: 1 x: 0 z: -110 }
+bases { faction: 2 x: 95.3 z: 55 }
+bases { faction: 3 x: -95.3 z: 55 }
 
-# The Eagle is at the center. The others are 28 m out, between the bases.
+# The Eagle is at the center. The others are 78 m out, between the bases.
 points { id: 1 name: "Eagle" x: 0 z: 0 warden: 5 guardian: 6 }
-points { id: 2 name: "Wolf" x: 24.2 z: -14 warden: 5 guardian: 6 }
-points { id: 3 name: "Horse" x: 0 z: 28 warden: 5 guardian: 6 }
-points { id: 4 name: "Boar" x: -24.2 z: -14 warden: 5 guardian: 6 }
+points { id: 2 name: "Wolf" x: 67.3 z: -38.9 warden: 5 guardian: 6 }
+points { id: 3 name: "Horse" x: 0 z: 77.7 warden: 5 guardian: 6 }
+points { id: 4 name: "Boar" x: -67.3 z: -38.9 warden: 5 guardian: 6 }
 
-# Three per base, 8 m toward the center and 50 degrees apart.
-towers { faction: 1 x: 0 z: -32 kind: 7 }
-towers { faction: 1 x: 6.1 z: -34.9 kind: 7 }
-towers { faction: 1 x: -6.1 z: -34.9 kind: 7 }
-towers { faction: 2 x: 27.7 z: 16 kind: 7 }
-towers { faction: 2 x: 27.1 z: 22.7 kind: 7 }
-towers { faction: 2 x: 33.2 z: 12.1 kind: 7 }
-towers { faction: 3 x: -27.7 z: 16 kind: 7 }
-towers { faction: 3 x: -33.2 z: 12.1 kind: 7 }
-towers { faction: 3 x: -27.1 z: 22.7 kind: 7 }
+# Five per base, one beside each edge of the front gate, one beside each side
+# gate and one in front of the place where the fallen come back.
+towers { faction: 1 x: -8 z: -89.3 kind: 7 }
+towers { faction: 1 x: 8 z: -89.3 kind: 7 }
+towers { faction: 1 x: -22.1 z: -108.5 kind: 7 }
+towers { faction: 1 x: 22.1 z: -108.5 kind: 7 }
+towers { faction: 1 x: 0 z: -104 kind: 7 }
+towers { faction: 2 x: 81.3 z: 37.7 kind: 7 }
+towers { faction: 2 x: 73.3 z: 51.5 kind: 7 }
+towers { faction: 2 x: 105 z: 35 kind: 7 }
+towers { faction: 2 x: 82.8 z: 73.4 kind: 7 }
+towers { faction: 2 x: 90.1 z: 52 kind: 7 }
+towers { faction: 3 x: -73.3 z: 51.5 kind: 7 }
+towers { faction: 3 x: -81.3 z: 37.7 kind: 7 }
+towers { faction: 3 x: -82.8 z: 73.4 kind: 7 }
+towers { faction: 3 x: -105 z: 35 kind: 7 }
+towers { faction: 3 x: -90.1 z: 52 kind: 7 }
 tower_look { stone: 0x8E765EFF cut: 1 }
 lobby {
   sides: 16

@@ -73,6 +73,7 @@ constexpr auto kHangs = std::chrono::minutes(1);
 constexpr std::chrono::milliseconds kHeel{200};
 constexpr std::chrono::milliseconds kAtEase{400};
 constexpr auto kWalkAgain = std::chrono::seconds(1);
+constexpr auto kMarchAgain = std::chrono::seconds(4);
 // Meters. Hysteresis for walk_to, which finds a path, against direct keys.
 constexpr float kFarBehind = 14.0f;
 constexpr float kNearBehind = 8.0f;
@@ -524,22 +525,27 @@ bool Bot::Fight() {
   }
   protocol::Input attack;
   attack.set_attack(true);
+  std::optional<Ground> ground;
   if (fighting) {
     const protocol::World seen = parts_.world();
     const uint32_t faction = FactionOf(seen);
     enemy_ =
         Defends(number_) ? NearestRival(faction, seen, x_, z_, kDefend) : 0;
-    const uint32_t boss = Objective(content_, faction, seen, number_, x_, z_);
+    ground = NextGround(content_, faction, seen, number_);
+    const uint32_t boss =
+        ground ? Objective(content_, faction, seen, *ground, x_, z_) : 0;
     if (enemy_ == 0 && boss != 0) {
       attack.set_target(boss);
     } else if (enemy_ == 0) {
-      enemy_ = NearestRival(faction, seen, x_, z_);
+      enemy_ = NearestRival(faction, seen, x_, z_, kRival);
     }
   }
   if (enemy_ != 0) {
     attack.set_target_player(enemy_);
   }
+  const auto now = std::chrono::steady_clock::now();
   if (enemy_ != 0 || attack.target() != 0) {
+    walked_ = {};
     trip_.reset();
     errand_.reset();
     Send(attack);
@@ -547,9 +553,14 @@ bool Bot::Fight() {
     return true;
   }
   if (fighting) {
-    // The charges from the three bases meet in the middle.
-    Trip middle{.to_x = 0.0f, .to_z = 0.0f};
-    Send(Travel(middle, x_, z_).value_or(RandomDirection(random_)));
+    // walk_to finds the way through the canyons.
+    if (now - walked_ >= kMarchAgain) {
+      protocol::Input march;
+      const Place to = ground ? ground->at : Place{};
+      *march.mutable_walk_to() = ToProtocol({.x = to.x, .z = to.z});
+      walked_ = now;
+      Send(march);
+    }
     WanderIn(std::chrono::seconds(1));
     return true;
   }

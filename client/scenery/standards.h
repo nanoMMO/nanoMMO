@@ -7,11 +7,9 @@
 
 #include <raylib.h>
 
-#include "client/render/cube.h"
 #include "common/content/campus.pb.h"
 #include "common/content/factions.h"
 #include "common/protocol/nanommo.pb.h"
-#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -22,16 +20,13 @@ struct Banner {
   float z = 0.0f;
   uint32_t holder = 0;
   Color color = BLANK;
+  factions::Emblem emblem = factions::EMBLEM_NONE;
 };
 
 /// In the campus file's order.
 std::vector<Banner> Banners(
     const campus::Campus& campus, const protocol::Battle& battle,
     const std::map<uint32_t, factions::Faction>& factions);
-
-/// A ring of low stones at each standard, round a pole with its holder's cloth.
-std::vector<Cube> StandardCubes(const Terrain& terrain,
-                                const std::vector<Banner>& banners);
 
 }  // namespace nanommo
 

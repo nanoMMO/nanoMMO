@@ -231,18 +231,18 @@ kinds {
     damage: 14
     swing_ms: 1600
     hit_ms: 1000
-    reach: 3
-    sight: 8
-    # 28 m to the next standard.
+    reach: 3.5
+    sight: 11
+    # Within its court of 17 m.
     leash: 12
     wander: 1
   }
   look {
-    body: "skeleton"
-    height: 3.6
-    tint: 0xC8924EFF
-    holds: 1
-    swing: 42
+    spider: true
+    bones: true
+    material: BONE
+    height: 2.8
+    tint: 0xE2C08AFF
   }
   # No storm, since its area would cover all players at a standard.
   skills {
@@ -283,16 +283,16 @@ kinds {
     damage: 14
     swing_ms: 1600
     hit_ms: 1000
-    reach: 3
-    sight: 8
+    reach: 3.5
+    sight: 11
     leash: 12
     wander: 1
   }
   look {
-    body: "skeleton"
-    height: 3.6
-    holds: 1
-    swing: 42
+    spider: true
+    bones: true
+    material: BONE
+    height: 2.8
   }
   skills {
     id: 1
@@ -338,7 +338,7 @@ kinds {
   id: 7
   name: "Tower"
   level: 10
-  max_health: 3000
+  max_health: 9000
   experience: 0
   # Stationary, and throws at players who hit it.
   fight {
