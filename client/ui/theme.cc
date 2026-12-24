@@ -18,7 +18,6 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/files.h"
-#include "client/ui/gilded.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/parts.h"
@@ -67,8 +66,8 @@ const Fonts& GetFonts() {
     return fonts;
   }
   static Fonts fallback;
-  fallback.text = fallback.bold = fallback.title = fallback.proclamation =
-      fallback.number = ImGui::GetFont();
+  fallback.text = fallback.bold = fallback.title = fallback.number =
+      ImGui::GetFont();
   return fallback;
 }
 
@@ -89,9 +88,7 @@ ImFont* LoadFont(const std::string& folder, const char* file,
 void LoadFonts(const std::string& folder) {
   constexpr const char* kLetters = "AlegreyaSans-Medium.ttf";
   constexpr const char* kBoldLetters = "AlegreyaSans-Bold.ttf";
-  gilded::LoadFonts(folder);
   fonts.title = LoadFont(folder, "GrenzeGotisch-SemiBold.ttf", kBoldLetters);
-  fonts.proclamation = fonts.title;
   fonts.bold = LoadFont(folder, "Commissioner-SemiBold.ttf", kBoldLetters);
   fonts.number = LoadFont(folder, "Commissioner-FlairBold.ttf", kBoldLetters);
   // Must be last, since rlImGui merges Font Awesome into the last font added.
@@ -116,10 +113,8 @@ void ShareIcons() {
   config.RasterizerMultiply = icons.RasterizerMultiply;
   config.GlyphRanges = icons.GlyphRanges;
   config.MergeMode = true;
-  for (ImFont* font : {fonts.bold, gilded::GetFonts().text}) {
-    config.DstFont = font;
-    ImGui::GetIO().Fonts->AddFont(&config);
-  }
+  config.DstFont = fonts.bold;
+  ImGui::GetIO().Fonts->AddFont(&config);
 }
 
 std::string FontFolder() { return AppFolder() + "fonts"; }

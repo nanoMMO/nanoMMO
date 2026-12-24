@@ -33,8 +33,8 @@ Quaternius's skeleton in 0.116.8.
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](#the-logo)) |
 | Hits, swings, skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](#sound-effects) |
 
-The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
-Alegreya Sans and Cinzel, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
+The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner
+and Alegreya Sans, all under the SIL Open Font License), Font Awesome's icons, which rlImGui
 carries, the game's own [music](#music), and Pixabay's recordings of
 [the weather's sounds](#the-weathers-sounds).
 
@@ -887,7 +887,8 @@ land mid-frame.
 ## The logo
 
 The logo is the name in Cinzel Bold, white with a black edge, which reads over a bright land and a
-dark sky alike. `scripts/logo.py` draws it from the outlines of the font and needs skia-python. It
+dark sky alike. `scripts/logo.py` draws it from the outlines of the font, which is in `docs/theme/fonts`
+since the client ships the picture alone, and needs skia-python. It
 writes the picture that the client shows over the login and on the loading screen,
 `client/assets/images/logo.png` (`DrawLogo` in `client/ui/logo.h`), and the one on the docs home,
 `docs/assets/logo-letters.svg`.
@@ -965,7 +966,6 @@ their licenses, and the build copies them next to the client.
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 150 percent, on the Interface page). ImGui's padding, spacing and text follow
   it, with text rasterised at the drawn size, and our own drawing takes sizes in points through `Ui()`.
-- The loading screen has its tip in Cinzel, the font of the logo, from `client/ui/gilded.h`.
 
 ### The menu
 
@@ -1065,9 +1065,8 @@ events have windows over the world as well.
     and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
   Gotisch, "Carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
-  (`kStagger`) over 0.5 s each (`kRise`) above a dark band, while a rule with a diamond in the middle
-  and a curl at each end draws itself out under them. Once the letters are in, a gleam whitens them
-  in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
+  (`kStagger`) over 0.5 s each (`kRise`) above a dark band. Once the letters are in, a gleam whitens
+  them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 
 ### How it's drawn
@@ -1085,6 +1084,9 @@ events have windows over the world as well.
 | The maps, and the texture they're printed on | `chart.cc`, `town_print.cc`, `castle_print.cc`, `woodblock.cc` |
 | Item places, stories and tallies | `pages.cc` |
 | The picture over a quest | `headpiece.cc` |
+
+
+![Carpe diem across the screen after a death in the Ash](screens/carpe-diem.webp)
 
 - An edge takes its cuts from a seed, which differs from one shape to the next and stays the same from
   frame to frame. A shape is cut once and kept as vertices, by kind, seed, size and color (`Stamped`),
@@ -1704,7 +1706,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 - The shader reads the ground's height, normal and color from a texture with a texel per corner of the
   ground, on the same triangle that the ground draws. A blade starts from the ground's own color and
   runs to the color of its tip, which varies by patches.
-- Past 9 to 12 m, by the setting, blades shrink into the ground one by one as others grow wider, and
+- Past 7.5 to 10 m, by the setting, blades shrink into the ground one by one as others grow wider, and
   their color fades into the ground's. A blade is 5 triangles near the camera, 3 from there and 1 far
   off, and at least about a pixel wide, which keeps it from flickering.
 - The light, the clouds' shade, the shadow map, the light map of the fires and windows, the haze and the
@@ -1728,9 +1730,9 @@ The Grass setting has Off, Low, Medium and High.
 
 | Setting | Share of the blades | Thins out from | Ends at |
 |---|---|---|---|
-| Low, the default on phones and in the browser | 40% | 9 m | 40 m |
-| Medium | 70% | 11 m | 58 m |
-| High, the default on computers | 100% | 12 m | 78 m |
+| Low, the default on phones and in the browser | 40% | 7.5 m | 40 m |
+| Medium | 70% | 9 m | 58 m |
+| High, the default on computers | 100% | 10 m | 78 m |
 
 ## Corruption
 
@@ -1777,6 +1779,8 @@ round them. Some of the cells that stand out have a hairline of one cold color a
 
 ## Undergrowth
 
+![Ferns, lupins and mushrooms between the trees of the Meadows](screens/undergrowth.webp)
+
 What grows, lies and glows between the grass comes from the `plants` of a land's biome
 ([The world file](world.md#biomes)), and the client alone knows of it. It has no collision.
 
@@ -1784,7 +1788,7 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 |---|---|---|
 | What stands in the way | `Survey`, `client/scenery/survey.h` | Maps a land by squares of a meter as it loads, with what trunks, boulders, buildings, the town, gates, fires, falls, bridges, roads and lantern posts take up, and how far off the nearest tree, road and fresh water are |
 | Where a kind grows | `Habitat` and `PlacePlants`, `client/scenery/undergrowth.h` | Rolls dice over the squares of a kind's `spacing` from the land's seed and the kind's name, which gives all machines the same plants |
-| What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows three meshes of a kind from its shape in the world file, and a plainer one for afar |
+| What it looks like | `GrowPlant`, `client/scenery/plants.h` | Grows two meshes of a kind from its shape in the world file, each with a plainer one for afar |
 | Drawing | `Undergrowth`, `client/scenery/undergrowth.h` with `plants.vert` | Picks the plants in sight and draws those of a mesh together, as instances |
 
 - Drifts come from noise. `Habitat` samples the noise once for the height that leaves the share of the
@@ -1796,11 +1800,18 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
   place, the size, the turn and the color. Sharing them is the
   [Flyweight](https://gameprogrammingpatterns.com/flyweight.html) pattern of Game Programming Patterns,
   which the chapter explains with a forest drawn this way.
-- Plants take their plainer mesh from 16 to 20 m away, and grow out of the ground over the last two
-  fifths of the distance that they show from.
+- Kinds that show from more than 36 m take their plainer mesh from 20 to 24 m away. Plants grow out of
+  the ground over the last two fifths of the distance that they show from. Grass and plants measure these
+  distances from the camera or from what it follows (`FocusOf` in `client/scenery/chunks.h`), whichever
+  is closer, which keeps the ground round the player the same while the camera turns.
 - The shader lights a plant per corner from the textures that the grass reads, which hold the clouds'
   shade, the light map, the cover of trees and the damp of the hollows. A plant that glows gives off its
   color times its `glow`, which the bloom spreads.
+- Logs and stumps keep one mesh at all distances. A trunk has ten sides and seven rings with random radii,
+  tapers to its broken end, and mixes moss into its bark by how far a side faces up.
+
+![A fallen trunk in the Meadows, bent and mossy, with its end broken off](screens/fallen-trunk.webp)
+
 - The 48 plants with a `light`, such as candles, that are nearest to the player within 48 m join the
   lights of the world. The light of the furthest fades as another gets as near.
 - Bushes, logs and crystals darken the ground under them with the same marks as boulders.

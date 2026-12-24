@@ -16,12 +16,7 @@ namespace nanommo {
 
 namespace {
 
-// Seconds after the start.
-constexpr double kRuleFrom = 0.15;
-constexpr double kRuleTakes = 0.8;
-
-constexpr float kTitleSize = 84.0f;
-constexpr float kUnderSize = 22.0f;
+constexpr float kTitleSize = 200.0f;
 
 float EaseOut(float t) {
   const float clamped = std::clamp(t, 0.0f, 1.0f);
@@ -33,7 +28,6 @@ float Clamped(double from, double takes, double since) {
 }
 
 constexpr ImU32 kTop = IM_COL32(255, 120, 100, 255);
-constexpr ImU32 kRule = IM_COL32(196, 60, 56, 255);
 
 int CountLetters(const std::string& text) {
   return static_cast<int>(std::ranges::count_if(text, [](char byte) {
@@ -64,27 +58,10 @@ std::vector<std::pair<std::string, float>> LettersOf(ImFont* font, float size,
   return letters;
 }
 
-void DrawCurl(ImDrawList* draw, ImVec2 end, float way, float size, ImU32 color,
-              float thickness) {
-  const float r = size * 0.11f;
-  draw->AddBezierCubic(end, {end.x + way * r * 1.2f, end.y},
-                       {end.x + way * r * 1.3f, end.y - r * 1.4f},
-                       {end.x + way * r * 0.4f, end.y - r * 1.3f}, color,
-                       thickness);
-  draw->AddBezierCubic({end.x + way * r * 0.4f, end.y - r * 1.3f},
-                       {end.x - way * r * 0.2f, end.y - r * 1.25f},
-                       {end.x - way * r * 0.1f, end.y - r * 0.6f},
-                       {end.x + way * r * 0.35f, end.y - r * 0.7f}, color,
-                       thickness);
-  draw->AddCircleFilled({end.x - way * r * 0.9f, end.y}, thickness * 1.3f,
-                        color);
-}
-
 }  // namespace
 
-void Proclamation::Proclaim(std::string title, std::string under, double now) {
+void Proclamation::Proclaim(std::string title, double now) {
   title_ = std::move(title);
-  under_ = std::move(under);
   started_ = now;
   held_ = false;
   let_go_ = -1e9;
@@ -137,8 +114,7 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
   if (since < 0.0 || left <= 0.0f) {
     return;
   }
-  const Fonts& fonts = GetFonts();
-  ImFont* font = fonts.proclamation;
+  ImFont* font = GetFonts().title;
   const std::vector<std::pair<std::string, float>> letters =
       LettersOf(font, Ui(kTitleSize), title_, Ui(2.0f));
   const int count = static_cast<int>(letters.size());
@@ -196,52 +172,6 @@ void Proclamation::DrawAt(double since, float left, float height_share) const {
           1.0f - std::abs(vertex.pos.x + (vertex.pos.y - top) * 0.3f - across) /
                      wide);
       vertex.col = Mixed(vertex.col, IM_COL32_WHITE, 0.75f * near * near);
-    }
-  }
-
-  const float drawn = EaseOut(Clamped(kRuleFrom, kRuleTakes, since)) * left;
-  const float rule_y = top + extent.y + Ui(6.0f);
-  const float half = (width / 2.0f + size * 0.5f) * drawn;
-  const float centre = screen.x / 2.0f;
-  const ImU32 rule = Faded(kRule, 0.9f * left);
-  const float thin = std::max(1.0f, Ui(1.6f));
-  if (drawn > 0.0f) {
-    draw->AddLine({centre - half, rule_y}, {centre + half, rule_y}, rule, thin);
-    draw->AddLine({centre - half * 0.6f, rule_y + Ui(4.0f)},
-                  {centre + half * 0.6f, rule_y + Ui(4.0f)},
-                  Faded(kRule, 0.45f * left), std::max(1.0f, Ui(1.0f)));
-    const float d = Ui(7.0f) * std::min(1.0f, drawn * 3.0f);
-    draw->AddQuadFilled({centre, rule_y - d}, {centre + d, rule_y},
-                        {centre, rule_y + d}, {centre - d, rule_y},
-                        Faded(kTop, left));
-    draw->AddQuad({centre, rule_y - d}, {centre + d, rule_y},
-                  {centre, rule_y + d}, {centre - d, rule_y}, rule, thin);
-    if (drawn > 0.6f) {
-      const ImU32 curl = Faded(kRule, 0.9f * left * (drawn - 0.6f) / 0.4f);
-      DrawCurl(draw, {centre + half, rule_y}, 1.0f, size, curl, thin);
-      DrawCurl(draw, {centre - half, rule_y}, -1.0f, size, curl, thin);
-    }
-  }
-
-  if (!under_.empty()) {
-    const float under_in =
-        EaseOut(Clamped(kStagger * count + kRise * 0.5, 0.6, since)) * left;
-    const float under_size = Ui(kUnderSize);
-    const std::vector<std::pair<std::string, float>> spaced =
-        LettersOf(fonts.title, under_size, under_, Ui(3.0f));
-    const float under_width =
-        spaced.back().second + fonts.title
-                                   ->CalcTextSizeA(under_size, FLT_MAX, 0.0f,
-                                                   spaced.back().first.c_str())
-                                   .x;
-    const float under_x = (screen.x - under_width) / 2.0f;
-    const float under_y = rule_y + Ui(14.0f) + (1.0f - under_in) * Ui(8.0f);
-    for (const auto& [letter, offset] : spaced) {
-      draw->AddText(fonts.title, under_size,
-                    {under_x + offset + 1.0f, under_y + 1.0f},
-                    Faded(IM_COL32_BLACK, 0.8f * under_in), letter.c_str());
-      draw->AddText(fonts.title, under_size, {under_x + offset, under_y},
-                    Faded(colors::kPaper, under_in), letter.c_str());
     }
   }
 }

@@ -5,6 +5,8 @@
 in vec3 vertexPosition;
 uniform mat4 mvp;
 uniform vec3 eye;
+// What the camera follows, or ahead of it.
+uniform vec3 focus;
 uniform vec3 right;
 // In meters, how wide a pixel is a meter away.
 uniform float pixel;
@@ -190,8 +192,9 @@ void main() {
   highp vec4 low = texelFetch(ground, cell, 0);
   low.r += lifts[tile];
   float away = distance(vec3(at.x, low.r, at.y), eye);
+  float apart = min(away, distance(vec3(at.x, low.r, at.y), focus));
 
-  float room = thins.x * pow(min(1.0, thins.y / away), 1.7);
+  float room = thins.x * pow(min(1.0, thins.y / apart), 1.7);
   float grown = clamp((room - float(k)) / (0.3 * room), 0.0, 1.0);
   vec4 spot = textureLod(meadow, (at + halfSize) / (2.0 * halfSize), 0.0);
   float bar = fract(clump + 0.2 * dice);
@@ -274,7 +277,7 @@ void main() {
   float t = vertexPosition.y;
   float across = vertexPosition.x * 0.5 * blade.x * mix(1.0, 1.35, tall) *
                  (0.75 + 0.5 * Dice(dice, 4.0)) * thins.w *
-                 pow(max(1.0, away / thins.y), 0.75);
+                 pow(max(1.0, apart / thins.y), 0.75);
   // From afar a head stands without its stalk.
   bool crown = headed && (t > 0.45 || stalkless);
   if (headed) {

@@ -315,10 +315,7 @@ class ServerTest : public ::testing::Test {
     ASSERT_TRUE(server_tls_.ok() && client_tls_.ok());
 
     absl::StatusOr<std::unique_ptr<nanommo::Server>> server =
-        nanommo::Server::Create(io_, 0, *server_tls_,
-                                std::chrono::milliseconds(50), world_, 1,
-                                content_, metrics_, *tokens_, *players_,
-                                *guilds_, *events_, *storyteller_);
+        Create(content_, Services());
     ASSERT_TRUE(server.ok()) << server.status();
     server_ = *std::move(server);
   }
@@ -428,15 +425,37 @@ class ServerTest : public ::testing::Test {
     RunUntil([] { return false; }, std::chrono::milliseconds(300));
   }
 
-  std::unique_ptr<nanommo::Server> Start(const nanommo::Content& content,
-                                         nanommo::Battles* battles = nullptr) {
+  nanommo::Server::Services Services(nanommo::Battles* battles = nullptr) {
+    return {.metrics = metrics_,
+            .tokens = *tokens_,
+            .players = *players_,
+            .guilds = *guilds_,
+            .events = *events_,
+            .storyteller = *storyteller_,
+            .battles = battles};
+  }
+
+  absl::StatusOr<std::unique_ptr<nanommo::Server>> Create(
+      const nanommo::Content& content,
+      const nanommo::Server::Services& services) {
+    return nanommo::Server::Create(
+        io_, 0, *server_tls_,
+        {.name = world_, .seed = 1, .interval = std::chrono::milliseconds(50)},
+        content, services);
+  }
+
+  std::unique_ptr<nanommo::Server> Start(
+      const nanommo::Content& content,
+      const nanommo::Server::Services& services) {
     absl::StatusOr<std::unique_ptr<nanommo::Server>> server =
-        nanommo::Server::Create(io_, 0, *server_tls_,
-                                std::chrono::milliseconds(50), world_, 1,
-                                content, metrics_, *tokens_, *players_,
-                                *guilds_, *events_, *storyteller_, battles);
+        Create(content, services);
     EXPECT_TRUE(server.ok()) << server.status();
     return server.ok() ? *std::move(server) : nullptr;
+  }
+
+  std::unique_ptr<nanommo::Server> Start(const nanommo::Content& content,
+                                         nanommo::Battles* battles = nullptr) {
+    return Start(content, Services(battles));
   }
 
   void Sworn(uint32_t id, nanommo::Place at, std::string_view faction = "1") {
@@ -603,10 +622,7 @@ TEST_F(ServerTest, AGameMasterSummonsAPlayerBesideThem) {
 
 TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
   absl::StatusOr<std::unique_ptr<nanommo::Server>> next =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1,
-                              content_, metrics_, *tokens_, *players_, *guilds_,
-                              *events_, *storyteller_);
+      Create(content_, Services());
   ASSERT_TRUE(next.ok()) << next.status();
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
@@ -630,10 +646,7 @@ TEST_F(ServerTest, HandsItsPlayersOverToTheNextInstance) {
 TEST_F(ServerTest, CampusMartiusOpensWhenAnAdminCallsIt) {
   nanommo::Battles battles(*redis_);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> campus =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1,
-                              content_, metrics_, *tokens_, *players_, *guilds_,
-                              *events_, *storyteller_, &battles);
+      Create(content_, Services(&battles));
   ASSERT_TRUE(campus.ok()) << campus.status();
   EXPECT_EQ((*campus)->closes(), 0);
 
@@ -650,15 +663,18 @@ TEST_F(ServerTest, CampusMartiusOpensWhenAGameMasterCallsIt) {
   nanommo::Battles battles(*redis_);
   const std::unique_ptr<nanommo::Server> campus = Start(content_, &battles);
   ASSERT_NE(campus, nullptr);
-  server_->SetCaller(&battles);
-  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  nanommo::Server::Services services = Services();
+  services.caller = &battles;
+  const std::unique_ptr<nanommo::Server> server = Start(content_, services);
+  ASSERT_NE(server, nullptr);
+  TestPlayer alice(io_, *client_tls_, server->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
   nanommo::protocol::Input battle;
   battle.set_battle(10);
 
   alice.Send(battle);
   Settle();
-  server_->SetGameMasters({names_[alice_]});
+  server->SetGameMasters({names_[alice_]});
   alice.Send(battle);
   ASSERT_TRUE(RunUntil([&] { return !alice.notices().empty(); }));
   EXPECT_EQ(alice.notices(),
@@ -1112,10 +1128,7 @@ TEST_F(ServerTest, ItTurnsAwayThoseSwornToNone) {
 
 TEST_F(ServerTest, ACharacterPlaysOnOneInstanceAtATime) {
   absl::StatusOr<std::unique_ptr<nanommo::Server>> second =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1,
-                              content_, metrics_, *tokens_, *players_, *guilds_,
-                              *events_, *storyteller_);
+      Create(content_, Services());
   ASSERT_TRUE(second.ok()) << second.status();
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
@@ -1129,10 +1142,7 @@ TEST_F(ServerTest, ACharacterPlaysOnOneInstanceAtATime) {
 
 TEST_F(ServerTest, ACharacterPlaysOnAnotherInstanceOnceItLeavesTheFirst) {
   absl::StatusOr<std::unique_ptr<nanommo::Server>> second =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1,
-                              content_, metrics_, *tokens_, *players_, *guilds_,
-                              *events_, *storyteller_);
+      Create(content_, Services());
   ASSERT_TRUE(second.ok()) << second.status();
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.Sees(alice_); }));
@@ -1163,10 +1173,7 @@ TEST_F(ServerTest, AnInstanceDropsAPlayerWhoseLeaseItsLost) {
   std::vector<std::unique_ptr<nanommo::Server>> instances;
   for (int i = 0; i < 2; ++i) {
     absl::StatusOr<std::unique_ptr<nanommo::Server>> instance =
-        nanommo::Server::Create(io_, 0, *server_tls_,
-                                std::chrono::milliseconds(50), world_, 1, gear,
-                                metrics_, *tokens_, *players_, *guilds_,
-                                *events_, *storyteller_);
+        Create(gear, Services());
     ASSERT_TRUE(instance.ok()) << instance.status();
     instances.push_back(*std::move(instance));
   }
@@ -1248,9 +1255,7 @@ TEST_F(ServerTest, KeepsAPlayerInADungeonOutsideIt) {
 TEST_F(ServerTest, SendsEachPlayerTheirBagAsItChanges) {
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> armed =
-      nanommo::Server::Create(
-          io_, 0, *server_tls_, std::chrono::milliseconds(50), world_, 1, gear,
-          metrics_, *tokens_, *players_, *guilds_, *events_, *storyteller_);
+      Create(gear, Services());
   ASSERT_TRUE(armed.ok()) << armed.status();
   TestPlayer alice(io_, *client_tls_, (*armed)->port(), Token(alice_));
 
@@ -1296,10 +1301,7 @@ TEST_F(ServerTest, APlayerMakesWhatARecipeMakes) {
                                    }
                                  )pb")};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> crafty =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, content,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(content, Services());
   ASSERT_TRUE(crafty.ok()) << crafty.status();
   TestPlayer alice(io_, *client_tls_, (*crafty)->port(), Token(alice_),
                    content);
@@ -1342,10 +1344,7 @@ TEST_F(ServerTest, SendsEachPlayerTheirQuestsAsTheyChange) {
     spawns { kind: 1 land: "Meadows" x: 1 z: 0 }
   )pb");
   absl::StatusOr<std::unique_ptr<nanommo::Server>> guarded =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, content,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(content, Services());
   ASSERT_TRUE(guarded.ok()) << guarded.status();
   TestPlayer alice(io_, *client_tls_, (*guarded)->port(), Token(alice_),
                    content);
@@ -1374,10 +1373,7 @@ TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
   spawn.set_land("Meadows");
   spawn.set_x(1.0f);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> settled =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, content,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(content, Services());
   ASSERT_TRUE(settled.ok()) << settled.status();
   TestPlayer alice(io_, *client_tls_, (*settled)->port(), Token(alice_),
                    content);
@@ -1411,10 +1407,7 @@ TEST_F(ServerTest, StopsAnNpcForThePlayerWhoTalksToIt) {
     }
   )pb");
   absl::StatusOr<std::unique_ptr<nanommo::Server>> guarded =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, content,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(content, Services());
   ASSERT_TRUE(guarded.ok()) << guarded.status();
   TestPlayer alice(io_, *client_tls_, (*guarded)->port(), Token(alice_),
                    content);
@@ -1446,10 +1439,7 @@ TEST_F(ServerTest, OthersSeeYourFactionWhichStaysWithYou) {
     factions { id: 1 name: "Concordia" color: 0x4A90E2FF herald: 7 }
   )pb");
   absl::StatusOr<std::unique_ptr<nanommo::Server>> heralded =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, content,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(content, Services());
   ASSERT_TRUE(heralded.ok()) << heralded.status();
   const uint16_t port = (*heralded)->port();
   TestPlayer bob(io_, *client_tls_, port, Token(bob_), content);
@@ -1490,10 +1480,7 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
   spawn.set_x(1.0f);
   content.monsters.spawns.push_back(spawn);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> haunted =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, content,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(content, Services());
   ASSERT_TRUE(haunted.ok()) << haunted.status();
   TestPlayer alice(io_, *client_tls_, (*haunted)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*haunted)->port(), Token(bob_));
@@ -1752,9 +1739,7 @@ TEST_F(ServerTest, DisbandingTakesEveryonesTagOff) {
 TEST_F(ServerTest, TwoPlayersTrade) {
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
-      nanommo::Server::Create(
-          io_, 0, *server_tls_, std::chrono::milliseconds(50), world_, 1, gear,
-          metrics_, *tokens_, *players_, *guilds_, *events_, *storyteller_);
+      Create(gear, Services());
   ASSERT_TRUE(market.ok()) << market.status();
   TestPlayer alice(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*market)->port(), Token(bob_));
@@ -1803,9 +1788,7 @@ TEST_F(ServerTest, TwoPlayersTrade) {
 TEST_F(ServerTest, ATradeAndALeaveLeaveOneSword) {
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
-      nanommo::Server::Create(
-          io_, 0, *server_tls_, std::chrono::milliseconds(50), world_, 1, gear,
-          metrics_, *tokens_, *players_, *guilds_, *events_, *storyteller_);
+      Create(gear, Services());
   ASSERT_TRUE(market.ok()) << market.status();
   TestPlayer alice(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*market)->port(), Token(bob_));
@@ -1948,9 +1931,7 @@ TEST_F(ServerTest, ASwordWhoseThrowIsntSavedLeavesTheGround) {
 TEST_F(ServerTest, ATradeRedisCantTakeIsCalledOff) {
   const nanommo::Content gear{.items = nanommo::testing::Gear()};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> market =
-      nanommo::Server::Create(
-          io_, 0, *server_tls_, std::chrono::milliseconds(50), world_, 1, gear,
-          metrics_, *tokens_, *players_, *guilds_, *events_, *storyteller_);
+      Create(gear, Services());
   ASSERT_TRUE(market.ok()) << market.status();
   TestPlayer alice(io_, *client_tls_, (*market)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*market)->port(), Token(bob_));
@@ -2011,10 +1992,7 @@ TEST_F(ServerTest, TwoPlayersDuel) {
   const nanommo::Content swords{.items = nanommo::testing::Sword(),
                                 .skills = nanommo::testing::WithStrike({})};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> arena =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, swords,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(swords, Services());
   ASSERT_TRUE(arena.ok()) << arena.status();
   TestPlayer alice(io_, *client_tls_, (*arena)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*arena)->port(), Token(bob_));
@@ -2084,10 +2062,7 @@ TEST_F(ServerTest, TwoPlayersDuel) {
 
 TEST_F(ServerTest, HandingPlayersOverCallsTheirDuelOff) {
   absl::StatusOr<std::unique_ptr<nanommo::Server>> next =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1,
-                              content_, metrics_, *tokens_, *players_, *guilds_,
-                              *events_, *storyteller_);
+      Create(content_, Services());
   ASSERT_TRUE(next.ok()) << next.status();
   TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
@@ -2120,10 +2095,7 @@ TEST_F(ServerTest, ADuelBlowLandsWhereTheClientDrewThemUpToTheMost) {
       )pb"),
       .skills = nanommo::testing::WithStrike({})};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> arena =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, daggers,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(daggers, Services());
   ASSERT_TRUE(arena.ok()) << arena.status();
   TestPlayer alice(io_, *client_tls_, (*arena)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*arena)->port(), Token(bob_));
@@ -2194,10 +2166,7 @@ TEST_F(ServerTest, GuildsGoToWarAndTheirPlayersKillEachOther) {
   const nanommo::Content swords{.items = nanommo::testing::Sword(),
                                 .skills = nanommo::testing::WithStrike({})};
   absl::StatusOr<std::unique_ptr<nanommo::Server>> arena =
-      nanommo::Server::Create(io_, 0, *server_tls_,
-                              std::chrono::milliseconds(50), world_, 1, swords,
-                              metrics_, *tokens_, *players_, *guilds_, *events_,
-                              *storyteller_);
+      Create(swords, Services());
   ASSERT_TRUE(arena.ok()) << arena.status();
   TestPlayer alice(io_, *client_tls_, (*arena)->port(), Token(alice_));
   TestPlayer bob(io_, *client_tls_, (*arena)->port(), Token(bob_));
@@ -2501,8 +2470,11 @@ TEST_F(ServerTest, TheGuildHearsWhoComesOnlineAndGoesOffline) {
 
 TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
   nanommo::ChatLog log(*redis_);
-  server_->SetChatLog(&log);
-  TestPlayer alice(io_, *client_tls_, server_->port(), Token(alice_));
+  nanommo::Server::Services services = Services();
+  services.chat_log = &log;
+  const std::unique_ptr<nanommo::Server> server = Start(content_, services);
+  ASSERT_NE(server, nullptr);
+  TestPlayer alice(io_, *client_tls_, server->port(), Token(alice_));
   ASSERT_TRUE(RunUntil([&] { return alice.guild().has_value(); }));
   nanommo::protocol::Input said;
   said.set_say("remember this");
@@ -2517,7 +2489,7 @@ TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
       return line.to() == names_[bob_];
     });
   }));
-  TestPlayer bob(io_, *client_tls_, server_->port(), Token(bob_));
+  TestPlayer bob(io_, *client_tls_, server->port(), Token(bob_));
   const auto heard = [&](const std::string& text, bool earlier) {
     return std::ranges::any_of(bob.heard(), [&](const auto& line) {
       return line.text() == text && line.earlier() == earlier &&
@@ -2526,7 +2498,6 @@ TEST_F(ServerTest, APlayerWhoLogsInReadsTheLastLinesAndWhispersThatWaited) {
   };
   EXPECT_TRUE(RunUntil([&] { return heard("remember this", true); }));
   EXPECT_TRUE(RunUntil([&] { return heard("psst", false); }));
-  server_->SetChatLog(nullptr);
   EXPECT_TRUE(redis_
                   ->Command({"DEL", "chat:" + world_,
                              absl::StrCat("whispers:", world_, ":",

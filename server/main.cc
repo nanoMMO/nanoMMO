@@ -171,9 +171,19 @@ int main(int argc, char* argv[]) {
       io, nanommo::Setting("NANOMMO_STORYTELLER_HOST", "127.0.0.1"));
   nanommo::Deliveries deliveries(io, *shop);
   absl::StatusOr<std::unique_ptr<nanommo::Server>> server_or =
-      nanommo::Server::Create(io, *port, *tls, *interval, name, seed, *content,
-                              metrics, tokens, players, guilds, events,
-                              storyteller, campus ? &battles : nullptr);
+      nanommo::Server::Create(
+          io, *port, *tls, {.name = name, .seed = seed, .interval = *interval},
+          *content,
+          {.metrics = metrics,
+           .tokens = tokens,
+           .players = players,
+           .guilds = guilds,
+           .events = events,
+           .storyteller = storyteller,
+           .battles = campus ? &battles : nullptr,
+           .caller = &battles,
+           .deliveries = &deliveries,
+           .chat_log = &chat_log});
   if (!server_or.ok()) {
     LOG(ERROR) << server_or.status();
     return 1;
@@ -182,9 +192,6 @@ int main(int argc, char* argv[]) {
   const std::string masters = nanommo::Setting("NANOMMO_GAME_MASTERS", "");
   server->SetGameMasters(absl::StrSplit(masters, ',', absl::SkipEmpty()));
   server->SetLiveParty(nanommo::Setting("NANOMMO_LIVE_PARTY", ""));
-  server->SetCaller(&battles);
-  server->SetDeliveries(&deliveries);
-  server->SetChatLog(&chat_log);
   LOG(INFO) << name << ", listening on port " << *port << ", "
             << kTicksPerSecond << " ticks/s, "
             << absl::FormatDuration(absl::FromChrono(*interval)) << " per tick"

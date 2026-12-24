@@ -15,7 +15,7 @@ import tempfile
 import skia
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FONT = str(ROOT / "client/assets/fonts/Cinzel-Bold.ttf")
+FONT = str(ROOT / "docs/theme/fonts/Cinzel-Bold.ttf")
 WHITE, BLACK, RIM = 0xFFF7F2E6, 0xFF14110F, 0xFF3A332C
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 

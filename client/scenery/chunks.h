@@ -94,6 +94,13 @@ void UnloadChunks(std::vector<Chunk>& chunks);
 bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,
              float farthest);
 
+/// What the camera follows, up to kFocusReach ahead of it. A target further off
+/// brings it back to the camera, which it reaches at twice that. Vegetation
+/// takes its detail from the closer of the two, or the plants round a player
+/// would change as the camera turns.
+inline constexpr float kFocusReach = 15.0f;
+Vector3 FocusOf(const Camera3D& camera);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SCENERY_CHUNKS_H_

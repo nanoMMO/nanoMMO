@@ -58,9 +58,8 @@ The code is in English and translates strings at display time with these calls.
 | `point 1` | a standard in Campus Martius |
 | `hair`, `build`, `land` | kinds without ids |
 
-Grenze Gotisch and Commissioner have the Romanian letters. Cinzel, which the loading screen uses, lacks ș, ț and
-ă, and the client merges Alegreya Sans Bold into it as a fallback (`LoadFonts` in
-`client/ui/gilded.cc`).
+Grenze Gotisch and Commissioner have the Romanian letters, and the client merges Alegreya Sans into both for
+the letters they lack (`LoadFonts` in `client/ui/theme.cc`).
 
 ## The servers' sentences
 
@@ -142,7 +141,7 @@ scripts/po.py check
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
 3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in its own language.
-4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and Cinzel,
+4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, and
    Grenze Gotisch and Commissioner take their missing letters from it. Another script needs a font that
    covers it, merged in `LoadFonts`.
 

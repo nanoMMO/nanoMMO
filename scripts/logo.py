@@ -15,7 +15,7 @@ import pathlib
 import skia
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FONT = str(ROOT / "client/assets/fonts/Cinzel-Bold.ttf")
+FONT = str(ROOT / "docs/theme/fonts/Cinzel-Bold.ttf")
 WORD = "nanoMMO"
 EM = 1000
 APART = 0.035

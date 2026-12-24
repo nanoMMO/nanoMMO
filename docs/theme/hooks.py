@@ -3,7 +3,7 @@
 - Add the postmortems, the decisions and the API reference (api.py) to the navigation.
 - Replace <!-- diagram: name --> with the SVG from diagrams.py.
 - Point links to files outside of docs/ at GitHub.
-- Copy the fonts from client/assets/fonts."""
+- Copy the fonts from client/assets/fonts and docs/theme/fonts."""
 
 import logging
 import posixpath
@@ -81,8 +81,9 @@ def on_config(config):
 
 
 def on_files(files, config):
-    fonts = Path(config["config_file_path"]).parent / "client" / "assets" / "fonts"
-    for font in sorted(fonts.iterdir()):
+    root = Path(config["config_file_path"]).parent
+    folders = (root / "client" / "assets" / "fonts", root / "docs" / "theme" / "fonts")
+    for font in sorted(font for folder in folders for font in folder.iterdir()):
         if font.suffix in (".ttf", ".txt"):
             files.append(File.generated(config, "assets/fonts/" + font.name, abs_src_path=str(font)))
     if API is not None:

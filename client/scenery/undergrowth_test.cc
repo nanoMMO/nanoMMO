@@ -10,6 +10,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/scenery/chunks.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/plants.h"
 #include "client/scenery/roads.h"
@@ -226,6 +227,19 @@ TEST(Plants, KeepOffACastleAndGrowByTheLakeRoundIt) {
   EXPECT_GT(reeds, 50);
 }
 
+TEST(FocusOf, IsWhatTheCameraFollowsWithinItsReach) {
+  Camera3D camera{.position = {1.0f, 2.0f, 3.0f},
+                  .target = {1.0f, 2.0f, 11.0f},
+                  .up = {0.0f, 1.0f, 0.0f}};
+  EXPECT_FLOAT_EQ(nanommo::FocusOf(camera).z, 11.0f);
+  camera.target.z = 3.0f + nanommo::kFocusReach;
+  EXPECT_FLOAT_EQ(nanommo::FocusOf(camera).z, camera.target.z);
+  camera.target.z = 103.0f;
+  EXPECT_FLOAT_EQ(nanommo::FocusOf(camera).z, 3.0f);
+  camera.target = camera.position;
+  EXPECT_FLOAT_EQ(nanommo::FocusOf(camera).z, 3.0f);
+}
+
 TEST(Plants, GrowWithinTheirSizeAndMakeDoWithLessFromAfar) {
   for (const nanommo::world::Biome& biome : World().biomes()) {
     for (const nanommo::world::Plant& plant : biome.plants()) {
@@ -298,3 +312,22 @@ TEST(GroundPaint, PutsARoadOnTheGround) {
 }
 
 }  // namespace
+
+TEST(Plants, LogsKeepTheirShapeFromAfar) {
+  int logs = 0;
+  for (const nanommo::world::Biome& biome : World().biomes()) {
+    for (const nanommo::world::Plant& plant : biome.plants()) {
+      if (!plant.has_log()) {
+        continue;
+      }
+      ++logs;
+      const auto near = nanommo::GrowPlant(plant, 2, false);
+      const auto far = nanommo::GrowPlant(plant, 2, true);
+      ASSERT_EQ(near.size(), far.size()) << plant.name();
+      for (std::size_t k = 0; k < near.size(); ++k) {
+        ASSERT_EQ(Vector3Distance(near[k].at, far[k].at), 0.0f) << plant.name();
+      }
+    }
+  }
+  EXPECT_GT(logs, 3);
+}

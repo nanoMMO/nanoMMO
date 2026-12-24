@@ -4,7 +4,6 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
-#include <string>
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -14,8 +13,6 @@
 namespace nanommo::gilded {
 
 namespace {
-
-Fonts fonts;
 
 float Scatter(uint32_t seed) {
   seed ^= seed >> 16;
@@ -27,20 +24,6 @@ float Scatter(uint32_t seed) {
 }
 
 }  // namespace
-
-void LoadFonts(const std::string& folder) {
-  fonts.title = LoadFont(folder, "Cinzel-Bold.ttf", "AlegreyaSans-Bold.ttf");
-  fonts.text = LoadFont(folder, "AlegreyaSans-Medium.ttf");
-}
-
-const Fonts& GetFonts() {
-  if (fonts.text != nullptr) {
-    return fonts;
-  }
-  static Fonts fallback;
-  fallback.text = fallback.title = ImGui::GetFont();
-  return fallback;
-}
 
 void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 color, const char* text) {

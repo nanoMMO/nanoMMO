@@ -9,11 +9,13 @@
 #include <random>
 #include <set>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "absl/log/log.h"
 #include "absl/status/status.h"
+#include "absl/strings/match.h"
 #include "tracy/Tracy.hpp"
 
 #include "common/content/campus.h"
@@ -74,6 +76,31 @@ void Copies::Leave(uint32_t id) {
 Copy* Copies::Of(uint32_t id) {
   const auto where = where_.find(id);
   return where != where_.end() ? &copies_.at(where->second) : nullptr;
+}
+
+const Copy* Copies::Of(uint32_t id) const {
+  const auto where = where_.find(id);
+  return where != where_.end() ? &copies_.at(where->second) : nullptr;
+}
+
+World* Copies::WorldOf(uint32_t id) {
+  Copy* copy = Of(id);
+  return copy != nullptr ? &copy->world : nullptr;
+}
+
+const Player& Copies::PlayerOf(uint32_t id) const {
+  return copies_.at(where_.at(id)).world.players().at(id);
+}
+
+uint32_t Copies::PlayerNamed(std::string_view name) const {
+  for (const auto& [copy_id, copy] : copies_) {
+    for (const auto& [id, player] : copy.world.players()) {
+      if (absl::EqualsIgnoreCase(player.name, name)) {
+        return id;
+      }
+    }
+  }
+  return 0;
 }
 
 absl::Status Copies::Summon(uint32_t id, uint32_t to) {

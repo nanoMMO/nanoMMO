@@ -37,7 +37,9 @@ constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 // In meters.
 constexpr float kTile = 8.0f;
 constexpr float kSeen = 45.0f;
-constexpr float kNear = 16.0f;
+constexpr float kNear = 20.0f;
+// Seen from here at most, a kind keeps the meshes it has nearby.
+constexpr float kSmall = 36.0f;
 
 // Of the ground under it, in meters up a meter along.
 constexpr float kSteepest = 0.8f;
@@ -330,10 +332,10 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
     if (kind.colors.empty()) {
       kind.colors.push_back(Packed(WHITE));
     }
-    for (int shape = 0; shape <= kShapes; ++shape) {
+    for (int shape = 0; shape < 2 * kShapes; ++shape) {
       const std::vector<PlantCorner> grown =
           GrowPlant(plant, Hash(SeedOf(plant.name()), shape % kShapes, 11),
-                    shape == kShapes);
+                    shape >= kShapes);
       kind.shapes[shape] = {.first = static_cast<int>(corners.size()),
                             .count = static_cast<int>(grown.size())};
       corners.insert(corners.end(), grown.begin(), grown.end());
@@ -461,27 +463,31 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
       instances.clear();
     }
   }
+  const Vector3 focus = FocusOf(camera);
+  const float ahead = Vector3Distance(focus, camera.position);
   int left = kMost;
   for (const Tile& tile : tiles_) {
     if (!InSight(tile.box, camera.position, view_projection,
-                 std::min(own.reach * tile.seen, atmosphere.fog_far))) {
+                 std::min(own.reach * tile.seen + ahead, atmosphere.fog_far))) {
       continue;
     }
     for (int k = tile.first; k < tile.first + tile.count; ++k) {
       const Planted& plant = planted_[k];
       Kind& kind = kinds_[plant.plant];
-      const float away = Vector3Distance(plant.at, camera.position);
+      const float to_eye = Vector3Distance(plant.at, camera.position);
+      const float away = std::min(to_eye, Vector3Distance(plant.at, focus));
       const float reach =
           std::min(own.reach * kind.seen * (0.75f + 0.25f * plant.dice),
                    atmosphere.fog_far);
-      if (away >= reach || plant.dice >= own.share || left == 0 ||
+      if (away >= reach || to_eye >= atmosphere.fog_far ||
+          plant.dice >= own.share || left == 0 ||
           blight.Covers(plant.at.x, plant.at.z)) {
         continue;
       }
       // It grows out of the ground as it comes near, and gives way to a camera
       // right behind it.
       const float grown =
-          (1.0f - Ramp(away, 0.6f * reach, reach)) * Ramp(away, 0.8f, 2.4f);
+          (1.0f - Ramp(away, 0.6f * reach, reach)) * Ramp(to_eye, 0.8f, 2.4f);
       if (grown < 0.03f) {
         continue;
       }
@@ -490,9 +496,10 @@ void Undergrowth::Gather(const Camera3D& camera, const Matrix& view_projection,
         const Tread::Bent bent = tread->At(plant.at.x, plant.at.z);
         push = {bent.x, bent.z};
       }
-      const int shape = away > kNear + 4.0f * plant.dice
-                            ? kShapes
-                            : static_cast<int>(plant.dice * 97.0f) % kShapes;
+      const int shape =
+          static_cast<int>(plant.dice * 97.0f) % kShapes +
+          (kind.seen > kSmall && away > kNear + 4.0f * plant.dice ? kShapes
+                                                                  : 0);
       kind.shown[shape].push_back(
           {.place = {plant.at.x,
                      plant.at.y +
@@ -540,7 +547,7 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
   for (const Kind& kind : kinds_) {
     const Vector3 nature{kind.tall, kind.bends ? 1.0f : 0.0f, kind.glow};
     bool set = false;
-    for (int shape = 0; shape <= kShapes; ++shape) {
+    for (int shape = 0; shape < 2 * kShapes; ++shape) {
       const auto count = static_cast<int>(kind.shown[shape].size());
       if (count == 0) {
         continue;
