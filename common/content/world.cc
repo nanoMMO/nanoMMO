@@ -758,21 +758,9 @@ std::vector<world::Biome>& StoredBiomes() {
   return *biomes;
 }
 
-IslandShape ShapeFrom(const world::Land& land) {
-  const auto size = [](const world::Size& size) {
-    return Size{.smallest = size.smallest(), .spread = size.spread()};
-  };
-  const world::Coast& coast = land.coast();
-  const world::Volcano& volcano = land.volcano();
-  const world::Lake& lake = land.lake();
-  const world::OldWood& wood = land.old_wood();
+// What stands in the way of players, without the castle.
+std::vector<Footprint> StandingOn(const world::Land& land) {
   const world::Town& town = land.town();
-  const world::Trees& trees = land.trees();
-  const world::Rocks& rocks = land.rocks();
-  const world::Relief& relief = land.relief();
-  const world::Liquid& liquid = land.liquid();
-  const world::Flight& flight = land.flight();
-  const world::Jump& jump = land.jump();
   std::vector<Footprint> buildings;
   for (const world::Building& building : town.buildings()) {
     for (const Footprint& footprint : FootprintsOf(Filled(building), town)) {
@@ -796,29 +784,13 @@ IslandShape ShapeFrom(const world::Land& land) {
       }
     }
   }
-  std::vector<Terminal> terminals;
-  for (const world::Terminal& terminal : land.terminals()) {
-    terminals.push_back({.x = terminal.x(), .z = terminal.z()});
-  }
-  std::vector<Pad> pads =
-      land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
   if (land.has_crossing()) {
     std::ranges::move(FootprintsOf(land), std::back_inserter(buildings));
-    std::ranges::move(PadsOf(land.crossing()), std::back_inserter(pads));
   }
-  float wall_in = 0.0f;
-  float wall_out = 0.0f;
-  float wall_height = 0.0f;
-  if (town.has_palisade()) {
-    wall_in = kPalisadeIn;
-    wall_out = kPalisadeOut;
-    const world::Size& stake = town.palisade().stake();
-    wall_height = stake.smallest() + 0.5f * stake.spread();
-  } else if (town.has_stone_wall()) {
-    const world::StoneWall wall = Filled(town.stone_wall());
-    wall_in = wall_out = wall.thickness() / 2.0f;
-    wall_height = wall.height();
-  }
+  return buildings;
+}
+
+std::vector<Channel> ChannelsOf(const world::Land& land) {
   std::vector<Channel> channels;
   for (const world::Channel& channel : land.channels()) {
     std::vector<Place> route;
@@ -832,6 +804,147 @@ IslandShape ShapeFrom(const world::Land& land) {
                         .route = std::move(route),
                         .ford = channel.ford()});
   }
+  return channels;
+}
+
+std::vector<uint32_t> WeightsOf(
+    const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
+  std::vector<uint32_t> weights;
+  for (const world::Wild& grows : wild) {
+    weights.push_back(grows.weight());
+  }
+  return weights;
+}
+
+std::vector<float> HeightsOf(
+    const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
+  std::vector<float> heights;
+  for (const world::Wild& grows : wild) {
+    const world::Wild filled = Filled(grows);
+    heights.push_back(filled.has_fir() ? filled.fir().height()
+                                       : filled.broadleaf().height());
+  }
+  return heights;
+}
+
+Size SizeFrom(const world::Size& size) {
+  return {.smallest = size.smallest(), .spread = size.spread()};
+}
+
+// `plain` has the defaults for tests whose world lacks these fields.
+SwimRules SwimRulesOf(const world::Land& land, const IslandShape& plain) {
+  const world::Liquid& liquid = land.liquid();
+  return {.floats = liquid.floats(),
+          .pace = land.has_liquid() ? liquid.pace() : plain.liquid.pace,
+          .dive = liquid.dive(),
+          .rise = liquid.rise(),
+          .buoyancy = liquid.buoyancy(),
+          .current = liquid.current().strongest(),
+          .current_from = liquid.current().from(),
+          .burn = liquid.burn().afloat(),
+          .burn_dived = liquid.burn().dived(),
+          .burn_lasts = liquid.burn().lasts()};
+}
+
+JumpRules JumpRulesOf(const world::Land& land, const IslandShape& plain) {
+  const world::Jump& jump = land.jump();
+  return {.height = jump.height(),
+          .rising = land.has_jump() ? jump.rising() : plain.jump.rising,
+          .falling = land.has_jump() ? jump.falling() : plain.jump.falling,
+          .let_go = jump.let_go(),
+          .fastest_fall = jump.fastest_fall(),
+          .steering = jump.steering(),
+          .coasting = jump.coasting(),
+          .early = jump.early(),
+          .late = jump.late()};
+}
+
+FlightRules FlightRulesOf(const world::Land& land) {
+  const world::Flight& flight = land.flight();
+  return {.ceiling = land.ceiling(),
+          .steering = flight.steering(),
+          .coasting = flight.coasting(),
+          .lifting = flight.lifting(),
+          .clearance = flight.clearance(),
+          .lift = flight.lift(),
+          .thins = flight.thins(),
+          .over_town = flight.over_town(),
+          .town_slope = flight.town_slope()};
+}
+
+Town TownFrom(const world::Town& town) {
+  Town from{.radius = town.radius(),
+            .bulge = town.bulge(),
+            .bank_low = town.bank_low(),
+            .bank_rise = town.bank_rise(),
+            .way_in = town.way_in()};
+  if (town.has_palisade()) {
+    from.wall_in = kPalisadeIn;
+    from.wall_out = kPalisadeOut;
+    const world::Size& stake = town.palisade().stake();
+    from.wall_height = stake.smallest() + 0.5f * stake.spread();
+  } else if (town.has_stone_wall()) {
+    const world::StoneWall wall = Filled(town.stone_wall());
+    from.wall_in = from.wall_out = wall.thickness() / 2.0f;
+    from.wall_height = wall.height();
+  }
+  return from;
+}
+
+TreeSizes TreeSizesOf(const world::Land& land, const IslandShape& plain) {
+  const world::Trees& trees = land.trees();
+  return {.tall = trees.tall(),
+          .giants = trees.giants(),
+          .size = SizeFrom(trees.size()),
+          .tall_size = SizeFrom(trees.tall_size()),
+          .giant_size = SizeFrom(trees.giant_size()),
+          .lowest = land.has_trees() ? trees.lowest() : plain.trees.lowest,
+          .highest = land.has_trees() ? trees.highest() : plain.trees.highest};
+}
+
+RockScatter RockScatterOf(const world::Land& land) {
+  const world::Rocks& rocks = land.rocks();
+  return {.spacing = rocks.spacing(),
+          .out = rocks.out(),
+          .boulders_out = rocks.boulders_out(),
+          .chance = rocks.chance(),
+          .steep = rocks.steep(),
+          .high = rocks.high(),
+          .coast = rocks.coast(),
+          .most = rocks.most(),
+          .boulders = rocks.boulders(),
+          .rocky_boulders = rocks.rocky_boulders()};
+}
+
+Relief ReliefOf(const world::Land& land, const IslandShape& plain) {
+  if (!land.has_relief()) {
+    return plain.relief;
+  }
+  const world::Relief& relief = land.relief();
+  return {.height = relief.height(),
+          .hills = relief.hills(),
+          .peaks = relief.peaks(),
+          .hill_scale = relief.hill_scale(),
+          .peak_scale = relief.peak_scale(),
+          .coast_falls = relief.coast_falls(),
+          .sea_floor = relief.sea_floor(),
+          .beach_top = relief.beach_top()};
+}
+
+IslandShape ShapeFrom(const world::Land& land) {
+  const world::Coast& coast = land.coast();
+  const world::Volcano& volcano = land.volcano();
+  const world::Lake& lake = land.lake();
+  const world::OldWood& wood = land.old_wood();
+  std::vector<Terminal> terminals;
+  for (const world::Terminal& terminal : land.terminals()) {
+    terminals.push_back({.x = terminal.x(), .z = terminal.z()});
+  }
+  std::vector<Pad> pads =
+      land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
+  if (land.has_crossing()) {
+    std::ranges::move(PadsOf(land.crossing()), std::back_inserter(pads));
+  }
   std::vector<Fall> falls;
   for (const world::Fall& fall : land.falls()) {
     falls.push_back(FallOf(fall));
@@ -844,56 +957,13 @@ IslandShape ShapeFrom(const world::Land& land) {
   for (const RoadBridge& bridge : BridgesOf(land)) {
     bridges.push_back(bridge.deck);
   }
-  const auto weights =
-      [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
-        std::vector<uint32_t> weights;
-        for (const world::Wild& grows : wild) {
-          weights.push_back(grows.weight());
-        }
-        return weights;
-      };
-  const auto heights =
-      [](const google::protobuf::RepeatedPtrField<world::Wild>& wild) {
-        std::vector<float> heights;
-        for (const world::Wild& grows : wild) {
-          const world::Wild filled = Filled(grows);
-          heights.push_back(filled.has_fir() ? filled.fir().height()
-                                             : filled.broadleaf().height());
-        }
-        return heights;
-      };
   // Defaults for tests whose world lacks these fields.
   const IslandShape plain;
   return {
       .wading = land.wading(),
-      .liquid = {.floats = liquid.floats(),
-                 .pace = land.has_liquid() ? liquid.pace() : plain.liquid.pace,
-                 .dive = liquid.dive(),
-                 .rise = liquid.rise(),
-                 .buoyancy = liquid.buoyancy(),
-                 .current = liquid.current().strongest(),
-                 .current_from = liquid.current().from(),
-                 .burn = liquid.burn().afloat(),
-                 .burn_dived = liquid.burn().dived(),
-                 .burn_lasts = liquid.burn().lasts()},
-      .jump = {.height = jump.height(),
-               .rising = land.has_jump() ? jump.rising() : plain.jump.rising,
-               .falling = land.has_jump() ? jump.falling() : plain.jump.falling,
-               .let_go = jump.let_go(),
-               .fastest_fall = jump.fastest_fall(),
-               .steering = jump.steering(),
-               .coasting = jump.coasting(),
-               .early = jump.early(),
-               .late = jump.late()},
-      .flight = {.ceiling = land.ceiling(),
-                 .steering = flight.steering(),
-                 .coasting = flight.coasting(),
-                 .lifting = flight.lifting(),
-                 .clearance = flight.clearance(),
-                 .lift = flight.lift(),
-                 .thins = flight.thins(),
-                 .over_town = flight.over_town(),
-                 .town_slope = flight.town_slope()},
+      .liquid = SwimRulesOf(land, plain),
+      .jump = JumpRulesOf(land, plain),
+      .flight = FlightRulesOf(land),
       .dash = {.distance = land.dash().distance(),
                .lasts = land.dash().lasts(),
                .cooldown = land.dash().cooldown()},
@@ -926,45 +996,13 @@ IslandShape ShapeFrom(const world::Land& land) {
                    .out = wood.out(),
                    .tall = wood.tall(),
                    .giants = wood.giants(),
-                   .wild = weights(wood.wild()),
-                   .wild_heights = heights(wood.wild())},
-      .town = {.radius = town.radius(),
-               .bulge = town.bulge(),
-               .bank_low = town.bank_low(),
-               .bank_rise = town.bank_rise(),
-               .way_in = town.way_in(),
-               .wall_in = wall_in,
-               .wall_out = wall_out,
-               .wall_height = wall_height},
-      .trees = {.tall = trees.tall(),
-                .giants = trees.giants(),
-                .size = size(trees.size()),
-                .tall_size = size(trees.tall_size()),
-                .giant_size = size(trees.giant_size()),
-                .lowest =
-                    land.has_trees() ? trees.lowest() : plain.trees.lowest,
-                .highest =
-                    land.has_trees() ? trees.highest() : plain.trees.highest},
-      .rocks = {.spacing = rocks.spacing(),
-                .out = rocks.out(),
-                .boulders_out = rocks.boulders_out(),
-                .chance = rocks.chance(),
-                .steep = rocks.steep(),
-                .high = rocks.high(),
-                .coast = rocks.coast(),
-                .most = rocks.most(),
-                .boulders = rocks.boulders(),
-                .rocky_boulders = rocks.rocky_boulders()},
-      .relief = land.has_relief() ? Relief{.height = relief.height(),
-                                           .hills = relief.hills(),
-                                           .peaks = relief.peaks(),
-                                           .hill_scale = relief.hill_scale(),
-                                           .peak_scale = relief.peak_scale(),
-                                           .coast_falls = relief.coast_falls(),
-                                           .sea_floor = relief.sea_floor(),
-                                           .beach_top = relief.beach_top()}
-                                  : plain.relief,
-      .channels = std::move(channels),
+                   .wild = WeightsOf(wood.wild()),
+                   .wild_heights = HeightsOf(wood.wild())},
+      .town = TownFrom(land.town()),
+      .trees = TreeSizesOf(land, plain),
+      .rocks = RockScatterOf(land),
+      .relief = ReliefOf(land, plain),
+      .channels = ChannelsOf(land),
       .falls = std::move(falls),
       .sky_islands = SkyIslandsOf(land),
       .crag = land.has_castle() ? CragOf(land.castle()) : Crag(),
@@ -972,10 +1010,10 @@ IslandShape ShapeFrom(const world::Land& land) {
       .crossing = land.has_crossing() ? GuardedBy(land.crossing()) : Crossing(),
       .storeys = std::move(storeys),
       .bridges = std::move(bridges),
-      .buildings = std::move(buildings),
+      .buildings = StandingOn(land),
       .terminals = std::move(terminals),
-      .wild = weights(land.wild()),
-      .wild_heights = heights(land.wild()),
+      .wild = WeightsOf(land.wild()),
+      .wild_heights = HeightsOf(land.wild()),
   };
 }
 

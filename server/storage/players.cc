@@ -1,6 +1,7 @@
 #include "server/storage/players.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -200,6 +201,329 @@ Span StartSavingTrades(const std::vector<Redis::Entry>& trades,
   span.SetAttribute("messaging.batch.message_count",
                     static_cast<int64_t>(trades.size()));
   return span;
+}
+
+// What waits in Redis for a flush.
+struct Backlog {
+  int players = 0;
+  int trades = 0;
+  int kills = 0;
+};
+
+absl::StatusOr<Backlog> CountUnsaved(Redis& redis) {
+  const absl::StatusOr<std::vector<std::vector<std::string>>> counts =
+      redis.Pipeline(
+          {{"SCARD", kUnsaved}, {"XLEN", kTrades}, {"XLEN", kWarKills}});
+  Backlog left;
+  if (!counts.ok() || !absl::SimpleAtoi(counts->at(0).at(0), &left.players) ||
+      !absl::SimpleAtoi(counts->at(1).at(0), &left.trades) ||
+      !absl::SimpleAtoi(counts->at(2).at(0), &left.kills)) {
+    return absl::UnavailableError("couldn't count the unsaved players");
+  }
+  return left;
+}
+
+// Up to `most` of the `left` entries, which it takes off `left`. They stay in
+// the stream until their rows are in MySQL.
+absl::StatusOr<std::vector<Redis::Entry>> ReadOldest(Redis& redis,
+                                                     const char* stream,
+                                                     int most, int& left) {
+  if (left <= 0) {
+    return std::vector<Redis::Entry>();
+  }
+  absl::StatusOr<std::vector<Redis::Entry>> oldest =
+      redis.Read({"XREAD", "COUNT", absl::StrCat(std::min(left, most)),
+                  "STREAMS", stream, "0-0"});
+  if (oldest.ok()) {
+    left = oldest->empty() ? 0 : left - static_cast<int>(oldest->size());
+  }
+  return oldest;
+}
+
+std::vector<std::string> Deletion(const char* stream,
+                                  const std::vector<Redis::Entry>& entries) {
+  std::vector<std::string> command = {"XDEL", stream};
+  for (const Redis::Entry& entry : entries) {
+    command.push_back(entry.id);
+  }
+  return command;
+}
+
+// Moves the players of the trades and up to `left` others from kUnsaved to
+// kSaving, and returns their keys.
+absl::StatusOr<std::vector<std::string>> TakeKeys(
+    Redis& redis, const std::vector<Redis::Entry>& trades, int& left) {
+  std::vector<std::string> keys;
+  const auto take = [&keys](const std::string& key) {
+    if (std::ranges::find(keys, key) == keys.end()) {
+      keys.push_back(key);
+    }
+  };
+  for (const Redis::Entry& trade : trades) {
+    for (const char* side : {"player", "partner"}) {
+      uint32_t id = 0;
+      if (absl::SimpleAtoi(FieldOf(trade, side), &id)) {
+        take(Key(FieldOf(trade, "world"), id));
+      }
+    }
+  }
+  if (!keys.empty()) {
+    std::vector<std::vector<std::string>> taken;
+    taken.reserve(keys.size());
+    for (const std::string& key : keys) {
+      taken.push_back({"SMOVE", kUnsaved, kSaving, key});
+    }
+    const absl::StatusOr<std::vector<std::vector<std::string>>> moved =
+        redis.Pipeline(taken);
+    if (!moved.ok()) {
+      return moved.status();
+    }
+  }
+  // Atomic move, so a player who changes afterwards is marked unsaved again.
+  const int room =
+      std::min(left, Players::kBatch - static_cast<int>(keys.size()));
+  if (room > 0) {
+    const absl::StatusOr<std::vector<std::vector<std::string>>> popped =
+        redis.Pipeline(
+            {{"EVAL", kTakeBatch, "2", kUnsaved, kSaving, absl::StrCat(room)}});
+    if (!popped.ok()) {
+      return popped.status();
+    }
+    for (const std::string& key : popped->front()) {
+      take(key);
+    }
+    left = popped->front().empty()
+               ? 0
+               : left - static_cast<int>(popped->front().size());
+  }
+  return keys;
+}
+
+// A batch of players as values for the placeholders of the statements.
+struct PlayerRows {
+  int count = 0;
+  std::vector<std::string> players;
+  std::vector<std::string> skills;
+  // Ids of the players whose bag changed, and what is in those bags.
+  std::vector<std::string> bags;
+  std::vector<std::string> items;
+};
+
+// The fields of a player's hash, in the order that AddRow() reads them.
+constexpr std::array<const char*, 12> kHashFields = {
+    "world", "player", "x_mm",   "z_mm",  "experience", "health",
+    "land",  "weapon", "skills", "items", "quests",     "faction"};
+
+void AddRow(const std::vector<std::string>& hash, bool bag_changed,
+            PlayerRows& rows) {
+  // The hash is missing or dates from before characters.
+  if (hash[0].empty() || hash[1].empty()) {
+    return;
+  }
+  ++rows.count;
+  const std::string& world = hash[0];
+  const std::string& player = hash[1];
+  rows.players.insert(rows.players.end(), {player, world});
+  rows.players.insert(rows.players.end(), hash.begin() + 2, hash.begin() + 8);
+  protocol::Inventory bag;
+  if (!bag_changed || hash[9].empty() || !bag.ParseFromString(hash[9])) {
+    rows.players.insert(rows.players.end(), {"", ""});
+  } else {
+    rows.players.push_back(absl::StrCat(bag.revision()));
+    rows.players.push_back(absl::StrCat(bag.gold()));
+    rows.bags.push_back(player);
+    const auto add = [&](const protocol::Place& place,
+                         const items::Stack& stack) {
+      rows.items.insert(rows.items.end(),
+                        {player, PlaceName(place), absl::StrCat(stack.item()),
+                         absl::StrCat(stack.count()), StateOf(stack)});
+    };
+    for (const auto& [slot, stack] : bag.bag()) {
+      add(InBag(slot), stack);
+    }
+    for (const auto& [slot, stack] : bag.worn()) {
+      add(Worn(static_cast<items::Slot>(slot)), stack);
+    }
+  }
+  // Hashes from before quests existed keep the value in MySQL.
+  protocol::Quests quests;
+  std::string json;
+  if (!hash[10].empty() && quests.ParseFromString(hash[10])) {
+    google::protobuf::util::MessageToJsonString(quests, &json).IgnoreError();
+  }
+  rows.players.push_back(json);
+  rows.players.push_back(hash[11]);
+  for (const std::string_view skill :
+       absl::StrSplit(hash[8], ',', absl::SkipEmpty())) {
+    const std::pair<std::string, std::string> named =
+        absl::StrSplit(skill, absl::MaxSplits('=', 1));
+    rows.skills.insert(rows.skills.end(), {player, named.first, named.second});
+  }
+}
+
+absl::StatusOr<PlayerRows> ReadRows(Redis& redis,
+                                    const std::vector<std::string>& keys) {
+  // Clear the mark before reading the hash, or a change could be lost.
+  std::vector<std::vector<std::string>> reads;
+  reads.reserve(2 * keys.size());
+  for (const std::string& key : keys) {
+    reads.push_back({"SMOVE", kItemsUnsaved, kItemsSaving, key});
+  }
+  for (const std::string& key : keys) {
+    std::vector<std::string>& read = reads.emplace_back();
+    read = {"HMGET", key};
+    read.insert(read.end(), kHashFields.begin(), kHashFields.end());
+  }
+  const absl::StatusOr<std::vector<std::vector<std::string>>> replies =
+      redis.Pipeline(reads);
+  if (!replies.ok()) {
+    return replies.status();
+  }
+  PlayerRows rows;
+  for (std::size_t i = 0; i < keys.size(); ++i) {
+    AddRow((*replies)[keys.size() + i],
+           (*replies)[i] == std::vector<std::string>{"1"}, rows);
+  }
+  return rows;
+}
+
+// "row, row, row".
+std::string Repeated(std::string_view row, std::size_t count) {
+  std::string rows;
+  for (std::size_t i = 0; i < count; ++i) {
+    absl::StrAppend(&rows, i == 0 ? "" : ", ", row);
+  }
+  return rows;
+}
+
+// UPDATE and not an upsert, so a deleted character stays deleted. Fields
+// missing from older hashes are empty and stored as NULL.
+absl::Status UpdatePlayers(Database& database, const PlayerRows& rows) {
+  constexpr char kRow[] =
+      "ROW(?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, NULLIF(?, ''), "
+      "COALESCE(NULLIF(?, ''), 'Meadows'), NULLIF(?, ''), NULLIF(?, ''), "
+      "NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''))";
+  return database
+      .Run(absl::StrCat(
+               "UPDATE players JOIN (VALUES ", Repeated(kRow, rows.count),
+               ") AS saved (id, world, x_mm, z_mm, experience, health, land, "
+               "weapon, items_revision, gold, quests, faction) "
+               "ON players.id = saved.id AND players.world = saved.world "
+               "SET players.x_mm = COALESCE(saved.x_mm, players.x_mm), "
+               "players.z_mm = COALESCE(saved.z_mm, players.z_mm), "
+               "players.experience = saved.experience, "
+               "players.health = saved.health, "
+               "players.land = saved.land, players.weapon = saved.weapon, "
+               "players.items_revision = "
+               "COALESCE(saved.items_revision, players.items_revision), "
+               "players.gold = COALESCE(saved.gold, players.gold), "
+               "players.quests = COALESCE(saved.quests, players.quests), "
+               // A faction is permanent, so it's written once.
+               "players.faction = COALESCE(players.faction, saved.faction)"),
+           rows.players)
+      .status();
+}
+
+absl::Status WriteItems(Database& database,
+                        const std::vector<std::string>& items) {
+  // Chunks, since a statement takes up to 65,535 placeholders.
+  constexpr std::size_t kRowValues = 5;
+  constexpr std::size_t kChunk = Players::kItemRows * kRowValues;
+  for (std::size_t first = 0; first < items.size(); first += kChunk) {
+    const std::size_t last = std::min(items.size(), first + kChunk);
+    const absl::Status written =
+        database
+            .Run(absl::StrCat("INSERT IGNORE INTO player_items (player, place, "
+                              "item, count, state) VALUES ",
+                              Repeated("(?, ?, ?, ?, NULLIF(?, ''))",
+                                       (last - first) / kRowValues)),
+                 {items.begin() + static_cast<std::ptrdiff_t>(first),
+                  items.begin() + static_cast<std::ptrdiff_t>(last)})
+            .status();
+    if (!written.ok()) {
+      return written;
+    }
+  }
+  return absl::OkStatus();
+}
+
+absl::Status WritePlayers(Database& database, const PlayerRows& rows) {
+  absl::Status written;
+  if (rows.count > 0) {
+    written = UpdatePlayers(database, rows);
+  }
+  if (written.ok() && !rows.skills.empty()) {
+    // IGNORE skips skills already stored, and a rejected row that would block
+    // the batch.
+    written =
+        database
+            .Run(absl::StrCat(
+                     "INSERT IGNORE INTO player_skills (player, skill, name) "
+                     "VALUES ",
+                     Repeated("(?, ?, NULLIF(?, ''))", rows.skills.size() / 3)),
+                 rows.skills)
+            .status();
+  }
+  if (written.ok() && !rows.bags.empty()) {
+    written =
+        database
+            .Run(absl::StrCat("DELETE FROM player_items WHERE player IN (",
+                              Repeated("?", rows.bags.size()), ")"),
+                 rows.bags)
+            .status();
+  }
+  if (written.ok()) {
+    written = WriteItems(database, rows.items);
+  }
+  return written;
+}
+
+// Unix milliseconds, from an entry's id such as "1766580000000-0".
+std::string TimeOf(const Redis::Entry& entry) {
+  return entry.id.substr(0, entry.id.find('-'));
+}
+
+absl::Status WriteTrades(Database& database,
+                         const std::vector<Redis::Entry>& trades) {
+  std::vector<std::string> values;
+  for (const Redis::Entry& trade : trades) {
+    for (const char* field :
+         {"id", "world", "player", "player_gave", "partner", "partner_gave"}) {
+      values.push_back(FieldOf(trade, field));
+    }
+    values.push_back(TimeOf(trade));
+  }
+  // IGNORE skips trades stored by an earlier attempt.
+  return database
+      .Run(absl::StrCat(
+               "INSERT IGNORE INTO trades (id, world, player, player_gave, "
+               "partner, partner_gave, traded_at) VALUES ",
+               Repeated("(?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000))",
+                        trades.size())),
+           values)
+      .status();
+}
+
+absl::Status WriteWarKills(Database& database,
+                           const std::vector<Redis::Entry>& kills) {
+  std::vector<std::string> values;
+  for (const Redis::Entry& kill : kills) {
+    values.push_back(FieldOf(kill, "id"));
+    values.push_back(kill.id);
+    for (const char* field : {"war", "world", "killer", "victim", "guild"}) {
+      values.push_back(FieldOf(kill, field));
+    }
+    values.push_back(TimeOf(kill));
+  }
+  // IGNORE skips kills already stored, and kills of a deleted war.
+  return database
+      .Run(absl::StrCat("INSERT IGNORE INTO war_kills (id, war, world, killer, "
+                        "victim, guild, killed_at) VALUES ",
+                        Repeated("(COALESCE(NULLIF(?, ''), ?), ?, ?, ?, ?, ?, "
+                                 "FROM_UNIXTIME(? / 1000))",
+                                 kills.size())),
+           values)
+      .status();
 }
 
 // "3,7,1001=Fire Ring", with the names of designed skills.
@@ -564,268 +888,51 @@ absl::StatusOr<int> Players::Flush() {
   if (const absl::Status back = PutBack(); !back.ok()) {
     return back;
   }
-  const absl::StatusOr<std::vector<std::vector<std::string>>> counts =
-      redis_.Pipeline(
-          {{"SCARD", kUnsaved}, {"XLEN", kTrades}, {"XLEN", kWarKills}});
-  int left = 0;
-  int trades_left = 0;
-  int kills_left = 0;
-  if (!counts.ok() || !absl::SimpleAtoi(counts->at(0).at(0), &left) ||
-      !absl::SimpleAtoi(counts->at(1).at(0), &trades_left) ||
-      !absl::SimpleAtoi(counts->at(2).at(0), &kills_left)) {
-    return absl::UnavailableError("couldn't count the unsaved players");
+  absl::StatusOr<Backlog> left = CountUnsaved(redis_);
+  if (!left.ok()) {
+    return left.status();
   }
   int saved = 0;
-  while (left > 0 || trades_left > 0 || kills_left > 0) {
-    // Trades first, so a record and both bags commit together.
-    std::vector<Redis::Entry> trades;
+  while (left->players > 0 || left->trades > 0 || left->kills > 0) {
     const absl::Time read = absl::Now();
-    if (trades_left > 0) {
-      absl::StatusOr<std::vector<Redis::Entry>> oldest = redis_.Read(
-          {"XREAD", "COUNT", absl::StrCat(std::min(trades_left, kBatch / 2)),
-           "STREAMS", kTrades, "0-0"});
-      if (!oldest.ok()) {
-        return oldest.status();
-      }
-      trades = *std::move(oldest);
-      trades_left =
-          trades.empty() ? 0 : trades_left - static_cast<int>(trades.size());
+    // Trades first, so a record and both bags commit together.
+    const absl::StatusOr<std::vector<Redis::Entry>> trades =
+        ReadOldest(redis_, kTrades, kBatch / 2, left->trades);
+    if (!trades.ok()) {
+      return trades.status();
     }
-    std::vector<Redis::Entry> kills;
-    if (kills_left > 0) {
-      absl::StatusOr<std::vector<Redis::Entry>> oldest = redis_.Read(
-          {"XREAD", "COUNT", absl::StrCat(std::min(kills_left, kBatch)),
-           "STREAMS", kWarKills, "0-0"});
-      if (!oldest.ok()) {
-        return oldest.status();
-      }
-      kills = *std::move(oldest);
-      kills_left =
-          kills.empty() ? 0 : kills_left - static_cast<int>(kills.size());
+    const absl::StatusOr<std::vector<Redis::Entry>> kills =
+        ReadOldest(redis_, kWarKills, kBatch, left->kills);
+    if (!kills.ok()) {
+      return kills.status();
     }
-    const Span saving = StartSavingTrades(trades, read);
-    std::vector<std::string> keys;
-    const auto take = [&keys](const std::string& key) {
-      if (std::ranges::find(keys, key) == keys.end()) {
-        keys.push_back(key);
-      }
-    };
-    for (const Redis::Entry& trade : trades) {
-      for (const char* side : {"player", "partner"}) {
-        uint32_t id = 0;
-        if (absl::SimpleAtoi(FieldOf(trade, side), &id)) {
-          take(Key(FieldOf(trade, "world"), id));
-        }
-      }
+    const Span saving = StartSavingTrades(*trades, read);
+    const absl::StatusOr<std::vector<std::string>> keys =
+        TakeKeys(redis_, *trades, left->players);
+    if (!keys.ok()) {
+      return keys.status();
     }
-    if (!keys.empty()) {
-      std::vector<std::vector<std::string>> taken;
-      taken.reserve(keys.size());
-      for (const std::string& key : keys) {
-        taken.push_back({"SMOVE", kUnsaved, kSaving, key});
-      }
-      const absl::StatusOr<std::vector<std::vector<std::string>>> moved =
-          redis_.Pipeline(taken);
-      if (!moved.ok()) {
-        return moved.status();
-      }
-    }
-    // Atomic move, so a player who changes afterwards is marked unsaved again.
-    const int room = std::min(left, kBatch - static_cast<int>(keys.size()));
-    if (room > 0) {
-      const absl::StatusOr<std::vector<std::vector<std::string>>> popped =
-          redis_.Pipeline({{"EVAL", kTakeBatch, "2", kUnsaved, kSaving,
-                            absl::StrCat(room)}});
-      if (!popped.ok()) {
-        return popped.status();
-      }
-      for (const std::string& key : popped->front()) {
-        take(key);
-      }
-      left = popped->front().empty()
-                 ? 0
-                 : left - static_cast<int>(popped->front().size());
-    }
-    if (keys.empty() && kills.empty()) {
+    if (keys->empty() && kills->empty()) {
       break;
     }
-
-    // Clear the mark before reading the hash, or a change could be lost.
-    std::vector<std::vector<std::string>> reads;
-    reads.reserve(2 * keys.size());
-    for (const std::string& key : keys) {
-      reads.push_back({"SMOVE", kItemsUnsaved, kItemsSaving, key});
+    const absl::StatusOr<PlayerRows> rows = ReadRows(redis_, *keys);
+    if (!rows.ok()) {
+      return rows.status();
     }
-    for (const std::string& key : keys) {
-      reads.push_back({"HMGET", key, "world", "player", "x_mm", "z_mm",
-                       "experience", "health", "land", "weapon", "skills",
-                       "items", "quests", "faction"});
-    }
-    const absl::StatusOr<std::vector<std::vector<std::string>>> replies =
-        redis_.Pipeline(reads);
-    if (!replies.ok()) {
-      return replies.status();
-    }
-
-    // UPDATE and not an upsert, so a deleted character stays deleted.
-    std::string sql = "UPDATE players JOIN (VALUES ";
-    std::vector<std::string> values;
-    int rows = 0;
-    // IGNORE, or one rejected row would block the batch.
-    std::string skills_sql =
-        "INSERT IGNORE INTO player_skills (player, skill, name) VALUES ";
-    std::vector<std::string> skill_values;
-    std::string gone_sql = "DELETE FROM player_items WHERE player IN (";
-    std::vector<std::string> gone_values;
-    std::vector<std::string> item_values;
-    for (std::size_t i = 0; i < keys.size(); ++i) {
-      const bool bag_changed = (*replies)[i] == std::vector<std::string>{"1"};
-      const std::vector<std::string>& hash = (*replies)[keys.size() + i];
-      // The hash is missing or dates from before characters.
-      if (hash[0].empty() || hash[1].empty()) {
-        continue;
-      }
-      // Fields missing from older hashes are empty and stored as NULL.
-      absl::StrAppend(&sql, rows == 0 ? "" : ", ",
-                      "ROW(?, ?, NULLIF(?, ''), NULLIF(?, ''), ?, "
-                      "NULLIF(?, ''), "
-                      "COALESCE(NULLIF(?, ''), 'Meadows'), NULLIF(?, ''), "
-                      "NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), "
-                      "NULLIF(?, ''))");
-      ++rows;
-      const std::string& world = hash[0];
-      const std::string& player = hash[1];
-      values.insert(values.end(), {player, world});
-      values.insert(values.end(), hash.begin() + 2, hash.begin() + 8);
-      protocol::Inventory bag;
-      if (!bag_changed || hash[9].empty() || !bag.ParseFromString(hash[9])) {
-        values.insert(values.end(), {"", ""});
-      } else {
-        values.push_back(absl::StrCat(bag.revision()));
-        values.push_back(absl::StrCat(bag.gold()));
-        absl::StrAppend(&gone_sql, gone_values.empty() ? "" : ", ", "?");
-        gone_values.push_back(player);
-        const auto add = [&](const protocol::Place& place,
-                             const items::Stack& stack) {
-          item_values.insert(
-              item_values.end(),
-              {player, PlaceName(place), absl::StrCat(stack.item()),
-               absl::StrCat(stack.count()), StateOf(stack)});
-        };
-        for (const auto& [slot, stack] : bag.bag()) {
-          add(InBag(slot), stack);
-        }
-        for (const auto& [slot, stack] : bag.worn()) {
-          add(Worn(static_cast<items::Slot>(slot)), stack);
-        }
-      }
-      // Hashes from before quests existed keep the value in MySQL.
-      protocol::Quests quests;
-      std::string json;
-      if (!hash[10].empty() && quests.ParseFromString(hash[10])) {
-        google::protobuf::util::MessageToJsonString(quests, &json)
-            .IgnoreError();
-      }
-      values.push_back(json);
-      values.push_back(hash[11]);
-      for (const std::string_view skill :
-           absl::StrSplit(hash[8], ',', absl::SkipEmpty())) {
-        const std::pair<std::string, std::string> named =
-            absl::StrSplit(skill, absl::MaxSplits('=', 1));
-        absl::StrAppend(&skills_sql, skill_values.empty() ? "" : ", ",
-                        "(?, ?, NULLIF(?, ''))");
-        skill_values.insert(skill_values.end(),
-                            {player, named.first, named.second});
-      }
-    }
-    // IGNORE skips trades stored by an earlier attempt.
-    std::string trades_sql =
-        "INSERT IGNORE INTO trades (id, world, player, player_gave, partner, "
-        "partner_gave, traded_at) VALUES ";
-    std::vector<std::string> trade_values;
-    std::vector<std::string> recorded = {"XDEL", kTrades};
-    for (const Redis::Entry& trade : trades) {
-      absl::StrAppend(&trades_sql, trade_values.empty() ? "" : ", ",
-                      "(?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000))");
-      for (const char* field : {"id", "world", "player", "player_gave",
-                                "partner", "partner_gave"}) {
-        trade_values.push_back(FieldOf(trade, field));
-      }
-      trade_values.push_back(trade.id.substr(0, trade.id.find('-')));
-      recorded.push_back(trade.id);
-    }
-    // IGNORE skips kills already stored, and kills of a deleted war.
-    std::string kills_sql =
-        "INSERT IGNORE INTO war_kills (id, war, world, killer, victim, guild, "
-        "killed_at) VALUES ";
-    std::vector<std::string> kill_values;
-    std::vector<std::string> counted = {"XDEL", kWarKills};
-    for (const Redis::Entry& kill : kills) {
-      absl::StrAppend(&kills_sql, kill_values.empty() ? "" : ", ",
-                      "(COALESCE(NULLIF(?, ''), ?), ?, ?, ?, ?, ?, "
-                      "FROM_UNIXTIME(? / 1000))");
-      kill_values.push_back(FieldOf(kill, "id"));
-      kill_values.push_back(kill.id);
-      for (const char* field : {"war", "world", "killer", "victim", "guild"}) {
-        kill_values.push_back(FieldOf(kill, field));
-      }
-      kill_values.push_back(kill.id.substr(0, kill.id.find('-')));
-      counted.push_back(kill.id);
-    }
-    if (rows == 0 && trades.empty() && kills.empty()) {
+    if (rows->count == 0 && trades->empty() && kills->empty()) {
       redis_.Command({"DEL", kSaving, kItemsSaving}).IgnoreError();
       continue;
     }
-    absl::StrAppend(
-        &sql,
-        ") AS saved (id, world, x_mm, z_mm, experience, health, land, weapon, "
-        "items_revision, gold, quests, faction) "
-        "ON players.id = saved.id AND players.world = saved.world "
-        "SET players.x_mm = COALESCE(saved.x_mm, players.x_mm), "
-        "players.z_mm = COALESCE(saved.z_mm, players.z_mm), "
-        "players.experience = saved.experience, players.health = saved.health, "
-        "players.land = saved.land, players.weapon = saved.weapon, "
-        "players.items_revision = "
-        "COALESCE(saved.items_revision, players.items_revision), "
-        "players.gold = COALESCE(saved.gold, players.gold), "
-        "players.quests = COALESCE(saved.quests, players.quests), "
-        // A faction is permanent, so it's written once.
-        "players.faction = COALESCE(players.faction, saved.faction)");
-    absl::StrAppend(&gone_sql, ")");
     // One transaction, or a failure after the DELETE would leave an empty bag.
     const absl::Status written = database_.Transaction([&] {
-      absl::StatusOr<Result> result =
-          rows > 0 ? database_.Run(sql, values) : Result();
-      // IGNORE skips skills already stored.
-      if (result.ok() && !skill_values.empty()) {
-        result = database_.Run(skills_sql, skill_values);
+      absl::Status written = WritePlayers(database_, *rows);
+      if (written.ok() && !trades->empty()) {
+        written = WriteTrades(database_, *trades);
       }
-      if (result.ok() && !gone_values.empty()) {
-        result = database_.Run(gone_sql, gone_values);
+      if (written.ok() && !kills->empty()) {
+        written = WriteWarKills(database_, *kills);
       }
-      // Chunks, since a statement takes up to 65,535 placeholders.
-      constexpr std::size_t kRowValues = 5;
-      for (std::size_t first = 0; result.ok() && first < item_values.size();
-           first += kItemRows * kRowValues) {
-        const std::size_t last =
-            std::min(item_values.size(), first + kItemRows * kRowValues);
-        std::string items_sql =
-            "INSERT IGNORE INTO player_items (player, place, item, "
-            "count, state) VALUES ";
-        for (std::size_t row = first; row < last; row += kRowValues) {
-          absl::StrAppend(&items_sql, row == first ? "" : ", ",
-                          "(?, ?, ?, ?, NULLIF(?, ''))");
-        }
-        result = database_.Run(items_sql, {item_values.begin() + first,
-                                           item_values.begin() + last});
-      }
-      if (result.ok() && !trade_values.empty()) {
-        result = database_.Run(trades_sql, trade_values);
-      }
-      if (result.ok() && !kill_values.empty()) {
-        result = database_.Run(kills_sql, kill_values);
-      }
-      return result.status();
+      return written;
     });
     if (!written.ok()) {
       // Requeue the batch for the next flush.
@@ -833,15 +940,18 @@ absl::StatusOr<int> Players::Flush() {
       return written;
     }
     // If this fails, the next flush writes the same rows again.
-    if (!trades.empty()) {
-      redis_.Pipeline({recorded, {"DEL", kSaving, kItemsSaving}}).IgnoreError();
+    if (!trades->empty()) {
+      redis_
+          .Pipeline(
+              {Deletion(kTrades, *trades), {"DEL", kSaving, kItemsSaving}})
+          .IgnoreError();
     } else {
       redis_.Command({"DEL", kSaving, kItemsSaving}).IgnoreError();
     }
-    if (!kills.empty()) {
-      redis_.Command(counted).IgnoreError();
+    if (!kills->empty()) {
+      redis_.Command(Deletion(kWarKills, *kills)).IgnoreError();
     }
-    saved += rows;
+    saved += rows->count;
   }
   return saved;
 }
