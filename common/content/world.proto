@@ -1007,6 +1007,8 @@ message Flight {
   // the ground at `town_slope` outside the wall.
   float over_town = 7;
   float town_slope = 8;
+  // Deepest water that a mount with wings takes off from.
+  float wades = 9;
 }
 
 // Dashes of the players. Meters and seconds.

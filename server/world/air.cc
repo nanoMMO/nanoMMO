@@ -98,6 +98,12 @@ float Sink(float& climb, float seconds) {
   return sunk;
 }
 
+// Wet wings don't open. False in the air.
+bool Soaked(const Terrain& terrain, Position at, const Pace& pace) {
+  return pace.wings.ahead > 0.0f &&
+         terrain.Depth(at) > terrain.shape().flight.wades;
+}
+
 bool OnTop(const Room& room, const Air& air, float level) {
   return air.climb <= 0.0f && level <= room.under + kOnTop;
 }
@@ -322,7 +328,7 @@ void Move(const Terrain& terrain, Position& at, Air& air, const Keys& keys,
   air.wings = air.wings && winged && Aloft(at, air);
   float left = seconds;
   while (left > kInstant) {
-    if (air.early > 0.0f) {
+    if (air.early > 0.0f && !Soaked(terrain, at, pace)) {
       if (air.late > kInstant || !InTheAir(terrain, at, air)) {
         const float speed = SpeedAt(terrain, at, keys.run, pace);
         air = {

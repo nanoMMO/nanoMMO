@@ -869,7 +869,8 @@ FlightRules FlightRulesOf(const world::Land& land) {
           .lift = flight.lift(),
           .thins = flight.thins(),
           .over_town = flight.over_town(),
-          .town_slope = flight.town_slope()};
+          .town_slope = flight.town_slope(),
+          .wades = flight.wades()};
 }
 
 Town TownFrom(const world::Town& town) {
