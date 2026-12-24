@@ -139,6 +139,8 @@ Trade records had their own ids from the start ([Saving players](saving.md#guild
   answer.
 - From episode 92, a war kill has its own id and is a row in MySQL, which a reread batch inserts
   once, as with trade records.
+- From 0.118.20, a session lets its client go once over a megabyte waits in its outbox, which had no
+  bound before ([Networking](networking.md#a-client-that-stops-reading)).
 
 ### Known, and not fixed yet
 
@@ -153,6 +155,5 @@ Trade records had their own ids from the start ([Saving players](saving.md#guild
 - Players dropped raise no alert, and Prometheus, Alertmanager, Loki and Alloy are unmonitored, each
   able to go down silently.
 - Backups are missing, which rules out a restore drill.
-- A session's outbox is unbounded, which lets a client that stops reading grow the world's memory.
 
 The [postmortem](postmortems/2026-11-18-a-redis-pause-dropped-everyone-in-ember.md) has some of these as its open action items.
