@@ -55,8 +55,13 @@ writes the picture that the client shows over the login and on the loading scree
   mipmaps with trilinear filtering. `--hd` writes one 3200 pixels wide for videos, and `--plain` an
   SVG of the white letters alone, which the bar of the website has, since a black edge doesn't show
   on a dark page.
+- The icon is the N of the logo with bolder strokes and an edge of 7%, which read at 16 pixels.
+  `--icon` writes it for the docs, `docs/assets/logo.svg`, and for the web app,
+  `web/public/favicon.ico`.
 - Over the login the logo is as wide as the column under it, 400 points at most, and is left out where
   the window is too low for it. On the loading screen its letters take 46% of the width of the screen.
+
+![The icon at 16, 32 and 200 pixels, on a light and on a dark tab](screens/icon.webp)
 
 ## The login scene
 
