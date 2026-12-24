@@ -16,6 +16,7 @@
 #include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/castle/courts.h"
+#include "client/scenery/castle/ivy.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/footbridge.h"
 #include "client/scenery/ground.h"
@@ -377,6 +378,14 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
              bridge.parts.fine, MatrixIdentity(), WHITE);
     AddLeaves(grid[j, i], stands[j, i], bridge.leaves);
     built[j, i] = 1;
+  }
+
+  if (own.has_castle()) {
+    for (const IvyPatch& patch : CastleIvy(own.castle())) {
+      const auto [j, i] = square(patch.at.x, patch.at.z);
+      AddLeaves(grid[j, i], stands[j, i], patch.leaves);
+      built[j, i] = 1;
+    }
   }
 
   for (const world::Landmark& landmark : own.landmarks()) {

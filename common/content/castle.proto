@@ -266,6 +266,7 @@ message Look {
   uint32 plaster = 8;
   uint32 flags = 9;
   uint32 moss = 10;
+  // Of the leaves in the sun, with a darker and a lighter shade beside it.
   uint32 ivy = 11;
   uint32 glass = 12;
   uint32 cloth = 13;

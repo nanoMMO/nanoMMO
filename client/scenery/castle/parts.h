@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_CASTLE_PARTS_H_
 #define NANOMMO_CLIENT_SCENERY_CASTLE_PARTS_H_
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -27,7 +28,6 @@ struct Quarry {
   Skin cloth;
   Skin gold;
   Skin iron;
-  Skin leaf;
   Skin rock;
   Skin dark;
   Skin flame;
@@ -42,6 +42,13 @@ struct Works {
   Masonry fine;
   Masonry shut;
 };
+
+/// The feet of a wall and of a tower, by height over the court and how far they
+/// stand out of the face.
+inline constexpr std::array<Vector2, 3> kWallFoot = {
+    {{-1.6f, 0.28f}, {0.95f, 0.28f}, {1.3f, 0.0f}}};
+inline constexpr std::array<Vector2, 3> kTowerFoot = {
+    {{-2.0f, 0.45f}, {0.4f, 0.4f}, {1.8f, 0.0f}}};
 
 /// Where a gargoyle's water leaves its mouth.
 struct Spout {
@@ -116,10 +123,6 @@ void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
               float wide);
 void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
               std::vector<Lamp>& lamps);
-
-/// Up the feet of its walls and towers in places.
-void AddIvy(Works& works, const Quarry& quarry, const castle::Castle& castle,
-            const CastlePlan& plan);
 
 }  // namespace nanommo
 

@@ -269,9 +269,7 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
   };
   shell(ring.outer, foot, cone ? corbels : EavesOf(ring), false);
   // A battered foot.
-  Band(works.main, ring, ring.outer, plan.ground,
-       std::vector<Vector2>{{-2.0f, 0.45f}, {0.4f, 0.4f}, {1.8f, 0.0f}},
-       quarry.stone);
+  Band(works.main, ring, ring.outer, plan.ground, kTowerFoot, quarry.stone);
   for (int storey = 1; storey < top; storey += 2) {
     Band(works.main, ring, ring.outer, FloorOf(castle, storey) - 0.1f, kString,
          quarry.trim);
