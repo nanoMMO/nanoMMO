@@ -48,6 +48,14 @@ Vector3 Place(const Point& point, const Terrain& terrain);
 Camera3D CameraAt(const Shot& shot, float seconds, bool tall,
                   const Terrain& terrain);
 
+/// Players and living monsters that stand in a building, tree, boulder or
+/// terminal, one line each with the first game time.
+std::vector<std::string> Overlaps(const Shot& shot, const Content& content,
+                                  const Terrain& terrain);
+
+/// Turns the height of players placed with `sea` into one above the ground.
+void Level(const Shot& shot, const Terrain& terrain, protocol::World& world);
+
 /// Simulates a shot. Walks, charges, skills and hits.
 class Stage {
  public:

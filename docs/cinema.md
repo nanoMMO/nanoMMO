@@ -9,10 +9,14 @@ It encodes the shots with the game's sounds, and made the trailer and the weathe
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out shots=earthsplitter size=3840x2160
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out shots=earthsplitter tall=1   # 1080x1920
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out still=2.5                    # one frame, as a PNG
+./build/bin/nanommo_cinema check tools/cinema/trailer.txtpb                             # people in walls
 ./build/bin/nanommo_cinema scout Meadows 9                                             # open ground
 ./build/bin/nanommo_cinema peaks Meadows                                               # high places
 ./build/bin/nanommo_cinema shores Ashlands                                             # by the sea
 ```
+
+`check` walks through the shots without drawing them and prints the first time a player or a living
+monster stands in a building, a tree, a boulder or a terminal, such as the fountain in the square.
 
 It needs ffmpeg on the path, which takes raw RGBA frames through a pipe and adds the sound.
 
@@ -39,6 +43,7 @@ a land, a length and a camera.
   `strength`, and `strength_to` for weather that comes or goes. `wetness` starts the ground wet. The
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
   name, which repeats it between renders.
+- A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well.
 - `shoulder` puts the camera behind a player, at a height and to one side, looking past them at a
   far point and drifting in from `back` to `back_end`, with the player turned to the look point.
   `nanommo_cinema peaks <land>` and `shores <land>` list a dozen high places and places by the sea,

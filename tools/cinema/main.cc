@@ -331,6 +331,7 @@ int Shoot(const Shot& shot, const nanommo::Content& content,
     const float now = clock.film();
     const float game = clock.game();
     nanommo::protocol::World world = stage.At(game);
+    nanommo::cinema::Level(shot, terrain, world);
     PutOnDecks(shot, terrain, world);
     std::vector<nanommo::Figure> figures =
         animator.Update(world, moved, &terrain);
@@ -597,11 +598,37 @@ int Scout(const std::string& name, float radius) {
   return 0;
 }
 
+int Check(const std::string& path) {
+  const auto content = nanommo::ReadContent(nanommo::ContentFolder());
+  const absl::StatusOr<nanommo::cinema::Film> film =
+      nanommo::cinema::ReadFilm(path);
+  for (const absl::Status& status : {content.status(), film.status()}) {
+    if (!status.ok()) {
+      std::cerr << "nanommo_cinema: " << status.message() << '\n';
+      return 1;
+    }
+  }
+  bool clear = true;
+  for (const Shot& shot : film->shots()) {
+    const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(
+        content->world, nanommo::cinema::LandOf(shot));
+    for (const std::string& line :
+         nanommo::cinema::Overlaps(shot, *content, terrain)) {
+      std::cout << line << '\n';
+      clear = false;
+    }
+  }
+  return clear ? 0 : 1;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   if (argc == 4 && std::string(argv[1]) == "scout") {
     return Scout(argv[2], std::strtof(argv[3], nullptr));
+  }
+  if (argc == 3 && std::string(argv[1]) == "check") {
+    return Check(argv[2]);
   }
   if (argc == 3 &&
       (std::string(argv[1]) == "peaks" || std::string(argv[1]) == "shores")) {
@@ -610,6 +637,7 @@ int main(int argc, char** argv) {
   if (argc < 3) {
     std::cerr
         << "usage: nanommo_cinema <film.txtpb> <out dir> [key=value ...]\n"
+           "       nanommo_cinema check <film.txtpb>\n"
            "       nanommo_cinema scout <land> <radius>\n";
     return 2;
   }

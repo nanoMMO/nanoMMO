@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <raymath.h>
 #include "absl/strings/str_cat.h"
+#include "absl/strings/str_format.h"
 
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
@@ -635,6 +637,51 @@ protocol::World Stage::At(float game) {
     monster->set_motion(foe.fallen ? protocol::MOTION_DEAD : foe.motion);
   }
   return world;
+}
+
+void Level(const Shot& shot, const Terrain& terrain, protocol::World& world) {
+  for (int i = 0; i < shot.players_size(); ++i) {
+    if (shot.players(i).at().sea()) {
+      protocol::Player& player = *world.mutable_players(i);
+      const float ground = terrain.Height(player.drawn_x(), player.drawn_z());
+      player.set_drawn_height(Terrain::kSeaLevel + player.drawn_height() -
+                              ground);
+    }
+  }
+}
+
+std::vector<std::string> Overlaps(const Shot& shot, const Content& content,
+                                  const Terrain& terrain) {
+  constexpr float kStep = 0.1f;
+  Stage stage(shot, content);
+  Clock clock(shot);
+  std::set<std::string> seen;
+  std::vector<std::string> found;
+  const auto check = [&](const std::string& who, float x, float z, float up) {
+    const float level = terrain.Height(x, z) + up;
+    if (!terrain.HasGround(x, z) || terrain.RoomAt(0, x, z, level) ||
+        !seen.insert(who).second) {
+      return;
+    }
+    found.push_back(absl::StrFormat("%s: %s at %.1f s, x %.1f z %.1f",
+                                    shot.id(), who, clock.film(), x, z));
+  };
+  while (clock.film() < shot.seconds()) {
+    protocol::World world = stage.At(clock.game());
+    Level(shot, terrain, world);
+    for (const protocol::Player& player : world.players()) {
+      check(absl::StrCat("player ", player.id()), player.drawn_x(),
+            player.drawn_z(), player.drawn_height());
+    }
+    for (const protocol::Monster& monster : world.monsters()) {
+      if (monster.health() > 0) {
+        check(absl::StrCat("monster ", monster.id()), monster.drawn_x(),
+              monster.drawn_z(), monster.height());
+      }
+    }
+    clock.Advance(kStep);
+  }
+  return found;
 }
 
 }  // namespace nanommo::cinema
