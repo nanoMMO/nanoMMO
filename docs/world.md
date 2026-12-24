@@ -313,7 +313,7 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `body`, `cap`, `wood`, `cloth` | white, brown, brown, cream | its colours |
 | `stall` | `width`, `depth`, `height`, `stripes` | 2.8, 1.8, 2.4, 6 | the market stall's size, its awning's height at the front, and its awning's stripes |
 | | `awning`, `stripe`, `wood`, `goods` | red, cream, brown, red, green and orange | its colours, and the goods in its crates, a crate for each colour, up to 16 |
-| `flag` | `height`, `fly`, `drop`, `tails` | 6, 1.6, 0.9, 2 | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8 |
+| `flag` | `height`, `fly`, `drop`, `tails`, `emblem` | 6, 1.6, 0.9, 2, none | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8. With the `emblem` of a faction, its flag hangs from a bar in the color `cloth`, `drop` long |
 | | `cloth`, `band`, `pole` | blue, gold, brown | its colours, the band along the cloth's edges 0 for none |
 | `tree` | `species`, `fir`, `broadleaf` | | a tree of one of the world's species, by its name, its shape the species' with the parts its own `fir` or `broadleaf` gives in their place ([Trees and decorations](#trees-and-decorations)) |
 

@@ -1577,7 +1577,8 @@ saves the player by their herald. The offline world has no Campus Martius.
 Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside
 duellists and wars), and they can be picked like a monster. Players are anonymous in Campus Martius.
 A flag in the color of their faction with its `emblem` (`data/factions.txtpb`) hangs over their heads
-in place of a name, the target's frame has the name of the faction, and so do the lines in the chat
+in place of a name. The flag has one cut, from `TraceFlag` in `client/figures/emblems.cc`, over the
+heads, on the board, between the columns of the lobby and behind the heralds in the town. The target's frame has the name of the faction, and so do the lines in the chat
 about kills. A blow kills as in a
 war, for no experience or loot, while your own faction can't be hurt. Duels and guild wars go on as
 elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning, and at

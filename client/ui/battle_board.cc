@@ -106,7 +106,7 @@ void DrawFaction(ImDrawList* draw, float left, float right, float top,
   const float size = Ui(large.size() > 3 ? 28.0f : 34.0f);
   const std::string name = NameOf(faction);
   const Tally tally(rank);
-  const float cloth = Ui(32.0f) * kPennant;
+  const float cloth = Ui(looks::kPennantWide) * kPennant;
   const float gap = Ui(9.0f);
   const ImVec2 count = looks::Extent(fonts.title, size, large);
   const float named = looks::Extent(fonts.bold, Ui(17.0f), name).x;

@@ -320,7 +320,7 @@ void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
   const float flag = small ? 0.62f : 0.86f;
   float mark = 0.0f;
   if (face.faction != nullptr) {
-    mark = Ui(32.0f) * flag + Ui(10.0f);
+    mark = Ui(kPennantWide) * flag + Ui(10.0f);
   } else if (boss && stacked) {
     mark = skull + Ui(6.0f);
   }
@@ -345,8 +345,10 @@ void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
   WriteCut(draw, fonts.title, size, {from.x + mark + Ui(2.0f), from.y - name.y},
            kBone, kInk, Ui(3.4f), face.name);
   if (face.faction != nullptr) {
-    DrawPennant(draw, {from.x + Ui(18.0f) * flag, from.y - Ui(4.0f)},
-                *face.faction, flag, 1.0f);
+    DrawPennant(
+        draw,
+        {from.x + Ui(0.5f * kPennantWide + 2.0f) * flag, from.y - Ui(4.0f)},
+        *face.faction, flag, 1.0f);
   }
   WriteOver(draw, fonts.text, little,
             {to.x - aside.x, from.y - aside.y - Ui(5.0f)}, kChalk, level);

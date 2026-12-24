@@ -13,6 +13,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/emblems.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/fountain.h"
 #include "client/scenery/houses.h"
@@ -32,6 +33,7 @@ constexpr float kDegree = kPi / 180.0f;
 constexpr Color kFootings = {138, 130, 118, 255};
 constexpr Color kRope = {150, 128, 92, 255};
 constexpr Color kIron = {58, 54, 52, 255};
+constexpr Color kBrass = {214, 176, 74, 255};
 
 float YawOf(const Placed& placed) {
   return std::atan2(placed.frame.right.z, placed.frame.right.x);
@@ -188,8 +190,7 @@ void AddTower(std::vector<Face>& faces, std::vector<Mover>& movers,
     AddBar(faces, frame.At(0.0f, height, 0.0f), frame.At(0.0f, pole, 0.0f),
            0.05f, wood);
   }
-  AddKnob(faces, frame.At(0.0f, pole + 0.06f, 0.0f), 0.08f,
-          {214, 176, 74, 255});
+  AddKnob(faces, frame.At(0.0f, pole + 0.06f, 0.0f), 0.08f, kBrass);
   if (tower.pennant() != 0) {
     movers.push_back({.kind = Mover::Kind::kCloth,
                       .at = frame.At(0.0f, pole - 0.05f, 0.0f),
@@ -364,8 +365,7 @@ void AddGatehouse(std::vector<Face>& faces, std::vector<Mover>& movers,
       AddBar(faces, frame.At(middle, tip - 0.3f, 0.0f),
              frame.At(middle, tip + 1.0f, 0.0f), 0.04f,
              ColorOf(0x5C4130FF, kWood));
-      AddKnob(faces, frame.At(middle, tip + 1.06f, 0.0f), 0.08f,
-              {214, 176, 74, 255});
+      AddKnob(faces, frame.At(middle, tip + 1.06f, 0.0f), 0.08f, kBrass);
       if (gatehouse.pennant() != 0) {
         movers.push_back(
             {.kind = Mover::Kind::kCloth,
@@ -691,9 +691,31 @@ void AddFlag(std::vector<Face>& faces, std::vector<Mover>& movers,
            Shade(kFootings, 0.9f));
   AddBar(faces, frame.At(0.0f, 0.0f, 0.0f), frame.At(0.0f, height, 0.0f), 0.06f,
          pole);
+  if (flag.emblem() != factions::EMBLEM_NONE) {
+    constexpr float kAhead = 0.16f;
+    const float half = kFlagHalf * flag.drop() + 0.1f;
+    const float bar = height - 0.12f;
+    AddKnob(faces, frame.At(0.0f, height + 0.08f, 0.0f), 0.1f, kBrass);
+    AddBar(faces, frame.At(0.0f, bar, 0.0f), frame.At(0.0f, bar, kAhead), 0.03f,
+           pole);
+    AddBar(faces, frame.At(-half, bar, kAhead), frame.At(half, bar, kAhead),
+           0.035f, pole);
+    for (const float side : {-half, half}) {
+      AddKnob(faces, frame.At(side, bar, kAhead), 0.06f, kBrass);
+    }
+    movers.push_back({.kind = Mover::Kind::kHung,
+                      .at = frame.At(0.0f, bar, kAhead),
+                      .ahead = frame.ahead,
+                      .right = frame.right,
+                      .drop = flag.drop(),
+                      .cloth = ColorOf(flag.cloth()),
+                      .phase = 2.3f * static_cast<float>(placed.index),
+                      .emblem = flag.emblem()});
+    return;
+  }
   const Color band = flag.band() != 0 ? ColorOf(flag.band()) : BLANK;
   AddKnob(faces, frame.At(0.0f, height + 0.08f, 0.0f), 0.1f,
-          band.a > 0 ? band : Color{214, 176, 74, 255});
+          band.a > 0 ? band : kBrass);
   movers.push_back({.kind = Mover::Kind::kCloth,
                     .at = frame.At(0.0f, height - 0.08f, 0.0f),
                     .fly = flag.fly(),
@@ -846,6 +868,53 @@ void AddCloth(std::vector<Face>& faces, const Mover& mover, Vector2 way,
       faces.push_back({a, e, c, color});
     }
   }
+}
+
+// From a bar along `right`. It can't swing back, where its pole is.
+void AddHung(std::vector<Face>& faces, const Mover& mover, Vector2 way,
+             float strength, float clock) {
+  const float blown = std::clamp(strength / 6.0f, 0.0f, 1.0f);
+  const float along = way.x * mover.ahead.x + way.y * mover.ahead.z;
+  const float swing =
+      std::max(0.5f * blown * along, 0.0f) +
+      (0.02f + 0.05f * blown) * (1.0f + std::sin(1.7f * clock + mover.phase));
+  const float half = kFlagHalf * mover.drop;
+  const auto at = [&](Vector2 share, float off) {
+    const float wave = (0.012f + 0.03f * blown) * mover.drop * share.y *
+                       std::sin(5.0f * share.y + 2.2f * share.x -
+                                (2.0f + 3.0f * blown) * clock + mover.phase);
+    const float fold = 0.018f * mover.drop * std::min(3.0f * share.y, 1.0f) *
+                       std::sin(9.0f * share.x + mover.phase);
+    const float down = mover.drop * share.y;
+    const float out = down * std::sin(swing) + wave + fold + off;
+    return Vector3{
+        mover.at.x + half * share.x * mover.right.x + out * mover.ahead.x,
+        mover.at.y - down * std::cos(swing),
+        mover.at.z + half * share.x * mover.right.z + out * mover.ahead.z};
+  };
+  // Over the cloth, whose quads cut across its folds.
+  const float proud = 0.01f + 0.008f * mover.drop;
+  const Color thread = EmblemInk(mover.cloth);
+  TraceFlag(mover.emblem, 14, 6,
+            [&](const std::array<Vector2, 4>& quad, Thread part) {
+              const Color color = part == Thread::kCloth ? mover.cloth : thread;
+              const auto add = [&](float off, bool front) {
+                const Vector3 a = at(quad[0], off);
+                const Vector3 b = at(quad[1], off);
+                const Vector3 c = at(quad[2], off);
+                const Vector3 d = at(quad[3], off);
+                if (front) {
+                  faces.push_back({a, b, c, color});
+                  faces.push_back({a, c, d, color});
+                } else {
+                  faces.push_back({a, c, b, color});
+                  faces.push_back({a, d, c, color});
+                }
+              };
+              const float off = part == Thread::kEmblem ? proud : 0.0f;
+              add(-off, true);
+              add(off, false);
+            });
 }
 
 void AddHands(std::vector<Face>& faces, const Mover& mover, float day) {
@@ -1164,6 +1233,8 @@ void Movers::Update(float seconds, Vector2 wind, float day) {
       AddSails(faces, mover, turned_[k]);
     } else if (mover.kind == Mover::Kind::kHands) {
       AddHands(faces, mover, day);
+    } else if (mover.kind == Mover::Kind::kHung) {
+      AddHung(faces, mover, way_, strength_, clock_);
     } else {
       AddCloth(faces, mover, way_, strength_, clock_);
     }

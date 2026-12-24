@@ -1,7 +1,9 @@
 #include "client/figures/emblems.h"
 
+#include <array>
 #include <cmath>
 #include <functional>
+#include <utility>
 
 #include <raylib.h>
 #include <raymath.h>
@@ -46,6 +48,13 @@ void Leaf(Vector2 from, float way, float length, float wide, const Fill& fill) {
   const Vector2 waist = Vector2Add(from, Vector2Scale(along, 0.45f));
   fill(from, Vector2Subtract(waist, across), Vector2Add(from, along),
        Vector2Add(waist, across));
+}
+
+// Twice the signed area, below 0 for the quads of the cloth.
+float Turn(const std::array<Vector2, 4>& quad) {
+  const Vector2 across = Vector2Subtract(quad[2], quad[0]);
+  const Vector2 down = Vector2Subtract(quad[3], quad[1]);
+  return across.x * down.y - across.y * down.x;
 }
 
 }  // namespace
@@ -106,6 +115,39 @@ Color EmblemInk(Color cloth) {
                       0.114f * static_cast<float>(cloth.b)) /
                      255.0f;
   return luma > 0.55f ? Color{74, 42, 26, 255} : Color{240, 214, 140, 255};
+}
+
+void TraceFlag(
+    factions::Emblem emblem, int across, int down,
+    const std::function<void(const std::array<Vector2, 4>&, Thread)>& fill) {
+  constexpr float kHem = 0.055f;
+  constexpr float kEmblem = 0.7f;
+  constexpr float kMiddle = 0.41f;
+  const auto corner = [&](int column, int row) {
+    const float x =
+        2.0f * static_cast<float>(column) / static_cast<float>(across) - 1.0f;
+    const float foot = 1.0f - kFlagNotch * (1.0f - std::abs(x));
+    return Vector2{x, row > down ? foot
+                                 : (foot - kHem) * static_cast<float>(row) /
+                                       static_cast<float>(down)};
+  };
+  for (int column = 0; column < across; ++column) {
+    for (int row = 0; row <= down; ++row) {
+      fill({corner(column, row + 1), corner(column + 1, row + 1),
+            corner(column + 1, row), corner(column, row)},
+           row == down ? Thread::kHem : Thread::kCloth);
+    }
+  }
+  const auto sewn = [](Vector2 point) {
+    return Vector2{kEmblem * point.x, kMiddle - kEmblem * kFlagHalf * point.y};
+  };
+  TraceEmblem(emblem, [&](Vector2 a, Vector2 b, Vector2 c, Vector2 d) {
+    std::array<Vector2, 4> quad = {sewn(a), sewn(b), sewn(c), sewn(d)};
+    if (Turn(quad) > 0.0f) {
+      std::swap(quad[1], quad[3]);
+    }
+    fill(quad, Thread::kEmblem);
+  });
 }
 
 }  // namespace nanommo
