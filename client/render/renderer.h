@@ -350,6 +350,8 @@ class Renderer {
   void DrawBark(std::span<const std::pair<float, const Chunk*>> standing) const;
   void DrawParting(std::span<const Model* const> models) const;
   /// Finds what HouseCut can leave out, once per house.
+  /// Leaves out the canyon rock between the camera and the player.
+  void CutRock(const Camera3D& camera) const;
   void FindCut();
   /// The parts of a house that are on their way out or back, in dots.
   void DrawCut() const;
@@ -626,6 +628,9 @@ class Renderer {
   int cuttable_room_ = -1;
   /// Triangles that cut_ or gives_ leaves out of a frame.
   mutable std::map<const Model*, std::vector<Run>> gone_;
+  /// Of those, the rocks that are partly left, by how many of kShares.
+  static constexpr int kShares = 8;
+  mutable std::map<int, std::map<const Model*, std::vector<Run>>> thin_;
   bool shadows_ = true;
   bool soft_light_ = true;
   bool reflections_on_ = true;

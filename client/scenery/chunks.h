@@ -58,6 +58,8 @@ struct Chunk {
   bool built = false;
   /// In the order that the model has them.
   std::vector<Stand> stands;
+  /// Columns of a canyon and walls on its rock, for RockCut.
+  std::vector<Stand> rocks;
   /// Triangles on one face of a town's wall, for BehindWall().
   struct WallFace {
     int first = 0;

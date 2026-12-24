@@ -22,6 +22,7 @@
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
+#include "client/render/rock_cut.h"
 #include "client/render/scene.h"
 #include "client/scenery/brooks.h"
 #include "client/scenery/buildings.h"
@@ -1684,9 +1685,11 @@ void Renderer::Part(const Camera3D& camera) const {
   parting_.clear();
   gives_.reset();
   gone_.clear();
+  thin_.clear();
   if (!follows_ || !parts_.land) {
     return;
   }
+  CutRock(camera);
   for (const Cuttable& own : cuttable_) {
     if (cut_.Left(own.stand.part) < 1.0f) {
       gone_[own.model].emplace_back(own.stand.first, own.stand.count);
@@ -1742,6 +1745,38 @@ void Renderer::Part(const Camera3D& camera) const {
         if (giving->second.empty()) {
           parting_.erase(giving);
         }
+      }
+    }
+  }
+}
+
+void Renderer::CutRock(const Camera3D& camera) const {
+  // Meters from the camera.
+  constexpr float kNear = 18.0f;
+  if (!terrain_) {
+    return;
+  }
+  const RockCut cut(*terrain_, camera.position, camera.target);
+  if (!cut.cuts()) {
+    return;
+  }
+  for (const Chunk& chunk : chunks_) {
+    if (chunk.rocks.empty() ||
+        Vector3Distance(camera.position,
+                        Vector3Clamp(camera.position, chunk.box.min,
+                                     chunk.box.max)) > kNear) {
+      continue;
+    }
+    for (const Chunk::Stand& rock : chunk.rocks) {
+      const Vector3 middle = Vector3Lerp(rock.box.min, rock.box.max, 0.5f);
+      const int left =
+          static_cast<int>(std::lround(kShares * cut.Left(middle.x, middle.z)));
+      if (left == kShares) {
+        continue;
+      }
+      gone_[&chunk.model].emplace_back(rock.first, rock.count);
+      if (left > 0) {
+        thin_[left][&chunk.model].emplace_back(rock.first, rock.count);
       }
     }
   }
@@ -1909,30 +1944,37 @@ void Renderer::DrawCut() const {
   SetShaderValue(parting_shader_,
                  GetShaderLocation(parting_shader_, "trunkLeft"), &kWhole,
                  SHADER_UNIFORM_FLOAT);
+  const auto draw =
+      [this](float left, const std::map<const Model*, std::vector<Run>>& runs) {
+        SetShaderValue(parting_shader_,
+                       GetShaderLocation(parting_shader_, "cutLeft"), &left,
+                       SHADER_UNIFORM_FLOAT);
+        for (const auto& [model, ranges] : runs) {
+          Material material = model->materials[0];
+          material.shader = parting_shader_;
+          Mesh none = model->meshes[0];
+          none.vertexCount = 0;
+          DrawMesh(none, material, MatrixIdentity());
+          DrawRanges(none, parting_shader_, ranges);
+          work_.draws += static_cast<int>(ranges.size());
+        }
+      };
   for (int k = 0; k < kHouseParts; ++k) {
     const auto part = static_cast<HousePart>(k);
     const float left = cut_.Left(part);
     if (left <= 0.0f || left >= 1.0f) {
       continue;
     }
-    SetShaderValue(parting_shader_,
-                   GetShaderLocation(parting_shader_, "cutLeft"), &left,
-                   SHADER_UNIFORM_FLOAT);
     std::map<const Model*, std::vector<Run>> runs;
     for (const Cuttable& own : cuttable_) {
       if (own.stand.part == part && !own.glass) {
         runs[own.model].emplace_back(own.stand.first, own.stand.count);
       }
     }
-    for (const auto& [model, ranges] : runs) {
-      Material material = model->materials[0];
-      material.shader = parting_shader_;
-      Mesh none = model->meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      DrawRanges(none, parting_shader_, ranges);
-      work_.draws += static_cast<int>(ranges.size());
-    }
+    draw(left, runs);
+  }
+  for (const auto& [left, runs] : thin_) {
+    draw(static_cast<float>(left) / kShares, runs);
   }
   ResetExtras();
 }

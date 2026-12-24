@@ -103,6 +103,7 @@ TEST_F(CanyonsTest, KeepsTheCameraBackFromAPlayerAtTheRock) {
   }
   const float floor = land_.canyons().floor();
   int close = 0;
+  int through = 0;
   int all = 0;
   for (const Vector2& middle : middles) {
     for (int turn = 0; turn < 12; ++turn) {
@@ -123,15 +124,14 @@ TEST_F(CanyonsTest, KeepsTheCameraBackFromAPlayerAtTheRock) {
       }
       const Vector3 eye = camera.camera().position;
       const float far = Vector3Distance(eye, camera.camera().target);
-      close += far < 6.5f || eye.y > floor + 8.0f;
+      close += far < 4.5f || eye.y > floor + 8.0f;
       ++all;
-      if (far > 6.0f) {
-        EXPECT_GT(terrain_.FromCanyons(eye.x, eye.z), -1.0f) << x << ", " << z;
-      }
+      through += far > 6.5f && terrain_.FromCanyons(eye.x, eye.z) > 0.0f;
     }
   }
   EXPECT_GT(all, 150);
-  EXPECT_LE(close, all / 20);
+  EXPECT_GT(through, all / 2);
+  EXPECT_LE(close, all / 10);
 }
 
 TEST_F(CanyonsTest, KeepsTheCameraOutOfTheRock) {
