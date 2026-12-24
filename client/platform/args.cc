@@ -6,6 +6,11 @@
 #include <string_view>
 #include <utility>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include "absl/strings/str_cat.h"
+#endif
+
 #ifdef __ANDROID__
 #include "client/ports/android/intent.h"
 #endif
@@ -15,6 +20,16 @@ namespace nanommo {
 namespace {
 
 bool Udp(std::string_view transport) { return transport == "udp"; }
+
+#ifdef __EMSCRIPTEN__
+std::optional<std::string> PageParameter(std::string_view name) {
+  const std::string value = emscripten_run_script_string(
+      absl::StrCat("new URLSearchParams(window.location.search).get('", name,
+                   "') || ''")
+          .c_str());
+  return value.empty() ? std::nullopt : std::optional(value);
+}
+#endif
 
 }  // namespace
 
@@ -56,6 +71,9 @@ Args StartedWith([[maybe_unused]] int argc, [[maybe_unused]] char* argv[]) {
   return ArgsFromExtras(android::StringExtra("host"),
                         android::StringExtra("transport"),
                         android::BooleanExtra("offline"));
+#elif defined(__EMSCRIPTEN__)
+  return ArgsFromExtras(PageParameter("gateway"), std::nullopt,
+                        PageParameter("offline") == "1");
 #else
   return ArgsFromCommandLine(
       std::span<const char* const>(argv + 1, argv + argc));

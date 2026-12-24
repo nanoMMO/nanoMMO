@@ -14,18 +14,16 @@
 
 namespace nanommo {
 
-bool CanReachServers();
-
 /// Initial value and hint of the server field on the login screen.
 struct ServerRow {
   std::string address;
   std::string hint;
 };
 
-/// The host argument, the last address that worked, or localhost. nullopt in a
-/// browser without a gateway.
-std::optional<ServerRow> FirstServerRow(const std::optional<std::string>& host,
-                                        const std::string& last);
+/// The host argument, the last address that worked, or the default, which is
+/// localhost, and NANOMMO_GATEWAY in a browser.
+ServerRow FirstServerRow(const std::optional<std::string>& host,
+                         const std::string& last);
 
 /// Certificate authority of a server, for trust on first use.
 struct ServerAuthority {

@@ -20,7 +20,7 @@ Session::Session(const Args& args, LoginScreen& login_screen, Loading& loading)
     : args_(args),
       login_screen_(login_screen),
       loading_(loading),
-      started_offline_(!CanReachServers() || args.offline),
+      started_offline_(args.offline),
       offline_(started_offline_) {}
 
 void Session::Enter(const Content& content) {

@@ -4,7 +4,6 @@
 #include <string_view>
 #include <utility>
 
-#include <emscripten.h>
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 
@@ -14,12 +13,6 @@
 
 namespace nanommo {
 namespace {
-
-// Reads ?gateway=ws://localhost:8090 from the page URL.
-std::string PageGateway() {
-  return emscripten_run_script_string(
-      "new URLSearchParams(window.location.search).get('gateway') || ''");
-}
 
 // Browsers have no raw sockets. The gateway forwards a WebSocket over TLS.
 class GatewayServers final : public Servers {
@@ -58,17 +51,12 @@ class GatewayServers final : public Servers {
 
 }  // namespace
 
-bool CanReachServers() { return !PageGateway().empty(); }
-
-// nullopt starts the client offline.
-std::optional<ServerRow> FirstServerRow(const std::optional<std::string>&,
-                                        const std::string&) {
-  std::string gateway = PageGateway();
-  if (gateway.empty()) {
-    return std::nullopt;
-  }
-  return ServerRow{.address = std::move(gateway),
-                   .hint = "ws://localhost:8090"};
+// client/CMakeLists.txt defines NANOMMO_GATEWAY.
+ServerRow FirstServerRow(const std::optional<std::string>& host,
+                         const std::string& last) {
+  return ServerRow{
+      .address = host.value_or(last.empty() ? NANOMMO_GATEWAY : last),
+      .hint = NANOMMO_GATEWAY};
 }
 
 // The browser verifies the gateway's certificate, and the gateway the servers'

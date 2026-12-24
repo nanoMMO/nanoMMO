@@ -33,7 +33,8 @@ runs it, and the login screen's Server row starts with it. That address is `ws:/
 the login, password included, as plain text, and the login screen says so while the gateway is on
 another machine. A gateway elsewhere goes in the row, or in the address, as
 `nanommo_client.html?gateway=ws://192.168.1.20:8090`. `nanommo_client.html` opened without a
-gateway plays the Meadows offline, a world the page holds alone.
+gateway starts with nanoMMO's own server. Play offline on the login screen, or `?offline=1` in the
+address, plays the Meadows, a world the page holds alone.
 
 | Path | What it holds |
 |---|---|

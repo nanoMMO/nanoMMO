@@ -196,7 +196,7 @@ On a phone, or in a page opened with `?touch=1`, the client switches to touch co
 [The client on Android](android.md).
 
 `./build/bin/nanommo_client --offline`, or Play offline on the login screen, plays a local Meadows
-world for one player, without servers or saving, as a browser does ([Offline](web.md#offline)).
+world for one player, without servers or saving ([Offline](web.md#offline)).
 
 The client takes these options and environment variables.
 
