@@ -97,7 +97,7 @@ off, a dark pane stands in each doorway in their place.
 - Roofs, towers, statues and gargoyles are lathed, lofted and swept from outlines in code. A gargoyle
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
-- The ivy is the creeper of [a town's wall](graphics.md#the-towns-wall) on the faces of the castle, since
+- The ivy is the creeper of [a town's wall](buildings.md#the-towns-wall) on the faces of the castle, since
   `GrowCreepers` climbs what a `Trellis` describes (`client/scenery/creepers.h`). `CastleIvy`
   (`client/scenery/castle/ivy.h`) gives it the outer walls, the ramparts and the towers with their
   plinths and courses, and leaves out the leaves over doors and windows. It goes into the land's mesh.
