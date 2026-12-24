@@ -1542,6 +1542,8 @@ its oculus, which the client builds over them with the masonry of the castle
 (`client/scenery/castle/rotunda.cc`). Flags of the faction hang between the columns, and the emblem
 is laid into the floor.
 
+![The lobby of Victoria in Campus Martius, a round hall with a dome, with red flags between its columns and a laurel in the floor](screens/campus-lobby.webp)
+
 Opened without lobbies, by `lobby_minutes` of 0 or by a game master's `/battle 0 10`, Campus
 Martius starts with the fight. A herald's window shows the next opening while it is closed. As the field closes, everyone there
 goes back to their world by the herald they came from, healed. A logout or a lost connection there
