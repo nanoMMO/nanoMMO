@@ -215,6 +215,7 @@ void App::DrawTouchControls(float dash_cooling) const {
 
 void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
   const Layout& layout = now_.layout;
+  const bool battle = Lands()[land_].battle;
   looks::DrawPlates(
       renderer_.figures(), renderer_.camera(), telegraphs_.shown(),
       connection.guild().war().enemy(), now_.rival_of,
@@ -225,7 +226,10 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
        .land = &terrain,
        .party = &connection.party(),
        .taken = looks::TakenBy(layout, connection.party().members_size() > 0),
-       .emblems = Lands()[land_].battle ? &content_.factions : nullptr});
+       .emblems = battle ? &content_.factions : nullptr});
+  crystal_.Follow(renderer_.figures(), target_, target_player_, window_.step());
+  crystal_.Draw(ImGui::GetBackgroundDrawList(), renderer_.camera(),
+                battle && target_player_ != 0 ? Ui(looks::kPennant) : 0.0f);
   if (settings_.ui.bubbles) {
     const bool target = target_ != 0 || target_player_ != 0;
     DrawBubbles(bubbles_, renderer_.figures(), renderer_.camera(),

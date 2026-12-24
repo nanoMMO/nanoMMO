@@ -309,8 +309,10 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands.
 
 ## Fighting
 
-Clicking a monster picks it, which draws a target frame with its name, level and health, and
-its name over its head. A click on the ground, Escape, its death or a change of land clears the
+Clicking a monster picks it, which draws a target frame with its name, level and health, and hangs a red
+crystal over its head (`Crystal`, `client/ui/looks/crystal.h`). The crystal turns in 3.7 s, floats up and down
+by a few pixels, and breaks into its eight facets as the target dies, which fly apart and fall for 0.7 s. It is
+the mark of the target alone, and other monsters show their name or health as before. A click on the ground, Escape, its death or a change of land clears the
 pick. Each input carries the pick (`Input.target`), which the world keeps as the target of the
 player. The nameplate of a monster shows its level and health over its name, while the nameplate of
 a player shows the name alone, since the target frame and the party's rows show theirs.

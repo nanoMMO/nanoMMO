@@ -46,6 +46,9 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
                 std::string_view enemy, uint32_t rival_of,
                 const Noticed& noticed);
 
+/// Room of a pennant over a figure, in pixels at a scale of 1.
+inline constexpr float kPennant = 52.0f;
+
 /// Swallowtail flag of a faction with its emblem, 42 px tall at a scale of 1.
 /// Its foot is at `at`.
 void DrawPennant(ImDrawList* draw, ImVec2 at, const factions::Faction& faction,
