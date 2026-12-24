@@ -340,7 +340,13 @@ kinds {
   level: 10
   max_health: 3000
   experience: 0
-  # Stationary, without attacks.
+  # Stationary, and throws at players who hit it.
+  fight {
+    damage: 70
+    swing_ms: 2400
+    hit_ms: 1100
+    reach: 18
+  }
   look {
     tower: true
     material: STONE

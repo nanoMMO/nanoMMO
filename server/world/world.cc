@@ -153,6 +153,9 @@ void World::Step(std::chrono::nanoseconds time) {
             contest.by_faction.clear();
           }
         });
+    for (const TowerHit& hit : battlefield_.Defend(time)) {
+      Hit(hit.player, scene_.players().at(hit.player), hit.kind, hit.damage);
+    }
     battlefield_.Mend(time);
     thinking_.field = std::chrono::steady_clock::now() - start;
   }

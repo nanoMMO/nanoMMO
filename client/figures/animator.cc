@@ -218,8 +218,9 @@ uint32_t PreyOf(const Figure& monster,
 }
 
 void Aim(Figure& monster, const std::map<uint32_t, Figure>& players,
-         const monsters::Kind& kind, uint32_t skill, float seconds) {
-  const monsters::Skill* cast = SkillOf(kind, skill);
+         const monsters::Kind& kind, const protocol::Monster& sent,
+         float seconds) {
+  const monsters::Skill* cast = SkillOf(kind, sent.skill());
   const bool casts = monster.to == protocol::MOTION_SKILL && cast != nullptr;
   const bool recovers =
       monster.from == protocol::MOTION_SKILL && monster.blend < 1.0f;
@@ -237,6 +238,9 @@ void Aim(Figure& monster, const std::map<uint32_t, Figure>& players,
   }
   const float hit =
       casts ? static_cast<float>(cast->telegraph_ms()) / 1000.0f : monster.hit;
+  if (sent.target() != 0 && into < hit) {
+    monster.prey = sent.target();
+  }
   const auto prey = players.find(monster.prey);
   if (prey != players.end() && prey->second.to != protocol::MOTION_DEAD &&
       (into < hit || !monster.aim)) {
@@ -756,7 +760,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
       figure.tower = look.tower();
       figure.spider = look.spider();
-      Aim(figure, players, kind->second, monster.skill(), seconds);
+      Aim(figure, players, kind->second, monster, seconds);
       if (figure.aim && terrain != nullptr) {
         const auto ground = [&](const Vector3& at) {
           return terrain->Height(

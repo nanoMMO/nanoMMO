@@ -15,6 +15,14 @@ namespace nanommo {
 
 class Field;
 
+/// Damage of a tower to a player, before armor.
+struct TowerHit {
+  uint32_t player = 0;
+  /// Monster kind of the tower.
+  uint32_t kind = 0;
+  int damage = 0;
+};
+
 /// Campus Martius in a World, with the standards, the towers and what happens
 /// as they fall. Field has the units.
 class Battlefield {
@@ -34,6 +42,10 @@ class Battlefield {
 
   /// Hands over the standards and towers that fell to the attacks.
   void Settle(std::chrono::nanoseconds time);
+
+  /// Towers throw at a random player in reach out of those who hit them. Returns
+  /// the balls that land in this step.
+  std::vector<TowerHit> Defend(std::chrono::nanoseconds time);
 
   /// Restores towers that nobody has hit for a while.
   void Mend(std::chrono::nanoseconds time);
