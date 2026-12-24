@@ -2,7 +2,7 @@
 
 Learn how a Massive Multiplayer Online Role-Playing Game brings together the most fundamental and advanced techniques and algorithms to drive a persistent world as a distributed-system simulation at scale. nanoMMO is an open-source MMORPG (attempt) being built from scratch in C++ (and other languages). Alongside the project, a video series documents many of the decisions and programming needed to engineer such a complex project, from the client that draws the world to the servers that keep it running. The mission statement of the project is to have an as professional as possible project that works and is representative of what you might find yourself facing if you went to work as a senior software engineer in the industry even in the age of AI.
 
-To accomplish this, A.I. is used extensively throughout the development project, including the process of making the videos. However, this is done with attention to detail, care, dedication, and continuous improvement, with little left to chance. I would like anyone who digs into the project even a little bit, or watches even one video, to feel like they have learnt something.
+To accomplish this, A.I. is used throughout the development project, including the process of making the videos. However, this is done with attention to detail, care, dedication, and continuous improvement, with little left to chance. I would like anyone who digs into the project even a little bit, or watches even one video, to feel like they have learnt something.
 
 <p align="center">
   <a href="https://github.com/nanoMMO/nanoMMO/releases/latest"><img src="https://img.shields.io/github/v/release/nanoMMO/nanoMMO?style=for-the-badge&amp;label=Download&amp;color=e8553e" alt="Download the latest release"></a>
