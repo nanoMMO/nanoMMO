@@ -772,6 +772,8 @@ class Builder {
   // the platform.
   void Hang(const world::Banners& banners, const Frame& foot, float tall,
             float wide, BuiltParts& parts) {
+    // Meters from the post's middle to the cloth, which swings up to 0.27.
+    constexpr float kOut = 0.38f;
     const Color wood = ColorOf(banners.wood(), 254);
     const Color cloth = ColorOf(banners.cloth());
     const Color band = ColorOf(banners.band());
@@ -780,10 +782,12 @@ class Builder {
     AddKnob(parts.solid, foot.At(0.0f, tall + 0.12f, 0.0f), 0.18f, band);
     const float arm = tall - 0.35f;
     const float half = wide / 2.0f;
-    AddBox(parts.solid, foot, {-half - 0.2f, arm - 0.06f, -0.2f},
-           {half + 0.2f, arm + 0.06f, -0.08f}, Shade(wood, 0.9f));
+    AddBox(parts.solid, foot, {-half - 0.2f, arm - 0.06f, -kOut - 0.06f},
+           {half + 0.2f, arm + 0.06f, -kOut + 0.06f}, Shade(wood, 0.9f));
+    AddBox(parts.solid, foot, {-0.06f, arm - 0.05f, -kOut},
+           {0.06f, arm + 0.05f, -0.08f}, Shade(wood, 0.9f));
     for (const float side : {-1.0f, 1.0f}) {
-      AddKnob(parts.solid, foot.At(side * (half + 0.24f), arm, -0.14f), 0.1f,
+      AddKnob(parts.solid, foot.At(side * (half + 0.24f), arm, -kOut), 0.1f,
               band);
     }
     for (int rock = 0; rock < 6; ++rock) {
@@ -806,7 +810,7 @@ class Builder {
           const auto on = [&](float across, float share) {
             return foot.At(across,
                            arm - std::lerp(top(across), bottom(across), share),
-                           -0.14f + side * over);
+                           -kOut + side * over);
           };
           const float from = static_cast<float>(row) / kRows;
           const float to = static_cast<float>(row + 1) / kRows;
@@ -849,11 +853,12 @@ class Builder {
     }
     // HangLine sways across a line, by its share of the way along. The arm is
     // at 0 and the hem at a half.
-    const Vector3 from = foot.At(0.0f, arm, -0.14f);
+    const Vector3 from = foot.At(0.0f, arm, -kOut);
     parts.lines.push_back(
         {.from = from,
          .to = Vector3Add(from, Vector3Add(Vector3Scale(foot.right, 0.01f),
                                            {0.0f, -2.0f * drop, 0.0f})),
+         .slack = 0.12f,
          .faces = std::move(faces)});
   }
 

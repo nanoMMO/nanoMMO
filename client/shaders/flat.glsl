@@ -25,19 +25,16 @@ float FlatCast(vec3 at) {
 }
 #endif
 
-// The light of a fire, a lamp or a glow on a white surface, as a pool of two
-// flat steps with a faint outer one. Close by, past the second, it grows as
-// the lamp's own does.
+// The light of a fire, a lamp or a glow on a white surface, which thins out
+// evenly over its reach. Close by, past `hot`, it grows as the lamp's own does.
 vec3 FlatGlow(vec3 lamps) {
   float much = StyleLuma(lamps);
   // By night a pool is most of the light there is, and stands out further.
   float dark = 1.0 - smoothstep(0.35, 0.8, StyleLuma(styleLight));
-  float outer = mix(0.13, 0.2, dark);
-  float inner = mix(0.3, 0.62, dark);
+  float most = mix(0.6, 1.15, dark);
   // A print lets a lamp's own glass burn.
   float hot = Printed() ? 0.45 : 1.0;
-  float kept = outer * smoothstep(0.06, 0.075, much) +
-               inner * smoothstep(0.4, 0.43, much) +
+  float kept = most * much / (much + 0.4) +
                max(much - hot, 0.0) * smoothstep(hot, 1.3 * hot, much);
   return lamps * (kept / max(much, 1e-4));
 }

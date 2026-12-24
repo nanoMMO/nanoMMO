@@ -2092,7 +2092,7 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
       const float flicker =
           atmosphere.lamplight *
           (1.0f +
-           0.08f * std::sin(clock_ * 7.0f + 2.4f * static_cast<float>(i)));
+           0.03f * std::sin(clock_ * 3.0f + 2.4f * static_cast<float>(i)));
       for (float& channel : lights.emplace_back(flame_lights_[i]).color) {
         channel *= flicker;
       }
@@ -2159,9 +2159,11 @@ void Renderer::Draw() const {
   // Meters. Steps of the depth buffer at 200 m are 5 cm with the first and 1 cm
   // with the second.
   constexpr double kNearAloft = 0.25;
+  // Past the sea's far edge.
+  constexpr double kFarAloft = 13000.0;
   rlSetClipPlanes(
       std::lerp(RL_CULL_DISTANCE_NEAR, kNearAloft, static_cast<double>(aloft)),
-      RL_CULL_DISTANCE_FAR);
+      std::lerp(RL_CULL_DISTANCE_FAR, kFarAloft, static_cast<double>(aloft)));
   const Liquid sea = LookOf(land_).sea;
   const float down = terrain_ && sea_ && parts_.water
                          ? Submerged(*terrain_, sea, camera_.position, clock_)

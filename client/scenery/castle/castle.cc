@@ -218,7 +218,7 @@ void Castle::Lights(Vector3 at, float indoors, Vector2 storey, float lamplight,
     }
     const float shine =
         kShine * share * lamp.power *
-        (1.0f + 0.08f * std::sin(9.0f * clock + 3.0f * lamp.at.x + lamp.at.z));
+        (1.0f + 0.03f * std::sin(3.0f * clock + 3.0f * lamp.at.x + lamp.at.z));
     lights.push_back(
         {.at = lamp.at,
          .color = {shine * kTorch.x, shine * kTorch.y, shine * kTorch.z},

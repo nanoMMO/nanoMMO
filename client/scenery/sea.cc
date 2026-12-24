@@ -23,7 +23,7 @@ namespace {
 // In meters to each side of the camera, a little past the fog.
 constexpr float kReach = 160.0f;
 // From above, where the fog ends further away.
-constexpr float kWideReach = 1120.0f;
+constexpr float kWideReach = 8960.0f;
 
 // One of a material's units that the water's own doesn't use, since the shadow
 // map, the clouds and the lights have those past them.
@@ -91,8 +91,9 @@ Mesh RimMesh() {
     float to;
     float cell;
   };
-  constexpr std::array<Band, 2> kBands = {
-      {{kReach, 320.0f, 8.0f}, {320.0f, kWideReach, 40.0f}}};
+  constexpr std::array<Band, 3> kBands = {{{kReach, 320.0f, 8.0f},
+                                           {320.0f, 1120.0f, 40.0f},
+                                           {1120.0f, kWideReach, 560.0f}}};
   Triangles grid;
   for (const Band& band : kBands) {
     const int half = static_cast<int>(band.to / band.cell);

@@ -118,7 +118,8 @@ their sores glowing.
 ```
 
 The `crane` is the body of a mount, the White Crane, and no monster has it. Its body and neck share one skin, and
-rows of feathers make up its wings and its tail ([The figures](characters.md)). Its rig has `wings` and a
+rows of feathers make up its wings and its tail ([The figures](characters.md)). Five joints between the chest and the head
+bend the neck, since fewer show as kinks in flight. Its rig has `wings` and a
 `flight` ([Flight](characters.md#flight)), which fold the wings along the body on the ground and beat them in the air.
 
 A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the

@@ -34,6 +34,8 @@ struct HungSign {
 struct HungLine {
   Vector3 from{};
   Vector3 to{};
+  /// Meters that a light wind moves its middle.
+  float slack = 0.22f;
   std::vector<Face> faces;
 };
 
