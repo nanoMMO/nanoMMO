@@ -363,7 +363,7 @@ kinds {
     leash: 4
     wander: 4
   }
-  # Animated by the client (docs/spiders.md). height is for the name plate.
+  # Animated by the client (docs/ai/spiders.md). height is for the name plate.
   look {
     spider: true
     height: 1.0

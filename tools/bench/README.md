@@ -42,4 +42,4 @@ cmake --build --preset release --target nanommo_client_bench nanommo_network_ben
 
 [Benchmarking and profiling](../../docs/benchmarking.md) has the fields of the reports, the chaos
 experiments, the profile setup and past results. [Networking](../../docs/networking.md) covers packet
-loss, [The island](../../docs/island.md) the client and [Spiders](../../docs/spiders.md) the spiders.
+loss, [The island](../../docs/island.md) the client and [Spiders](../../docs/ai/spiders.md) the spiders.

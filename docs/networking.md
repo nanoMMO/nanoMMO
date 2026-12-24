@@ -56,7 +56,7 @@ second, or one in a crowd whose world comes as several parts, read slower than t
 datagrams waited in the socket's buffer of 786,896 bytes, which holds several seconds of worlds, and
 the client drew a world that many seconds old. On a busy computer the round trip read 6,032 ms with
 100 inputs waiting for an answer, and 101 ms with 3 once a frame took all that waited. The numbers
-are in the client's Stats for nerds window ([Stats for nerds](graphics.md#stats-for-nerds)).
+are in the client's Stats for nerds window ([Stats for nerds](frame.md#stats-for-nerds)).
 
 ## What each player gets
 
@@ -619,7 +619,7 @@ player run out of reach as a blow comes.
 ## The sky
 
 A player's own part of the world carries the sky over their land, `World`'s `sky` (28), with the time
-of day, the weather, its strength and the wind ([Graphics](graphics.md#day-and-night),
+of day, the weather, its strength and the wind ([Graphics](sky.md#day-and-night),
 [decision 0037](decisions/0037-the-server-owns-the-sky.md)). The server computes it from the wall
 clock (`server/world/weather.h`), which leaves no state to keep, and at about 25 bytes it goes in all
 worlds, which lets a client that loses one have it again a twentieth of a second later. `Parts` keeps

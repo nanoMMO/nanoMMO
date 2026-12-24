@@ -56,7 +56,7 @@ world starts as fishing goes on, and the hotbar leaves them out. A kind of NPC t
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
-[Graphics](graphics.md#skill-art) describes how the art is drawn, and [the sounds](graphics.md#sound-effects) come from the fx.
+[Graphics](figures.md#skill-art) describes how the art is drawn, and [the sounds](sound.md#sound-effects) come from the fx.
 
 ## An example
 

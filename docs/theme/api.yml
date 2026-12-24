@@ -64,7 +64,7 @@ sections:
     areas:
       - page: client-frame
         title: A frame of the client
-        guide: graphics.md
+        guide: frame.md
         intro: The client as it runs, a frame at a time, from the login and the keys read to the world, the HUD and windows over it and the sound.
         headers: [client/app/*]
       - page: client-world
@@ -74,27 +74,27 @@ sections:
         headers: [client/net/*]
       - page: rendering
         title: Rendering
-        guide: graphics.md
+        guide: shaders.md
         intro: How the client draws a frame, from the scene and the camera to the shadows, the outlines and the post-processing over it.
         headers: [client/render/*]
       - page: scenery
         title: Scenery
-        guide: graphics.md
+        guide: scenery.md
         intro: The lands and what stands on them, from the ground, the sea and the sky to the trees, the rocks, the towns and the weather.
         headers: [client/scenery/*]
       - page: figures
         title: Figures and fx
-        guide: graphics.md
+        guide: figures.md
         intro: The people, monsters and spiders, with their rigs, moves and hair, what shows over them as they fight, and the pieces that fall off them as rigid bodies.
         headers: [client/figures/*, client/physics/*]
       - page: sound
         title: Sound
-        guide: graphics.md
+        guide: sound.md
         intro: The music and the sounds, which the client makes from code as it starts, and plays from where they happen.
         headers: [client/sound/*]
       - page: interface
         title: The interface
-        guide: gameplay.md
+        guide: interface.md
         intro: The screens before the world and the HUD and windows in it, drawn with ImGui in the game's own theme.
         headers: [client/ui/*]
       - page: translations

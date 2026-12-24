@@ -116,7 +116,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
 | The music | The licensed track in `client/assets/music`, when present | Left out, as its licence forbids redistribution |
 | Weather sound effects | Rain, fire, gust and teleport in `client/assets/sounds`, when present | Left out for the same reason, with the sounds synthesised as anywhere without the files |
-| The violin in the town square | Synthesized on a separate thread at startup ([The violin](graphics.md#the-violin)) | Silent, as the page has one thread |
+| The violin in the town square | Synthesized on a separate thread at startup ([The violin](sound.md#the-violin)) | Silent, as the page has one thread |
 
 The protocol's login and TLS code, the servers, the bots and the tools are left out of the web
 build.

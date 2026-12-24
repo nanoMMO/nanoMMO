@@ -96,7 +96,7 @@ players over to its next instance instead.
 - The client connects to the next instance on another thread when it gets the `Move`, covers the
   world with the loading screen until the next instance sends one, then switches and closes the old
   connection, which lets the old instance stop (see
-  [The loading screen](graphics.md#the-loading-screen)). A next instance it can't reach, or one that
+  [The loading screen](interface.md#the-loading-screen)). A next instance it can't reach, or one that
   drops it before sending the world, takes the player to the login screen under a panel saying the
   connection was lost.
 

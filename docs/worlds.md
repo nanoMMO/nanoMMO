@@ -144,7 +144,7 @@ per party, or per player without a party, made at its gate with separate monster
 - The server sends each client its land and the land's seed, and the client rebuilds the land in its
   look from its biome when the seed changes. Making the island and its chunks again takes
   a moment, which the client spends behind a loading screen (see
-  [The loading screen](graphics.md#the-loading-screen)).
+  [The loading screen](interface.md#the-loading-screen)).
 - The `players` table and the Redis hashes keep the player's land by name, which brings them back
   where they left. The migration defaults the column to the Meadows, where earlier players were, which
   also lets older servers keep saving during a deploy's migration.

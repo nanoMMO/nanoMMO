@@ -40,7 +40,7 @@ look at a land.
 | `battle` | The land the factions fight in, run by its world's Campus Martius server, of which a world has one |
 | `biome` | Its biome, by name |
 | `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |
-| `minimap` | Whether the client's minimap and map show the land, which they do unless it says `false`, as Campus Martius does, where they would give away the other side in the lobbies and on the field ([The map and the minimap](graphics.md#the-map-and-the-minimap)) |
+| `minimap` | Whether the client's minimap and map show the land, which they do unless it says `false`, as Campus Martius does, where they would give away the other side in the lobbies and on the field ([The map and the minimap](interface.md#the-map-and-the-minimap)) |
 
 ## Fields of an island
 
@@ -117,7 +117,7 @@ the same for each seed.
 A land's `terminals` are frames of dark metal about 1.8 m high around a pane of black glass, cracked
 across, with thick cords that go into the ground. They are solid and stay off the minimap. The
 client calls one a "Standing glass", and the F key, a click or a tap from up to 4 m away shows the world as its
-wires for ten seconds ([The standing glass](graphics.md#the-standing-glass)).
+wires for ten seconds ([The standing glass](frame.md#the-standing-glass)).
 
 | Field | Unit | Meaning |
 |---|---|---|
@@ -232,7 +232,7 @@ rest of the island, its trees, rocks and clearing, comes from the defaults.
 A town's wall is a `palisade` or a `stone_wall`, and its `buildings` stand inside it, each at `x`,
 `z` with its front facing `facing` degrees clockwise from north, as a compass reads them, and of one
 kind, written as the kind's block, such as `house {}`. The client draws each from a few numbers and
-colours ([Buildings](graphics.md#buildings)), and a number a building leaves out comes from the
+colours ([Buildings](buildings.md#buildings)), and a number a building leaves out comes from the
 first building of its kind, as an item's sword does. Colours are 0xRRGGBBAA and lengths are in
 metres.
 
@@ -354,7 +354,7 @@ buildings {
 An automaton is a clockwork figure that repeats a program, such as a violinist or a street sweeper.
 [data/automatons.txtpb](../data/automatons.txtpb) (`common/content/automatons.proto`) has the figures, and a town places
 them as buildings of the kind `automaton`. The client alone draws and plays them
-([Clockwork figures](graphics.md#clockwork-figures)), while their footprints are in the terrain as those of other
+([Clockwork figures](buildings.md#clockwork-figures)), while their footprints are in the terrain as those of other
 buildings are. Players don't fight or talk to them.
 
 ```protobuf
@@ -371,7 +371,7 @@ buildings are. Players don't fight or talk to them.
 | `acts` | ms | the program, each act playing `moves` at once for `ms`, or for the length of the longest move |
 | `acts.starts`, `acts.ends` | rate | the speed of the clockwork at the start and at the end of an act, 1 when left out, which winds a figure down and lets it stand still at 0 |
 | `acts.blend_ms` | ms | the cross-fade from the act before |
-| `acts.sound` | | a loop that starts and stops with the act ([Loops at a place](graphics.md#loops-at-a-place)) |
+| `acts.sound` | | a loop that starts and stops with the act ([Loops at a place](sound.md#loops-at-a-place)) |
 | `ticks`, `snap` | per second, share | the steps the clockwork moves in, and the part of a step in which it moves, 0 `ticks` for smooth motion |
 | `stand` | | height of the plinth or box it stands on, as a multiple of the scale, up to 3 |
 | `hourly` | | plays the acts once at each full hour of the game, and rests at the end of the last one between |
@@ -480,7 +480,7 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
 | | `bare` | 0.7 | how high the tips of its lowest boughs are over its foot, on its bare trunk, below its height. A wild fir whose lowest boughs would hang under 10 m stands higher on a longer bare trunk, out of the camera's view of a player, as a broad-leaved tree's leaves do |
 | | `needles`, `trunk` | dark green, brown | its colours |
-| | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED` or `BANDED` ([Bark](graphics.md#bark)) |
+| | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED` or `BANDED` ([Bark](scenery.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
 | | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
 
@@ -503,7 +503,7 @@ each two, while the Crypt grows firs alone, which its biome darkens. The other l
 defaults' broad-leaved trees.
 
 A land's `pastures` override the patches that its biome's `turf` grows in
-([Grass](graphics.md#grass)). A later pasture lies over an earlier one, although it can't grow grass
+([Grass](scenery.md#grass)). A later pasture lies over an earlier one, although it can't grow grass
 back where an earlier one is bare. The client hash leaves them out, since the client alone draws grass.
 
 | Field | Unit | Meaning |
@@ -513,7 +513,7 @@ back where an earlier one is bare. The client hash leaves them out, since the cl
 | `grass` | | `BARE` for none, `LOW` for short grass or `TALL` for tall |
 
 A land's `roads` are trodden ground that the grass and the plants keep off
-([Undergrowth](graphics.md#undergrowth)). Apart from their bridges they change how the ground looks and
+([Undergrowth](scenery.md#undergrowth)). Apart from their bridges they change how the ground looks and
 leave its height and its walking alone. Their places fit the island of the usual seed, 1, whose trunks
 and boulders they go round, which a test checks.
 
@@ -560,23 +560,23 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | Field | Read by | Meaning |
 |---|---|---|
 | `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and how many degrees across it is overhead (`disc_across`), `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1. The client hash leaves the skies out. `inks` holds the eight inks that a print of the land is made with at that hour (`paper`, `key`, `ground`, `earth`, `foliage`, `shadow`, `accent` and `sky`), which the woodblock print style pulls the land's own to, and a land without them is printed in its own |
-| `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](graphics.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
+| `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](sky.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
 | `sand`, `grass`, `rock`, `snow`, `trees` | client | The colours of the ground from the beach to the peaks, and what multiplies the colours of the trees |
 | `sea` | client | Its `deep`, `shallow` and `edge` colours, wave `height`, `wavelength` and `pace`, `glint` and `emission`, for water, lava or ooze. Its `crust` has plates of a `color` and `size` in metres, molten seams of a `seam` colour, `glow` and `seam_width`, a `drift` in metres a second, the share of spots where `bubbles` rise and burst, and the heat `haze`, which the client hash leaves out |
 | `underfoot` | client | What a step sounds like on each surface, such as `GROUND_ASH` on the Ashlands' grass |
-| `magic` | client | The knot of magic over the gates that lead here ([The magic of a gate](graphics.md#the-magic-of-a-gate)), with the colors of its `strands`, of their far side and the core (`shade`) and of its `sparks`, as 0xRRGGBBAA. A biome that a gate leads to needs all three. The client hash leaves it out |
+| `magic` | client | The knot of magic over the gates that lead here ([The magic of a gate](buildings.md#the-magic-of-a-gate)), with the colors of its `strands`, of their far side and the core (`shade`) and of its `sparks`, as 0xRRGGBBAA. A biome that a gate leads to needs all three. The client hash leaves it out |
 | `chord` | client | Three notes in hertz, whose root greets a player coming in |
 | `weather` | server | The weathers it gets, each with a `weight` out of their sum |
 | `climate` | client | What the client does with the weather and what lives there, below |
 | `ambience` | client | How loud the `wind`, `lava` and `drips` are at rest, which the climate's weather adds to |
 | `shoals` | client | How many shoals of fish swim in its shallows (`count`) and the colours their fish take, one per shoal, as 0xRRGGBBAA (`colors`). A biome without colours has no fish ([Fish](island.md#fish)) |
-| `flakes` | client | The burst a body throws off as it crumbles away, as `ASH`, `LEAF` or `DUST` (`shape`), of `count` flakes `size` metres from their middle to their edge, in colours picked at random from `colors` as 0xRRGGBBAA. They start hot in the `edge` colour, which also lights the crumbling edge of the body. A biome without colours throws no flakes ([Crumbling away](graphics.md#crumbling-away)) |
-| `glow` | client | How its light glows ([Post-processing](graphics.md#post-processing)), with the strength of the `rim` of light along figures, monsters and trees, the `bloom`'s share of the frame (0.25 unset), how far short of white a colour still blooms (`soft_bloom`), how wide the bloom spreads (`bloom_reach`, 1 unset), the `haze` in hollows, which thins to a third at `haze_height` metres over the sea (4 unset), and the color that lights the clouds from below at all hours (`under`), such as lava's. The client hash leaves it out, since the servers draw nothing |
-| `grade`, `night_grade` | client | The colour grade of the whole frame by day and by night ([Post-processing](graphics.md#post-processing)), each a `lift` that raises the shadows towards a colour, a `gamma` that bends the middle tones and a `gain` that scales the whole, as red, green and blue, leaving the frame as it is where unset, with a `vibrance` that takes dull colors further from grey and a `contrast` that parts the lights from the shadows, both from 0 to 1. The day turns between them, and a biome without a night keeps its day grade. The client hash leaves them out |
-| `motes` | client | Specks drifting in the air round the camera, `count` of them in clear weather, `size` metres wide, in `colors` as 0xRRGGBBAA, which `rise` in metres a second (sinking below 0), `wander` metres from side to side, give off a `glow` and catch the sun as much as `shine` says ([The weather](graphics.md#the-weather)). At night fireflies in `night_colors`, with a glow of `night_glow`, take their place and light the ground under them. A biome without colours has none, and the client hash leaves them out |
-| `aurora` | client | Curtains of light in the sky while the stars are out ([The sky](graphics.md#the-sky)), from the color `low` on them to the one `high` up, as red, green and blue from 0 to 1, at a `strength` above 0. A biome without it has none, and the client hash leaves it out |
-| `discs` | client | How the sun and the moon look ([The sky](graphics.md#the-sky)), how many times as wide they `swell` on the horizon (2 unset), the colours they warm to there (`sun_low`, `moon_low`), how strongly the sky round a low sun takes its colour (`sky_glow`, 1 unset), the sun's `rays` and `ray_glow`, the darker `patches` on the moon's face, and whether the disc of a biome without a night is the `moon`. The client hash leaves them out |
-| `turf` | client | The grass ([Grass](graphics.md#grass)), below. A biome without it has none, and the client hash leaves it out |
+| `flakes` | client | The burst a body throws off as it crumbles away, as `ASH`, `LEAF` or `DUST` (`shape`), of `count` flakes `size` metres from their middle to their edge, in colours picked at random from `colors` as 0xRRGGBBAA. They start hot in the `edge` colour, which also lights the crumbling edge of the body. A biome without colours throws no flakes ([Crumbling away](figures.md#crumbling-away)) |
+| `glow` | client | How its light glows ([Post-processing](shaders.md#post-processing)), with the strength of the `rim` of light along figures, monsters and trees, the `bloom`'s share of the frame (0.25 unset), how far short of white a colour still blooms (`soft_bloom`), how wide the bloom spreads (`bloom_reach`, 1 unset), the `haze` in hollows, which thins to a third at `haze_height` metres over the sea (4 unset), and the color that lights the clouds from below at all hours (`under`), such as lava's. The client hash leaves it out, since the servers draw nothing |
+| `grade`, `night_grade` | client | The colour grade of the whole frame by day and by night ([Post-processing](shaders.md#post-processing)), each a `lift` that raises the shadows towards a colour, a `gamma` that bends the middle tones and a `gain` that scales the whole, as red, green and blue, leaving the frame as it is where unset, with a `vibrance` that takes dull colors further from grey and a `contrast` that parts the lights from the shadows, both from 0 to 1. The day turns between them, and a biome without a night keeps its day grade. The client hash leaves them out |
+| `motes` | client | Specks drifting in the air round the camera, `count` of them in clear weather, `size` metres wide, in `colors` as 0xRRGGBBAA, which `rise` in metres a second (sinking below 0), `wander` metres from side to side, give off a `glow` and catch the sun as much as `shine` says ([The weather](sky.md#the-weather)). At night fireflies in `night_colors`, with a glow of `night_glow`, take their place and light the ground under them. A biome without colours has none, and the client hash leaves them out |
+| `aurora` | client | Curtains of light in the sky while the stars are out ([The sky](sky.md#the-sky)), from the color `low` on them to the one `high` up, as red, green and blue from 0 to 1, at a `strength` above 0. A biome without it has none, and the client hash leaves it out |
+| `discs` | client | How the sun and the moon look ([The sky](sky.md#the-sky)), how many times as wide they `swell` on the horizon (2 unset), the colours they warm to there (`sun_low`, `moon_low`), how strongly the sky round a low sun takes its colour (`sky_glow`, 1 unset), the sun's `rays` and `ray_glow`, the darker `patches` on the moon's face, and whether the disc of a biome without a night is the `moon`. The client hash leaves them out |
+| `turf` | client | The grass ([Grass](scenery.md#grass)), below. A biome without it has none, and the client hash leaves it out |
 | `plants` | client | What stands or lies between the grass, below. The client hash leaves them out |
 | `floor` | client | What colors the ground beyond its height and slope, with a color and a share from 0 to 1 for all that has the color of grass (`soil`), under trees (`woods`), beside a lake or a river (`mud`) and in `patches` about `patch` meters wide. The client hash leaves it out |
 | `flyers` | client | The birds, butterflies and bats, below. The client hash leaves them out |
@@ -598,7 +598,7 @@ A biome's `turf` grows on the ground that has its `grass` color.
 | `heads` | | what a `share` of the blades end in, such as flowers, ears or embers, in 1 to 3 `colors`, `size` m across, with a `glow` that blooms past 1 |
 
 A biome's `plants` are kinds of flowers, ferns, bushes, logs, crystals and the like, too small or too
-soft to be in the way ([Undergrowth](graphics.md#undergrowth)). A kind takes one of the shapes below,
+soft to be in the way ([Undergrowth](scenery.md#undergrowth)). A kind takes one of the shapes below,
 whose fields `world.proto` describes.
 
 | Shape | What it is |
@@ -623,7 +623,7 @@ whose fields `world.proto` describes.
 | `blush` | share | how much of its color the ground of its drifts takes |
 | `seen` | m | how far off it still draws, 45 unset |
 
-A biome's `flyers` move on the client, without the servers ([Flocks](graphics.md#flocks)).
+A biome's `flyers` move on the client, without the servers ([Flocks](scenery.md#flocks)).
 
 | Field | Unit | Meaning |
 |---|---|---|

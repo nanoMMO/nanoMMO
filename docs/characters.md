@@ -4,7 +4,7 @@
 and `data/rig.txtpb` the skeleton they are posed on, with its legs, stance, idle, walk, run and death,
 and the builds. Monsters of other shapes, such as the Wildcat on four legs, have rigs of the same
 message in the monsters file ([Monsters](monsters.md#creatures-on-their-own-rigs)). How the client
-builds, animates and draws them is in [Characters](graphics.md#characters).
+builds, animates and draws them is in [Characters](figures.md#characters).
 
 ## The schemas
 
@@ -35,7 +35,7 @@ builds, animates and draws them is in [Characters](graphics.md#characters).
 | rig | `ride` | The pose of a player on a mount, whose keys turn the legs and the arms over the standing pose |
 | rig | `tread`, `swim`, `crawl`, `dive` | Loops over the standing pose for treading water, the slow stroke, the fast one at the surface and the fast one under it. Their keys stand upright, since the client tips the body forward by the way it swims |
 | rig | `leaps` | The poses of a jump, below ([Leaps](#leaps)) |
-| rig | `dash` | The pose of a dash, as a move from its start over the standing pose, which the figure leaves over the time between its last two keys ([A dash](graphics.md#a-dash)) |
+| rig | `dash` | The pose of a dash, as a move from its start over the standing pose, which the figure leaves over the time between its last two keys ([A dash](figures.md#a-dash)) |
 | rig | `flight` | The poses of a mount on its wings ([Flight](#flight)) |
 | rig | `wings` | The joints of a pair of feathered wings, and their poses folded, gliding, sinking and over a beat ([Flight](#flight)) |
 | rig | `builds`, `builds_by_id` | Joints a build shifts and how it scales the body (`girth`, `belly`, `limbs`), and how many builds an id picks from |

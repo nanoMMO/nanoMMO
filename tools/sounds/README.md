@@ -10,4 +10,4 @@ cmake --preset release && cmake --build --preset release --target nanommo_sounds
 ```
 
 `reels.cc` lists the sounds and `stage.cc` scripts the scenes with several players.
-[Sound effects](../../docs/graphics.md#sound-effects) describes how the client makes and mixes them.
+[Sound effects](../../docs/sound.md#sound-effects) describes how the client makes and mixes them.

@@ -36,7 +36,7 @@ V, which dashes on land, dives while it is held, and Space, which jumps on land,
 diver floats up at 0.4 m/s (`buoyancy`). A touch screen shows two discs for them in place of the skills while
 its player swims.
 The camera follows a diver under the surface from 0.9 m down
-([The view from under the water](graphics.md#the-view-from-under-the-water)).
+([The view from under the water](figures.md#the-view-from-under-the-water)).
 
 A player has a height over the place where they would stand or float (`Position::height` in
 `common/terrain/coordinate.h`). It is 0 on foot and at the surface, and below 0 for a diver.
@@ -205,7 +205,7 @@ head-sized skull, in an off white that the kind tints. A kind's look names the b
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
 Quaternius's skeleton, a model with its own clips. The Meadows have spiders too, whose eight legs
-the client walks with a custom gait and inverse kinematics ([Spiders](spiders.md)).
+the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
 
 | Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -601,7 +601,7 @@ A player using a skill has the motion `MOTION_SKILL`, the skill id, the picked m
 (`Player.target`) and a count of skills started (`Player.casts`), which lets all clients show the
 skill, land its fx on the same monster and restart the move for a swing straight after a swing. The
 look of a skill in the skills file has its move and its fx, which the client draws (see
-[Moves and fx](graphics.md#moves-and-fx)). Cooldowns are private and go with the experience, after
+[Moves and fx](figures.md#moves-and-fx)). Cooldowns are private and go with the experience, after
 the world, as the milliseconds left for each skill that isn't ready, by id.
 
 ### Learning skills
@@ -671,7 +671,7 @@ those of another.
 - The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
   up over the head with the hair pressed under it.
 - The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
-  [Figures](graphics.md#figures)), which widen with the build of the player.
+  [Figures](figures.md#figures)), which widen with the build of the player.
 - The client joins all pieces a player wears into one mesh, which is drawn at once.
 
 #### Pets
@@ -837,7 +837,7 @@ off.
   is saved ([Saving players](saving.md#items-on-the-ground)).
 - The rest of a kill, its experience, its count for quests and its line for a boss, comes at the kill.
 - [Networking](networking.md#drops) describes what clients hear about drops, and
-  [Graphics](graphics.md#drops-on-the-ground) how they are drawn.
+  [Graphics](figures.md#drops-on-the-ground) how they are drawn.
 
 #### On the server
 

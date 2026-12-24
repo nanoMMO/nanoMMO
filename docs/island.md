@@ -57,9 +57,9 @@ on a machine that builds another island.
 The client colours faces by height and slope, sand on beaches, grass, rock on steep slopes and high
 ground, snow on peaks, each face slightly lighter or darker than its neighbours. Triangles don't share
 corners, which gives each the normal of its face and flat shading. Blades of grass stand on the ground
-that has the color of grass ([Grass](graphics.md#grass)). The biome's `floor` and
+that has the color of grass ([Grass](scenery.md#grass)). The biome's `floor` and
 the land's roads tint the ground, and plants, logs and crystals stand on it
-([Undergrowth](graphics.md#undergrowth)).
+([Undergrowth](scenery.md#undergrowth)).
 
 The sea has its own shader, in `client/scenery/sea.h`, on a square of ground cells around the camera, 320
 metres across and split as the ground's are, which follows the camera a whole cell at a time.
@@ -88,7 +88,7 @@ sky, which the fog fades into, the fog's start and full distance, the sun direct
 adds to a face turned to it, and the ambient light on a face turned away. The Meadows have a warm, low
 side sun that sets hill and tree faces apart, and fog from 45 to 150 metres. Fog is per pixel, by
 distance, which fades the far sea too. That is the land's day, which the server's time of day and
-weather change during play ([Graphics](graphics.md#day-and-night)).
+weather change during play ([Graphics](sky.md#day-and-night)).
 
 The client grows trees in code (`GrowTree` in `client/scenery/trees.cc`) from seeds derived from their place,
 which gives the same trees on all machines. Their look follows a low-poly autumn tree by Quaternius
@@ -98,7 +98,7 @@ which run out along the ground half buried, curl, thin out and end under it. Six
 and three in ten go under for a stretch and come up again. The foot takes the shape of its ground,
 because `LayDown` moves the bark near the ground up or down by the slope, less and less up the trunk.
 Past the circle that holds players off a trunk, the back of a root lies 15 cm over the ground at most.
-[Graphics](graphics.md#where-wood-and-stone-meet-the-ground) has how bark and ground blend. A tree
+[Graphics](scenery.md#where-wood-and-stone-meet-the-ground) has how bark and ground blend. A tree
 grows in one of three habits. A forked tree's trunk splits at its top into two or
 three leaders, with a bough or two lower down, a spreading tree is short, with three or four boughs
 that reach out wide, and a tall tree splits near its top into leaders that keep close together.

@@ -2,7 +2,7 @@
 
 A spider of eight legs learns to walk by reinforcement learning, in `common/reinforcement-learning`
 and `tools/reinforcement-learning`. The game's spiders walked this way in 0.118.0 to 0.118.2, and
-since 0.118.3 they walk on a controller written by hand ([Spiders](../spiders.md)), while the learning
+since 0.118.3 they walk on a controller written by hand ([Spiders](spiders.md)), while the learning
 stays in the repository as tooling. MuJoCo, a physics engine, simulates the body, and a small neural
 network, its policy, sets the angle that each of its 24 joints pulls towards, 50 times a second, from
 what the body feels and the command it's following. The policy was trained with Hades Neural Engine

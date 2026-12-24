@@ -148,7 +148,7 @@ starts.
   `common/protocol/parts.h`), which covers one or two lost UDP datagrams. It drops NPCs gone for
   longer, such as when you walk away, and a new land starts empty.
 - The client draws NPCs as people, on the players' characters, in what their kind wears and with
-  their own skin and hair ([Characters](graphics.md#characters)), and picks one by a box around
+  their own skin and hair ([Characters](figures.md#characters)), and picks one by a box around
   where a person stands. Until episode 45 they were balls of their kind's colour and size.
 
 Sent by kind, the Meadows' four NPCs took 74 bytes per world message, half of what their names and

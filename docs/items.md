@@ -36,7 +36,7 @@ The model of an item comes from the first of these that its look has.
 | Look | Drawn as | Code |
 |---|---|---|
 | `sword` | A sword forged in code, with the blade, guard, grip, `curve` and colours the message sets, and the first sword's shape for what it leaves out | `ForgeSword`, `client/figures/swords.cc` |
-| `sword` with a `crystal` | A slender sword with a faceted crystal blade, smaller crystals round its foot and a hilt of roots, where `crystal {}` alone takes the Crystal Sword's shape and colors ([Crystal swords](graphics.md#crystal-swords)) | `GrowSword`, `client/figures/crystals.cc` |
+| `sword` with a `crystal` | A slender sword with a faceted crystal blade, smaller crystals round its foot and a hilt of roots, where `crystal {}` alone takes the Crystal Sword's shape and colors ([Crystal swords](figures.md#crystal-swords)) | `GrowSword`, `client/figures/crystals.cc` |
 | `polearm` | A shaft with a head of one of five shapes, a socket, bands, a butt and a tassel, sized in metres | `ForgePolearm`, `client/figures/weapons.cc` |
 | `axe` | A haft with one blade or two, bearded and curved as the message says, and a spike or a poll behind one | `ForgeAxe` |
 | `mace` | A haft with a block, a flanged head or a spiked ball, its faces, rims or points in the `edge` colour | `ForgeMace` |
@@ -53,7 +53,7 @@ The model of an item comes from the first of these that its look has.
   from the bottom.
 - The weapons fill in what they leave out from `Filled` in
   `common/content/weapons.cc`, so that `polearm {}` is a plain spear, and the sizes of all but the sword are in
-  metres, which keeps a head its size on a longer shaft ([Weapons](graphics.md#weapons)).
+  metres, which keeps a head its size on a longer shaft ([Weapons](figures.md#weapons)).
 - A sword, a polearm, an axe or a mace with a `glow` above 0 draws the faces in its `edge` colour
   past white into the bloom, as a staff draws its gem, which gives the Halberd its cold blue edge
   and the Morning Star its ember points.

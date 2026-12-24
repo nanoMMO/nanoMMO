@@ -20,7 +20,7 @@ in [The world boss](gameplay.md#the-world-boss).
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](gameplay.md#jumping-over-a-blow)) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
-| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](spiders.md)), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
+| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md)), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows, below |
 | `phases` | both | The stages of a boss, below |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
@@ -256,18 +256,18 @@ its jaw and the scorpion its tail.
 | When | What the client does |
 |---|---|
 | A monster's health falls to a piece's share or under | The piece leaves the body where its bone is drawn, with the monster's own motion, 1.6 m/s up, a spin of up to 5 rad/s about each axis and 1.8 m/s away from the blow. A piece out to a side of its monster goes outward as well, and one in front of it goes to its own side, where a claw falls beside its scorpion |
-| The piece has been off for 8 s (`Limbs::kLies`) | It crumbles over a second into a quarter of a burst of flakes in its own color, as a dead body does ([Crumbling away](graphics.md#crumbling-away)) |
+| The piece has been off for 8 s (`Limbs::kLies`) | It crumbles over a second into a quarter of a burst of flakes in its own color, as a dead body does ([Crumbling away](figures.md#crumbling-away)) |
 | The monster dies | A body that `falls_apart` drops the pieces it still has. What is left of the monster crumbles as before, and its pieces crumble with it, in the air or on the ground |
 | The monster is back at full health, at its home or after its respawn | It has all its pieces again, and those on the ground crumble |
 | A monster heals part of the way | It stays without its pieces until it is back at full health |
 | A monster comes into sight already hurt | It is drawn without the pieces it has lost, which fell where nobody saw them |
 | 48 pieces lie on the ground (`Limbs::kMany`) | A new one has the oldest crumble early, which keeps them under the 64 bodies of `Physics::kMost` |
 
-How the pieces are drawn and how they fall is in [Graphics](graphics.md#pieces-that-fall-off-monsters).
+How the pieces are drawn and how they fall is in [Graphics](figures.md#pieces-that-fall-off-monsters).
 
 ## What a monster is made of
 
-The `material` of a body is what a hit on it sounds of ([How a fight sounds](graphics.md#how-a-fight-sounds)).
+The `material` of a body is what a hit on it sounds of ([How a fight sounds](sound.md#how-a-fight-sounds)).
 A look can have one too, which takes the place of the one of its body, as the Living Armor does on the
 skeleton's body.
 
@@ -316,7 +316,7 @@ A monster has a small chance to be corrupted each time it comes up, which `creat
   value. An older client ignores the field and shows the greater health alone.
 - The nameplate, the target frame and the tooltip say "Corrupted" before the name
   (`CorruptedNameOf`, `client/i18n/names.h`).
-- The client covers part of the body with cells ([Corruption](graphics.md#corruption)).
+- The client covers part of the body with cells ([Corruption](scenery.md#corruption)).
 
 ## Checks
 
