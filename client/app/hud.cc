@@ -19,6 +19,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/input.h"
 #include "client/platform/touch.h"
+#include "client/render/picking.h"
 #include "client/scenery/terminals.h"
 #include "client/ui/announcements.h"
 #include "client/ui/battle_board.h"
@@ -301,12 +302,23 @@ void App::DrawFrames(Link& connection) {
       DrawPlayerOnTouch(renderer_.figures(), world, layout.player_frame)) {
     windows_.game_menu.Open(MenuTab::kCharacter);
   }
-  if (DrawTargetFrame(renderer_.figures(), target_, target_player_,
-                      layout.target_frame, content_.monsters,
-                      telegraphs_.shown(),
-                      Lands()[land_].battle ? &content_.factions : nullptr) &&
-      layout.touch) {
-    LetGo();
+  const std::vector<Figure>& figures = renderer_.figures();
+  const Figure* boss = ShownBoss(figures, target_);
+  if (boss != nullptr && boss->id == target_) {
+    boss = nullptr;
+  }
+  if (std::ranges::any_of(figures, [&](const Figure& figure) {
+        return Picked(figure, target_, target_player_);
+      })) {
+    if (DrawTargetFrame(figures, target_, target_player_, layout.target_frame,
+                        content_.monsters, telegraphs_.shown(),
+                        Lands()[land_].battle ? &content_.factions : nullptr,
+                        boss, layout.boss_bar) &&
+        layout.touch) {
+      LetGo();
+    }
+  } else if (boss != nullptr) {
+    DrawBossBar(*boss, content_.monsters, layout.target_frame);
   }
   if (now_.board) {
     DrawBattleBoard(world.battle(), content_, layout.board);
@@ -314,13 +326,6 @@ void App::DrawFrames(Link& connection) {
     DrawWarBoard(connection.guild(),
                  windows_.guild.WarLeft(connection.guild().war()),
                  layout.board);
-  }
-  // The target frame already shows the phases of a targeted boss.
-  if (const Figure* boss = ShownBoss(renderer_.figures(), target_);
-      boss != nullptr && boss->id != target_) {
-    const bool free = target_ == 0 && target_player_ == 0;
-    DrawBossBar(*boss, content_.monsters,
-                free ? layout.target_frame : layout.boss_bar);
   }
 }
 

@@ -22,6 +22,7 @@
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/plates.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -305,19 +306,29 @@ void DrawPhase(ImDrawList* draw, ImVec2 top, float down) {
 
 }  // namespace
 
-void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
-                const TargetFace& face) {
+namespace {
+
+// The skull of a boss is beside its row, or before the name in a stack, where
+// the bars have to line up.
+void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
+             bool stacked) {
   const Fonts& fonts = GetFonts();
   const bool small = max.y - min.y < Ui(90.0f);
   const bool boss = !face.phases.empty();
-  Dusk(min, max, 0.7f);
-  const float skull = boss ? Ui(small ? 62.0f : 92.0f) : 0.0f;
-  const float left = min.x + (boss ? skull + Ui(6.0f) : 0.0f);
+  const float skull = Ui(stacked ? 32.0f : small ? 62.0f : 92.0f);
+  const float left = min.x + (boss && !stacked ? skull + Ui(6.0f) : 0.0f);
+  const float flag = small ? 0.62f : 0.86f;
+  float mark = 0.0f;
+  if (face.faction != nullptr) {
+    mark = Ui(32.0f) * flag + Ui(10.0f);
+  } else if (boss && stacked) {
+    mark = skull + Ui(6.0f);
+  }
   const float little = Ui(small ? 14.0f : 16.0f);
   const std::string level = absl::Substitute(Tr("Level $0"), face.level);
   const ImVec2 aside = Extent(fonts.text, little, level);
   float size = Ui(small ? 30.0f : 42.0f);
-  const float room = max.x - left - aside.x - Ui(16.0f);
+  const float room = max.x - left - mark - aside.x - Ui(16.0f);
   if (const float wide = Extent(fonts.title, size, face.name).x; wide > room) {
     size = std::floor(size * room / wide);
   }
@@ -331,15 +342,21 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
     DrawPhase(draw, {std::round(from.x + (to.x - from.x) * phase), from.y},
               to.y - from.y);
   }
-  WriteCut(draw, fonts.title, size, {from.x + Ui(2.0f), from.y - name.y}, kBone,
-           kInk, Ui(3.4f), face.name);
+  WriteCut(draw, fonts.title, size, {from.x + mark + Ui(2.0f), from.y - name.y},
+           kBone, kInk, Ui(3.4f), face.name);
+  if (face.faction != nullptr) {
+    DrawPennant(draw, {from.x + Ui(18.0f) * flag, from.y - Ui(4.0f)},
+                *face.faction, flag, 1.0f);
+  }
   WriteOver(draw, fonts.text, little,
             {to.x - aside.x, from.y - aside.y - Ui(5.0f)}, kChalk, level);
   if (boss) {
-    CarvedOver(draw, "skull",
-               {min.x + skull / 2.0f, min.y + skull / 2.0f - Ui(4.0f)}, skull,
-               {.body = kBone, .other = kBone, .cut = kInk, .hatched = 9.0f},
-               Ui(4.0f), -0.05f);
+    CarvedOver(
+        draw, "skull",
+        {min.x + skull / 2.0f,
+         stacked ? from.y - skull / 2.0f : min.y + skull / 2.0f - Ui(4.0f)},
+        skull, {.body = kBone, .other = kBone, .cut = kInk, .hatched = 9.0f},
+        Ui(4.0f), -0.05f);
   }
   const float under = to.y + Ui(6.0f);
   const std::string health = absl::StrCat(face.health, " / ", face.most);
@@ -373,6 +390,27 @@ void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
           [wide](float s) { return Ui(wide) * (1.0f - s); }, color);
     }
   }
+}
+
+}  // namespace
+
+void DrawTarget(ImDrawList* draw, ImVec2 min, ImVec2 max,
+                const TargetFace& face) {
+  Dusk(min, max, 0.7f);
+  DrawRow(draw, min, max, face, false);
+}
+
+void DrawTargetOverBoss(ImDrawList* draw, const Box& target, const Box& boss,
+                        const TargetFace& target_face,
+                        const TargetFace& boss_face) {
+  const ImVec2 min{std::min(target.min.x, boss.min.x), target.min.y};
+  const ImVec2 max{std::max(target.max.x, boss.max.x),
+                   boss.min.y + Ui(kTargetRow)};
+  Dusk(min, max, 0.7f);
+  DrawRow(draw, {target.min.x, target.min.y},
+          {target.max.x, target.min.y + Ui(kTargetRow)}, target_face, true);
+  DrawRow(draw, {boss.min.x, boss.min.y},
+          {boss.max.x, boss.min.y + Ui(kTargetRow)}, boss_face, true);
 }
 
 void DrawMember(ImDrawList* draw, ImVec2 at, const MemberFace& face) {
