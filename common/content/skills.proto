@@ -404,6 +404,8 @@ message Emote {
   Ending ending = 5;
   // Font Awesome code point.
   uint32 icon = 6;
+  // Takes a worn pet, which comes to its owner. $1 in `says` is the pet's name.
+  bool needs_pet = 7;
 }
 
 message Emotes {

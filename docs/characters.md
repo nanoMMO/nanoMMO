@@ -135,6 +135,7 @@ the monsters file can have `idles` as well, which replace those of its rig, as t
 | `STANCE` | Held on its last key for 16 to 30 s, then played back while the next one comes in. One without keys stands on the plain idle |
 | `FIDGET` | Once, starting and ending as the figure stands, at an irregular time in a slot as long as the longest fidget and 4 to 9 s more |
 | `READY` | From a fight until the weapons go to the back, 6 s after their last use |
+| `PETTED` | Once, from the moment a pet is under the hand of its owner |
 
 The client picks among those of a kind by `weight`, from the id of the figure and the seconds it has
 stood (`Idles::At` in `client/figures/idles.cc`). The same id and time give the same pose, clients

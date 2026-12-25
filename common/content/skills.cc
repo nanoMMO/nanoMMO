@@ -333,6 +333,12 @@ absl::StatusOr<std::map<uint32_t, skills::Emote>> ParseEmotes(
       return absl::InvalidArgumentError(
           absl::StrCat("the ", emote.name(), " emote says nothing"));
     }
+    if (emote.needs_pet() != absl::StrContains(emote.says(), "$1")) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", emote.name(),
+          emote.needs_pet() ? " emote doesn't name the pet, as $1"
+                            : " emote names a pet, which it doesn't need"));
+    }
     uint32_t last = 0;
     for (const skills::Key& key : emote.move().keys()) {
       if (key.at_ms() < last) {

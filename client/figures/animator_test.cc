@@ -131,6 +131,36 @@ TEST(Animator, HeelsAPetAfterAGallopingHorse) {
   EXPECT_NEAR(pet.speed, 6.2f, 0.2f);
 }
 
+TEST(Animator, BringsAPetToTheHandThatPetsIt) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  for (const float away : {2.0f, 1.1f, 0.3f}) {
+    SCOPED_TRACE(away);
+    nanommo::Figure owner{.id = 1, .pets = true};
+    nanommo::Figure pet{.id = 1, .position = {0.0f, 0.0f, -away}};
+    float turned = 0.0f;
+    for (int frame = 0; frame < 90; ++frame) {
+      nanommo::Heel(pet, owner, kFrame);
+      const float was = turned;
+      turned = nanommo::TurnToPet(owner, pet, turned, kFrame);
+      EXPECT_LT(std::abs(turned - was), 0.2f);
+    }
+    EXPECT_TRUE(pet.petted);
+    EXPECT_NEAR(pet.position.z, -0.8f, 0.13f);
+    EXPECT_NEAR(std::cos(pet.yaw), 1.0f, 0.05f);
+    EXPECT_NEAR(std::cos(turned - std::atan2(pet.position.x, pet.position.z)),
+                1.0f, 0.001f);
+
+    owner.pets = false;
+    nanommo::Heel(pet, owner, kFrame);
+    EXPECT_FALSE(pet.petted);
+    EXPECT_TRUE(pet.from_petted);
+    for (int frame = 0; frame < 60; ++frame) {
+      turned = nanommo::TurnToPet(owner, pet, turned, kFrame);
+    }
+    EXPECT_NEAR(std::cos(turned), 1.0f, 0.01f);
+  }
+}
+
 TEST(Animator, KeepsAPetOutOfDeepWater) {
   EXPECT_TRUE(nanommo::PetWades(true, 0.0f));
   EXPECT_TRUE(nanommo::PetWades(true, 0.2f));

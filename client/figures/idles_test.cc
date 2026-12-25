@@ -157,6 +157,9 @@ TEST(Idles, PlaysEachOfTheListInTime) {
       played.merge(
           stage.PlayedByAll({.npc = npc, .stopped = true, .cold = 1.0f}));
     }
+    for (const Idles::Playing& playing : stage.idles.Petted(0.1f)) {
+      played.insert(idles[playing.idle].name());
+    }
     for (const nanommo::rig::Idle& idle : idles) {
       const bool moves = nanommo::LengthOf(idle.move()) > 0;
       EXPECT_EQ(played.contains(idle.name()), moves)

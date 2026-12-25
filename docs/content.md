@@ -12,7 +12,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
-| `emotes.txtpb` | `skills.proto` | 5 emotes, their commands, sentences and moves | [Emotes](gameplay.md#emotes) |
+| `emotes.txtpb` | `skills.proto` | 6 emotes, their commands, sentences and moves | [Emotes](gameplay.md#emotes) |
 | `quests.txtpb` | `quests.proto` | 4 quests | [Quests and recipes](quests.md) |
 | `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |

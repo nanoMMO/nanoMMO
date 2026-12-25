@@ -101,6 +101,9 @@ class Idles {
   /// The stance of that name on its last key. Empty for an unknown name.
   std::vector<Playing> Held(std::string_view name) const;
 
+  /// The idle of a pet under its owner's hand. Empty once it's over.
+  std::vector<Playing> Petted(float seconds) const;
+
   PlayedMove MoveOf(const Playing& playing) const;
 
   /// Share of the sway to keep, which is less during a fidget.
@@ -133,6 +136,7 @@ class Idles {
   std::vector<int> stances_;
   std::vector<int> fidgets_;
   std::vector<int> ready_;
+  int petted_ = -1;
   /// Fidgets that come first when an NPC stops.
   std::vector<int> firsts_;
   /// Seconds.

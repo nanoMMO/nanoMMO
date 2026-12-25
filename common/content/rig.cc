@@ -414,7 +414,8 @@ absl::Status CheckIdles(
           "the ", name, idle.first() ? " comes first" : " is for the cold",
           ", which takes a fidget of NPCs"));
     }
-    if (idle.kind() == rig::Idle::FIDGET &&
+    if ((idle.kind() == rig::Idle::FIDGET ||
+         idle.kind() == rig::Idle::PETTED) &&
         ((!idle.move().keys().empty() &&
           !AsItBegan(*idle.move().keys().rbegin())) ||
          std::ranges::any_of(idle.move().tracks(),

@@ -3296,6 +3296,14 @@ msgstr ""
 msgid "You can't, while you're using a skill."
 msgstr ""
 
+#: server/world/world.cc
+msgid "You need a pet in your pet slot for that."
+msgstr ""
+
+#: server/world/world.cc
+msgid "You can't, while you're riding."
+msgstr ""
+
 #: server/world/world.cc server/world/world_movement.cc
 msgid "You aren't playing."
 msgstr ""
@@ -3512,6 +3520,12 @@ msgstr ""
 #. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
 #: data/emotes.txtpb
 msgid "$0 sits down."
+msgstr ""
+
+#. What the players nearby read as a player strikes an emote, where $0 is the name of the player.
+#. $1 is the name of their pet.
+#: data/emotes.txtpb
+msgid "$0 pets their $1."
 msgstr ""
 
 #. Where someone stands, after their name.

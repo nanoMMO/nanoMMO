@@ -446,6 +446,8 @@ def from_emotes():
         entry.references = [EMOTES]
         entry.extracted = ["What the players nearby read as a player strikes "
                            "an emote, where $0 is the name of the player."]
+        if field(emote, "needs_pet"):
+            entry.extracted.append("$1 is the name of their pet.")
         found.append(entry)
     return found
 

@@ -287,7 +287,7 @@ Characters::Characters(const rig::Rig& rig, Shader shader,
 
 Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
                        float height, Shader shader)
-    : shader_(shader) {
+    : shader_(shader), height_(height) {
   const std::vector<rig::Joint> joints = Skeleton(rig, 0);
   if (joints.empty() || body.parts().empty()) {
     return;
@@ -1223,6 +1223,8 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
   std::vector<Idles::Playing> playing;
   if (!figure.pose.empty()) {
     playing = idles.Held(figure.pose);
+  } else if (leaving ? figure.from_petted : figure.petted) {
+    playing = idles.Petted(seconds);
   } else if (!idles.empty()) {
     const bool weapon = HeldIn(0, figure) != nullptr;
     const bool off_hand =

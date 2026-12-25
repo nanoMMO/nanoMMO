@@ -103,6 +103,9 @@ class Weather {
   void Gather(Vector3 at, float radius, float height,
               std::optional<Color> theme = std::nullopt);
 
+  /// A small heart that rises from there and is gone after a second or two.
+  void Heart(Vector3 at);
+
   /// Draw it after what's solid and the sea, inside BeginMode3D.
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
             RainStrokes strokes) const;
@@ -141,6 +144,12 @@ class Weather {
     float share = 1.0f;
   };
 
+  struct Rising {
+    Vector3 at;
+    float start = 0.0f;
+    uint32_t seed = 0;
+  };
+
   void DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
                    const Terrain& terrain, Vector3 middle,
                    RainStrokes strokes) const;
@@ -152,6 +161,8 @@ class Weather {
   void DrawStrike(const Camera3D& camera) const;
   void DrawSpray(const Camera3D& camera, bool glowing) const;
   void DrawFlakes(const Camera3D& camera, const Atmosphere& atmosphere) const;
+  void DrawHearts(Vector3 right, Vector3 up,
+                  const std::array<float, 3>& lit) const;
   struct Mote {
     Vector3 at;
     float radius;
@@ -189,6 +200,7 @@ class Weather {
   Color spray_{};
   bool molten_ = false;
   std::vector<Burst> bursts_;
+  std::vector<Rising> hearts_;
   uint32_t scattered_ = 0;
 };
 

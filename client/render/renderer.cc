@@ -1328,7 +1328,7 @@ const Figure* Renderer::PetOf(uint32_t player) const {
 
 void Renderer::MovePets(float seconds) {
   std::map<uint64_t, Pet> pets;
-  for (const Figure& owner : figures_) {
+  for (Figure& owner : figures_) {
     if (owner.monster) {
       continue;
     }
@@ -1377,10 +1377,34 @@ void Renderer::MovePets(float seconds) {
       }
       pet.figure.dissolve = std::max(
           owner.dissolve, 1.0f - Clamp(formed / kMountForming, 0.0f, 1.0f));
+      SendHearts(pet);
+    }
+    if (pet.item != 0) {
+      pet.turned = TurnToPet(owner, pet.figure, pet.turned, seconds);
+      owner.yaw += pet.turned;
     }
     pets.emplace(who, std::move(pet));
   }
   pets_ = std::move(pets);
+}
+
+void Renderer::SendHearts(Pet& pet) {
+  // Seconds from the first stroke.
+  constexpr float kFirst = 0.7f;
+  constexpr float kApart = 0.32f;
+  constexpr int kMost = 6;
+  if (!pet.figure.petted) {
+    pet.hearts = 0;
+    return;
+  }
+  if (pet.hearts >= kMost ||
+      pet.figure.to_time < kFirst + kApart * static_cast<float>(pet.hearts)) {
+    return;
+  }
+  ++pet.hearts;
+  const float height = pet_looks_.at(pet.item)->height();
+  weather_->Heart(
+      Vector3Add(pet.figure.position, {0.0f, 1.05f * height, 0.0f}));
 }
 
 float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {

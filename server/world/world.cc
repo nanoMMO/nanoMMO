@@ -337,6 +337,18 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
   if (absl::Status stands = Stands(scene_.terrain(), player); !stands.ok()) {
     return stands;
   }
+  const items::Stack* pet = nullptr;
+  if (struck->second.needs_pet()) {
+    pet = player.inventory.At(Worn(items::SLOT_PET));
+    if (pet == nullptr) {
+      return Refusal(absl::StatusCode::kFailedPrecondition,
+                     Msg("You need a pet in your pet slot for that."));
+    }
+    if (player.riding) {
+      return Refusal(absl::StatusCode::kFailedPrecondition,
+                     Msg("You can't, while you're riding."));
+    }
+  }
   scene_.Interrupt(id, player);
   player.way.clear();
   player.emote = emote;
@@ -347,6 +359,10 @@ absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {
                           : std::chrono::milliseconds::zero();
   // Restarts the animation on the clients when the same emote repeats.
   ++player.casts;
+  if (pet != nullptr) {
+    return Msg(struck->second.says(), Name(player.name),
+               Of(scene_.content().items.by_id.at(pet->item())));
+  }
   return Msg(struck->second.says(), Name(player.name));
 }
 

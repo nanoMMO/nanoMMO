@@ -97,6 +97,8 @@ message Idle {
     STANCE = 1;
     // A stance held from a fight until the weapons are put away.
     READY = 2;
+    // Plays once while the owner of a pet strokes it.
+    PETTED = 3;
   }
   // Unique within the list.
   string name = 1;

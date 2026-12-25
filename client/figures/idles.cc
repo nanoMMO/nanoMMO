@@ -173,6 +173,9 @@ Idles::Idles(const google::protobuf::RepeatedPtrField<rig::Idle>& idles,
       case rig::Idle::READY:
         ready_.push_back(index);
         break;
+      case rig::Idle::PETTED:
+        petted_ = index;
+        break;
       default:
         if (from.first()) {
           firsts_.push_back(index);
@@ -249,6 +252,14 @@ std::vector<Idles::Playing> Idles::Held(std::string_view name) const {
     return {};
   }
   return {{.idle = found->second, .ms = idles_[found->second].moves[0].ms}};
+}
+
+std::vector<Idles::Playing> Idles::Petted(float seconds) const {
+  const float ms = 1000.0f * seconds;
+  if (petted_ < 0 || ms > idles_[petted_].moves[0].ms) {
+    return {};
+  }
+  return {{.idle = petted_, .ms = ms}};
 }
 
 std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
