@@ -17,6 +17,7 @@
 #include "client/scenery/bark.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/campfires.h"
+#include "client/scenery/canyon_fires.h"
 #include "client/scenery/canyons.h"
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/castle/ivy.h"
@@ -407,7 +408,8 @@ class ChunkBuilder {
     }
     for (const std::vector<CanyonPiece>& pieces :
          {CanyonColumns(terrain_, own_.canyons()),
-          Strongholds(terrain_, own_.canyons())}) {
+          Strongholds(terrain_, own_.canyons()),
+          FireBowls(FiresOf(terrain_, own_.canyons()))}) {
       for (const CanyonPiece& piece : pieces) {
         AddFaces(At(piece.at).land, piece.faces, MatrixIdentity(), WHITE);
       }

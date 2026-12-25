@@ -99,7 +99,7 @@ look at a land.
 | `terminals` | | none | terrain, client | broken apparatus that stands in the wild, below |
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
 | `castle` | | none | terrain, client | a castle on a crag, with its rooms, stairs and furniture ([Castles](castles.md)) |
-| `canyons` | | none | terrain, client | ways and courts cut into a plateau ([Canyons](island.md#canyons)), with `floor` and `top` as heights over the sea, the width of the walls (`cliff`), the noise of their foot (`ragged`), `ways` with a `width` that go `through` places, `courts` with a `radius`, and the colors of the rock (`sides`, `tops`) |
+| `canyons` | | none | terrain, client | ways and courts cut into a plateau ([Canyons](island.md#canyons)), with `floor` and `top` as heights over the sea, the width of the walls (`cliff`), the noise of their foot (`ragged`), `ways` with a `width` that go `through` places, `courts` with a `radius`, the colors of the rock (`sides`, `tops`), and the bowls of fire on its walls (`fires`), which are `apart` meters from each other at a `height` over the floor, with a `flame` of that many meters and a `color` |
 | `falls` | | none | terrain, client | waterfalls of the land's sea off the cliffs of hills, below |
 | `sky_islands` | | none | terrain, client | islands that hang in the sky over the land, below |
 

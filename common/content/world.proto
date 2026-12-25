@@ -1054,6 +1054,15 @@ message Canyons {
   // Columns that cover the walls, with a glint on some of their tops.
   uint32 sides = 7;
   uint32 tops = 8;
+  // Bowls of fire on the walls, along the ways and round the open courts.
+  message Fires {
+    // In meters.
+    float apart = 1;
+    float height = 2;
+    float flame = 3;
+    uint32 color = 4;
+  }
+  Fires fires = 9;
 }
 
 message Land {

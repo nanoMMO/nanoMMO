@@ -202,6 +202,10 @@ from the distance to the closest way or court, `out`.
   (`CanyonColumns` in `client/scenery/canyons.cc`), in the colors `sides` and `tops`, with some short
   ones at the foot of the walls. The alpha 247 marks their faces as glass for `world.frag`, which mirrors
   the sky and the sun in them.
+- `fires` hangs iron bowls of fire on the walls (`FiresOf` in `client/scenery/canyon_fires.cc`), `height`
+  meters over the floor and about `apart` meters from each other, on alternating sides of the ways and
+  round the courts without an emblem. The flames burn all day, and light the walls and the ground while
+  the lamps of the land are lit.
 - A court with the `emblem` of a faction gets a wall with battlements, an arch over each way into it,
   flags and the emblem in its floor (`Strongholds`). `GatewaysOf` finds the ways by walking round the court.
 
