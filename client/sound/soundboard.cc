@@ -11,7 +11,10 @@
 #include <utility>
 #include <vector>
 
+#include <raymath.h>
+
 #include "client/sound/boom.h"
+#include "client/sound/pyrotechnics.h"
 #include "client/sound/strikes.h"
 #include "client/sound/swings.h"
 #include "client/sound/synth.h"
@@ -33,7 +36,8 @@ enum What {
   kGate,
   kPickUp,
   kRush,
-  kBurst
+  kBurst,
+  kFirework
 };
 
 constexpr int kImpactTakes = 4;
@@ -45,6 +49,7 @@ constexpr int kSlideTakes = 4;
 constexpr int kPickUpTakes = 4;
 constexpr int kRushTakes = 4;
 constexpr int kBurstTakes = 4;
+constexpr int kFireworkTakes = 5;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -644,6 +649,41 @@ void Soundboard::Arrival(int land) {
     return Stereo{.left = nanommo::Arrival(land)};
   });
   mixer_.Play({.take = takes_.Now(key), .role = Role::kCall, .dry = true});
+}
+
+void Soundboard::Firework(const Fireworks::Report& report, Vector3 ears,
+                          Vector3 right) {
+  enum Part { kLiftoff, kShellBurst, kSparkles };
+  constexpr float kSoundSpeed = 343.0f;
+  // Meters at which a burst has half its volume.
+  constexpr float kHalf = 130.0f;
+  const float away = Vector3Distance(report.at, ears);
+  const float volume = 1.0f / (1.0f + away / kHalf);
+  const float pan = nanommo::Hear(report.at, ears, right).pan;
+  const auto play = [&](Part part, Samples (*make)(uint32_t), float in,
+                        float level, float pitch) {
+    const Takes::Key key = {kFirework, Number(part), 0, 0};
+    takes_.Want(key, kFireworkTakes, [make](uint32_t seed) {
+      return Stereo{.left = make(seed), .right = {}};
+    });
+    mixer_.Play({.take = takes_.Now(key),
+                 .role = Role::kHit,
+                 .in = away / kSoundSpeed + in,
+                 .volume = level * volume,
+                 .pan = pan,
+                 .pitch = pitch * dice_.Between(0.94f, 1.06f),
+                 .away = 0.25f * away});
+  };
+  if (!report.bursts) {
+    play(kLiftoff, Liftoff, 0.0f, 0.45f, 1.0f);
+    return;
+  }
+  play(kShellBurst, ShellBurst, 0.0f,
+       0.85f * std::min(std::sqrt(report.size), 1.4f),
+       1.0f / std::pow(std::max(report.size, 0.2f), 0.25f));
+  if (report.crackles) {
+    play(kSparkles, Sparkles, 0.95f, 0.6f, 1.0f);
+  }
 }
 
 }  // namespace nanommo

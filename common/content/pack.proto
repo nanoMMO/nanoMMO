@@ -7,6 +7,7 @@ import "common/content/campus.proto";
 import "common/content/corruption.proto";
 import "common/content/factions.proto";
 import "common/content/figures.proto";
+import "common/content/fireworks.proto";
 import "common/content/items.proto";
 import "common/content/monsters.proto";
 import "common/content/npcs.proto";
@@ -33,4 +34,5 @@ message Pack {
   skills.Emotes emotes = 13;
   corruption.Corruption corruption = 14;
   automatons.Automatons automatons = 15;
+  fireworks.Fireworks fireworks = 16;
 }

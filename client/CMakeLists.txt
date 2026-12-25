@@ -17,7 +17,7 @@ target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
 add_library(nanommo_client_core
   settings.proto
-  platform/window.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
+  platform/window.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc sound/bowing.cc sound/loops.cc sound/lute.cc sound/tune.cc sound/violin.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
   render/offscreen.cc figures/item_previews.cc render/postprocess.cc
@@ -32,7 +32,7 @@ add_library(nanommo_client_core
   figures/animator.cc figures/emblems.cc figures/drop_models.cc figures/lying_drops.cc figures/held_poses.cc figures/footing.cc figures/characters.cc figures/rig.cc figures/moves.cc figures/legs.cc figures/rigged.cc figures/idles.cc figures/fx.cc figures/blows.cc figures/arts.cc figures/showpieces.cc figures/blasts.cc figures/geode.cc figures/billows.cc figures/growth.cc figures/pieces.cc figures/strides.cc figures/streaks.cc figures/strokes.cc figures/vertex_stream.cc figures/reactions.cc figures/telegraphs.cc figures/figures.cc figures/sheets.cc figures/plumes.cc figures/wings.cc figures/solids.cc figures/contour.cc figures/skin.cc figures/skull.cc figures/shells.cc figures/hair.cc figures/head.cc figures/outfits.cc figures/cloaks.cc figures/corruption.cc render/spread.cc render/cells.cc render/triangles.cc render/live_mesh.cc scenery/ground.cc scenery/roots.cc scenery/trees.cc scenery/rocks.cc figures/swords.cc figures/crystals.cc figures/weapons.cc figures/slings.cc scenery/chunks.cc
   scenery/sea.cc scenery/wake.cc scenery/splashes.cc scenery/underwater.cc scenery/blaze.cc scenery/brooks.cc scenery/falls.cc scenery/fish.cc scenery/lilies.cc scenery/meadow.cc scenery/tread.cc scenery/blight.cc scenery/terminals.cc scenery/grass.cc scenery/roads.cc scenery/footbridge.cc scenery/survey.cc scenery/plants.cc scenery/undergrowth.cc scenery/ground_paint.cc scenery/flocks.cc scenery/landmarks.cc scenery/sky.cc scenery/sky_land.cc scenery/far_land.cc scenery/low_clouds.cc render/shared_mesh.cc render/shadows.cc render/depth_layer.cc render/reflections.cc render/plan.cc render/glow.cc scenery/ground_map.cc
   physics/physics.cc figures/limbs.cc
-  scenery/gate.cc scenery/standards.cc scenery/towers.cc scenery/tower_magic.cc figures/spiders.cc scenery/campfires.cc scenery/palisade.cc scenery/wall_line.cc scenery/bark.cc scenery/creepers.cc scenery/stone_wall.cc
+  scenery/gate.cc scenery/standards.cc scenery/towers.cc scenery/tower_magic.cc figures/spiders.cc scenery/campfires.cc scenery/fireworks.cc scenery/palisade.cc scenery/wall_line.cc scenery/bark.cc scenery/creepers.cc scenery/stone_wall.cc
   scenery/buildings.cc scenery/shapes.cc scenery/firs.cc
   scenery/castle/castle.cc scenery/castle/court_trees.cc scenery/castle/courts.cc scenery/castle/fittings.cc scenery/castle/gargoyle.cc scenery/castle/ivy.cc scenery/castle/masonry.cc scenery/castle/model.cc
   scenery/castle/openings.cc scenery/castle/rooms.cc scenery/castle/rotunda.cc scenery/castle/towers.cc scenery/castle/walls.cc
@@ -288,11 +288,11 @@ include(CPack)
 
 add_executable(nanommo_client_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
-  render/glsl_test.cc render/wires_test.cc render/standing_glass_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/splashes_test.cc scenery/underwater_test.cc scenery/blaze_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/strides_test.cc figures/drop_models_test.cc figures/lying_drops_test.cc ui/drop_names_test.cc figures/footing_test.cc figures/characters_test.cc
+  render/glsl_test.cc render/wires_test.cc render/standing_glass_test.cc ui/nerd_window_test.cc ui/announcements_test.cc render/renderer_test.cc scenery/sea_test.cc scenery/splashes_test.cc scenery/underwater_test.cc scenery/blaze_test.cc scenery/fireworks_test.cc scenery/lilies_test.cc figures/animator_test.cc figures/strides_test.cc figures/drop_models_test.cc figures/lying_drops_test.cc ui/drop_names_test.cc figures/footing_test.cc figures/characters_test.cc
   physics/physics_test.cc figures/limbs_test.cc figures/moves_test.cc figures/idles_test.cc figures/rigged_test.cc figures/rig_test.cc figures/wings_test.cc figures/plumes_test.cc figures/skull_test.cc figures/fx_test.cc figures/blows_test.cc figures/blasts_test.cc figures/telegraphs_test.cc figures/growth_test.cc
   render/triangles_test.cc render/style_test.cc
   figures/figures_test.cc figures/shells_test.cc figures/outfits_test.cc render/camera_test.cc render/parting_test.cc render/house_cut_test.cc render/rock_cut_test.cc render/picking_test.cc render/shadows_test.cc render/reflections_test.cc
-  sound/jukebox_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/takes_test.cc sound/mixer_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
+  sound/jukebox_test.cc sound/sound_test.cc sound/strikes_test.cc sound/impacts_test.cc sound/pyrotechnics_test.cc sound/takes_test.cc sound/mixer_test.cc sound/soundboard_test.cc ui/settings_test.cc ui/bag_window_test.cc
   scenery/castle/castle_test.cc scenery/castle/court_trees_test.cc scenery/castle/ivy_test.cc scenery/castle/rotunda_test.cc figures/emblems_test.cc
   ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc render/login_scene_test.cc

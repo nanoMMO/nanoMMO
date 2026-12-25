@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package nanommo.fireworks;
+
+// In a drawing's plane, where the drawing reaches from -1 to 1.
+message Point {
+  float x = 1;
+  float y = 2;
+}
+
+message Line {
+  repeated Point points = 1;
+  bool closed = 2;
+}
+
+// Stars that leave the burst at once.
+message Layer {
+  enum Shape {
+    // All ways, evenly spread.
+    BALL = 0;
+    // A tilted circle.
+    RING = 1;
+    // Few limbs that lean upward.
+    PALM = 2;
+    // Evenly along `lines`, upright, toward the yaw of the shell.
+    DRAWING = 3;
+  }
+  Shape shape = 1;
+  uint32 stars = 2;
+  // Share of the firework's radius.
+  float reach = 3;
+  // RGBA. `turns` is the color from the middle of a star's life on, or 0.
+  uint32 color = 4;
+  uint32 turns = 5;
+  // Seconds that a star burns.
+  float lasts = 6;
+  // Seconds of its path that a star's tail shows.
+  float tail = 7;
+  // Meters.
+  float wide = 8;
+  // Speed at which stars sink once they've lost their own, in m/s.
+  float sinks = 9;
+  // Sparkles per star, late in its life and shortly after.
+  uint32 glints = 10;
+  repeated Line lines = 11;
+}
+
+message Firework {
+  string name = 1;
+  // Meters.
+  float radius = 2;
+  // Seconds from the launch to the burst.
+  float climbs = 3;
+  repeated Layer layers = 4;
+}
+
+// data/fireworks.txtpb.
+message Fireworks {
+  repeated Firework fireworks = 1;
+}

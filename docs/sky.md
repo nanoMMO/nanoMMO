@@ -145,3 +145,45 @@ winter { snow: 0xEEF0F5FF crowns: 0.55 day_paper: [0.91, 0.95, 1] dusk_paper: [0
 ```
 
 ![The Meadows in winter, with snow on the ground and the trees, and falling on the square of Kindlewick](screens/winter.webp)
+
+## Fireworks
+
+`Fireworks` (`client/scenery/fireworks.h`) draws shells that climb, burst and burn out, from the kinds
+in `data/fireworks.txtpb`. `Renderer::fireworks().Launch` takes a `Rocket` with a kind, the place of the
+launch and of the burst, a size and a seed. The [cinema tool](cinema.md#shots) launches them so far.
+
+```text
+Launch --> shells --Update--> age --+--> Gather --> strokes --> reflections, frame
+           (game clock)             +--> Lights --> light map of the ground
+                                    +--> Shine ---> sky, clouds and ambient light
+                                    +--> reports -> liftoff, burst, sparkles
+```
+
+![Fireworks over the clock tower of Kindlewick at midnight, with a violet ring, a golden palm and a blue ball above the snowy roofs](screens/fireworks.webp)
+
+A kind has a radius, the seconds of its climb and one or more layers of stars.
+
+| Shape | Directions of the stars |
+|---|---|
+| `BALL` | all ways, on a spiral over a sphere with a turn by the golden angle between two stars |
+| `RING` | a tilted circle |
+| `PALM` | the upper part of the sphere, for a dozen thick limbs |
+| `DRAWING` | the points of `lines`, evenly spaced along them, which makes the heart, the star and the digits of a year |
+
+- A star is a function of its age, which lets a render start at a chosen moment. In air that slows it by
+  `k` = 2.6 per second, it has gone `1 - exp(-k t)` of its way after `t` seconds, and sinks by
+  `sinks * (t - (1 - exp(-k t)) / k)`, which tends to `sinks` meters a second.
+- Its picture is a stroke along the last `tail` seconds of the path, thin at the old end and round at the
+  head, in two flat tones with the lighter one inside. The stroke turns from white to `color` and halfway
+  through to `turns`, and shrinks as the star burns out. Far away it keeps a width of 0.0036 radians, about
+  four pixels at 1080p.
+- `glints` are sparkles with four points in two flat tones, late in the life of a star and up to 1.3 s
+  after. The crackle has four per star.
+- The burst starts with a spiked flash of 0.16 s in two tones.
+- The four brightest bursts cast a pool of light on the ground through the [light map](buildings.md#lamplight), 6 m
+  over the ground under them, with a reach of the height plus 1.4 times the radius. The sky, the
+  clouds and the ambient light brighten by the distance to the camera's look point, with half the
+  light at 90 m, and level off for many bursts at once.
+- The water shows them in its reflections. Fog starts three times as far from them as from the land.
+- A file is refused with more than 240 stars in a kind, which bounds a kind to about 9,000 triangles.
+- Their sounds are on the page about [sound](sound.md#fireworks).

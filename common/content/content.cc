@@ -672,6 +672,9 @@ absl::StatusOr<Content> ReadContent(const std::string& folder) {
     read = Read(folder, "figures.txtpb", ParseFigures, content.figures);
   }
   if (read.ok()) {
+    read = Read(folder, "fireworks.txtpb", ParseFireworks, content.fireworks);
+  }
+  if (read.ok()) {
     read = Read(folder, "items.txtpb", ParseItems, content.items);
   }
   if (read.ok()) {

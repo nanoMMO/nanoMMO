@@ -11,6 +11,8 @@ message Point {
   float z = 2;
   float up = 3;
   bool sea = 4;
+  // Above the top of a floating island, where there is one.
+  bool island = 5;
 }
 
 // Without `look`, keeps the previous key's.
@@ -222,6 +224,23 @@ message Touch {
   uint32 terminal = 2;
 }
 
+// A shell of data/fireworks.txtpb.
+message Firework {
+  string kind = 1;
+  // Game time of the burst. The climb comes before, even ahead of the shot.
+  float bursts = 2;
+  Point at = 3;
+  // The launch. Close to the ground under the burst if unset.
+  Point from = 4;
+  // 1 if unset.
+  float size = 5;
+  // Degrees from +z toward +x, for the side a drawing shows. Toward the camera
+  // if unset.
+  optional float yaw = 6;
+  // RGBA by layer, in place of the kind's.
+  repeated uint32 colors = 7;
+}
+
 message Shot {
   string id = 1;
   // Meadows, Ashlands or Crypt.
@@ -257,6 +276,7 @@ message Shot {
   // In place of the other cameras.
   Follow follow = 23;
   repeated Npc npcs = 24;
+  repeated Firework fireworks = 25;
 }
 
 message Film {

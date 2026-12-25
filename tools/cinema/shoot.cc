@@ -28,6 +28,7 @@
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/fireworks.h"
 #include "client/scenery/lobby.h"
 #include "common/terrain/blight.h"
 #include "common/terrain/house_rooms.h"
@@ -122,6 +123,50 @@ protocol::Sky SkyAt(const Shot& shot, protocol::Weather weather, float now) {
   return sky;
 }
 
+// Launches the shot's fireworks as their time comes.
+class Pyrotechnician {
+ public:
+  Pyrotechnician(const Shot& shot, const Terrain& terrain)
+      : shot_(shot), terrain_(terrain), lit_(shot.fireworks_size(), false) {}
+
+  void Update(float game, Vector3 eye, Fireworks& fireworks) {
+    for (int i = 0; i < shot_.fireworks_size(); ++i) {
+      const Firework& firework = shot_.fireworks(i);
+      const float since =
+          game - firework.bursts() + fireworks.Find(firework.kind())->climbs();
+      if (!lit_[i] && since >= 0.0f) {
+        lit_[i] = true;
+        fireworks.Launch(RocketOf(i, since, eye));
+      }
+    }
+  }
+
+ private:
+  Rocket RocketOf(int i, float age, Vector3 eye) const {
+    const Firework& firework = shot_.fireworks(i);
+    Rocket rocket{.kind = firework.kind(),
+                  .burst = Place(firework.at(), terrain_),
+                  .size = firework.size() > 0.0f ? firework.size() : 1.0f,
+                  .seed = static_cast<uint32_t>(i) + 1,
+                  .age = age};
+    Point below = firework.at();
+    below.set_up(0.0f);
+    rocket.from =
+        Place(firework.has_from() ? firework.from() : below, terrain_);
+    rocket.yaw = firework.has_yaw() ? firework.yaw() * DEG2RAD
+                                    : std::atan2(eye.x - rocket.burst.x,
+                                                 eye.z - rocket.burst.z);
+    for (const uint32_t color : firework.colors()) {
+      rocket.colors.push_back(GetColor(color));
+    }
+    return rocket;
+  }
+
+  const Shot& shot_;
+  const Terrain& terrain_;
+  std::vector<bool> lit_;
+};
+
 // Encodes frames with ffmpeg, which reads them from a pipe.
 class Encoder {
  public:
@@ -194,7 +239,8 @@ class Scene {
         animator_(content),
         picture_(LoadRenderTexture(options.width, options.height)),
         clock_(shot),
-        stage_(shot, content) {
+        stage_(shot, content),
+        pyrotechnician_(shot, terrain_) {
     renderer_.set_terrain(terrain_, land_);
     renderer_.set_gates();
     renderer_.set_adjust([&shot](Atmosphere& sky) { Adjust(shot.sky(), sky); });
@@ -254,6 +300,7 @@ class Scene {
   RenderTexture2D picture_;
   Clock clock_;
   Stage stage_;
+  Pyrotechnician pyrotechnician_;
   StandingGlass glass_;
   // Of a shot with `follow`.
   FollowCamera follows_;
@@ -273,6 +320,12 @@ absl::Status Scene::Prepare() {
       !protocol::Weather_Parse("WEATHER_" + shot_.sky().weather(), &weather_)) {
     return absl::InvalidArgumentError(
         absl::StrCat("no weather called ", shot_.sky().weather()));
+  }
+  for (const Firework& firework : shot_.fireworks()) {
+    if (renderer_.fireworks().Find(firework.kind()) == nullptr) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("no firework called ", firework.kind()));
+    }
   }
   if (!shot_.lobby()) {
     return absl::OkStatus();
@@ -348,6 +401,8 @@ void Scene::Update() {
                       {.day_night = shot_.sky().has_day(), .weather = true});
   }
   renderer_.Animate(moved_);
+  pyrotechnician_.Update(clock_.game(), renderer_.camera().position,
+                         renderer_.fireworks());
   TouchTerminal();
 }
 

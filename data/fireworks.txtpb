@@ -1,0 +1,217 @@
+# proto-file: common/content/fireworks.proto
+# proto-message: nanommo.fireworks.Fireworks
+
+fireworks {
+  name: "peony"
+  radius: 22
+  climbs: 1.5
+  layers {
+    stars: 110
+    reach: 1
+    color: 0xFF4A36FF
+    turns: 0xFFC94FFF
+    lasts: 2.7
+    tail: 0.5
+    wide: 0.93
+    sinks: 2.2
+  }
+  layers {
+    stars: 40
+    reach: 0.52
+    color: 0x46B4FFFF
+    turns: 0xC9F0FFFF
+    lasts: 2.1
+    tail: 0.35
+    wide: 0.75
+    sinks: 1.8
+  }
+}
+
+fireworks {
+  name: "willow"
+  radius: 24
+  climbs: 1.7
+  layers {
+    stars: 72
+    reach: 0.92
+    color: 0xFFC24AFF
+    turns: 0xFF8432FF
+    lasts: 5.4
+    tail: 1.7
+    wide: 0.6
+    sinks: 4.6
+    glints: 2
+  }
+}
+
+fireworks {
+  name: "ring"
+  radius: 20
+  climbs: 1.4
+  layers {
+    shape: RING
+    stars: 44
+    reach: 1
+    color: 0xB06CFFFF
+    turns: 0xFF6FC8FF
+    lasts: 2.8
+    tail: 0.4
+    wide: 0.99
+    sinks: 1.6
+  }
+  layers {
+    stars: 34
+    reach: 0.46
+    color: 0xFFE27AFF
+    turns: 0xFFFFFFFF
+    lasts: 2.2
+    tail: 0.35
+    wide: 0.75
+    sinks: 1.8
+  }
+}
+
+fireworks {
+  name: "palm"
+  radius: 24
+  climbs: 1.6
+  layers {
+    shape: PALM
+    stars: 13
+    reach: 1.08
+    color: 0xFFB23EFF
+    turns: 0x6BE37FFF
+    lasts: 3.4
+    tail: 1.25
+    wide: 1.88
+    sinks: 5
+  }
+  layers {
+    stars: 16
+    reach: 0.3
+    color: 0xFFF0B8FF
+    lasts: 1.2
+    tail: 0.25
+    wide: 0.68
+    sinks: 2
+  }
+}
+
+fireworks {
+  name: "crackle"
+  radius: 20
+  climbs: 1.3
+  layers {
+    stars: 64
+    reach: 0.9
+    color: 0xFFE3A0FF
+    lasts: 1.5
+    tail: 0.45
+    wide: 0.54
+    sinks: 2.4
+    glints: 4
+  }
+}
+
+fireworks {
+  name: "heart"
+  radius: 17
+  climbs: 1.5
+  layers {
+    shape: DRAWING
+    stars: 46
+    reach: 1
+    color: 0xFF4577FF
+    turns: 0xFF9DB8FF
+    lasts: 3.4
+    tail: 0.22
+    wide: 1.2
+    sinks: 0.9
+    lines {
+      points { x: 0 y: 0.39 } points { x: 0.02 y: 0.47 }
+      points { x: 0.12 y: 0.64 } points { x: 0.33 y: 0.78 }
+      points { x: 0.61 y: 0.78 } points { x: 0.85 y: 0.61 }
+      points { x: 0.94 y: 0.34 } points { x: 0.85 y: 0.04 }
+      points { x: 0.61 y: -0.22 } points { x: 0.33 y: -0.47 }
+      points { x: 0.12 y: -0.68 } points { x: 0.02 y: -0.84 }
+      points { x: 0 y: -0.9 } points { x: -0.02 y: -0.84 }
+      points { x: -0.12 y: -0.68 } points { x: -0.33 y: -0.47 }
+      points { x: -0.61 y: -0.22 } points { x: -0.85 y: 0.04 }
+      points { x: -0.94 y: 0.34 } points { x: -0.85 y: 0.61 }
+      points { x: -0.61 y: 0.78 } points { x: -0.33 y: 0.78 }
+      points { x: -0.12 y: 0.64 } points { x: -0.02 y: 0.47 }
+      closed: true
+    }
+  }
+}
+
+fireworks {
+  name: "star"
+  radius: 17
+  climbs: 1.5
+  layers {
+    shape: DRAWING
+    stars: 50
+    reach: 1
+    color: 0xFFD23CFF
+    turns: 0xFFF3BEFF
+    lasts: 3.4
+    tail: 0.22
+    wide: 1.2
+    sinks: 0.9
+    lines {
+      points { x: 0 y: 1 } points { x: 0.25 y: 0.34 }
+      points { x: 0.95 y: 0.31 } points { x: 0.4 y: -0.13 }
+      points { x: 0.59 y: -0.81 } points { x: 0 y: -0.42 }
+      points { x: -0.59 y: -0.81 } points { x: -0.4 y: -0.13 }
+      points { x: -0.95 y: 0.31 } points { x: -0.25 y: 0.34 }
+      closed: true
+    }
+  }
+}
+
+# The digits of 2027.
+fireworks {
+  name: "year"
+  radius: 30
+  climbs: 1.8
+  layers {
+    shape: DRAWING
+    stars: 160
+    reach: 1
+    color: 0xFFD45AFF
+    turns: 0xFF9A38FF
+    lasts: 7
+    tail: 0.16
+    wide: 1.7
+    sinks: 0.5
+    glints: 1
+    lines {
+      points { x: -0.99 y: 0.16 } points { x: -0.95 y: 0.27 }
+      points { x: -0.83 y: 0.33 } points { x: -0.69 y: 0.29 }
+      points { x: -0.62 y: 0.16 } points { x: -0.67 y: 0.02 }
+      points { x: -0.84 y: -0.15 } points { x: -1 y: -0.32 }
+      points { x: -0.6 y: -0.32 }
+    }
+    lines {
+      points { x: -0.27 y: 0.33 } points { x: -0.17 y: 0.28 }
+      points { x: -0.09 y: 0.16 } points { x: -0.07 y: 0 }
+      points { x: -0.09 y: -0.16 } points { x: -0.17 y: -0.28 }
+      points { x: -0.27 y: -0.33 } points { x: -0.37 y: -0.28 }
+      points { x: -0.44 y: -0.16 } points { x: -0.47 y: -0 }
+      points { x: -0.44 y: 0.16 } points { x: -0.37 y: 0.28 }
+      closed: true
+    }
+    lines {
+      points { x: 0.07 y: 0.16 } points { x: 0.11 y: 0.27 }
+      points { x: 0.23 y: 0.33 } points { x: 0.38 y: 0.29 }
+      points { x: 0.45 y: 0.16 } points { x: 0.39 y: 0.02 }
+      points { x: 0.23 y: -0.15 } points { x: 0.07 y: -0.32 }
+      points { x: 0.47 y: -0.32 }
+    }
+    lines {
+      points { x: 0.6 y: 0.32 } points { x: 1 y: 0.32 }
+      points { x: 0.85 y: 0.02 } points { x: 0.74 y: -0.32 }
+    }
+  }
+}

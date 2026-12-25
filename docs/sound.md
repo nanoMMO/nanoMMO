@@ -211,6 +211,13 @@ toward its last blow.
   a crowd of fighters about as loud as one of them.
 - A skeleton's swing starts late enough for its rush of air to end as its blow lands.
 
+### Fireworks
+
+`Soundboard::Firework` plays the liftoff, the burst and the sparkles of a firework
+(`client/sound/pyrotechnics.h`), late by the distance at 343 m/s. The burst has a crack, seven bands of
+noise from 45 Hz to 3.2 kHz, a thump that falls to about 58 Hz, four echoes that are duller each time and
+a roll of 3.8 s. A bigger shell plays lower.
+
 ### The mix
 
 `Role` is the priority of a sound. A sound that finds no free voice takes over the faintest voice of the

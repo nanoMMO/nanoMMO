@@ -29,15 +29,15 @@ using nanommo::cinema::Shot;
 
 // Prints up to 12 of the highest places, or places at the shore, for a camera.
 int Heights(const std::string& name, bool shore) {
-  if (!nanommo::IsLand(name)) {
-    std::cerr << "nanommo_cinema: no land called " << name << '\n';
-    return 2;
-  }
   const absl::StatusOr<nanommo::world::World> world =
       nanommo::ReadWorld(nanommo::ContentFolder());
   if (!world.ok()) {
     std::cerr << "nanommo_cinema: " << world.status().message() << '\n';
     return 1;
+  }
+  if (!nanommo::IsLand(name)) {
+    std::cerr << "nanommo_cinema: no land called " << name << '\n';
+    return 2;
   }
   const int land = nanommo::LandNamed(name);
   const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(*world, land);
@@ -89,15 +89,15 @@ int Heights(const std::string& name, bool shore) {
 
 // Prints the flattest open places for a fight, best first.
 int Scout(const std::string& name, float radius) {
-  if (!nanommo::IsLand(name)) {
-    std::cerr << "nanommo_cinema: no land called " << name << '\n';
-    return 2;
-  }
   const absl::StatusOr<nanommo::world::World> world =
       nanommo::ReadWorld(nanommo::ContentFolder());
   if (!world.ok()) {
     std::cerr << "nanommo_cinema: " << world.status().message() << '\n';
     return 1;
+  }
+  if (!nanommo::IsLand(name)) {
+    std::cerr << "nanommo_cinema: no land called " << name << '\n';
+    return 2;
   }
   const int land = nanommo::LandNamed(name);
   const nanommo::Terrain terrain = nanommo::cinema::TerrainOf(*world, land);
