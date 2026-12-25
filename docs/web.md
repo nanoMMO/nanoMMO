@@ -108,7 +108,8 @@ the release stack gateway (`deploy/compose.yaml`), the folder plays at `http://<
 That page uses `ws://`, which sends the login and password in plain text, and the login screen
 warns of it while the gateway is on another machine. For players across the Internet, an HTTPS
 reverse proxy serves the folder and forwards WebSockets at `/login` and under `/world/` to the
-gateway, as the README's Caddyfile shows.
+gateway, as the README's Caddyfile shows. `NANOMMO_GATEWAY_BIND=127.0.0.1` in the `.env` beside
+`compose.yaml` then keeps port 8090, which is without TLS, to that machine.
 
 ```bash
 unzip nanommo-0.116.0-web.zip && cd nanommo-0.116.0-web

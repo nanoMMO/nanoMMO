@@ -181,7 +181,8 @@ absl::StatusOr<std::string> LogIn(const std::string& host,
                                   asio::ssl::context& tls, const Who& who) {
   nanommo::protocol::LoginRequest request;
   request.set_username(who.account);
-  request.set_password("bot-password");
+  request.set_password(
+      nanommo::Setting("NANOMMO_BOT_PASSWORD", "bot-password"));
   request.set_version(nanommo::kVersion);
   absl::StatusOr<nanommo::protocol::LoginReply> reply = Ask(host, tls, request);
   if (absl::IsPermissionDenied(reply.status())) {

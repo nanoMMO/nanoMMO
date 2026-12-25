@@ -98,7 +98,7 @@ services:
     volumes:
       - tls:/tls:ro
     ports:
-      - "8090:8090"
+      - "${NANOMMO_GATEWAY_BIND:-0.0.0.0}:8090:8090"
     depends_on:
       consul:
         condition: service_healthy
@@ -119,6 +119,7 @@ services:
       NANOMMO_TLS_CERTIFICATE: /tls/server.crt
       NANOMMO_TLS_KEY: /tls/server.key
       NANOMMO_WORLD: Ember
+      NANOMMO_GAME_MASTERS: ${NANOMMO_GAME_MASTERS:-}
       NANOMMO_WORLD_SEED: 1
     volumes:
       - tls:/tls:ro

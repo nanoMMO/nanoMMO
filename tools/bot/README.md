@@ -9,7 +9,9 @@ BOTS=300 RAMP=120 docker compose up -d bots
 ```
 
 Outside Docker, it reads the certificate authority from `tls/ca.crt` (`NANOMMO_TLS_CA`) and the content
-from `data` (`NANOMMO_CONTENT`).
+from `data` (`NANOMMO_CONTENT`). `NANOMMO_BOT_PASSWORD` is the password of the bots' accounts. The one
+in the code is public, and a server on the internet needs another, above all when the keeper of a town is
+a game master.
 
 ```bash
 cmake --preset release && cmake --build --preset release --target nanommo_bot

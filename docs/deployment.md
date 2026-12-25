@@ -249,6 +249,13 @@ cp env.example .env
 | `NANOMMO_PUBLIC_HOST` | The address players reach the machine at, such as `203.0.113.7`, which goes on the servers' certificate, and which the worlds hand to players |
 | `NANOMMO_MYSQL_PASSWORD` | The game's password for MySQL, such as one from `openssl rand -hex 16` |
 
+Two more settings are optional.
+
+| Setting | What it is |
+|---|---|
+| `NANOMMO_GATEWAY_BIND` | The address the gateway listens on, all of them by default. Its port has no TLS, and `127.0.0.1` keeps it to the machine when a reverse proxy with HTTPS stands in front of it ([The release zip](web.md#the-release-zip)) |
+| `NANOMMO_GAME_MASTERS` | The characters with the commands of a [game master](gameplay.md#game-masters), by name, with commas between them |
+
 ```bash
 docker compose up -d --wait
 ```
