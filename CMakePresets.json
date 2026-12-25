@@ -53,7 +53,11 @@
       "name": "coverage",
       "inherits": "clang",
       "displayName": "The lines the tests run",
-      "cacheVariables": { "NANOMMO_COVERAGE": "ON" }
+      "cacheVariables": {
+        "NANOMMO_COVERAGE": "ON",
+        "CMAKE_JOB_POOLS": "link=1",
+        "CMAKE_JOB_POOL_LINK": "link"
+      }
     },
     {
       "name": "profile",
