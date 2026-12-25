@@ -164,7 +164,7 @@ FROM scratch AS client-package
 COPY --from=client-package-build /packages/*.tar.gz /
 
 # For docker build --target web-package --output <folder> .
-FROM emscripten/emsdk:7.0.0 AS web-package-build
+FROM emscripten/emsdk:7.0.5 AS web-package-build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ninja-build \
  && rm -rf /var/lib/apt/lists/*

@@ -1,5 +1,5 @@
 # GitHub's runner plus Docker Compose, for deploys.
-FROM ghcr.io/actions/actions-runner:2.338.2
+FROM ghcr.io/actions/actions-runner:2.339.1
 COPY --from=docker/compose-bin:v5.6.0 /docker-compose \
   /usr/local/lib/docker/cli-plugins/docker-compose
 # Empty, to keep the diagnostic log out of the output.
