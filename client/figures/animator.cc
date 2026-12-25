@@ -11,6 +11,7 @@
 
 #include <raymath.h>
 
+#include "client/figures/strides.h"
 #include "client/i18n/names.h"
 #include "common/content/quests.h"
 #include "common/protocol/positions.h"
@@ -21,12 +22,20 @@ namespace nanommo {
 
 namespace {
 
-// In meters, how near a pet comes, sets off, runs and is put back.
-constexpr float kPetNear = 1.0f;
-constexpr float kPetStand = 1.1f;
-constexpr float kPetSetOff = 2.0f;
-constexpr float kPetRun = 5.0f;
+// In meters, how near a pet comes, sets off and is put back.
+constexpr float kPetNear = 1.1f;
+constexpr float kPetSetOff = 2.1f;
 constexpr float kPetReach = 15.0f;
+// m/s, and m/s more per meter that it is behind.
+constexpr float kPetSlowest = 0.6f;
+constexpr float kPetFastest = 8.0f;
+constexpr float kPetCatchesUp = 1.5f;
+// m/s over which it gallops, and under which it trots again.
+constexpr float kPetGallops = 2.7f;
+constexpr float kPetTrots = 2.2f;
+// m/s^2.
+constexpr float kPetSpeedsUp = 9.0f;
+constexpr float kPetBrakes = 20.0f;
 // More of them behind a mount, clear of its hind legs.
 constexpr float kPetBehindMount = 0.9f;
 
@@ -403,34 +412,47 @@ Vector3 HeelOf(const Figure& owner) {
 }
 
 void Heel(Figure& pet, const Figure& owner, float seconds) {
-  const float more = owner.riding ? kPetBehindMount : 0.0f;
-  const float near = kPetNear + more;
+  const float near = kPetNear + (owner.riding ? kPetBehindMount : 0.0f);
   if (pet.id != owner.id ||
       std::hypot(owner.position.x - pet.position.x,
                  owner.position.z - pet.position.z) > kPetReach) {
     pet.id = owner.id;
     pet.position = HeelOf(owner);
     pet.yaw = owner.yaw;
+    pet.speed = 0.0f;
   }
   const float dx = owner.position.x - pet.position.x;
   const float dz = owner.position.z - pet.position.z;
-  const float distance = std::hypot(dx, dz);
-  const auto going = [](const Figure& figure) {
-    return figure.to == protocol::MOTION_WALK ||
-           figure.to == protocol::MOTION_RUN;
-  };
-  const float away =
-      more + (going(pet) ? (going(owner) ? kPetNear : kPetStand)
-                         : (going(owner) ? kPetStand : kPetSetOff));
-  const bool waits = distance <= away;
-  protocol::Motion motion = protocol::MOTION_IDLE;
+  const float behind = std::hypot(dx, dz) - near;
+  const float leads = owner.to == protocol::MOTION_RUN    ? kRunSpeed
+                      : owner.to == protocol::MOTION_WALK ? kWalkSpeed
+                                                          : 0.0f;
+  const bool waits =
+      leads == 0.0f &&
+      behind <= (pet.speed > 0.0f ? 0.05f : kPetSetOff - kPetNear);
+  float speed = 0.0f;
   if (!waits) {
-    motion = going(owner)         ? owner.to
-             : distance > kPetRun ? protocol::MOTION_RUN
-                                  : protocol::MOTION_WALK;
+    speed = std::clamp(leads + kPetCatchesUp * behind,
+                       leads > 0.0f ? 0.0f : kPetSlowest, kPetFastest);
   }
-  pet.from_time += seconds;
-  pet.to_time += seconds;
+  pet.speed += std::clamp(speed - pet.speed, -kPetBrakes * seconds,
+                          kPetSpeedsUp * seconds);
+  protocol::Motion motion = protocol::MOTION_IDLE;
+  if (pet.speed > 0.1f) {
+    motion =
+        pet.speed > (pet.to == protocol::MOTION_RUN ? kPetTrots : kPetGallops)
+            ? protocol::MOTION_RUN
+            : protocol::MOTION_WALK;
+  }
+  const auto clock = [&](protocol::Motion of) {
+    return of == protocol::MOTION_RUN
+               ? seconds * StrideRate(pet.speed, kRunSpeed)
+           : of == protocol::MOTION_WALK
+               ? seconds * StrideRate(pet.speed, kWalkSpeed)
+               : seconds;
+  };
+  pet.from_time += clock(pet.from);
+  pet.to_time += clock(pet.to);
   if (motion != pet.to) {
     pet.from = pet.to;
     pet.from_time = pet.to_time;
@@ -439,16 +461,19 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
     pet.blend = 0.0f;
   }
   pet.blend = std::min(pet.blend + seconds / Animator::kBlendTime, 1.0f);
-  if (waits) {
+  if (motion == protocol::MOTION_IDLE) {
     return;
   }
-  const float speed =
-      (motion == protocol::MOTION_RUN ? kRunSpeed : kWalkSpeed) *
-      std::clamp(distance / kPetSetOff, 0.5f, 1.5f);
-  const float step = std::min(speed * seconds, distance - near);
-  pet.position.x += dx / distance * step;
-  pet.position.z += dz / distance * step;
-  pet.yaw = Turn(pet.yaw, std::atan2(dx, dz), Animator::kTurnRate * seconds);
+  const float to_owner = std::atan2(dx, dz);
+  if (behind > 0.0f) {
+    pet.yaw = Turn(pet.yaw, to_owner, Animator::kTurnRate * seconds);
+  }
+  // Along its body, and no closer than half the distance that it keeps.
+  const float step = std::min(
+      pet.speed * seconds * std::max(0.0f, std::cos(to_owner - pet.yaw)),
+      std::max(0.0f, behind + 0.5f * near));
+  pet.position.x += step * std::sin(pet.yaw);
+  pet.position.z += step * std::cos(pet.yaw);
 }
 
 namespace {

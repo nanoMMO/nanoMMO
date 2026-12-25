@@ -429,8 +429,8 @@ class Renderer {
   /// Starts the arrival effect for new figures.
   void Arrive(std::vector<Figure>& figures);
   std::unique_ptr<Characters> LooksOf(const Content& content,
-                                      const std::string& body,
-                                      float height) const;
+                                      const std::string& body, float height,
+                                      bool heels = false) const;
   /// [0, 1]. 0 at night or with shadows off.
   float ShadowStrength(const Atmosphere& atmosphere) const;
   void DrawShadowMap(const Atmosphere& atmosphere) const;

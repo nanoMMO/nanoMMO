@@ -183,6 +183,8 @@ struct Figure {
   Rush rush;
   /// Meters per second, vertical and smoothed.
   float climb = 0.0f;
+  /// Meters per second, of a pet.
+  float speed = 0.0f;
   Swim swim = Swim::kNone;
   /// The liquid that `depth` is in is lava.
   bool lava = false;
@@ -247,6 +249,8 @@ uint64_t Who(const Figure& figure);
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
 
+/// Moves a pet after its owner. Its strides run on the clock of the distance
+/// that it covers.
 void Heel(Figure& pet, const Figure& owner, float seconds);
 
 /// Where a pet takes its place, behind its owner.
