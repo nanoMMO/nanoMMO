@@ -82,6 +82,8 @@ constexpr auto kChallengeFor = std::chrono::seconds(60);
 
 constexpr auto kLostFor = std::chrono::seconds(5);
 constexpr auto kSummonEvery = std::chrono::seconds(20);
+// Without a bot that sees the followed player, as after a logout.
+constexpr auto kAwayAfter = std::chrono::minutes(1);
 // Bots brought to the heralds per second.
 constexpr int kMusters = 3;
 // In meters.
@@ -607,13 +609,29 @@ class Swarm {
       return;
     }
     const auto now = std::chrono::steady_clock::now();
+    if (std::ranges::any_of(bots_, [this](const auto& bot) {
+          return bot->connected() && bot->Sees(streamer_);
+        })) {
+      seen_ = now;
+    }
+    const bool away = now - seen_ >= kAwayAfter;
     for (std::size_t i = 1; i < bots_.size(); ++i) {
       nanommo::Bot& bot = *bots_[i];
       if (!bot.connected() || bot.name().empty()) {
         continue;
       }
-      const bool summon = !bot.marches() && bot.lost() >= kLostFor &&
-                          now - summoned_[bot.name()] >= kSummonEvery;
+      bool summon = !bot.marches() && bot.lost() >= kLostFor &&
+                    now - summoned_[bot.name()] >= kSummonEvery;
+      std::string to = streamer_;
+      // One at a time looks for the player, and the rest go home.
+      if (summon && away) {
+        if (now - looked_ >= kSummonEvery) {
+          looked_ = now;
+        } else {
+          to = bot.land() != 0 ? InTown() : "";
+          summon = !to.empty();
+        }
+      }
       const std::size_t guild = guilds_.empty() ? 0 : GuildOf(i);
       const uint32_t rival =
           guild == 0 ? 0
@@ -639,15 +657,26 @@ class Swarm {
       if (summon) {
         summoned_[bot.name()] = now;
         input.mutable_summon()->set_name(bot.name());
-        input.mutable_summon()->set_to(streamer_);
+        input.mutable_summon()->set_to(to);
       }
       bots_[0]->Act(input);
       std::cout << "nanommo bot: " << bot.name()
                 << (summon       ? " summoned to "
                     : guild == 0 ? " sides with "
                                  : " sides against ")
-                << streamer_ << std::endl;
+                << to << std::endl;
     }
+  }
+
+  // A character in the first land, or an empty name.
+  std::string InTown() const {
+    for (std::size_t i = 1; i < bots_.size(); ++i) {
+      if (bots_[i]->connected() && bots_[i]->land() == 0 &&
+          !bots_[i]->name().empty()) {
+        return bots_[i]->name();
+      }
+    }
+    return "";
   }
 
   // Places in the wing of the followed player.
@@ -1076,6 +1105,9 @@ class Swarm {
   std::map<std::string, std::chrono::steady_clock::time_point> asked_in_;
   std::set<const nanommo::Bot*> sided_;
   std::map<std::string, std::chrono::steady_clock::time_point> summoned_;
+  std::chrono::steady_clock::time_point seen_ =
+      std::chrono::steady_clock::now();
+  std::chrono::steady_clock::time_point looked_;
   std::map<std::string, std::chrono::steady_clock::time_point> called_;
   int reports_ = 0;
   std::chrono::milliseconds gap_;
