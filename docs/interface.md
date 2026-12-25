@@ -132,7 +132,7 @@ their licenses, and the build copies them next to the client.
 
 `GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with seven tabs.
 
-![The skills that Adrian knows, over the hotbar](screens/skills.webp)
+![The skills of a player, over the hotbar](screens/skills.webp)
 
 | Tab | Key | What it shows |
 |---|---|---|

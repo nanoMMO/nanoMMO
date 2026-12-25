@@ -7,6 +7,69 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.64 (2026-12-25)
+
+Campus Martius has a larger field with a base per faction and canyons of obsidian between them. The houses
+of Kindlewick have rooms with lamps behind their windows and doors that open, waterfalls have a body and
+feed a brook, and the flying mount is a griffin. The clients and the servers have to be updated together,
+since the content of the two has changed.
+
+Campus Martius and dungeons
+
+- Each faction has a walled base with towers, and canyons lead from one base to the next past the bosses
+  that a faction can take for its side ([The field](docs/worlds.md#the-field)). The bosses are spiders of bones.
+- The towers gather magic over their caps and throw it at players who attack them
+  ([Towers of Campus Martius](docs/buildings.md#towers-of-campus-martius)).
+- The lobbies are taller rooms under a dome, with the flags of the faction between the pillars. Players
+  show the emblem of their faction over their heads in place of a name.
+- The board of a battle has its title and time in the middle with the emblems, kills and towers below.
+- A party shares one copy of a dungeon.
+
+World
+
+- Windows of the town look into rooms with lamps, and doors open for whoever stands at them
+  ([Rooms behind the windows](docs/buildings.md#rooms-behind-the-windows)).
+- Waterfalls have a round lip, depth and foam. Those of the islands turn to mist on the way down, and a
+  brook runs from where they land to the river ([Brooks](docs/scenery.md#brooks)).
+- Lamps and shop signs swing in the wind, a cat walks round the town, and a skeleton plays the lute in the
+  court of the castle.
+- A biome can have a winter, in which rain falls as snow and lies on the trees
+  ([The weather](docs/sky.md#the-weather)). The lands come without one.
+- The gates to other lands stand free on their paving, without steps or pillars.
+- Grass and plants keep their places round the player, and fallen trunks stay round from afar.
+
+Characters and monsters
+
+- Mounts form from petals and leave in petals ([Mounts](docs/gameplay.md#mounts)). The griffin replaces the
+  White Crane and doesn't take off from water.
+- Pets walk with steps that fit their size and wait in petals while their owner flies or swims. A
+  skill has the player pet theirs ([Pets](docs/gameplay.md#pets)).
+- Skeletons have a skull with a jaw and teeth, and walk with a bent back.
+- The target has one mark, a crystal that turns over it and breaks when it dies.
+
+Client
+
+- The browser client opens on the login screen with our server filled in, and plays the songs, which it
+  downloads one at a time ([Online, through the gateway](docs/web.md#online-through-the-gateway)).
+- After a restart of the servers the client says what happened and goes back in with the same character, and
+  a client that needs the new version says where to get it ([Logging in from the
+  client](docs/accounts.md#logging-in-from-the-client)).
+- The settings have one choice for the quality of the picture, and the other art styles are gone.
+- Frames show at even times, the camera shakes less, and shadows keep the hue of what they fall on.
+
+Servers
+
+- MySQL and the logins run on a separate thread beside the tick
+  ([The threads of a world server](docs/servers.md)).
+- Players in a browser count under their own address towards the limits on logins and new accounts, where
+  before the gateway hid it ([Accounts](docs/accounts.md)).
+- `NANOMMO_GATEWAY_BIND` keeps the port of the gateway to its machine, for one behind a proxy with HTTPS,
+  and `NANOMMO_GAME_MASTERS` names the game masters of a release
+  ([From a release](docs/deployment.md#from-a-release)).
+- The servers log a level, a time and the place in the code with each line, and Docker keeps 30 MB of
+  the lines per container.
+- Redis is at 8.12.1 and Consul at 2.1.1.
+
 ## 0.118.63 (2026-12-23)
 
 The game looks like a woodblock print, and its players jump, dash, swim and fly. Kindlewick is a larger

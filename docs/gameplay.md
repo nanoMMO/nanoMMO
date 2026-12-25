@@ -438,7 +438,7 @@ to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tal
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
-![The Bone Colossus draws its sword back for a sweeping attack on Adrian](screens/world-boss.webp)
+![The Bone Colossus draws its sword back for a sweeping attack on a player](screens/world-boss.webp)
 
 It fights in three phases by health, each with a list of skills, which it tries in file order,
 Bone Storm first.
@@ -784,7 +784,7 @@ Meadows and the Ashlands. The Griffin has them, for 2400 gold at the Merchant an
 at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 5.4 m/s, slower than the horse. Space held through the top of a jump opens the wings, and from there Space climbs,
 V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and beats its wings slowly to keep its height.
 
-![Adrian rides the Griffin over the meadows, below the floating islands](screens/griffin.webp)
+![A player rides the Griffin over the meadows, below the floating islands](screens/griffin.webp)
 
 ```
   height   jump      wings
