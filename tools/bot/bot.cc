@@ -781,8 +781,8 @@ uint32_t Bot::SeenFaction(std::string_view name) const {
 }
 
 bool Bot::Sees(std::string_view name) const {
-  return std::ranges::any_of(parts_.players(), [name](const auto& near) {
-    return near.second.name() == name;
+  return std::ranges::any_of(parts_.players(), [name](const auto& other) {
+    return other.second.name() == name;
   });
 }
 
