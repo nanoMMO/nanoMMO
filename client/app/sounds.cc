@@ -175,16 +175,16 @@ void Sounds::PlaySong(size_t index) {
 void Sounds::Play(float seconds, bool in_world, bool covering, int land,
                   const SoundSettings& sound) {
   if (playlist_) {
-    if (coming_) {
-      const SongFile file = Fetch(songs_[*coming_]);
-      if (file != SongFile::kComing) {
-        PlaySong(*std::exchange(coming_, std::nullopt));
-      }
+    Playlist& playlist = *playlist_;
+    if (const std::optional<size_t> song = coming_;
+        song && Fetch(songs_[*song]) != SongFile::kComing) {
+      coming_.reset();
+      PlaySong(*song);
     }
     if (!coming_) {
       switch (jukebox_.Update(seconds, in_world, music_ && music_->playing())) {
         case Jukebox::Cue::kStart:
-          coming_ = playlist_->Next();
+          coming_ = playlist.Next();
           break;
         case Jukebox::Cue::kStop:
           music_.reset();

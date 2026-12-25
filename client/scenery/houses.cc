@@ -1063,6 +1063,7 @@ class HouseBuilder {
     const float apothem = kRadius * std::cos(kPi / kSides);
     const float half = kRadius * std::sin(kPi / kSides);
     std::vector<RoomWall> walls;
+    walls.reserve(kSides);
     const auto end = [x, z](int k, float scale) {
       const float turn =
           2.0f * kPi * (static_cast<float>(k % kSides) + 0.5f) / kSides;
