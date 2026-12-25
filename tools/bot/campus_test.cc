@@ -194,8 +194,11 @@ TEST(Campus, StormsTheTowersOnceItsFactionHoldsTwoStandards) {
   holders[3] = kConcordia;
   EXPECT_EQ(nanommo::Held(kConcordia, seen), 2u);
   EXPECT_TRUE(next(0).storm);
+  for (const uint32_t number : {0, 3, 6, 9}) {
+    EXPECT_FLOAT_EQ(next(number).at.x, -95.3f);
+  }
+  towers[2] = 1;
   EXPECT_FLOAT_EQ(next(0).at.x, 95.3f);
-  EXPECT_FLOAT_EQ(next(6).at.x, -95.3f);
   towers[2] = 0;
   EXPECT_FLOAT_EQ(next(0).at.x, -95.3f);
   towers[kVictoria] = 0;

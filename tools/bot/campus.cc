@@ -112,6 +112,32 @@ uint32_t NearestTower(const Content& content, uint32_t faction,
   return nearest;
 }
 
+namespace {
+
+// The base with the fewest towers left, or the next one after the faction's of
+// those with as few. The whole faction comes to the same one, since a tower
+// outlasts the few bots that come alone.
+std::optional<Place> BaseToStorm(const Content& content, uint32_t faction,
+                                 const protocol::World& seen) {
+  const auto& bases = content.campus.bases();
+  const auto own = std::ranges::find(bases, faction, &campus::Base::faction);
+  const auto start = own - bases.begin();
+  std::optional<Place> weakest;
+  uint32_t fewest = 0;
+  for (int k = 1; k < bases.size(); ++k) {
+    const campus::Base& base = bases[(start + k) % bases.size()];
+    const auto standing = seen.battle().towers().find(base.faction());
+    if (standing != seen.battle().towers().end() && standing->second > 0 &&
+        (!weakest || standing->second < fewest)) {
+      weakest = Place{.x = base.x(), .z = base.z()};
+      fewest = standing->second;
+    }
+  }
+  return weakest;
+}
+
+}  // namespace
+
 std::optional<Ground> NextGround(const Content& content, uint32_t faction,
                                  const protocol::World& seen, uint32_t number) {
   const std::optional<Place> home = BaseOf(content.campus, faction);
@@ -122,16 +148,8 @@ std::optional<Ground> NextGround(const Content& content, uint32_t faction,
   const std::size_t turn =
       number / (2 * std::max<std::size_t>(content.factions.size(), 1));
   if (Held(faction, seen) >= kStorm) {
-    std::vector<Place> bases;
-    for (const campus::Base& base : content.campus.bases()) {
-      const auto standing = seen.battle().towers().find(base.faction());
-      if (base.faction() != faction &&
-          standing != seen.battle().towers().end() && standing->second > 0) {
-        bases.push_back({.x = base.x(), .z = base.z()});
-      }
-    }
-    if (!bases.empty()) {
-      return Ground{.at = bases[turn % bases.size()], .storm = true};
+    if (const auto base = BaseToStorm(content, faction, seen)) {
+      return Ground{.at = *base, .storm = true};
     }
   }
   std::vector<Place> standards;
