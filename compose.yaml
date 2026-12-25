@@ -54,7 +54,7 @@ services:
       retries: 30
 
   clickhouse:
-    image: clickhouse/clickhouse-server:26.12.2.9
+    image: clickhouse/clickhouse-server:26.12.3.7
     environment:
       CLICKHOUSE_DB: nanommo
       CLICKHOUSE_USER: nanommo
