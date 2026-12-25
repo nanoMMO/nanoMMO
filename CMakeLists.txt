@@ -85,6 +85,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(protobuf)
 include(${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
+# A dependency of what protobuf_generate() makes, for a new protoc to make it again.
+set(protobuf_PROTOC_EXE protobuf::protoc)
 # The web and Android builds need a protoc for the host.
 option(NANOMMO_PROTOC_ONLY "Build protoc alone, for this machine" OFF)
 if(NANOMMO_PROTOC_ONLY)
