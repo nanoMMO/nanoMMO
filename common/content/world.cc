@@ -533,6 +533,8 @@ absl::Status CheckLight(const world::Biome& biome) {
         std::pair{&biome.night_grade().lift(), "night_grade.lift"},
         std::pair{&biome.night_grade().gamma(), "night_grade.gamma"},
         std::pair{&biome.night_grade().gain(), "night_grade.gain"},
+        std::pair{&biome.winter().day_paper(), "winter.day_paper"},
+        std::pair{&biome.winter().dusk_paper(), "winter.dusk_paper"},
         std::pair{&biome.aurora().low(), "aurora.low"},
         std::pair{&biome.aurora().high(), "aurora.high"}}) {
     if (const absl::Status checked = CheckColor(*rgb, name, field);
@@ -541,7 +543,8 @@ absl::Status CheckLight(const world::Biome& biome) {
     }
   }
   for (const auto& [share, field] :
-       {std::pair{biome.grade().vibrance(), "grade.vibrance"},
+       {std::pair{biome.winter().crowns(), "winter.crowns"},
+        std::pair{biome.grade().vibrance(), "grade.vibrance"},
         std::pair{biome.grade().contrast(), "grade.contrast"},
         std::pair{biome.night_grade().vibrance(), "night_grade.vibrance"},
         std::pair{biome.night_grade().contrast(), "night_grade.contrast"}}) {

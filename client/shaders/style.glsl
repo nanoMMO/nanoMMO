@@ -24,6 +24,8 @@ const float kBark = 3.0;
 const float kClimbed = 4.0;
 // Leaves on a wall, which are in its light and its shadows.
 const float kCreeper = 5.0;
+// Snow on leaves.
+const float kSnowed = 6.0;
 
 float StyleLuma(vec3 color) {
   return dot(color, vec3(0.299, 0.587, 0.114));

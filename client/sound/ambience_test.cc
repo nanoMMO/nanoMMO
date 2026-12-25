@@ -9,6 +9,7 @@
 #include "gtest/gtest.h"
 
 #include "client/sound/synth.h"
+#include "common/content/world.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace {
@@ -24,6 +25,25 @@ nanommo::protocol::Sky At(float day, nanommo::protocol::Weather weather,
   sky.set_strength(strength);
   return sky;
 }
+
+class Seasons : public testing::Test {
+ protected:
+  ~Seasons() override { nanommo::UseWorld(world_); }
+
+  void Begin(bool winter) {
+    nanommo::world::World world = world_;
+    nanommo::world::Biome& meadows = *std::ranges::find(
+        *world.mutable_biomes(), "meadows", &nanommo::world::Biome::name);
+    meadows.clear_winter();
+    if (winter) {
+      meadows.mutable_winter()->set_crowns(0.5f);
+    }
+    nanommo::UseWorld(world);
+  }
+
+ private:
+  const nanommo::world::World world_ = *nanommo::ReadWorld(NANOMMO_CONTENT);
+};
 
 std::vector<float> Listen(nanommo::Ambience& ambience,
                           const nanommo::Hearing& hearing, float seconds) {
@@ -45,7 +65,8 @@ float Loudness(std::span<const float> samples) {
 
 }  // namespace
 
-TEST(Ambience, HearsEachLandsOwnWeather) {
+TEST_F(Seasons, HaveEachLandsOwnWeather) {
+  Begin(false);
   using nanommo::protocol::WEATHER_FIRE;
   using nanommo::protocol::WEATHER_RAIN;
   const nanommo::Hearing rain =
@@ -69,7 +90,24 @@ TEST(Ambience, HearsEachLandsOwnWeather) {
       0.0f);
 }
 
-TEST(Ambience, HasBirdsByDayAndCricketsAndOwlsByNight) {
+TEST_F(Seasons, HaveWindInPlaceOfRainInWinter) {
+  using nanommo::protocol::WEATHER_CLEAR;
+  using nanommo::protocol::WEATHER_STORM;
+  Begin(true);
+  const nanommo::Hearing calm =
+      nanommo::HearingOf(kMeadowsLand, At(0.0f, WEATHER_CLEAR, 0.0f), true);
+  const nanommo::Hearing storm =
+      nanommo::HearingOf(kMeadowsLand, At(0.0f, WEATHER_STORM, 1.0f), true);
+  EXPECT_FLOAT_EQ(storm.rain, 0.0f);
+  EXPECT_FLOAT_EQ(storm.downpour, 0.0f);
+  EXPECT_FLOAT_EQ(storm.water, 0.0f);
+  EXPECT_GT(storm.wind, calm.wind);
+  EXPECT_FLOAT_EQ(calm.crickets, 0.0f);
+  EXPECT_GT(calm.owls, 0.5f);
+}
+
+TEST_F(Seasons, HaveBirdsByDayAndCricketsAndOwlsByNight) {
+  Begin(false);
   using nanommo::protocol::WEATHER_CLEAR;
   const nanommo::Hearing day =
       nanommo::HearingOf(kMeadowsLand, At(0.35f, WEATHER_CLEAR, 0.0f), false);

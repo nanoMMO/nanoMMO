@@ -41,7 +41,7 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look)
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
       if (terrain.OutAt(i, j) > kPastEdge) {
-        colors_.push_back(look.grass);
+        colors_.push_back(LevelColor(look));
         continue;
       }
       const Vector3 at{i * Terrain::kCell - terrain.half_size(),

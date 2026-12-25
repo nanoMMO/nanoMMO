@@ -51,6 +51,8 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float wetness;
+// As in world.frag.
+uniform vec4 snowed;
 
 out vec3 shown;
 // These are for wires.glsl.
@@ -149,6 +151,12 @@ void main() {
   bool tinted = mod(vertexPosition.w, 2.0) > 0.5;
   vec3 albedo = vertexColor.rgb * (tinted ? Unpacked(own.z) : vec3(1.0));
   albedo *= 0.92 + 0.16 * fract(own.y * 13.0);
+  if (snowed.a > 0.0 && !glows) {
+    // On the tips and on what lies flat, and thinner on the blossoms.
+    float lies = up + 0.35 * abs(vertexNormal.y) + 0.12 * fract(own.y * 7.0);
+    albedo = mix(albedo, snowed.rgb,
+                 (tinted ? 0.5 : 0.95) * smoothstep(0.55, 1.15, lies));
+  }
   // Darker at its foot, where the light doesn't reach.
   float rooted = glows ? 1.0 : mix(0.68, 1.0, smoothstep(0.0, 0.45, up));
 

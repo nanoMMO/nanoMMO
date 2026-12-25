@@ -1581,6 +1581,16 @@ message Flyers {
   float highest = 15;
 }
 
+// Rain and storms fall as snow, which lies on the ground and on the leaves.
+message Winter {
+  uint32 snow = 1;
+  // Share of the leaves under snow, [0, 1].
+  float crowns = 2;
+  // Replaces Inks.paper of the day, and of dawn and dusk.
+  repeated float day_paper = 3;
+  repeated float dusk_paper = 4;
+}
+
 message Magic {
   uint32 strands = 1;
   // The far side of the strands, and the core.
@@ -1619,6 +1629,8 @@ message Biome {
   repeated Plant plants = 40;
   Floor floor = 41;
   repeated Flyers flyers = 42;
+  // Excluded from ClientHash().
+  Winter winter = 43;
   Underfoot underfoot = 13;
   // Knots above the gates that lead here.
   Magic magic = 19;

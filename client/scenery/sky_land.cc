@@ -267,7 +267,7 @@ std::vector<Face> SkyUnderside(const SkyIslands& sky, int island,
   const uint32_t seed = of.seed + 700;
   const std::vector<Knot> edge = Knots(rim);
   const float around = Around(rim);
-  const Vector3 grass = Values(look.grass);
+  const Vector3 grass = Values(LevelColor(look));
   const Vector3 earth = Values(Color{98, 70, 46, 255});
   const Vector3 rock = Values(stones.color);
   const auto grain = [&](Vector3 at) {

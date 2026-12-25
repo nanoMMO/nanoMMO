@@ -6,6 +6,7 @@
 #include <optional>
 
 #include <raylib.h>
+#include "google/protobuf/repeated_field.h"
 
 #include "common/content/world.h"
 
@@ -53,6 +54,8 @@ struct Atmosphere {
   float rainbow = 0.0f;
   /// How hard it rains, from 0 to 1.
   float raining = 0.0f;
+  /// The color of the snow on the leaves, and the share of them under it.
+  std::array<float, 4> snowed = {};
   /// The light of a bolt, and the way to it.
   float flash = 0.0f;
   std::array<float, 3> strike = {0.0f, 1.0f, 0.0f};
@@ -137,6 +140,9 @@ struct Stones {
 /// In meters over the sea, where rock takes over from grass, and snow from
 /// rock.
 struct Belts {
+  /// A `snow` for land, water and sky islands alike.
+  static constexpr float kEverywhere = -1000.0f;
+
   float rock = 12.0f;
   float snow = 19.0f;
 };
@@ -152,11 +158,16 @@ struct Look {
   Belts belts = {};
 };
 
-Atmosphere AtmosphereOf(const world::Sky& sky);
+/// `paper` replaces the paper ink, unless it's empty.
+Atmosphere AtmosphereOf(const world::Sky& sky,
+                        const google::protobuf::RepeatedField<float>& paper);
 
 /// The land is a place in Lands().
 Look LookOf(int land);
 Belts BeltsOf(int land);
+
+/// Of level ground, which is grass, or snow in winter.
+Color LevelColor(const Look& look);
 
 }  // namespace nanommo
 
