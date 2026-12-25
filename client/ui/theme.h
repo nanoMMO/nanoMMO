@@ -45,6 +45,9 @@ const Fonts& GetFonts();
 void LoadFonts(const std::string& folder);
 /// Merges the icons that rlImGui adds after LoadFonts() into the other fonts.
 void ShareIcons();
+/// Sets the frame's pixels per point on all fonts. ImGui sets them on a font as
+/// it's pushed, and ImDrawList::AddText() takes fonts that haven't been.
+void ShareDensity();
 /// others fills in missing glyphs. ImGui's font if the file can't be read.
 ImFont* LoadFont(const std::string& folder, const char* file,
                  const char* others = nullptr);

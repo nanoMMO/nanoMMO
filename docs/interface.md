@@ -255,11 +255,16 @@ events have windows over the world as well.
   many of them it asks for and its id as the seed.
 - A skill's icon is one of the drawings in `icons.cc`, found by the Font Awesome code point of the
   skill's `icon`, or that glyph where there's no drawing for it.
+- All fonts get the pixels per point of the screen at the start of a frame (`ShareDensity`). ImGui sets
+  them on a font as it's pushed, while `ImDrawList::AddText` also takes a font that hasn't been pushed,
+  whose letters would come out at one pixel per point, as on the left of the picture.
 - `GuiRenderer` (`client/ui/gui_renderer.h`) uploads what ImGui laid out once per frame, in one vertex
   and one index buffer, then draws its commands from them. rlImGui, which still loads the fonts,
   sent off raylib's batch at each change of texture or clip instead, and an open bag changes texture
   once per item. Lists longer than 65,536 vertices work, since the renderer takes ImGui's `VtxOffset`,
   and what's between two callbacks goes through raylib's batch with the shader they put on.
+
+![The name of an item on a Retina screen, at one pixel per point on the left and at two on the right](screens/font-density.webp)
 
 ## The map and the minimap
 

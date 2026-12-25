@@ -94,6 +94,13 @@ void LoadFonts(const std::string& folder) {
   ImGui::GetIO().FontDefault = fonts.text;
 }
 
+void ShareDensity() {
+  const float density = ImGui::GetFont()->CurrentRasterizerDensity;
+  for (ImFont* font : ImGui::GetIO().Fonts->Fonts) {
+    font->CurrentRasterizerDensity = density;
+  }
+}
+
 void ShareIcons() {
   const Fonts& fonts = State().fonts;
   if (fonts.text == nullptr || fonts.text->Sources.empty() ||
