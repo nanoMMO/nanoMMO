@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <map>
 #include <numbers>
+#include <span>
 #include <vector>
 
 #include <raymath.h>
@@ -22,6 +23,7 @@ constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kDegree = kPi / 180.0f;
 constexpr float kScale = Spiders::kScale;
 constexpr int kLegs = 8;
+constexpr int kBoneLegs = 10;
 
 // From the thorax's middle, with x ahead, y left and z up, as in model.cc.
 struct Mount {
@@ -39,8 +41,21 @@ constexpr std::array<Mount, kLegs> kMounts = {{
     {-0.0155f, -0.0483f, -105 * kDegree},
     {-0.0460f, -0.0321f, -140 * kDegree},
 }};
-// An alternating tetrapod, from L1 to L4 and then R1 to R4.
-constexpr std::array<int, kLegs> kHalf = {0, 1, 0, 1, 1, 0, 1, 0};
+// Five pairs for the spiders of bones, with the last one behind the others.
+constexpr std::array<Mount, kBoneLegs> kBoneMounts = {{
+    {0.0520f, 0.0250f, 30 * kDegree},
+    {0.0300f, 0.0433f, 60 * kDegree},
+    {0.0000f, 0.0500f, 90 * kDegree},
+    {-0.0300f, 0.0433f, 120 * kDegree},
+    {0.0520f, -0.0250f, -30 * kDegree},
+    {0.0300f, -0.0433f, -60 * kDegree},
+    {0.0000f, -0.0500f, -90 * kDegree},
+    {-0.0300f, -0.0433f, -120 * kDegree},
+    {-0.0520f, 0.0250f, 150 * kDegree},
+    {-0.0520f, -0.0250f, -150 * kDegree},
+}};
+// Neighbors alternate, from L1 to L4, then R1 to R4, L5 and R5.
+constexpr std::array<int, kBoneLegs> kHalf = {0, 1, 0, 1, 1, 0, 1, 0, 0, 1};
 // In meters.
 constexpr float kFemur = 0.16f;
 constexpr float kTibia = 0.24f;
@@ -160,6 +175,11 @@ Vector3 Local(const Frame& f, Vector3 v) {
           Vector3DotProduct(v, f.up) / f.scale};
 }
 
+std::span<const Mount> MountsOf(const WalkingSpider& s) {
+  if (s.count == kBoneLegs) return kBoneMounts;
+  return kMounts;
+}
+
 // lead is in seconds along the body's way and its turn.
 Vector3 Aim(const WalkingSpider& s, int leg, float lead, const Ground& ground) {
   Vector3 ahead = Vector3Scale(s.velocity, lead);
@@ -168,7 +188,7 @@ Vector3 Aim(const WalkingSpider& s, int leg, float lead, const Ground& ground) {
   if (far > most) ahead = Vector3Scale(ahead, most / far);
   const float yaw =
       s.yaw + std::clamp(s.turn * lead, -kMostLeadTurn, kMostLeadTurn);
-  const Mount& m = kMounts[leg];
+  const Mount& m = MountsOf(s)[leg];
   const float x = (m.x + kReach * std::cos(m.angle)) * kScale * s.size;
   const float y = (m.y + kReach * std::sin(m.angle)) * kScale * s.size;
   Vector3 spot = Vector3Add(
@@ -181,7 +201,7 @@ Vector3 Aim(const WalkingSpider& s, int leg, float lead, const Ground& ground) {
 float Strayed(const WalkingSpider& s, int half, float lead,
               const Ground& ground) {
   float most = 0.0f;
-  for (int leg = 0; leg < kLegs; ++leg) {
+  for (int leg = 0; leg < s.count; ++leg) {
     if (kHalf[leg] != half) continue;
     const Vector3 aim = Aim(s, leg, lead, ground);
     most = std::max(most, std::hypot(s.legs[leg].foot.x - aim.x,
@@ -215,7 +235,7 @@ void Stride(WalkingSpider& s, float seconds, bool may_step,
         s.swinging = half;
         s.through = 0.0f;
         s.swing_time = swing;
-        for (int leg = 0; leg < kLegs; ++leg) {
+        for (int leg = 0; leg < s.count; ++leg) {
           if (kHalf[leg] == half) s.legs[leg].from = s.legs[leg].foot;
         }
         break;
@@ -228,7 +248,7 @@ void Stride(WalkingSpider& s, float seconds, bool may_step,
   s.through = std::min(1.0f, s.through + seconds / s.swing_time);
   // Late in the swing the spot stays put, which keeps the foot from skating.
   const float lead = (1.0f - s.through) * s.swing_time + 0.5f * swing;
-  for (int leg = 0; leg < kLegs; ++leg) {
+  for (int leg = 0; leg < s.count; ++leg) {
     if (kHalf[leg] != s.swinging) continue;
     WalkingSpider::Leg& l = s.legs[leg];
     if (s.through < kAiming) l.aim = Aim(s, leg, lead, ground);
@@ -244,27 +264,28 @@ void Stride(WalkingSpider& s, float seconds, bool may_step,
 void Settle(WalkingSpider& s, float follow, float tilt) {
   const Vector3 ahead = AheadOf(s.yaw);
   const Vector3 left = LeftOf(s.yaw);
-  std::array<float, kLegs> x{};
-  std::array<float, kLegs> y{};
-  std::array<float, kLegs> z{};
+  std::array<float, kBoneLegs> x{};
+  std::array<float, kBoneLegs> y{};
+  std::array<float, kBoneLegs> z{};
+  const auto count = static_cast<float>(s.count);
   float mean_x = 0.0f;
   float mean_y = 0.0f;
   float mean_z = 0.0f;
-  for (int leg = 0; leg < kLegs; ++leg) {
+  for (int leg = 0; leg < s.count; ++leg) {
     const Vector3 off = Vector3Subtract(s.legs[leg].aim, s.last);
     x[leg] = Vector3DotProduct(off, ahead);
     y[leg] = Vector3DotProduct(off, left);
     z[leg] = s.legs[leg].aim.y;
-    mean_x += x[leg] / kLegs;
-    mean_y += y[leg] / kLegs;
-    mean_z += z[leg] / kLegs;
+    mean_x += x[leg] / count;
+    mean_y += y[leg] / count;
+    mean_z += z[leg] / count;
   }
   // A least squares plane through the feet.
   float bx = 0.0f;
   float xx = 0.0f;
   float cy = 0.0f;
   float yy = 0.0f;
-  for (int leg = 0; leg < kLegs; ++leg) {
+  for (int leg = 0; leg < s.count; ++leg) {
     const float dx = x[leg] - mean_x;
     const float dy = y[leg] - mean_y;
     bx += dx * (z[leg] - mean_z);
@@ -288,12 +309,13 @@ void Settle(WalkingSpider& s, float follow, float tilt) {
 
 WalkingSpider Placed(const Figure& figure, const Ground& ground) {
   WalkingSpider s;
+  s.count = figure.bones ? kBoneLegs : kLegs;
   s.size = SizeOf(figure);
   s.last = figure.position;
   s.yaw = figure.yaw;
   s.dead = figure.to == protocol::MOTION_DEAD;
   s.dying = s.dead ? 1.0f : 0.0f;
-  for (int leg = 0; leg < kLegs; ++leg) {
+  for (int leg = 0; leg < s.count; ++leg) {
     WalkingSpider::Leg& l = s.legs[leg];
     l.foot = l.from = l.aim = Aim(s, leg, 0.0f, ground);
   }
@@ -457,8 +479,7 @@ Vector3 Fussing(int leg, const Fuss& fuss) {
           0.04f + 0.07f * Wave(1.1f, fuss.seconds)};
 }
 
-Vector3 Curled(int leg) {
-  const float angle = kMounts[leg].angle;
+Vector3 Curled(float angle) {
   return {0.07f * std::cos(angle), 0.07f * std::sin(angle), -0.02f};
 }
 float Folded(float dying, int leg) {
@@ -584,15 +605,10 @@ void AddSkeleton(std::vector<SpiderPart>& parts, const Frame& f, Color bone,
             Into(f, Vector3Add(kSpine[k], {-0.5f * tall, 0.0f, tall})),
             0.0042f * scale, bone);
   }
-  // From hip to hip, across the body.
-  for (int leg = 0; leg < kLegs / 2; ++leg) {
-    const Mount& left = kMounts[leg];
-    const Mount& right = kMounts[leg + kLegs / 2];
-    const Vector3 middle{0.8f * left.x, 0.0f, 0.03f};
-    AddLimb(parts, Into(f, middle), Into(f, {left.x, left.y, 0.0f}),
-            0.0085f * scale, bone);
-    AddLimb(parts, Into(f, middle), Into(f, {right.x, right.y, 0.0f}),
-            0.0085f * scale, bone);
+  // From the spine to the hips.
+  for (const Mount& m : kBoneMounts) {
+    AddLimb(parts, Into(f, {0.8f * m.x, 0.0f, 0.03f}),
+            Into(f, {m.x, m.y, 0.0f}), 0.0085f * scale, bone);
   }
   constexpr std::array<float, 6> kWide = {0.058f, 0.076f, 0.086f,
                                           0.084f, 0.07f,  0.048f};
@@ -677,7 +693,7 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
   const Frame f = FrameOf(s, figure);
   const Color tint = figure.color;
   std::vector<SpiderPart> parts;
-  parts.reserve(4 + 7 * kLegs);
+  parts.reserve(4 + 7 * s.count);
   const auto ellipsoid = [&](Vector3 at, Vector3 size,
                              const std::array<float, 3>& rgb) {
     AddBall(parts, Into(f, at), Vector3Scale(f.ahead, size.x * f.scale),
@@ -698,8 +714,8 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
                 kEyeColor);
     }
   }
-  for (int leg = 0; leg < kLegs; ++leg) {
-    const Mount& m = kMounts[leg];
+  for (int leg = 0; leg < s.count; ++leg) {
+    const Mount& m = MountsOf(s)[leg];
     const Vector3 hip = Into(f, {m.x, m.y, 0.0f});
     Vector3 to = Local(f, Vector3Subtract(s.legs[leg].foot, hip));
     if (leg == kStrikingLeft || leg == kStrikingRight) {
@@ -710,7 +726,9 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
       to = Vector3Lerp(to, Raised(leg), s.rear);
       to = Vector3Lerp(to, Stabbed(leg), s.stab);
     }
-    if (s.dying > 0.0f) to = Vector3Lerp(to, Curled(leg), Folded(s.dying, leg));
+    if (s.dying > 0.0f) {
+      to = Vector3Lerp(to, Curled(m.angle), Folded(s.dying, leg));
+    }
     const Bent bent = Reach(to, m.angle);
     const Vector3 knee = Vector3Add(hip, Turned(f, bent.knee));
     const Vector3 foot = Vector3Add(hip, Turned(f, bent.foot));

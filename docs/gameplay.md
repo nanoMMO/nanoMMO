@@ -1639,12 +1639,13 @@ A guardian's kills count for no faction.
 #### Standards
 
 Four standards (`points` in `campus.txtpb`) are the courts where the canyons meet, each held by its
-boss, a [spider of bones](ai/spiders.md#spiders-of-bones) with a person's skull. Its heart and the
-stain of its bones have the color of the faction that it fights for, and a warden's glow like embers.
-The Eagle is at the center, while the Wolf (between Concordia and Fortuna), the Horse (Fortuna and
-Victoria) and the Boar (Victoria and Concordia) are 78 m out. The compass and the map mark each one.
+boss, a [spider of bones](ai/spiders.md#spiders-of-bones) with ten legs and a person's skull. Its
+heart and the stain of its bones have the color of the faction that it fights for, and a warden's glow
+like embers. The Eagle is at the center, while the Wolf (between Concordia and Fortuna), the Horse
+(Fortuna and Victoria) and the Boar (Victoria and Concordia) are 78 m out. The compass and the map
+mark each one.
 
-![A guardian of Fortuna, a spider of bones, in its court](screens/guardian.webp)
+![The Guardian, a spider of bones with ten legs, in a canyon of Campus Martius](screens/guardian.webp)
 
 | Boss | Health | Skills | Behaviour |
 |---|---|---|---|

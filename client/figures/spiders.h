@@ -40,7 +40,9 @@ struct WalkingSpider {
     Vector3 from{};
     Vector3 aim{};
   };
-  std::array<Leg, 8> legs;
+  std::array<Leg, 10> legs;
+  /// Those of bones have ten legs, the others eight.
+  int count = 8;
   float size = 1.0f;
   /// Of the figure, in meters a second, smoothed.
   Vector3 last{};
@@ -52,7 +54,7 @@ struct WalkingSpider {
   float height = 0.0f;
   float pitch = 0.0f;
   float roll = 0.0f;
-  /// The half in the air, 0 or 1, or -1 while all eight are down.
+  /// The half in the air, 0 or 1, or -1 while all are down.
   int swinging = -1;
   int next = 0;
   float through = 0.0f;
