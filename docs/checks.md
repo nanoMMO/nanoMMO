@@ -171,6 +171,9 @@ client, which counts code that no test reaches at zero. CI publishes it with the
 [nanommo.github.io/nanoMMO/coverage](https://nanommo.github.io/nanoMMO/coverage/), from the
 public repository, since Pages would expose a private copy's code.
 
+The `coverage` preset links one program at a time (`CMAKE_JOB_POOLS`), which keeps the memory in use
+low on GitHub's runners while the compiler still uses all cores.
+
 The first page has the totals, a trend across versions, and folders with a bar for the share of
 lines run, which open to their files. Files link to their code as llvm-cov draws it, in `files/`,
 with run counts per line. `scripts/coverage/report.py` writes the first page from llvm-cov's
