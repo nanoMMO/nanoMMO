@@ -1,5 +1,22 @@
 # Networking
 
+## What goes over which transport
+
+The clients and the servers talk through the sockets of standalone [Asio](https://think-async.com/Asio/),
+with [Protocol Buffers](https://protobuf.dev/) for the messages. A networking library for games such as
+[ENet](https://github.com/lsalzman/enet) adds reliable, ordered channels on top of UDP. Here TCP does
+that part, for the messages that have to arrive, and UDP carries the worlds alone.
+
+| Traffic | Goes over | Why |
+|---|---|---|
+| Logins, inputs, chat, bags, quests, events, drops on the ground | TCP with TLS 1.3 | It has to arrive, and in order |
+| The world around a player, 20 times a second | UDP, unencrypted ([TLS](accounts.md#tls)) | A newer world follows a lost one 50 ms later, while TCP would hold it back until the lost one is sent again |
+| The same worlds, until UDP works or where a network blocks it | The TCP connection | It is open since the hello |
+| All of these for the client in a browser | A WebSocket to the gateway ([Online, through the gateway](web.md#online-through-the-gateway)) | A page can't open TCP or UDP sockets |
+
+The record of the [decision](decisions/0012-tcp-for-inputs-udp-for-worlds.md) has the alternatives, and
+the next section the measurements behind it.
+
 ## Packet loss over TCP and UDP
 
 The server sends the world over TCP, or over UDP once the client asks for it. The `netem` service in
