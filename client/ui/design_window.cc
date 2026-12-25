@@ -19,6 +19,7 @@
 #include "client/i18n/translations.h"
 #include "client/platform/text_field.h"
 #include "client/ui/icon.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
@@ -96,6 +97,12 @@ std::optional<protocol::Design> DesignWindow::Build(
   ImGui::SetNextWindowSize({Ui(kWide), 0.0f});
   BeginPanel("Design a skill", &open_,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  // On a short screen this scrolls, above the button.
+  const bool tight = display.y < Ui(600.0f);
+  if (tight) {
+    ImGui::BeginChild("##parts", {0.0f, display.y - Ui(175.0f)},
+                      ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+  }
   if (preview_ && HasRoomForPreview()) {
     const float wide = ImGui::GetContentRegionAvail().x;
     ImGui::Image(static_cast<ImTextureID>(preview_->texture().id),
@@ -176,6 +183,10 @@ std::optional<protocol::Design> DesignWindow::Build(
                                    "You can design $0 more skills.", left),
                                left)
                   .c_str());
+  }
+  if (tight) {
+    looks::ShowMore();
+    ImGui::EndChild();
   }
   const bool ready = made != skills_.designs.end() && !known && left > 0;
   std::optional<protocol::Design> design;
