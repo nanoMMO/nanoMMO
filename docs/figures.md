@@ -521,12 +521,15 @@ goes once the body has crumbled away. A player or a monster back from the dead f
 0.8 s (`Animator::kRise`), as its crumbling played backwards, which also hides it for the moment the
 smoothing of positions still has it where it fell.
 
+![A tortoise, a spider and a skeleton crumble away on a meadow, with their outlines](screens/crumbling.webp)
+
 - The world shader drops the pixels of a crumbling figure where two layers of value noise over the
   world position, in cells of 1/6 m and 1/19 m, fall under a bar that rises with `dissolve`. A thin
   band along what is left glows in the `edge` colour of the biome's `flakes`
   ([Biomes](world.md#biomes)), at four times its brightness, which blooms. The shader blends the
   dropped pixels away and leaves its depth, which is why crumbling figures are drawn after the others,
-  and with them the monsters that a loose piece crumbles beside.
+  and with them the monsters that a loose piece crumbles beside. The dropped pixels write an alpha of 0,
+  which keeps the lines of `finish.glsl` off them ([Art styles](art-styles.md)).
   In the sun's shadow map the figure sinks into the ground in step with it, while the dark patch at its
   feet fades out.
 - A player who drops out of the world the server sends, on logging out or going out of range, stays

@@ -543,7 +543,7 @@ class Hurt : public testing::Test {
     int empty = 0;
     for (int y = 0; y < kSide; ++y) {
       for (int x = 0; x < kSide; ++x) {
-        empty += target_.ReadPixel(x, y).a == 0 ? 1 : 0;
+        empty += target_.ReadPixel(x, y) == nanommo::Pixel{} ? 1 : 0;
       }
     }
     return empty;
