@@ -137,6 +137,14 @@ Instances::Drawn Instances::Draw(Shader shader,
     }
   }
   rlDrawRenderBatchActive();
+  // Writes the alpha of what has dissolved, which takes no line in finish.glsl.
+  // Setting the mode unbinds the shader.
+  const bool marks = order_ == Order::kByMesh && mode == Blending::kOwn;
+  if (marks) {
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE,
+                              RL_ZERO, RL_FUNC_ADD, RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+  }
   rlEnableShader(shader.id);
   rlSetUniformMatrix(rlGetLocationUniform(shader.id, "mvp"),
                      MatrixMultiply(MatrixMultiply(rlGetMatrixTransform(),
@@ -165,8 +173,7 @@ Instances::Drawn Instances::Draw(Shader shader,
            records_[to].blended == first.blended) {
       ++to;
     }
-    if (blending && !first.blended && order_ == Order::kByMesh &&
-        mode == Blending::kOwn) {
+    if (blending && !first.blended && marks) {
       rlDisableColorBlend();
       blending = false;
     } else if (!blending && first.blended) {
@@ -199,6 +206,9 @@ Instances::Drawn Instances::Draw(Shader shader,
   rlActiveTextureSlot(0);
   rlDisableTexture();
   rlDisableShader();
+  if (marks) {
+    rlSetBlendMode(RL_BLEND_ALPHA);
+  }
   return drawn;
 }
 
