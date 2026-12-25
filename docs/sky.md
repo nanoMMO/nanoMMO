@@ -159,6 +159,8 @@ Launch --> shells --Update--> age --+--> Gather --> strokes --> reflections, fra
                                     +--> reports -> liftoff, burst, sparkles
 ```
 
+![Fireworks over the clock tower of Kindlewick at midnight, with a violet ring, a golden palm and a blue ball above the snowy roofs](screens/fireworks.webp)
+
 A kind has a radius, the seconds of its climb and one or more layers of stars.
 
 | Shape | Directions of the stars |
