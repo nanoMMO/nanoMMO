@@ -351,6 +351,8 @@ class Characters {
   struct Swing {
     /// Variants, each followed by its mirror image where the hands are empty.
     std::vector<RiggedMove> moves;
+    /// Moves per variant.
+    std::size_t sides = 1;
     float move_hit_ms = 0.0f;
     float move_ms = 0.0f;
     float hit_ms = 0.0f;

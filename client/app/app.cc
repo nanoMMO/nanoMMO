@@ -19,6 +19,7 @@
 #include "client/i18n/translations.h"
 #include "client/net/local_connection.h"
 #include "client/net/servers.h"
+#include "client/net/viewer.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/platform/text_field.h"
@@ -126,10 +127,16 @@ void App::Frame() {
   if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
     const Terrain& terrain = *terrain_;
+    step_ = window_.step();
+    if (auto* viewer = dynamic_cast<Viewer*>(&connection)) {
+      step_ = viewer->Advance(step_);
+    }
     UpdateWorld(connection, terrain);
-    Click(connection, terrain);
+    if (!args_.view) {
+      Click(connection, terrain);
+    }
     // Escape closes a window or nerd_, clears the target or opens the menu.
-    if (now_.escape && !Writing() && !windows_.CloseTop()) {
+    if (now_.escape && !args_.view && !Writing() && !windows_.CloseTop()) {
       if (nerd_.open()) {
         nerd_.Close();
       } else if (target_ != 0 || target_player_ != 0) {
@@ -139,7 +146,9 @@ void App::Frame() {
       }
     }
     Show(connection, terrain);
-    windows_.Keys();
+    if (!args_.view) {
+      windows_.Keys();
+    }
     if (!input_.Typing() && IsKeyPressed(KEY_Z)) {
       photo_ = !photo_;
     }
@@ -248,7 +257,12 @@ void App::Draw() {
   }
   gui_.Begin(input_.fingers(), settings_.ui.scale);
   SetFaded(now_.in_world ? kFaded : 1.0f);
-  if (now_.in_world && terrain_) {
+  if (auto* viewer = dynamic_cast<Viewer*>(session_.connection());
+      viewer != nullptr && now_.in_world) {
+    viewer_window_.Build(*viewer);
+    CountFrame(*viewer);
+    nerd_.Build();
+  } else if (now_.in_world && terrain_) {
     Link& connection = *session_.connection();
     DrawHud(connection, *terrain_);
     bool reset_hotbar = false;
@@ -305,6 +319,8 @@ void App::DrawLoading() {
 void App::Reload(Reloaded reloaded) {
   if (auto* local = dynamic_cast<LocalConnection*>(session_.connection())) {
     local->Reload(reloaded.content, reloaded.saved);
+  } else if (auto* viewer = dynamic_cast<Viewer*>(session_.connection())) {
+    viewer->Reload(reloaded.content, reloaded.saved);
   }
   if (!reloaded.content.ok()) {
     return;

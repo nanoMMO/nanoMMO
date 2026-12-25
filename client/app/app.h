@@ -47,6 +47,7 @@
 #include "client/ui/player_frame.h"
 #include "client/ui/settings.h"
 #include "client/ui/threshold.h"
+#include "client/ui/viewer_window.h"
 #include "common/content/content.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -264,6 +265,13 @@ class App {
   bool sits_ = false;
   bool photo_ = false;
   NerdWindow nerd_;
+  ViewerWindow viewer_window_;
+  // Seconds of the frame for the scene, which --view slows down and stops.
+  float step_ = 0.0f;
+  // The figure of --view that the camera has framed by its height, and the zoom
+  // still due for it.
+  uint32_t framed_ = 0;
+  float framing_ = 0.0f;
   StandingGlass glass_;
   NerdFrame frame_;
   // Monster id, or player id of the opponent. 0 if none.

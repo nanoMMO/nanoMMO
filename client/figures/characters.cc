@@ -595,6 +595,7 @@ void Characters::SwingWith(const skills::Skill& skill,
     casts.push_back(measured(character.rigging.Stepping(cast.move())));
   }
   swing_ = Swing{.moves = std::move(moves),
+                 .sides = handed ? 1u : 2u,
                  .move_hit_ms = move_hit_ms,
                  .move_ms = move_ms,
                  .hit_ms = hit_ms,
@@ -1151,15 +1152,17 @@ PlayedMove Characters::SwingAt(const Swing& swing, const Figure& figure) {
   const float into = std::fmod(ms, swing.swing_ms);
   const float die =
       Chance(figure.id, static_cast<uint32_t>(ms / swing.swing_ms), kSwingDie);
+  const std::size_t among = figure.variant ? swing.sides : swing.moves.size();
+  const std::size_t drawn =
+      figure.variant.value_or(0) * swing.sides +
+      static_cast<std::size_t>(die * static_cast<float>(among));
   const float at =
       into < swing.hit_ms
           ? into * swing.move_hit_ms / swing.hit_ms
           : swing.move_hit_ms + (into - swing.hit_ms) *
                                     (swing.move_ms - swing.move_hit_ms) /
                                     (swing.swing_ms - swing.hit_ms);
-  return {.move = &swing.moves[static_cast<std::size_t>(
-              die * static_cast<float>(swing.moves.size()))],
-          .ms = at};
+  return {.move = &swing.moves[drawn % swing.moves.size()], .ms = at};
 }
 
 void Characters::PoseFight(const Character& character,

@@ -211,6 +211,10 @@ msgstr "ws:// transmite parola ca text simplu."
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
 
+#: client/net/viewer.cc
+msgid "There's no creature called $0."
+msgstr "Nu există nicio creatură numită $0."
+
 # To check: galbeni, the old gold coins; or "$0 aur"?
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 gold"
@@ -1327,7 +1331,7 @@ msgstr "W A S D sau săgețile"
 msgid "Walk, and dash on a double tap"
 msgstr "Mers, iar la o apăsare dublă, țâșnire"
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/viewer_window.cc
 msgid "Run"
 msgstr "Alergare"
 
@@ -2332,6 +2336,50 @@ msgstr "Învățată"
 #: client/ui/trainer_window.cc
 msgid "Learn"
 msgstr "Învățare"
+
+#: client/ui/viewer_window.cc
+msgid "Idle"
+msgstr "Pe loc"
+
+#: client/ui/viewer_window.cc
+msgid "Walk"
+msgstr "Mers"
+
+#: client/ui/viewer_window.cc
+msgid "Attack"
+msgstr "Atac"
+
+#: client/ui/viewer_window.cc
+msgid "Death"
+msgstr "Moarte"
+
+#: client/ui/viewer_window.cc
+msgid "Viewer"
+msgstr "Vizualizator"
+
+#: client/ui/viewer_window.cc
+msgid "Search"
+msgstr "Căutare"
+
+#: client/ui/viewer_window.cc
+msgid "Level $0, $1 health, $2 m tall"
+msgstr "Nivel $0, $1 viață, $2 m înălțime"
+
+#: client/ui/viewer_window.cc
+msgid "Swing $0"
+msgstr "Lovitura $0"
+
+#: client/ui/viewer_window.cc
+msgid "Repeat"
+msgstr "Repetare"
+
+#: client/ui/viewer_window.cc
+msgid "Pause"
+msgstr "Pauză"
+
+#: client/ui/viewer_window.cc
+msgid "Step"
+msgstr "Pas"
 
 #: server/login/accounts.cc
 msgid "Names are 3 to 16 characters long."
