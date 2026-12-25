@@ -53,6 +53,18 @@ TEST(WebSocket, ReadsAHandshakeAndRefusesWhatIsntOne) {
             "not an HTTP/1.1 GET");
 }
 
+TEST(WebSocket, TakesTheAddressOfTheNearestProxy) {
+  const auto forwarded_for = [](const std::string& header) {
+    const absl::StatusOr<Handshake> handshake = ParseHandshake(Request(
+        absl::StrCat(kUpgrade, "Sec-WebSocket-Key: ", kKey, "\r\n", header)));
+    return handshake.ok() ? handshake->forwarded_for : "refused";
+  };
+  EXPECT_EQ(forwarded_for(""), "");
+  EXPECT_EQ(forwarded_for("X-Forwarded-For: 198.51.100.7\r\n"), "198.51.100.7");
+  EXPECT_EQ(forwarded_for("X-Forwarded-For: 10.0.0.1, 198.51.100.7\r\n"),
+            "198.51.100.7");
+}
+
 TEST(WebSocket, ReadsAMaskedMessageBackAsItWasSent) {
   FrameDecoder decoder(1024);
   decoder.Append(ClientFrame(Opcode::kBinary, "a game message", 0x12345678));

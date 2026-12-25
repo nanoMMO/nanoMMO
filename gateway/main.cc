@@ -63,7 +63,7 @@ int main() {
       nanommo::Gateway::Create(
           io, static_cast<uint16_t>(port), *tls,
           nanommo::Routes(
-              {.host = login, .port = 7778, .name = login},
+              {.host = login, .port = 7778, .name = login, .forwarded = true},
               [&worlds](std::string_view host, uint16_t world_port) {
                 return worlds.Find(host, world_port,
                                    nanommo::WorldList::Clock::now());

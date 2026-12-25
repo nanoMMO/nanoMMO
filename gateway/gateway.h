@@ -19,6 +19,8 @@ struct Upstream {
   std::string host;
   uint16_t port = 0;
   std::string name;
+  /// Whether it gets a LoginRequest with the page's address first.
+  bool forwarded = false;
 };
 
 using Route = std::function<absl::StatusOr<Upstream>(std::string_view path)>;

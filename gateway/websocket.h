@@ -17,6 +17,8 @@ namespace nanommo {
 struct Handshake {
   std::string path;
   std::string key;
+  /// Last address of X-Forwarded-For, which the nearest proxy adds.
+  std::string forwarded_for;
 };
 
 /// request ends with the blank line.

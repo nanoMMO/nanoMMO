@@ -14,6 +14,7 @@
 #include "absl/strings/str_cat.h"
 #include "asio/ip/address.hpp"
 
+#include "common/protocol/address.h"
 #include "common/protocol/framing.h"
 #include "common/protocol/messages.h"
 #include "common/protocol/version.h"
@@ -31,18 +32,6 @@ constexpr int kAddressBurst = 20;
 constexpr std::chrono::seconds kAddressRefill{2};
 constexpr int kAccountBurst = 5;
 constexpr std::chrono::minutes kAccountRefill{1};
-
-bool Private(const asio::ip::address& address) {
-  if (address.is_loopback()) {
-    return true;
-  }
-  if (!address.is_v4()) {
-    return false;
-  }
-  const asio::ip::address_v4::bytes_type bytes = address.to_v4().to_bytes();
-  return bytes[0] == 10 || (bytes[0] == 172 && (bytes[1] & 0xf0) == 16) ||
-         (bytes[0] == 192 && bytes[1] == 168);
-}
 
 // English text for clients before 0.96.0, which don't read the sentence.
 void Refuse(protocol::LoginReply& reply, const Sentence& why) {
@@ -263,13 +252,18 @@ void LoginServer::Accept() {
                                 asio::ip::tcp::socket socket) {
     if (!error) {
       std::error_code ignored;
-      const asio::ip::address address =
-          socket.remote_endpoint(ignored).address();
-      const auto on_message = [this, address](Session& session,
-                                              const std::string& bytes) {
+      const auto on_message = [this,
+                               address =
+                                   socket.remote_endpoint(ignored).address()](
+                                  Session& session,
+                                  const std::string& bytes) mutable {
         protocol::LoginRequest request;
         if (!request.ParseFromString(bytes)) {
           session.Close();
+          return;
+        }
+        if (!request.forwarded_for().empty()) {
+          address = Forwarded(address, request.forwarded_for());
           return;
         }
         const auto start = std::chrono::steady_clock::now();
@@ -358,7 +352,7 @@ protocol::LoginReply LoginServer::ListWorlds() {
 bool LoginServer::Allow(const asio::ip::address& address,
                         const std::string& username) {
   const auto now = std::chrono::steady_clock::now();
-  if (!Private(address) && !address_limits_.Take(address.to_string(), now)) {
+  if (!IsPrivate(address) && !address_limits_.Take(address.to_string(), now)) {
     metrics_.AddLimited("address");
     return false;
   }

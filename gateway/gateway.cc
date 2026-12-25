@@ -22,11 +22,15 @@
 #include "absl/strings/str_split.h"
 #include "asio/buffer.hpp"
 #include "asio/connect.hpp"
+#include "asio/ip/address.hpp"
 #include "asio/read_until.hpp"
 #include "asio/ssl/stream_base.hpp"
 #include "asio/steady_timer.hpp"
 #include "asio/write.hpp"
 
+#include "common/protocol/address.h"
+#include "common/protocol/framing.h"
+#include "common/protocol/nanommo.pb.h"
 #include "common/protocol/tls.h"
 #include "gateway/websocket.h"
 
@@ -76,8 +80,7 @@ class Session : public std::enable_shared_from_this<Session> {
         idle_(page_.get_executor()),
         route_(route) {
     std::error_code ignored;
-    const tcp::endpoint peer = page_.remote_endpoint(ignored);
-    peer_ = absl::StrCat(peer.address().to_string(), ":", peer.port());
+    address_ = page_.remote_endpoint(ignored).address();
   }
 
   void Start() { ReadHandshake(); }
@@ -102,6 +105,7 @@ class Session : public std::enable_shared_from_this<Session> {
             return;
           }
           path_ = handshake->path;
+          address_ = Forwarded(address_, handshake->forwarded_for);
           absl::StatusOr<Upstream> upstream = route_(handshake->path);
           if (!upstream.ok()) {
             TurnDown(upstream.status());
@@ -156,11 +160,16 @@ class Session : public std::enable_shared_from_this<Session> {
                              HandshakeError(upstream_, upstream.name, error))));
             return;
           }
+          if (upstream.forwarded) {
+            protocol::LoginRequest page;
+            page.set_forwarded_for(address_.to_string());
+            ToUpstream(Frame(page));
+          }
           ToPage(Accept(key));
           opened_ = std::chrono::steady_clock::now();
           relaying_ = true;
-          LOG(INFO) << peer_ << " opened " << path_ << ", to " << upstream.host
-                    << ":" << upstream.port;
+          LOG(INFO) << address_ << " opened " << path_ << ", to "
+                    << upstream.host << ":" << upstream.port;
           Relay();
           ReadPage();
           ReadUpstream();
@@ -168,7 +177,9 @@ class Session : public std::enable_shared_from_this<Session> {
   }
 
   void TurnDown(const absl::Status& why) {
-    LOG(WARNING) << "turned " << peer_ << " down: " << why;
+    LOG(LEVEL(absl::IsUnavailable(why) ? absl::LogSeverity::kWarning
+                                       : absl::LogSeverity::kInfo))
+        << "turned " << address_ << " down: " << why.message();
     closing_ = true;
     ToPage(Refuse(HttpStatus(why), why.message()));
   }
@@ -313,7 +324,7 @@ class Session : public std::enable_shared_from_this<Session> {
     if (relaying_) {
       const std::chrono::duration<double> lasted =
           std::chrono::steady_clock::now() - opened_;
-      LOG(INFO) << peer_ << " closed " << path_ << " after "
+      LOG(INFO) << address_ << " closed " << path_ << " after "
                 << absl::StrFormat("%.1f", lasted.count()) << " s: " << why;
     }
     std::error_code ignored;
@@ -335,7 +346,7 @@ class Session : public std::enable_shared_from_this<Session> {
   std::deque<std::string> to_page_;
   std::size_t to_page_size_ = 0;
   std::deque<std::string> to_upstream_;
-  std::string peer_;
+  asio::ip::address address_;
   std::string path_;
   std::chrono::steady_clock::time_point opened_;
   bool relaying_ = false;

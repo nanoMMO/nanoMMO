@@ -59,6 +59,9 @@ does, and relays game messages unchanged both ways, which leaves the servers as 
 - It polls Consul for worlds once a second on its own thread, and after ten seconds without an
   answer it refuses all worlds.
 - World messages share the WebSocket, since a page has no UDP.
+- Behind a reverse proxy the address of a page is the last one in `X-Forwarded-For`, which the
+  gateway takes from private addresses alone. It tells the login server, which limits logins per
+  address ([Accounts](accounts.md)).
 - A page silent for a minute, or reading too slowly, is dropped.
 - The log has a line per page on open (with the target), on close (with reason and duration), and
   per refusal.
