@@ -120,7 +120,8 @@ float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain) {
   if (canyons.empty()) {
     return far;
   }
-  for (float along = kStep; along < far; along += kStep) {
+  for (int step = 1; static_cast<float>(step) * kStep < far; ++step) {
+    const float along = static_cast<float>(step) * kStep;
     const Vector3 at = Vector3Add(from, Vector3Scale(way, along));
     if (at.y > canyons.top + kColumns) {
       break;
