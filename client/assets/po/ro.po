@@ -5112,6 +5112,12 @@ msgctxt "npc 12"
 msgid "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
 msgstr "Se stă oriunde, numai la masa înaltă nu. La bibliotecă se ajunge pe scara de lângă ușa de vest, iar în pivniță ajung învățații care nu-și termină niciodată cărțile."
 
+#. An NPC's name.
+#: data/npcs.txtpb
+msgctxt "npc 13"
+msgid "Marmalade"
+msgstr "Marmeladă"
+
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 1"

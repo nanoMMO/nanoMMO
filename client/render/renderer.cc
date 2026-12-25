@@ -486,7 +486,8 @@ float SlopeUnder(const Figure& figure, const Terrain& terrain) {
 }
 
 float HeightOf(const Figure& figure) {
-  return figure.monster && figure.height > 0.0f ? figure.height : 1.8f;
+  return (figure.monster || figure.npc) && figure.height > 0.0f ? figure.height
+                                                                : 1.8f;
 }
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
@@ -562,6 +563,7 @@ void Renderer::Reload(const Content& content) {
                              content.rig.leaps().dust());
   monsters_.clear();
   limbs_.Forget();
+  npc_looks_.clear();
   pet_looks_.clear();
   mount_looks_.clear();
   saddled_.clear();
@@ -653,6 +655,13 @@ void Renderer::Dress(const Content& content) {
                    body->second.falls_apart());
     }
     monsters_[id] = std::move(looks);
+  }
+  for (const auto& [id, kind] : content.npcs.kinds) {
+    const npcs::Look& look = kind.look();
+    if (auto looks = LooksOf(content, look.body(), look.height())) {
+      looks->MoveAt(kWalkSpeed, kRunSpeed);
+      npc_looks_[id] = std::move(looks);
+    }
   }
   for (const auto& [id, item] : content.items.by_id) {
     const items::Pet& pet = item.look().pet();
@@ -3305,13 +3314,23 @@ void Renderer::DrawUnlit(uint32_t item, const Camera3D& camera) const {
   EndMode3D();
 }
 
-std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
+const Characters* Renderer::LooksFor(const Figure& figure) const {
   if (figure.monster) {
     const auto kind = monsters_.find(figure.kind);
-    return kind != monsters_.end() ? kind->second->GaitOf(figure)
-                                   : std::nullopt;
+    return kind != monsters_.end() ? kind->second.get() : nullptr;
   }
-  return characters_->GaitOf(figure);
+  if (figure.npc) {
+    const auto kind = npc_looks_.find(figure.kind);
+    if (kind != npc_looks_.end()) {
+      return kind->second.get();
+    }
+  }
+  return characters_.get();
+}
+
+std::optional<Gait> Renderer::GaitOf(const Figure& figure) const {
+  const Characters* looks = LooksFor(figure);
+  return looks != nullptr ? looks->GaitOf(figure) : std::nullopt;
 }
 
 Characters::ItemFaces Renderer::FacesOf(uint32_t item) const {
@@ -3430,11 +3449,7 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
     }
     return;
   }
-  const Characters* looks = characters_.get();
-  if (figure.monster) {
-    const auto kind = monsters_.find(figure.kind);
-    looks = kind != monsters_.end() ? kind->second.get() : nullptr;
-  }
+  const Characters* looks = LooksFor(figure);
   const Color color = ColorOf(figure);
   if (looks != nullptr && looks->size() > 0) {
     looks->Draw(figure, color, into, cells);

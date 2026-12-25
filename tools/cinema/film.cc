@@ -640,6 +640,24 @@ protocol::World Stage::At(float game) {
     monster->set_faction(foe.spec.faction());
     monster->set_motion(foe.fallen ? protocol::MOTION_DEAD : foe.motion);
   }
+  for (int i = 0; i < shot_.npcs_size(); ++i) {
+    const Npc& who = shot_.npcs(i);
+    const Spot spot = Walked(who.at(), Radians(who.yaw()), who.legs(), game);
+    protocol::Npc* npc = world.add_npcs();
+    npc->set_id(i + 1);
+    npc->set_kind(who.kind());
+    npc->set_drawn_x(spot.at.x);
+    npc->set_drawn_z(spot.at.y);
+    npc->set_yaw(spot.yaw);
+    if (spot.motion != protocol::MOTION_IDLE) {
+      constexpr uint32_t kSoon = 200;
+      const Spot soon = Walked(who.at(), Radians(who.yaw()), who.legs(),
+                               game + kSoon / 1000.0f);
+      npc->set_to_x_cm(std::lround(100.0f * (soon.at.x - spot.at.x)));
+      npc->set_to_z_cm(std::lround(100.0f * (soon.at.y - spot.at.y)));
+      npc->set_arrives_in(kSoon);
+    }
+  }
   return world;
 }
 

@@ -26,9 +26,14 @@ absl::StatusOr<NpcTable> ParseNpcs(std::string_view text) {
   NpcTable table{.kinds = *std::move(kinds),
                  .spawns = {file.spawns().begin(), file.spawns().end()}};
   for (const auto& [id, kind] : table.kinds) {
-    if (kind.look().skin() == 0) {
+    const npcs::Look& look = kind.look();
+    if (look.body().empty() && look.skin() == 0) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " has no skin"));
+    }
+    if (!look.body().empty() && look.height() <= 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " has a body without a height"));
     }
   }
   for (const npcs::Spawn& spawn : table.spawns) {

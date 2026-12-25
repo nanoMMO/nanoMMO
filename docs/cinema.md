@@ -70,6 +70,7 @@ hands the client's animator the world as the server would send it.
 - `gestures` play emotes by their id in `emotes.txtpb`, for `lasts` seconds or until the next leg or gesture.
 - `corrupted` gives a monster the cells and the glow of a [corrupted one](monsters.md#corrupted-monsters).
 - `faction` gives a tower or a guardian the colors of a faction by its id in `factions.txtpb`.
+- `npcs` stand and walk as players do, without the lines and rounds of `npcs.txtpb`.
 - Players dash at the times in their `dashes`, by the numbers of the land's `dash`, which moves what comes
   after in their `legs` along with them. A film doesn't stop them at obstacles.
 - Monsters can charge a player and swing once in reach. A pack spreads many of a kind round a point

@@ -1547,6 +1547,11 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   EXPECT_EQ(
       nanommo::ParseNpcs("kinds { id: 1 name: \"Guard\" }").status().message(),
       "the Guard has no skin");
+  EXPECT_EQ(
+      nanommo::ParseNpcs("kinds { id: 1 name: \"Tom\" look { body: \"cat\" } }")
+          .status()
+          .message(),
+      "the Tom has a body without a height");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(nanommo::CheckContent(content).ok());
@@ -1557,6 +1562,10 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
   content.npcs.kinds.at(1).mutable_look()->set_hair(9);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard has a hair 9 that isn't in the figures file");
+  content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  content.npcs.kinds.at(1).mutable_look()->set_body("dog");
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            "the Guard has a body \"dog\" that isn't in the monsters file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.npcs.kinds.at(1).add_teaches(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),

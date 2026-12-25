@@ -184,6 +184,11 @@ kinds {
   }
 }
 # --8<-- [end:candlemere]
+kinds {
+  id: 13
+  name: "Marmalade"
+  look { color: 0xFFFFFFFF body: "cat" height: 0.5 }
+}
 
 # --8<-- [start:meadows]
 spawns {
@@ -226,6 +231,24 @@ spawns { kind: 6 land: "Meadows" x: 10.28 z: -17.65 yaw: -0.77 }
 spawns { kind: 7 land: "Meadows" x: -14.58 z: -7.76 yaw: 1.52 }
 spawns { kind: 8 land: "Meadows" x: -13.98 z: -9.47 yaw: 1.4 }
 spawns { kind: 9 land: "Meadows" x: -13.96 z: -11.27 yaw: 1.27 }
+# The cat, round the square and down the lane to the small one.
+spawns {
+  kind: 13
+  land: "Meadows"
+  x: 4.4
+  z: 0.6
+  yaw: 0.6
+  route {
+    stops { x: 5.2 z: -2.6 rest_ms: 14000 yaw: -2.2 }
+    stops { x: -3.4 z: 8.6 rest_ms: 18000 yaw: 0.4 }
+    stops { x: -18.6 z: 6 }
+    stops { x: -21.8 z: 14.2 rest_ms: 30000 yaw: 2.4 }
+    stops { x: -18.6 z: 6 }
+    stops { x: -10.6 z: -2.6 rest_ms: 16000 yaw: 1.2 }
+    rest_ms: 24000
+    pace: 0.5
+  }
+}
 # Two at each gate, outside the wall.
 spawns { kind: 10 land: "Meadows" way: NORTH x: -4 z: 1.5 }
 spawns {

@@ -15,6 +15,10 @@ message Look {
   // Items.items ids.
   uint32 weapon = 6;
   repeated uint32 wearing = 7;
+  // Name in Monsters.bodies, for an animal in place of a person.
+  string body = 8;
+  // Meters, of an animal.
+  float height = 9;
 }
 
 // Shown to players who have all flags in `needs` and none in `unless`.

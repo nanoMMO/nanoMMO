@@ -334,6 +334,7 @@ Figure Stand(const std::map<uint32_t, Figure>& figures,
     const npcs::Look& look = kind->second.look();
     figure.name = NameOf(kind->second);
     figure.color = GetColor(look.color());
+    figure.height = look.height();
     figure.features = Features{.skin = look.skin(),
                                .hair_color = look.hair_color(),
                                .hair = static_cast<int>(look.hair())};

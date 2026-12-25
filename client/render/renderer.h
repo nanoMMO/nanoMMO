@@ -428,6 +428,8 @@ class Renderer {
   void Pull(Figure& figure) const;
   /// Starts the arrival effect for new figures.
   void Arrive(std::vector<Figure>& figures);
+  /// The body that a figure is drawn with, or null without one.
+  const Characters* LooksFor(const Figure& figure) const;
   std::unique_ptr<Characters> LooksOf(const Content& content,
                                       const std::string& body, float height,
                                       bool heels = false) const;
@@ -685,6 +687,8 @@ class Renderer {
   std::optional<Terrain> terrain_;
   std::unique_ptr<Characters> characters_;
   std::map<uint32_t, std::unique_ptr<Characters>> monsters_;
+  /// Of NPCs with an animal's body, by kind.
+  std::map<uint32_t, std::unique_ptr<Characters>> npc_looks_;
   std::map<uint32_t, std::unique_ptr<Characters>> pet_looks_;
   std::map<uint64_t, Pet> pets_;
   std::unique_ptr<Cloaks> cloaks_;
