@@ -164,4 +164,125 @@ TEST(Viewer, KeepsThePickWhenAFileIsSaved) {
   EXPECT_TRUE(saved.monsters.kinds.contains(Subject(viewer).kind()));
 }
 
+uint32_t SkillNamed(const std::string& name) {
+  const auto& skills = GamesContent().skills.by_id;
+  const auto found = std::ranges::find_if(
+      skills, [&](const auto& skill) { return skill.second.name() == name; });
+  return found != skills.end() ? found->first : 0;
+}
+
+const protocol::Player& Character(const Viewer& viewer) {
+  return viewer.world().players(0);
+}
+
+/// Seconds until the character has the motion, up to 20.
+float UntilIt(Viewer& viewer, protocol::Motion motion) {
+  float seconds = 0.0f;
+  do {
+    seconds += Pass(viewer, kFrame);
+  } while (seconds < 20.0f && Character(viewer).motion() != motion);
+  return seconds;
+}
+
+TEST(Viewer, CastsASkillOfTheCharacterAtTheCreature) {
+  Viewer viewer(GamesContent(), "Stormcaller");
+  viewer.Poll();
+  ASSERT_NE(viewer.character(), nullptr);
+  ASSERT_EQ(viewer.world().players_size(), 1);
+  ASSERT_EQ(viewer.world().monsters_size(), 1);
+  UntilIt(viewer, protocol::MOTION_SKILL);
+  EXPECT_EQ(Character(viewer).skill(), SkillNamed("Stormcaller"));
+  EXPECT_EQ(Character(viewer).target(), Subject(viewer).id());
+  const uint32_t casts = Character(viewer).casts();
+  EXPECT_NEAR(UntilIt(viewer, protocol::MOTION_IDLE), 1.8f, 0.1f);
+  EXPECT_TRUE(std::ranges::any_of(viewer.TakeEvents(), [](const auto& event) {
+    return event.kind() == protocol::EVENT_HIT && event.amount() > 0;
+  }));
+  // Long before its cooldown.
+  EXPECT_LT(UntilIt(viewer, protocol::MOTION_SKILL), 2.0f);
+  EXPECT_EQ(Character(viewer).casts(), casts + 1);
+
+  viewer.playing().paused = true;
+  viewer.Pick(KindNamed("Skeleton"));
+  EXPECT_FALSE(viewer.playing().paused);
+  Pass(viewer, 0.1f);
+  EXPECT_EQ(viewer.character(), nullptr);
+  EXPECT_EQ(viewer.world().players_size(), 0);
+}
+
+TEST(Viewer, DressesTheCharacterAndKeepsItDressed) {
+  Viewer viewer(GamesContent(), "Skeleton");
+  const auto& items = GamesContent().items.by_id;
+  const auto helmet = std::ranges::find_if(items, [](const auto& item) {
+    return item.second.equip().slot() == nanommo::items::SLOT_HEAD;
+  });
+  ASSERT_NE(helmet, items.end());
+  const auto wears = [&] {
+    Pass(viewer, 0.1f);
+    return std::ranges::contains(Character(viewer).wearing(), helmet->first);
+  };
+  viewer.Wear(nanommo::items::SLOT_HEAD, helmet->first);
+  EXPECT_TRUE(wears());
+  viewer.Reload(GamesContent(), {"items.txtpb"});
+  EXPECT_TRUE(wears());
+  viewer.Wear(nanommo::items::SLOT_HEAD, helmet->first);
+  EXPECT_FALSE(wears());
+
+  // A skill that takes a weapon, without one.
+  viewer.Wear(nanommo::items::SLOT_MAIN_HAND, Character(viewer).weapon());
+  EXPECT_EQ(viewer.problem(), "");
+  viewer.Play(protocol::MOTION_SKILL, SkillNamed("Strike"));
+  EXPECT_NE(viewer.problem(), "");
+}
+
+TEST(Viewer, PlaysAnEmoteAgainAndADeath) {
+  Viewer viewer(GamesContent(), "Skeleton");
+  viewer.Enter();
+  viewer.Play(protocol::MOTION_SKILL, nanommo::EmoteSkill(1));
+  Pass(viewer, 0.2f);
+  EXPECT_EQ(Character(viewer).emote(), 1u);
+  const uint32_t casts = Character(viewer).casts();
+  Pass(viewer, 4.0f);
+  EXPECT_EQ(Character(viewer).casts(), casts + 1);
+
+  viewer.Play(protocol::MOTION_DEAD);
+  Pass(viewer, 0.2f);
+  EXPECT_EQ(Character(viewer).motion(), protocol::MOTION_DEAD);
+  EXPECT_NEAR(UntilIt(viewer, protocol::MOTION_IDLE), 4.0f, 0.3f);
+  EXPECT_LT(UntilIt(viewer, protocol::MOTION_DEAD), 2.0f);
+}
+
+TEST(Viewer, WalksByTheKeysThroughAnotherLand) {
+  Viewer viewer(GamesContent(), "Skeleton");
+  viewer.Poll();
+  const uint32_t meadows = viewer.world().seed();
+  viewer.Go(1);
+  viewer.Poll();
+  EXPECT_EQ(viewer.world().land(), 1u);
+  EXPECT_NE(viewer.world().seed(), meadows);
+
+  protocol::Input east;
+  east.set_x(1.0f);
+  viewer.Send(east);
+  Pass(viewer, 0.2f);
+  nanommo::Position from = nanommo::PositionOf(Subject(viewer));
+  Pass(viewer, 1.0f);
+  EXPECT_EQ(Subject(viewer).motion(), protocol::MOTION_WALK);
+  EXPECT_NEAR(nanommo::PositionOf(Subject(viewer)).x - from.x, 1.8f, 0.2f);
+
+  viewer.Enter();
+  viewer.Send(east);
+  Pass(viewer, 0.2f);
+  from = nanommo::PositionOf(Character(viewer));
+  Pass(viewer, 1.0f);
+  EXPECT_NEAR(nanommo::PositionOf(Character(viewer)).x - from.x,
+              nanommo::kWalkSpeed, 0.2f);
+  viewer.Send({});
+  Pass(viewer, 0.2f);
+  from = nanommo::PositionOf(Character(viewer));
+  viewer.Play(protocol::MOTION_ATTACK);
+  Pass(viewer, 0.1f);
+  EXPECT_NEAR(nanommo::PositionOf(Character(viewer)).x - from.x, 0.0f, 0.1f);
+}
+
 }  // namespace

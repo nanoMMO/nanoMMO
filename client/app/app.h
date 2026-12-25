@@ -142,6 +142,8 @@ class App {
   /// Puts the figures on the ground, a floor or the water, and the player where
   /// the prediction is.
   void PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain);
+  // Zooms to the size of a figure that --view hasn't shown before.
+  void Fit(const Figure& shown);
   void FollowWithCamera(const Figure& you, const Terrain& terrain);
   /// Ends the walk to destination_ on arrival, and goes through a gate at its
   /// end. `you` is nullptr before the first snapshot with the player.
@@ -268,9 +270,9 @@ class App {
   ViewerWindow viewer_window_;
   // Seconds of the frame for the scene, which --view slows down and stops.
   float step_ = 0.0f;
-  // The figure of --view that the camera has framed by its height, and the zoom
-  // still due for it.
-  uint32_t framed_ = 0;
+  // Who() of the figure of --view that the camera has framed by its height, and
+  // the zoom still due for it.
+  std::optional<uint64_t> framed_;
   float framing_ = 0.0f;
   StandingGlass glass_;
   NerdFrame frame_;

@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -11,6 +12,7 @@
 #include "absl/status/statusor.h"
 
 #include "client/net/link.h"
+#include "client/net/rehearsal.h"
 #include "common/content/content.h"
 #include "common/protocol/drops.h"
 #include "common/protocol/nanommo.pb.h"
@@ -20,12 +22,13 @@
 
 namespace nanommo {
 
-/// A world of the one creature that `--view` shows, at 20 snapshots a second.
+/// A world of the one creature or character that `--view` shows, at 20
+/// snapshots a second.
 ///
 /// ```
-///   data/*.txtpb ----Reload---> Content --MonsterOf--> subject_
-///   ViewerWindow --Pick, Play-> motion_, which_           |
-///   App ---------Advance------> since_ ----Poll, Show-----+--> world()
+///   data/*.txtpb ----Reload---> Content --MonsterOf--> subject_, or
+///   ViewerWindow --Pick, Play-> motion_, which_        rehearsal_
+///   App ---------Advance------> due_ ------Poll, Show-----+--> world()
 /// ```
 class Viewer final : public Link {
  public:
@@ -38,23 +41,36 @@ class Viewer final : public Link {
     bool repeats = true;
   };
 
-  /// Starts on the kind with this name, or on the first one.
+  /// Starts on what has this name, a creature, a skill, an item or a land, or
+  /// on the first creature.
   Viewer(const Content& content, std::string_view name);
 
   void Pick(uint32_t kind);
+  /// Brings the character on, with the creature as its target.
+  void Enter();
+  /// Puts the item on the character, or takes it off.
+  void Wear(items::Slot slot, uint32_t item);
+  void Go(int land);
   /// `which` is the id of a skill, or the number of a swing from 1. An attack
-  /// without one draws its swings by lot, as in the game.
+  /// without one draws its swings by lot, as in the game. The skills of the
+  /// character include each EmoteSkill().
   void Play(protocol::Motion motion, uint32_t which = 0);
   /// Returns the seconds that the scene moves on in a frame of `seconds`.
   float Advance(float seconds);
 
   const Content& content() const { return content_; }
   uint32_t kind() const { return subject_.kind; }
+  int land() const { return land_; }
+  SkyOverride& sky() { return sky_; }
+  /// nullptr while the creature is on.
+  const Rehearsal* character() const {
+    return acts_ ? rehearsal_.get() : nullptr;
+  }
   protocol::Motion motion() const { return motion_; }
   uint32_t which() const { return which_; }
   /// Figure::variant of the swing picked.
   std::optional<uint32_t> variant() const {
-    return motion_ == protocol::MOTION_ATTACK && which_ > 0
+    return !acts_ && motion_ == protocol::MOTION_ATTACK && which_ > 0
                ? std::optional(which_ - 1)
                : std::nullopt;
   }
@@ -66,7 +82,8 @@ class Viewer final : public Link {
               const std::vector<std::string>& saved);
 
   void Poll() override;
-  void Send(const protocol::Input& /*input*/) override {}
+  /// The movement keys walk it through the land.
+  void Send(const protocol::Input& input) override;
   bool connected() const override { return true; }
   const protocol::World& world() const override { return world_; }
   const std::deque<protocol::Chat>& chat() const override { return chat_; }
@@ -81,34 +98,57 @@ class Viewer final : public Link {
   const protocol::Party& party() const override { return party_; }
   const SeenDrops& drops() const override { return drops_; }
   std::vector<SeenDrops::Taken> TakeTaken() override { return {}; }
-  std::vector<protocol::Event> TakeEvents() override { return {}; }
+  std::vector<protocol::Event> TakeEvents() override {
+    return acts_ ? rehearsal_->TakeEvents() : std::vector<protocol::Event>();
+  }
   std::optional<protocol::GuildInvite> TakeInvite() override {
     return std::nullopt;
   }
 
  private:
+  bool Find(std::string_view name);
   /// Finds level ground outside the town, wide enough for a walk and a camera.
   void FindPlace();
+  void Become(uint32_t kind);
+  /// Makes the character for the content and the land, as it was dressed.
+  /// Play() brings it on.
+  void Cast();
+  /// Makes the spot that the character has walked to its place.
+  void Stay();
+  /// Starts a take of the character.
+  void Begin();
+  bool steered() const { return keys_.x() != 0.0f || keys_.z() != 0.0f; }
+  void Act(float seconds);
   /// Seconds that the motion takes, or infinity for one that goes on.
   float Length() const;
   void Step(float seconds);
+  /// Walks the creature by the keys, or on its round.
+  void Walk(float seconds);
   void Show();
+  void ShowCreature();
 
   Content content_;
   int land_ = 0;
-  uint32_t seed_ = 0;
+  Terrain terrain_;
   Place place_;
-  SkyOverride sky_{.day = 0.42f, .weather = protocol::WEATHER_CLEAR};
+  SkyOverride sky_{.day = 10.0f / 24.0f, .weather = protocol::WEATHER_CLEAR};
   Monster subject_;
   uint32_t id_ = 0;
+  std::unique_ptr<Rehearsal> rehearsal_;
+  bool acts_ = false;
+  protocol::Input keys_;
+  /// The character has left its place.
+  bool strayed_ = false;
   protocol::Motion motion_ = protocol::MOTION_IDLE;
   uint32_t which_ = 0;
   Playing playing_;
   /// Idle for a snapshot, which starts the same motion again.
   bool fresh_ = false;
-  /// Seconds of the scene since the last snapshot, and since Play().
+  /// Seconds of the scene since the last snapshot, since Play(), and since the
+  /// character was done.
   float due_ = 0.0f;
   float since_ = 0.0f;
+  float rested_ = 0.0f;
   /// Seconds until the next snapshot, on the clock of the frames.
   float next_ = 0.0f;
   /// Radians along the round that it walks.

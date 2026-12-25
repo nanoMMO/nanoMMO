@@ -10,7 +10,7 @@ the renderer puts on the screen, while the keys go back to the server once a tic
 | Part | What it does | Code |
 |---|---|---|
 | Session | Logs in through the login server, enters a world behind the loading screen, moves to the next instance a `Move` names and goes back to the login screen when the connection drops | `client/app/session.h` |
-| Link | Brings the world in and sends the inputs out, from a world server over TLS with the worlds over UDP (`Connection`), through a WebSocket to the gateway in a browser (`WebSocketLink`), from a world the client runs offline with the world library of the servers (`LocalConnection`), or from the one creature of `--view` (`Viewer`) | `client/net/link.h` |
+| Link | Brings the world in and sends the inputs out, from a world server over TLS with the worlds over UDP (`Connection`), through a WebSocket to the gateway in a browser (`WebSocketLink`), from a world the client runs offline with the world library of the servers (`LocalConnection`), or from the one creature or character of `--view` (`Viewer`) | `client/net/link.h` |
 | Prediction | Moves you at once by your inputs, as the server will, then puts you where a world from the server has you after its last applied input and replays the inputs that came after it | `client/net/prediction.h` |
 | Interpolation | Draws everyone else two server ticks in the past, between the worlds either side of that moment, which keeps them smooth when a world comes a tick late | `client/net/interpolation.h` |
 | App | Runs a frame in the order its parts need one another, with the input, the hot reload, the connection, the world, the windows, the drawing and the sound | `client/app/app.h` |

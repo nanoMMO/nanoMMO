@@ -201,31 +201,45 @@ once one is saved ([Shaders](shaders.md#shaders)).
 
 ## The content viewer
 
-`./build/bin/nanommo_client --view data "Woolly Mammoth"` plays offline as `--watch data` does, with one
-creature alone on open ground in the Meadows and a panel for its animations in place of the HUD. The name
-is that of a kind in `monsters.txtpb`, in upper or lower case, and the first kind of the file shows
-without one.
+`./build/bin/nanommo_client --view data "Woolly Mammoth"` plays offline as `--watch data` does, with
+one creature alone on open ground in the Meadows and a panel for its animations in place of the HUD.
+The name is that of a creature, a skill, an item to wear or a land, in upper or lower case, and the
+first creature of `monsters.txtpb` shows without one.
 
 ![The Bone Colossus winds up its Colossal Slam in the Meadows, beside the panel with its motions and skills](screens/viewer.webp)
 
-| In the panel | Does |
-|---|---|
-| Search | Lists the kinds with these letters in their name |
-| Idle, Walk, Run, Attack, Death | Plays the motion. Walk and Run follow a circle with a radius of 8 m, at the speeds in the kind's `fight` |
-| Swing 1, Swing 2 | Attacks with one move of the swing, its `move` or one of its `variants`, where Attack draws a move by lot for each swing as in the game |
-| A skill's name | Winds the skill up for its `telegraph_ms` and lets it land |
-| 100%, 50%, 25%, 10% | Slows the scene down |
-| Repeat | Plays a skill again 1.5 s after it lands and raises the dead after 4 s. Without it, an attack, a skill or a death plays once |
-| Pause, Step | Stops the scene, and moves it on by a twelfth of a second, which is one pose ([Held poses](figures.md#held-poses)) |
+The lists at the top of the panel choose what to look at, and the search leaves the names with its
+letters in them.
 
-The camera turns and zooms as in the game, also while the scene is paused, Z hides the panel and N
-opens [Stats for nerds](frame.md#stats-for-nerds). A save keeps the creature and the camera, and
-plays the motion again from its start. The panel shows the error of a file that fails to parse or to
-check.
+| List | A click |
+|---|---|
+| Creatures | Shows the creature |
+| Items | Shows the character with the item on, or takes it off. A weapon that fits both hands is listed for each |
+| Skills | Lets the character use the skill on the creature picked last, which stands within its reach, takes the damage and is thrown and burnt as in the game, and doesn't strike back |
+| Emotes | Plays the emote |
+| Land | Sets the hour, the weather or the land |
+
+![The character cuts the moon of its Severing Moon above a Grave Spider, beside the panel with the list of skills](screens/viewer-skills.webp)
+
+| Under the lists | Does |
+|---|---|
+| Idle, Walk, Run, Attack, Death | Plays the motion. Walk and Run follow a circle with a radius of 8 m, a creature at the speeds in its `fight`. The attack of the character goes on with its combo |
+| Swing 1, Swing 2 | Attacks with one move of the swing of a creature, its `move` or one of its `variants`, where Attack draws a move by lot for each swing as in the game |
+| The name of a creature's skill | Winds the skill up for its `telegraph_ms` and lets it land |
+| 100%, 50%, 25%, 10% | Slows the scene down |
+| Repeat | Plays a skill or an emote again 1.5 s after its end, without its cooldown, and raises the dead after 4 s. Without it, each plays once |
+| Pause, Step | Stops the scene, and moves it on by a twelfth of a second, which is one pose ([Held poses](figures.md#held-poses)). Another creature or land starts it again |
+
+The movement keys walk the creature or the character through the land, and the character also jumps,
+dashes and rides as in the game. The camera turns and zooms as in the game, also while the scene is
+paused, Z hides the panel and N opens [Stats for nerds](frame.md#stats-for-nerds). A save keeps the
+pick, the clothes and the camera, and plays the motion again from its start. The panel shows the
+error of a file that fails to parse or to check.
 
 `Viewer` (`client/net/viewer.h`) is a `Link`, as a connection to a server is, and makes 20 snapshots
-a second of a world with the creature in it. The animator, the telegraphs and the renderer draw them
-with the code that draws the game.
+a second of a world with the creature in it. For the character it runs a `World` of the servers'
+library (`Rehearsal`, `client/net/rehearsal.h`) with the two in it, a new one for each take. The
+animator, the effects and the renderer draw them with the code that draws the game.
 
 ## The content pack
 

@@ -164,6 +164,10 @@ msgstr ""
 msgid "A whisper takes another player, and there's nobody else offline."
 msgstr ""
 
+#: client/net/rehearsal.cc
+msgid "That takes a weapon in the main hand."
+msgstr ""
+
 #: client/net/round_trip.cc client/ui/nerd_window.cc
 msgid "$0 ms"
 msgstr ""
@@ -205,7 +209,7 @@ msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 d
 msgstr ""
 
 #: client/net/viewer.cc
-msgid "There's no creature called $0."
+msgid "There's nothing called $0."
 msgstr ""
 
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
@@ -727,11 +731,11 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
-#: client/ui/game_menu.cc
+#: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
 msgstr ""
 
-#: client/ui/game_menu.cc
+#: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Skills"
 msgstr ""
 
@@ -979,7 +983,7 @@ msgstr ""
 msgid "Fighting"
 msgstr ""
 
-#: client/ui/help.h
+#: client/ui/help.h client/ui/viewer_window.cc
 msgid "Items"
 msgstr ""
 
@@ -1763,7 +1767,7 @@ msgstr ""
 msgid "Sky"
 msgstr ""
 
-#: client/ui/nerd_window.cc
+#: client/ui/nerd_window.cc client/ui/viewer_window.cc
 msgid "Land"
 msgstr ""
 
@@ -2064,7 +2068,7 @@ msgstr ""
 msgid "Trainers teach skills, and they go here."
 msgstr ""
 
-#: client/ui/skills_window.cc
+#: client/ui/skills_window.cc client/ui/viewer_window.cc
 msgid "Emotes"
 msgstr ""
 
@@ -2341,11 +2345,47 @@ msgid "Death"
 msgstr ""
 
 #: client/ui/viewer_window.cc
+msgid "Clear"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Clouds"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Rain"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Storm"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Mist"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Ash"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Fire"
+msgstr ""
+
+#: client/ui/viewer_window.cc
 msgid "Viewer"
 msgstr ""
 
 #: client/ui/viewer_window.cc
 msgid "Search"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Strikes the $0"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Creatures"
 msgstr ""
 
 #: client/ui/viewer_window.cc
