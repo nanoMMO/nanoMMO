@@ -94,10 +94,12 @@ class WorldPrinter:
 
     def to_string(self):
         world = self.world
-        seconds = int(world["clock_"]["__r"]) / 1e9
-        return (f"{count(length(world['players_']['ids_']), 'player')}, "
+        scene = world["scene_"]
+        npcs = world["townsfolk_"]["npcs_"]
+        seconds = int(scene["clock_"]["__r"]) / 1e9
+        return (f"{count(length(scene['players_']['ids_']), 'player')}, "
                 f"{count(length(world['monsters_']['ids_']), 'monster')}, "
-                f"{count(size(world['npcs_']), 'NPC')}, "
+                f"{count(size(npcs), 'NPC')}, "
                 f"step {int(world['steps_'])} at {seconds:.2f} s")
 
 
@@ -234,9 +236,9 @@ Calls DebugString() in the process, so it doesn't work on a core dump."""
 Pb()
 
 
-def find(world, field, wanted):
-    """Unit with an id in one of the world's IdMaps, as an lvalue."""
-    for id, unit in units(world[field]):
+def find(owner, field, wanted):
+    """Unit with an id in an IdMap of a World or its Scene, as an lvalue."""
+    for id, unit in units(owner[field]):
         if id == wanted:
             return unit
     raise gdb.GdbError(f"There's no {wanted} in {field}.")
@@ -261,7 +263,7 @@ class PlayerIn(gdb.Function):
         super().__init__("player")
 
     def invoke(self, world, wanted):
-        return find(world, "players_", int(wanted))
+        return find(world["scene_"], "players_", int(wanted))
 
 
 MonsterIn()
