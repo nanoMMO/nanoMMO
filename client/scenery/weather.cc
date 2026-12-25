@@ -390,8 +390,9 @@ Landing LandingAt(const Terrain& terrain, float x, float z, float from,
   const float top = std::max(terrain.Top(x, z, from), Terrain::kSeaLevel);
   const float low = from - kDrop;
   return {.at = {x, std::max(top, low), z},
-          .snows =
-              top > snow_line && !terrain.OnSkyIsland(terrain.Under(x, top, z)),
+          .snows = snow_line <= Belts::kEverywhere ||
+                   (top > snow_line &&
+                    !terrain.OnSkyIsland(terrain.Under(x, top, z))),
           .hits = top >= low};
 }
 
@@ -466,6 +467,7 @@ void Weather::set_land(const Terrain& terrain, int land) {
   terrain_ = terrain;
   climate_ = BiomeOf(land).climate();
   snow_line_ = BeltsOf(land).snow;
+  winter_ = BiomeOf(land).has_winter();
   flakes_ = BiomeOf(land).flakes();
   motes_ = BiomeOf(land).motes();
   const Liquid sea = LookOf(land).sea;
@@ -513,7 +515,7 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
   });
 
   // Rain soaks the ground over a minute or so, and the sun dries it slower.
-  const bool raining = on && climate_ == world::CLIMATE_TEMPERATE &&
+  const bool raining = on && !winter_ && climate_ == world::CLIMATE_TEMPERATE &&
                        (sky.weather() == protocol::WEATHER_RAIN ||
                         sky.weather() == protocol::WEATHER_STORM);
   const float soaked = raining ? sky.strength() : 0.0f;
@@ -525,7 +527,7 @@ void Weather::Update(float seconds, const protocol::Sky& sky, bool on,
     wetness_ = std::max(soaked, *wetness_ - seconds / 180.0f);
   }
 
-  if (!on || !terrain_ || climate_ != world::CLIMATE_TEMPERATE ||
+  if (!on || winter_ || !terrain_ || climate_ != world::CLIMATE_TEMPERATE ||
       sky.weather() != protocol::WEATHER_STORM || sky.strength() < 0.25f) {
     return;
   }
@@ -673,7 +675,8 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
        sky_.weather() == protocol::WEATHER_STORM)) {
     const bool storm = sky_.weather() == protocol::WEATHER_STORM;
     const RainLook look = LookOf(strokes);
-    const int drops = static_cast<int>(kRain.count * strength * look.share);
+    const int drops =
+        winter_ ? 0 : static_cast<int>(kRain.count * strength * look.share);
     const Color drop =
         tinted({1.0f, 1.05f, 1.18f}, look.alpha * (storm ? 1.0f : 0.8f));
     const bool carved = strokes == RainStrokes::kCarved;

@@ -175,6 +175,23 @@ TEST(SkyLand, IsRainedOnAboveTheSnowLine) {
   EXPECT_GT(gap.at.y, at.top - 20.0f);
 }
 
+TEST(SkyLand, IsSnowedOnAsTheSeaIsInWinter) {
+  const Overhead at;
+  constexpr float kEverywhere = nanommo::Belts::kEverywhere;
+  const nanommo::Landing on = nanommo::LandingAt(
+      at.land, at.island.x, at.island.z, at.top + 1.0f, kEverywhere);
+  EXPECT_NEAR(on.at.y, at.top, 1e-2f);
+  EXPECT_TRUE(on.snows);
+
+  const float out = at.land.half_size() - 1.0f;
+  ASSERT_LT(at.land.Height(out, out), nanommo::Terrain::kSeaLevel);
+  const nanommo::Landing sea =
+      nanommo::LandingAt(at.land, out, out, 5.0f, kEverywhere);
+  EXPECT_FLOAT_EQ(sea.at.y, nanommo::Terrain::kSeaLevel);
+  EXPECT_TRUE(sea.snows);
+  EXPECT_FALSE(nanommo::LandingAt(at.land, out, out, 5.0f, 0.0f).snows);
+}
+
 TEST(SkyLand, SoundsAsGrassAndLeavesTheGroundBelowAsItIs) {
   const Overhead at;
   nanommo::IslandShape shape = nanommo::ShapeOf(World(), 0);

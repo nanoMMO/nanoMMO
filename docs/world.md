@@ -604,6 +604,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `plants` | client | What stands or lies between the grass, below. The client hash leaves them out |
 | `floor` | client | What colors the ground beyond its height and slope, with a color and a share from 0 to 1 for all that has the color of grass (`soil`), under trees (`woods`), beside a lake or a river (`mud`) and in `patches` about `patch` meters wide. The client hash leaves it out |
 | `flyers` | client | The birds, butterflies and bats, below. The client hash leaves them out |
+| `winter` | client | A season in which rain and storms fall as snow ([The weather](sky.md#the-weather)). The ground takes the color of its `snow`, `crowns` is the share of the leaves under snow, from 0 to 1, and `day_paper` and `dusk_paper` replace the `paper` ink by day and at dawn and dusk, which keeps the snow of a print white. The client hash leaves it out |
 | `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
 
 A biome's `turf` grows on the ground that has its `grass` color.

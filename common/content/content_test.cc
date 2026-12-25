@@ -130,6 +130,10 @@ TEST(Content, HashesWhatTheClientsRead) {
   content.items.by_id.at(1).mutable_look()->set_length(2.0f);
   EXPECT_NE(nanommo::ClientHash(content), hash);
 
+  nanommo::Content winter = *nanommo::ReadContent(NANOMMO_CONTENT);
+  winter.world.mutable_biomes(0)->mutable_winter()->set_crowns(0.1f);
+  EXPECT_EQ(nanommo::ClientHash(winter), hash);
+
   nanommo::Content stronger = *nanommo::ReadContent(NANOMMO_CONTENT);
   stronger.items.by_id.at(4).mutable_equip()->mutable_modifiers(0)->set_amount(
       9);

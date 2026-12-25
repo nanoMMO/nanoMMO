@@ -183,7 +183,7 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
   }
   {
     Works ground;
-    AddCourts(ground, quarry, Courts(castle), look.grass);
+    AddCourts(ground, quarry, Courts(castle), LevelColor(look));
     model.parts.push_back(
         {.works = std::move(ground), .near = 0.0f, .inside = false});
   }

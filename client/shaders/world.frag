@@ -88,6 +88,8 @@ uniform float clock;
 uniform float wetness;
 // From 0 to 1, how hard it rains.
 uniform float raining;
+// The color of the snow on the leaves, and the share of them under it.
+uniform vec4 snowed;
 // 1 for a camera under water.
 uniform float underwater;
 uniform vec3 eye;
@@ -346,6 +348,7 @@ void main() {
   facing = work.facing;
 #endif
 #ifndef MASONRY
+  float level = facing.y;
   facing = StyleFacing(facing, rounded);
   bool rooted = massed.a > 1.5;
   float grown = 0.0;
@@ -504,6 +507,15 @@ void main() {
       0.0, kind);
 #else
   kind = grown > 0.5 ? kClimbed : kind;
+  if (leaves && snowed.a > 0.0) {
+    // On what's nearly flat too, since the trees of a sky island are one mesh
+    // and rounded as one.
+    float lies = max(facing.y, 2.0 * level - 1.2);
+    if (lies + 0.3 * (StyleNoise(world * 1.4) - 0.5) > 1.0 - snowed.a) {
+      mass = snowed.rgb;
+      kind = kSnowed;
+    }
+  }
   vec3 lit = FlatSurface(mass, lamped, aglow, world, local, facing,
                          min(shade, dimmed),
                          rooted ? 0.0 : massed.a - through, kind);

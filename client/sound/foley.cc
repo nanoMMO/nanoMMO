@@ -65,7 +65,8 @@ Ground GroundAt(const Terrain& terrain, int land, Position at) {
     return Ground::kWood;
   }
   if (terrain.OnSkyIsland(at)) {
-    return SoundOf(land).grass;
+    const LandSound sound = SoundOf(land);
+    return BiomeOf(land).has_winter() ? sound.snow : sound.grass;
   }
   if (!at_a_bridge &&
       (at.storey != 0 ||

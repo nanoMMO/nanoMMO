@@ -20,7 +20,8 @@ std::array<float, 3> Rgb(const google::protobuf::RepeatedField<float>& rgb) {
 
 }  // namespace
 
-Atmosphere AtmosphereOf(const world::Sky& sky) {
+Atmosphere AtmosphereOf(const world::Sky& sky,
+                        const google::protobuf::RepeatedField<float>& paper) {
   Atmosphere a = {.sky = Rgb(sky.horizon()),
                   .fog_near = sky.fog_near(),
                   .fog_far = sky.fog_far(),
@@ -39,9 +40,14 @@ Atmosphere AtmosphereOf(const world::Sky& sky) {
   }
   if (sky.has_inks()) {
     const world::Inks& inks = sky.inks();
-    a.inks = {Rgb(inks.paper()),  Rgb(inks.key()),     Rgb(inks.ground()),
-              Rgb(inks.earth()),  Rgb(inks.foliage()), Rgb(inks.shadow()),
-              Rgb(inks.accent()), Rgb(inks.sky())};
+    a.inks = {Rgb(paper.empty() ? inks.paper() : paper),
+              Rgb(inks.key()),
+              Rgb(inks.ground()),
+              Rgb(inks.earth()),
+              Rgb(inks.foliage()),
+              Rgb(inks.shadow()),
+              Rgb(inks.accent()),
+              Rgb(inks.sky())};
     a.inks_by_day = a.inks;
     a.inked = 1.0f;
   }
@@ -57,7 +63,14 @@ Belts BeltsOf(int land) {
   if (biome.snow_from() > 0.0f) {
     belts.snow = biome.snow_from();
   }
+  if (biome.has_winter()) {
+    belts.snow = Belts::kEverywhere;
+  }
   return belts;
+}
+
+Color LevelColor(const Look& look) {
+  return look.belts.snow <= Belts::kEverywhere ? look.snow : look.grass;
 }
 
 Look LookOf(int land) {
@@ -84,11 +97,12 @@ Look LookOf(int land) {
   liquid.drift = crust.drift();
   liquid.bubbles = crust.bubbles();
   liquid.haze = crust.haze();
-  return {.atmosphere = AtmosphereOf(biome.day()),
+  const world::Winter& winter = biome.winter();
+  return {.atmosphere = AtmosphereOf(biome.day(), winter.day_paper()),
           .sand = GetColor(biome.sand()),
           .grass = GetColor(biome.grass()),
           .rock = GetColor(biome.rock()),
-          .snow = GetColor(biome.snow()),
+          .snow = GetColor(biome.has_winter() ? winter.snow() : biome.snow()),
           .sea = liquid,
           .trees = GetColor(biome.trees()),
           .belts = BeltsOf(land)};

@@ -356,12 +356,19 @@ Hearing HearingOf(int land, const protocol::Sky& sky, bool by_water) {
   }
   if (biome.climate() == world::CLIMATE_TEMPERATE) {
     const bool storm = kind == protocol::WEATHER_STORM;
-    h.rain = kind == protocol::WEATHER_RAIN || storm ? strength : 0.0f;
-    h.downpour = storm ? strength : 0.0f;
-    h.water = by_water ? h.rain : 0.0f;
-    h.wind = Clamp01(rest.wind() + 0.25f * h.rain + 0.55f * h.downpour);
-    const float dry = Clamp01(1.0f - 1.6f * h.rain);
-    h.crickets = dark * dry;
+    const float falls =
+        kind == protocol::WEATHER_RAIN || storm ? strength : 0.0f;
+    const bool winter = biome.has_winter();
+    if (winter) {
+      h.wind = Clamp01(rest.wind() + (storm ? 0.4f : 0.25f) * falls);
+    } else {
+      h.rain = falls;
+      h.downpour = storm ? strength : 0.0f;
+      h.water = by_water ? h.rain : 0.0f;
+      h.wind = Clamp01(rest.wind() + 0.25f * h.rain + 0.55f * h.downpour);
+    }
+    const float dry = Clamp01(1.0f - 1.6f * falls);
+    h.crickets = winter ? 0.0f : dark * dry;
     h.owls = dark * dry;
     const float morning =
         1.0f - Clamp01(std::abs(sky.day() - 0.32f) / 0.2f) * 0.6f;

@@ -292,6 +292,8 @@ void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
                  atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
   SetShaderValue(shader, GetShaderLocation(shader, "raining"),
                  &atmosphere.raining, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "snowed"),
+                 atmosphere.snowed.data(), SHADER_UNIFORM_VEC4);
   SetShaderValue(shader, GetShaderLocation(shader, "sun"),
                  atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   const Vector3 from = LightFrom(atmosphere);
@@ -1583,9 +1585,17 @@ void Renderer::UpdateAtmosphere(float seconds) {
         glow * static_cast<float>(look.sea.shallow.g) / 255.0f,
         glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
-  const bool rainy =
-      showing_.weather && (shown_.weather() == protocol::WEATHER_RAIN ||
-                           shown_.weather() == protocol::WEATHER_STORM);
+  const world::Biome& biome = BiomeOf(land_);
+  if (biome.has_winter()) {
+    const Color snow = GetColor(biome.winter().snow());
+    atmosphere_.snowed = {static_cast<float>(snow.r) / 255.0f,
+                          static_cast<float>(snow.g) / 255.0f,
+                          static_cast<float>(snow.b) / 255.0f,
+                          biome.winter().crowns()};
+  }
+  const bool rainy = showing_.weather && !biome.has_winter() &&
+                     (shown_.weather() == protocol::WEATHER_RAIN ||
+                      shown_.weather() == protocol::WEATHER_STORM);
   atmosphere_.raining = rainy ? shown_.strength() : 0.0f;
   if (turns && atmosphere_.moon <= 0.0f) {
     atmosphere_.rainbow =

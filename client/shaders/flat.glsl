@@ -92,7 +92,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
     turned = normalize(vec3(facing.x, 0.3 * facing.y, facing.z));
     past = 0.22;
     sunny = 1.0;
-  } else if (kind == kLeaves || kind == kBark) {
+  } else if (kind == kLeaves || kind == kBark || kind == kSnowed) {
     key = normalize(0.6 * sun + 0.35 * view + vec3(0.0, 1.0, 0.0));
     past = 0.1;
     sunny = 1.0;

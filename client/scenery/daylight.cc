@@ -268,12 +268,13 @@ std::array<float, 3> SunAt(float day) {
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
                            const Showing& showing, const protocol::Sky& going) {
   const world::Biome& biome = BiomeOf(land);
-  const Atmosphere day = AtmosphereOf(biome.day());
+  const world::Winter& winter = biome.winter();
+  const Atmosphere day = AtmosphereOf(biome.day(), winter.day_paper());
   Atmosphere a = day;
   if (biome.has_night() && showing.day_night) {
-    Times times = {.dawn = AtmosphereOf(biome.dawn()),
-                   .dusk = AtmosphereOf(biome.dusk()),
-                   .night = AtmosphereOf(biome.night())};
+    Times times = {.dawn = AtmosphereOf(biome.dawn(), winter.dusk_paper()),
+                   .dusk = AtmosphereOf(biome.dusk(), winter.dusk_paper()),
+                   .night = AtmosphereOf(biome.night(), {})};
     if (!biome.dawn().has_inks()) {
       times.dawn.inks = times.dusk.inks;
       times.dawn.inked = times.dusk.inked;

@@ -105,6 +105,9 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   round. Frames keep no state, and the box follows the camera by wrapping.
 - Rain falls at 10 m/s as wind-slanted streaks, leaving rings where drops land, wider on water.
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
+- In a biome with a `winter` all rain falls as snow, over water and on sky islands too. The ground stays
+  dry, storms have neither lightning nor thunder, and wind takes the place of the sound of rain.
+  `world.frag` turns leaves white where they face up, with an uneven edge.
 - In a land with inks a drop is cut as a thin line of 1.5 m, two in the key ink for one in the color of
   the paper, which shows on dark ground and on light. A land without inks has a shorter streak of flat
   color, with ten drops drawn for seven of the print (`RainStrokes`, `client/scenery/weather.h`).
