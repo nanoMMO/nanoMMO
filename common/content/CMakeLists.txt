@@ -1,9 +1,9 @@
 add_library(nanommo_content
   automatons.proto castle.proto figures.proto items.proto monsters.proto npcs.proto quests.proto rig.proto
-  skills.proto recipes.proto factions.proto campus.proto corruption.proto world.proto
+  skills.proto recipes.proto factions.proto campus.proto corruption.proto fireworks.proto world.proto
   text.cc automatons.cc figures.cc glyphs.cc items.cc monsters.cc npcs.cc quests.cc rig.cc
   skills.cc
-  recipes.cc factions.cc campus.cc corruption.cc world.cc buildings.cc castle.cc crossing.cc roads.cc sky_islands.cc trees.cc plants.cc content.cc weapons.cc
+  recipes.cc factions.cc campus.cc corruption.cc fireworks.cc world.cc buildings.cc castle.cc crossing.cc roads.cc sky_islands.cc trees.cc plants.cc content.cc weapons.cc
 )
 protobuf_generate(TARGET nanommo_content
   IMPORT_DIRS ${PROJECT_SOURCE_DIR} PROTOC_OUT_DIR ${PROJECT_BINARY_DIR}
@@ -15,6 +15,7 @@ set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/corruption.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/factions.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/figures.pb.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/fireworks.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/items.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/monsters.pb.cc
   ${CMAKE_CURRENT_BINARY_DIR}/npcs.pb.cc
@@ -72,7 +73,7 @@ if(EMSCRIPTEN)
   )
 endif()
 
-add_executable(nanommo_content_tests automatons_test.cc content_test.cc campus_test.cc
+add_executable(nanommo_content_tests automatons_test.cc fireworks_test.cc content_test.cc campus_test.cc
   world_test.cc skills_test.cc quests_test.cc buildings_test.cc castle_test.cc crossing_test.cc sky_islands_test.cc trees_test.cc
   plants_test.cc
 )

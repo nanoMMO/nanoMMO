@@ -41,6 +41,7 @@ Quaternius's skeleton in 0.116.8.
 | A town's stone wall, buildings and streets | `client/scenery/stone_wall.cc`, `wall_line.cc`, `creepers.cc`, `buildings.cc`, `fountain.cc`, `spills.cc`, `automatons.cc`, `houses.cc`, `room_walls.cc`, `doors.cc`, `carpentry.cc`, `street.cc`, `paving.cc`, `lamplight.cc`, `shapes.cc` | A town in `data/world.txtpb` ([Buildings](buildings.md#buildings)) |
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](sky.md#the-sky), [The weather](sky.md#the-weather) |
+| Fireworks | `client/scenery/fireworks.cc` | A kind in `data/fireworks.txtpb` ([Fireworks](sky.md#fireworks)) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](interface.md#the-interface)) |
 | Pictures of items | `client/figures/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](interface.md#the-logo)) |

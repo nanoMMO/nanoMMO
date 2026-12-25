@@ -12,6 +12,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/blows.h"
+#include "client/scenery/fireworks.h"
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
@@ -49,6 +50,7 @@ class Crowd {
 ///   figures --Rush-------> rush of air ---------+
 ///   figures --Stow-------> slide ---------------+
 ///   contacts ------------> impact or hit sound -+
+///   reports -------------> liftoff, boom -------+
 class Soundboard {
  public:
   /// Input of a frame.
@@ -78,6 +80,9 @@ class Soundboard {
   void PickUp(bool gold);
 
   void Mention();
+
+  /// A shell that lifts off or bursts, late by the distance.
+  void Firework(const Fireworks::Report& report, Vector3 ears, Vector3 right);
 
   static Takes::Key StepKey(Ground ground);
 

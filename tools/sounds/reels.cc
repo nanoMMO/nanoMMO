@@ -20,6 +20,7 @@
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
 #include "client/sound/mixer.h"
+#include "client/sound/pyrotechnics.h"
 #include "client/sound/swings.h"
 #include "client/sound/synth.h"
 #include "tools/sounds/stage.h"
@@ -183,6 +184,18 @@ std::vector<Reel> Reels(const Content& content) {
                        for (uint32_t take = 1; take <= 3; ++take) {
                          Mix(reel.left, PickUp(gold, take), 0.8f * (take - 1),
                              1.0f);
+                       }
+                       reel.right = reel.left;
+                       return reel;
+                     }});
+  }
+  for (const auto& [name, make] : {std::pair{"firework-liftoff", Liftoff},
+                                   std::pair{"firework-burst", ShellBurst},
+                                   std::pair{"firework-sparkles", Sparkles}}) {
+    reels.push_back({name, [make = make] {
+                       Stereo reel;
+                       for (uint32_t take = 1; take <= 3; ++take) {
+                         Mix(reel.left, make(take), 3.5f * (take - 1), 1.0f);
                        }
                        reel.right = reel.left;
                        return reel;

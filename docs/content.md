@@ -1,6 +1,6 @@
 # Content
 
-The game content is data in `data/`, thirteen files in protobuf text format that the world servers,
+The game content is data in `data/`, fifteen files in protobuf text format that the world servers,
 the client, the bots and the tools read. Their schemas are in `common/content`, beside the C++ that
 reads and checks them, and the first two lines of each file, `# proto-file:` and `# proto-message:`,
 name its schema for editors and tools that check text protos and complete their fields.
@@ -19,6 +19,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
 | `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
 | `automatons.txtpb` | `automatons.proto` | 5 clockwork figures of the town and a bard in the castle, their pieces, moves and programs | [Automatons](world.md#automatons) |
+| `fireworks.txtpb` | `fireworks.proto` | 8 kinds of firework, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 

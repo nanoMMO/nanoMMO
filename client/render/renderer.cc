@@ -526,6 +526,7 @@ Renderer::Renderer(const Content& content)
       cloaks_(std::make_unique<Cloaks>(content.items)),
       fx_(std::make_unique<Fx>(content.skills, content.items,
                                content.rig.leaps().dust())),
+      fireworks_(std::make_unique<Fireworks>(content.fireworks)),
       sky_dome_(std::make_unique<Sky>()),
       weather_(std::make_unique<Weather>()),
       shadow_map_(std::make_unique<ShadowMap>()),
@@ -564,6 +565,7 @@ void Renderer::Reload(const Content& content) {
   cloaks_ = std::make_unique<Cloaks>(content.items);
   fx_ = std::make_unique<Fx>(content.skills, content.items,
                              content.rig.leaps().dust());
+  fireworks_ = std::make_unique<Fireworks>(content.fireworks);
   monsters_.clear();
   limbs_.Forget();
   npc_looks_.clear();
@@ -916,6 +918,7 @@ void Renderer::Empty() {
   swallowed_.clear();
   knots_->Clear();
   tower_magic_.Clear();
+  fireworks_->Clear();
   new_land_ = true;
   wake_ = Wake{};
   blend_.Reset();
@@ -1294,6 +1297,7 @@ void Renderer::Pull(Figure& figure) const {
 
 void Renderer::AnimateFigures(float seconds) {
   fx_->Update(figures_, seconds);
+  fireworks_->Update(seconds);
   contacts_ = fx_->TakeContacts();
   reactions_.Update(seconds);
   reactions_.Apply(figures_);
@@ -1632,6 +1636,7 @@ void Renderer::Animate(float seconds) {
   AnimateScenery(seconds);
   UpdateAtmosphere(seconds);
   Strike();
+  fireworks_->Shine(camera_.target, atmosphere_);
 }
 
 Color Renderer::GroundUnder(const Terrain& terrain, float x, float z) const {
@@ -2354,6 +2359,9 @@ bool Renderer::DrawReflections(const Camera3D& camera,
     DrawCampfires(campfires_, *terrain_, under, mistier, shown_,
                   weather_->wetness(), clock_);
   }
+  if (parts_.effects) {
+    fireworks_->Draw(atmosphere);
+  }
   reflections_->End();
   EndMode3D();
   mirror(camera_.position, parts_.fog ? atmosphere : Unfogged(atmosphere));
@@ -2660,6 +2668,7 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
     }
   }
   weather_->Lights(camera_, atmosphere, lights);
+  fireworks_->Lights(*terrain_, lights);
   fx_->Lights(camera_, *terrain_, lights);
   return lights;
 }
@@ -2708,6 +2717,7 @@ void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
                    SHADER_UNIFORM_VEC3);
   }
   fx_->set_light(atmosphere);
+  fireworks_->Gather(camera_);
 }
 
 Camera3D Renderer::ShakenCamera() const {
@@ -3175,6 +3185,10 @@ void Renderer::DrawWeather(const Frame& frame) const {
 void Renderer::DrawEffects(const Frame& frame) const {
   if (!parts_.effects) {
     return;
+  }
+  if (!frame.underwater) {
+    fireworks_->Draw(frame.atmosphere);
+    Count(1, fireworks_->triangles());
   }
   if (terrain_) {
     DrawCampfires(campfires_, *terrain_, frame.camera, frame.atmosphere, shown_,

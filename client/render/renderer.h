@@ -51,6 +51,7 @@
 #include "client/scenery/daylight.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/far_land.h"
+#include "client/scenery/fireworks.h"
 #include "client/scenery/fish.h"
 #include "client/scenery/flocks.h"
 #include "client/scenery/grass.h"
@@ -141,6 +142,7 @@ class Renderer {
   const Atmosphere& atmosphere() const { return atmosphere_; }
 
   Weather& weather() { return *weather_; }
+  Fireworks& fireworks() { return *fireworks_; }
   /// Interpolated between weather changes. Also drives the sounds.
   const protocol::Sky& shown_sky() const { return blend_.falling(); }
 
@@ -725,6 +727,7 @@ class Renderer {
   std::vector<Contact> contacts_;
   std::map<uint64_t, Limb> saddles_;
   std::unique_ptr<Fx> fx_;
+  std::unique_ptr<Fireworks> fireworks_;
   Reactions reactions_;
   HeldPoses held_poses_;
   Limbs limbs_;
