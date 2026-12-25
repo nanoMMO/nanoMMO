@@ -30,11 +30,12 @@ a land, a length and a camera.
 | `camera` | keys at film times, each with an eye, a look point and a `fov`, joined by a Catmull-Rom curve |
 | `orbit` | the camera circling a point, looking at it |
 | `ease` | eases the camera in and out, from 0 to 1 |
-| `up`, `sea` | a point's height above the ground under it, or above the still sea, which keeps a camera over hills level |
+| `up`, `sea`, `island` | a point's height above the ground under it, above the still sea, which keeps a camera over hills level, or above the top of a floating island |
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
 | `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
 | `patches` | corrupted ground, with a place, a `radius`, `fog`, and the times `spreads_at` and `spread_at` between which it grows |
+| `fireworks` | shells of a `kind` from `data/fireworks.txtpb`, by the game time at which they burst (`bursts`) and the place, with an optional launch place (`from`), `size`, `colors` by layer and `yaw` for the side a drawing shows, which is toward the camera without it |
 | `lobby` | the hall in which a faction waits for a battle in Campus Martius, with the flags of `lobby_faction` |
 
 - A `sky` can set a time of day and weather as the server sends them (see
@@ -86,6 +87,7 @@ play, heard from the camera's look point. In slow motion a sound plays slower an
 picture slows.
 
 A shot with a time of day or weather has the [weather's sounds](sound.md#the-weathers-sounds)
-underneath at the look point, with thunder after each bolt. `music` lays one of the game's songs under
+underneath at the look point, with thunder after each bolt. [Fireworks](sky.md#fireworks) are heard from the
+camera, late by the distance. `music` lays one of the game's songs under
 it all, from 0 to 1 of the game's full volume, starting `music_from` seconds into it and fading in and
 out with the shot. `song` names it by its file, such as `old-europe`, or it's the first in name order.

@@ -11,6 +11,7 @@
 #include <raymath.h>
 #include "absl/strings/str_cat.h"
 
+#include "client/scenery/fireworks.h"
 #include "client/sound/audio.h"
 #include "client/sound/foley.h"
 #include "client/sound/soundscape.h"
@@ -119,6 +120,9 @@ void Soundtrack::Hear(Renderer& renderer, float speed, float seconds,
        .ears = camera.target,
        .right = right},
       seconds);
+  for (const Fireworks::Report& report : renderer.fireworks().TakeReports()) {
+    board_.Firework(report, camera.position, right);
+  }
   board_.takes().Finish();
   const std::size_t from = heard_.left.size();
   const auto to =

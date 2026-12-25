@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -13,6 +14,7 @@
 
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 
 namespace nanommo::cinema {
 namespace {
@@ -240,8 +242,13 @@ float Clock::Advance(float seconds) {
 }
 
 Vector3 Place(const Point& point, const Terrain& terrain) {
-  const float base =
-      point.sea() ? Terrain::kSeaLevel : terrain.Height(point.x(), point.z());
+  const std::optional<float> island =
+      point.island() && terrain.sky() != nullptr
+          ? terrain.sky()->Top(point.x(), point.z())
+          : std::nullopt;
+  const float base = island        ? *island
+                     : point.sea() ? Terrain::kSeaLevel
+                                   : terrain.Height(point.x(), point.z());
   return {point.x(), base + point.up(), point.z()};
 }
 
@@ -663,7 +670,11 @@ protocol::World Stage::At(float game) {
 
 void Level(const Shot& shot, const Terrain& terrain, protocol::World& world) {
   for (int i = 0; i < shot.players_size(); ++i) {
-    if (shot.players(i).at().sea()) {
+    const Point& at = shot.players(i).at();
+    if (at.island()) {
+      world.mutable_players(i)->set_drawn_height(
+          Place(at, terrain).y - terrain.Height(at.x(), at.z()));
+    } else if (at.sea()) {
       protocol::Player& player = *world.mutable_players(i);
       const float ground = terrain.Height(player.drawn_x(), player.drawn_z());
       player.set_drawn_height(Terrain::kSeaLevel + player.drawn_height() -

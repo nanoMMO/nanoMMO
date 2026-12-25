@@ -53,7 +53,8 @@ Camera3D CameraAt(const Shot& shot, float seconds, bool tall,
 std::vector<std::string> Overlaps(const Shot& shot, const Content& content,
                                   const Terrain& terrain);
 
-/// Turns the height of players placed with `sea` into one above the ground.
+/// Turns the height of players placed with `sea` or `island` into one above the
+/// ground.
 void Level(const Shot& shot, const Terrain& terrain, protocol::World& world);
 
 /// Simulates a shot. Walks, charges, skills and hits.
