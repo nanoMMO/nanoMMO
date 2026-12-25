@@ -46,7 +46,7 @@ paths:
         page: monitoring.md
 screen:
   src: screens/game.gif
-  alt: Adrian logs in, picks a character on a White Crane and arrives in the square of Kindlewick. Heart of Stone splits open under a herd of mammoths, Scorched Earth blows up around the Bone Colossus, two guilds fight a war, and the White Crane flies over the town to a floating island
+  alt: Adrian logs in, picks a character on a Griffin and arrives in the square of Kindlewick. Heart of Stone splits open under a herd of mammoths, Scorched Earth blows up around the Bone Colossus, two guilds fight a war, and the Griffin flies over the town to a floating island
 ---
 
 Learn how a Massive Multiplayer Online Role-Playing Game brings together the most fundamental and
