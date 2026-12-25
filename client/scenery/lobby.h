@@ -12,7 +12,8 @@
 
 namespace nanommo {
 
-/// A faction's lobby in Campus Martius, on a floor over the highest ground.
+/// A faction's lobby in Campus Martius, on a floor over the highest ground and
+/// the columns on it.
 class Lobby {
  public:
   Lobby(const campus::Campus& campus, const Terrain& terrain);

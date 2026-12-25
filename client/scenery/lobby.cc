@@ -13,6 +13,8 @@ namespace nanommo {
 namespace {
 
 constexpr float kLift = 0.05f;
+// The most that a column of the canyons rises over the rock.
+constexpr float kColumns = 8.0f;
 constexpr float kSunk = 0.5f;
 
 }  // namespace
@@ -37,6 +39,9 @@ Lobby::Lobby(const campus::Campus& campus, const Terrain& terrain)
   if (highest < lowest) {
     highest = terrain.Height(0.0f, 0.0f);
     lowest = highest;
+  }
+  if (const Canyons& canyons = terrain.shape().canyons; !canyons.empty()) {
+    highest = std::max(highest, canyons.top) + kColumns;
   }
   floor_ = highest + kLift;
   bottom_ = lowest - kSunk;
