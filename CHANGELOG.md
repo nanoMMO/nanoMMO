@@ -7,6 +7,29 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.65 (2026-12-25)
+
+Characters arrive beside a large animal where they used to stand inside its body, and titles are sharp on
+dense screens. Clients and servers of 0.118.64 work with this version.
+
+World
+
+- Whoever logs in, takes a gate or is teleported onto a monster stands at the nearest free place beside it,
+  and monsters that stroll stop short of players ([Room round a monster](docs/monsters.md#room-round-a-monster)).
+- A Woolly Mammoth no longer attacks a player who stands exactly where it does.
+
+Client
+
+- Titles and bold text are drawn at the density of the screen, which makes them sharp on Retina displays.
+
+Tools
+
+- `nanommo_cinema` films fireworks in slow motion, with bursts from a text file and sounds made by code
+  ([Fireworks](docs/sky.md#fireworks)).
+- The bots of a town go home while the player they follow is away, and their keeper can open a battle. They
+  build on Windows again.
+- The build generates the protocol code again when `protoc` changes.
+
 ## 0.118.64 (2026-12-25)
 
 Campus Martius has a larger field with a base per faction and canyons of obsidian between them. The houses
