@@ -47,6 +47,10 @@ void main() {
   float carried = flow.x - seconds;
   vec2 at = vec2(flow.y * 4.4, carried * 1.6);
   float streak = 0.65 * Noise(at) + 0.35 * Noise(at * 2.3 + 7.0);
+  // Shorter strokes for the fast water far down, which would stretch them.
+  vec2 fast = at * vec2(1.0, 4.5);
+  streak = mix(streak, 0.65 * Noise(fast) + 0.35 * Noise(fast * 2.3 + 7.0),
+               smoothstep(0.05, 0.3, thinned));
   float height = Strands(flow, seconds);
 
   float body = (1.0 - Cut(0.85, side)) * spring;

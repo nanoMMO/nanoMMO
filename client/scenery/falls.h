@@ -67,10 +67,15 @@ class Falls {
   struct SkySheet {
     Model model{};
     int island = 0;
+    // Down to the land's water, which doesn't move with the island.
+    bool wet = false;
   };
 
-  void Draw(const Model& sheet, float lift, const Camera3D& camera,
-            const Atmosphere& atmosphere, float seconds) const;
+  // The upper end is `lift` over its place, and the lower end `settled` under
+  // that.
+  void Draw(const Model& sheet, float lift, float settled,
+            const Camera3D& camera, const Atmosphere& atmosphere,
+            float seconds) const;
 
   Shader shader_;
   std::optional<Model> land_;

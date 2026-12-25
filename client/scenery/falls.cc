@@ -46,6 +46,8 @@ constexpr float kFills = 1.6f;
 constexpr float kBowed = 0.8f;
 // In meters over the water it lands in, where the body spreads into foam.
 constexpr float kFoot = 1.3f;
+// Of a fall from an island into water, how much is spray where it lands.
+constexpr float kLands = 0.5f;
 
 void Set(Shader shader, const char* name, const void* value, int type) {
   SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
@@ -401,8 +403,6 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
                          float since) {
   // How far down it goes of the way to the ground.
   constexpr float kShare = 0.74f;
-  // Of what lands in water, how much is spray by then.
-  constexpr float kLands = 0.5f;
   const Vector2 out = OutOf(stream);
   const float level = stream.level + kFilm;
   const auto ground = [&](float ahead) {
@@ -573,7 +573,9 @@ Falls::Falls(const Terrain& terrain, const Look& look,
       sky.Add(top);
       sky.Add(BodyOf(drips, OutOf(stream), stream.width));
       if (const std::optional<Model> model = sky.Load(shader_)) {
-        sky_.push_back({.model = *model, .island = stream.island});
+        sky_.push_back({.model = *model,
+                        .island = stream.island,
+                        .wet = drips.back().foot > 0.0f});
       }
       const Drip& foot = drips.back();
       if (foot.foot > 0.0f) {
@@ -618,20 +620,25 @@ int Falls::triangles() const {
 void Falls::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                  float seconds) const {
   if (land_) {
-    Draw(*land_, 0.0f, camera, atmosphere, seconds);
+    Draw(*land_, 0.0f, 0.0f, camera, atmosphere, seconds);
   }
 }
 
 int Falls::DrawSky(const Camera3D& camera, const Atmosphere& atmosphere,
                    float seconds, std::span<const float> lifts) const {
   for (const SkySheet& sheet : sky_) {
-    Draw(sheet.model, lifts[sheet.island], camera, atmosphere, seconds);
+    const float lift = lifts[sheet.island];
+    Draw(sheet.model, lift, sheet.wet ? lift : 0.0f, camera, atmosphere,
+         seconds);
   }
   return static_cast<int>(sky_.size());
 }
 
-void Falls::Draw(const Model& sheet, float lift, const Camera3D& camera,
-                 const Atmosphere& atmosphere, float seconds) const {
+void Falls::Draw(const Model& sheet, float lift, float settled,
+                 const Camera3D& camera, const Atmosphere& atmosphere,
+                 float seconds) const {
+  const float settling = settled / kLands;
+  Set(shader_, "settling", &settling, SHADER_UNIFORM_FLOAT);
   Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
   Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);

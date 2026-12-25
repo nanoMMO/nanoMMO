@@ -252,12 +252,17 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
   drops. It reaches half where a fall lands in the sea or a river, where the body spreads into foam and
   splashes, and one at 74% of the way down over dry ground, where the fall is gone. A brook starts
   under it.
+- An island drifts by up to 3 m, while the water under it stays where it is. `fall.vert` takes the
+  drift back in step with `thinned` (`settling`), which stretches the fall and keeps its foam on the
+  water. `fall.frag` cuts shorter strokes far down, where the water is fast.
 - `Sky::CastShade` draws the islands into the green channel of the clouds' picture, as ellipses with
   an uneven outline and a soft edge. The ground, the grass and the plants under the islands multiply
   it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
   walks the sun over the Meadows and checks that the shade stays off the squares of the town.
 - An island throws a sharp shadow from the shadow map once the camera looks at a place over its
   lowest point, for its trees on its own top. On the ground it stays out of the map.
+
+![The fall of an island spreads into foam where it lands in a river](screens/island-fall.webp)
 
 ### Brooks
 
