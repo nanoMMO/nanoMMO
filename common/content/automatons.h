@@ -17,8 +17,8 @@ namespace nanommo {
 /// Unrolls the repeats of the moves. CheckAutomatons() needs the rig.
 absl::StatusOr<automatons::Automatons> ParseAutomatons(std::string_view text);
 
-/// Checks each figure on the players' rig, and that those the lands' towns
-/// place exist.
+/// Checks each figure on the players' rig, and that those the lands' towns and
+/// castles place exist.
 absl::Status CheckAutomatons(const automatons::Automatons& file,
                              const rig::Rig& rig, const world::World& world);
 

@@ -7,18 +7,24 @@
 #include <cstdint>
 #include <functional>
 #include <iterator>
+#include <map>
+#include <numbers>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
 #include <raymath.h>
 
+#include "client/figures/figures.h"
 #include "client/figures/moves.h"
 #include "client/figures/rig.h"
 #include "client/render/triangles.h"
 #include "client/scenery/buildings.h"
 #include "client/scenery/shapes.h"
 #include "common/content/automatons.h"
+#include "common/content/castle.h"
+#include "common/content/figures.h"
 #include "common/content/rig.h"
 
 namespace nanommo {
@@ -87,6 +93,60 @@ void AddGear(std::vector<Face>& faces, const Piece& piece, Vector3 from,
   }
 }
 
+// ```
+//        flat side, toward `up`
+//      +-----------+ <- rim
+//      |\    |    /|
+//       \ \  |  / /      a rib between two lines
+//        `--.|.--'
+// ```
+void AddBowl(std::vector<Face>& faces, const Piece& piece, Vector3 from,
+             Vector3 to, Color color) {
+  constexpr float kDark = 0.74f;
+  const int ribs = piece.sides() > 0 ? static_cast<int>(piece.sides()) : 8;
+  const int last = piece.radii_size() - 1;
+  const float flatten = piece.flatten() > 0.0f ? piece.flatten() : 1.0f;
+  const Vector3 along = Vector3Normalize(Vector3Subtract(to, from));
+  const Vector3 across =
+      Vector3Normalize(Vector3CrossProduct(along, Of(piece.up())));
+  const Vector3 up = Vector3CrossProduct(across, along);
+  const auto middle = [&](int ring) {
+    return Vector3Lerp(from, to,
+                       static_cast<float>(ring) / static_cast<float>(last));
+  };
+  const auto corner = [&](int ring, int line) {
+    const float turn = std::numbers::pi_v<float> * static_cast<float>(line) /
+                       static_cast<float>(ribs);
+    const float radius = piece.radii(ring);
+    return Vector3Add(
+        middle(ring),
+        Vector3Add(Vector3Scale(across, radius * std::cos(turn)),
+                   Vector3Scale(up, -flatten * radius * std::sin(turn))));
+  };
+  for (int ring = 0; ring < last; ++ring) {
+    AddPanel(faces, corner(ring, 0), corner(ring, ribs), corner(ring + 1, ribs),
+             corner(ring + 1, 0), up, color);
+    for (int rib = 0; rib < ribs; ++rib) {
+      const Vector3 a = corner(ring, rib);
+      const Vector3 b = corner(ring, rib + 1);
+      const Vector3 c = corner(ring + 1, rib + 1);
+      const Vector3 d = corner(ring + 1, rib);
+      const Vector3 out = Vector3Subtract(
+          Vector3Scale(Vector3Add(Vector3Add(a, b), Vector3Add(c, d)), 0.25f),
+          Vector3Lerp(middle(ring), middle(ring + 1), 0.5f));
+      AddPanel(faces, a, b, c, d, out,
+               rib % 2 == 0 ? color : Shade(color, kDark));
+    }
+  }
+  for (const int end : {0, last}) {
+    const Vector3 inside = middle(end == 0 ? 1 : last - 1);
+    for (int rib = 0; rib < ribs; ++rib) {
+      AddFacing(faces, middle(end), corner(end, rib), corner(end, rib + 1),
+                inside, color);
+    }
+  }
+}
+
 std::vector<Face> FacesOf(const Piece& piece, uint32_t seed) {
   std::vector<Face> faces;
   const Color color = ColorOf(piece.color());
@@ -128,6 +188,9 @@ std::vector<Face> FacesOf(const Piece& piece, uint32_t seed) {
     }
     case Piece::GEAR:
       AddGear(faces, piece, from, to, color);
+      break;
+    case Piece::BOWL:
+      AddBowl(faces, piece, from, to, color);
       break;
     case Piece::PLATE: {
       const float half = 0.5f * piece.size().y();
@@ -225,7 +288,25 @@ Cue CueAt(const automatons::Automaton& automaton, double seconds) {
   return cue;
 }
 
+std::vector<Placed> AutomatonsOf(const castle::Castle& castle) {
+  std::vector<Placed> placed;
+  for (const CastleFitting& fitting : PlanOf(castle).fittings) {
+    if (fitting.kind != castle::Fitting::AUTOMATON) {
+      continue;
+    }
+    Placed& figure = placed.emplace_back();
+    figure.building.mutable_automaton()->set_name(fitting.name);
+    const Place way = WayOf(fitting.facing);
+    figure.frame = {.origin = {fitting.x, fitting.y, fitting.z},
+                    .right = {-way.z, 0.0f, way.x},
+                    .ahead = {way.x, 0.0f, way.z}};
+    figure.index = static_cast<int>(placed.size()) - 1;
+  }
+  return placed;
+}
+
 Automatons::Automatons(const automatons::Automatons& file, const rig::Rig& rig,
+                       const std::map<std::string, monsters::Body>& bodies,
                        const std::vector<Placed>& placed) {
   for (const Placed& building : placed) {
     if (!building.building.has_automaton()) {
@@ -234,6 +315,11 @@ Automatons::Automatons(const automatons::Automatons& file, const rig::Rig& rig,
     if (const automatons::Automaton* automaton =
             FindAutomaton(file, building.building.automaton().name())) {
       Add(file, rig, *automaton, building);
+      if (const auto body = bodies.find(automaton->body());
+          body != bodies.end()) {
+        Dress(figures_.back().skeleton, Unfold(body->second.parts()), 1.0f,
+              body->second.blend());
+      }
     }
   }
 }
@@ -399,6 +485,12 @@ void Automatons::Update(double clock, float day, Vector3 eye) {
     drawn_.Group();
     if (figure.near) {
       drawn_.Add(figure.mesh, figure.bones, figure.place, {.rimmed = 1.0f});
+      for (int m = 0; m < figure.skeleton.meshCount; ++m) {
+        // Its bones are the joints alone.
+        drawn_.Add(figure.skeleton.meshes[m],
+                   std::span(figure.bones).subspan(1), figure.place,
+                   {.rimmed = 1.0f});
+      }
     }
   }
   drawn_.Send();

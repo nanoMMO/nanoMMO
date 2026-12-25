@@ -234,6 +234,8 @@ message Fitting {
     TREE = 18;
     GLOBE = 19;
     CELL = 20;
+    // Clockwork figure of the automatons file, on its feet or its seat.
+    AUTOMATON = 21;
   }
   Kind kind = 1;
   float x = 2;
@@ -252,6 +254,8 @@ message Fitting {
   float every_x = 11;
   int32 down = 12;
   float every_z = 13;
+  // Of an AUTOMATON.
+  string name = 14;
 }
 
 message Look {

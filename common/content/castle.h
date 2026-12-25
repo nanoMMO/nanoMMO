@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_CONTENT_CASTLE_H_
 #define NANOMMO_COMMON_CONTENT_CASTLE_H_
 
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -84,6 +85,8 @@ struct CastleFitting {
   float width = 0.0f;
   float depth = 0.0f;
   float height = 0.0f;
+  /// Of an automaton.
+  std::string name;
 };
 
 struct CastlePlan {

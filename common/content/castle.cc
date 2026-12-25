@@ -946,6 +946,8 @@ class Builder {
           return {8.0f, 8.0f, 0.0f};
         case castle::Fitting::TREE:
           return {3.0f, 3.0f, 7.0f};
+        case castle::Fitting::AUTOMATON:
+          return {1.2f, 1.2f, 1.8f};
         default:
           return {0.3f, 0.3f, 0.6f};
       }
@@ -970,8 +972,8 @@ class Builder {
              .facing = static_cast<castle::Side>(quarter),
              .width = fitting.width() > 0.0f ? fitting.width() : size.width,
              .depth = fitting.depth() > 0.0f ? fitting.depth() : size.depth,
-             .height =
-                 fitting.height() > 0.0f ? fitting.height() : size.height});
+             .height = fitting.height() > 0.0f ? fitting.height() : size.height,
+             .name = fitting.name()});
       }
     }
   }
@@ -1033,6 +1035,7 @@ class Builder {
         case castle::Fitting::TREE:
         case castle::Fitting::GLOBE:
         case castle::Fitting::BARREL:
+        case castle::Fitting::AUTOMATON:
           solid.round = true;
           solid.outer = fitting.width / 2.0f;
           break;

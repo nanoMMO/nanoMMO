@@ -531,6 +531,7 @@ Renderer::Renderer(const Content& content)
       glow_map_(std::make_unique<GlowMap>()),
       world_(content.world),
       clockwork_(content.automatons),
+      monster_bodies_(content.monsters.bodies),
       rig_(content.rig),
       tower_look_(content.campus.tower_look()) {
   UseShaders();
@@ -569,6 +570,7 @@ void Renderer::Reload(const Content& content) {
   saddled_.clear();
   world_ = content.world;
   clockwork_ = content.automatons;
+  monster_bodies_ = content.monsters.bodies;
   rig_ = content.rig;
   tower_look_ = content.campus.tower_look();
   Dress(content);
@@ -896,7 +898,12 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   glow_map_->set_sights(sights);
   chimneys_ = std::move(town.chimneys);
   movers_ = std::make_unique<Movers>(std::move(town.movers), cube_shader_);
-  automatons_ = std::make_unique<Automatons>(clockwork_, rig_, placed);
+  std::vector<Placed> machines = placed;
+  if (own.has_castle()) {
+    std::ranges::move(AutomatonsOf(own.castle()), std::back_inserter(machines));
+  }
+  automatons_ =
+      std::make_unique<Automatons>(clockwork_, rig_, monster_bodies_, machines);
 }
 
 void Renderer::Empty() {

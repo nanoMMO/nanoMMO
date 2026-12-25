@@ -72,6 +72,7 @@
 #include "client/scenery/wake.h"
 #include "client/scenery/weather.h"
 #include "common/content/content.h"
+#include "common/content/monsters.pb.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -737,6 +738,7 @@ class Renderer {
   std::unique_ptr<GroundMap> ground_map_;
   world::World world_;
   automatons::Automatons clockwork_;
+  std::map<std::string, monsters::Body> monster_bodies_;
   rig::Rig rig_;
   campus::TowerLook tower_look_;
 };

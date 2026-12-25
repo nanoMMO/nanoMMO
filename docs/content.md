@@ -18,7 +18,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
 | `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
 | `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
-| `automatons.txtpb` | `automatons.proto` | 5 clockwork figures of the town, their pieces, moves and programs | [Automatons](world.md#automatons) |
+| `automatons.txtpb` | `automatons.proto` | 5 clockwork figures of the town and a bard in the castle, their pieces, moves and programs | [Automatons](world.md#automatons) |
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 
@@ -189,7 +189,7 @@ which shows a saved file's changes without a restart.
 | `emotes.txtpb` | The commands, the sentences and the poses | |
 | `factions.txtpb`, `campus.txtpb` | All they hold | |
 | `world.txtpb` | The sky and the weather | The land's shape and colours, town walls, campfires and shoals |
-| `automatons.txtpb` | | The town's clockwork figures |
+| `automatons.txtpb` | | The clockwork figures |
 | `figures.txtpb`, `rig.txtpb` | The figures | |
 
 Taking away an item, skill, quest or NPC kind that the player holds or has open can crash the

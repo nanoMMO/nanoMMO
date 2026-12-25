@@ -366,10 +366,11 @@ buildings {
 ### Automatons
 
 An automaton is a clockwork figure that repeats a program, such as a violinist or a street sweeper.
-[data/automatons.txtpb](../data/automatons.txtpb) (`common/content/automatons.proto`) has the figures, and a town places
-them as buildings of the kind `automaton`. The client alone draws and plays them
+[data/automatons.txtpb](../data/automatons.txtpb) (`common/content/automatons.proto`) has the figures. A town places
+them as buildings of the kind `automaton`, and a castle as fittings of the kind `AUTOMATON`
+([The schema](castles.md#the-schema)). The client alone draws and plays them
 ([Clockwork figures](buildings.md#clockwork-figures)), while their footprints are in the terrain as those of other
-buildings are. Players don't fight or talk to them.
+buildings and fittings are. Players don't fight or talk to them.
 
 ```protobuf
 --8<-- "data/automatons.txtpb:sweeper"
@@ -379,6 +380,7 @@ buildings are. Players don't fight or talk to them.
 |---|---|---|
 | `scale` | | the figure's size as a multiple of the rig's, 0 for 1 |
 | `joints` | m | joints added to the players' rig, such as a key in the back or a violin, each on a `parent` listed earlier, or on the ground without one |
+| `body` | | a body of the monsters file on the players' rig, such as the skeleton's, drawn under the pieces |
 | `sets`, `pieces` | | the shared sets of pieces it has, and the pieces that are its alone |
 | `spins` | turns | joints that turn at a steady rate `per_minute` while the clockwork runs, or `per_day` of the game, as the hands of a clock do |
 | `moves` | | moves in the schema of a skill's `move`, with `turns` of joints and `tracks` that hold a hand or a foot on a joint |
@@ -391,8 +393,8 @@ buildings are. Players don't fight or talk to them.
 | `hourly` | | plays the acts once at each full hour of the game, and rests at the end of the last one between |
 
 A piece is rigid and moves with one `joint`. It is a `TURNED` shape with rings of `radii`, a `BALL`, a `BOX`, a `GEAR` with
-`teeth` or a `PLATE` cut to an `outline`, in the frame of the rig's T-pose, with `worn` for how much the
-brightness differs from face to face. A `mirrored` piece or joint gets a copy on the right.
+`teeth`, a `PLATE` cut to an `outline` or a `BOWL`, which is a turned shape cut in half and built of ribs, in the frame of
+the rig's T-pose, with `worn` for how much the brightness differs from face to face. A `mirrored` piece or joint gets a copy on the right.
 
 | Figure | Where | Program |
 |---|---|---|
@@ -401,15 +403,22 @@ brightness differs from face to face. A `mirrored` piece or joint gets a copy on
 | `sweeper` | at the end of the high street | sweeps, leans on the broom, sweeps slower and stops |
 | `chess player` | at a table with an empty chair by the clockmaker's house | plays a pawn, waits, takes the move back, ponders, dozes off |
 | `hour keeper` | in a clock on the clockmaker's house | comes out at each full hour, bows and waves |
+| `bard` | on a keg in the great court of Candlemere's castle | the lullaby twice, a bow, a look round the court |
 
 The violinist's moves follow the notes of the tune, which has 32 bars of 3/4 at 66 beats a minute and holds a note
 longer in bars 15 and 31. The bow changes its direction with the slurs and its angle with the string, the left hand
 moves up the neck for the high notes, and the body stands still while a note is held.
 
+![The bard in the great court of Candlemere's castle, playing the lute](screens/castle-bard.webp)
+
+The bard is a skeleton in a hat and a short cape, and its lute has a ribbed bowl, a rose, frets and a peg box that bends
+back. The quill in the right hand crosses the strings on each eighth of the lullaby that has a note, down on the odd ones and
+up on the even ones, and the left hand goes to the frets that each half bar needs.
+
 `CheckAutomatons` refuses a figure without a name or acts, one with the name of another, a piece, a spin or a joint on a
 joint that isn't there or comes later in the file, a piece without a size, an act with a move the figure doesn't have, of
-no length or faster than 4 times the clockwork's speed, a `stand` outside 0 to 3, and a town that places a figure the
-file doesn't have.
+no length or faster than 4 times the clockwork's speed, a `stand` outside 0 to 3, and a town or a castle that places a
+figure the file doesn't have. `CheckContent` refuses a `body` that the monsters file doesn't have on the players' rig.
 
 ### Streets
 

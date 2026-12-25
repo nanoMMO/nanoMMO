@@ -2144,6 +2144,9 @@ lands {
     fittings { kind: LANTERN x: -34.8 z: 7.4 down: 2 every_z: 9.2 along: 2 every_x: 48.6 }
     fittings { kind: BENCH x: -18.3 z: 8.2 facing: 90 width: 0.5 depth: 2.2 along: 1 down: 2 every_z: 7.6 }
     fittings { kind: BENCH x: 9 z: 7.6 facing: 90 width: 0.5 depth: 2.4 down: 2 every_z: 8.8 }
+    # Bard beside the way from the gate, with a lamp.
+    fittings { kind: AUTOMATON name: "bard" x: 1.6 z: 8.3 facing: 180 }
+    fittings { kind: LANTERN x: 3.05 z: 8.5 }
 
     # Torches at both arches of the gatehouse.
     fittings { kind: TORCH x: -3.4 z: 49.1 facing: 180 up: 3.4 along: 2 every_x: 6.8 }

@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_AUTOMATONS_H_
 
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -10,6 +11,8 @@
 #include "client/figures/rigged.h"
 #include "client/render/instances.h"
 #include "common/content/automatons.pb.h"
+#include "common/content/castle.pb.h"
+#include "common/content/monsters.pb.h"
 #include "common/content/rig.pb.h"
 
 namespace nanommo {
@@ -42,7 +45,11 @@ struct Playing {
   double seconds = 0.0;
 };
 
-/// Clockwork figures of a town, each a mesh with a bone per piece.
+/// Those among the fittings of a castle.
+std::vector<Placed> AutomatonsOf(const castle::Castle& castle);
+
+/// Clockwork figures of a town or a castle, each a mesh with a bone per piece,
+/// and one more for a figure with a body.
 ///
 /// ```
 ///   clock --> CueAt() --> Cue --+--> Playing, for the sound
@@ -58,7 +65,9 @@ struct Playing {
 /// ```
 class Automatons {
  public:
+  /// `bodies` is by name, as in the monsters file.
   Automatons(const automatons::Automatons& file, const rig::Rig& rig,
+             const std::map<std::string, monsters::Body>& bodies,
              const std::vector<Placed>& placed);
   ~Automatons();
 
@@ -85,6 +94,7 @@ class Automatons {
     automatons::Automaton automaton;
     Vector3 at{};
     float scale = 1.0f;
+    /// With the mesh of the body, if it has one.
     Model skeleton{};
     Rigging rigging;
     /// Per act.

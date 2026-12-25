@@ -15,6 +15,8 @@ import "common/content/skills.proto";
 //   GEAR    disc from `from` to `to` with `teeth` out to `radii`[0]
 //   PLATE   `outline` in meters, x across and y along the way from `from` to
 //           `to`, `size.y` thick
+//   BOWL    half of a TURNED, flat toward `up` and round behind, in `sides`
+//           ribs of which each second one is darker
 message Piece {
   enum Shape {
     TURNED = 0;
@@ -22,6 +24,7 @@ message Piece {
     BOX = 2;
     GEAR = 3;
     PLATE = 4;
+    BOWL = 5;
   }
   Shape shape = 1;
   // Joint that it moves with. Empty for a part that stands still.
@@ -33,7 +36,8 @@ message Piece {
   // Direction of the height of a BOX and of the thickness of a PLATE. Up if
   // unset, or forward for an upright one.
   figures.Offset up = 7;
-  // Depth along `up` as a fraction of the width, for TURNED. 0 for round.
+  // Depth along `up` as a fraction of the width, for TURNED and BOWL. 0 for
+  // round.
   float flatten = 8;
   // Corners round a TURNED piece. 0 for eight.
   uint32 sides = 9;
@@ -84,7 +88,8 @@ message Act {
   string sound = 6;
 }
 
-// Clockwork figure that repeats its program. World.Town places it.
+// Clockwork figure that repeats its program. World.Town and castle.Fitting
+// place it.
 message Automaton {
   string name = 1;
   // As a multiple of the rig's size. 0 for 1.
@@ -107,6 +112,8 @@ message Automaton {
   // Height of the plinth or box it stands on over the ground, as a multiple of
   // the scale.
   float stand = 12;
+  // Name in Monsters.bodies of a body on the players' rig, under the pieces.
+  string body = 13;
 }
 
 message Automatons {
