@@ -296,7 +296,8 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
   if (chat.TakeDesign()) {
     design.Open();
   }
-  if (const std::optional<protocol::Design> designed = design.Build(figures)) {
+  if (const std::optional<protocol::Design> designed =
+          design.Build(figures, world)) {
     protocol::Input ask = sent;
     *ask.mutable_design() = *designed;
     connection.Send(ask);
@@ -360,7 +361,10 @@ Menu::Choice Windows::BuildMenu(Link& connection, const protocol::Input& sent,
       }
       break;
     case MenuTab::kSkills:
-      skills.BuildPage(*page, hotbar, world);
+      if (skills.BuildPage(*page, hotbar, world)) {
+        game_menu.Close();
+        design.Open();
+      }
       break;
     case MenuTab::kMap:
       land_map.BuildPage(*page, figures, input.wheel());

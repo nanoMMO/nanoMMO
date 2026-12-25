@@ -3,12 +3,15 @@
 #include <algorithm>
 #include <array>
 #include <cfloat>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include <imgui.h>
+#include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/names.h"
@@ -18,10 +21,13 @@
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/theme.h"
+#include "server/world/world.h"
 
 namespace nanommo {
 
 namespace {
+
+constexpr std::size_t kLongestName = 20;
 
 constexpr std::array<std::pair<skills::Part::Kind, const char*>, 3> kKinds = {{
     {skills::Part::SHAPE, N_("Shape")},
@@ -37,8 +43,20 @@ void Offer(const char* name, int& picked, int value) {
 
 }  // namespace
 
+std::string SuggestedName(const skills::Part& shape,
+                          const skills::Part& element,
+                          const skills::Part* modifier) {
+  if (modifier == nullptr) {
+    return absl::StrCat(element.name(), " ", shape.name());
+  }
+  const std::string short_name =
+      absl::StrCat(shape.name(), " of ", modifier->name());
+  std::string name = absl::StrCat(element.name(), " ", short_name);
+  return name.size() <= kLongestName ? name : short_name;
+}
+
 std::optional<protocol::Design> DesignWindow::Build(
-    const std::vector<Figure>& figures) {
+    const std::vector<Figure>& figures, const protocol::World& world) {
   if (!open_) {
     return std::nullopt;
   }
@@ -98,11 +116,36 @@ std::optional<protocol::Design> DesignWindow::Build(
               .c_str());
     }
   }
-  ImGui::Spacing();
+  std::string suggested;
+  if (made != skills_.designs.end()) {
+    const auto modifier = skills_.parts.find(static_cast<uint32_t>(picked_[2]));
+    suggested = SuggestedName(
+        skills_.parts.at(static_cast<uint32_t>(picked_[0])),
+        skills_.parts.at(static_cast<uint32_t>(picked_[1])),
+        modifier != skills_.parts.end() ? &modifier->second : nullptr);
+  }
+  ImGui::SeparatorText(Tr("Its name"));
   ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool entered = TextField("##name", Tr("Its name"), name_,
+  const bool entered = TextField("##name", suggested.c_str(), name_,
                                  ImGuiInputTextFlags_EnterReturnsTrue);
-  const bool ready = made != skills_.designs.end() && name_[0] != '\0';
+  const std::size_t designs = world.designs().size();
+  const std::size_t left =
+      World::kMostDesigns - std::min(designs, World::kMostDesigns);
+  const bool known =
+      made != skills_.designs.end() && world.designs().contains(made->first);
+  if (known) {
+    ImGui::TextWrapped("%s", Tr("You've designed that skill already."));
+  } else if (left == 0) {
+    ImGui::TextWrapped("%s",
+                       Tr("You have as many designed skills as you can keep."));
+  } else {
+    ImGui::TextWrapped(
+        "%s", absl::Substitute(TrN("You can design $0 more skill.",
+                                   "You can design $0 more skills.", left),
+                               left)
+                  .c_str());
+  }
+  const bool ready = made != skills_.designs.end() && !known && left > 0;
   std::optional<protocol::Design> design;
   if ((GameButton("Design", -1.0f, true, ready) || entered) && ready) {
     design.emplace();
@@ -111,7 +154,7 @@ std::optional<protocol::Design> DesignWindow::Build(
         design->add_parts(static_cast<uint32_t>(part));
       }
     }
-    design->set_name(name_.data());
+    design->set_name(name_[0] != '\0' ? name_.data() : suggested);
   }
   EndPanel();
   return design;

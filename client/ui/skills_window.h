@@ -17,12 +17,14 @@ class SkillsWindow {
     fresh_.insert(fresh.begin(), fresh.end());
   }
 
-  /// A number key puts the selected skill into that slot.
-  void BuildPage(const MenuPage& page, Hotbar& hotbar,
+  /// A number key puts the selected skill into that slot. True if the player
+  /// asks to design a skill.
+  bool BuildPage(const MenuPage& page, Hotbar& hotbar,
                  const protocol::World& world);
 
  private:
-  void BuildFront(const MenuPage& page, Hotbar& hotbar);
+  /// Returns the lower end of what it draws.
+  float BuildFront(const MenuPage& page, Hotbar& hotbar);
 
   std::set<uint32_t> fresh_;
   uint32_t front_ = 0;

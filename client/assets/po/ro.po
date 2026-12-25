@@ -665,7 +665,7 @@ msgstr "Element"
 msgid "Modifier"
 msgstr "Modificator"
 
-#: client/ui/design_window.cc
+#: client/ui/design_window.cc client/ui/skills_window.cc
 msgid "Design a skill"
 msgstr "Crearea unei abilități"
 
@@ -692,6 +692,21 @@ msgstr "Încetinește un monstru la jumătate de viteză timp de $0 s."
 #: client/ui/design_window.cc client/ui/social_page.cc
 msgid "Its name"
 msgstr "Numele ei"
+
+#: client/ui/design_window.cc server/world/world_combat.cc
+msgid "You've designed that skill already."
+msgstr "Abilitatea aceasta e deja creată."
+
+#: client/ui/design_window.cc server/world/world_combat.cc
+msgid "You have as many designed skills as you can keep."
+msgstr "S-a atins numărul maxim de abilități create."
+
+#: client/ui/design_window.cc
+msgid "You can design $0 more skill."
+msgid_plural "You can design $0 more skills."
+msgstr[0] "Se mai poate crea $0 abilitate."
+msgstr[1] "Se mai pot crea $0 abilități."
+msgstr[2] "Se mai pot crea $0 de abilități."
 
 #: client/ui/design_window.cc
 msgid "Design"
@@ -3430,14 +3445,6 @@ msgstr "O abilitate are o formă, un element și cel mult un modificator."
 #: server/world/world_combat.cc
 msgid "You can design that from level $0."
 msgstr "Abilitatea se poate crea de la nivelul $0."
-
-#: server/world/world_combat.cc
-msgid "You've designed that skill already."
-msgstr "Abilitatea aceasta e deja creată."
-
-#: server/world/world_combat.cc
-msgid "You have as many designed skills as you can keep."
-msgstr "S-a atins numărul maxim de abilități create."
 
 #: server/world/world_combat.cc
 msgid "A skill's name is 3 to 20 letters and spaces."

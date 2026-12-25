@@ -140,10 +140,15 @@ one part of the world alone. A designed skill is saved as a learnt one is, with 
 `player_skills.name` ([Saving](saving.md)), and stays with the player for good, as a learnt one
 does.
 
-In the game, `/design` in the chat opens a window of the parts, with those past the player's level
-greyed out, and what the picked ones make below them, worked out from the client's copy of the file.
+In the game, the button "Design a skill" on the Skills page of the menu and `/design` in the chat open
+a window of the parts, with those past the player's level greyed out, and what the picked ones make
+below them, worked out from the client's copy of the file. The window suggests a name from the parts,
+such as Fire Bolt of Reach, which the skill gets unless the player types another, and says how many
+more skills they can design.
 Once the server agrees, the skill takes the next free slot on the hotbar under its name, and its
 tooltip says it's the player's own design.
+
+![The button "Design a skill" on the Skills page, and the designer with a Fire Bolt of Reach picked](screens/skill-designer.webp)
 
 A burn hurts the monster once a second as a blow of the player's, with its threat, kill and
 experience theirs, until the fire's out, the monster dies or heads home, or the player leaves. A
