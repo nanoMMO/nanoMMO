@@ -780,6 +780,12 @@ uint32_t Bot::SeenFaction(std::string_view name) const {
   return 0;
 }
 
+bool Bot::Sees(std::string_view name) const {
+  return std::ranges::any_of(parts_.players(), [name](const auto& near) {
+    return near.second.name() == name;
+  });
+}
+
 bool Bot::winged() const {
   const auto mount = bag_.worn().find(items::SLOT_MOUNT);
   return mount != bag_.worn().end() &&

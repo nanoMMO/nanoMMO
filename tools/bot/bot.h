@@ -119,6 +119,7 @@ class Bot {
 
   /// 0 if the player is out of sight or has no faction.
   uint32_t SeenFaction(std::string_view name) const;
+  bool Sees(std::string_view name) const;
 
  private:
   void Greet(const std::string& token, const std::string& host,
