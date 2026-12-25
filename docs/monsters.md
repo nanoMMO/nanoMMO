@@ -131,7 +131,9 @@ distance, which keeps the edges of the patches.
 
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn
 to put it in a land, while a new skill gives it a swing that suits its shape. The client
-loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).
+loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)), and
+`--view data "Grove Stag"` shows one creature with its motions, swings and skills
+([Content](content.md#the-content-viewer)).
 
 ## Room round a monster
 

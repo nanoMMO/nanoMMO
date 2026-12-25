@@ -204,6 +204,10 @@ msgstr ""
 msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 does."
 msgstr ""
 
+#: client/net/viewer.cc
+msgid "There's no creature called $0."
+msgstr ""
+
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 gold"
 msgid_plural "$0 gold"
@@ -1309,7 +1313,7 @@ msgstr ""
 msgid "Walk, and dash on a double tap"
 msgstr ""
 
-#: client/ui/menu.cc
+#: client/ui/menu.cc client/ui/viewer_window.cc
 msgid "Run"
 msgstr ""
 
@@ -2304,6 +2308,50 @@ msgstr ""
 
 #: client/ui/trainer_window.cc
 msgid "Learn"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Idle"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Walk"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Attack"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Death"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Viewer"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Search"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Level $0, $1 health, $2 m tall"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Swing $0"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Repeat"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Pause"
+msgstr ""
+
+#: client/ui/viewer_window.cc
+msgid "Step"
 msgstr ""
 
 #: server/login/accounts.cc

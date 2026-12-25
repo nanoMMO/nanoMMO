@@ -68,7 +68,7 @@ each land they lead to, the monsters and NPCs that stand in it, and its name tra
 | client | the copy the build puts next to it |
 | client built with `NANOMMO_PACK_CONTENT` | `content.pack` next to it, sealed ([The content pack](#the-content-pack)) |
 | client with `--pack <file>` | that pack |
-| client with `--watch <folder>` | that folder, read again as its files are saved |
+| client with `--watch <folder>` or `--view <folder>` | that folder, read again as its files are saved |
 
 `common/content/content.h` (`nanommo_content`) reads the folder with protobuf's `TextFormat`, which
 reports a field missing from the schema, or a value of the wrong type, with its file and line. Each
@@ -198,6 +198,34 @@ client, which looks them up by id, while changing and adding entries is safe.
 
 The client also watches the shaders in the `client/shaders` beside the folder, and loads them again
 once one is saved ([Shaders](shaders.md#shaders)).
+
+## The content viewer
+
+`./build/bin/nanommo_client --view data "Woolly Mammoth"` plays offline as `--watch data` does, with one
+creature alone on open ground in the Meadows and a panel for its animations in place of the HUD. The name
+is that of a kind in `monsters.txtpb`, in upper or lower case, and the first kind of the file shows
+without one.
+
+![The Bone Colossus winds up its Colossal Slam in the Meadows, beside the panel with its motions and skills](screens/viewer.webp)
+
+| In the panel | Does |
+|---|---|
+| Search | Lists the kinds with these letters in their name |
+| Idle, Walk, Run, Attack, Death | Plays the motion. Walk and Run follow a circle with a radius of 8 m, at the speeds in the kind's `fight` |
+| Swing 1, Swing 2 | Attacks with one move of the swing, its `move` or one of its `variants`, where Attack draws a move by lot for each swing as in the game |
+| A skill's name | Winds the skill up for its `telegraph_ms` and lets it land |
+| 100%, 50%, 25%, 10% | Slows the scene down |
+| Repeat | Plays a skill again 1.5 s after it lands and raises the dead after 4 s. Without it, an attack, a skill or a death plays once |
+| Pause, Step | Stops the scene, and moves it on by a twelfth of a second, which is one pose ([Held poses](figures.md#held-poses)) |
+
+The camera turns and zooms as in the game, also while the scene is paused, Z hides the panel and N
+opens [Stats for nerds](frame.md#stats-for-nerds). A save keeps the creature and the camera, and
+plays the motion again from its start. The panel shows the error of a file that fails to parse or to
+check.
+
+`Viewer` (`client/net/viewer.h`) is a `Link`, as a connection to a server is, and makes 20 snapshots
+a second of a world with the creature in it. The animator, the telegraphs and the renderer draw them
+with the code that draws the game.
 
 ## The content pack
 

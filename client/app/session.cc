@@ -12,6 +12,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/net/local_connection.h"
+#include "client/net/viewer.h"
 #include "common/terrain/lands.h"
 
 namespace nanommo {
@@ -26,7 +27,9 @@ Session::Session(const Args& args, LoginScreen& login_screen, Loading& loading)
 void Session::Enter(const Content& content) {
   const std::optional<std::string> token =
       std::exchange(entering_, std::nullopt);
-  if (offline_) {
+  if (args_.view) {
+    connection_ = std::make_unique<Viewer>(content, *args_.view);
+  } else if (offline_) {
     connection_ = std::make_unique<LocalConnection>(content, Tr("Traveller"),
                                                     LandNamed(args_.land));
   } else if (const std::optional<protocol::WorldListing>& world =

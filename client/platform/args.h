@@ -14,6 +14,8 @@ struct Args {
   bool offline = false;
   std::optional<std::string> watch;
   std::string land;
+  /// --view, the name of the creature to look at, or empty for the first one.
+  std::optional<std::string> view;
   /// --pack, an encrypted content pack to read instead of the content folder.
   std::optional<std::string> pack;
 
@@ -26,7 +28,8 @@ inline constexpr std::string_view kThisComputer = "localhost";
 inline constexpr std::string_view kEmulatorsComputer = "10.0.2.2";
 
 /// `nanommo_client [--pack FILE] [HOST [udp|tcp]]`,
-/// or `--offline`, or `--watch FOLDER [LAND]` in place of the host.
+/// or `--offline`, or `--watch FOLDER [LAND]`, or `--view FOLDER [CREATURE]` in
+/// place of the host.
 Args ArgsFromCommandLine(std::span<const char* const> words);
 
 /// `am start --es host 192.168.1.20 --es transport tcp`, or

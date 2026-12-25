@@ -213,6 +213,9 @@ struct Figure {
   uint32_t to_skill = 0;
   /// A new count is a new cast, even of the skill before.
   uint32_t casts = 0;
+  /// Index of a monster's swing in the look of its attack, in place of those
+  /// that its id picks.
+  std::optional<uint32_t> variant;
   float to_time = 0.0f;
   float blend = 1.0f;
   /// Name of the idle it holds in place of those that its id picks, or empty.

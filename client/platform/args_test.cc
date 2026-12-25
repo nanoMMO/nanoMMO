@@ -48,6 +48,17 @@ TEST(Args, ACommandLinesPackComesFirstAndTheRestAsWithout) {
   EXPECT_EQ(nanommo::ArgsFromCommandLine(alone).pack, std::nullopt);
 }
 
+TEST(Args, ACommandLinesViewIsAFolderToWatchAndACreature) {
+  const std::array named = {"--view", "data", "Woolly Mammoth"};
+  EXPECT_EQ(nanommo::ArgsFromCommandLine(named),
+            (Args{.offline = true, .watch = "data", .view = "Woolly Mammoth"}));
+  const std::array first = {"--view", "data"};
+  EXPECT_EQ(nanommo::ArgsFromCommandLine(first),
+            (Args{.offline = true, .watch = "data", .view = ""}));
+  const std::array watch = {"--watch", "data"};
+  EXPECT_EQ(nanommo::ArgsFromCommandLine(watch).view, std::nullopt);
+}
+
 TEST(Args, AnIntentWithoutExtrasNamesNoHostAndUsesUdp) {
   EXPECT_EQ(nanommo::ArgsFromExtras(std::nullopt, std::nullopt, false),
             (Args{.host = std::nullopt, .udp = true, .offline = false}));

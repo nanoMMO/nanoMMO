@@ -590,6 +590,29 @@ TEST(Characters, BringsTheBladeOfAMonsterDownToWhomItHits) {
   }
 }
 
+TEST(Characters, SwingsWithTheVariantOfAFigure) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const Fighter fighter(GamesContent(), 1, shader);
+  const auto tip = [&](int count, std::optional<uint32_t> variant) {
+    nanommo::Figure figure = fighter.Swings(count, 400.0f, {0.0f, 0.0f, 1.0f});
+    figure.variant = variant;
+    return fighter.looks.Blade(figure).value().second;
+  };
+  const Vector3 first = tip(0, 0);
+  const Vector3 second = tip(0, 1);
+  // The breath under a swing moves the tip by a few centimeters.
+  const float apart = Vector3Distance(first, second);
+  EXPECT_GT(apart, 0.2f);
+  for (int count = 1; count < 6; ++count) {
+    EXPECT_LT(Vector3Distance(tip(count, 0), first), 0.25f * apart);
+    EXPECT_LT(Vector3Distance(tip(count, 1), second), 0.25f * apart);
+  }
+}
+
 TEST(Characters, KeepsTheFeetOfASwordsmanInPlaceBetweenItsSteps) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

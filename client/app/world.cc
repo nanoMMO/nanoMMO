@@ -15,6 +15,7 @@
 #include <raylib.h>
 
 #include "client/app/app.h"
+#include "client/net/viewer.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/render/picking.h"
@@ -48,6 +49,9 @@ constexpr float kThere = 0.6f;
 
 // Meters. How far away a drop shows its name under the pointer.
 constexpr float kPointed = 30.0f;
+
+// Heights of the figure of --view that the camera is away from it.
+constexpr float kFramed = 3.5f;
 
 // Seconds. The player counts as stopped if idle after this.
 constexpr float kSetOff = 0.5f;
@@ -275,7 +279,7 @@ void App::PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain) {
                           up
                     : footing_.HeightOf(Who(figure), figure.position.x,
                                         figure.position.z, figure.storey,
-                                        terrain, window_.step());
+                                        terrain, step_);
   }
   footing_.Tidy();
 }
@@ -288,7 +292,8 @@ void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
                         ? std::optional(you.elevation * (1.0f - you.leap.wings))
                         : std::nullopt);
   camera_.Update(you.position, input_.CameraTurn(window_.step()),
-                 input_.CameraTilt(), input_.CameraZoom(), terrain,
+                 input_.CameraTilt(),
+                 input_.CameraZoom() + std::exchange(framing_, 0.0f), terrain,
                  renderer_.bulks(), window_.step(), renderer_.inside());
   Camera3D seen = camera_.camera();
   const float lift = renderer_.LiftAt(you.position);
@@ -338,7 +343,7 @@ void App::ShowBlows(Link& connection, const Figure* you) {
       renderer_.Struck(event.monster(), event.player());
     }
   }
-  combat_text_.Update(window_.step());
+  combat_text_.Update(step_);
 }
 
 void App::DropTargets(Link& connection, std::span<const Figure> figures) {
@@ -393,7 +398,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   std::vector<Figure> figures = animator_.Update(
       Predicted(interpolation_.Shown(world, window_.now(), &terrain),
                 prediction_, keys_.x, keys_.z, keys_.run),
-      window_.step(), &terrain);
+      step_, &terrain);
   PlaceFigures(figures, terrain);
   windows_.land_map.Follow(terrain, figures);
   const auto found = std::ranges::find_if(figures, &Figure::you);
@@ -411,6 +416,16 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     if (!now_.dead) {
       storey = you->storey;
     }
+  } else if (args_.view && !figures.empty()) {
+    Figure& shown = figures.front();
+    if (const auto* viewer = dynamic_cast<const Viewer*>(&connection)) {
+      shown.variant = viewer->variant();
+    }
+    if (std::exchange(framed_, shown.id) != shown.id) {
+      framing_ = 1.0f - kFramed * shown.height / camera_.wanted();
+    }
+    FollowWithCamera(shown, terrain);
+    now_.here = shown.position;
   }
   KeepWalking(connection, you);
   ShowBlows(connection, you);
@@ -439,7 +454,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
       std::chrono::duration<double>(
           std::chrono::system_clock::now().time_since_epoch())
           .count());
-  renderer_.Animate(window_.step());
+  renderer_.Animate(step_);
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky());
   if (!glass_.idle()) {
@@ -642,7 +657,7 @@ void App::Show(Link& connection, const Terrain& terrain) {
     flag = Vector3{at.x.metres(), terrain.Height(at), at.z.metres()};
   }
   renderer_.set_flag(flag);
-  telegraphs_.Update(connection.world(), window_.step(), now_.rival_of);
+  telegraphs_.Update(connection.world(), step_, now_.rival_of);
   renderer_.set_telegraphs(telegraphs_.shown());
 }
 
