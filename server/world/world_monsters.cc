@@ -17,9 +17,6 @@ namespace nanommo {
 
 namespace {
 
-// Separation of two monsters as a share of their mean reach.
-constexpr float kSpreadRoom = 0.7f;
-
 // Meters per tick.
 constexpr float kMostSpread = 0.25f;
 
@@ -177,7 +174,7 @@ void World::Spread() {
       const float dx = b.x - a.x;
       const float dz = b.z - a.z;
       const float apart = std::hypot(dx, dz);
-      const float room = (a.reach + b.reach) * 0.5f * kSpreadRoom;
+      const float room = (RoomOf(a) + RoomOf(b)) * 0.5f;
       if (apart >= room || a.storey != b.storey) {
         continue;
       }
@@ -189,6 +186,43 @@ void World::Spread() {
       Shift(b, push * std::sin(way), push * std::cos(way));
     }
   }
+}
+
+Position World::Beside(Position at) const {
+  static constexpr int kRings = 12;
+  static constexpr float kBetweenRings = 0.5f;
+  static constexpr int kWays = 16;
+  std::vector<const Monster*> near_by;
+  for (const auto& [id, monster] : monsters_) {
+    if (monster.motion != Motion::kDead && monster.storey == at.storey &&
+        DistanceBetween(At(monster), at) <
+            kRings * kBetweenRings + RoomOf(monster)) {
+      near_by.push_back(&monster);
+    }
+  }
+  const auto clear = [&](Position to) {
+    return std::ranges::none_of(near_by, [to](const Monster* monster) {
+      return DistanceBetween(At(*monster), to) < RoomOf(*monster);
+    });
+  };
+  if (Terrain::Aloft(at) || clear(at)) {
+    return at;
+  }
+  const Terrain& terrain = scene_.terrain();
+  for (int ring = 1; ring <= kRings; ++ring) {
+    for (int way = 0; way < kWays; ++way) {
+      const float angle = 2.0f * std::numbers::pi_v<float> *
+                          static_cast<float>(way) / static_cast<float>(kWays);
+      const float out = static_cast<float>(ring) * kBetweenRings;
+      const Position to = terrain.Clamped({.x = at.x + out * std::sin(angle),
+                                           .z = at.z + out * std::cos(angle),
+                                           .storey = at.storey});
+      if (clear(to) && terrain.Placed(to) == to && terrain.Meets(at, to)) {
+        return to;
+      }
+    }
+  }
+  return at;
 }
 
 void World::Shift(Monster& monster, float dx, float dz) {

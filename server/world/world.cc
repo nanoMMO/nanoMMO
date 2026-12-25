@@ -36,7 +36,8 @@ void World::Join(uint32_t id, Player player) {
   player.fishing.reset();
   // Afloat in the water. The saved position can be blocked if the terrain seed
   // has changed.
-  SetDown(player, scene_.terrain().Placed(At(player)).value_or(Position{}));
+  SetDown(player,
+          Beside(scene_.terrain().Placed(At(player)).value_or(Position{})));
   // Revision 0 is a new character, which gets the starting items.
   const ItemTable& items = scene_.content().items;
   if (player.inventory.revision() == 0) {

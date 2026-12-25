@@ -219,6 +219,11 @@ std::chrono::nanoseconds RandomRest(std::mt19937& random) {
   return std::chrono::milliseconds(ms(random));
 }
 
+float RoomOf(const Monster& monster) {
+  static constexpr float kShareOfReach = 0.7f;
+  return monster.reach * kShareOfReach;
+}
+
 float DeepestFor(const Monster& monster, const Terrain& terrain) {
   if (monster.swims) {
     return Terrain::kAnyDepth;
@@ -266,7 +271,24 @@ bool OutOfReach(const Monster& monster, const Player& player,
          !terrain.Meets(from, at);
 }
 
-void Wander(Monster& monster, const Terrain& terrain,
+// Whether a step brings the monster onto a player that it isn't on already.
+bool TreadsOn(const Monster& monster, Position to, const IdMap<Player>& players,
+              const std::vector<uint32_t>& around) {
+  return std::ranges::any_of(around, [&](uint32_t id) {
+    const auto found = players.find(id);
+    if (found == players.end() || found->second.unseen ||
+        found->second.motion == Motion::kDead ||
+        found->second.storey != to.storey) {
+      return false;
+    }
+    const Position at = At(found->second);
+    const float after = DistanceBetween(to, at);
+    return after < RoomOf(monster) && after < DistanceBetween(At(monster), at);
+  });
+}
+
+void Wander(Monster& monster, const IdMap<Player>& players,
+            const std::vector<uint32_t>& around, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random) {
   if (monster.motion == Motion::kIdle) {
     monster.rest -= time;
@@ -296,7 +318,7 @@ void Wander(Monster& monster, const Terrain& terrain,
     monster.yaw = std::atan2(dx, dz);
   }
   // Wandering stays on one storey.
-  if (at.storey != from.storey) {
+  if (at.storey != from.storey || TreadsOn(monster, at, players, around)) {
     at = from;
   }
   MoveTo(monster, at);
@@ -384,7 +406,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
       monster.motion = Motion::kIdle;
       monster.rest = RandomRest(random);
     }
-    Wander(monster, terrain, time, random);
+    Wander(monster, players, around, terrain, time, random);
     return;
   }
 

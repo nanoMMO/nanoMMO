@@ -800,6 +800,29 @@ TEST(World, PutsAPlayerWhereTheyAskAtOnceIfTheyCanStandThere) {
   EXPECT_EQ(player.z, -2.0f);
 }
 
+TEST(World, SetsPlayersDownBesideABeast) {
+  nanommo::monsters::Kind beast = nanommo::testing::Skeleton();
+  beast.mutable_fight()->set_reach(3.2f);
+  beast.mutable_fight()->set_sight(0.0f);
+  nanommo::World world;
+  const uint32_t id = world.Spawn(nanommo::MonsterOf(beast, 3.0f, 1.0f));
+  const nanommo::Monster& monster = world.monsters().at(id);
+  const auto apart = [&](uint32_t player) {
+    return nanommo::DistanceBetween(nanommo::At(world.players().at(player)),
+                                    nanommo::At(monster));
+  };
+
+  world.Join(1, {.x = 3.0f, .z = 1.0f});
+  EXPECT_GE(apart(1), nanommo::RoomOf(monster));
+  EXPECT_LT(apart(1), nanommo::RoomOf(monster) + 1.0f);
+
+  world.Join(2, {.x = -3.0f, .z = -3.0f});
+  EXPECT_EQ(world.players().at(2).x, -3.0f);
+  ASSERT_TRUE(world.Teleport(2, {.x = 3.5f, .z = 1.0f}).ok());
+  EXPECT_GE(apart(2), nanommo::RoomOf(monster));
+  EXPECT_LT(apart(2), nanommo::RoomOf(monster) + 1.0f);
+}
+
 TEST(World, PutsTheDeadNowhere) {
   nanommo::World world;
   world.Join(1, {.x = 2.0f});
