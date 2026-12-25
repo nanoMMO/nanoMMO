@@ -56,6 +56,8 @@ message Look {
   optional Material material = 9;
   // Of a spider, whose skeleton it is, with a person's skull.
   bool bones = 10;
+  // Degrees that the back of a body on the players' rig is bent, [0, 60].
+  float hunch = 11;
 }
 
 // Body part that comes off at low health. Visual, handled by the client.

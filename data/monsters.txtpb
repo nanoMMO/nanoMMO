@@ -19,6 +19,7 @@ kinds {
   }
   look {
     body: "skeleton"
+    hunch: 34
     height: 2.05
     holds: 1
     swing: 42
@@ -50,6 +51,7 @@ kinds {
   }
   look {
     body: "skeleton"
+    hunch: 34
     height: 2.05
     tint: 0xF06A46FF
     holds: 6
@@ -93,6 +95,7 @@ kinds {
   }
   look {
     body: "skeleton"
+    hunch: 38
     height: 2.1
     tint: 0x8C7AE6FF
     holds: 13
@@ -139,6 +142,7 @@ kinds {
   }
   look {
     body: "skeleton"
+    hunch: 30
     height: 4.5
     tint: 0xE6CF9AFF
     holds: 13

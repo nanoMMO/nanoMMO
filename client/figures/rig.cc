@@ -69,6 +69,10 @@ class Poser {
     *stance.add_keys() = rig.stance();
     standing_ = rest_;
     Turn(BendAt(stance, 0.0f), joints_, 1.0f, skeleton_, standing_.data());
+    skills::Move posture;
+    *posture.add_keys() = rig.posture();
+    Turn(BendAt(posture, 0.0f), joints_, 1.0f, skeleton_, standing_.data(),
+         hinges_);
   }
 
   bool HasLegs() const {
@@ -367,6 +371,28 @@ Model RigModel(const std::vector<rig::Joint>& joints) {
     model.boneMatrices[i] = MatrixIdentity();
   }
   return model;
+}
+
+rig::Rig Hunched(rig::Rig rig, float degrees) {
+  skills::Key& key = *rig.mutable_posture();
+  const auto pitch = [&key](skills::Joint joint, float by) {
+    skills::Turn& turn = *key.add_turns();
+    turn.set_joint(joint);
+    turn.set_pitch(by);
+  };
+  pitch(skills::SPINE, 0.45f * degrees);
+  pitch(skills::CHEST, 0.55f * degrees);
+  // The gaze stays level, and the arms hang down.
+  pitch(skills::HEAD, -0.85f * degrees);
+  for (const skills::Joint arm : {skills::LEFT_ARM, skills::RIGHT_ARM}) {
+    pitch(arm, -1.1f * degrees);
+  }
+  for (const skills::Joint arm :
+       {skills::LEFT_FOREARM, skills::RIGHT_FOREARM}) {
+    pitch(arm, -0.4f * degrees);
+  }
+  key.set_lift(-0.0015f * degrees);
+  return rig;
 }
 
 ModelAnimation* Bake(const rig::Rig& rig, const Model& model, int* count) {

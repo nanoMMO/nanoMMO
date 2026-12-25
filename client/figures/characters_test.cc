@@ -17,6 +17,7 @@
 #include "absl/strings/str_cat.h"
 #include "gtest/gtest.h"
 
+#include "client/figures/rig.h"
 #include "client/platform/window.h"
 #include "client/render/camera.h"
 #include "client/render/offscreen.h"
@@ -115,6 +116,48 @@ TEST(Characters, BuildsTheSkeletonOnTheRigWithItsWalk) {
       {.id = 1, .to = nanommo::protocol::MOTION_WALK, .to_time = 0.5f});
   ASSERT_TRUE(gait.has_value());
   EXPECT_NEAR(std::fabs(gait->footfalls[1] - gait->footfalls[0]), 0.5f, 0.05f);
+}
+
+TEST(Characters, BendsTheBacksOfSkeletonsAndNotOfArmor) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  const nanommo::Characters straight(
+      content.rig, content.monsters.bodies.at("skeleton"), 1.8f, shader);
+  int bent = 0;
+  for (const auto& [id, kind] : content.monsters.kinds) {
+    const nanommo::monsters::Look& look = kind.look();
+    if (look.body() != "skeleton") {
+      continue;
+    }
+    const nanommo::Characters bones(nanommo::Hunched(content.rig, look.hunch()),
+                                    content.monsters.bodies.at("skeleton"),
+                                    1.8f, shader);
+    for (const auto motion :
+         {nanommo::protocol::MOTION_IDLE, nanommo::protocol::MOTION_WALK,
+          nanommo::protocol::MOTION_RUN}) {
+      const nanommo::Figure figure{.id = 1, .to = motion, .to_time = 0.3f};
+      const auto at = [&](const nanommo::Characters& of, const char* joint) {
+        return of.BoneAt(figure, of.BoneOf(joint)).at;
+      };
+      const auto ahead = [&](const nanommo::Characters& of) {
+        return at(of, "Head").z - at(of, "Hips").z;
+      };
+      const float bend = ahead(bones) - ahead(straight);
+      if (look.hunch() == 0.0f) {
+        EXPECT_NEAR(bend, 0.0f, 0.001f) << kind.name();
+        continue;
+      }
+      ++bent;
+      EXPECT_GT(bend, 0.05f) << kind.name();
+      EXPECT_GT(at(bones, "Head").y, 1.1f) << kind.name();
+      EXPECT_GT(at(bones, "RightHand").y, 0.35f) << kind.name();
+    }
+  }
+  EXPECT_GE(bent, 12);
 }
 
 TEST(Characters, BuildsTheCatOnItsOwnRigAtItsOwnPace) {

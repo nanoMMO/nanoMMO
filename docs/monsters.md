@@ -20,7 +20,7 @@ in [The world boss](gameplay.md#the-world-boss).
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
 | `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](gameplay.md#jumping-over-a-blow)) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
-| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), with `bones` for its skeleton alone), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
+| `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), with `bones` for its skeleton alone), the degrees that its back is bent by (`hunch`, `Hunched` in `client/figures/rig.cc`), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows, below |
 | `phases` | both | The stages of a boss, below |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
@@ -333,6 +333,7 @@ The servers and the client refuse a file whose monsters break these rules
 | A fixed home leashes the monster short of the middle of its land, where players respawn | `could chase players in the middle of the <land>` |
 | A body has a unique name, and a look names a body in the file | `a body has the name "<name>", which is empty or another's`, `has a body "<name>" that isn't in the file` |
 | A rig has a unique name and adds up as the players' rig does ([Checks](characters.md#checks)), and a body names a rig in the file | `a rig has the name "<name>", which is empty or another's`, `in the rig "<name>", <what is wrong>`, `the body "<name>" is on a rig "<rig>" that isn't in the file` |
+| A back is bent by 0 to 60 degrees | `the <kind> has its back bent by <degrees> degrees, not from 0 to 60` |
 | A kind walks and runs at speeds of 0 or more | `the <kind> walks at <speed> m/s and runs at <speed> m/s` |
 
 Across files, a body's parts sit on joints of its rig, and the skill a kind swings with turns bones

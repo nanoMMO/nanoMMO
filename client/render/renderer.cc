@@ -19,6 +19,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/figures/rig.h"
 #include "client/figures/strides.h"
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
@@ -625,9 +626,11 @@ void Renderer::Dress(const Content& content) {
       continue;
     }
     const auto rig = content.monsters.rigs.find(body->second.rig());
+    const rig::Rig& own =
+        rig != content.monsters.rigs.end() ? rig->second : content.rig;
     auto looks = std::make_unique<Characters>(
-        rig != content.monsters.rigs.end() ? rig->second : content.rig,
-        body->second, look.height(), character_shader_);
+        look.hunch() > 0.0f ? Hunched(own, look.hunch()) : own, body->second,
+        look.height(), character_shader_);
     // m/s. The players' speed is the default.
     const monsters::Fight& fight = kind.fight();
     looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
