@@ -12,6 +12,7 @@ To accomplish this, A.I. is used throughout the development project, including t
 <p align="center">
   <a href="docs/getting-started.md">Build locally</a> ·
   <a href="docs/networking.md">Explore the architecture</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://www.youtube.com/playlist?list=PLJcOiy0pkaG4">Watch the series</a> ·
   <a href="https://nanommo.github.io">Website</a> ·
   <a href="https://nanommo.github.io/nanoMMO/">Documentation</a>
@@ -438,13 +439,9 @@ playing on two worlds.
 ## Contributing
 
 Pull requests are welcome, whether they fix a bug, add a test or bring a feature you'd like the game
-to have, and an issue is a good place to talk an idea through before writing the code. GitHub holds
-a pull request from someone new until I've read it, as the repository's settings ask
-([Deploying on push](docs/deployment.md#deploying-on-push)), and CI then runs the tests, clang-tidy,
-the sanitizers and the fuzzers on it. `docker build --target test .` and
-`docker build --target lint .` run the tests and the style checks on your machine as CI does
-([Code style and checks](docs/checks.md)), and the pull request's template asks a few things about
-the change.
+to have. [CONTRIBUTING.md](CONTRIBUTING.md) lists where to find a small task, shows how to add a
+monster with the game open and without a compiler, and says what happens to a pull request once you
+open it.
 
 ## Licence
 
