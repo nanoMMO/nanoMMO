@@ -123,8 +123,10 @@ class Way {
   }
 
   Vector2 Middle(int at) const {
-    return {static_cast<float>(at % side_) + 0.5f - terrain_.half_size(),
-            static_cast<float>(at / side_) + 0.5f - terrain_.half_size()};
+    const int column = at % side_;
+    const int row = at / side_;
+    return {static_cast<float>(column) + 0.5f - terrain_.half_size(),
+            static_cast<float>(row) + 0.5f - terrain_.half_size()};
   }
 
   float Cost(Vector2 from, float height, Vector2 to) const {
@@ -208,8 +210,9 @@ std::vector<Vector2> Even(const std::vector<Vector2>& way) {
   for (std::size_t k = 1; k < way.size(); ++k) {
     const float length = Vector2Distance(way[k - 1], way[k]);
     float gone = left;
-    for (; gone <= length; gone += kStep) {
+    while (gone <= length) {
       steps.push_back(Vector2Lerp(way[k - 1], way[k], gone / length));
+      gone += kStep;
     }
     left = gone - length;
   }

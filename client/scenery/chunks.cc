@@ -192,6 +192,7 @@ struct Square {
   Triangles marks;
   Triangles trim;
   std::vector<Chunk::Stand> stands;
+  std::vector<Chunk::Stand> rocks;
   std::vector<Chunk::Stand> trims;
   std::vector<Chunk::Sketch> sketches;
   std::vector<Chunk::WallFace> wall;
@@ -411,7 +412,12 @@ class ChunkBuilder {
           Strongholds(terrain_, own_.canyons()),
           FireBowls(FiresOf(terrain_, own_.canyons()))}) {
       for (const CanyonPiece& piece : pieces) {
-        AddFaces(At(piece.at).land, piece.faces, MatrixIdentity(), WHITE);
+        Square& square = At(piece.at);
+        const int first = square.land.size();
+        AddFaces(square.land, piece.faces, MatrixIdentity(), WHITE);
+        if (terrain_.FromCanyons(piece.at.x, piece.at.z) > -0.6f) {
+          Stand(square.land, first, square.rocks, Chunk::Stand{});
+        }
       }
     }
   }
@@ -684,6 +690,7 @@ class ChunkBuilder {
                 .sketches = std::move(square.sketches),
                 .built = square.built,
                 .stands = std::move(square.stands),
+                .rocks = std::move(square.rocks),
                 .wall = std::move(square.wall)};
     if (square.marks.size() > 0) {
       chunk.marks = ModelWith(square.marks.Upload(), shader);

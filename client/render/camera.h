@@ -29,8 +29,19 @@ struct Bulk {
   int room = -1;
 };
 
-/// Meters along a ray to the rock round the canyons, or `far`. `way` is a unit
-/// vector.
+/// The camera goes this far back through the rock round the canyons, whose
+/// walls are drawn from the front alone. Meters.
+inline constexpr float kThroughRock = 8.0f;
+
+/// Meters along a ray to the rock round the canyons, or `far`. Goes up to
+/// kThroughRock into it, but not out on its other side. `way` is a unit vector.
+///
+/// ```
+///     player              rock
+///       o - - - - - - - -|####*####|- - -
+///       |-- to the rock -|    |
+///       |--- kThroughRock ----|
+/// ```
 float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain);
 
 /// Meters along a ray to the first box, or `far`. `way` is a unit vector. Goes

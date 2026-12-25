@@ -843,6 +843,9 @@ void LoginScreen::ShowLost(std::string lost) {
 }
 
 void LoginScreen::FindWorldAgain() {
+  if (!world_) {
+    return;
+  }
   const auto listed =
       std::ranges::find(worlds_, world_->name(), &protocol::WorldListing::name);
   if (listed == worlds_.end()) {
@@ -929,7 +932,7 @@ void LoginScreen::Show(const protocol::LoginReply& reply) {
   if (step_ == Step::kCharacters && here.empty()) {
     StartCreating();
   }
-  if (!lost_.empty() && world_ && reply.ok()) {
+  if (!lost_.empty() && reply.ok()) {
     FindWorldAgain();
   }
 }

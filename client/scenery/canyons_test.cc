@@ -86,15 +86,55 @@ TEST_F(CanyonsTest, BuildsNothingInTheWaysBelowTheArches) {
       if (over < 0.3f || over > 4.0f) {
         continue;
       }
-      EXPECT_GT(terrain_.FromCanyons(middle.x, middle.z), -3.2f)
+      EXPECT_GT(terrain_.FromCanyons(middle.x, middle.z), -0.8f)
           << middle.x << ", " << middle.z;
     }
   }
 }
 
+TEST_F(CanyonsTest, KeepsTheCameraBackFromAPlayerAtTheRock) {
+  std::vector<Vector2> middles;
+  for (const auto& way : land_.canyons().ways()) {
+    middles.push_back({0.5f * (way.through(0).x() + way.through(1).x()),
+                       0.5f * (way.through(0).z() + way.through(1).z())});
+  }
+  for (const auto& court : land_.canyons().courts()) {
+    middles.push_back({court.x(), court.z()});
+  }
+  const float floor = land_.canyons().floor();
+  int close = 0;
+  int through = 0;
+  int all = 0;
+  for (const Vector2& middle : middles) {
+    for (int turn = 0; turn < 12; ++turn) {
+      const float yaw = std::numbers::pi_v<float> * turn / 6.0f;
+      const Vector2 way{std::sin(yaw), std::cos(yaw)};
+      float out = 0.0f;
+      while (terrain_.FromCanyons(middle.x + out * way.x,
+                                  middle.y + out * way.y) < -0.4f) {
+        out += 0.2f;
+      }
+      const float x = middle.x + out * way.x;
+      const float z = middle.y + out * way.y;
+      nanommo::FollowCamera camera;
+      camera.Face(yaw + std::numbers::pi_v<float>);
+      for (int frame = 0; frame < 120; ++frame) {
+        camera.Update({x, terrain_.Height(x, z), z}, 0.0f, 0.0f, 0.0f, terrain_,
+                      {}, 1.0f / 60.0f);
+      }
+      const Vector3 eye = camera.camera().position;
+      const float far = Vector3Distance(eye, camera.camera().target);
+      close += far < 4.5f || eye.y > floor + 8.0f;
+      ++all;
+      through += far > 6.5f && terrain_.FromCanyons(eye.x, eye.z) > 0.0f;
+    }
+  }
+  EXPECT_GT(all, 150);
+  EXPECT_GT(through, all / 2);
+  EXPECT_LE(close, all / 10);
+}
+
 TEST_F(CanyonsTest, KeepsTheCameraOutOfTheRock) {
-  const std::vector<nanommo::Bulk> walls =
-      nanommo::StrongholdBulks(terrain_, land_.canyons());
   for (const auto& way : land_.canyons().ways()) {
     const auto& a = way.through(0);
     const auto& b = way.through(1);
@@ -104,7 +144,7 @@ TEST_F(CanyonsTest, KeepsTheCameraOutOfTheRock) {
       const float x = std::lerp(a.x(), b.x(), share);
       const float z = std::lerp(a.z(), b.z(), share);
       camera.Update({x, terrain_.Height(x, z), z}, 0.02f, 0.0f, 0.0f, terrain_,
-                    walls, 1.0f / 60.0f);
+                    {}, 1.0f / 60.0f);
       const Vector3 from = camera.camera().target;
       const Vector3 to = camera.camera().position;
       const float far = Vector3Distance(from, to);

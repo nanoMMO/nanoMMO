@@ -5,7 +5,6 @@
 
 #include <raylib.h>
 
-#include "client/render/camera.h"
 #include "client/render/triangles.h"
 #include "client/scenery/buildings.h"
 #include "common/content/world.pb.h"
@@ -67,10 +66,6 @@ Color BesideColumns(const Terrain& terrain, const world::Canyons& canyons,
 /// battlements, an arch over each gateway and the emblem in the floor.
 std::vector<CanyonPiece> Strongholds(const Terrain& terrain,
                                      const world::Canyons& canyons);
-
-/// Their walls and the posts of their arches, for the camera.
-std::vector<Bulk> StrongholdBulks(const Terrain& terrain,
-                                  const world::Canyons& canyons);
 
 /// Their flags, one in each arch and some along the wall.
 std::vector<Mover> StrongholdFlags(const Terrain& terrain,

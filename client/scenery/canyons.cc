@@ -29,6 +29,8 @@ constexpr float kApart = 1.08f;
 constexpr float kDeep = 7.5f;
 constexpr float kStubs = -0.35f;
 constexpr float kFront = 0.15f;
+// Up to here a column has its whole sides, for a view with its neighbors cut.
+constexpr float kWhole = 2.4f;
 // How far down a gap between two columns shows.
 constexpr float kGap = 0.4f;
 
@@ -38,6 +40,8 @@ constexpr std::array<std::pair<int, int>, 6> kNeighbours = {
 
 struct Column {
   float height = 0.0f;
+  // Meters into the rock.
+  float out = 0.0f;
   // Of the top, in meters a meter.
   Vector2 slope{};
 
@@ -56,7 +60,8 @@ Column Grown(const Terrain& terrain, const world::Canyons& canyons, Vector2 at,
              float out, uint32_t roll) {
   const float lean = kTurn * Roll(roll, 0, 1);
   const float steep = 0.5f * Roll(roll, 0, 2);
-  Column column{.slope = {steep * std::cos(lean), steep * std::sin(lean)}};
+  Column column{.out = out,
+                .slope = {steep * std::cos(lean), steep * std::sin(lean)}};
   if (out < kFront) {
     column.height = canyons.floor() + 0.2f + 1.3f * Roll(roll, 0, 3);
     return column;
@@ -85,10 +90,20 @@ Vector3 OnRing(const world::Canyons::Court& court, float radius, float angle,
           court.z() - radius * std::cos(angle)};
 }
 
+// The walls stand on the rock at the edge of a court, in the place of the first
+// columns, since players walk up to that edge.
+//
+//      court  |  wall   | room |  columns
+//             |-kThick--|-kRoom-|
 constexpr float kWallTall = 5.4f;
-constexpr float kWallIn = 1.1f;
+constexpr float kThick = 1.1f;
+constexpr float kRoom = 1.2f;
 constexpr float kArchTall = 10.5f;
 constexpr float kPost = 1.3f;
+// Of the middle of a post, over the edge of the court and past the side of the
+// way through it.
+constexpr float kPostOut = kPost - 0.1f;
+constexpr float kPostAside = kPost + 0.4f;
 
 struct Masons {
   std::vector<CanyonPiece>& pieces;
@@ -107,6 +122,8 @@ void AddWall(Masons& masons, float from, float to) {
   constexpr float kLength = 1.7f;
   constexpr int kCourses = 5;
   const float radius = masons.court.radius();
+  // As deep as the relief. The camera looks through the wall from behind.
+  constexpr float kFace = 0.12f;
   const int count = std::max(
       1, static_cast<int>(std::lround((to - from) * radius / kLength)));
   const Color stone = ColorOf(masons.court.stone());
@@ -115,10 +132,10 @@ void AddWall(Masons& masons, float from, float to) {
     const float middle = from + step * (static_cast<float>(k) + 0.5f);
     std::vector<Face>& faces = masons.At(middle);
     const Vector3 at =
-        OnRing(masons.court, radius - kWallIn / 2.0f, middle, masons.floor);
+        OnRing(masons.court, radius + kThick / 2.0f, middle, masons.floor);
     // The front is toward the middle of the court.
     const Frame frame = FrameAt(at, middle + std::numbers::pi_v<float>);
-    const float half = step * radius / 2.0f + 0.04f;
+    const float half = step * (radius + kThick / 2.0f) / 2.0f + 0.04f;
     const int block = 100 * static_cast<int>(1000.0f * middle);
     for (int course = 0; course < kCourses; ++course) {
       const float low = kWallTall * static_cast<float>(course) / kCourses;
@@ -126,19 +143,19 @@ void AddWall(Masons& masons, float from, float to) {
       const float proud = 0.1f * Roll(masons.seed, block + course, 0);
       const float joint =
           half * (0.2f + 0.6f * Roll(masons.seed, block + course, 1));
-      AddBox(faces, frame, {-half, low, -kWallIn / 2.0f},
-             {joint, high, kWallIn / 2.0f + proud},
+      AddBox(faces, frame, {-half, low, kThick / 2.0f - kFace},
+             {joint, high, kThick / 2.0f + proud},
              Stone(stone, masons.seed, block + 2 * course));
-      AddBox(faces, frame, {joint, low, -kWallIn / 2.0f},
-             {half, high, kWallIn / 2.0f + 0.1f - proud},
+      AddBox(faces, frame, {joint, low, kThick / 2.0f - kFace},
+             {half, high, kThick / 2.0f + 0.1f - proud},
              Stone(stone, masons.seed, block + 2 * course + 1));
     }
-    AddBox(faces, frame, {-half, kWallTall, -kWallIn / 2.0f - 0.1f},
-           {half, kWallTall + 0.25f, kWallIn / 2.0f + 0.22f},
+    AddBox(faces, frame, {-half, kWallTall, -kThick / 2.0f - 0.1f},
+           {half, kWallTall + 0.25f, kThick / 2.0f + 0.22f},
            Shade(stone, 1.1f));
     if (k % 2 == 0) {
       AddBox(faces, frame, {-0.8f * half, kWallTall + 0.25f, -0.1f},
-             {0.8f * half, kWallTall + 1.35f, kWallIn / 2.0f + 0.12f},
+             {0.8f * half, kWallTall + 1.35f, kThick / 2.0f + 0.12f},
              Stone(stone, masons.seed, block + 40));
     }
   }
@@ -147,24 +164,24 @@ void AddWall(Masons& masons, float from, float to) {
 // Two posts and the arch between them, over the way into the court.
 void AddArch(Masons& masons, const Gateway& gateway) {
   constexpr int kStones = 13;
-  constexpr float kThick = 1.5f;
+  constexpr float kBlock = 1.5f;
   const Color stone = ColorOf(masons.court.stone());
-  const float radius = masons.court.radius() - kWallIn / 2.0f;
+  const float radius = masons.court.radius() + kPostOut;
+  const float wide = gateway.half + kPostAside / radius;
   std::vector<Face>& faces = masons.At(gateway.middle);
-  const Frame frame =
-      FrameAt(OnRing(masons.court, radius * std::cos(gateway.half),
-                     gateway.middle, masons.floor),
-              gateway.middle + std::numbers::pi_v<float>);
-  const float half = radius * std::sin(gateway.half);
+  const Frame frame = FrameAt(OnRing(masons.court, radius * std::cos(wide),
+                                     gateway.middle, masons.floor),
+                              gateway.middle + std::numbers::pi_v<float>);
+  const float half = radius * std::sin(wide);
   const int block = static_cast<int>(7000.0f * gateway.middle);
   for (const float side : {-1.0f, 1.0f}) {
     for (int course = 0; course < 7; ++course) {
       const float low = kArchTall * 0.72f * static_cast<float>(course) / 7.0f;
       const float high =
           kArchTall * 0.72f * static_cast<float>(course + 1) / 7.0f;
-      const float wide = kPost + 0.08f * Roll(masons.seed, block + course, 2);
-      AddBox(faces, frame, {side * half - wide, low, -wide},
-             {side * half + wide, high, wide},
+      const float post = kPost + 0.08f * Roll(masons.seed, block + course, 2);
+      AddBox(faces, frame, {side * half - post, low, -post},
+             {side * half + post, high, post},
              Stone(stone, masons.seed, block + course));
     }
     AddBox(
@@ -185,12 +202,12 @@ void AddArch(Masons& masons, const Gateway& gateway) {
     const float a = static_cast<float>(k) / kStones;
     const float b = static_cast<float>(k + 1) / kStones;
     const float proud = k == kStones / 2 ? 0.25f : 0.0f;
-    const float deep = kThick / 2.0f + proud;
+    const float deep = kBlock / 2.0f + proud;
     AddSolid(faces,
              {on(a, 0.0f, -deep), on(b, 0.0f, -deep), on(b, 0.0f, deep),
               on(a, 0.0f, deep)},
-             {on(a, kThick + proud, -deep), on(b, kThick + proud, -deep),
-              on(b, kThick + proud, deep), on(a, kThick + proud, deep)},
+             {on(a, kBlock + proud, -deep), on(b, kBlock + proud, -deep),
+              on(b, kBlock + proud, deep), on(a, kBlock + proud, deep)},
              Stone(stone, masons.seed, block + 60 + k), Shade(stone, 1.08f));
   }
 }
@@ -247,13 +264,15 @@ void AddFloor(Masons& masons) {
 }
 
 // The arcs of wall between the gateways, from one angle on to a larger one.
+// Each ends inside a post.
 std::vector<std::pair<float, float>> ArcsBetween(
-    const std::vector<Gateway>& gateways) {
+    const std::vector<Gateway>& gateways, float radius) {
   std::vector<std::pair<float, float>> arcs;
   for (std::size_t k = 0; k < gateways.size(); ++k) {
     const Gateway& next = gateways[(k + 1) % gateways.size()];
-    const float from = gateways[k].middle + gateways[k].half;
-    float to = next.middle - next.half;
+    const float from =
+        gateways[k].middle + gateways[k].half + kPostAside / radius;
+    float to = next.middle - next.half - kPostAside / radius;
     while (to <= from) {
       to += kTurn;
     }
@@ -290,16 +309,16 @@ std::vector<Hanging> HangingsOf(const world::Canyons::Court& court, float floor,
   };
   for (const Gateway& gateway : gateways) {
     hang(gateway.middle,
-         (court.radius() - kWallIn / 2.0f) * std::cos(gateway.half) - 0.9f,
+         (court.radius() + kPostOut) * std::cos(gateway.half) - 0.9f,
          0.96f * kArchTall + 0.4f, kInArch, false);
   }
-  for (const auto& [from, to] : ArcsBetween(gateways)) {
+  for (const auto& [from, to] : ArcsBetween(gateways, court.radius())) {
     const int count =
         static_cast<int>((to - from) * court.radius() / kApartOnWall);
     for (int k = 0; k < count; ++k) {
       hang(from + (to - from) * (static_cast<float>(k) + 0.5f) /
                       static_cast<float>(count),
-           court.radius() - kWallIn - 0.8f, kWallTall + 3.4f, kOnWall, true);
+           court.radius() - 0.8f, kWallTall + 3.4f, kOnWall, true);
     }
   }
   return hangings;
@@ -331,10 +350,39 @@ void AddRod(Masons& masons, const Hanging& hanging) {
   }
 }
 
+struct Circle {
+  Vector2 middle{};
+  float radius = 0.0f;
+};
+
+// Where the walls and the posts of the bases stand in place of columns.
+std::vector<Circle> BuiltOver(const Terrain& terrain,
+                              const world::Canyons& canyons) {
+  std::vector<Circle> built;
+  for (const world::Canyons::Court& court : canyons.courts()) {
+    if (court.emblem() == factions::EMBLEM_NONE) {
+      continue;
+    }
+    built.push_back({.middle = {court.x(), court.z()},
+                     .radius = court.radius() + kThick + kRoom});
+    const float radius = court.radius() + kPostOut;
+    for (const Gateway& gateway : GatewaysOf(terrain, court)) {
+      for (const float side : {-1.0f, 1.0f}) {
+        const Vector3 post = OnRing(
+            court, radius,
+            gateway.middle + side * (gateway.half + kPostAside / radius), 0.0f);
+        built.push_back({.middle = {post.x, post.z}, .radius = kPost + kRoom});
+      }
+    }
+  }
+  return built;
+}
+
 }  // namespace
 
 std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
                                        const world::Canyons& canyons) {
+  const std::vector<Circle> built = BuiltOver(terrain, canyons);
   std::map<std::pair<int, int>, Column> columns;
   const float across = kApart * std::numbers::sqrt3_v<float>;
   const int rows = static_cast<int>(terrain.half_size() / (1.5f * kApart));
@@ -346,7 +394,10 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
       const float out = terrain.FromCanyons(at.x, at.y);
       const uint32_t roll = Hash(terrain.seed() + 5340, q, r);
       const bool stub = out < kFront;
-      if (out < kStubs || out > kDeep || (stub && Roll(roll, 0, 0) > 0.4f)) {
+      if (out < kStubs || out > kDeep || (stub && Roll(roll, 0, 0) > 0.4f) ||
+          std::ranges::any_of(built, [&at](const Circle& circle) {
+            return Vector2Distance(at, circle.middle) < circle.radius;
+          })) {
         continue;
       }
       columns.try_emplace({q, r}, Grown(terrain, canyons, at, out, roll));
@@ -377,8 +428,9 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
     for (int k = 0; k < 6; ++k) {
       const auto next =
           columns.find({q + kNeighbours[k].first, r + kNeighbours[k].second});
-      const float low = (next == columns.end() ? canyons.floor() - 0.6f
-                                               : next->second.height - kGap);
+      const float low = next == columns.end() || column.out < kWhole
+                            ? canyons.floor() - 0.6f
+                            : next->second.height - kGap;
       const Vector3 a = ring[k];
       const Vector3 b = ring[(k + 1) % 6];
       if (low >= std::min(a.y, b.y)) {
@@ -403,9 +455,12 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
 }
 
 float UnderColumns(const Terrain& terrain, float x, float z, float height) {
-  constexpr float kHides = 3.0f;
+  // Meters into the rock. The slope begins in front of the columns, and shows
+  // in a notch between two of them unless it's behind the second row.
+  constexpr float kSlope = -1.0f;
+  constexpr float kHides = 5.0f;
   const float out = terrain.FromCanyons(x, z);
-  return out > 0.0f && out < kHides
+  return out > kSlope && out < kHides
              ? std::min(height, terrain.shape().canyons.floor)
              : height;
 }
@@ -467,7 +522,7 @@ std::vector<CanyonPiece> Strongholds(const Terrain& terrain,
         .floor = canyons.floor(),
         .seed = terrain.seed() + 5400 + static_cast<uint32_t>(court.emblem())};
     const std::vector<Gateway> gateways = GatewaysOf(terrain, court);
-    for (const auto& [from, to] : ArcsBetween(gateways)) {
+    for (const auto& [from, to] : ArcsBetween(gateways, court.radius())) {
       AddWall(masons, from, to);
     }
     for (const Gateway& gateway : gateways) {
@@ -479,45 +534,6 @@ std::vector<CanyonPiece> Strongholds(const Terrain& terrain,
     AddFloor(masons);
   }
   return pieces;
-}
-
-std::vector<Bulk> StrongholdBulks(const Terrain& terrain,
-                                  const world::Canyons& canyons) {
-  constexpr float kLength = 5.0f;
-  std::vector<Bulk> bulks;
-  for (const world::Canyons::Court& court : canyons.courts()) {
-    if (court.emblem() == factions::EMBLEM_NONE) {
-      continue;
-    }
-    const auto stand = [&](float angle, float radius, float half, float deep,
-                           float tall) {
-      const Vector3 at = OnRing(court, radius, angle, canyons.floor());
-      bulks.push_back({.at = at,
-                       .right = {std::cos(angle), 0.0f, std::sin(angle)},
-                       .half_x = half,
-                       .half_z = deep,
-                       .low = at.y - 1.0f,
-                       .high = at.y + tall});
-    };
-    const std::vector<Gateway> gateways = GatewaysOf(terrain, court);
-    const float middle = court.radius() - kWallIn / 2.0f;
-    for (const auto& [from, to] : ArcsBetween(gateways)) {
-      const int count = std::max(
-          1, static_cast<int>(std::ceil((to - from) * middle / kLength)));
-      const float step = (to - from) / static_cast<float>(count);
-      for (int k = 0; k < count; ++k) {
-        stand(from + step * (static_cast<float>(k) + 0.5f), middle,
-              step * middle / 2.0f, kWallIn / 2.0f + 0.2f, kWallTall + 1.4f);
-      }
-    }
-    for (const Gateway& gateway : gateways) {
-      for (const float side : {-1.0f, 1.0f}) {
-        stand(gateway.middle + side * gateway.half, middle, kPost, kPost,
-              kArchTall);
-      }
-    }
-  }
-  return bulks;
 }
 
 std::vector<Mover> StrongholdFlags(const Terrain& terrain,
