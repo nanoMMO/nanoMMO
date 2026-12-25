@@ -20,7 +20,7 @@ add_library(nanommo_client_core
   platform/window.cc platform/frame_clock.cc sound/audio.cc sound/jukebox.cc sound/sound.cc sound/synth.cc sound/layers.cc sound/foley.cc sound/matter.cc sound/boom.cc sound/impacts.cc sound/quake.cc sound/pyrotechnics.cc sound/swings.cc sound/strikes.cc sound/takes.cc sound/mixer.cc sound/soundscape.cc sound/soundboard.cc
   sound/ambience.cc sound/bowing.cc sound/loops.cc sound/lute.cc sound/tune.cc sound/violin.cc scenery/atmosphere.cc scenery/daylight.cc scenery/weather.cc
   ui/settings.cc ui/gui.cc ui/gui_renderer.cc ui/menu.cc ui/help.cc i18n/names.cc i18n/messages.cc render/renderer.cc
-  render/offscreen.cc figures/item_previews.cc render/postprocess.cc
+  render/offscreen.cc render/skill_preview.cc figures/item_previews.cc render/postprocess.cc
   platform/args.cc platform/files.cc platform/main_loop_queue.cc net/server_address.cc
   render/camera.cc render/parting.cc render/house_cut.cc render/rock_cut.cc render/scene.cc platform/input.cc platform/device.cc platform/touch.cc platform/double_tap.cc ui/layout.cc ui/safe_area.cc platform/text_field.cc platform/text_bar.cc net/local_connection.cc net/rehearsal.cc net/viewer.cc net/inbox.cc
   ui/login_screen.cc ui/drop_names.cc figures/nameplates.cc figures/combat_text.cc figures/bubbles.cc ui/player_frame.cc ui/boss_bar.cc ui/battle_board.cc ui/hotbar.cc
@@ -297,12 +297,12 @@ add_executable(nanommo_client_tests
   ui/quest_window_test.cc figures/cloaks_test.cc figures/held_poses_test.cc figures/head_test.cc figures/combat_text_test.cc figures/nameplates_test.cc ui/boss_bar_test.cc
   ui/login_screen_test.cc render/login_scene_test.cc
   ui/tips_test.cc ui/merchant_window_test.cc ui/talk_window_test.cc ui/game_menu_test.cc ui/worth_test.cc figures/item_previews_test.cc
-  render/loading_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/canyon_fires_test.cc
+  render/loading_test.cc render/skill_preview_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/canyon_fires_test.cc
   scenery/canyons_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc scenery/tower_magic_test.cc figures/spiders_test.cc
   ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/crystal_test.cc ui/looks/dark_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc ui/ui_state_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc ui/design_window_test.cc net/inbox_test.cc
-  net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc net/strolls_test.cc net/viewer_test.cc ui/viewer_window_test.cc i18n/messages_test.cc
+  net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc net/strolls_test.cc net/viewer_test.cc net/rehearsal_test.cc ui/viewer_window_test.cc i18n/messages_test.cc
   scenery/daylight_test.cc sound/ambience_test.cc sound/loops_test.cc sound/lute_test.cc sound/violin_test.cc scenery/automatons_test.cc scenery/brooks_test.cc scenery/falls_test.cc scenery/fountain_test.cc ui/herald_window_test.cc ui/battle_board_test.cc
   platform/touch_test.cc platform/double_tap_test.cc ui/layout_test.cc platform/text_field_test.cc
   platform/args_test.cc platform/files_test.cc platform/frame_clock_test.cc platform/text_bar_test.cc platform/main_loop_queue_test.cc platform/window_test.cc

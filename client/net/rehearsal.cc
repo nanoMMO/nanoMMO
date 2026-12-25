@@ -22,10 +22,9 @@
 namespace nanommo {
 namespace {
 
-// Meters. Radius of the round on foot, and the distances of a target.
+// Meters. Radius of the round on foot, and the least distance of a target.
 constexpr float kRing = 8.0f;
 constexpr float kClose = 1.5f;
-constexpr float kFar = 10.0f;
 
 // Seconds that the dead lie.
 constexpr float kLies = 4.0f;
@@ -63,6 +62,9 @@ Rehearsal::Rehearsal(const Content& content, const Terrain& terrain, int land)
   player_.land = land;
   player_.invincible = true;
   for (const auto& [id, skill] : content_->skills.by_id) {
+    player_.skills.insert(id);
+  }
+  for (const auto& [id, skill] : content_->skills.designs) {
     player_.skills.insert(id);
   }
   for (const items::Stack& stack : content_->items.starting) {
@@ -115,7 +117,8 @@ const items::Weapon* Rehearsal::weapon() const {
 }
 
 absl::Status Rehearsal::Begin(Place at, uint32_t target,
-                              protocol::Motion motion, uint32_t which) {
+                              protocol::Motion motion, uint32_t which,
+                              float farthest) {
   if (world_) {
     Count(character());
   }
@@ -145,7 +148,7 @@ absl::Status Rehearsal::Begin(Place at, uint32_t target,
   uint32_t struck = 0;
   if (const auto kind = content_->monsters.kinds.find(target);
       kind != content_->monsters.kinds.end()) {
-    const float away = std::clamp(World::kCloseIn * reach, kClose, kFar);
+    const float away = std::clamp(World::kCloseIn * reach, kClose, farthest);
     struck = world_->Spawn(TargetOf(
         kind->second, PositionOf({.x = at.x + away * std::sin(kAhead),
                                   .z = at.z + away * std::cos(kAhead)})));

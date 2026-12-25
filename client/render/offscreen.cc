@@ -1,5 +1,7 @@
 #include "client/render/offscreen.h"
 
+#include <vector>
+
 namespace nanommo {
 
 std::ostream& operator<<(std::ostream& out, const Pixel& pixel) {
@@ -22,6 +24,14 @@ void Offscreen::RenderPreview(const Renderer& renderer, const Figure& figure,
                               const Camera3D& camera) {
   BeginTextureMode(target_);
   renderer.DrawPreview(figure, camera);
+  EndTextureMode();
+}
+
+void Offscreen::RenderPreview(const Renderer& renderer,
+                              const std::vector<Figure>& figures, Fx& fx,
+                              const Terrain& ground, const Camera3D& camera) {
+  BeginTextureMode(target_);
+  renderer.DrawPreview(figures, fx, ground, camera);
   EndTextureMode();
 }
 

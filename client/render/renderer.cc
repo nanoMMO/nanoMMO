@@ -2705,19 +2705,25 @@ void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
   if (!terrain_) {
     return;
   }
-  fx_->Gather({.terrain = *terrain_,
-               .characters = *characters_,
-               .atmosphere = atmosphere,
-               .look = LookOf(land_),
-               .wind = {shown_.wind_x(), shown_.wind_z()}},
-              camera_);
-  for (const Shader& shader : fx_->shaders()) {
-    SetAtmosphere(shader, atmosphere);
-    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
+  GatherEffects(*fx_,
+                {.terrain = *terrain_,
+                 .characters = *characters_,
+                 .atmosphere = atmosphere,
+                 .look = LookOf(land_),
+                 .wind = {shown_.wind_x(), shown_.wind_z()}},
+                camera_);
+  fireworks_->Gather(camera_);
+}
+
+void Renderer::GatherEffects(Fx& fx, const Fx::Scene& scene,
+                             const Camera3D& camera) {
+  fx.Gather(scene, camera);
+  for (const Shader& shader : fx.shaders()) {
+    SetAtmosphere(shader, scene.atmosphere);
+    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera.position,
                    SHADER_UNIFORM_VEC3);
   }
-  fx_->set_light(atmosphere);
-  fireworks_->Gather(camera_);
+  fx.set_light(scene.atmosphere);
 }
 
 Camera3D Renderer::ShakenCamera() const {
@@ -3327,6 +3333,27 @@ void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
 void Renderer::DrawPreview(const Figure& figure, const Camera3D& camera) const {
   BeginPreview(camera);
   DrawFigure(figure);
+  EndMode3D();
+}
+
+void Renderer::DrawPreview(const std::vector<Figure>& figures, Fx& fx,
+                           const Terrain& ground,
+                           const Camera3D& camera) const {
+  const Look look = LookOf(0);
+  GatherEffects(fx,
+                {.terrain = ground,
+                 .characters = *characters_,
+                 .atmosphere = look.atmosphere,
+                 .look = look},
+                camera);
+  BeginPreview(camera);
+  for (const Figure& figure : figures) {
+    DrawFigure(figure);
+  }
+  fx.DrawSolid();
+  DrawAblaze(Ablazes(figures), ground, camera, clock_);
+  fx.DrawGhosts(*characters_, character_shader_);
+  fx.DrawLight(look.atmosphere);
   EndMode3D();
 }
 

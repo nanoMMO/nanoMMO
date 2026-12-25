@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <imgui.h>
+#include <raylib.h>
 #include "absl/strings/str_cat.h"
 #include "absl/strings/substitute.h"
 
@@ -29,11 +30,18 @@ namespace {
 
 constexpr std::size_t kLongestName = 20;
 
+constexpr float kWide = 360.0f;
+
 constexpr std::array<std::pair<skills::Part::Kind, const char*>, 3> kKinds = {{
     {skills::Part::SHAPE, N_("Shape")},
     {skills::Part::ELEMENT, N_("Element")},
     {skills::Part::MODIFIER, N_("Modifier")},
 }};
+
+bool HasRoomForPreview() {
+  constexpr float kTall = 780.0f;
+  return ImGui::GetIO().DisplaySize.y >= Ui(kTall);
+}
 
 void Offer(const char* name, int& picked, int value) {
   if (looks::DrawOption(name, picked == value)) {
@@ -55,6 +63,26 @@ std::string SuggestedName(const skills::Part& shape,
   return name.size() <= kLongestName ? name : short_name;
 }
 
+uint32_t DesignWindow::Picked() const {
+  const uint32_t id = DesignedId(static_cast<uint32_t>(picked_[0]),
+                                 static_cast<uint32_t>(picked_[1]),
+                                 static_cast<uint32_t>(picked_[2]));
+  return skills_.designs.contains(id) ? id : 0;
+}
+
+void DesignWindow::Render(const Renderer& renderer, const Content& content) {
+  if (!open_ || !HasRoomForPreview()) {
+    return;
+  }
+  if (!preview_) {
+    preview_.emplace(content);
+  }
+  preview_->Show(Picked());
+  // Two pixels per point, as on a Retina screen.
+  preview_->Render(renderer, GetFrameTime(),
+                   static_cast<int>(2.0f * Ui(kWide)));
+}
+
 std::optional<protocol::Design> DesignWindow::Build(
     const std::vector<Figure>& figures, const protocol::World& world) {
   if (!open_) {
@@ -65,9 +93,15 @@ std::optional<protocol::Design> DesignWindow::Build(
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({display.x / 2, display.y / 2}, ImGuiCond_Appearing,
                           {0.5f, 0.5f});
-  ImGui::SetNextWindowSize({Ui(360.0f), 0.0f});
+  ImGui::SetNextWindowSize({Ui(kWide), 0.0f});
   BeginPanel("Design a skill", &open_,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+  if (preview_ && HasRoomForPreview()) {
+    const float wide = ImGui::GetContentRegionAvail().x;
+    ImGui::Image(static_cast<ImTextureID>(preview_->texture().id),
+                 {wide, wide / SkillPreview::kShape}, {0.0f, 1.0f},
+                 {1.0f, 0.0f});
+  }
   for (const auto& [kind, title] : kKinds) {
     ImGui::SeparatorText(Tr(title));
     int& picked = picked_[kind];
@@ -88,9 +122,7 @@ std::optional<protocol::Design> DesignWindow::Build(
     }
     ImGui::NewLine();
   }
-  const auto made = skills_.designs.find(DesignedId(
-      static_cast<uint32_t>(picked_[0]), static_cast<uint32_t>(picked_[1]),
-      static_cast<uint32_t>(picked_[2])));
+  const auto made = skills_.designs.find(Picked());
   ImGui::Separator();
   if (made == skills_.designs.end()) {
     ImGui::TextDisabled("%s", Tr("Pick a shape and an element."));

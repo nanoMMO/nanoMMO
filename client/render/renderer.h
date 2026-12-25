@@ -113,6 +113,9 @@ class Renderer {
   void Draw() const;
 
   void DrawPreview(const Figure& figure, const Camera3D& camera) const;
+  /// With the effects of their skills. Call fx.Update() before it.
+  void DrawPreview(const std::vector<Figure>& figures, Fx& fx,
+                   const Terrain& ground, const Camera3D& camera) const;
 
   /// Item icon with uniform lighting.
   void DrawUnlit(uint32_t item, const Camera3D& camera) const;
@@ -471,6 +474,8 @@ class Renderer {
   /// Sets the clip planes, and gathers the effects, figures and cubes.
   Frame StartFrame() const;
   void GatherEffects(const Atmosphere& atmosphere) const;
+  static void GatherEffects(Fx& fx, const Fx::Scene& scene,
+                            const Camera3D& camera);
   Camera3D ShakenCamera() const;
   /// Shaders that get the wireframe and the style.
   std::vector<Shader> FrameShaders() const;
