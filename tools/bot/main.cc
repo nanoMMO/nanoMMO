@@ -526,6 +526,18 @@ class Swarm {
       }
       input.mutable_weather()->mutable_wind()->set_x(wind->second);
       keeper->Act(input);
+    } else if (command == "battle" && keeper && who == keeper_) {
+      uint32_t lobby = 0;
+      uint32_t minutes = 0;
+      const std::size_t comma = word.find(',');
+      if (comma == std::string::npos ||
+          !absl::SimpleAtoi(word.substr(0, comma), &lobby) ||
+          !absl::SimpleAtoi(word.substr(comma + 1), &minutes)) {
+        return;
+      }
+      input.set_battle(minutes);
+      input.set_lobby(lobby);
+      keeper->Act(input);
     } else if (command == "bring" && keeper && who == keeper_ &&
                !streamer_.empty()) {
       float x = 0.0f;

@@ -166,6 +166,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   list, logs in first and vanishes. It changes the `weather`, the `time` of day and the `wind` when
   a viewer asks, printing the weather once it changes. The sky belongs to a land, and with
   `NANOMMO_TOWN_FOLLOW` set the keeper joins the followed player with `/summon` before each change.
+  A line in its own name, such as `Skykeeper battle 5,15`, opens Campus Martius with 5 minutes of
+  lobbies and 15 of fighting, like `/battle 5 15` from a game master.
 - `NANOMMO_TOWN_CROWD` names a second file of names, which join after those of the town when the bots
   start.
 - With `NANOMMO_TOWN_FOLLOW` set, the keeper swears the characters to the faction of the followed
