@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-A world runs on one thread ([0008](0008-one-thread-for-the-world.md)), and until 0.119 that thread also
+A world runs on one thread ([0008](0008-one-thread-for-the-world.md)), and until 0.118.64 that thread also
 waited for MySQL. A login read the player and the guild in four statements, a guild action was a
 transaction, and the wars were read again at five-second intervals. The rosters, the reports, the bans and the
 whispers to players who are offline went to MySQL as well.

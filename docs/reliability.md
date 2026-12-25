@@ -141,7 +141,7 @@ Trade records had their own ids from the start ([Saving players](saving.md#guild
   once, as with trade records.
 - From 0.118.20, a session lets its client go once over a megabyte waits in its outbox, which had no
   bound before ([Networking](networking.md#a-client-that-stops-reading)).
-- From 0.119, a dedicated thread runs the calls to MySQL and the logins, which lets a world tick on while
+- From 0.118.64, a dedicated thread runs the calls to MySQL and the logins, which lets a world tick on while
   MySQL is slow or away ([Decision 71](decisions/0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)).
 
 ### Known, and not fixed yet

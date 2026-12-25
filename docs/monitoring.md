@@ -430,11 +430,11 @@ keeps its prepared reads and reruns one in a round trip.
 | A hello | 19 ms | 9.9 ms |
 | A handover's 100 hellos, blocking the next instance's tick | 1.95 s | 0.97 s |
 
-Since 0.119 a dedicated thread loads the players ([Decision
+Since 0.118.64 a dedicated thread loads the players ([Decision
 71](decisions/0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)). A test with MySQL behind a proxy
 that held its replies back measured the longest gap on the world's thread, on a Mac.
 
-| MySQL's replies | Logins at once | Before 0.119 | From 0.119 |
+| MySQL's replies | Logins at once | Before 0.118.64 | From 0.118.64 |
 |---|---|---|---|
 | 100 ms late | 1 | 414 to 417 ms | 6 to 9 ms |
 | 2 ms late | 100 | 39 to 43 ms | 13 to 32 ms |

@@ -50,7 +50,7 @@ Long-term questions:
 
 <div align="center">
 
-![Adrian logs in, picks a character on a White Crane and arrives in the square of Kindlewick. Heart of Stone splits open under a herd of mammoths, Scorched Earth blows up around the Bone Colossus, two guilds fight a war, and the White Crane flies over the town to a floating island](docs/screens/game.gif)
+![A player logs in, picks a character on a White Crane and arrives in the square of Kindlewick. Heart of Stone splits open under a herd of mammoths, Scorched Earth blows up around the Bone Colossus, two guilds fight a war, and the White Crane flies over the town to a floating island](docs/screens/game.gif)
 
 </div>
 

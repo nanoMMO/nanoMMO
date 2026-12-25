@@ -85,9 +85,9 @@ The records by what they're about, each group in the order they were written.
 | [0046](0046-the-servers-send-their-sentences-as-their-english-and-args-for-the-client-to-translate.md) | The servers send their sentences as their English and args, which the client translates | Accepted | 96 |
 | [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes its nearest first, under a budget of bytes a tick | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 103 |
 | [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | A unit's place goes apart from the rest of it, and a world is its changes alone | Accepted | 0.118.63 |
-| [0067](0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md) | A place has a storey, and a step finds the floor it lands on | Accepted | 0.119 |
+| [0067](0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md) | A place has a storey, and a step finds the floor it lands on | Accepted | 0.118.63 |
 | [0069](0069-loot-lies-on-the-ground-in-the-worlds-memory-and-goes-to-clients-over-tls-when-it-changes.md) | Loot lies on the ground in the world's memory, and goes to clients over TLS when it changes | Accepted | 0.118.63 |
-| [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings its own floors, and a land holds several | Accepted | 0.119 |
+| [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings its own floors, and a land holds several | Accepted | 0.118.63 |
 
 ### Saving
 
@@ -99,7 +99,7 @@ The records by what they're about, each group in the order they were written.
 | [0021](0021-guilds-in-mysql-transactions.md) | Guild changes as MySQL transactions, and invitations in Redis | Accepted, amended by [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | 66, 67 |
 | [0027](0027-gold-in-the-bag.md) | Gold in the bag's message, with its revision | Accepted | 74 |
 | [0028](0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | A trade is checked against the bags, and saved as one | Accepted | 75 |
-| [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | MySQL and the logins run on a thread beside the tick | Accepted | 0.119 |
+| [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | MySQL and the logins run on a thread beside the tick | Accepted | 0.118.64 |
 
 ### Accounts and security
 
