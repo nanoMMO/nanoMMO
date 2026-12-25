@@ -169,6 +169,50 @@ TEST(Spiders, WalksAndRunsWhereItsFigureGoesOnAllEightLegs) {
   }
 }
 
+TEST(Spiders, OfBonesWalkOnTenLegs) {
+  Spiders spiders;
+  Figure figure = SpiderFigure();
+  figure.bones = true;
+  figure.to = protocol::MOTION_WALK;
+  // The legs come last, each a femur and a tibia with a knuckle at both ends.
+  const auto feet = [&](const std::vector<SpiderPart>& parts) {
+    std::array<Vector3, 10> at{};
+    for (std::size_t leg = 0; leg < at.size(); ++leg) {
+      at[leg] = CentreOf(parts[parts.size() - 6 * (at.size() - leg) + 5]);
+    }
+    return at;
+  };
+  spiders.Update({figure}, kFrame);
+  std::array<int, 10> steps{};
+  std::array<Vector3, 10> before = feet(spiders.Parts(figure));
+  for (int left = 0; left < 10; ++left) {
+    for (int right = 0; right < left; ++right) {
+      EXPECT_GT(Across(before[left], before[right]), 0.3f);
+    }
+  }
+  for (int frame = 0; frame < 4 * 60; ++frame) {
+    figure.position.z += 1.8f * kFrame;
+    spiders.Update({figure}, kFrame);
+    const std::array<Vector3, 10> now = feet(spiders.Parts(figure));
+    int down = 0;
+    for (std::size_t leg = 0; leg < now.size(); ++leg) {
+      const bool is_down = now[leg].y < kDown;
+      const bool was_down = before[leg].y < kDown;
+      down += is_down;
+      steps[leg] += !is_down && was_down;
+      if (is_down && was_down) {
+        EXPECT_LT(Vector3Distance(now[leg], before[leg]), 1e-3f)
+            << "leg " << leg << " slid at frame " << frame;
+      }
+    }
+    EXPECT_GE(down, 5) << "frame " << frame;
+    before = now;
+  }
+  for (std::size_t leg = 0; leg < steps.size(); ++leg) {
+    EXPECT_GE(steps[leg], 3) << "leg " << leg;
+  }
+}
+
 TEST(Spiders, TurnsOnTheSpotAndSettles) {
   Spiders spiders;
   Figure figure = SpiderFigure();

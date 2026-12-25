@@ -41,6 +41,10 @@ the skeletons at the front, four times as wide. Legs get a knuckle at each end o
 heart has the color of the boss's faction, or of embers without one, and the bones are stained with
 40% of it.
 
+They have ten legs where the other spiders have eight, in five pairs 30 degrees apart (`kBoneMounts`).
+Neighboring legs swing in turn, L1, R2, L3, R4 and L5 together and then the other five, which keeps
+five feet on the ground at a walk.
+
 ## Cost
 
 `nanommo_spiders_bench` (`tools/bench/spiders`) walks a crowd of spiders after figures going round in
