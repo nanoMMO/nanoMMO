@@ -653,7 +653,7 @@ msgstr ""
 msgid "Modifier"
 msgstr ""
 
-#: client/ui/design_window.cc
+#: client/ui/design_window.cc client/ui/skills_window.cc
 msgid "Design a skill"
 msgstr ""
 
@@ -680,6 +680,20 @@ msgstr ""
 #: client/ui/design_window.cc client/ui/social_page.cc
 msgid "Its name"
 msgstr ""
+
+#: client/ui/design_window.cc server/world/world_combat.cc
+msgid "You've designed that skill already."
+msgstr ""
+
+#: client/ui/design_window.cc server/world/world_combat.cc
+msgid "You have as many designed skills as you can keep."
+msgstr ""
+
+#: client/ui/design_window.cc
+msgid "You can design $0 more skill."
+msgid_plural "You can design $0 more skills."
+msgstr[0] ""
+msgstr[1] ""
 
 #: client/ui/design_window.cc
 msgid "Design"
@@ -3370,14 +3384,6 @@ msgstr ""
 
 #: server/world/world_combat.cc
 msgid "You can design that from level $0."
-msgstr ""
-
-#: server/world/world_combat.cc
-msgid "You've designed that skill already."
-msgstr ""
-
-#: server/world/world_combat.cc
-msgid "You have as many designed skills as you can keep."
 msgstr ""
 
 #: server/world/world_combat.cc

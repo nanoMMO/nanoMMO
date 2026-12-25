@@ -38,7 +38,7 @@ void DrawFigure(ImDrawList* draw, const skills::Skill& skill, ImVec2 middle,
 
 }  // namespace
 
-void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
+bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
                              const protocol::World& world) {
   const Fonts& fonts = GetFonts();
   const std::vector<const skills::Skill*> learnt = hotbar.Learnt(world);
@@ -139,13 +139,16 @@ void SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
   MenuPage rest = page;
   rest.min.x += page.wide() * 0.66f;
   rest.max.y = foot;
-  BuildFront(rest, hotbar);
+  const float under = BuildFront(rest, hotbar);
+  ImGui::SetCursorScreenPos(
+      {rest.min.x, under + Ui(page.small ? 10.0f : 28.0f)});
+  return GameButton("Design a skill", Ui(200.0f));
 }
 
-void SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
+float SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   const skills::Skill* skill = hotbar.Find(front_);
   if (skill == nullptr) {
-    return;
+    return page.min.y;
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
@@ -162,23 +165,26 @@ void SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   const std::optional<std::string> key = hotbar.KeyOf(front_);
   if (page.small) {
     if (key) {
-      looks::Say(draw, fonts.text, Ui(17.0f), {page.min.x, y + Ui(8.0f)},
-                 looks::kAsh, Tr("On your skill buttons."), page.wide());
+      y += Ui(8.0f);
+      y += looks::Say(draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
+                      Tr("On your skill buttons."), page.wide());
     }
-    return;
+    return y;
   }
   y += Ui(20.0f);
-  looks::Say(draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
-             key ? absl::Substitute(
-                       Tr("On $0. Press another number to move it."), *key)
-                 : Tr("Drag it to the bar, or press a number to put it there."),
-             page.wide());
+  y += looks::Say(
+      draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
+      key ? absl::Substitute(Tr("On $0. Press another number to move it."),
+                             *key)
+          : Tr("Drag it to the bar, or press a number to put it there."),
+      page.wide());
   if (Writing()) {
-    return;
+    return y;
   }
   if (const std::optional<int> slot = PressedHotbarKey()) {
     hotbar.Place(front_, *slot);
   }
+  return y;
 }
 
 }  // namespace nanommo
