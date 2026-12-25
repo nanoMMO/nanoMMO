@@ -11,6 +11,9 @@ in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform mat4 matModel;
 uniform float seconds;
+// In meters down for all of `thinned`, which stretches the fall of an island
+// that has risen, and keeps its foot on the water.
+uniform float settling;
 out vec3 world;
 out vec3 normal;
 // The way to the right-hand side.
@@ -38,6 +41,7 @@ void main() {
   flow = vertexTexCoord;
   float surge = vertexTangent.w * (2.0 * Strands(flow, seconds) - 1.0);
   vec3 at = vertexPosition + surge * vertexNormal;
+  at.y -= settling * thinned;
   world = (matModel * vec4(at, 1.0)).xyz;
   normal = mat3(matModel) * vertexNormal;
   float turn = 6.2831853 * vertexTexCoord2.x;
