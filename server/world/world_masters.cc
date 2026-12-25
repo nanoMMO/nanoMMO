@@ -44,7 +44,7 @@ absl::Status World::Teleport(uint32_t id, Position to) {
                    Msg("Nobody can stand there."));
   }
   Player& player = found->second;
-  SetDown(player, scene_.terrain().Clamped(to));
+  SetDown(player, Beside(scene_.terrain().Clamped(to)));
   player.way.clear();
   return absl::OkStatus();
 }

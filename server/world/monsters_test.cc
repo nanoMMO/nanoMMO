@@ -30,10 +30,10 @@ TEST(Monsters, RestsThenWalks) {
   monster.rest = std::chrono::seconds(1);
 
   for (int tick = 0; tick < 19; ++tick) {
-    nanommo::Wander(monster, nanommo::Terrain(), kTick, random);
+    nanommo::Wander(monster, {}, {}, nanommo::Terrain(), kTick, random);
   }
   EXPECT_EQ(monster.motion, nanommo::Motion::kIdle);
-  nanommo::Wander(monster, nanommo::Terrain(), kTick, random);
+  nanommo::Wander(monster, {}, {}, nanommo::Terrain(), kTick, random);
   EXPECT_EQ(monster.motion, nanommo::Motion::kWalk);
 }
 
@@ -47,12 +47,32 @@ TEST(Monsters, StaysNearHomeAndOnTheBoard) {
   monster.home_z = corner;
 
   for (int tick = 0; tick < 20 * 600; ++tick) {
-    nanommo::Wander(monster, board, kTick, random);
+    nanommo::Wander(monster, {}, {}, board, kTick, random);
     ASSERT_LE(std::hypot(monster.x - corner, monster.z - corner),
               monster.wander + 0.001f);
     ASSERT_LE(monster.x, corner);
     ASSERT_LE(monster.z, corner);
   }
+}
+
+TEST(Monsters, StrollsRoundAPlayerAndWalksOffOne) {
+  std::mt19937 random(7);
+  const nanommo::Terrain board;
+  nanommo::Monster monster =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  monster.reach = 3.2f;
+  const float room = nanommo::RoomOf(monster);
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 1.0f}}};
+
+  bool off = false;
+  for (int tick = 0; tick < 20 * 600; ++tick) {
+    nanommo::Wander(monster, players, {1}, board, kTick, random);
+    const float apart = nanommo::DistanceBetween(nanommo::At(monster),
+                                                 nanommo::At(players.at(1)));
+    ASSERT_TRUE(!off || apart >= room);
+    off = off || apart >= room;
+  }
+  EXPECT_TRUE(off);
 }
 
 TEST(Monsters, RunsAtPlayersItSeesThenSwings) {

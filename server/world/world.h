@@ -279,6 +279,8 @@ class World {
            std::chrono::nanoseconds time, uint32_t side = 0);
   /// Separation steering between monsters that chase the same player.
   void Spread();
+  /// The nearest place to `at` outside the bodies of monsters, or `at`.
+  Position Beside(Position at) const;
 
   void Shift(Monster& monster, float dx, float dz);
   void CallAdds(uint32_t id, std::size_t phase);

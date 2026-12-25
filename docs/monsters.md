@@ -133,6 +133,21 @@ A new creature needs a rig, a body on it, a kind whose look names the body, and 
 to put it in a land, while a new skill gives it a swing that suits its shape. The client
 loads them again as the files are saved with `--watch` ([Content](content.md#changing-the-content)).
 
+## Room round a monster
+
+The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/world/monsters.cc`), which comes to
+2.24 m from the middle of a Woolly Mammoth and covers its trunk.
+
+| Who | Keeps to it |
+|---|---|
+| Monsters that chase the same player | Move apart by up to 0.25 m a tick (`World::Spread`) |
+| A monster that strolls | Stops short of a player, rests and picks another way |
+| A player who logs in, takes a gate or is teleported | Stands at the nearest free place, on rings 0.5 m apart up to 6 m (`World::Beside`) |
+
+Players on foot aren't held up by monsters, so they can walk through that room to get away.
+
+![Three Woolly Mammoths stroll round a player who has logged in where one of them stood](screens/beside-mammoths.webp)
+
 ## Swings
 
 A kind swings with the skill its look names in `swing`. The skill's `move` is played at the pace of

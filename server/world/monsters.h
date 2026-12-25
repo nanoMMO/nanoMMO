@@ -32,6 +32,9 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);
 
 std::chrono::nanoseconds RandomRest(std::mt19937& random);
 
+/// Meters from its middle that others keep clear of.
+float RoomOf(const Monster& monster);
+
 /// Depth of the water it hunts in. Without swims, as deep as players can stand,
 /// who can fight there. Lava keeps it out.
 float DeepestFor(const Monster& monster, const Terrain& terrain);
@@ -46,7 +49,8 @@ bool OutOfReach(const Monster& monster, const Player& player,
 bool Shoots(const monsters::Skill& skill, float reach, Position from,
             Position at, const Terrain& terrain);
 
-void Wander(Monster& monster, const Terrain& terrain,
+void Wander(Monster& monster, const IdMap<Player>& players,
+            const std::vector<uint32_t>& around, const Terrain& terrain,
             std::chrono::nanoseconds time, std::mt19937& random);
 
 /// Meters from home within which a monster goes for whoever hurt it. Counts
