@@ -34,7 +34,9 @@ server's packets.
   ten percent TCP can't keep up with 200 clients at all, while over UDP it stays within a tick or
   two of no loss ([Networking](../networking.md)).
 - UDP for everything, with our own code to make what matters arrive, in order. That's a fair bit
-  of work, and there are whole libraries for it (episode 3).
+  of work, and there are whole libraries for it (episode 3), such as
+  [ENet](https://github.com/lsalzman/enet). TCP already does this for the messages that need it, and
+  a lost world needs no second try.
 
 ## Consequences
 
