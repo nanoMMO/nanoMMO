@@ -205,9 +205,8 @@ class GatewayTest : public ::testing::Test {
                     "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")));
     std::string answer;
     std::error_code error;
-    const std::size_t size = asio::read_until(
-        socket, asio::dynamic_buffer(answer), "\r\n\r\n", error);
-    return answer.substr(0, size);
+    asio::read_until(socket, asio::dynamic_buffer(answer), "\r\n\r\n", error);
+    return answer;
   }
 
   asio::io_context io_;
@@ -238,9 +237,14 @@ TEST_F(GatewayTest, SendsTheLoginServerThePagesAddressFirst) {
 
   asio::io_context io;
   tcp::socket socket(io);
-  Open(socket, "/login");
-  std::string echoed(first.size(), 0);
-  asio::read(socket, asio::buffer(echoed));
+  const std::string answer = Open(socket, "/login");
+  ASSERT_TRUE(answer.starts_with("HTTP/1.1 101")) << answer;
+  std::string echoed = answer.substr(answer.find("\r\n\r\n") + 4);
+  const std::size_t early = echoed.size();
+  ASSERT_LE(early, first.size());
+  echoed.resize(first.size());
+  asio::read(socket,
+             asio::buffer(echoed.data() + early, echoed.size() - early));
   EXPECT_EQ(echoed, first);
 }
 
