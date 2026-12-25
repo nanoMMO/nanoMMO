@@ -40,6 +40,21 @@ TEST(Theme, KeepsTheTextCursorAndTheBordersUnderAScaleOfOne) {
   ImGui::DestroyContext(context);
 }
 
+TEST(Theme, GivesFontsThatArentPushedTheScreensDensity) {
+  ImGuiContext* context = ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {640.0f, 480.0f};
+  io.DisplayFramebufferScale = {2.0f, 2.0f};
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  io.Fonts->AddFontDefault();
+  const ImFont* other = io.Fonts->AddFontDefault();
+  ImGui::NewFrame();
+  nanommo::ShareDensity();
+  EXPECT_FLOAT_EQ(other->CurrentRasterizerDensity, 2.0f);
+  ImGui::EndFrame();
+  ImGui::DestroyContext(context);
+}
+
 TEST(Theme, FadesAColour) {
   EXPECT_EQ(nanommo::Faded(IM_COL32(10, 20, 30, 200), 0.5f),
             IM_COL32(10, 20, 30, 100));

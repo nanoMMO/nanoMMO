@@ -47,6 +47,7 @@ void Gui::Begin(const Fingers& fingers, float player_scale) {
     Touch(fingers);
   }
   rlImGuiBegin();
+  ShareDensity();
 }
 
 void Gui::Touch(const Fingers& fingers) {
