@@ -141,7 +141,8 @@ bool SkillsWindow::BuildPage(const MenuPage& page, Hotbar& hotbar,
   rest.max.y = foot;
   const float under = BuildFront(rest, hotbar);
   ImGui::SetCursorScreenPos(
-      {rest.min.x, under + Ui(page.small ? 10.0f : 28.0f)});
+      {rest.min.x, std::min(under + Ui(page.small ? 10.0f : 28.0f),
+                            foot - Ui(kButtonHeight))});
   return GameButton("Design a skill", Ui(200.0f));
 }
 
@@ -152,11 +153,17 @@ float SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
   }
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
-  const float side = Ui(page.small ? 110.0f : 260.0f);
+  // On a short screen the figure gives way to the text and the button.
+  constexpr float kUnder = 230.0f;
+  const float side =
+      page.small ? Ui(110.0f) : std::min(page.tall() - Ui(kUnder), Ui(260.0f));
+  const bool tight = side < Ui(48.0f);
   float y = page.min.y;
-  DrawFigure(draw, *skill, {page.min.x + side / 2.0f, y + side / 2.0f}, side,
-             looks::kChalk);
-  y += side + Ui(page.small ? 6.0f : 24.0f);
+  if (!tight) {
+    DrawFigure(draw, *skill, {page.min.x + side / 2.0f, y + side / 2.0f}, side,
+               looks::kChalk);
+    y += side + Ui(page.small ? 6.0f : 24.0f);
+  }
   y += looks::Say(draw, fonts.title, Ui(page.small ? 28.0f : 46.0f),
                   {page.min.x, y}, looks::kChalk, NameOf(*skill), page.wide());
   y += Ui(6.0f);
@@ -171,13 +178,15 @@ float SkillsWindow::BuildFront(const MenuPage& page, Hotbar& hotbar) {
     }
     return y;
   }
-  y += Ui(20.0f);
-  y += looks::Say(
-      draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
-      key ? absl::Substitute(Tr("On $0. Press another number to move it."),
-                             *key)
-          : Tr("Drag it to the bar, or press a number to put it there."),
-      page.wide());
+  if (!tight) {
+    y += Ui(20.0f);
+    y += looks::Say(
+        draw, fonts.text, Ui(17.0f), {page.min.x, y}, looks::kAsh,
+        key ? absl::Substitute(Tr("On $0. Press another number to move it."),
+                               *key)
+            : Tr("Drag it to the bar, or press a number to put it there."),
+        page.wide());
+  }
   if (Writing()) {
     return y;
   }

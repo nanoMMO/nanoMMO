@@ -164,7 +164,7 @@ void App::Frame() {
       ride.set_ride(true);
       connection.Send(ride);
     }
-    windows_.Render(renderer_);
+    windows_.Render(renderer_, content_);
   } else {
     nerd_.Close();
     glass_ = {};

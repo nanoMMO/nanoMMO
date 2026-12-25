@@ -24,6 +24,9 @@ class Rehearsal {
   /// Player id of the character in the snapshots.
   static constexpr uint32_t kId = 2;
 
+  /// Meters. The farthest that a target stands.
+  static constexpr float kFar = 10.0f;
+
   Rehearsal(const Content& content, const Terrain& terrain, int land);
 
   /// Goes on with the character of an earlier rehearsal, in what it wears.
@@ -33,9 +36,10 @@ class Rehearsal {
   bool Wears(items::Slot slot, uint32_t item) const;
 
   /// Starts a take at this place, against a creature of the kind `target`.
-  /// `which` is the id of a skill or an EmoteSkill(), for MOTION_SKILL.
+  /// `which` is the id of a skill or an EmoteSkill(), for MOTION_SKILL. The
+  /// creature stands within `farthest` meters.
   absl::Status Begin(Place at, uint32_t target, protocol::Motion motion,
-                     uint32_t which);
+                     uint32_t which, float farthest = kFar);
   /// The movement keys, which come before a walk or a run.
   void Steer(const protocol::Input& keys) { keys_ = keys; }
   void Ride();

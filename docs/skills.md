@@ -145,10 +145,17 @@ a window of the parts, with those past the player's level greyed out, and what t
 below them, worked out from the client's copy of the file. The window suggests a name from the parts,
 such as Fire Bolt of Reach, which the skill gets unless the player types another, and says how many
 more skills they can design.
+
+Above the parts, `SkillPreview` (`client/render/skill_preview.h`) plays the picked skill over and over,
+by the player on a skeleton. The two are in a `Rehearsal` like the one of `--view`
+([Content](content.md)), which casts the skill by the rules of the game. The figures and the effects are
+drawn as in the land, into a texture for the window. On a screen that's too short for the picture and the
+parts, the window leaves the picture out.
+
 Once the server agrees, the skill takes the next free slot on the hotbar under its name, and its
 tooltip says it's the player's own design.
 
-![The button "Design a skill" on the Skills page, and the designer with a Fire Bolt of Reach picked](screens/skill-designer.webp)
+![The button "Design a skill" on the Skills page, and the designer, where a Fire Bolt hits a skeleton above the parts](screens/skill-designer.webp)
 
 A burn hurts the monster once a second as a blow of the player's, with its threat, kill and
 experience theirs, until the fire's out, the monster dies or heads home, or the player leaves. A

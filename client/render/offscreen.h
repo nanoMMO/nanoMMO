@@ -3,11 +3,14 @@
 
 #include <cstdint>
 #include <ostream>
+#include <vector>
 
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/figures/fx.h"
 #include "client/render/renderer.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -34,6 +37,9 @@ class Offscreen {
 
   void RenderPreview(const Renderer& renderer, const Figure& figure,
                      const Camera3D& camera);
+  void RenderPreview(const Renderer& renderer,
+                     const std::vector<Figure>& figures, Fx& fx,
+                     const Terrain& ground, const Camera3D& camera);
 
   Texture2D texture() const { return target_.texture; }
 

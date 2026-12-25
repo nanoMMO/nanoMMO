@@ -59,7 +59,7 @@ struct Windows {
   uint32_t TalksTo() const;
 
   /// Renders the 3D previews to textures. Call before BeginDrawing().
-  void Render(const Renderer& renderer);
+  void Render(const Renderer& renderer, const Content& content);
 
   /// Sends the actions of the windows, each merged into a copy of sent.
   Menu::Choice Build(Link& connection, const protocol::Input& sent,

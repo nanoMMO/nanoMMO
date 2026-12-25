@@ -2,12 +2,16 @@
 #define NANOMMO_CLIENT_UI_DESIGN_WINDOW_H_
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "client/figures/animator.h"
+#include "client/render/renderer.h"
+#include "client/render/skill_preview.h"
+#include "common/content/content.h"
 #include "common/content/skills.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -29,11 +33,19 @@ class DesignWindow {
   bool open() const { return open_; }
   void Close() { open_ = false; }
 
+  /// Renders the preview of the picked skill. Call it before the frame.
+  void Render(const Renderer& renderer, const Content& content);
+
   std::optional<protocol::Design> Build(const std::vector<Figure>& figures,
                                         const protocol::World& world);
 
  private:
+  /// The skill that the picked parts make, or 0.
+  uint32_t Picked() const;
+
   SkillTable skills_;
+  /// From the first time that the window opens, since it takes 20 ms to make.
+  std::optional<SkillPreview> preview_;
   bool open_ = false;
   /// Selected part id by part kind, 0 for none.
   std::array<int, 3> picked_{};

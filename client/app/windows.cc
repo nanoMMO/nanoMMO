@@ -119,9 +119,12 @@ uint32_t Windows::TalksTo() const {
   return 0;
 }
 
-void Windows::Render(const Renderer& renderer) {
+void Windows::Render(const Renderer& renderer, const Content& content) {
   if (game_menu.showing() && game_menu.tab() == MenuTab::kCharacter) {
     character.Render(renderer);
+  }
+  if (!game_menu.open()) {
+    design.Render(renderer, content);
   }
   item_previews.Render(renderer);
 }
