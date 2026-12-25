@@ -171,6 +171,10 @@ msgstr "Un grup are nevoie de alt jucător, iar offline nu mai e nimeni."
 msgid "A whisper takes another player, and there's nobody else offline."
 msgstr "O șoaptă are nevoie de alt jucător, iar offline nu mai e nimeni."
 
+#: client/net/rehearsal.cc
+msgid "That takes a weapon in the main hand."
+msgstr "E nevoie de o armă în mâna principală."
+
 #: client/net/round_trip.cc client/ui/nerd_window.cc
 msgid "$0 ms"
 msgstr "$0 ms"
@@ -212,8 +216,8 @@ msgid "A gateway's address starts with ws:// or wss://, as ws://localhost:8090 d
 msgstr "Adresa unui gateway începe cu ws:// sau wss://, ca ws://localhost:8090."
 
 #: client/net/viewer.cc
-msgid "There's no creature called $0."
-msgstr "Nu există nicio creatură numită $0."
+msgid "There's nothing called $0."
+msgstr "Nu există nimic cu numele $0."
 
 # To check: galbeni, the old gold coins; or "$0 aur"?
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/trade_window.cc server/world/world_helpers.h
@@ -740,11 +744,11 @@ msgstr "[Breaslă] $0"
 msgid "Events"
 msgstr "Evenimente"
 
-#: client/ui/game_menu.cc
+#: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
 msgstr "Personaj"
 
-#: client/ui/game_menu.cc
+#: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Skills"
 msgstr "Abilități"
 
@@ -993,7 +997,7 @@ msgstr "Deplasare"
 msgid "Fighting"
 msgstr "Luptă"
 
-#: client/ui/help.h
+#: client/ui/help.h client/ui/viewer_window.cc
 msgid "Items"
 msgstr "Obiecte"
 
@@ -1782,7 +1786,7 @@ msgstr "Se desenează"
 msgid "Sky"
 msgstr "Cer"
 
-#: client/ui/nerd_window.cc
+#: client/ui/nerd_window.cc client/ui/viewer_window.cc
 msgid "Land"
 msgstr "Pământ"
 
@@ -2091,7 +2095,7 @@ msgstr "Fără sunet"
 msgid "Trainers teach skills, and they go here."
 msgstr "Abilitățile învățate de la antrenori apar aici."
 
-#: client/ui/skills_window.cc
+#: client/ui/skills_window.cc client/ui/viewer_window.cc
 msgid "Emotes"
 msgstr "Gesturi"
 
@@ -2369,12 +2373,48 @@ msgid "Death"
 msgstr "Moarte"
 
 #: client/ui/viewer_window.cc
+msgid "Clear"
+msgstr "Senin"
+
+#: client/ui/viewer_window.cc
+msgid "Clouds"
+msgstr "Nori"
+
+#: client/ui/viewer_window.cc
+msgid "Rain"
+msgstr "Ploaie"
+
+#: client/ui/viewer_window.cc
+msgid "Storm"
+msgstr "Furtună"
+
+#: client/ui/viewer_window.cc
+msgid "Mist"
+msgstr "Ceață"
+
+#: client/ui/viewer_window.cc
+msgid "Ash"
+msgstr "Cenușă"
+
+#: client/ui/viewer_window.cc
+msgid "Fire"
+msgstr "Foc"
+
+#: client/ui/viewer_window.cc
 msgid "Viewer"
 msgstr "Vizualizator"
 
 #: client/ui/viewer_window.cc
 msgid "Search"
 msgstr "Căutare"
+
+#: client/ui/viewer_window.cc
+msgid "Strikes the $0"
+msgstr "Ținta: $0"
+
+#: client/ui/viewer_window.cc
+msgid "Creatures"
+msgstr "Creaturi"
 
 #: client/ui/viewer_window.cc
 msgid "Level $0, $1 health, $2 m tall"

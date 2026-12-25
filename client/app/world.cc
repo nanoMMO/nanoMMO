@@ -284,6 +284,12 @@ void App::PlaceFigures(std::vector<Figure>& figures, const Terrain& terrain) {
   footing_.Tidy();
 }
 
+void App::Fit(const Figure& shown) {
+  if (std::exchange(framed_, Who(shown)) != Who(shown)) {
+    framing_ = 1.0f - kFramed * shown.height / camera_.wanted();
+  }
+}
+
 void App::FollowWithCamera(const Figure& you, const Terrain& terrain) {
   camera_.set_dive(you.swim == Swim::kUnder && !you.lava ? -you.elevation
                                                          : 0.0f);
@@ -327,10 +333,10 @@ void App::KeepWalking(Link& connection, const Figure* you) {
 }
 
 void App::ShowBlows(Link& connection, const Figure* you) {
-  const protocol::World& world = connection.world();
+  const uint32_t own = you != nullptr ? you->id : connection.world().you();
   for (const protocol::Event& event : connection.TakeEvents()) {
-    combat_text_.Add(event, world.you());
-    if (event.kind() == protocol::EVENT_HURT && event.player() == world.you() &&
+    combat_text_.Add(event, own);
+    if (event.kind() == protocol::EVENT_HURT && event.player() == own &&
         you != nullptr && you->max_health > 0) {
       const float share = static_cast<float>(event.amount()) /
                           static_cast<float>(you->max_health);
@@ -395,15 +401,22 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   prediction_.Settle(window_.step());
   // Extrapolate within the tick, or the camera would move in 20 Hz steps.
   prediction_.Lead(terrain, keys_, input_clock_);
-  std::vector<Figure> figures = animator_.Update(
+  protocol::World drawn =
       Predicted(interpolation_.Shown(world, window_.now(), &terrain),
-                prediction_, keys_.x, keys_.z, keys_.run),
-      step_, &terrain);
+                prediction_, keys_.x, keys_.z, keys_.run);
+  const auto* viewer = dynamic_cast<const Viewer*>(&connection);
+  if (viewer != nullptr && viewer->character() != nullptr) {
+    // The figure is the player's, but moves without a prediction, which knows
+    // no slow scenes.
+    drawn.set_you(Rehearsal::kId);
+  }
+  std::vector<Figure> figures = animator_.Update(drawn, step_, &terrain);
   PlaceFigures(figures, terrain);
   windows_.land_map.Follow(terrain, figures);
   const auto found = std::ranges::find_if(figures, &Figure::you);
   const Figure* you = found != figures.end() ? &*found : nullptr;
-  now_.dead = you != nullptr && you->to == protocol::MOTION_DEAD;
+  now_.dead =
+      viewer == nullptr && you != nullptr && you->to == protocol::MOTION_DEAD;
   swims_ = you != nullptr && !now_.dead && you->swim != Swim::kNone;
   now_.here = Vector3{0.0f, 0.0f, 0.0f};
   std::optional<int> storey;
@@ -411,19 +424,18 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
     if (Lands()[land_].battle) {
       now_.rival_of = you->faction;
     }
+    if (viewer != nullptr) {
+      Fit(*you);
+    }
     FollowWithCamera(*you, terrain);
     now_.here = you->position;
     if (!now_.dead) {
       storey = you->storey;
     }
-  } else if (args_.view && !figures.empty()) {
+  } else if (viewer != nullptr && !figures.empty()) {
     Figure& shown = figures.front();
-    if (const auto* viewer = dynamic_cast<const Viewer*>(&connection)) {
-      shown.variant = viewer->variant();
-    }
-    if (std::exchange(framed_, shown.id) != shown.id) {
-      framing_ = 1.0f - kFramed * shown.height / camera_.wanted();
-    }
+    shown.variant = viewer->variant();
+    Fit(shown);
     FollowWithCamera(shown, terrain);
     now_.here = shown.position;
   }

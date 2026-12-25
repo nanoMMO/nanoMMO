@@ -205,7 +205,7 @@ The client takes these options and environment variables.
 | `<host> [tcp\|udp]` | Logs in to a server at that address, over UDP by default ([Packet loss](networking.md#packet-loss-over-tcp-and-udp)) |
 | `--offline` | Plays the local world, as above |
 | `--watch <folder> [land]` | Plays offline from the content in that folder, read again as its files are saved, in the land named ([Content](content.md#editing-with-the-game-open)) |
-| `--view <folder> [creature]` | Shows one creature from the content in that folder, with its animations and skills in a panel ([Content](content.md#the-content-viewer)) |
+| `--view <folder> [name]` | Shows one creature, or a character with its items, skills and emotes, from the content in that folder, in the land, the hour and the weather picked ([Content](content.md#the-content-viewer)) |
 | `--pack <file>`, before the rest | Reads the content from that sealed pack in place of the content folder ([Content](content.md#the-content-pack)) |
 | `NANOMMO_TLS_CA` | The certificate authority to trust for servers without a saved one ([Accounts](accounts.md)) |
 | `NANOMMO_FPS_FILE` | A file the client writes its frames a second to, once a second, which a recording or a test reads |
