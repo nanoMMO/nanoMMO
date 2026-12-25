@@ -24,6 +24,8 @@
 #include "asio/write.hpp"
 #include "gtest/gtest.h"
 
+#include "common/protocol/framing.h"
+#include "common/protocol/nanommo.pb.h"
 #include "common/protocol/tls.h"
 #include "gateway/websocket.h"
 #include "gateway/world_list.h"
@@ -42,18 +44,21 @@ absl::StatusOr<std::string> OneWorld(std::string_view host, uint16_t port) {
 }
 
 TEST(GatewayRoutes, LeadsToTheLoginServerAndToWorldsTheLookupFinds) {
-  const Route route =
-      Routes({.host = "login", .port = 7778, .name = "login"}, OneWorld);
+  const Route route = Routes(
+      {.host = "login", .port = 7778, .name = "login", .forwarded = true},
+      OneWorld);
   const absl::StatusOr<Upstream> login = route("/login");
   ASSERT_TRUE(login.ok());
   EXPECT_EQ(login->host, "login");
   EXPECT_EQ(login->port, 7778);
+  EXPECT_TRUE(login->forwarded);
 
   const absl::StatusOr<Upstream> world = route("/world/localhost/7777");
   ASSERT_TRUE(world.ok()) << world.status();
   EXPECT_EQ(world->host, "10.0.0.5");
   EXPECT_EQ(world->port, 7777);
   EXPECT_EQ(world->name, "localhost");
+  EXPECT_FALSE(world->forwarded);
 
   EXPECT_EQ(route("/world/localhost/22").status().code(),
             absl::StatusCode::kNotFound);
@@ -168,9 +173,11 @@ class GatewayTest : public ::testing::Test {
     absl::StatusOr<std::unique_ptr<Gateway>> gateway = Gateway::Create(
         io_, 0, *tls_,
         [echo](std::string_view path) -> absl::StatusOr<Upstream> {
-          if (path == "/echo") {
-            return Upstream{
-                .host = "127.0.0.1", .port = echo, .name = "localhost"};
+          if (path == "/echo" || path == "/login") {
+            return Upstream{.host = "127.0.0.1",
+                            .port = echo,
+                            .name = "localhost",
+                            .forwarded = path == "/login"};
           }
           return absl::NotFoundError("nothing there");
         });
@@ -193,6 +200,7 @@ class GatewayTest : public ::testing::Test {
                 asio::buffer(absl::StrCat(
                     "GET ", path,
                     " HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n"
+                    "X-Forwarded-For: 198.51.100.7\r\n"
                     "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
                     "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")));
     std::string answer;
@@ -221,6 +229,19 @@ TEST_F(GatewayTest, CarriesAPagesMessagesToTheServerAndItsAnswerBack) {
   asio::read(socket, asio::buffer(frame));
   EXPECT_EQ(std::string(frame.data(), frame.size()),
             std::string("\x82\x05hello", 7));
+}
+
+TEST_F(GatewayTest, SendsTheLoginServerThePagesAddressFirst) {
+  protocol::LoginRequest page;
+  page.set_forwarded_for("198.51.100.7");
+  const std::string first = ServerFrame(Opcode::kBinary, Frame(page));
+
+  asio::io_context io;
+  tcp::socket socket(io);
+  Open(socket, "/login");
+  std::string echoed(first.size(), 0);
+  asio::read(socket, asio::buffer(echoed));
+  EXPECT_EQ(echoed, first);
 }
 
 TEST_F(GatewayTest, TurnsDownAPathThatLeadsNowhere) {

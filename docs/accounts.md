@@ -21,6 +21,10 @@
   (see [Monitoring](monitoring.md)). A request with a session takes none, and loopback and private
   addresses skip the bucket per address, since the bots log in from the Compose network at up to
   five a second.
+- A browser reaches the login server through the gateway, which has a private address. The gateway
+  therefore sends a `LoginRequest` with `forwarded_for` ahead of the messages of a page, and the
+  login server counts the page under that address. It takes the field from private addresses alone,
+  and once, which keeps players from choosing the address they are counted under.
 - A game master's `/ban` sets `accounts.banned` (V19, see [Game masters](gameplay.md#game-masters)).
   The login server reads it once it knows the account, from the password or the session, and
   answers "This account is banned." without a session, which takes the client back to the login. A

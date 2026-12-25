@@ -81,7 +81,7 @@ absl::StatusOr<Handshake> ParseHandshake(std::string_view request) {
   bool upgrade = false;
   bool connection = false;
   bool version = false;
-  Handshake handshake{.path = std::string(first[1]), .key = ""};
+  Handshake handshake{.path = std::string(first[1])};
   for (std::size_t i = 1; i < lines.size(); ++i) {
     const std::size_t colon = lines[i].find(':');
     if (colon == std::string_view::npos) {
@@ -99,6 +99,10 @@ absl::StatusOr<Handshake> ParseHandshake(std::string_view request) {
       version = value == "13";
     } else if (absl::EqualsIgnoreCase(name, "Sec-WebSocket-Key")) {
       handshake.key = std::string(value);
+    } else if (absl::EqualsIgnoreCase(name, "X-Forwarded-For")) {
+      // npos + 1 is 0.
+      handshake.forwarded_for = std::string(
+          absl::StripAsciiWhitespace(value.substr(value.rfind(',') + 1)));
     }
   }
   if (!upgrade || !connection) {

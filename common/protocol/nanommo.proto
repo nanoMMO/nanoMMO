@@ -646,6 +646,8 @@ message LoginRequest {
   uint32 character = 11;
   // The login server rejects another MAJOR.MINOR version.
   string version = 12;
+  // The address of a browser, in a separate message from the gateway.
+  string forwarded_for = 14;
 }
 
 message CharacterListing {
