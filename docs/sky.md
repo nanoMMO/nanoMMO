@@ -107,7 +107,8 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   Above 19 m, where the ground is white, it falls as slow, swaying snow.
 - In a biome with a `winter` all rain falls as snow, over water and on sky islands too. The ground stays
   dry, storms have neither lightning nor thunder, and wind takes the place of the sound of rain.
-  `world.frag` turns leaves white where they face up, with an uneven edge.
+  `world.frag` turns leaves white where they face up, with an uneven edge, and `plants.vert` dusts the
+  tips of the plants. The data of the lands leaves `winter` out, and the example below snows on the Meadows.
 - In a land with inks a drop is cut as a thin line of 1.5 m, two in the key ink for one in the color of
   the paper, which shows on dark ground and on light. A land without inks has a shorter streak of flat
   color, with ten drops drawn for seven of the print (`RainStrokes`, `client/scenery/weather.h`).
@@ -138,3 +139,9 @@ brown under ash and red under fire, with the clouds out and the sun dimmed. `Wea
   dark. They fly lower, are dark for about a quarter of the time as they blink, and light the ground within 2.6 m of them.
 - Weather, in the Graphics settings, turns it and its sounds off, while the flakes of a body
   crumbling away and the motes still show ([Crumbling away](figures.md#crumbling-away)).
+
+```protobuf
+winter { snow: 0xEEF0F5FF crowns: 0.55 day_paper: [0.91, 0.95, 1] dusk_paper: [0.92, 0.89, 0.96] }
+```
+
+![The Meadows in winter, with snow on the ground and the trees, and falling on the square of Kindlewick](screens/winter.webp)

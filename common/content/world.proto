@@ -1085,8 +1085,7 @@ message Land {
   // Unset in the land and in World.defaults, nobody jumps.
   Jump jump = 51;
   Flight flight = 52;
-  // Highest level of a flyer over the sea. 0 for a land where wings don't
-  // carry.
+  // Highest level of a flyer over the sea. 0 for a land where wings don't carry.
   float ceiling = 53;
   // Unset in the land and in World.defaults, nobody dashes.
   Dash dash = 60;
