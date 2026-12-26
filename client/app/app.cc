@@ -158,7 +158,9 @@ void App::Frame() {
     glass_.Update(window_.step(), nerd_.look(), {now_.here.x, now_.here.z},
                   renderer_.wires());
     renderer_.set_lit_pane(glass_.terminal(), glass_.lit());
-    renderer_.set_parts(nerd_.parts());
+    Renderer::Parts parts = nerd_.parts();
+    parts.grass = parts.grass && (!args_.view || viewer_window_.grass());
+    renderer_.set_parts(parts);
     if (!input_.Typing() && IsKeyPressed(KEY_X)) {
       protocol::Input ride = sent_;
       ride.set_ride(true);

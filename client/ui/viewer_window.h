@@ -13,6 +13,10 @@ class ViewerWindow {
  public:
   void Build(Viewer& viewer);
 
+  /// Whether the plants on the ground are drawn, which hide the feet of a
+  /// creature. The lands have them.
+  bool grass() const { return grass_ || page_ == Page::kLand; }
+
  private:
   enum class Page { kCreatures, kItems, kSkills, kEmotes, kLand };
 
@@ -28,9 +32,10 @@ class ViewerWindow {
 
   static void BuildCreature(Viewer& viewer, const monsters::Kind& kind);
   static void BuildMotions(Viewer& viewer);
-  static void BuildPlaying(Viewer& viewer);
+  void BuildPlaying(Viewer& viewer);
 
   Page page_ = Page::kCreatures;
+  bool grass_ = false;
   std::array<char, 33> search_{};
   /// Height of what is under the list, in the last frame.
   float foot_ = 0.0f;

@@ -1771,7 +1771,7 @@ msgstr ""
 msgid "Land"
 msgstr ""
 
-#: client/ui/nerd_window.cc
+#: client/ui/nerd_window.cc client/ui/viewer_window.cc
 msgid "Grass"
 msgstr ""
 

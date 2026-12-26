@@ -206,7 +206,7 @@ one creature alone on open ground in the Meadows and a panel for its animations 
 The name is that of a creature, a skill, an item to wear or a land, in upper or lower case, and the
 first creature of `monsters.txtpb` shows without one.
 
-![The Bone Colossus winds up its Colossal Slam in the Meadows, beside the panel with its motions and skills](screens/viewer.webp)
+![A Spider stands on bare turf beside the panel, whose last row has the switch for the grass](screens/viewer.webp)
 
 The lists at the top of the panel choose what to look at, and the search leaves the names with its
 letters in them.
@@ -229,6 +229,7 @@ letters in them.
 | 100%, 50%, 25%, 10% | Slows the scene down |
 | Repeat | Plays a skill or an emote again 1.5 s after its end, without its cooldown, and raises the dead after 4 s. Without it, each plays once |
 | Pause, Step | Stops the scene, and moves it on by a twelfth of a second, which is one pose ([Held poses](figures.md#held-poses)). Another creature or land starts it again |
+| Grass | Draws the plants on the ground, which hide the feet of a creature and are left out at first. The Land list has them on |
 
 The movement keys walk the creature or the character through the land, and the character also jumps,
 dashes and rides as in the game. The camera turns and zooms as in the game, also while the scene is
