@@ -204,9 +204,11 @@ them, and its clips keep up. The client smooths positions between server ticks.
 
 | | |
 |---|---|
-| Walk | 1.8 m/s |
-| Run | 3.1 m/s |
+| Walk | 2.2 m/s |
+| Run | 4.66 m/s |
 | Blend between clips | 0.25 s |
+
+![A player runs over the dunes of the Ashlands with a foot on the ground](screens/run.webp)
 
 #### Held poses
 

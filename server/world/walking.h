@@ -8,9 +8,10 @@
 
 namespace nanommo {
 
-/// m/s. The walking speed matches the walk animation.
-inline constexpr float kWalkSpeed = 1.8f;
-inline constexpr float kRunSpeed = 3.1f;
+/// m/s, a whole number of millimeters a tick. The gaits in data/rig.txtpb have
+/// the same, which keeps the feet planted.
+inline constexpr float kWalkSpeed = 2.2f;
+inline constexpr float kRunSpeed = 4.66f;
 
 /// Speeds of a mount in the air in m/s. All 0 for one without wings.
 struct Wings {

@@ -87,7 +87,7 @@ TEST(Follow, EasesIntoASpeedAndOutOfIt) {
     before = speed;
   }
   EXPECT_NEAR(fastest, nanommo::kRunSpeed, 0.05f);
-  EXPECT_LT(most, 0.7f);
+  EXPECT_LT(most, 0.21f * nanommo::kRunSpeed);
   EXPECT_EQ(before, 0.0f);
 }
 

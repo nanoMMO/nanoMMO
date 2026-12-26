@@ -101,7 +101,7 @@ TEST(Dash, HandsOverToTheStandOrTheRun) {
                 0.05f);
     EXPECT_NEAR(dasher.at().z.metres(), 0.0f, 0.01f);
     EXPECT_GT(speeds.front(), 40.0f);
-    EXPECT_LT(speeds.front(), 50.0f);
+    EXPECT_LT(speeds.front(), 47.0f + speed);
     EXPECT_TRUE(std::ranges::is_sorted(speeds, std::greater<>()));
     EXPECT_NEAR(speeds.back(), speed, 2.5f);
     const Position before = dasher.at();

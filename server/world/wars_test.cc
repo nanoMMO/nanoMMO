@@ -172,7 +172,7 @@ TEST(Wars, ABlowOnAnEnemyIsCheckedWhereTheAttackerSawThem) {
   const auto bob_after = [](std::chrono::milliseconds behind) {
     nanommo::World world(1, nanommo::Terrain(), Swords());
     world.Join(1, {.name = "alice", .guild = 1});
-    world.Join(2, {.name = "bob", .guild = 2, .x = 1.0f});
+    world.Join(2, {.name = "bob", .guild = 2, .x = 0.8f});
     world.wars().Set({War()});
     world.SetBehind(1, behind);
     SwingAsBobRunsOff(world);

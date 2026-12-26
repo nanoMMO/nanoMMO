@@ -5,7 +5,7 @@ legs, while their body and their gait come from the spider that learned to walk 
 [reinforcement learning](reinforcement-learning.md).
 
 The Spider is a monster of the Meadows (kind 8 in `data/monsters.txtpb`), which the server moves as it
-moves the skeletons, at 1.8 m/s when it walks and 3.1 when it runs. Its look is `spider`, which the
+moves the skeletons, at 2.2 m/s when it walks and 4.66 when it runs. Its look is `spider`, which the
 server doesn't read. The client walks it with `Spiders` (`client/figures/spiders.cc`), which needs
 neither MuJoCo nor the policy. Its hips and the lengths of its legs are those of
 `common/reinforcement-learning/model.cc` at five times the size, which makes it about 2.8 m across. A

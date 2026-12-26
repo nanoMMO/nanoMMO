@@ -91,7 +91,8 @@ TEST(Viewer, WalksARoundAtTheSpeedOfTheCreature) {
   Pass(viewer, 1.0f);
   const nanommo::Position to = nanommo::PositionOf(Subject(viewer));
   EXPECT_EQ(Subject(viewer).motion(), protocol::MOTION_WALK);
-  EXPECT_NEAR(std::hypot(to.x - from.x, to.z - from.z), 1.8f, 0.2f);
+  EXPECT_NEAR(std::hypot(to.x - from.x, to.z - from.z), nanommo::kWalkSpeed,
+              0.2f);
 }
 
 TEST(Viewer, CastsASkillUntilItLandsAndAgainAfterARest) {
@@ -268,7 +269,8 @@ TEST(Viewer, WalksByTheKeysThroughAnotherLand) {
   nanommo::Position from = nanommo::PositionOf(Subject(viewer));
   Pass(viewer, 1.0f);
   EXPECT_EQ(Subject(viewer).motion(), protocol::MOTION_WALK);
-  EXPECT_NEAR(nanommo::PositionOf(Subject(viewer)).x - from.x, 1.8f, 0.2f);
+  EXPECT_NEAR(nanommo::PositionOf(Subject(viewer)).x - from.x,
+              nanommo::kWalkSpeed, 0.2f);
 
   viewer.Enter();
   viewer.Send(east);

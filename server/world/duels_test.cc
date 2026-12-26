@@ -258,7 +258,7 @@ TEST(Duels, ADuelEndsAtOneHealthAndNobodyDies) {
 TEST(Duels, ASwingAtWhereTheyWereMissesWithoutCompensation) {
   nanommo::World world(1, nanommo::Terrain(), Swords());
   world.Join(1, {.name = "alice"});
-  world.Join(2, {.name = "bob", .x = 1.0f});
+  world.Join(2, {.name = "bob", .x = 0.8f});
   StartDuel(world);
 
   SwingAsBobRunsOff(world);
@@ -268,7 +268,7 @@ TEST(Duels, ASwingAtWhereTheyWereMissesWithoutCompensation) {
 TEST(Duels, AHitOnWhereTheyWereLands) {
   nanommo::World world(1, nanommo::Terrain(), Swords());
   world.Join(1, {.name = "alice"});
-  world.Join(2, {.name = "bob", .x = 1.0f});
+  world.Join(2, {.name = "bob", .x = 0.8f});
   StartDuel(world);
 
   world.SetBehind(1, std::chrono::milliseconds(150));

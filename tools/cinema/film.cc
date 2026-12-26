@@ -24,8 +24,8 @@ constexpr uint32_t kWorldSeed = 1;
 // Degrees, for keys without a fov.
 constexpr float kFov = 45.0f;
 // m/s, same as World.
-constexpr float kWalkSpeed = 1.8f;
-constexpr float kRunSpeed = 3.1f;
+constexpr float kWalkSpeed = 2.2f;
+constexpr float kRunSpeed = 4.66f;
 // Same as the server's.
 constexpr float kGravity = 14.0f;
 

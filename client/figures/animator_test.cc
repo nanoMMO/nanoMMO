@@ -98,15 +98,15 @@ TEST(Animator, HeelsAPetAfterWhoWearsIt) {
   owner.to = nanommo::protocol::MOTION_RUN;
   float fastest = 0.0f;
   for (int frame = 0; frame < 240; ++frame) {
-    owner.position.z += 3.1f * kFrame;
+    owner.position.z += nanommo::kRunSpeed * kFrame;
     const float was = pet.speed;
     nanommo::Heel(pet, owner, kFrame);
     fastest = std::max(fastest, pet.speed - was);
   }
   EXPECT_EQ(pet.to, nanommo::protocol::MOTION_RUN);
-  EXPECT_NEAR(pet.speed, 3.1f, 0.1f);
+  EXPECT_NEAR(pet.speed, nanommo::kRunSpeed, 0.1f);
   EXPECT_NEAR(owner.position.z - pet.position.z, 1.1f, 0.15f);
-  EXPECT_LT(fastest, 0.2f);
+  EXPECT_LT(fastest, 0.25f);
 
   owner.to = nanommo::protocol::MOTION_IDLE;
   for (int frame = 0; frame < 120; ++frame) {

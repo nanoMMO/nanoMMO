@@ -958,9 +958,9 @@ dash {
 }
 
 walk {
-  speed: 1.8
-  cycle_ms: 980
-  stance: 0.6
+  speed: 2.2
+  cycle_ms: 860
+  stance: 0.58
   lift: 0.1
   width: 0.2
   crouch: 0.07
@@ -977,10 +977,10 @@ walk {
 }
 
 run {
-  speed: 3.1
-  cycle_ms: 750
-  stance: 0.38
-  lift: 0.3
+  speed: 4.66
+  cycle_ms: 640
+  stance: 0.3
+  lift: 0.36
   width: 0.18
   crouch: 0.065
   bob: -0.05
