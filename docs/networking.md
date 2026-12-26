@@ -87,7 +87,7 @@ in the fog.
   into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
   receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in
   its cell and the eight around it (`Around`, see
-  [Monsters, health and levels](gameplay.md#monsters-health-and-levels)).
+  [Monsters](monsters.md#kinds)).
 - The cells are held in a flat grid (`CellGrid`), a vector over the rectangle of cells in use that
   grows to take in a new cell, which goes through its cells in order of x and then z, as a
   `std::map` of cells did. The server and the world keep their grids of players, monsters, watched
@@ -231,7 +231,7 @@ describes networked games that way. Where the chapter gives a command an `execut
   millimetres](#places-in-whole-millimetres)).
 - The input of a swimmer or a flyer has a vertical part (`Input.rise`, from -1 to 1), which the client
   predicts along with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
-  the prediction and `Prediction::Lead` apply as well ([Swimming](gameplay.md#swimming)).
+  the prediction and `Prediction::Lead` apply as well ([Swimming](movement.md#swimming)).
 - A jump is a counter of presses and whether the key is held (`Input.jumps` and `Input.jump`). The counter
   repeats in the next inputs, which gets a press through when the input it came with is skipped. The own
   part of a world has the exact state (`Air`, in millimetres) in the air, and on foot when the place isn't
@@ -299,7 +299,7 @@ worlds the client already has.
   where it used to jump there in one frame. A difference of 1.5 m or more (`kMostWrong`) is a leap,
   such as through a gate, and is drawn at once. So is a move faster than 60 m/s (`kLeap`) between two
   worlds, such as a monster coming back at its home.
-- A unit faster than 12 m/s (`kSteady`), as in a [dash](gameplay.md#dashing), is carried on by 1.5 m at most,
+- A unit faster than 12 m/s (`kSteady`), as in a [dash](movement.md#dashing), is carried on by 1.5 m at most,
   since it slows down within a few worlds.
 - `Player.dashes` counts the dashes of a player. A client that sees it grow poses the dash as soon as the
   player it draws, who is a moment in the past, moves at more than 12 m/s (`SetOff` in
@@ -441,7 +441,7 @@ the player is saved as on a normal quit.
 
 ## A duel's messages
 
-A duel ([Gameplay](gameplay.md#duels)) lets one client's input hurt another player. The server keeps
+A duel ([Duels](duels.md)) lets one client's input hurt another player. The server keeps
 that to the two who accepted, and checks the rest as it does a trade.
 
 | Message | Field | What |
@@ -454,7 +454,7 @@ that to the two who accepted, and checks the rest as it does a trade.
 
 ## A war's messages
 
-A guild war ([Gameplay](gameplay.md#guild-wars)) lets the players of two guilds hurt each other
+A guild war ([Guild wars](guilds.md#guild-wars)) lets the players of two guilds hurt each other
 outside a duel, which makes the world keep `Input`'s `target_player`, 20, for a player of the guild at
 war with yours too, with blows checked as in a duel (below).
 
@@ -469,7 +469,7 @@ client shows in green after `[Guild]`.
 
 ## What crafting sends
 
-Crafting ([Gameplay](gameplay.md#crafting)) changes the bag, which the server checks as it does a bag
+Crafting ([Crafting](crafting.md)) changes the bag, which the server checks as it does a bag
 move, while the client names the recipe and leaves the rest to the server.
 
 | Message | Field | What |
@@ -483,7 +483,7 @@ for a failure is a line from nobody.
 
 ## What fishing sends
 
-Fishing ([Gameplay](gameplay.md#fishing)) goes as crafting does, with the client naming the place in
+Fishing ([Fishing](crafting.md#fishing)) goes as crafting does, with the client naming the place in
 the water and the server checking the rod, the reach and the water, and drawing the catch.
 
 | Message | Field | What |
@@ -498,7 +498,7 @@ does.
 
 ## A character's looks
 
-Looks are chosen once, at character creation ([Gameplay](gameplay.md#making-a-character)), and go as
+Looks are chosen once, at character creation ([Making a character](gameplay.md#making-a-character)), and go as
 four small numbers in a `Looks`. They are `build`, a place in the rig's builds, and `skin`,
 `hair_color` and `hair`, places in the figures file's lists. Clients wrap each place round to the
 length of their lists, which makes all numbers draw as a real look, the same on all clients in a
@@ -512,7 +512,7 @@ world, and leaves the servers to check that it fits its column ([Accounts](accou
 
 ## Giving up a quest
 
-The quest log (T) gives up a quest ([Gameplay](gameplay.md#quests)) without an NPC, which leaves the
+The quest log (T) gives up a quest ([Quests](quests.md)) without an NPC, which leaves the
 client to name the quest.
 
 | Message | Field | What |
@@ -523,7 +523,7 @@ Giving up a quest you're not on, or one already turned in, gets a line from nobo
 
 ## Hearing someone out
 
-A quest can ask for people to meet ([Quests and recipes](quests.md#people-to-meet)), and the client
+A quest can ask for people to meet ([People to meet](quests.md#people-to-meet)), and the client
 says when the player has read all pages of one.
 
 | Message | Field | What |
@@ -550,7 +550,7 @@ A client from before these fields shows an NPC at its last place, which moves on
 
 ## A faction's messages
 
-A player swears to a faction once, at its herald ([Gameplay](gameplay.md#factions)). The client names
+A player swears to a faction once, at its herald ([Factions](factions.md#factions)). The client names
 the herald, and players near see the faction as they see a guild.
 
 | Message | Field | What |
@@ -565,7 +565,7 @@ byte or two in a player's piece of a full world, and absent from the worlds betw
 ## Campus Martius's messages
 
 A sworn player goes to their world's Campus Martius by their faction's herald
-([Gameplay](gameplay.md#campus-martius)). Campus Martius is another instance of the world, and the
+([Campus Martius](factions.md#campus-martius)). Campus Martius is another instance of the world, and the
 player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#campus-martius)).
 
 | Message | Field | What |
@@ -641,7 +641,7 @@ of day, the weather, its strength and the wind ([Graphics](sky.md#day-and-night)
 clock (`server/world/weather.h`), which leaves no state to keep, and at about 25 bytes it goes in all
 worlds, which lets a client that loses one have it again a twentieth of a second later. `Parts` keeps
 the newest world's. A game master can pin the time, the weather or the wind over a land with `/time`,
-`/weather` and `/wind` ([Game masters](gameplay.md#game-masters)), which the server keeps as a
+`/weather` and `/wind` ([Game masters](game-masters.md)), which the server keeps as a
 `SkyOverride` per land and lays over the clock's sky until released.
 
 ## The servers' sentences
@@ -662,8 +662,8 @@ It holds its English, which is its key, with `$0` to `$9`, and its args.
 | `Arg` | `count`, 10 | With an item or a monster, a quantity, "a Bone" or "3 Bones". Absent, the name alone |
 | `Chat` | `message`, 4 | A line from nobody, in place of `text`, which is what players say |
 | `Chat` | `npc`, 5 | An NPC who speaks, in place of `name`, by its kind, as a storyteller does |
-| `Chat` | `item`, 7 | The stack a player links in the line, by its id with its rolls and serial, which the client names in its player's language where the text has `[]` ([Item links](gameplay.md#item-links)) |
-| `Chat` | `refused`, 11 | Set on a refusal of what the player asked for, which the client shows in red in the chat ([Chat](gameplay.md#chat)) |
+| `Chat` | `item`, 7 | The stack a player links in the line, by its id with its rolls and serial, which the client names in its player's language where the text has `[]` ([Item links](chat.md#item-links)) |
+| `Chat` | `refused`, 11 | Set on a refusal of what the player asked for, which the client shows in red in the chat ([Chat](chat.md)) |
 | `LoginReply` | `version`, 8 | The version of the servers, which a client from before 0.118.64 doesn't read |
 | `LoginReply` | `why`, 7 | The reason, as a `Message`, beside `error`, 3, its English, which a client from before 0.96.0 reads |
 

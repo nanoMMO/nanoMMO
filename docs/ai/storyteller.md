@@ -39,7 +39,7 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
   into a hand over one. Whether an NPC talks comes from its kind.
 - The words go to the server with your input, as `talk` with the NPC id. The server checks that the
   NPC is in your land, talks and is within 4 m, and cleans the words like a chat line
-  ([Chat](../gameplay.md#chat)).
+  ([Chat](../chat.md)).
 - The prompt is the one mvGPT learned from, `Words: dragon, castle, gold\nStory:`
   (`server/world/stories.h`). Its vocabulary is the 10,000 commonest words of its stories, which has
   dragon, castle and sword, while words such as warden or healer reach it as unknown.

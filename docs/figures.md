@@ -102,7 +102,7 @@ a joint the rig lacks.
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
 - An item's look can have parts, worn over the figure in their own colours, or the player's colour
-  for a dyed item such as the Linen Shirt (see [Items](gameplay.md#items)). The world sends what
+  for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
   each player wears. A player or an NPC whose body or legs are bare wears the Linen Shirt in
   their colour and the Cloth Trousers there, drawn by the client alone, which keeps a new character,
   a bot or a viewer in the stream's town out of bare skin.
@@ -113,7 +113,7 @@ a joint the rig lacks.
 
 #### Swords
 
-Players hold their weapon in the main hand (see [Items](gameplay.md#items)). `client/figures/swords.cc`
+Players hold their weapon in the main hand (see [Items](items.md)). `client/figures/swords.cc`
 builds swords in code, in the proportions of Quaternius's sword, which the game drew until 0.116.7.
 A sword has a pommel, a wrapped grip, a guard with a central wedge, and a bevelled blade narrowing
 to a point.
@@ -226,7 +226,7 @@ frame. Sounds follow the smooth times.
 #### Swimming
 
 `Immerse` in `client/figures/animator.cc` tells from the ground and the player's height whether a figure
-wades, swims or dives, and counts its strokes in cycles. [Swimming](gameplay.md#swimming) has the rules of
+wades, swims or dives, and counts its strokes in cycles. [Swimming](movement.md#swimming) has the rules of
 the simulation. The rig (`data/rig.txtpb`) has a loop for each way to swim.
 
 | Loop | When | What it shows | Cycles a second |
@@ -559,7 +559,7 @@ smoothing of positions still has it where it fell.
 
 #### A dash
 
-The pose of a [dash](gameplay.md#dashing) is the `dash` of the rig, a long lunge with the arms and the weapon
+The pose of a [dash](movement.md#dashing) is the `dash` of the rig, a long lunge with the arms and the weapon
 behind. `Rush` in the figure has the time since its start, which is the press for the own player and the first
 fast frame for the others.
 

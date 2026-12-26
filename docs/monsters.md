@@ -1,12 +1,305 @@
 # Monsters
 
-Kinds of monster, where monsters live, the bodies they are drawn with and the rigs of the bodies
-that aren't shaped as a person are in `data/monsters.txtpb`, whose schema is
-`common/content/monsters.proto`. How monsters wander, chase,
-fight and respawn is in [Gameplay](gameplay.md#monsters-health-and-levels), and how the bosses fight
-in [The world boss](gameplay.md#the-world-boss).
+Monsters wander round their homes and fight the players who come near. The first half of this page has
+how they live and fight, and the second how they are made, from
+[the monsters file](#the-monsters-file) to the bodies and moves of the client.
 
-## The schema
+## Kinds
+
+The skeletons of the Ashlands, the Crypt and Candlemere are on the player rig, and walk, run, stand and
+fall as the players do. Their body in `data/monsters.txtpb` has a bone for each human one plus ribs, hips
+and a head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
+item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
+Skeletons with a weapon swing with [Bone Cleave](#the-blade-of-a-skeleton), timed for the hit of their kind. Until 0.116.7 they were
+Quaternius's skeleton, a model with its own clips. The Meadows belong to animals, which have rigs with
+four legs or more ([Creatures on their own rigs](#creatures-on-their-own-rigs)), and to spiders, whose eight legs
+the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
+
+| Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Skeleton | 1 | 50 | 50 | 5 | 0.9 s, 0.65 s | 1.2 m | 3 m | 4 m | 3 m | 1–5 |
+| Ash Skeleton | 2 | 80 | 90 | 8 | 0.9 s, 0.65 s | 1.2 m | 4 m | 4 m | 3 m | 3–9 |
+| Crypt Skeleton | 3 | 120 | 150 | 11 | 0.9 s, 0.65 s | 1.2 m | 5 m | 6 m | 2 m | 6–14 |
+| Bone Colossus | 10 | 6000 | 800 | 18 | 1.6 s, 1.0 s | 3 m | 8 m | 20 m | 2 m | 40–90 |
+| Spider | 1 | 40 | 40 | 4 | 0.9 s, 0.6 s | 1.6 m | 3 m | 4 m | 4 m | 1–4 |
+| Brood Mother | 10 | 4000 | 600 | 16 | 1.4 s, 0.9 s | 3.5 m | 8 m | 20 m | 2 m | 30–70 |
+
+The values come from the `fight` and `gold` of the kinds in `data/monsters.txtpb`.
+
+## Where they live
+
+The server spawns the fixed `spawns` of the monsters file and its `camps`, which place up to three
+monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places that aren't walkable).
+
+| Land | Fixed spawns | Camps |
+|---|---|---|
+| Meadows | the Brood Mother | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
+| Ashlands | 3 Ash Skeletons round the middle, the Bone Colossus | 56 of Ash Skeletons, 28 of Skeletons, 16 of Cinder Scorpions, 16 of Ember Salamanders, 14 of Magma Beetles, 14 of Ash Raptors, 12 of Ash Drakes |
+| Crypt | | 36 of Crypt Skeletons, 16 of Bone Hounds, 16 of Plague Rats, 14 of Grave Spiders, 12 of Tomb Centipedes |
+| Candlemere | 8 Living Armors and 6 Sleepless Scholars in the castle | |
+
+Skeletons live in the Ashlands, the Crypt and Candlemere, while the Meadows are left to animals and spiders,
+which `KeepsSkeletonsOutOfTheMeadows` in `common/content/content_test.cc` checks. Campus Martius has its
+wardens, guardians and towers from the [campus file](factions.md#the-campus-file).
+
+`Camps` places the camps from the land seed between the beach and the rock, at least 30 m from the middle
+(`kCampsFromTheMiddle`), by throwing darts. A place in the sea or within 19 m of a camp already placed
+(`kCampSpacing`) is thrown again, which spreads the camps evenly where uniform random places bunch up
+and leave gaps. The kinds of a land share these places, dealt out in turn by how many camps each asks for,
+which keeps one kind to a camp.
+
+In a land with a town, a place is also thrown again when one of its homes would be within 30 m of a gate
+(`kHomeFromAGate`) or 15 m of the wall (`kHomeFromTheWall`). A hurt Wild Horse has the longest chase of
+the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a player who stands in a
+gate out of reach of them all, while their wandering ends 12 m from home or sooner.
+
+The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
+Meadows place 129 of their 167 on world seed 1 and 127 on seed 2, while the Ashlands place all 156 and
+the Crypt all 94 on both.
+
+In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
+Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in
+other colors and sizes, and a fixed home with a `storey`.
+
+```protobuf
+--8<-- "data/monsters.txtpb:homes"
+```
+
+## Wandering
+
+A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 1.8 m/s as a player when unset,
+to a random place within the `wander` of its kind from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
+random generator of the world takes a seed, which lets the tests pick theirs.
+
+## Near and far
+
+A monster thinks on all ticks while it is in the cells some player is sent, their own and two each way,
+which covers 64 m round them and some further (see
+[What each player gets](networking.md#what-each-player-gets)). Further out no player is within its
+sight or leash and no client receives it, which leaves it resting, wandering, cooling down and
+waiting to respawn. It then thinks once a second (`World::kFarTicks`, 20 ticks), on a tick its id
+picks, which spreads the far monsters over the twenty ticks
+([decision 51](decisions/0051-monsters-think-once-a-second-far-from-every-player-and-look-for-players-in-the-cells-round-them.md)).
+
+- `Monster.missed` holds the time since the monster last thought, which it gets in full at its next
+  think, keeping its rest, cooldowns and respawn wait on world time.
+- Players move before monsters in a tick, which wakes a monster in the tick a player comes near and
+  sends it caught up.
+- A boss thinks each tick wherever the players are, as its whole land hears it rise.
+- A far monster takes a second in one step, in which it can walk up to 1.8 m at once, past a tree
+  trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
+- A thinking monster looks for a target among the players in its cell and the eight round it
+  (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
+  hurt it is chased from its threat table wherever they are within its chase.
+- `World::Step` goes through the players and then the monsters and has them act for the time that has
+  passed, which is the [Update Method](https://gameprogrammingpatterns.com/update-method.html) pattern
+  of Game Programming Patterns. The method is one of the world (`World::Act`), where the chapter gives
+  one to the objects, and a far monster gets a second at once.
+
+## Monsters and water
+
+Monsters walk as deep as a player can stand, and those with `swims` in their `fight` go deeper. A
+monster whose attackers all swim out of its reach evades. It walks home, heals to full and can't be
+hit on its way, as past its leash. On a land of lava, monsters keep to `wading`.
+
+## Attacks
+
+A monster goes for the nearest living player within its `sight`, if that player is within its `leash`
+of the monster's home. The content checks keep fixed homes further than the leash from the middle
+of the island, which keeps monsters that nobody has hurt away from the place where players start and
+respawn. A hurt monster goes for
+whoever has taken the most of its health (`Monster.threat`), seen or not, while they're within its
+chase (`ChaseOf`). That is the leash counted from the edge of its wandering and at least 14 m from its
+home, or the leash alone for a boss. A kick that knocks it out of sight therefore doesn't make it
+forget them, and a horse that has roamed 12 m from home still turns on whoever hits it there. Hurt from
+further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
+Wildcat runs at 3.6 m/s, faster than a player. It swings once within its `reach`, for its
+`damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
+reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
+slides round its target within reach, which rings a player with attackers as far as room allows.
+A boss keeps its place. A monster whose target runs off or dies wanders
+back. Ash and Crypt Skeletons have a skill apiece too (see [Skills](#skills)).
+
+## Room round a monster
+
+The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/world/monsters.cc`), which comes to
+2.24 m from the middle of a Woolly Mammoth and covers its trunk.
+
+| Who | Keeps to it |
+|---|---|
+| Monsters that chase the same player | Move apart by up to 0.25 m a tick (`World::Spread`) |
+| A monster that strolls | Stops short of a player, rests and picks another way |
+| A player who logs in, takes a gate or is teleported | Stands at the nearest free place, on rings 0.5 m apart up to 6 m (`World::Beside`) |
+
+Players on foot aren't held up by monsters, so they can walk through that room to get away.
+
+![Three Woolly Mammoths stroll round a player who has logged in where one of them stood](screens/beside-mammoths.webp)
+
+## Skills
+
+The Ash Skeleton and the Crypt Skeleton have one telegraphed skill apiece. The monster stands still and
+glows brighter and brighter in the skill's colour for long enough to step away, then the skill lands
+on whoever is still within its shape, while a wave of its colour sweeps out over the shape and a
+burst of flakes goes up. The Spiders and the other animals of the Meadows
+just swing, which lets new players learn that first.
+
+| Monster | Skill | Shape | Shows for | Damage | Cooldown | Starts within |
+|---|---|---|---|---|---|---|
+| Ash Skeleton | Ground Slam | Circle, 3 m radius | 2 s | 30 | 10 s | 1.5 m |
+| Crypt Skeleton | Bone Sweep | Cone, 90°, 4 m | 1.5 s | 35 | 8 s | 2.5 m |
+
+- A monster uses a skill in place of a swing once the skill is ready and its target is within the
+  skill's range, taking the first ready and in range in file order, and for a boss the first that its
+  phase uses. It stands facing the target while it winds up, then the skill lands on the living
+  players inside, less their armour, down to one, and the monster fights on. The cooldown starts with
+  the skill and runs down whatever the monster does.
+- The shape stays where and how it was aimed at the start (`World::LandSkill`, and `InShape` in
+  `common/content/monsters.h`). A push neither stops the skill nor moves its shape, while a throw
+  cancels it, as it does a swing.
+- A player's own swing or skill holds them in place until it ends (Strike for 1.1 s), which means
+  letting go of Strike as a monster winds up to step out in time.
+- The world tests the shape against server positions as it lands. Keys take half a round trip to
+  arrive and the landing takes half a round trip to reach the client, which means a player has to be
+  out a round trip before the cast bar fills on their screen
+  ([decision 35](decisions/0035-a-monsters-skill-lands-where-it-was-aimed.md)).
+- During a skill the world sends its index among the skills of the kind and the time to landing in
+  ms (`Monster.skill`, `Monster.lands_in`), resent on all ticks as for a moving monster.
+- The client counts the skill down between worlds (`client/figures/telegraphs.h`), in the glow of the
+  monster and a cast bar under its health, and sweeps the wave over the shape from where the monster
+  stood, the way it faced, as the skill lands. A monster that dies first ends both.
+- The bots run out of a shape straight away from the monster to a metre past its edge, or sideways
+  out of a cone where that is nearer, as it is in a narrow one (`StepOut` in `tools/bot/wander.h`),
+  and then think again.
+
+The `skills` of a kind in the monsters file have these fields.
+
+| Field | Read by | Meaning |
+|---|---|---|
+| `id` | both | Unique among its kind's skills |
+| `name` | client | |
+| `shape` | client | `CIRCLE` round the monster, or `CONE` in front of it, `arc` degrees wide |
+| `size` | client | How far out the shape goes, in metres |
+| `telegraph_ms` | client | How long the monster winds up, glowing, before the skill lands |
+| `color` | client | |
+| `damage` | server | |
+| `cooldown_ms` | server | Counted from the start of the skill |
+| `range` | server | How near its target has to be for the skill to start |
+| `low` | server | In metres. The skill runs along the ground and misses a player in the air above that ([Jumping over a blow](movement.md#jumping-over-a-blow)). 0 for one that hits in the air too |
+
+## Bosses
+
+A kind with `phases` is a boss. A phase has the `health` it starts at, in percent of the most health
+of the boss (the first at 100), its `skills`, as ids among the kind's, which the boss uses in that
+phase and in the kind's order, and its `adds`, a count of a `kind` that appears round the boss as the
+phase starts. The client marks phase starts on the boss bar, while skills, adds and `respawn_ms` are
+the server's.
+
+### The Bone Colossus
+
+The Bone Colossus is the boss of the Ashlands, where it stands at 17, 57, 59 m from the middle on open
+ground east of the southern trail, with room round it for a crowd. It is the skeleton at 4.5 m tall, and
+its numbers are in the table of the [kinds](#kinds). Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
+
+![The Bone Colossus charges at a player in the desert of the Ashlands](screens/world-boss.webp)
+
+It fights in three phases by health, each with a list of skills, which it tries in file order,
+Bone Storm first.
+
+| Phase | Its health | Its skills | It calls up |
+|---|---|---|---|
+| 1 | 100% to 60% | Colossal Slam, Grave Sweep | |
+| 2 | 60% to 30% | and Bone Lance | 3 Skeletons |
+| 3 | 30% down | and Bone Storm | 3 Ash Skeletons |
+
+| Skill | Shape | Shows for | Damage | Cooldown | Starts within |
+|---|---|---|---|---|---|
+| Bone Storm | Circle, 9 m radius | 3.5 s | 60 | 18 s | 9 m |
+| Colossal Slam | Circle, 5 m radius | 2 s | 40 | 9 s | 3 m |
+| Grave Sweep | Cone, 120°, 7 m | 1.8 s | 35 | 7 s | 4 m |
+| Bone Lance | Cone, 30°, 14 m | 2.2 s | 50 | 12 s | 14 m |
+
+- A blow that takes its health past a threshold moves it into that phase, and one that crosses two
+  goes through both in turn, calling the adds of each (`World::Hurt`).
+- It goes for whoever has taken the most of its health within its leash, as all monsters now do.
+  A boss that turned to the newest blow in a crowd would face nobody for long
+  ([decision 36](decisions/0036-a-boss-fights-who-hurt-it-most-and-shares-its-death.md)).
+- Once nobody who hurt it is alive and within its leash, it runs home, invulnerable on the way, and
+  resets to full health and its first phase, which keeps players from wearing it down from past its
+  leash and leaves a lost fight's boss whole for the next.
+- At the start of a phase its adds spawn 3 m round it (`World::kAddsAround`), after the blows of
+  that tick have landed, which keeps the blow that called them from hitting them. An add fights
+  where its boss does, for whoever it sees there, as far as the boss sees and goes. Adds don't
+  respawn, die with the boss, and despawn once the boss is back in its first phase, at home or alive
+  again.
+- Its death goes to all who took at least 5% of its health (`World::kEnoughHelp`, 300 of 6000),
+  whoever landed the last blow, those who died in the fight included. Each gets the 800 experience,
+  a personal roll of its loot and a kill for their quests. Players under 5% get none of it. Each
+  roll lies in a pile of its helper's, 2.5 m from the boss toward where they stood.
+- Its fall is a `CHANNEL_LAND` line from nobody to its whole land, bold in a title's light gold,
+  naming the top damage dealer, how many others shared it and when it rises. It lies dead for its
+  `respawn_ms`, two minutes, with a line to the land 30 s before it rises (`World::kRisesSoon`) and
+  another as it does.
+- Its bar (`client/ui/boss_bar.h`) shows across the top while it is picked or within 30 m
+  (`kBossBarReach`), with health, phase marks and the current phase, which worlds send as
+  `Monster.phase`. Beside another target, its row stands under the target's in one panel, with bars of
+  the same width. The mouse box of a monster scales with the height of its kind.
+- The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`), as the Colossus is
+  of the middle of the Ashlands, before other goals, and back to it after a skill they run out of
+  and after dying, which brings the bots of a world to it together.
+
+```protobuf
+--8<-- "data/monsters.txtpb:phases"
+```
+
+### The Brood Mother
+
+The Meadows have a boss too, the Brood Mother, a spider 3.2 times the Spider's size, about 8 m
+across and tinted dark red. It stands at -26, 86, 90 m from the middle on open, nearly level ground
+(checked on world seed 1), well away from the town's wall and the lake. It fights by the
+rules above, with a leash of 20 m and two minutes before it rises again, while its brood of Spiders
+comes to its aid.
+
+| Phase | Its health | Its skills | It calls up |
+|---|---|---|---|
+| 1 | 100% to 60% | Venom Spray | |
+| 2 | 60% to 30% | and Web Slam | 3 Spiders |
+| 3 | 30% down | Venom Spray, Web Slam | 4 Spiders |
+
+| Skill | Shape | Shows for | Damage | Cooldown | Starts within |
+|---|---|---|---|---|---|
+| Venom Spray | Cone, 60°, 8 m | 1.8 s | 35 | 9 s | 8 m |
+| Web Slam | Circle, 5 m radius | 2 s | 40 | 10 s | 3.5 m |
+
+The client draws it on the Spider's legs at its height (`client/figures/spiders.cc`). Its strides and the
+height of its steps grow 3.2 times, and its steps slow by the square root of that, which makes them
+heavier, while its [bite](ai/spiders.md#the-body) follows its kind's swing and lands at 0.9 s.
+
+## Corrupted monsters
+
+A monster has a small chance to be corrupted each time it comes up, which `creatures` in
+`data/corruption.txtpb` sets. It stays that way until it dies, and its next life is rolled again.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `chance` | 0.05 | the share of monsters that come up corrupted, from 0 to 1 |
+| `health` | 2.5 | times the maximum health of its kind |
+| `damage` | 1.6 | times the damage of its blows and of its skills |
+| `reward` | 2.5 | times its experience and its gold |
+
+- `World::Corrupt` (`server/world/world_monsters.cc`) rolls it with the random generator of the world. Bosses,
+  the monsters that a boss calls up, and the wardens, guardians and towers of Campus Martius are left
+  out.
+- `Monster.corrupted` goes to a client with the name part of the monster
+  ([What each player gets](networking.md#what-each-player-gets)), as one byte of tag and one of
+  value. An older client ignores the field and shows the greater health alone.
+- The nameplate, the target frame and the tooltip say "Corrupted" before the name
+  (`CorruptedNameOf`, `client/i18n/names.h`).
+- The client covers part of the body with cells ([Corruption](scenery.md#corruption)).
+
+## The monsters file
+
+The kinds, the places where they live, the bodies they are drawn with and the rigs of the bodies that
+aren't shaped as a person are in `data/monsters.txtpb`, whose schema is `common/content/monsters.proto`.
 
 ??? note "common/content/monsters.proto"
 
@@ -18,11 +311,11 @@ in [The world boss](gameplay.md#the-world-boss).
 |---|---|---|
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
-| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](gameplay.md#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](gameplay.md#jumping-over-a-blow)) |
+| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](movement.md#jumping-over-a-blow)) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and gold from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), or with `bones` as a skeleton on ten), the degrees that its back is bent by (`hunch`, `Hunched` in `client/figures/rig.cc`), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
-| `skills` | both | Telegraphed blows, below |
-| `phases` | both | The stages of a boss, below |
+| `skills` | both | Telegraphed blows ([Skills](#skills)) |
+| `phases` | both | The stages of a boss ([Bosses](#bosses)) |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
 
 The file also holds `spawns`, monsters with a fixed home `x` metres east and `z` metres south of the
@@ -31,10 +324,10 @@ of a body that a look names, on the players' rig or on the `rig` it names, with 
 come off it ([Pieces that come off](#pieces-that-come-off)), and `rigs`, skeletons of other shapes
 with their own legs, gaits, idle and death, of the message in [the rig file](characters.md).
 
-## An example
+### An example
 
 The Skeleton is the weakest monster of the Ashlands, at level 1 with 50 health. It holds the Sword
-(item 1) and swings with Strike (skill 5), sees players 3 m away and gives up 4 m from its home. It
+(item 1) and swings with Bone Cleave (skill 42), sees players 3 m away and gives up 4 m from its home. It
 drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
 
 ```protobuf
@@ -137,21 +430,6 @@ loads them again as the files are saved with `--watch` ([Content](content.md#cha
 `--view data "Grove Stag"` shows one creature with its motions, swings and skills
 ([Content](content.md#the-content-viewer)).
 
-## Room round a monster
-
-The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/world/monsters.cc`), which comes to
-2.24 m from the middle of a Woolly Mammoth and covers its trunk.
-
-| Who | Keeps to it |
-|---|---|
-| Monsters that chase the same player | Move apart by up to 0.25 m a tick (`World::Spread`) |
-| A monster that strolls | Stops short of a player, rests and picks another way |
-| A player who logs in, takes a gate or is teleported | Stands at the nearest free place, on rings 0.5 m apart up to 6 m (`World::Beside`) |
-
-Players on foot aren't held up by monsters, so they can walk through that room to get away.
-
-![Three Woolly Mammoths stroll round a player who has logged in where one of them stood](screens/beside-mammoths.webp)
-
 ## Swings
 
 A kind swings with the skill its look names in `swing`. The skill's `move` is played at the pace of
@@ -176,7 +454,7 @@ The moves hold their wind-up and their blow, which shows both at 12 poses a seco
 
 The skeletons that hold a weapon, from the Skeleton to the Bone Colossus, swing with Bone Cleave, which
 has a chop into the ground and a low cut from side to side. Its `casts` are moves for their
-[skills](gameplay.md#monsters-skills), by name, with a key at the `telegraph_ms` of the skill, where it
+[skills](#skills), by name, with a key at the `telegraph_ms` of the skill, where it
 lands. A track of the joint `Blade` takes the tip of the weapon to a place, and a place with `target`
 is at the feet of the player that the monster strikes, plus `at` in meters.
 
@@ -202,39 +480,6 @@ is at the feet of the player that the monster strikes, plus `at` in meters.
 | Grave Sweep, Bone Sweep, Halberd Sweep | 0.7 m over the ground, 0.6 m past the target, from right to left |
 | Bone Storm | The same, at the end of a full turn on its feet |
 | Bone Lance | 0.9 m over the ground, in a thrust |
-
-## Skills
-
-A monster's `skills` are telegraphed blows ([Monsters' skills](gameplay.md#monsters-skills)), which
-it uses in place of a swing once one is ready, in the order of the file.
-
-| Field | Read by | Meaning |
-|---|---|---|
-| `id` | both | Unique among its kind's skills |
-| `name` | client | |
-| `shape` | client | `CIRCLE` round the monster, or `CONE` in front of it, `arc` degrees wide |
-| `size` | client | How far out the shape goes, in metres |
-| `telegraph_ms` | client | How long the monster winds up, glowing, before the skill lands |
-| `color` | client | |
-| `damage` | server | |
-| `cooldown_ms` | server | Counted from the start of the skill |
-| `range` | server | How near its target has to be for the skill to start |
-| `low` | server | In metres. The skill runs along the ground and misses a player in the air above that ([Jumping over a blow](gameplay.md#jumping-over-a-blow)). 0 for one that hits in the air too |
-
-## Bosses
-
-A kind with `phases` is a boss. A phase has the `health` it starts at, in percent of the most health
-of the boss (the first at 100), its `skills`, as ids among the kind's, which the boss uses in that
-phase and in the kind's order, and its `adds`, a count of a `kind` that appears round the boss as the
-phase starts. The client marks phase starts on the boss bar, while skills, adds and `respawn_ms` are
-the server's.
-
-The Bone Colossus slams and sweeps from full health, adds its lance and three Skeletons at 60%, and
-its storm and three Ash Skeletons at 30%.
-
-```protobuf
---8<-- "data/monsters.txtpb:phases"
-```
 
 ## Pieces that come off
 
@@ -297,48 +542,6 @@ skeleton's body.
 | `BONE` | the skeletons and the Bone Hound |
 | `PLATE` | the Living Armor |
 | `STONE` | towers |
-
-## Where they live
-
-Three Ash Skeletons keep fixed homes round the middle of the Ashlands, where the Bone Colossus has its
-home too. The Brood Mother has hers in the Meadows, and camps spread the rest over their land. Skeletons
-live in the Ashlands, the Crypt and Candlemere, while the Meadows are left to animals and spiders, which
-`KeepsSkeletonsOutOfTheMeadows` in `common/content/content_test.cc` checks. The camps of all kinds in a land share one
-spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt out to the kinds in
-turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), their homes keep 30 m
-from the gates of a town and 15 m from its wall (`kHomeFromAGate`, `kHomeFromTheWall`), and a land
-with a larger `count` than fits holds as many as it has room for. Campus Martius has its wardens, guardians and
-towers from the [campus file](factions.md#campus-martius).
-
-In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
-Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in
-other colors and sizes, and a fixed home with a `storey`.
-
-```protobuf
---8<-- "data/monsters.txtpb:homes"
-```
-
-## Corrupted monsters
-
-A monster has a small chance to be corrupted each time it comes up, which `creatures` in
-`data/corruption.txtpb` sets. It stays that way until it dies, and its next life is rolled again.
-
-| Field | Value | Meaning |
-|---|---|---|
-| `chance` | 0.05 | the share of monsters that come up corrupted, from 0 to 1 |
-| `health` | 2.5 | times the maximum health of its kind |
-| `damage` | 1.6 | times the damage of its blows and of its skills |
-| `reward` | 2.5 | times its experience and its gold |
-
-- `World::Corrupt` (`server/world/world_monsters.cc`) rolls it with the random generator of the world. Bosses,
-  the monsters that a boss calls up, and the wardens, guardians and towers of Campus Martius are left
-  out.
-- `Monster.corrupted` goes to a client with the name part of the monster
-  ([What each player gets](networking.md#what-each-player-gets)), as one byte of tag and one of
-  value. An older client ignores the field and shows the greater health alone.
-- The nameplate, the target frame and the tooltip say "Corrupted" before the name
-  (`CorruptedNameOf`, `client/i18n/names.h`).
-- The client covers part of the body with cells ([Corruption](scenery.md#corruption)).
 
 ## Checks
 

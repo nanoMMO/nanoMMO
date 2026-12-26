@@ -20,7 +20,7 @@ ClickHouse, and act in it with the rights of a game master in the lands it is gi
 | `players` | Who plays in a land, where, at what level and in which faction | A new request to the world server |
 | `events` | The newest kills, drops, quests, levels and deaths, as the recorder reads them | The Redis stream `events`, in a second consumer group ([Analytics](../monitoring.md#analytics)) |
 | `history` | Counts over days, such as the quests that players take and rarely finish | The `events` table in ClickHouse |
-| `weather`, `time` | Pins the weather or the time of day over a land, or hands it back | `/weather` and `/time` ([Game masters](../gameplay.md#game-masters)) |
+| `weather`, `time` | Pins the weather or the time of day over a land, or hands it back | `/weather` and `/time` ([Game masters](../game-masters.md)) |
 | `battle` | Opens Campus Martius | The Redis key `campus:<world>`, as `scripts/campus.sh` sets it |
 | `say` | A line in chat from an NPC kind, such as a herald announcing an event | `Chat` with `npc` (5) ([Networking](../networking.md)) |
 | `spawn` | Monsters of a kind at a place, for a raid or an escort, which leave once it ends | A new request to the world server |

@@ -89,7 +89,7 @@ transaction, player rows first since the bag rows need them.
 | `players.gold` | V12 | Gold from the bag message, written with the bag rows, so an unchanged bag keeps the stored gold |
 | `trades`, `player_items.serial` | V13 | Trade records (below), and the serial MySQL derives from `state`, indexed |
 | `players.build`, `skin`, `hair_color`, `hair` | V16 | Looks, `TINYINT UNSIGNED`, NULL for a character from before looks, whose id then picks them. The login server writes them at creation, they don't change, and the game server reads them with the row, which keeps them out of Redis and the saver. |
-| `players.faction` | V18 | `TINYINT UNSIGNED`, NULL for none, sworn at a herald ([Gameplay](gameplay.md#factions)) |
+| `players.faction` | V18 | `TINYINT UNSIGNED`, NULL for none, sworn at a herald ([Factions](factions.md#factions)) |
 | `player_skills.name` | V21 | The name a player gave a skill they designed, NULL for a skill from a trainer ([Skills](skills.md#designed-skills)) |
 
 The `players` table and the website's rankings are at most about five seconds behind the game. A
@@ -210,7 +210,7 @@ docker compose exec redis redis-cli KEYS 'guild_invite:*'
 
 ## Guild wars
 
-A war ([Gameplay](gameplay.md#guild-wars)) changes two guilds and lives in MySQL as well, in
+A war ([Guild wars](guilds.md#guild-wars)) changes two guilds and lives in MySQL as well, in
 `guild_wars` (V14), with the world, the guild that asked (`challenger`), the one that accepted
 (`challenged`), and its start and end. Its rows go with either guild, an ended war stays on record,
 and its kills are rows in `war_kills` (V15).

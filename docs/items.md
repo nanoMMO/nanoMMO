@@ -1,12 +1,170 @@
 # Items
 
+Players carry items in a bag, wear them in nine slots and use them up as potions.
+
+| Inventory | |
+|---|---|
+| Bag | 36 slots |
+| Worn | Main hand, off hand, head, back, body, legs, feet, pet, mount |
+| Starting kit (`starting` in the items file) | Sword in hand, Linen Shirt, Cloth Trousers and Plain Shoes worn, 3 Health Potions in the bag |
+| Gold | Up to a billion (`Inventory::kMostGold`) |
+| Health Potion | Heals 40, one per 10 s |
+| Minor Health Potion | Heals 20, one per 5 s, twenty to a slot |
+| Greater Health Potion | Heals 100, one per 20 s |
+| Strength Potion | Adds 10 damage for 60 s, one per 120 s |
+
+The kit is given once, which means a gate or an emptied bag gives no second one, and players from
+before the clothes have none.
+
+Worn items add their damage to the blows the player lands, with a weapon or a skill, their health to
+the maximum, and their armour off monster blows, down to one. The weapon in the main hand is the
+one swung. A second weapon can be worn in the off hand, where it adds half its damage, rounded
+down, to the blows as worn items add theirs, which takes a quick Strike with two Swords from 8 to
+12 at the first level. A potion with `modifiers` adds them the same way for its `lasts_ms`. The
+server sums it all when worn items change and when a potion starts or runs out. Some items roll
+modifiers as they're made, such as the damage of an Ash Blade, which stay with that item.
+
+## Armor
+
+Armor is worn on the head, the body, the legs and the feet. The pieces of a set can be mixed with
+those of another.
+
+| Piece | Slot | Armour | Health | Comes from |
+|---|---|---|---|---|
+| Leather Cap | Head | 1 | | Spiders, Skeletons and others |
+| Leather Tunic | Body | 1 | 10 | Spiders, Skeletons and others |
+| Leather Boots | Feet | 1 | | Spiders, Skeletons and others, or [crafting](crafting.md) |
+| Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
+| Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
+| Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+| Quilted Gambeson, in the color of its player | Body | 1 | 15 | [Crafting](crafting.md) |
+| Riveted Jerkin | Body | 2 | 10 | Crypt Skeletons, or [crafting](crafting.md) |
+| Mail Leggings | Legs | 1 | 5 | Crypt Skeletons, or [crafting](crafting.md) |
+| Steel Breastplate | Body | 3 | 10 | The Living Armor of Candlemere and the Bone Colossus |
+| Steel Leg Plates | Legs | 1 | 5 | The Living Armor |
+| Steel Boots | Feet | 1 | 5 | The Living Armor |
+| Steel Helm | Head | 1 | 5 | The Living Armor and the Bone Colossus |
+| Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 gold |
+| Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 gold |
+| Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
+| Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
+
+- The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
+  cap. The jerkin includes the mail of the sleeves and the skirt.
+- A helm is worn in place of the hair (`covers_hair` in the items file), while a cap is worn over it.
+- The hood of the jacket lies on the back, over a cloak, until a Black Hood is worn, which draws it
+  up over the head with the hair pressed under it.
+- The plates, sleeves and skirts are shells between rings on the joints of the wearer (see
+  [Figures](figures.md#figures)), which widen with the build of the player.
+- The client joins all pieces a player wears into one mesh, which is drawn at once.
+
+## Cloaks
+
+A cloak is an item worn on the back, which hangs from the shoulders as cloth and adds nothing to a
+fight. The Merchant and the website shop sell four.
+
+| Cloak | Length | Width | Stiffness | Lining | Trim | Price |
+|---|---|---|---|---|---|---|
+| Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | brown | none | 80 gold |
+| Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | cream | gold | 200 gold |
+| Night Cloak | 1.2 m | 0.85 m | 0.8 | blue | silver | 400 gold |
+| Black Cloak | 1.15 m | 0.8 m | 0.5 | dark wine | charcoal | 300 gold |
+
+- The cloth is a grid of 9 by 11 points joined by links, moved by each client
+  (`client/figures/cloaks.cc`). The top three rows are the mantle, which the body carries from the
+  collar over the shoulders. The other points fall, blow with the wind of the weather and the speed of
+  the player, and are pushed out of the body, out of the mount under it and off the ground.
+- What is drawn is a finer grid of 37 by 23 points through those, 8 mm thick, with folds that deepen
+  toward the hem. The inside has the color of the lining, and a band of 3.5 cm along the sides and the
+  hem has the color of the trim.
+- The cloth is fitted to the build of the player and to the shoulders of what is worn under it, and
+  stays behind the back, the arms and the legs in each pose.
+- The 14 cloaks nearest to the camera move in each frame, in three steps when they are within 18 m.
+  The next 20 move in each second frame and the rest in each third, in one step, and go along with
+  their players in between. Past 60 m, or behind the camera, a cloak keeps its shape until it's near
+  or in view again.
+
+## The bag
+
+I opens the bag, with what you wear at its left. The Character tab of the menu, on C, has both as
+well, for as much of the bag as can be worn. Dragging moves, stacks, swaps, wears or removes an item (Shift
+for half a stack), with target slots lit green or red by the server rules (`server/world/inventory.h`, a
+library both sides link) run on a copy of the bag. Dropping outside a window destroys after a
+question, double-click uses, wears or removes, and right-click opens a menu. A weapon worn by a
+double-click or the menu goes in the off hand while the main hand holds one and the off hand is
+free. The bag shows a move at once (`client/net/predicted_bag.h`) by applying it to a copy with
+those rules, until the server bag comes back at a new revision, or for a second if it doesn't, as
+after a refusal.
+
+### On the server
+
+- The client sends an item action in `Input`'s `item` once, and the world applies it with
+  `server/world/inventory.h`, or refuses in a chat line from nobody.
+- A player has ten item actions at once, then ten a second.
+- Each change moves the bag to its next revision, which turns a check for a change into a comparison
+  of numbers.
+- The bag goes to its owner alone, over TCP, as `World`'s `inventory`, on joining and when its
+  revision moves. Others see the item in the main hand once a second, as the weapon.
+- An item taken out of the items file stays in bags, movable but not wearable or usable, which keeps
+  a mistaken removal from destroying it.
+
+## Loot and gold
+
+A dead monster leaves its items and gold on the ground around it, by the `loot` (item, chance, count)
+and `gold` of their kind in the monsters file, and the player who earned them picks them up. F takes
+all of the player's drops within 2.5 m, and a click takes one, after a walk to it when it lies farther
+off.
+
+| Kind | Loot (chance, count) |
+|---|---|
+| Skeleton | Bone 0.6 (1–3), Health Potion 0.2, Minor Health Potion 0.2, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
+| Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1, Battle Axe 0.05, Sabre 0.05 |
+| Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05, Riveted Jerkin 0.05, Mail Leggings 0.05 |
+| Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05, Steel Breastplate 0.05, Steel Helm 0.05 |
+| Spider | Bone 0.6 (1–3), Minor Health Potion 0.3, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
+| Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Buckler 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
+| Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
+
+- Bones are what recipes are made from (see [Crafting](crafting.md)).
+- Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
+  two Ash Blades seldom alike, and a serial unique to it.
+- A chat line names the drops at the kill. The world collects those lines as it steps and the server
+  sends them after the tick.
+- Gold drops with all kills, takes no slot and can be picked up with a full bag. It is `Inventory.gold`
+  in the bag message, which makes a change to it a change to the bag, sent to the client and saved with
+  it (see [Saving players](saving.md)).
+
+| Rule of a drop | Value | Where |
+|---|---|---|
+| Whose it is | The player the roll was for, by their id | `Dropped::owner`, `server/world/drops.h` |
+| Others may take it | 60 s after the kill | `kOwnersTime`, `common/protocol/drops.h` |
+| It is gone | 3 minutes after the kill, or 5 minutes after a player dropped it from their bag | `kLootTime`, `kGroundTime` |
+| Drops in a land | 500, where one more removes the oldest | `Drops::kMost` |
+| Reach of a click | 4 m, on the same floor | `kTalkReach` |
+| In water | It floats at the surface, up from a diver who drops it | `Bags::Drop`, `client/figures/lying_drops.cc` |
+| Reach of the key | 3 m on the server, and 2.5 m in the client, which leaves room for a player who still runs | `kGatherReach`, `kPromptReach` |
+
+- The client names a drop (`ItemAction.pick_up`) or asks for all in reach (`pick_up_all`), and
+  `Bags::PickUp` and `Bags::PickUpAll` check that the drop still lies there, that the player is
+  alive, near and on its floor, that they earned it or its minute is over, and that the bag has room.
+- An item without room stays where it lies, and the chat says that the bag is full and what was left
+  behind. Of a stack, what fits is taken.
+- The drops lie on a sunflower spiral around the monster, 0.55 m apart, at places that a player can
+  walk to from it (`Bags::PlaceNear`), which keeps them out of walls and water and on the floor of a
+  castle that the monster died on.
+- What a player drops from their bag belongs to nobody, and others can take it once the bag without it
+  is saved ([Saving players](saving.md#items-on-the-ground)).
+- The rest of a kill, its experience, its count for quests and its line for a boss, comes at the kill.
+- [Networking](networking.md#drops) describes what clients hear about drops, and
+  [Graphics](figures.md#drops-on-the-ground) how they are drawn.
+
+## The items file
+
 An item is an entry in `data/items.txtpb`, in protobuf text format, whose schema is
 `common/content/items.proto`. It has parts and no type. The server reads the parts that change the
 game (`weapon`, `use`, `equip`, `rolls`, `stack`, `rod`), and the client reads its `look`, which makes an
 item that combines existing parts a new entry without new code. The pictures of all items, drawn by
 the client from this file, are on the website's [About page](https://nanommo.github.io/about/).
-
-## The schema
 
 ??? note "common/content/items.proto"
 
@@ -22,8 +180,8 @@ the client from this file, are on the website's [About page](https://nanommo.git
 | `equip` | both | The slot it is worn in, and `modifiers` of `STAT_DAMAGE`, `STAT_HEALTH` or `STAT_ARMOUR` |
 | `use` | server | What using one does (`heal`, and `modifiers` that last `lasts_ms`) and its `cooldown_ms` |
 | `rolls` | server | Modifiers rolled from `min` to `max` as each one is made |
-| `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](gameplay.md#fishing)) |
-| `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](gameplay.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s ([Flying](gameplay.md#flying)) |
+| `rod` | both | How far a fishing rod casts, its `reach` in metres, which the client reads to know a click on the water casts ([Fishing](crafting.md#fishing)) |
+| `mount` | both | The body of a monster from the monsters file, its `height` in meters, how fast it walks and runs in m/s ([Mounts](pets-and-mounts.md#mounts)), and with `wings` how fast it flies `ahead`, `climb`s and `sink`s ([Flying](pets-and-mounts.md#flying)) |
 | `look` | client | How it is drawn, below |
 
 The file also lists `starting`, the kit a new player gets, and `retired`, ids of removed items that
@@ -44,8 +202,8 @@ The model of an item comes from the first of these that its look has.
 | `flask` | A potion's flask turned round its middle, two thirds full of `liquid`, with a neck of `glass` and a `cork` | `ForgeFlask` |
 | `bone` | A shaft with a knuckle of two knobs at each end, in `color` | `ForgeBone` |
 | `pole` | A fishing rod a metre long, tapering from a `cork` grip to its tip in `wood`, with a reel above the grip, as `0xRRGGBBAA` with brown and cork when unset | `ForgePole` |
-| `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](gameplay.md#pets)) | `Heel`, `client/figures/animator.cc` |
-| `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1 and the colors of its `lining` and `trim`, with `parts` for its clasp ([Cloaks](gameplay.md#cloaks)) | `client/figures/cloaks.cc` |
+| `pet` | The body of a monster from the monsters file, on its rig, `height` metres tall, which follows the player who wears it ([Pets](pets-and-mounts.md#pets)) | `Heel`, `client/figures/animator.cc` |
+| `cloak` | Cloth from the shoulders, `length` and `width` in meters, a `stiffness` from 0 to 1 and the colors of its `lining` and `trim`, with `parts` for its clasp ([Cloaks](#cloaks)) | `client/figures/cloaks.cc` |
 | `fish` | A body with fins and a tail in `color` and `fins`, `depth` tall as a share of its `length`, which bends from side to side by `winds` | `ForgeFish`, `client/figures/swords.cc` |
 | `parts` | Limbs and balls over the bones of a figure's rig, worn by a figure without a body | `client/figures/figures.cc` |
 

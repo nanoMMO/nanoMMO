@@ -10,19 +10,29 @@ nav:
   - Home: index.md
   - Guide:
       - Getting started: getting-started.md
-      - Gameplay: gameplay.md
       - The island: island.md
       - Worlds and lands: worlds.md
+      - Gameplay:
+          - Overview: gameplay.md
+          - Movement: movement.md
+          - Monsters: monsters.md
+          - NPCs: npcs.md
+          - Skills: skills.md
+          - Items: items.md
+          - Pets and mounts: pets-and-mounts.md
+          - Quests: quests.md
+          - Crafting and fishing: crafting.md
+          - Chat: chat.md
+          - Parties: parties.md
+          - Guilds: guilds.md
+          - Trading: trading.md
+          - Duels: duels.md
+          - Factions and Campus Martius: factions.md
+          - Game masters: game-masters.md
   - Content:
       - The content folder: content.md
       - The world file: world.md
       - Castles: castles.md
-      - Monsters: monsters.md
-      - NPCs: npcs.md
-      - Items: items.md
-      - Skills: skills.md
-      - Quests and recipes: quests.md
-      - Factions and Campus Martius: factions.md
       - Figures and the rig: characters.md
   - Client:
       - Overview: client.md
@@ -125,9 +135,9 @@ extra:
   generator: false
   sections:
     - title: Guide
-      summary: How to go from a clone to playing, the rules of the game, and the island its worlds stand on.
+      summary: How to go from a clone to playing, the island its worlds stand on, and the rules of the game, with a page each for monsters, skills, items, quests, chat and more.
     - title: Content
-      summary: The data files that define the lands, monsters, NPCs, items, skills, quests and factions, with their schemas and the checks they pass.
+      summary: The data files that define the game, how they are read, checked and edited, and the files of the lands, the castles and the figures.
     - title: Client
       summary: How the client draws the game and plays its sound, in a window, in a browser or on a phone, in the languages it speaks.
     - title: Servers

@@ -70,7 +70,7 @@ contacts ------------> impact or hit sound -+
 
 - `PickUp` is a rustle of cloth and a soft knock as something lands in the bag, with the ring of four
   coins for gold. It plays once for all that is taken together.
-- `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](gameplay.md#dashing), 0.23 s of noise that
+- `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](movement.md#dashing), 0.23 s of noise that
   peaks after 60 ms and is 12 dB lower 130 ms later. Its octaves from 2.5 to 10 kHz are level, and what is
   under 1 kHz is 12 dB lower in all. It has four takes, and those of other players get quieter with their
   number, as skills do.

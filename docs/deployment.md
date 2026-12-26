@@ -145,7 +145,7 @@ Frost on 7789, both the world's server with `NANOMMO_CAMPUS=1`, which `docker co
 the rest ([Worlds](worlds.md#campus-martius)). It is open on its hours from the content, daily at
 19:00 UTC with lobbies until 19:30 and the fight until 20:00. An admin on the machine the stack runs
 on can open it for a number of minutes of fighting from now, without lobbies, or end that, and a
-game master's `/battle 5 10` opens it with lobbies too ([Gameplay](gameplay.md#game-masters)).
+game master's `/battle 5 10` opens it with lobbies too ([Game masters](game-masters.md)).
 
 ```bash
 scripts/campus.sh Ember 10    # open for ten minutes
@@ -254,7 +254,7 @@ Two more settings are optional.
 | Setting | What it is |
 |---|---|
 | `NANOMMO_GATEWAY_BIND` | The address the gateway listens on, all of them by default. Its port has no TLS, and `127.0.0.1` keeps it to the machine when a reverse proxy with HTTPS stands in front of it ([The release zip](web.md#the-release-zip)) |
-| `NANOMMO_GAME_MASTERS` | The characters with the commands of a [game master](gameplay.md#game-masters), by name, with commas between them |
+| `NANOMMO_GAME_MASTERS` | The characters with the commands of a [game master](game-masters.md), by name, with commas between them |
 
 ```bash
 docker compose up -d --wait

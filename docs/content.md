@@ -12,11 +12,11 @@ name its schema for editors and tools that check text protos and complete their 
 | `npcs.txtpb` | `npcs.proto` | 9 kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | 22 items, the kit (`starting`), `retired` ids | [Items](items.md) |
 | `skills.txtpb` | `skills.proto` | 20 skills, `starting`, `attack`, the poses of `fishing` | [Skills](skills.md) |
-| `emotes.txtpb` | `skills.proto` | 6 emotes, their commands, sentences and moves | [Emotes](gameplay.md#emotes) |
-| `quests.txtpb` | `quests.proto` | 4 quests | [Quests and recipes](quests.md) |
-| `recipes.txtpb` | `recipes.proto` | 13 recipes | [Quests and recipes](quests.md) |
-| `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md) |
-| `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md) |
+| `emotes.txtpb` | `skills.proto` | 6 emotes, their commands, sentences and moves | [Emotes](chat.md#emotes) |
+| `quests.txtpb` | `quests.proto` | 4 quests | [Quests](quests.md#the-quests-file) |
+| `recipes.txtpb` | `recipes.proto` | 13 recipes | [Crafting and fishing](crafting.md#the-recipes-file) |
+| `factions.txtpb` | `factions.proto` | 3 factions | [Factions and Campus Martius](factions.md#the-factions-file) |
+| `campus.txtpb` | `campus.proto` | Campus Martius hours and lobbies, bases, standards, towers, the lobby room and their looks | [Factions and Campus Martius](factions.md#the-campus-file) |
 | `corruption.txtpb` | `corruption.proto` | how often a monster comes up corrupted and how strong it is then, and the corrupted patches of ground per land | [Corrupted monsters](monsters.md#corrupted-monsters), [Corrupted ground](gameplay.md#corrupted-ground) |
 | `automatons.txtpb` | `automatons.proto` | 5 clockwork figures of the town and a bard in the castle, their pieces, moves and programs | [Automatons](world.md#automatons) |
 | `fireworks.txtpb` | `fireworks.proto` | 8 kinds of firework, with the shape, the colors and the timing of their stars | [Fireworks](sky.md#fireworks) |
@@ -110,7 +110,7 @@ herald's NPC kind.
 
 - Ids start at 1, and an item or kind keeps its id for good, as both are saved and sent by id.
   Protobuf omits a zero, and the client reads a missing weapon or kind as one it knows.
-- A bag holds items by id ([Items](gameplay.md#items)), saved with the player
+- A bag holds items by id ([Items](items.md)), saved with the player
   ([Saving players](saving.md)). A player without a bag gets the kit, which keeps the kit out of the
   database. The main-hand item is still saved in the `weapon` column of `players`, from V5, for
   servers from before bags.
