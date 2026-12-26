@@ -521,6 +521,8 @@ Renderer::Renderer(const Content& content)
       crystal_(LoadModelFromMesh(Crystal().Upload())),
       limb_(LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 8))),
       skull_(LoadModelFromMesh(SkullFaces().Upload())),
+      taper_(LoadModelFromMesh(TaperFaces().Upload())),
+      abdomen_(LoadModelFromMesh(AbdomenFaces().Upload())),
       characters_(std::make_unique<Characters>(content.rig, character_shader_,
                                                content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items)),
@@ -710,6 +712,8 @@ Renderer::~Renderer() {
   UnloadModel(spire_);
   UnloadModel(ball_);
   UnloadModel(skull_);
+  UnloadModel(taper_);
+  UnloadModel(abdomen_);
   UnloadModel(rock_);
   UnloadModel(crystal_);
   UnloadModel(limb_);
@@ -3553,6 +3557,10 @@ const Mesh& Renderer::MeshOf(const SpiderPart& part) const {
       return limb_.meshes[0];
     case SpiderPart::Shape::kSkull:
       return skull_.meshes[0];
+    case SpiderPart::Shape::kTaper:
+      return taper_.meshes[0];
+    case SpiderPart::Shape::kAbdomen:
+      return abdomen_.meshes[0];
     case SpiderPart::Shape::kBall:
       break;
   }

@@ -8,6 +8,7 @@
 #include <map>
 #include <numbers>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <raymath.h>
@@ -24,6 +25,7 @@ constexpr float kDegree = kPi / 180.0f;
 constexpr float kScale = Spiders::kScale;
 constexpr int kLegs = 8;
 constexpr int kBoneLegs = 10;
+constexpr int kBodyParts = 26;
 
 // From the thorax's middle, with x ahead, y left and z up, as in model.cc.
 struct Mount {
@@ -63,20 +65,49 @@ constexpr float kReach = 0.1226f + 0.0821f;
 constexpr float kStand = 0.2255f - 0.1028f;
 constexpr float kShortest = kTibia - kFemur + 0.01f;
 constexpr float kLongest = 0.995f * (kFemur + kTibia);
-constexpr float kCoxa = 0.014f;
-constexpr float kFemurRadius = 0.011f;
-constexpr float kTibiaRadius = 0.008f;
-constexpr Vector3 kThorax = {0.08f, 0.07f, 0.04f};
-constexpr Vector3 kAbdomen = {0.11f, 0.09f, 0.075f};
-constexpr Vector3 kAbdomenAt = {-0.17f, 0.0f, 0.03f};
-constexpr float kEye = 0.012f;
-constexpr Vector3 kEyeAt = {0.07f, 0.025f, 0.02f};
-constexpr std::array<float, 3> kThoraxColor = {0.28f, 0.22f, 0.18f};
-constexpr std::array<float, 3> kAbdomenColor = {0.33f, 0.26f, 0.2f};
-constexpr std::array<float, 3> kEyeColor = {0.05f, 0.05f, 0.05f};
-constexpr std::array<float, 3> kCoxaColor = {0.25f, 0.2f, 0.17f};
-constexpr std::array<float, 3> kFemurColor = {0.3f, 0.24f, 0.2f};
-constexpr std::array<float, 3> kTibiaColor = {0.22f, 0.18f, 0.15f};
+constexpr float kCoxa = 0.018f;
+constexpr float kFemurRadius = 0.017f;
+constexpr float kShinRadius = 0.012f;
+constexpr float kFootRadius = 0.0075f;
+constexpr float kClaw = 0.008f;
+// The ankle's place on the shin, and how far out it stands.
+constexpr float kAnkle = 0.56f;
+constexpr float kBow = 0.042f;
+constexpr Vector3 kThorax = {0.076f, 0.064f, 0.038f};
+constexpr Vector3 kAbdomen = {0.12f, 0.1f, 0.086f};
+constexpr Vector3 kAbdomenAt = {-0.17f, 0.0f, 0.04f};
+constexpr Vector3 kHeadAt = {0.068f, 0.0f, 0.014f};
+constexpr Vector3 kHead = {0.046f, 0.044f, 0.038f};
+constexpr Vector3 kWaistAt = {-0.072f, 0.0f, 0.012f};
+constexpr float kWaist = 0.02f;
+constexpr Vector3 kSpinneretAt = {-0.292f, 0.011f, 0.03f};
+constexpr Vector3 kSpinneret = {0.022f, 0.008f, 0.008f};
+// The left half of the eyes, as places and radii.
+struct Eye {
+  Vector3 at;
+  float radius;
+};
+constexpr std::array<Eye, 4> kEyes = {{{{0.108f, 0.015f, 0.02f}, 0.0135f},
+                                       {{0.098f, 0.034f, 0.022f}, 0.009f},
+                                       {{0.094f, 0.012f, 0.043f}, 0.0075f},
+                                       {{0.08f, 0.03f, 0.041f}, 0.007f}}};
+// The left jaw and its fang, then the left feeler from its root to its tip.
+constexpr Vector3 kJawAt = {0.114f, 0.02f, -0.012f};
+constexpr Vector3 kJaw = {0.024f, 0.019f, 0.036f};
+constexpr Vector3 kFangFrom = {0.124f, 0.021f, -0.03f};
+constexpr Vector3 kFangTo = {0.12f, 0.008f, -0.096f};
+constexpr float kFangRadius = 0.0115f;
+constexpr std::array<Vector3, 3> kFeeler = {{{0.088f, 0.036f, -0.006f},
+                                             {0.138f, 0.056f, 0.014f},
+                                             {0.162f, 0.046f, -0.036f}}};
+constexpr float kFeelerRadius = 0.0095f;
+constexpr std::array<float, 3> kThoraxColor = {0.34f, 0.23f, 0.17f};
+constexpr std::array<float, 3> kAbdomenColor = {0.86f, 0.66f, 0.4f};
+constexpr std::array<float, 3> kEyeColor = {0.95f, 0.5f, 0.12f};
+constexpr std::array<float, 3> kJawColor = {0.24f, 0.15f, 0.12f};
+constexpr std::array<float, 3> kFangColor = {0.92f, 0.84f, 0.68f};
+constexpr std::array<float, 3> kJointColor = {0.3f, 0.2f, 0.15f};
+constexpr std::array<float, 3> kLegColor = {0.78f, 0.55f, 0.32f};
 
 // In meters and seconds, for a spider of height 1.
 constexpr float kTurnSpeed = 2.5f;
@@ -98,7 +129,7 @@ constexpr float kMostLeadTurn = 0.6f;
 constexpr float kAiming = 0.7f;
 // In meters.
 constexpr float kSwingHeight = 0.22f;
-constexpr float kBob = 0.04f;
+constexpr float kBob = 0.015f;
 // In seconds, as the server's updates come twenty times a second.
 constexpr float kSmoothing = 0.15f;
 // In meters a frame, past which the spider starts afresh.
@@ -119,6 +150,13 @@ constexpr float kStriking = 30.0f;
 constexpr float kRearHeight = 0.2f;
 constexpr float kRearPitch = 0.3f;
 constexpr float kLunge = 0.15f;
+// A bite draws the body back and up with the fangs bared, then drives them
+// ahead of the planted feet.
+constexpr float kRise = 0.12f;
+constexpr float kDrawBack = 0.12f;
+constexpr float kNoseUp = 0.5f;
+constexpr float kBite = 0.42f;
+constexpr float kNoseDown = 0.06f;
 constexpr int kStrikingLeft = 0;
 constexpr int kStrikingRight = 4;
 
@@ -157,7 +195,7 @@ float SizeOf(const Figure& figure) {
   return figure.height > 0.0f ? figure.height : 1.0f;
 }
 
-float FootAbove(float size) { return kTibiaRadius * kScale * size; }
+float FootAbove(float size) { return kClaw * kScale * size; }
 
 Vector3 Turned(const Frame& f, Vector3 p) {
   return Vector3Scale(Vector3Add(Vector3Add(Vector3Scale(f.ahead, p.x),
@@ -174,6 +212,9 @@ Vector3 Local(const Frame& f, Vector3 v) {
           Vector3DotProduct(v, f.left) / f.scale,
           Vector3DotProduct(v, f.up) / f.scale};
 }
+
+// Those of bones stab with their forelegs.
+bool Bites(const WalkingSpider& s) { return s.count == kLegs; }
 
 std::span<const Mount> MountsOf(const WalkingSpider& s) {
   if (s.count == kBoneLegs) return kBoneMounts;
@@ -298,7 +339,9 @@ void Settle(WalkingSpider& s, float follow, float tilt) {
   const float roll =
       std::clamp(std::atan(cy / std::max(yy, 1e-4f)), -kMostTilt, kMostTilt);
   const float scale = kScale * s.size;
-  float standing = mean_z + kStand * scale + kRearHeight * s.size * s.rear;
+  const float lift =
+      Bites(s) ? kRise * s.rear * (1.0f - s.stab) : kRearHeight * s.rear;
+  float standing = mean_z + kStand * scale + s.size * lift;
   if (s.swinging >= 0) standing -= kBob * s.size * std::sin(kPi * s.through);
   const float lying = mean_z - FootAbove(s.size) + kLying * scale;
   const float height = Lerp(standing, lying, Ease(s.dying));
@@ -381,8 +424,12 @@ Frame FrameOf(const WalkingSpider& s, const Figure& figure) {
   const Vector3 flat_ahead = AheadOf(s.yaw);
   const Vector3 flat_left = LeftOf(s.yaw);
   const Vector3 vertical = {0.0f, 1.0f, 0.0f};
-  const float pitch =
-      s.pitch + kRearPitch * s.rear + kDeadPitch * Ease(s.dying);
+  const float open = s.rear * (1.0f - s.stab);
+  const float nose =
+      Bites(s) ? kNoseUp * open - kNoseDown * s.stab : kRearPitch * s.rear;
+  const float forth =
+      Bites(s) ? kBite * s.stab - kDrawBack * open : kLunge * s.stab;
+  const float pitch = s.pitch + nose + kDeadPitch * Ease(s.dying);
   const float roll = s.roll;
   const Vector3 ahead = Vector3Add(Vector3Scale(flat_ahead, std::cos(pitch)),
                                    Vector3Scale(vertical, std::sin(pitch)));
@@ -391,7 +438,7 @@ Frame FrameOf(const WalkingSpider& s, const Figure& figure) {
                       Vector3Scale(flat_ahead, std::sin(pitch)));
   Frame f = {.origin = Vector3Add(
                  {figure.position.x, s.height + figure.lift, figure.position.z},
-                 Vector3Scale(flat_ahead, kLunge * s.size * s.stab)),
+                 Vector3Scale(flat_ahead, forth * s.size)),
              .ahead = ahead,
              .left = Vector3Add(Vector3Scale(flat_left, std::cos(roll)),
                                 Vector3Scale(pitched, std::sin(roll))),
@@ -426,9 +473,8 @@ constexpr uint32_t kFussDie = 200;
 
 // What a standing spider does, by its id and the time. `share` is in [0, 1].
 struct Fuss {
-  enum class What { kClean, kFeel, kBounce };
+  enum class What { kClean, kChew };
   What what = What::kClean;
-  int leg = kStrikingLeft;
   float seconds = 0.0f;
   float share = 0.0f;
 };
@@ -448,8 +494,7 @@ Fuss FussOf(const Figure& figure) {
   const auto roll = [&](uint32_t die) {
     return Chance(figure.id, static_cast<uint32_t>(slot), kFussDie + die);
   };
-  return {.what = static_cast<Fuss::What>(3.0f * roll(0)),
-          .leg = roll(1) < 0.5f ? kStrikingLeft : kStrikingRight,
+  return {.what = static_cast<Fuss::What>(2.0f * roll(0)),
           .seconds = into,
           .share = Ease(std::min(into, kFuss - into) / kFussEases) *
                    (stands ? 1.0f : 1.0f - figure.blend)};
@@ -459,24 +504,19 @@ float Wave(float hertz, float seconds) {
   return std::sin(2.0f * kPi * hertz * seconds);
 }
 
-void Pose(WalkingSpider& s, const Fuss& fuss) {
-  if (fuss.what == Fuss::What::kBounce) {
-    s.height += 0.35f * kStand * kScale * s.size * fuss.share *
-                Wave(1.6f, fuss.seconds);
-  } else {
-    s.pitch += 0.14f * fuss.share;
-  }
+// From the hip. The forelegs rub each other at the fangs.
+Vector3 Cleaning(int leg, float seconds) {
+  const float side = leg == kStrikingLeft ? 1.0f : -1.0f;
+  return {0.13f, -0.012f * side, 0.03f + 0.055f * side * Wave(2.2f, seconds)};
 }
 
-// From the hip. The forelegs rub each other at the fangs, or one feels ahead.
-Vector3 Fussing(int leg, const Fuss& fuss) {
-  const float side = leg == kStrikingLeft ? 1.0f : -1.0f;
-  if (fuss.what == Fuss::What::kClean) {
-    return {0.13f, -0.012f * side,
-            0.03f + 0.055f * side * Wave(2.2f, fuss.seconds)};
-  }
-  return {0.22f, side * 0.05f + 0.11f * Wave(0.7f, fuss.seconds),
-          0.04f + 0.07f * Wave(1.1f, fuss.seconds)};
+// From 0 to 1, how far apart the fangs are.
+float Gape(const WalkingSpider& s, const Fuss& fuss) {
+  const float chewing =
+      fuss.what == Fuss::What::kChew
+          ? 0.3f * fuss.share * (1.0f + Wave(1.3f, fuss.seconds))
+          : 0.0f;
+  return std::max(chewing, s.rear * (1.0f - s.stab));
 }
 
 Vector3 Curled(float angle) {
@@ -546,6 +586,29 @@ void AddLimb(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
   for (const Vector3 end : {from, to}) {
     AddBall(parts, end, a, Vector3Scale(axis, radius), c, color);
   }
+}
+
+// A ball drawn out to a point at each end.
+void AddSpindle(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
+                float radius, Color color) {
+  AddLimb(parts, from, to, radius, color);
+  parts.resize(parts.size() - 2);
+  Matrix& m = parts.back().transform;
+  m.m4 *= 0.5f;
+  m.m5 *= 0.5f;
+  m.m6 *= 0.5f;
+  m.m12 += m.m4;
+  m.m13 += m.m5;
+  m.m14 += m.m6;
+  parts.back().shape = SpiderPart::Shape::kBall;
+}
+
+// As AddLimb, but narrower to its far end and without balls.
+void AddTaper(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
+              float radius, Color color) {
+  AddLimb(parts, from, to, radius, color);
+  parts.resize(parts.size() - 2);
+  parts.back().shape = SpiderPart::Shape::kTaper;
 }
 
 // With a knuckle at each end.
@@ -643,7 +706,163 @@ void AddSkeleton(std::vector<SpiderPart>& parts, const Frame& f, Color bone,
   parts.back().shape = SpiderPart::Shape::kSkull;
 }
 
+// In meters from the thorax's middle, with x ahead and z up.
+//
+//                 .---.  __
+//     .--~~~--.  / o o \/  \      eyes over the jaws, with a feeler on
+//   =(  folium )-|  o O |    |     each side
+//     '--___--'   \__(_(_/   '
+//   spinnerets waist   fangs
+void AddBody(std::vector<SpiderPart>& parts, const Frame& f, float open,
+             Color tint) {
+  const auto ellipsoid = [&](Vector3 at, Vector3 size,
+                             const std::array<float, 3>& rgb) {
+    AddBall(parts, Into(f, at), Vector3Scale(f.ahead, size.x * f.scale),
+            Vector3Scale(f.left, size.y * f.scale),
+            Vector3Scale(f.up, size.z * f.scale), Shade(rgb, tint));
+  };
+  const auto ball = [&](Vector3 at, float radius,
+                        const std::array<float, 3>& rgb) {
+    ellipsoid(at, {radius, radius, radius}, rgb);
+  };
+  ellipsoid({}, kThorax, kThoraxColor);
+  ellipsoid(kAbdomenAt, kAbdomen, kAbdomenColor);
+  parts.back().shape = SpiderPart::Shape::kAbdomen;
+  ellipsoid(kHeadAt, kHead, kThoraxColor);
+  ball(kWaistAt, kWaist, kJointColor);
+  for (const float side : {1.0f, -1.0f}) {
+    const auto on = [side](Vector3 p) { return Vector3{p.x, side * p.y, p.z}; };
+    ellipsoid(on(kSpinneretAt), kSpinneret, kJointColor);
+    for (const Eye& eye : kEyes) {
+      ball(on(eye.at), eye.radius, kEyeColor);
+      parts.back().glow = 0.35f;
+    }
+    const Vector3 apart = Vector3Scale({0.004f, 0.01f, 0.0f}, open);
+    ellipsoid(on(Vector3Add(kJawAt, apart)), kJaw, kJawColor);
+    const Vector3 root = Vector3Add(kFangFrom, apart);
+    const Vector3 fang =
+        Vector3Add(kFangTo, Vector3Scale({0.055f, 0.026f, 0.02f}, open));
+    AddSpindle(parts, Into(f, on(root)), Into(f, on(fang)),
+               kFangRadius * f.scale, Shade(kFangColor, tint));
+    const float feeler = kFeelerRadius * f.scale;
+    const Vector3 bend = Into(f, on(kFeeler[1]));
+    AddTaper(parts, Into(f, on(kFeeler[0])), bend, feeler,
+             Shade(kLegColor, tint));
+    ball(on(kFeeler[1]), 0.72f * kFeelerRadius, kJointColor);
+    AddTaper(parts, bend, Into(f, on(kFeeler[2])), 0.72f * feeler,
+             Shade(kLegColor, tint));
+    ball(on(kFeeler[2]), 0.6f * kFeelerRadius, kJointColor);
+  }
+}
+
+// A thigh, a shin and a foot, with balls at the hip, the joints and the claw.
+void AddLeg(std::vector<SpiderPart>& parts, const Frame& f, Vector3 hip,
+            Vector3 knee, Vector3 foot, Color tint) {
+  const Vector3 shin = Vector3Subtract(foot, knee);
+  const Vector3 thigh = Vector3Subtract(knee, hip);
+  const Vector3 out = Vector3Subtract(
+      thigh, Vector3Scale(shin, Vector3DotProduct(thigh, shin) /
+                                    Vector3DotProduct(shin, shin)));
+  const Vector3 ankle =
+      Vector3Add(Vector3Lerp(knee, foot, kAnkle),
+                 Vector3Scale(Vector3Normalize(out), kBow * f.scale));
+  const Color joint = Shade(kJointColor, tint);
+  const Color leg = Shade(kLegColor, tint);
+  const auto ball = [&](Vector3 at, float radius) {
+    const float r = radius * f.scale;
+    AddBall(parts, at, Vector3Scale(f.ahead, r), Vector3Scale(f.left, r),
+            Vector3Scale(f.up, r), joint);
+  };
+  ball(hip, kCoxa);
+  AddTaper(parts, hip, knee, kFemurRadius * f.scale, leg);
+  ball(knee, 1.12f * kShinRadius);
+  AddTaper(parts, knee, ankle, kShinRadius * f.scale, leg);
+  ball(ankle, 1.05f * kFootRadius);
+  AddTaper(parts, ankle, foot, kFootRadius * f.scale, leg);
+  ball(foot, kClaw);
+}
+
+// How wide a taper is at its far end, next to 1 at its near end.
+constexpr float kNarrow = 0.62f;
+
 }  // namespace
+
+Triangles TaperFaces() {
+  constexpr int kSides = 8;
+  constexpr std::array<float, 5> kRings = {0.0f, 0.2f, 0.5f, 0.7f, 1.0f};
+  constexpr Color kBand{98, 74, 66, 255};
+  Triangles taper;
+  for (std::size_t ring = 0; ring + 1 < kRings.size(); ++ring) {
+    const Color color = ring % 2 == 0 ? kBand : WHITE;
+    const auto at = [&](float y, int side) {
+      const float turn = 2.0f * kPi * static_cast<float>(side) / kSides;
+      const float r = 1.0f - (1.0f - kNarrow) * y;
+      return Vector3{r * std::sin(turn), y, r * std::cos(turn)};
+    };
+    const auto out = [](Vector3 p) {
+      return Vector3Normalize({p.x, 0.0f, p.z});
+    };
+    for (int side = 0; side < kSides; ++side) {
+      const Vector3 a = at(kRings[ring], side);
+      const Vector3 b = at(kRings[ring], side + 1);
+      const Vector3 c = at(kRings[ring + 1], side + 1);
+      const Vector3 d = at(kRings[ring + 1], side);
+      taper.Add({a, b, c}, {out(a), out(b), out(c)}, {color, color, color});
+      taper.Add({a, c, d}, {out(a), out(c), out(d)}, {color, color, color});
+    }
+  }
+  return taper;
+}
+
+// Rings from the waist to the spinnerets, with the sectors of a side counted
+// from the top.
+//
+//   sector  0   1   2   3   4 .. 11
+//           ^   the leaf  |\  the flank
+//           chevrons      |_\ a tooth a ring
+Triangles AbdomenFaces() {
+  constexpr int kRings = 14;
+  constexpr int kSectors = 12;
+  constexpr int kLeaf = 3;
+  constexpr Color kDark{74, 48, 44, 255};
+  constexpr Color kFlank{128, 92, 74, 255};
+  const auto at = [](int ring, float sector, float side) {
+    const float along = kPi * static_cast<float>(ring) / kRings;
+    const float x = std::cos(along);
+    const float r = std::sin(along) * (1.0f - 0.2f * x);
+    const float turn = kPi * sector / kSectors;
+    return Vector3{x, side * r * std::sin(turn), r * std::cos(turn)};
+  };
+  Triangles abdomen;
+  const auto add = [&abdomen](Vector3 a, Vector3 b, Vector3 c, Color color) {
+    const Vector3 across =
+        Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(c, a));
+    if (Vector3DotProduct(across, Vector3Add(a, Vector3Add(b, c))) < 0.0f) {
+      std::swap(b, c);
+    }
+    abdomen.Add({a, b, c},
+                {Vector3Normalize(a), Vector3Normalize(b), Vector3Normalize(c)},
+                {color, color, color});
+  };
+  for (const float side : {1.0f, -1.0f}) {
+    for (int ring = 0; ring < kRings; ++ring) {
+      for (int sector = 0; sector < kSectors; ++sector) {
+        const auto s = static_cast<float>(sector);
+        const Vector3 a = at(ring, s, side);
+        const Vector3 b = at(ring, s + 1, side);
+        const Vector3 c = at(ring + 1, s + 1, side);
+        const Vector3 d = at(ring + 1, s, side);
+        Color inner = sector < kLeaf ? kDark : kFlank;
+        const Color outer = inner;
+        const bool chevron = sector == 0 && ring % 3 == 1;
+        if (sector == kLeaf || chevron) inner = WHITE;
+        add(a, d, c, inner);
+        add(a, c, b, outer);
+      }
+    }
+  }
+  return abdomen;
+}
 
 Triangles SkullFaces() {
   const std::vector<SkinCorner>& corners = CarvedSkull();
@@ -689,17 +908,11 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
                         ? found->second
                         : Placed(figure, Ground{.flat = figure.position.y});
   const Fuss fuss = FussOf(figure);
-  Pose(s, fuss);
+  s.pitch += 0.14f * fuss.share;
   const Frame f = FrameOf(s, figure);
   const Color tint = figure.color;
   std::vector<SpiderPart> parts;
-  parts.reserve(4 + 7 * s.count);
-  const auto ellipsoid = [&](Vector3 at, Vector3 size,
-                             const std::array<float, 3>& rgb) {
-    AddBall(parts, Into(f, at), Vector3Scale(f.ahead, size.x * f.scale),
-            Vector3Scale(f.left, size.y * f.scale),
-            Vector3Scale(f.up, size.z * f.scale), Shade(rgb, tint));
-  };
+  parts.reserve(kBodyParts + 7 * s.count);
   // Stained with a faction's color, not dyed.
   const bool held = figure.faction_color.a > 0;
   const Color bone = Shade(kBone, held ? ColorLerp(WHITE, tint, 0.4f) : tint);
@@ -707,24 +920,20 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
     constexpr Color kEmber{255, 122, 40, 255};
     AddSkeleton(parts, f, bone, held ? figure.faction_color : kEmber);
   } else {
-    ellipsoid({}, kThorax, kThoraxColor);
-    ellipsoid(kAbdomenAt, kAbdomen, kAbdomenColor);
-    for (const float side : {1.0f, -1.0f}) {
-      ellipsoid({kEyeAt.x, side * kEyeAt.y, kEyeAt.z}, {kEye, kEye, kEye},
-                kEyeColor);
-    }
+    AddBody(parts, f, Gape(s, fuss), tint);
   }
   for (int leg = 0; leg < s.count; ++leg) {
     const Mount& m = MountsOf(s)[leg];
     const Vector3 hip = Into(f, {m.x, m.y, 0.0f});
     Vector3 to = Local(f, Vector3Subtract(s.legs[leg].foot, hip));
     if (leg == kStrikingLeft || leg == kStrikingRight) {
-      if (fuss.what == Fuss::What::kClean ||
-          (fuss.what == Fuss::What::kFeel && fuss.leg == leg)) {
-        to = Vector3Lerp(to, Fussing(leg, fuss), fuss.share);
+      if (fuss.what == Fuss::What::kClean) {
+        to = Vector3Lerp(to, Cleaning(leg, fuss.seconds), fuss.share);
       }
-      to = Vector3Lerp(to, Raised(leg), s.rear);
-      to = Vector3Lerp(to, Stabbed(leg), s.stab);
+      if (!Bites(s)) {
+        to = Vector3Lerp(to, Raised(leg), s.rear);
+        to = Vector3Lerp(to, Stabbed(leg), s.stab);
+      }
     }
     if (s.dying > 0.0f) {
       to = Vector3Lerp(to, Curled(m.angle), Folded(s.dying, leg));
@@ -736,15 +945,10 @@ std::vector<SpiderPart> Spiders::Parts(const Figure& figure) const {
       AddBoneLimb(parts, hip, knee, 0.016f * f.scale, 0.0085f * f.scale,
                   0.017f * f.scale, bone);
       AddBoneLimb(parts, knee, foot, 0.013f * f.scale, 0.0065f * f.scale,
-                  kTibiaRadius * f.scale, bone);
+                  kClaw * f.scale, bone);
       continue;
     }
-    const float coxa = kCoxa * f.scale;
-    AddBall(parts, hip, Vector3Scale(f.ahead, coxa), Vector3Scale(f.left, coxa),
-            Vector3Scale(f.up, coxa), Shade(kCoxaColor, tint));
-    AddLimb(parts, hip, knee, kFemurRadius * f.scale, Shade(kFemurColor, tint));
-    AddLimb(parts, knee, foot, kTibiaRadius * f.scale,
-            Shade(kTibiaColor, tint));
+    AddLeg(parts, f, hip, knee, foot, tint);
   }
   return parts;
 }

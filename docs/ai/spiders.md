@@ -4,14 +4,14 @@ The game's spiders walk on a controller written by hand, a gait with inverse kin
 legs, while their body and their gait come from the spider that learned to walk by
 [reinforcement learning](reinforcement-learning.md).
 
-The Spider is a monster of the Meadows (kind 8 in `data/monsters.txtpb`), two near the start and
-sixteen at a camp, which the server moves as it moves the skeletons, at 1.8 m/s when it walks and 3.1
-when it runs. Its look is `spider`, which the server doesn't read. The client draws it from the model's
-body, five times the size of `common/reinforcement-learning/model.cc`, about 2.8 m across, with the
-same ellipsoids, legs and colours, and walks it with `Spiders` (`client/figures/spiders.cc`), which
-needs neither MuJoCo nor the policy. A kind's height scales its spider, which makes the Brood Mother,
-at a height of 3.2, about 8 m across. Its lengths below grow with the height, and its times with the
-square root of the height, which gives a big spider slower, heavier steps.
+The Spider is a monster of the Meadows (kind 8 in `data/monsters.txtpb`), which the server moves as it
+moves the skeletons, at 1.8 m/s when it walks and 3.1 when it runs. Its look is `spider`, which the
+server doesn't read. The client walks it with `Spiders` (`client/figures/spiders.cc`), which needs
+neither MuJoCo nor the policy. Its hips and the lengths of its legs are those of
+`common/reinforcement-learning/model.cc` at five times the size, which makes it about 2.8 m across. A
+kind's height scales its spider, which makes the Brood Mother, at a height of 3.2, about 8 m across.
+Its lengths below grow with the height, and its times with the square root of the height, which gives a
+big spider slower, heavier steps.
 
 The body stands where the server has the figure, while its heading turns after the figure's at 2.5
 radians a second, which lets it turn on the spot. The legs step as an alternating tetrapod, L1, R2,
@@ -24,13 +24,36 @@ lasts as long as the body takes to go 55 cm, from 0.3 s at a walk to 0.18 s at a
 steps up with the spider.
 
 Each leg reaches its foot by inverse kinematics, in the upright plane through its hip and its foot,
-with the femur and the tibia at their lengths of 16 and 24 cm and the knee bent upward. The body stands
-as high over the average of its feet as the model does over flat ground, dips by 4 cm while a half is
-up, and tilts with the plane that fits the ground under its feet, at most half a radian, its feet on
-the terrain's heights (`Terrain::Height`). Attacking, it rears up 20 cm, tipped nose up, with L1 and R1
-raised, and stabs them down ahead as the blow lands, 0.6 s into the Spider's swing of 0.9 s, or as
-its kind's `fight` times it for another kind. Dead, it sinks onto the ground over 0.8 s with its legs
-folding in one after another, and it stands again when its figure comes back.
+with the femur and the tibia at the model's lengths of 16 and 24 cm and the knee bent upward. The body
+stands as high over the average of its feet as the model does over flat ground, dips by 1.5 cm while a
+half is up, and tilts with the plane that fits the ground under its feet, at most half a radian, its
+feet on the terrain's heights (`Terrain::Height`). Dead, it sinks onto the ground over 0.8 s with its
+legs folding in one after another, and it stands again when its figure comes back.
+
+## The body
+
+![A Spider from the front, with eight amber eyes, ivory fangs and banded legs with an ankle in each](../screens/spider.webp)
+
+`AddBody` and `AddLeg` build a spider from 26 parts for the body and seven for each leg. Most are balls
+stretched into ellipsoids, and two shapes have their own faces.
+
+| Part | How it's built |
+|---|---|
+| Head and thorax | Two ellipsoids, joined to the abdomen by a waist 20 cm thick |
+| Abdomen | `AbdomenFaces`, an egg with a dark leaf along its back, the pale edge of the leaf in one tooth a ring and a chevron at each third ring, and two spinnerets at its end |
+| Eyes | Four a side, which glow in amber |
+| Jaws | Two, with an ivory fang on each that points down and inward |
+| Feelers | Two, bent once, beside the jaws |
+| Legs | A thigh, a shin and a foot, each a `TaperFaces`, narrower to its far end with two dark bands |
+
+The ankle is there for the look alone. It stands 56% of the way from the knee to the claw and is bent
+outward by 4.2 cm of the model's size, or 21 cm on the Spider, after the inverse kinematics have placed
+the knee and the foot.
+
+A Spider bites. In its wind-up it draws back by 12 cm and rises by 12 cm with its nose up and its fangs
+apart, and as the blow lands the body goes 42 cm ahead of where it stands and the fangs close, while
+all its feet stay planted. The blow lands 0.6 s into the swing of 0.9 s, or as the `fight` of its kind
+times it. A Spider that stands rubs its forelegs clean at its fangs or chews now and then.
 
 ## Spiders of bones
 
@@ -39,7 +62,8 @@ look. `AddSkeleton` in `client/figures/spiders.cc` replaces the ellipsoids with 
 arches over six pairs of ribs, a heart that glows between them, and the [skull](../figures.md) of
 the skeletons at the front, four times as wide. Legs get a knuckle at each end of their bones. The
 heart has the color of the boss's faction, or of embers without one, and the bones are stained with
-40% of it.
+40% of it. They fight with their forelegs, L1 and R1, which go up while the body rears by 20 cm and stab
+down ahead as the blow lands.
 
 They have ten legs where the other spiders have eight, in five pairs 30 degrees apart (`kBoneMounts`).
 Neighboring legs swing in turn, L1, R2, L3, R4 and L5 together and then the other five, which keeps

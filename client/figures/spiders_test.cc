@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -21,7 +22,16 @@ Vector3 CentreOf(const SpiderPart& part) {
   return {part.transform.m12, part.transform.m13, part.transform.m14};
 }
 
-std::size_t Foot(int leg) { return 4 + 7 * leg + 6; }
+// The legs come last, each a ball at the hip, then a thigh, a shin and a foot
+// with a ball at the end of each.
+constexpr std::size_t kBody = 26;
+std::size_t Hip(int leg) { return kBody + 7 * leg; }
+std::size_t Foot(int leg) { return Hip(leg) + 6; }
+
+// Those of bones have a femur and a tibia, with a knuckle at both ends.
+Vector3 BoneFoot(const std::vector<SpiderPart>& parts, int leg) {
+  return CentreOf(parts[parts.size() - 6 * (10 - leg) + 5]);
+}
 
 float Height(const std::vector<SpiderPart>& parts, std::size_t i,
              const Figure& figure) {
@@ -52,7 +62,7 @@ TEST(Spiders, StandsOnTheGroundAtItsFigureFacingItsWay) {
   for (const float yaw : {0.0f, std::numbers::pi_v<float> / 2}) {
     figure.yaw = yaw;
     const std::vector<SpiderPart> parts = spiders.Parts(figure);
-    ASSERT_EQ(parts.size(), 4u + 7 * 8);
+    ASSERT_EQ(parts.size(), kBody + 7 * 8);
     const Vector3 thorax = CentreOf(parts[0]);
     const Vector3 abdomen = CentreOf(parts[1]);
     EXPECT_NEAR(thorax.y - figure.position.y, 0.65f, 0.05f);
@@ -64,8 +74,8 @@ TEST(Spiders, StandsOnTheGroundAtItsFigureFacingItsWay) {
     EXPECT_NEAR(behind, -0.17f * Spiders::kScale, 0.01f);
     float lowest = thorax.y;
     float widest = 0.0f;
-    for (const SpiderPart& part : parts) {
-      const Vector3 at = CentreOf(part);
+    for (int leg = 0; leg < 8; ++leg) {
+      const Vector3 at = CentreOf(parts[Foot(leg)]);
       lowest = std::min(lowest, at.y);
       widest = std::max(widest, Across(at, figure.position));
     }
@@ -113,22 +123,37 @@ TEST(Spiders, DrawsEachLimbBetweenItsEnds) {
   const Spiders spiders;
   Figure figure = SpiderFigure();
   figure.yaw = 0.7f;
+  const auto ends = [](const SpiderPart& part) {
+    return std::pair(Vector3Transform({0, 0, 0}, part.transform),
+                     Vector3Transform({0, 1, 0}, part.transform));
+  };
   const std::vector<SpiderPart> parts = spiders.Parts(figure);
-  int limbs = 0;
-  for (std::size_t i = 0; i + 2 < parts.size(); ++i) {
-    if (parts[i].shape != SpiderPart::Shape::kLimb) continue;
-    ++limbs;
-    const Matrix& m = parts[i].transform;
-    const Vector3 from = Vector3Transform({0, 0, 0}, m);
-    const Vector3 to = Vector3Transform({0, 1, 0}, m);
-    EXPECT_LT(Vector3Distance(from, CentreOf(parts[i + 1])), 1e-4f);
-    EXPECT_LT(Vector3Distance(to, CentreOf(parts[i + 2])), 1e-4f);
-    EXPECT_GT(MatrixDeterminant(m), 0.0f);
+  for (int leg = 0; leg < 8; ++leg) {
+    for (std::size_t bone = Hip(leg) + 1; bone < Foot(leg); bone += 2) {
+      ASSERT_EQ(parts[bone].shape, SpiderPart::Shape::kTaper);
+      const auto [from, to] = ends(parts[bone]);
+      EXPECT_LT(Vector3Distance(from, CentreOf(parts[bone - 1])), 1e-4f);
+      EXPECT_LT(Vector3Distance(to, CentreOf(parts[bone + 1])), 1e-4f);
+    }
+    // The ankle stands further out than a straight shin would have it.
+    const Vector3 straight = Vector3Lerp(CentreOf(parts[Hip(leg) + 2]),
+                                         CentreOf(parts[Foot(leg)]), 0.56f);
+    EXPECT_GT(Across(CentreOf(parts[Hip(leg) + 4]), figure.position),
+              Across(straight, figure.position) + 0.05f);
   }
-  for (const SpiderPart& part : parts) {
-    EXPECT_GT(MatrixDeterminant(part.transform), 0.0f);
+  figure.bones = true;
+  const std::vector<SpiderPart> bones = spiders.Parts(figure);
+  for (std::size_t i = bones.size() - 60; i < bones.size(); i += 3) {
+    ASSERT_EQ(bones[i].shape, SpiderPart::Shape::kLimb);
+    const auto [from, to] = ends(bones[i]);
+    EXPECT_LT(Vector3Distance(from, CentreOf(bones[i + 1])), 1e-4f);
+    EXPECT_LT(Vector3Distance(to, CentreOf(bones[i + 2])), 1e-4f);
   }
-  EXPECT_EQ(limbs, 16);
+  for (const std::vector<SpiderPart>& all : {parts, bones}) {
+    for (const SpiderPart& part : all) {
+      EXPECT_GT(MatrixDeterminant(part.transform), 0.0f);
+    }
+  }
 }
 
 TEST(Spiders, WalksAndRunsWhereItsFigureGoesOnAllEightLegs) {
@@ -174,12 +199,9 @@ TEST(Spiders, OfBonesWalkOnTenLegs) {
   Figure figure = SpiderFigure();
   figure.bones = true;
   figure.to = protocol::MOTION_WALK;
-  // The legs come last, each a femur and a tibia with a knuckle at both ends.
-  const auto feet = [&](const std::vector<SpiderPart>& parts) {
+  const auto feet = [](const std::vector<SpiderPart>& parts) {
     std::array<Vector3, 10> at{};
-    for (std::size_t leg = 0; leg < at.size(); ++leg) {
-      at[leg] = CentreOf(parts[parts.size() - 6 * (at.size() - leg) + 5]);
-    }
+    for (int leg = 0; leg < 10; ++leg) at[leg] = BoneFoot(parts, leg);
     return at;
   };
   spiders.Update({figure}, kFrame);
@@ -296,9 +318,52 @@ TEST(Spiders, StandsOnTheSlopeOfTheGround) {
   EXPECT_LT(Vector3DotProduct(up, uphill), -0.05f);
 }
 
-TEST(Spiders, StrikesWithItsFrontLegs) {
+TEST(Spiders, BitesOverItsPlantedFeet) {
   Spiders spiders;
   Figure figure = SpiderFigure();
+  spiders.Update({figure}, kFrame);
+  const std::vector<SpiderPart> standing = spiders.Parts(figure);
+  figure.to = protocol::MOTION_ATTACK;
+  figure.to_time = 0.0f;
+  std::vector<SpiderPart> bared;
+  std::vector<SpiderPart> bitten;
+  for (int frame = 0; frame < 40; ++frame) {
+    figure.to_time += kFrame;
+    spiders.Update({figure}, kFrame);
+    if (frame == 27) bared = spiders.Parts(figure);
+    if (frame == 37) bitten = spiders.Parts(figure);
+    const std::vector<SpiderPart> now = spiders.Parts(figure);
+    for (int leg = 0; leg < 8; ++leg) {
+      EXPECT_LT(Vector3Distance(CentreOf(now[Foot(leg)]),
+                                CentreOf(standing[Foot(leg)])),
+                1e-3f)
+          << "leg " << leg << " at frame " << frame;
+    }
+  }
+  // The fangs are the parts of the body in their color, the palest.
+  const auto fangs = [](const std::vector<SpiderPart>& parts) {
+    std::vector<Vector3> at;
+    for (std::size_t i = 0; i < kBody; ++i) {
+      if (parts[i].color.b > 150) at.push_back(CentreOf(parts[i]));
+    }
+    return at;
+  };
+  ASSERT_FALSE(bared.empty());
+  ASSERT_EQ(fangs(standing).size(), 2u);
+  const auto apart = [&fangs](const std::vector<SpiderPart>& parts) {
+    return Vector3Distance(fangs(parts)[0], fangs(parts)[1]);
+  };
+  EXPECT_GT(apart(bared), apart(standing) + 0.1f);
+  EXPECT_LT(apart(bitten), apart(bared) - 0.05f);
+  EXPECT_GT(fangs(bared)[0].y, fangs(standing)[0].y + 0.3f);
+  EXPECT_LT(CentreOf(bared[0]).z, CentreOf(standing[0]).z - 0.05f);
+  EXPECT_GT(CentreOf(bitten[0]).z, CentreOf(standing[0]).z + 0.3f);
+}
+
+TEST(Spiders, OfBonesStrikeWithTheirFrontLegs) {
+  Spiders spiders;
+  Figure figure = SpiderFigure();
+  figure.bones = true;
   spiders.Update({figure}, kFrame);
   const std::vector<SpiderPart> standing = spiders.Parts(figure);
   figure.to = protocol::MOTION_ATTACK;
@@ -313,15 +378,15 @@ TEST(Spiders, StrikesWithItsFrontLegs) {
   }
   ASSERT_FALSE(reared.empty());
   EXPECT_GT(Height(reared, 0, figure), Height(standing, 0, figure) + 0.1f);
-  for (const int leg : {0, 4}) {
-    EXPECT_GT(Height(reared, Foot(leg), figure), 0.8f) << "leg " << leg;
-    EXPECT_LT(Height(stabbed, Foot(leg), figure), 0.4f) << "leg " << leg;
-    EXPECT_GT(CentreOf(stabbed[Foot(leg)]).z,
-              CentreOf(standing[Foot(leg)]).z + 0.3f)
+  for (int leg = 0; leg < 10; ++leg) {
+    if (leg != 0 && leg != 4) {
+      EXPECT_LT(BoneFoot(stabbed, leg).y, kDown) << "leg " << leg;
+      continue;
+    }
+    EXPECT_GT(BoneFoot(reared, leg).y, 0.8f) << "leg " << leg;
+    EXPECT_LT(BoneFoot(stabbed, leg).y, 0.4f) << "leg " << leg;
+    EXPECT_GT(BoneFoot(stabbed, leg).z, BoneFoot(standing, leg).z + 0.3f)
         << "leg " << leg;
-  }
-  for (const int leg : {1, 2, 3, 5, 6, 7}) {
-    EXPECT_LT(Height(stabbed, Foot(leg), figure), kDown) << "leg " << leg;
   }
 }
 
@@ -356,8 +421,9 @@ TEST(Spiders, GrowsWithItsFiguresHeight) {
   const std::vector<SpiderPart> standing = spiders.Parts(big);
   EXPECT_NEAR(Height(standing, 0, big), 0.65f * kSize, 0.15f);
   float widest = 0.0f;
-  for (const SpiderPart& part : standing) {
-    widest = std::max(widest, Across(CentreOf(part), big.position));
+  for (int leg = 0; leg < 8; ++leg) {
+    widest =
+        std::max(widest, Across(CentreOf(standing[Foot(leg)]), big.position));
   }
   EXPECT_NEAR(widest, 1.3f * kSize, 0.15f);
   big.to = protocol::MOTION_WALK;
@@ -404,6 +470,7 @@ TEST(Spiders, GrowsWithItsFiguresHeight) {
 TEST(Spiders, StrikesInTimeWithItsKindsSwing) {
   Spiders spiders;
   Figure big = SpiderFigure();
+  big.bones = true;
   big.height = 3.2f;
   big.swing = 1.6f;
   big.hit = 1.0f;
@@ -416,7 +483,7 @@ TEST(Spiders, StrikesInTimeWithItsKindsSwing) {
   }
   const std::vector<SpiderPart> reared = spiders.Parts(big);
   for (const int leg : {0, 4}) {
-    EXPECT_GT(Height(reared, Foot(leg), big), 3.0f) << "leg " << leg;
+    EXPECT_GT(BoneFoot(reared, leg).y, 3.0f) << "leg " << leg;
   }
 }
 

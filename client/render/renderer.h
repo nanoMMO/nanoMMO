@@ -658,6 +658,8 @@ class Renderer {
   Model crystal_;
   Model limb_;
   Model skull_;
+  Model taper_;
+  Model abdomen_;
   std::vector<Chunk> chunks_;
   std::unique_ptr<Sea> sea_;
   Wake wake_;
