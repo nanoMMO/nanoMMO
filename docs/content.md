@@ -214,10 +214,12 @@ letters in them.
 | List | A click |
 |---|---|
 | Creatures | Shows the creature |
-| Items | Shows the character with the item on, or takes it off. A weapon that fits both hands is listed for each |
+| Items | Shows the character alone with the item on, or takes it off. A weapon that fits both hands is listed for each |
 | Skills | Lets the character use the skill on the creature picked last, which stands within its reach, takes the damage and is thrown and burnt as in the game, and doesn't strike back |
 | Emotes | Plays the emote |
 | Land | Sets the hour, the weather or the land |
+
+![The character stands alone in a cloak, beside the list of items](screens/viewer-items.webp)
 
 ![The character cuts the moon of its Severing Moon above a Grave Spider, beside the panel with the list of skills](screens/viewer-skills.webp)
 
@@ -239,7 +241,8 @@ error of a file that fails to parse or to check.
 
 `Viewer` (`client/net/viewer.h`) is a `Link`, as a connection to a server is, and makes 20 snapshots
 a second of a world with the creature in it. For the character it runs a `World` of the servers'
-library (`Rehearsal`, `client/net/rehearsal.h`) with the two in it, a new one for each take. The
+library (`Rehearsal`, `client/net/rehearsal.h`), a new one for each take, with the creature in it when
+the character fights. The
 animator, the effects and the renderer draw them with the code that draws the game.
 
 ## The content pack

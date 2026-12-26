@@ -147,7 +147,7 @@ absl::Status Rehearsal::Begin(Place at, uint32_t target,
   world_ = std::make_unique<World>(terrain_.seed(), terrain_, content_, paths_);
   uint32_t struck = 0;
   if (const auto kind = content_->monsters.kinds.find(target);
-      kind != content_->monsters.kinds.end()) {
+      fights && kind != content_->monsters.kinds.end()) {
     const float away = std::clamp(World::kCloseIn * reach, kClose, farthest);
     struck = world_->Spawn(TargetOf(
         kind->second, PositionOf({.x = at.x + away * std::sin(kAhead),
