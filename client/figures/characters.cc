@@ -107,6 +107,8 @@ constexpr Vector3 kFist = {-0.06f, -0.01f, 0.0f};
 
 constexpr float kFlash = 2.5f;
 constexpr float kRimmed = 1.0f;
+// On creatures, whose thin legs would be edge of light for the most part.
+constexpr float kMatte = 1.0f;
 constexpr float kGhostGlow = 1.5f;
 
 // How far hair stands off the head under a hood, in radii of the head.
@@ -1465,6 +1467,7 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
                        .wet = figure.wet,
                        .waterline = figure.position.y + figure.soaked,
                        .charred = figure.charred,
+                       .matte = figure.monster ? kMatte : 0.0f,
                        .water = figure.water};
   const std::span bones(character.model.boneMatrices,
                         character.model.skeleton.boneCount);

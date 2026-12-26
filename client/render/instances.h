@@ -40,6 +40,8 @@ class Instances {
     float wet = 0.0f;
     float waterline = 0.0f;
     float charred = 0.0f;
+    /// How much of a figure's edge of light is left out, [0, 1].
+    float matte = 0.0f;
     /// As Figure::water, for submerged.vert.
     Vector3 water{};
   };

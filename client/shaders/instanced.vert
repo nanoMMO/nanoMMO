@@ -8,7 +8,7 @@ uniform mat4 mvp;
 flat out vec4 colDiffuse;
 // Emission, dissolve, rimmed and stone.
 flat out vec4 traits;
-// Wet, up to which height in the world, and charred.
+// Wet, up to which height in the world, charred and matte.
 flat out vec4 washed;
 // The place on the mesh, before the bones.
 out vec3 rest;
