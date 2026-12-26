@@ -143,7 +143,9 @@ jobs:
       # GitHub Pages is published from the public repository.
       - name: Build the docs
         if: needs.gate.outputs.private == 'false'
-        run: docker build --target docs --output site .
+        run: |
+          git ls-files > docs/theme/files.txt
+          docker build --target docs --output site .
 
       - name: Measure what the tests cover
         if: needs.gate.outputs.private == 'false'

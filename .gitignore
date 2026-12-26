@@ -9,6 +9,8 @@ CMakeUserPresets.json
 profile/
 tools/bench/results/
 site/
+# The list of files that CI makes for the docs.
+docs/theme/files.txt
 client/assets/sounds/*.ogg
 tls/
 .env

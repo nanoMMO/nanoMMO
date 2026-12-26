@@ -3,7 +3,7 @@
   headers --Doxygen--> XML --make()--> a page per area in api.yml
                                          ^
   guide pages --link(): api: links ------+
-              --in_the_code(): section with the headers of the page's area
+              --autolink(): qualified names in backticks
 
 hooks.py calls make() when the build starts, and the other two for each page. Entries link to their
 line on GitHub."""
@@ -475,8 +475,7 @@ def index_page(api):
         "",
         "The C++ API of the servers, the client and the tools, made from the comments in their headers "
         "each time the docs are built, with what each header declares and a link to its line on GitHub. "
-        "It covers what has a comment, while the guide pages explain how the parts fit together, and "
-        "a guide page's In the code section links back to the headers here.",
+        "It covers what has a comment, while the guide pages explain how the parts fit together.",
         "",
     ]
     for section in api.sections:
@@ -573,33 +572,6 @@ def outside_code(markdown, change):
             pieces = re.split(r"(`[^`\n]*`)", part)
             out.append("".join(p if p.startswith("`") else change(p) for p in pieces))
     return "".join(out)
-
-
-def in_the_code(api, page_uri):
-    """The "In the code" section of a guide page, or an empty string."""
-    areas = [a for a in api.areas if a.guide == page_uri and a.headers]
-    if not areas:
-        return ""
-    folder = posixpath.dirname(page_uri)
-    lines = [
-        "",
-        "## In the code",
-        "",
-        "The headers behind this page, with what each declares, are in the API reference.",
-        "",
-        "| Header | Declares |",
-        "|---|---|",
-    ]
-    for area in areas:
-        base = posixpath.relpath(f"api/{area.page}.md", folder or ".")
-        for header in area.headers:
-            entries = area.headers[header]
-            main = [e for e in entries if e.kind in KINDS and "::" not in e.name][:5]
-            if not main:
-                main = list({e.name: e for e in reversed(entries)}.values())[::-1][:3]
-            names = [f"[`{e.name}`]({base}#{e.anchor})" for e in main]
-            lines.append(f"| [{header}]({base}#{slug(header)}) | {', '.join(names)} |")
-    return "\n".join(lines) + "\n"
 
 
 # A qualified name in backticks that isn't a link yet, such as `World::Hurt` or `Players::Save()`.

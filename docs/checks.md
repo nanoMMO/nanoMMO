@@ -212,21 +212,26 @@ The pages in `docs/` are also a site at
 | File | Role |
 |---|---|
 | `docs/theme/overrides`, `docs/assets/stylesheets/theme.css` | the look, in the game colours, with fonts from `client/assets/fonts` and `docs/theme/fonts` |
-| `docs/theme/hooks.py` | adds the postmortems and decisions to the menu, from their folders and the decision index groups, adds the API reference, and points links that leave `docs/` at GitHub |
+| `docs/theme/hooks.py` | adds the postmortems and decisions to the menu, from their folders and the decision index groups, adds the API reference, points links that leave `docs/` at GitHub, and links the files and folders that the text names in backticks |
 | `docs/theme/api.py` | makes the API reference, a page per area of the code, from the headers' comments through Doxygen's XML |
 | `docs/theme/api.yml` | the API reference's areas, with each area's headers and the guide page that explains it |
 
 The API reference is part of the site, in its navigation and its search. Doxygen reads the headers
 into XML as the build starts, and `api.py` writes a page for each area that `api.yml` names, with
 each class, function and constant that has a comment, its class's own members marked private, in the order of its header, and a link to its
-line on GitHub. A guide page that an area names ends with an In the code table of that area's
-headers, and a qualified name in backticks on a guide page, such as `Players::Save`, links to its
+line on GitHub. A qualified name in backticks on a guide page, such as `Players::Save`, links to its
 entry when one entry has that name. A link such as `[the world](api:server/world/world.h)` or
 `[Copies::Join](api:Copies::Join)` names an entry outright, and fails the build once the entry is
 gone, as does a header in none of the areas or in two.
 
+The path of a file or a folder in backticks, such as `server/net/session.h`, links to it on GitHub in a
+new tab, as long as it exists. A name without its folder, such as `session.h`, does too when one file
+has that name, or when one is in the folder of the file named before it on the page.
+
 A broken link, to a page or a heading, fails the build. `docker build --target docs --output site .`
-builds the site, which CI publishes with the coverage report from the public repository. To preview
+builds the site, which CI publishes with the coverage report from the public repository. The build in
+Docker has no git and leaves some folders out, which is why CI writes the list of files to
+`docs/theme/files.txt` before it, with `git ls-files`. To preview
 while writing, run MkDocs from its own virtual environment, with Doxygen installed for the API
 reference.
 
