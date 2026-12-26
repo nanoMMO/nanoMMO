@@ -157,6 +157,16 @@ constexpr float kDrawBack = 0.12f;
 constexpr float kNoseUp = 0.5f;
 constexpr float kBite = 0.42f;
 constexpr float kNoseDown = 0.06f;
+// Of a skill, in seconds from the end of the wind-up to the blow, and the share
+// of the wind-up in which the body rises.
+constexpr float kBlow = 0.2f;
+constexpr float kGathering = 0.8f;
+// In meters up in the wind-up and down with the blow, and radians each way.
+constexpr float kHeave = 0.16f;
+constexpr float kSlam = 0.3f;
+constexpr float kTwist = 0.5f;
+// In radians, the narrowest blow that the body turns with.
+constexpr float kSweeps = 1.2f;
 constexpr int kStrikingLeft = 0;
 constexpr int kStrikingRight = 4;
 
@@ -341,7 +351,7 @@ void Settle(WalkingSpider& s, float follow, float tilt) {
   const float scale = kScale * s.size;
   const float lift =
       Bites(s) ? kRise * s.rear * (1.0f - s.stab) : kRearHeight * s.rear;
-  float standing = mean_z + kStand * scale + s.size * lift;
+  float standing = mean_z + kStand * scale + s.size * (lift + s.heave);
   if (s.swinging >= 0) standing -= kBob * s.size * std::sin(kPi * s.through);
   const float lying = mean_z - FootAbove(s.size) + kLying * scale;
   const float height = Lerp(standing, lying, Ease(s.dying));
@@ -369,6 +379,8 @@ WalkingSpider Placed(const Figure& figure, const Ground& ground) {
 struct Strike {
   float rear = 0.0f;
   float stab = 0.0f;
+  float heave = 0.0f;
+  float twist = 0.0f;
 };
 
 Strike StrikeAt(const Figure& figure) {
@@ -385,6 +397,54 @@ Strike StrikeAt(const Figure& figure) {
   }
   const float t = Ease((into - hit) / (swing - hit));
   return {.rear = 0.3f * (1.0f - t), .stab = 1.0f - t};
+}
+
+// A skill's body over its planted feet.
+//
+//   rear     __.-----.          slow up, held, and down with the blow
+//        _.-'         \_
+//   heave up to kHeave, then down to -kSlam where the blow lands all round
+//   twist to one side, then across to the other in a sweep
+//
+//   |---- wind-up ----|blow|---- recovery, by the animator's blend
+Strike CastAt(const Figure& figure) {
+  const bool round = figure.cast_arc > 1.5f * kPi;
+  const float slam = round ? kSlam : 0.0f;
+  const float twist = !round && figure.cast_arc > kSweeps ? kTwist : 0.0f;
+  if (figure.to != protocol::MOTION_SKILL) {
+    const float left = 1.0f - Ease(figure.blend);
+    return {.rear = 0.3f * left,
+            .stab = left,
+            .heave = -slam * left,
+            .twist = twist * left};
+  }
+  const float windup = std::max(figure.cast - kBlow, 0.1f);
+  const float into = std::max(figure.to_time, 0.0f);
+  if (into < windup) {
+    const float up = Ease(into / (kGathering * windup));
+    return {.rear = up, .heave = kHeave * up, .twist = -twist * up};
+  }
+  const float t = Ease((into - windup) / kBlow);
+  return {.rear = 1.0f - 0.7f * t,
+          .stab = t,
+          .heave = Lerp(kHeave, -slam, t),
+          .twist = Lerp(-twist, twist, t)};
+}
+
+Strike MoveOf(const Figure& figure) {
+  if (figure.to == protocol::MOTION_DEAD) return {};
+  const bool recovers =
+      figure.from == protocol::MOTION_SKILL && figure.blend < 1.0f;
+  Strike strike;
+  if (figure.cast > 0.0f && (figure.to == protocol::MOTION_SKILL || recovers)) {
+    strike = CastAt(figure);
+  }
+  if (figure.to == protocol::MOTION_ATTACK) {
+    const Strike swing = StrikeAt(figure);
+    strike.rear = std::max(strike.rear, swing.rear);
+    strike.stab = std::max(strike.stab, swing.stab);
+  }
+  return strike;
 }
 
 void Walk(WalkingSpider& s, const Figure& figure, float seconds,
@@ -409,20 +469,20 @@ void Walk(WalkingSpider& s, const Figure& figure, float seconds,
   s.turn = Lerp(s.turn, turned, smoothing);
   s.dead = dead;
   s.dying = dead ? std::min(1.0f, s.dying + seconds / kDying) : 0.0f;
-  const Strike strike = figure.to == protocol::MOTION_ATTACK && !dead
-                            ? StrikeAt(figure)
-                            : Strike{};
+  const Strike strike = MoveOf(figure);
   const float striking = 1.0f - std::exp(-kStriking * seconds);
   s.rear += (strike.rear - s.rear) * striking;
   s.stab += (strike.stab - s.stab) * striking;
+  s.heave += (strike.heave - s.heave) * striking;
+  s.twist += (strike.twist - s.twist) * striking;
   Stride(s, seconds, !dead, ground);
   Settle(s, 1.0f - std::exp(-kRising * seconds),
          1.0f - std::exp(-kTilting * seconds));
 }
 
 Frame FrameOf(const WalkingSpider& s, const Figure& figure) {
-  const Vector3 flat_ahead = AheadOf(s.yaw);
-  const Vector3 flat_left = LeftOf(s.yaw);
+  const Vector3 flat_ahead = AheadOf(s.yaw + s.twist);
+  const Vector3 flat_left = LeftOf(s.yaw + s.twist);
   const Vector3 vertical = {0.0f, 1.0f, 0.0f};
   const float open = s.rear * (1.0f - s.stab);
   const float nose =

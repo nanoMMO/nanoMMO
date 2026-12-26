@@ -139,6 +139,10 @@ struct Figure {
   /// In seconds, with the hit as the moment in the swing that the blow lands.
   float swing = 0.0f;
   float hit = 0.0f;
+  /// Of a monster's last skill, the seconds to its blow, and the radians that
+  /// the blow covers around it.
+  float cast = 0.0f;
+  float cast_arc = 0.0f;
   bool tower = false;
   bool spider = false;
   /// Of a spider, whose skeleton it is.

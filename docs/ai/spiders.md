@@ -55,6 +55,17 @@ apart, and as the blow lands the body goes 42 cm ahead of where it stands and th
 all its feet stay planted. The blow lands 0.6 s into the swing of 0.9 s, or as the `fight` of its kind
 times it. A Spider that stands rubs its forelegs clean at its fangs or chews now and then.
 
+In a skill, `CastAt` moves the body over its planted feet by the `telegraph_ms` of the skill, for a
+spider of height 1.
+
+| Part | What the body does |
+|---|---|
+| Wind-up, until 0.2 s before the end | It rears as for a swing and rises by another 16 cm in the first 80% of it, and holds there |
+| Blow, the last 0.2 s | The forelegs or the fangs come down. A `CIRCLE` drops the body to 30 cm under its stance, and a `CONE` wider than 69 degrees turns it by 57 degrees from one side to the other |
+| After it, 0.6 s | It goes back to its stance |
+
+![A spider of bones high over its feet in the wind-up of its Colossal Slam, and down on them after the blow](../screens/bone-slam.webp)
+
 ## Spiders of bones
 
 The bosses of [Campus Martius](../gameplay.md#standards) walk on the same controller, with `bones` in their
