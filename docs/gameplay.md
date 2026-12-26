@@ -517,8 +517,7 @@ comes to its aid.
 
 The client draws it on the Spider's legs at its height (`client/figures/spiders.cc`). Its strides and the
 height of its steps grow 3.2 times, and its steps slow by the square root of that, which makes them
-heavier, while its strike follows its kind's swing, the front legs stabbing down as the blow lands at
-0.9 s.
+heavier, while its [bite](ai/spiders.md#the-body) follows its kind's swing and lands at 0.9 s.
 
 ## Skills
 

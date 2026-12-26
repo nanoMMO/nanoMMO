@@ -22,6 +22,10 @@ struct SpiderPart {
     kLimb,
     /// CarvedSkull().
     kSkull,
+    /// As kLimb, narrower at y = 1, with bands.
+    kTaper,
+    /// About a unit sphere, with x ahead and z up.
+    kAbdomen,
   };
   Matrix transform;
   Shape shape = Shape::kBall;
@@ -30,8 +34,10 @@ struct SpiderPart {
   float glow = 0.0f;
 };
 
-/// The mesh of SpiderPart::Shape::kSkull.
+/// The meshes of the SpiderPart::Shape of the same names.
 Triangles SkullFaces();
+Triangles TaperFaces();
+Triangles AbdomenFaces();
 
 /// The feet stay planted on the ground until they step.
 struct WalkingSpider {
