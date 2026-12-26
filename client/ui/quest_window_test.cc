@@ -14,7 +14,7 @@
 namespace {
 using Kind = nanommo::TrackerLine::Kind;
 
-constexpr uint32_t kBones = 1;
+constexpr uint32_t kWebs = 1;
 constexpr uint32_t kFirst = 4;
 
 nanommo::Content GamesContent() {
@@ -89,7 +89,7 @@ TEST(QuestGivers, MarkTheQuestsToTakeAndToTurnIn) {
 TEST(QuestGivers, MarkWhoIsLeftToMeet) {
   const nanommo::Content content = GamesContent();
   std::vector<nanommo::Figure> figures = {Giver(1, {kFirst}),
-                                          Giver(2, {kBones})};
+                                          Giver(2, {kWebs})};
   figures[0].kind = 5;
   figures[0].meets = {kFirst};
   figures[1].kind = 1;
@@ -138,12 +138,12 @@ TEST(QuestTracker, ListsWhoIsLeftToMeetAndWhere) {
 
 TEST(QuestTracker, StartsWithTheQuestPlayersStartWith) {
   nanommo::protocol::Quests yours;
-  (*yours.mutable_on())[kBones] = 2;
+  (*yours.mutable_on())[kWebs] = 2;
   (*yours.mutable_on())[kFirst] = 0;
   const std::vector<nanommo::TrackerLine> lines = Lines(yours);
   ASSERT_EQ(lines.size(), 4u);
   EXPECT_EQ(lines[0].text, "New in Kindlewick");
-  EXPECT_EQ(lines[2].text, "Bones by the Gate");
+  EXPECT_EQ(lines[2].text, "Webs by the Road");
   EXPECT_EQ(lines[3].kind, Kind::kLeft);
   EXPECT_TRUE(lines[3].text.starts_with("2 / 3 "));
 

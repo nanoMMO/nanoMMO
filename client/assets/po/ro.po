@@ -4845,15 +4845,6 @@ msgctxt "monster 1"
 msgid "Skeleton"
 msgstr "Schelet"
 
-#. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: data/monsters.txtpb
-msgctxt "monster 1"
-msgid "$0 Skeleton"
-msgid_plural "$0 Skeletons"
-msgstr[0] "$0 Schelet"
-msgstr[1] "$0 Schelete"
-msgstr[2] "$0 de Schelete"
-
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 2"
@@ -4985,6 +4976,15 @@ msgstr "Turn"
 msgctxt "monster 8"
 msgid "Spider"
 msgstr "Păianjen"
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 8"
+msgid "$0 Spider"
+msgid_plural "$0 Spiders"
+msgstr[0] "$0 Păianjen"
+msgstr[1] "$0 Păianjeni"
+msgstr[2] "$0 de Păianjeni"
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -5127,14 +5127,14 @@ msgstr "Străjer"
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
-msgid "Skeletons keep climbing out of the ground by the gate, and the town doesn't sleep well while they do."
-msgstr "Scheletele tot ies din pământ lângă poartă, iar orașul nu mai doarme liniștit."
+msgid "Spiders keep spinning their webs by the road, and the town doesn't sleep well while they do."
+msgstr "Păianjenii tot țes pânze lângă drum, iar orașul nu mai doarme liniștit."
 
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
-msgid "The gate's been quiet since you put those skeletons back in the ground, and the town sleeps better for it."
-msgstr "Poarta e liniștită de când scheletele s-au întors în pământ, iar orașul doarme mai bine."
+msgid "The road's been quiet since you saw to those spiders, and the town sleeps better for it."
+msgstr "Drumul e liniștit de când s-a terminat cu păianjenii, iar orașul doarme mai bine."
 
 #. An NPC's name.
 #: data/npcs.txtpb
@@ -5194,8 +5194,8 @@ msgstr "Străjer de la poartă"
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 10"
-msgid "The road's yours, and the gate stays open for you, though the skeletons out past it don't keep the same hours."
-msgstr "Drumul e liber și poarta stă deschisă, doar că scheleții de dincolo de ea nu țin același program."
+msgid "The road's yours, and the gate stays open for you, though the creatures out past it don't keep the same hours."
+msgstr "Drumul e liber și poarta stă deschisă, doar că creaturile de dincolo de ea nu țin același program."
 
 #. An NPC's name.
 #: data/npcs.txtpb
@@ -5230,14 +5230,14 @@ msgstr "Marmeladă"
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 1"
-msgid "Bones by the Gate"
-msgstr "Oase lângă poartă"
+msgid "Webs by the Road"
+msgstr "Pânze de păianjen lângă drum"
 
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 1"
-msgid "Skeletons climb out of the ground around the gate, and they don't stay down for long. Put three of them back, and I'll see you're paid for it."
-msgstr "Scheletele ies din pământ în jurul porții și nu stau mult culcate. Trei dintre ele trimise înapoi în pământ, și am grijă să vină și plata."
+msgid "Spiders come out of the grass past the gate, and the road doesn't stay clear of them for long. Kill three of them, and I'll see you're paid for it."
+msgstr "Păianjenii ies din iarbă dincolo de poartă, iar drumul nu rămâne mult timp liber. Trei păianjeni uciși, și am grijă să vină și plata."
 
 #. A quest's name.
 #: data/quests.txtpb
@@ -5296,14 +5296,14 @@ msgstr "Străjerul, Tămăduitorul și Negustorul merită cunoscuți, fiindcă m
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the skeletons out, and you can walk about in here all day without drawing your sword."
-msgstr "O față nouă, nu? Eu am grijă de poartă, ceea ce în cele mai multe zile e o treabă ușoară. Zidul ține scheletele afară, iar pe aici se poate umbla toată ziua cu sabia în teacă."
+msgid "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the wild things out, and you can walk about in here all day without drawing your sword."
+msgstr "O față nouă, nu? Eu am grijă de poartă, ceea ce în cele mai multe zile e o treabă ușoară. Zidul ține sălbăticiunile afară, iar pe aici se poate umbla toată ziua cu sabia în teacă."
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
-msgstr "Afară e altă poveste. Scheletele ies din pământ în jurul porții, iar cu cât e drumul mai lung, cu atât compania e mai rea. Mi-ar prinde bine puțin ajutor acolo."
+msgid "Outside it's another story. The spiders come out of the grass past the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+msgstr "Afară e altă poveste. Păianjenii ies din iarbă dincolo de poartă, iar cu cât e drumul mai lung, cu atât compania e mai rea. Mi-ar prinde bine puțin ajutor acolo."
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
@@ -5588,6 +5588,13 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgctxt "monster 1"
+#~ msgid "$0 Skeleton"
+#~ msgid_plural "$0 Skeletons"
+#~ msgstr[0] "$0 Schelet"
+#~ msgstr[1] "$0 Schelete"
+#~ msgstr[2] "$0 de Schelete"
 
 #~ msgid "other content"
 #~ msgstr "alt conținut"

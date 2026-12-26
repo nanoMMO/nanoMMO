@@ -49,7 +49,7 @@ The code is in English and translates strings at display time with these calls.
   which keeps windows in place on a language change and IDs distinct when translations coincide.
 - Content names stay English in the content files, since `ClientHash` hashes them and the servers
   send them. They are translated at display in a context of kind and id (`client/i18n/names.h`), outside
-  what client and server must agree on. A quest's "3 Skeletons" is a separate plural, matching the
+  what client and server must agree on. A quest's "3 Spiders" is a separate plural, matching the
   English name plus s.
 
 | Context | Names |
@@ -74,7 +74,7 @@ and the login screen on the reply.
 | `name` | A name a player gave, a character's, a guild's or a world's, or a version | As it is, in all languages |
 | `phrase` | A phrase inside the sentence, such as so much gold, or the rest of a list | Translated on its own |
 | `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction`, `point` | The content's, by its id, or a slot of the bag | `NameOf`, in its context, such as `item 8` |
-| `count`, with an `item` or a `monster` | So many of it | A plural written for the item, "a Bone" and "$0 Bones", or for the monster, "$0 Skeletons" |
+| `count`, with an `item` or a `monster` | So many of it | A plural written for the item, "a Bone" and "$0 Bones", or for the monster, "$0 Spiders" |
 
 - Servers build sentences with `Msg` and plurals with `MsgN` (`common/protocol/messages.h`) from the
   English and a part per placeholder (a number, a `Name`, `Of` a content entry, or another sentence),

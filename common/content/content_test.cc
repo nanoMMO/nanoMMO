@@ -77,10 +77,10 @@ TEST(Content, ReadsTheGamesContent) {
   EXPECT_TRUE(std::ranges::any_of(content->npcs.kinds, [](const auto& kind) {
     return !kind.second.teaches().empty();
   }));
-  const nanommo::quests::Quest& bones = content->quests.at(1);
-  EXPECT_EQ(content->npcs.kinds.at(bones.giver()).name(), "Guard");
-  EXPECT_EQ(bones.kill().monster(), 1u);
-  EXPECT_GT(bones.kill().count(), 0u);
+  const nanommo::quests::Quest& webs = content->quests.at(1);
+  EXPECT_EQ(content->npcs.kinds.at(webs.giver()).name(), "Guard");
+  EXPECT_EQ(content->monsters.kinds.at(webs.kill().monster()).name(), "Spider");
+  EXPECT_GT(webs.kill().count(), 0u);
   const nanommo::recipes::Recipe& bind = content->recipes.at(2);
   EXPECT_EQ(content->items.by_id.at(bind.inputs(0).item()).name(), "Sword");
   EXPECT_EQ(content->items.by_id.at(bind.inputs(1).item()).name(), "Bone");
@@ -1480,9 +1480,51 @@ TEST(Content, ReadsTheBoss) {
     EXPECT_GT(colossus.phases(i).skills_size(),
               colossus.phases(i - 1).skills_size());
   }
+  const auto home = std::ranges::find(content.monsters.spawns, 4u,
+                                      &nanommo::monsters::Spawn::kind);
+  ASSERT_NE(home, content.monsters.spawns.end());
+  EXPECT_EQ(home->land(), "Ashlands");
+  EXPECT_GT(std::hypot(home->x(), home->z()), 40.0f);
   EXPECT_EQ(std::ranges::count(content.monsters.spawns, 4u,
                                &nanommo::monsters::Spawn::kind),
             1);
+}
+
+TEST(Content, StandsTheBossesOnOpenGround) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  int bosses = 0;
+  for (const nanommo::monsters::Spawn& home : content.monsters.spawns) {
+    if (content.monsters.kinds.at(home.kind()).phases().empty()) {
+      continue;
+    }
+    ++bosses;
+    const int land = nanommo::LandNamed(home.land());
+    const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
+                                   nanommo::ShapeOf(content.world, land));
+    for (float x = -5.0f; x <= 5.0f; x += 1.0f) {
+      for (float z = -5.0f; z <= 5.0f; z += 1.0f) {
+        if (std::hypot(x, z) <= 5.0f) {
+          EXPECT_TRUE(terrain.Walkable(home.x() + x, home.z() + z))
+              << home.land() << ", " << x << ", " << z;
+        }
+      }
+    }
+  }
+  EXPECT_EQ(bosses, 2);
+}
+
+TEST(Content, KeepsSkeletonsOutOfTheMeadows) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const auto skeletons = [&](const auto& places, std::string_view land) {
+    return std::ranges::count_if(places, [&](const auto& place) {
+      const nanommo::monsters::Kind& kind =
+          content.monsters.kinds.at(place.kind());
+      return place.land() == land && kind.look().body() == "skeleton";
+    });
+  };
+  EXPECT_EQ(skeletons(content.monsters.camps, "Meadows"), 0);
+  EXPECT_EQ(skeletons(content.monsters.spawns, "Meadows"), 0);
+  EXPECT_GE(skeletons(content.monsters.camps, "Ashlands"), 2);
 }
 
 TEST(Content, ReadsTheBroodMother) {
@@ -1913,17 +1955,17 @@ TEST(Content, RefusesQuestsThatDontAddUp) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.quests.at(1).set_giver(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the Bones by the Gate has a giver 99 that isn't in the NPCs file");
+            "the Webs by the Road has a giver 99 that isn't in the NPCs file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.quests.at(1).mutable_kill()->set_monster(99);
   EXPECT_EQ(
       nanommo::CheckContent(content).message(),
-      "the Bones by the Gate asks for a monster 99 that isn't in the monsters "
+      "the Webs by the Road asks for a monster 99 that isn't in the monsters "
       "file");
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.quests.at(1).mutable_prizes(0)->set_item(99);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the Bones by the Gate gives an item 99 that isn't in the items "
+            "the Webs by the Road gives an item 99 that isn't in the items "
             "file");
 }
 

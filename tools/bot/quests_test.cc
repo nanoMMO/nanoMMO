@@ -10,10 +10,11 @@
 namespace {
 using nanommo::Errand;
 
-constexpr uint32_t kBones = 1;
+constexpr uint32_t kWebs = 1;
 constexpr uint32_t kGuard = 1;
-constexpr uint32_t kSkeleton = 1;
-constexpr uint32_t kAshSkeleton = 2;
+constexpr uint32_t kSpider = 8;
+constexpr uint32_t kBroodMother = 9;
+constexpr uint32_t kWildcat = 10;
 
 nanommo::Content Content() { return *nanommo::ReadContent(NANOMMO_CONTENT); }
 
@@ -29,9 +30,9 @@ nanommo::protocol::World Seen() {
     added->set_kind(kind);
     added->set_drawn_x(x);
   };
-  monster(1, kSkeleton, 20.0f);
-  monster(2, kAshSkeleton, 2.0f);
-  monster(3, kSkeleton, -8.0f);
+  monster(1, kSpider, 20.0f);
+  monster(2, kWildcat, 2.0f);
+  monster(3, kSpider, -8.0f);
   return seen;
 }
 
@@ -43,19 +44,19 @@ TEST(Quests, TakesAQuestFromItsGiver) {
   ASSERT_TRUE(errand);
   EXPECT_EQ(errand->kind, Errand::Kind::kTake);
   EXPECT_EQ(errand->quest.npc(), 7u);
-  EXPECT_EQ(errand->quest.quest(), kBones);
+  EXPECT_EQ(errand->quest.quest(), kWebs);
   EXPECT_FLOAT_EQ(errand->x, 10.0f);
 }
 
 TEST(Quests, GoesForABossNearItFirst) {
   nanommo::protocol::Quests quests;
-  (*quests.mutable_on())[kBones] = 1;
+  (*quests.mutable_on())[kWebs] = 1;
   nanommo::protocol::World seen = Seen();
-  nanommo::protocol::Monster* colossus = seen.add_monsters();
-  colossus->set_id(9);
-  colossus->set_kind(4);
-  colossus->set_phase(1);
-  colossus->set_drawn_z(-50.0f);
+  nanommo::protocol::Monster* mother = seen.add_monsters();
+  mother->set_id(9);
+  mother->set_kind(kBroodMother);
+  mother->set_phase(1);
+  mother->set_drawn_z(-50.0f);
 
   std::optional<Errand> errand =
       nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f);
@@ -64,18 +65,18 @@ TEST(Quests, GoesForABossNearItFirst) {
   EXPECT_EQ(errand->monster, 9u);
   EXPECT_FLOAT_EQ(errand->z, -50.0f);
 
-  colossus->set_motion(nanommo::protocol::MOTION_DEAD);
+  mother->set_motion(nanommo::protocol::MOTION_DEAD);
   EXPECT_EQ(nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->monster,
             3u);
-  colossus->set_motion(nanommo::protocol::MOTION_IDLE);
-  colossus->set_drawn_z(-nanommo::kJoinTheFight - 1.0f);
+  mother->set_motion(nanommo::protocol::MOTION_IDLE);
+  mother->set_drawn_z(-nanommo::kJoinTheFight - 1.0f);
   EXPECT_EQ(nanommo::NextErrand(Content(), quests, seen, 0.0f, 0.0f)->monster,
             3u);
 }
 
 TEST(Quests, HuntsTheNearestMonsterItsQuestAsksFor) {
   nanommo::protocol::Quests quests;
-  (*quests.mutable_on())[kBones] = 1;
+  (*quests.mutable_on())[kWebs] = 1;
 
   const std::optional<Errand> errand =
       nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f);
@@ -100,14 +101,14 @@ TEST(Quests, HuntsTheNearestMonsterItsQuestAsksFor) {
 
 TEST(Quests, TurnsInAQuestItsDone) {
   nanommo::protocol::Quests quests;
-  (*quests.mutable_on())[kBones] = 3;
+  (*quests.mutable_on())[kWebs] = 3;
 
   const std::optional<Errand> errand =
       nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f);
   ASSERT_TRUE(errand);
   EXPECT_EQ(errand->kind, Errand::Kind::kTurnIn);
   EXPECT_EQ(errand->quest.npc(), 7u);
-  EXPECT_EQ(errand->quest.quest(), kBones);
+  EXPECT_EQ(errand->quest.quest(), kWebs);
 }
 
 TEST(Quests, GoesToThePeopleAQuestAsksItToMeet) {
@@ -147,7 +148,7 @@ TEST(Quests, GoesToThePeopleAQuestAsksItToMeet) {
 
 TEST(Quests, LeavesAQuestItsDone) {
   nanommo::protocol::Quests quests;
-  quests.add_done(kBones);
+  quests.add_done(kWebs);
 
   EXPECT_FALSE(nanommo::NextErrand(Content(), quests, Seen(), 0.0f, 0.0f));
 }

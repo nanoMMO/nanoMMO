@@ -199,12 +199,13 @@ straight ahead without them. The numbers come from the land's `dash` in `data/wo
 
 ## Monsters, health and levels
 
-Monsters are skeletons on the player rig, which walk, run, stand and fall as the players do. Their
-body in `data/monsters.txtpb` has a bone for each human one plus ribs, hips and a
-head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
+The skeletons of the Ashlands, the Crypt and Candlemere are on the player rig, and walk, run, stand and
+fall as the players do. Their body in `data/monsters.txtpb` has a bone for each human one plus ribs, hips
+and a head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons play Strike's move once per swing, timed for the monster's own hit. Until 0.116.7 they were
-Quaternius's skeleton, a model with its own clips. The Meadows have spiders too, whose eight legs
+Quaternius's skeleton, a model with its own clips. The Meadows belong to animals, which have rigs with
+four legs or more ([Monsters](monsters.md#creatures-on-their-own-rigs)), and to spiders, whose eight legs
 the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
 
 | Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
@@ -226,12 +227,13 @@ monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places th
 
 | Land | Fixed spawns | Camps |
 |---|---|---|
-| Meadows | the Bone Colossus, the Brood Mother | 40 of Skeletons, 16 of Spiders |
-| Ashlands | 3 Ash Skeletons round the middle | 40 of Ash Skeletons |
-| Crypt | | 24 of Crypt Skeletons |
+| Meadows | the Brood Mother | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
+| Ashlands | 3 Ash Skeletons round the middle, the Bone Colossus | 56 of Ash Skeletons, 28 of Skeletons, 16 of Cinder Scorpions, 16 of Ember Salamanders, 14 of Magma Beetles, 14 of Ash Raptors, 12 of Ash Drakes |
+| Crypt | | 36 of Crypt Skeletons, 16 of Bone Hounds, 16 of Plague Rats, 14 of Grave Spiders, 12 of Tomb Centipedes |
+| Candlemere | 8 Living Armors and 6 Sleepless Scholars in the castle | |
 
 `Camps` places them from the land seed between the beach and the rock, at least 30 m from the middle
-(`kCampsFromTheMiddle`), by throwing darts. A place in the sea or within 30 m of a camp already placed
+(`kCampsFromTheMiddle`), by throwing darts. A place in the sea or within 19 m of a camp already placed
 (`kCampSpacing`) is thrown again, which spreads the camps evenly where uniform random places bunch up
 and leave gaps.
 
@@ -399,8 +401,8 @@ before health was kept joins at full health.
 The Ash Skeleton and the Crypt Skeleton have one telegraphed skill apiece. The monster stands still and
 glows brighter and brighter in the skill's colour for long enough to step away, then the skill lands
 on whoever is still within its shape, while a wave of its colour sweeps out over the shape and a
-burst of flakes goes up. The plain Skeleton
-just swings, which lets new players learn that first. The `skills` of a kind are in the monsters
+burst of flakes goes up. The Spiders and the other animals of the Meadows
+just swing, which lets new players learn that first. The `skills` of a kind are in the monsters
 file (see [Content](content.md)).
 
 | Monster | Skill | Shape | Shows for | Damage | Cooldown | Starts within |
@@ -433,8 +435,8 @@ file (see [Content](content.md)).
 
 ## The world boss
 
-The Bone Colossus stands in the Meadows at 11, -53, 54 m from the middle on open ground past the gate
-to the Ashlands, with room round it for a crowd. It is the skeleton at 4.5 m tall, and its numbers are in the table under [Monsters, health and levels](#monsters-health-and-levels).
+The Bone Colossus stands in the Ashlands at 17, 57, 59 m from the middle on open ground east of the
+southern trail, with room round it for a crowd. It is the skeleton at 4.5 m tall, and its numbers are in the table under [Monsters, health and levels](#monsters-health-and-levels).
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
@@ -482,14 +484,14 @@ Bone Storm first.
   `Monster.phase`. Beside another target, its row stands under the target's in one panel, with bars of
   the same width. The mouse box of a monster scales with the height of its kind.
 - The bots go for a boss within 60 m (`kJoinTheFight` in `tools/bot/quests.h`), as the Colossus is
-  of the middle of the Meadows, before other goals, and back to it after a skill they run out of
+  of the middle of the Ashlands, before other goals, and back to it after a skill they run out of
   and after dying, which brings the bots of a world to it together.
 
 ### The Brood Mother
 
-The Meadows have a second boss, the Brood Mother, a spider 3.2 times the Spider's size, about 8 m
+The Meadows have a boss too, the Brood Mother, a spider 3.2 times the Spider's size, about 8 m
 across and tinted dark red. It stands at -26, 86, 90 m from the middle on open, nearly level ground
-(checked on world seed 1), well away from the town's wall, the lake and the Colossus. It fights by the
+(checked on world seed 1), well away from the town's wall and the lake. It fights by the
 rules above, with a leash of 20 m and two minutes before it rises again, while its brood of Spiders
 comes to its aid.
 
@@ -650,9 +652,9 @@ those of another.
 
 | Piece | Slot | Armour | Health | Comes from |
 |---|---|---|---|---|
-| Leather Cap | Head | 1 | | Skeletons and others |
-| Leather Tunic | Body | 1 | 10 | Skeletons and others |
-| Leather Boots | Feet | 1 | | Skeletons and others, or [crafting](#crafting) |
+| Leather Cap | Head | 1 | | Spiders, Skeletons and others |
+| Leather Tunic | Body | 1 | 10 | Spiders, Skeletons and others |
+| Leather Boots | Feet | 1 | | Spiders, Skeletons and others, or [crafting](#crafting) |
 | Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 gold |
 | Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 gold |
 | Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 gold |
@@ -836,7 +838,7 @@ off.
 | Ash Skeleton | Bone 0.6 (1–3), Health Potion 0.3, Strength Potion 0.1, Ash Blade 0.1, Ash Buckler 0.1, Battle Axe 0.05, Sabre 0.05 |
 | Crypt Skeleton | Bone 0.8 (2–4), Health Potion 0.5 (1–2), Greater Health Potion 0.1, Ash Blade 0.25, Ash Buckler 0.25, War Hammer 0.05, Riveted Jerkin 0.05, Mail Leggings 0.05 |
 | Bone Colossus | Bone 1 (3–6), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.5, Ash Buckler 0.5, Leather Tunic 0.3, Leather Boots 0.3, Greatsword 0.05, Halberd 0.05, Steel Breastplate 0.05, Steel Helm 0.05 |
-| Spider | Bone 0.5 (1–2), Minor Health Potion 0.3 |
+| Spider | Bone 0.6 (1–3), Minor Health Potion 0.3, Leather Cap 0.1, Leather Tunic 0.1, Leather Boots 0.1, Spear 0.05 |
 | Living Armor | Bone 0.5 (1–3), Greater Health Potion 0.25, Ash Buckler 0.15, Steel Breastplate 0.04, Steel Leg Plates 0.06, Steel Boots 0.06, Steel Helm 0.06 |
 | Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Buckler 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
@@ -895,7 +897,7 @@ needs no code.
 | Quest | Giver | Asks for | Gives |
 |---|---|---|---|
 | New in Kindlewick | The storyteller, Meadows, from the start | The storyteller, then the guard, the healer and the merchant | 100 experience, 50 gold |
-| Bones by the Gate | The guard, Meadows | 3 Skeletons round the gate | 150 experience, 2 Health Potions |
+| Webs by the Road | The guard, Meadows | 3 Spiders past the gate | 150 experience, 2 Health Potions |
 | Ash and Bone | The ash warden, Ashlands | 5 Ash Skeletons | 400 experience, the Ash Buckler |
 | Rest for the Crypt | The healers, Meadows and Ashlands | 4 Crypt Skeletons | 600 experience, 3 Health Potions |
 
@@ -1348,8 +1350,8 @@ Fishing also levels from the fish a player catches (see [Fishing](#fishing)).
 | Render a Golden Eel | Alchemy | A Golden Eel and a Health Potion | A Greater Health Potion | 3 | 150 | 8 s |
 | Bind a Fishing Rod | Fishing | 8 bones | A Fishing Rod, for the main hand, which casts 12 m | 1 | 25 | 5 s |
 
-The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from all
-skeletons, fifty to a slot, and the Ash Blade and Ash Buckler also drop in the Ashlands and the
+The sword, the shirt, the trousers and the shoes are the starting ones, bones drop from Spiders, all
+skeletons and others, fifty to a slot, and the Ash Blade and Ash Buckler also drop in the Ashlands and the
 Crypt. The Spear, the Sabre, the Battle Axe, the War Hammer, the Halberd, the Crystal Staff, the
 Crystal Sword, the Morning Star, the Riveted Jerkin and the Mail Leggings each drop now and then too,
 from the monsters the loot table gives them.

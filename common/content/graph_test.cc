@@ -45,7 +45,7 @@ TEST(ContentGraph, FindsAQuestNobodyCanTake) {
   EXPECT_EQ(Problems(content),
             (std::vector<std::string>{
                 "Guard, an NPC",
-                "Bones by the Gate, a quest",
+                "Webs by the Road, a quest",
                 "New in Kindlewick asks for the Guard, which no new player can "
                 "reach",
             }));
