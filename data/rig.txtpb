@@ -1329,32 +1329,6 @@ idles {
   move {}
 }
 idles {
-  name: "one leg"
-  kind: STANCE
-  weight: 4
-  either_side: true
-  move {
-    keys {}
-    keys { at_ms: 280 turns { joint: HIPS roll: -4 } turns { joint: SPINE roll: 3 } lift: -0.01 aside: -0.03 }
-    keys {
-      at_ms: 750 ease: SETTLE
-      turns { joint: HIPS yaw: -6 roll: 10 }
-      turns { joint: SPINE roll: -7 }
-      turns { joint: CHEST yaw: 4 roll: -7 }
-      turns { joint: HEAD yaw: 4 roll: 5 }
-      turns { joint: LEFT_ARM pitch: 6 }
-      turns { joint: RIGHT_ARM pitch: -4 roll: -5 }
-      turns { joint: RIGHT_FOREARM pitch: -14 }
-      lift: 0.012 aside: 0.085
-    }
-    tracks {
-      joint: "RightFoot"
-      places { at_ms: 300 }
-      places { at_ms: 750 at { x: -0.09 z: 0.09 } yaw: -28 arc: 0.05 }
-    }
-  }
-}
-idles {
   name: "arms crossed"
   kind: STANCE
   weight: 4
@@ -1414,82 +1388,6 @@ idles {
   }
 }
 idles {
-  name: "hands on hips"
-  kind: STANCE
-  weight: 3
-  free_hands: true
-  move {
-    keys {}
-    keys {
-      at_ms: 750 ease: SETTLE
-      turns { joint: SPINE pitch: -3 }
-      turns { joint: CHEST pitch: -7 }
-      turns { joint: HEAD pitch: 5 }
-      lift: 0.012
-    }
-    tracks {
-      joint: "LeftHand"
-      mirrored: true
-      places {}
-      places { at_ms: 400 ease: GATHER on: "Hips" at { x: 0.3 y: 1.1 z: 0.12 } bend { x: 0.9 z: -0.4 } }
-      places {
-        at_ms: 750
-        ease: SETTLE
-        on: "Hips"
-        at { x: 0.195 y: 1.05 z: 0.03 }
-        bend { x: 0.85 y: 0.1 z: -0.5 }
-      }
-    }
-    tracks {
-      joint: "LeftFoot"
-      places { at_ms: 200 }
-      places { at_ms: 600 at { x: 0.06 } yaw: 8 arc: 0.05 }
-    }
-    tracks {
-      joint: "RightFoot"
-      places { at_ms: 350 }
-      places { at_ms: 750 at { x: -0.06 } yaw: -8 arc: 0.05 }
-    }
-  }
-}
-idles {
-  name: "hand on hip"
-  kind: STANCE
-  weight: 3
-  free_hands: true
-  either_side: true
-  move {
-    keys {}
-    keys { at_ms: 280 turns { joint: HIPS roll: -3 } lift: -0.02 aside: -0.03 }
-    keys {
-      at_ms: 800 ease: SETTLE
-      turns { joint: HIPS yaw: 8 roll: 11 }
-      turns { joint: SPINE roll: -7 }
-      turns { joint: CHEST yaw: -10 roll: -7 }
-      turns { joint: HEAD yaw: 6 roll: 3 }
-      turns { joint: RIGHT_ARM roll: -4 }
-      lift: 0.012 aside: 0.09
-    }
-    tracks {
-      joint: "LeftHand"
-      places { at_ms: 150 }
-      places { at_ms: 500 ease: GATHER on: "Hips" at { x: 0.32 y: 1.1 z: 0.1 } bend { x: 0.9 z: -0.4 } }
-      places {
-        at_ms: 850
-        ease: SETTLE
-        on: "Hips"
-        at { x: 0.2 y: 1.06 z: 0.02 }
-        bend { x: 0.85 y: 0.15 z: -0.5 }
-      }
-    }
-    tracks {
-      joint: "RightFoot"
-      places { at_ms: 300 }
-      places { at_ms: 750 at { x: -0.08 z: 0.13 } yaw: -25 arc: 0.05 }
-    }
-  }
-}
-idles {
   name: "hands behind the back"
   kind: STANCE
   weight: 3
@@ -1532,43 +1430,6 @@ idles {
       joint: "LeftFoot"
       places { at_ms: 200 }
       places { at_ms: 600 at { x: 0.04 } yaw: 6 arc: 0.04 }
-    }
-  }
-}
-idles {
-  name: "hand on the belt"
-  kind: STANCE
-  weight: 3
-  free_hands: true
-  either_side: true
-  move {
-    keys {}
-    keys { at_ms: 300 turns { joint: HIPS roll: 3 } lift: -0.02 aside: 0.02 }
-    keys {
-      at_ms: 800 ease: SETTLE
-      turns { joint: HIPS yaw: -5 roll: -8 }
-      turns { joint: SPINE roll: 5 }
-      turns { joint: CHEST yaw: 8 roll: 5 }
-      turns { joint: HEAD yaw: -6 roll: -3 }
-      turns { joint: LEFT_ARM pitch: 4 }
-      lift: 0.01 aside: -0.065
-    }
-    tracks {
-      joint: "RightHand"
-      places { at_ms: 100 }
-      places { at_ms: 450 ease: GATHER on: "Hips" at { x: -0.24 y: 1.06 z: 0.2 } bend { x: -0.9 z: -0.4 } }
-      places {
-        at_ms: 800
-        ease: SETTLE
-        on: "Hips"
-        at { x: -0.1 y: 1.05 z: 0.155 }
-        bend { x: -0.85 y: -0.2 z: -0.5 }
-      }
-    }
-    tracks {
-      joint: "LeftFoot"
-      places { at_ms: 300 }
-      places { at_ms: 750 at { x: 0.1 z: 0.06 } yaw: 22 arc: 0.05 }
     }
   }
 }
@@ -2178,59 +2039,6 @@ idles {
       places { at_ms: 570 at { x: -0.05 z: 0.1 } pitch: -26 yaw: -18 }
       places { at_ms: 760 at { x: -0.05 z: 0.1 } yaw: -18 repeat { last: 2 times: 4 every_ms: 380 } }
       places { at_ms: 2750 arc: 0.04 }
-    }
-  }
-}
-idles {
-  name: "brush a sleeve"
-  weight: 2
-  free_hands: true
-  either_side: true
-  move {
-    keys {}
-    keys { at_ms: 450 turns { joint: CHEST yaw: 14 } turns { joint: HEAD pitch: 20 yaw: 34 roll: 6 } }
-    keys { at_ms: 1700 turns { joint: CHEST yaw: 14 } turns { joint: HEAD pitch: 24 yaw: 30 roll: 6 } }
-    keys { at_ms: 2300 }
-    tracks {
-      joint: "RightHand"
-      places {}
-      places { at_ms: 330 on: "Spine2" at { x: -0.1 y: 1.25 z: 0.36 } bend { x: -0.7 y: -0.7 z: 0.1 } }
-      places {
-        at_ms: 540
-        ease: SETTLE
-        on: "LeftArm"
-        at { x: 0.2 y: 1.5 z: 0.045 }
-        bend { x: -0.6 y: -0.7 z: 0.4 }
-      }
-      places {
-        at_ms: 740
-        ease: SNAP
-        on: "LeftArm"
-        at { x: 0.38 y: 1.49 z: 0.05 }
-        bend { x: -0.6 y: -0.7 z: 0.4 }
-      }
-      places {
-        at_ms: 960
-        on: "LeftArm"
-        at { x: 0.2 y: 1.52 z: 0.07 }
-        bend { x: -0.6 y: -0.7 z: 0.4 }
-        repeat { last: 2 times: 1 every_ms: 440 }
-      }
-      places {
-        at_ms: 1620
-        ease: SNAP
-        on: "LeftArm"
-        at { x: 0.4 y: 1.48 z: 0.06 }
-        bend { x: -0.6 y: -0.7 z: 0.4 }
-      }
-      places {
-        at_ms: 1880
-        ease: GATHER
-        on: "Spine2"
-        at { x: -0.12 y: 1.22 z: 0.36 }
-        bend { x: -0.7 y: -0.7 z: 0.1 }
-      }
-      places { at_ms: 2300 ease: SNAP }
     }
   }
 }
