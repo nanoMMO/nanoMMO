@@ -19,7 +19,7 @@ with variable rendering that the chapter ends on.
 | Input | `App::Frame` | Lays the HUD out for the screen, reads touches, text fields and Escape, and runs the servers' answers that came back through the main loop's queue |
 | Hot reload | `HotReload` | Reads the content folder of `--watch` again once a file in it is saved, for the renderer, the animator, the hotbar and the sounds, and loads the shaders again once one in `client/shaders` is saved ([Shaders](shaders.md#shaders)) |
 | Connection | `Session` | Enters the world behind the loading screen, polls it, moves to the next instance a `Move` names and goes back to the login screen when the connection is lost |
-| World | `world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
+| World | `client/app/world.cc` | Sends the keys once a server tick, builds a new land behind the loading screen, places the figures, moves the camera and takes the clicks in the world |
 | Windows | `Windows` | Closes the window on top at Escape, opens the others by their keys and draws the previews of the character and the items before the frame |
 | Drawing | `App::Draw` | Draws the world into an offscreen frame for the post-processing, or the scene of the login screens ([The login scene](interface.md#the-login-scene)), then the HUD (`hud.cc`), the windows or the login screen, the loading screen and the typing bar |
 | Sound | `Sounds` | Plays the music, the ambience and the gates once the frame is drawn |

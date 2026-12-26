@@ -2,14 +2,18 @@
 
 - Add the postmortems, the decisions and the API reference (api.py) to the navigation.
 - Replace <!-- diagram: name --> with the SVG from diagrams.py.
-- Point links to files outside of docs/ at GitHub.
+- Point links to files outside of docs/ at GitHub, and link the paths in the text to their files there.
 - Copy the fonts from client/assets/fonts and docs/theme/fonts."""
 
 import logging
 import posixpath
 import re
+import subprocess
 import sys
-from pathlib import Path
+from collections import defaultdict
+from html import unescape
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 from mkdocs.structure.files import File
 
@@ -19,14 +23,21 @@ import diagrams as drawings  # noqa: E402
 
 log = logging.getLogger("mkdocs.hooks.api")
 API = None
+FILES = None
 
-GITHUB = "https://github.com/nanoMMO/nanoMMO/blob/main/"
+REPOSITORY = "https://github.com/nanoMMO/nanoMMO/"
+GITHUB = REPOSITORY + "blob/main/"
+# Files of the repository for a build without git, one per line, written by git ls-files.
+LISTED = Path(__file__).parent / "files.txt"
 
 # Target of a Markdown link or image, up to the bracket or title.
 LINK = re.compile(r"(\]\()([^)\s]+)")
 # Row of the index of decisions, which starts with a link to the record.
 RECORD = re.compile(r"^\|\s*\[\d+\]\(([^)]+\.md)\)")
 DIAGRAM = re.compile(r"<!--\s*diagram:\s*([a-z]+)\s*-->")
+# Parts of a page whose code stays as it is, or code on its own.
+CODE = re.compile(r"<(a|pre|h[1-6])\b.*?</\1>|<code>([^<\s]+)</code>", re.S)
+TO_GITHUB = re.compile(rf'<a (?![^>]*\btarget=)(?=[^>]*\bhref="{re.escape(REPOSITORY)}(?:blob|tree)/)')
 # (page of the diagram, linked page, heading), checked in on_post_build.
 HEADINGS = []
 
@@ -53,6 +64,55 @@ def postmortems(docs):
     return [{"Index": "postmortems/README.md"}, *("postmortems/" + name for name in written)]
 
 
+class Repository:
+    """The files and folders of the repository, by path and by name."""
+
+    def __init__(self, root):
+        self.files = set(self.listed(root))
+        self.folders = {str(folder) for file in self.files for folder in PurePosixPath(file).parents} - {"."}
+        self.named = defaultdict(list)
+        for file in self.files:
+            self.named[posixpath.basename(file)].append(file)
+
+    @staticmethod
+    def listed(root):
+        try:
+            found = subprocess.run(["git", "-C", str(root), "ls-files"], check=True, capture_output=True, text=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            if LISTED.exists():
+                found = LISTED.read_text(encoding="utf-8")
+            else:
+                return [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
+        return found.splitlines()
+
+    def find(self, text, beside):
+        """The path that a page means by text, or None. A name that several files have is the one in the
+        folder beside, where the page's last file was."""
+        path = text.removeprefix("./").rstrip("/")
+        if path in self.files or ("/" in text and path in self.folders):
+            return path
+        files = self.named.get(text, []) if "." in text else []
+        if len(files) > 1:
+            files = [file for file in files if posixpath.dirname(file) == beside]
+        return files[0] if len(files) == 1 else None
+
+
+def link_code(html):
+    """Links the paths in <code> to GitHub, and has the links to files there open in a new tab."""
+    beside = None
+
+    def link(match):
+        nonlocal beside
+        path = FILES.find(unescape(match.group(2)), beside) if match.group(2) else None
+        if path is None:
+            return match.group(0)
+        folder = path in FILES.folders
+        beside = path if folder else posixpath.dirname(path)
+        return f'<a href="{REPOSITORY}{"tree" if folder else "blob"}/main/{quote(path)}">{match.group(0)}</a>'
+
+    return TO_GITHUB.sub('<a target="_blank" rel="noopener" ', CODE.sub(link, html))
+
+
 def on_config(config):
     docs = Path(config["docs_dir"])
     for section in config["nav"]:
@@ -65,8 +125,9 @@ def on_config(config):
                 for i, page in enumerate(pages):
                     if isinstance(page, dict) and "postmortems/README.md" in page.values():
                         pages[i] = {next(iter(page)): postmortems(docs)}
-    global API
+    global API, FILES
     root = Path(config["config_file_path"]).parent
+    FILES = Repository(root)
     try:
         API, pages = reference.make(root, docs / "theme" / "api.yml", config["nav"])
     except Exception as error:  # Without Doxygen, the rest of the docs still builds.
@@ -100,7 +161,6 @@ def on_page_markdown(markdown, page, config, files):
             log.warning("%s links to api:%s, which the API reference doesn't have", page.file.src_uri, name)
         if not page.file.src_uri.startswith("api/"):
             markdown = reference.autolink(API, markdown, page.file.src_uri)
-            markdown += reference.in_the_code(API, page.file.src_uri)
 
     def outside(match):
         target = match.group(2)
@@ -139,7 +199,7 @@ def on_page_content(html, page, config, files):
             return match.group(0)
         return drawings.html(name, link)
 
-    return DIAGRAM.sub(draw, html)
+    return DIAGRAM.sub(draw, link_code(html))
 
 
 def on_post_build(config):
