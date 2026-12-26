@@ -1,32 +1,14 @@
 # The services of a world server
 
-A world server is one program with one thread for the game, which runs the sockets, the messages of the
-clients and the 20 ticks a second. `Server` (`server/net/server.h`) accepts the connections, logs the
-players in and calls the services in a fixed order. A service is a class for one subject, such as chat or
-guilds, which keeps the data of that subject private. They all run on the same thread, which is why they
-call each other directly and work without locks.
+A world server is one program, in which a single thread runs the sockets, the messages of the clients and
+the 20 ticks a second. `Server` (`server/net/server.h`) accepts the connections, logs the players in and
+passes what they send to a set of classes called services. There is a service for chat, one for guilds,
+one for parties and so on, and each keeps its data private. They share the thread of the game, which lets
+them call each other directly and work without locks.
 
-```
- client --TCP--> Session --> Server::HandleInput
-                                   |
-        +---------------+----------+-----+-----------------+
-        v               v                v                 v
-   ChatService    GuildService     PartyService      PlayerActions
-   GameMasters    CampusMartius          |                 |
-        |               |                |                 |
-        +---------------+-------+--------+-----------------+
-                                |
-              +-----------------+-----------------+
-              v                                   v
-           Copies                              Clients
-   the lands and who's in them       the sessions, by player id
-              |                                   |
-              +--> HeldPlayers --> Redis          +--TCP--> client
-              +--> Snapshots ----------------------UDP----> client
-              +--> Updates ------> Clients
-```
+<!-- diagram: services -->
 
-## What each one does
+## What the services do
 
 | Service | What it does | What it keeps | Guide |
 |---|---|---|---|
@@ -66,8 +48,9 @@ service it's meant for.
 
 A land is a `World` (`server/world/world.h`), which has the rules of the game and knows neither clients nor
 storage. The client runs one as well when a player is offline. `World` steps the players and the monsters,
-with their movement, skills and blows, because a blow touches both sides at once. The other subjects are
-classes that `World` holds, and a service reaches them through it, as in `land.trading().Ask(id, name)`.
+with their movement, skills and blows, because a blow touches both sides at once. Trading, duels, quests and
+the rest of the rules are in classes that `World` holds, and a service reaches them through it, as in
+`land.trading().Ask(id, name)`.
 
 | Part | What it does | What it keeps | Guide |
 |---|---|---|---|
@@ -81,15 +64,24 @@ classes that `World` holds, and a service reaches them through it, as in `land.t
 | `Battlefield` | Hands over the standards and towers of Campus Martius | The field, the captures and the towers that fell | [Campus Martius](factions.md#campus-martius) |
 
 What they share is in `Scene` (`server/world/scene.h`), which has the ground, the players, the clock, the
-random numbers, and the notices and events that the server takes after a step. A part gets the scene in its
-constructor, and another part where it needs one, such as `Bags` asking `Trading` whether an item is on
+random numbers, and the notices and events that the server takes after a step. The constructor of a part
+takes the scene and the other parts it uses. `Bags`, for example, asks `Trading` whether an item is on
 offer.
 
-## Adding one
+## Adding a service
 
-A new subject gets a class in `server/net/` that takes `Copies` and `Clients` in its constructor. `Server`
-holds it as a member, calls it from `HandleInput` for the messages of its subject, and from `Tick` if it has
-something to do there. The class drops the data of a player when `Server::Leave` tells it that they left. A
-call to MySQL goes through `StorageThread::Run` (`server/storage/storage_thread.h`), with a function for the
-query and another that gets the answer on the game's thread, where the player may have left in the
-meantime. A slow call on the game's thread would make the tick late for all players.
+Say the game gets mail between players, which needs a `MailService`.
+
+1. Add the message that a client sends for it to `Input` in `common/protocol/nanommo.proto`.
+2. Write the class in `server/net/mail_service.h` and `server/net/mail_service.cc`. Its constructor takes
+   `Copies`, to look players up, and `Clients`, to send them messages.
+3. List the source file in `server/CMakeLists.txt`.
+4. Add a `MailService` to `Server` as a member, beside the other services.
+5. Call it from `Server::HandleInput`, which runs for each message of a client.
+6. Call it from `Server::Tick` as well if it has work to do 20 times a second, such as sending new mail.
+7. Delete what it keeps about a player in `Server::Leave`, which runs when that player logs out.
+
+Reading the mail from MySQL takes too long for the thread of the game, where it would hold up the tick for
+all players. `StorageThread::Run` (`server/storage/storage_thread.h`) does it on another thread and takes two
+functions. One runs the query, and the other gets the result back on the thread of the game. The player may
+have logged out by then, which the second function has to check.

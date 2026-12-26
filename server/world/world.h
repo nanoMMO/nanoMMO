@@ -107,7 +107,7 @@ class World {
   World(const World&) = delete;
   World& operator=(const World&) = delete;
 
-  /// The parts, each with the rules and the data of a subject.
+  /// The parts, with the rules and the data of trading, duels, quests and more.
   Trading& trading() { return trading_; }
   const Trading& trading() const { return trading_; }
   Dueling& dueling() { return dueling_; }

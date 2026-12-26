@@ -68,7 +68,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `wires.glsl` | The world as its triangles, for [Stats for nerds](frame.md#stats-for-nerds) | The shaders of the world, the sky, the sea and the plants |
 | `instances.glsl` | The matrices and looks of what's drawn many times | The `instanced` shaders, `cells_instanced.vert` and `submerged.vert` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
-| `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | One subject each, which are bark, castle stone, light under waves, giving way to the camera, corruption and smoke | The shaders above |
+| `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
 
 ## Post-processing
 
