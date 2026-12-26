@@ -179,6 +179,8 @@ events have windows over the world as well.
 
 ### The HUD
 
+![The HUD in the square of Kindlewick, with the minimap, the quests and the events along the right edge](screens/hud.webp)
+
 - Drops show the names of the items over them (`client/ui/drop_names.cc`), for the player's own within
   6 m and for the one under the mouse, up to eight. Names that would overlap move up, with a thin line
   down to their item.
@@ -208,7 +210,9 @@ events have windows over the world as well.
   gates and the walk target, and the distance to the one nearest the middle. Markers behind you wait
   at its ends.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
-  the interface scale. The top left stays free for announcements.
+  the interface scale. The top left stays free for announcements. On a computer, the smoke of the
+  minimap, the quests and the events ends at the same distance from the right edge, and the slots of
+  the hotbar are level with the foot of the events.
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished quest and a new
