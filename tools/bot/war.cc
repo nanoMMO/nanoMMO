@@ -72,6 +72,14 @@ Place CampOf(const Side& side, uint32_t number) {
           .z = Battlefield::kMiddle.z + along};
 }
 
+Place PostOf(const Side& side, uint32_t number,
+             std::chrono::system_clock::time_point now) {
+  // Bots next to each other in number set off a second apart.
+  const auto turned = now.time_since_epoch() + std::chrono::seconds(number);
+  return CampOf(side,
+                number + static_cast<uint32_t>(turned / Battlefield::kStands));
+}
+
 Sortie NextSortie(const Side& side, const protocol::World& seen, Place here,
                   uint32_t number, std::chrono::system_clock::time_point now) {
   constexpr float kInTheCharge = 2.0f * Battlefield::kCamp;
@@ -81,7 +89,7 @@ Sortie NextSortie(const Side& side, const protocol::World& seen, Place here,
                       at.z - Battlefield::kMiddle.z);
   };
   const bool charges = Charges(now);
-  const Place camp = CampOf(side, number);
+  const Place camp = PostOf(side, number, now);
   if (from_middle(here) > Battlefield::kReach) {
     return {.to = camp};
   }
