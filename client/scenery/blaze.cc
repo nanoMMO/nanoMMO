@@ -58,7 +58,7 @@ Blaze::Blaze(Shader shader) : mesh_(kMostTriangles, shader) {}
 
 void Blaze::Update(const std::vector<Figure>& figures, const Camera3D& camera,
                    const std::function<float(float x, float z)>& surface,
-                   float seconds) {
+                   float seconds, const Territory& territory) {
   clock_ += seconds;
   held_ += seconds;
   if (held_ < 1.0f / kPosesASecond && mesh_.triangles() > 0) {
@@ -71,7 +71,8 @@ void Blaze::Update(const std::vector<Figure>& figures, const Camera3D& camera,
   const Vector3 right =
       Vector3Normalize(Vector3CrossProduct({0.0f, 1.0f, 0.0f}, toward));
   for (const Figure& figure : figures) {
-    if (!figure.burning || figure.charred <= 0.0f || figure.dissolve >= 1.0f) {
+    if (!figure.burning || figure.charred <= 0.0f || figure.dissolve >= 1.0f ||
+        !territory.Has(figure.position.x, figure.position.z)) {
       continue;
     }
     const float phase = 2.3f * static_cast<float>(figure.id % 64);

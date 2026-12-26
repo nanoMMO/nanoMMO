@@ -187,7 +187,6 @@ Knots::~Knots() {
 }
 
 void Knots::Hang(const Terrain& terrain, int land) {
-  knots_.clear();
   for (const Gate& gate : Gates()) {
     if (gate.land != land) {
       continue;

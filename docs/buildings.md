@@ -142,7 +142,7 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
 - Two more lists hold the `inside` of the rooms and the `glass` before them, which are drawn in the same
   squares as the `fine` pieces. An outer wall and its inner face close together, which the test of the edges
   checks as well.
-- `Renderer::DrawChunks` goes through the pieces from the nearest on, with what lies on a wall before the wall,
+- `LandScene::DrawChunks` goes through the pieces from the nearest on, with what lies on a wall before the wall,
   which lets the GPU skip what they hide.
 
 ### Lamps and signs in the wind
@@ -180,7 +180,7 @@ opening, with a pane behind them.
 | From 37 m on | The pane alone, dark by day and glowing at night |
 
 A phone and a browser have about half of these distances, as they have for the `fine` pieces.
-`Renderer::DrawGlass` draws the near panes after what's solid, square by square from the far to the near.
+`LandScene::DrawGlass` draws the near panes after what's solid, square by square from the far to the near.
 
 The lamps in the rooms burn by day too, at half of their strength at night (`kIndoors` in `world.frag`).
 [Lamplight](#lamplight) marks what's indoors with a share of light below 0, which also keeps the low sun and
@@ -354,7 +354,7 @@ would show the back of their head. `ClearFor` leaves the boxes of the house out,
 A part takes a quarter of a second to go or to come back, in the dots that the world shader thins a crown with. A
 player counts as inside from the doorway on, and as outside again 80 cm in front of the wall, which keeps the
 house from changing back and forth under someone who stands on the steps. The parts of a house lie one after
-another in the mesh of its square (`Chunk::Stand`), and `Renderer::DrawCut` draws the ones that are left. The shadow map
+another in the mesh of its square (`Chunk::Stand`), and `LandScene::DrawCut` draws the ones that are left. The shadow map
 keeps the house whole, and the room stays in its shade.
 
 The client builds the town again with the land, so that saving `world.txtpb` while the client runs with
@@ -390,7 +390,7 @@ It stays solid for half a second, long enough for a player to run past it, and t
 second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
 fade at once, those nearest to the middle.
 
-`Renderer::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`
+`LandScene::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`
 (`client/render/depth_layer.h`) first takes the depth of the faded trunks alone, and `parting.frag` then draws the
 pixels that match it, which blends the nearest surface of a trunk once, independent of the order of its triangles. The
 trunk leaves no depth in the frame, and the outlines that a style finds in the depth belong to what stands behind
@@ -407,7 +407,7 @@ into the frame as a blade of grass does, which tells it to leave them out.
 The dots need a `discard`, which would cost the whole world the sorting described under [Crowds](frame.md#crowds).
 `parting.frag` is `bark.frag` with `PARTING` defined, and it draws few triangles. `LoadChunks` notes where the
 mesh of a chunk has its trees and buildings, in runs of 48 triangles with a box round each (`Chunk::Stand`). For
-each frame `Renderer::Part` picks the runs that reach the lens or the thinned part and those of a trunk that
+each frame `LandScene::Part` picks the runs that reach the lens or the thinned part and those of a trunk that
 fades, `DrawWhole` and `DrawBark` leave them out of their chunk, and `DrawParting` draws them after the rest of
 the land, where the depth of what is nearer already hides some of them. The shadow map and the mirror in the
 water draw the whole chunk, so a tree that dissolves or fades keeps its shadow. On an M4 Pro at 2560 by 1440

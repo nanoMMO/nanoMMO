@@ -308,6 +308,9 @@ TEST(FarLand, StandsForTheChunksWithoutBuildings) {
   chunks[built + 1].sketches.push_back(Bush({20.0f, 5.0f, 20.0f}));
 
   EXPECT_EQ(triangles(), bare + 3);
+  chunks[built + 1].sketches.push_back(
+      {.faces = {}, .foot = {24.0f, 5.0f, 20.0f}, .girth = 0.4f});
+  EXPECT_EQ(triangles(), bare + 3);
 }
 
 }  // namespace

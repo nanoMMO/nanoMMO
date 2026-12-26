@@ -299,7 +299,7 @@ second is after the client let go of the copies in RAM of the meshes that the GP
 | The scene in RAM | 327 → 37 | 228 → 14 | 154 → 12 | 56 → 13 | 352 → 22 |
 | The most in RAM while it's built | 764 → 470 | 581 → 375 | 384 → 248 | 92 → 58 | 582 → 382 |
 | Its vertices on the GPU | 291 | 208 | 137 | 45 | 323 |
-| Its textures on the GPU | 5.3 | 2.8 | 2.8 | 2.8 | 2.9 |
+| Its textures on the GPU | 7.4 | 4.9 | 4.9 | 4.9 | 5.0 |
 
 - The quality leaves all of this as it is, since `set_terrain` builds the same scene for each and the
   drawing then leaves parts of it out. The targets that a frame is drawn to take 60 MB at 1920×1080 on low

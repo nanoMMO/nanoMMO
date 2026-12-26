@@ -114,9 +114,12 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
 - When the player pets a pet with `/pet`, the followers who own one pet theirs too, each after 0.3 to 2 s
   (`Gestures`), sitting ones included. They also do it now and then among their other emotes. A `pet` line
   asks one bot for it, or all of them in the name of the keeper, as in `Skykeeper pet`.
+<<<<<<< public/main
 
   ![The player kneels by a brook under a row of hearts, while the chat tells who else pets their pet](screens/town-pets.webp)
 
+=======
+>>>>>>> pr/land-scene
 - The crowd stays while the player moves within 4.5 m. Past that, bots set off after 0.1 to 2.5 s,
   each at its own pace between 82% and 100% of the full speed, on a line that bends and sways, and
   walk until they fall 3 to 7 m behind. They take their places again once the player has stood for

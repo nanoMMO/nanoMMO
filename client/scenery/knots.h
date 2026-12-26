@@ -60,6 +60,7 @@ class Knots {
   Knots(const Knots&) = delete;
   Knots& operator=(const Knots&) = delete;
 
+  /// Adds the knots of a land's gates.
   void Hang(const Terrain& terrain, int land);
   void Clear() { knots_.clear(); }
 

@@ -28,6 +28,44 @@ The app's files are the library `nanommo_client_app`, which the client links on 
 browsers and on Android alike. A line typed in the chat turns into the input it sends in `ChatLine`
 (`client/ui/chat_window.h`), which tests call without a window.
 
+### Lands
+
+The renderer draws a list of lands. A `LandScene` (`client/render/land_scene.h`) has the meshes, the textures and
+the state of one land around its `Terrain::middle()`, such as its ground, grass, sea, castle, doors and fires. What
+the lands share stays in the `Renderer`, which is the shaders of the world, the shadow map, the glow map, the
+sky, the weather and the characters. The game has one land in the list, as `Renderer::set_terrain` replaces all of
+them with the one that it gets. Lands with their middles 512 m apart can be drawn in one frame.
+
+```cpp
+renderer.set_terrain(meadows, 0);
+renderer.Add(renderer.Build(ashlands, 1, true));  // uploads a land, then draws it with the first
+renderer.Remove(1);                               // frees its GPU memory
+```
+
+![The Ashlands and the Meadows in one frame, from above the neck between them](screens/lands.webp)
+
+- A pass goes over all lands (`Renderer::ForLands`). Opaque passes start with the closest land, for early
+  depth rejection, and transparent ones with the farthest.
+- `Divide` (`client/scenery/territory.h`) splits the plane into one rectangle per land, its territory. The
+  borders follow the edges of the tiles where they touch, and the outer sides are open. `Renderer::SceneAt`
+  looks up the land of a place by it.
+- A terrain with necks and seams ([Necks and seams](island.md#necks-and-seams)) gets the roads and landmarks of
+  `JoinedLandOf`.
+- `Renderer::Over` gives a pass the air over a land, which differs by the snow on the leaves and the glow of
+  the lava. Fog, light and weather are those of the land that the camera's target is in.
+- Another land beside the Meadows adds 0.15 to 0.2 ms to the main thread's part of a frame.
+
+| What | One for | With several lands |
+|---|---|---|
+| The ground map, `landHalf`, `landMiddle`, the colors of snow and embers | The draws of a land | `Renderer::Enter` sets them in the shared shaders before a land is drawn, in the texture unit and the uniforms that one land takes. It skips them for the land that is set already |
+| Players, monsters, drops, gates and clockwork figures | A place | They are drawn with the land they stand on, with its ground map |
+| The programs of the grass, the plants, the sea, the falls and the castle | A land | A `LandScene` has them, with their uniforms |
+| The sea | A territory | `sea.vert` moves the corners of the grid that are past a border onto it, where the next sea starts. The waves go down to the still height over the last 12 m (`kStills`), which lets two seas with different waves meet without a gap. The sea up to the horizon ends at the borders in the same way. Around a joined land the bottom goes down to 12 m over the first 4 m past the edge of the terrain, since a dyke can end there |
+| Swimmers' splashes, flames on burning figures, corrupted ground | A territory | The land whose territory has them draws them |
+| Point lights | All lands | The glow map gets the lights of all lands, and `Sight` tables of one land after the other |
+| Clouds, shade of the floating islands | All lands | `Sky::Gather` gets the islands of all lands, and the seed of the first |
+| Low clouds | A land | Clouds of the ring over another territory are left out |
+
 ### Crowds
 
 - What a player wears is joined into one mesh the first time it is drawn (`Outfits`,
@@ -46,7 +84,7 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
   thread's part of the drawing went from 7.9 to 3.1 ms and the calls from 1,864 to 614.
 - Figures, pets and mounts out of the camera's sight are left out of the view, and those outside the
   shadow map's square out of the map (`Renderer::DrawBodies`).
-- What is solid is drawn with blending turned off (`Solid` in `client/render/renderer.cc`), and the
+- What is solid is drawn with blending turned off (`Unblended` in `client/render/render_frame.h`), and the
   world's shader has no `discard` in it. A GPU that sorts a frame in tiles, as Apple's and those of
   phones do, then lights a pixel for the nearest thing on it alone. With a hundred players in front of
   a forest, this halved the time of a frame. The parts of trees and buildings that give way to the camera

@@ -27,7 +27,7 @@ class Sky {
   static constexpr float kShade = 0.45f;
   /// In meters across. A cloud that leaves comes back in at the other side.
   static constexpr float kSpread = 900.0f;
-  /// The most islands of a land that shade it. shade.frag has the same.
+  /// The most islands that shade the lands. shade.frag has the same.
   static constexpr std::size_t kIslands = 12;
 
   Sky();
@@ -38,8 +38,8 @@ class Sky {
 
   void Reshade();
 
-  /// The same clouds for the same seed, over the floating islands, which shade
-  /// the land as well.
+  /// The same clouds for the same seed, over the floating islands of all lands,
+  /// which shade them as well.
   void Gather(uint32_t seed, std::vector<SkyIsland> islands = {});
 
   /// Call it first in BeginMode3D.
