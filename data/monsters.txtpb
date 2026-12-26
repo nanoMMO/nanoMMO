@@ -5318,15 +5318,15 @@ rigs {
   joints { name: "Tail2" parent: "Tail1" at { y: 0.6 z: -0.7 } }
   joints { name: "TailTip" parent: "Tail2" at { y: 0.64 z: -0.92 } }
   joints { name: "LeftScythe" parent: "Neck" at { x: 0.06 y: 1.06 z: 0.3 } mirrored: true }
-  joints { name: "LeftScytheArm" parent: "LeftScythe" at { x: 0.12 y: 0.86 z: 0.5 } mirrored: true }
-  joints { name: "LeftScytheBlade" parent: "LeftScytheArm" at { x: 0.1 y: 1.08 z: 0.5 } mirrored: true }
-  joints { name: "LeftScytheTip" parent: "LeftScytheBlade" at { x: 0.08 y: 1.12 z: 0.38 } mirrored: true }
+  joints { name: "LeftScytheArm" parent: "LeftScythe" at { x: 0.17 y: 0.8 z: 0.58 } mirrored: true }
+  joints { name: "LeftScytheBlade" parent: "LeftScytheArm" at { x: 0.17 y: 1.26 z: 0.66 } mirrored: true }
+  joints { name: "LeftScytheTip" parent: "LeftScytheBlade" at { x: 0.14 y: 0.86 z: 1.02 } mirrored: true }
   joints { name: "LeftLeg1" parent: "Spine" at { x: 0.06 y: 0.64 z: 0.08 } mirrored: true }
-  joints { name: "LeftKnee1" parent: "LeftLeg1" at { x: 0.3 y: 0.76 z: 0.14 } mirrored: true }
-  joints { name: "LeftFoot1" parent: "LeftKnee1" at { x: 0.4 z: 0.28 } mirrored: true }
+  joints { name: "LeftKnee1" parent: "LeftLeg1" at { x: 0.36 y: 0.92 z: 0.2 } mirrored: true }
+  joints { name: "LeftFoot1" parent: "LeftKnee1" at { x: 0.6 z: 0.42 } mirrored: true }
   joints { name: "LeftLeg2" parent: "Spine" at { x: 0.06 y: 0.62 z: -0.06 } mirrored: true }
-  joints { name: "LeftKnee2" parent: "LeftLeg2" at { x: 0.3 y: 0.74 z: -0.24 } mirrored: true }
-  joints { name: "LeftFoot2" parent: "LeftKnee2" at { x: 0.4 z: -0.44 } mirrored: true }
+  joints { name: "LeftKnee2" parent: "LeftLeg2" at { x: 0.38 y: 0.92 z: -0.26 } mirrored: true }
+  joints { name: "LeftFoot2" parent: "LeftKnee2" at { x: 0.62 z: -0.58 } mirrored: true }
   legs { hip: "LeftLeg1" knee: "LeftKnee1" ankle: "LeftFoot1" mirrored: true bend { x: 1 y: 1 } }
   legs { hip: "LeftLeg2" knee: "LeftKnee2" ankle: "LeftFoot2" mirrored: true bend { x: 1 y: 1 } }
   idle {
@@ -5552,17 +5552,17 @@ bodies {
   parts { shape: SHAPE_LIMB bone: "Hips" to: "Tail1" start_radius: 0.1 end_radius: 0.11 color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.11 end_radius: 0.08 color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Tail2" to: "TailTip" start_radius: 0.08 end_radius: 0.03 color: 0x3E7A28FF }
-  parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.022 end_radius: 0.016 color: 0x5FA83AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.016 end_radius: 0.008 color: 0x3E7A28FF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftLeg2" to: "LeftKnee2" start_radius: 0.024 end_radius: 0.016 color: 0x5FA83AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftKnee2" to: "LeftFoot2" start_radius: 0.016 end_radius: 0.008 color: 0x3E7A28FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftLeg1" to: "LeftKnee1" start_radius: 0.07 end_radius: 0.045 color: 0x5FA83AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftKnee1" to: "LeftFoot1" start_radius: 0.048 end_radius: 0.016 color: 0x3E7A28FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftLeg2" to: "LeftKnee2" start_radius: 0.08 end_radius: 0.05 color: 0x5FA83AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftKnee2" to: "LeftFoot2" start_radius: 0.052 end_radius: 0.016 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Neck" to: "Head" start_radius: 0.035 end_radius: 0.03 color: 0x5FA83AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { z: 0.01 } size { x: 0.08 y: 0.055 z: 0.05 } color: 0x5FA83AFF }
   parts { shape: SHAPE_LIMB bone: "Head" from_offset { y: -0.02 z: 0.03 } to: "Head" to_offset { y: -0.1 z: 0.06 } start_radius: 0.03 end_radius: 0.01 color: 0xB8E07AFF }
   parts { shape: SHAPE_BALL bone: "Head" from_offset { x: 0.075 y: 0.02 z: 0.01 } size { x: 0.04 y: 0.048 z: 0.04 } color: 0xE8FF6AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftScythe" to: "LeftScytheArm" start_radius: 0.034 end_radius: 0.03 color: 0x5FA83AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftScytheArm" to: "LeftScytheBlade" start_radius: 0.03 end_radius: 0.022 color: 0x5FA83AFF mirrored: true }
-  parts { shape: SHAPE_LIMB bone: "LeftScytheBlade" to: "LeftScytheTip" start_radius: 0.02 end_radius: 0.005 color: 0x3E7A28FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftScythe" to: "LeftScytheArm" start_radius: 0.06 end_radius: 0.055 color: 0x5FA83AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftScytheArm" to: "LeftScytheBlade" start_radius: 0.07 end_radius: 0.045 color: 0x5FA83AFF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftScytheBlade" to: "LeftScytheTip" start_radius: 0.11 end_radius: 0.008 flatten: 0.25 color: 0xD8FFF0FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheArm" from_offset { x: -0.01 y: 0.07 } to: "LeftScytheArm" to_offset { x: -0.03 y: 0.1 z: -0.03 } start_radius: 0.01 end_radius: 0.003 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "LeftScytheArm" from_offset { x: -0.012 y: 0.14 } to: "LeftScytheArm" to_offset { x: -0.035 y: 0.17 z: -0.03 } start_radius: 0.01 end_radius: 0.003 color: 0x3E7A28FF mirrored: true }
   parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { x: 0.04 y: 0.06 z: -0.05 } to: "Tail2" to_offset { x: 0.04 y: 0.1 z: 0.02 } start_radius: 0.09 end_radius: 0.05 flatten: 0.25 color: 0x8DC85AFF mirrored: true }

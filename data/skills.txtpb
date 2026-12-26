@@ -4605,7 +4605,18 @@ skills {
         lift: -0.05 ahead: 0.19
       }
       keys {
-        at_ms: 580 ease: SNAP
+        at_ms: 490
+        turns { joint: HIPS pitch: 7 }
+        turns { joint: CHEST pitch: 3 yaw: -20 }
+        turns { joint: HEAD pitch: -6 yaw: 16 }
+        turns { bone: "LeftScythe" pitch: -12 yaw: -16 }
+        turns { bone: "LeftScytheArm" pitch: 108 }
+        turns { bone: "RightScythe" pitch: -50 yaw: -24 }
+        turns { bone: "RightScytheArm" pitch: -20 }
+        lift: -0.05 ahead: 0.19
+      }
+      keys {
+        at_ms: 610 ease: SNAP
         turns { joint: HIPS pitch: 7 }
         turns { joint: CHEST pitch: 3 yaw: 16 }
         turns { joint: HEAD pitch: -6 yaw: -12 }
