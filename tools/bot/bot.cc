@@ -120,6 +120,14 @@ const items::Mount* WingedMount(const Content& content, uint32_t item) {
              : nullptr;
 }
 
+bool HasPet(const Content& content, const protocol::Player& player) {
+  return std::ranges::any_of(player.wearing(), [&content](uint32_t item) {
+    const auto found = content.items.by_id.find(item);
+    return found != content.items.by_id.end() &&
+           found->second.equip().slot() == items::SLOT_PET;
+  });
+}
+
 bool RidesOnWings(const Content& content, const protocol::Player& player) {
   return std::ranges::any_of(player.wearing(), [&content](uint32_t item) {
     return WingedMount(content, item) != nullptr;
@@ -733,6 +741,18 @@ void Bot::UseASkill(protocol::Input& input) {
   }
 }
 
+void Bot::PetSoon() { gestures_.PetSoon(std::chrono::steady_clock::now()); }
+
+uint32_t Bot::Gesture(bool others, std::chrono::steady_clock::time_point now) {
+  const protocol::Player* self = me();
+  const bool pet = self != nullptr && HasPet(content_, *self);
+  const uint32_t strokes = pet ? gestures_.Pet(content_, now) : 0;
+  if (strokes != 0 || !others) {
+    return strokes;
+  }
+  return gestures_.Next(content_, parts_.players().size(), pet, now);
+}
+
 void Bot::Act(const protocol::Input& input) {
   if (!connected_) {
     return;
@@ -1155,8 +1175,16 @@ void Bot::Beside(const protocol::Player& them) {
     prey_ = 0;
   }
   const uint32_t sit = EmoteNamed(content_, "sit");
+  const uint32_t pet = EmoteNamed(content_, "pet");
+  // The followers join in when the player strokes a pet.
+  const bool strokes = pet != 0 && them.emote() == pet;
+  if (strokes && !they_pet_) {
+    gestures_.PetSoon(now);
+  }
+  they_pet_ = strokes;
   const float yaw = self != nullptr ? self->yaw() : 0.0f;
-  sight.sitting = self != nullptr && sit != 0 && self->emote() == sit;
+  sight.still = self != nullptr && self->emote() != 0 &&
+                (self->emote() == sit || self->emote() == pet);
   crowd_.Look(sight, {.x = x_, .z = z_}, yaw, now);
   const Place place = crowd_.place();
   const float behind = std::hypot(place.x - x_, place.z - z_);
@@ -1186,13 +1214,13 @@ void Bot::Beside(const protocol::Player& them) {
     WanderIn(kHeel);
     return;
   }
-  if (crowd_.sits() && !sight.foe) {
-    if (!sight.sitting && now - sat_ > kSitAgain) {
-      gesture.set_emote(sit);
-      sat_ = now;
-    }
-  } else if (crowd_.settled() && !sight.foe) {
-    gesture.set_emote(gestures_.Next(content_, parts_.players().size(), now));
+  if (crowd_.settled() && !sight.foe) {
+    gesture.set_emote(Gesture(!crowd_.sits(), now));
+  }
+  if (gesture.emote() == 0 && crowd_.sits() && !sight.foe && !sight.still &&
+      now - sat_ > kSitAgain) {
+    gesture.set_emote(sit);
+    sat_ = now;
   }
   if (gesture.emote() != 0) {
     Send(gesture);
@@ -1320,7 +1348,7 @@ void Bot::GoAbout() {
     looks_ = true;
     looking_.Face(std::atan2(stop.face->x - x_, stop.face->z - z_), self->yaw(),
                   now);
-    gesture.set_emote(gestures_.Next(content_, parts_.players().size(), now));
+    gesture.set_emote(Gesture(true, now));
   }
   Send(gesture);
   WanderIn(kAtEase);

@@ -10,6 +10,7 @@
 #include <limits>
 #include <map>
 #include <numbers>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -348,12 +349,55 @@ TEST(Crowd, ShowsAnEmoteNowAndThen) {
       Gestures gestures(number);
       for (int second = 0; second < 3600; ++second) {
         const Clock::time_point now(std::chrono::seconds(20000 + second));
-        shown += gestures.Next(*content, size, now) != 0 ? 1 : 0;
+        shown += gestures.Next(*content, size, false, now) != 0 ? 1 : 0;
       }
     }
     EXPECT_GT(shown, 90);
     EXPECT_LT(shown, 260);
   }
+}
+
+TEST(Crowd, StrokesAPetNowAndThenIfItHasOne) {
+  const auto content = ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok());
+  const uint32_t pet = EmoteNamed(*content, "pet");
+  ASSERT_NE(pet, 0u);
+  for (const bool has : {false, true}) {
+    int strokes = 0;
+    for (uint32_t number = 0; number < 25; ++number) {
+      Gestures gestures(number);
+      for (int second = 0; second < 3600; ++second) {
+        const Clock::time_point now(std::chrono::seconds(20000 + second));
+        strokes += gestures.Next(*content, 25, has, now) == pet ? 1 : 0;
+      }
+    }
+    EXPECT_EQ(strokes > 0, has);
+  }
+}
+
+TEST(Crowd, StrokesPetsTogetherButNotAtOnce) {
+  const auto content = ReadContent(NANOMMO_CONTENT);
+  ASSERT_TRUE(content.ok());
+  const uint32_t pet = EmoteNamed(*content, "pet");
+  const Clock::time_point start(std::chrono::seconds(20000));
+  std::set<int> begun;
+  for (uint32_t number = 0; number < 25; ++number) {
+    Gestures gestures(number);
+    EXPECT_EQ(gestures.Pet(*content, start), 0u);
+    gestures.PetSoon(start);
+    int strokes = 0;
+    for (int tenth = 0; tenth < 100; ++tenth) {
+      if (gestures.Pet(*content,
+                       start + std::chrono::milliseconds(100 * tenth)) == pet) {
+        ++strokes;
+        begun.insert(tenth);
+      }
+    }
+    EXPECT_EQ(strokes, 1);
+  }
+  EXPECT_GE(*begun.begin(), 3);
+  EXPECT_LE(*begun.rbegin(), 20);
+  EXPECT_GT(begun.size(), 8u);
 }
 
 }  // namespace
