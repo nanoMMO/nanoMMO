@@ -237,6 +237,15 @@ monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places th
 (`kCampSpacing`) is thrown again, which spreads the camps evenly where uniform random places bunch up
 and leave gaps.
 
+In a land with a town, a place is also thrown again when one of its homes would be within 30 m of a gate
+(`kHomeFromAGate`) or 15 m of the wall (`kHomeFromTheWall`). A hurt Wild Horse has the longest chase of
+the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a player who stands in a
+gate out of reach of them all, while their wandering ends 12 m from home or sooner.
+
+The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
+Meadows place 129 of their 167 on world seed 1 and 127 on seed 2, the Ashlands 156 of 156 and 144, and
+the Crypt all 94 on both.
+
 A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 1.8 m/s as a player when unset,
 to a random place within the `wander` of its kind from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
 random generator of the world takes a seed, which lets the tests pick theirs.

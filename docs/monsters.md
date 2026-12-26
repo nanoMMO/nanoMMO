@@ -44,7 +44,7 @@ drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
 ## Creatures on their own rigs
 
 The Wildcat is a monster on four legs, made in the content alone. Its kind runs faster than a player
-and pounces with a skill made for it, and the Meadows have 23 camps of it.
+and pounces with a skill made for it, and the Meadows ask for 23 camps of it.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:wildcat"
@@ -303,7 +303,8 @@ home too. The Brood Mother has hers in the Meadows, and camps spread the rest ov
 live in the Ashlands, the Crypt and Candlemere, while the Meadows are left to animals and spiders, which
 `KeepsSkeletonsOutOfTheMeadows` in `common/content/content_test.cc` checks. The camps of all kinds in a land share one
 spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt out to the kinds in
-turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), and a land
+turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), their homes keep 30 m
+from the gates of a town and 15 m from its wall (`kHomeFromAGate`, `kHomeFromTheWall`), and a land
 with a larger `count` than fits holds as many as it has room for. Campus Martius has its wardens, guardians and
 towers from the [campus file](factions.md#campus-martius).
 

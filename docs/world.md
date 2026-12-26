@@ -72,10 +72,10 @@ look at a land.
 | `old_wood.tall`, `old_wood.giants` | share | none | terrain | its shares of tall trees and giants, in place of the land's |
 | `old_wood.wild` | weights | the land's | terrain, client | the species that grow wild in the wood, in place of the land's |
 | `town.name` | text | none | client | told to a player who walks in, and left untold when empty |
-| `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters stay outside of (`Terrain::Guarded`) |
+| `town.radius` | m | none | terrain, server, client | the wall's distance from the middle, which monsters stay outside of (`Terrain::Guarded`) and camps keep 15 m from |
 | `town.bulge` | share of radius | none | terrain | how far the wall bulges out and dips in |
 | `town.bank_low`, `town.bank_rise` | m | none | terrain | the bank under the wall, low where noise is low, rising by about `bank_rise` where it is high |
-| `town.way_in` | m | none | terrain, client | the width of each of the four ways in, at the quarters |
+| `town.way_in` | m | none | terrain, client | the width of each of the four ways in, at the quarters, which camps keep 30 m from ([Monsters](monsters.md#where-they-live)) |
 | `town.palisade` | | none | client | the wall's kind, logs in bundles of `bundle`, `stake_gap` apart, leaning `lean` and fanning `fan` radians, `stake` tall |
 | `town.stone_wall` | | none | client | the other kind of wall, courses of stone blocks with merlons along the top ([Town buildings](#town-buildings)) |
 | `town.campfires` | places | none | client | campfires inside the wall |
