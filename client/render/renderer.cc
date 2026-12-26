@@ -1427,9 +1427,9 @@ void Renderer::MovePets(float seconds) {
 
 void Renderer::SendHearts(Pet& pet) {
   // Seconds from the first stroke.
-  constexpr float kFirst = 0.7f;
-  constexpr float kApart = 0.32f;
-  constexpr int kMost = 6;
+  constexpr float kFirst = 0.6f;
+  constexpr float kApart = 0.26f;
+  constexpr int kMost = 9;
   if (!pet.figure.petted) {
     pet.hearts = 0;
     return;

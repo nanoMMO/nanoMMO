@@ -31,9 +31,12 @@ website shop sells them at the same prices.
   of the mount's hind legs.
 - `/pet` ([Emotes](chat.md#emotes)) calls the pet to 0.95 m from its player, who turns to it (`TurnToPet`),
   kneels and strokes its head. The pet plays the idle of its rig of the kind `PETTED`
-  ([Idles](characters.md#idles)), and up to six small hearts rise over it. The server knows the emote
-  alone. The way of the pet and the turn of the player are up to the clients, which show the player at
-  the server's yaw again afterwards.
+  ([Idles](characters.md#idles)), and up to nine hearts of about 25 cm pop up over it and rise by a meter.
+  The server knows the emote alone. The way of the pet and the turn of the player are up to the clients,
+  which show the player at the server's yaw again afterwards.
+
+  ![Two players kneel beside a kitten and a drakeling, with red hearts rising over the pets](screens/petting.webp)
+
 - It trots with diagonal pairs of legs, and gallops from 2.7 m/s. Its rig is made for the slow walk of a
   monster, which would have the legs of a kitten at six times their pace beside a walking player.
   `KeepingUp` (`client/figures/strides.cc`) gives it longer strides in place of faster ones, by the
