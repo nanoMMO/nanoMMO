@@ -317,6 +317,13 @@ struct Pad {
   float open = 0.0f;
 };
 
+/// Ground under a landmark, without trees and boulders.
+struct LandmarkGround {
+  float x = 0.0f;
+  float z = 0.0f;
+  float reach = 0.0f;
+};
+
 /// See Terminal in common/content/world.proto.
 struct Terminal {
   /// Collision radius in meters.
@@ -453,6 +460,7 @@ struct IslandShape {
   std::vector<HouseRoom> rooms;
   std::vector<Footprint> buildings;
   std::vector<Terminal> terminals;
+  std::vector<LandmarkGround> landmarks;
   /// Weights of the wild species. Empty for the default tree.
   std::vector<uint32_t> wild;
   /// Their heights at a scale of 1. kTreeHeight where missing.

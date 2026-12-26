@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -90,6 +91,37 @@ TEST(Landmarks, StandWhereNobodyWalks) {
     }
   }
   EXPECT_GE(landmarks, 3);
+}
+
+TEST(Landmarks, StandClearOfTheTrees) {
+  int landmarks = 0;
+  for (int land = 0; land < World().lands_size(); ++land) {
+    const nanommo::world::Land own = nanommo::LandOf(World(), land);
+    if (own.landmarks().empty()) {
+      continue;
+    }
+    for (const uint32_t seed : {1u, 2u, 3u}) {
+      const nanommo::Terrain terrain(seed + own.seed(),
+                                     nanommo::ShapeOf(World(), land));
+      for (const nanommo::world::Landmark& landmark : own.landmarks()) {
+        ++landmarks;
+        const std::vector<nanommo::Face> faces =
+            nanommo::BuildLandmark(terrain, own.stones(), landmark);
+        for (const nanommo::Tree& tree : terrain.trees()) {
+          float nearest = 1000.0f;
+          for (const nanommo::Face& face : faces) {
+            for (const Vector3& corner : {face.a, face.b, face.c}) {
+              nearest = std::min(
+                  nearest, std::hypot(corner.x - tree.x, corner.z - tree.z));
+            }
+          }
+          EXPECT_GT(nearest, 1.5f)
+              << own.name() << " at " << tree.x << " " << tree.z;
+        }
+      }
+    }
+  }
+  EXPECT_GE(landmarks, 9);
 }
 
 TEST(Landmarks, ReachTheHeightTheyAreGiven) {

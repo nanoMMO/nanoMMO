@@ -593,7 +593,10 @@ describes what the terrain makes of it.
 
 A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
 servers leave them out of their walking. A test walks each island from its middle and checks that
-nobody reaches them.
+nobody reaches them. Trees and boulders keep half of a landmark's `size` from its middle
+(`kLandmarkReach` in `common/content/world.cc`).
+
+![The lighthouse of the Meadows on its skerry](screens/lighthouse.webp)
 
 | Field | Unit | Meaning |
 |---|---|---|
