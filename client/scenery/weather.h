@@ -103,7 +103,7 @@ class Weather {
   void Gather(Vector3 at, float radius, float height,
               std::optional<Color> theme = std::nullopt);
 
-  /// A small heart that rises from there and is gone after a second or two.
+  /// A heart that rises from there and is gone after a second or two.
   void Heart(Vector3 at);
 
   /// Draw it after what's solid and the sea, inside BeginMode3D.

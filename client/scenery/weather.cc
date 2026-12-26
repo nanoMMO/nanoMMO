@@ -1283,9 +1283,22 @@ void Weather::DrawFlakes(const Camera3D& camera,
       }
     }
   }
-  DrawHearts(right, up, lit);
   rlEnd();
   EndBlendMode();
+  if (!hearts_.empty()) {
+    rlDrawRenderBatchActive();
+    // They clear the frame's alpha, which hides the outlines behind them.
+    rlColorMask(true, true, true, true);
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
+                              RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    rlBegin(RL_TRIANGLES);
+    DrawHearts(right, up, lit);
+    rlEnd();
+    rlDrawRenderBatchActive();
+    rlColorMask(true, true, true, false);
+    rlSetBlendMode(RL_BLEND_ALPHA);
+  }
   EndShaderMode();
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
@@ -1296,8 +1309,8 @@ void Weather::DrawHearts(Vector3 right, Vector3 up,
   constexpr Color kRed{232, 62, 84, 255};
   constexpr Color kOutline{58, 16, 34, 255};
   // Meters.
-  constexpr float kHalf = 0.055f;
-  constexpr float kRises = 0.55f;
+  constexpr float kHalf = 0.12f;
+  constexpr float kRises = 0.95f;
   const auto lit_by = [&lit](Color color) {
     return Shade({lit[0] * color.r / 255.0f, lit[1] * color.g / 255.0f,
                   lit[2] * color.b / 255.0f},
@@ -1306,15 +1319,18 @@ void Weather::DrawHearts(Vector3 right, Vector3 up,
   for (const Rising& heart : hearts_) {
     const float age = clock_ - heart.start;
     const float aside = 2.0f * Unit(Hash(heart.seed, 1)) - 1.0f;
-    const float swing = 0.03f * std::sin(5.0f * age + 6.0f * aside);
+    const float swing = 0.05f * std::sin(5.0f * age + 6.0f * aside);
     const Vector3 at = Vector3Add(
-        heart.at, Vector3Add(Vector3Scale(right, 0.14f * aside + swing),
+        heart.at, Vector3Add(Vector3Scale(right, 0.26f * aside + swing),
                              Vector3Scale(up, kRises * age / kHeartLife)));
+    // Pops a quarter larger than it stays.
+    const float pop =
+        1.0f + 0.25f * std::max(0.0f, 1.0f - std::abs(age - 0.16f) / 0.14f);
     const float grown =
-        std::min({age / 0.18f, (kHeartLife - age) / 0.35f, 1.0f});
+        pop * std::min({age / 0.16f, (kHeartLife - age) / 0.35f, 1.0f});
     const float half =
         kHalf * (0.75f + 0.5f * Unit(Hash(heart.seed, 2))) * grown;
-    HeartShape(at, 1.28f * half, right, up, lit_by(kOutline));
+    HeartShape(at, 1.22f * half, right, up, lit_by(kOutline));
     HeartShape(at, half, right, up, lit_by(kRed));
   }
 }
