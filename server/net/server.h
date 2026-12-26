@@ -75,9 +75,9 @@ namespace nanommo {
 /// Storage, stories, Consul and deliveries run on other threads, and post their
 /// results back to the io_context.
 ///
-/// The server owns the sockets, the logins and the order of the tick. The parts
-/// above own the data of their subject, and reach players through Clients and
-/// Copies.
+/// The server owns the sockets, the logins and the order of the tick. The
+/// services above keep their data private, and reach players through Clients
+/// and Copies.
 class Server {
  public:
   struct Settings {

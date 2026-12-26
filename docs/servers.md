@@ -6,10 +6,6 @@ login server, which finds them through Consul, where they register, while two pr
 them, the saver, which moves the players that the worlds saved in Redis into MySQL, and the recorder,
 which takes their events from Redis into ClickHouse.
 
-The diagram follows a world server through a tick from left to right, from the messages of its
-clients to what leaves the tick, with the login server above it, whose lines run over the top to the
-services it shares with the worlds.
-
 <!-- diagram: servers -->
 
 | Part | What it does | Code |
@@ -21,7 +17,7 @@ services it shares with the worlds.
 | Copies | Run the lands, a copy for an open land from the start and one for a party or a player who goes into a dungeon, with the players, monsters and NPCs in them | `server/world/` |
 | Monsters | Think per tick in the cells that players receive, and once a second elsewhere | `server/world/monsters.h` |
 | Storyteller | Asks mvGPT for the stories that players ask a Storyteller NPC for, on a pool of 16 threads, which keeps the tick from waiting on the model | `server/world/storyteller.h` |
-| Services | Take the messages of the players by subject, such as chat, guilds, parties and trades, and send back what comes of them ([Services](services.md)) | `server/net/` |
+| Services | Handle what players send about chat, guilds, parties, trades and so on, with a class for each ([Services](services.md)) | `server/net/` |
 | Broadcast | Sends a player the players and monsters in their 32 m cell and two cells out in all directions, from pieces serialized once a tick, leaving out what their client has already, within 48 KB a second | `server/net/interest.h`, `server/net/remembered.h`, `server/net/budget.h` |
 | Players | Load a player who joins from MySQL, with what Redis has on top, and save the players who changed into Redis after a tick, in one round trip | `server/storage/players.h` |
 | Storage thread | Runs the calls to MySQL and the logins in order, on connections that it alone uses, and posts the answers to the game's thread | `server/storage/storage_thread.h` |
@@ -31,8 +27,5 @@ services it shares with the worlds.
 | Metrics | Measure the ticks, the bytes sent and the players for Prometheus, while the spans of the traces go to Tempo | `server/telemetry/` |
 | Saver and recorder | Move the players from Redis into MySQL, and the events from the Redis stream into ClickHouse, as separate programs beside the worlds | `server/saver_main.cc`, `server/recorder_main.cc` |
 
-[The services of a world server](services.md) lists the classes that `ChatService`, `GuildService` and the
-others are, with what they do and the order a tick calls them in.
-
-The website of the series draws the whole game, from the clients to the storage and the monitoring, on
-[its home page](https://nanommo.github.io).
+[The services of a world server](services.md) explains `ChatService`, `GuildService` and the others, with
+the order a tick calls them in.

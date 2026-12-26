@@ -1,4 +1,4 @@
-"""SVG diagrams of the client and the servers, for client.md, servers.md and the series' website.
+"""SVG diagrams of the client and the servers, for client.md, servers.md, services.md and the series' website.
 
 Boxes are in columns from left to right and link to their page. Lines turn on vertical tracks in the
 gap before a column, one track per target box, so lines that share a track have the same target.
@@ -137,7 +137,45 @@ SERVERS = {
     ],
 }
 
-DIAGRAMS = {"client": CLIENT, "servers": SERVERS}
+SERVICES = {
+    "label": "The services of a world server",
+    "columns": ["Way in", "Server", "Services", "Shared", "Way out"],
+    "gaps": [48, 58, 74, 56],
+    "height": 474,
+    "nodes": [
+        {"id": "session", "col": 0, "y": 222, "title": "Session", "sub": "a client, over TLS", "page": "networking.md"},
+        {"id": "server", "col": 1, "y": 222, "title": "Server", "sub": "logins and the tick", "page": "services.md#the-order-of-a-tick"},
+        {"id": "chat", "col": 2, "y": 90, "title": "ChatService", "sub": "channels, whispers", "page": "gameplay.md#chat", "group": "handlers"},
+        {"id": "guilds", "col": 2, "y": 156, "title": "GuildService", "sub": "guilds and their wars", "page": "gameplay.md#guilds", "group": "handlers"},
+        {"id": "parties", "col": 2, "y": 222, "title": "PartyService", "sub": "invites, party frames", "page": "gameplay.md#parties", "group": "handlers"},
+        {"id": "actions", "col": 2, "y": 288, "title": "PlayerActions", "sub": "NPCs, items, trades", "page": "gameplay.md#trading", "group": "handlers"},
+        {"id": "campus", "col": 2, "y": 354, "title": "CampusMartius", "sub": "opens the battlefield", "page": "factions.md#campus-martius", "group": "handlers"},
+        {"id": "masters", "col": 2, "y": 420, "title": "GameMasters", "sub": "commands, reports", "page": "gameplay.md#game-masters", "group": "handlers"},
+        {"id": "storage", "col": 3, "y": 90, "title": "StorageThread", "sub": "MySQL, off the tick", "page": "saving.md"},
+        {"id": "copies", "col": 3, "y": 222, "title": "Copies", "sub": "lands and who's there", "page": "worlds.md#lands"},
+        {"id": "held", "col": 4, "y": 156, "title": "HeldPlayers", "sub": "saves to Redis, leases", "page": "saving.md#one-instance-at-a-time"},
+        {"id": "snapshots", "col": 4, "y": 222, "title": "Snapshots", "sub": "units in view, UDP", "page": "networking.md#what-each-player-gets"},
+        {"id": "updates", "col": 4, "y": 288, "title": "Updates", "sub": "bags, quests, trades", "page": "networking.md"},
+        {"id": "clients", "col": 4, "y": 387, "title": "Clients", "sub": "sends over TCP", "page": "networking.md"},
+    ],
+    "groups": [
+        {"id": "handlers", "title": "The services that take messages", "page": "services.md#what-the-services-do"},
+    ],
+    "tracks": {"out": (4, 28)},
+    "edges": [
+        {"a": "session", "b": "server"},
+        {"a": "server", "b": "handlers", "by": 222},
+        {"a": "handlers", "b": "storage"},
+        {"a": "handlers", "b": "copies"},
+        {"a": "handlers", "b": "clients"},
+        {"a": "copies", "b": "held", "track": "out"},
+        {"a": "copies", "b": "snapshots"},
+        {"a": "copies", "b": "updates", "track": "out"},
+        {"a": "updates", "b": "clients", "down": True},
+    ],
+}
+
+DIAGRAMS = {"client": CLIENT, "servers": SERVERS, "services": SERVICES}
 
 
 def _layout(d):
