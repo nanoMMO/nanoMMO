@@ -103,7 +103,7 @@ their sores glowing.
 | Grove Stag | Meadows | `stag` | 4, on hooves, a walk and a bounding gallop | Antler Charge |
 | Tusked Boar | Meadows | `boar` | 4, a trot and a charge | Gore |
 | Mossback Tortoise | Meadows | `tortoise` | 4, out to the sides, a plod | Snapping Bite |
-| Blade Mantis | Meadows | `mantis` | 4, thin, with their knees up, and two scythes | Scythe Strike |
+| Blade Mantis | Meadows | `mantis` | 4, with their knees up, and two pale scythes | Scythe Strike |
 | Wild Horse | Meadows | `horse` | 4, on hooves, a walk and a gallop | Hoof Strike |
 | Woolly Mammoth | Meadows | `mammoth` | 4, like pillars, with a trunk of five joints | Tusk Sweep |
 | Magma Beetle | Ashlands | `beetle` | 6, three down at a time | Horn Toss |
@@ -112,6 +112,8 @@ their sores glowing.
 | Grave Spider | Crypt | `grave-spider` | 8, four down at a time | Venom Fang |
 | Tomb Centipede | Crypt | `centipede` | 18, in waves from the tail to the head | Pincer Bite |
 | Plague Rat | Crypt | `rat` | 4, a scurry and a bounding run | Gnaw |
+
+![A Blade Mantis with one of its pale scythes drawn back beside its head](screens/mantis.webp)
 
 ```protobuf
 --8<-- "data/monsters.txtpb:scorpion-rig"
