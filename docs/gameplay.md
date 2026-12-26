@@ -449,7 +449,7 @@ southern trail, with room round it for a crowd. It is the skeleton at 4.5 m tall
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
-![The Bone Colossus draws its sword back for a sweeping attack on a player](screens/world-boss.webp)
+![The Bone Colossus raises its sword in the woods of the Ashlands](screens/world-boss.webp)
 
 It fights in three phases by health, each with a list of skills, which it tries in file order,
 Bone Storm first.
