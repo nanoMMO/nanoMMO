@@ -144,9 +144,10 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   keeper, and equips. A character with a full bag throws down the item in its last slot first and
   picks it up again afterwards. The characters keep their mounts in the database.
 - In a war between two guilds of the town, their members meet on a field at (-85, -70) of the
-  Meadows, west of the town (`tools/bot/war.h`). They gather at two camps 30 m apart and charge at the
-  same moment, for 22 of each 48 seconds by the clock. Enemies outside the field let each other pass,
-  since both guilds return to life in the square.
+  Meadows, west of the town (`tools/bot/war.h`). They gather at two camps 30 m apart, where a bot
+  moves to another place in the lines after 3 s, and charge at the same moment, for 31 of each 40
+  seconds by the clock. Enemies outside the field let each other pass, since both guilds return to life
+  in the square.
 - The bots of the town join a faction battle through their herald from three minutes before its fight
   (`Calls` in `tools/bot/campus.h`), and fight there like the bots of `campus`.
 - While the player fights a monster, the followers fight too, with their swing and, one look in four,

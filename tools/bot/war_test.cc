@@ -132,7 +132,8 @@ TEST(War, TheCampsOfTwoGuildsFaceEachOther) {
 
 TEST(War, TheGuildsGatherAndThenCharge) {
   const nanommo::protocol::World alone;
-  const nanommo::Place camp = nanommo::CampOf(kLeader, 3);
+  const nanommo::Place camp =
+      nanommo::PostOf(kLeader, 3, Into(std::chrono::seconds(2)));
   const auto gathering = nanommo::NextSortie(kLeader, alone, camp, 3,
                                              Into(std::chrono::seconds(2)));
   EXPECT_EQ(gathering.enemy, 0u);
@@ -145,10 +146,25 @@ TEST(War, TheGuildsGatherAndThenCharge) {
   EXPECT_EQ(fight.enemy, 9u);
 }
 
+TEST(War, ABotMovesAboutItsCampWhileItGathers) {
+  for (uint32_t number = 0; number < 10; ++number) {
+    int places = 1;
+    nanommo::Place last = nanommo::PostOf(kLeader, number, Into({}));
+    for (std::chrono::seconds into{1}; into < nanommo::Battlefield::kGather;
+         ++into) {
+      const nanommo::Place now = nanommo::PostOf(kLeader, number, Into(into));
+      places += std::hypot(now.x - last.x, now.z - last.z) > 1.5f ? 1 : 0;
+      last = now;
+    }
+    EXPECT_GE(places, 3) << "bot " << number;
+  }
+}
+
 TEST(War, EnemiesPassEachOtherInTheTown) {
-  const auto sortie = nanommo::NextSortie(
-      kLeader, WithBlueAt({.x = 1.0f, .z = 0.0f}), {.x = 0.0f, .z = 0.0f}, 3,
-      Into(std::chrono::seconds(30)));
+  const auto now = Into(std::chrono::seconds(30));
+  const auto sortie =
+      nanommo::NextSortie(kLeader, WithBlueAt({.x = 1.0f, .z = 0.0f}),
+                          {.x = 0.0f, .z = 0.0f}, 3, now);
   EXPECT_EQ(sortie.enemy, 0u);
-  EXPECT_FLOAT_EQ(sortie.to.x, nanommo::CampOf(kLeader, 3).x);
+  EXPECT_FLOAT_EQ(sortie.to.x, nanommo::PostOf(kLeader, 3, now).x);
 }
