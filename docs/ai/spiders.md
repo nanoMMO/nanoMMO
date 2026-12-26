@@ -68,7 +68,7 @@ spider of height 1.
 
 ## Spiders of bones
 
-The bosses of [Campus Martius](../gameplay.md#standards) walk on the same controller, with `bones` in their
+The bosses of [Campus Martius](../factions.md#standards) walk on the same controller, with `bones` in their
 look. `AddSkeleton` in `client/figures/spiders.cc` replaces the ellipsoids with a spine of ten vertebrae that
 arches over six pairs of ribs, a heart that glows between them, and the [skull](../figures.md) of
 the skeletons at the front, four times as wide. Legs get a knuckle at each end of their bones. The

@@ -186,7 +186,7 @@ different seeds. A field that is left out is 0, apart from `wide`.
 
 ### Water and lava
 
-A land's `liquid` says how players move in its sea, rivers and lakes ([Swimming](gameplay.md#swimming)). A
+A land's `liquid` says how players move in its sea, rivers and lakes ([Swimming](movement.md#swimming)). A
 land that leaves it out swims by the defaults, and one that writes it sets all of its fields.
 
 | Field | Unit | Default | Ashlands | Meaning |
@@ -202,7 +202,7 @@ land that leaves it out swims by the defaults, and one that writes it sets all o
 
 ### Jumps
 
-A land's `jump` says how high its players jump and how they fall ([Jumping](gameplay.md#jumping)). A land
+A land's `jump` says how high its players jump and how they fall ([Jumping](movement.md#jumping)). A land
 that leaves it out jumps by the defaults, and one that writes it sets all of its fields.
 
 | Field | Unit | Default | Meaning |
@@ -216,7 +216,7 @@ that leaves it out jumps by the defaults, and one that writes it sets all of its
 
 ### Dashes
 
-A land's `dash` says how far its players dash ([Dashing](gameplay.md#dashing)). It takes the defaults as a
+A land's `dash` says how far its players dash ([Dashing](movement.md#dashing)). It takes the defaults as a
 whole, as `jump` does.
 
 | Field | Unit | Default | Meaning |
@@ -230,7 +230,7 @@ The clients draw moves over 60 m/s as a leap from place to place, which is where
 ### Flight
 
 A land's `ceiling` is the highest level of a mount with wings over the sea in meters, 140 in the Meadows and 90
-in the Ashlands ([Flying](gameplay.md#flying)). Wings don't open in a land without one. The land's `flight` has
+in the Ashlands ([Flying](pets-and-mounts.md#flying)). Wings don't open in a land without one. The land's `flight` has
 the rest, with the same defaults for all lands.
 
 | Field | Unit | Default | Meaning |
@@ -632,7 +632,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 | `floor` | client | What colors the ground beyond its height and slope, with a color and a share from 0 to 1 for all that has the color of grass (`soil`), under trees (`woods`), beside a lake or a river (`mud`) and in `patches` about `patch` meters wide. The client hash leaves it out |
 | `flyers` | client | The birds, butterflies and bats, below. The client hash leaves them out |
 | `winter` | client | A season in which rain and storms fall as snow ([The weather](sky.md#the-weather)). The ground takes the color of its `snow`, `crowns` is the share of the leaves under snow, from 0 to 1, and `day_paper` and `dusk_paper` replace the `paper` ink by day and at dawn and dusk, which keeps the snow of a print white. The client hash leaves it out |
-| `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](gameplay.md#fishing)). The client hash leaves them out |
+| `catches` | server | What its water gives a player fishing, each an `item` with a `weight` out of the sum of those the player's level reaches, the `level` in Fishing it takes and the `experience` it gives ([Fishing](crafting.md#fishing)). The client hash leaves them out |
 
 A biome's `turf` grows on the ground that has its `grass` color.
 

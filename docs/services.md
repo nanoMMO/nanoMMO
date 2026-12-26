@@ -14,12 +14,12 @@ them call each other directly and work without locks.
 |---|---|---|---|
 | `Clients` | Sends messages, notices and refusals to players, and limits how often a player can chat, trade, craft or report | The session and the rate limits of a player | [Networking](networking.md) |
 | `HeldPlayers` | Saves the players who changed after a tick, renews their leases once a second and passes a player to another instance | The leases, the progress saved last, and where a player goes back to after Campus Martius | [One instance at a time](saving.md#one-instance-at-a-time) |
-| `ChatService` | Takes the lines of all channels, whispers, emotes, dice, item links and map marks, and sends the earlier lines at login | The lines of the tick, and who is muted until when | [Chat](gameplay.md#chat) |
-| `GuildService` | Founds, joins, leaves and disbands guilds, starts wars between them and sends members their guild | The guilds of the players here, and the wars of the world | [Guilds](gameplay.md#guilds), [guild wars](gameplay.md#guild-wars) |
-| `PartyService` | Invites to parties, and sends members the health and level of the others | The parties, and the message each party got last | [Parties](gameplay.md#parties) |
-| `PlayerActions` | Takes what players do with NPCs, items and each other, which covers shops, quests, trades, duels, crafting, fishing and the deliveries from the website | The deliveries that wait for room in a bag | [Trading](gameplay.md#trading), [quests](gameplay.md#quests) |
+| `ChatService` | Takes the lines of all channels, whispers, emotes, dice, item links and map marks, and sends the earlier lines at login | The lines of the tick, and who is muted until when | [Chat](chat.md) |
+| `GuildService` | Founds, joins, leaves and disbands guilds, starts wars between them and sends members their guild | The guilds of the players here, and the wars of the world | [Guilds](guilds.md), [guild wars](guilds.md#guild-wars) |
+| `PartyService` | Invites to parties, and sends members the health and level of the others | The parties, and the message each party got last | [Parties](parties.md) |
+| `PlayerActions` | Takes what players do with NPCs, items and each other, which covers shops, quests, trades, duels, crafting, fishing and the deliveries from the website | The deliveries that wait for room in a bag | [Trading](trading.md), [quests](quests.md) |
 | `CampusMartius` | Opens and closes the battlefield on the server that runs it, and sends players there from the other worlds | The opening hours, the countdown and the kills by faction | [Campus Martius](factions.md#campus-martius) |
-| `GameMasters` | Takes the commands of game masters and the reports of players | The names of the game masters, and the time and weather they set | [Game masters](gameplay.md#game-masters) |
+| `GameMasters` | Takes the commands of game masters and the reports of players | The names of the game masters, and the time and weather they set | [Game masters](game-masters.md) |
 | `Snapshots` | Sends clients the units around their player after a tick, over UDP where it works | What each client has already, and its UDP address | [What each player gets](networking.md#what-each-player-gets) |
 | `Updates` | Sends bags, quests, trades and drops over TCP when they change | The revisions sent last | [Networking](networking.md) |
 
@@ -54,11 +54,11 @@ the rest of the rules are in classes that `World` holds, and a service reaches t
 
 | Part | What it does | What it keeps | Guide |
 |---|---|---|---|
-| `Trading` | Trades between two players in reach of each other | The offers, and who asked whom | [Trading](gameplay.md#trading) |
-| `Dueling` | Duels, from the request to the winner | The duels, their countdowns and flags | [Duels](gameplay.md#duels) |
-| `GuildWars` | Tells whether two players are at war | The wars of the guilds, and the kills in them until the server takes them | [Guild wars](gameplay.md#guild-wars) |
-| `Bags` | Moves, wears, uses, throws away and picks up items | What lies on the ground | [The bag](gameplay.md#the-bag), [loot and gold](gameplay.md#loot-and-gold) |
-| `Professions` | Crafting and fishing | What a player makes or fishes for, in their `Player` | [Crafting](gameplay.md#crafting), [fishing](gameplay.md#fishing) |
+| `Trading` | Trades between two players in reach of each other | The offers, and who asked whom | [Trading](trading.md) |
+| `Dueling` | Duels, from the request to the winner | The duels, their countdowns and flags | [Duels](duels.md) |
+| `GuildWars` | Tells whether two players are at war | The wars of the guilds, and the kills in them until the server takes them | [Guild wars](guilds.md#guild-wars) |
+| `Bags` | Moves, wears, uses, throws away and picks up items | What lies on the ground | [The bag](items.md#the-bag), [loot and gold](items.md#loot-and-gold) |
+| `Professions` | Crafting and fishing | What a player makes or fishes for, in their `Player` | [Crafting](crafting.md), [fishing](crafting.md#fishing) |
 | `Townsfolk` | Walks the NPCs, teaches skills, sells items and swears players to a faction | The NPCs | [NPCs](npcs.md) |
 | `Quests` | Gives quests, counts the kills and the people met, and hands out the prizes | The quests a player is on and has done, in their `Player` | [Quests](quests.md) |
 | `Battlefield` | Hands over the standards and towers of Campus Martius | The field, the captures and the towers that fell | [Campus Martius](factions.md#campus-martius) |

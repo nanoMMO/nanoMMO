@@ -264,7 +264,7 @@ A player on the way through a gate is drawn into the knot over 0.6 s and dissolv
 
 ### Towers of Campus Martius
 
-`TowerCubes` (`client/scenery/towers.cc`) builds a [tower](gameplay.md#towers) from cubes, with three courses of
+`TowerCubes` (`client/scenery/towers.cc`) builds a [tower](factions.md#towers) from cubes, with three courses of
 stone that narrow toward the top, banners and crystals in the faction's color, and four claws round the place of
 its magic. Once it falls, a stump stays.
 

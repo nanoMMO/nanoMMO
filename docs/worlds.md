@@ -18,8 +18,8 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
 | `NANOMMO_CONTENT` | `data` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
-| `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](gameplay.md#game-masters)) |
-| `NANOMMO_LIVE_PARTY` | none | The character whose party all players join as they log in, for a stream, which game masters other than that character stay out of (see [Parties](gameplay.md#parties)) |
+| `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](game-masters.md)) |
+| `NANOMMO_LIVE_PARTY` | none | The character whose party all players join as they log in, for a stream, which game masters other than that character stay out of (see [Parties](parties.md)) |
 
 - A world registers its name, address, public host and port, metrics port, player count and start
   time, with a health check that turns critical ten seconds after its last pass.
@@ -192,7 +192,7 @@ behind the loading screen.
   gateway lets a page reach it, as it does other instances.
 - A world sends a sworn player there when they ask their faction's herald, while Consul has it open
   with over a minute left, and with lobbies, while over a minute of them is left (see
-  [Gameplay](gameplay.md#campus-martius)). It takes players sworn to a
+  [Campus Martius](factions.md#campus-martius)). It takes players sworn to a
   faction with a base, placing them at that base, and turns others away with their lease released.
 - It saves its players by their herald, as a dungeon's are saved outside it, which keeps Campus Martius
   out of Redis and MySQL and logs a player who logs out there back into their world. A world that finds
