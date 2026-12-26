@@ -590,6 +590,39 @@ TEST(Characters, BringsTheBladeOfAMonsterDownToWhomItHits) {
   }
 }
 
+TEST(Characters, KeepsTheWeaponOfAPlayerOffTheGround) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  nanommo::Characters people(content.rig, shader, content.figures);
+  int weapons = 0;
+  for (const auto& [id, item] : content.items.by_id) {
+    if (item.equip().slot() != nanommo::items::SLOT_MAIN_HAND) {
+      continue;
+    }
+    ++weapons;
+    people.Arm(id, item.look());
+    for (const nanommo::protocol::Motion motion :
+         {nanommo::protocol::MOTION_IDLE, nanommo::protocol::MOTION_WALK,
+          nanommo::protocol::MOTION_RUN}) {
+      float lowest = 10.0f;
+      for (float at = 0.0f; at < 1.0f; at += 1.0f / 30.0f) {
+        nanommo::Figure figure{
+            .id = 1, .from = motion, .to = motion, .to_time = at};
+        figure.weapon = id;
+        const auto blade = people.Blade(figure);
+        ASSERT_TRUE(blade.has_value());
+        lowest = std::min({lowest, blade->first.y, blade->second.y});
+      }
+      EXPECT_GT(lowest, 0.0f) << item.name() << " in motion " << motion;
+    }
+  }
+  EXPECT_GE(weapons, 8);
+}
+
 TEST(Characters, SwingsWithTheVariantOfAFigure) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,
