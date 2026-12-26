@@ -297,6 +297,11 @@ of the server. In the Meadows there are four, 31 to 53 m long.
 The banks are 0.3 m from the middle at the spring and 0.7 m after 40 m, with a noise over both. The brook in
 the west skirts a hollow, whose edge is up to 0.3 m higher than the ground before it.
 
+`Level` in `fall.frag` draws water that runs level with the inks that `sea.frag` gives the river (`PrintBands`
+in `print.glsl`), the deep color along its middle, a line of foam at the banks, ripples that move with the
+stream, and the shadows of the trees. Where the ground gets steep, which `fallen` measures, and where a fall
+lands, the water turns to the foam of the falls. The streams on the floating islands are drawn the same way.
+
 ### The view from above
 
 The fog hides a land from 90 to 170 m on, since the ground has too much detail to draw it whole.
