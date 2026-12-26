@@ -160,7 +160,7 @@ follows by two-bone inverse kinematics (`client/figures/rigged.cc`).
 | Place | Target |
 |---|---|
 | without `on` | An offset in meters from where the hand or the foot is without the track |
-| with `on` | A point of the bind pose that moves with a joint, such as the chin with the `Head` |
+| with `on` | A point of the bind pose that moves with a joint, such as the chin with the `Head`, on taller builds too |
 | `arc` | Meters that the way to the place rises in its middle, for a step |
 | `pitch`, `yaw` | Turn of a foot in degrees. It pitches down about its toes and up about its heel |
 | `bend` | Direction of the elbow in the frame of the chest |

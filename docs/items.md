@@ -65,10 +65,10 @@ fight. The Merchant and the website shop sell four.
 
 | Cloak | Length | Width | Stiffness | Lining | Trim | Price |
 |---|---|---|---|---|---|---|
-| Traveler's Cloak | 0.8 m | 0.55 m | 0.2 | brown | none | 80 gold |
-| Banner Cloak, in the color of its player | 1.05 m | 0.7 m | 0.4 | cream | gold | 200 gold |
-| Night Cloak | 1.2 m | 0.85 m | 0.8 | blue | silver | 400 gold |
-| Black Cloak | 1.15 m | 0.8 m | 0.5 | dark wine | charcoal | 300 gold |
+| Traveler's Cloak | 1.2 m | 0.6 m | 0.2 | brown | none | 80 gold |
+| Banner Cloak, in the color of its player | 1.28 m | 0.72 m | 0.4 | cream | gold | 200 gold |
+| Night Cloak | 1.36 m | 0.87 m | 0.8 | blue | silver | 400 gold |
+| Black Cloak | 1.32 m | 0.82 m | 0.5 | dark wine | charcoal | 300 gold |
 
 - The cloth is a grid of 9 by 11 points joined by links, moved by each client
   (`client/figures/cloaks.cc`). The top three rows are the mantle, which the body carries from the

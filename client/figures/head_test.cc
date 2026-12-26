@@ -35,6 +35,24 @@ TEST(HeadShape, IsTallerThanWideAndNarrowerAtTheJaw) {
   EXPECT_LT(cheek.x, 0.9f * temple.x);
 }
 
+TEST(HeadShape, FlattensTheChinAndLeavesTheTop) {
+  nanommo::figures::Head head =
+      nanommo::ReadContent(NANOMMO_CONTENT)->figures.head();
+  ASSERT_GT(head.flat_chin(), 2.0f);
+  const nanommo::HeadBall ball{.middle = {0.0f, 2.0f, 0.0f}, .radius = 0.5f};
+  const HeadShape flat(head, ball);
+  head.clear_flat_chin();
+  const HeadShape round(head, ball);
+  const Vector3 under = Vector3Add(
+      ball.middle,
+      Vector3Scale(Vector3Normalize({0.35f, -1.0f, 0.35f}), ball.radius));
+  EXPECT_LT(flat.At(under).y, round.At(under).y - 0.01f);
+  const Vector3 lowest{0.0f, 1.5f, 0.0f};
+  EXPECT_NEAR(flat.At(lowest).y, round.At(lowest).y, 1e-3f);
+  const Vector3 over{0.2f, 2.4f, 0.2f};
+  EXPECT_FLOAT_EQ(flat.At(over).y, round.At(over).y);
+}
+
 TEST(HeadShape, KeepsTheOrderOfPointsAlongARayAndLeavesTheShouldersAlone) {
   const HeadShape shape = Shape();
   for (int i = 0; i < 40; ++i) {

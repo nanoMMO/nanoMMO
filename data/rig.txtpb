@@ -97,9 +97,19 @@ legs {
 
 # --8<-- [start:builds]
 # See builds_by_id for the default build of a player.
-builds { name: "Slight" }
+builds {
+  name: "Slight"
+  shifts { joint: "Hips" by { y: 0.14 } }
+  shifts { joint: "LeftLeg" by { y: -0.07 } }
+  shifts { joint: "LeftFoot" by { y: -0.07 } }
+  shifts { joint: "Spine1" by { y: 0.03 } }
+}
 builds {
   name: "Broad"
+  shifts { joint: "Hips" by { y: 0.14 } }
+  shifts { joint: "LeftLeg" by { y: -0.07 } }
+  shifts { joint: "LeftFoot" by { y: -0.07 } }
+  shifts { joint: "Spine1" by { y: 0.03 } }
   shifts {
     joint: "LeftArm"
     by { x: 0.03 }
@@ -111,6 +121,10 @@ builds {
 }
 builds {
   name: "Strong"
+  shifts { joint: "Hips" by { y: 0.14 } }
+  shifts { joint: "LeftLeg" by { y: -0.07 } }
+  shifts { joint: "LeftFoot" by { y: -0.07 } }
+  shifts { joint: "Spine1" by { y: 0.03 } }
   shifts {
     joint: "LeftArm"
     by { x: 0.06 }
@@ -124,6 +138,10 @@ builds {
 }
 builds {
   name: "Heavy"
+  shifts { joint: "Hips" by { y: 0.14 } }
+  shifts { joint: "LeftLeg" by { y: -0.07 } }
+  shifts { joint: "LeftFoot" by { y: -0.07 } }
+  shifts { joint: "Spine1" by { y: 0.03 } }
   shifts {
     joint: "LeftArm"
     by { x: 0.04 }

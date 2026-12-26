@@ -164,7 +164,8 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
   if (const figures::Head& head = file.head(); file.has_head()) {
     if (std::min({head.width(), head.jaw(), head.top(), head.chin(),
                   head.face(), head.back(), head.nape()}) <= 0.0f ||
-        std::min(head.flat_top(), head.flat_face()) < 1.0f) {
+        std::min(head.flat_top(), head.flat_face()) < 1.0f ||
+        (head.flat_chin() > 0.0f && head.flat_chin() < 1.0f)) {
       return absl::InvalidArgumentError(
           "the head needs each of its sizes, and exponents from 1");
     }

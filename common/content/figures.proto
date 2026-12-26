@@ -260,6 +260,8 @@ message Head {
   float flat_face = 8;
   // `back` at the height of the chin.
   float nape = 9;
+  // 0 for a round chin.
+  float flat_chin = 10;
 }
 
 message Figures {

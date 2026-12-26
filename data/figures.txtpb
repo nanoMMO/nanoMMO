@@ -21,11 +21,44 @@ body {
   color: 0xFFFFFFFF
   mirrored: true
 }
+# A thumb, and the other fingers as one, bent round a grip.
 body {
-  shape: SHAPE_BALL
+  shape: SHAPE_SHELL
   bone: "LeftHand"
-  from_offset { x: 0.05 }
-  size { x: 0.062 y: 0.062 z: 0.062 }
+  color: 0xFFFFFFFF
+  mirrored: true
+  shell {
+    facing { y: 0.92 z: 0.39 }
+    sides: 8
+    rings { at { x: -0.03 } width: 0.042 }
+    rings { at { x: 0.012 y: 0.003 } width: 0.052 depth: 0.038 }
+    rings { at { x: 0.055 y: 0.008 } width: 0.066 depth: 0.038 }
+    rings { at { x: 0.1 y: 0.005 } width: 0.066 depth: 0.037 }
+    rings { at { x: 0.138 y: -0.008 } width: 0.063 depth: 0.034 }
+    rings { at { x: 0.163 y: -0.024 } width: 0.056 depth: 0.028 }
+    rings { at { x: 0.172 y: -0.03 } width: 0.036 depth: 0.016 }
+    rings { at { x: 0.173 y: -0.031 } width: 0.001 }
+  }
+}
+body {
+  shape: SHAPE_LIMB
+  bone: "LeftHand"
+  from_offset { x: 0.025 y: -0.004 z: 0.04 }
+  to: "LeftHand"
+  to_offset { x: 0.062 y: -0.014 z: 0.088 }
+  start_radius: 0.028
+  end_radius: 0.026
+  color: 0xFFFFFFFF
+  mirrored: true
+}
+body {
+  shape: SHAPE_LIMB
+  bone: "LeftHand"
+  from_offset { x: 0.062 y: -0.014 z: 0.088 }
+  to: "LeftHand"
+  to_offset { x: 0.108 y: -0.026 z: 0.092 }
+  start_radius: 0.026
+  end_radius: 0.022
   color: 0xFFFFFFFF
   mirrored: true
 }
@@ -108,12 +141,12 @@ body {
   color: 0xFFFFFFFF
 }
 
-# Taller than wide, with a flat top and face, and narrower at the jaw.
+# Taller than wide, with a flat top, face and chin, and narrower at the jaw.
 head {
   width: 0.86 jaw: 0.64
   top: 1.2 chin: 1.08
   face: 0.86 back: 1 nape: 0.62
-  flat_top: 3 flat_face: 2.9
+  flat_top: 3 flat_face: 2.9 flat_chin: 4.5
 }
 
 # Light to dark.
