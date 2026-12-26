@@ -49,6 +49,7 @@
 #include "client/ui/threshold.h"
 #include "client/ui/viewer_window.h"
 #include "common/content/content.h"
+#include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -241,6 +242,8 @@ class App {
   // The land of the world, or of the login before the player arrives.
   std::optional<Terrain> terrain_;
   int land_ = 0;
+  // Its content, around the middle of terrain_.
+  world::Land own_land_;
   // The own player has arrived in terrain_.
   bool arrived_ = false;
   std::optional<Lobby> lobby_;

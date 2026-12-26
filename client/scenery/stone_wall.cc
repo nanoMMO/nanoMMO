@@ -48,7 +48,7 @@ Color Warmed(Color color, float warm) {
 }
 
 // How thick moss grows round a place, from 0 to 1.
-float MossAt(const world::StoneWall& wall, Vector3 at) {
+float MossAt(const world::StoneWall& wall, LocalPlace at) {
   return Smooth(-0.32f, 0.32f,
                 Fractal(wall.seed() + 81, at.x / 4.2f, at.z / 4.2f, 2) +
                     0.8f * (wall.moss_share() - 0.5f));
@@ -67,6 +67,7 @@ class Mason {
  public:
   Mason(const Terrain& terrain, const world::Town& town)
       : wall_(Filled(town.stone_wall())),
+        terrain_(terrain),
         line_(terrain, town),
         shape_(wall_),
         seed_(wall_.seed()),
@@ -184,7 +185,8 @@ class Mason {
     // On the upper edges, where water stays.
     const bool mossy = Roll(seed_ + 13, static_cast<int>(50.0f * middle.along),
                             static_cast<uint32_t>(50.0f * (middle.up + 1.0f))) <
-                       1.2f * MossAt(wall_, inside) *
+                       1.2f *
+                           MossAt(wall_, terrain_.Local(inside.x, inside.z)) *
                            std::exp(-std::max(middle.up - 0.4f, 0.0f) / 1.5f);
     for (std::size_t k = 0; k < outline.size(); ++k) {
       const std::size_t next = (k + 1) % outline.size();
@@ -925,6 +927,7 @@ class Mason {
   }
 
   world::StoneWall wall_;
+  const Terrain& terrain_;
   WallLine line_;
   WallShape shape_;
   uint32_t seed_;
@@ -1022,7 +1025,8 @@ void BlendWall(Triangles& triangles, int first, const world::StoneWall& wall,
       const Vector3& at = corners[k];
       const float free = at.y - soil.HeightAt(at.x, at.z);
       // Meters that the moss climbs at most.
-      const float size = std::lerp(0.22f, 1.9f, MossAt(filled, at));
+      const float size = std::lerp(
+          0.22f, 1.9f, MossAt(filled, soil.terrain().Local(at.x, at.z)));
       const Soil::Ground ground = soil.At(at.x, at.z);
       const float higher = Smooth(0.0f, 0.45f, free);
       grounds[k] = {

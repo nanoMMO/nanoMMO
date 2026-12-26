@@ -127,7 +127,8 @@ class Paths {
   Place Point(int point) const;
 
   int size_ = 0;
-  float half_ = 0.0f;
+  /// Northwest corner of the grid.
+  Place corner_;
   std::vector<bool> open_;
   /// Squares that aren't open_ and can be swum.
   std::vector<bool> water_;

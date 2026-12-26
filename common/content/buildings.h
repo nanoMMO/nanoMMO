@@ -19,8 +19,8 @@ world::Building Filled(const world::Building& building);
 
 world::StoneWall Filled(const world::StoneWall& wall);
 
-/// Random seed of the building's irregular details.
-uint32_t QuirksOf(const world::Building& filled);
+/// Random seed of the building's irregular details, by its place in the land.
+uint32_t QuirksOf(const world::Building& filled, LocalPlace at);
 
 /// Features on the front of a house without a passage. Meters, x from the
 /// middle and depth from the wall.
@@ -44,13 +44,15 @@ struct HouseFront {
   float bay_width = 0.0f;
 };
 
-HouseFront FrontOf(const world::Building& filled);
+/// For the quirks of the house.
+HouseFront FrontOf(const world::Building& filled, uint32_t quirks);
 
 /// Height of the doorway at its jambs over the ground. The arch is above.
 float DoorHigh(const world::House& filled);
 
 /// The ground floor behind a house's door, or nullopt for a house with a
-/// passage and one that is too small or too low for a player inside.
+/// passage and one that is too small or too low for a player inside. Takes the
+/// house at its place in the land.
 std::optional<HouseRoom> RoomOf(const world::Building& filled);
 
 /// Half extents, or the radius in x of a round prop, whose z is 0.

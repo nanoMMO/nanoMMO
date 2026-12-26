@@ -34,16 +34,17 @@ void Step(const Terrain& terrain, Position& at, Coordinate to_x,
   Slide(at, to_x, to_z, lands, put);
 }
 
-// Share of the fastest swim along one axis, toward the middle of the land.
-float CurrentAt(const Terrain& terrain, Coordinate at) {
+// Share of the fastest swim along one axis, toward the middle of the land,
+// which `at` is from.
+float CurrentAt(const Terrain& terrain, float at) {
   const SwimRules& liquid = terrain.shape().liquid;
-  const float inside = terrain.edge() - std::abs(at.metres());
+  const float inside = terrain.edge() - std::abs(at);
   if (inside >= liquid.current_from) {
     return 0.0f;
   }
   const float share =
       liquid.current * (1.0f - std::max(inside, 0.0f) / liquid.current_from);
-  return at.metres() > 0.0f ? -share : share;
+  return at > 0.0f ? -share : share;
 }
 
 }  // namespace
@@ -71,9 +72,13 @@ bool Blocks(const Built& built, float x, float z) {
   return false;
 }
 
-Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate) {
-  return std::clamp(coordinate, Coordinate(-terrain.edge()),
-                    Coordinate(terrain.edge()));
+Position InsideEdge(const Terrain& terrain, Coordinate x, Coordinate z) {
+  const auto [middle_x, middle_z] = terrain.middle();
+  const float edge = terrain.edge();
+  return {.x = std::clamp(x, Coordinate(middle_x - edge),
+                          Coordinate(middle_x + edge)),
+          .z = std::clamp(z, Coordinate(middle_z - edge),
+                          Coordinate(middle_z + edge))};
 }
 
 void Walk(const Terrain& terrain, Position& at, Coordinate to_x,
@@ -129,13 +134,14 @@ void WalkAlong(const Terrain& terrain, Position& at, float direction_x,
   float current_z = 0.0f;
   if (terrain.Swims(at)) {
     const float fastest = pace.run * liquid.pace;
-    current_x = fastest * CurrentAt(terrain, at.x);
-    current_z = fastest * CurrentAt(terrain, at.z);
+    const LocalPlace own = terrain.Local(at.x.metres(), at.z.metres());
+    current_x = fastest * CurrentAt(terrain, own.x);
+    current_z = fastest * CurrentAt(terrain, own.z);
   }
-  Walk(terrain, at,
-       InsideEdge(terrain, at.x + (direction_x * speed + current_x) * seconds),
-       InsideEdge(terrain, at.z + (direction_z * speed + current_z) * seconds),
-       built);
+  const Position to =
+      InsideEdge(terrain, at.x + (direction_x * speed + current_x) * seconds,
+                 at.z + (direction_z * speed + current_z) * seconds);
+  Walk(terrain, at, to.x, to.z, built);
   if (terrain.Swims(at)) {
     const float wish = std::clamp(rise, -1.0f, 1.0f);
     at.height += (liquid.buoyancy * (1.0f - std::abs(wish)) +

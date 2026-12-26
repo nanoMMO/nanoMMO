@@ -50,10 +50,12 @@ struct Column {
   }
 };
 
-Vector2 Middle(int q, int r) {
+Vector2 Middle(const Terrain& terrain, int q, int r) {
   const float across = kApart * std::numbers::sqrt3_v<float>;
-  return {across * (static_cast<float>(q) + 0.5f * static_cast<float>(r)),
-          1.5f * kApart * static_cast<float>(r)};
+  const auto [x, z] = terrain.InWorld(
+      {.x = across * (static_cast<float>(q) + 0.5f * static_cast<float>(r)),
+       .z = 1.5f * kApart * static_cast<float>(r)});
+  return {x, z};
 }
 
 Column Grown(const Terrain& terrain, const world::Canyons& canyons, Vector2 at,
@@ -67,8 +69,8 @@ Column Grown(const Terrain& terrain, const world::Canyons& canyons, Vector2 at,
     return column;
   }
   const float ground = std::max(terrain.Height(at.x, at.y), canyons.top());
-  const float steps =
-      1.6f * Noise(terrain.seed() + 5330, at.x / 5.0f, at.y / 5.0f);
+  const auto [x, z] = terrain.Local(at.x, at.y);
+  const float steps = 1.6f * Noise(terrain.seed() + 5330, x / 5.0f, z / 5.0f);
   // The first row is lower, and few stand out against the sky.
   const float back = std::min(out / 3.0f, 1.0f);
   const float spire = Roll(roll, 0, 4) < 0.05f ? 4.0f * Roll(roll, 0, 5) : 0.0f;
@@ -390,7 +392,7 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
   for (int r = -rows; r <= rows; ++r) {
     for (int k = -wide; k <= wide; ++k) {
       const int q = k - r / 2;
-      const Vector2 at = Middle(q, r);
+      const Vector2 at = Middle(terrain, q, r);
       const float out = terrain.FromCanyons(at.x, at.y);
       const uint32_t roll = Hash(terrain.seed() + 5340, q, r);
       const bool stub = out < kFront;
@@ -414,7 +416,7 @@ std::vector<CanyonPiece> CanyonColumns(const Terrain& terrain,
   }
   for (const auto& [cell, column] : columns) {
     const auto [q, r] = cell;
-    const Vector2 middle = Middle(q, r);
+    const Vector2 middle = Middle(terrain, q, r);
     const uint32_t roll = Hash(terrain.seed() + 5350, q, r);
     CanyonPiece& piece = pieces.emplace_back(
         CanyonPiece{.at = {middle.x, canyons.floor(), middle.y}});

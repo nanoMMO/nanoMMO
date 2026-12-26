@@ -16,10 +16,8 @@ namespace nanommo {
 
 NpcPlace PlaceOf(const Terrain& terrain, const npcs::Spawn& spawn) {
   if (spawn.way() == npcs::Spawn::NONE) {
-    return {.x = spawn.x(),
-            .z = spawn.z(),
-            .yaw = spawn.yaw(),
-            .storey = spawn.storey()};
+    const Place at = terrain.InWorld({.x = spawn.x(), .z = spawn.z()});
+    return {.x = at.x, .z = at.z, .yaw = spawn.yaw(), .storey = spawn.storey()};
   }
   // Same orientation as the buildings at a gate, facing out.
   const int way = static_cast<int>(spawn.way()) - 1;
@@ -34,8 +32,9 @@ void LightFires(World& land, int index, const world::World& world) {
   std::vector<Position> fires;
   if (index < world.lands_size()) {
     for (const world::Place& fire : world.lands(index).town().campfires()) {
-      if (land.terrain().Walkable(fire.x(), fire.z())) {
-        fires.push_back({.x = fire.x(), .z = fire.z()});
+      const Place at = land.terrain().InWorld({.x = fire.x(), .z = fire.z()});
+      if (land.terrain().Walkable(at.x, at.z)) {
+        fires.push_back(PositionOf(at));
       }
     }
   }
@@ -52,7 +51,8 @@ void SetBlights(World& land, int index, const Content& content) {
     return;
   }
   const float spawns = ground->clear().spawns();
-  std::vector<Blights::Circle> clear = {{.reach = spawns}};
+  const Place middle = land.terrain().middle();
+  std::vector<Blights::Circle> clear = {{.middle = middle, .reach = spawns}};
   for (const Gate& gate : Gates()) {
     if (gate.land == index) {
       clear.push_back({.middle = gate.place, .reach = ground->clear().gates()});
@@ -67,8 +67,8 @@ void SetBlights(World& land, int index, const Content& content) {
     clear.push_back({.middle = {.x = npc.x.metres(), .z = npc.z.metres()},
                      .reach = spawns});
   }
-  land.SetBlights(
-      Blights(*ground, LandOf(content.world, index), std::move(clear)));
+  land.SetBlights(Blights(*ground, LandAt(LandOf(content.world, index), middle),
+                          std::move(clear)));
 }
 
 void SpawnNpcs(World& land, int index, const NpcTable& table) {

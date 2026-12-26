@@ -19,6 +19,7 @@ namespace nanommo {
 /// The frame's origin is the floor, or the street for a gatehouse.
 struct Placed {
   world::Building building;
+  uint32_t quirks = 0;
   Frame frame;
   /// In meters, how far the foundations reach below the floor.
   float foot = 0.0f;

@@ -70,6 +70,7 @@ class Soil {
   Color CornerColor(int i, int j) const { return colors_[j * across_ + i]; }
   Vector3 CornerUp(int i, int j) const { return ups_[j * across_ + i]; }
 
+  const Terrain& terrain() const { return terrain_; }
   float HeightAt(float x, float z) const { return terrain_.Height(x, z); }
 
  private:

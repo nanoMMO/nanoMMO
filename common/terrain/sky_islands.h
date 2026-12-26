@@ -48,7 +48,9 @@ class SkyIslands {
   /// Storey of the tops, in PlansOf(). Bridges have the one below.
   static constexpr int kStorey = 2;
 
-  explicit SkyIslands(const IslandShape& shape);
+  /// Over a land with its (0, 0) at `middle` in the world, where all the
+  /// places are but those of the shape.
+  explicit SkyIslands(const IslandShape& shape, Place middle = {});
 
   const std::vector<SkyIsland>& islands() const { return islands_; }
   const std::vector<SkyStream>& streams() const { return streams_; }

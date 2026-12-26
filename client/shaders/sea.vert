@@ -8,7 +8,8 @@ uniform mat4 matProjection;
 uniform vec3 eye;
 uniform float seconds;
 uniform sampler2D ground;
-uniform float halfSize;
+// Of the land.
+uniform vec2 northwest;
 uniform float cell;
 uniform float height;
 uniform float wavelength;
@@ -31,7 +32,7 @@ const float kLengths[3] = float[](1.0, 0.71, 0.53);
 void main() {
   world = (matModel * vec4(vertexPosition, 1.0)).xyz;
   // The ground's corner under this one, or the terrain's edge past it.
-  ivec2 nearest = clamp(ivec2(round((world.xz + halfSize) / cell)), 0,
+  ivec2 nearest = clamp(ivec2(round((world.xz - northwest) / cell)), 0,
                        textureSize(ground, 0).x - 1);
   float bottom = texelFetch(ground, nearest, 0).r;
   under = world.y - bottom;

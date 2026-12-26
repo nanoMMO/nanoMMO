@@ -60,7 +60,8 @@ float Over(uint32_t seed, float share) {
 
 Meadow::Meadow(const Terrain& terrain, const world::Turf& turf,
                const world::Land& own, int land, std::span<const Brook> brooks)
-    : half_size_(terrain.half_size()),
+    : middle_(terrain.middle()),
+      corner_(terrain.corner()),
       seed_(terrain.seed()),
       side_(static_cast<int>(2.0f * terrain.half_size() / kCell)),
       tiles_(static_cast<int>(std::ceil(2.0f * terrain.half_size() / kTile))),
@@ -94,8 +95,7 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
   }
   for (int j = 0; j < side_; ++j) {
     for (int i = 0; i < side_; ++i) {
-      const float x = Middle(i);
-      const float z = Middle(j);
+      const auto [x, z] = Middle(i, j);
       if (!terrain.HasGround(x, z)) {
         continue;
       }
@@ -103,8 +103,8 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
       if (height <= turf.lowest() || height >= turf.highest()) {
         continue;
       }
-      const float across = (x + half_size_) / Terrain::kCell;
-      const float down = (z + half_size_) / Terrain::kCell;
+      const float across = (x - corner_.x) / Terrain::kCell;
+      const float down = (z - corner_.z) / Terrain::kCell;
       const int ci = static_cast<int>(across);
       const int cj = static_cast<int>(down);
       const float u = across - static_cast<float>(ci);
@@ -122,16 +122,17 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
         continue;
       }
       Spot& spot = spots_[j * side_ + i];
+      const LocalPlace own = terrain.Local(x, z);
       const float bald =
-          Fractal(seed_ + kBald, x / kBaldAcross, z / kBaldAcross, 2);
+          Fractal(seed_ + kBald, own.x / kBaldAcross, own.z / kBaldAcross, 2);
       const float cover =
           turf.cover() +
           1.6f * std::min(turf.cover(), 1.0f - turf.cover()) * bald;
       spot.cover = green * std::clamp(cover, 0.0f, 1.0f);
       spot.vigor = std::lerp(0.6f, 1.0f, green);
       if (share > 0.0f) {
-        const float patch =
-            Fractal(seed_ + kPatches, x / turf.patch(), z / turf.patch(), 2);
+        const float patch = Fractal(seed_ + kPatches, own.x / turf.patch(),
+                                    own.z / turf.patch(), 2);
         spot.tall =
             share >= 1.0f ? 1.0f : Ramp(patch, over - kSoft, over + kSoft);
         spot.tall *= green;
@@ -142,15 +143,22 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
 
 template <typename Visit>
 void Meadow::Around(float x, float z, float reach, const Visit& visit) {
-  const auto square = [this](float at) {
-    return std::clamp(static_cast<int>(std::floor((at + half_size_) / kCell)),
-                      0, side_ - 1);
+  const auto square = [this](float past) {
+    return std::clamp(static_cast<int>(std::floor(past / kCell)), 0, side_ - 1);
   };
-  for (int j = square(z - reach); j <= square(z + reach); ++j) {
-    for (int i = square(x - reach); i <= square(x + reach); ++i) {
-      visit(spots_[j * side_ + i], Middle(i), Middle(j));
+  const int bottom = square(z + reach - corner_.z);
+  const int right = square(x + reach - corner_.x);
+  for (int j = square(z - reach - corner_.z); j <= bottom; ++j) {
+    for (int i = square(x - reach - corner_.x); i <= right; ++i) {
+      const Place at = Middle(i, j);
+      visit(spots_[j * side_ + i], at.x, at.z);
     }
   }
+}
+
+float Meadow::Ragged(float x, float z, float across) const {
+  return Noise(seed_ + kEdges, (x - middle_.x) / across,
+               (z - middle_.z) / across);
 }
 
 void Meadow::Clear(float x, float z, float bare, float full) {
@@ -187,22 +195,22 @@ void Meadow::Fence(const world::Land& own) {
   constexpr float kHem = 3.0f;
   for (const world::Pasture& pasture : own.pastures()) {
     const float reach = pasture.across() / 2.0f;
-    Around(
-        pasture.x(), pasture.z(), reach + kHem,
-        [&](Spot& spot, float x, float z) {
-          const float ragged = 1.5f * Noise(seed_ + kEdges, x / 3.0f, z / 3.0f);
-          const float inside =
-              1.0f - Ramp(std::hypot(x - pasture.x(), z - pasture.z()) + ragged,
-                          reach - kHem, reach);
-          if (pasture.grass() == world::Pasture::BARE) {
-            spot.cover *= 1.0f - inside;
-            spot.tall *= 1.0f - inside;
-          } else {
-            const float tall =
-                pasture.grass() == world::Pasture::TALL ? 1.0f : 0.0f;
-            spot.tall = std::lerp(spot.tall, tall, inside);
-          }
-        });
+    Around(pasture.x(), pasture.z(), reach + kHem,
+           [&](Spot& spot, float x, float z) {
+             const float ragged = 1.5f * Ragged(x, z, 3.0f);
+             const float inside =
+                 1.0f -
+                 Ramp(std::hypot(x - pasture.x(), z - pasture.z()) + ragged,
+                      reach - kHem, reach);
+             if (pasture.grass() == world::Pasture::BARE) {
+               spot.cover *= 1.0f - inside;
+               spot.tall *= 1.0f - inside;
+             } else {
+               const float tall =
+                   pasture.grass() == world::Pasture::TALL ? 1.0f : 0.0f;
+               spot.tall = std::lerp(spot.tall, tall, inside);
+             }
+           });
   }
 }
 
@@ -210,12 +218,12 @@ void Meadow::Water(std::span<const Brook> brooks) {
   for (const Brook& brook : brooks) {
     for (const Brook::Step& step : brook.steps) {
       const float half = std::max(step.left, step.right);
-      Around(
-          step.at.x, step.at.z, half + 1.5f, [&](Spot& spot, float x, float z) {
-            const float away = brook.Away(x, z, 1.5f) +
-                               0.3f * Noise(seed_ + kEdges, x / 1.5f, z / 1.5f);
-            spot.cover = std::min(spot.cover, Ramp(away, 0.15f, 0.8f));
-          });
+      Around(step.at.x, step.at.z, half + 1.5f,
+             [&](Spot& spot, float x, float z) {
+               const float away =
+                   brook.Away(x, z, 1.5f) + 0.3f * Ragged(x, z, 1.5f);
+               spot.cover = std::min(spot.cover, Ramp(away, 0.15f, 0.8f));
+             });
     }
   }
 }
@@ -258,7 +266,7 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   }
   if (const Paved paved(own.town().paving()); !paved.empty()) {
     const float town = 1.6f * terrain.town();
-    Around(0.0f, 0.0f, town, [&](Spot& spot, float x, float z) {
+    Around(middle_.x, middle_.z, town, [&](Spot& spot, float x, float z) {
       spot.cover *= Ramp(-paved.Inside(x, z), 0.1f, 1.1f);
     });
   }
@@ -301,15 +309,15 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   for (const world::Road& road : own.roads()) {
     const float half = road.width() / 2.0f;
     for (const RoadStep& step : RoadPath(road)) {
-      Around(
-          step.at.x, step.at.y, half + 3.0f, [&](Spot& spot, float x, float z) {
-            const float away = std::hypot(x - step.at.x, z - step.at.y) +
-                               0.5f * Noise(seed_ + kEdges, x / 2.0f, z / 2.0f);
-            spot.cover =
-                std::min(spot.cover, Ramp(away, half - 0.6f, half + 0.7f));
-            spot.tall =
-                std::min(spot.tall, Ramp(away, half + 0.6f, half + 2.2f));
-          });
+      Around(step.at.x, step.at.y, half + 3.0f,
+             [&](Spot& spot, float x, float z) {
+               const float away = std::hypot(x - step.at.x, z - step.at.y) +
+                                  0.5f * Ragged(x, z, 2.0f);
+               spot.cover =
+                   std::min(spot.cover, Ramp(away, half - 0.6f, half + 0.7f));
+               spot.tall =
+                   std::min(spot.tall, Ramp(away, half + 0.6f, half + 2.2f));
+             });
     }
   }
   for (const Bridge& bridge : terrain.bridges()) {
@@ -345,9 +353,10 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   // Up to the stones, where the blades that would come through them stay
   // short.
   const bool stone = own.town().has_stone_wall();
-  Around(0.0f, 0.0f, terrain.town() * (1.0f + town.bulge) + past_town,
+  Around(middle_.x, middle_.z, terrain.town() * (1.0f + town.bulge) + past_town,
          [&](Spot& spot, float x, float z) {
-           const float out = std::hypot(x, z);
+           const LocalPlace at = terrain.Local(x, z);
+           const float out = std::hypot(at.x, at.z);
            const float past = out - terrain.TownEdge(x, z);
            if (past < 0.0f) {
              const float by_wall = Ramp(past, -kWallGrass, -1.0f);
@@ -362,12 +371,12 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
            if (free < (stone ? 0.0f : 0.2f)) {
              spot.cover = 0.0f;
            }
-           if (stone && std::min(std::abs(x), std::abs(z)) > lane) {
+           if (stone && std::min(std::abs(at.x), std::abs(at.z)) > lane) {
              spot.wood = std::clamp(free, 0.0f, spot.wood);
            }
            // Trodden along the ways in, less the further out.
-           const float off = std::min(std::abs(x), std::abs(z)) +
-                             0.6f * Noise(seed_ + kEdges, x / 4.0f, z / 4.0f);
+           const float off = std::min(std::abs(at.x), std::abs(at.z)) +
+                             0.6f * Ragged(x, z, 4.0f);
            const float trodden =
                (1.0f - Ramp(off, 0.5f * lane, lane + 1.0f)) *
                (1.0f - Ramp(past, 0.4f * past_town, past_town));
@@ -408,9 +417,9 @@ void Meadow::Tally(const Terrain& terrain) {
 }
 
 Meadow::Spot Meadow::At(float x, float z) const {
-  const float across = std::clamp((x + half_size_) / kCell - 0.5f, 0.0f,
+  const float across = std::clamp((x - corner_.x) / kCell - 0.5f, 0.0f,
                                   static_cast<float>(side_ - 1));
-  const float down = std::clamp((z + half_size_) / kCell - 0.5f, 0.0f,
+  const float down = std::clamp((z - corner_.z) / kCell - 0.5f, 0.0f,
                                 static_cast<float>(side_ - 1));
   const int i = static_cast<int>(across);
   const int j = static_cast<int>(down);

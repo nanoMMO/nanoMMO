@@ -184,16 +184,15 @@ void AddSkyTop(Triangles& triangles, const SkyIslands& sky, int island,
                const Soil& soil, std::vector<Vector3>& rim) {
   const Terrain& ground = sky.ground();
   const SkyIsland& of = sky.islands()[island];
-  const float half = ground.half_size();
+  const Place from = ground.corner();
   const int last = ground.cells();
-  const auto cell = [&](float at) {
-    return std::clamp(
-        static_cast<int>(std::floor((at + half) / Terrain::kCell)), 0,
-        last - 1);
+  const auto cell = [&](float past) {
+    return std::clamp(static_cast<int>(std::floor(past / Terrain::kCell)), 0,
+                      last - 1);
   };
   const auto corner = [&](int i, int j) {
-    return Corner{.at = {i * Terrain::kCell - half, ground.Corner(i, j),
-                         j * Terrain::kCell - half},
+    const Place at = ground.CornerAt(i, j);
+    return Corner{.at = {at.x, ground.Corner(i, j), at.z},
                   .up = soil.CornerUp(i, j),
                   .color = Values(soil.CornerColor(i, j)),
                   .out = ground.OutAt(i, j)};
@@ -236,8 +235,11 @@ void AddSkyTop(Triangles& triangles, const SkyIslands& sky, int island,
       add({kept[0], kept[k - 1], kept[k]}, hash);
     }
   };
-  for (int j = cell(of.z - of.reach()); j <= cell(of.z + of.reach()); ++j) {
-    for (int i = cell(of.x - of.reach()); i <= cell(of.x + of.reach()); ++i) {
+  const float reach = of.reach();
+  const int bottom = cell(of.z + reach - from.z);
+  const int right = cell(of.x + reach - from.x);
+  for (int j = cell(of.z - reach - from.z); j <= bottom; ++j) {
+    for (int i = cell(of.x - reach - from.x); i <= right; ++i) {
       clip({corner(i, j), corner(i + 1, j + 1), corner(i + 1, j)},
            Hash(of.seed, 2 * i, j));
       clip({corner(i, j), corner(i, j + 1), corner(i + 1, j + 1)},
@@ -271,8 +273,13 @@ std::vector<Face> SkyUnderside(const SkyIslands& sky, int island,
   const Vector3 earth = Values(Color{98, 70, 46, 255});
   const Vector3 rock = Values(stones.color);
   const auto grain = [&](Vector3 at) {
-    return 0.92f + 0.16f * Roll(seed, static_cast<int>(at.x * 7.0f),
-                                static_cast<int>(at.z * 7.0f + at.y * 5.0f));
+    const auto [x, z] = sky.ground().Local(at.x, at.z);
+    return 0.92f + 0.16f * Roll(seed, static_cast<int>(x * 7.0f),
+                                static_cast<int>(z * 7.0f + at.y * 5.0f));
+  };
+  const auto fractal = [&](uint32_t salt, Vector3 at, float wide) {
+    const auto [x, z] = sky.ground().Local(at.x, at.z);
+    return Fractal(seed + salt, x / wide, z / wide, 2);
   };
   const auto turf = [&](Vector3 at) {
     return Mixed(Vector3Scale(grass, 0.86f * grain(at)));
@@ -285,20 +292,17 @@ std::vector<Face> SkyUnderside(const SkyIslands& sky, int island,
     const float down = of.height - at.y;
     const float layer =
         std::floor((down + 0.09f * (at.x - of.x) - 0.06f * (at.z - of.z) +
-                    1.1f * Fractal(seed + 1, at.x / 7.0f, at.z / 7.0f, 2)) /
+                    1.1f * fractal(1, at, 7.0f)) /
                    2.6f);
     // A darker rock in the lower part, with an uneven border.
-    const float border =
-        of.deep *
-        (0.36f + 0.22f * Fractal(seed + 6, at.x / 9.0f, at.z / 9.0f, 2));
+    const float border = of.deep * (0.36f + 0.22f * fractal(6, at, 9.0f));
     const float lower = std::clamp((down - border) / 0.8f, 0.0f, 1.0f);
     const float shade =
         (0.82f + 0.3f * Roll(seed, static_cast<int>(layer), 7)) *
         std::lerp(1.0f, 0.5f, lower);
     const float moss =
         std::clamp(1.0f - down / 9.0f, 0.0f, 1.0f) *
-        std::clamp(0.2f + 1.8f * Fractal(seed + 2, at.x / 5.0f, at.z / 5.0f, 2),
-                   0.0f, 0.6f);
+        std::clamp(0.2f + 1.8f * fractal(2, at, 5.0f), 0.0f, 0.6f);
     return Mixed(Vector3Lerp(Vector3Scale(rock, shade * grain(at)),
                              Vector3Scale(grass, 0.7f), moss));
   };
@@ -331,7 +335,7 @@ std::vector<Face> SkyUnderside(const SkyIslands& sky, int island,
   const auto carved = [&](Vector3 from, float in, Vector3 at) {
     constexpr float kLedge = 3.6f;
     const float ribs = std::min(0.16f * of.deep, 5.5f) *
-                       Fractal(seed + 5, from.x / 5.0f, from.z / 5.0f, 2) *
+                       fractal(5, from, 5.0f) *
                        std::sin(PI * std::clamp(in, 0.0f, 1.0f));
     const float depth = sky.Depth(island, at.x, at.z) + ribs;
     const float ledge = depth / kLedge + 0.1f * (at.x - of.x) / kLedge;

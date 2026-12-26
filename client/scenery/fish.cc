@@ -96,12 +96,16 @@ Fish::Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader) {
   std::vector<std::pair<float, Vector2>> spots;
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
-      const Vector2 at{
-          -half + (static_cast<float>(i) + Roll(seed, i, j)) * kSpacing,
-          -half + (static_cast<float>(j) + Roll(seed + 1, i, j)) * kSpacing};
+      const LocalPlace own{
+          .x = -half + (static_cast<float>(i) + Roll(seed, i, j)) * kSpacing,
+          .z = -half +
+               (static_cast<float>(j) + Roll(seed + 1, i, j)) * kSpacing};
+      const Place there = terrain.InWorld(own);
+      const Vector2 at{there.x, there.z};
       if (InShallows(terrain, at)) {
-        spots.emplace_back(
-            Roll(seed + 2, i, j) * (kNearTheMiddle + Vector2Length(at)), at);
+        spots.emplace_back(Roll(seed + 2, i, j) *
+                               (kNearTheMiddle + Vector2Length({own.x, own.z})),
+                           at);
       }
     }
   }

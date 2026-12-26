@@ -32,7 +32,7 @@ class CourtTrees : public testing::Test {
       }
     }
     ASSERT_FALSE(fittings_.empty());
-    trees_ = nanommo::CourtTrees(own_, WHITE);
+    trees_ = nanommo::CourtTrees(own_, {}, WHITE);
     ASSERT_EQ(trees_.size(), fittings_.size());
   }
 
@@ -91,7 +91,7 @@ TEST_F(CourtTrees, KeepTheirRootsInsideTheirRing) {
 
 TEST_F(CourtTrees, TakeTheTintOfTheLand) {
   const std::vector<nanommo::Raised> dark =
-      nanommo::CourtTrees(own_, {128, 128, 128, 255});
+      nanommo::CourtTrees(own_, {}, {128, 128, 128, 255});
   const nanommo::Face& light_leaf = trees_[0].parts.solid.back();
   const nanommo::Face& dark_leaf = dark[0].parts.solid.back();
   EXPECT_LT(dark_leaf.color.g, light_leaf.color.g);
@@ -99,7 +99,7 @@ TEST_F(CourtTrees, TakeTheTintOfTheLand) {
 }
 
 TEST(CourtTreesOfALand, AreNoneWithoutACastle) {
-  EXPECT_TRUE(nanommo::CourtTrees(nanommo::world::Land(), WHITE).empty());
+  EXPECT_TRUE(nanommo::CourtTrees(nanommo::world::Land(), {}, WHITE).empty());
 }
 
 }  // namespace

@@ -43,14 +43,14 @@ constexpr float kPixelsAMeter = 8.0f;
 void CutShore(Woodblock& block, const Terrain& land) {
   const float cell = 1.0f;
   const int cells = static_cast<int>(2.0f * land.half_size() / cell);
-  const float half = land.half_size();
+  const Place from = land.corner();
   std::vector<float> row(static_cast<std::size_t>(cells) + 1);
   std::vector<float> next(row.size());
   const auto heights = [&](int j, std::vector<float>& into) {
     for (int i = 0; i <= cells; ++i) {
       into[static_cast<std::size_t>(i)] =
-          land.Height(static_cast<float>(i) * cell - half,
-                      static_cast<float>(j) * cell - half);
+          land.Height(from.x + static_cast<float>(i) * cell,
+                      from.z + static_cast<float>(j) * cell);
     }
   };
   heights(0, row);
@@ -67,14 +67,13 @@ void CutShore(Woodblock& block, const Terrain& land) {
           continue;
         }
         const float t = h[e] / (h[e] - h[f]);
-        crossed.push_back(block.At((static_cast<float>(i) + corners[e].x +
-                                    (corners[f].x - corners[e].x) * t) *
-                                           cell -
-                                       half,
-                                   (static_cast<float>(j) + corners[e].y +
-                                    (corners[f].y - corners[e].y) * t) *
-                                           cell -
-                                       half));
+        crossed.push_back(
+            block.At(from.x + (static_cast<float>(i) + corners[e].x +
+                               (corners[f].x - corners[e].x) * t) *
+                                  cell,
+                     from.z + (static_cast<float>(j) + corners[e].y +
+                               (corners[f].y - corners[e].y) * t) *
+                                  cell));
       }
       for (std::size_t p = 0; p + 1 < crossed.size(); p += 2) {
         const ImVec2 a = crossed[p];
@@ -95,6 +94,8 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
   constexpr float kStep = 0.75f;
   constexpr float kDeep = 1.6f;
   const float half = land.half_size() - 1.0f;
+  const Place low = land.InWorld({.x = -half, .z = -half});
+  const Place high = land.InWorld({.x = half, .z = half});
   // A moat is deep right at the bank, so measure the distance to the shore.
   const Storeys::Site* castle = land.castle();
   const auto by_a_cliff = [&](float x, float z, float reach) {
@@ -109,19 +110,22 @@ void CutWater(Woodblock& block, const Terrain& land, ImU32 color) {
            land.Height(x, z - reach) > 0.0f || land.Height(x, z + reach) > 0.0f;
   };
   uint32_t seed = 70;
-  float z = -half;
-  for (int j = 0; z < half; ++j) {
-    float from = half;
+  float z = low.z;
+  for (int j = 0; z < high.z; ++j) {
+    float from = high.x;
     bool wet = false;
     float reach = 0.0f;
-    for (int i = 0; -half + static_cast<float>(i) * kStep <= half; ++i) {
-      const float x = -half + static_cast<float>(i) * kStep;
+    for (int i = 0;; ++i) {
+      const float x = low.x + static_cast<float>(i) * kStep;
+      if (x > high.x) {
+        break;
+      }
       const float height = land.Height(x, z);
       if (reach <= 0.0f) {
         reach =
             kDeep * (j % 2 == 0 ? 1.7f : 0.7f) * (0.6f + 0.8f * Chance(++seed));
       }
-      const bool here = height < 0.0f && x + kStep < half &&
+      const bool here = height < 0.0f && x + kStep < high.x &&
                         (height > -reach || by_a_cliff(x, z, 2.5f * reach));
       if (here && !wet) {
         from = x;
@@ -152,8 +156,9 @@ void CutSlopes(Woodblock& block, const Terrain& land) {
   uint32_t seed = 4000;
   for (const float z : places) {
     for (const float x : places) {
-      const float at_x = x + kApart * 0.6f * Chance(++seed);
-      const float at_z = z + kApart * 0.6f * Chance(++seed);
+      const auto [at_x, at_z] =
+          land.InWorld({.x = x + kApart * 0.6f * Chance(++seed),
+                        .z = z + kApart * 0.6f * Chance(++seed)});
       if (land.Height(at_x, at_z) < 0.4f || land.InTown(at_x, at_z)) {
         continue;
       }
@@ -250,15 +255,19 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
     WriteCut(draw, font, size, box.Min, kInk, kSheet, Ui(4.0f), text);
   };
   if (!marks.town.empty()) {
-    name(marks.town, view.on(0.0f, marks.town_radius + 2.0f), Ui(30.0f));
+    name(marks.town,
+         view.on(marks.town_at.x, marks.town_at.z + marks.town_radius + 2.0f),
+         Ui(30.0f));
   }
   if (!marks.crossing.empty()) {
     const Crossing& at = marks.crossing_at;
     name(marks.crossing, view.on(at.x, at.z + at.radius), Ui(26.0f));
   }
   for (const Gate& gate : Gates()) {
-    const bool grouped = gate.facing || std::hypot(gate.place.x, gate.place.z) <
-                                            marks.town_radius;
+    const bool grouped =
+        gate.facing ||
+        std::hypot(gate.place.x - marks.town_at.x,
+                   gate.place.z - marks.town_at.z) < marks.town_radius;
     if (gate.land == marks.land && (!grouped || scale > Ui(kClose))) {
       const ImVec2 at = view.on(gate.place.x, gate.place.z);
       name(std::string(LandName(Lands()[gate.to].name)),
@@ -282,7 +291,7 @@ RenderTexture2D CutLand(const Terrain& land, const world::Land& entry,
       std::min(kPixelsAMeter,
                static_cast<float>(TouchScreen() ? kMostOnTouch : kMostPixels) /
                    (2.0f * half));
-  Woodblock block({}, half, scale, true);
+  Woodblock block(land.middle(), half, scale, true);
   CutWater(block, land, lava ? kRed : kInk);
   CutShore(block, land);
   CutSlopes(block, land);

@@ -77,22 +77,18 @@ void CutStreets(Woodblock& block, const world::Paving& paving) {
 }
 
 void CutWall(Woodblock& block, const Terrain& land, bool stone) {
-  const auto place = [&](float turn) {
-    const float out = land.TownEdge(std::cos(turn), std::sin(turn));
-    return Place{.x = out * std::cos(turn), .z = out * std::sin(turn)};
-  };
   const auto pieces =
       static_cast<int>(kTau * land.town() / (stone ? 1.8f : 1.5f));
   for (int i = 0; i < pieces; ++i) {
     const float each = kTau / static_cast<float>(pieces);
     const float turn = each * static_cast<float>(i);
-    const Place here = place(turn);
+    const Place here = land.WallAt(turn);
     if (!land.InTheWall(here.x, here.z)) {
       continue;
     }
     const ImVec2 at = block.At(here.x, here.z);
     if (stone) {
-      const Place next = place(turn + each);
+      const Place next = land.WallAt(turn + each);
       const ImVec2 to = block.At(next.x, next.z);
       Stroke(block.list(), Between(at, to, 2), Even(block.Wide(1.5f)), kInk);
       if (i % 2 == 0) {

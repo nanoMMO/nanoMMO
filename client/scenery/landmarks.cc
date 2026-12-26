@@ -31,9 +31,9 @@ float Foot(const Terrain& terrain, float x, float z) {
   return std::max(terrain.Height(x, z), Terrain::kSeaLevel);
 }
 
-uint32_t SeedOf(const world::Landmark& landmark) {
-  return Hash(7331, static_cast<int32_t>(landmark.x()),
-              static_cast<int32_t>(landmark.z()));
+uint32_t SeedOf(const Terrain& terrain, const world::Landmark& landmark) {
+  const auto [x, z] = terrain.Local(landmark.x(), landmark.z());
+  return Hash(7331, static_cast<int32_t>(x), static_cast<int32_t>(z));
 }
 
 /// A round limb along a line, with as many radii as points.
@@ -99,7 +99,7 @@ std::vector<Face> BuildLighthouse(const Terrain& terrain, const Stones& stones,
                                   const world::Landmark& landmark) {
   const world::Lighthouse& own = landmark.lighthouse();
   const float height = landmark.size();
-  const uint32_t seed = SeedOf(landmark);
+  const uint32_t seed = SeedOf(terrain, landmark);
   const Frame frame = FrameAt(
       {landmark.x(), Foot(terrain, landmark.x(), landmark.z()), landmark.z()},
       landmark.facing() * DEG2RAD);
@@ -172,9 +172,10 @@ std::vector<Face> BuildLighthouse(const Terrain& terrain, const Stones& stones,
   return faces;
 }
 
-std::vector<Face> BuildCarcass(const world::Landmark& landmark) {
+std::vector<Face> BuildCarcass(const Terrain& terrain,
+                               const world::Landmark& landmark) {
   const world::Carcass& own = landmark.carcass();
-  const uint32_t seed = SeedOf(landmark);
+  const uint32_t seed = SeedOf(terrain, landmark);
   const float length = landmark.size();
   const Frame frame = FrameAt({landmark.x(), Terrain::kSeaLevel, landmark.z()},
                               landmark.facing() * DEG2RAD);
@@ -294,9 +295,10 @@ std::vector<Face> BuildCarcass(const world::Landmark& landmark) {
   return faces;
 }
 
-std::vector<Face> BuildWreck(const world::Landmark& landmark) {
+std::vector<Face> BuildWreck(const Terrain& terrain,
+                             const world::Landmark& landmark) {
   const world::Wreck& own = landmark.wreck();
-  const uint32_t seed = SeedOf(landmark);
+  const uint32_t seed = SeedOf(terrain, landmark);
   const float length = landmark.size();
   const Color planks = Opaque(own.planks());
   const Frame level =
@@ -409,14 +411,17 @@ std::vector<Face> BuildWreck(const world::Landmark& landmark) {
   return faces;
 }
 
-std::vector<Face> BuildColumns(const world::Landmark& landmark) {
-  const Stack stack{.x = landmark.x(),
-                    .z = landmark.z(),
+std::vector<Face> BuildColumns(const Terrain& terrain,
+                               const world::Landmark& landmark) {
+  const LocalPlace at = terrain.Local(landmark.x(), landmark.z());
+  const Stack stack{.x = at.x,
+                    .z = at.z,
                     .radius = 0.5f * landmark.columns().across(),
                     .height = landmark.size()};
   const Color sides = Opaque(landmark.columns().sides());
-  std::vector<Face> faces = BasaltColumns(
-      {stack}, sides, Opaque(landmark.columns().tops()), SeedOf(landmark));
+  std::vector<Face> faces =
+      BasaltColumns({stack}, sides, Opaque(landmark.columns().tops()),
+                    SeedOf(terrain, landmark));
   // What shows between them, instead of the lava behind.
   const Frame frame{.origin = {stack.x, 0.0f, stack.z}};
   constexpr int kRings = 5;
@@ -429,6 +434,14 @@ std::vector<Face> BuildColumns(const world::Landmark& landmark) {
     };
     AddSolid(faces, ring(k), ring(k + 1), Shade(sides, 0.5f),
              Shade(sides, 0.5f), false);
+  }
+  // The columns of a land stand on one pattern, which moves with its middle.
+  const auto [x, z] = terrain.middle();
+  for (Face& face : faces) {
+    for (Vector3* corner : {&face.a, &face.b, &face.c}) {
+      corner->x += x;
+      corner->z += z;
+    }
   }
   return faces;
 }
@@ -490,11 +503,11 @@ std::vector<Face> BuildLandmark(const Terrain& terrain,
     case world::Landmark::kLighthouse:
       return BuildLighthouse(terrain, StonesOf(stones), landmark);
     case world::Landmark::kCarcass:
-      return BuildCarcass(landmark);
+      return BuildCarcass(terrain, landmark);
     case world::Landmark::kColumns:
-      return BuildColumns(landmark);
+      return BuildColumns(terrain, landmark);
     case world::Landmark::kWreck:
-      return BuildWreck(landmark);
+      return BuildWreck(terrain, landmark);
     case world::Landmark::KIND_NOT_SET:
       break;
   }

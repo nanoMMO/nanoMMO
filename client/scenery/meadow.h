@@ -63,14 +63,21 @@ class Meadow {
   void Water(std::span<const Brook> brooks);
   void Tally(const Terrain& terrain);
 
-  float Middle(int i) const { return (i + 0.5f) * kCell - half_size_; }
+  /// Of a square.
+  Place Middle(int i, int j) const {
+    return {.x = corner_.x + (i + 0.5f) * kCell,
+            .z = corner_.z + (j + 0.5f) * kCell};
+  }
   /// Calls visit(spot, x, z) for the squares that far round a place.
   template <typename Visit>
   void Around(float x, float z, float reach, const Visit& visit);
+  /// Noise for the edges of what's bare, that many meters across.
+  float Ragged(float x, float z, float across) const;
   /// Bare within `bare` of a place, and as it was from `full` on.
   void Clear(float x, float z, float bare, float full);
 
-  float half_size_ = 0.0f;
+  Place middle_;
+  Place corner_;
   uint32_t seed_ = 0;
   int side_ = 0;
   int tiles_ = 0;

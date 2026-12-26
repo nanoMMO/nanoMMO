@@ -37,10 +37,8 @@ WallLine::WallLine(const Terrain& terrain, const world::Town& town)
   std::vector<float> lengths(kAngles + 1);
   for (int k = 0; k <= kAngles; ++k) {
     const float angle = kTurn * static_cast<float>(k % kAngles) / kAngles;
-    const float x = std::cos(angle);
-    const float z = std::sin(angle);
-    const float edge = terrain.TownEdge(x, z);
-    ring[k] = {edge * x, terrain.Height(edge * x, edge * z), edge * z};
+    const Place at = terrain.WallAt(angle);
+    ring[k] = {at.x, terrain.Height(at.x, at.z), at.z};
     lengths[k] = k == 0
                      ? 0.0f
                      : lengths[k - 1] + std::hypot(ring[k].x - ring[k - 1].x,

@@ -77,10 +77,13 @@ std::vector<Lantern> RoadLanterns(const Terrain& terrain,
       }
       const float ground = terrain.Height(at.x, at.y);
       const Vector2 arm = Vector2Negate(out);
+      const LocalPlace own_at = terrain.Local(at.x, at.y);
       lanterns.push_back({.foot = {at.x, ground, at.y},
                           .flame = {at.x + kArm * arm.x, ground + kPost - 0.42f,
                                     at.y + kArm * arm.y},
-                          .arm = arm});
+                          .arm = arm,
+                          .seed = Hash(4409, static_cast<int32_t>(own_at.x),
+                                       static_cast<int32_t>(own_at.z))});
       gone = 0.0f;
       side = -side;
     }
@@ -92,8 +95,7 @@ BuiltParts BuildLantern(const Lantern& lantern) {
   BuiltParts parts;
   std::vector<Face>& faces = parts.solid;
   const Vector3& foot = lantern.foot;
-  const uint32_t seed =
-      Hash(4409, static_cast<int32_t>(foot.x), static_cast<int32_t>(foot.z));
+  const uint32_t seed = lantern.seed;
   const Vector3 lean{0.12f * (Roll(seed, 0, 0) - 0.5f), 0.0f,
                      0.12f * (Roll(seed, 0, 1) - 0.5f)};
   const Vector3 head = Vector3Add(foot, {lean.x, kPost, lean.z});

@@ -47,6 +47,7 @@ class GroundMap {
 
  private:
   float half_size_;
+  Vector2 middle_;
   unsigned int texture_ = 0;
 };
 

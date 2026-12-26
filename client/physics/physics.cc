@@ -106,8 +106,9 @@ JPH::ShapeRefC GroundOf(const Terrain& terrain) {
     }
   }
   // HeightFieldShape splits cells along the same diagonal as Terrain::Height().
+  const Place corner = terrain.corner();
   JPH::HeightFieldShapeSettings settings(
-      heights.data(), {-terrain.half_size(), 0.0f, -terrain.half_size()},
+      heights.data(), {corner.x, 0.0f, corner.z},
       {Terrain::kCell, 1.0f, Terrain::kCell}, static_cast<JPH::uint32>(across));
   settings.mBitsPerSample = settings.CalculateBitsPerSampleForError(kLevel);
   const JPH::ShapeSettings::ShapeResult ground = settings.Create();

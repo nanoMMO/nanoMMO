@@ -71,10 +71,11 @@ float TurnToward(float from, float to, float step) {
 LoginStage LoginStageOf(const Terrain& terrain) {
   // The clock tower is over the lane from this gate.
   constexpr int kNorth = 0;
-  const Place gate = terrain.WayIn(kNorth);
+  const Place way_in = terrain.WayIn(kNorth);
+  const LocalPlace gate = terrain.Local(way_in.x, way_in.z);
   const float out = std::max(std::hypot(gate.x, gate.z), 1.0f);
-  const float x = gate.x * (1.0f + kOutside / out);
-  const float z = gate.z * (1.0f + kOutside / out);
+  const auto [x, z] = terrain.InWorld({.x = gate.x * (1.0f + kOutside / out),
+                                       .z = gate.z * (1.0f + kOutside / out)});
   LoginStage stage;
   stage.at = {x, terrain.Height(x, z), z};
   stage.ahead = Vector3RotateByAxisAngle({-gate.x / out, 0.0f, -gate.z / out},

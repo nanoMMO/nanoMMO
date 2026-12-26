@@ -9,6 +9,7 @@
 #include <vector>
 
 #include <raylib.h>
+#include <raymath.h>
 
 #include "client/scenery/castle/courts.h"
 #include "client/scenery/castle/rooms.h"
@@ -282,6 +283,28 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
     }
   }
   return model;
+}
+
+void Move(CastleModel& model, Place middle) {
+  const Vector3 by{middle.x, 0.0f, middle.z};
+  const auto move = [by](Vector3& at) { at = Vector3Add(at, by); };
+  for (CastleModel::Part& part : model.parts) {
+    part.works.main.Move(by);
+    part.works.fine.Move(by);
+    part.works.shut.Move(by);
+  }
+  for (std::vector<Lamp>* lamps : {&model.lamps, &model.lanterns}) {
+    for (Lamp& lamp : *lamps) {
+      move(lamp.at);
+    }
+  }
+  for (Spout& spout : model.spouts) {
+    move(spout.at);
+  }
+  for (BoundingBox& room : model.rooms) {
+    move(room.min);
+    move(room.max);
+  }
 }
 
 }  // namespace nanommo

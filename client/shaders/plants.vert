@@ -46,6 +46,7 @@ uniform highp sampler2D glowFrom;
 uniform vec3 glowPlace;
 uniform highp sampler2D groundMap;
 uniform float landHalf;
+uniform vec2 landMiddle;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -171,7 +172,9 @@ void main() {
   float wrapped = clamp((dot(facing, lightFrom) + 0.15) / 1.15, 0.0, 1.0);
   float skyward = facing.y * 0.5 + 0.5;
   vec4 soil = landHalf > 0.0
-                  ? textureLod(groundMap, place.xz / (2.0 * landHalf) + 0.5, 0.0)
+                  ? textureLod(groundMap,
+                               (place.xz - landMiddle) / (2.0 * landHalf) + 0.5,
+                               0.0)
                   : vec4(0.0);
   vec3 light = (ambient * mix(groundTint, skyTint, skyward) +
                 bounce * (1.0 - skyward)) * (1.0 - 0.25 * soil.r) +

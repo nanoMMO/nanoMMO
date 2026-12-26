@@ -490,8 +490,8 @@ class ChunkBuilder {
     std::vector<Chunk> chunks;
     for (int j = 0; j < across_; ++j) {
       for (int i = 0; i < across_; ++i) {
-        const float left = static_cast<float>(i) * kSize - terrain_.half_size();
-        const float top = static_cast<float>(j) * kSize - terrain_.half_size();
+        const auto [left, top] =
+            terrain_.CornerAt(i * kChunkCells, j * kChunkCells);
         Square& square = squares_[j * across_ + i];
         if (lamplight.Touches(
                 {{left, 0.0f, top}, {left + kSize, 0.0f, top + kSize}})) {
@@ -569,11 +569,11 @@ class ChunkBuilder {
   }
 
   int IndexAt(float x, float z) const {
-    const auto along = [this](float at) {
-      return std::clamp(static_cast<int>((at + terrain_.half_size()) / kSize),
-                        0, across_ - 1);
+    const Place corner = terrain_.corner();
+    const auto along = [this](float past) {
+      return std::clamp(static_cast<int>(past / kSize), 0, across_ - 1);
     };
-    return along(z) * across_ + along(x);
+    return along(z - corner.z) * across_ + along(x - corner.x);
   }
   Square& At(float x, float z) { return squares_[IndexAt(x, z)]; }
   Square& At(Vector3 at) { return At(at.x, at.z); }
@@ -599,9 +599,10 @@ class ChunkBuilder {
 
   // Along a wall, outside of what's paved.
   void Tread(Vector3 at) {
-    const float out = std::hypot(at.x, at.z);
+    const auto [x, z] = terrain_.Local(at.x, at.z);
+    const float out = std::hypot(x, z);
     if (out > 0.0f && paved_.Inside(at.x, at.z) < -1.5f) {
-      Mark({at.x, at.z}, {-at.z / out, at.x / out}, 3.4f, 2.2f, 0.65f);
+      Mark({at.x, at.z}, {-z / out, x / out}, 3.4f, 2.2f, 0.65f);
     }
   }
 

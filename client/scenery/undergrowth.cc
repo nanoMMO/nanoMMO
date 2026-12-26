@@ -155,7 +155,8 @@ float Habitat::At(float x, float z) const {
     return 1.0f;
   }
   constexpr float kHem = 0.14f;
-  return Ramp(Fractal(seed_, x / plant_.drift(), z / plant_.drift(), 2),
+  const LocalPlace own = terrain_.Local(x, z);
+  return Ramp(Fractal(seed_, own.x / plant_.drift(), own.z / plant_.drift(), 2),
               over_ - kHem, over_ + kHem);
 }
 
@@ -163,7 +164,7 @@ std::vector<Planted> PlacePlants(
     const Terrain& terrain, const Survey& survey,
     const google::protobuf::RepeatedPtrField<world::Plant>& plants) {
   std::vector<Planted> planted;
-  const float half = terrain.half_size();
+  const Place corner = terrain.corner();
   for (int p = 0; p < plants.size(); ++p) {
     const world::Plant& plant = plants[p];
     const Habitat habitat(terrain, survey, plant);
@@ -172,7 +173,8 @@ std::vector<Planted> PlacePlants(
     const float usual = UsualSize(plant);
     const Lying lying = LyingOf(plant);
     const float steepest = plant.has_crystals() ? kSteepestRock : kSteepest;
-    const auto across = static_cast<int>(2.0f * half / plant.spacing());
+    const auto across =
+        static_cast<int>(2.0f * terrain.half_size() / plant.spacing());
     for (int j = 0; j < across; ++j) {
       for (int i = 0; i < across; ++i) {
         const auto roll = [&](uint32_t die) {
@@ -183,9 +185,9 @@ std::vector<Planted> PlacePlants(
           continue;
         }
         const float x =
-            (static_cast<float>(i) + roll(2)) * plant.spacing() - half;
+            corner.x + (static_cast<float>(i) + roll(2)) * plant.spacing();
         const float z =
-            (static_cast<float>(j) + roll(3)) * plant.spacing() - half;
+            corner.z + (static_cast<float>(j) + roll(3)) * plant.spacing();
         if (chance >= plant.share() * habitat.At(x, z) || !survey.Free(x, z)) {
           continue;
         }
@@ -350,13 +352,15 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
     }
   }
 
-  const float half = terrain.half_size();
-  const auto along = static_cast<int>(std::ceil(2.0f * half / kTile));
+  const Place corner = terrain.corner();
+  const auto along =
+      static_cast<int>(std::ceil(2.0f * terrain.half_size() / kTile));
   const auto tile_of = [&](const Planted& plant) {
-    const auto square = [&](float at) {
-      return std::clamp(static_cast<int>((at + half) / kTile), 0, along - 1);
+    const auto square = [&](float past) {
+      return std::clamp(static_cast<int>(past / kTile), 0, along - 1);
     };
-    return square(plant.at.z) * along + square(plant.at.x);
+    return square(plant.at.z - corner.z) * along +
+           square(plant.at.x - corner.x);
   };
   std::ranges::stable_sort(planted_, {}, tile_of);
   for (std::size_t k = 0; k < planted_.size();) {

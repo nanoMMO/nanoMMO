@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -566,11 +565,6 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
   return {.faces = std::move(faces), .butt = butt};
 }
 
-uint32_t TreeSeed(const Tree& tree) {
-  return (std::bit_cast<uint32_t>(tree.x) * 73856093u) ^
-         (std::bit_cast<uint32_t>(tree.z) * 19349663u);
-}
-
 Matrix TreeTransformAt(Vector3 foot, float yaw, float metres) {
   return MatrixMultiply(
       MatrixMultiply(MatrixScale(metres, kStretch * metres, metres),
@@ -589,12 +583,12 @@ Butt AddWildTree(std::vector<Face>& faces, const world::Wild& wild,
     sized.set_radius(sized.radius() * tree.scale);
     sized.set_bare(sized.bare() * tree.scale);
     butt = AddFir(grown, sized, FrameAt(at, tree.yaw), 0.0f,
-                  Terrain::TrunkReach(tree), TreeSeed(tree),
+                  Terrain::TrunkReach(tree), tree.seed,
                   std::max(0.0f, kWildClear - sized.bare()))
                .butt;
   } else {
     const float metres = wild.broadleaf().height() * tree.scale;
-    GrownTree broadleaf = GrowTree(TreeSeed(tree), metres, wild.broadleaf());
+    GrownTree broadleaf = GrowTree(tree.seed, metres, wild.broadleaf());
     butt = broadleaf.butt;
     butt.yaw = tree.yaw;
     grown = std::move(broadleaf.faces);

@@ -74,8 +74,8 @@ std::vector<Lily> PlaceLilies(const Terrain& terrain, const world::Lake& lake) {
   }
   const auto count = static_cast<int>(given.count());
   const uint32_t seed = terrain.seed() + 2203u;
-  const auto [x, z] =
-      LakeMiddle(terrain.seed(), {.across = lake.across(), .out = lake.out()});
+  const auto [x, z] = terrain.InWorld(
+      LakeMiddle(terrain.seed(), {.across = lake.across(), .out = lake.out()}));
   std::vector<Vector2> patches;
   for (int roll = 0;
        roll < 60 * count && static_cast<int>(lilies.size()) < count; ++roll) {

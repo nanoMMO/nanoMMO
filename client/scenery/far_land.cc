@@ -121,21 +121,20 @@ std::vector<float> ShadeUnder(const Terrain& terrain,
       const float reach =
           0.65f * std::max(box.max.x - box.min.x, box.max.z - box.min.z) +
           0.5f * Terrain::kCell;
-      const auto first = [&](float at) {
-        return std::max(static_cast<int>((at - reach + terrain.half_size()) /
-                                         Terrain::kCell),
+      const Place from = terrain.corner();
+      const auto first = [&](float at, float edge) {
+        return std::max(static_cast<int>((at - reach - edge) / Terrain::kCell),
                         0);
       };
-      const auto last = [&](float at) {
-        return std::min(static_cast<int>((at + reach + terrain.half_size()) /
-                                         Terrain::kCell),
+      const auto last = [&](float at, float edge) {
+        return std::min(static_cast<int>((at + reach - edge) / Terrain::kCell),
                         across - 1);
       };
-      for (int j = first(middle.z); j <= last(middle.z); ++j) {
-        for (int i = first(middle.x); i <= last(middle.x); ++i) {
-          const float away =
-              std::hypot(i * Terrain::kCell - terrain.half_size() - middle.x,
-                         j * Terrain::kCell - terrain.half_size() - middle.z);
+      for (int j = first(middle.z, from.z); j <= last(middle.z, from.z); ++j) {
+        for (int i = first(middle.x, from.x); i <= last(middle.x, from.x);
+             ++i) {
+          const Place at = terrain.CornerAt(i, j);
+          const float away = std::hypot(at.x - middle.x, at.z - middle.z);
           const float share = std::clamp(1.0f - away / reach, 0.0f, 1.0f);
           float& corner = left[j * across + i];
           corner = std::min(
@@ -167,7 +166,6 @@ Atmosphere AirAloft(Atmosphere atmosphere, float aloft) {
 FarLand::FarLand(const Terrain& terrain, const Soil& soil,
                  const std::vector<Chunk>& chunks, Shader shader) {
   const int across = (terrain.cells() + kChunkCells - 1) / kChunkCells;
-  const float half = terrain.half_size();
   const std::vector<float> shade = ShadeUnder(terrain, chunks);
   for (int top = 0; top < across; top += kChunks) {
     for (int left = 0; left < across; left += kChunks) {
@@ -193,10 +191,9 @@ FarLand::FarLand(const Terrain& terrain, const Soil& soil,
       const auto corner = [&](int i, int j) {
         const auto [found, added] = corners.try_emplace({i, j}, 0);
         if (added) {
+          const auto [x, z] = terrain.CornerAt(i, j);
           found->second =
-              mesh.Add({i * Terrain::kCell - half, terrain.Corner(i, j),
-                        j * Terrain::kCell - half},
-                       soil.CornerUp(i, j),
+              mesh.Add({x, terrain.Corner(i, j), z}, soil.CornerUp(i, j),
                        Shade(soil.CornerColor(i, j),
                              shade[j * (terrain.cells() + 1) + i]));
         }

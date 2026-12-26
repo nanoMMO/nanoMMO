@@ -333,8 +333,7 @@ BuiltParts BuildLamp(const Placed& placed, float snow) {
   BuiltParts parts;
   parts.open = true;
   const world::Lamp& lamp = placed.building.lamp();
-  Carpenter carpenter(placed.frame, QuirksOf(placed.building), 0.0f, snow,
-                      parts);
+  Carpenter carpenter(placed.frame, placed.quirks, 0.0f, snow, parts);
   const Color iron = ColorOf(lamp.iron());
   const float height = lamp.height();
   carpenter.Turned(parts.solid, 0.0f, 0.0f,
@@ -363,8 +362,7 @@ BuiltParts BuildLamp(const Placed& placed, float snow) {
 BuiltParts BuildProp(const Placed& placed, float snow) {
   BuiltParts parts;
   const world::Prop& prop = placed.building.prop();
-  Carpenter carpenter(placed.frame, QuirksOf(placed.building), 0.0f, snow,
-                      parts);
+  Carpenter carpenter(placed.frame, placed.quirks, 0.0f, snow, parts);
   const Color wood = ColorOf(prop.wood(), kWood);
   const Color color = ColorOf(prop.color());
   const int count = static_cast<int>(prop.count());
@@ -480,7 +478,7 @@ std::vector<Raised> DriftSnow(const Terrain& terrain,
         !building.building.has_clock_tower()) {
       continue;
     }
-    const uint32_t seed = QuirksOf(building.building) + 77;
+    const uint32_t seed = building.quirks + 77;
     Raised raised{.at = building.frame.origin};
     constexpr int kHeaps = 16;
     for (int k = 0; k < kHeaps; ++k) {

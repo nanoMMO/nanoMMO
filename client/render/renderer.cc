@@ -756,7 +756,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
                    SHADER_UNIFORM_VEC3);
   }
-  const world::Land own = LandOf(world_, land);
+  const world::Land local = LandOf(world_, land);
+  const world::Land own = LandAt(local, terrain.middle());
   Survey survey(terrain, own, land);
   const std::vector<Brook> brooks = BrooksOf(terrain, survey);
   survey.Add(brooks);
@@ -789,7 +790,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   doors_ = std::make_unique<Doors>(std::move(doors), lamplight, cube_shader_);
   CrossingScene crossing = RaiseCrossing(terrain, own);
   std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
-  std::ranges::move(CourtTrees(own, look.trees),
+  std::ranges::move(CourtTrees(local, terrain.middle(), look.trees),
                     std::back_inserter(town.pieces));
   flames_ = std::move(crossing.flames);
   if (own.has_canyons()) {
@@ -819,8 +820,8 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   FreeCopies(chunks_);
   built("ground map");
   panes_ = std::make_unique<Panes>(terrain, own);
-  if (own.has_castle()) {
-    castle_ = std::make_unique<Castle>(own.castle(), look);
+  if (local.has_castle()) {
+    castle_ = std::make_unique<Castle>(local.castle(), terrain.middle(), look);
     std::vector<Ray> spouts;
     spouts.reserve(castle_->spouts().size());
     for (const Spout& spout : castle_->spouts()) {

@@ -40,8 +40,15 @@ class Grid {
   int columns_;
 };
 
-/// Meters from the land's center, +x east, +z south.
+/// Meters in the world, +x east, +z south.
 struct Place {
+  float x = 0.0f;
+  float z = 0.0f;
+};
+
+/// Meters from the middle of a land, where its noise is sampled and where its
+/// content lies. See Terrain::InWorld() and Terrain::Local().
+struct LocalPlace {
   float x = 0.0f;
   float z = 0.0f;
 };
@@ -66,7 +73,12 @@ struct Tree {
   float scale = 1.0f;
   /// Index into the wild species of the land, then of the old wood, or -1.
   int wild = -1;
+  /// Seed of the client's tree mesh.
+  uint32_t seed = 0;
 };
+
+/// Seed of a tree that is planted there.
+uint32_t TreeSeed(LocalPlace at);
 
 struct Rock {
   float x = 0.0f;
@@ -114,7 +126,7 @@ struct Lake {
 };
 
 /// Center of the lake. The seed picks the direction.
-std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake);
+LocalPlace LakeMiddle(uint32_t seed, const Lake& lake);
 
 /// See OldWood in common/content/world.proto.
 struct OldWood {
@@ -406,6 +418,8 @@ struct Crossing {
 };
 
 /// Generator parameters of a land. Filled by ShapeOf(). Meters unless noted.
+/// The places are those of the land, and Terrain::shape() has them in the
+/// world.
 struct IslandShape {
   /// Water depth that monsters, NPCs and paths on land go into.
   float wading = 0.0f;
@@ -475,10 +489,18 @@ int PickWild(const std::vector<uint32_t>& weights, float roll);
 
 class SkyIslands;
 /// Height of the land before the bridges level it.
-float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z);
+float NaturalHeight(uint32_t seed, const IslandShape& shape, LocalPlace at);
 
 /// Height field and static collision of a land. Deterministic, which lets the
 /// server and the clients generate it from the seed instead of sending it.
+///
+/// ```
+///   corner() +-----------+     The land is generated around (0, 0) and then
+///            |           |     moved, which gives it the same ground at each
+///            |     o middle()  middle. All that a Terrain takes and returns
+///            |           |     is in the world, but for LocalPlace.
+///            +-----------+
+/// ```
 class Terrain {
  public:
   /// Meters. A cell is two triangles.
@@ -511,16 +533,29 @@ class Terrain {
   /// Flat square of 12 m, for tests.
   Terrain();
 
-  /// Island of 512 m.
-  Terrain(uint32_t seed, const IslandShape& shape);
+  /// Island of 512 m, with its (0, 0) at `middle` in the world, which is a
+  /// whole number of cells from the world's.
+  Terrain(uint32_t seed, const IslandShape& shape, Place middle = {});
 
   /// Tops of floating islands, on the same grid. See SkyIslands::ground().
   /// `out` is the signed distance to the edge at each corner, negative inside.
   /// Trees and rocks are at most one per square of kTreeSpacing. `streams` are
-  /// in shape().channels.
+  /// in shape().channels. All three are around (0, 0) and move to `middle`.
   Terrain(uint32_t seed, std::vector<Channel> streams,
           std::vector<float> corners, std::vector<float> out,
-          std::vector<Tree> trees, std::vector<Rock> rocks);
+          std::vector<Tree> trees, std::vector<Rock> rocks, Place middle);
+
+  /// The land's (0, 0) in the world.
+  Place middle() const { return middle_; }
+  Place InWorld(LocalPlace at) const {
+    return {.x = middle_.x + at.x, .z = middle_.z + at.z};
+  }
+  LocalPlace Local(float x, float z) const {
+    return {.x = x - middle_.x, .z = z - middle_.z};
+  }
+  float FromMiddle(float x, float z) const {
+    return std::hypot(x - middle_.x, z - middle_.z);
+  }
 
   /// Interpolated on the triangles of the rendered mesh.
   float Height(float x, float z) const;
@@ -687,7 +722,7 @@ class Terrain {
   float LowestFlight(float x, float z) const;
 
   bool InTown(float x, float z) const {
-    return town() > 0.0f && std::hypot(x, z) < TownEdge(x, z);
+    return town() > 0.0f && FromMiddle(x, z) < TownEdge(x, z);
   }
   bool AtCrossing(float x, float z) const {
     const Crossing& crossing = shape_.crossing;
@@ -704,8 +739,10 @@ class Terrain {
 
   /// Center of a gate in the wall. 0 is north, then clockwise.
   Place WayIn(int way) const;
+  /// On TownEdge(), in radians from the east to the south.
+  Place WallAt(float angle) const;
 
-  /// In land coordinates, including those defined relative to a gate.
+  /// In the world, including those defined relative to a gate.
   const std::vector<Footprint>& footprints() const { return footprints_; }
 
   /// Meters to the crag's edge, negative on top. Infinity without a crag.
@@ -762,7 +799,18 @@ class Terrain {
 
   float half_size() const { return cells_ * kCell / 2.0f; }
 
-  /// Half extent of the walkable area, which keeps players on the grid.
+  /// Northwest corner of the grid.
+  Place corner() const {
+    return {.x = middle_.x - half_size(), .z = middle_.z - half_size()};
+  }
+  /// Of the grid corner that Corner() has the height of.
+  Place CornerAt(int i, int j) const {
+    const Place from = corner();
+    return {.x = from.x + i * kCell, .z = from.z + j * kCell};
+  }
+
+  /// Half extent of the walkable area around the middle, which keeps players on
+  /// the grid.
   float edge() const { return half_size() - 0.5f; }
 
  private:
@@ -770,6 +818,8 @@ class Terrain {
   float Between(const std::vector<float>& corners, float x, float z) const;
   /// Top of the island at x, z under set_drift(), if it's `from` or lower.
   std::optional<float> DriftingTop(float x, float z, float from) const;
+  /// Moves what has been generated around (0, 0), but for the storeys.
+  void MoveTo(Place middle);
   /// Levels the ground at both ends of a bridge and sets its heights.
   void Resolve(Bridge& bridge);
   void Plant();
@@ -784,20 +834,32 @@ class Terrain {
   bool OnABoulder(float x, float z) const { return BoulderAt(x, z) != nullptr; }
   const Rock* BoulderAt(float x, float z) const;
   bool OnAFootprint(float x, float z, bool hollow) const;
+  bool OnTheGrid(float x, float z) const {
+    const LocalPlace at = Local(x, z);
+    return std::abs(at.x) <= edge() && std::abs(at.z) <= edge();
+  }
+  bool ByAFootprint(float x, float z) const {
+    const LocalPlace at = Local(x, z);
+    return std::abs(at.x) <= footprints_reach_ &&
+           std::abs(at.z) <= footprints_reach_;
+  }
   bool NearATrunk(float x, float z, float room) const;
   /// Puts the tops of the solids at x, z into the room. False if one of them is
   /// in the way at that level.
   bool Carry(float x, float z, float level, Room& room) const;
 
   uint32_t seed_ = 0;
+  Place middle_;
   IslandShape shape_;
+  // As they were given, for the noise of their edges.
+  Crag local_crag_;
+  Canyons local_canyons_;
   std::vector<Bridge> bridges_;
   std::vector<HouseRoom> rooms_;
   // Shared by copies of the terrain.
   std::shared_ptr<const Storeys> storeys_;
   /// Center and radius of the old wood. Radius 0 for none.
-  float wood_x_ = 0.0f;
-  float wood_z_ = 0.0f;
+  LocalPlace wood_;
   float wood_reach_ = 0.0f;
   int cells_ = 0;
   std::vector<float> corners_;
@@ -814,7 +876,7 @@ class Terrain {
   std::vector<float> tops_;
   // Highest top in the town.
   float town_top_ = 0.0f;
-  // Largest |x| or |z| of a footprint, for an early out.
+  // Largest |x| or |z| of a footprint from the middle, for an early out.
   float footprints_reach_ = 0.0f;
   std::vector<Rock> rocks_;
   // Tops of the boulders as levels, with their slopes along the land's axes.

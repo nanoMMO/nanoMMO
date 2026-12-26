@@ -776,18 +776,18 @@ world::StoneWall Filled(const world::StoneWall& wall) {
   return filled;
 }
 
-uint32_t QuirksOf(const world::Building& filled) {
+uint32_t QuirksOf(const world::Building& filled, LocalPlace at) {
   if (filled.has_house() && filled.house().seed() != 0) {
     return filled.house().seed();
   }
-  return Hash(4711, static_cast<int32_t>(std::lround(filled.x() * 100.0f)),
-              static_cast<int32_t>(std::lround(filled.z() * 100.0f)));
+  return Hash(4711, static_cast<int32_t>(std::lround(at.x * 100.0f)),
+              static_cast<int32_t>(std::lround(at.z * 100.0f)));
 }
 
-HouseFront FrontOf(const world::Building& filled) {
+HouseFront FrontOf(const world::Building& filled, uint32_t quirks) {
   const world::House& house = filled.house();
   const float half = house.width() / 2.0f;
-  const uint32_t roll = Hash(QuirksOf(filled), 11, 0);
+  const uint32_t roll = Hash(quirks, 11, 0);
   const float side = roll % 2 == 0 ? -1.0f : 1.0f;
   constexpr float kCorner = 0.3f;
   constexpr float kBetween = 0.35f;
@@ -809,6 +809,15 @@ float DoorHigh(const world::House& filled) {
   return HouseFront::kPlinth + std::min(1.95f, 0.8f * filled.height()) - 0.05f;
 }
 
+namespace {
+
+// Of a building that lies where the content has it.
+uint32_t OwnQuirks(const world::Building& filled) {
+  return QuirksOf(filled, {.x = filled.x(), .z = filled.z()});
+}
+
+}  // namespace
+
 std::optional<HouseRoom> RoomOf(const world::Building& filled) {
   // Between the walls, for a body to turn in.
   constexpr float kLeast = 2.4f;
@@ -825,7 +834,7 @@ std::optional<HouseRoom> RoomOf(const world::Building& filled) {
                    .yaw = filled.facing() * kDegree,
                    .half_x = house.width() / 2.0f,
                    .half_z = house.depth() / 2.0f,
-                   .door = FrontOf(filled).door,
+                   .door = FrontOf(filled, OwnQuirks(filled)).door,
                    .opening = HouseFront::kOpening,
                    .lintel = lintel,
                    .floor = HouseFront::kFloor,
@@ -987,7 +996,7 @@ std::vector<Footprint> OutlinesOf(const world::Building& filled,
         return piers(house.width(), house.depth(), house.passage());
       }
       std::vector<Footprint> footprints = square(house.width(), house.depth());
-      const HouseFront front = FrontOf(filled);
+      const HouseFront front = FrontOf(filled, OwnQuirks(filled));
       footprints.push_back(
           part(front.door, house.depth() / 2.0f + HouseFront::kStoopOut / 2.0f,
                HouseFront::kStoop / 2.0f, HouseFront::kStoopOut / 2.0f));

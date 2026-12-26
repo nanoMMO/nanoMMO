@@ -213,7 +213,7 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
              std::span<const Brook> brooks)
     : meadow_(terrain, turf, own, land, brooks),
       seed_(terrain.seed()),
-      half_size_(terrain.half_size()),
+      corner_{terrain.corner().x, terrain.corner().z},
       tallest_(
           std::max(turf.size().smallest() + turf.size().spread(),
                    turf.tall_size().smallest() + turf.tall_size().spread())),
@@ -274,7 +274,9 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
   constexpr int kShadows = ShadowMap::kSlot;
   Set("shadowMap", &kShadows, SHADER_UNIFORM_INT);
 
-  Set("halfSize", &half_size_, SHADER_UNIFORM_FLOAT);
+  const float half_size = terrain.half_size();
+  Set("halfSize", &half_size, SHADER_UNIFORM_FLOAT);
+  Set("northwest", &corner_, SHADER_UNIFORM_VEC2);
   const Vector4 sizes{turf.size().smallest(), turf.size().spread(),
                       turf.tall_size().smallest(), turf.tall_size().spread()};
   Set("sizes", &sizes, SHADER_UNIFORM_VEC4);
@@ -351,21 +353,23 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
   const float reach = std::min(DetailOf(detail).reach, atmosphere.fog_far);
   const Vector3 focus = FocusOf(camera);
   const int tiles = meadow_.tiles();
-  const auto tile_at = [&](float at) {
-    return static_cast<int>(std::floor((at + half_size_) / Meadow::kTile));
+  const auto tile_at = [](float past) {
+    return static_cast<int>(std::floor(past / Meadow::kTile));
   };
-  const int left = std::max(tile_at(camera.position.x - reach), 0);
-  const int right = std::min(tile_at(camera.position.x + reach), tiles - 1);
-  const int top = std::max(tile_at(camera.position.z - reach), 0);
-  const int bottom = std::min(tile_at(camera.position.z + reach), tiles - 1);
+  const float across = camera.position.x - corner_.x;
+  const float down = camera.position.z - corner_.y;
+  const int left = std::max(tile_at(across - reach), 0);
+  const int right = std::min(tile_at(across + reach), tiles - 1);
+  const int top = std::max(tile_at(down - reach), 0);
+  const int bottom = std::min(tile_at(down + reach), tiles - 1);
   for (int j = top; j <= bottom; ++j) {
     for (int i = left; i <= right; ++i) {
       const Meadow::Tile& tile = meadow_.TileAt(i, j);
       if (tile.cover <= 0.01f) {
         continue;
       }
-      const float x = static_cast<float>(i) * Meadow::kTile - half_size_;
-      const float z = static_cast<float>(j) * Meadow::kTile - half_size_;
+      const float x = corner_.x + static_cast<float>(i) * Meadow::kTile;
+      const float z = corner_.y + static_cast<float>(j) * Meadow::kTile;
       const BoundingBox box{
           .min = {x - tallest_, tile.lowest, z - tallest_},
           .max = {x + Meadow::kTile + tallest_, tile.highest + tallest_,

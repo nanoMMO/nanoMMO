@@ -33,14 +33,15 @@ constexpr float kRagged = 0.5f;
 
 template <typename Visit>
 void Survey::Around(float x, float z, float reach, const Visit& visit) {
-  const auto square = [this](float at) {
-    return std::clamp(static_cast<int>(std::floor(at + half_size_)), 0,
-                      side_ - 1);
+  const auto square = [this](float past) {
+    return std::clamp(static_cast<int>(std::floor(past)), 0, side_ - 1);
   };
-  for (int j = square(z - reach); j <= square(z + reach); ++j) {
-    for (int i = square(x - reach); i <= square(x + reach); ++i) {
-      const float px = static_cast<float>(i) + 0.5f - half_size_;
-      const float pz = static_cast<float>(j) + 0.5f - half_size_;
+  const int bottom = square(z + reach - corner_.z);
+  const int right = square(x + reach - corner_.x);
+  for (int j = square(z - reach - corner_.z); j <= bottom; ++j) {
+    for (int i = square(x - reach - corner_.x); i <= right; ++i) {
+      const float px = corner_.x + static_cast<float>(i) + 0.5f;
+      const float pz = corner_.z + static_cast<float>(j) + 0.5f;
       const float away = std::hypot(px - x, pz - z);
       if (away <= reach) {
         visit(static_cast<std::size_t>(j) * side_ + i, px, pz, away);
@@ -66,7 +67,7 @@ void Survey::Take(float x, float z, float reach) {
 }
 
 Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
-    : half_size_(terrain.half_size()),
+    : corner_(terrain.corner()),
       side_(static_cast<int>(2.0f * terrain.half_size())) {
   const std::size_t squares = static_cast<std::size_t>(side_) * side_;
   const auto far = static_cast<uint8_t>((kFar - kLeast) * kParts);
@@ -91,8 +92,8 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
     for (std::size_t k = 0; k < squares; ++k) {
       const std::size_t column = k % side_;
       const std::size_t row = k / side_;
-      const float x = static_cast<float>(column) + 0.5f - half_size_;
-      const float z = static_cast<float>(row) + 0.5f - half_size_;
+      const float x = corner_.x + static_cast<float>(column) + 0.5f;
+      const float z = corner_.z + static_cast<float>(row) + 0.5f;
       const auto ground = [&](float right, float down) {
         return terrain.HasGround(x + right, z + down);
       };
@@ -143,7 +144,8 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
   if (terrain.town() > 0.0f) {
     const Town& town = terrain.shape().town;
     const float reach = terrain.town() * (1.0f + town.bulge) + kWallRoom;
-    Around(0.0f, 0.0f, reach + 1.0f,
+    const auto [middle_x, middle_z] = terrain.middle();
+    Around(middle_x, middle_z, reach + 1.0f,
            [&](std::size_t k, float x, float z, float away) {
              if (away < terrain.TownEdge(x, z) + town.wall_out + kWallRoom) {
                taken_[k] = 1;
@@ -187,7 +189,7 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
 
   const Lake& lake = terrain.shape().lake;
   if (lake.across > 0.0f) {
-    const auto [x, z] = LakeMiddle(terrain.seed(), lake);
+    const auto [x, z] = terrain.InWorld(LakeMiddle(terrain.seed(), lake));
     const float shore = lake.across / 2.0f;
     Around(x, z, shore + kFar, [&](std::size_t k, float, float, float away) {
       Nearer(water_[k], away - shore);
@@ -221,9 +223,10 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land)
     for (const RoadStep& step : RoadPath(road)) {
       Around(step.at.x, step.at.y, half + kFar,
              [&](std::size_t k, float x, float z, float away) {
+               const LocalPlace at = terrain.Local(x, z);
                const float edge =
-                   half + kRagged * Fractal(terrain.seed() + 5501, x / 3.0f,
-                                            z / 3.0f, 2);
+                   half + kRagged * Fractal(terrain.seed() + 5501, at.x / 3.0f,
+                                            at.z / 3.0f, 2);
                if (Nearer(road_[k], away - edge)) {
                  earth_[k] = road.earth();
                }

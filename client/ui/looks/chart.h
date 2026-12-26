@@ -45,8 +45,9 @@ struct ChartMarks {
   std::vector<uint32_t> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.
   std::optional<float> level;
-  /// Translated town name, empty for none, and the town radius in meters.
+  /// Translated town name, empty for none, its middle and its radius in meters.
   std::string town;
+  Place town_at;
   float town_radius = 0.0f;
   /// Translated name of the crossing, empty for none, and its place.
   std::string crossing;

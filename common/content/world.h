@@ -29,8 +29,11 @@ const world::Biome& BiomeOf(int land);
 /// Index into World.lands, or -1.
 int BattleLandOf(const world::World& world);
 
-/// The land merged over World.defaults.
+/// The land merged over World.defaults, with its places as LocalPlace.
 world::Land LandOf(const world::World& world, int land);
+
+/// What LandOf() gave, with its places in the world around a Terrain::middle().
+world::Land LandAt(world::Land land, Place middle);
 
 IslandShape ShapeOf(const world::World& world, int land);
 

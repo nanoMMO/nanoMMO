@@ -28,6 +28,8 @@ uniform sampler2D meadow;
 uniform sampler2D noise;
 uniform sampler2D tread;
 uniform float halfSize;
+// Of the land.
+uniform vec2 northwest;
 uniform vec2 middle;
 
 // The least height and its spread, of short grass and of tall.
@@ -68,6 +70,7 @@ uniform highp sampler2D glowFrom;
 uniform vec3 glowPlace;
 uniform highp sampler2D groundMap;
 uniform float landHalf;
+uniform vec2 landMiddle;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -186,7 +189,7 @@ void main() {
   float clump = fract(floor(own.w) / 256.0 + place.w);
   float dice = fract(fract(own.w) + place.w);
 
-  vec2 cells = (at + halfSize) / kCell;
+  vec2 cells = (at - northwest) / kCell;
   ivec2 cell = ivec2(floor(cells));
   vec2 part = cells - vec2(cell);
   highp vec4 low = texelFetch(ground, cell, 0);
@@ -196,7 +199,7 @@ void main() {
 
   float room = thins.x * pow(min(1.0, thins.y / apart), 1.7);
   float grown = clamp((room - float(k)) / (0.3 * room), 0.0, 1.0);
-  vec4 spot = textureLod(meadow, (at + halfSize) / (2.0 * halfSize), 0.0);
+  vec4 spot = textureLod(meadow, (at - northwest) / (2.0 * halfSize), 0.0);
   float bar = fract(clump + 0.2 * dice);
   grown *= clamp((spot.r * 1.15 - bar) / 0.15, 0.0, 1.0);
   float far = smoothstep(0.25 * thins.z, 0.95 * thins.z, away);
@@ -323,7 +326,8 @@ void main() {
   float wrapped = clamp((dot(face, lightFrom) + 0.15) / 1.15, 0.0, 1.0);
   float up = face.y * 0.5 + 0.5;
   vec4 soil = landHalf > 0.0
-                  ? textureLod(groundMap, at / (2.0 * landHalf) + 0.5, 0.0)
+                  ? textureLod(groundMap,
+                               (at - landMiddle) / (2.0 * landHalf) + 0.5, 0.0)
                   : vec4(0.0);
   vec3 light = (ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up)) *
                    (1.0 - 0.25 * soil.r) +

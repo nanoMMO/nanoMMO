@@ -64,7 +64,7 @@ std::vector<Position> Positions(const std::vector<Place>& places) {
 
 Paths::Paths(const Terrain& terrain)
     : size_(static_cast<int>(std::ceil(2.0f * terrain.half_size() / kSquare))),
-      half_(terrain.half_size()),
+      corner_(terrain.corner()),
       lava_(terrain.shape().liquid.lava()) {
   const int squares = size_ * size_;
   points_ = 2 * size_ + 1;
@@ -92,8 +92,9 @@ Paths::Paths(const Terrain& terrain)
     };
     open_[square] = all([&](int point) { return walkable_[point]; });
     const Place middle = Middle(square);
-    if (!open_[square] && liquid.floats > 0.0f && std::abs(middle.x) < calm &&
-        std::abs(middle.z) < calm) {
+    const LocalPlace own = terrain.Local(middle.x, middle.z);
+    if (!open_[square] && liquid.floats > 0.0f && std::abs(own.x) < calm &&
+        std::abs(own.z) < calm) {
       water_[square] = all([&](int point) {
         const Place at = Point(point);
         return terrain.Passable(at.x, at.z, Terrain::kAnyDepth,
@@ -161,8 +162,8 @@ Place Paths::OpenBy(Place place) const {
 
 int Paths::SquareOf(Place place) const {
   // Compare as floats, since a far position or NaN doesn't fit in an int.
-  const float i = std::floor((place.x + half_) / kSquare);
-  const float j = std::floor((place.z + half_) / kSquare);
+  const float i = std::floor((place.x - corner_.x) / kSquare);
+  const float j = std::floor((place.z - corner_.z) / kSquare);
   const auto size = static_cast<float>(size_);
   if (i >= 0.0f && j >= 0.0f && i < size && j < size) {
     return static_cast<int>(j) * size_ + static_cast<int>(i);
@@ -173,22 +174,22 @@ int Paths::SquareOf(Place place) const {
 Place Paths::Middle(int square) const {
   const int across = square % size_;
   const int down = square / size_;
-  return {.x = (static_cast<float>(across) + 0.5f) * kSquare - half_,
-          .z = (static_cast<float>(down) + 0.5f) * kSquare - half_};
+  return {.x = corner_.x + (static_cast<float>(across) + 0.5f) * kSquare,
+          .z = corner_.z + (static_cast<float>(down) + 0.5f) * kSquare};
 }
 
 Place Paths::Point(int point) const {
   constexpr float kStep = kSquare / 2.0f;
   const int across = point % points_;
   const int down = point / points_;
-  return {.x = static_cast<float>(across) * kStep - half_,
-          .z = static_cast<float>(down) * kStep - half_};
+  return {.x = corner_.x + static_cast<float>(across) * kStep,
+          .z = corner_.z + static_cast<float>(down) * kStep};
 }
 
 std::vector<Place> Paths::OutOf(Place from) const {
   constexpr float kStep = kSquare / 2.0f;
-  const int i = static_cast<int>(std::floor((from.x + half_) / kStep));
-  const int j = static_cast<int>(std::floor((from.z + half_) / kStep));
+  const int i = static_cast<int>(std::floor((from.x - corner_.x) / kStep));
+  const int j = static_cast<int>(std::floor((from.z - corner_.z) / kStep));
   int start = -1;
   float nearest = std::numeric_limits<float>::max();
   for (const auto& [di, dj] : {std::pair{0, 0}, {1, 0}, {0, 1}, {1, 1}}) {

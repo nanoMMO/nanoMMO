@@ -305,12 +305,10 @@ void World::Stride(Player& player, const skills::Effect& effect) {
   const float ahead = AheadAt(
       effect, std::chrono::duration<float, std::milli>(player.cast).count());
   Position at = At(player);
-  Walk(scene_.terrain(), at,
-       InsideEdge(scene_.terrain(),
-                  player.cast_x + std::sin(player.yaw) * ahead),
-       InsideEdge(scene_.terrain(),
-                  player.cast_z + std::cos(player.yaw) * ahead),
-       &scene_.built());
+  const Position to =
+      InsideEdge(scene_.terrain(), player.cast_x + std::sin(player.yaw) * ahead,
+                 player.cast_z + std::cos(player.yaw) * ahead);
+  Walk(scene_.terrain(), at, to.x, to.z, &scene_.built());
   MoveTo(player, at);
 }
 

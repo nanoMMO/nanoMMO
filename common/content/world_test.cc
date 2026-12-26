@@ -8,9 +8,12 @@
 #include <optional>
 #include <string>
 
+#include "google/protobuf/descriptor.h"
+#include "google/protobuf/message.h"
 #include "google/protobuf/text_format.h"
 #include "gtest/gtest.h"
 
+#include "common/content/buildings.h"
 #include "common/content/content.h"
 #include "common/terrain/bridges.h"
 #include "common/terrain/lands.h"
@@ -29,6 +32,47 @@ std::string Refusal(const std::function<void(nanommo::world::World&)>& change) {
 
 nanommo::world::Land& Meadows(nanommo::world::World& world) {
   return *world.mutable_lands(0);
+}
+
+using google::protobuf::Message;
+using Places = std::function<void(const std::string& field, nanommo::Place,
+                                  nanommo::Place)>;
+
+/// Calls `check` for each message inside of `one` that has an x and a z, with
+/// those of the same message in `other`. Doesn't look into a castle, whose
+/// parts are from its center.
+void EachPlace(const std::string& name, const Message& one,
+               const Message& other, const Places& check) {
+  const auto* type = one.GetDescriptor();
+  const auto* reflection = one.GetReflection();
+  const auto* x = type->FindFieldByName("x");
+  const auto* z = type->FindFieldByName("z");
+  if (x != nullptr && z != nullptr) {
+    check(
+        name,
+        {.x = reflection->GetFloat(one, x), .z = reflection->GetFloat(one, z)},
+        {.x = reflection->GetFloat(other, x),
+         .z = reflection->GetFloat(other, z)});
+  }
+  if (name == "castle") {
+    return;
+  }
+  for (int f = 0; f < type->field_count(); ++f) {
+    const google::protobuf::FieldDescriptor* field = type->field(f);
+    const std::string inside(field->name());
+    if (field->message_type() == nullptr) {
+      continue;
+    }
+    if (field->is_repeated()) {
+      for (int k = 0; k < reflection->FieldSize(one, field); ++k) {
+        EachPlace(inside, reflection->GetRepeatedMessage(one, field, k),
+                  reflection->GetRepeatedMessage(other, field, k), check);
+      }
+    } else if (reflection->HasField(one, field)) {
+      EachPlace(inside, reflection->GetMessage(one, field),
+                reflection->GetMessage(other, field), check);
+    }
+  }
 }
 
 }  // namespace
@@ -795,4 +839,55 @@ TEST(World, ShapesAWorldWithoutAFileWithTheCodesNumbers) {
   nanommo::world::World world = World();
   world.mutable_defaults()->mutable_relief()->set_hill_scale(45.0f);
   EXPECT_EQ(nanommo::ShapeOf(world, 0).relief.hill_scale, 45.0f);
+}
+
+TEST(World, MovesAllThePlacesOfALandToItsMiddle) {
+  constexpr nanommo::Place kMiddle{.x = -512.0f, .z = 512.0f};
+  const nanommo::world::World world = World();
+  std::map<std::string, int> moved;
+  for (int land = 0; land < world.lands_size(); ++land) {
+    const nanommo::world::Land own = nanommo::LandOf(world, land);
+    EachPlace(
+        "land", own, nanommo::LandAt(own, kMiddle),
+        [&](const std::string& field, nanommo::Place from, nanommo::Place to) {
+          EXPECT_FLOAT_EQ(to.x, from.x + kMiddle.x) << field;
+          EXPECT_FLOAT_EQ(to.z, from.z + kMiddle.z) << field;
+          ++moved[field];
+        });
+    EXPECT_EQ(nanommo::LandAt(own, {}).SerializeAsString(),
+              own.SerializeAsString());
+  }
+  for (const char* field :
+       {"buildings", "campfires", "castle", "courts", "crossing", "falls",
+        "gates", "landmarks", "route", "signposts", "sky_islands", "squares",
+        "terminals", "through", "volcano"}) {
+    EXPECT_GT(moved[field], 0) << field;
+  }
+}
+
+TEST(World, AMovedHouseKeepsItsDoor) {
+  constexpr nanommo::Place kMiddle{.x = -512.0f, .z = 512.0f};
+  const nanommo::world::World world = World();
+  const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
+  const nanommo::Terrain terrain(1, shape, kMiddle);
+  const nanommo::world::Land own =
+      nanommo::LandAt(nanommo::LandOf(world, 0), kMiddle);
+  int doors = 0;
+  for (const nanommo::world::Building& building : own.town().buildings()) {
+    const nanommo::world::Building filled = nanommo::Filled(building);
+    if (!nanommo::RoomOf(filled)) {
+      continue;
+    }
+    const auto room =
+        std::ranges::find_if(terrain.rooms(), [&](const auto& candidate) {
+          return std::hypot(candidate.x - filled.x(),
+                            candidate.z - filled.z()) < 0.1f;
+        });
+    ASSERT_NE(room, terrain.rooms().end());
+    const uint32_t quirks =
+        nanommo::QuirksOf(filled, terrain.Local(filled.x(), filled.z()));
+    EXPECT_EQ(room->door, nanommo::FrontOf(filled, quirks).door);
+    ++doors;
+  }
+  EXPECT_GE(doors, 5);
 }

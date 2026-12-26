@@ -42,10 +42,9 @@ namespace nanommo {
 void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
   using Tone = Announcements::Tone;
   const double now = ImGui::GetTime();
-  const world::Land& land = content_.world.lands(land_);
   const std::string land_name = LandTitle(Lands()[land_]);
   const std::string town =
-      land.town().name().empty() ? "" : TownName(land.town().name());
+      own_land_.town().name().empty() ? "" : TownName(own_land_.town().name());
   const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
   const bool in_town = !town.empty() && terrain_ &&
                        you != renderer_.figures().end() &&
@@ -53,9 +52,10 @@ void App::Announce(const protocol::Quests& quests, ImVec2 corner) {
   const bool at_crossing =
       terrain_ && you != renderer_.figures().end() &&
       terrain_->AtCrossing(you->position.x, you->position.z);
-  const std::string place = in_town       ? town
-                            : at_crossing ? CrossingName(land.crossing().name())
-                                          : "";
+  const std::string place = in_town ? town
+                            : at_crossing
+                                ? CrossingName(own_land_.crossing().name())
+                                : "";
   if (arrival_due_ && !loading_.covering() &&
       you != renderer_.figures().end()) {
     arrival_due_ = false;
@@ -252,10 +252,9 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
                     layout.player_frame.min.y - Ui(12.0f)}
           : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
   const std::optional<int> to = threshold_.Offered();
-  const std::optional<int> near =
-      !to && !now_.dead && glass_.idle()
-          ? TerminalNear(content_.world.lands(land_), now_.here)
-          : std::nullopt;
+  const std::optional<int> near = !to && !now_.dead && glass_.idle()
+                                      ? TerminalNear(own_land_, now_.here)
+                                      : std::nullopt;
   const bool pressed = !input_.Typing() && IsKeyPressed(KEY_F);
   // Drops are the last to take the key.
   PickUp(pressed && !to && !near);

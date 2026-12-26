@@ -77,10 +77,8 @@ bool PastWayIn(const world::Town& town, float angle, float wall) {
 }
 
 Vector3 OnWall(const Terrain& terrain, float angle) {
-  const float x = std::cos(angle);
-  const float z = std::sin(angle);
-  const float edge = terrain.TownEdge(x, z);
-  return {edge * x, terrain.Height(edge * x, edge * z), edge * z};
+  const Place at = terrain.WallAt(angle);
+  return {at.x, terrain.Height(at.x, at.z), at.z};
 }
 
 }  // namespace
