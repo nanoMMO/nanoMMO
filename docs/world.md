@@ -7,7 +7,8 @@ this file, alike to the bit, which is why the file is in the clients' hash
 ([Client hash](content.md#client-hash)).
 
 The file has the `species` of trees and the `decorations` that the lands use by their names
-([Trees and decorations](#trees-and-decorations)), a `defaults` entry, one `lands` entry per land and
+([Trees and decorations](#trees-and-decorations)), a `defaults` entry, the `continent` that joins some of
+the lands ([The continent](#the-continent)), one `lands` entry per land and
 one `biomes` entry per biome. The
 lands are in the order of the file, which the server and the client agree on, as the server tells a
 client its land by its place in it, and the first is where new players start. A part of an island
@@ -41,6 +42,28 @@ look at a land.
 | `biome` | Its biome, by name |
 | `gates` | Rings of stones at `x`, `z`, each leading `to` another land, which has a gate back. A gate on a crossing also takes an `inlay` and a mark ([Crossings](#crossings)) |
 | `minimap` | Whether the client's minimap and map show the land, which they do unless it says `false`, as Campus Martius does, where they would give away the other side in the lobbies and on the field ([The map and the minimap](interface.md#the-map-and-the-minimap)) |
+
+## The continent
+
+The `continent` says which lands touch and what lies between them. The game doesn't use it yet, and
+each land is still an island behind its gates ([Necks and seams](island.md#necks-and-seams)). All of its
+places are in the world and not from the middle of a land.
+
+??? note "The continent in data/world.txtpb"
+
+    ```protobuf
+    --8<-- "data/world.txtpb:continent"
+    ```
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `tiles` (`land`, `x`, `z`) | m | The lands from north to south, with the place of their middle, each 512 m south of the one before |
+| `sea_floor` | m | The height of the sea floor at the seams |
+| `necks` | | One strip of land between each two tiles, in their order |
+| `necks.width`, `necks.height` | m | Its mean width at sea level and the mean height of its top |
+| `necks.north_z`, `necks.south_z` | m | Where the raised ground ends, inside of both lands |
+| `necks.north`, `necks.south` | | The road from one land to the other, in the middle of the neck. Its two parts meet at the seam and have a `width`, an `earth` color and a spacing of `lanterns` each, as other roads do |
+| `necks.dyke` (`width`, `lowest`, `highest`, `gap`) | m | A wall of rock along the seam, with its mean width, the range of its crest and the width of the way through it |
 
 ## Fields of an island
 
@@ -686,7 +709,8 @@ in 20 of its weather.
 the file from a folder for tests and tools that need the islands alone, and `ReadContent` reads it
 with the rest into `Content::world`. `LandOf` gives a land's entry with the defaults filled in, and
 `ShapeOf` turns it into the `IslandShape` (`common/terrain/terrain.h`) that `Terrain(seed, shape)`
-takes. `PlainShape` is the defaults alone, a round island with the default trees and rocks, which
+takes. `common/content/continent.h` has the tiles, and `JoinedLandOf` and `JoinedShapeOf`, which do the same
+for a land with its necks and seams. `PlainShape` is the defaults alone, a round island with the default trees and rocks, which
 the terrain, server and client tests, the fuzzer and the client bench build.
 
 | Construction site | Shape from |
@@ -731,6 +755,13 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 - Flyers without a name or a color, in groups of none or over 12, with a `span`, a `circle`, a `high`, a
   `pace` or a `beat` of 0, or round a plant that their biome doesn't have.
 - A road without a width or with fewer than two places, or with lanterns closer than its width.
+- A `continent` with fewer than two tiles, or without a neck between each two. Its tiles need to be
+  different lands of the file, neither a dungeon nor the battle land, at multiples of 512 m and in a row from
+  north to south.
+- A neck without a width or a height, or one that ends off its road. The road has to go south from place to
+  place, stay inside of both tiles and have its two parts meet at the seam.
+- A neck between water and lava without a `dyke`, a dyke without a width or a height, or one whose `gap` isn't
+  wider than the road and narrower than the neck.
 - A road with a `bridge` that crosses no channel with a route, ends on the way over or bends by more
   than a meter there. The same goes for a bridge that is too narrow, too short, too long or steeper than
   0.6 m a meter, that ends less than 0.4 m over the sea or has its middle less than 1.5 m over it, that

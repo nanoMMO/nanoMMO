@@ -22,6 +22,7 @@
 
 #include "common/content/buildings.h"
 #include "common/content/castle.h"
+#include "common/content/continent.h"
 #include "common/content/crossing.h"
 #include "common/content/plants.h"
 #include "common/content/roads.h"
@@ -1219,6 +1220,9 @@ absl::StatusOr<world::World> ParseWorld(std::string_view text) {
         !bridges.ok()) {
       return bridges;
     }
+  }
+  if (const absl::Status continent = CheckContinent(world); !continent.ok()) {
+    return continent;
   }
   if (const absl::Status plants = CheckPlants(world); !plants.ok()) {
     return plants;

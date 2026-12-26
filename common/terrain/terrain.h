@@ -15,8 +15,10 @@
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/house_rooms.h"
+#include "common/terrain/place.h"
 #include "common/terrain/rock_shape.h"
 #include "common/terrain/storeys.h"
+#include "common/terrain/tiles.h"
 
 namespace nanommo {
 
@@ -39,28 +41,6 @@ class Grid {
   int rows_;
   int columns_;
 };
-
-/// Meters in the world, +x east, +z south.
-struct Place {
-  float x = 0.0f;
-  float z = 0.0f;
-};
-
-/// Meters from the middle of a land, where its noise is sampled and where its
-/// content lies. See Terrain::InWorld() and Terrain::Local().
-struct LocalPlace {
-  float x = 0.0f;
-  float z = 0.0f;
-};
-
-/// Rounds to millimeters.
-constexpr Position PositionOf(Place place) {
-  return {.x = place.x, .z = place.z};
-}
-
-constexpr Place PlaceOf(Position at) {
-  return {.x = at.x.metres(), .z = at.z.metres()};
-}
 
 /// Height of the tree model at scale 1. Meters.
 constexpr float kTreeHeight = 5.0f;
@@ -477,6 +457,8 @@ struct IslandShape {
   std::vector<uint32_t> wild;
   /// Their heights at a scale of 1. kTreeHeight where missing.
   std::vector<float> wild_heights;
+  /// Empty for a land on its own.
+  TileJoin join;
 };
 
 /// Distance to a route, and position along it from its first place.
@@ -534,7 +516,8 @@ class Terrain {
   Terrain();
 
   /// Island of 512 m, with its (0, 0) at `middle` in the world, which is a
-  /// whole number of cells from the world's.
+  /// whole number of cells from the world's. The join of a shape names the same
+  /// middle.
   Terrain(uint32_t seed, const IslandShape& shape, Place middle = {});
 
   /// Tops of floating islands, on the same grid. See SkyIslands::ground().
@@ -724,6 +707,11 @@ class Terrain {
   bool InTown(float x, float z) const {
     return town() > 0.0f && FromMiddle(x, z) < TownEdge(x, z);
   }
+  /// Meters to the edge of the closest road over a neck, negative on it.
+  /// Infinity for a land on its own.
+  float FromNeckRoads(float x, float z) const {
+    return FromJoinRoads(shape_.join, {.x = x, .z = z});
+  }
   bool AtCrossing(float x, float z) const {
     const Crossing& crossing = shape_.crossing;
     return std::hypot(x - crossing.x, z - crossing.z) < crossing.radius;
@@ -752,8 +740,10 @@ class Terrain {
   /// without canyons.
   float FromCanyons(float x, float z) const;
 
-  /// On a cliff of the crag, or on the rock around the canyons.
+  /// On a cliff of the crag, on the rock around the canyons or on a dyke.
   bool OnTheCliff(float x, float z) const;
+  /// On the black rock along a seam. See Dyke.
+  bool OnADyke(float x, float z) const;
   /// Includes the rooms of houses.
   bool InABuilding(float x, float z) const;
   bool AtATerminal(float x, float z) const {
@@ -822,6 +812,9 @@ class Terrain {
   void MoveTo(Place middle);
   /// Levels the ground at both ends of a bridge and sets its heights.
   void Resolve(Bridge& bridge);
+  /// Gives the edges that touch another tile their height to the bit, which the
+  /// bridges round.
+  void Sew();
   void Plant();
   void IndexBoulders();
   bool InATree(float x, float z) const { return TreeAt(x, z) != nullptr; }
