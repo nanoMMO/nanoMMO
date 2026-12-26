@@ -148,6 +148,9 @@ class Rigging {
   float arm_ = 0.0f;
   /// Meters.
   std::vector<Vector3> bind_;
+  /// Meters. The bind pose without the shifts of the build, which the places of
+  /// moves are given in.
+  std::vector<Vector3> unshifted_;
   std::vector<Girth> girths_;
   /// Meters that thicker arms stay further out.
   float padding_ = 0.0f;

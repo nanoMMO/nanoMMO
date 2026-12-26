@@ -96,7 +96,8 @@ TEST(Rig, KeepsAFootThatsDownWhereItWasPutDown) {
           now[tip].translation.y < 0.001f) {
         const float back =
             (before[tip].translation.z - now[tip].translation.z) * 60.0f;
-        EXPECT_NEAR(back, speed, 0.02f) << gait.name << " frame " << frame;
+        EXPECT_NEAR(back, speed, 0.015f * speed)
+            << gait.name << " frame " << frame;
         ++down;
       }
       EXPECT_GT(now[ankle].translation.y, 0.05f);

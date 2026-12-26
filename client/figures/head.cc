@@ -63,9 +63,14 @@ float HeadShape::Reach(Vector3 way) const {
         std::fabs(p.z) / (p.z > 0.0f ? head_.face()
                                      : Lerp(head_.back(), head_.nape(), down)),
         p.z > 0.0f ? head_.flat_face() : kRound);
+    // The nape stays round.
+    const float under =
+        head_.flat_chin() > 0.0f
+            ? Lerp(kRound, head_.flat_chin(), Smooth(-0.3f, 0.5f, p.z))
+            : kRound;
     const float norm =
         Norm(around, std::fabs(p.y) / (p.y > 0.0f ? head_.top() : head_.chin()),
-             p.y > 0.0f ? head_.flat_top() : kRound);
+             p.y > 0.0f ? head_.flat_top() : under);
     reach /= std::max(norm, 0.1f);
   }
   return reach;

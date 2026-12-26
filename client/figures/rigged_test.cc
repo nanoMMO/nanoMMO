@@ -25,8 +25,8 @@ constexpr float kFrame = 1000.0f / 60.0f;
 using Worst = std::map<std::string, float>;
 
 struct Stage {
-  explicit Stage(const nanommo::rig::Rig& rig)
-      : model(nanommo::RigModel(nanommo::Skeleton(rig, 0))),
+  explicit Stage(const nanommo::rig::Rig& rig, int build = 0)
+      : model(nanommo::RigModel(nanommo::Skeleton(rig, build))),
         rigging(rig, std::nullopt, model) {
     int count = 0;
     ModelAnimation* clips = nanommo::Bake(rig, model, &count);
@@ -178,6 +178,34 @@ TEST(Rigging, ReachesAPlaceThatMovesWithAJoint) {
         Vector3Distance(stage.At(scratches, 500.0f, far), stage.Stands(far)),
         1e-3f);
   }
+}
+
+TEST(Rigging, KeepsAHandOnTheBodyOfATallerBuild) {
+  constexpr float kEnd = 2000.0f;
+  const Stage plain(Game().rig, -1);
+  const Stage taller(Game().rig, 0);
+  ASSERT_GT(taller.Stands("Hips").y, plain.Stands("Hips").y + 0.1f);
+  int held = 0;
+  for (const nanommo::rig::Idle& idle : Game().rig.idles()) {
+    if (idle.kind() != nanommo::rig::Idle::STANCE) {
+      continue;
+    }
+    for (const nanommo::skills::Track& track : idle.move().tracks()) {
+      const std::string& on = track.places().rbegin()->on();
+      if (on.empty()) {
+        continue;
+      }
+      ++held;
+      const auto from_joint = [&](const Stage& stage) {
+        const nanommo::RiggedMove move = stage.rigging.Of(idle.move());
+        return Vector3Subtract(stage.At(move, kEnd, track.joint().c_str()),
+                               stage.At(move, kEnd, on.c_str()));
+      };
+      EXPECT_LT(Vector3Distance(from_joint(plain), from_joint(taller)), 0.03f)
+          << idle.name() << " " << track.joint();
+    }
+  }
+  EXPECT_GE(held, 4);
 }
 
 TEST(Rigging, MirrorsAMove) {

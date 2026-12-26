@@ -20,7 +20,8 @@ in the repo.
 - A build (Slight, Broad, Strong or Heavy) moves some joints and their children, such as wider
   shoulders, and scales the body's radii by its `girth` (chest and neck), `belly` (belly and hips,
   rounder front to back) and `limbs`. A player has the build chosen at character creation, and a
-  character from before the choice gets one picked by its id from the first `builds_by_id`.
+  character from before the choice gets one picked by its id from the first `builds_by_id`. The four
+  stand 17 cm over the rig, with 14 of them in the legs, while a skeleton keeps the lengths of the rig.
   `client/figures/rig.cc` makes a raylib model per build, a bone per joint, resting unturned.
 - The stance is a key that turns the arms down, with the sword hand turned to point the blade
   ahead. The idle (breathing, shifting weight, looped) and the death (jerk back, double over, sit
@@ -51,6 +52,8 @@ in the repo.
   like a model's. A monster stands at its look's `height`, scaled from its rig's, and plays its walk
   and run faster or slower to keep its feet still on the ground at its kind's speeds.
 
+![The Slight, Broad, Strong and Heavy builds side by side](screens/builds.webp)
+
 #### Figures
 
 A figure is made of parts in [data/figures.txtpb](../data/figures.txtpb), which
@@ -64,6 +67,9 @@ a joint the rig lacks.
   covers a sweep of degrees around the way it faces, or closes into a tube, and can be split into
   overlapping lames with a rim, a ridge, pleats and straps with buckles and studs, all from fields of
   the part.
+- A hand is a shell with flat sides for the palm and four fingers, bent as round a grip, and two limbs for
+  the thumb.
+  Gloves have the same shape 5 mm larger.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
   a gap. A ring that is `split` gives its left half to the left joint and its right half to the right
   one, which has the skirt of a coat follow both thighs.
@@ -86,7 +92,7 @@ a joint the rig lacks.
   [making a character](gameplay.md#making-a-character).
 - `head` in the file gives the head its outline, with half widths at the temples and the jaw, the
   distance from the middle to the top, chin, face, back and nape in radii of the ball on the head
-  bone, and exponents that flatten the top and the face. `HeadShape` in `client/figures/head.cc` is a
+  bone, and exponents that flatten the top, the face and the chin. `HeadShape` in `client/figures/head.cc` is a
   map of the space around that ball, scaled along each ray from its middle and faded out at 1.9 radii,
   and the corners of the body, hair and worn items go through it as their meshes are built. Hair and
   hats are therefore made for a ball and fit all outlines.

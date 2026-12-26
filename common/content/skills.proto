@@ -119,7 +119,8 @@ message Place {
   // Joint that the target moves with, such as "Head". Empty for an offset from
   // where the hand or foot is without the track.
   string on = 3;
-  // Meters. With `on`, a point in the bind pose, scaled by the build's girth.
+  // Meters. With `on`, a point in the bind pose of the rig, which moves with the
+  // joint in a build and is scaled by its girth.
   figures.Offset at = 4;
   // Degrees, for a foot. It pitches down about its toes and up about its
   // heel.

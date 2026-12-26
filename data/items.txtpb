@@ -297,13 +297,22 @@ items {
     tint: 0x9A94A8FF
     parts {
       shape: SHAPE_LIMB
-      bone: "LeftFoot"
-      from_offset { y: 0.08 z: -0.01 }
+      bone: "LeftLeg"
+      from: "LeftFoot"
+      from_offset { y: 0.1 }
       to: "LeftFoot"
-      to_offset { z: -0.01 }
-      start_radius: 0.068
-      end_radius: 0.068
+      start_radius: 0.08
+      end_radius: 0.076
       color: 0x2A2630FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_BALL
+      bone: "LeftLeg"
+      from: "LeftFoot"
+      from_offset { y: 0.125 }
+      size { x: 0.092 y: 0.034 z: 0.092 }
+      color: 0x5B5468FF
       mirrored: true
     }
     parts {
@@ -783,7 +792,7 @@ items {
   equip { slot: SLOT_BACK }
   look {
     tint: 0x6E7F52FF
-    cloak { length: 0.8 width: 0.55 stiffness: 0.2 lining: 0x8A6B45FF }
+    cloak { length: 1.2 width: 0.6 stiffness: 0.2 lining: 0x8A6B45FF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
@@ -801,7 +810,7 @@ items {
   look {
     tint: 0xE8E0D0FF
     dyed: true
-    cloak { length: 1.05 width: 0.7 stiffness: 0.4 lining: 0xE8E0D0FF trim: 0xD9B25AFF }
+    cloak { length: 1.28 width: 0.72 stiffness: 0.4 lining: 0xE8E0D0FF trim: 0xD9B25AFF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
@@ -818,7 +827,7 @@ items {
   equip { slot: SLOT_BACK }
   look {
     tint: 0x2E2B45FF
-    cloak { length: 1.2 width: 0.85 stiffness: 0.8 lining: 0x4C5E9EFF trim: 0xB8C4D8FF }
+    cloak { length: 1.36 width: 0.87 stiffness: 0.8 lining: 0x4C5E9EFF trim: 0xB8C4D8FF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
@@ -865,7 +874,7 @@ items {
   equip { slot: SLOT_BACK }
   look {
     tint: 0x100F0BFF
-    cloak { length: 1.15 width: 0.8 stiffness: 0.5 lining: 0x3E141CFF trim: 0x3A372FFF }
+    cloak { length: 1.32 width: 0.82 stiffness: 0.5 lining: 0x3E141CFF trim: 0x3A372FFF }
     parts {
       shape: SHAPE_BALL
       bone: "Spine2"
@@ -1056,18 +1065,42 @@ items {
     }
     # Gloves.
     parts {
-      shape: SHAPE_BALL
+      shape: SHAPE_SHELL
       bone: "LeftHand"
-      from_offset { x: 0.05 }
-      size { x: 0.068 y: 0.066 z: 0.067 }
+      color: 0x13120EFF
+      mirrored: true
+      shell {
+        facing { y: 0.92 z: 0.39 }
+        sides: 8
+        rings { at { x: -0.03 } width: 0.048 }
+        rings { at { x: 0.012 y: 0.003 } width: 0.057 depth: 0.043 }
+        rings { at { x: 0.055 y: 0.008 } width: 0.071 depth: 0.043 }
+        rings { at { x: 0.1 y: 0.005 } width: 0.071 depth: 0.042 }
+        rings { at { x: 0.139 y: -0.008 } width: 0.068 depth: 0.039 }
+        rings { at { x: 0.165 y: -0.025 } width: 0.061 depth: 0.033 }
+        rings { at { x: 0.177 y: -0.032 } width: 0.041 depth: 0.021 }
+        rings { at { x: 0.178 y: -0.033 } width: 0.001 }
+      }
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftHand"
+      from_offset { x: 0.025 y: -0.004 z: 0.04 }
+      to: "LeftHand"
+      to_offset { x: 0.062 y: -0.014 z: 0.088 }
+      start_radius: 0.033
+      end_radius: 0.031
       color: 0x13120EFF
       mirrored: true
     }
     parts {
-      shape: SHAPE_BALL
+      shape: SHAPE_LIMB
       bone: "LeftHand"
-      from_offset { x: 0.055 y: -0.01 z: 0.062 }
-      size { x: 0.038 y: 0.024 z: 0.024 }
+      from_offset { x: 0.062 y: -0.014 z: 0.088 }
+      to: "LeftHand"
+      to_offset { x: 0.108 y: -0.026 z: 0.092 }
+      start_radius: 0.031
+      end_radius: 0.027
       color: 0x13120EFF
       mirrored: true
     }
@@ -1085,9 +1118,9 @@ items {
         flare: 0.006
         rim: 0.006
         rim_color: 0x625F56FF
-        rings { at { x: 0.005 } width: 0.058 }
-        rings { at { x: 0.05 } width: 0.073 }
-        rings { at { x: 0.095 } width: 0.06 }
+        rings { at { x: 0.005 } width: 0.062 depth: 0.052 }
+        rings { at { x: 0.05 y: 0.008 } width: 0.077 depth: 0.05 }
+        rings { at { x: 0.1 y: 0.005 } width: 0.076 depth: 0.048 }
       }
     }
     # Skirt.
@@ -1829,10 +1862,42 @@ items {
       }
     }
     parts {
-      shape: SHAPE_BALL
+      shape: SHAPE_SHELL
       bone: "LeftHand"
-      from_offset { x: 0.05 }
-      size { x: 0.068 y: 0.066 z: 0.067 }
+      color: 0x3A2C24FF
+      mirrored: true
+      shell {
+        facing { y: 0.92 z: 0.39 }
+        sides: 8
+        rings { at { x: -0.03 } width: 0.048 }
+        rings { at { x: 0.012 y: 0.003 } width: 0.057 depth: 0.043 }
+        rings { at { x: 0.055 y: 0.008 } width: 0.071 depth: 0.043 }
+        rings { at { x: 0.1 y: 0.005 } width: 0.071 depth: 0.042 }
+        rings { at { x: 0.139 y: -0.008 } width: 0.068 depth: 0.039 }
+        rings { at { x: 0.165 y: -0.025 } width: 0.061 depth: 0.033 }
+        rings { at { x: 0.177 y: -0.032 } width: 0.041 depth: 0.021 }
+        rings { at { x: 0.178 y: -0.033 } width: 0.001 }
+      }
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftHand"
+      from_offset { x: 0.025 y: -0.004 z: 0.04 }
+      to: "LeftHand"
+      to_offset { x: 0.062 y: -0.014 z: 0.088 }
+      start_radius: 0.033
+      end_radius: 0.031
+      color: 0x3A2C24FF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftHand"
+      from_offset { x: 0.062 y: -0.014 z: 0.088 }
+      to: "LeftHand"
+      to_offset { x: 0.108 y: -0.026 z: 0.092 }
+      start_radius: 0.031
+      end_radius: 0.027
       color: 0x3A2C24FF
       mirrored: true
     }
@@ -2430,14 +2495,6 @@ items {
     }
     parts {
       shape: SHAPE_BALL
-      bone: "LeftHand"
-      from_offset { x: 0.05 }
-      size { x: 0.064 y: 0.064 z: 0.064 }
-      color: 0x13120EFF
-      mirrored: true
-    }
-    parts {
-      shape: SHAPE_BALL
       bone: "LeftForeArm"
       size { x: 0.0605 y: 0.0605 z: 0.0605 }
       color: 0x201E18FF
@@ -2474,29 +2531,38 @@ items {
       color: 0x13120EFF
       mirrored: true
       shell {
-        facing { y: 1 }
-        sides: 12
-        rings { at { x: -0.02 } width: 0.048 }
-        rings { at { x: 0.03 } width: 0.066 depth: 0.064 }
-        rings { at { x: 0.065 } width: 0.067 depth: 0.062 }
-        rings { at { x: 0.095 } width: 0.058 depth: 0.054 }
-        rings { at { x: 0.122 } width: 0.046 depth: 0.042 }
-        rings { at { x: 0.14 } width: 0.024 }
-        rings { at { x: 0.144 } width: 0.001 }
-        straps { from_turn: -60 from_ring: 1.9 to_turn: 60 to_ring: 1.9 width: 0.005 height: 0.003 color: 0x524F46FF }
-        straps { from_turn: -28 from_ring: 2 to_turn: -28 to_ring: 4.6 width: 0.005 height: 0.003 color: 0x524F46FF }
-        straps { from_turn: 2 from_ring: 2 to_turn: 2 to_ring: 4.6 width: 0.005 height: 0.003 color: 0x524F46FF }
-        straps { from_turn: 32 from_ring: 2 to_turn: 32 to_ring: 4.6 width: 0.005 height: 0.003 color: 0x524F46FF }
+        facing { y: 0.92 z: 0.39 }
+        sides: 8
+        rings { at { x: -0.03 } width: 0.048 }
+        rings { at { x: 0.012 y: 0.003 } width: 0.057 depth: 0.043 }
+        rings { at { x: 0.055 y: 0.008 } width: 0.071 depth: 0.043 }
+        rings { at { x: 0.1 y: 0.005 } width: 0.071 depth: 0.042 }
+        rings { at { x: 0.139 y: -0.008 } width: 0.068 depth: 0.039 }
+        rings { at { x: 0.165 y: -0.025 } width: 0.061 depth: 0.033 }
+        rings { at { x: 0.177 y: -0.032 } width: 0.041 depth: 0.021 }
+        rings { at { x: 0.178 y: -0.033 } width: 0.001 }
+        straps { from_turn: -60 from_ring: 1.2 to_turn: 60 to_ring: 1.2 width: 0.005 height: 0.003 color: 0x524F46FF }
       }
     }
     parts {
       shape: SHAPE_LIMB
       bone: "LeftHand"
-      from_offset { x: 0.015 y: -0.008 z: 0.05 }
+      from_offset { x: 0.025 y: -0.004 z: 0.04 }
       to: "LeftHand"
-      to_offset { x: 0.085 y: -0.016 z: 0.078 }
-      start_radius: 0.023
-      end_radius: 0.018
+      to_offset { x: 0.062 y: -0.014 z: 0.088 }
+      start_radius: 0.033
+      end_radius: 0.031
+      color: 0x13120EFF
+      mirrored: true
+    }
+    parts {
+      shape: SHAPE_LIMB
+      bone: "LeftHand"
+      from_offset { x: 0.062 y: -0.014 z: 0.088 }
+      to: "LeftHand"
+      to_offset { x: 0.108 y: -0.026 z: 0.092 }
+      start_radius: 0.031
+      end_radius: 0.027
       color: 0x13120EFF
       mirrored: true
     }

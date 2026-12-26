@@ -127,6 +127,14 @@ Rigging::Rigging(const rig::Rig& rig, const std::optional<rig::Build>& build,
     names_.emplace_back(model.skeleton.bones[bone].name);
     bind_.push_back(model.skeleton.bindPose[bone].translation);
   }
+  unshifted_ = bind_;
+  for (const rig::Joint& joint : Skeleton(rig, -1)) {
+    if (const auto name = std::ranges::find(names_, joint.name());
+        name != names_.end()) {
+      unshifted_[name - names_.begin()] = {joint.at().x(), joint.at().y(),
+                                           joint.at().z()};
+    }
+  }
   const rig::Build shape = build.value_or(rig::Build());
   const auto given = [](float value, float otherwise) {
     return value > 0.0f ? value : otherwise;
@@ -238,8 +246,8 @@ RiggedMove Rigging::Of(const skills::Move& move, bool mirrored) const {
       if (spot.on < 0) {
         continue;
       }
-      // From the joint, in the bind pose.
-      const Vector3 joint = bind_[spot.on];
+      // From the joint.
+      const Vector3 joint = unshifted_[spot.on];
       const Girth& girth = girths_[spot.on];
       const Vector3 out{(spot.at.x - joint.x) * girth.across, 0.0f,
                         (spot.at.z - joint.z) * girth.deep};
