@@ -15,6 +15,8 @@ Quaternius's skeleton, a model with its own clips. The Meadows belong to animals
 four legs or more ([Creatures on their own rigs](#creatures-on-their-own-rigs)), and to spiders, whose eight legs
 the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
 
+![A Skeleton with its sword in the Ashlands](screens/skeleton.webp)
+
 | Kind | Level | Health | Experience | Damage | Swing, hit at | Reach | Sight | Leash | Wander | Gold |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Skeleton | 1 | 50 | 50 | 5 | 0.9 s, 0.65 s | 1.2 m | 3 m | 4 m | 3 m | 1–5 |
