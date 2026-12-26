@@ -44,6 +44,9 @@ constexpr float kPalisadeOut = 0.7f;
 // Meters. Maximum displacement of the shore by noise.
 constexpr float kLakeBeach = 2.25f;
 
+// Of a landmark's size, the radius without trees round its middle.
+constexpr float kLandmarkReach = 0.5f;
+
 Fall FallOf(const world::Fall& fall) {
   return {.x = fall.x(),
           .z = fall.z(),
@@ -1021,6 +1024,12 @@ IslandShape ShapeFrom(const world::Land& land) {
   for (const world::Terminal& terminal : land.terminals()) {
     terminals.push_back({.x = terminal.x(), .z = terminal.z()});
   }
+  std::vector<LandmarkGround> landmarks;
+  for (const world::Landmark& landmark : land.landmarks()) {
+    landmarks.push_back({.x = landmark.x(),
+                         .z = landmark.z(),
+                         .reach = kLandmarkReach * landmark.size()});
+  }
   std::vector<Pad> pads =
       land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
   if (land.has_crossing()) {
@@ -1098,6 +1107,7 @@ IslandShape ShapeFrom(const world::Land& land) {
       .rooms = RoomsOf(land.town()),
       .buildings = StandingOn(land),
       .terminals = std::move(terminals),
+      .landmarks = std::move(landmarks),
       .wild = WeightsOf(land.wild()),
       .wild_heights = HeightsOf(land.wild()),
   };

@@ -485,6 +485,12 @@ bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
           kPlateau + kPlateauFalls) {
     return true;
   }
+  if (std::ranges::any_of(
+          shape.landmarks, [x, z](const LandmarkGround& ground) {
+            return std::hypot(x - ground.x, z - ground.z) < ground.reach;
+          })) {
+    return true;
+  }
   return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
     const float dx = x - pad.x;
     const float dz = z - pad.z;
@@ -642,6 +648,7 @@ void Move(IslandShape& shape, Place by) {
     }
   }
   MoveEach(shape.terminals, by);
+  MoveEach(shape.landmarks, by);
 }
 
 }  // namespace
