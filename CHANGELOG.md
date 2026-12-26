@@ -7,6 +7,35 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.67 (2026-12-26)
+
+Running is half again as fast, the characters are taller with real hands, and the maps show the party alone of
+the other players. The clients and the servers have to be updated together, since the speeds and the ground of
+the two have changed.
+
+Characters and monsters
+
+- Players run at 4.66 m/s and walk at 2.2 m/s, with steps to match. Monsters, horses, griffins and pets run
+  faster with them.
+- The four builds are 17 cm taller, with a thumb and fingers on their hands, a flat chin, cloaks down to the
+  calves and a cuff on the Plain Shoes.
+- The hands of a pose, an emote or a skill sit where they belong on all builds.
+- The idle poses with a hand on the hip or the belt, on one leg, and with a brushed sleeve are gone.
+- The Greatsword is carried level, which keeps its point off the ground.
+- Skeletons have a fifth pair of ribs.
+
+World
+
+- Trees keep clear of the lighthouse and the other landmarks.
+
+Client
+
+- The minimap and the map show the party alone of the other players, wherever its members are in the land
+  ([The map and the minimap](docs/interface.md#the-map-and-the-minimap)).
+- Text fields are larger, rounded boxes, on the login, in the chat and in the windows.
+- The content viewer shows the character alone until a skill or an attack brings in the creature
+  ([The content viewer](docs/content.md#the-content-viewer)).
+
 ## 0.118.66 (2026-12-26)
 
 The Ashlands are a desert of dunes where the skeletons live, and the animals have the Meadows to themselves.
