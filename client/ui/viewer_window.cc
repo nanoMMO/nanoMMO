@@ -191,6 +191,9 @@ void ViewerWindow::BuildPlaying(Viewer& viewer) {
   if (Option(Tr("Step"), false)) {
     playing.paused = playing.steps = true;
   }
+  if (page_ != Page::kLand && Option(Tr("Grass"), grass_)) {
+    grass_ = !grass_;
+  }
   ImGui::NewLine();
 }
 

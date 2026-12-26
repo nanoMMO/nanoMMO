@@ -1790,7 +1790,7 @@ msgstr "Cer"
 msgid "Land"
 msgstr "Pământ"
 
-#: client/ui/nerd_window.cc
+#: client/ui/nerd_window.cc client/ui/viewer_window.cc
 msgid "Grass"
 msgstr "Iarbă"
 

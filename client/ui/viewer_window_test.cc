@@ -58,6 +58,8 @@ class Screen {
     ClickOn(ImHashStr(label, 0, id), label);
   }
 
+  const nanommo::ViewerWindow& window() const { return window_; }
+
  private:
   void ClickOn(ImGuiID wanted, const char* label) {
     for (float y = 24.0f; y < 700.0f; y += 8.0f) {
@@ -113,6 +115,19 @@ TEST(ViewerWindow, AClickPicksACreatureASkillAndASwing) {
   EXPECT_EQ(viewer.playing().speed, 0.25f);
   screen.Click("Pause");
   EXPECT_TRUE(viewer.playing().paused);
+}
+
+TEST(ViewerWindow, HasGrassOnTheLandsAndWhereItIsPicked) {
+  nanommo::Viewer viewer(GamesContent(), "Spider");
+  Screen screen(viewer);
+  screen.Click("Idle");
+  EXPECT_FALSE(screen.window().grass());
+  screen.Click("Grass");
+  EXPECT_TRUE(screen.window().grass());
+  screen.Click("Grass");
+  EXPECT_FALSE(screen.window().grass());
+  screen.Click("Land");
+  EXPECT_TRUE(screen.window().grass());
 }
 
 TEST(ViewerWindow, TheOtherPagesHaveTheCharacterAndTheLands) {
