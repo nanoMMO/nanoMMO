@@ -67,7 +67,7 @@ other colors and sizes, and a fixed home with a `storey`.
 
 ## Wandering
 
-A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 1.8 m/s as a player when unset,
+A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 2.2 m/s as a player when unset,
 to a random place within the `wander` of its kind from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
 random generator of the world takes a seed, which lets the tests pick theirs.
 
@@ -86,7 +86,7 @@ picks, which spreads the far monsters over the twenty ticks
 - Players move before monsters in a tick, which wakes a monster in the tick a player comes near and
   sends it caught up.
 - A boss thinks each tick wherever the players are, as its whole land hears it rise.
-- A far monster takes a second in one step, in which it can walk up to 1.8 m at once, past a tree
+- A far monster takes a second in one step, in which it can walk up to 2.2 m at once, past a tree
   trunk, and it respawns up to a second after its wait ends. No player is near enough to see it.
 - A thinking monster looks for a target among the players in its cell and the eight round it
   (`Around` in `server/net/interest.h`), since its sight is a few metres and a cell 32 m. A player who has
@@ -113,7 +113,7 @@ chase (`ChaseOf`). That is the leash counted from the edge of its wandering and 
 home, or the leash alone for a boss. A kick that knocks it out of sight therefore doesn't make it
 forget them, and a horse that has roamed 12 m from home still turns on whoever hits it there. Hurt from
 further away, it stops walking and rests. On a tie it keeps its current target. It runs at its kind's `run_speed`, as fast as a player runs when unset, and the
-Wildcat runs at 3.6 m/s, faster than a player. It swings once within its `reach`, for its
+Wildcat runs at 5.2 m/s, faster than a player. It swings once within its `reach`, for its
 `damage` less the armour of the target, down to one. Monsters after players keep 0.7 of their mean
 reach between them (`World::Spread`), moved aside by 0.25 m a tick at most, and one already swinging
 slides round its target within reach, which rings a player with attackers as far as room allows.

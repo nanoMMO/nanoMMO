@@ -13,6 +13,7 @@
 
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
+#include "server/world/walking.h"
 
 namespace nanommo {
 namespace {
@@ -165,7 +166,7 @@ TEST(Spiders, WalksAndRunsWhereItsFigureGoesOnAllEightLegs) {
   std::vector<SpiderPart> before;
   for (int frame = 0; frame < 6 * 60; ++frame) {
     const bool running = frame >= 3 * 60;
-    figure.position.z += (running ? 3.1f : 1.8f) * kFrame;
+    figure.position.z += (running ? kRunSpeed : kWalkSpeed) * kFrame;
     spiders.Update({figure}, kFrame);
     const std::vector<SpiderPart> parts = spiders.Parts(figure);
     const Vector3 thorax = CentreOf(parts[0]);
@@ -213,7 +214,7 @@ TEST(Spiders, OfBonesWalkOnTenLegs) {
     }
   }
   for (int frame = 0; frame < 4 * 60; ++frame) {
-    figure.position.z += 1.8f * kFrame;
+    figure.position.z += kWalkSpeed * kFrame;
     spiders.Update({figure}, kFrame);
     const std::array<Vector3, 10> now = feet(spiders.Parts(figure));
     int down = 0;
@@ -260,7 +261,7 @@ TEST(Spiders, StopsAndStandsStill) {
   Spiders spiders;
   Figure figure = SpiderFigure();
   for (int frame = 0; frame < 2 * 60; ++frame) {
-    figure.position.x += 1.8f * kFrame;
+    figure.position.x += kWalkSpeed * kFrame;
     spiders.Update({figure}, kFrame);
   }
   for (int frame = 0; frame < 2 * 60; ++frame) {
@@ -490,8 +491,8 @@ TEST(Spiders, GrowsWithItsFiguresHeight) {
   std::vector<SpiderPart> big_before;
   std::vector<SpiderPart> small_before;
   for (int frame = 0; frame < 6 * 60; ++frame) {
-    big.position.z += 1.8f * kFrame;
-    small.position.z += 1.8f * kFrame;
+    big.position.z += kWalkSpeed * kFrame;
+    small.position.z += kWalkSpeed * kFrame;
     spiders.Update({big, small}, kFrame);
     const std::vector<SpiderPart> parts = spiders.Parts(big);
     const std::vector<SpiderPart> others = spiders.Parts(small);
@@ -556,7 +557,7 @@ TEST(Spiders, WalksAllItsSpidersAndForgetsTheOnesThatGo) {
   skeleton.id = 40;
   figures.push_back(skeleton);
   for (int frame = 0; frame < 30; ++frame) {
-    for (Figure& figure : figures) figure.position.x += 1.8f * kFrame;
+    for (Figure& figure : figures) figure.position.x += kWalkSpeed * kFrame;
     spiders.Update(figures, kFrame);
   }
   EXPECT_EQ(spiders.walking(), 12);

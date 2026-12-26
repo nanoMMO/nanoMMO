@@ -52,8 +52,8 @@ website shop sells them at the same prices.
 ## Mounts
 
 A mount is an item worn in the mount slot, and X gets on it and off it. The Chestnut Horse costs 600
-gold at the Merchant and in the website shop. It walks at 1.8 m/s, as a player does on foot, and runs at
-6.2 m/s, which is twice as fast as a player runs.
+gold at the Merchant and in the website shop. It walks at 2.2 m/s, as a player does on foot, and runs at
+8.4 m/s, 1.8 times as fast as a player runs.
 
 - The client sends `Input`'s `ride`, and `World::Ride` answers it. The speeds come from the item, and
   the client's prediction reads them from its own copy of the item, which keeps the two in step.
@@ -81,7 +81,7 @@ Getting on takes a little over a second on the clients, while the speed on the s
 
 A mount whose item has `wings` flies in the lands with a `ceiling` ([World](world.md#flight)), which are the
 Meadows and the Ashlands. The Griffin has them, for 2400 gold at the Merchant and in the website shop. It flies
-at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 5.4 m/s, slower than the horse. Space held through the top of a jump opens the wings, and from there Space climbs,
+at 9 m/s, climbs at 4 m/s and sinks at 6 m/s, and on the ground it runs at 7.4 m/s, slower than the horse. Space held through the top of a jump opens the wings, and from there Space climbs,
 V sinks and the walking keys fly ahead. Without a key the mount glides to a stop and beats its wings slowly to keep its height.
 
 ![A player rides the Griffin over the meadows, below the floating islands](screens/griffin.webp)

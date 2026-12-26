@@ -12,7 +12,7 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 | Where | Depth in the Meadows | Movement | Fighting |
 |---|---|---|---|
 | Wading | up to 1.3 m | From the full speed at the shore down to 0.7 of it (`pace`), in proportion to the depth | As on land |
-| Swimming | over 1.3 m | 0.7 of the full speed, 1.26 m/s and 2.17 m/s with Shift | Refused |
+| Swimming | over 1.3 m | 0.7 of the full speed, 1.54 m/s and 3.26 m/s with Shift | Refused |
 | Diving | down to the bed | The same, with 1.2 m/s down (`dive`) and 1.4 m/s up (`rise`) | Refused |
 
 V, which dashes on land, dives while it is held, and Space, which jumps on land, rises. Without either, a

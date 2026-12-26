@@ -186,7 +186,7 @@ TEST(Air, LandsOnACrateAndStepsOffIt) {
   for (int tick = 0; tick < 14; ++tick) {
     const bool near = std::hypot(jumper.at().x.metres() - crates.x,
                                  jumper.at().z.metres() - crates.z) < 0.3f;
-    jumper.Tick(near ? 0.0f : to_x, near ? 0.0f : to_z, true);
+    jumper.Tick(near ? 0.0f : to_x, near ? 0.0f : to_z, true, false);
     landed = landed || (tick > 5 && !jumper.flying() &&
                         jumper.at().height > Coordinate(0.3f));
   }

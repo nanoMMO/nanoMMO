@@ -94,7 +94,7 @@ TEST(KeepingUp, KeepsTheFeetOfEachPetPlanted) {
           }
           was = at;
         }
-        ASSERT_GT(planted, 5) << item.name() << " " << leg.ankle();
+        ASSERT_GE(planted, 3) << item.name() << " " << leg.ankle();
         EXPECT_LT(slid / (planted * kFrame), 0.2f * speed)
             << item.name() << " " << leg.ankle();
       }

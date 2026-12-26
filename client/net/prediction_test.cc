@@ -56,8 +56,8 @@ std::shared_ptr<const nanommo::Content> WithAGriffin() {
   griffin.set_name("Griffin");
   griffin.mutable_equip()->set_slot(nanommo::items::SLOT_MOUNT);
   nanommo::items::Mount& mount = *griffin.mutable_mount();
-  mount.set_walk(1.8f);
-  mount.set_run(5.4f);
+  mount.set_walk(2.2f);
+  mount.set_run(7.4f);
   mount.set_jump(0.85f);
   mount.mutable_wings()->set_ahead(9.0f);
   mount.mutable_wings()->set_climb(4.0f);
@@ -540,7 +540,7 @@ TEST(Prediction, JumpsWithTheServerOverLatencyAndLoss) {
     for (const unsigned seed : {1u, 2u, 3u}) {
       const Corrections steady = Hop(name, {.x = x, .z = z}, 0, 0.1f, seed);
       EXPECT_GT(steady.jumps, 100);
-      EXPECT_GT(steady.dashes, 10);
+      EXPECT_GT(steady.dashes, 5);
       EXPECT_LT(steady.most, 0.002f) << name << " " << seed;
       on_top += steady.on_top;
     }

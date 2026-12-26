@@ -28,14 +28,14 @@ constexpr float kPetSetOff = 2.1f;
 constexpr float kPetReach = 15.0f;
 // m/s, and m/s more per meter that it is behind.
 constexpr float kPetSlowest = 0.6f;
-constexpr float kPetFastest = 8.0f;
+constexpr float kPetFastest = 10.0f;
 constexpr float kPetCatchesUp = 1.5f;
 // m/s over which it gallops, and under which it trots again.
-constexpr float kPetGallops = 2.7f;
-constexpr float kPetTrots = 2.2f;
+constexpr float kPetGallops = 3.4f;
+constexpr float kPetTrots = 2.8f;
 // m/s^2.
-constexpr float kPetSpeedsUp = 9.0f;
-constexpr float kPetBrakes = 20.0f;
+constexpr float kPetSpeedsUp = 13.0f;
+constexpr float kPetBrakes = 32.0f;
 // More of them behind a mount, clear of its hind legs.
 constexpr float kPetBehindMount = 0.9f;
 

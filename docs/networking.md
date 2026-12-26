@@ -154,7 +154,7 @@ places as floats and sent them as floats.
   off fused multiply-add (`-ffp-contract=off` in the top `CMakeLists.txt`), which the terrain and
   walking alone had before.
 - A diagonal goes up to half a millimetre a tick further along both axes than its speed gives, as a
-  tick's step goes to the nearest millimetre each way, 1.81 m in a second at the walking speed of 1.8
+  tick's step goes to the nearest millimetre each way, 2.21 m in a second at the walking speed of 2.2
   m/s.
 - Players are saved in millimetres, as `x_mm` and `z_mm` ([Saving](saving.md)).
 
@@ -280,7 +280,7 @@ worlds the client already has.
   delay, between 60 ms (`kLeastDelay`) and 150 ms (`kMostDelay`). An even link gives
   60 ms, a lost world 100 ms and more once it happens more than twice in four seconds.
 - The drawing clock goes at most 5% faster or slower than the server clock while it closes on a new
-  delay, which changes a run of 3.1 m/s by 0.15 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
+  delay, which changes a run of 4.66 m/s by 0.23 m/s at most. It takes 0.8 s to give up the 40 ms between the delay it
   starts with and that of an even link. It goes over at once in the first second of worlds, when the
   delay is 100 ms (`kDelay`), and when it is more than 0.25 s off, as with another server's clock.
 - When no world is newer than that time, as when the next one is lost, the last two carry units on
@@ -600,8 +600,8 @@ before they've left, is dropped, since the other instance plays them by then.
 
 A client draws everyone else 60 to 150 ms in the past (above), and its keys reach the server a round trip
 after the world they answer left it, which means the target has moved on from where the attacker saw
-them by the time a blow lands. Running at 3.1 m/s with a round trip of 50 to 200 ms, that is 0.5 to
-0.9 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
+them by the time a blow lands. Running at 4.66 m/s with a round trip of 50 to 200 ms, that is 0.7 to
+1.4 m, against a sword reach of 1.6 m, enough for a blow that looked in reach to miss and one that
 looked out of reach to land. The server makes up for it (lag compensation) for blows in a duel or a
 war.
 
@@ -681,8 +681,8 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 
 | Cheat | Sends | Result | Since | Before |
 |---|---|---|---|---|
-| `speed` | Three running inputs a tick | 3.1 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) | | |
-| `teleport` | A direction of 1000, then a NaN | 3.1 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force | | |
+| `speed` | Three running inputs a tick | 4.66 m/s, the running speed, as the server applies one input a tick (`ServerTest.MoreInputsThanTicksDontRunFaster`) | | |
+| `teleport` | A direction of 1000, then a NaN | 4.66 m/s, since directions are scaled to unit length and a NaN is ignored, which keeps the last keys in force | | |
 | none, a test | A dive of 1000, then a NaN | The dive speed, down to the bed, as the vertical input is clamped to [-1, 1] and a NaN is ignored (`Swimming.AModifiedClientDivesNoFasterAndNoDeeper`) | | |
 | `reach` | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first | | |
 | `rapid` | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps | | |
