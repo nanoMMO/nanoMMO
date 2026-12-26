@@ -34,8 +34,13 @@ constexpr float kUp = 2.05f;
 constexpr float kAngry = 2.5f;
 constexpr float kCalm = 11.0f;
 
-// Meters round the line from the camera to the player.
-constexpr float kOpens = 1.4f;
+// Meters kept free round the line from the camera to the player's chest, and
+// round the camera.
+constexpr float kLine = 0.35f;
+constexpr float kLens = 0.5f;
+// Meters from the middle to most of the strands, and to most of the whips.
+constexpr float kStrandReach = 1.7f;
+constexpr float kWhipReach = 2.4f;
 
 // Meters from the middle, where bolts end. See Knot::struck.
 constexpr Vector3 kCrystal{3.0f, 2.55f, 3.0f};
@@ -252,6 +257,23 @@ Vector3 Knots::Path(Vector3 knot, Vector3 from, float drawn) {
   return Vector3Lerp(from, into, drawn);
 }
 
+float Knots::Fits(const Knot& knot, const Camera3D& camera, float yields) {
+  const Vector3 from = Vector3Subtract(knot.at, camera.position);
+  const float near = Clamp(
+      (Vector3Length(from) - kLens) / (kWhipReach * knot.size), 0.0f, 1.0f);
+  const Vector3 way = Vector3Subtract(camera.target, camera.position);
+  const float far = std::max(Vector3Length(way), 0.01f);
+  const float along = Vector3DotProduct(from, way) / far;
+  const float off =
+      Vector3Length(Vector3Subtract(from, Vector3Scale(way, along / far)));
+  const float beside =
+      Clamp((off - kLine) / (kStrandReach * knot.size), 0.0f, 1.0f);
+  // Grows back past the player and behind the camera.
+  const float between = yields * Clamp(along, 0.0f, 1.0f) *
+                        Clamp((far - along) / 1.5f, 0.0f, 1.0f);
+  return std::min(near, Lerp(1.0f, beside, between));
+}
+
 int Knots::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                 bool follows,
                 const std::function<bool(const BoundingBox&)>& in_view) const {
@@ -268,33 +290,35 @@ int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
     if (!in_view({Vector3Subtract(knot.at, room), Vector3Add(knot.at, room)})) {
       continue;
     }
+    const float gulp = GulpOf(knot);
+    const float left = Fits(knot, camera, follows ? 1.0f - gulp : 0.0f);
+    if (left <= 0.0f) {
+      continue;
+    }
     if (draws++ == 0) {
       rlDrawRenderBatchActive();
       rlDisableBackfaceCulling();
       Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
-      Set(shader_, "chest", &camera.target, SHADER_UNIFORM_VEC3);
       Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
       Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
       Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
     }
-    const Matrix turn = MatrixMultiply(
-        MatrixScale(knot.size, knot.size, knot.size), MatrixRotateY(knot.yaw));
-    const Matrix back = MatrixMultiply(
-        MatrixRotateY(-knot.yaw),
-        MatrixScale(1.0f / knot.size, 1.0f / knot.size, 1.0f / knot.size));
+    const float size = left * knot.size;
+    const Matrix turn =
+        MatrixMultiply(MatrixScale(size, size, size), MatrixRotateY(knot.yaw));
+    const Matrix back =
+        MatrixMultiply(MatrixRotateY(-knot.yaw),
+                       MatrixScale(1.0f / size, 1.0f / size, 1.0f / size));
     const auto within = [&](Vector3 point) {
       return Vector3Transform(Vector3Subtract(point, knot.at), back);
     };
     const Vector3 eye = within(camera.position);
     const Vector3 toward = Vector3Normalize(within(knot.from));
-    const Vector3 chest = within(camera.target);
-    const float gulp = GulpOf(knot);
-    const float opens = follows ? kOpens * (1.0f - gulp) / knot.size : 0.0f;
+    // The bolts still end at the crystals.
+    const Vector3 struck = Vector3Scale(knot.struck, 1.0f / left);
     Set(shader_, "eyeAt", &eye, SHADER_UNIFORM_VEC3);
     Set(shader_, "toward", &toward, SHADER_UNIFORM_VEC3);
-    Set(shader_, "struck", &knot.struck, SHADER_UNIFORM_VEC3);
-    Set(shader_, "chestAt", &chest, SHADER_UNIFORM_VEC3);
-    Set(shader_, "opens", &opens, SHADER_UNIFORM_FLOAT);
+    Set(shader_, "struck", &struck, SHADER_UNIFORM_VEC3);
     for (const auto& [name, color] :
          {std::pair{"tint", knot.color}, std::pair{"shade", knot.shade},
           std::pair{"spark", knot.sparks}}) {

@@ -12,8 +12,6 @@ uniform vec3 tint;
 uniform vec3 shade;
 uniform vec3 spark;
 uniform vec3 eye;
-uniform vec3 chest;
-uniform float opens;
 uniform float phase;
 uniform float anger;
 uniform float hot;
@@ -31,14 +29,6 @@ const float kCore = 2.0;
 const float kShard = 3.0;
 
 void main() {
-  // Triangles across the opening, such as those of a bolt.
-  vec3 way = chest - eye;
-  float far = max(length(way), 0.01);
-  float along = dot(world - eye, way) / far;
-  float gap = opens * smoothstep(0.4, 1.6, far - along);
-  if (length(world - eye - way * along / far) < 0.6 * gap) {
-    discard;
-  }
   vec3 facing = normalize(normal);
   vec3 view = normalize(eye - world);
   float toward = dot(facing, view);

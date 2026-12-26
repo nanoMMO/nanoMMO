@@ -74,8 +74,13 @@ class Knots {
   /// Position of a swallowed figure.
   static Vector3 Path(Vector3 knot, Vector3 from, float drawn);
 
+  /// Share of its size, [0, 1], at which a knot leaves the lens free, and the
+  /// player at the camera's target as far as it `yields`, [0, 1].
+  static float Fits(const Knot& knot, const Camera3D& camera, float yields);
+
   /// Opaque, inside BeginMode3D. Returns the number of draw calls. If it
-  /// `follows` the player at the camera's target, knots open in front of them.
+  /// `follows` the player at the camera's target, knots shrink in front of
+  /// them.
   int Draw(const Camera3D& camera, const Atmosphere& atmosphere, bool follows,
            const std::function<bool(const BoundingBox&)>& in_view) const;
 
