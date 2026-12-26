@@ -17,11 +17,11 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
-#include "client/platform/text_field.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/pages.h"
+#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "server/world/world.h"
 
@@ -165,8 +165,8 @@ std::optional<protocol::Design> DesignWindow::Build(
   }
   ImGui::SeparatorText(Tr("Its name"));
   ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool entered = TextField("##name", suggested.c_str(), name_,
-                                 ImGuiInputTextFlags_EnterReturnsTrue);
+  const bool entered = TextBox("##name", suggested.c_str(), name_,
+                               ImGuiInputTextFlags_EnterReturnsTrue);
   const std::size_t designs = world.designs().size();
   const std::size_t left =
       World::kMostDesigns - std::min(designs, World::kMostDesigns);

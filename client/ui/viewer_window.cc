@@ -18,9 +18,9 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
-#include "client/platform/text_field.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/pages.h"
+#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
 #include "common/content/skills.h"
@@ -89,7 +89,7 @@ void ViewerWindow::Build(Viewer& viewer) {
                  ImGuiWindowFlags_NoSavedSettings);
   BuildPages();
   ImGui::SetNextItemWidth(-FLT_MIN);
-  TextField("##search", Tr("Search"), search_);
+  TextBox("##search", Tr("Search"), search_);
   if (!viewer.problem().empty()) {
     ImGui::PushStyleColor(ImGuiCol_Text, colors::kEmber);
     ImGui::TextWrapped("%s", viewer.problem().c_str());

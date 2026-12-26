@@ -174,6 +174,9 @@ events have windows over the world as well.
 - A tooltip is on paper, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
   rounds that multiple down, which under a scale of one put tooltips under the pointer.
+- Text fields are a `TextBox` (`client/ui/text_box.h`), a rounded box with 18 points at the sides of the text
+  and 12 over and under it, whose edge turns ochre while someone types in it. The chat and a small screen
+  have less over and under the text.
 - Escape closes one thing at a time, which is the menu, then the window of whoever you're talking to,
   then the bag. After that it drops the picked target, and then it opens the menu.
 

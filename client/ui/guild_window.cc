@@ -12,7 +12,6 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
-#include "client/platform/text_field.h"
 #include "client/ui/theme.h"
 #include "common/protocol/messages.h"
 

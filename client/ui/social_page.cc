@@ -11,12 +11,12 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
-#include "client/platform/text_field.h"
 #include "client/ui/game_menu.h"
 #include "client/ui/guild_window.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/party_window.h"
+#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -30,9 +30,9 @@ bool Asks(const char* id, const char* hint, std::span<char> text,
   ImGui::SetCursorScreenPos(at);
   ImGui::SetNextItemWidth(wide);
   const bool entered =
-      TextField(id, hint, text, ImGuiInputTextFlags_EnterReturnsTrue);
+      TextBox(id, hint, text, ImGuiInputTextFlags_EnterReturnsTrue);
   const bool some = text[0] != '\0';
-  ImGui::SetCursorScreenPos({at.x, at.y + Ui(44.0f)});
+  ImGui::SetCursorScreenPos({at.x, at.y + TextBoxHeight() + Ui(10.0f)});
   return (GameButton(button, wide, false, some) || entered) && some;
 }
 
@@ -56,7 +56,7 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
         Ui(18.0f);
   }
   const float row = Ui(page.small ? 40.0f : 54.0f);
-  const float foot = page.max.y - Ui(page.small ? 90.0f : 150.0f);
+  const float foot = page.max.y - Ui(page.small ? 94.0f : 158.0f);
   ImGui::SetCursorScreenPos({left, y});
   const float tall =
       std::clamp(static_cast<float>(party.members_size()) * row + Ui(14.0f),
@@ -98,7 +98,8 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
     asked_.fill('\0');
   }
   if (!party.members().empty()) {
-    ImGui::SetCursorScreenPos({left, y + Ui(96.0f)});
+    ImGui::SetCursorScreenPos(
+        {left, y + TextBoxHeight() + Ui(24.0f + kButtonHeight)});
     if (GameButton("Leave the party", std::min(wide, Ui(300.0f)))) {
       action.emplace().set_leave(true);
     }
