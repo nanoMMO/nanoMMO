@@ -1,0 +1,17 @@
+--- a/src/external/glfw/src/cocoa_window.m
++++ b/src/external/glfw/src/cocoa_window.m
+@@ -1764,11 +1764,12 @@
+ 
+     memcpy([rep bitmapData], image->pixels, image->width * image->height * 4);
+ 
+-    native = [[NSImage alloc] initWithSize:NSMakeSize(image->width, image->height)];
++    // Two pixels to a point, which is sharp on a Retina screen
++    native = [[NSImage alloc] initWithSize:NSMakeSize(image->width / 2.0, image->height / 2.0)];
+     [native addRepresentation:rep];
+ 
+     cursor->ns.object = [[NSCursor alloc] initWithImage:native
+-                                                hotSpot:NSMakePoint(xhot, yhot)];
++                                                hotSpot:NSMakePoint(xhot / 2.0, yhot / 2.0)];
+ 
+     [native release];
+     [rep release];

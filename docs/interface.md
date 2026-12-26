@@ -236,6 +236,23 @@ events have windows over the world as well.
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 
+### The mouse pointer
+
+![Seven pointers in chalk with a dark edge, large on grass and at their size on sand, a dark window, corrupted ground and paper](screens/pointers.webp)
+
+- The pointer says what a click would do. It is a sword over a monster, an arrow with a speech bubble over an
+  NPC, a hand over an item, a gate, a terminal, a tab or a name in the chat, a beam in a text field, and
+  arrows where something is dragged. `Cursor` (`client/render/cursor.h`) picks it once per frame.
+- `DrawPointer` (`client/ui/looks/pointers.cc`) holds the shapes as paths in a box of 100 by 100, in the inks of
+  the windows, and rasterizes one on the CPU with 16 samples per pixel. A dark edge goes around the shapes,
+  which keeps them readable on snow and at night. A pointer is drawn when it is first shown, which takes a few
+  milliseconds.
+- The window system moves the picture, through `glfwCreateCursor` on a computer and the CSS `cursor` of the
+  canvas in a browser, and it doesn't wait for a frame of the game. It is 32 points wide, with two pixels to a
+  point on macOS and in a browser, and the scale of the screen elsewhere.
+- GLFW draws a cursor on macOS at one pixel per point, and `tools/patches/raylib-cursor-points.patch`
+  makes that two.
+
 ### How it's drawn
 
 | Piece | File in `client/ui/looks` |

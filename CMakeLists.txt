@@ -117,6 +117,8 @@ FetchContent_Declare(
   URL_HASH SHA256=df7a13129b1bec9e73a6962efff170beba310ee6eab8f94cd000b7316b4db5ee
   # raylib 6.2 doesn't transpose bone matrices for WebGL, which distorts skinned models.
   PATCH_COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-webgl-bone-matrices.patch
+  # GLFW draws a pixel of a cursor per point on macOS, which is coarse on Retina screens.
+    COMMAND ${NANOMMO_PATCH} -p1 -i ${PROJECT_SOURCE_DIR}/tools/patches/raylib-cursor-points.patch
   SYSTEM
 )
 FetchContent_Declare(
