@@ -21,10 +21,6 @@ uniform vec3 eyeAt;
 uniform vec3 toward;
 // In meters, where bolts end on each side.
 uniform vec3 struck;
-// The player's chest, relative to the knot. How far a knot between the camera and
-// the chest opens, in meters, 0 for not at all.
-uniform vec3 chestAt;
-uniform float opens;
 out vec3 world;
 out vec3 normal;
 // How far along a strand, how far across it, and how near to the camera from the
@@ -52,28 +48,6 @@ vec3 Way(float n) {
   float up = 2.0 * Dice(n) - 1.0;
   float round = kTurn * Dice(n + 5.3);
   return vec3(sqrt(1.0 - up * up) * vec2(cos(round), sin(round)), up).xzy;
-}
-
-// Meters to keep clear round the line from the camera to the chest, and `off`, the
-// way from the line to `at`.
-float Gap(vec3 at, out vec3 off) {
-  vec3 way = chestAt - eyeAt;
-  float far = max(length(way), 0.01);
-  way /= far;
-  float along = dot(at - eyeAt, way);
-  off = at - eyeAt - along * way;
-  return opens * smoothstep(0.4, 1.6, far - along) * smoothstep(0.0, 1.0, along);
-}
-
-vec3 Aside(vec3 at) {
-  vec3 off;
-  float gap = Gap(at, off);
-  return at + off * (sqrt(1.0 + gap * gap / max(dot(off, off), 1e-6)) - 1.0);
-}
-
-// Share of the width that is left close to the camera.
-float Clear(vec3 at) {
-  return smoothstep(0.7, 2.6, distance(at, eyeAt));
 }
 
 // Bends a height that would go under the platform to stay above it.
@@ -119,8 +93,7 @@ vec4 Strand(float number, float tail) {
   wide *= 0.85 + 0.2 * sin(5.0 * turn - 4.0 * t + i);
   at *= vec3(1.12, 1.28, 1.12) * (1.0 + 0.25 * gulp);
   at.y = Over(at.y);
-  at = Aside(at);
-  return vec4(at, wide * Clear(at));
+  return vec4(at, wide);
 }
 
 // An arm that shoots out of the core, comes loose at its foot and returns.
@@ -140,11 +113,10 @@ vec4 Whip(float i, float u) {
             side * lash * sin(5.5 * u - 9.0 * age + i) +
             over * lash * cos(4.5 * u - 7.0 * age + 2.0 * i);
   at.y = Over(at.y);
-  at = Aside(at);
   float loose = smoothstep(0.42, 0.7, age) * (1.0 - gulp);
   float thick = 0.2 * pow(1.0 - u, 0.65) * smoothstep(0.05, 0.4, out_to) *
                 smoothstep(0.55 * loose - 0.08, 0.55 * loose + 0.1, u + 0.02);
-  return vec4(at, thick * Clear(at));
+  return vec4(at, thick);
 }
 
 void main() {
@@ -179,11 +151,6 @@ void main() {
     float swell = sin(5.0 * way.x + 3.0 * phase) * sin(4.0 * way.y - 2.3 * phase);
     normal = way;
     at = way * (0.56 + 0.07 * swell + 0.42 * spike + 0.12 * anger + 0.5 * gulp);
-    // Shrinks to nothing on the line to the chest.
-    vec3 off;
-    float gap = Gap(vec3(0.0), off);
-    at *= 1.0 - gap / max(opens, 0.01) * (1.0 - smoothstep(0.8, 2.4, length(off)));
-    at *= Clear(vec3(0.0));
   } else if (part == kShard) {
     float beat = (0.45 + 0.4 * Dice(i)) * phase + Dice(i + 9.0);
     float age = fract(beat);
@@ -196,9 +163,8 @@ void main() {
     vec3 own = vertexPosition * vec3(0.75, 1.4, 0.75);
     own.xy = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * own.xy;
     normal = normalize(vertexPosition);
-    at = Aside(way * (0.7 + (1.0 + 0.5 * anger) * age) * (1.0 - 0.8 * gulp) +
-               vec3(0.0, 0.5 * age * age, 0.0));
-    at += size * Clear(at) * own;
+    at = way * (0.7 + (1.0 + 0.5 * anger) * age) * (1.0 - 0.8 * gulp) +
+         vec3(0.0, 0.5 * age * age, 0.0) + size * own;
   } else {
     float u = vertexPosition.x;
     float beat = (0.55 + 0.5 * anger) * 0.9 * phase + 0.41 * i;
@@ -212,7 +178,7 @@ void main() {
     vec3 jag = vec3(Dice(joint), Dice(joint + 0.3), Dice(joint + 0.7)) - 0.5;
     at = end * u + 0.75 * jag * sin(3.1416 * u);
     vec3 wide = normalize(cross(end, eyeAt - at));
-    at += wide * vertexPosition.y * lit * 0.1 * (1.15 - u) * Clear(at);
+    at += wide * vertexPosition.y * lit * 0.1 * (1.15 - u);
     at = mix(vec3(0.0), at, lit);
     normal = normalize(eyeAt - at);
   }

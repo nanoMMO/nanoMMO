@@ -254,10 +254,12 @@ and `knot.vert` works out their places on each frame from three numbers.
 of light in the dark core. The tones don't depend on the time of day. Between two poses of a figure the knot keeps
 its shape too when the game holds poses (`Knots::set_rate`).
 
-A player who arrives stands with the gate behind them, where the camera looks through its knot. The strands keep
-1.4 m off the line from the camera to the chest of the player there, the core shrinks to nothing and what still
-crosses the line is discarded, which leaves the player in the middle of a wreath. A strand also thins from 2.6 m
-off the camera and is gone at 0.7 m. A click goes through a knot that stands between the camera and the player.
+A player who arrives stands with the gate behind them, where the camera looks through its knot. A knot stays whole
+there and shrinks to the size that fits beside the line from the camera to the chest of the player
+(`Knots::Fits`), down to nothing where it is on the line. It shrinks close to the camera in the same way, before its
+whips reach the lens. A click goes through a knot that stands between the camera and the player.
+
+![A player in front of the gate to the Ashlands, with the ring that its magic opened into before on the left, and the small whole knot of today on the right](screens/gate-magic.webp)
 
 A player on the way through a gate is drawn into the knot over 0.6 s and dissolves on the way
 (`Renderer::Swallow`), as do others who leave from a gate. `PickKnot` finds the knot under the pointer.
@@ -413,7 +415,7 @@ this takes from 0 to 0.35 ms of the GPU in the woods and in the lanes, and about
 middle of a fir, where a part of it goes to the land that the needles hid before.
 
 `Renderer::set_camera` asks for it with its second argument, which the world sets and the login scene and the
-cinema don't. The magic over a gate opens instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
+cinema don't. The magic over a gate shrinks instead of thinning out ([The magic of a gate](#the-magic-of-a-gate)). A
 name shows through leaves that have thinned in front of it (`Sight` in
 `client/ui/looks/sight.h`). Plants shrink into the ground within 2.4 m of the lens instead, as grass does within
 1.8 m.

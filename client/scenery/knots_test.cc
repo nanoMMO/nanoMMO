@@ -142,7 +142,7 @@ TEST_F(KnotsTest, DrawTheOnesInViewAndMove) {
   EXPECT_GT(Different(before, Picture(knot)), 200);
 }
 
-TEST_F(KnotsTest, OpenInFrontOfThePlayerTheCameraFollows) {
+TEST_F(KnotsTest, ShrinkInFrontOfThePlayerTheCameraFollows) {
   const nanommo::Knot& knot = knots_->all().front();
   for (int i = 0; i < 6; ++i) {
     knots_->Update(0.37f, Feet(knot, 3.0f));
@@ -150,6 +150,34 @@ TEST_F(KnotsTest, OpenInFrontOfThePlayerTheCameraFollows) {
     EXPECT_LT(LitInTheMiddle(Picture(knot, 3.0f, true), 8), 0.02f);
     EXPECT_GT(LitInTheMiddle(Picture(knot, -3.0f, true), 8), 0.5f);
   }
+}
+
+TEST_F(KnotsTest, StayWholeBesideThePlayerAndCloseToTheLens) {
+  const nanommo::Knot& knot = knots_->all().front();
+  const auto camera = [&](Vector3 eye, Vector3 chest) {
+    return Camera3D{.position = Vector3Add(knot.at, eye),
+                    .target = Vector3Add(knot.at, chest),
+                    .up = {0.0f, 1.0f, 0.0f},
+                    .fovy = 45.0f,
+                    .projection = CAMERA_PERSPECTIVE};
+  };
+  EXPECT_EQ(nanommo::Knots::Fits(knot, camera({3, 0, 5}, {3, 0, -3}), 1), 1);
+  const Camera3D past = camera({1, 0, 5}, {1, 0, -3});
+  const float beside = nanommo::Knots::Fits(knot, past, 1);
+  EXPECT_GT(beside, 0.2f);
+  EXPECT_LT(beside, 0.6f);
+  EXPECT_EQ(nanommo::Knots::Fits(knot, past, 0), 1);
+  float before = 1.0f;
+  for (float away = 4.0f; away > 0.5f; away -= 0.05f) {
+    const float left =
+        nanommo::Knots::Fits(knot, camera({0, 0, away}, {0, 0, 9}), 1);
+    EXPECT_LE(left, before);
+    EXPECT_LT(before - left, 0.05f);
+    // The whips end before the lens.
+    EXPECT_LT(2.4f * left * knot.size, away);
+    before = left;
+  }
+  EXPECT_LT(before, 0.05f);
 }
 
 TEST_F(KnotsTest, HoldEachPose) {
