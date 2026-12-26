@@ -30,6 +30,17 @@ message Coast {
   float skerries = 4;
 }
 
+// Sand dunes in rows across the wind, added to the hills and the ridges. A dune
+// rises slowly on the side the wind comes from and falls off on the other.
+message Dunes {
+  // Of the tallest crests over the ground between the rows.
+  float height = 1;
+  // Mean distance from a crest to the next. Above 0.
+  float apart = 2;
+  // Direction the wind blows to in degrees, where 0 is east and 90 is south.
+  float facing = 3;
+}
+
 // The crater floor is below the sea, which is lava on a land of lava.
 message Volcano {
   float x = 1;
@@ -442,6 +453,8 @@ message Bark {
     SCALED = 2;
     // Dashes across a smooth trunk, such as on a birch.
     BANDED = 3;
+    // Plates as SCALED, without moss and lichen.
+    CHARRED = 4;
   }
 }
 
@@ -464,6 +477,8 @@ message Broadleaf {
   // Color of the bark. Brown if unset.
   optional uint32 trunk = 2;
   optional Bark.Kind bark = 3;
+  // Trunk and branches alone.
+  optional bool leafless = 4;
 }
 
 message Species {
@@ -629,6 +644,8 @@ message Trees {
   // Trees grow between these heights above the sea.
   float lowest = 6;
   float highest = 7;
+  // Fraction of the usual number of trees, [0, 1]. Default 1.
+  optional float share = 8;
 }
 
 message Rocks {
@@ -1127,6 +1144,8 @@ message Land {
   // The name is used without "the".
   bool proper = 31;
   Canyons canyons = 61;
+  // Unset for none.
+  Dunes dunes = 62;
 }
 
 // Same values as protocol.Weather.

@@ -11,7 +11,7 @@
 namespace nanommo {
 
 /// Numbered as in bark.glsl.
-enum class Rind { kGrooved = 1, kScaled = 2, kBanded = 3 };
+enum class Rind { kGrooved = 1, kScaled = 2, kBanded = 3, kCharred = 4 };
 
 /// `usual` for a tree that doesn't say.
 Rind RindOf(world::Bark::Kind bark, Rind usual);

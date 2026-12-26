@@ -243,7 +243,7 @@ the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a 
 gate out of reach of them all, while their wandering ends 12 m from home or sooner.
 
 The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
-Meadows place 129 of their 167 on world seed 1 and 127 on seed 2, the Ashlands 156 of 156 and 144, and
+Meadows place 129 of their 167 on world seed 1 and 127 on seed 2, while the Ashlands place all 156 and
 the Crypt all 94 on both.
 
 A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 1.8 m/s as a player when unset,
@@ -449,7 +449,7 @@ southern trail, with room round it for a crowd. It is the skeleton at 4.5 m tall
 Its leash of 20 m, five times a skeleton's, gives a crowd room to fight and to step out of its skills.
 A kind with `phases` in the monsters file is a boss (see [Content](content.md)).
 
-![The Bone Colossus raises its sword in the woods of the Ashlands](screens/world-boss.webp)
+![The Bone Colossus charges at a player in the desert of the Ashlands](screens/world-boss.webp)
 
 It fights in three phases by health, each with a list of skills, which it tries in file order,
 Bone Storm first.

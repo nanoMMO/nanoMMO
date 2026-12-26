@@ -15,6 +15,8 @@ Rind RindOf(world::Bark::Kind bark, Rind usual) {
       return Rind::kScaled;
     case world::Bark::BANDED:
       return Rind::kBanded;
+    case world::Bark::CHARRED:
+      return Rind::kCharred;
     default:
       return usual;
   }

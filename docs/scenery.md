@@ -193,7 +193,8 @@ the texture coordinates.
   grooves lie closer together toward the thin end and further apart on the flare of the foot, and they stay
   on the wood as the camera moves.
 - `GROOVED` has long cuts that run along the limb, fork, break off and part around knots. `SCALED` has columns
-  of ragged plates in uneven rows, and `BANDED` has dashes across a smooth trunk. A species names one of them
+  of ragged plates in uneven rows, `CHARRED` has the same plates without moss and lichen, and `BANDED` has
+  dashes across a smooth trunk. A species names one of them
   as its `bark` ([Trees and decorations](world.md#trees-and-decorations)), or a fir is scaled and a
   broad-leaved tree grooved.
 - `BarkAt` returns how far a cut covers the pixel, how far the lit edge beside a cut does, and a

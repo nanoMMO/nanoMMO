@@ -93,7 +93,7 @@ the order of the file, since the server tells a client its land by its place in 
 | Land | Seed | Look | Gates |
 |---|---|---|---|
 | Meadows | the world's seed | where players start | On [The Tapers](world.md#crossings), a round platform at (50, 41) outside the wall, with the Ashlands to the south, the Crypt to the west and Candlemere to the east |
-| Ashlands | the world's seed + 1000 | ash and charred trees around lava, red haze | 10 metres north of the middle, to the Meadows |
+| Ashlands | the world's seed + 1000 | a desert of dunes and charred trees, with lava along the shore and a red haze | 10 metres north of the middle, to the Meadows |
 | Crypt | the world's seed + 2000 | dungeon of grey stone around a green ooze | 10 metres north of the middle, to the Meadows |
 | Candlemere | the world's seed + 4000 | a [castle](castles.md) on a crag over a lake, among firs under a pale sky | 19 metres north of the middle, at the foot of the castle's bridge, to the Meadows |
 | Campus Martius | the world's seed + 3000 | trodden grass and dust, bronze light, where the factions fight | None: players come in at their faction's base, from their herald |

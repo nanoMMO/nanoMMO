@@ -4,7 +4,7 @@
 //   grain.x   64 * kind + grooves around the limb, 1 to 62
 //   grain.y   meters along the limb from the ground
 //
-// Kinds:  0 none, 1 long grooves, 2 scales, 3 bands
+// Kinds:  0 none, 1 long grooves, 2 scales, 3 bands, 4 burnt scales
 highp vec2 barkGrain = vec2(0.0);
 // Units of barkGrain per pixel, and the size of a pixel on the surface in
 // meters.
@@ -155,7 +155,7 @@ Bark Banded(vec2 at, float wide, float deep) {
 }
 
 Bark BarkOf(float kind, vec2 at, float wide, float deep, float bold) {
-  if (kind > 2.5) {
+  if (kind > 2.5 && kind < 3.5) {
     return Banded(at, wide, deep);
   }
   if (kind > 1.5) {
@@ -198,6 +198,9 @@ const vec3 kLichen = vec3(0.62, 0.66, 0.54);
 // Coverage by moss, on the side away from the midday sun near the ground, and
 // by round spots of lichen higher up.
 vec2 BarkGrowth(vec3 at, vec3 facing) {
+  if (barkGrain.x > 256.0) {
+    return vec2(0.0);
+  }
   float up = barkGrain.y;
   float moss = 0.0;
   if (up < 5.0) {

@@ -69,9 +69,9 @@ TEST(Wander, StopsBeforeDeepWaterAndLavaAndLeavesThem) {
   EXPECT_FALSE(kept("Meadows", -44.0f, 20.0f, -1.0f, 0.0f));
   EXPECT_TRUE(kept("Meadows", -44.0f, 20.0f, 1.0f, 0.0f));
   EXPECT_TRUE(kept("Meadows", -53.0f, 20.0f, -1.0f, 0.0f));
-  EXPECT_FALSE(kept("Ashlands", 6.0f, 149.8f, 0.0f, 1.0f));
-  EXPECT_TRUE(kept("Ashlands", 6.0f, 149.8f, 0.0f, -1.0f));
-  EXPECT_TRUE(kept("Ashlands", 6.0f, 160.0f, 0.0f, -1.0f));
+  EXPECT_FALSE(kept("Ashlands", 6.0f, 156.5f, 0.0f, 1.0f));
+  EXPECT_TRUE(kept("Ashlands", 6.0f, 156.5f, 0.0f, -1.0f));
+  EXPECT_TRUE(kept("Ashlands", 6.0f, 166.0f, 0.0f, -1.0f));
 }
 
 TEST(Wander, JumpsOverLowThingsAheadAndLeavesWallsAlone) {
