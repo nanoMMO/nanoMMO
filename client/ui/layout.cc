@@ -25,7 +25,7 @@ constexpr float kGap = 10.0f;
 constexpr float kPad = 24.0f;
 // Above the bottom of the screen, beside and above the hotbar.
 constexpr float kFoot = 44.0f;
-constexpr float kOver = 212.0f;
+constexpr float kOver = 192.0f;
 
 // Size in chat_window.cc, including the unread count.
 constexpr Vector2 kChat{440.0f, 240.0f};
@@ -54,8 +54,8 @@ constexpr float kBossOnTouch = 46.0f;
 // From map.cc.
 constexpr float kMinimapRadius = 110.0f;
 constexpr float kMinimapOnTouch = 56.0f;
-// From hotbar.cc.
-constexpr float kHotbarFoot = 34.0f;
+// From hotbar.cc. The feet of the slots are level with those of the panels.
+constexpr float kHotbarFoot = 14.0f;
 constexpr float kHotbarHalf = 358.0f;
 // Height kept free for announcements.cc, and its limit as a fraction of the
 // screen height. The touch layout has shorter and narrower limits.
@@ -91,10 +91,12 @@ void PlaceOnDesk(Vector2 display, float scale, bool board, bool mapped,
   layout.player_frame = {{margin, layout.party.y}, {margin, layout.party.y}};
   layout.minimap_radius = kMinimapRadius;
   const float map = ui(2.0f * kMinimapRadius);
-  layout.minimap = At({display.x - margin - map, margin * 0.75f}, {map, map});
   // At twice the text size there's little height left below the boss.
   const float under = ui(kTargetTop + 2.0f * (looks::kTargetRow + kGap));
   const float pad = ui(kPad);
+  // Of the minimap and the events.
+  const float right = display.x - margin + pad;
+  layout.minimap = At({right - map, margin * 0.75f}, {map, map});
   layout.chat = {{chat - pad, std::max(foot - ui(kChat.y), under)},
                  {chat + std::min(ui(kChat.x), most), foot + pad * 0.6f}};
   layout.chat_button = {{chat - ui(kRim), foot - ui(kChatButton.y)},
@@ -102,7 +104,7 @@ void PlaceOnDesk(Vector2 display, float scale, bool board, bool mapped,
   const float events = raised ? ui(kEvents.x) : std::min(ui(kEvents.x), beside);
   layout.events = {{display.x - margin - events,
                     foot - ui(raised ? kEventsOver : kEvents.y)},
-                   {display.x - margin + pad, foot + pad * 0.6f}};
+                   {right, foot + pad * 0.6f}};
   const auto centred = [&](Vector2 size, float top) {
     const float half = std::min(ui(size.x), display.x * 0.38f) / 2.0f;
     return Box{{middle - half, ui(top)}, {middle + half, ui(top + size.y)}};

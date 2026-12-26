@@ -229,6 +229,15 @@ TEST(Layout, OnAComputerNoTwoPiecesOverlapFrom720pToAnUltrawide) {
   }
 }
 
+TEST(Layout, OnAComputerTheMinimapEndsWhereTheEventsDo) {
+  for (const Vector2 size : {Vector2{1280.0f, 720.0f}, {1920.0f, 1080.0f}}) {
+    const nanommo::Layout layout =
+        nanommo::LayOut(size, {}, false, size.y / 1080.0f, false);
+    EXPECT_FLOAT_EQ(layout.minimap.max.x, layout.events.max.x);
+    EXPECT_LT(layout.minimap.max.x, size.x);
+  }
+}
+
 TEST(Layout, OnAComputerABoardIsInTheCornerAndAnnouncementsUnderIt) {
   const Vector2 size{1920.0f, 1080.0f};
   const nanommo::Layout alone = nanommo::LayOut(size, {}, false, 1.0f, false);

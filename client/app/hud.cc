@@ -372,7 +372,8 @@ void App::DrawMinimapAndQuests(Link& connection) {
     windows_.game_menu.Open(MenuTab::kMap);
   }
   const float under = minimap ? land_map.minimap_bottom() : 0.0f;
-  const float right = layout.minimap.max.x - Ui(6.0f);
+  // The smoke of the quests ends where that of the minimap does.
+  const float right = layout.minimap.max.x - Ui(15.0f);
   if (!layout.touch) {
     if (DrawQuestTracker(content_, connection.quests(), land_, {right, under},
                          false)) {
