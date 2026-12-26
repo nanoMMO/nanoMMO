@@ -7,6 +7,47 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.66 (2026-12-26)
+
+The Ashlands are a desert of dunes where the skeletons live, and the animals have the Meadows to themselves.
+The spiders and the mantises have a new look, and one window shows a creature, a skill, an item or a land
+alone. The clients and the servers have to be updated together, since the content and the ground of the two
+have changed.
+
+World
+
+- The Ashlands have rows of sand dunes up to 10.5 m high with a few charred trees between them, in place of
+  the dark wood ([Dunes](docs/island.md#dunes)).
+- The skeletons and the Bone Colossus moved to the Ashlands. The Meadows have more spiders, stags, boars,
+  horses and wildcats, and the first quest of the Guard asks for three spiders.
+- Monsters keep 30 m from the gates of a town and 15 m from its wall.
+- The brooks under the floating islands have the inks, the ripples and the shadows of the river they run to,
+  and turn to foam where they get steep ([Brooks](docs/scenery.md#brooks)).
+
+Characters and monsters
+
+- The Spider has a leaf on its back, eight amber eyes, ankles and fangs, and it bites with its feet planted.
+- The spiders of bones in Campus Martius walk on ten legs. In a skill, the body rises over the planted feet
+  and comes down with the blow.
+- The Blade Mantis has thicker legs and larger scythes.
+- Creatures are matte, without the edge of light that made pale bones glow.
+
+Client
+
+- `nanommo_client --view data "Woolly Mammoth"` shows one creature, item, skill, emote or land with its
+  motions, in slow motion or a pose at a time ([The content viewer](docs/content.md#the-content-viewer)).
+- The Skills page has a button for the skill designer, which plays the picked skill and suggests a name.
+- The minimap ends at the right edge of the events, and the hotbar sits lower.
+- A land takes up to 330 MB less memory once it has loaded, since the client frees its copies of the meshes.
+
+Tools
+
+- The bots of a town at war gather for 9 of each 40 seconds, where they stood for 26 of each 48, and move
+  about their camp in that time.
+- The world file joins the three outdoor lands into a continent with necks of land between them. The game
+  still loads one land at a time ([The continent](docs/world.md#the-continent)).
+- The networking page has a table of what goes over TCP, UDP and a WebSocket.
+
 ## 0.118.65 (2026-12-25)
 
 Characters arrive beside a large animal where they used to stand inside its body, and titles are sharp on

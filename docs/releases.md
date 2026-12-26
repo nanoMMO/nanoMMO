@@ -74,8 +74,8 @@ The release holds these files, beside the source archives GitHub adds.
 | `compose.yaml`, `env.example` | The game from the release's images, on your own machine ([From a release](deployment.md#from-a-release)) |
 | `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
 | `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, its content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
-| `nanommo-0.118.65-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
-| `nanommo-0.118.65-macos-arm64.zip`, `nanommo-0.118.65-macos-amd64.zip` | `nanoMMO.app` for macOS 15 and newer, on Apple silicon and on Intel, with a README |
+| `nanommo-0.118.66-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
+| `nanommo-0.118.66-macos-arm64.zip`, `nanommo-0.118.66-macos-amd64.zip` | `nanoMMO.app` for macOS 15 and newer, on Apple silicon and on Intel, with a README |
 | `nanommo-0.116.0-web.zip` | The client for a browser, with `index.html` and a README ([The release zip](web.md#the-release-zip)) |
 | `SHA256SUMS` | The SHA-256 of the files above |
 
