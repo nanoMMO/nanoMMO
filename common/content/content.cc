@@ -855,6 +855,15 @@ uint64_t ClientHash(const Content& content) {
       land.mutable_castle()->clear_look();
     }
   }
+  if (seen.has_continent()) {
+    for (world::Continent::Neck& neck :
+         *seen.mutable_continent()->mutable_necks()) {
+      for (world::Road* road : {neck.mutable_north(), neck.mutable_south()}) {
+        road->clear_earth();
+        road->clear_lanterns();
+      }
+    }
+  }
   Add(hash, seen);
   return hash;
 }

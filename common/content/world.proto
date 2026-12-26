@@ -1662,6 +1662,48 @@ message Biome {
   repeated Catch catches = 18;
 }
 
+// Lands that one walks between, as tiles of 512 m that touch in a row from
+// north to south. The generator still makes them on their own, and the joined
+// ones have to be asked for. See JoinedShapeOf(). All places are in the world.
+message Continent {
+  message Tile {
+    string land = 1;
+    // The middle of the land.
+    float x = 2;
+    float z = 3;
+  }
+  // Black rock in the sea along a seam, which no one walks or swims through.
+  message Dyke {
+    // Mean width at sea level.
+    float width = 1;
+    // Range of its crest, which noise picks.
+    float lowest = 2;
+    float highest = 3;
+    // Width of the way through it for the road.
+    float gap = 4;
+  }
+  // Raised ground from one tile to the next one south of it.
+  message Neck {
+    // Mean width at sea level, and mean height of the top.
+    float width = 1;
+    float height = 2;
+    // The ends of the raised ground, inside of both lands.
+    float north_z = 3;
+    float south_z = 4;
+    // In the middle of the neck, from a road of the northern land to the seam
+    // and from there to a road of the southern one. Each place is south of the
+    // one before.
+    Road north = 5;
+    Road south = 6;
+    // For a sea of water beside one of lava.
+    Dyke dyke = 7;
+  }
+  repeated Tile tiles = 1;
+  // One between each two tiles, in the order of the tiles.
+  repeated Neck necks = 2;
+  float sea_floor = 3;
+}
+
 message World {
   // Default for messages unset in a land.
   Land defaults = 1;
@@ -1669,4 +1711,5 @@ message World {
   repeated Biome biomes = 3;
   repeated Species species = 4;
   repeated Decoration decorations = 5;
+  Continent continent = 6;
 }

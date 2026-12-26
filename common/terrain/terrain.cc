@@ -27,6 +27,7 @@ namespace {
 
 constexpr int kBoardCells = 6;
 constexpr int kIslandCells = 256;
+static_assert(kIslandCells * Terrain::kCell == kTileSize);
 
 // Scale above which the trunk gets thicker.
 constexpr float kTallest = 1.4f;
@@ -449,16 +450,27 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float out = std::sqrt(dx * dx + dz * dz) - pad.radius;
     land = pad.height + (land - pad.height) * Smooth(out / pad.fade);
   }
-  return shape.islet > 0.0f
-             ? std::max(land, IsletHeight(seed, x, z, half_size, shape))
-             : land;
+  if (shape.islet > 0.0f) {
+    land = std::max(land, IsletHeight(seed, x, z, half_size, shape));
+  }
+  return shape.join.empty()
+             ? land
+             : JoinedHeight(seed, shape.join, {.x = x, .z = z}, land);
 }
 
 // Areas without trees and rocks, on the crag, the canyons with their plateau,
-// the pads and at the bridges.
+// the pads, the dykes and the roads over the necks, and at the bridges.
 bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
   constexpr float kBeforeBridge = 4.0f;
   constexpr float kBesideBridge = 2.0f;
+  constexpr float kBesideRoad = 3.0f;
+  if (!shape.join.empty()) {
+    const Place at{.x = shape.join.middle.x + x, .z = shape.join.middle.z + z};
+    if (FromJoinRoads(shape.join, at) < kBesideRoad ||
+        DykeTop(seed, shape.join, at) > Terrain::kSeaLevel) {
+      return true;
+    }
+  }
   if (std::ranges::any_of(shape.bridges, [x, z](const Bridge& bridge) {
         return bridge.Away(x, z, kBeforeBridge) < kBesideBridge;
       })) {
@@ -596,7 +608,7 @@ void MoveEach(std::vector<Bridge>& bridges, Place by) {
 }
 
 // The town, the lake and the old wood stay, since they have a distance from the
-// middle in place of a place.
+// middle in place of a place. The join is in the world from the start.
 void Move(IslandShape& shape, Place by) {
   shape.cone_x += by.x;
   shape.cone_z += by.z;
@@ -697,6 +709,10 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
       local_canyons_(shape.canyons),
       cells_(kIslandCells),
       corners_((kIslandCells + 1) * (kIslandCells + 1)) {
+  CHECK(shape.join.empty() ||
+        (shape.join.middle.x == middle.x && shape.join.middle.z == middle.z))
+      << "a tile around " << shape.join.middle.x << ", " << shape.join.middle.z
+      << " can't be moved to " << middle.x << ", " << middle.z;
   if (shape.old_wood.across > 0.0f) {
     const float angle = LakeAngle(seed) + std::numbers::pi_v<float>;
     wood_ = {.x = shape.old_wood.out * std::cos(angle),
@@ -745,6 +761,7 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
     plans.push_back(PlanOf(bridge, ground));
     bridges_.push_back(std::move(bridge));
   }
+  Sew();
   for (HouseRoom room : shape.rooms) {
     room.level = room.floor + HighestUnder(*this, {.x = room.x,
                                                    .z = room.z,
@@ -803,6 +820,18 @@ void Terrain::MoveTo(Place middle) {
   MoveEach(trees_, middle);
   MoveEach(rocks_, middle);
   middle_ = middle;
+}
+
+void Terrain::Sew() {
+  const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
+  for (const Seam& seam : shape_.join.seams) {
+    const int j = seam.z > shape_.join.middle.z ? cells_ : 0;
+    for (int i = 0; i <= cells_; ++i) {
+      const float x = shape_.join.middle.x + i * kCell - half_size();
+      corners[j, i] = SeamHeight(seed_ - shape_.join.land_seed, seam,
+                                 {.x = x, .z = seam.z});
+    }
+  }
 }
 
 void Terrain::Resolve(Bridge& bridge) {
@@ -1385,7 +1414,16 @@ float Terrain::FromCanyons(float x, float z) const {
 
 bool Terrain::OnTheCliff(float x, float z) const {
   const float out = FromCrag(x, z);
-  return (out > 0.0f && out < shape_.crag.cliff) || FromCanyons(x, z) > 0.0f;
+  return (out > 0.0f && out < shape_.crag.cliff) || FromCanyons(x, z) > 0.0f ||
+         OnADyke(x, z);
+}
+
+bool Terrain::OnADyke(float x, float z) const {
+  // The land can be higher than a dyke that reaches it. A cell flattens the
+  // rock by less than this.
+  constexpr float kOverIt = 1.5f;
+  return !shape_.join.empty() &&
+         Height(x, z) < DykeTop(seed_, shape_.join, {.x = x, .z = z}) + kOverIt;
 }
 
 float Terrain::Height(Position at) const {

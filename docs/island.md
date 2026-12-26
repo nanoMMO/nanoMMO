@@ -144,6 +144,60 @@ are all at (0, 0) today. Two types in `common/terrain/terrain.h` keep the two ki
 - The tests in `middle_test.cc`, of the terrain, the server and the client, compare a land with the
   same land a tile away.
 
+## Necks and seams
+
+The `continent` in the [world file](world.md#the-continent) puts Candlemere, the Meadows and the Ashlands
+in a row from north to south, as tiles of 512 m that touch. The game still loads one land at a time as an
+island, and the joined tiles have to be asked for.
+
+```cpp
+const std::optional<Tile> tile = TileOf(world, land);
+const Terrain terrain(world_seed + Lands()[land].seed, JoinedShapeOf(world, land), tile->middle);
+const world::Land content = LandAt(JoinedLandOf(world, land), tile->middle);
+```
+
+```
+          z = -768  +-----------------+
+                    |   Candlemere    |
+                    |            ___  |
+          z = -256  +-------|neck|----+  seam, water on both sides
+                    |            ---  |
+                    |     Meadows     |
+                    |       ____      |
+          z =  256  +#######|neck|####+  seam, with a dyke between water and lava
+                    |       ----      |
+                    |    Ashlands     |
+          z =  768  +-----------------+
+```
+
+![Candlemere, the Meadows and the Ashlands joined by two necks of land, on world seed 1 on the left and seed 2 on the right](screens/continent.webp)
+
+- `SeamHeight` in `common/terrain/tiles.cc` gives the height of the neck, the dyke and the sea floor from the
+  world's seed and the place in the world. Both tiles use it for their corners at the seam, which gives them
+  the same bits, and it gives way to the ground of the land over 32 m on each side (`JoinedHeight`).
+- A neck is a strip of land along its road. Noise moves each shore by up to about 14 m and the top by up to
+  about 2 m. Where it meets the ground of a land, the higher one wins, with the crease
+  between them rounded over 3 m.
+- The dyke is a wall of rock across the southern sea, which keeps water and lava apart. Noise bends it, cuts
+  spurs into its sides, picks its crest and puts single rocks beside it. A core of 8 m along the seam stays
+  closed. Players, monsters and paths can't cross it on foot or swimming (`Terrain::OnTheCliff`), and the
+  way through is a gap where the road goes. A player on the Meadows' shore sees the dunes and the volcano
+  over about half of its length.
+- The necks are part of the heights before trees, rocks and bridges are placed. Trees and rocks keep 3 m off
+  their roads and stay off the dyke. `Terrain::FromNeckRoads` gives the distance to these roads.
+- `JoinedLandOf` adds the roads over the necks to the land's own, up to 6 m past the seam, and takes away
+  the landmarks where a neck comes up, which is one group of basalt columns in the Ashlands.
+- A bridge levels the ground around its ends and rounds all the other heights on the way. `Terrain::Sew`
+  writes the corners at the seams again after the bridges.
+- The ground is the same as that of the land on its own from about 120 m beside the middle of a neck and
+  80 m from a seam.
+- `BlendAt` gives the shares of the two closest lands at a place, which go from 1 to 0 over a band of 96 m
+  around a seam and add up to 1. It's meant for the colors of the ground, the plants, the fog, the light, the
+  weather and the music, and the client doesn't use it yet.
+
+`tiles_test.cc` compares the seams bit by bit and walks from the gates of the Meadows to those of both other
+lands with the path search of the monsters, on the world seeds 1 and 2.
+
 ## Dunes
 
 `DuneHeight` in `common/terrain/terrain.cc` adds rows of sand dunes to the hills of a land with a `dunes`

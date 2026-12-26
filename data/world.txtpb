@@ -124,6 +124,88 @@ defaults {
   }
 }
 
+# The lands that touch. The game still loads them one at a time, and
+# JoinedShapeOf() gives them with what lies between them.
+# --8<-- [start:continent]
+continent {
+  tiles { land: "Candlemere" x: 0 z: -512 }
+  tiles { land: "Meadows" x: 0 z: 0 }
+  tiles { land: "Ashlands" x: 0 z: 512 }
+  sea_floor: -12
+  necks {
+    width: 80 height: 4
+    north_z: -290 south_z: -172
+    north {
+      width: 2.6
+      earth: 0x7E6C54FF
+      lanterns: 24
+      through { x: 0 z: -506 }
+      through { x: 1 z: -494 }
+      through { x: 12 z: -482 }
+      through { x: 21 z: -470 }
+      through { x: 27 z: -458 }
+      through { x: 34 z: -444 }
+      through { x: 36 z: -428 }
+      through { x: 34 z: -410 }
+      through { x: 28 z: -388 }
+      through { x: 27 z: -368 }
+      through { x: 26 z: -350 }
+      through { x: 21 z: -330 }
+      through { x: 17 z: -314 }
+      through { x: 11 z: -300 }
+      through { x: 5 z: -284 }
+      through { x: 1 z: -270 }
+      through { x: 0 z: -256 }
+    }
+    south {
+      width: 2.6
+      earth: 0xA98A5CFF
+      lanterns: 24
+      through { x: 0 z: -256 }
+      through { x: 2 z: -240 }
+      through { x: 12 z: -215 }
+      through { x: 24 z: -190 }
+      through { x: 22 z: -165 }
+      through { x: 10 z: -148 }
+      through { x: 6 z: -138 }
+    }
+  }
+  necks {
+    width: 80 height: 4
+    north_z: 170 south_z: 332
+    north {
+      width: 2.6
+      earth: 0xA98A5CFF
+      lanterns: 24
+      through { x: 0 z: 150 }
+      through { x: -4 z: 165 }
+      through { x: -13 z: 185 }
+      through { x: -17 z: 205 }
+      through { x: -12 z: 230 }
+      through { x: -10 z: 256 }
+    }
+    south {
+      width: 2.2
+      earth: 0x3A3032FF
+      through { x: -10 z: 256 }
+      through { x: -8 z: 275 }
+      through { x: -13 z: 298 }
+      through { x: -15 z: 316 }
+      through { x: -8 z: 332 }
+      through { x: 2 z: 345 }
+      through { x: 5 z: 358 }
+      through { x: 2 z: 372 }
+      through { x: -6 z: 392 }
+      through { x: -11 z: 410 }
+      through { x: -17 z: 430 }
+      through { x: -25 z: 445 }
+      through { x: -34 z: 456 }
+    }
+    dyke { width: 20 lowest: 2.2 highest: 8 gap: 18 }
+  }
+}
+# --8<-- [end:continent]
+
 # River, lake, old wood, and a town at the center.
 lands {
   name: "Meadows"
