@@ -481,7 +481,7 @@ void Follower::Look(const Sight& sight, Place me, float yaw,
   if (trailing_) {
     return;
   }
-  const bool crept = away > kCreeps && !turning_.turning() && !sight.sitting;
+  const bool crept = away > kCreeps && !turning_.turning() && !sight.still;
   if (settled_ && (away > kStrays || crept)) {
     keeping_up_.moving = true;
     settled_ = false;
@@ -518,7 +518,7 @@ void Follower::Look(const Sight& sight, Place me, float yaw,
   } else if (!settled_ && ++stuck_ > kGiveUpLooks && away < kCloseEnough) {
     place_ = me;
   }
-  if (settled_ && !sight.sitting) {
+  if (settled_ && !sight.still) {
     turning_.Face(Facing(sight, me, now), yaw, now);
   }
 }
@@ -540,7 +540,7 @@ uint32_t EmoteNamed(const Content& content, std::string_view name) {
   return 0;
 }
 
-uint32_t Gestures::Next(const Content& content, std::size_t crowd,
+uint32_t Gestures::Next(const Content& content, std::size_t crowd, bool pet,
                         Clock::time_point now) {
   const auto wait = [&] {
     return std::chrono::duration_cast<Clock::duration>(
@@ -556,10 +556,28 @@ uint32_t Gestures::Next(const Content& content, std::size_t crowd,
   }
   ++shown_;
   next_ = now + wait();
-  constexpr std::array<std::string_view, 6> kGestures = {
-      "wave", "wave", "bow", "cheer", "cheer", "dance"};
+  // The last two are for a bot with a pet.
+  constexpr std::array<std::string_view, 8> kGestures = {
+      "wave", "wave", "bow", "cheer", "cheer", "dance", "pet", "pet"};
+  const float most = pet ? 8.0f : 6.0f;
   return EmoteNamed(content, kGestures[static_cast<std::size_t>(
-                                 6.0f * Noise(number_, 7000 + shown_))]);
+                                 most * Noise(number_, 7000 + shown_))]);
+}
+
+void Gestures::PetSoon(Clock::time_point now) {
+  constexpr float kFirst = 0.3f;
+  constexpr float kLast = 2.0f;
+  pets_ =
+      now + std::chrono::duration_cast<Clock::duration>(Seconds(
+                kFirst + (kLast - kFirst) * Noise(number_, 8000 + petted_++)));
+}
+
+uint32_t Gestures::Pet(const Content& content, Clock::time_point now) {
+  if (!pets_ || now < *pets_) {
+    return 0;
+  }
+  pets_.reset();
+  return EmoteNamed(content, "pet");
 }
 
 }  // namespace nanommo

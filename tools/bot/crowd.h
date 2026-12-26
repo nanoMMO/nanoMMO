@@ -98,8 +98,8 @@ class Follower {
     /// nullptr counts all ground as walkable.
     const Terrain* terrain = nullptr;
     std::optional<Place> foe = std::nullopt;
-    /// The bot plays the sit emote, which a turn would end.
-    bool sitting = false;
+    /// The bot sits or strokes its pet, which a turn would end.
+    bool still = false;
   };
 
   /// Decides where to stand and what to face. A few times per second.
@@ -173,14 +173,24 @@ class Gestures {
 
   explicit Gestures(uint32_t number) : number_(number) {}
 
-  /// Emote id, or 0. `crowd` counts the players in sight.
-  uint32_t Next(const Content& content, std::size_t crowd,
+  /// Emote id, or 0. `crowd` counts the players in sight, and `pet` says that
+  /// the bot has one to stroke.
+  uint32_t Next(const Content& content, std::size_t crowd, bool pet,
                 Clock::time_point now);
+
+  /// Strokes the pet within the next two seconds, after a wait that differs
+  /// from bot to bot.
+  void PetSoon(Clock::time_point now);
+
+  /// Emote id once that wait is over, or 0.
+  uint32_t Pet(const Content& content, Clock::time_point now);
 
  private:
   uint32_t number_;
   uint32_t shown_ = 0;
+  uint32_t petted_ = 0;
   std::optional<Clock::time_point> next_;
+  std::optional<Clock::time_point> pets_;
 };
 
 }  // namespace nanommo

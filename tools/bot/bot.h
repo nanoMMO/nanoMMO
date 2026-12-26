@@ -66,6 +66,8 @@ class Bot {
 
   /// Sends input once, on top of the held keys. Ignored while disconnected.
   void Act(const protocol::Input& input);
+  /// Strokes its pet in a moment, if it has one and stands.
+  void PetSoon();
 
   /// Follow, Hunt and Challenge apply to bots with set_stroll.
   void Follow(std::string name, std::chrono::steady_clock::time_point until);
@@ -165,6 +167,8 @@ class Bot {
   /// With a probability of kUseASkill.
   void UseASkill(protocol::Input& input);
   void Send(const protocol::Input& input);
+  /// Emote to show now, or 0. Without `others` it's the one for the pet alone.
+  uint32_t Gesture(bool others, std::chrono::steady_clock::time_point now);
   void KeepDry(protocol::Input& keys) const;
   /// Repeats the held keys at 20 Hz, with the ack of the newest snapshot.
   void Tick();
@@ -255,6 +259,8 @@ class Bot {
   float share_ = 1.0f;
   Turning looking_;
   Gestures gestures_;
+  /// The followed player strokes a pet.
+  bool they_pet_ = false;
   std::chrono::steady_clock::time_point sat_;
   std::chrono::steady_clock::time_point walked_;
   std::chrono::steady_clock::time_point by_path_until_;

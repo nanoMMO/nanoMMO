@@ -111,6 +111,12 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   alone, somebody near or the view, and picks anew after 7 to 21 s. Since the server faces a player
   where it moves, a turn is a row of steps of a centimeter (`Turning`). Groups shift by up to half a
   meter after 45 to 95 s, and the crowd shows one emote in about 20 s, whatever its size.
+- When the player pets a pet with `/pet`, the followers who own one pet theirs too, each after 0.3 to 2 s
+  (`Gestures`), sitting ones included. They also do it now and then among their other emotes. A `pet` line
+  asks one bot for it, or all of them in the name of the keeper, as in `Skykeeper pet`.
+
+  ![The player kneels by a brook under a row of hearts, while the chat tells who else pets their pet](screens/town-pets.webp)
+
 - The crowd stays while the player moves within 4.5 m. Past that, bots set off after 0.1 to 2.5 s,
   each at its own pace between 82% and 100% of the full speed, on a line that bends and sways, and
   walk until they fall 3 to 7 m behind. They take their places again once the player has stood for

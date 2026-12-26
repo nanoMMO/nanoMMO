@@ -565,6 +565,14 @@ class Swarm {
     } else if (command == "follow" && bot && !streamer_.empty()) {
       bot->Follow(streamer_, std::chrono::steady_clock::time_point::max());
       bot->Roam(share_, now + kStayFor);
+    } else if (command == "pet" && (bot || (keeper && who == keeper_))) {
+      if (bot) {
+        bot->PetSoon();
+      } else {
+        for (const auto& each : bots_) {
+          each->PetSoon();
+        }
+      }
     } else if (command == "stroll" && bot) {
       bot->Follow("", now);
       bot->Hunt(now);
