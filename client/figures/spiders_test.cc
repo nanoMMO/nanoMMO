@@ -390,6 +390,63 @@ TEST(Spiders, OfBonesStrikeWithTheirFrontLegs) {
   }
 }
 
+TEST(Spiders, SkillsMoveTheBodyOverPlantedFeet) {
+  constexpr float kCast = 2.0f;
+  const float round = 2.0f * std::numbers::pi_v<float>;
+  for (const float arc : {round, 2.1f, 0.5f}) {
+    Spiders spiders;
+    Figure figure = SpiderFigure();
+    figure.bones = true;
+    spiders.Update({figure}, kFrame);
+    const std::vector<SpiderPart> standing = spiders.Parts(figure);
+    figure.cast = kCast;
+    figure.cast_arc = arc;
+    figure.to = protocol::MOTION_SKILL;
+    figure.to_time = 0.0f;
+    const auto until = [&](float time) {
+      while (figure.to_time < time) {
+        figure.to_time += kFrame;
+        spiders.Update({figure}, kFrame);
+        const std::vector<SpiderPart> now = spiders.Parts(figure);
+        for (int leg = 0; leg < 10; ++leg) {
+          if (leg == 0 || leg == 4) continue;
+          EXPECT_LT(Across(BoneFoot(now, leg), BoneFoot(standing, leg)), 0.02f)
+              << "leg " << leg << " at " << figure.to_time << " s, arc " << arc;
+        }
+      }
+      return spiders.Parts(figure);
+    };
+    const std::vector<SpiderPart> gathered = until(kCast - 0.25f);
+    const std::vector<SpiderPart> landed = until(kCast);
+    EXPECT_GT(Height(gathered, 0, figure), Height(standing, 0, figure) + 0.25f)
+        << "arc " << arc;
+    EXPECT_LT(Height(landed, 0, figure), Height(gathered, 0, figure) - 0.2f)
+        << "arc " << arc;
+    for (const int leg : {0, 4}) {
+      EXPECT_GT(BoneFoot(gathered, leg).y, 0.8f) << "leg " << leg;
+      EXPECT_LT(BoneFoot(landed, leg).y, 0.4f) << "leg " << leg;
+    }
+    // A sweep carries the forelegs from one side to the other.
+    const auto side = [](const std::vector<SpiderPart>& parts) {
+      return BoneFoot(parts, 0).x + BoneFoot(parts, 4).x;
+    };
+    if (arc == 2.1f) {
+      EXPECT_LT(side(gathered), -0.3f);
+      EXPECT_GT(side(landed), 0.3f);
+    }
+
+    figure.from = protocol::MOTION_SKILL;
+    figure.to = protocol::MOTION_IDLE;
+    figure.blend = 0.0f;
+    for (int frame = 0; frame < 60; ++frame) {
+      figure.blend = std::min(figure.blend + kFrame / 0.6f, 1.0f);
+      spiders.Update({figure}, kFrame);
+    }
+    EXPECT_NEAR(Height(spiders.Parts(figure), 0, figure),
+                Height(standing, 0, figure), 0.02f);
+  }
+}
+
 TEST(Spiders, CollapsesWhenItDies) {
   Spiders spiders;
   Figure figure = SpiderFigure();

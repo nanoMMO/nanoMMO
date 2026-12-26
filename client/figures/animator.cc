@@ -832,6 +832,13 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
       figure.swing =
           static_cast<float>(kind->second.fight().swing_ms()) / 1000.0f;
       figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
+      const monsters::Skill* skill = SkillOf(kind->second, monster.skill());
+      if (skill != nullptr && figure.to == protocol::MOTION_SKILL) {
+        figure.cast = static_cast<float>(skill->telegraph_ms()) / 1000.0f;
+        figure.cast_arc =
+            DEG2RAD *
+            (skill->shape() == monsters::CONE ? skill->arc() : 360.0f);
+      }
       figure.tower = look.tower();
       figure.spider = look.spider();
       figure.bones = look.bones();
