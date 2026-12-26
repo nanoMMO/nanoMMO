@@ -478,6 +478,7 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
                   .triangles = triangles.size(),
                   .bark = bark};
     island.model.materials[0].shader = shader;
+    FreeCopies(&island.model.meshes[0]);
     islands_.push_back(island);
   }
   if (!biome.plants().empty()) {

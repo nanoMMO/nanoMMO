@@ -257,6 +257,19 @@ BoundingBox Triangles::Box(int first, int count) const {
   return box;
 }
 
+void FreeCopies(Mesh* mesh) {
+  const auto free = [](auto*& copy) {
+    MemFree(copy);
+    copy = nullptr;
+  };
+  free(mesh->vertices);
+  free(mesh->normals);
+  free(mesh->colors);
+  free(mesh->tangents);
+  free(mesh->texcoords);
+  free(mesh->texcoords2);
+}
+
 void Triangles::Prepare() { extras_.resize(colors_.size()); }
 
 void Triangles::Light(int corner, float lamp, float shut) {

@@ -114,6 +114,9 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    std::span<const Brook> brooks, const Lamplight& lamplight,
                    Shader shader);
 
+/// Frees the meshes' copies in RAM, which GroundMap and WindowLights() read.
+void FreeCopies(std::vector<Chunk>& chunks);
+
 void UnloadChunks(std::vector<Chunk>& chunks);
 
 bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,

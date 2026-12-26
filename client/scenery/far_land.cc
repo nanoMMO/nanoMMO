@@ -186,6 +186,7 @@ FarLand::FarLand(const Terrain& terrain, const Soil& soil,
                                        Vector3Max(sector.box.max, box.max)};
         sector.models.push_back(LoadModelFromMesh(uploaded));
         sector.models.back().materials[0].shader = shader;
+        FreeCopies(&sector.models.back().meshes[0]);
         mesh = SharedMesh();
         corners.clear();
       };

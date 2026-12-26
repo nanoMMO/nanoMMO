@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -207,6 +208,12 @@ class Renderer {
   Wires& wires() { return wires_; }
   /// Lights the pane of a terminal of the land. The share goes from 0 to 1.
   void set_lit_pane(int terminal, float share);
+
+  /// Called by set_terrain() after each part of a land, with its name. For
+  /// nanommo_client_bench.
+  void set_progress(std::function<void(std::string_view part)> progress) {
+    progress_ = std::move(progress);
+  }
 
   /// `land` is an index into Lands().
   void set_terrain(const Terrain& terrain, int land);
@@ -535,6 +542,7 @@ class Renderer {
   SkyBlend blend_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
+  std::function<void(std::string_view part)> progress_;
   Camera3D camera_ = GameCamera();
   bool follows_ = false;
   std::vector<Cube> cubes_;

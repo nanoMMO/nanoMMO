@@ -1,5 +1,6 @@
 #include "client/render/triangles.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <memory>
@@ -11,6 +12,7 @@
 #include "gtest/gtest.h"
 
 #include "client/platform/window.h"
+#include "client/render/shared_mesh.h"
 
 namespace {
 
@@ -210,6 +212,53 @@ TEST(AddFacing, TurnsTheGrainWithTheCorners) {
     EXPECT_EQ(face.grain[2].x, face.c.z > 0.5f ? 2.0f : 3.0f);
   }
   EXPECT_NE(faces[0].b.z, faces[1].b.z);
+}
+
+std::vector<Color> PictureOf(const Mesh& mesh) {
+  constexpr int kSide = 32;
+  const RenderTexture2D target = LoadRenderTexture(kSide, kSide);
+  Material material = LoadMaterialDefault();
+  BeginTextureMode(target);
+  ClearBackground(BLACK);
+  BeginMode3D({.position = {0.0f, 0.0f, 4.0f},
+               .target = {},
+               .up = {0.0f, 1.0f, 0.0f},
+               .fovy = 45.0f,
+               .projection = CAMERA_PERSPECTIVE});
+  DrawMesh(mesh, material, MatrixIdentity());
+  EndMode3D();
+  EndTextureMode();
+  const Image image = LoadImageFromTexture(target.texture);
+  const Color* pixels = static_cast<const Color*>(image.data);
+  std::vector<Color> picture(pixels, pixels + kSide * kSide);
+  UnloadImage(image);
+  MemFree(material.maps);
+  UnloadRenderTexture(target);
+  return picture;
+}
+
+TEST_F(Rounded, AMeshIsDrawnTheSameWithoutItsCopiesInRam) {
+  nanommo::Triangles triangles;
+  triangles.Add({-1.0f, -1.0f, 0.0f}, {1.0f, -1.0f, 0.0f}, {0.0f, 1.0f, 0.0f},
+                {100, 150, 60, 255});
+  nanommo::SharedMesh shared;
+  const Vector3 front{0.0f, 0.0f, 1.0f};
+  shared.Face(shared.Add({-1.0f, -1.0f, 0.0f}, front, RED),
+              shared.Add({1.0f, -1.0f, 0.0f}, front, GREEN),
+              shared.Add({0.0f, 1.0f, 0.0f}, front, BLUE));
+  for (Mesh mesh : {triangles.Upload(), shared.Upload()}) {
+    const std::vector<Color> before = PictureOf(mesh);
+
+    nanommo::FreeCopies(&mesh);
+
+    EXPECT_EQ(mesh.vertices, nullptr);
+    EXPECT_EQ(mesh.normals, nullptr);
+    EXPECT_EQ(mesh.colors, nullptr);
+    const std::vector<Color> after = PictureOf(mesh);
+    EXPECT_TRUE(std::ranges::equal(before, after, ColorIsEqual));
+    EXPECT_FALSE(ColorIsEqual(after[16 * 32 + 16], BLACK));
+    UnloadMesh(mesh);
+  }
 }
 
 }  // namespace

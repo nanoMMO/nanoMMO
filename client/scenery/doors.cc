@@ -99,6 +99,7 @@ Doors::Doors(std::vector<HungDoor> doors, const Lamplight& lamplight,
   lamplight.Paint(triangles, {.where = Lamplight::Where::kDoorway});
   model_ = LoadModelFromMesh(triangles.Upload());
   model_.materials[0].shader = shader;
+  FreeCopies(&model_.meshes[0]);
 }
 
 Doors::~Doors() {

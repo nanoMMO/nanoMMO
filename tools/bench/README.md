@@ -29,6 +29,7 @@ docker compose run --rm netem 50 5   # 50 ms and 5%, and 0 0 undoes it
 | Program | Arguments | What it measures |
 |---|---|---|
 | `nanommo_client_bench`, in `client/` | `[frames] [seed] [results.json]`, 1200 and 1 by default | The client's frame time, draws and triangles along a fixed camera path |
+| `nanommo_client_bench lands` | `[runs] [seed]`, 5 and 1 by default | The time and memory that each land takes in the client, in a hidden window |
 | `nanommo_network_bench`, in `network/` | `<content> [walkers] [seconds]`, 106 and 30 by default | Bandwidth and smoothness for a crowd, with the server's and the client's network code over a simulated link |
 | `nanommo_spiders_bench`, in `spiders/` | `[spiders]`, 16 by default | CPU time a frame of the client's spiders |
 
@@ -36,6 +37,7 @@ docker compose run --rm netem 50 5   # 50 ms and 5%, and 0 0 undoes it
 cmake --preset release
 cmake --build --preset release --target nanommo_client_bench nanommo_network_bench nanommo_spiders_bench
 ./build/bin/nanommo_client_bench 1200 1 tools/bench/results/frames.json
+./build/bin/nanommo_client_bench lands
 ./build/bin/nanommo_network_bench data 106 30
 ./build/bin/nanommo_spiders_bench 16
 ```
