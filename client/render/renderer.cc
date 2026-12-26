@@ -837,6 +837,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   blaze_ = std::make_unique<Blaze>(cube_shader_);
   shadow_map_->Shade(sea_->shader(), 0.0f);
   falls_ = std::make_unique<Falls>(terrain, look, brooks);
+  shadow_map_->Shade(falls_->shader(), 0.0f);
   if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
     spills_ = std::make_unique<Spills>(water, look.sea);
   }
@@ -3186,6 +3187,7 @@ void Renderer::DrawFallingWater(const Frame& frame) const {
     return;
   }
   if (falls_) {
+    shadow_map_->Shade(falls_->shader(), frame.strength);
     falls_->Draw(camera_, frame.seen, clock_);
     if (sky_land_) {
       work_.draws += falls_->DrawSky(camera_, AboveLand(frame.seen), clock_,
