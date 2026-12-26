@@ -485,7 +485,9 @@ TEST_P(ClosedTops, LetAFallingBodySlideToTheGround) {
       add(footprint.x + footprint.half_x / 2.0f, footprint.z);
     }
   }
-  for (std::size_t k = 0; k < terrain.trees().size(); k += 7) {
+  // All trees of a land with few, as the desert of the Ashlands.
+  const std::size_t step = terrain.trees().size() > 700 ? 7 : 1;
+  for (std::size_t k = 0; k < terrain.trees().size(); k += step) {
     add(terrain.trees()[k].x, terrain.trees()[k].z);
   }
   for (const Terminal& terminal : terrain.shape().terminals) {
@@ -501,7 +503,7 @@ TEST_P(ClosedTops, LetAFallingBodySlideToTheGround) {
       add(edge * x, edge * z);
     }
   }
-  ASSERT_GT(over.size(), 100u);
+  ASSERT_GT(over.size(), 50u);
   std::mt19937 random(3);
   std::uniform_real_distribution<float> way(-6.0f, 6.0f);
   int slid = 0;

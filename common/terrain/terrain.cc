@@ -249,6 +249,38 @@ float CanyonHeight(uint32_t seed, const Canyons& canyons, float x, float z,
   return rock + (land - rock) * Smooth((out - kPlateau) / kPlateauFalls);
 }
 
+// Over the ground between the rows.
+//
+//                .-'|  crest
+//   wind ->  .-'    |
+//        .-'         \
+//    _.-'             \_ the next row
+//    |<- kWindward ->|<->| lee
+float DuneHeight(uint32_t seed, const Dunes& dunes, float x, float z) {
+  constexpr float kWindward = 0.66f;
+  // Of the height, over which the crest is rounded for the grid.
+  constexpr float kRound = 0.25f;
+  const float cosine = SineOfTurn(dunes.turn + 0.25f);
+  const float sine = SineOfTurn(dunes.turn);
+  const float with = (x * cosine + z * sine) / dunes.apart;
+  const float across = (z * cosine - x * sine) / dunes.apart;
+  // The crests wind along the rows.
+  const float rows =
+      with + 0.55f * Fractal(seed + 410, across / 2.2f, with / 5.0f, 2);
+  const float row = std::floor(rows);
+  const float along = rows - row;
+  // Of the row alone, as the height is 0 where one ends and the next begins.
+  // Low places are the ways through.
+  const float size = std::clamp(
+      0.72f + 0.7f * Noise(seed + 411, across / 1.9f, 7.3f * row), 0.1f, 1.0f);
+  const float side = along / kWindward;
+  const float windward = side * side * (1.6f - 0.6f * side);
+  const float lee = (1.0f - along) / (1.0f - kWindward);
+  const float near = std::max(kRound - std::abs(windward - lee), 0.0f) / kRound;
+  return dunes.height * size *
+         (std::min(windward, lee) - kRound * near * near / 4.0f);
+}
+
 float IslandHeight(uint32_t seed, float x, float z, float half_size,
                    const IslandShape& shape) {
   const float from_middle = std::sqrt(x * x + z * z);
@@ -266,6 +298,9 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
     const float ridge =
         1.0f - std::abs(Fractal(seed + 405, x / 75.0f, z / 75.0f, 4));
     height += shape.ridges * own * ridge * ridge * ridge;
+  }
+  if (shape.dunes.height > 0.0f) {
+    height += DuneHeight(seed, shape.dunes, x, z);
   }
   if (shape.ring > 0.0f) {
     // Noise sampled on a circle, which makes the ring continuous.
@@ -764,8 +799,8 @@ void Terrain::Plant() {
                       kTreeSpacing * (0.2f + 0.6f * roll(1));
       // Woods where the noise is high, with sparse trees elsewhere.
       const float woods = Fractal(seed_ + 2000, x / 60.0f, z / 60.0f, 3);
-      const float chance =
-          0.45f * std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
+      const float chance = shape_.trees.share * 0.45f *
+                           std::clamp(0.5f + 3.0f * woods, 0.05f, 0.95f);
       const float height = Height(x, z);
       if (roll(2) >= chance || height < shape_.trees.lowest ||
           height > shape_.trees.highest ||

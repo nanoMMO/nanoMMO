@@ -74,4 +74,17 @@ TEST(Trees, TakeTheBarkOfTheirSpecies) {
   EXPECT_GT(bark, 0);
 }
 
+TEST(Trees, HaveBarkAloneWhenLeafless) {
+  nanommo::world::Broadleaf charred;
+  charred.set_leafless(true);
+  const auto bare = nanommo::GrowTree(3, 9.0f, charred).faces;
+  const auto leafy = nanommo::GrowTree(3, 9.0f, {}).faces;
+  const auto of_bark = [](const nanommo::Face& face) {
+    return face.color.a == kBark;
+  };
+  EXPECT_FALSE(bare.empty());
+  EXPECT_TRUE(std::ranges::all_of(bare, of_bark));
+  EXPECT_FALSE(std::ranges::all_of(leafy, of_bark));
+}
+
 }  // namespace

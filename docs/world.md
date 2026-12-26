@@ -61,6 +61,7 @@ look at a land.
 | `coast.stretch` | ratio | 1 | terrain | longer from north-west to south-east than across |
 | `coast.skerries` | m | 0 | terrain | rocks and islets off the coast |
 | `ridges` | m | 0 | terrain | sharp ridges over the hills |
+| `dunes` (`height`, `apart`, `facing`) | m, m, degrees | none | terrain | sand dunes in rows across a wind that blows toward `facing`, where 0 is east and 90 is south ([Dunes](island.md#dunes)) |
 | `terraces` | m | 0 | terrain | level shelves this far apart |
 | `ring` | m | 0 | terrain | a ridge round the middle at this distance, with gaps |
 | `volcano` (`x`, `z`, `height`, `crater`) | m | none | terrain | a cone whose crater floor is under the sea |
@@ -84,6 +85,7 @@ look at a land.
 | `town.snow` | share | 0 | client | how much of the roofs, the sills and the tops of the walls lies under snow |
 | `town.buildings` | | none | terrain, client | houses, clock towers, watchtowers, wells, fountains, gatehouses, windmills, market stalls, flags, trees, automatons, street lamps and what stands about in the streets, inside the wall, which players and monsters walk round ([Town buildings](#town-buildings)) |
 | `trees.tall`, `trees.giants` | share | 0.08, 0.01 | terrain | the shares of trees that grow tall and into giants, outside an old wood |
+| `trees.share` | share | 1 | terrain | how many of the usual number of trees grow, such as 0.06 in the desert of the Ashlands |
 | `trees.lowest`, `trees.highest` | m | 1, 11 | terrain | the heights trees grow between, above the beach and below the rock |
 | `trees.size`, `trees.tall_size`, `trees.giant_size` | times a usual tree | 1.15 + 0.7, 2.1 + 0.8, 3.5 + 2.5 | terrain | `smallest` and `spread`, as a die rolls them. A tree at least `giant_size.smallest` keeps 1.5 m of room round its trunk |
 | `wild` (`species`, `weight`) | weights | `broadleaf` | terrain, client | the species that grow wild on the island, picked for each tree by a separate die roll, by their `weight` out of the sum, with parts that take the place of the species' ([Trees and decorations](#trees-and-decorations)). A land without them grows the first broad-leaved tree |
@@ -221,9 +223,10 @@ the rest, with the same defaults for all lands.
 
 ## An example
 
-The Ashlands are ragged and ridged, under a volcano whose crater holds lava, with paths and camps kept
-out of the sea (`wading: 0`), a sea that burns (`liquid`) and rocks of black glass, red at the foot. The
-rest of the island, its trees, rocks and clearing, comes from the defaults.
+The Ashlands are a desert of dunes under a volcano whose crater holds lava. Paths and camps are kept
+out of the sea (`wading: 0`), which burns (`liquid`), and the rocks are black glass, red at the foot. The
+hills are low under the dunes (`relief`), and few trees stand, all of them charred (`trees`, `wild`). The
+rocks and the clearing come from the defaults.
 
 ```protobuf
 --8<-- "data/world.txtpb:ashlands"
@@ -504,9 +507,10 @@ from the names, so that the terrain, the server and the client read the filled o
 | | `tiers`, `boughs` | 5, 9 | its tiers of boughs, from 2 to 12, each narrower than the one under it, and the boughs round each tier, from 4 to 16 |
 | | `bare` | 0.7 | how high the tips of its lowest boughs are over its foot, on its bare trunk, below its height. A wild fir whose lowest boughs would hang under 10 m stands higher on a longer bare trunk, out of the camera's view of a player, as a broad-leaved tree's leaves do |
 | | `needles`, `trunk` | dark green, brown | its colours |
-| | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED` or `BANDED` ([Bark](scenery.md#bark)) |
+| | `bark` | `SCALED` | the pattern of its trunk, `GROOVED`, `SCALED`, `BANDED` or `CHARRED` ([Bark](scenery.md#bark)) |
 | `broadleaf` | `height` | 5 | how tall a planted one is, or a wild one of the usual size, before it grows to lift its leaves over 10 m ([The island](island.md)) |
 | | `trunk`, `bark` | brown, `GROOVED` | the color and the pattern of its bark, such as `trunk: 0xE4DFD2FF bark: BANDED` for a birch |
+| | `leafless` | false | leaves out the leaves, as on the charred trees of the Ashlands |
 
 The world's `decorations` are what buildings and trees wear, each with a `name` and a kind. A
 building wears one by its name, with the parts it gives in their place, as

@@ -77,7 +77,7 @@ TEST(World, TakesALandsOwnPartWhole) {
   EXPECT_FLOAT_EQ(meadows.trees.tall, 0.5f);
   EXPECT_FLOAT_EQ(meadows.trees.giants, 0.0f);
   EXPECT_FLOAT_EQ(meadows.trees.size.spread, 0.0f);
-  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 1).trees.tall, 0.08f);
+  EXPECT_FLOAT_EQ(nanommo::ShapeOf(world, 2).trees.tall, 0.08f);
 }
 
 TEST(World, RefusesLandsThatDontAddUp) {
@@ -422,6 +422,32 @@ TEST(World, RefusesAChannelWithBanksOfZero) {
               Meadows(world).mutable_channels(0)->set_banks(7.0f);
             }),
             "");
+}
+
+TEST(World, RefusesDunesWithoutAHeightOrADistance) {
+  const auto dunes = [](float height, float apart) {
+    return Refusal([&](auto& world) {
+      nanommo::world::Dunes& dunes = *Meadows(world).mutable_dunes();
+      dunes.set_height(height);
+      dunes.set_apart(apart);
+    });
+  };
+  EXPECT_EQ(dunes(8.0f, 40.0f), "");
+  EXPECT_EQ(dunes(8.0f, 0.0f),
+            "Meadows has dunes with a height of 8 and an apart of 0, which "
+            "both need to be above zero");
+  EXPECT_NE(dunes(0.0f, 40.0f), "");
+}
+
+TEST(World, RefusesAShareOfTheTreesOverOne) {
+  const auto share = [](float share) {
+    return Refusal(
+        [&](auto& world) { Meadows(world).mutable_trees()->set_share(share); });
+  };
+  EXPECT_EQ(share(0.0f), "");
+  EXPECT_EQ(share(1.0f), "");
+  EXPECT_EQ(share(1.5f),
+            "Meadows has a trees.share of 1.5, which isn't from 0 to 1");
 }
 
 TEST(World, RefusesAChannelRouteWithALegOfNoLength) {

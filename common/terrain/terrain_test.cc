@@ -306,6 +306,7 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
                                  {.wading = own.wading,
                                   .clearing = own.clearing,
                                   .islet = own.islet,
+                                  .dunes = own.dunes,
                                   .lake = own.lake,
                                   .town = own.town,
                                   .relief = own.relief,
@@ -334,6 +335,48 @@ TEST(Terrain, KeepsTheMiddleOfEachLandWhateverItsShape) {
     }
     EXPECT_GT(changed, 1.0f) << name;
   }
+}
+
+TEST(Terrain, RaisesDunesThatFallOffFasterThanTheyRise) {
+  nanommo::IslandShape shape = nanommo::PlainShape(World());
+  const nanommo::Terrain flat(1, shape);
+  // The wind blows to the east.
+  shape.dunes = {.height = 10.0f, .apart = 40.0f, .turn = 0.0f};
+  const nanommo::Terrain sandy(1, shape);
+  const auto dune = [&](int i, int j) {
+    return sandy.Corner(i, j) - flat.Corner(i, j);
+  };
+  const int middle = flat.cells() / 2;
+  int rises = 0;
+  int falls = 0;
+  float highest = 0.0f;
+  // Corners from the end of the clearing to the start of the coast.
+  for (int j = middle - 25; j <= middle + 25; ++j) {
+    for (int i = middle + 20; i <= middle + 40; ++i) {
+      const float here = dune(i, j);
+      EXPECT_GE(here, -1e-3f);
+      EXPECT_LE(here, 10.001f);
+      highest = std::max(highest, here);
+      const float step = dune(i + 1, j) - here;
+      rises += step > 0.05f ? 1 : 0;
+      falls += step < -0.05f ? 1 : 0;
+    }
+  }
+  EXPECT_GT(highest, 6.0f);
+  EXPECT_GT(falls, 100);
+  EXPECT_GT(rises, falls * 5 / 4);
+  // The clearing keeps a share of 0.15 of the hills.
+  EXPECT_LE(dune(middle, middle), 1.5f);
+}
+
+TEST(Terrain, GrowsAShareOfTheTrees) {
+  nanommo::IslandShape shape = nanommo::PlainShape(World());
+  const std::size_t all = nanommo::Terrain(1, shape).trees().size();
+  shape.trees.share = 0.2f;
+  const std::size_t some = nanommo::Terrain(1, shape).trees().size();
+  EXPECT_NEAR(static_cast<float>(some) / static_cast<float>(all), 0.2f, 0.04f);
+  shape.trees.share = 0.0f;
+  EXPECT_TRUE(nanommo::Terrain(1, shape).trees().empty());
 }
 
 TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {

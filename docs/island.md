@@ -32,7 +32,7 @@ both build the same island from it in `common/terrain/`, which keeps the island 
 
 Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and
-gates that stand there. A crossing outside the middle brings its own level ground ([Crossings](world.md#crossings)). The shapes are made from these.
+gates that stand there. The dunes begin at the edge of the clearing. A crossing outside the middle brings its own level ground ([Crossings](world.md#crossings)). The shapes are made from these.
 
 | Field | What it does | Lands |
 |---|---|---|
@@ -40,7 +40,8 @@ gates that stand there. A crossing outside the middle brings its own level groun
 | `coast.stretch` | Longer from north-west to south-east than across | Crypt 1.6 |
 | `channels` | Channels of sea, fjords that the seed winds in from the coast or rivers along a route, with fords where the town's ways cross them ([below](#channels-and-fords)) | Meadows, a river from coast to coast |
 | `coast.skerries` | Rocks and islets off the coast | Meadows |
-| `ridges` | Sharp ridges over the hills, from ridged noise | Ashlands 9 m |
+| `ridges` | Sharp ridges over the hills, from ridged noise | Ashlands 3 m |
+| `dunes` (`height`, `apart`, `facing`) | Sand dunes in rows across the wind ([below](#dunes)) | Ashlands, up to 10.5 m high and 46 m apart |
 | `volcano` (`height`, `crater`) | A volcano, with a crater whose floor is under the sea, which in the Ashlands is lava | Ashlands, 42 m high at (70, −120) |
 | `terraces` | Level shelves this many metres apart, from above the beach, with steep steps between | Crypt 4 m |
 | `ring` | A ridge round the middle at this distance, like an amphitheatre's, with gaps to walk through | Campus Martius 120 m |
@@ -120,6 +121,30 @@ its lowest boughs are 10 m up, out of the camera's view of a player, with its tr
 height. Its five to seven roots are thinner than those of a broad-leaved tree, reach farther out and
 part less often. The server goes by the tree's place and size alone, which keep players a trunk's width
 from a fir as from a broad-leaved tree.
+
+## Dunes
+
+`DuneHeight` in `common/terrain/terrain.cc` adds rows of sand dunes to the hills of a land with a `dunes`
+block, which the Ashlands have.
+
+```
+                  .-'|  crest, rounded over the last quarter of its height
+     wind ->  .-'    |
+          .-'         \
+      _.-'             \_ the next row
+      |<---- 66% ---->|<->| lee
+```
+
+- The rows lie across the wind, `apart` from crest to crest on average, and noise winds them by up to about
+  half of that.
+- A dune rises along a curve that steepens toward the crest and falls off in a straight slope, which is 34
+  degrees at 10.5 m of height and 46 m of distance. Ground turns to the color of rock from about 32 degrees on,
+  which marks the steepest slopes.
+- Noise along a row sets the size of its dune from a tenth to all of `height`. The low stretches are the ways
+  through, and since the dune is 0 at the foot of a row, neighboring rows have sizes that don't depend on each other.
+- The dunes sink into the sea with the rest of the land and level out toward the clearing.
+
+![The Ashlands from the south, with charred trees on rows of dunes and lava along the shore](screens/dunes.webp)
 
 ## Channels and fords
 

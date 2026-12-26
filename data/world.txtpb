@@ -14,6 +14,10 @@ species {
     needles: 0x2F5E3AFF trunk: 0x5C4130FF
   }
 }
+species {
+  name: "charred"
+  broadleaf { height: 7 trunk: 0x2A2021FF bark: CHARRED leafless: true }
+}
 
 decorations {
   name: "gold star"
@@ -1532,7 +1536,29 @@ lands {
     burn { afloat: 0.12 dived: 0.24 lasts: 3 }
   }
   coast { warp: 90 }
-  ridges: 9
+  ridges: 3
+  dunes { height: 10.5 apart: 46 facing: 200 }
+  relief {
+    height: 3
+    hills: 2.5
+    peaks: 14
+    hill_scale: 110
+    peak_scale: 150
+    coast_falls: 0.55
+    sea_floor: -12
+    beach_top: 1.5
+  }
+  trees {
+    tall: 0.05
+    giants: 0.03
+    size { smallest: 1 spread: 0.6 }
+    tall_size { smallest: 1.8 spread: 0.6 }
+    giant_size { smallest: 3.5 spread: 2.5 }
+    lowest: 1.5
+    highest: 9
+    share: 0.06
+  }
+  wild { species: "charred" weight: 1 }
   volcano { x: 70 z: -120 height: 42 crater: 24 }
   # Flank of the volcano, 40 m from its center.
   falls { x: 50 z: -85.4 facing: 210 height: 12 width: 4 pool: 10 }
@@ -1565,6 +1591,7 @@ lands {
     through { x: 0 z: 126 }
     through { x: 4 z: 136 }
     through { x: 6 z: 144 }
+    through { x: 5 z: 152 }
   }
   roads {
     width: 2.2
@@ -1605,7 +1632,7 @@ lands {
   }
   # In the lava. The first is at the end of the southern trail.
   landmarks {
-    x: 1 z: 167 facing: 32 size: 36
+    x: -1 z: 176 facing: 32 size: 36
     carcass { bones: 0xDCCDB0FF ribs: 9 }
   }
   landmarks { x: -32 z: 182 size: 9 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 15 } }
@@ -1614,8 +1641,8 @@ lands {
   landmarks { x: -104 z: 112 size: 8 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 13 } }
   landmarks { x: 229 z: -30 size: 14 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 20 } }
   landmarks { x: -150 z: 66 size: 9 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 14 } }
-  landmarks { x: -10 z: -196 size: 12 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 18 } }
-  landmarks { x: 128 z: -160 size: 10 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
+  landmarks { x: -10 z: -206 size: 12 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 18 } }
+  landmarks { x: 136 z: -167 size: 10 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
   landmarks { x: -226 z: 60 size: 11 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
   landmarks { x: 76 z: 166 size: 6 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 9 } }
   terminals { x: -58.9 z: -110.2 facing: 180 seed: 3 lean: -12 sunk: 0.55 cover: COVER_ASH }
@@ -2632,7 +2659,7 @@ biomes {
   name: "ashlands"
   climate: CLIMATE_VOLCANIC
   day {
-    horizon: [0.45, 0.35, 0.31]
+    horizon: [0.62, 0.47, 0.37]
     fog_near: 35
     fog_far: 130
     sun: [0.6, 0.45, -0.4]
@@ -2681,11 +2708,14 @@ biomes {
     cloudiness: 0.8
     stars: 0.35
   }
-  sand: 0x3C3634FF
-  grass: 0x7C7068FF
-  rock: 0x544A48FF
+  sand: 0x5E463AFF
+  grass: 0xB4885EFF
+  rock: 0x4A3C3EFF
   snow: 0xC45428FF
   trees: 0x3A2E2AFF
+  # Over the crests of the dunes, which leaves the slopes of the volcano.
+  rock_from: 15.5
+  snow_from: 19.5
   glow { rim: 0.45 bloom: 0.35 soft_bloom: 0.2 bloom_reach: 1.6 haze: 0.5 haze_height: 4 under: [0.42, 0.11, 0.03] }
   flakes { shape: ASH colors: [0x3A3432FF, 0x5A504CFF, 0x8C8078FF] edge: 0xFF7A2EFF count: 60 size: 0.045 }
   grade { lift: [0.01, 0.009, 0.01] gain: [1.02, 1, 0.97] vibrance: 0.12 contrast: 0.12 }
@@ -2694,8 +2724,8 @@ biomes {
   discs { swell: 2.4 sun_low: [1.8, 0.62, 0.2] sky_glow: 0.8 patches: 0.3 }
   # Burnt grass, with embers at some of the tips.
   turf {
-    cover: 0.35
-    tall: 0.15
+    cover: 0.05
+    tall: 0.1
     patch: 20
     size { smallest: 0.12 spread: 0.16 }
     tall_size { smallest: 0.35 spread: 0.35 }
@@ -2735,7 +2765,7 @@ biomes {
   weather { weather: WEATHER_ASH weight: 6 }
   weather { weather: WEATHER_FIRE weight: 7 }
   ambience { wind: 0.2 lava: 0.55 }
-  floor { soil: 0x625F64FF soil_share: 0.6 woods: 0x282629FF woods_share: 0.7 patches: 0x949197FF patches_share: 0.75 patch: 24 }
+  floor { soil: 0xA2764FFF soil_share: 0.5 woods: 0x6E4A3AFF woods_share: 0.4 patches: 0xCFA878FF patches_share: 0.5 patch: 34 }
   # Lava seams in the crust.
   plants {
     name: "ember seam"
@@ -2759,7 +2789,7 @@ biomes {
     name: "sulfur"
     litter { colors: [0xE0CC3AFF, 0xC8AC2CFF, 0xF0E070FF] count: 22 across: 1.7 }
     size { smallest: 0.13 spread: 0.08 }
-    spacing: 1.3 share: 0.6 drift: 19 drifts: 0.12 lowest: 0.8 highest: 20 blush: 0.3
+    spacing: 1.3 share: 0.6 drift: 19 drifts: 0.12 lowest: 0.8 highest: 20 blush: 0.18
   }
   # Plants on the crust.
   plants {
@@ -2772,13 +2802,13 @@ biomes {
     name: "ash bell"
     flower { head: SPIKE petals: 5 across: 0.13 colors: [0x58C8F0FF, 0x7C8CFFFF, 0x9A6CF8FF] stem: 0x3E3A48FF stalks: 3 }
     size { smallest: 0.45 spread: 0.35 }
-    spacing: 0.95 share: 0.5 drift: 13 drifts: 0.11 lowest: 0.9 highest: 12 nearest: 0.5 glow: 0.7
+    spacing: 0.95 share: 0.5 drift: 13 drifts: 0.05 lowest: 0.9 highest: 12 nearest: 0.5 glow: 0.7
   }
   plants {
     name: "ghost grass"
     reeds { color: 0xBCC4D8FF blades: 14 }
     size { smallest: 0.4 spread: 0.4 }
-    spacing: 0.9 share: 0.6 drift: 16 drifts: 0.22 lowest: 0.8 highest: 13
+    spacing: 0.9 share: 0.5 drift: 16 drifts: 0.07 lowest: 0.8 highest: 13
   }
   plants {
     name: "ember bush"
@@ -2816,7 +2846,7 @@ biomes {
     name: "bones"
     bones { color: 0xDCDCE4FF }
     size { smallest: 0.45 spread: 0.6 }
-    spacing: 13 share: 0.35 lowest: 0.7 highest: 10 nearest: 1.5
+    spacing: 13 share: 0.5 lowest: 0.7 highest: 10 nearest: 1.5
   }
   flyers { name: "crows" colors: [0x1E1A1EFF, 0x2A2226FF] span: 0.95 body: 0.55 groups: 11 count: 4 startle: 9 circle: 13 high: 9 pace: 8 beat: 3 lowest: 0.9 highest: 11 }
   flyers { name: "ember moths" colors: [0xFFB04AFF, 0xFF7A3AFF, 0xF0E0C8FF] span: 0.2 groups: 60 count: 4 circle: 2 high: 0.9 pace: 1.5 beat: 5 among: ["fire lily"] }

@@ -361,6 +361,19 @@ absl::Status CheckLand(const world::Land& land) {
       }
     }
   }
+  if (land.has_dunes() &&
+      (land.dunes().apart() <= 0.0f || land.dunes().height() <= 0.0f)) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        name, " has dunes with a height of ", land.dunes().height(),
+        " and an apart of ", land.dunes().apart(),
+        ", which both need to be above zero"));
+  }
+  if (land.trees().has_share() &&
+      (land.trees().share() < 0.0f || land.trees().share() > 1.0f)) {
+    return absl::InvalidArgumentError(
+        absl::StrCat(name, " has a trees.share of ", land.trees().share(),
+                     ", which isn't from 0 to 1"));
+  }
   if (land.trees().tall() + land.trees().giants() > 1.0f ||
       land.old_wood().tall() + land.old_wood().giants() > 1.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
@@ -945,7 +958,8 @@ TreeSizes TreeSizesOf(const world::Land& land, const IslandShape& plain) {
           .tall_size = SizeFrom(trees.tall_size()),
           .giant_size = SizeFrom(trees.giant_size()),
           .lowest = land.has_trees() ? trees.lowest() : plain.trees.lowest,
-          .highest = land.has_trees() ? trees.highest() : plain.trees.highest};
+          .highest = land.has_trees() ? trees.highest() : plain.trees.highest,
+          .share = trees.has_share() ? trees.share() : plain.trees.share};
 }
 
 RockScatter RockScatterOf(const world::Land& land) {
@@ -1047,6 +1061,9 @@ IslandShape ShapeFrom(const world::Land& land) {
       .stretch = coast.has_stretch() ? coast.stretch() : 1.0f,
       .skerries = coast.skerries(),
       .ridges = land.ridges(),
+      .dunes = {.height = land.dunes().height(),
+                .apart = land.dunes().apart(),
+                .turn = land.dunes().facing() / 360.0f},
       .cone_x = volcano.x(),
       .cone_z = volcano.z(),
       .cone = volcano.height(),

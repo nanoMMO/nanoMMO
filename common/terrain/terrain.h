@@ -150,6 +150,8 @@ struct TreeSizes {
   Size giant_size;
   float lowest = 1.0f;
   float highest = 11.0f;
+  /// Of the usual number of trees.
+  float share = 1.0f;
 };
 
 /// See Rocks in common/content/world.proto.
@@ -181,6 +183,14 @@ struct Relief {
   float sea_floor = -12.0f;
   /// Base height of the terraces.
   float beach_top = 1.5f;
+};
+
+/// See Dunes in common/content/world.proto. Height 0 for none.
+struct Dunes {
+  float height = 0.0f;
+  float apart = 36.0f;
+  /// Fraction of a full turn from east.
+  float turn = 0.0f;
 };
 
 /// Meters.
@@ -417,6 +427,7 @@ struct IslandShape {
   float skerries = 0.0f;
   /// Height of the ridges.
   float ridges = 0.0f;
+  Dunes dunes;
   /// Volcano. Position, height and crater radius. Height 0 for none.
   float cone_x = 0.0f;
   float cone_z = 0.0f;

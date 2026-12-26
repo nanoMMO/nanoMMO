@@ -554,6 +554,9 @@ GrownTree GrowTree(uint32_t seed, float metres, const world::Broadleaf& kind,
   Crown crown(dice, trunk, bark, metres, faces);
   GrowCrown(crown, dice, habit, big);
   for (const Tip& tip : crown.tips()) {
+    if (kind.leafless()) {
+      break;
+    }
     AddCloud(faces, dice, Vector3Add(tip.at, {0.0f, tip.size * 0.35f, 0.0f}),
              tip.size, leaves.colors[cloud++ % 3]);
   }

@@ -452,7 +452,7 @@ TEST(Prediction, SwimsDivesAndRisesWithTheServerOverARandomWalk) {
   int waded = 0;
   for (const auto& [name, x, z] : {std::tuple{"Meadows", -53.0f, 20.0f},
                                    {"Meadows", -219.0f, 3.0f},
-                                   {"Ashlands", 6.0f, 158.0f},
+                                   {"Ashlands", 6.0f, 164.0f},
                                    {"Candlemere", 7.0f, -56.0f}}) {
     const int land = nanommo::LandNamed(name);
     const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
